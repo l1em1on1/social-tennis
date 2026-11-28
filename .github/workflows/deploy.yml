@@ -13,9 +13,12 @@
 # walking back from the one the run is on, that has images. Rolling back is the
 # same run with an earlier published SHA.
 #
-# Azure access is OIDC: a short-lived token per run, trusted by Azure only for
-# the `production-plan` and `production` environments of this repo
-# (scripts/setup-hosting.sh creates both). No cloud key is stored in GitHub.
+# Azure access is OIDC: a short-lived token per run. There are two identities,
+# each trusted by Azure from one environment of this repo (#111): plan's
+# (vars.AZURE_PLAN_CLIENT_ID, `production-plan`) can only read, and apply's
+# (vars.AZURE_CLIENT_ID, `production`, after approval) can change the app's
+# resource group and nothing outside it. scripts/setup-hosting.sh creates
+# both. No cloud key is stored in GitHub.
 #
 # Before applying, the apply job backs the database up (#137) by starting the
 # backup job and waiting for it; a failed backup stops the deploy. The
@@ -100,7 +103,8 @@ jobs:
       api_digest: ${{ steps.image.outputs.api_digest }}
     env:
       ARM_USE_OIDC: "true"
-      ARM_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID }}
+      # Its own identity, which can only read (#111).
+      ARM_CLIENT_ID: ${{ vars.AZURE_PLAN_CLIENT_ID }}
       ARM_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
       ARM_SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID }}
       TFSTATE_RESOURCE_GROUP: ${{ vars.TFSTATE_RESOURCE_GROUP }}
@@ -187,9 +191,12 @@ jobs:
             echo "- api: \`${api_digest}\`"
           } >> "$GITHUB_STEP_SUMMARY"
       - name: Plan
+        # No state lock: plan's identity can only read the state (#111), and a
+        # lock is a write. Apply plans again under the lock (deploy-production),
+        # so a plan run while another apply holds it may only show a stale diff.
         run: >-
           docker compose -f infra/compose.yml run --rm infra sh -c
-          "sh ./init.sh -input=false && terraform plan -input=false -lock-timeout=5m"
+          "sh ./init.sh -input=false && terraform plan -input=false -lock=false"
 
   apply:
     name: apply (needs approval)

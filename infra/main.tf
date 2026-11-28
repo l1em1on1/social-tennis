@@ -23,6 +23,17 @@ resource "azurerm_resource_group" "this" {
   location = var.region
 }
 
+# Apply's identity can change this resource group and nothing outside it
+# (#111), so it can't create it: scripts/setup-hosting.sh does, and Terraform
+# adopts it here. Where the group is already in the state, as on a setup from
+# before #111, this does nothing.
+data "azurerm_client_config" "current" {}
+
+import {
+  to = azurerm_resource_group.this
+  id = "/subscriptions/${data.azurerm_client_config.current.subscription_id}/resourceGroups/${local.name}"
+}
+
 module "database" {
   source = "./modules/database"
 

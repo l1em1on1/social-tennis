@@ -228,7 +228,7 @@ Statuses that come from middleware rather than a handler are put into the docume
 ├── docker-compose.dev.yml      dev overlay: bind mounts, dotnet watch, next dev
 ├── infra/                      Terraform for the PoC hosting (ADR-0019): toolbox image, root config, modules/
 ├── scripts/
-│   ├── setup-hosting.sh        one-time hosting setup wizard (accounts, state storage, GitHub identity)
+│   ├── setup-hosting.sh        one-time hosting setup wizard (accounts, state storage, the two deploy identities; `identities` and `tighten` for a setup from before #111)
 │   ├── setup-domain.sh         the club's domain, between deploys: Azure verifies the email DNS, the web certificate is bound
 │   └── scan-image.sh           Trivy scan of a built image (CI's image scan)
 ├── sandbox.sh                  host entry point for the Docker Sandbox: sbx version, secrets, create, run
@@ -449,7 +449,13 @@ flowchart LR
 - **Which images.** With no SHA given, the workflow walks back from the commit it runs on to the first one that has images.
 - **Only `main`, and only what was planned.** The plan job refuses a SHA that is not a commit on `main` (GitHub's compare API), then resolves the two images' tags to digests. Terraform gets `image@sha256:…`, and the apply job is handed the same digests. A plan run by hand with only `-var image_tag=SHA` still works, by tag.
 - **One mechanism.** A release is `terraform apply` with different images. **Rollback** is the same run with an earlier SHA.
-- **Credentials.** Azure trusts a short-lived OIDC token, and only for the `production-plan` and `production` GitHub environments; both deploy from `main` only, and `production` needs a reviewer. No cloud key is stored in GitHub. The Neon API key, the Cloudflare API token (DNS edit on the one zone), the alert email and the Admin addresses are secrets of the `production-plan` and `production` environments, never repository secrets (#104, #113). The setup wizards set them there and never write the two API credentials to `infra/.env`; a local plan or apply takes them from the shell (`infra/compose.yml`). The email domain, the app's domain, and whether each is ready are repository variables. The Terraform state account allows only Entra ID access (no shared keys), with blob versioning and 30-day soft delete.
+- **Credentials.** Azure trusts a short-lived OIDC token, from two identities (#111, ADR-0028).
+  - **Plan's,** `social-tennis-github-plan` (`vars.AZURE_PLAN_CLIENT_ID`), is trusted only from `production-plan` and can only read. It holds Reader, plus the custom role `social-tennis plan` on `social-tennis` for the secret reads azurerm makes, and Storage Blob Data Reader on the state container. It plans with `-lock=false`.
+  - **Apply's,** `social-tennis-github` (`vars.AZURE_CLIENT_ID`), is trusted only from `production`. It holds Reader on the subscription, Contributor on `social-tennis` and Storage Blob Data Contributor on the state container.
+  - **The resource group is created by the wizard,** and Terraform adopts it with an `import` block.
+  - Both environments deploy from `main` only, and `production` needs a reviewer.
+
+  No cloud key is stored in GitHub. The Neon API key (scoped to the one project, once `tighten` has run), the Cloudflare API token (DNS edit on the one zone), the alert email and the Admin addresses are secrets of the `production-plan` and `production` environments, never repository secrets (#104, #113). The setup wizards set them there and never write the two API credentials to `infra/.env`; a local plan or apply takes them from the shell (`infra/compose.yml`). The email domain, the app's domain, and whether each is ready are repository variables. The Terraform state account allows only Entra ID access (no shared keys), with blob versioning and 30-day soft delete.
 - **Back up, then apply.** After approval, the database is dumped first (see "Backups" above), and a failed backup means nothing is deployed.
 - **The plan is never uploaded**, so `apply` plans again.
 - **Migrations** still run when the API starts.
