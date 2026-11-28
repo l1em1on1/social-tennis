@@ -1294,6 +1294,8 @@ test("two Players say when they're free, see the time that suits both, and agree
   await unaPage.getByRole("combobox", { name: "Wednesday 11 December" }).selectOption("any");
   await unaPage.getByRole("button", { name: "Save when you're free" }).click();
   await expect(unaPage.getByRole("status").filter({ hasText: "Saved." })).toBeVisible();
+  // This save came back to the same address, so the page wasn't mounted afresh: the form's reset must keep it.
+  await expect(unaPage.getByRole("combobox", { name: "Wednesday 11 December" })).toHaveValue("any");
   await unaPage.reload();
   await expect(unaPage.getByRole("combobox", { name: "Usually on Thursday" })).toHaveValue("window");
   await expect(unaPage.getByLabel("Usually on Thursday, from")).toHaveValue("18:00");
