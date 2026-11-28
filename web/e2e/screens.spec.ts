@@ -156,8 +156,11 @@ test.describe("a member, with a child on the same login", () => {
     await expect(page.getByRole("link", { name: "Enter score" })).toBeVisible();
     // Arranged (#9): the agreed Date and Court, and the days that suit both.
     const when = page.getByRole("region", { name: "When to play" });
-    await expect(when.getByRole("note")).toHaveText("Agreed for Thu 19 Nov · 6 - astro, set by Chris Lee");
-    await expect(when.getByRole("list", { name: "Days that suit everyone" }).getByRole("listitem")).toHaveText(["Tue 24 Nov", "Fri 27 Nov"]);
+    await expect(when.getByRole("note")).toHaveText("Agreed for Thu 19 Nov, 18:30 · 6 - astro, set by Chris Lee");
+    await expect(when.getByRole("list", { name: "Days that suit everyone" }).getByRole("listitem")).toHaveText([
+      "Tue 24 Nov, 18:30–22:00",
+      "Fri 27 Nov, any time",
+    ]);
     await expectNoSeriousA11yViolations(page);
   });
 
@@ -173,11 +176,14 @@ test.describe("a member, with a child on the same login", () => {
     await expect(page.getByLabel("Date played")).toHaveValue("2026-11-19");
   });
 
-  test("Free days, as a Player in the League", async ({ page }, testInfo) => {
+  test("When you're free, as a Player in the League", async ({ page }, testInfo) => {
     await as(page, testInfo, FIXTURE_MEMBER, `/leagues/${FIXTURE_RUNNING_LEAGUE_ID}/availability`);
-    await expect(h1(page, "Free days")).toBeVisible();
-    await expect(page.getByRole("checkbox", { name: "Tuesday 24 November" })).toBeChecked();
-    await expect(page.getByRole("checkbox", { name: "Wednesday 25 November" })).not.toBeChecked();
+    await expect(h1(page, "When you're free")).toBeVisible();
+    // From today, 20 November: the usual week's Tuesday evening, and the days Alex set differently.
+    await expect(page.getByRole("combobox", { name: "Thursday 19 November" })).toHaveCount(0);
+    await expect(page.getByRole("combobox", { name: "Tuesday 24 November" })).toHaveValue("usual");
+    await expect(page.getByRole("combobox", { name: "Thursday 26 November" })).toHaveValue("window");
+    await expect(page.getByRole("combobox", { name: "Saturday 28 November" })).toHaveValue("no");
     await expectNoSeriousA11yViolations(page);
   });
 

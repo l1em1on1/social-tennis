@@ -579,7 +579,7 @@ export const fixtureLadders: Record<string, Schemas["GetLeagueLadderResponse"]> 
         games: [
           { id: G.chrisSam, firstTeamId: id("f", 13), secondTeamId: id("f", 15), score: score(1, 6, 2), notPlayed: false },
           // Arranged (#9): Chris set it for yesterday, and nobody has entered the score yet.
-          { id: G.chrisAlex, firstTeamId: id("f", 13), secondTeamId: id("f", 14), score: null, notPlayed: false, date: "2026-11-19", court: "6 - astro" },
+          { id: G.chrisAlex, firstTeamId: id("f", 13), secondTeamId: id("f", 14), score: null, notPlayed: false, date: "2026-11-19", startTime: "18:30:00", court: "6 - astro" },
           { id: G.alexSam, firstTeamId: id("f", 15), secondTeamId: id("f", 14), score: score(1, 6, 4), notPlayed: false },
         ],
         // Sam and Chris won once each, but Sam has played both Games: 1 + 2 + 1 beats Chris's 1 + 1.
@@ -740,12 +740,12 @@ export const fixtureDateSetBy: Record<string, string> = { [G.chrisAlex]: chris.n
 
 /**
  * The days that suit everyone in a Game (#9, #276), as its own Players see them,
- * by Game id: Chris and Alex share two, any time, and Ella hasn't said which days she's free.
+ * by Game id: Chris and Alex share an evening and a whole day, and Ella hasn't said when she's free.
  */
 export const fixtureGameAvailability: Record<string, Schemas["GameAvailability"]> = {
   [G.chrisAlex]: {
     shared: [
-      { date: "2026-11-24", from: null, to: null },
+      { date: "2026-11-24", from: "18:30:00", to: "22:00:00" },
       { date: "2026-11-27", from: null, to: null },
     ],
     notGiven: [],
@@ -753,9 +753,44 @@ export const fixtureGameAvailability: Record<string, Schemas["GameAvailability"]
   [G.ellaNia]: { shared: [], notGiven: [ella.name] },
 };
 
-/** Each Player's free days in a League's current Stage (#9), by League and Player: Alex's in Summer Ladder. */
-export const fixtureFreeDays: Record<string, Record<string, string[]>> = {
-  [summerLadder.id]: { [alex.playerId]: ["2026-11-21", "2026-11-24", "2026-11-27"] },
+/** Each Player's usual week (#276), by Player: Alex is usually free on Tuesday evenings and all Saturday. */
+export const fixtureUsualWeeks: Record<string, Schemas["UsualWeekDay"][]> = {
+  [alex.playerId]: [
+    { weekday: "Tuesday", from: "18:00:00", to: "22:00:00" },
+    { weekday: "Saturday", from: null, to: null },
+  ],
+};
+
+/** One day as the API gives it: [date, set by the Player, free, from, to]. */
+const day = (date: string, own: boolean, free: boolean, from: string | null = null, to: string | null = null) => ({ date, own, free, from, to });
+
+/**
+ * Each Player's days in a League's current Stage (#9, #276), by League and Player, written out as the API
+ * gives them: Alex's in Summer Ladder's November Stage. Tuesdays and Saturdays come from the usual week;
+ * Alex set Thursday 26 for the morning, Friday 27 free any time, and Saturday 28 not free.
+ */
+export const fixtureStageDays: Record<string, Record<string, Schemas["AvailabilityDay"][]>> = {
+  [summerLadder.id]: {
+    [alex.playerId]: Array.from({ length: 30 }, (_, index) => {
+      const date = `2026-11-${String(index + 1).padStart(2, "0")}`;
+      const set: Record<string, Schemas["AvailabilityDay"]> = {
+        "2026-11-26": day(date, true, true, "10:00:00", "12:00:00"),
+        "2026-11-27": day(date, true, true),
+        "2026-11-28": day(date, true, false),
+      };
+      // 1 November 2026 is a Sunday: Tuesdays are the 3rd, 10th, 17th and 24th; Saturdays the 7th, 14th and 21st.
+      const tuesdays = [3, 10, 17, 24];
+      const saturdays = [7, 14, 21];
+      return (
+        set[date] ??
+        (tuesdays.includes(index + 1)
+          ? day(date, false, true, "18:00:00", "22:00:00")
+          : saturdays.includes(index + 1)
+            ? day(date, false, true)
+            : day(date, false, false))
+      );
+    }),
+  },
 };
 
 /** A Game's score and history, by id: those with a score, and how it came to be. */

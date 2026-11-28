@@ -32,6 +32,7 @@ public partial class ScoreTests
     public async Task A_usual_week_stands_for_every_date_the_Player_hasnt_set()
     {
         var game = await SinglesAsync(OneSetOf6);
+        Assert.Equal(On(7, 11), (await FreeDaysOfAsync(game.Una, game.LeagueId)).Today);
 
         // Una: the weekday of 15 July in the evening, the weekday of 18 July any time.
         (await UsualWeekAsync(game.Una, Usual(18), Usual(15, "18:00", "22:00"))).EnsureSuccessStatusCode();
@@ -175,11 +176,12 @@ public partial class ScoreTests
         var home = (await game.Vic.Client.GetFromJsonAsync<GetPlayerGamesResponse>($"/players/{game.Vic.PlayerId}/games"))!;
         Assert.Equal(At(18, 30), home.Leagues.Single().Games.Single().StartTime);
 
-        // A Date sent without a time has none, as a Game arranged before times; clearing the Date clears both.
-        (await ArrangeAsync(game.Vic, game.GameId, Day(7, 21))).EnsureSuccessStatusCode();
-        var untimed = await GameAsync(game.Una.Client, game.GameId);
-        Assert.Equal((On(7, 21), (TimeOnly?)null), (untimed.Date, untimed.StartTime));
+        // A Date needs a start time, and the one before stands; clearing the Date clears both.
+        Assert.Equal(["Give a start time with the date."], (await ErrorsAsync(await ArrangeAsync(game.Vic, game.GameId, Day(7, 21), noTime: true)))["startTime"]);
+        Assert.Equal((On(7, 20), At(18, 30)), ((await GameAsync(game.Una.Client, game.GameId)).Date, (await GameAsync(game.Una.Client, game.GameId)).StartTime));
         (await ArrangeAsync(game.Vic, game.GameId, Day(7, 21), startTime: "19:00")).EnsureSuccessStatusCode();
+        var moved = await GameAsync(game.Una.Client, game.GameId);
+        Assert.Equal((On(7, 21), At(19)), (moved.Date, moved.StartTime));
         (await ArrangeAsync(game.Vic, game.GameId, null)).EnsureSuccessStatusCode();
         var cleared = await GameAsync(game.Una.Client, game.GameId);
         Assert.Equal(((DateOnly?)null, (TimeOnly?)null), (cleared.Date, cleared.StartTime));

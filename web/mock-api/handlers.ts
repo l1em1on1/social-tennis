@@ -23,7 +23,8 @@ import {
   fixturePlayersOf,
   fixtureUsers,
   fixtureDateSetBy,
-  fixtureFreeDays,
+  fixtureStageDays,
+  fixtureUsualWeeks,
   fixtureGameAvailability,
 } from "./fixture";
 
@@ -213,8 +214,8 @@ export const handlers = [
     return response(200).json({ leagues, page: wholeList(leagues.length) });
   }),
 
-  // A Player's own days in a League's current Stage (#9, #276), each with what counts on it: the fixture's free days
-  // are their own, free any time, and every other day isn't free (no usual week). Saving them is a write: 501.
+  // A Player's days in a League's current Stage (#9, #276), each with what counts on it, as the fixture writes
+  // them out. Saving them is a write: 501.
   http.get("/leagues/{leagueId}/players/{playerId}/availability", ({ request, params, response }) => {
     const league = fixtureLeaguePages[params.leagueId];
     const ladder = fixtureLadders[params.leagueId];
@@ -226,13 +227,20 @@ export const handlers = [
     ) {
       return response(404).empty();
     }
-    const free = new Set(fixtureFreeDays[params.leagueId]?.[params.playerId] ?? []);
-    const days = [];
-    for (let day = Date.parse(`${ladder.stage.startDate}T00:00:00Z`); day <= Date.parse(`${ladder.stage.endDate}T00:00:00Z`); day += 86_400_000) {
-      const date = new Date(day).toISOString().slice(0, 10);
-      days.push({ date, own: free.has(date), free: free.has(date), from: null, to: null });
+    return response(200).json({
+      stage: ladder.stage,
+      days: fixtureStageDays[params.leagueId]?.[params.playerId] ?? [],
+      lastDay: ladder.stage.endDate,
+      today: FIXTURE_TODAY,
+    });
+  }),
+
+  // A Player's usual week (#276), for the User who holds them. Saving it is a write: 501.
+  http.get("/players/{playerId}/usual-week", ({ request, params, response }) => {
+    if (!playerIdsOf(emailOf(request) ?? "").has(params.playerId)) {
+      return response(404).empty();
     }
-    return response(200).json({ stage: ladder.stage, days, lastDay: ladder.stage.endDate });
+    return response(200).json({ days: fixtureUsualWeeks[params.playerId] ?? [] });
   }),
 
   // The Leagues of the Player's Clubs, and the ones they're in (#5, #7).

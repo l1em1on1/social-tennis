@@ -10,6 +10,7 @@ import { isJoinCode, joinPath, type NameFormPage } from "@/lib/join";
 import { ACTING_PLAYER_COOKIE, cookieOptions, sessionCookie } from "@/lib/session";
 import { getViewer } from "@/lib/viewer";
 import { LEAGUE_TYPES, type LeagueStructure, type LeagueType, type StageLengthUnit } from "@/lib/league";
+import { WEEKDAYS, hhmm, isTime } from "@/lib/times";
 
 /**
  * Act as another of the User's Players. The id is checked against the Players
@@ -1168,49 +1169,71 @@ export async function markTie(formData: FormData) {
 /** A whole day as the API takes it: YYYY-MM-DD. */
 const isDay = (value: unknown): value is string => typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value);
 
-const isTime = (value: unknown): value is string => typeof value === "string" && /^\d{2}:\d{2}(:\d{2})?$/.test(value);
-
-/** One of the form's kept days (#276), as `AvailabilityForm` writes it; anything else is dropped. */
-function keptDay(value: FormDataEntryValue): { date: string; free: boolean; from: string | null; to: string | null } | null {
-  try {
-    const day: unknown = typeof value === "string" ? JSON.parse(value) : null;
-    if (typeof day !== "object" || day === null) return null;
-    const { date, free, from, to } = day as Record<string, unknown>;
-    if (!isDay(date) || typeof free !== "boolean") return null;
-    return { date, free, from: isTime(from) ? from : null, to: isTime(to) ? to : null };
-  } catch {
-    return null;
+/** A day's or weekday's choice on the free-time form (#276), as the API takes it; none for "as usual" or nonsense. */
+function windowChoice(
+  formData: FormData,
+  name: string,
+): { free: boolean; from: string | null; to: string | null } | "usual" | "invalid" | null {
+  const choice = formData.get(name);
+  const from = formData.get(`${name}-from`);
+  const to = formData.get(`${name}-to`);
+  switch (choice) {
+    case "usual":
+      return "usual";
+    case "no":
+      return { free: false, from: null, to: null };
+    case "any":
+      return { free: true, from: null, to: null };
+    case "window":
+      // Both ends, the second after the first: the API says so too, but a refusal here keeps the rest of the form's work.
+      return isTime(from) && isTime(to) && hhmm(from) < hhmm(to) ? { free: true, from: hhmm(from), to: hhmm(to) } : "invalid";
+    default:
+      return null;
   }
 }
 
 /**
- * A Player saves the days they're free in their League's current Stage (#9),
- * every one ticked, as free any time (#276), replacing the last list; a day
- * not ticked follows their usual week. A day of their own the form can't
- * show as it is stays as it was, unless its tick changed: a window unticked
- * follows the usual week, and a day not free that's ticked is free any time.
- * The Player is the one this login acts as, checked against the ones it
- * holds; the API checks again.
+ * A Player saves when they're free (#9, #276): their usual week, which stands
+ * in every League, and the days of this League's Stage they set differently,
+ * replacing the last ones; a day "as usual" follows the week. The Player is
+ * the one this login acts as, checked against the ones it holds; the API
+ * checks again. A window without both times, or ending before it starts,
+ * saves nothing and says so.
  */
 export async function saveAvailability(formData: FormData) {
   const leagueId = formData.get("leagueId");
   const playerId = formData.get("playerId");
-  const ticked = new Set(formData.getAll("dates").filter(isDay));
-  const kept = formData.getAll("kept").map(keptDay).filter((day) => day !== null);
-  const days = [
-    ...kept.filter((day) => day.free === ticked.has(day.date)),
-    ...[...ticked]
-      .filter((date) => !kept.some((day) => day.free && day.date === date))
-      .map((date) => ({ date, free: true, from: null, to: null })),
-  ];
   if (!isId(leagueId) || !isId(playerId)) return;
   const viewer = await getViewer();
   if (!viewer.players.some((player) => player.id === playerId)) return;
 
+  const week = WEEKDAYS.map((weekday) => ({ weekday, choice: windowChoice(formData, `usual-${weekday}`) }));
+  const days = formData
+    .getAll("day")
+    .filter(isDay)
+    .map((date) => ({ date, choice: windowChoice(formData, `day-${date}`) }));
+  if ([...week, ...days].some((entry) => entry.choice === "invalid")) {
+    redirect(`/leagues/${leagueId}/availability?saved=invalid`);
+  }
+
   const api = await apiWithSession();
+  // Only a form with the whole week sets it: a form without one leaves the week as it was.
+  if (week.every(({ choice }) => choice !== null)) {
+    const usual = await api.PUT("/players/{playerId}/usual-week", {
+      params: { path: { playerId } },
+      body: {
+        days: week.flatMap(({ weekday, choice }) =>
+          typeof choice === "object" && choice?.free ? [{ weekday, from: choice.from, to: choice.to }] : [],
+        ),
+      },
+    });
+    if (!usual.response.ok) {
+      throw new Error(`PUT /players/${playerId}/usual-week failed with ${usual.response.status}`);
+    }
+  }
   const { response } = await api.PUT("/leagues/{leagueId}/players/{playerId}/availability", {
     params: { path: { leagueId, playerId } },
-    body: { days },
+    body: { days: days.flatMap(({ date, choice }) => (typeof choice === "object" && choice ? [{ date, ...choice }] : [])) },
   });
   // 400: a day the Stage no longer takes; 404/409: the Stage closed meanwhile. The page shows how things stand.
   if (response.status === 400 || response.status === 404 || response.status === 409) {
@@ -1224,22 +1247,16 @@ export async function saveAvailability(formData: FormData) {
 }
 
 /**
- * A Player in a Game sets the Date its Players agreed, and the Court note
- * (#9); an empty Date clears it. A start time set for that Date stays; a
- * new Date has none, as the form doesn't ask for one yet (#276). The last change stands. Back to the Game,
- * which says how it went.
+ * A Player in a Game sets the Date its Players agreed with its start time
+ * (#9, #276), and the Court note; an empty Date clears them. A Date needs a
+ * time. The last change stands. Back to the Game, which says how it went.
  */
 export async function arrangeGame(formData: FormData) {
   const gameId = formData.get("gameId");
   const playerId = formData.get("playerId");
   const date = formData.get("date");
-  const court = formData.get("court");
-  // The Game's start time (#276), sent back while the Date stays the one it's for: the form has no time field.
   const startTime = formData.get("startTime");
-  const keptTime =
-    isTime(startTime) && isDay(date) && date === formData.get("agreedDate")
-      ? startTime
-      : null;
+  const court = formData.get("court");
   if (!isId(gameId) || !isId(playerId)) return;
   const viewer = await getViewer();
   if (!viewer.players.some((player) => player.id === playerId)) return;
@@ -1247,11 +1264,14 @@ export async function arrangeGame(formData: FormData) {
   if (typeof date === "string" && date.trim() !== "" && !isDay(date)) {
     redirect(`/games/${gameId}?refused=arrange-invalid`);
   }
+  if (isDay(date) && !isTime(startTime)) {
+    redirect(`/games/${gameId}?refused=arrange-time`);
+  }
 
   const api = await apiWithSession();
   const { error, response } = await api.PUT("/games/{gameId}/date", {
     params: { path: { gameId } },
-    body: { playerId, date: isDay(date) ? date : null, startTime: keptTime, court: typeof court === "string" && court.trim() ? court : null },
+    body: { playerId, date: isDay(date) ? date : null, startTime: isDay(date) && isTime(startTime) ? hhmm(startTime) : null, court: typeof court === "string" && court.trim() ? court : null },
   });
   if (response.status === 400) {
     redirect(`/games/${gameId}?refused=arrange-invalid`);

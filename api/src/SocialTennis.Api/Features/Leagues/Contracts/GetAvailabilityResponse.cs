@@ -7,4 +7,5 @@ namespace SocialTennis.Api.Features.Leagues.Contracts;
 /// Player's own setting for it, else their usual week. With neither, a date isn't free.
 /// </param>
 /// <param name="LastDay">The last day that can be set: the Stage's end, or the League's end once the Stage is past its deadline and still open.</param>
-public record GetAvailabilityResponse(LeagueStageSummary Stage, IReadOnlyList<AvailabilityDay> Days, DateOnly LastDay);
+/// <param name="Today">Today in the Club's time zone (ADR-0016): the days before it have gone, and suit no Game.</param>
+public record GetAvailabilityResponse(LeagueStageSummary Stage, IReadOnlyList<AvailabilityDay> Days, DateOnly LastDay, DateOnly Today);

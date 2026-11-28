@@ -1246,7 +1246,7 @@ test("Foursomes Players level for last say who goes down, and the close screen k
   );
 });
 
-test("two Players tick their free days, see the day that suits both, and agree the Date and court", async ({ page, browser }, testInfo) => {
+test("two Players say when they're free, see the time that suits both, and agree the Date, start time and court", async ({ page, browser }, testInfo) => {
   test.slow();
   const league = uniqueName(testInfo, "Arranging");
   const [una, vic] = ["Una Arr", "Vic Arr"].map((name) => ({
@@ -1268,41 +1268,51 @@ test("two Players tick their free days, see the day that suits both, and agree t
   await expect(page.getByRole("status").filter({ hasText: "has started" })).toBeVisible();
   const ladder = new URL(page.url()).pathname.replace("/manage/leagues/", "/leagues/");
 
-  const tick = async (who: Page, days: string[]) => {
+  // Each choice by its picker's name: "Usually on Thursday" or "Thursday 12 December", "any" or a window.
+  const setFree = async (who: Page, choices: Record<string, "any" | [string, string]>) => {
     await who.goto(`${ladder}/availability`);
-    await expect(who.getByRole("heading", { name: "Free days", level: 1 })).toBeVisible();
-    // The box itself is visually hidden: a person taps the day it labels.
-    for (const day of days) {
-      await who.getByRole("checkbox", { name: day }).locator("xpath=..").click();
-      await expect(who.getByRole("checkbox", { name: day })).toBeChecked();
+    await expect(who.getByRole("heading", { name: "When you're free", level: 1 })).toBeVisible();
+    for (const [name, choice] of Object.entries(choices)) {
+      await who.getByRole("combobox", { name, exact: true }).selectOption(choice === "any" ? "any" : "window");
+      if (choice !== "any") {
+        await who.getByLabel(`${name}, from`).fill(choice[0]);
+        await who.getByLabel(`${name}, to`).fill(choice[1]);
+      }
     }
-    await who.getByRole("button", { name: "Save free days" }).click();
+    await who.getByRole("button", { name: "Save when you're free" }).click();
     await expect(who.getByRole("status").filter({ hasText: "Saved." })).toBeVisible();
   };
 
-  // Una is free on the 10th and 12th; Vic on the 12th and 13th.
+  // Una is usually free on Thursday evenings, and on Tuesday the 10th all day; Vic on the 12th from 19:00, and the 13th.
   const unaContext = await browser.newContext();
   const unaPage = await unaContext.newPage();
   await logIn(unaPage, testInfo, una.email);
-  await tick(unaPage, ["Tuesday 10 December", "Thursday 12 December"]);
+  await setFree(unaPage, { "Usually on Thursday": ["18:00", "22:00"], "Tuesday 10 December": "any" });
+  await expect(unaPage.getByRole("combobox", { name: "Thursday 19 December" })).toHaveValue("usual");
+  await expect(unaPage.getByRole("combobox", { name: "Thursday 19 December" })).toHaveText(/As usual: 18:00–22:00/);
   await expectNoSeriousA11yViolations(unaPage);
   const vicContext = await browser.newContext();
   const vicPage = await vicContext.newPage();
   await logIn(vicPage, testInfo, vic.email);
-  await tick(vicPage, ["Thursday 12 December", "Friday 13 December"]);
+  await setFree(vicPage, { "Thursday 12 December": ["19:00", "23:00"], "Friday 13 December": "any" });
 
-  // Vic opens their Game: the 12th suits both, and the date starts there. Vic notes the court and saves.
+  // Vic opens their Game: the 12th suits both from 19:00 to 22:00, and the form starts there.
   await vicPage.goto(ladder);
   await vicPage.getByRole("list", { name: "Division 1 Games" }).getByRole("link").click();
   const when = vicPage.getByRole("region", { name: "When to play" });
-  await expect(when.getByRole("list", { name: "Days that suit everyone" }).getByRole("listitem")).toHaveText(["Thu 12 Dec"]);
+  await expect(when.getByRole("list", { name: "Days that suit everyone" }).getByRole("listitem")).toHaveText(["Thu 12 Dec, 19:00–22:00"]);
   await expect(when.getByLabel("Agreed date")).toHaveValue("2030-12-12");
-  // A court note with a semicolon and a comma, which a calendar file must escape.
-  await when.getByLabel("Court (optional)").fill("6; astro, back");
+  await expect(when.getByLabel("Start time")).toHaveValue("19:00");
+  // A date needs a start time.
+  await when.getByLabel("Start time").fill("");
   await when.getByRole("button", { name: "Save" }).click();
+  await expect(vicPage.getByRole("status").filter({ hasText: "Give a start time with the date." })).toBeVisible();
+  // A court note with a semicolon and a comma, which a calendar file must escape.
+  await vicPage.getByRole("region", { name: "When to play" }).getByLabel("Court (optional)").fill("6; astro, back");
+  await vicPage.getByRole("region", { name: "When to play" }).getByRole("button", { name: "Save" }).click();
   await expect(vicPage.getByRole("status").filter({ hasText: "Saved: everyone in the game" })).toBeVisible();
   await expect(vicPage.getByRole("region", { name: "When to play" }).getByRole("note")).toHaveText(
-    `Agreed for Thu 12 Dec · 6; astro, back, set by ${vic.name}`,
+    `Agreed for Thu 12 Dec, 19:00 · 6; astro, back, set by ${vic.name}`,
   );
   await expectNoSeriousA11yViolations(vicPage);
   const vicGame = vicPage.url();
@@ -1320,9 +1330,9 @@ test("two Players tick their free days, see the day that suits both, and agree t
 
   // Una sees it on Home and on the ladder.
   await unaPage.goto("/");
-  await expect(unaPage.getByRole("list", { name: `Your games in ${league}` })).toContainText("Agreed for Thu 12 Dec · 6; astro, back");
+  await expect(unaPage.getByRole("list", { name: `Your games in ${league}` })).toContainText("Agreed for Thu 12 Dec, 19:00 · 6; astro, back");
   await unaPage.goto(ladder);
-  await expect(unaPage.getByRole("list", { name: "Division 1 Games" })).toContainText("Agreed for Thu 12 Dec · 6; astro, back");
+  await expect(unaPage.getByRole("list", { name: "Division 1 Games" })).toContainText("Agreed for Thu 12 Dec, 19:00 · 6; astro, back");
   await unaContext.close();
 
   // While Vic still has the form open, the Manager marks the Game not played: Vic's change is refused, in words about arranging.

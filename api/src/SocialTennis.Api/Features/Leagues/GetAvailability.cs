@@ -46,6 +46,6 @@ public static class GetAvailability
         }
 
         return TypedResults.Ok(new GetAvailabilityResponse(
-            new LeagueStageSummary(stage.Number, stage.StartDate, stage.EndDate), days, lastDay));
+            new LeagueStageSummary(stage.Number, stage.StartDate, stage.EndDate), days, lastDay, ClubCalendar.Today(stage.TimeZone, clock)));
     }
 }

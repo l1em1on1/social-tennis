@@ -1154,6 +1154,8 @@ export interface components {
             days: components["schemas"]["AvailabilityDay"][];
             /** Format: date */
             lastDay: string;
+            /** Format: date */
+            today: string;
         };
         GetClubLeaguesResponse: {
             leagues: components["schemas"]["ClubLeague"][];
