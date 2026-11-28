@@ -366,7 +366,8 @@ identities() {
     # azurerm reads a container app's or job's secrets, and the mail
     # service's keys, along with the resource: Reader alone can't plan.
     local definition="{\"Name\":\"$PLAN_ROLE\",\"Description\":\"Lets Terraform plan read the app's secrets, which azurerm reads with its resources (#111).\",\"Actions\":[\"Microsoft.App/containerApps/listSecrets/action\",\"Microsoft.App/jobs/listSecrets/action\",\"Microsoft.Communication/CommunicationServices/ListKeys/action\"],\"NotActions\":[],\"AssignableScopes\":[\"$group\"]}"
-    if [[ -z "$(azq role definition list --custom-role-only true --name "$PLAN_ROLE" --query '[0].id' -o tsv)" ]]; then
+    # --scope: a role assignable only in the group isn't listed at the subscription.
+    if [[ -z "$(azq role definition list --custom-role-only true --name "$PLAN_ROLE" --scope "$group" --query '[0].id' -o tsv)" ]]; then
       az role definition create --role-definition "$definition" --output none
     else
       az role definition update --role-definition "$definition" --output none
@@ -494,6 +495,17 @@ if confirm "Create them (skips anything that already exists)?"; then
   write_env TFSTATE_STORAGE_ACCOUNT "$TFSTATE_STORAGE_ACCOUNT"
   set_var TFSTATE_RESOURCE_GROUP "$STATE_RG"
   set_var TFSTATE_STORAGE_ACCOUNT "$TFSTATE_STORAGE_ACCOUNT"
+  # Terraform writes an empty state the first time it meets a container with
+  # none, even with -lock=false, and plan's identity can only read (#111). So
+  # write it now, as you: init does, through the same path.
+  note "Writing Terraform's empty state (a minute: it fetches the providers)…"
+  if docker compose -f infra/compose.yml run --rm -T --interactive=false infra sh ./init.sh -input=false \
+       </dev/null >/dev/null; then
+    printf '  %s✓ wrote%s the empty state\n' "$GREEN" "$RESET"
+  else
+    SKIPPED+=("Terraform's empty state (write it: docker compose -f infra/compose.yml run --rm infra sh ./init.sh)")
+    warn "couldn't write the empty state: the first plan can't run until it exists"
+  fi
 else
   warn "Skipped. Terraform can't initialise until this exists."
 fi
