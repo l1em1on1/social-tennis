@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Input } from "@/components/ui/field";
 import { Select } from "@/components/ui/select";
 import { hhmm } from "@/lib/times";
@@ -13,6 +13,11 @@ const subscribe = () => () => {};
  * "From … to …". Without script both boxes always show, so a window can always
  * be given; once script runs, they show only for "From … to …", and are then
  * required, so a missing time is caught before the whole form is sent.
+ *
+ * Key it by its saved choice: React resets a form once its action finishes,
+ * and an uncontrolled select goes back to the choice it was mounted with. A
+ * key that changes with the saved value remounts it with the new one, and
+ * the reset brings back `choice`, here as on screen.
  */
 export function WindowPicker({
   id,
@@ -36,6 +41,14 @@ export function WindowPicker({
   to?: string | null;
 }) {
   const [picked, setPicked] = useState(choice);
+  const select = useRef<HTMLSelectElement>(null);
+  useEffect(() => {
+    const form = select.current?.form;
+    if (!form) return;
+    const reset = () => setPicked(choice);
+    form.addEventListener("reset", reset);
+    return () => form.removeEventListener("reset", reset);
+  }, [choice]);
   const scripted = useSyncExternalStore(
     subscribe,
     () => true,
@@ -44,7 +57,7 @@ export function WindowPicker({
   const inWindow = picked === "window";
   return (
     <div className="flex flex-col gap-2">
-      <Select id={id} name={name} aria-label={label} defaultValue={choice} onChange={(event) => setPicked(event.target.value)}>
+      <Select ref={select} id={id} name={name} aria-label={label} defaultValue={choice} onChange={(event) => setPicked(event.target.value)}>
         {options.map((option) => (
           <option key={option.value} value={option.value}>
             {option.label}

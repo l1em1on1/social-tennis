@@ -63,6 +63,8 @@ export function AvailabilityForm({
             <div key={weekday} className="grid grid-cols-[6.5rem_1fr] items-start gap-2">
               <span className="pt-3 text-sm font-medium">{weekday}</span>
               <WindowPicker
+                // The saved setting, so a save that changes it remounts it (see WindowPicker).
+                key={usual ? `free|${usual.from}|${usual.to}` : "no"}
                 id={`usual-${weekday}`}
                 name={`usual-${weekday}`}
                 label={`Usually on ${weekday}`}
@@ -83,6 +85,8 @@ export function AvailabilityForm({
               <input type="hidden" name="day" value={day.date} />
               <span className="pt-3 text-sm font-medium tabular-nums">{say(day.date, { weekday: "short", day: "numeric", month: "short" })}</span>
               <WindowPicker
+                // The saved setting and what the usual week gives, so a save of either remounts it (see WindowPicker).
+                key={`${day.own}|${day.free}|${day.from}|${day.to}|${usually(week.get(weekdayOf(day.date)))}`}
                 id={`day-${day.date}`}
                 name={`day-${day.date}`}
                 label={say(day.date, { weekday: "long", day: "numeric", month: "long" })}

@@ -1217,6 +1217,18 @@ export async function saveAvailability(formData: FormData) {
   }
 
   const api = await apiWithSession();
+  // The days first: if the Stage refuses them, nothing is saved, the week included.
+  const { response } = await api.PUT("/leagues/{leagueId}/players/{playerId}/availability", {
+    params: { path: { leagueId, playerId } },
+    body: { days: days.flatMap(({ date, choice }) => (typeof choice === "object" && choice ? [{ date, ...choice }] : [])) },
+  });
+  // 400: a day the Stage no longer takes; 404/409: the Stage closed meanwhile. The page shows how things stand.
+  if (response.status === 400 || response.status === 404 || response.status === 409) {
+    redirect(`/leagues/${leagueId}/availability?saved=refused`);
+  }
+  if (!response.ok) {
+    throw new Error(`PUT /leagues/${leagueId}/players/${playerId}/availability failed with ${response.status}`);
+  }
   // Only a form with the whole week sets it: a form without one leaves the week as it was.
   if (week.every(({ choice }) => choice !== null)) {
     const usual = await api.PUT("/players/{playerId}/usual-week", {
@@ -1230,17 +1242,6 @@ export async function saveAvailability(formData: FormData) {
     if (!usual.response.ok) {
       throw new Error(`PUT /players/${playerId}/usual-week failed with ${usual.response.status}`);
     }
-  }
-  const { response } = await api.PUT("/leagues/{leagueId}/players/{playerId}/availability", {
-    params: { path: { leagueId, playerId } },
-    body: { days: days.flatMap(({ date, choice }) => (typeof choice === "object" && choice ? [{ date, ...choice }] : [])) },
-  });
-  // 400: a day the Stage no longer takes; 404/409: the Stage closed meanwhile. The page shows how things stand.
-  if (response.status === 400 || response.status === 404 || response.status === 409) {
-    redirect(`/leagues/${leagueId}/availability?saved=refused`);
-  }
-  if (!response.ok) {
-    throw new Error(`PUT /leagues/${leagueId}/players/${playerId}/availability failed with ${response.status}`);
   }
   revalidatePath("/", "layout");
   redirect(`/leagues/${leagueId}/availability?saved=1`);

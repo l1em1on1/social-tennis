@@ -1288,12 +1288,34 @@ test("two Players say when they're free, see the time that suits both, and agree
   const unaPage = await unaContext.newPage();
   await logIn(unaPage, testInfo, una.email);
   await setFree(unaPage, { "Usually on Thursday": ["18:00", "22:00"], "Tuesday 10 December": "any" });
+  // React resets the form after each save: the page keeps what was saved, so a second save there keeps it too.
+  await expect(unaPage.getByRole("combobox", { name: "Usually on Thursday" })).toHaveValue("window");
+  await expect(unaPage.getByRole("combobox", { name: "Tuesday 10 December" })).toHaveValue("any");
+  await unaPage.getByRole("combobox", { name: "Wednesday 11 December" }).selectOption("any");
+  await unaPage.getByRole("button", { name: "Save when you're free" }).click();
+  await expect(unaPage.getByRole("status").filter({ hasText: "Saved." })).toBeVisible();
+  await unaPage.reload();
+  await expect(unaPage.getByRole("combobox", { name: "Usually on Thursday" })).toHaveValue("window");
+  await expect(unaPage.getByLabel("Usually on Thursday, from")).toHaveValue("18:00");
+  await expect(unaPage.getByRole("combobox", { name: "Tuesday 10 December" })).toHaveValue("any");
+  await expect(unaPage.getByRole("combobox", { name: "Wednesday 11 December" })).toHaveValue("any");
   await expect(unaPage.getByRole("combobox", { name: "Thursday 19 December" })).toHaveValue("usual");
   await expect(unaPage.getByRole("combobox", { name: "Thursday 19 December" })).toHaveText(/As usual: 18:00–22:00/);
   await expectNoSeriousA11yViolations(unaPage);
   const vicContext = await browser.newContext();
   const vicPage = await vicContext.newPage();
   await logIn(vicPage, testInfo, vic.email);
+  // A window that ends before it starts saves nothing, the usual week included, and says so.
+  await vicPage.goto(`${ladder}/availability`);
+  await vicPage.getByRole("combobox", { name: "Usually on Monday" }).selectOption("any");
+  await vicPage.getByRole("combobox", { name: "Saturday 14 December" }).selectOption("window");
+  await vicPage.getByLabel("Saturday 14 December, from").fill("20:00");
+  await vicPage.getByLabel("Saturday 14 December, to").fill("18:00");
+  await vicPage.getByRole("button", { name: "Save when you're free" }).click();
+  await expect(vicPage.getByRole("alert").filter({ hasText: "Nothing was saved." })).toBeVisible();
+  await vicPage.reload();
+  await expect(vicPage.getByRole("combobox", { name: "Usually on Monday" })).toHaveValue("no");
+  await expect(vicPage.getByRole("combobox", { name: "Saturday 14 December" })).toHaveValue("usual");
   await setFree(vicPage, { "Thursday 12 December": ["19:00", "23:00"], "Friday 13 December": "any" });
 
   // Vic opens their Game: the 12th suits both from 19:00 to 22:00, and the form starts there.
