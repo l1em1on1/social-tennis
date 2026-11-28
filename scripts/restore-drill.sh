@@ -197,8 +197,11 @@ DUMP_FILE="$DRILL_DIR/restore.dump"
 
 # toolbox "command" — run in the infra toolbox (docs/runbooks/restore-database.md), signed in to Azure.
 toolbox() { docker compose -f infra/compose.yml run --rm -T infra sh -c "$1"; }
-# pg "command" — run in a Postgres 18 client container, with the branch's address in $PGURI (never on a command line).
-pg() { docker run --rm -i -e PGURI="$BRANCH_URI_FULL" -v "$PWD/$DRILL_DIR:/dump" postgres:18-alpine sh -c "$1"; }
+# Postgres 18.7's client, pinned by digest as images named in scripts are (docs/architecture.md, "Pins").
+POSTGRES_IMAGE="postgres:18-alpine@sha256:0115267ab5a509022df9319c77be365cef335adb71556c75f60f5360ee247e71"
+# pg "command" — run in that client, with the branch's address in $PGURI. Docker takes it by name from this
+# command's environment, so the password is never on a command line, where any local user could read it.
+pg() { PGURI="$BRANCH_URI_FULL" docker run --rm -i -e PGURI -v "$PWD/$DRILL_DIR:/dump" "$POSTGRES_IMAGE" sh -c "$1"; }
 now() { date +%s; }
 took() { local seconds=$(($2 - $1)); printf '%dm %02ds' $((seconds / 60)) $((seconds % 60)); }
 

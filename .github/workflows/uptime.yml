@@ -12,8 +12,8 @@
 # https://<APP_DOMAIN> once the custom domain is live (APP_DOMAIN_READY).
 #
 # To see the alert work, run it by hand with "simulate a failure": it asks
-# for an address that can't answer 200, opens the issue, and a normal run
-# afterwards closes it.
+# /health/simulated-failure, which answers 404, opens the issue, and a normal
+# run afterwards closes it.
 #
 # GitHub turns off scheduled workflows in a public repository after 60 days
 # with no activity in it; a push turns them back on.
@@ -57,7 +57,9 @@ jobs:
       - name: Ask /health
         id: health
         # The app scales to zero: the first request is a cold start of web, then
-        # the API. Allow three minutes, as the deploy check does.
+        # the API. Allow three minutes, as the deploy check does, by the clock:
+        # an address that hangs takes its 20 s per attempt, and the loop still
+        # ends well inside the job's timeout, so the issue is always opened.
         run: |
           url="${UPTIME_URL:-}"
           if [ -z "$url" ] && [ "$APP_DOMAIN_READY" = "true" ] && [ -n "$APP_DOMAIN" ]; then
@@ -69,17 +71,20 @@ jobs:
           fi
           url="${url%/}"
           path="/health"
-          attempts=18
+          deadline=$((SECONDS + 180))
           if [ "$SIMULATE" = "true" ]; then
-            # A route that doesn't exist: web answers 404, never 200. Once is enough.
-            path="/health-simulated-failure"
-            attempts=1
+            # Under /health/, so it passes the sign-in gate (web/src/proxy.ts),
+            # but no route answers it: a 404, never 200. Once is enough.
+            path="/health/simulated-failure"
+            deadline=$SECONDS
           fi
           echo "url=${url}${path}" >> "$GITHUB_OUTPUT"
           echo "Checking ${url}${path}"
           status=""
-          for attempt in $(seq 1 "$attempts"); do
-            status="$(curl --silent --output /dev/null --max-time 30 --write-out '%{http_code}' "${url}${path}" || true)"
+          attempt=0
+          while :; do
+            attempt=$((attempt + 1))
+            status="$(curl --silent --output /dev/null --max-time 20 --write-out '%{http_code}' "${url}${path}" || true)"
             # curl writes 000 when nothing answered.
             [ "$status" = "000" ] && status=""
             if [ "$status" = "200" ]; then
@@ -88,6 +93,7 @@ jobs:
               exit 0
             fi
             echo "Attempt ${attempt}: ${status:-no answer}"
+            [ "$SECONDS" -ge "$deadline" ] && break
             sleep 10
           done
           echo "up=false" >> "$GITHUB_OUTPUT"

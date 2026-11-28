@@ -465,9 +465,9 @@ flowchart LR
 
 Between deploys, a scheduled workflow asks production's `/health` at 07:00, 12:00 and 18:00 UTC. That route answers 200 only when web can reach the API.
 - **The address:** the repository variable `UPTIME_URL`, else `https://<APP_DOMAIN>` once `APP_DOMAIN_READY` is `true`. It needs no Azure access.
-- **A cold start is allowed for:** like the deploy check, it retries for three minutes.
+- **A cold start is allowed for:** like the deploy check, it retries for three minutes by the clock, with 20 seconds per attempt, well inside the job's 10-minute limit.
 - **When it fails,** it opens an issue labelled `uptime`, assigned to the repository's owner, so GitHub notifies them. A failure while one is open adds a comment. The next check that passes closes it.
-- **A manual run with "simulate a failure"** asks a route that answers 404, to show the alert working.
+- **A manual run with "simulate a failure"** asks `/health/simulated-failure` once, which passes the sign-in gate and answers 404, to show the alert working.
 - **Why not an Azure availability test** (owner, 2026-11-28): those run every 15 minutes at the least, keeping a scale-to-zero app awake. GitHub turns off scheduled workflows in a public repository after 60 days with no activity.
 
 ### Updating Terraform providers
@@ -619,6 +619,7 @@ It bills the owner's Claude subscription through an OAuth token (`claude setup-t
 | Terraform / azurerm / neon / cloudflare provider | 1.17.2 / ~> 5.14 / 0.18.0 / ~> 5.19 | `infra/` only. The Neon provider is community-maintained and pinned exactly. Cloudflare 5 renamed the DNS resource to `cloudflare_dns_record` and wants full record names |
 | Azure CLI | 2.93.0 | In the infra toolbox image, with the `communication` extension 1.14.0 for `scripts/setup-domain.sh`. Dependabot can't see a CLI extension: bump it by hand from `src/communication/setup.py` in Azure/azure-cli-extensions |
 | Trivy | `aquasec/trivy:0.76.2@sha256:…` | The CI image scan (`scripts/scan-image.sh`). Pinned by digest in the script, by hand: Dependabot can't see images named in scripts. Bump to a release published after any advisory on Trivy itself |
+| Postgres client (restore drill) | `postgres:18-alpine@sha256:…` (18.7) | `scripts/restore-drill.sh` (#52), run by the owner. Pinned by digest in the script, by hand, like Trivy's. Bump it with the API's Postgres. |
 | Backup job images | `postgres:18-alpine@sha256:…`, `mcr.microsoft.com/azure-cli:2.92.0@sha256:…` | `infra/modules/backup` only. Pinned by digest in Terraform, by hand: Dependabot can't see images named there. `pg_dump`'s major version must be at least Neon's server version |
 | curl image | `curlimages/curl:8.11.1@sha256:…` | `scripts/setup-domain.sh` only (the host may have no curl). Pinned by digest in the script, by hand: Dependabot can't see images named in scripts |
 | csharp-ls / typescript-language-server / typescript | 0.28.0 / 6.1.0 / 5.9.3 | sbx `toolchain` kit (`.sbx/kits/toolchain/toolchain.dockerfile`); exact pins. Its stages are pinned by digest: `dotnet/sdk:10.0` (the same digest as `api/Dockerfile`; SDK 10.0.404), `node:24-trixie-slim` (Node 24.22.3), `debian:trixie-slim`. Dependabot doesn't watch `.sbx/`: bump these by hand. Claude Code comes with the claude kit's image, and `sandbox.sh` runs `claude update` on every start |
