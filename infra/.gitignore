@@ -6,3 +6,6 @@
 *.tfstate.*
 *.tfplan
 crash.log
+
+# The restore drill's working folder (scripts/restore-drill.sh, #52): a dump holds every member's data.
+.restore-drill/

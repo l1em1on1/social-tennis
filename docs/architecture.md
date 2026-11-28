@@ -461,6 +461,15 @@ flowchart LR
 - **Migrations** still run when the API starts.
 - **The check** requests web's `/health`, which answers 200 only when web reaches the API over the address production uses (#111). It allows three minutes because the first request after a deploy is a cold start of web and then the API. The database isn't touched.
 
+### Uptime (`uptime.yml`, #52)
+
+Between deploys, a scheduled workflow asks production's `/health` at 07:00, 12:00 and 18:00 UTC. That route answers 200 only when web can reach the API.
+- **The address:** the repository variable `UPTIME_URL`, else `https://<APP_DOMAIN>` once `APP_DOMAIN_READY` is `true`. It needs no Azure access.
+- **A cold start is allowed for:** like the deploy check, it retries for three minutes.
+- **When it fails,** it opens an issue labelled `uptime`, assigned to the repository's owner, so GitHub notifies them. A failure while one is open adds a comment. The next check that passes closes it.
+- **A manual run with "simulate a failure"** asks a route that answers 404, to show the alert working.
+- **Why not an Azure availability test** (owner, 2026-11-28): those run every 15 minutes at the least, keeping a scale-to-zero app awake. GitHub turns off scheduled workflows in a public repository after 60 days with no activity.
+
 ### Updating Terraform providers
 
 Because `init` is read-only, changing a provider version is a deliberate step. Edit the constraint in `infra/versions.tf`, then update the lock file and commit it with the change:
