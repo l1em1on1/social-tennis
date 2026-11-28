@@ -197,8 +197,9 @@ DUMP_FILE="$DRILL_DIR/restore.dump"
 
 # toolbox "command" — run in the infra toolbox (docs/runbooks/restore-database.md), signed in to Azure.
 toolbox() { docker compose -f infra/compose.yml run --rm -T infra sh -c "$1"; }
-# Postgres 18.7's client, pinned by digest as images named in scripts are (docs/architecture.md, "Pins").
-POSTGRES_IMAGE="postgres:18-alpine@sha256:0115267ab5a509022df9319c77be365cef335adb71556c75f60f5360ee247e71"
+# The backup job's own Postgres image (infra/modules/backup/main.tf), so pg_restore is the pg_dump that wrote
+# the dumps: a newer dump's archive is refused by an older pg_restore. Bump the two together (docs/architecture.md, "Pins").
+POSTGRES_IMAGE="postgres:18-alpine@sha256:b6972e1115a4ff8eba5d7f7d19184926d1e16d7d1136ae1e1a7ebf286da0f015"
 # pg "command" — run in that client, with the branch's address in $PGURI. Docker takes it by name from this
 # command's environment, so the password is never on a command line, where any local user could read it.
 pg() { PGURI="$BRANCH_URI_FULL" docker run --rm -i -e PGURI -v "$PWD/$DRILL_DIR:/dump" "$POSTGRES_IMAGE" sh -c "$1"; }

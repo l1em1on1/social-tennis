@@ -230,6 +230,7 @@ Statuses that come from middleware rather than a handler are put into the docume
 ├── scripts/
 │   ├── setup-hosting.sh        one-time hosting setup wizard (accounts, state storage, the two deploy identities; `identities` and `tighten` for a setup from before #111)
 │   ├── setup-domain.sh         the club's domain, between deploys: Azure verifies the email DNS, the web certificate is bound
+│   ├── restore-drill.sh        the restore drill (#52): the latest dump into a new, empty Neon branch, checked and timed
 │   └── scan-image.sh           Trivy scan of a built image (CI's image scan)
 ├── sandbox.sh                  host entry point for the Docker Sandbox: sbx version, secrets, create, run
 ├── .sbx/                       Docker Sandbox (sbx) for agents — see .sbx/README.md
@@ -544,7 +545,7 @@ The test host runs the real `Program.cs` — including startup migration — aga
 
 ## CI
 
-Six GitHub Actions workflows: `api.yml` and `web.yml`, one per half of the repo (ADR-0002); `infra.yml` for Terraform; `review.yml`, Claude's review on request; `pages.yml` for the how-to guides and wireframes; and `deploy.yml`, the release flow above. In the three check workflows (`api`, `web`, `infra`) every step is a `docker compose` invocation with the same images and commands as local dev — nothing runs bare on the runner. They run on every PR and every push to `main`; a first `changed paths` job in each decides whether the others have anything to do:
+Seven GitHub Actions workflows: `api.yml` and `web.yml`, one per half of the repo (ADR-0002); `infra.yml` for Terraform; `review.yml`, Claude's review on request; `pages.yml` for the how-to guides and wireframes; `deploy.yml`, the release flow above; and `uptime.yml`, the uptime check (#52). In the three check workflows (`api`, `web`, `infra`) every step is a `docker compose` invocation with the same images and commands as local dev — nothing runs bare on the runner. They run on every PR and every push to `main`; a first `changed paths` job in each decides whether the others have anything to do:
 
 ```mermaid
 flowchart LR
@@ -619,8 +620,7 @@ It bills the owner's Claude subscription through an OAuth token (`claude setup-t
 | Terraform / azurerm / neon / cloudflare provider | 1.17.2 / ~> 5.14 / 0.18.0 / ~> 5.19 | `infra/` only. The Neon provider is community-maintained and pinned exactly. Cloudflare 5 renamed the DNS resource to `cloudflare_dns_record` and wants full record names |
 | Azure CLI | 2.93.0 | In the infra toolbox image, with the `communication` extension 1.14.0 for `scripts/setup-domain.sh`. Dependabot can't see a CLI extension: bump it by hand from `src/communication/setup.py` in Azure/azure-cli-extensions |
 | Trivy | `aquasec/trivy:0.76.2@sha256:…` | The CI image scan (`scripts/scan-image.sh`). Pinned by digest in the script, by hand: Dependabot can't see images named in scripts. Bump to a release published after any advisory on Trivy itself |
-| Postgres client (restore drill) | `postgres:18-alpine@sha256:…` (18.7) | `scripts/restore-drill.sh` (#52), run by the owner. Pinned by digest in the script, by hand, like Trivy's. Bump it with the API's Postgres. |
-| Backup job images | `postgres:18-alpine@sha256:…`, `mcr.microsoft.com/azure-cli:2.92.0@sha256:…` | `infra/modules/backup` only. Pinned by digest in Terraform, by hand: Dependabot can't see images named there. `pg_dump`'s major version must be at least Neon's server version |
+| Backup job images | `postgres:18-alpine@sha256:…`, `mcr.microsoft.com/azure-cli:2.92.0@sha256:…` | `infra/modules/backup` only. Pinned by digest in Terraform, by hand: Dependabot can't see images named there. `pg_dump`'s major version must be at least Neon's server version The restore drill (`scripts/restore-drill.sh`, #52) uses the same `postgres` digest for `pg_restore`, which refuses a newer `pg_dump`'s archive: bump both together. |
 | curl image | `curlimages/curl:8.11.1@sha256:…` | `scripts/setup-domain.sh` only (the host may have no curl). Pinned by digest in the script, by hand: Dependabot can't see images named in scripts |
 | csharp-ls / typescript-language-server / typescript | 0.28.0 / 6.1.0 / 5.9.3 | sbx `toolchain` kit (`.sbx/kits/toolchain/toolchain.dockerfile`); exact pins. Its stages are pinned by digest: `dotnet/sdk:10.0` (the same digest as `api/Dockerfile`; SDK 10.0.404), `node:24-trixie-slim` (Node 24.22.3), `debian:trixie-slim`. Dependabot doesn't watch `.sbx/`: bump these by hand. Claude Code comes with the claude kit's image, and `sandbox.sh` runs `claude update` on every start |
 | Azure.Communication.Email | 1.1.0 | The API's only mail provider SDK (ADR-0020) |
