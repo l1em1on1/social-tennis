@@ -13,6 +13,7 @@ import {
   FIXTURE_LEAGUE_MANAGER,
   FIXTURE_MANAGER,
   FIXTURE_MEMBER,
+  FIXTURE_MEMBER_PLAYER_ID,
   FIXTURE_NEWCOMER,
   FIXTURE_OUTSIDER,
   FIXTURE_RUNNING_GAME_IDS,
@@ -179,11 +180,24 @@ test.describe("a member, with a child on the same login", () => {
   test("When you're free, as a Player in the League", async ({ page }, testInfo) => {
     await as(page, testInfo, FIXTURE_MEMBER, `/leagues/${FIXTURE_RUNNING_LEAGUE_ID}/availability`);
     await expect(h1(page, "When you're free")).toBeVisible();
-    // From today, 20 November: the usual week's Tuesday evening, and the days Alex set differently.
-    await expect(page.getByRole("combobox", { name: "Thursday 19 November" })).toHaveCount(0);
-    await expect(page.getByRole("combobox", { name: "Tuesday 24 November" })).toHaveValue("usual");
-    await expect(page.getByRole("combobox", { name: "Thursday 26 November" })).toHaveValue("window");
-    await expect(page.getByRole("combobox", { name: "Saturday 28 November" })).toHaveValue("no");
+    await expect(page.getByText("Mon–Fri 18:00–22:00 · Sat–Sun any time")).toBeVisible();
+    // From today, 20 November: the days Alex picked, each with its time.
+    await expect(page.getByRole("checkbox", { name: "Thursday 19 November" })).toBeDisabled();
+    await expect(page.getByRole("checkbox", { name: "Tuesday 24 November" })).toBeChecked();
+    await expect(page.getByRole("list", { name: "Your days" }).getByRole("listitem")).toHaveText([
+      /^Tue 24 Nov · 18:00–22:00 default/,
+      /^Thu 26 Nov · 10:00–12:00 own time/,
+      /^Fri 27 Nov · any time own time/,
+      /^Sat 28 Nov · any time default/,
+    ]);
+    await expectNoSeriousA11yViolations(page);
+  });
+
+  test("Default times, as a Player", async ({ page }, testInfo) => {
+    await as(page, testInfo, FIXTURE_MEMBER, `/profiles/${FIXTURE_MEMBER_PLAYER_ID}/default-times`);
+    await expect(h1(page, "Default times")).toBeVisible();
+    await expect(page.getByLabel("Monday, from")).toHaveValue("18:00");
+    await expect(page.getByLabel("Saturday, from")).not.toBeVisible();
     await expectNoSeriousA11yViolations(page);
   });
 

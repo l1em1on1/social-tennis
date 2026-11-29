@@ -28,6 +28,8 @@ export const FIXTURE_OUTSIDER = "olly.outside@example.com";
 export const FIXTURE_TODAY = "2026-11-20";
 
 const id = (kind: string, n: number) => `00000000-0000-4000-8000-f${kind}${String(n).padStart(10, "0")}`;
+/** Alex Morgan, FIXTURE_MEMBER's first Player (`member(1, …)` below). */
+export const FIXTURE_MEMBER_PLAYER_ID = id("b", 1);
 
 /** Fixed, so the Admin page marks the fixture Admin's own row as theirs. */
 export const FIXTURE_USER_IDS: Record<string, string> = {
@@ -753,43 +755,28 @@ export const fixtureGameAvailability: Record<string, Schemas["GameAvailability"]
   [G.ellaNia]: { shared: [], notGiven: [ella.name] },
 };
 
-/** Each Player's usual week (#276), by Player: Alex is usually free on Tuesday evenings and all Saturday. */
-export const fixtureUsualWeeks: Record<string, Schemas["UsualWeekDay"][]> = {
-  [alex.playerId]: [
-    { weekday: "Tuesday", from: "18:00:00", to: "22:00:00" },
-    { weekday: "Saturday", from: null, to: null },
-  ],
+/** Each Player's default times (#276), by Player: Alex's weekday evenings, and any time at weekends. */
+export const fixtureDefaultTimes: Record<string, Schemas["WeekdayTimes"][]> = {
+  [alex.playerId]: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"].map((weekday) => ({
+    weekday: weekday as Schemas["Weekday"],
+    from: "18:00:00",
+    to: "22:00:00",
+  })),
 };
 
-/** One day as the API gives it: [date, set by the Player, free, from, to]. */
-const day = (date: string, own: boolean, free: boolean, from: string | null = null, to: string | null = null) => ({ date, own, free, from, to });
-
 /**
- * Each Player's days in a League's current Stage (#9, #276), by League and Player, written out as the API
- * gives them: Alex's in Summer Ladder's November Stage. Tuesdays and Saturdays come from the usual week;
- * Alex set Thursday 26 for the morning, Friday 27 free any time, and Saturday 28 not free.
+ * The days each Player picked in a League's current Stage (#9, #276), by League and Player, as the API gives them:
+ * Alex's in Summer Ladder's November Stage. Tuesday 24 at the weekday default, Thursday 26 in a morning of its own,
+ * Friday 27 any time, and Saturday 28 at the weekend default.
  */
 export const fixtureStageDays: Record<string, Record<string, Schemas["AvailabilityDay"][]>> = {
   [summerLadder.id]: {
-    [alex.playerId]: Array.from({ length: 30 }, (_, index) => {
-      const date = `2026-11-${String(index + 1).padStart(2, "0")}`;
-      const set: Record<string, Schemas["AvailabilityDay"]> = {
-        "2026-11-26": day(date, true, true, "10:00:00", "12:00:00"),
-        "2026-11-27": day(date, true, true),
-        "2026-11-28": day(date, true, false),
-      };
-      // 1 November 2026 is a Sunday: Tuesdays are the 3rd, 10th, 17th and 24th; Saturdays the 7th, 14th and 21st.
-      const tuesdays = [3, 10, 17, 24];
-      const saturdays = [7, 14, 21];
-      return (
-        set[date] ??
-        (tuesdays.includes(index + 1)
-          ? day(date, false, true, "18:00:00", "22:00:00")
-          : saturdays.includes(index + 1)
-            ? day(date, false, true)
-            : day(date, false, false))
-      );
-    }),
+    [alex.playerId]: [
+      { date: "2026-11-24", times: "Default", from: "18:00:00", to: "22:00:00" },
+      { date: "2026-11-26", times: "Window", from: "10:00:00", to: "12:00:00" },
+      { date: "2026-11-27", times: "AnyTime", from: null, to: null },
+      { date: "2026-11-28", times: "Default", from: null, to: null },
+    ],
   },
 };
 

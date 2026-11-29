@@ -24,7 +24,7 @@ import {
   fixtureUsers,
   fixtureDateSetBy,
   fixtureStageDays,
-  fixtureUsualWeeks,
+  fixtureDefaultTimes,
   fixtureGameAvailability,
 } from "./fixture";
 
@@ -214,8 +214,8 @@ export const handlers = [
     return response(200).json({ leagues, page: wholeList(leagues.length) });
   }),
 
-  // A Player's days in a League's current Stage (#9, #276), each with what counts on it, as the fixture writes
-  // them out. Saving them is a write: 501.
+  // The days a Player picked in a League's current Stage (#9, #276), each with its time, as the fixture writes them
+  // out. Saving them is a write: 501.
   http.get("/leagues/{leagueId}/players/{playerId}/availability", ({ request, params, response }) => {
     const league = fixtureLeaguePages[params.leagueId];
     const ladder = fixtureLadders[params.leagueId];
@@ -235,12 +235,12 @@ export const handlers = [
     });
   }),
 
-  // A Player's usual week (#276), for the User who holds them. Saving it is a write: 501.
-  http.get("/players/{playerId}/usual-week", ({ request, params, response }) => {
+  // A Player's default times (#276), for the User who holds them. Saving them is a write: 501.
+  http.get("/players/{playerId}/default-times", ({ request, params, response }) => {
     if (!playerIdsOf(emailOf(request) ?? "").has(params.playerId)) {
       return response(404).empty();
     }
-    return response(200).json({ days: fixtureUsualWeeks[params.playerId] ?? [] });
+    return response(200).json({ days: fixtureDefaultTimes[params.playerId] ?? [] });
   }),
 
   // The Leagues of the Player's Clubs, and the ones they're in (#5, #7).

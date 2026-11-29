@@ -1169,36 +1169,22 @@ export async function markTie(formData: FormData) {
 /** A whole day as the API takes it: YYYY-MM-DD. */
 const isDay = (value: unknown): value is string => typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value);
 
-/** A day's or weekday's choice on the free-time form (#276), as the API takes it; none for "as usual" or nonsense. */
-function windowChoice(
-  formData: FormData,
-  name: string,
-): { free: boolean; from: string | null; to: string | null } | "usual" | "invalid" | null {
-  const choice = formData.get(name);
+/** A "From – to" in the form (#276): both times, in order, as the API takes them; "invalid" otherwise. */
+function windowOf(formData: FormData, name: string): { from: string; to: string } | "invalid" {
   const from = formData.get(`${name}-from`);
   const to = formData.get(`${name}-to`);
-  switch (choice) {
-    case "usual":
-      return "usual";
-    case "no":
-      return { free: false, from: null, to: null };
-    case "any":
-      return { free: true, from: null, to: null };
-    case "window":
-      // Both ends, the second after the first: the API says so too, but a refusal here keeps the rest of the form's work.
-      return isTime(from) && isTime(to) && hhmm(from) < hhmm(to) ? { free: true, from: hhmm(from), to: hhmm(to) } : "invalid";
-    default:
-      return null;
-  }
+  // Both ends, the second after the first: the API says so too, but a refusal here keeps the rest of the form's work.
+  return isTime(from) && isTime(to) && hhmm(from) < hhmm(to) ? { from: hhmm(from), to: hhmm(to) } : "invalid";
 }
 
 /**
- * A Player saves when they're free (#9, #276): their usual week, which stands
- * in every League, and the days of this League's Stage they set differently,
- * replacing the last ones; a day "as usual" follows the week. The Player is
- * the one this login acts as, checked against the ones it holds; the API
- * checks again. A window without both times, or ending before it starts,
- * saves nothing and says so.
+ * A Player saves the days they're free in their League's current Stage (#9,
+ * #276): every day ticked, each at the default time for its weekday, any
+ * time, or its own window, replacing the last ones. A day not ticked isn't
+ * free, whatever its row in the list still says; a day ticked with no row
+ * (a new tick, without script) takes its default. The Player is the one this
+ * login acts as, checked against the ones it holds; the API checks again. A
+ * window without both times, or ending before it starts, saves nothing.
  */
 export async function saveAvailability(formData: FormData) {
   const leagueId = formData.get("leagueId");
@@ -1207,20 +1193,22 @@ export async function saveAvailability(formData: FormData) {
   const viewer = await getViewer();
   if (!viewer.players.some((player) => player.id === playerId)) return;
 
-  const week = WEEKDAYS.map((weekday) => ({ weekday, choice: windowChoice(formData, `usual-${weekday}`) }));
-  const days = formData
-    .getAll("day")
-    .filter(isDay)
-    .map((date) => ({ date, choice: windowChoice(formData, `day-${date}`) }));
-  if ([...week, ...days].some((entry) => entry.choice === "invalid")) {
+  const days = [...new Set(formData.getAll("dates").filter(isDay))].map((date) => {
+    const times = formData.get(`times-${date}`);
+    if (times === "Window") {
+      const window = windowOf(formData, `times-${date}`);
+      return window === "invalid" ? ("invalid" as const) : { date, times: "Window" as const, ...window };
+    }
+    return { date, times: times === "AnyTime" ? ("AnyTime" as const) : ("Default" as const), from: null, to: null };
+  });
+  if (days.includes("invalid")) {
     redirect(`/leagues/${leagueId}/availability?saved=invalid`);
   }
 
   const api = await apiWithSession();
-  // The days first: if the Stage refuses them, nothing is saved, the week included.
   const { response } = await api.PUT("/leagues/{leagueId}/players/{playerId}/availability", {
     params: { path: { leagueId, playerId } },
-    body: { days: days.flatMap(({ date, choice }) => (typeof choice === "object" && choice ? [{ date, ...choice }] : [])) },
+    body: { days: days.flatMap((day) => (day === "invalid" ? [] : [day])) },
   });
   // 400: a day the Stage no longer takes; 404/409: the Stage closed meanwhile. The page shows how things stand.
   if (response.status === 400 || response.status === 404 || response.status === 409) {
@@ -1229,22 +1217,44 @@ export async function saveAvailability(formData: FormData) {
   if (!response.ok) {
     throw new Error(`PUT /leagues/${leagueId}/players/${playerId}/availability failed with ${response.status}`);
   }
-  // Only a form with the whole week sets it: a form without one leaves the week as it was.
-  if (week.every(({ choice }) => choice !== null)) {
-    const usual = await api.PUT("/players/{playerId}/usual-week", {
-      params: { path: { playerId } },
-      body: {
-        days: week.flatMap(({ weekday, choice }) =>
-          typeof choice === "object" && choice?.free ? [{ weekday, from: choice.from, to: choice.to }] : [],
-        ),
-      },
-    });
-    if (!usual.response.ok) {
-      throw new Error(`PUT /players/${playerId}/usual-week failed with ${usual.response.status}`);
-    }
-  }
   revalidatePath("/", "layout");
   redirect(`/leagues/${leagueId}/availability?saved=1`);
+}
+
+/**
+ * A Player's default times (#276): for each weekday any time or a window,
+ * the time a day they pick takes unless it has its own. The Player is one
+ * this login holds; the API checks again. A window without both times, or
+ * ending before it starts, saves nothing. Back to the page, and to the
+ * League the Player came from, if any.
+ */
+export async function saveDefaultTimes(formData: FormData) {
+  const playerId = formData.get("playerId");
+  const leagueId = formData.get("leagueId");
+  if (!isId(playerId)) return;
+  const viewer = await getViewer();
+  if (!viewer.players.some((player) => player.id === playerId)) return;
+  const back = `/profiles/${playerId}/default-times${isId(leagueId) ? `?league=${leagueId}&` : "?"}`;
+
+  const days = WEEKDAYS.flatMap((weekday) => {
+    if (formData.get(`default-${weekday}`) !== "Window") return [];
+    const window = windowOf(formData, `default-${weekday}`);
+    return [window === "invalid" ? ("invalid" as const) : { weekday, ...window }];
+  });
+  if (days.includes("invalid")) {
+    redirect(`${back}saved=invalid`);
+  }
+
+  const api = await apiWithSession();
+  const { response } = await api.PUT("/players/{playerId}/default-times", {
+    params: { path: { playerId } },
+    body: { days: days.flatMap((day) => (day === "invalid" ? [] : [day])) },
+  });
+  if (!response.ok) {
+    throw new Error(`PUT /players/${playerId}/default-times failed with ${response.status}`);
+  }
+  revalidatePath("/", "layout");
+  redirect(`${back}saved=1`);
 }
 
 /**

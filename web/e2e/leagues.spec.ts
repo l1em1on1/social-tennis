@@ -837,6 +837,17 @@ test.describe("with a Player whose name is one long word", () => {
     const card = (await longPage.locator("section").filter({ has: editButton }).boundingBox())!;
     expect(edit.x + edit.width).toBeLessThanOrEqual(card.x + card.width);
     await expectNoSidewaysScroll(longPage, "Profiles");
+    // Default times (#276), with a window's two time boxes showing.
+    await longPage.getByRole("link", { name: "Default times" }).click();
+    await longPage.getByRole("group", { name: "Monday" }).getByText("From – to").click();
+    await expect(longPage.getByLabel("Monday, from")).toBeVisible();
+    await expectNoSidewaysScroll(longPage, "Default times");
+    // The League's free days, with a picked day open at a time of its own.
+    await longPage.goto(`${ladderUrl}/availability`);
+    await longPage.locator('input[name="dates"]:not([disabled])').first().locator("xpath=..").click();
+    await longPage.getByRole("button", { name: /^Change / }).first().click();
+    await longPage.getByRole("list", { name: "Your days" }).getByText("From – to").first().click();
+    await expectNoSidewaysScroll(longPage, "the League's free days");
     await longContext.close();
 
     // The ladder again, with its standings filled in.
@@ -1268,57 +1279,74 @@ test("two Players say when they're free, see the time that suits both, and agree
   await expect(page.getByRole("status").filter({ hasText: "has started" })).toBeVisible();
   const ladder = new URL(page.url()).pathname.replace("/manage/leagues/", "/leagues/");
 
-  // Each choice by its picker's name: "Usually on Thursday" or "Thursday 12 December", "any" or a window.
-  const setFree = async (who: Page, choices: Record<string, "any" | [string, string]>) => {
-    await who.goto(`${ladder}/availability`);
-    await expect(who.getByRole("heading", { name: "When you're free", level: 1 })).toBeVisible();
-    for (const [name, choice] of Object.entries(choices)) {
-      await who.getByRole("combobox", { name, exact: true }).selectOption(choice === "any" ? "any" : "window");
-      if (choice !== "any") {
-        await who.getByLabel(`${name}, from`).fill(choice[0]);
-        await who.getByLabel(`${name}, to`).fill(choice[1]);
-      }
-    }
+  // The day's box is visually hidden: a person taps the day it labels.
+  const tick = (who: Page, day: string) => who.getByRole("checkbox", { name: day }).locator("xpath=..").click();
+  // A listed day's own window, behind its "Change".
+  const ownTime = async (who: Page, day: string, from: string, to: string) => {
+    await who.getByRole("button", { name: `Change ${day}` }).click();
+    await who.getByRole("group", { name: day }).getByText("From – to").click();
+    await who.getByLabel(`${day}, from`).fill(from);
+    await who.getByLabel(`${day}, to`).fill(to);
+  };
+  const save = async (who: Page) => {
     await who.getByRole("button", { name: "Save when you're free" }).click();
     await expect(who.getByRole("status").filter({ hasText: "Saved." })).toBeVisible();
   };
+  const days = (who: Page) => who.getByRole("list", { name: "Your days" }).getByRole("listitem");
 
-  // Una is usually free on Thursday evenings, and on Tuesday the 10th all day; Vic on the 12th from 19:00, and the 13th.
+  // Una's default times, on her profile: Thursday evenings. They don't make any day free.
   const unaContext = await browser.newContext();
   const unaPage = await unaContext.newPage();
   await logIn(unaPage, testInfo, una.email);
-  await setFree(unaPage, { "Usually on Thursday": ["18:00", "22:00"], "Tuesday 10 December": "any" });
-  // React resets the form after each save: the page keeps what was saved, so a second save there keeps it too.
-  await expect(unaPage.getByRole("combobox", { name: "Usually on Thursday" })).toHaveValue("window");
-  await expect(unaPage.getByRole("combobox", { name: "Tuesday 10 December" })).toHaveValue("any");
-  await unaPage.getByRole("combobox", { name: "Wednesday 11 December" }).selectOption("any");
-  await unaPage.getByRole("button", { name: "Save when you're free" }).click();
+  await unaPage.goto("/profiles");
+  await unaPage.getByRole("link", { name: "Default times" }).click();
+  await expect(unaPage.getByRole("heading", { name: "Default times", level: 1 })).toBeVisible();
+  await unaPage.getByRole("group", { name: "Thursday" }).getByText("From – to").click();
+  await unaPage.getByLabel("Thursday, from").fill("18:00");
+  await unaPage.getByLabel("Thursday, to").fill("22:00");
+  await unaPage.getByRole("button", { name: "Save default times" }).click();
   await expect(unaPage.getByRole("status").filter({ hasText: "Saved." })).toBeVisible();
-  // This save came back to the same address, so the page wasn't mounted afresh: the form's reset must keep it.
-  await expect(unaPage.getByRole("combobox", { name: "Wednesday 11 December" })).toHaveValue("any");
-  await unaPage.reload();
-  await expect(unaPage.getByRole("combobox", { name: "Usually on Thursday" })).toHaveValue("window");
-  await expect(unaPage.getByLabel("Usually on Thursday, from")).toHaveValue("18:00");
-  await expect(unaPage.getByRole("combobox", { name: "Tuesday 10 December" })).toHaveValue("any");
-  await expect(unaPage.getByRole("combobox", { name: "Wednesday 11 December" })).toHaveValue("any");
-  await expect(unaPage.getByRole("combobox", { name: "Thursday 19 December" })).toHaveValue("usual");
-  await expect(unaPage.getByRole("combobox", { name: "Thursday 19 December" })).toHaveText(/As usual: 18:00–22:00/);
   await expectNoSeriousA11yViolations(unaPage);
+
+  // She picks Tuesday the 10th and Thursday the 12th: each takes its default.
+  await unaPage.goto(`${ladder}/availability`);
+  await expect(unaPage.getByRole("heading", { name: "When you're free", level: 1 })).toBeVisible();
+  await expect(unaPage.getByText("Mon–Wed any time · Thu 18:00–22:00 · Fri–Sun any time")).toBeVisible();
+  await expect(days(unaPage)).toHaveCount(0);
+  await tick(unaPage, "Tuesday 10 December");
+  await tick(unaPage, "Thursday 12 December");
+  await expect(days(unaPage)).toHaveText([/^Tue 10 Dec · any time default/, /^Thu 12 Dec · 18:00–22:00 default/]);
+  await save(unaPage);
+  // Saved, the page starts afresh from what was saved; a second save there keeps it, and a day's own time
+  // survives its row being folded away.
+  await tick(unaPage, "Wednesday 11 December");
+  await ownTime(unaPage, "Wednesday 11 December", "09:00", "11:00");
+  await unaPage.getByRole("button", { name: "Done with Wednesday 11 December" }).click();
+  await save(unaPage);
+  await unaPage.reload();
+  await expect(days(unaPage)).toHaveText([
+    /^Tue 10 Dec · any time default/,
+    /^Wed 11 Dec · 09:00–11:00 own time/,
+    /^Thu 12 Dec · 18:00–22:00 default/,
+  ]);
+  await expectNoSeriousA11yViolations(unaPage);
+
+  // Vic: a window that ends before it starts saves nothing, and says so.
   const vicContext = await browser.newContext();
   const vicPage = await vicContext.newPage();
   await logIn(vicPage, testInfo, vic.email);
-  // A window that ends before it starts saves nothing, the usual week included, and says so.
   await vicPage.goto(`${ladder}/availability`);
-  await vicPage.getByRole("combobox", { name: "Usually on Monday" }).selectOption("any");
-  await vicPage.getByRole("combobox", { name: "Saturday 14 December" }).selectOption("window");
-  await vicPage.getByLabel("Saturday 14 December, from").fill("20:00");
-  await vicPage.getByLabel("Saturday 14 December, to").fill("18:00");
+  await tick(vicPage, "Saturday 14 December");
+  await ownTime(vicPage, "Saturday 14 December", "20:00", "18:00");
   await vicPage.getByRole("button", { name: "Save when you're free" }).click();
   await expect(vicPage.getByRole("alert").filter({ hasText: "Nothing was saved." })).toBeVisible();
   await vicPage.reload();
-  await expect(vicPage.getByRole("combobox", { name: "Usually on Monday" })).toHaveValue("no");
-  await expect(vicPage.getByRole("combobox", { name: "Saturday 14 December" })).toHaveValue("usual");
-  await setFree(vicPage, { "Thursday 12 December": ["19:00", "23:00"], "Friday 13 December": "any" });
+  await expect(vicPage.getByRole("checkbox", { name: "Saturday 14 December" })).not.toBeChecked();
+  // He picks the 12th from 19:00 to 23:00, and the 13th at his default, any time.
+  await tick(vicPage, "Thursday 12 December");
+  await ownTime(vicPage, "Thursday 12 December", "19:00", "23:00");
+  await tick(vicPage, "Friday 13 December");
+  await save(vicPage);
 
   // Vic opens their Game: the 12th suits both from 19:00 to 22:00, and the form starts there.
   await vicPage.goto(ladder);

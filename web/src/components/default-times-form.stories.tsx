@@ -1,0 +1,32 @@
+import type { Meta, StoryObj } from "@storybook/nextjs-vite";
+import { expect } from "storybook/test";
+import { DefaultTimesForm } from "./default-times-form";
+
+const meta = {
+  title: "Forms/DefaultTimesForm",
+  component: DefaultTimesForm,
+  args: {
+    playerId: "00000000-0000-4000-8000-000000000002",
+    defaults: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"].map((weekday) => ({
+      weekday: weekday as "Monday",
+      from: "18:00:00",
+      to: "22:00:00",
+    })),
+  },
+} satisfies Meta<typeof DefaultTimesForm>;
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+/** Weekday evenings, weekends any time: a weekday with no time is any time. */
+export const WeekdayEvenings: Story = {
+  play: async ({ canvas, userEvent }) => {
+    const monday = canvas.getByRole("group", { name: "Monday" });
+    await expect(canvas.getAllByRole("radio", { name: "From – to", checked: true })).toHaveLength(5);
+    await expect(canvas.getAllByRole("radio", { name: "Any time", checked: true })).toHaveLength(2);
+    await expect(canvas.getByLabelText("Monday, from")).toHaveValue("18:00");
+    await expect(canvas.getByLabelText("Saturday, from")).not.toBeVisible();
+    await userEvent.click(canvas.getAllByRole("radio", { name: "Any time" })[0]);
+    await expect(canvas.getByLabelText("Monday, from")).not.toBeVisible();
+    await expect(monday).toBeVisible();
+  },
+};
