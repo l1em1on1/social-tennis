@@ -142,11 +142,20 @@ The exit code is 0 when the job finished, 1 when it failed, 2 for an unknown nam
 
 The PoC runs on Azure Container Apps with a Neon Postgres database, both scaled to zero when idle (ADR-0019). Terraform in `infra/` creates all of it, run from a toolbox image so nothing is installed on the host.
 
-One-time setup, for the steps only a person can do (accounts, state storage, the GitHub identity):
+One-time setup, for the steps only a person can do (accounts, state storage, the two deploy identities):
 
 ```sh
 bash scripts/setup-hosting.sh
 ```
+
+After the first deploy, `bash scripts/setup-hosting.sh tighten` swaps in a Neon key for the one project.
+
+**On a setup from before #111,** plan and apply shared one identity with Contributor on the whole subscription. To split them, in this order, with no deploy running:
+
+1. Run `bash scripts/setup-hosting.sh identities`. It creates plan's identity and its role, and gives apply's its scoped roles. It takes nothing away. Then wait about 10 minutes for the roles to apply.
+2. Merge the PR that splits them (#111 part 2), then deploy. The plan should show only the images. Before step 1, plan has no identity and fails, with nothing applied.
+3. Run `bash scripts/setup-hosting.sh tighten`. It takes back the subscription-wide Contributor and apply's trust from `production-plan`, then asks for the project's Neon key.
+4. Deploy again: this checks that apply works inside `social-tennis` alone.
 
 Then, from the repo root:
 
