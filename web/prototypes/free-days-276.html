@@ -1,0 +1,388 @@
+<title>Free Days Prototype</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@800&family=Figtree:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: one phone-width column (max 420px), the app's Hard court tokens; a floating variant switcher at the bottom. PROTOTYPE (#276). */
+:root {
+  --bg: #e6f0fa; --surface: #ffffff; --surface-muted: #d9e7f5;
+  --fg: #0b1f3a; --fg-muted: #43587a; --border: #b9cfe6; --border-strong: #5b7aa1;
+  --accent: #0b57a8; --accent-fg: #ffffff; --accent-muted: #d8e8fb;
+  --ball: #dff04a; --ball-fg: #0b1f3a; --danger: #b42318;
+  --switch-bg: #0b1f3a; --switch-fg: #ffffff;
+  --display: "Big Shoulders Display", "Arial Narrow", sans-serif;
+  --text: "Figtree", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #071426; --surface: #0f2139; --surface-muted: #18314f;
+  --fg: #eaf2fc; --fg-muted: #a9bfdb; --border: #274569; --border-strong: #6f8fb7;
+  --accent: #8cc2ff; --accent-fg: #071426; --accent-muted: #123459;
+  --ball: #dff04a; --ball-fg: #0b1f3a; --danger: #ff9385;
+  --switch-bg: #eaf2fc; --switch-fg: #071426; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #071426; --surface: #0f2139; --surface-muted: #18314f;
+  --fg: #eaf2fc; --fg-muted: #a9bfdb; --border: #274569; --border-strong: #6f8fb7;
+  --accent: #8cc2ff; --accent-fg: #071426; --accent-muted: #123459;
+  --ball: #dff04a; --ball-fg: #0b1f3a; --danger: #ff9385;
+  --switch-bg: #eaf2fc; --switch-fg: #071426; color-scheme: dark }
+
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--fg); font: 16px/1.45 var(--text);
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 16px calc(96px + env(safe-area-inset-bottom, 0px)); }
+.col { max-width: 420px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+h1 { font: 800 2.4rem/1 var(--display); margin: 0; text-wrap: balance; letter-spacing: .01em; }
+h2 { font: 700 1.05rem/1.2 var(--text); margin: 0; }
+.muted { color: var(--fg-muted); }
+.small { font-size: .875rem; }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+.banner { background: var(--accent-muted); border: 1px dashed var(--border-strong); border-radius: 10px; padding: 10px 12px; font-size: .85rem; }
+.banner b { font-weight: 700; }
+a, .link { color: var(--accent); font-weight: 600; text-decoration: underline; background: none; border: 0; padding: 0; font: inherit; cursor: pointer; }
+button { font: inherit; }
+.btn { min-height: 44px; border-radius: 8px; border: 1px solid var(--accent); background: var(--accent); color: var(--accent-fg); font-weight: 700; padding: 0 16px; cursor: pointer; }
+.btn.secondary { background: transparent; color: var(--accent); }
+.btn.danger { background: transparent; color: var(--danger); border-color: var(--danger); }
+.btn.full { width: 100%; }
+.btn:focus-visible, .day:focus-visible, .seg button:focus-visible, input:focus-visible { outline: 3px solid var(--ball); outline-offset: 2px; }
+
+/* The month grid every variant shares: 7 columns, 44px targets. */
+.weekdays, .grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.weekdays span { text-align: center; font-size: .72rem; color: var(--fg-muted); letter-spacing: .06em; text-transform: uppercase; }
+.day { position: relative; min-height: 48px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); color: var(--fg);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; cursor: pointer; padding: 2px 0; font-variant-numeric: tabular-nums; }
+.day .n { font-weight: 700; font-size: .95rem; line-height: 1; }
+.day .t { font-size: .62rem; line-height: 1; opacity: .9; }
+.day[disabled] { opacity: .35; cursor: default; }
+.day.on { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
+.day.own::after { content: ""; position: absolute; top: 4px; right: 4px; width: 7px; height: 7px; border-radius: 50%; background: var(--ball); box-shadow: 0 0 0 1px var(--ball-fg); }
+.day.sel { outline: 3px dashed var(--ball-fg); outline-offset: -3px; }
+:root[data-theme="dark"] .day.sel, :root:not([data-theme="light"]) .day.sel { outline-color: var(--ball); }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: .78rem; color: var(--fg-muted); }
+.legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -1px; margin-right: 4px; border: 1px solid var(--border); }
+.legend i.on { background: var(--accent); border-color: var(--accent); }
+.legend i.own { background: var(--ball); border-color: var(--ball-fg); border-radius: 50%; }
+
+/* Times: a segmented choice, then two time boxes in a 2-column grid that fits 320px. */
+.seg { display: grid; grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr)); border: 1px solid var(--border-strong); border-radius: 8px; overflow: hidden; }
+.seg button { min-height: 44px; border: 0; border-left: 1px solid var(--border-strong); background: var(--surface); color: var(--fg); font-size: .85rem; font-weight: 600; cursor: pointer; padding: 0 4px; }
+.seg button:first-child { border-left: 0; }
+.seg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-fg); }
+.times { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.times label { display: flex; flex-direction: column; gap: 4px; font-size: .8rem; color: var(--fg-muted); }
+input[type="time"] { min-height: 44px; width: 100%; min-width: 0; border: 1px solid var(--border-strong); border-radius: 8px; background: var(--surface); color: var(--fg); font: inherit; padding: 0 8px; }
+
+/* B's list of picked days. */
+.picked { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.picked li { border-top: 1px solid var(--border); padding: 10px 0; display: flex; flex-direction: column; gap: 8px; }
+.picked li:first-child { border-top: 0; }
+.row { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; }
+.row .what { min-width: 0; }
+.tag { font-size: .75rem; padding: 2px 8px; border-radius: 999px; background: var(--surface-muted); color: var(--fg-muted); white-space: nowrap; }
+.tag.own { background: var(--ball); color: var(--ball-fg); }
+
+/* A's sheet and C's action bar sit over the page. */
+.scrim { position: fixed; inset: 0; background: rgb(5 20 40 / .45); z-index: 20; }
+.sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 21; background: var(--surface); border-radius: 16px 16px 0 0; border-top: 1px solid var(--border);
+  padding: 16px max(16px, env(safe-area-inset-right, 0px)) calc(16px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); }
+.sheet .inner { max-width: 420px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
+.radios { display: flex; flex-direction: column; gap: 6px; }
+.radios label { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 10px; border: 1px solid var(--border); border-radius: 8px; cursor: pointer; }
+.radios input { width: 18px; height: 18px; accent-color: var(--accent); }
+.actionbar { position: sticky; bottom: calc(72px + env(safe-area-inset-bottom, 0px)); z-index: 5; background: var(--surface); border: 2px solid var(--accent); border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 10px; box-shadow: 0 10px 24px -14px rgb(5 40 90 / .8); }
+.choices { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.choices .btn { font-size: .85rem; padding: 0 6px; }
+
+/* The prototype's own panels: not part of the design. */
+details.state { font-size: .8rem; border: 1px dashed var(--border-strong); border-radius: 10px; padding: 8px 12px; }
+details.state summary { cursor: pointer; font-weight: 700; }
+details.state pre { margin: 8px 0 0; white-space: pre-wrap; word-break: break-word; font: .78rem/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; }
+.switch { position: fixed; z-index: 30; left: 50%; transform: translateX(-50%); bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+  display: flex; align-items: center; gap: 4px; background: var(--switch-bg); color: var(--switch-fg); border-radius: 999px; padding: 4px; box-shadow: 0 8px 24px -8px rgb(0 0 0 / .6); max-width: calc(100vw - 24px); }
+.switch button { min-width: 44px; min-height: 44px; border-radius: 999px; border: 0; background: transparent; color: inherit; font-size: 1.1rem; cursor: pointer; }
+.switch .label { font-size: .82rem; font-weight: 700; padding: 0 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (prefers-reduced-motion: no-preference) { .sheet { animation: up .18s ease-out; } @keyframes up { from { transform: translateY(24px); opacity: .6; } } }
+</style>
+
+<div class="col" id="app"></div>
+<div class="switch" role="toolbar" aria-label="Prototype variants">
+  <button type="button" id="prev" aria-label="Previous variant">◀</button>
+  <span class="label" id="vlabel"></span>
+  <button type="button" id="next" aria-label="Next variant">▶</button>
+</div>
+
+<script>
+// PROTOTYPE for #276 part 2 — throwaway. Nothing is saved; state lives in memory.
+// The profile holds default times per weekday only; a League's days are always picked by hand.
+const WEEK = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+const YEAR = 2026, MONTH = 11, DAYS = 31, TODAY = 2; // December 2026; today is Wed 2 Dec.
+const VARIANTS = [
+  { key: "variant-a", name: "A · Tap a day, then its times" },
+  { key: "variant-b", name: "B · Calendar, then a list" },
+  { key: "variant-c", name: "C · Select days, then apply" },
+];
+
+// Default times from the Player's profile: a window, or null for any time.
+const defaults = { Monday: ["18:00", "22:00"], Tuesday: ["18:00", "22:00"], Wednesday: ["18:00", "22:00"], Thursday: ["18:00", "22:00"], Friday: ["18:00", "22:00"], Saturday: null, Sunday: null };
+// Picked days: date -> { mode: "usual" | "any" | "window", from, to }.
+let picked = new Map([[8, { mode: "usual" }], [10, { mode: "window", from: "19:00", to: "21:00" }], [12, { mode: "usual" }], [19, { mode: "any" }]]);
+let selected = new Set(); // C's selection
+let open = null;          // A's sheet: the day open, or null
+let expanded = null;      // B's row open
+let view = "variant-a";
+let back = "variant-a";   // where the profile page returns to
+
+const weekdayOf = d => WEEK[(new Date(Date.UTC(YEAR, MONTH, d)).getUTCDay() + 6) % 7];
+const short = d => `${weekdayOf(d).slice(0, 3)} ${d} Dec`;
+const long = d => `${weekdayOf(d)} ${d} December`;
+const win = w => (w ? `${w[0]}–${w[1]}` : "any time");
+const usualOf = d => defaults[weekdayOf(d)];
+const timesOf = d => { const p = picked.get(d); return p.mode === "usual" ? usualOf(d) : p.mode === "any" ? null : [p.from, p.to]; };
+const tiny = w => (w ? `${w[0].slice(0, 2)}–${w[1].slice(0, 2)}` : "all day");
+const el = (html) => { const t = document.createElement("template"); t.innerHTML = html.trim(); return t.content; };
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+function header() {
+  const summary = summarise();
+  return `
+    <div class="banner"><b>Prototype</b> for #276: nothing here is saved. Use ◀ ▶ below to compare the three ways of setting times.</div>
+    <div style="display:flex;flex-direction:column;gap:4px">
+      <h1>When you're free</h1>
+      <p class="muted" style="margin:0">Alex Morgan · Stage 2, 1–31 Dec 2026</p>
+    </div>
+    <div class="card">
+      <div class="row"><h2>Your default times</h2><button class="link small" data-go="profile">Change</button></div>
+      <p class="small muted" style="margin:0">${esc(summary)}. A day you pick takes the time for its weekday; change any day here.</p>
+    </div>`;
+}
+function summarise() {
+  const groups = [];
+  WEEK.forEach((w, i) => {
+    const key = win(defaults[w]);
+    const last = groups[groups.length - 1];
+    if (last && last.key === key && last.end === i - 1) { last.end = i; } else groups.push({ key, start: i, end: i });
+  });
+  return groups.map(g => `${WEEK[g.start].slice(0, 3)}${g.end > g.start ? "–" + WEEK[g.end].slice(0, 3) : ""} ${g.key}`).join(" · ");
+}
+
+// The shared grid: each variant says how a day looks and what a tap does.
+function grid(look, label) {
+  const lead = (new Date(Date.UTC(YEAR, MONTH, 1)).getUTCDay() + 6) % 7;
+  let cells = Array.from({ length: lead }, () => `<span></span>`).join("");
+  for (let d = 1; d <= DAYS; d++) {
+    const past = d < TODAY;
+    const l = look(d);
+    cells += `<button type="button" class="day ${l.cls}" data-day="${d}" ${past ? "disabled" : ""} aria-pressed="${l.pressed}" aria-label="${esc(label(d))}">
+      <span class="n">${d}</span><span class="t">${l.t || "&nbsp;"}</span></button>`;
+  }
+  return `<div class="weekdays">${WEEK.map(w => `<span aria-hidden="true">${w[0]}</span>`).join("")}</div><div class="grid" role="group" aria-label="December 2026">${cells}</div>`;
+}
+const pickedLook = d => {
+  if (!picked.has(d)) return { cls: "", pressed: "false", t: "" };
+  const own = picked.get(d).mode !== "usual";
+  return { cls: "on" + (own ? " own" : ""), pressed: "true", t: tiny(timesOf(d)) };
+};
+const legend = `<div class="legend"><span><i class="on"></i>picked</span><span><i class="own"></i>own times, not the default</span><span>Past days can't be picked.</span></div>`;
+
+function segTimes(id, mode, from, to, usualLabel) {
+  const opts = [["usual", usualLabel], ["any", "Any time"], ["window", "From – to"]];
+  return `
+    <div class="seg" role="group" aria-label="Times" style="--n:3">${opts.map(([v, t]) => `<button type="button" data-seg="${id}" data-mode="${v}" aria-pressed="${mode === v}">${esc(t)}</button>`).join("")}</div>
+    <div class="times" ${mode === "window" ? "" : "hidden"}>
+      <label>From<input type="time" id="${id}-from" value="${from || "18:00"}"></label>
+      <label>To<input type="time" id="${id}-to" value="${to || "20:00"}"></label>
+    </div>`;
+}
+
+// ── A: tap an empty day to pick it; tap a picked day for a sheet with its times. ──
+function variantA() {
+  let html = header() + `<div class="card">
+    <h2>December 2026</h2>
+    <p class="small muted" style="margin:0">Tap the days you could play. Tap a picked day to change its time or take it off.</p>
+    ${grid(pickedLook, d => picked.has(d) ? `${long(d)}, picked, ${win(timesOf(d))}` : `${long(d)}, not picked`)}${legend}</div>`;
+  if (open !== null) {
+    const p = picked.get(open);
+    const usual = usualOf(open);
+    html += `<div class="scrim" data-close></div><div class="sheet" role="dialog" aria-label="${esc(long(open))}"><div class="inner">
+      <div class="row"><h2>${esc(long(open))}</h2><button class="link small" data-close>Close</button></div>
+      <div class="radios">
+        <label><input type="radio" name="a-mode" value="usual" ${p.mode === "usual" ? "checked" : ""}> Default for ${weekdayOf(open)}s (${win(usual)})</label>
+        <label><input type="radio" name="a-mode" value="any" ${p.mode === "any" ? "checked" : ""}> Any time</label>
+        <label><input type="radio" name="a-mode" value="window" ${p.mode === "window" ? "checked" : ""}> From – to</label>
+      </div>
+      <div class="times" ${p.mode === "window" ? "" : "hidden"} id="a-times">
+        <label>From<input type="time" id="a-from" value="${p.from || "18:00"}"></label>
+        <label>To<input type="time" id="a-to" value="${p.to || "20:00"}"></label>
+      </div>
+      <button class="btn full" data-a-done>Done</button>
+      <button class="btn danger full" data-a-remove>Not free that day</button>
+    </div></div>`;
+  }
+  return html;
+}
+
+// ── B: the calendar only picks; the picked days are a list below, each with its time. One Save. ──
+function variantB() {
+  const days = [...picked.keys()].sort((a, b) => a - b);
+  const rows = days.map(d => {
+    const p = picked.get(d);
+    const own = p.mode !== "usual";
+    const body = expanded === d ? `<div style="display:flex;flex-direction:column;gap:8px">${segTimes("b" + d, p.mode, p.from, p.to, "Default")}</div>` : "";
+    return `<li><div class="row"><div class="what"><b>${short(d)}</b> <span class="muted">· ${win(timesOf(d))}</span> <span class="tag ${own ? "own" : ""}">${own ? "own time" : "default"}</span></div>
+      <button class="link small" data-b-toggle="${d}" aria-expanded="${expanded === d}">${expanded === d ? "Done" : "Change"}</button></div>${body}</li>`;
+  }).join("");
+  return header() + `<div class="card">
+    <h2>December 2026</h2>
+    <p class="small muted" style="margin:0">Tap the days you could play; tap again to take one off.</p>
+    ${grid(pickedLook, d => `${long(d)}, ${picked.has(d) ? "picked" : "not picked"}`)}${legend}</div>
+    <div class="card"><h2>Your days (${days.length})</h2>
+      ${days.length ? `<ul class="picked">${rows}</ul>` : `<p class="small muted" style="margin:0">None picked yet.</p>`}
+    </div>
+    <button class="btn full" data-save>Save when you're free</button>`;
+}
+
+// ── C: tap days to select them (dashed), then one bar applies a choice to all of them. ──
+function variantC() {
+  const look = d => { const l = pickedLook(d); if (selected.has(d)) l.cls += " sel"; l.pressed = String(selected.has(d)); return l; };
+  const n = selected.size;
+  const only = n === 1 ? [...selected][0] : null;
+  const bar = n ? `<div class="actionbar" role="region" aria-label="Selected days">
+      <div class="row"><b>${n} day${n > 1 ? "s" : ""} selected</b><button class="link small" data-c-clear>Clear</button></div>
+      <div class="choices">
+        <button class="btn" data-c="usual">Free, default time${only ? ` (${win(usualOf(only))})` : ""}</button>
+        <button class="btn" data-c="any">Free any time</button>
+        <button class="btn secondary" data-c="window">Free from – to…</button>
+        <button class="btn danger" data-c="no">Not free</button>
+      </div>
+      <div class="times" id="c-times" hidden>
+        <label>From<input type="time" id="c-from" value="18:00"></label>
+        <label>To<input type="time" id="c-to" value="20:00"></label>
+      </div>
+      <button class="btn full" id="c-apply" hidden>Apply to ${n} day${n > 1 ? "s" : ""}</button>
+    </div>` : "";
+  return header() + `<div class="card">
+    <h2>December 2026</h2>
+    <p class="small muted" style="margin:0">Tap days to select them, then choose what they are. Select a whole week away and mark it in one go.</p>
+    ${grid(look, d => `${long(d)}, ${picked.has(d) ? "picked, " + win(timesOf(d)) : "not picked"}${selected.has(d) ? ", selected" : ""}`)}${legend}</div>${bar}`;
+}
+
+// ── The profile page: default times per weekday, any time or a window. ──
+function profile() {
+  return `
+    <div class="banner"><b>Prototype</b>: the Player's profile, its own page (Profiles → Alex Morgan → Default times).</div>
+    <div style="display:flex;flex-direction:column;gap:4px"><h1>Default times</h1><p class="muted" style="margin:0">Alex Morgan · in every league</p></div>
+    <p class="small" style="margin:0">When you pick a day in a league, it takes the time for its weekday. This doesn't say which days you play: you still pick those in each league.</p>
+    <div class="card">${WEEK.map(w => `
+      <div style="display:flex;flex-direction:column;gap:6px;padding-bottom:10px;border-bottom:1px solid var(--border)">
+        <b>${w}</b>
+        <div class="seg" role="group" aria-label="${w}" style="--n:2">
+          <button type="button" data-p="${w}" data-mode="any" aria-pressed="${!defaults[w]}">Any time</button>
+          <button type="button" data-p="${w}" data-mode="window" aria-pressed="${!!defaults[w]}">From – to</button>
+        </div>
+        <div class="times" ${defaults[w] ? "" : "hidden"}>
+          <label>From<input type="time" data-pf="${w}" value="${defaults[w] ? defaults[w][0] : "18:00"}"></label>
+          <label>To<input type="time" data-pt="${w}" value="${defaults[w] ? defaults[w][1] : "22:00"}"></label>
+        </div>
+      </div>`).join("")}
+    </div>
+    <button class="btn full" data-go="${back}">Save default times</button>
+    <button class="btn secondary full" data-go="${back}">Back to the league</button>`;
+}
+
+function stateDump() {
+  const days = [...picked.keys()].sort((a, b) => a - b).map(d => {
+    const p = picked.get(d);
+    return `${short(d)}: ${p.mode === "usual" ? "default → " + win(usualOf(d)) : p.mode === "any" ? "own: any time" : `own: ${p.from}–${p.to}`}`;
+  });
+  return `<details class="state"><summary>What would be saved</summary><pre>Default times (profile):
+${WEEK.map(w => `  ${w.padEnd(9)} ${win(defaults[w])}`).join("\n")}
+
+Picked days (this league's Stage): ${days.length ? "\n  " + days.join("\n  ") : "none"}
+Days not picked: not free.</pre></details>`;
+}
+
+function render() {
+  const app = document.getElementById("app");
+  const html = view === "profile" ? profile() : view === "variant-b" ? variantB() : view === "variant-c" ? variantC() : variantA();
+  app.replaceChildren(el(html + stateDump()));
+  const v = VARIANTS.find(x => x.key === view);
+  document.getElementById("vlabel").textContent = v ? v.name : "Profile · Default times";
+  const focusFrom = document.getElementById("a-from");
+  if (open !== null && document.querySelector(".sheet")) document.querySelector(".sheet button, .sheet input").focus({ preventScroll: true });
+}
+
+function go(key) {
+  if (key !== "profile") back = key;
+  view = key; open = null; expanded = null; selected.clear();
+  if (location.hash !== "#" + key) history.replaceState(null, "", "#" + key);
+  render();
+  window.scrollTo({ top: 0 });
+}
+
+document.addEventListener("click", e => {
+  const t = e.target.closest("button, [data-close]");
+  if (!t) return;
+  if (t.dataset.go) return go(t.dataset.go);
+  if (t.dataset.day) {
+    const d = +t.dataset.day;
+    if (view === "variant-a") { if (picked.has(d)) open = d; else picked.set(d, { mode: "usual" }); }
+    else if (view === "variant-b") { if (picked.has(d)) { picked.delete(d); if (expanded === d) expanded = null; } else picked.set(d, { mode: "usual" }); }
+    else if (view === "variant-c") { selected.has(d) ? selected.delete(d) : selected.add(d); }
+    return render();
+  }
+  if (t.hasAttribute("data-close")) { open = null; return render(); }
+  if (t.hasAttribute("data-a-done")) {
+    const mode = document.querySelector('input[name="a-mode"]:checked').value;
+    picked.set(open, mode === "window" ? { mode, from: document.getElementById("a-from").value, to: document.getElementById("a-to").value } : { mode });
+    open = null; return render();
+  }
+  if (t.hasAttribute("data-a-remove")) { picked.delete(open); open = null; return render(); }
+  if (t.dataset.bToggle) { const d = +t.dataset.bToggle; if (expanded === d) { saveB(d); expanded = null; } else { if (expanded !== null) saveB(expanded); expanded = d; } return render(); }
+  if (t.dataset.seg) {
+    const id = t.dataset.seg, d = +id.slice(1), mode = t.dataset.mode;
+    const p = picked.get(d);
+    picked.set(d, mode === "window" ? { mode, from: p.from || "18:00", to: p.to || "20:00" } : { mode });
+    return render();
+  }
+  if (t.hasAttribute("data-save")) { if (expanded !== null) saveB(expanded); expanded = null; t.textContent = "Saved (prototype)"; return; }
+  if (t.dataset.c) {
+    const c = t.dataset.c;
+    if (c === "window") { document.getElementById("c-times").hidden = false; document.getElementById("c-apply").hidden = false; return; }
+    selected.forEach(d => { if (c === "no") picked.delete(d); else picked.set(d, { mode: c }); });
+    selected.clear(); return render();
+  }
+  if (t.id === "c-apply") { const from = document.getElementById("c-from").value, to = document.getElementById("c-to").value; selected.forEach(d => picked.set(d, { mode: "window", from, to })); selected.clear(); return render(); }
+  if (t.hasAttribute("data-c-clear")) { selected.clear(); return render(); }
+  if (t.dataset.p) {
+    const w = t.dataset.p;
+    defaults[w] = t.dataset.mode === "window" ? (defaults[w] || ["18:00", "22:00"]) : null;
+    return render();
+  }
+});
+function saveB(d) {
+  const p = picked.get(d); if (!p || p.mode !== "window") return;
+  const f = document.getElementById(`b${d}-from`), to = document.getElementById(`b${d}-to`);
+  if (f && to) picked.set(d, { mode: "window", from: f.value, to: to.value });
+}
+document.addEventListener("change", e => {
+  const t = e.target;
+  if (t.name === "a-mode") document.getElementById("a-times").hidden = t.value !== "window";
+  if (t.dataset.pf) defaults[t.dataset.pf] = [t.value, defaults[t.dataset.pf]?.[1] || "22:00"];
+  if (t.dataset.pt) defaults[t.dataset.pt] = [defaults[t.dataset.pt]?.[0] || "18:00", t.value];
+});
+document.addEventListener("keydown", e => {
+  if (e.target.closest("input, textarea, [contenteditable]")) return;
+  if (e.key === "Escape" && open !== null) { open = null; render(); }
+  if (e.key === "ArrowLeft") cycle(-1);
+  if (e.key === "ArrowRight") cycle(1);
+});
+function cycle(step) {
+  const i = Math.max(0, VARIANTS.findIndex(v => v.key === (view === "profile" ? back : view)));
+  go(VARIANTS[(i + step + VARIANTS.length) % VARIANTS.length].key);
+}
+document.getElementById("prev").addEventListener("click", () => cycle(-1));
+document.getElementById("next").addEventListener("click", () => cycle(1));
+window.addEventListener("hashchange", () => { const k = location.hash.slice(1); if (k && k !== view && (k === "profile" || VARIANTS.some(v => v.key === k))) go(k); });
+const start = location.hash.slice(1);
+go(start === "profile" || VARIANTS.some(v => v.key === start) ? start : "variant-a");
+</script>
