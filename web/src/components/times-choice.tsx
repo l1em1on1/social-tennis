@@ -9,8 +9,9 @@ const subscribe = () => () => {};
 
 /**
  * One choice of times (#276): a row of radio buttons styled as a segmented
- * control ("Default", "Any time", "From – to"), and a From and a To time box
- * in two columns that fit a 320px screen. Without script the boxes always
+ * control (the caller's options, e.g. "Usual", "Any time", "From – to"),
+ * and a From and a To time box in two columns that fit a 320px screen.
+ * Without script the boxes always
  * show, so a window can always be given; once script runs they show only
  * for "From – to". They're never `required`: a row folded away by its list
  * would then block the save with no message, so the server checks instead.
