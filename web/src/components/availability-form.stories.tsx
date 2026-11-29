@@ -33,8 +33,9 @@ export const PickedDays: Story = {
   play: async ({ canvas }) => {
     await expect(canvas.getByRole("checkbox", { name: "Tuesday 24 November" })).toBeChecked();
     await expect(canvas.getByRole("checkbox", { name: "Wednesday 25 November" })).not.toBeChecked();
-    // Before today: shown, but it can't be picked.
-    await expect(canvas.getByRole("checkbox", { name: "Thursday 19 November" })).toBeDisabled();
+    // The calendar starts today, under its weekday: the days before it, which can't be picked, aren't shown.
+    await expect(canvas.getAllByRole("checkbox")[0]).toHaveAccessibleName("Friday 20 November");
+    await expect(canvas.queryByRole("checkbox", { name: "Thursday 19 November" })).toBeNull();
     const list = canvas.getByRole("list", { name: "Your days" });
     await expect(within(list).getAllByRole("listitem").map((item) => item.querySelector("p")?.textContent)).toEqual([
       "Tue 24 Nov · 18:00–22:00 usual",

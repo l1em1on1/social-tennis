@@ -44,8 +44,9 @@ const CHOICES = [
 /**
  * The days a Player is free in their League's current Stage, and each one's
  * time (#9, #276; owner, 2026-11-29, prototype B). A calendar of tick boxes
- * picks the days, from today to the last the Stage takes; a day not ticked
- * isn't free. Below, every picked day is listed with its time: the Player's
+ * picks the days, from today to the last the Stage takes, and shows only
+ * those, each under its weekday; a day not ticked isn't free. Below, every
+ * picked day is listed with its time: the Player's
  * default for its weekday, any time, or its own "From – to", behind
  * "Change". One save sends them all, replacing the last ones.
  *
@@ -117,8 +118,8 @@ export function AvailabilityForm({
     <form action={saveAvailability} className="flex flex-col gap-6">
       <input type="hidden" name="leagueId" value={leagueId} />
       <input type="hidden" name="playerId" value={playerId} />
-      {/* Whole months, from the one holding today: the days before it, or before the Stage, can't be picked. */}
-      {months(`${firstShown.slice(0, 8)}01`, lastDay).map((month) => (
+      {/* Only the days that can be picked (owner, 2026-11-29): from today, or the Stage's first day, to its last. */}
+      {months(firstShown, lastDay).map((month) => (
         <fieldset key={month.name} className="flex min-w-0 flex-col gap-1">
           <legend className="mb-2 font-semibold">{month.name}</legend>
           <div aria-hidden="true" className="grid grid-cols-7 gap-1 text-center text-xs text-fg-muted">
@@ -129,21 +130,20 @@ export function AvailabilityForm({
             ))}
           </div>
           <div className="grid grid-cols-7 gap-1">
-            {/* Monday first: a month starting later in the week leaves gaps before it. */}
+            {/* Monday first: a month, or the calendar, starting later in the week leaves gaps before it. */}
             {Array.from({ length: (asDate(month.days[0]).getUTCDay() + 6) % 7 }, (_, gap) => (
               <span key={`gap-${gap}`} />
             ))}
             {month.days.map((date) => (
               <label
                 key={date}
-                className="flex h-11 min-w-0 cursor-pointer items-center justify-center rounded-md border border-border text-sm font-medium tabular-nums has-[:checked]:border-accent has-[:checked]:bg-accent has-[:checked]:text-accent-fg has-[:disabled]:cursor-default has-[:disabled]:opacity-40 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-ball"
+                className="flex h-11 min-w-0 cursor-pointer items-center justify-center rounded-md border border-border text-sm font-medium tabular-nums has-[:checked]:border-accent has-[:checked]:bg-accent has-[:checked]:text-accent-fg has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-ball"
               >
                 <input
                   type="checkbox"
                   name="dates"
                   value={date}
                   checked={picked.has(date)}
-                  disabled={date < firstShown}
                   onChange={(event) => toggle(date, event.target.checked)}
                   aria-label={say(date, { weekday: "long", day: "numeric", month: "long" })}
                   className="sr-only"

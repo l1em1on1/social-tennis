@@ -181,8 +181,9 @@ test.describe("a member, with a child on the same login", () => {
     await as(page, testInfo, FIXTURE_MEMBER, `/leagues/${FIXTURE_RUNNING_LEAGUE_ID}/availability`);
     await expect(h1(page, "Your availability")).toBeVisible();
     await expect(page.getByText("Mon–Fri 18:00–22:00 · Sat–Sun any time")).toBeVisible();
-    // From today, 20 November: the days Alex picked, each with its time.
-    await expect(page.getByRole("checkbox", { name: "Thursday 19 November" })).toBeDisabled();
+    // From today, 20 November, the first day shown: the days Alex picked, each with its time.
+    await expect(page.getByRole("checkbox").first()).toHaveAccessibleName("Friday 20 November");
+    await expect(page.getByRole("checkbox", { name: "Thursday 19 November" })).toHaveCount(0);
     await expect(page.getByRole("checkbox", { name: "Tuesday 24 November" })).toBeChecked();
     await expect(page.getByRole("list", { name: "Your days" }).getByRole("listitem")).toHaveText([
       /^Tue 24 Nov · 18:00–22:00 usual/,
