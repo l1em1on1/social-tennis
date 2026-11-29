@@ -67,6 +67,10 @@ namespace SocialTennis.Api.Migrations
                 name: "CK_AvailableDays_AnyTime",
                 table: "AvailableDays");
 
+            // Before #276 part 2 a day with no window was free any time, and NotFree = true meant not free:
+            // an "any time" day must become false, not "not free", when its column goes back to NotFree.
+            migrationBuilder.Sql("""UPDATE "AvailableDays" SET "AnyTime" = false WHERE "AnyTime";""");
+
             migrationBuilder.RenameColumn(
                 name: "AnyTime",
                 table: "AvailableDays",

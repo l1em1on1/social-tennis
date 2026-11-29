@@ -26,7 +26,7 @@ export function TimesChoice({
   choice,
   from,
   to,
-  onPick,
+  onChange,
 }: {
   name: string;
   /** What it's for, read before each control: "Tuesday", "Tuesday 8 December". */
@@ -36,11 +36,14 @@ export function TimesChoice({
   choice: string;
   from?: string | null;
   to?: string | null;
-  /** Told of each pick, so a summary beside it can follow. */
-  onPick?: (choice: string) => void;
+  /** Told of each change, choice or times, so a summary beside it can follow. */
+  onChange?: (value: { choice: string; from: string; to: string }) => void;
 }) {
   const [picked, setPicked] = useState(choice);
   const group = useRef<HTMLFieldSetElement>(null);
+  const fromBox = useRef<HTMLInputElement>(null);
+  const toBox = useRef<HTMLInputElement>(null);
+  const report = (next: string) => onChange?.({ choice: next, from: fromBox.current?.value ?? "", to: toBox.current?.value ?? "" });
   const scripted = useSyncExternalStore(
     subscribe,
     () => true,
@@ -76,7 +79,7 @@ export function TimesChoice({
               defaultChecked={option.value === choice}
               onChange={() => {
                 setPicked(option.value);
-                onPick?.(option.value);
+                report(option.value);
               }}
               className="sr-only"
             />
@@ -88,8 +91,10 @@ export function TimesChoice({
         <label className="flex min-w-0 flex-col gap-1 text-sm text-fg-muted">
           From
           <input
+            ref={fromBox}
             type="time"
             name={`${name}-from`}
+            onChange={() => report(picked)}
             aria-label={`${label}, from`}
             defaultValue={from ? hhmm(from) : ""}
             className="min-h-11 w-full min-w-0 rounded-md border border-border-strong bg-surface px-2 text-base text-fg"
@@ -98,8 +103,10 @@ export function TimesChoice({
         <label className="flex min-w-0 flex-col gap-1 text-sm text-fg-muted">
           To
           <input
+            ref={toBox}
             type="time"
             name={`${name}-to`}
+            onChange={() => report(picked)}
             aria-label={`${label}, to`}
             defaultValue={to ? hhmm(to) : ""}
             className="min-h-11 w-full min-w-0 rounded-md border border-border-strong bg-surface px-2 text-base text-fg"

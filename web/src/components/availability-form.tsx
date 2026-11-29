@@ -87,8 +87,9 @@ export function AvailabilityForm({
   const saved = new Map(days.filter((day) => day.date >= today).map((day) => [day.date, day]));
   const [picked, setPicked] = useState(() => new Set(saved.keys()));
   const [open, setOpen] = useState<string | null>(null);
-  // Each listed day's choice as it changes, for its summary line.
-  const [choices, setChoices] = useState(() => new Map<string, DayTimes>([...saved].map(([date, day]) => [date, day.times])));
+  // Each listed day's choice and times as they change, for its summary line. A day unticked forgets them: ticked
+  // again, its row starts afresh from what was saved, and so does its summary.
+  const [edits, setEdits] = useState(() => new Map<string, { choice: DayTimes; from: string; to: string }>());
   const defaultFor = (date: string) => {
     const time = defaults.find((day) => day.weekday === weekdayOf(date));
     return describeWindow(time?.from, time?.to);
@@ -96,13 +97,21 @@ export function AvailabilityForm({
   const firstShown = today > firstDay ? today : firstDay;
   const listed = [...picked].filter((date) => date >= today).sort();
 
-  const toggle = (date: string, on: boolean) =>
+  const toggle = (date: string, on: boolean) => {
     setPicked((current) => {
       const next = new Set(current);
       if (on) next.add(date);
       else next.delete(date);
       return next;
     });
+    if (!on) {
+      setEdits((current) => {
+        const next = new Map(current);
+        next.delete(date);
+        return next;
+      });
+    }
+  };
 
   return (
     <form action={saveAvailability} className="flex flex-col gap-6">
@@ -156,14 +165,18 @@ export function AvailabilityForm({
           <ul aria-label="Your days" className="flex flex-col divide-y divide-border">
             {listed.map((date) => {
               const day = saved.get(date);
-              const choice = choices.get(date) ?? "Default";
+              const edit = edits.get(date);
+              const choice = edit?.choice ?? day?.times ?? "Default";
+              // The times being entered, else those saved; a window still being typed reads as its own time.
+              const from = edit ? edit.from : day?.times === "Window" ? day.from : null;
+              const to = edit ? edit.to : day?.times === "Window" ? day.to : null;
               const time =
                 choice === "Default"
                   ? defaultFor(date)
                   : choice === "AnyTime"
                     ? "any time"
-                    : day?.times === "Window"
-                      ? describeWindow(day.from, day.to)
+                    : from && to
+                      ? describeWindow(from, to)
                       : "its own time";
               // Without script every row is open, so its choice can be changed.
               const expanded = !scripted || open === date;
@@ -207,7 +220,9 @@ export function AvailabilityForm({
                       choice={day?.times ?? "Default"}
                       from={day?.times === "Window" ? day.from : null}
                       to={day?.times === "Window" ? day.to : null}
-                      onPick={(next) => setChoices((current) => new Map(current).set(date, next as DayTimes))}
+                      onChange={(next) =>
+                        setEdits((current) => new Map(current).set(date, { ...next, choice: next.choice as DayTimes }))
+                      }
                     />
                   </div>
                 </li>

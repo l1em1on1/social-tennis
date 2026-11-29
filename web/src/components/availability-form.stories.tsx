@@ -73,3 +73,25 @@ export const TwoMonths: Story = {
     await expect(canvas.getByText("None picked yet: tick the days you could play.")).toBeVisible();
   },
 };
+
+/** A day's summary says what Save sends: the times being typed show, and a day unticked then ticked again starts afresh. */
+export const SummaryMatchesTheChoice: Story = {
+  play: async ({ canvas, userEvent }) => {
+    const list = canvas.getByRole("list", { name: "Your days" });
+    const tuesday = () => within(list).getByText("Tue 24 Nov").closest("p")!;
+    // Times typed for Thursday's own window show once its row is folded away.
+    await userEvent.click(canvas.getByRole("button", { name: "Change Thursday 26 November" }));
+    await userEvent.clear(canvas.getByLabelText("Thursday 26 November, to"));
+    await userEvent.type(canvas.getByLabelText("Thursday 26 November, to"), "13:00");
+    await userEvent.click(canvas.getByRole("button", { name: "Done with Thursday 26 November" }));
+    await expect(within(list).getByText("Thu 26 Nov").closest("p")).toHaveTextContent("Thu 26 Nov · 10:00–13:00 own time");
+    // Tuesday set to any time, then unticked and ticked again: back to its default, in the summary and the choice.
+    await userEvent.click(canvas.getByRole("button", { name: "Change Tuesday 24 November" }));
+    await userEvent.click(within(canvas.getByRole("group", { name: "Tuesday 24 November" })).getByRole("radio", { name: "Any time" }));
+    await expect(tuesday()).toHaveTextContent("Tue 24 Nov · any time own time");
+    await userEvent.click(canvas.getByRole("checkbox", { name: "Tuesday 24 November" }));
+    await userEvent.click(canvas.getByRole("checkbox", { name: "Tuesday 24 November" }));
+    await expect(tuesday()).toHaveTextContent("Tue 24 Nov · 18:00–22:00 default");
+    await expect(within(canvas.getByRole("group", { name: "Tuesday 24 November" })).getByRole("radio", { name: "Default" })).toBeChecked();
+  },
+};
