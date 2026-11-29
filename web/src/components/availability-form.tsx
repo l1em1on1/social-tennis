@@ -114,6 +114,11 @@ export function AvailabilityForm({
     }
   };
 
+  // A last Stage held up past the League's end has no day left to pick (#10): nothing to tick, so nothing to save.
+  if (firstShown > lastDay) {
+    return <p className="text-sm text-fg-muted">No days left to pick in this Stage.</p>;
+  }
+
   return (
     <form action={saveAvailability} className="flex flex-col gap-6">
       <input type="hidden" name="leagueId" value={leagueId} />
@@ -167,7 +172,7 @@ export function AvailabilityForm({
               const day = saved.get(date);
               const edit = edits.get(date);
               const choice = edit?.choice ?? day?.times ?? "Default";
-              // The times being entered, else those saved; a window still being typed reads as its own time.
+              // The times being entered, else those saved; a window still being typed asks for its times.
               const from = edit ? edit.from : day?.times === "Window" ? day.from : null;
               const to = edit ? edit.to : day?.times === "Window" ? day.to : null;
               const time =
@@ -177,7 +182,7 @@ export function AvailabilityForm({
                     ? "any time"
                     : from && to
                       ? describeWindow(from, to)
-                      : "its own time";
+                      : "pick your times";
               // Without script every row is open, so its choice can be changed.
               const expanded = !scripted || open === date;
               const long = say(date, { weekday: "long", day: "numeric", month: "long" });

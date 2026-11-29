@@ -55,6 +55,8 @@ export const TickingAndChanging: Story = {
     await userEvent.click(canvas.getByRole("button", { name: "Change Wednesday 25 November" }));
     await userEvent.click(within(canvas.getByRole("group", { name: "Wednesday 25 November" })).getByRole("radio", { name: "From – to" }));
     await expect(canvas.getByLabelText("Wednesday 25 November, from")).toBeVisible();
+    // Its times not given yet: the summary asks for them, in the app's words.
+    await expect(within(list).getByText("Wed 25 Nov").closest("p")).toHaveTextContent("Wed 25 Nov · pick your times changed");
     // A row folded away keeps its fields in the form, so its own time is still sent.
     await userEvent.click(canvas.getByRole("button", { name: "Done with Wednesday 25 November" }));
     await expect(canvas.getByLabelText("Wednesday 25 November, from")).not.toBeVisible();
@@ -94,5 +96,15 @@ export const SummaryMatchesTheChoice: Story = {
     await userEvent.click(canvas.getByRole("checkbox", { name: "Tuesday 24 November" }));
     await expect(tuesday()).toHaveTextContent("Tue 24 Nov · 18:00–22:00 usual");
     await expect(within(canvas.getByRole("group", { name: "Tuesday 24 November" })).getByRole("radio", { name: "Usual" })).toBeChecked();
+  },
+};
+
+/** A last Stage held up past the League's end: no day is left to pick, so there's no calendar and nothing to save. */
+export const NoDaysLeft: Story = {
+  args: { today: "2026-12-02", lastDay: "2026-11-30", days: [] },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText("No days left to pick in this Stage.")).toBeVisible();
+    await expect(canvas.queryByRole("checkbox")).toBeNull();
+    await expect(canvas.queryByRole("button", { name: "Save my days" })).toBeNull();
   },
 };
