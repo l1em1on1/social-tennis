@@ -15,19 +15,19 @@ public partial class ScoreTests
 
     private static DateOnly On(int month, int day) => new(Year, month, day);
 
-    /// <summary>Sets these dates free any time; every other date follows the usual week.</summary>
+    /// <summary>Picks these days, each at the default time for its weekday; no other day is free.</summary>
     private static Task<HttpResponseMessage> FreeOnAsync((HttpClient Client, Guid PlayerId) player, Guid leagueId, params string[] dates) =>
-        SetDaysAsync(player, leagueId, [.. dates.Select(date => (object)new { date, free = true })]);
+        SetDaysAsync(player, leagueId, [.. dates.Select(date => (object)new { date, times = "Default" })]);
 
     private static Task<HttpResponseMessage> SetDaysAsync((HttpClient Client, Guid PlayerId) player, Guid leagueId, object[] days) =>
         player.Client.PutAsJsonAsync($"/leagues/{leagueId}/players/{player.PlayerId}/availability", new { days });
 
-    private static Task<HttpResponseMessage> UsualWeekAsync((HttpClient Client, Guid PlayerId) player, params object[] days) =>
-        player.Client.PutAsJsonAsync($"/players/{player.PlayerId}/usual-week", new { days });
+    private static Task<HttpResponseMessage> DefaultTimesAsync((HttpClient Client, Guid PlayerId) player, params object[] days) =>
+        player.Client.PutAsJsonAsync($"/players/{player.PlayerId}/default-times", new { days });
 
     private static DateOnly[] SharedDates(GameAvailability availability) => [.. availability.Shared.Select(day => day.Date)];
 
-    private static DateOnly[] FreeDates(GetAvailabilityResponse availability) => [.. availability.Days.Where(day => day.Free).Select(day => day.Date)];
+    private static DateOnly[] FreeDates(GetAvailabilityResponse availability) => [.. availability.Days.Select(day => day.Date)];
 
     private static async Task<GetAvailabilityResponse> FreeDaysOfAsync((HttpClient Client, Guid PlayerId) player, Guid leagueId) =>
         (await player.Client.GetFromJsonAsync<GetAvailabilityResponse>($"/leagues/{leagueId}/players/{player.PlayerId}/availability"))!;
@@ -170,7 +170,7 @@ public partial class ScoreTests
 
         var next = await FreeDaysOfAsync(players[0], leagueId);
         Assert.Equal(2, next.Stage.Number);
-        Assert.DoesNotContain(next.Days, day => day.Own || day.Free);
+        Assert.Empty(next.Days);
     }
 
     [Fact]
