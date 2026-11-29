@@ -66,4 +66,5 @@ export const closeStage = pending;
 export const moveTeam = pending;
 export const markTie = pending;
 export const saveAvailability = pending;
+export const saveDefaultTimes = pending;
 export const arrangeGame = pending;
