@@ -75,7 +75,7 @@ export default async function ProfilesPage({ searchParams }: PageProps<"/profile
                     <Link href={`/profiles/${player.id}/default-times`} className="inline-flex min-h-11 items-center self-start font-medium text-accent underline">
                       Your usual week
                     </Link>
-                    <p className="text-fg-muted">The days and times you can normally play</p>
+                    <p className="text-fg-muted">The times you can normally play each day</p>
                   </div>
                   {player.clubs.length === 0 ? (
                     <p className="text-sm text-fg-muted">Not in a club yet</p>

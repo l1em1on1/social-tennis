@@ -22,7 +22,7 @@ These are from #285. Each "before" is the plain or robotic version it replaced.
 | Before | After |
 | --- | --- |
 | When you're free | Your availability |
-| Default times · the time a day you pick in a league takes | Your usual week · The days and times you can normally play |
+| Default times · the time a day you pick in a league takes | Your usual week · The times you can normally play each day |
 | Tick the days you could play. Each takes your default time for its weekday, or give it its own. | Which days could you play? Tick them and we'll use your usual times. If a day's different, just change it. |
 | Saved. Your games show the days and times that suit everyone. | Got it! Your games now show the days that work for everyone. |
 | That didn't save. The Stage changed meanwhile. These are the days it takes now. | Hmm, that didn't save. Things moved while you were picking. Have a look and save again. |
