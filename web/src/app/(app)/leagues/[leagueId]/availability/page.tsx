@@ -11,11 +11,11 @@ import { formatDates } from "@/lib/league";
 import { summariseDefaults } from "@/lib/times";
 import { getViewer } from "@/lib/viewer";
 
-export const metadata: Metadata = { title: "When you're free" };
+export const metadata: Metadata = { title: "Your availability" };
 
 /**
- * When the Acting Player is free in a League's current Stage (#9, #276;
- * owner, 2026-11-29): the days they tick on a calendar, each at their
+ * The Acting Player's availability in a League's current Stage (#9, #276;
+ * owner, 2026-11-29): when they're free, the days they tick on a calendar, each at their
  * default time for its weekday or its own, so each of their Games can show
  * the days and times that suit everyone in it. Their default times are on
  * their profile, linked from here. Only theirs: nobody else sees this. A
@@ -46,14 +46,13 @@ export default async function AvailabilityPage({ params, searchParams }: PagePro
   return (
     <PageColumn>
       <div className="flex flex-col gap-1">
-        <h1 className="text-4xl leading-none font-black break-words">When you&apos;re free</h1>
+        <h1 className="text-4xl leading-none font-black break-words">Your availability</h1>
         <p className="text-fg-muted">
           {acting.name} · Stage {Number(stage.number)}, {formatDates(stage.startDate, stage.endDate)}
         </p>
       </div>
       <p className="text-sm">
-        Tick the days you could play. Each takes your default time for its weekday, or give it its own. Each of your games
-        shows the days and times that suit everyone in it. Only you see this.
+        Tick the days you can play. They get your default times: change any day that&apos;s different. Only you see this.
       </p>
       <div className="flex flex-col gap-1 rounded-md border border-border bg-surface px-4 py-3 text-sm">
         <div className="flex items-center justify-between gap-3">
@@ -69,17 +68,17 @@ export default async function AvailabilityPage({ params, searchParams }: PagePro
       </div>
       {saved === "1" && (
         <p role="status" className="rounded-md border border-success bg-success-muted px-4 py-3 text-sm">
-          Saved. Your games show the days and times that suit everyone.
+          Saved. Your games now show the days that suit everyone.
         </p>
       )}
       {saved === "invalid" && (
         <ErrorState
           title="That didn't save"
-          description="Give each “From – to” both times, the second after the first. Nothing was saved."
+          description="Each “From – to” needs a start and a later end. Nothing was saved."
         />
       )}
       {saved === "refused" && (
-        <ErrorState title="That didn't save" description="The Stage changed meanwhile. These are the days it takes now." />
+        <ErrorState title="That didn't save" description="The Stage changed while you were picking. Check your days and save again." />
       )}
       <AvailabilityForm
         // A save starts it afresh, so its list can't outlive what was saved.

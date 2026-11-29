@@ -233,7 +233,7 @@ export function AvailabilityForm({
       </section>
 
       <SubmitButton fullWidth pendingLabel="Saving…">
-        Save when you&apos;re free
+        Save availability
       </SubmitButton>
     </form>
   );

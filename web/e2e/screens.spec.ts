@@ -177,9 +177,9 @@ test.describe("a member, with a child on the same login", () => {
     await expect(page.getByLabel("Date played")).toHaveValue("2026-11-19");
   });
 
-  test("When you're free, as a Player in the League", async ({ page }, testInfo) => {
+  test("Your availability, as a Player in the League", async ({ page }, testInfo) => {
     await as(page, testInfo, FIXTURE_MEMBER, `/leagues/${FIXTURE_RUNNING_LEAGUE_ID}/availability`);
-    await expect(h1(page, "When you're free")).toBeVisible();
+    await expect(h1(page, "Your availability")).toBeVisible();
     await expect(page.getByText("Mon–Fri 18:00–22:00 · Sat–Sun any time")).toBeVisible();
     // From today, 20 November: the days Alex picked, each with its time.
     await expect(page.getByRole("checkbox", { name: "Thursday 19 November" })).toBeDisabled();

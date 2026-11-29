@@ -91,8 +91,8 @@ export function GameArrangement({
             </p>
           )}
           <p>
-            <Link href={`/leagues/${leagueId}/availability`} className="font-medium text-accent underline">
-              When you&apos;re free
+            <Link href={`/leagues/${leagueId}/availability`} className="inline-flex min-h-11 items-center font-medium text-accent underline">
+              Your availability
             </Link>
           </p>
         </div>

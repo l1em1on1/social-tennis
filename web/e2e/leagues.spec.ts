@@ -786,6 +786,10 @@ test.describe("with a Player whose name is one long word", () => {
     const home = page.getByRole("region", { name: league, exact: true });
     await expect(home).toContainText(long.name);
     await expectNoSidewaysScroll(page, "Home");
+    // "Your availability" (#276): a line of its own below the Stage's deadline, so a phone doesn't break it in two beside it.
+    const deadline = (await home.locator("p", { hasText: "play by" }).boundingBox())!;
+    const availability = (await home.getByRole("link", { name: "Your availability" }).boundingBox())!;
+    expect(availability.y).toBeGreaterThanOrEqual(deadline.y + deadline.height - 1);
 
     // The ladder: each Division's card is the column's width, not the longest word's.
     await home.getByRole("link", { name: "Ladder" }).click();
@@ -842,12 +846,12 @@ test.describe("with a Player whose name is one long word", () => {
     await longPage.getByRole("group", { name: "Monday" }).getByText("From – to").click();
     await expect(longPage.getByLabel("Monday, from")).toBeVisible();
     await expectNoSidewaysScroll(longPage, "Default times");
-    // The League's free days, with a picked day open at a time of its own.
+    // Your availability in the League, with a picked day open at a time of its own.
     await longPage.goto(`${ladderUrl}/availability`);
     await longPage.locator('input[name="dates"]:not([disabled])').first().locator("xpath=..").click();
     await longPage.getByRole("button", { name: /^Change / }).first().click();
     await longPage.getByRole("list", { name: "Your days" }).getByText("From – to").first().click();
-    await expectNoSidewaysScroll(longPage, "the League's free days");
+    await expectNoSidewaysScroll(longPage, "your availability in the League");
     await longContext.close();
 
     // The ladder again, with its standings filled in.
@@ -1289,7 +1293,7 @@ test("two Players say when they're free, see the time that suits both, and agree
     await who.getByLabel(`${day}, to`).fill(to);
   };
   const save = async (who: Page) => {
-    await who.getByRole("button", { name: "Save when you're free" }).click();
+    await who.getByRole("button", { name: "Save availability" }).click();
     await expect(who.getByRole("status").filter({ hasText: "Saved." })).toBeVisible();
   };
   const days = (who: Page) => who.getByRole("list", { name: "Your days" }).getByRole("listitem");
@@ -1310,7 +1314,7 @@ test("two Players say when they're free, see the time that suits both, and agree
 
   // She picks Tuesday the 10th and Thursday the 12th: each takes its default.
   await unaPage.goto(`${ladder}/availability`);
-  await expect(unaPage.getByRole("heading", { name: "When you're free", level: 1 })).toBeVisible();
+  await expect(unaPage.getByRole("heading", { name: "Your availability", level: 1 })).toBeVisible();
   await expect(unaPage.getByText("Mon–Wed any time · Thu 18:00–22:00 · Fri–Sun any time")).toBeVisible();
   await expect(days(unaPage)).toHaveCount(0);
   await tick(unaPage, "Tuesday 10 December");
@@ -1338,7 +1342,7 @@ test("two Players say when they're free, see the time that suits both, and agree
   await vicPage.goto(`${ladder}/availability`);
   await tick(vicPage, "Saturday 14 December");
   await ownTime(vicPage, "Saturday 14 December", "20:00", "18:00");
-  await vicPage.getByRole("button", { name: "Save when you're free" }).click();
+  await vicPage.getByRole("button", { name: "Save availability" }).click();
   await expect(vicPage.getByRole("alert").filter({ hasText: "Nothing was saved." })).toBeVisible();
   await vicPage.reload();
   await expect(vicPage.getByRole("checkbox", { name: "Saturday 14 December" })).not.toBeChecked();

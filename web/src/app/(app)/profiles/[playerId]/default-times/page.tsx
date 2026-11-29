@@ -36,21 +36,21 @@ export default async function DefaultTimesPage({ params, searchParams }: PagePro
     <PageColumn>
       <div className="flex flex-col gap-1">
         <h1 className="text-4xl leading-none font-black break-words">Default times</h1>
-        <p className="text-fg-muted break-words">{player.name} · in every league</p>
+        <p className="text-fg-muted break-words">{player.name} · for all your leagues</p>
       </div>
       <p className="text-sm">
-        When you pick a day you&apos;re free in a league, it takes the time for its weekday. You can give any day its own
-        time there. These don&apos;t say which days you play: you pick those in each league.
+        Your usual hours for each weekday. Days you pick in a league start with these, and you can change any of them
+        there. You still pick the days in each league.
       </p>
       {saved === "1" && (
         <p role="status" className="rounded-md border border-success bg-success-muted px-4 py-3 text-sm">
-          Saved. The days you&apos;ve picked at their default now take these times.
+          Saved. Days you&apos;ve picked now use these, apart from any you&apos;ve changed.
         </p>
       )}
       {saved === "invalid" && (
         <ErrorState
           title="That didn't save"
-          description="Give each “From – to” both times, the second after the first. Nothing was saved."
+          description="Each “From – to” needs a start and a later end. Nothing was saved."
         />
       )}
       <DefaultTimesForm
@@ -61,7 +61,7 @@ export default async function DefaultTimesPage({ params, searchParams }: PagePro
       />
       <div>
         <ButtonLink href={leagueId ? `/leagues/${leagueId}/availability` : "/profiles"} variant="secondary">
-          {leagueId ? "Back to your days" : "Back to Profiles"}
+          {leagueId ? "Back to your availability" : "Back to Profiles"}
         </ButtonLink>
       </div>
     </PageColumn>
