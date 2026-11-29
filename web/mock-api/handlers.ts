@@ -230,7 +230,8 @@ export const handlers = [
     return response(200).json({
       stage: ladder.stage,
       days: fixtureStageDays[params.leagueId]?.[params.playerId] ?? [],
-      lastDay: ladder.stage.endDate,
+      // As the API: past its deadline but open (held up, #10), the days run on to the League's end.
+      lastDay: ladder.stage.endDate < FIXTURE_TODAY ? league.endDate : ladder.stage.endDate,
       today: FIXTURE_TODAY,
     });
   }),
