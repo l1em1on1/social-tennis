@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { PlayerForm } from "@/components/player-form";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
@@ -70,6 +71,12 @@ export default async function ProfilesPage({ searchParams }: PageProps<"/profile
                       </Sheet>
                     </div>
                   </div>
+                  <p className="text-sm">
+                    <Link href={`/profiles/${player.id}/default-times`} className="inline-flex min-h-11 items-center font-medium text-accent underline">
+                      Default times
+                    </Link>
+                    <span className="text-fg-muted"> · the time a day you pick in a league takes</span>
+                  </p>
                   {player.clubs.length === 0 ? (
                     <p className="text-sm text-fg-muted">Not in a club yet</p>
                   ) : (

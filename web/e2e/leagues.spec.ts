@@ -837,6 +837,17 @@ test.describe("with a Player whose name is one long word", () => {
     const card = (await longPage.locator("section").filter({ has: editButton }).boundingBox())!;
     expect(edit.x + edit.width).toBeLessThanOrEqual(card.x + card.width);
     await expectNoSidewaysScroll(longPage, "Profiles");
+    // Default times (#276), with a window's two time boxes showing.
+    await longPage.getByRole("link", { name: "Default times" }).click();
+    await longPage.getByRole("group", { name: "Monday" }).getByText("From – to").click();
+    await expect(longPage.getByLabel("Monday, from")).toBeVisible();
+    await expectNoSidewaysScroll(longPage, "Default times");
+    // The League's free days, with a picked day open at a time of its own.
+    await longPage.goto(`${ladderUrl}/availability`);
+    await longPage.locator('input[name="dates"]:not([disabled])').first().locator("xpath=..").click();
+    await longPage.getByRole("button", { name: /^Change / }).first().click();
+    await longPage.getByRole("list", { name: "Your days" }).getByText("From – to").first().click();
+    await expectNoSidewaysScroll(longPage, "the League's free days");
     await longContext.close();
 
     // The ladder again, with its standings filled in.
@@ -1246,7 +1257,7 @@ test("Foursomes Players level for last say who goes down, and the close screen k
   );
 });
 
-test("two Players tick their free days, see the day that suits both, and agree the Date and court", async ({ page, browser }, testInfo) => {
+test("two Players say when they're free, see the time that suits both, and agree the Date, start time and court", async ({ page, browser }, testInfo) => {
   test.slow();
   const league = uniqueName(testInfo, "Arranging");
   const [una, vic] = ["Una Arr", "Vic Arr"].map((name) => ({
@@ -1268,41 +1279,92 @@ test("two Players tick their free days, see the day that suits both, and agree t
   await expect(page.getByRole("status").filter({ hasText: "has started" })).toBeVisible();
   const ladder = new URL(page.url()).pathname.replace("/manage/leagues/", "/leagues/");
 
-  const tick = async (who: Page, days: string[]) => {
-    await who.goto(`${ladder}/availability`);
-    await expect(who.getByRole("heading", { name: "Free days", level: 1 })).toBeVisible();
-    // The box itself is visually hidden: a person taps the day it labels.
-    for (const day of days) {
-      await who.getByRole("checkbox", { name: day }).locator("xpath=..").click();
-      await expect(who.getByRole("checkbox", { name: day })).toBeChecked();
-    }
-    await who.getByRole("button", { name: "Save free days" }).click();
+  // The day's box is visually hidden: a person taps the day it labels.
+  const tick = (who: Page, day: string) => who.getByRole("checkbox", { name: day }).locator("xpath=..").click();
+  // A listed day's own window, behind its "Change".
+  const ownTime = async (who: Page, day: string, from: string, to: string) => {
+    await who.getByRole("button", { name: `Change ${day}` }).click();
+    await who.getByRole("group", { name: day }).getByText("From – to").click();
+    await who.getByLabel(`${day}, from`).fill(from);
+    await who.getByLabel(`${day}, to`).fill(to);
+  };
+  const save = async (who: Page) => {
+    await who.getByRole("button", { name: "Save when you're free" }).click();
     await expect(who.getByRole("status").filter({ hasText: "Saved." })).toBeVisible();
   };
+  const days = (who: Page) => who.getByRole("list", { name: "Your days" }).getByRole("listitem");
 
-  // Una is free on the 10th and 12th; Vic on the 12th and 13th.
+  // Una's default times, on her profile: Thursday evenings. They don't make any day free.
   const unaContext = await browser.newContext();
   const unaPage = await unaContext.newPage();
   await logIn(unaPage, testInfo, una.email);
-  await tick(unaPage, ["Tuesday 10 December", "Thursday 12 December"]);
+  await unaPage.goto("/profiles");
+  await unaPage.getByRole("link", { name: "Default times" }).click();
+  await expect(unaPage.getByRole("heading", { name: "Default times", level: 1 })).toBeVisible();
+  await unaPage.getByRole("group", { name: "Thursday" }).getByText("From – to").click();
+  await unaPage.getByLabel("Thursday, from").fill("18:00");
+  await unaPage.getByLabel("Thursday, to").fill("22:00");
+  await unaPage.getByRole("button", { name: "Save default times" }).click();
+  await expect(unaPage.getByRole("status").filter({ hasText: "Saved." })).toBeVisible();
   await expectNoSeriousA11yViolations(unaPage);
+
+  // She picks Tuesday the 10th and Thursday the 12th: each takes its default.
+  await unaPage.goto(`${ladder}/availability`);
+  await expect(unaPage.getByRole("heading", { name: "When you're free", level: 1 })).toBeVisible();
+  await expect(unaPage.getByText("Mon–Wed any time · Thu 18:00–22:00 · Fri–Sun any time")).toBeVisible();
+  await expect(days(unaPage)).toHaveCount(0);
+  await tick(unaPage, "Tuesday 10 December");
+  await tick(unaPage, "Thursday 12 December");
+  await expect(days(unaPage)).toHaveText([/^Tue 10 Dec · any time default/, /^Thu 12 Dec · 18:00–22:00 default/]);
+  await save(unaPage);
+  // Saved, the page starts afresh from what was saved; a second save there keeps it, and a day's own time
+  // survives its row being folded away.
+  await tick(unaPage, "Wednesday 11 December");
+  await ownTime(unaPage, "Wednesday 11 December", "09:00", "11:00");
+  await unaPage.getByRole("button", { name: "Done with Wednesday 11 December" }).click();
+  await save(unaPage);
+  await unaPage.reload();
+  await expect(days(unaPage)).toHaveText([
+    /^Tue 10 Dec · any time default/,
+    /^Wed 11 Dec · 09:00–11:00 own time/,
+    /^Thu 12 Dec · 18:00–22:00 default/,
+  ]);
+  await expectNoSeriousA11yViolations(unaPage);
+
+  // Vic: a window that ends before it starts saves nothing, and says so.
   const vicContext = await browser.newContext();
   const vicPage = await vicContext.newPage();
   await logIn(vicPage, testInfo, vic.email);
-  await tick(vicPage, ["Thursday 12 December", "Friday 13 December"]);
+  await vicPage.goto(`${ladder}/availability`);
+  await tick(vicPage, "Saturday 14 December");
+  await ownTime(vicPage, "Saturday 14 December", "20:00", "18:00");
+  await vicPage.getByRole("button", { name: "Save when you're free" }).click();
+  await expect(vicPage.getByRole("alert").filter({ hasText: "Nothing was saved." })).toBeVisible();
+  await vicPage.reload();
+  await expect(vicPage.getByRole("checkbox", { name: "Saturday 14 December" })).not.toBeChecked();
+  // He picks the 12th from 19:00 to 23:00, and the 13th at his default, any time.
+  await tick(vicPage, "Thursday 12 December");
+  await ownTime(vicPage, "Thursday 12 December", "19:00", "23:00");
+  await tick(vicPage, "Friday 13 December");
+  await save(vicPage);
 
-  // Vic opens their Game: the 12th suits both, and the date starts there. Vic notes the court and saves.
+  // Vic opens their Game: the 12th suits both from 19:00 to 22:00, and the form starts there.
   await vicPage.goto(ladder);
   await vicPage.getByRole("list", { name: "Division 1 Games" }).getByRole("link").click();
   const when = vicPage.getByRole("region", { name: "When to play" });
-  await expect(when.getByRole("list", { name: "Days that suit everyone" }).getByRole("listitem")).toHaveText(["Thu 12 Dec"]);
+  await expect(when.getByRole("list", { name: "Days that suit everyone" }).getByRole("listitem")).toHaveText(["Thu 12 Dec, 19:00–22:00"]);
   await expect(when.getByLabel("Agreed date")).toHaveValue("2030-12-12");
-  // A court note with a semicolon and a comma, which a calendar file must escape.
-  await when.getByLabel("Court (optional)").fill("6; astro, back");
+  await expect(when.getByLabel("Start time")).toHaveValue("19:00");
+  // A date needs a start time.
+  await when.getByLabel("Start time").fill("");
   await when.getByRole("button", { name: "Save" }).click();
+  await expect(vicPage.getByRole("status").filter({ hasText: "Give a start time with the date." })).toBeVisible();
+  // A court note with a semicolon and a comma, which a calendar file must escape.
+  await vicPage.getByRole("region", { name: "When to play" }).getByLabel("Court (optional)").fill("6; astro, back");
+  await vicPage.getByRole("region", { name: "When to play" }).getByRole("button", { name: "Save" }).click();
   await expect(vicPage.getByRole("status").filter({ hasText: "Saved: everyone in the game" })).toBeVisible();
   await expect(vicPage.getByRole("region", { name: "When to play" }).getByRole("note")).toHaveText(
-    `Agreed for Thu 12 Dec · 6; astro, back, set by ${vic.name}`,
+    `Agreed for Thu 12 Dec, 19:00 · 6; astro, back, set by ${vic.name}`,
   );
   await expectNoSeriousA11yViolations(vicPage);
   const vicGame = vicPage.url();
@@ -1320,9 +1382,9 @@ test("two Players tick their free days, see the day that suits both, and agree t
 
   // Una sees it on Home and on the ladder.
   await unaPage.goto("/");
-  await expect(unaPage.getByRole("list", { name: `Your games in ${league}` })).toContainText("Agreed for Thu 12 Dec · 6; astro, back");
+  await expect(unaPage.getByRole("list", { name: `Your games in ${league}` })).toContainText("Agreed for Thu 12 Dec, 19:00 · 6; astro, back");
   await unaPage.goto(ladder);
-  await expect(unaPage.getByRole("list", { name: "Division 1 Games" })).toContainText("Agreed for Thu 12 Dec · 6; astro, back");
+  await expect(unaPage.getByRole("list", { name: "Division 1 Games" })).toContainText("Agreed for Thu 12 Dec, 19:00 · 6; astro, back");
   await unaContext.close();
 
   // While Vic still has the form open, the Manager marks the Game not played: Vic's change is refused, in words about arranging.

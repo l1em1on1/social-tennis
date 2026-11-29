@@ -51,7 +51,7 @@ export default async function PrivacyPage() {
           <li>For each of your players: name, gender, level and rating.</li>
           <li>
             Which clubs and leagues each player is in or has asked to join or leave, the answers, and their games and scores: the
-            days and times they say they&apos;re free to play, with their usual week, and the date, start time and court
+            days they pick as free to play with their times, their default times, and the date, start time and court
             note agreed for a game.
           </li>
           <li>An email address a Manager pre-approves for a club, before that person has signed in.</li>
@@ -106,7 +106,7 @@ export default async function PrivacyPage() {
           </li>
           <li>
             The other players in a game: the days and times that suit everyone in it, which shows them where your free
-            times overlap with theirs. Your usual week and your whole list of free days are seen by you alone.
+            times overlap with theirs. Your default times and your whole list of free days are seen by you alone.
           </li>
         </ul>
         <p>
@@ -126,7 +126,7 @@ export default async function PrivacyPage() {
       <Section title="Seeing, correcting or deleting your data">
         <p>
           Email {contact}, and we&apos;ll do it. When an account is deleted, its login goes, and its players are kept as
-          &ldquo;Former player&rdquo;, so other members&apos; results stay correct. The days and usual week they said they were free go.
+          &ldquo;Former player&rdquo;, so other members&apos; results stay correct. The days they picked and their default times go.
         </p>
       </Section>
 

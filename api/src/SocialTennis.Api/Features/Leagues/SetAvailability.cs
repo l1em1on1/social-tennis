@@ -11,11 +11,10 @@ using SocialTennis.Api.Features.Leagues.Contracts;
 namespace SocialTennis.Api.Features.Leagues;
 
 /// <summary>
-/// A Player sets the dates of their League's current Stage that differ from
-/// their usual week (#9, #276): each not free, free any time, or free in a
-/// window, every one of them, replacing what they set before. A date left out
-/// follows the usual week again. Days already past may stay set: it's the
-/// same list sent back. A Stage held up past its deadline (#10) takes days up
+/// A Player picks the days they're free in their League's current Stage (#9,
+/// #276), each with its time: the default for its weekday, any time, or its
+/// own window. Every one of them, replacing what they picked before; a day
+/// left out isn't free. A Stage held up past its deadline (#10) takes days up
 /// to the League's end, so its Games can still be arranged.
 /// </summary>
 /// <remarks>
@@ -64,9 +63,9 @@ public static class SetAvailability
             StageId = stage.Id,
             PlayerId = playerId,
             Date = day.Date,
-            NotFree = !day.Free,
-            From = day.From,
-            To = day.To,
+            AnyTime = day.Times == DayTimes.AnyTime,
+            From = day.Times == DayTimes.Window ? day.From : null,
+            To = day.Times == DayTimes.Window ? day.To : null,
         }));
         await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);

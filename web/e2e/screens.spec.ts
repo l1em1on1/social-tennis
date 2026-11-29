@@ -13,6 +13,7 @@ import {
   FIXTURE_LEAGUE_MANAGER,
   FIXTURE_MANAGER,
   FIXTURE_MEMBER,
+  FIXTURE_MEMBER_PLAYER_ID,
   FIXTURE_NEWCOMER,
   FIXTURE_OUTSIDER,
   FIXTURE_RUNNING_GAME_IDS,
@@ -156,8 +157,11 @@ test.describe("a member, with a child on the same login", () => {
     await expect(page.getByRole("link", { name: "Enter score" })).toBeVisible();
     // Arranged (#9): the agreed Date and Court, and the days that suit both.
     const when = page.getByRole("region", { name: "When to play" });
-    await expect(when.getByRole("note")).toHaveText("Agreed for Thu 19 Nov · 6 - astro, set by Chris Lee");
-    await expect(when.getByRole("list", { name: "Days that suit everyone" }).getByRole("listitem")).toHaveText(["Tue 24 Nov", "Fri 27 Nov"]);
+    await expect(when.getByRole("note")).toHaveText("Agreed for Thu 19 Nov, 18:30 · 6 - astro, set by Chris Lee");
+    await expect(when.getByRole("list", { name: "Days that suit everyone" }).getByRole("listitem")).toHaveText([
+      "Tue 24 Nov, 18:30–22:00",
+      "Fri 27 Nov, any time",
+    ]);
     await expectNoSeriousA11yViolations(page);
   });
 
@@ -173,11 +177,32 @@ test.describe("a member, with a child on the same login", () => {
     await expect(page.getByLabel("Date played")).toHaveValue("2026-11-19");
   });
 
-  test("Free days, as a Player in the League", async ({ page }, testInfo) => {
+  test("When you're free, as a Player in the League", async ({ page }, testInfo) => {
     await as(page, testInfo, FIXTURE_MEMBER, `/leagues/${FIXTURE_RUNNING_LEAGUE_ID}/availability`);
-    await expect(h1(page, "Free days")).toBeVisible();
+    await expect(h1(page, "When you're free")).toBeVisible();
+    await expect(page.getByText("Mon–Fri 18:00–22:00 · Sat–Sun any time")).toBeVisible();
+    // From today, 20 November: the days Alex picked, each with its time.
+    await expect(page.getByRole("checkbox", { name: "Thursday 19 November" })).toBeDisabled();
     await expect(page.getByRole("checkbox", { name: "Tuesday 24 November" })).toBeChecked();
-    await expect(page.getByRole("checkbox", { name: "Wednesday 25 November" })).not.toBeChecked();
+    await expect(page.getByRole("list", { name: "Your days" }).getByRole("listitem")).toHaveText([
+      /^Tue 24 Nov · 18:00–22:00 default/,
+      /^Thu 26 Nov · 10:00–12:00 own time/,
+      /^Fri 27 Nov · any time own time/,
+      /^Sat 28 Nov · any time default/,
+    ]);
+    await expectNoSeriousA11yViolations(page);
+  });
+
+  test("Default times, as a Player", async ({ page }, testInfo) => {
+    await as(page, testInfo, FIXTURE_MEMBER, `/profiles/${FIXTURE_MEMBER_PLAYER_ID}/default-times`);
+    await expect(h1(page, "Default times")).toBeVisible();
+    await expect(page.getByLabel("Monday, from")).toHaveValue("18:00");
+    await expect(page.getByLabel("Saturday, from")).not.toBeVisible();
+    // The choice is one row of buttons, side by side, under the app's content security policy (no inline styles).
+    const monday = page.getByRole("group", { name: "Monday" });
+    const [anyTime, window] = await Promise.all([monday.getByText("Any time").boundingBox(), monday.getByText("From – to").boundingBox()]);
+    expect(window!.y).toBe(anyTime!.y);
+    expect(window!.x).toBeGreaterThan(anyTime!.x);
     await expectNoSeriousA11yViolations(page);
   });
 

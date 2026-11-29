@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect } from "storybook/test";
+import { expect, within } from "storybook/test";
 import { AvailabilityForm } from "./availability-form";
 
 const meta = {
@@ -10,29 +10,88 @@ const meta = {
     playerId: "00000000-0000-4000-8000-000000000002",
     firstDay: "2026-11-01",
     lastDay: "2026-11-30",
-    dates: ["2026-11-21", "2026-11-24"],
+    today: "2026-11-20",
+    defaults: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"].map((weekday) => ({
+      weekday: weekday as "Monday",
+      from: "18:00:00",
+      to: "22:00:00",
+    })),
+    // Tuesday at its default, Thursday a morning of its own, Friday any time, Saturday at the weekend default.
+    days: [
+      { date: "2026-11-24", times: "Default", from: "18:00:00", to: "22:00:00" },
+      { date: "2026-11-26", times: "Window", from: "10:00:00", to: "12:00:00" },
+      { date: "2026-11-27", times: "AnyTime", from: null, to: null },
+      { date: "2026-11-28", times: "Default", from: null, to: null },
+    ],
   },
 } satisfies Meta<typeof AvailabilityForm>;
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** November, Monday first: the 1st is a Sunday, so six gaps before it; the days already ticked show as such. */
-export const OneMonth: Story = {
+/** The calendar ticks the days picked; the list below gives each its time, a day's own marked as such. */
+export const PickedDays: Story = {
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole("group", { name: "November 2026" })).toBeVisible();
-    await expect(canvas.getAllByRole("checkbox")).toHaveLength(30);
     await expect(canvas.getByRole("checkbox", { name: "Tuesday 24 November" })).toBeChecked();
     await expect(canvas.getByRole("checkbox", { name: "Wednesday 25 November" })).not.toBeChecked();
+    // Before today: shown, but it can't be picked.
+    await expect(canvas.getByRole("checkbox", { name: "Thursday 19 November" })).toBeDisabled();
+    const list = canvas.getByRole("list", { name: "Your days" });
+    await expect(within(list).getAllByRole("listitem").map((item) => item.querySelector("p")?.textContent)).toEqual([
+      "Tue 24 Nov · 18:00–22:00 default",
+      "Thu 26 Nov · 10:00–12:00 own time",
+      "Fri 27 Nov · any time own time",
+      "Sat 28 Nov · any time default",
+    ]);
   },
 };
 
-/** A Stage held past its deadline takes days into the next month (#9): each month is its own group. */
-export const TwoMonths: Story = {
-  args: { firstDay: "2026-11-20", lastDay: "2026-12-10" },
+/** Ticking a day adds it to the list at its default; "Change" opens its times, and its own window shows. */
+export const TickingAndChanging: Story = {
   play: async ({ canvas, userEvent }) => {
-    await expect(canvas.getAllByRole("group")).toHaveLength(2);
-    const day = canvas.getByRole("checkbox", { name: "Saturday 5 December" });
-    await userEvent.click(day);
-    await expect(day).toBeChecked();
+    await userEvent.click(canvas.getByRole("checkbox", { name: "Wednesday 25 November" }));
+    const list = canvas.getByRole("list", { name: "Your days" });
+    await expect(within(list).getByText("Wed 25 Nov")).toBeVisible();
+    await userEvent.click(canvas.getByRole("button", { name: "Change Wednesday 25 November" }));
+    await userEvent.click(within(canvas.getByRole("group", { name: "Wednesday 25 November" })).getByRole("radio", { name: "From – to" }));
+    await expect(canvas.getByLabelText("Wednesday 25 November, from")).toBeVisible();
+    // A row folded away keeps its fields in the form, so its own time is still sent.
+    await userEvent.click(canvas.getByRole("button", { name: "Done with Wednesday 25 November" }));
+    await expect(canvas.getByLabelText("Wednesday 25 November, from")).not.toBeVisible();
+    await expect(canvas.getByLabelText("Thursday 26 November, from")).toHaveValue("10:00");
+    // Unticked, it leaves the list.
+    await userEvent.click(canvas.getByRole("checkbox", { name: "Wednesday 25 November" }));
+    await expect(within(list).queryByText("Wed 25 Nov")).toBeNull();
+  },
+};
+
+/** A Stage held past its deadline takes days into the next month: each month is its own group. */
+export const TwoMonths: Story = {
+  args: { lastDay: "2026-12-10", days: [] },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole("group", { name: "November 2026" })).toBeVisible();
+    await expect(canvas.getByRole("group", { name: "December 2026" })).toBeVisible();
+    await expect(canvas.getByText("None picked yet: tick the days you could play.")).toBeVisible();
+  },
+};
+
+/** A day's summary says what Save sends: the times being typed show, and a day unticked then ticked again starts afresh. */
+export const SummaryMatchesTheChoice: Story = {
+  play: async ({ canvas, userEvent }) => {
+    const list = canvas.getByRole("list", { name: "Your days" });
+    const tuesday = () => within(list).getByText("Tue 24 Nov").closest("p")!;
+    // Times typed for Thursday's own window show once its row is folded away.
+    await userEvent.click(canvas.getByRole("button", { name: "Change Thursday 26 November" }));
+    await userEvent.clear(canvas.getByLabelText("Thursday 26 November, to"));
+    await userEvent.type(canvas.getByLabelText("Thursday 26 November, to"), "13:00");
+    await userEvent.click(canvas.getByRole("button", { name: "Done with Thursday 26 November" }));
+    await expect(within(list).getByText("Thu 26 Nov").closest("p")).toHaveTextContent("Thu 26 Nov · 10:00–13:00 own time");
+    // Tuesday set to any time, then unticked and ticked again: back to its default, in the summary and the choice.
+    await userEvent.click(canvas.getByRole("button", { name: "Change Tuesday 24 November" }));
+    await userEvent.click(within(canvas.getByRole("group", { name: "Tuesday 24 November" })).getByRole("radio", { name: "Any time" }));
+    await expect(tuesday()).toHaveTextContent("Tue 24 Nov · any time own time");
+    await userEvent.click(canvas.getByRole("checkbox", { name: "Tuesday 24 November" }));
+    await userEvent.click(canvas.getByRole("checkbox", { name: "Tuesday 24 November" }));
+    await expect(tuesday()).toHaveTextContent("Tue 24 Nov · 18:00–22:00 default");
+    await expect(within(canvas.getByRole("group", { name: "Tuesday 24 November" })).getByRole("radio", { name: "Default" })).toBeChecked();
   },
 };

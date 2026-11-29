@@ -34,11 +34,11 @@ namespace SocialTennis.Api.Migrations
                     b.Property<DateOnly>("Date")
                         .HasColumnType("date");
 
+                    b.Property<bool>("AnyTime")
+                        .HasColumnType("boolean");
+
                     b.Property<TimeOnly?>("From")
                         .HasColumnType("time without time zone");
-
-                    b.Property<bool>("NotFree")
-                        .HasColumnType("boolean");
 
                     b.Property<TimeOnly?>("To")
                         .HasColumnType("time without time zone");
@@ -49,7 +49,7 @@ namespace SocialTennis.Api.Migrations
 
                     b.ToTable("AvailableDays", t =>
                         {
-                            t.HasCheckConstraint("CK_AvailableDays_NotFree", "NOT \"NotFree\" OR \"From\" IS NULL");
+                            t.HasCheckConstraint("CK_AvailableDays_AnyTime", "NOT \"AnyTime\" OR \"From\" IS NULL");
 
                             t.HasCheckConstraint("CK_AvailableDays_Window", "(\"From\" IS NULL AND \"To\" IS NULL) OR (\"From\" IS NOT NULL AND \"To\" IS NOT NULL AND \"From\" < \"To\")");
                         });
@@ -152,6 +152,28 @@ namespace SocialTennis.Api.Migrations
                     b.HasIndex("UserId");
 
                     b.ToTable("ClubRoles");
+                });
+
+            modelBuilder.Entity("SocialTennis.Api.Domain.DefaultTime", b =>
+                {
+                    b.Property<Guid>("PlayerId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Weekday")
+                        .HasColumnType("integer");
+
+                    b.Property<TimeOnly?>("From")
+                        .HasColumnType("time without time zone");
+
+                    b.Property<TimeOnly?>("To")
+                        .HasColumnType("time without time zone");
+
+                    b.HasKey("PlayerId", "Weekday");
+
+                    b.ToTable("DefaultTimes", t =>
+                        {
+                            t.HasCheckConstraint("CK_DefaultTimes_Window", "(\"From\" IS NULL AND \"To\" IS NULL) OR (\"From\" IS NOT NULL AND \"To\" IS NOT NULL AND \"From\" < \"To\")");
+                        });
                 });
 
             modelBuilder.Entity("SocialTennis.Api.Domain.ExternalLogin", b =>
@@ -796,28 +818,6 @@ namespace SocialTennis.Api.Migrations
                     b.ToTable("Users");
                 });
 
-            modelBuilder.Entity("SocialTennis.Api.Domain.UsualDay", b =>
-                {
-                    b.Property<Guid>("PlayerId")
-                        .HasColumnType("uuid");
-
-                    b.Property<int>("Weekday")
-                        .HasColumnType("integer");
-
-                    b.Property<TimeOnly?>("From")
-                        .HasColumnType("time without time zone");
-
-                    b.Property<TimeOnly?>("To")
-                        .HasColumnType("time without time zone");
-
-                    b.HasKey("PlayerId", "Weekday");
-
-                    b.ToTable("UsualDays", t =>
-                        {
-                            t.HasCheckConstraint("CK_UsualDays_Window", "(\"From\" IS NULL AND \"To\" IS NULL) OR (\"From\" IS NOT NULL AND \"To\" IS NOT NULL AND \"From\" < \"To\")");
-                        });
-                });
-
             modelBuilder.Entity("SocialTennis.Api.Domain.WithdrawalRequest", b =>
                 {
                     b.Property<Guid>("Id")
@@ -926,6 +926,17 @@ namespace SocialTennis.Api.Migrations
                     b.Navigation("Club");
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("SocialTennis.Api.Domain.DefaultTime", b =>
+                {
+                    b.HasOne("SocialTennis.Api.Domain.Player", "Player")
+                        .WithMany()
+                        .HasForeignKey("PlayerId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Player");
                 });
 
             modelBuilder.Entity("SocialTennis.Api.Domain.ExternalLogin", b =>
@@ -1197,17 +1208,6 @@ namespace SocialTennis.Api.Migrations
                     b.Navigation("MarkedBy");
 
                     b.Navigation("Stage");
-                });
-
-            modelBuilder.Entity("SocialTennis.Api.Domain.UsualDay", b =>
-                {
-                    b.HasOne("SocialTennis.Api.Domain.Player", "Player")
-                        .WithMany()
-                        .HasForeignKey("PlayerId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.Navigation("Player");
                 });
 
             modelBuilder.Entity("SocialTennis.Api.Domain.WithdrawalRequest", b =>

@@ -28,6 +28,8 @@ export const FIXTURE_OUTSIDER = "olly.outside@example.com";
 export const FIXTURE_TODAY = "2026-11-20";
 
 const id = (kind: string, n: number) => `00000000-0000-4000-8000-f${kind}${String(n).padStart(10, "0")}`;
+/** Alex Morgan, FIXTURE_MEMBER's first Player (`member(1, …)` below). */
+export const FIXTURE_MEMBER_PLAYER_ID = id("b", 1);
 
 /** Fixed, so the Admin page marks the fixture Admin's own row as theirs. */
 export const FIXTURE_USER_IDS: Record<string, string> = {
@@ -579,7 +581,7 @@ export const fixtureLadders: Record<string, Schemas["GetLeagueLadderResponse"]> 
         games: [
           { id: G.chrisSam, firstTeamId: id("f", 13), secondTeamId: id("f", 15), score: score(1, 6, 2), notPlayed: false },
           // Arranged (#9): Chris set it for yesterday, and nobody has entered the score yet.
-          { id: G.chrisAlex, firstTeamId: id("f", 13), secondTeamId: id("f", 14), score: null, notPlayed: false, date: "2026-11-19", court: "6 - astro" },
+          { id: G.chrisAlex, firstTeamId: id("f", 13), secondTeamId: id("f", 14), score: null, notPlayed: false, date: "2026-11-19", startTime: "18:30:00", court: "6 - astro" },
           { id: G.alexSam, firstTeamId: id("f", 15), secondTeamId: id("f", 14), score: score(1, 6, 4), notPlayed: false },
         ],
         // Sam and Chris won once each, but Sam has played both Games: 1 + 2 + 1 beats Chris's 1 + 1.
@@ -740,12 +742,12 @@ export const fixtureDateSetBy: Record<string, string> = { [G.chrisAlex]: chris.n
 
 /**
  * The days that suit everyone in a Game (#9, #276), as its own Players see them,
- * by Game id: Chris and Alex share two, any time, and Ella hasn't said which days she's free.
+ * by Game id: Chris and Alex share an evening and a whole day, and Ella hasn't said when she's free.
  */
 export const fixtureGameAvailability: Record<string, Schemas["GameAvailability"]> = {
   [G.chrisAlex]: {
     shared: [
-      { date: "2026-11-24", from: null, to: null },
+      { date: "2026-11-24", from: "18:30:00", to: "22:00:00" },
       { date: "2026-11-27", from: null, to: null },
     ],
     notGiven: [],
@@ -753,9 +755,29 @@ export const fixtureGameAvailability: Record<string, Schemas["GameAvailability"]
   [G.ellaNia]: { shared: [], notGiven: [ella.name] },
 };
 
-/** Each Player's free days in a League's current Stage (#9), by League and Player: Alex's in Summer Ladder. */
-export const fixtureFreeDays: Record<string, Record<string, string[]>> = {
-  [summerLadder.id]: { [alex.playerId]: ["2026-11-21", "2026-11-24", "2026-11-27"] },
+/** Each Player's default times (#276), by Player: Alex's weekday evenings, and any time at weekends. */
+export const fixtureDefaultTimes: Record<string, Schemas["WeekdayTimes"][]> = {
+  [alex.playerId]: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"].map((weekday) => ({
+    weekday: weekday as Schemas["Weekday"],
+    from: "18:00:00",
+    to: "22:00:00",
+  })),
+};
+
+/**
+ * The days each Player picked in a League's current Stage (#9, #276), by League and Player, as the API gives them:
+ * Alex's in Summer Ladder's November Stage. Tuesday 24 at the weekday default, Thursday 26 in a morning of its own,
+ * Friday 27 any time, and Saturday 28 at the weekend default.
+ */
+export const fixtureStageDays: Record<string, Record<string, Schemas["AvailabilityDay"][]>> = {
+  [summerLadder.id]: {
+    [alex.playerId]: [
+      { date: "2026-11-24", times: "Default", from: "18:00:00", to: "22:00:00" },
+      { date: "2026-11-26", times: "Window", from: "10:00:00", to: "12:00:00" },
+      { date: "2026-11-27", times: "AnyTime", from: null, to: null },
+      { date: "2026-11-28", times: "Default", from: null, to: null },
+    ],
+  },
 };
 
 /** A Game's score and history, by id: those with a score, and how it came to be. */

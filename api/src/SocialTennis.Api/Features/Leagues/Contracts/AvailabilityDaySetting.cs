@@ -1,17 +1,22 @@
+using SocialTennis.Api.Domain;
 using SocialTennis.Api.Validation;
 
 namespace SocialTennis.Api.Features.Leagues.Contracts;
 
-/// <summary>A date a Player sets differently from their usual week (#276): not free, free any time, or free in a window.</summary>
-/// <param name="Date">The date, inside the Stage.</param>
-/// <param name="Free">Whether they're free that day.</param>
-/// <param name="From">From when, with To; neither is any time. None on a day not free.</param>
-/// <param name="To">Until when, after From.</param>
-public record AvailabilityDaySetting(DateOnly Date, bool Free, TimeOnly? From, TimeOnly? To)
+/// <summary>A day a Player picks as free (#9, #276), with its time.</summary>
+/// <param name="Date">The day, inside the Stage.</param>
+/// <param name="Times">The default for its weekday, any time, or its own window.</param>
+/// <param name="From">With Window: from when.</param>
+/// <param name="To">With Window: until when, after From.</param>
+public record AvailabilityDaySetting(DateOnly Date, DayTimes Times, TimeOnly? From, TimeOnly? To)
 {
     /// <summary>What's wrong with it, or none.</summary>
-    internal string? Problem() =>
-        Free ? TimeRules.WindowProblem(From, To)
-        : From is null && To is null ? null
-        : "A day you're not free has no times.";
+    internal string? Problem() => Times switch
+    {
+        DayTimes.Window when From is null || To is null => "Give a window both a from and a to time.",
+        DayTimes.Window => TimeRules.WindowProblem(From, To),
+        DayTimes.Default or DayTimes.AnyTime when From is not null || To is not null => "Only a window has times.",
+        DayTimes.Default or DayTimes.AnyTime => null,
+        _ => "Pick the default, any time, or a window.",
+    };
 }

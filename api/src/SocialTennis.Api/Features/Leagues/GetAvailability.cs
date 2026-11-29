@@ -9,11 +9,11 @@ using SocialTennis.Api.Features.Leagues.Contracts;
 namespace SocialTennis.Api.Features.Leagues;
 
 /// <summary>
-/// A Player's days in their League's current Stage (#9, #276): each date
-/// with what counts on it, their own setting for it or else their usual week
-/// (<see cref="Players.GetUsualWeek"/>). Only their own: nobody else reads a
-/// Player's whole list. A Game's other Players see only the times everyone in
-/// it shares (<see cref="Games.GetGame"/>), which shows them where theirs overlap.
+/// The days a Player picked in their League's current Stage (#9, #276), each
+/// with its time: its own, or the default for its weekday
+/// (<see cref="Players.GetDefaultTimes"/>). Only their own: nobody else reads
+/// a Player's days. A Game's other Players see only the times everyone in it
+/// shares (<see cref="Games.GetGame"/>), which shows them where theirs overlap.
 /// </summary>
 /// <remarks>
 /// A Player the signed-in User doesn't hold, one not in the League, or a League
@@ -34,18 +34,19 @@ public static class GetAvailability
             return TypedResults.NotFound();
         }
 
-        var own = await db.AvailableDays.AsNoTracking().Where(d => d.StageId == stage.Id && d.PlayerId == playerId).ToListAsync(cancellationToken);
-        var usual = await db.UsualDays.AsNoTracking().Where(d => d.PlayerId == playerId).ToListAsync(cancellationToken);
-        var time = PlayerFreeTime.Of(own, usual);
+        var own = await db.AvailableDays.AsNoTracking()
+            .Where(d => d.StageId == stage.Id && d.PlayerId == playerId)
+            .OrderBy(d => d.Date)
+            .ToListAsync(cancellationToken);
+        var defaults = await db.DefaultTimes.AsNoTracking().Where(t => t.PlayerId == playerId).ToListAsync(cancellationToken);
+        var time = PlayerFreeTime.Of(own, defaults);
         var lastDay = stage.LastDay(clock);
-        var days = new List<AvailabilityDay>();
-        for (var date = stage.StartDate; date <= lastDay; date = date.AddDays(1))
-        {
-            var window = time.On(date);
-            days.Add(new AvailabilityDay(date, time.Own.ContainsKey(date), window is not null, window?.From, window?.To));
-        }
+        var days = own
+            .Select(day => (day, window: time.On(day.Date)!.Value))
+            .Select(d => new AvailabilityDay(d.day.Date, d.day.Times, d.window.From, d.window.To))
+            .ToList();
 
         return TypedResults.Ok(new GetAvailabilityResponse(
-            new LeagueStageSummary(stage.Number, stage.StartDate, stage.EndDate), days, lastDay));
+            new LeagueStageSummary(stage.Number, stage.StartDate, stage.EndDate), days, lastDay, ClubCalendar.Today(stage.TimeZone, clock)));
     }
 }

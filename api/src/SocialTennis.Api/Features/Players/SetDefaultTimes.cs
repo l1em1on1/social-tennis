@@ -9,32 +9,32 @@ using SocialTennis.Api.Features.Players.Contracts;
 namespace SocialTennis.Api.Features.Players;
 
 /// <summary>
-/// The holding User sets a Player's usual week (#276): each weekday not free,
-/// free any time, or free in a window. It stands for every date the Player
-/// hasn't set in each of their Leagues' Stages, so most members set it once.
-/// The whole week each time: it replaces the one before.
+/// The holding User sets a Player's default times (#276): each weekday any
+/// time or a window. A day the Player picks in a League takes its weekday's,
+/// unless it has its own; the times never make a day free (owner, 2026-11-29).
+/// All of them each time: it replaces the ones before.
 /// </summary>
 /// <remarks>
-/// Another User's Player, or none: 404. Two saves at once take turns (<see cref="UsualWeekLock"/>).
+/// Another User's Player, or none: 404. Two saves at once take turns (<see cref="DefaultTimesLock"/>).
 /// </remarks>
-public static class SetUsualWeek
+public static class SetDefaultTimes
 {
     public static async Task<Results<NoContent, NotFound>> HandleAsync(
         Guid playerId,
-        SetUsualWeekRequest request,
+        SetDefaultTimesRequest request,
         ClaimsPrincipal user,
         TennisDbContext db,
         CancellationToken cancellationToken)
     {
         var userId = user.UserId();
-        await using var transaction = await UsualWeekLock.BeginAsync(db, playerId, cancellationToken);
+        await using var transaction = await DefaultTimesLock.BeginAsync(db, playerId, cancellationToken);
         if (!await db.Players.AnyAsync(p => p.Id == playerId && p.UserId == userId, cancellationToken))
         {
             return TypedResults.NotFound();
         }
 
-        await db.UsualDays.Where(d => d.PlayerId == playerId).ExecuteDeleteAsync(cancellationToken);
-        db.UsualDays.AddRange(request.Days.Select(day => new UsualDay { PlayerId = playerId, Weekday = day.Weekday, From = day.From, To = day.To }));
+        await db.DefaultTimes.Where(t => t.PlayerId == playerId).ExecuteDeleteAsync(cancellationToken);
+        db.DefaultTimes.AddRange(request.Days.Select(day => new DefaultTime { PlayerId = playerId, Weekday = day.Weekday, From = day.From, To = day.To }));
         await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         return TypedResults.NoContent();

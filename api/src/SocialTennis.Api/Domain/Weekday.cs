@@ -3,7 +3,7 @@ using System.Text.Json.Serialization;
 namespace SocialTennis.Api.Domain;
 
 /// <summary>
-/// A day of the week, Monday first (ISO 8601), as a Player's usual week has
+/// A day of the week, Monday first (ISO 8601), as a Player's default times have
 /// them (#276). Not <see cref="DayOfWeek"/>, whose Sunday is 0: stored as
 /// 1 to 7, so the week orders as members read it.
 /// </summary>

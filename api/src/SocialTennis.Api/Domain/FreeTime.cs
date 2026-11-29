@@ -32,29 +32,35 @@ public readonly record struct FreeWindow(TimeOnly? From, TimeOnly? To)
 
 /// <summary>
 /// What a Player has said about their time in a Stage (#276; CONTEXT.md,
-/// Availability): the dates they set themselves, and their usual week, which
-/// stands for every other date.
+/// Availability): the days they picked, and their default times, which set
+/// the time of a picked day that has none of its own (owner, 2026-11-29).
 /// </summary>
-/// <param name="Own">The dates they set: free in a window, or none for not free.</param>
-/// <param name="Usual">The weekdays they're usually free; a weekday not listed is one they usually aren't.</param>
-public sealed record PlayerFreeTime(IReadOnlyDictionary<DateOnly, FreeWindow?> Own, IReadOnlyDictionary<Weekday, FreeWindow> Usual)
+/// <param name="Own">The days they picked: a window or any time of the day's own, or none for the default.</param>
+/// <param name="Defaults">Their default time on each weekday; a weekday not listed is any time.</param>
+public sealed record PlayerFreeTime(IReadOnlyDictionary<DateOnly, FreeWindow?> Own, IReadOnlyDictionary<Weekday, FreeWindow> Defaults)
 {
-    public static PlayerFreeTime Of(IEnumerable<AvailableDay> own, IEnumerable<UsualDay> usual) =>
+    public static PlayerFreeTime Of(IEnumerable<AvailableDay> own, IEnumerable<DefaultTime> defaults) =>
         new(
-            own.ToDictionary(d => d.Date, d => d.NotFree ? (FreeWindow?)null : new FreeWindow(d.From, d.To)),
-            usual.ToDictionary(d => d.Weekday, d => new FreeWindow(d.From, d.To)));
+            own.ToDictionary(d => d.Date, d => d.Times switch
+            {
+                DayTimes.Window => new FreeWindow(d.From, d.To),
+                DayTimes.AnyTime => FreeWindow.AnyTime,
+                _ => (FreeWindow?)null,
+            }),
+            defaults.ToDictionary(d => d.Weekday, d => new FreeWindow(d.From, d.To)));
 
     /// <summary>
-    /// Whether they've said anything: a usual week, or a date of their own. Until
-    /// they do, no date can suit everyone in their Games.
+    /// Whether they've picked any day. Until they do, no date can suit everyone in their Games: default
+    /// times alone don't say a Player is free.
     /// </summary>
-    public bool Given => Own.Count > 0 || Usual.Count > 0;
+    public bool Given => Own.Count > 0;
 
-    /// <summary>What counts on a date: their own setting for it, else their usual week. None: not free.</summary>
+    /// <summary>Their default time on a weekday: any time if they have none.</summary>
+    public FreeWindow DefaultOn(Weekday weekday) => Defaults.TryGetValue(weekday, out var window) ? window : FreeWindow.AnyTime;
+
+    /// <summary>What counts on a date: none if they didn't pick it, else its own time or the default for its weekday.</summary>
     public FreeWindow? On(DateOnly date) =>
-        Own.TryGetValue(date, out var own) ? own
-        : Usual.TryGetValue(Weekdays.Of(date), out var usual) ? usual
-        : null;
+        Own.TryGetValue(date, out var own) ? own ?? DefaultOn(Weekdays.Of(date)) : null;
 }
 
 /// <summary>The days that suit everyone in a Game (#9, #276).</summary>

@@ -94,7 +94,7 @@ export function PlayerLeagueGames({ league }: { league: League }) {
                         </span>
                       )}
                       {!score && !game.notPlayed && game.date && (
-                        <span className="block text-xs text-fg-muted">{describeArrangement(game.date, game.court)}</span>
+                        <span className="block text-xs text-fg-muted">{describeArrangement(game.date, game.startTime, game.court)}</span>
                       )}
                     </span>
                     <ResultStatusBadge
@@ -109,7 +109,7 @@ export function PlayerLeagueGames({ league }: { league: League }) {
         <p className="text-sm text-fg-muted">
           Stage {Number(stage.number)} · play by <strong className="text-fg">{formatDate(stage.endDate)}</strong> ·{" "}
           <Link href={`/leagues/${league.leagueId}/availability`} className="font-medium text-accent underline">
-            Your free days
+            When you&apos;re free
           </Link>
         </p>
         <div className="flex gap-2">

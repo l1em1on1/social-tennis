@@ -1,7 +1,7 @@
 namespace SocialTennis.Api.Validation;
 
 /// <summary>
-/// Rules every time a Player gives shares (#276): a usual weekday's window, a
+/// Rules every time a Player gives shares (#276): a weekday's default window, a
 /// date's, and a Game's start time. The database checks a window's ends too.
 /// </summary>
 public static class TimeRules

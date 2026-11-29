@@ -241,7 +241,7 @@ export default async function LadderPage({ params, searchParams }: PageProps<"/l
                           <span className={cx("min-w-0 break-words", ourGame && "font-semibold")}>
                             {gameLabel(game, nameOf, myTeams)}
                             {!score && !game.notPlayed && game.date && (
-                              <span className="block text-xs font-normal text-fg-muted">{describeArrangement(game.date, game.court)}</span>
+                              <span className="block text-xs font-normal text-fg-muted">{describeArrangement(game.date, game.startTime, game.court)}</span>
                             )}
                           </span>
                           <span className="flex shrink-0 items-center gap-2">

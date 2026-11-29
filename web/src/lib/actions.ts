@@ -10,6 +10,7 @@ import { isJoinCode, joinPath, type NameFormPage } from "@/lib/join";
 import { ACTING_PLAYER_COOKIE, cookieOptions, sessionCookie } from "@/lib/session";
 import { getViewer } from "@/lib/viewer";
 import { LEAGUE_TYPES, type LeagueStructure, type LeagueType, type StageLengthUnit } from "@/lib/league";
+import { WEEKDAYS, hhmm, isTime } from "@/lib/times";
 
 /**
  * Act as another of the User's Players. The id is checked against the Players
@@ -1168,49 +1169,46 @@ export async function markTie(formData: FormData) {
 /** A whole day as the API takes it: YYYY-MM-DD. */
 const isDay = (value: unknown): value is string => typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value);
 
-const isTime = (value: unknown): value is string => typeof value === "string" && /^\d{2}:\d{2}(:\d{2})?$/.test(value);
-
-/** One of the form's kept days (#276), as `AvailabilityForm` writes it; anything else is dropped. */
-function keptDay(value: FormDataEntryValue): { date: string; free: boolean; from: string | null; to: string | null } | null {
-  try {
-    const day: unknown = typeof value === "string" ? JSON.parse(value) : null;
-    if (typeof day !== "object" || day === null) return null;
-    const { date, free, from, to } = day as Record<string, unknown>;
-    if (!isDay(date) || typeof free !== "boolean") return null;
-    return { date, free, from: isTime(from) ? from : null, to: isTime(to) ? to : null };
-  } catch {
-    return null;
-  }
+/** A "From – to" in the form (#276): both times, in order, as the API takes them; "invalid" otherwise. */
+function windowOf(formData: FormData, name: string): { from: string; to: string } | "invalid" {
+  const from = formData.get(`${name}-from`);
+  const to = formData.get(`${name}-to`);
+  // Both ends, the second after the first: the API says so too, but a refusal here keeps the rest of the form's work.
+  return isTime(from) && isTime(to) && hhmm(from) < hhmm(to) ? { from: hhmm(from), to: hhmm(to) } : "invalid";
 }
 
 /**
- * A Player saves the days they're free in their League's current Stage (#9),
- * every one ticked, as free any time (#276), replacing the last list; a day
- * not ticked follows their usual week. A day of their own the form can't
- * show as it is stays as it was, unless its tick changed: a window unticked
- * follows the usual week, and a day not free that's ticked is free any time.
- * The Player is the one this login acts as, checked against the ones it
- * holds; the API checks again.
+ * A Player saves the days they're free in their League's current Stage (#9,
+ * #276): every day ticked, each at the default time for its weekday, any
+ * time, or its own window, replacing the last ones. A day not ticked isn't
+ * free, whatever its row in the list still says; a day ticked with no row
+ * (a new tick, without script) takes its default. The Player is the one this
+ * login acts as, checked against the ones it holds; the API checks again. A
+ * window without both times, or ending before it starts, saves nothing.
  */
 export async function saveAvailability(formData: FormData) {
   const leagueId = formData.get("leagueId");
   const playerId = formData.get("playerId");
-  const ticked = new Set(formData.getAll("dates").filter(isDay));
-  const kept = formData.getAll("kept").map(keptDay).filter((day) => day !== null);
-  const days = [
-    ...kept.filter((day) => day.free === ticked.has(day.date)),
-    ...[...ticked]
-      .filter((date) => !kept.some((day) => day.free && day.date === date))
-      .map((date) => ({ date, free: true, from: null, to: null })),
-  ];
   if (!isId(leagueId) || !isId(playerId)) return;
   const viewer = await getViewer();
   if (!viewer.players.some((player) => player.id === playerId)) return;
 
+  const days = [...new Set(formData.getAll("dates").filter(isDay))].map((date) => {
+    const times = formData.get(`times-${date}`);
+    if (times === "Window") {
+      const window = windowOf(formData, `times-${date}`);
+      return window === "invalid" ? ("invalid" as const) : { date, times: "Window" as const, ...window };
+    }
+    return { date, times: times === "AnyTime" ? ("AnyTime" as const) : ("Default" as const), from: null, to: null };
+  });
+  if (days.includes("invalid")) {
+    redirect(`/leagues/${leagueId}/availability?saved=invalid`);
+  }
+
   const api = await apiWithSession();
   const { response } = await api.PUT("/leagues/{leagueId}/players/{playerId}/availability", {
     params: { path: { leagueId, playerId } },
-    body: { days },
+    body: { days: days.flatMap((day) => (day === "invalid" ? [] : [day])) },
   });
   // 400: a day the Stage no longer takes; 404/409: the Stage closed meanwhile. The page shows how things stand.
   if (response.status === 400 || response.status === 404 || response.status === 409) {
@@ -1224,22 +1222,52 @@ export async function saveAvailability(formData: FormData) {
 }
 
 /**
- * A Player in a Game sets the Date its Players agreed, and the Court note
- * (#9); an empty Date clears it. A start time set for that Date stays; a
- * new Date has none, as the form doesn't ask for one yet (#276). The last change stands. Back to the Game,
- * which says how it went.
+ * A Player's default times (#276): for each weekday any time or a window,
+ * the time a day they pick takes unless it has its own. The Player is one
+ * this login holds; the API checks again. A window without both times, or
+ * ending before it starts, saves nothing. Back to the page, and to the
+ * League the Player came from, if any.
+ */
+export async function saveDefaultTimes(formData: FormData) {
+  const playerId = formData.get("playerId");
+  const leagueId = formData.get("leagueId");
+  if (!isId(playerId)) return;
+  const viewer = await getViewer();
+  if (!viewer.players.some((player) => player.id === playerId)) return;
+  const back = `/profiles/${playerId}/default-times${isId(leagueId) ? `?league=${leagueId}&` : "?"}`;
+
+  const days = WEEKDAYS.flatMap((weekday) => {
+    if (formData.get(`default-${weekday}`) !== "Window") return [];
+    const window = windowOf(formData, `default-${weekday}`);
+    return [window === "invalid" ? ("invalid" as const) : { weekday, ...window }];
+  });
+  if (days.includes("invalid")) {
+    redirect(`${back}saved=invalid`);
+  }
+
+  const api = await apiWithSession();
+  const { response } = await api.PUT("/players/{playerId}/default-times", {
+    params: { path: { playerId } },
+    body: { days: days.flatMap((day) => (day === "invalid" ? [] : [day])) },
+  });
+  if (!response.ok) {
+    throw new Error(`PUT /players/${playerId}/default-times failed with ${response.status}`);
+  }
+  revalidatePath("/", "layout");
+  redirect(`${back}saved=1`);
+}
+
+/**
+ * A Player in a Game sets the Date its Players agreed with its start time
+ * (#9, #276), and the Court note; an empty Date clears them. A Date needs a
+ * time. The last change stands. Back to the Game, which says how it went.
  */
 export async function arrangeGame(formData: FormData) {
   const gameId = formData.get("gameId");
   const playerId = formData.get("playerId");
   const date = formData.get("date");
-  const court = formData.get("court");
-  // The Game's start time (#276), sent back while the Date stays the one it's for: the form has no time field.
   const startTime = formData.get("startTime");
-  const keptTime =
-    isTime(startTime) && isDay(date) && date === formData.get("agreedDate")
-      ? startTime
-      : null;
+  const court = formData.get("court");
   if (!isId(gameId) || !isId(playerId)) return;
   const viewer = await getViewer();
   if (!viewer.players.some((player) => player.id === playerId)) return;
@@ -1247,11 +1275,14 @@ export async function arrangeGame(formData: FormData) {
   if (typeof date === "string" && date.trim() !== "" && !isDay(date)) {
     redirect(`/games/${gameId}?refused=arrange-invalid`);
   }
+  if (isDay(date) && !isTime(startTime)) {
+    redirect(`/games/${gameId}?refused=arrange-time`);
+  }
 
   const api = await apiWithSession();
   const { error, response } = await api.PUT("/games/{gameId}/date", {
     params: { path: { gameId } },
-    body: { playerId, date: isDay(date) ? date : null, startTime: keptTime, court: typeof court === "string" && court.trim() ? court : null },
+    body: { playerId, date: isDay(date) ? date : null, startTime: isDay(date) && isTime(startTime) ? hhmm(startTime) : null, court: typeof court === "string" && court.trim() ? court : null },
   });
   if (response.status === 400) {
     redirect(`/games/${gameId}?refused=arrange-invalid`);

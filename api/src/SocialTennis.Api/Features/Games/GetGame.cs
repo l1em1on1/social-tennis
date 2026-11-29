@@ -110,10 +110,10 @@ public static class GetGame
             var own = await db.AvailableDays.AsNoTracking()
                 .Where(d => d.StageId == game.StageId && needed.Contains(d.PlayerId))
                 .ToListAsync(cancellationToken);
-            var usual = await db.UsualDays.AsNoTracking().Where(d => needed.Contains(d.PlayerId)).ToListAsync(cancellationToken);
+            var defaults = await db.DefaultTimes.AsNoTracking().Where(t => needed.Contains(t.PlayerId)).ToListAsync(cancellationToken);
             var times = game.Needed.DistinctBy(p => p.PlayerId).ToDictionary(
                 p => p.PlayerId,
-                p => PlayerFreeTime.Of(own.Where(d => d.PlayerId == p.PlayerId), usual.Where(d => d.PlayerId == p.PlayerId)));
+                p => PlayerFreeTime.Of(own.Where(d => d.PlayerId == p.PlayerId), defaults.Where(t => t.PlayerId == p.PlayerId)));
             var first = today > game.Stage.StartDate ? today : game.Stage.StartDate;
             var last = StageDates.DeadlinePassed(game.Stage.EndDate, game.TimeZone, clock) ? game.LeagueEndDate : game.Stage.EndDate;
             availability = new GameAvailability(

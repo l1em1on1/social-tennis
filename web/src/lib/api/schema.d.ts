@@ -356,15 +356,15 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/players/{playerId}/usual-week": {
+    "/players/{playerId}/default-times": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        get: operations["GetUsualWeek"];
-        put: operations["SetUsualWeek"];
+        get: operations["GetDefaultTimes"];
+        put: operations["SetDefaultTimes"];
         post?: never;
         delete?: never;
         options?: never;
@@ -941,8 +941,7 @@ export interface components {
         AvailabilityDay: {
             /** Format: date */
             date: string;
-            own: boolean;
-            free: boolean;
+            times: components["schemas"]["DayTimes"];
             /** Format: time */
             from: null | string;
             /** Format: time */
@@ -951,7 +950,7 @@ export interface components {
         AvailabilityDaySetting: {
             /** Format: date */
             date: string;
-            free: boolean;
+            times: components["schemas"]["DayTimes"];
             /** Format: time */
             from: null | string;
             /** Format: time */
@@ -1097,8 +1096,13 @@ export interface components {
             id: string;
             name: string;
         };
+        /** @enum {unknown} */
+        DayTimes: "Default" | "AnyTime" | "Window";
         DecideWithdrawalRequest: {
             accept: null | boolean;
+        };
+        DefaultTimes: {
+            days: components["schemas"]["WeekdayTimes"][];
         };
         GameAvailability: {
             shared: components["schemas"]["SharedTime"][];
@@ -1154,6 +1158,8 @@ export interface components {
             days: components["schemas"]["AvailabilityDay"][];
             /** Format: date */
             lastDay: string;
+            /** Format: date */
+            today: string;
         };
         GetClubLeaguesResponse: {
             leagues: components["schemas"]["ClubLeague"][];
@@ -1724,6 +1730,9 @@ export interface components {
         SetAvailabilityRequest: {
             days: components["schemas"]["AvailabilityDaySetting"][];
         };
+        SetDefaultTimesRequest: {
+            days: components["schemas"]["WeekdayTimes"][];
+        };
         SetPlayerRatingRequest: {
             /** Format: int32 */
             rating: number | string;
@@ -1738,9 +1747,6 @@ export interface components {
             /** Format: int32 */
             secondTiebreak: null | number | string;
             matchTiebreak: boolean;
-        };
-        SetUsualWeekRequest: {
-            days: components["schemas"]["UsualWeekDay"][];
         };
         SharedTime: {
             /** Format: date */
@@ -1807,18 +1813,15 @@ export interface components {
             lastAdmin: boolean;
             players: components["schemas"]["UserPlayer"][];
         };
-        UsualWeek: {
-            days: components["schemas"]["UsualWeekDay"][];
-        };
-        UsualWeekDay: {
+        /** @enum {unknown} */
+        Weekday: "Monday" | "Tuesday" | "Wednesday" | "Thursday" | "Friday" | "Saturday" | "Sunday";
+        WeekdayTimes: {
             weekday: components["schemas"]["Weekday"];
             /** Format: time */
             from: null | string;
             /** Format: time */
             to: null | string;
         };
-        /** @enum {unknown} */
-        Weekday: "Monday" | "Tuesday" | "Wednesday" | "Thursday" | "Friday" | "Saturday" | "Sunday";
         /** @enum {unknown} */
         WithdrawalStatus: "Pending" | "Accepted" | "Declined";
     };
@@ -3090,7 +3093,7 @@ export interface operations {
             };
         };
     };
-    GetUsualWeek: {
+    GetDefaultTimes: {
         parameters: {
             query?: never;
             header?: never;
@@ -3107,7 +3110,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["UsualWeek"];
+                    "application/json": components["schemas"]["DefaultTimes"];
                 };
             };
             /** @description Unauthorized */
@@ -3128,7 +3131,7 @@ export interface operations {
             };
         };
     };
-    SetUsualWeek: {
+    SetDefaultTimes: {
         parameters: {
             query?: never;
             header?: never;
@@ -3139,7 +3142,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["SetUsualWeekRequest"];
+                "application/json": components["schemas"]["SetDefaultTimesRequest"];
             };
         };
         responses: {
