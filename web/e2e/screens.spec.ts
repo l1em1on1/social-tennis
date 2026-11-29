@@ -198,6 +198,11 @@ test.describe("a member, with a child on the same login", () => {
     await expect(h1(page, "Default times")).toBeVisible();
     await expect(page.getByLabel("Monday, from")).toHaveValue("18:00");
     await expect(page.getByLabel("Saturday, from")).not.toBeVisible();
+    // The choice is one row of buttons, side by side, under the app's content security policy (no inline styles).
+    const monday = page.getByRole("group", { name: "Monday" });
+    const [anyTime, window] = await Promise.all([monday.getByText("Any time").boundingBox(), monday.getByText("From – to").boundingBox()]);
+    expect(window!.y).toBe(anyTime!.y);
+    expect(window!.x).toBeGreaterThan(anyTime!.x);
     await expectNoSeriousA11yViolations(page);
   });
 

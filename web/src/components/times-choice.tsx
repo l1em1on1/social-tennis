@@ -57,10 +57,8 @@ export function TimesChoice({
   return (
     <fieldset ref={group} className="flex min-w-0 flex-col gap-2">
       <legend className="sr-only">{label}</legend>
-      <div
-        className="grid overflow-hidden rounded-md border border-border-strong"
-        style={{ gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` }}
-      >
+      {/* Classes, not an inline style: the app's content security policy blocks style attributes. */}
+      <div className={cx("grid overflow-hidden rounded-md border border-border-strong", options.length === 2 ? "grid-cols-2" : "grid-cols-3")}>
         {options.map((option, index) => (
           <label
             key={option.value}
