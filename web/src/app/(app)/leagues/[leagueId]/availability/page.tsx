@@ -11,11 +11,11 @@ import { formatDates } from "@/lib/league";
 import { summariseDefaults } from "@/lib/times";
 import { getViewer } from "@/lib/viewer";
 
-export const metadata: Metadata = { title: "When you're free" };
+export const metadata: Metadata = { title: "Your availability" };
 
 /**
- * When the Acting Player is free in a League's current Stage (#9, #276;
- * owner, 2026-11-29): the days they tick on a calendar, each at their
+ * The Acting Player's availability in a League's current Stage (#9, #276;
+ * owner, 2026-11-29): when they're free, the days they tick on a calendar, each at their
  * default time for its weekday or its own, so each of their Games can show
  * the days and times that suit everyone in it. Their default times are on
  * their profile, linked from here. Only theirs: nobody else sees this. A
@@ -46,18 +46,18 @@ export default async function AvailabilityPage({ params, searchParams }: PagePro
   return (
     <PageColumn>
       <div className="flex flex-col gap-1">
-        <h1 className="text-4xl leading-none font-black break-words">When you&apos;re free</h1>
+        <h1 className="text-4xl leading-none font-black break-words">Your availability</h1>
         <p className="text-fg-muted">
           {acting.name} · Stage {Number(stage.number)}, {formatDates(stage.startDate, stage.endDate)}
         </p>
       </div>
       <p className="text-sm">
-        Tick the days you could play. Each takes your default time for its weekday, or give it its own. Each of your games
-        shows the days and times that suit everyone in it. Only you see this.
+        Which days could you play? Tick them and we&apos;ll use your usual times. If a day&apos;s different, just change it.
+        Only you can see this.
       </p>
       <div className="flex flex-col gap-1 rounded-md border border-border bg-surface px-4 py-3 text-sm">
         <div className="flex items-center justify-between gap-3">
-          <span className="font-semibold">Your default times</span>
+          <span className="font-semibold">Your usual week</span>
           <Link
             href={`/profiles/${acting.id}/default-times?league=${leagueId}`}
             className="min-h-11 content-center font-medium text-accent underline"
@@ -69,17 +69,14 @@ export default async function AvailabilityPage({ params, searchParams }: PagePro
       </div>
       {saved === "1" && (
         <p role="status" className="rounded-md border border-success bg-success-muted px-4 py-3 text-sm">
-          Saved. Your games show the days and times that suit everyone.
+          Got it! Your games now show the days that work for everyone.
         </p>
       )}
       {saved === "invalid" && (
-        <ErrorState
-          title="That didn't save"
-          description="Give each “From – to” both times, the second after the first. Nothing was saved."
-        />
+        <ErrorState title="Hmm, that didn't save" description="One of your times is missing or ends before it starts. Fix it and try again." />
       )}
       {saved === "refused" && (
-        <ErrorState title="That didn't save" description="The Stage changed meanwhile. These are the days it takes now." />
+        <ErrorState title="Hmm, that didn't save" description="Things moved while you were picking. Have a look and save again." />
       )}
       <AvailabilityForm
         // A save starts it afresh, so its list can't outlive what was saved.

@@ -106,12 +106,17 @@ export function PlayerLeagueGames({ league }: { league: League }) {
             })}
           </ul>
         )}
-        <p className="text-sm text-fg-muted">
-          Stage {Number(stage.number)} · play by <strong className="text-fg">{formatDate(stage.endDate)}</strong> ·{" "}
-          <Link href={`/leagues/${league.leagueId}/availability`} className="font-medium text-accent underline">
-            When you&apos;re free
-          </Link>
-        </p>
+        <div className="flex flex-col text-sm">
+          <p className="text-fg-muted">
+            Stage {Number(stage.number)} · play by <strong className="text-fg">{formatDate(stage.endDate)}</strong>
+          </p>
+          {/* A line of its own (owner, 2026-11-29): beside the deadline it broke in two on a phone. */}
+          <p>
+            <Link href={`/leagues/${league.leagueId}/availability`} className="inline-flex min-h-11 items-center font-medium text-accent underline">
+              Your availability
+            </Link>
+          </p>
+        </div>
         <div className="flex gap-2">
           {/* One Game to score goes straight to its entry; with more, its Match screen, as the wireframe's doubles card does. */}
           {owed.length === 1 && (

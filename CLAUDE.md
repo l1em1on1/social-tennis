@@ -35,6 +35,7 @@ Report in a few lines: what changed, what was checked (the command and its resul
 - Triage labels: `docs/agents/triage-labels.md`.
 - API endpoints, one static class each (ADR-0010): `docs/agents/api-endpoints.md`.
 - Domain language, `CONTEXT.md` and `docs/adr/`: `docs/agents/domain.md`.
+- Words members read (screens, messages, emails, guides): the club-mate voice, `docs/tone-of-voice.md`.
 
 ## RTK
 

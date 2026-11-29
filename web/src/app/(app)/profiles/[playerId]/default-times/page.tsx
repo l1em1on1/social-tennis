@@ -8,7 +8,7 @@ import { apiWithSession } from "@/lib/api/server";
 import { isId } from "@/lib/ids";
 import { getViewer } from "@/lib/viewer";
 
-export const metadata: Metadata = { title: "Default times" };
+export const metadata: Metadata = { title: "Your usual week" };
 
 /**
  * A Player's default times (#276; owner, 2026-11-29), on their profile: the
@@ -35,23 +35,20 @@ export default async function DefaultTimesPage({ params, searchParams }: PagePro
   return (
     <PageColumn>
       <div className="flex flex-col gap-1">
-        <h1 className="text-4xl leading-none font-black break-words">Default times</h1>
-        <p className="text-fg-muted break-words">{player.name} · in every league</p>
+        <h1 className="text-4xl leading-none font-black break-words">Your usual week</h1>
+        <p className="text-fg-muted break-words">{player.name} · for all your leagues</p>
       </div>
       <p className="text-sm">
-        When you pick a day you&apos;re free in a league, it takes the time for its weekday. You can give any day its own
-        time there. These don&apos;t say which days you play: you pick those in each league.
+        When can you usually play? Set your times for each day and we&apos;ll use them whenever you pick days in a league.
+        You can always change a single day.
       </p>
       {saved === "1" && (
         <p role="status" className="rounded-md border border-success bg-success-muted px-4 py-3 text-sm">
-          Saved. The days you&apos;ve picked at their default now take these times.
+          All set! Days you&apos;ve picked will use these times, except any you changed.
         </p>
       )}
       {saved === "invalid" && (
-        <ErrorState
-          title="That didn't save"
-          description="Give each “From – to” both times, the second after the first. Nothing was saved."
-        />
+        <ErrorState title="Hmm, that didn't save" description="One of your times is missing or ends before it starts. Fix it and try again." />
       )}
       <DefaultTimesForm
         key={data.days.map((day) => `${day.weekday}|${day.from}|${day.to}`).join(",")}
@@ -61,7 +58,7 @@ export default async function DefaultTimesPage({ params, searchParams }: PagePro
       />
       <div>
         <ButtonLink href={leagueId ? `/leagues/${leagueId}/availability` : "/profiles"} variant="secondary">
-          {leagueId ? "Back to your days" : "Back to Profiles"}
+          {leagueId ? "Back to your availability" : "Back to Profiles"}
         </ButtonLink>
       </div>
     </PageColumn>
