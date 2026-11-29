@@ -52,11 +52,12 @@ export default async function AvailabilityPage({ params, searchParams }: PagePro
         </p>
       </div>
       <p className="text-sm">
-        Tick the days you can play. They get your default times: change any day that&apos;s different. Only you see this.
+        Which days could you play? Tick them and we&apos;ll use your usual times. If a day&apos;s different, just change it.
+        Only you can see this.
       </p>
       <div className="flex flex-col gap-1 rounded-md border border-border bg-surface px-4 py-3 text-sm">
         <div className="flex items-center justify-between gap-3">
-          <span className="font-semibold">Your default times</span>
+          <span className="font-semibold">Your usual week</span>
           <Link
             href={`/profiles/${acting.id}/default-times?league=${leagueId}`}
             className="min-h-11 content-center font-medium text-accent underline"
@@ -68,17 +69,14 @@ export default async function AvailabilityPage({ params, searchParams }: PagePro
       </div>
       {saved === "1" && (
         <p role="status" className="rounded-md border border-success bg-success-muted px-4 py-3 text-sm">
-          Saved. Your games now show the days that suit everyone.
+          Got it! Your games now show the days that work for everyone.
         </p>
       )}
       {saved === "invalid" && (
-        <ErrorState
-          title="That didn't save"
-          description="Each “From – to” needs a start and a later end. Nothing was saved."
-        />
+        <ErrorState title="Hmm, that didn't save" description="One of your times is missing or ends before it starts. Fix it and try again." />
       )}
       {saved === "refused" && (
-        <ErrorState title="That didn't save" description="The Stage changed while you were picking. Check your days and save again." />
+        <ErrorState title="Hmm, that didn't save" description="Things moved while you were picking. Have a look and save again." />
       )}
       <AvailabilityForm
         // A save starts it afresh, so its list can't outlive what was saved.

@@ -54,7 +54,7 @@ export function DefaultTimesForm({
         })}
       </ul>
       <SubmitButton fullWidth pendingLabel="Saving…">
-        Save default times
+        Save my week
       </SubmitButton>
     </form>
   );

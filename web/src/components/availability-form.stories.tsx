@@ -37,10 +37,10 @@ export const PickedDays: Story = {
     await expect(canvas.getByRole("checkbox", { name: "Thursday 19 November" })).toBeDisabled();
     const list = canvas.getByRole("list", { name: "Your days" });
     await expect(within(list).getAllByRole("listitem").map((item) => item.querySelector("p")?.textContent)).toEqual([
-      "Tue 24 Nov · 18:00–22:00 default",
-      "Thu 26 Nov · 10:00–12:00 own time",
-      "Fri 27 Nov · any time own time",
-      "Sat 28 Nov · any time default",
+      "Tue 24 Nov · 18:00–22:00 usual",
+      "Thu 26 Nov · 10:00–12:00 changed",
+      "Fri 27 Nov · any time changed",
+      "Sat 28 Nov · any time usual",
     ]);
   },
 };
@@ -84,14 +84,14 @@ export const SummaryMatchesTheChoice: Story = {
     await userEvent.clear(canvas.getByLabelText("Thursday 26 November, to"));
     await userEvent.type(canvas.getByLabelText("Thursday 26 November, to"), "13:00");
     await userEvent.click(canvas.getByRole("button", { name: "Done with Thursday 26 November" }));
-    await expect(within(list).getByText("Thu 26 Nov").closest("p")).toHaveTextContent("Thu 26 Nov · 10:00–13:00 own time");
+    await expect(within(list).getByText("Thu 26 Nov").closest("p")).toHaveTextContent("Thu 26 Nov · 10:00–13:00 changed");
     // Tuesday set to any time, then unticked and ticked again: back to its default, in the summary and the choice.
     await userEvent.click(canvas.getByRole("button", { name: "Change Tuesday 24 November" }));
     await userEvent.click(within(canvas.getByRole("group", { name: "Tuesday 24 November" })).getByRole("radio", { name: "Any time" }));
-    await expect(tuesday()).toHaveTextContent("Tue 24 Nov · any time own time");
+    await expect(tuesday()).toHaveTextContent("Tue 24 Nov · any time changed");
     await userEvent.click(canvas.getByRole("checkbox", { name: "Tuesday 24 November" }));
     await userEvent.click(canvas.getByRole("checkbox", { name: "Tuesday 24 November" }));
-    await expect(tuesday()).toHaveTextContent("Tue 24 Nov · 18:00–22:00 default");
-    await expect(within(canvas.getByRole("group", { name: "Tuesday 24 November" })).getByRole("radio", { name: "Default" })).toBeChecked();
+    await expect(tuesday()).toHaveTextContent("Tue 24 Nov · 18:00–22:00 usual");
+    await expect(within(canvas.getByRole("group", { name: "Tuesday 24 November" })).getByRole("radio", { name: "Usual" })).toBeChecked();
   },
 };

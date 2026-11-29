@@ -185,17 +185,17 @@ test.describe("a member, with a child on the same login", () => {
     await expect(page.getByRole("checkbox", { name: "Thursday 19 November" })).toBeDisabled();
     await expect(page.getByRole("checkbox", { name: "Tuesday 24 November" })).toBeChecked();
     await expect(page.getByRole("list", { name: "Your days" }).getByRole("listitem")).toHaveText([
-      /^Tue 24 Nov · 18:00–22:00 default/,
-      /^Thu 26 Nov · 10:00–12:00 own time/,
-      /^Fri 27 Nov · any time own time/,
-      /^Sat 28 Nov · any time default/,
+      /^Tue 24 Nov · 18:00–22:00 usual/,
+      /^Thu 26 Nov · 10:00–12:00 changed/,
+      /^Fri 27 Nov · any time changed/,
+      /^Sat 28 Nov · any time usual/,
     ]);
     await expectNoSeriousA11yViolations(page);
   });
 
-  test("Default times, as a Player", async ({ page }, testInfo) => {
+  test("Your usual week, as a Player", async ({ page }, testInfo) => {
     await as(page, testInfo, FIXTURE_MEMBER, `/profiles/${FIXTURE_MEMBER_PLAYER_ID}/default-times`);
-    await expect(h1(page, "Default times")).toBeVisible();
+    await expect(h1(page, "Your usual week")).toBeVisible();
     await expect(page.getByLabel("Monday, from")).toHaveValue("18:00");
     await expect(page.getByLabel("Saturday, from")).not.toBeVisible();
     // The choice is one row of buttons, side by side, under the app's content security policy (no inline styles).

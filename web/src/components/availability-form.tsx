@@ -36,7 +36,7 @@ function months(first: string, last: string): { name: string; days: string[] }[]
 }
 
 const CHOICES = [
-  { value: "Default", label: "Default" },
+  { value: "Default", label: "Usual" },
   { value: "AnyTime", label: "Any time" },
   { value: "Window", label: "From – to" },
 ];
@@ -194,7 +194,7 @@ export function AvailabilityForm({
                             : "rounded-full bg-ball px-2 py-0.5 text-xs whitespace-nowrap text-ball-fg"
                         }
                       >
-                        {choice === "Default" ? "default" : "own time"}
+                        {choice === "Default" ? "usual" : "changed"}
                       </span>
                     </p>
                     {scripted && (
@@ -233,7 +233,7 @@ export function AvailabilityForm({
       </section>
 
       <SubmitButton fullWidth pendingLabel="Saving…">
-        Save availability
+        Save my days
       </SubmitButton>
     </form>
   );

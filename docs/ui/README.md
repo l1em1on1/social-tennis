@@ -6,7 +6,7 @@ Published at <https://l1em1on1.github.io/social-tennis/> whenever this folder ch
 
 For the people who use the app (#251): [`index.html`](index.html) leads to one guide each for [members](guide-member.html), [League managers](guide-league-manager.html) and [Club managers](guide-club-manager.html). Each reads as a page, and presents one step at a time: the button at the top, or `?present` in the address (`guide-member.html?present#score` starts at a step). Arrow keys, the buttons or a swipe move; Escape leaves.
 
-- **Words:** edit the HTML. Name buttons and headings exactly as the app does.
+- **Words:** edit the HTML, in the app's voice (`docs/tone-of-voice.md`). Name buttons and headings exactly as the app does.
 - **Pictures** (`guide/img/`) are the real app's, telling one story with made-up people. Take them again when a screen changes. They need an empty database, so this drops the local `tennis` one:
 
   ```sh
