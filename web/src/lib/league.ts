@@ -170,3 +170,10 @@ export function relegate(divisions: string[][], joining: string[]): string[][] {
     ];
   });
 }
+
+/**
+ * The first day a Player can pick in a Stage (#276): today, or the Stage's
+ * first day if that's later. After the Stage's `lastDay`, no day is left, as
+ * on a last Stage held up past its League's end (#10).
+ */
+export const firstPickableDay = (today: string, firstDay: string) => (today > firstDay ? today : firstDay);
