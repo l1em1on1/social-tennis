@@ -1,0 +1,128 @@
+# Is production up? (#52). Three times a day it asks the public /health,
+# which answers 200 only when web can reach the API (#111). When it doesn't,
+# it opens an issue labelled `uptime`, assigned to the repository's owner, so
+# GitHub notifies them; the next check that passes closes it. One issue at a
+# time: a failure while one is open adds a comment instead.
+#
+# Why this and not an Azure availability test (owner, 2026-11-28): those run
+# every 15 minutes at the least, which would keep the app awake and spend its
+# free grant; three checks a day wake it three times, at no cost.
+#
+# The address: the repository variable UPTIME_URL if set, else
+# https://<APP_DOMAIN> once the custom domain is live (APP_DOMAIN_READY).
+#
+# To see the alert work, run it by hand with "simulate a failure": it asks
+# /health/simulated-failure, which answers 404, opens the issue, and a normal
+# run afterwards closes it.
+#
+# GitHub turns off scheduled workflows in a public repository after 60 days
+# with no activity in it; a push turns them back on.
+name: uptime
+
+on:
+  schedule:
+    # 07:00, 12:00 and 18:00 UTC.
+    - cron: "0 7,12,18 * * *"
+  workflow_dispatch:
+    inputs:
+      simulate_failure:
+        description: "Simulate a failure, to see the alert work"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  issues: write
+
+# One check at a time, so two failures can't open two issues.
+concurrency:
+  group: uptime
+  cancel-in-progress: false
+
+jobs:
+  check:
+    name: the site answers and reaches the API
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      OWNER: ${{ github.repository_owner }}
+      UPTIME_URL: ${{ vars.UPTIME_URL }}
+      APP_DOMAIN: ${{ vars.APP_DOMAIN }}
+      APP_DOMAIN_READY: ${{ vars.APP_DOMAIN_READY }}
+      SIMULATE: ${{ inputs.simulate_failure || false }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+    steps:
+      - name: Ask /health
+        id: health
+        # The app scales to zero: the first request is a cold start of web, then
+        # the API. Allow three minutes, as the deploy check does, by the clock:
+        # an address that hangs takes its 20 s per attempt, and the loop still
+        # ends well inside the job's timeout, so the issue is always opened.
+        run: |
+          url="${UPTIME_URL:-}"
+          if [ -z "$url" ] && [ "$APP_DOMAIN_READY" = "true" ] && [ -n "$APP_DOMAIN" ]; then
+            url="https://${APP_DOMAIN}"
+          fi
+          if [ -z "$url" ]; then
+            echo "::error::No address to check: set the repository variable UPTIME_URL (or APP_DOMAIN with APP_DOMAIN_READY=true)."
+            exit 1
+          fi
+          url="${url%/}"
+          path="/health"
+          deadline=$((SECONDS + 180))
+          if [ "$SIMULATE" = "true" ]; then
+            # Under /health/, so it passes the sign-in gate (web/src/proxy.ts),
+            # but no route answers it: a 404, never 200. Once is enough.
+            path="/health/simulated-failure"
+            deadline=$SECONDS
+          fi
+          echo "url=${url}${path}" >> "$GITHUB_OUTPUT"
+          echo "Checking ${url}${path}"
+          status=""
+          attempt=0
+          while :; do
+            attempt=$((attempt + 1))
+            status="$(curl --silent --output /dev/null --max-time 20 --write-out '%{http_code}' "${url}${path}" || true)"
+            # curl writes 000 when nothing answered.
+            [ "$status" = "000" ] && status=""
+            if [ "$status" = "200" ]; then
+              echo "Answered 200 on attempt ${attempt}."
+              echo "up=true" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            echo "Attempt ${attempt}: ${status:-no answer}"
+            [ "$SECONDS" -ge "$deadline" ] && break
+            sleep 10
+          done
+          echo "up=false" >> "$GITHUB_OUTPUT"
+          echo "status=${status:-no answer}" >> "$GITHUB_OUTPUT"
+      - name: Open or update the issue
+        if: steps.health.outputs.up == 'false'
+        env:
+          CHECKED: ${{ steps.health.outputs.url }}
+          STATUS: ${{ steps.health.outputs.status }}
+        run: |
+          gh label create uptime --color B60205 --description "Production didn't answer the uptime check (#52)" 2>/dev/null || true
+          now="$(date -u '+%Y-%m-%d %H:%M UTC')"
+          if [ "$SIMULATE" = "true" ]; then what="A simulated failure (run by hand, to see the alert work)"; else what="Production didn't answer"; fi
+          body="${what}: \`${CHECKED}\` gave **${STATUS}**, at ${now}. [The check's run](${RUN_URL})."
+          open="$(gh issue list --label uptime --state open --json number --jq '.[0].number')"
+          if [ -n "$open" ]; then
+            gh issue comment "$open" --body "$body"
+          else
+            gh issue create --label uptime --assignee "$OWNER" --title "The site is down (uptime check)" \
+              --body "${body}
+
+          The next check that passes closes this. What to look at first: the API's errors in Log Analytics (its saved query \"API errors\", #115), and the Container Apps' revisions in the Azure portal."
+          fi
+          echo "::error::${CHECKED} gave ${STATUS}."
+          exit 1
+      - name: Close the issue
+        if: steps.health.outputs.up == 'true'
+        run: |
+          now="$(date -u '+%Y-%m-%d %H:%M UTC')"
+          for number in $(gh issue list --label uptime --state open --json number --jq '.[].number'); do
+            gh issue close "$number" --comment "Back up: \`/health\` answered 200 at ${now}. [The check's run](${RUN_URL})."
+          done

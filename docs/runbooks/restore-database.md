@@ -90,6 +90,9 @@ Afterwards, remove your own reader role on the backup container if you no longer
 
 #52's restore drill is this runbook, end to end, into a scratch branch: one point-in-time restore and one dump restore, each checked as in step 4, and the time each took noted here.
 
+- **For the dump restore (B),** run `bash scripts/restore-drill.sh` on a machine with Docker. It walks you through every step and runs every command itself, emptying the branch included. You only create the branch and copy its address. It refuses production's address, read from Terraform's state, before it changes anything. It checks the result and times each step, then prints a row for the table below.
+- **The point-in-time restore (A)** is two clicks in the Neon console: time it by hand.
+
 | Date | Kind | Time taken | Notes |
 |---|---|---|---|
 | | | | |
