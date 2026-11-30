@@ -1,5 +1,9 @@
 using System.Net;
 using System.Net.Http.Json;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using SocialTennis.Api.Data;
+using SocialTennis.Api.Domain;
 using SocialTennis.Api.Features.Games.Contracts;
 using SocialTennis.Api.Features.Leagues.Contracts;
 
@@ -240,5 +244,16 @@ public partial class ScoreTests
         Assert.Equal([On(8, 10)], SharedDates((await GameAsync(game.Una.Client, game.GameId)).Availability!));
         Assert.True((await ErrorsAsync(await FreeOnAsync(game.Una, game.LeagueId, Day(8, 12)))).ContainsKey("days"));
         // The week stops at the League's end: StageDatesTests.
+
+        // A day picked under the rule before, to the League's end, and past the week now: not listed, since nothing on
+        // the page could keep it and the next save would drop it unseen.
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<TennisDbContext>();
+            var picked = await db.AvailableDays.FirstAsync(d => d.PlayerId == game.Una.PlayerId);
+            db.AvailableDays.Add(new AvailableDay { StageId = picked.StageId, PlayerId = picked.PlayerId, Date = On(8, 20) });
+            await db.SaveChangesAsync();
+        }
+        Assert.Equal([On(8, 10)], FreeDates(await FreeDaysOfAsync(game.Una, game.LeagueId)));
     }
 }

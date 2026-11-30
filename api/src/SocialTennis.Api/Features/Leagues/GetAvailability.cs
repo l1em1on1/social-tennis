@@ -34,13 +34,15 @@ public static class GetAvailability
             return TypedResults.NotFound();
         }
 
+        // Up to the last day that can be picked: a day past it, picked when a held-up Stage still ran to the League's end
+        // (before 2026-11-29), has no box to keep it by, so listing it would only have the next save drop it unseen.
+        var lastDay = stage.LastDay(clock);
         var own = await db.AvailableDays.AsNoTracking()
-            .Where(d => d.StageId == stage.Id && d.PlayerId == playerId)
+            .Where(d => d.StageId == stage.Id && d.PlayerId == playerId && d.Date <= lastDay)
             .OrderBy(d => d.Date)
             .ToListAsync(cancellationToken);
         var defaults = await db.DefaultTimes.AsNoTracking().Where(t => t.PlayerId == playerId).ToListAsync(cancellationToken);
         var time = PlayerFreeTime.Of(own, defaults);
-        var lastDay = stage.LastDay(clock);
         var days = own
             .Select(day => (day, window: time.On(day.Date)!.Value))
             .Select(d => new AvailabilityDay(d.day.Date, d.day.Times, d.window.From, d.window.To))
