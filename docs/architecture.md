@@ -277,7 +277,7 @@ Statuses that come from middleware rather than a handler are put into the docume
 │   │   │   ├── Players/        the caller's own Players; Rating; leaving a Club
 │   │   │   ├── Users/          Users and the Admin role
 │   │   │   ├── Leagues/        League setup, Join Requests, participants, a Player's Leagues, starting, the ladder
-│   │   │   └── Games/          a League Game, entering its Score (#38) and arranging it (#9)
+│   │   │   └── Games/          a League Game, entering its Score (#38), arranging it (#9) and its Substitutes (#11)
 │   │   │       └── Contracts/  one file per request/response record (each feature has one)
 │   │   ├── Contracts/          cross-feature contracts — PageInfo (ADR-0012), SetScore (a Score's Set on the Match screen and the ladder)
 │   │   ├── Validation/         FluentValidation filter + ValidatesBody<,>() (ADR-0011)
@@ -512,6 +512,8 @@ New migrations are generated in-container — see the [README](../README.md) for
 The default seam, per the spec's Testing Decisions (issue #1): integration tests drive the API **over its HTTP boundary against a real Postgres** — no mocked repositories, no in-memory provider. Anything touching the database is tested this way.
 
 ADR-0010 adds one narrow exception rather than a second general seam. Because endpoint handlers and request validators are directly callable, pure logic **with no `DbContext`** may be unit-tested in `SocialTennis.Api.UnitTests`. That project references no test host, so the boundary is structural: if a test needs the database, it cannot live there. For validators the boundary is stronger still — ADR-0011's `new()` constraint means a validator cannot take a `DbContext` even in principle.
+
+A migration that changes data is tested on a database of its own, taken to the migration before it and back up (`MigrationDatabase`, used by `ClubRolesMigrationTests` and `SubstitutesMigrationTests`): the shared test database is only ever at the latest.
 
 ```mermaid
 flowchart LR

@@ -120,13 +120,14 @@ public partial class ScoreTests
     {
         var game = await SinglesAsync(OneSetOf6);
         var league = await ManagedAsync(game.Manager, game.LeagueId);
+        var sam = await MemberAsync(game.Manager, game.ClubId, "Sam");
+        (await NameAsync(game.Manager, game.GameId, game.Vic.PlayerId, null, sam.PlayerId)).EnsureSuccessStatusCode();
 
         (await game.Manager.PostAsJsonAsync($"/games/{game.GameId}/score/record", new { playedOn = Today, sets = new[] { Set(6, 1) }, retirementWinner = (int?)null }))
             .EnsureSuccessStatusCode();
 
         Assert.Equal(
-            new[] { (game.Una.PlayerId, 1, TeamOf(league, game.Una.PlayerId), (Guid?)null), (game.Vic.PlayerId, 2, TeamOf(league, game.Vic.PlayerId), null) }
-                .OrderBy(p => p.Item2).ThenBy(p => p.Item1),
+            [(game.Una.PlayerId, 1, TeamOf(league, game.Una.PlayerId), null), (sam.PlayerId, 2, TeamOf(league, game.Vic.PlayerId), game.Vic.PlayerId)],
             await RecordOfAsync(game.GameId));
     }
 
