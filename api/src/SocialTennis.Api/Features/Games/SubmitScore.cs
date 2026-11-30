@@ -19,8 +19,9 @@ namespace SocialTennis.Api.Features.Games;
 /// Who may, and what answers otherwise:
 /// <list type="bullet">
 /// <item>A Player the signed-in User doesn't hold: 404.</item>
-/// <item>A Game the User can't see (none of their Players is in its League, and they aren't a Manager): 404, as for its Match screen.</item>
-/// <item>The User's Player, in the League or a Manager, but not in this Game: 403 <c>not-in-game</c>. A Manager changes a Score only by overriding one (<see cref="OverrideScore"/>).</item>
+/// <item>A Game the User can't see (<see cref="GameAccess"/>: none of their Players is in its League or plays it, and they aren't a Manager): 404, as for its Match screen.</item>
+/// <item>The User's Player, in the League or a Manager, but not playing this Game: 403 <c>not-in-game</c>. Who plays is its
+/// <see cref="Domain.GameLineup"/>: a Substitute enters it, not the Player they stand in for (#11). A Manager changes a Score only by overriding one (<see cref="OverrideScore"/>).</item>
 /// <item>A Game that has a Score: 409 <c>already-scored</c>, also when two are entered at once.</item>
 /// <item>A Game whose Stage has closed (#10): 409 <c>stage-closed</c>. What's missing then is the Manager's to resolve.</item>
 /// <item>A Game a Manager marked not played (#10): 409 <c>not-played</c>.</item>
@@ -62,17 +63,21 @@ public static class SubmitScore
                 Closed = g.Stage.ClosedAt != null,
                 g.Stage.League.Club.TimeZone,
                 g.Stage.League.ScoreFormat,
-                InLeague = g.Stage.League.Participants.Any(p => p.Player.UserId == userId),
                 Scored = g.Score != null,
                 Voided = g.VoidedAt != null,
             })
             .SingleOrDefaultAsync(cancellationToken);
-        if (game is null || !(game.InLeague || await access.RunsLeagueAsync(user, game.LeagueId, cancellationToken)))
+        if (game is null)
         {
             return TypedResults.NotFound();
         }
 
         var lineup = await GameLineups.OfAsync(db, gameId, cancellationToken);
+        if (!await GameAccess.SeesAsync(db, access, user, game.LeagueId, lineup, cancellationToken))
+        {
+            return TypedResults.NotFound();
+        }
+
         if (!lineup.PlaysIn(request.PlayerId))
         {
             return GameScores.NotInGame();

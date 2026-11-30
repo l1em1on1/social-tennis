@@ -14,7 +14,9 @@ namespace SocialTennis.Api.Features.Games;
 /// A League Game for its Match screen (#38): both Sides, its Score once
 /// entered with every change to it, and which of the signed-in User's
 /// Players play in it. Seen by
-/// whoever can see its League's ladder (#7): the League's Players and Managers.
+/// whoever can see its League's ladder (#7), the League's Players and Managers, and
+/// by whoever plays it (<see cref="GameAccess"/>): a Substitute from outside the
+/// League sees this Game alone (#11).
 /// </summary>
 /// <remarks>Anyone else gets a 404, as if the Game weren't there (ADR-0017).</remarks>
 public static class GetGame
@@ -42,7 +44,6 @@ public static class GetGame
                 Stage = new GameStage(g.Stage.Number, g.Stage.StartDate, g.Stage.EndDate, g.Stage.ClosedAt != null),
                 LeagueEndDate = g.Stage.League.EndDate,
                 g.Division,
-                InLeague = g.Stage.League.Participants.Any(p => p.Player.UserId == userId),
                 NotPlayed = g.VoidedAt != null,
                 g.StageId,
                 g.Date,
@@ -80,14 +81,19 @@ public static class GetGame
             })
             .AsSplitQuery()
             .SingleOrDefaultAsync(cancellationToken);
-        var manages = game is not null && await access.RunsLeagueAsync(user, game.LeagueId, cancellationToken);
-        if (game is null || !(game.InLeague || manages))
+        if (game is null)
         {
             return TypedResults.NotFound();
         }
 
         // Who plays (#11): each Side's Players, the ones the signed-in User holds, and whose free days make the shared ones.
         var lineup = await GameLineups.OfAsync(db, gameId, cancellationToken);
+        if (!await GameAccess.SeesAsync(db, access, user, game.LeagueId, lineup, cancellationToken))
+        {
+            return TypedResults.NotFound();
+        }
+
+        var manages = await access.RunsLeagueAsync(user, game.LeagueId, cancellationToken);
         var needed = lineup.Plays.DistinctBy(e => e.PlayerId).ToList();
         var yours = lineup.Plays.Where(e => e.UserId == userId).Select(e => e.PlayerId).ToList();
         var managers = await LeagueManagerList.NamesAsync(db, game.LeagueId, cancellationToken);

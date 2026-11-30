@@ -16,7 +16,7 @@ namespace SocialTennis.Api.Features.Leagues;
 /// shares (<see cref="Games.GetGame"/>), which shows them where theirs overlap.
 /// </summary>
 /// <remarks>
-/// A Player the signed-in User doesn't hold, one not in the League, or a League
+/// A Player the signed-in User doesn't hold, one not in the League (nor standing in one of its Games this Stage, #11), or a League
 /// with no open Stage (not started, or ended): 404.
 /// </remarks>
 public static class GetAvailability

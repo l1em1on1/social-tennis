@@ -18,7 +18,8 @@ namespace SocialTennis.Api.Features.Games;
 /// <remarks>
 /// <list type="bullet">
 /// <item>A Player the signed-in User doesn't hold, or a Game they can't see: 404, as for its Match screen.</item>
-/// <item>The User's Player, but not in this Game: 403 <c>not-in-game</c>.</item>
+/// <item>The User's Player, but not playing this Game (<see cref="Domain.GameLineup"/>: a Substitute arranges it, not the
+/// Player they stand in for, #11): 403 <c>not-in-game</c>.</item>
 /// <item>A Game with a Score (it's been played), one marked not played, or one whose Stage has closed:
 /// 409 <c>already-scored</c>, <c>not-played</c> or <c>stage-closed</c>.</item>
 /// <item>A Date before its Stage starts or after its League ends: 400 under <c>date</c>. A Stage held up past
@@ -57,17 +58,22 @@ public static class ArrangeGame
                 g.Stage.StartDate,
                 LeagueEndDate = g.Stage.League.EndDate,
                 Closed = g.Stage.ClosedAt != null,
-                InLeague = g.Stage.League.Participants.Any(p => p.Player.UserId == userId),
                 Scored = g.Score != null,
                 Voided = g.VoidedAt != null,
             })
             .SingleOrDefaultAsync(cancellationToken);
-        if (game is null || !(game.InLeague || await access.RunsLeagueAsync(user, game.LeagueId, cancellationToken)))
+        if (game is null)
         {
             return TypedResults.NotFound();
         }
 
-        if (!(await GameLineups.OfAsync(db, gameId, cancellationToken)).PlaysIn(request.PlayerId))
+        var lineup = await GameLineups.OfAsync(db, gameId, cancellationToken);
+        if (!await GameAccess.SeesAsync(db, access, user, game.LeagueId, lineup, cancellationToken))
+        {
+            return TypedResults.NotFound();
+        }
+
+        if (!lineup.PlaysIn(request.PlayerId))
         {
             return Refused(StatusCodes.Status403Forbidden, "not-in-game", "Only a Player in this game can arrange it.");
         }

@@ -20,7 +20,8 @@ namespace SocialTennis.Api.Features.Leagues;
 /// </summary>
 /// <remarks>
 /// <list type="bullet">
-/// <item>A Player the signed-in User doesn't hold, one not in the League, or a League not started: 404.</item>
+/// <item>A Player the signed-in User doesn't hold, one not in the League (nor standing in one of its Games this Stage not yet
+/// played, #11), or a League not started: 404.</item>
 /// <item>The League has ended: 409 <c>stage-closed</c>.</item>
 /// <item>A day outside the Stage: 400 under <c>days</c>.</item>
 /// </list>

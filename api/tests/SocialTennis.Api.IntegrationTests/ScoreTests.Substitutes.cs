@@ -187,34 +187,161 @@ public partial class ScoreTests
         return (manager, clubId, leagueId, gameId, players);
     }
 
-    [Fact]
-    public async Task A_singles_Player_names_a_Club_member_for_one_Game_only_and_the_Team_is_unchanged()
+    /// <summary>A started singles League of three, Una, Vic and Wes, all in one Division: its three Games, and Sam, in the Club, not the League.</summary>
+    private async Task<Three> ThreeAsync()
     {
-        // Una, Vic and Wes all on the ladder: three Games, two of them Una's.
         var (manager, clubId) = await ClubAsync();
         var leagueId = await LeagueAsync(manager, clubId, OneSetOf6);
         var una = await ParticipantAsync(manager, clubId, leagueId, "Una");
         var vic = await ParticipantAsync(manager, clubId, leagueId, "Vic");
         var wes = await ParticipantAsync(manager, clubId, leagueId, "Wes");
         var league = await ManagedAsync(manager, leagueId);
-        await StartAsync(manager, leagueId, [TeamOf(league, una.PlayerId), TeamOf(league, vic.PlayerId), TeamOf(league, wes.PlayerId)]);
+        var (unaTeam, vicTeam, wesTeam) = (TeamOf(league, una.PlayerId), TeamOf(league, vic.PlayerId), TeamOf(league, wes.PlayerId));
+        await StartAsync(manager, leagueId, [unaTeam, vicTeam, wesTeam]);
         var games = (await LadderOfAsync(manager, leagueId)).Divisions.Single().Games;
-        var unaVic = games.Single(g => g.FirstTeamId == TeamOf(league, una.PlayerId) && g.SecondTeamId == TeamOf(league, vic.PlayerId)).Id;
-        var unaWes = games.Single(g => g.FirstTeamId == TeamOf(league, una.PlayerId) && g.SecondTeamId == TeamOf(league, wes.PlayerId)).Id;
-        // Sam is in the Club, not the League.
-        var sam = await MemberAsync(manager, clubId, "Sam");
-
-        Assert.Equal(HttpStatusCode.NoContent, (await NameAsync(una.Client, unaVic, una.PlayerId, una.PlayerId, sam.PlayerId)).StatusCode);
-
-        // It stands at once, for that Game alone: Vic sees Sam on Una's Side; Una's Game with Wes is Una's, and so is her Team.
-        Assert.Equal([["Sam"], ["Vic"]], await PlayersOfAsync(vic.Client, unaVic));
-        Assert.Equal([["Una"], ["Wes"]], await PlayersOfAsync(wes.Client, unaWes));
-        Assert.Equal([una.PlayerId], (await ManagedAsync(manager, leagueId)).Teams.Single(t => t.Id == TeamOf(league, una.PlayerId)).PlayerIds);
-        Assert.Equal(
-            league.Teams.Select(t => (t.Id, string.Join(",", t.PlayerIds))),
-            (await ManagedAsync(manager, leagueId)).Teams.Select(t => (t.Id, string.Join(",", t.PlayerIds))));
+        Guid Between(Guid first, Guid second) => games.Single(g => g.FirstTeamId == first && g.SecondTeamId == second).Id;
+        return new Three(
+            manager, clubId, leagueId, una, vic, wes, await MemberAsync(manager, clubId, "Sam"),
+            unaTeam, Between(unaTeam, vicTeam), Between(unaTeam, wesTeam), Between(vicTeam, wesTeam));
     }
 
+    private sealed record Three(
+        HttpClient Manager,
+        Guid ClubId,
+        Guid LeagueId,
+        (HttpClient Client, Guid PlayerId) Una,
+        (HttpClient Client, Guid PlayerId) Vic,
+        (HttpClient Client, Guid PlayerId) Wes,
+        (HttpClient Client, Guid PlayerId) Sam,
+        Guid UnaTeam,
+        Guid UnaVic,
+        Guid UnaWes,
+        Guid VicWes);
+
+    [Fact]
+    public async Task A_singles_Player_names_a_Club_member_for_one_Game_only_and_the_Team_is_unchanged()
+    {
+        var three = await ThreeAsync();
+        var teams = (await ManagedAsync(three.Manager, three.LeagueId)).Teams;
+
+        Assert.Equal(HttpStatusCode.NoContent, (await NameAsync(three.Una.Client, three.UnaVic, three.Una.PlayerId, three.Una.PlayerId, three.Sam.PlayerId)).StatusCode);
+
+        // It stands at once, for that Game alone: Vic sees Sam on Una's Side; Una's Game with Wes is Una's, and so is every Team.
+        Assert.Equal([["Sam"], ["Vic"]], await PlayersOfAsync(three.Vic.Client, three.UnaVic));
+        Assert.Equal([["Una"], ["Wes"]], await PlayersOfAsync(three.Wes.Client, three.UnaWes));
+        Assert.Equal(
+            teams.Select(t => (t.Id, string.Join(",", t.PlayerIds))),
+            (await ManagedAsync(three.Manager, three.LeagueId)).Teams.Select(t => (t.Id, string.Join(",", t.PlayerIds))));
+    }
+
+    [Fact]
+    public async Task A_Substitute_from_outside_the_League_sees_scores_and_arranges_their_Game_alone_and_the_result_counts_to_the_regular()
+    {
+        var three = await ThreeAsync();
+        var sam = three.Sam;
+        Assert.Equal(HttpStatusCode.NotFound, (await sam.Client.GetAsync($"/games/{three.UnaVic}")).StatusCode);
+
+        (await NameAsync(three.Una.Client, three.UnaVic, three.Una.PlayerId, three.Una.PlayerId, sam.PlayerId)).EnsureSuccessStatusCode();
+
+        // Sam sees his Game, as his: not the League's other Games, nor its ladder.
+        Assert.Equal([sam.PlayerId], (await GameAsync(sam.Client, three.UnaVic)).YourPlayerIds);
+        Assert.Empty((await GameAsync(three.Una.Client, three.UnaVic)).YourPlayerIds);
+        Assert.Equal(HttpStatusCode.NotFound, (await sam.Client.GetAsync($"/games/{three.UnaWes}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await sam.Client.GetAsync($"/games/{three.VicWes}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await sam.Client.GetAsync($"/leagues/{three.LeagueId}/ladder")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await ArrangeAsync(sam, three.UnaWes, Day(7, 20))).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await SubmitAsync(sam.Client, three.UnaWes, sam.PlayerId, [Set(6, 2)])).StatusCode);
+
+        // He arranges it and enters its Score; Una, whom he stands in for, does neither.
+        Assert.Equal("not-in-game", await ProblemTypeAsync(await ArrangeAsync(three.Una, three.UnaVic, Day(7, 20)), HttpStatusCode.Forbidden));
+        Assert.Equal(HttpStatusCode.NoContent, (await ArrangeAsync(sam, three.UnaVic, Day(7, 20), "6 - astro")).StatusCode);
+        Assert.Equal("Sam", (await GameAsync(three.Vic.Client, three.UnaVic)).DateSetBy);
+        Assert.Equal("not-in-game", await ProblemTypeAsync(await SubmitAsync(three.Una.Client, three.UnaVic, three.Una.PlayerId, [Set(6, 2)]), HttpStatusCode.Forbidden));
+        Assert.Equal(HttpStatusCode.NoContent, (await SubmitAsync(sam.Client, three.UnaVic, sam.PlayerId, [Set(6, 2)])).StatusCode);
+        var version = (await GameAsync(sam.Client, three.UnaVic)).Score!.Version;
+        Assert.Equal("not-in-game", await ProblemTypeAsync(await CorrectAsync(three.Una.Client, three.UnaVic, three.Una.PlayerId, version, [Set(6, 1)]), HttpStatusCode.Forbidden));
+        Assert.Equal(HttpStatusCode.NoContent, (await CorrectAsync(sam.Client, three.UnaVic, sam.PlayerId, version, [Set(6, 1)])).StatusCode);
+        var score = (await GameAsync(three.Vic.Client, three.UnaVic)).Score!;
+        Assert.Equal((1, "Sam"), (score.Winner, score.SubmittedBy));
+
+        // The win is Una's Team's, the regular Competitor's: Sam has no place on the ladder.
+        var standing = (await LadderOfAsync(three.Manager, three.LeagueId)).Divisions.Single().Standings.Single(s => s.TeamId == three.UnaTeam);
+        Assert.Equal((1, 1, 6, 1), (standing.Played, standing.Won, standing.GamesFor, standing.GamesAgainst));
+        // Played, it stays his to see.
+        Assert.Equal([sam.PlayerId], (await GameAsync(sam.Client, three.UnaVic)).YourPlayerIds);
+    }
+
+    [Fact]
+    public async Task A_Substitute_who_is_replaced_or_removed_no_longer_sees_the_Game()
+    {
+        var three = await ThreeAsync();
+        var tom = await MemberAsync(three.Manager, three.ClubId, "Tom");
+        (await NameAsync(three.Una.Client, three.UnaWes, three.Una.PlayerId, three.Una.PlayerId, three.Sam.PlayerId)).EnsureSuccessStatusCode();
+        Assert.Equal(HttpStatusCode.OK, (await three.Sam.Client.GetAsync($"/games/{three.UnaWes}")).StatusCode);
+
+        (await NameAsync(three.Una.Client, three.UnaWes, three.Una.PlayerId, three.Una.PlayerId, tom.PlayerId)).EnsureSuccessStatusCode();
+        Assert.Equal(HttpStatusCode.NotFound, (await three.Sam.Client.GetAsync($"/games/{three.UnaWes}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await SubmitAsync(three.Sam.Client, three.UnaWes, three.Sam.PlayerId, [Set(6, 2)])).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await tom.Client.GetAsync($"/games/{three.UnaWes}")).StatusCode);
+
+        (await RemoveAsync(three.Una.Client, three.UnaWes, three.Una.PlayerId, three.Una.PlayerId)).EnsureSuccessStatusCode();
+        Assert.Equal(HttpStatusCode.NotFound, (await tom.Client.GetAsync($"/games/{three.UnaWes}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await ArrangeAsync(tom, three.UnaWes, Day(7, 20))).StatusCode);
+    }
+
+    [Fact]
+    public async Task Shared_days_count_the_Substitutes_days_and_not_the_replaced_Players()
+    {
+        var game = await SinglesAsync(OneSetOf6);
+        var sam = await MemberAsync(game.Manager, game.ClubId, "Sam");
+        // Before he stands in, Sam has no days to pick in a League he isn't in.
+        Assert.Equal(HttpStatusCode.NotFound, (await FreeOnAsync(sam, game.LeagueId, Day(7, 15))).StatusCode);
+        (await FreeOnAsync(game.Una, game.LeagueId, Day(7, 20))).EnsureSuccessStatusCode();
+        (await FreeOnAsync(game.Vic, game.LeagueId, Day(7, 15), Day(7, 20))).EnsureSuccessStatusCode();
+        Assert.Equal([On(7, 20)], SharedDates((await GameAsync(game.Vic.Client, game.GameId)).Availability!));
+
+        (await NameAsync(game.Una.Client, game.GameId, game.Una.PlayerId, game.Una.PlayerId, sam.PlayerId)).EnsureSuccessStatusCode();
+
+        // Until Sam picks, nothing suits everyone; Una's days don't count any more.
+        var waiting = (await GameAsync(game.Vic.Client, game.GameId)).Availability!;
+        Assert.Equal((0, "Sam"), (waiting.Shared.Count, waiting.NotGiven.Single()));
+        Assert.Equal(HttpStatusCode.NoContent, (await FreeOnAsync(sam, game.LeagueId, Day(7, 15), Day(7, 25))).StatusCode);
+        Assert.Equal([On(7, 15), On(7, 25)], FreeDates(await FreeDaysOfAsync(sam, game.LeagueId)));
+        Assert.Equal([On(7, 15)], SharedDates((await GameAsync(game.Vic.Client, game.GameId)).Availability!));
+        Assert.Equal([On(7, 15)], SharedDates((await GameAsync(sam.Client, game.GameId)).Availability!));
+
+        // Taken off it, Sam has no days there.
+        (await RemoveAsync(game.Una.Client, game.GameId, game.Una.PlayerId, game.Una.PlayerId)).EnsureSuccessStatusCode();
+        Assert.Equal(HttpStatusCode.NotFound, (await sam.Client.GetAsync($"/leagues/{game.LeagueId}/players/{sam.PlayerId}/availability")).StatusCode);
+        Assert.Equal([On(7, 20)], SharedDates((await GameAsync(game.Vic.Client, game.GameId)).Availability!));
+    }
+
+    [Fact]
+    public async Task A_Foursomes_Substitute_stands_in_for_one_Player_and_the_games_count_to_the_Player_replaced()
+    {
+        var (manager, leagueId, players, teams) = await FoursomesAsync(Eight[..4]);
+        await StartAsync(manager, leagueId, teams, divisions: [4]);
+        var division = (await LadderOfAsync(manager, leagueId)).Divisions.Single();
+        var (abVcd, acVbd) = (PairedGame(division, teams, 0, 1), PairedGame(division, teams, 0, 2));
+        var (ann, bob, cat, dan) = (players[0], players[1], players[2], players[3]);
+        var sam = await MemberAsync(manager, (await ManagedAsync(manager, leagueId)).ClubId, "Sam");
+
+        // Ann names Sam for Bob, her partner in this Game; not for Cat, against her. Dan, Cat's partner here, could.
+        Assert.Equal("not-on-side", await ProblemTypeAsync(await NameAsync(ann.Client, abVcd.Id, cat.PlayerId, ann.PlayerId, sam.PlayerId), HttpStatusCode.Forbidden));
+        Assert.Equal(HttpStatusCode.NoContent, (await NameAsync(ann.Client, abVcd.Id, bob.PlayerId, ann.PlayerId, sam.PlayerId)).StatusCode);
+        Assert.Equal(["Ann", "Sam"], (await PlayersOfAsync(dan.Client, abVcd.Id))[0].Select(name => name.Split(' ')[0]));
+        // In Ann and Cat's Game, Bob plays with Dan as ever.
+        Assert.Equal(["Bob", "Dan"], (await PlayersOfAsync(dan.Client, acVbd.Id))[1].Select(name => name.Split(' ')[0]));
+
+        Assert.Equal("not-in-game", await ProblemTypeAsync(await SubmitAsync(bob.Client, abVcd.Id, bob.PlayerId, [Set(6, 2)]), HttpStatusCode.Forbidden));
+        (await SubmitAsync(sam.Client, abVcd.Id, sam.PlayerId, [Set(6, 2)])).EnsureSuccessStatusCode();
+
+        // Bob banks the 6 games Sam won for him.
+        var standings = (await LadderOfAsync(manager, leagueId)).Divisions.Single().Standings;
+        Assert.Equal(
+            [(teams[0], 6), (teams[1], 6), (teams[2], 2), (teams[3], 2)],
+            standings.Select(s => (s.TeamId, s.GamesFor)).OrderBy(s => Array.IndexOf(teams, s.TeamId)));
+    }
     [Fact]
     public async Task A_Substitute_is_changed_or_removed_until_the_Game_has_a_Score_and_then_none_of_the_three_is_allowed()
     {
