@@ -287,6 +287,17 @@ test.describe("a League manager who plays too", () => {
     await expect(page.getByRole("region", { name: "Stage held up" })).toBeVisible();
     await expectNoSeriousA11yViolations(page);
   });
+
+  test("Your availability in a ladder held up, as a Player in it", async ({ page }, testInfo) => {
+    // Past its deadline but open (#10), its Games are late: the days run for the next week only (owner, 2026-11-29).
+    await as(page, testInfo, FIXTURE_LEAGUE_MANAGER, `/leagues/${FIXTURE_HELD_UP_LEAGUE_ID}/availability`);
+    await expect(page.getByText("Which days could you play?")).toBeVisible();
+    const days = page.getByRole("checkbox");
+    await expect(days).toHaveCount(7);
+    await expect(days.first()).toHaveAccessibleName("Friday 20 November");
+    await expect(days.last()).toHaveAccessibleName("Thursday 26 November");
+    await expectNoSeriousA11yViolations(page);
+  });
 });
 
 test.describe("a Club's manager", () => {

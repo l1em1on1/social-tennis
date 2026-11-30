@@ -14,8 +14,9 @@ namespace SocialTennis.Api.Features.Leagues;
 /// A Player picks the days they're free in their League's current Stage (#9,
 /// #276), each with its time: the default for its weekday, any time, or its
 /// own window. Every one of them, replacing what they picked before; a day
-/// left out isn't free. A Stage held up past its deadline (#10) takes days up
-/// to the League's end, so its Games can still be arranged.
+/// left out isn't free. A Stage held up past its deadline (#10) takes days
+/// for the next week only, so its late Games are played soon
+/// (<see cref="StageDates.LastDayToPick"/>).
 /// </summary>
 /// <remarks>
 /// <list type="bullet">

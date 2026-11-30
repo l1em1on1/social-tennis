@@ -7,7 +7,7 @@ import { ButtonLink } from "@/components/ui/button";
 import { ErrorState } from "@/components/ui/states";
 import { apiWithSession } from "@/lib/api/server";
 import { isId } from "@/lib/ids";
-import { formatDates } from "@/lib/league";
+import { firstPickableDay, formatDates } from "@/lib/league";
 import { summariseDefaults } from "@/lib/times";
 import { getViewer } from "@/lib/viewer";
 
@@ -43,6 +43,8 @@ export default async function AvailabilityPage({ params, searchParams }: PagePro
   }
 
   const { stage } = data;
+  // As the form decides: with no day left to pick, there's nothing to tick, so no line asking for it.
+  const daysLeft = firstPickableDay(data.today, stage.startDate) <= data.lastDay;
   return (
     <PageColumn>
       <div className="flex flex-col gap-1">
@@ -51,10 +53,12 @@ export default async function AvailabilityPage({ params, searchParams }: PagePro
           {acting.name} · Stage {Number(stage.number)}, {formatDates(stage.startDate, stage.endDate)}
         </p>
       </div>
-      <p className="text-sm">
-        Which days could you play? Tick them and we&apos;ll use your usual times. If a day&apos;s different, just change it.
-        Only you can see this.
-      </p>
+      {daysLeft && (
+        <p className="text-sm">
+          Which days could you play? Tick them and we&apos;ll use your usual times. If a day&apos;s different, just change it.
+          Only you can see this.
+        </p>
+      )}
       <div className="flex flex-col gap-1 rounded-md border border-border bg-surface px-4 py-3 text-sm">
         <div className="flex items-center justify-between gap-3">
           <span className="font-semibold">Your usual week</span>

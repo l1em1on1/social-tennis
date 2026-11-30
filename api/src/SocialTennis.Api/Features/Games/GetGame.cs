@@ -115,7 +115,7 @@ public static class GetGame
                 p => p.PlayerId,
                 p => PlayerFreeTime.Of(own.Where(d => d.PlayerId == p.PlayerId), defaults.Where(t => t.PlayerId == p.PlayerId)));
             var first = today > game.Stage.StartDate ? today : game.Stage.StartDate;
-            var last = StageDates.DeadlinePassed(game.Stage.EndDate, game.TimeZone, clock) ? game.LeagueEndDate : game.Stage.EndDate;
+            var last = StageDates.LastDayToPick(game.Stage.EndDate, game.LeagueEndDate, game.TimeZone, clock);
             availability = new GameAvailability(
                 [.. FreeTime.Shared(times.Values, first, last).Select(day => new SharedTime(day.Date, day.Window.From, day.Window.To))],
                 [.. game.Needed.Where(p => !times[p.PlayerId].Given).Select(p => p.Name)]);

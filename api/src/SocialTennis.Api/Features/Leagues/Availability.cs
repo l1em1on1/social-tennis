@@ -26,11 +26,7 @@ internal static class Availability
     public sealed record CurrentStage(
         Guid Id, int Number, DateOnly StartDate, DateOnly EndDate, bool Closed, DateOnly LeagueEndDate, string TimeZone)
     {
-        /// <summary>
-        /// The last day that can be ticked: the Stage's end, or once its deadline has passed and it is still
-        /// open (held up, #10), the League's end, so its Games can still be arranged.
-        /// </summary>
-        public DateOnly LastDay(TimeProvider clock) =>
-            StageDates.DeadlinePassed(EndDate, TimeZone, clock) ? LeagueEndDate : EndDate;
+        /// <summary>The last day that can be ticked (<see cref="StageDates.LastDayToPick"/>).</summary>
+        public DateOnly LastDay(TimeProvider clock) => StageDates.LastDayToPick(EndDate, LeagueEndDate, TimeZone, clock);
     }
 }

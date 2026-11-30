@@ -68,6 +68,25 @@ public class StageDatesTests
         Assert.Equal((DateOnly.Parse(start, CultureInfo.InvariantCulture), DateOnly.Parse(end, CultureInfo.InvariantCulture)), next);
     }
 
+    [Theory]
+    // Before or on its deadline: to the Stage's end.
+    [InlineData("2026-11-20T12:00:00Z", "2026-11-30")]
+    [InlineData("2026-11-30T23:59:00Z", "2026-11-30")]
+    // Held up past it (owner, 2026-11-29): the next week from today, so its Games are played soon.
+    [InlineData("2026-12-01T00:00:00Z", "2026-12-07")]
+    [InlineData("2026-12-20T12:00:00Z", "2026-12-26")]
+    // Never past the League's end, which has gone by on a last Stage held up past it.
+    [InlineData("2027-01-28T12:00:00Z", "2027-01-31")]
+    [InlineData("2027-02-03T12:00:00Z", "2027-01-31")]
+    public void A_Player_picks_days_to_the_Stages_end_or_held_up_for_the_next_week(string now, string lastDay)
+    {
+        var clock = new FixedClock(DateTimeOffset.Parse(now, CultureInfo.InvariantCulture));
+
+        Assert.Equal(
+            DateOnly.Parse(lastDay, CultureInfo.InvariantCulture),
+            StageDates.LastDayToPick(new DateOnly(2026, 11, 30), new DateOnly(2027, 1, 31), "Europe/London", clock));
+    }
+
     [Fact]
     public void There_is_no_next_Stage_once_the_Leagues_end_leaves_no_day_for_one()
     {

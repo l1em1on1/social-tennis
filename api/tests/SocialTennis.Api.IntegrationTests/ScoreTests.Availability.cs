@@ -1,5 +1,9 @@
 using System.Net;
 using System.Net.Http.Json;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using SocialTennis.Api.Data;
+using SocialTennis.Api.Domain;
 using SocialTennis.Api.Features.Games.Contracts;
 using SocialTennis.Api.Features.Leagues.Contracts;
 
@@ -225,18 +229,31 @@ public partial class ScoreTests
     }
 
     [Fact]
-    public async Task A_Stage_held_past_its_deadline_takes_days_up_to_the_Leagues_end()
+    public async Task A_Stage_held_past_its_deadline_takes_days_for_the_next_week()
     {
         var game = await SinglesAsync(OneSetOf6);
         Assert.Equal(On(7, 31), (await FreeDaysOfAsync(game.Una, game.LeagueId)).LastDay);
 
-        // 5 August: July's Stage is past its deadline, still open as its Game has no score.
+        // 5 August: July's Stage is past its deadline, still open as its Game has no score. Its Games are late, so the
+        // days run for the next week only, to 11 August (owner, 2026-11-29).
         factory.Clock.Now = new DateTimeOffset(Year, 8, 5, 12, 0, 0, TimeSpan.Zero);
-        Assert.Equal(On(9, 30), (await FreeDaysOfAsync(game.Una, game.LeagueId)).LastDay);
+        Assert.Equal(On(8, 11), (await FreeDaysOfAsync(game.Una, game.LeagueId)).LastDay);
         (await FreeOnAsync(game.Una, game.LeagueId, Day(8, 10))).EnsureSuccessStatusCode();
-        (await FreeOnAsync(game.Vic, game.LeagueId, Day(8, 10), Day(8, 12))).EnsureSuccessStatusCode();
+        (await FreeOnAsync(game.Vic, game.LeagueId, Day(8, 10), Day(8, 11))).EnsureSuccessStatusCode();
 
         Assert.Equal([On(8, 10)], SharedDates((await GameAsync(game.Una.Client, game.GameId)).Availability!));
-        Assert.True((await ErrorsAsync(await FreeOnAsync(game.Una, game.LeagueId, Day(10, 1)))).ContainsKey("days"));
+        Assert.True((await ErrorsAsync(await FreeOnAsync(game.Una, game.LeagueId, Day(8, 12)))).ContainsKey("days"));
+        // The week stops at the League's end: StageDatesTests.
+
+        // A day picked under the rule before, to the League's end, and past the week now: not listed, since nothing on
+        // the page could keep it and the next save would drop it unseen.
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<TennisDbContext>();
+            var picked = await db.AvailableDays.FirstAsync(d => d.PlayerId == game.Una.PlayerId);
+            db.AvailableDays.Add(new AvailableDay { StageId = picked.StageId, PlayerId = picked.PlayerId, Date = On(8, 20) });
+            await db.SaveChangesAsync();
+        }
+        Assert.Equal([On(8, 10)], FreeDates(await FreeDaysOfAsync(game.Una, game.LeagueId)));
     }
 }

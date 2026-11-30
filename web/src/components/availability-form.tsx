@@ -4,6 +4,7 @@ import { useState, useSyncExternalStore } from "react";
 import { TimesChoice } from "@/components/times-choice";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { saveAvailability } from "@/lib/actions";
+import { firstPickableDay } from "@/lib/league";
 import type { components } from "@/lib/api/schema";
 import { WEEKDAYS, describeWindow, type Weekday } from "@/lib/times";
 
@@ -95,7 +96,7 @@ export function AvailabilityForm({
     const time = defaults.find((day) => day.weekday === weekdayOf(date));
     return describeWindow(time?.from, time?.to);
   };
-  const firstShown = today > firstDay ? today : firstDay;
+  const firstShown = firstPickableDay(today, firstDay);
   const listed = [...picked].filter((date) => date >= today).sort();
 
   const toggle = (date: string, on: boolean) => {

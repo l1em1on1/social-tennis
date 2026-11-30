@@ -44,4 +44,24 @@ public static class StageDates
     /// </summary>
     public static bool DeadlinePassed(DateOnly endDate, string timeZone, TimeProvider clock) =>
         ClubCalendar.Today(timeZone, clock) > endDate;
+
+    /// <summary>How many days, today's among them, a Player can pick from once a Stage is held up (owner, 2026-11-29).</summary>
+    public const int HeldUpDaysToPick = 7;
+
+    /// <summary>
+    /// The last day a Player can pick as free in a Stage ending on <paramref name="endDate"/> (#9, #276), and so the
+    /// last a Game shows as suiting everyone: the Stage's end. Once its deadline has passed and it is still open (held
+    /// up, #10), its Games are late, so it is the next week from today, to be played soon (owner, 2026-11-29). Never
+    /// past the League's end, which on a last Stage held up past it has already gone, leaving no day to pick.
+    /// </summary>
+    public static DateOnly LastDayToPick(DateOnly endDate, DateOnly leagueEnd, string timeZone, TimeProvider clock)
+    {
+        var today = ClubCalendar.Today(timeZone, clock);
+        if (today <= endDate)
+        {
+            return endDate;
+        }
+        var week = today.AddDays(HeldUpDaysToPick - 1);
+        return week < leagueEnd ? week : leagueEnd;
+    }
 }

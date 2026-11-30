@@ -125,6 +125,16 @@ const gamePlayers = (division: Schemas["LadderDivision"], teams: string[]) =>
     return namesOf(division, teamId).map((player) => ({ ...player, withdrawn }));
   });
 
+/**
+ * As the API's StageDates.LastDayToPick: the Stage's end, or once it's held up past its deadline (#10), the next week
+ * from today (owner, 2026-11-29), never past the League's end.
+ */
+function lastDayToPick(stageEnd: string, leagueEnd: string): string {
+  if (FIXTURE_TODAY <= stageEnd) return stageEnd;
+  const week = new Date(Date.parse(`${FIXTURE_TODAY}T00:00:00Z`) + 6 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+  return week < leagueEnd ? week : leagueEnd;
+}
+
 export const handlers = [
   // In place of an email, as the real API's Log provider does: whoever runs the mock opens the link from its log.
   http.post("/auth/magic-link", async ({ request, response }) => {
@@ -230,7 +240,7 @@ export const handlers = [
     return response(200).json({
       stage: ladder.stage,
       days: fixtureStageDays[params.leagueId]?.[params.playerId] ?? [],
-      lastDay: ladder.stage.endDate,
+      lastDay: lastDayToPick(ladder.stage.endDate, league.endDate),
       today: FIXTURE_TODAY,
     });
   }),
