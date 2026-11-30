@@ -12,4 +12,5 @@ namespace SocialTennis.Api.Features.Clubs.Contracts;
 /// </remarks>
 /// <param name="CanManage">The caller runs this Club: its members, its Leagues and who manages those.</param>
 /// <param name="CanCreateLeagues">The caller may create Leagues in it.</param>
-public record ClubSummary(Guid Id, string Name, bool CanManage, bool CanCreateLeagues);
+/// <param name="Today">The day it is where the Club is (ADR-0016), by the API's clock: where a new League's start date begins.</param>
+public record ClubSummary(Guid Id, string Name, bool CanManage, bool CanCreateLeagues, DateOnly Today);

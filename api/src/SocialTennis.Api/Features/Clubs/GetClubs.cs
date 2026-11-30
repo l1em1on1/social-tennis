@@ -2,6 +2,7 @@ using System.Security.Claims;
 using Microsoft.EntityFrameworkCore;
 using SocialTennis.Api.Access;
 using SocialTennis.Api.Contracts;
+using SocialTennis.Api.Domain;
 using SocialTennis.Api.Features.Clubs.Contracts;
 
 namespace SocialTennis.Api.Features.Clubs;
@@ -12,10 +13,11 @@ public static class GetClubs
     public static async Task<GetClubsResponse> HandleAsync(
         ClaimsPrincipal user,
         ManagerAccess access,
+        TimeProvider clock,
         CancellationToken cancellationToken)
     {
         var clubs = (await access.ClubsAsync(user, cancellationToken))
-            .Select(c => new ClubSummary(c.ClubId, c.Name, c.CanManage, c.CanCreateLeagues))
+            .Select(c => new ClubSummary(c.ClubId, c.Name, c.CanManage, c.CanCreateLeagues, ClubCalendar.Today(c.TimeZone, clock)))
             .ToList();
 
         // Unwindowed, so the count is the whole matching set — which is what

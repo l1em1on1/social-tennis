@@ -1045,6 +1045,8 @@ export interface components {
             name: string;
             canManage: boolean;
             canCreateLeagues: boolean;
+            /** Format: date */
+            today: string;
         };
         CorrectScoreRequest: {
             /** Format: uuid */

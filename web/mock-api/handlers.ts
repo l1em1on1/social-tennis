@@ -330,6 +330,8 @@ export const handlers = [
       ...club,
       canManage: roles.manages(club.id),
       canCreateLeagues: roles.manages(club.id) || roles.leagueManagerIn(club.id),
+      // The fixture's day, as for the free days: a page that starts from today shows the same date on every run.
+      today: FIXTURE_TODAY,
     }));
     return response(200).json({ clubs, page: wholeList(clubs.length) });
   }),

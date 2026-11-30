@@ -19,6 +19,7 @@ import {
   FIXTURE_RUNNING_GAME_IDS,
   FIXTURE_RUNNING_LEAGUE_ID,
   FIXTURE_STARTED_LEAGUE_ID,
+  FIXTURE_TODAY,
   FIXTURE_WAITING,
   RIVERSIDE,
 } from "../mock-api/fixture";
@@ -268,6 +269,8 @@ test.describe("a League manager who plays too", () => {
   test("a new League", async ({ page }, testInfo) => {
     await as(page, testInfo, FIXTURE_LEAGUE_MANAGER, `/manage/leagues/new?club=${RIVERSIDE.id}`);
     await expect(page.getByRole("button", { name: "Create League" })).toBeVisible();
+    // It starts today where the Club is, as the API says: the fixture's day, so the snapshot doesn't move with the clock.
+    await expect(page.getByLabel("Starts")).toHaveValue(FIXTURE_TODAY);
     await expectNoSeriousA11yViolations(page);
   });
 
