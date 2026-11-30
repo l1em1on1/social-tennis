@@ -1373,11 +1373,11 @@ test("two Players say when they're free, see the time that suits both, and agree
   await expectNoSeriousA11yViolations(vicPage);
   const vicGame = vicPage.url();
 
-  // "Add to calendar" (#9 part 3): an all-day event on the 12th, named for both, at the court.
+  // "Add to calendar" (#9 part 3, #276): an hour from 19:00 on the 12th (GMT, so the same in UTC), named for both, at the court.
   const [download] = await Promise.all([vicPage.waitForEvent("download"), vicPage.getByRole("link", { name: "Add to calendar" }).click()]);
   const calendar = readFileSync((await download.path())!, "utf8");
   expect(download.suggestedFilename()).toBe("game-2030-12-12.ics");
-  expect(calendar).toContain("DTSTART;VALUE=DATE:20301212\r\nDTEND;VALUE=DATE:20301213\r\n");
+  expect(calendar).toContain("DTSTART:20301212T190000Z\r\nDTEND:20301212T200000Z\r\n");
   expect(calendar).toContain(`SUMMARY:Tennis: ${una.name} v ${vic.name}\r\n`);
   expect(calendar).toContain("LOCATION:6\\; astro\\, back\r\n");
   // Every line within 75 octets; the description, folded, reads whole once unfolded.
