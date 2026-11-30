@@ -11,8 +11,9 @@ namespace SocialTennis.Api.Features.Games;
 
 /// <summary>
 /// A Manager records the Score of a Game nobody has scored (#10): one of the
-/// ways to settle what holds up a Stage's close. It names no Player, and its
-/// history starts with the Manager's entry.
+/// ways to settle what holds up a Stage's close. It names no Player, records who
+/// played it as the Game stands (#11: Substitutes included), and its history
+/// starts with the Manager's entry.
 /// </summary>
 /// <remarks>
 /// Managers only, by the routing table's policy (ADR-0017).
@@ -81,6 +82,7 @@ public static class RecordScore
             return TypedResults.ValidationProblem(errors);
         }
 
+        var lineup = await GameLineups.OfAsync(db, gameId, cancellationToken);
         var userId = user.UserId();
         var now = clock.GetUtcNow();
         var score = new Score
@@ -105,6 +107,7 @@ public static class RecordScore
             ByUserId = userId,
             After = ScoreValue.Of(score),
         });
+        GameLineups.Record(db, game.LeagueId, gameId, lineup);
         try
         {
             await db.SaveChangesAsync(cancellationToken);

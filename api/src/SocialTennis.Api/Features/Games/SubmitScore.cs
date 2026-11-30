@@ -13,7 +13,7 @@ namespace SocialTennis.Api.Features.Games;
 /// <summary>
 /// A Player who played a League Game enters its Score (#38): the Date played
 /// and its Sets, or a Retirement with a declared winner. It records who
-/// entered it, and its history starts with that entry.
+/// entered it, and who played it (#11: Substitutes included), and its history starts with that entry.
 /// </summary>
 /// <remarks>
 /// Who may, and what answers otherwise:
@@ -72,7 +72,8 @@ public static class SubmitScore
             return TypedResults.NotFound();
         }
 
-        if (!(await GameLineups.OfAsync(db, gameId, cancellationToken)).PlaysIn(request.PlayerId))
+        var lineup = await GameLineups.OfAsync(db, gameId, cancellationToken);
+        if (!lineup.PlaysIn(request.PlayerId))
         {
             return GameScores.NotInGame();
         }
@@ -124,6 +125,7 @@ public static class SubmitScore
             ByPlayerId = request.PlayerId,
             After = ScoreValue.Of(score),
         });
+        GameLineups.Record(db, game.LeagueId, gameId, lineup);
         try
         {
             await db.SaveChangesAsync(cancellationToken);
