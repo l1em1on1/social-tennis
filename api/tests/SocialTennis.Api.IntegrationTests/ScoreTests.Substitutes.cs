@@ -283,7 +283,12 @@ public partial class ScoreTests
         (await NameAsync(three.Una.Client, three.UnaWes, three.Una.PlayerId, three.Una.PlayerId, tom.PlayerId)).EnsureSuccessStatusCode();
         Assert.Equal(HttpStatusCode.NotFound, (await three.Sam.Client.GetAsync($"/games/{three.UnaWes}")).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await SubmitAsync(three.Sam.Client, three.UnaWes, three.Sam.PlayerId, [Set(6, 2)])).StatusCode);
+        Assert.Empty((await HomeOfAsync(three.Sam)).StandingIn);
         Assert.Equal(HttpStatusCode.OK, (await tom.Client.GetAsync($"/games/{three.UnaWes}")).StatusCode);
+        Assert.Equal([three.UnaWes], (await HomeOfAsync(tom)).StandingIn.Select(g => g.GameId));
+        // Home shows a Player no Club they've left (#109): Tom stays named until a regular or a Manager takes him off.
+        (await tom.Client.DeleteAsync($"/players/{tom.PlayerId}/clubs/{three.ClubId}")).EnsureSuccessStatusCode();
+        Assert.Empty((await HomeOfAsync(tom)).StandingIn);
 
         (await RemoveAsync(three.Una.Client, three.UnaWes, three.Una.PlayerId, three.Una.PlayerId)).EnsureSuccessStatusCode();
         Assert.Equal(HttpStatusCode.NotFound, (await tom.Client.GetAsync($"/games/{three.UnaWes}")).StatusCode);
@@ -565,5 +570,45 @@ public partial class ScoreTests
         // Nor once it has a Score.
         (await SubmitAsync(game.Una.Client, game.GameId, game.Una.PlayerId, [Set(6, 3)])).EnsureSuccessStatusCode();
         Assert.Equal("already-scored", await ProblemTypeAsync(await CandidatesAsync(game.Una.Client, game.GameId, game.Una.PlayerId), HttpStatusCode.Conflict));
+    }
+
+    private static async Task<GetPlayerGamesResponse> HomeOfAsync((HttpClient Client, Guid PlayerId) player) =>
+        (await player.Client.GetFromJsonAsync<GetPlayerGamesResponse>($"/players/{player.PlayerId}/games"))!;
+
+    [Fact]
+    public async Task Home_shows_each_Games_Substitutes_and_the_Substitute_the_Game_they_stand_in_until_its_Stage_closes()
+    {
+        var three = await ThreeAsync();
+        var sam = three.Sam;
+        (await NameAsync(three.Una.Client, three.UnaVic, three.Una.PlayerId, three.Una.PlayerId, sam.PlayerId)).EnsureSuccessStatusCode();
+        (await ArrangeAsync(sam, three.UnaVic, Day(7, 20), "6 - astro")).EnsureSuccessStatusCode();
+
+        // Una's Games: Sam stands in for her against Vic, not against Wes. Vic sees it from his side.
+        var unas = (await HomeOfAsync(three.Una)).Leagues.Single().Games;
+        Assert.Equal([new PlayerGameSubstitute("Sam", "Una")], unas.Single(g => g.GameId == three.UnaVic).Substitutes);
+        Assert.Empty(unas.Single(g => g.GameId == three.UnaWes).Substitutes);
+        var vics = (await HomeOfAsync(three.Vic)).Leagues.Single().Games.Single(g => g.GameId == three.UnaVic);
+        Assert.Equal(["Una"], vics.Opponents);
+        Assert.Equal([new PlayerGameSubstitute("Sam", "Una")], vics.Substitutes);
+        Assert.Empty((await HomeOfAsync(three.Una)).StandingIn);
+
+        // Sam is in no League: his Home has the Game he stands in.
+        var sams = await HomeOfAsync(sam);
+        Assert.Empty(sams.Leagues);
+        var standing = Assert.Single(sams.StandingIn);
+        Assert.Equal(
+            (three.UnaVic, three.LeagueId, "Summer SinglesMixed", 1, three.Una.PlayerId, "Una"),
+            (standing.GameId, standing.LeagueId, standing.LeagueName, standing.YourSide, standing.SubForPlayerId, standing.SubFor));
+        Assert.StartsWith("Score Club", standing.ClubName);
+        Assert.Equal((1, On(7, 1), On(7, 31)), (standing.Stage.Number, standing.Stage.StartDate, standing.Stage.EndDate));
+        Assert.Equal((0, "Vic"), (standing.Partners.Count, standing.Opponents.Single()));
+        Assert.Equal((On(7, 20), new TimeOnly(18, 0), "6 - astro", false), (standing.Date, standing.StartTime, standing.Court, standing.NotPlayed));
+        Assert.Null(standing.Score);
+
+        // Played, it stays until the Stage closes.
+        (await SubmitAsync(sam.Client, three.UnaVic, sam.PlayerId, [Set(6, 3)])).EnsureSuccessStatusCode();
+        Assert.Equal(1, Assert.Single((await HomeOfAsync(sam)).StandingIn).Score!.Winner);
+        await CloseStageAsync(three.LeagueId);
+        Assert.Empty((await HomeOfAsync(sam)).StandingIn);
     }
 }
