@@ -4,6 +4,7 @@ import { GameArrangement, describeArrangement } from "@/components/game-arrangem
 import { ResultStatusBadge } from "@/components/result-status-badge";
 import { ScoreHistory } from "@/components/score-history";
 import { ScoreTable } from "@/components/score-table";
+import { SubstitutesCard, type NamedSub, type SubPlayer } from "@/components/substitutes-card";
 import { TieMarkForm, markedOtherWay } from "@/components/tie-mark-form";
 import { Badge } from "@/components/ui/badge";
 import { ButtonLink } from "@/components/ui/button";
@@ -29,6 +30,8 @@ const SAVED: Record<string, string> = {
   void: "Marked not played: the game counts for nothing.",
   unvoid: "No longer marked not played: the game can be scored again.",
   arranged: "Saved: everyone in the game can see when it's played.",
+  "sub-named": "All set! The sub plays this game now: they arrange it and enter its score.",
+  "sub-removed": "Done! The sub's out, and the regular player is back in for this game.",
 };
 
 /**
@@ -40,6 +43,8 @@ const SAVED: Record<string, string> = {
  * recording it or marking it not played, and can undo that (#10). The League's Players and Managers see
  * it; anyone else gets a 404. In Foursomes (#14 part 3), a Player in it whose
  * score left the Division level for a place that moves is asked who goes.
+ * A sub (#11) shows as "Sam Lee, sub for Alex Hart"; a regular of the Game, or
+ * the League's manager, names or takes one out until it has a score.
  */
 export default async function MatchPage({ params, searchParams }: PageProps<"/games/[gameId]">) {
   const [viewer, api, { gameId }, { saved, refused, tie }] = await Promise.all([
@@ -69,8 +74,9 @@ export default async function MatchPage({ params, searchParams }: PageProps<"/ga
   const { score, stage } = game;
   // A side that has withdrawn (#21): its Game isn't played, so nobody arranges it. A score from before still goes in.
   // It names who left: in Foursomes, one Player of the pair, not their partner for this Game.
+  // A sub on a withdrawn side (#11) plays for someone who left: the note names who left.
   const withdrawn = game.sides
-    .map((side) => side.players.filter((player) => player.withdrawn).map((player) => player.name).join(" & "))
+    .map((side) => side.players.filter((player) => player.withdrawn).map((player) => player.subFor ?? player.name).join(" & "))
     .filter((names) => names !== "");
   const leaving = !score && !game.notPlayed && game.sides.some((side) => side.withdrawn);
   const stageName = `Stage ${stage.number}`;
@@ -86,6 +92,16 @@ export default async function MatchPage({ params, searchParams }: PageProps<"/ga
     "arrange-not-in-game": "Only the players in this game can arrange it.",
     "arrange-not-played": "A manager has marked this game as not played, so it isn't arranged.",
     "arrange-already-scored": "This game has a score now: it's been played.",
+    "sub-who": "Hmm, that didn't save. Pick who can't play, then save again.",
+    "sub-pick": "Hmm, that didn't save. Pick who's playing from the list, then save again.",
+    "sub-not-member": "Hmm, that didn't save. They're not a member of the club any more. Pick someone else.",
+    "sub-already-in-game": "Hmm, that didn't save. They're already playing in this game. Pick someone else.",
+    "sub-substitutes-off": "Hmm, that didn't save. The league's manager has turned subs off.",
+    "sub-team-withdrawn": "Hmm, that didn't save. That team has left the league, so its games aren't played.",
+    "sub-already-scored": "Hmm, that didn't save. This game has a score now, so who played it is settled.",
+    "sub-stage-closed": `Hmm, that didn't save. ${stageName} has closed.`,
+    "sub-not-played": "Hmm, that didn't save. A manager has marked this game as not played.",
+    "sub-not-on-side": "Hmm, that didn't save. Only a player on that side, or the league's manager, can pick their sub.",
   };
   const savedMessage = typeof saved === "string" ? SAVED[saved] : undefined;
 
@@ -100,6 +116,49 @@ export default async function MatchPage({ params, searchParams }: PageProps<"/ga
   );
   const refusal = typeof refused === "string" ? refusals[refused] : undefined;
 
+  // Subs (#11). Each Side's regulars: who plays there and isn't standing in, and whoever a sub plays for.
+  const regulars = game.sides.flatMap((side) => [
+    ...side.players
+      .filter((player) => !player.subForPlayerId)
+      .map((player) => ({ playerId: player.playerId, name: player.name, side: Number(side.side), withdrawn: player.withdrawn })),
+    ...game.substitutes
+      .filter((sub) => Number(sub.side) === Number(side.side))
+      .map((sub) => ({
+        playerId: sub.replacedPlayerId,
+        name: sub.replaced,
+        side: Number(sub.side),
+        withdrawn: side.players.some((player) => player.playerId === sub.substituteId && player.withdrawn),
+      })),
+  ]);
+  // A manager acts for either Side, as no Player; a regular for their own Side, as the Acting Player.
+  const yourSide = acting && onTeam ? regulars.find((regular) => regular.playerId === acting.id)?.side : undefined;
+  const subActor = manager ? null : acting && yourSide !== undefined ? acting.id : undefined;
+  const open = !score && !game.notPlayed && !stage.closed;
+  const replaceable: SubPlayer[] =
+    subActor === undefined || !game.canNameSubstitutes
+      ? []
+      : regulars
+          .filter((regular) => !regular.withdrawn && (manager || regular.side === yourSide))
+          .map(({ playerId, name }) => ({ playerId, name }));
+  // Who could stand in, only for someone who may name one now: it lists the Club's members.
+  const candidates =
+    replaceable.length > 0
+      ? (
+          await api.GET("/games/{gameId}/substitute-candidates", {
+            params: { path: { gameId }, query: subActor ? { playerId: subActor } : {} },
+          })
+        ).data?.candidates ?? null
+      : null;
+  const named: NamedSub[] = game.substitutes.map((sub) => ({
+    replacedPlayerId: sub.replacedPlayerId,
+    replaced: sub.replaced,
+    substitute: sub.substitute,
+    canRemove: open && subActor !== undefined && (manager || Number(sub.side) === yourSide),
+  }));
+  const yourSub = acting ? game.substitutes.find((sub) => sub.replacedPlayerId === acting.id) : undefined;
+  // Standing in (#11) without a place on its Teams: the ladder may not be theirs to see.
+  const standingIn = playing && !onTeam && !manager;
+
   return (
     <PageColumn>
       <div className="flex flex-col gap-1">
@@ -112,6 +171,16 @@ export default async function MatchPage({ params, searchParams }: PageProps<"/ga
         </p>
         {/* Who runs its League (#220), by name: never an email. */}
         <p className="text-sm text-fg-muted">{describeManagers(game.managers)}</p>
+        {/* Who stands in (#11), for everyone who sees the Game. */}
+        {game.substitutes.length > 0 && (
+          <ul aria-label="Subs" className="text-sm">
+            {game.substitutes.map((sub) => (
+              <li key={sub.replacedPlayerId} className="break-words">
+                <Badge tone="accent">Sub</Badge> <strong>{sub.substitute}</strong>, sub for {sub.replaced}
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
 
       {savedMessage && (
@@ -151,6 +220,16 @@ export default async function MatchPage({ params, searchParams }: PageProps<"/ga
           not played. If it was played before, its score can still go in.
         </p>
       )}
+
+      {(replaceable.length > 0 && candidates !== null) || named.some((sub) => sub.canRemove) ? (
+        <SubstitutesCard
+          gameId={game.id}
+          playerId={subActor ?? null}
+          named={named}
+          replaceable={candidates !== null ? replaceable : []}
+          candidates={candidates}
+        />
+      ) : null}
 
       {/* Arranging it (#9): its own Players, while it has no score; everyone else reads the agreed Date. */}
       {!score && !game.notPlayed && !leaving && acting && playing && game.availability && (
@@ -238,6 +317,10 @@ export default async function MatchPage({ params, searchParams }: PageProps<"/ga
               <ButtonLink href={`/games/${game.id}/score`} variant="secondary" fullWidth>
                 Record the score (manager)
               </ButtonLink>
+            ) : yourSub ? (
+              <p className="text-sm text-fg-muted">
+                {yourSub.substitute} is playing for {acting?.name} in this game, so they enter the score.
+              </p>
             ) : (
               acting &&
               !playing && (
@@ -269,9 +352,15 @@ export default async function MatchPage({ params, searchParams }: PageProps<"/ga
       </Card>
 
       <div>
-        <ButtonLink href={`/leagues/${game.leagueId}`} variant="secondary">
-          Back to the ladder
-        </ButtonLink>
+        {standingIn ? (
+          <ButtonLink href="/" variant="secondary">
+            Back to Home
+          </ButtonLink>
+        ) : (
+          <ButtonLink href={`/leagues/${game.leagueId}`} variant="secondary">
+            Back to the ladder
+          </ButtonLink>
+        )}
       </div>
     </PageColumn>
   );

@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, within } from "storybook/test";
-import { HeldUpNotice, PlayerLeagueGames } from "./player-league-games";
+import { HeldUpNotice, PlayerLeagueGames, StandingInGames } from "./player-league-games";
 
 const set = (first: number, second: number) => ({ first, second, firstTiebreak: null, secondTiebreak: null, matchTiebreak: false });
 const game = (gameId: string, opponents: string[], extra: Record<string, unknown> = {}) => ({
@@ -17,10 +17,14 @@ const game = (gameId: string, opponents: string[], extra: Record<string, unknown
   ...extra,
 });
 
+/** The Player the page is for. */
+const YOU = "00000000-0000-4000-8000-0000000000a1";
+
 const meta = {
   title: "Home/PlayerLeagueGames",
   component: PlayerLeagueGames,
   args: {
+    playerId: YOU,
     league: {
       leagueId: "00000000-0000-4000-8000-000000000001",
       leagueName: "Winter Singles",
@@ -70,7 +74,7 @@ export const HeldUp: Story = {
   render: (args) => (
     <div className="flex flex-col gap-3">
       <HeldUpNotice league={args.league} />
-      <PlayerLeagueGames league={args.league} />
+      <PlayerLeagueGames league={args.league} playerId={args.playerId} />
     </div>
   ),
   play: async ({ canvas }) => {
@@ -117,5 +121,67 @@ export const OffTheLadder: Story = {
   args: { league: { ...meta.args.league, division: null, games: [] } },
   play: async ({ canvas }) => {
     await expect(canvas.getByText(/not on the ladder this Stage/)).toBeVisible();
+  },
+};
+
+/**
+ * Subs (#11): one plays for the Player, so that Game isn't theirs to score;
+ * another plays for an opponent, named as a sub for them.
+ */
+export const WithSubs: Story = {
+  args: {
+    league: {
+      ...meta.args.league,
+      games: [
+        game("g6", ["Dev Shah"], { substitutes: [{ name: "Sam Lee", subForPlayerId: YOU, subFor: "Alex Hart" }] }),
+        game("g7", ["Ravi Rao"], {
+          substitutes: [{ name: "Nia Patel", subForPlayerId: "00000000-0000-4000-8000-0000000000b2", subFor: "Ravi Rao" }],
+        }),
+      ],
+    },
+  },
+  play: async ({ canvas }) => {
+    const games = within(canvas.getByRole("list", { name: "Your games in Winter Singles" })).getAllByRole("listitem");
+    await expect(games[0]).toHaveTextContent("v Dev ShahSam Lee is playing for you");
+    await expect(games[1]).toHaveTextContent("v Ravi RaoNia Patel, sub for Ravi Rao");
+    // Only the second is the Player's to score.
+    await expect(canvas.getByRole("link", { name: "Enter score" })).toHaveAttribute("href", "/games/g7/score");
+  },
+};
+
+const standing = (gameId: string, extra: Record<string, unknown> = {}) => ({
+  gameId,
+  leagueId: "00000000-0000-4000-8000-000000000003",
+  leagueName: "Summer Doubles",
+  clubName: "Riverside Tennis Club",
+  stage: { number: 1, startDate: "2026-11-05", endDate: "2026-12-04" },
+  yourSide: 1,
+  subForPlayerId: "00000000-0000-4000-8000-0000000000b3",
+  subFor: "Alex Hart",
+  partners: ["Anna Price"],
+  opponents: ["Cara Diaz", "Ed Fox"],
+  score: null,
+  notPlayed: false,
+  date: null,
+  startTime: null,
+  court: null,
+  ...extra,
+});
+
+/** Standing in as a sub (#11): the Game, whom for and in which League, and its score to enter. */
+export const StandingIn: Story = {
+  render: () => (
+    <StandingInGames
+      games={[standing("g8", { date: "2026-11-28", startTime: "18:30:00", court: "Court 2" }), standing("g9", { subFor: "Bea Moss", partners: [], opponents: ["Dev Shah"], score: { winner: 1, retired: false, sets: [set(6, 2)] } })]}
+    />
+  ),
+  play: async ({ canvas }) => {
+    const card = canvas.getByRole("region", { name: "Standing in" });
+    const games = within(card).getAllByRole("listitem");
+    await expect(games[0]).toHaveTextContent("For Alex Hart: with Anna Price v Cara Diaz & Ed Fox");
+    await expect(games[0]).toHaveTextContent("Summer Doubles · play by 4 Dec 2026");
+    await expect(games[1]).toHaveTextContent("For Bea Moss: v Dev ShahSummer Doubles · play by 4 Dec 2026Won 6–2");
+    await expect(within(games[0]).getByRole("link")).toHaveAttribute("href", "/games/g8");
+    await expect(canvas.getByRole("link", { name: "Enter score" })).toHaveAttribute("href", "/games/g8/score");
   },
 };

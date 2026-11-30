@@ -119,6 +119,7 @@ export function LeagueSetupForm({ clubId, today }: { clubId: string; today: stri
   const [stageCount, setStageCount] = useState("1");
   const [stageUnit, setStageUnit] = useState<"Months" | "Weeks">("Months");
   const [divisionSize, setDivisionSize] = useState(String(DIVISION_SIZE.default));
+  const [substitutesAllowed, setSubstitutesAllowed] = useState(true);
 
   const error = (field: string) => state.errors[field]?.join(" ");
   const fieldErrors = Object.entries(state.errors).filter(([, messages]) => messages.length > 0);
@@ -355,6 +356,24 @@ export function LeagueSetupForm({ clubId, today }: { clubId: string; today: stri
       <p className="rounded-md border border-border bg-surface-muted px-4 py-3 text-sm">
         <strong>Format:</strong> {preview}.
       </p>
+
+      {/* Subs (#11): on unless the Manager unticks it, and changeable later on the League's page. */}
+      <label className="flex items-start gap-3 rounded-md border border-border p-3">
+        <input
+          type="checkbox"
+          name="substitutesAllowed"
+          checked={substitutesAllowed}
+          onChange={(event) => setSubstitutesAllowed(event.target.checked)}
+          className="mt-1 size-5 accent-[var(--color-accent)]"
+        />
+        <span>
+          <span className="block font-medium">Subs allowed</span>
+          <span className="block text-sm text-fg-muted">
+            If a player can&apos;t make a game, someone from the club can play it for them. You can change this any time.
+          </span>
+        </span>
+      </label>
+      {error("substitutesAllowed") && <p className="text-sm font-medium text-danger">{error("substitutesAllowed")}</p>}
 
       <SubmitButton fullWidth pendingLabel="Creating…">
         Create League

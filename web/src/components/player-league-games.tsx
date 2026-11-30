@@ -11,17 +11,23 @@ import { formatSets } from "@/lib/score";
 
 type League = components["schemas"]["PlayerGamesLeague"];
 type Game = components["schemas"]["PlayerGame"];
+type StandingIn = components["schemas"]["StandingInGame"];
 
-/** A Score from the Player's side: their games first, and whether they won. */
-function fromYourSide(game: Game) {
-  const score = game.score;
+/** The Games still owing the Player a Score: none, not marked not played, and not one a sub plays for them (#11). */
+export const owedGames = (league: League, playerId: string) =>
+  league.games.filter(
+    (game) => !game.score && !game.notPlayed && !game.substitutes.some((sub) => sub.subForPlayerId === playerId),
+  );
+
+/** The Games the Player stands in for still owing a Score (#11): theirs to enter. */
+export const owedStandingIn = (games: StandingIn[]) => games.filter((game) => !game.score && !game.notPlayed);
+
+/** A Score from the side the Player plays: their games first, and whether they won. */
+function fromSide(score: Game["score"], yourSide: Game["yourSide"]) {
   if (!score) return null;
-  const side = Number(game.yourSide) === 1 ? 1 : 2;
+  const side = Number(yourSide) === 1 ? 1 : 2;
   return { line: formatSets(score.sets, side), won: Number(score.winner) === side, retired: score.retired };
 }
-
-/** The Games still owing a Score: none, and not marked not played. */
-export const owedGames = (league: League) => league.games.filter((game) => !game.score && !game.notPlayed);
 
 /**
  * A League's Stage past its deadline and still open (#10), above every card
@@ -64,10 +70,10 @@ export function HeldUpNotice({ league }: { league: League }) {
  * Games owing a Score is the loudest thing on the page: an amber edge, the
  * "Score needed" badge, and a primary button to enter it.
  */
-export function PlayerLeagueGames({ league }: { league: League }) {
+export function PlayerLeagueGames({ league, playerId }: { league: League; playerId: string }) {
   const { stage } = league;
   const division = league.division === null || league.division === undefined ? null : Number(league.division);
-  const owed = owedGames(league);
+  const owed = owedGames(league, playerId);
   return (
     <Card
       title={league.leagueName}
@@ -81,12 +87,18 @@ export function PlayerLeagueGames({ league }: { league: League }) {
         ) : (
           <ul aria-label={`Your games in ${league.leagueName}`} className="divide-y divide-border text-sm">
             {league.games.map((game) => {
-              const score = fromYourSide(game);
+              const score = fromSide(game.score, game.yourSide);
               return (
                 <li key={game.gameId}>
                   <Link href={`/games/${game.gameId}`} className="flex min-h-11 items-center justify-between gap-2 py-2 hover:underline">
                     <span className="min-w-0 break-words">
                       {game.partners.length > 0 && <>With {game.partners.join(" & ")} </>}v <strong>{game.opponents.join(" & ")}</strong>
+                      {/* Who stands in (#11): for the Player themselves, said to them. */}
+                      {game.substitutes.map((sub) => (
+                        <span key={sub.subForPlayerId} className="block text-xs text-fg-muted">
+                          {sub.subForPlayerId === playerId ? `${sub.name} is playing for you` : `${sub.name}, sub for ${sub.subFor}`}
+                        </span>
+                      ))}
                       {score && (
                         <span className="block text-xs text-fg-muted">
                           {score.won ? "Won" : "Lost"} <span className="font-mono">{score.line}</span>
@@ -133,6 +145,66 @@ export function PlayerLeagueGames({ league }: { league: League }) {
             Ladder
           </ButtonLink>
         </div>
+      </div>
+    </Card>
+  );
+}
+
+/**
+ * The Games the Player stands in for (#11), on Home under the Leagues: in
+ * Leagues they may not be in, so each opens its Match screen, never the
+ * ladder. One still to score is theirs to enter, as in their own Leagues.
+ */
+export function StandingInGames({ games }: { games: StandingIn[] }) {
+  const owed = owedStandingIn(games);
+  return (
+    <Card
+      title="Standing in"
+      aria-label="Standing in"
+      aside={<Badge tone="accent">Sub</Badge>}
+      className={cx(owed.length > 0 && "border-l-4 border-warning")}
+    >
+      <div className="flex flex-col gap-3">
+        <ul aria-label="Games you're standing in for" className="divide-y divide-border text-sm">
+          {games.map((game) => {
+            const score = fromSide(game.score, game.yourSide);
+            return (
+              <li key={game.gameId}>
+                <Link href={`/games/${game.gameId}`} className="flex min-h-11 items-center justify-between gap-2 py-2 hover:underline">
+                  <span className="min-w-0 break-words">
+                    For {game.subFor}: {game.partners.length > 0 && <>with {game.partners.join(" & ")} </>}v{" "}
+                    <strong>{game.opponents.join(" & ")}</strong>
+                    <span className="block text-xs text-fg-muted">
+                      {game.leagueName} · play by {formatDate(game.stage.endDate)}
+                    </span>
+                    {score && (
+                      <span className="block text-xs text-fg-muted">
+                        {score.won ? "Won" : "Lost"} <span className="font-mono">{score.line}</span>
+                        {score.retired ? " (retired)" : ""}
+                      </span>
+                    )}
+                    {!score && !game.notPlayed && game.date && (
+                      <span className="block text-xs text-fg-muted">{describeArrangement(game.date, game.startTime, game.court)}</span>
+                    )}
+                  </span>
+                  <ResultStatusBadge
+                    status={game.score ? (game.score.retired ? "retirement" : "played") : game.notPlayed ? "void" : "pending"}
+                  />
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+        {owed.length === 1 && (
+          <ButtonLink href={`/games/${owed[0].gameId}/score`} fullWidth>
+            Enter score
+          </ButtonLink>
+        )}
+        {owed.length > 1 && (
+          <ButtonLink href={`/games/${owed[0].gameId}`} fullWidth>
+            Enter a score
+          </ButtonLink>
+        )}
       </div>
     </Card>
   );

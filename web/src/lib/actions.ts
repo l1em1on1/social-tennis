@@ -559,6 +559,8 @@ function leagueFromForm(formData: FormData) {
     },
     divisionSize,
     standingsMode,
+    // Subs (#11): the box is always on the form, so an unticked one, which sends nothing, means not allowed.
+    substitutesAllowed: formData.get("substitutesAllowed") === "on",
   } as const;
 }
 
@@ -911,6 +913,28 @@ export async function renameLeague(formData: FormData) {
   // Players' League lists and the Manage page show the name too.
   revalidatePath("/", "layout");
   redirect(`/manage/leagues/${leagueId}`);
+}
+
+/**
+ * A League's Manager allows subs, or stops new ones (#11). Ones already named
+ * still play. It changes at any time, even after the start.
+ */
+export async function setSubstitutesAllowed(formData: FormData) {
+  const leagueId = formData.get("leagueId");
+  const allowed = formData.get("allowed");
+  if (!isId(leagueId) || (allowed !== "true" && allowed !== "false")) return;
+
+  const api = await apiWithSession();
+  const { response } = await api.PUT("/leagues/{leagueId}/substitutes", {
+    params: { path: { leagueId } },
+    body: { allowed: allowed === "true" },
+  });
+  if (!response.ok) {
+    throw new Error(`PUT /leagues/${leagueId}/substitutes failed with ${response.status}`);
+  }
+  // Its Games' Match screens offer a sub, or stop.
+  revalidatePath("/", "layout");
+  redirect(`/manage/leagues/${leagueId}?subs=${allowed === "true" ? "on" : "off"}`);
 }
 
 /** The score form's last refusal, by the API's field names ("playedOn", "sets", "sets[1]"…); "form" is the form's own. */
@@ -1297,4 +1321,80 @@ export async function arrangeGame(formData: FormData) {
   }
   revalidatePath("/", "layout");
   redirect(`/games/${gameId}${response.ok ? "?saved=arranged" : ""}`);
+}
+
+/** The Acting Player a sub form acts as (#11): one this login holds, or none when the League's manager acts. */
+async function subActor(formData: FormData): Promise<string | null | undefined> {
+  const playerId = formData.get("playerId");
+  if (playerId === null || playerId === "") return null;
+  if (!isId(playerId)) return undefined;
+  const viewer = await getViewer();
+  return viewer.players.some((player) => player.id === playerId) ? playerId : undefined;
+}
+
+/** Back to the Match screen with what the API refused, under its own `sub-` wording there. */
+function refusedSub(gameId: string, error: unknown): never {
+  const type = error && typeof error === "object" && "type" in error && typeof error.type === "string" ? error.type : "not-on-side";
+  redirect(`/games/${gameId}?refused=sub-${encodeURIComponent(type)}`);
+}
+
+/**
+ * A sub plays one Game for a regular Player who can't make it (#11): named,
+ * or changed, by a Player on that Side or by the League's manager. It stands
+ * at once. A refusal goes back to the Match screen, which says why.
+ */
+export async function nameSubstitute(formData: FormData) {
+  const gameId = formData.get("gameId");
+  const replacedPlayerId = formData.get("replacedPlayerId");
+  const substituteId = formData.get("substituteId");
+  if (!isId(gameId)) return;
+  const playerId = await subActor(formData);
+  if (playerId === undefined) return;
+  if (!isId(replacedPlayerId)) {
+    redirect(`/games/${gameId}?refused=sub-who`);
+  }
+  if (!isId(substituteId)) {
+    redirect(`/games/${gameId}?refused=sub-pick`);
+  }
+
+  const api = await apiWithSession();
+  const { error, response } = await api.PUT("/games/{gameId}/substitutes/{replacedPlayerId}", {
+    params: { path: { gameId, replacedPlayerId } },
+    body: { playerId, substituteId },
+  });
+  // 400: not an active member of the Club, by the time it reached the API.
+  if (response.status === 400) {
+    redirect(`/games/${gameId}?refused=sub-not-member`);
+  }
+  if (response.status === 403 || response.status === 409) {
+    refusedSub(gameId, error);
+  }
+  if (!response.ok && response.status !== 404) {
+    throw new Error(`PUT /games/${gameId}/substitutes failed with ${response.status}`);
+  }
+  // Home's games, and the sub's own Home, change too.
+  revalidatePath("/", "layout");
+  redirect(`/games/${gameId}${response.ok ? "?saved=sub-named" : ""}`);
+}
+
+/** The regular Player plays their Game again (#11): their sub is taken out, even with subs turned off. */
+export async function removeSubstitute(formData: FormData) {
+  const gameId = formData.get("gameId");
+  const replacedPlayerId = formData.get("replacedPlayerId");
+  if (!isId(gameId) || !isId(replacedPlayerId)) return;
+  const playerId = await subActor(formData);
+  if (playerId === undefined) return;
+
+  const api = await apiWithSession();
+  const { error, response } = await api.DELETE("/games/{gameId}/substitutes/{replacedPlayerId}", {
+    params: { path: { gameId, replacedPlayerId }, query: playerId ? { playerId } : {} },
+  });
+  if (response.status === 403 || response.status === 409) {
+    refusedSub(gameId, error);
+  }
+  if (!response.ok && response.status !== 404) {
+    throw new Error(`DELETE /games/${gameId}/substitutes failed with ${response.status}`);
+  }
+  revalidatePath("/", "layout");
+  redirect(`/games/${gameId}${response.ok ? "?saved=sub-removed" : ""}`);
 }
