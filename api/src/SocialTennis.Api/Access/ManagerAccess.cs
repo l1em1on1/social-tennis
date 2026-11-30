@@ -64,7 +64,8 @@ public sealed class ManagerAccess(TennisDbContext db)
                 c.Id,
                 c.Name,
                 admin || db.ClubRoles.Any(r => r.ClubId == c.Id && r.UserId == userId && r.Kind == ClubRoleKind.Manager),
-                admin || db.ClubRoles.Any(r => r.ClubId == c.Id && r.UserId == userId)))
+                admin || db.ClubRoles.Any(r => r.ClubId == c.Id && r.UserId == userId),
+                c.TimeZone))
             .ToListAsync(cancellationToken);
     }
 
