@@ -144,6 +144,10 @@ public class TennisDbContext(DbContextOptions<TennisDbContext> options) : DbCont
             league.ComplexProperty(l => l.ScoreFormat);
             league.HasIndex(l => l.ClubId);
             league.HasOne(l => l.Club).WithMany().OnDelete(DeleteBehavior.Cascade);
+            // Leagues that predate Substitutes (#11) allow them, as a new one does. A bool with a database default
+            // takes that default as its sentinel (EF Core 8+ docs, "Database defaults for booleans"), so false is
+            // still written.
+            league.Property(l => l.SubstitutesAllowed).HasDefaultValue(true);
         });
 
         modelBuilder.Entity<LeagueParticipant>(participant =>

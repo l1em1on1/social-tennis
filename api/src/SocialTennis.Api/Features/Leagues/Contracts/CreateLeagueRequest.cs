@@ -19,6 +19,10 @@ namespace SocialTennis.Api.Features.Leagues.Contracts;
 /// How its Standings rank, for a Divisional League of the Team-based Types;
 /// Standard when left out (#214). Refused for Knockout and Foursomes.
 /// </param>
+/// <param name="SubstitutesAllowed">
+/// Whether a Player may stand in for a Team's regular Player in one Game (#11); allowed when left out. The Manager
+/// can change it later (<see cref="Features.Leagues.SetSubstitutesAllowed"/>).
+/// </param>
 /// <remarks>
 /// A start date in the past is allowed: a club already part-way through a
 /// League's month can put it in the app and carry on (phase 1, docs/phase-1-score-collection.md).
@@ -33,7 +37,8 @@ public record CreateLeagueRequest(
     StageRoll? StageRoll,
     ScoreFormat ScoreFormat,
     int? DivisionSize = null,
-    StandingsMode? StandingsMode = null)
+    StandingsMode? StandingsMode = null,
+    bool? SubstitutesAllowed = null)
 {
     public sealed class Validator : AbstractValidator<CreateLeagueRequest>
     {

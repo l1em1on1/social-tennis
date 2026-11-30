@@ -341,6 +341,11 @@ namespace SocialTennis.Api.Migrations
                     b.Property<int>("Structure")
                         .HasColumnType("integer");
 
+                    b.Property<bool>("SubstitutesAllowed")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true);
+
                     b.Property<int>("Type")
                         .HasColumnType("integer");
 

@@ -78,6 +78,7 @@ public partial class ManagerAccessTests(ManagerAccessTests.Factory factory) : IC
         ["POST /clubs/{clubId}/leagues"] = Policies.LeagueCreator,
         ["GET /leagues/{leagueId}"] = Policies.LeagueManager,
         ["PUT /leagues/{leagueId}"] = Policies.LeagueManager,
+        ["PUT /leagues/{leagueId}/substitutes"] = Policies.LeagueManager,
         ["PUT /leagues/{leagueId}/managers/{userId}"] = Policies.LeagueClubManager,
         ["DELETE /leagues/{leagueId}/managers/{userId}"] = Policies.LeagueClubManager,
         ["GET /leagues/{leagueId}/addable-players"] = Policies.LeagueManager,

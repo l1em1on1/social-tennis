@@ -51,6 +51,7 @@ public static class CreateLeague
             StandingsMode = request.Structure == LeagueStructure.Divisional && request.Type.TeamSize() > 0
                 ? request.StandingsMode ?? StandingsMode.Standard
                 : null,
+            SubstitutesAllowed = request.SubstitutesAllowed ?? true,
             CreatedAt = clock.GetUtcNow(),
         };
         db.Leagues.Add(league);
