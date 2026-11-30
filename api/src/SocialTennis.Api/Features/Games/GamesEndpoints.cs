@@ -4,7 +4,10 @@ using SocialTennis.Api.Validation;
 
 namespace SocialTennis.Api.Features.Games;
 
-/// <summary>A League Game and its Score (#38): entered, corrected and overridden; recorded or marked not played by a Manager (#10).</summary>
+/// <summary>
+/// A League Game and its Score (#38): entered, corrected and overridden; recorded or marked not played by a Manager
+/// (#10); and who stands in for its regulars (#11).
+/// </summary>
 public static class GamesEndpoints
 {
     public static IEndpointRouteBuilder MapGamesEndpoints(this IEndpointRouteBuilder app)
@@ -42,6 +45,24 @@ public static class GamesEndpoints
             .ProducesProblem(StatusCodes.Status403Forbidden)
             .ProducesProblem(StatusCodes.Status409Conflict)
             .WithName(nameof(ArrangeGame));
+
+        // Substitutes (#11): a regular on the Side, or a manager of the League (no playerId), names, changes or
+        // removes who stands in for a regular until the Game has a Score; and lists who could.
+        game.MapPut("/substitutes/{replacedPlayerId:guid}", NameSubstitute.HandleAsync)
+            .ValidatesBody<NameSubstituteRequest, NameSubstituteRequest.Validator>()
+            .ProducesProblem(StatusCodes.Status403Forbidden)
+            .ProducesProblem(StatusCodes.Status409Conflict)
+            .WithName(nameof(NameSubstitute));
+
+        game.MapDelete("/substitutes/{replacedPlayerId:guid}", RemoveSubstitute.HandleAsync)
+            .ProducesProblem(StatusCodes.Status403Forbidden)
+            .ProducesProblem(StatusCodes.Status409Conflict)
+            .WithName(nameof(RemoveSubstitute));
+
+        game.MapGet("/substitute-candidates", GetSubstituteCandidates.HandleAsync)
+            .ProducesProblem(StatusCodes.Status403Forbidden)
+            .ProducesProblem(StatusCodes.Status409Conflict)
+            .WithName(nameof(GetSubstituteCandidates));
 
         // Settling what holds up a Stage's close (#10): a Manager records a Score
         // nobody entered, or marks the Game not played, and can undo that.
