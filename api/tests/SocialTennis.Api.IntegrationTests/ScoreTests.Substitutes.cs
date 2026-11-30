@@ -540,6 +540,26 @@ public partial class ScoreTests
         Assert.False((await GameAsync(game.Vic.Client, game.GameId)).CanNameSubstitutes);
         Assert.True((await GameAsync(game.Una.Client, game.GameId)).CanNameSubstitutes);
         Assert.True((await GameAsync(game.Manager, game.GameId)).CanNameSubstitutes);
+        // Nor does Vic get the Club's members to pick from: there's nobody on Vic's Side to name one for.
+        Assert.Equal("team-withdrawn", await ProblemTypeAsync(await CandidatesAsync(game.Vic.Client, game.GameId, game.Vic.PlayerId), HttpStatusCode.Conflict));
+        Assert.Equal(HttpStatusCode.OK, (await CandidatesAsync(game.Una.Client, game.GameId, game.Una.PlayerId)).StatusCode);
+    }
+
+    [Fact]
+    public async Task A_Foursomes_Player_who_withdrew_can_still_name_one_for_their_partner_in_a_Game()
+    {
+        var (manager, leagueId, players, teams) = await FoursomesAsync(Eight[..4]);
+        await StartAsync(manager, leagueId, teams, divisions: [4]);
+        var abVcd = PairedGame((await LadderOfAsync(manager, leagueId)).Divisions.Single(), teams, 0, 1);
+        var (ann, bob) = (players[0], players[1]);
+        var sam = await MemberAsync(manager, (await ManagedAsync(manager, leagueId)).ClubId, "Sam");
+        // Ann withdraws on her own (ADR-0036); Bob, her partner in this Game, hasn't.
+        (await manager.PutAsync($"/leagues/{leagueId}/teams/{teams[0]}/withdrawal", null)).EnsureSuccessStatusCode();
+
+        Assert.True((await GameAsync(ann.Client, abVcd.Id)).CanNameSubstitutes);
+        Assert.Equal(HttpStatusCode.OK, (await CandidatesAsync(ann.Client, abVcd.Id, ann.PlayerId)).StatusCode);
+        Assert.Equal("team-withdrawn", await ProblemTypeAsync(await NameAsync(ann.Client, abVcd.Id, ann.PlayerId, ann.PlayerId, sam.PlayerId), HttpStatusCode.Conflict));
+        Assert.Equal(HttpStatusCode.NoContent, (await NameAsync(ann.Client, abVcd.Id, bob.PlayerId, ann.PlayerId, sam.PlayerId)).StatusCode);
     }
 
     [Fact]

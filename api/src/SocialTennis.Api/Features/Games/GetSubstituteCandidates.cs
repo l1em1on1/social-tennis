@@ -19,8 +19,9 @@ namespace SocialTennis.Api.Features.Games;
 /// <remarks>
 /// <c>?playerId=</c> is the Acting Player, a regular of the Game on either Side; left out, the User acts as a
 /// manager of the League. An Acting Player the User doesn't hold, or a Game they can't see: 404. Otherwise 403
-/// <c>not-on-side</c>; 409 <c>already-scored</c>, <c>stage-closed</c> or <c>not-played</c>; or 409
-/// <c>substitutes-off</c> in a League that doesn't allow them.
+/// <c>not-on-side</c>; 409 <c>already-scored</c>, <c>stage-closed</c> or <c>not-played</c>; 409
+/// <c>substitutes-off</c> in a League that doesn't allow them; or 409 <c>team-withdrawn</c> with nobody on the
+/// Acting Player's Side (for a manager, in the Game) to name one for (#21).
 /// </remarks>
 public static class GetSubstituteCandidates
 {
@@ -52,6 +53,12 @@ public static class GetSubstituteCandidates
         if (!game!.Allowed)
         {
             return Substitutions.Off();
+        }
+
+        // Only someone who has anyone to name one for gets the Club's members: not a withdrawn Team's regular (#21).
+        if (playerId is { } actingId ? !lineup!.CanNameOnSideOf(actingId) : !lineup!.AnyoneToNameFor)
+        {
+            return Substitutions.TeamWithdrawn();
         }
 
         var inGame = lineup!.Regulars.Concat(lineup.Plays).Select(e => e.PlayerId).Distinct().ToList();
