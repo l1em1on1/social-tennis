@@ -271,7 +271,8 @@ export default async function LeaguePage({ params, searchParams }: PageProps<"/m
           </dl>
         </Card>
 
-        {/* Subs (#11): the Manager's to allow or stop, at any time. Ones already named still play. */}
+        {/* Subs (#11): the Manager's to allow or stop, at any time, until the League has ended. Ones already named still play. */}
+        {!ladder?.ended && (
         <Card title="Subs" aside={<Badge tone={league.substitutesAllowed ? "success" : "neutral"}>{league.substitutesAllowed ? "Allowed" : "Off"}</Badge>}>
           <div className="flex flex-col gap-3">
             {(subs === "on" || subs === "off") && (
@@ -293,6 +294,7 @@ export default async function LeaguePage({ params, searchParams }: PageProps<"/m
             </form>
           </div>
         </Card>
+        )}
 
         {stage && (
           <WithdrawalRequests

@@ -115,10 +115,10 @@ test("a Player names a sub, who scores the Game for them; subs turned off still 
   await expectNoSeriousA11yViolations(samPage);
   await samContext.close();
 
-  // The win counts to Una: the ladder's first place is hers.
+  // The win counts to Una, the regular, never to Sam: played 1, won 1, games +5.
   await page.goto(matchUrl);
   await expect(page.getByRole("region", { name: "Subs" })).toHaveCount(0);
   await page.getByRole("link", { name: "Back to the ladder" }).click();
   const standings = page.getByRole("table", { name: "Division 1 standings" }).getByRole("row").filter({ has: page.getByRole("rowheader") });
-  await expect(standings.first()).toContainText(una.name);
+  await expect(standings).toHaveText([new RegExp(`^1${una.name}110\\+5stays$`), new RegExp(`^2${vic.name}101-5stays$`)]);
 });

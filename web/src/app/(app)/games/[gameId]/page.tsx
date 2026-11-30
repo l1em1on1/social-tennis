@@ -221,16 +221,6 @@ export default async function MatchPage({ params, searchParams }: PageProps<"/ga
         </p>
       )}
 
-      {(replaceable.length > 0 && candidates !== null) || named.some((sub) => sub.canRemove) ? (
-        <SubstitutesCard
-          gameId={game.id}
-          playerId={subActor ?? null}
-          named={named.filter((sub) => sub.canRemove)}
-          replaceable={candidates !== null ? replaceable : []}
-          candidates={candidates}
-        />
-      ) : null}
-
       {/* Arranging it (#9): its own Players, while it has no score; everyone else reads the agreed Date. */}
       {!score && !game.notPlayed && !leaving && acting && playing && game.availability && (
         <GameArrangement
@@ -339,6 +329,17 @@ export default async function MatchPage({ params, searchParams }: PageProps<"/ga
           </ButtonStack>
         </Card>
       )}
+
+      {/* Subs (#11): below the score, as most games need none. */}
+      {(replaceable.length > 0 && candidates !== null) || named.some((sub) => sub.canRemove) ? (
+        <SubstitutesCard
+          gameId={game.id}
+          playerId={subActor ?? null}
+          named={named.filter((sub) => sub.canRemove)}
+          replaceable={candidates !== null ? replaceable : []}
+          candidates={candidates}
+        />
+      ) : null}
 
       {game.history.length > 0 && (
         <Card title="History" aria-label="History">
