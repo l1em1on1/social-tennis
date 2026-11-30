@@ -1672,6 +1672,8 @@ export interface components {
         };
         PlayerGameSubstitute: {
             name: string;
+            /** Format: uuid */
+            subForPlayerId: string;
             subFor: string;
         };
         /** @enum {unknown} */
