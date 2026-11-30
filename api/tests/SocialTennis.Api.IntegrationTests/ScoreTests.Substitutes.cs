@@ -105,6 +105,7 @@ public partial class ScoreTests
         await NameInDatabaseAsync(game.LeagueId, game.GameId, game.Vic.PlayerId, game.Una.PlayerId);
         var seen = await GameAsync(game.Vic.Client, game.GameId);
         Assert.Equal([["Wes"], ["Vic"]], seen.Sides.Select(s => s.Players.Select(p => p.Name).ToArray()));
+        Assert.Equal([new GameSubstituteSummary(1, game.Una.PlayerId, "Una", game.Wes.PlayerId, "Wes")], seen.Substitutes);
         Assert.Equal([game.Vic.PlayerId], seen.YourPlayerIds);
         // Vic, who played, still corrects it; Una, who didn't, still can't.
         var version = seen.Score!.Version;
@@ -342,6 +343,58 @@ public partial class ScoreTests
             [(teams[0], 6), (teams[1], 6), (teams[2], 2), (teams[3], 2)],
             standings.Select(s => (s.TeamId, s.GamesFor)).OrderBy(s => Array.IndexOf(teams, s.TeamId)));
     }
+    [Fact]
+    public async Task Both_Sides_see_the_Substitute_as_a_sub_for_the_Player_they_replace_and_who_may_name_one()
+    {
+        var game = await SinglesAsync(OneSetOf6);
+        var sam = await MemberAsync(game.Manager, game.ClubId, "Sam");
+        var before = await GameAsync(game.Una.Client, game.GameId);
+        Assert.Empty(before.Substitutes);
+        Assert.Equal((true, true), (before.SubstitutesAllowed, before.CanNameSubstitutes));
+        Assert.Equal([new GamePlayer(game.Una.PlayerId, "Una")], before.Sides[0].Players);
+
+        (await NameAsync(game.Una.Client, game.GameId, game.Una.PlayerId, game.Una.PlayerId, sam.PlayerId)).EnsureSuccessStatusCode();
+
+        var samForUna = new GameSubstituteSummary(1, game.Una.PlayerId, "Una", sam.PlayerId, "Sam");
+        foreach (var client in new[] { game.Una.Client, game.Vic.Client, sam.Client, game.Wes.Client, game.Manager })
+        {
+            var seen = await GameAsync(client, game.GameId);
+            Assert.Equal([new GamePlayer(sam.PlayerId, "Sam", false, game.Una.PlayerId, "Una")], seen.Sides[0].Players);
+            Assert.Equal([new GamePlayer(game.Vic.PlayerId, "Vic")], seen.Sides[1].Players);
+            Assert.Equal([samForUna], seen.Substitutes);
+        }
+
+        // Who plays, who is on the Team, and who may name one: Una and Vic on the Teams, and the Manager; not Sam, nor Wes.
+        static string Ids(IEnumerable<Guid> ids) => string.Join(",", ids);
+        var seenBy = new List<(string Plays, string Regulars, bool CanName)>();
+        foreach (var client in new[] { game.Una.Client, game.Vic.Client, sam.Client, game.Wes.Client, game.Manager })
+        {
+            var seen = await GameAsync(client, game.GameId);
+            seenBy.Add((Ids(seen.YourPlayerIds), Ids(seen.YourRegularPlayerIds), seen.CanNameSubstitutes));
+        }
+        Assert.Equal(
+            [
+                ("", Ids([game.Una.PlayerId]), true),
+                (Ids([game.Vic.PlayerId]), Ids([game.Vic.PlayerId]), true),
+                (Ids([sam.PlayerId]), "", false),
+                ("", "", false),
+                ("", "", true),
+            ],
+            seenBy);
+
+        // The League's setting off: nobody may name one, and the Game says so.
+        (await game.Manager.PutAsJsonAsync($"/leagues/{game.LeagueId}/substitutes", new { allowed = false })).EnsureSuccessStatusCode();
+        var off = await GameAsync(game.Una.Client, game.GameId);
+        Assert.Equal((false, false, samForUna), (off.SubstitutesAllowed, off.CanNameSubstitutes, off.Substitutes.Single()));
+        (await game.Manager.PutAsJsonAsync($"/leagues/{game.LeagueId}/substitutes", new { allowed = true })).EnsureSuccessStatusCode();
+
+        // Scored, it's settled: who played stays shown, and nobody names one.
+        (await SubmitAsync(sam.Client, game.GameId, sam.PlayerId, [Set(6, 4)])).EnsureSuccessStatusCode();
+        var scored = await GameAsync(game.Manager, game.GameId);
+        Assert.Equal((false, samForUna), (scored.CanNameSubstitutes, scored.Substitutes.Single()));
+        Assert.Equal("Una", scored.Sides[0].Players.Single().SubFor);
+    }
+
     [Fact]
     public async Task A_Substitute_is_changed_or_removed_until_the_Game_has_a_Score_and_then_none_of_the_three_is_allowed()
     {

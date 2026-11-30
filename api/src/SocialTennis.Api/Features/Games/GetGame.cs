@@ -11,9 +11,9 @@ using SocialTennis.Api.Features.Games.Contracts;
 namespace SocialTennis.Api.Features.Games;
 
 /// <summary>
-/// A League Game for its Match screen (#38): both Sides, its Score once
-/// entered with every change to it, and which of the signed-in User's
-/// Players play in it. Seen by
+/// A League Game for its Match screen (#38): both Sides with who plays them
+/// and who stands in for whom (#11), its Score once entered with every change
+/// to it, and which of the signed-in User's Players play in it or are on its Teams. Seen by
 /// whoever can see its League's ladder (#7), the League's Players and Managers, and
 /// by whoever plays it (<see cref="GameAccess"/>): a Substitute from outside the
 /// League sees this Game alone (#11).
@@ -41,6 +41,7 @@ public static class GetGame
                 g.Stage.League.Club.TimeZone,
                 g.Stage.League.Type,
                 g.Stage.League.ScoreFormat,
+                g.Stage.League.SubstitutesAllowed,
                 Stage = new GameStage(g.Stage.Number, g.Stage.StartDate, g.Stage.EndDate, g.Stage.ClosedAt != null),
                 LeagueEndDate = g.Stage.League.EndDate,
                 g.Division,
@@ -96,6 +97,7 @@ public static class GetGame
         var manages = await access.RunsLeagueAsync(user, game.LeagueId, cancellationToken);
         var needed = lineup.Plays.DistinctBy(e => e.PlayerId).ToList();
         var yours = lineup.Plays.Where(e => e.UserId == userId).Select(e => e.PlayerId).ToList();
+        var yourRegulars = lineup.Regulars.Where(e => e.UserId == userId).Select(e => e.PlayerId).ToList();
         var managers = await LeagueManagerList.NamesAsync(db, game.LeagueId, cancellationToken);
         var today = ClubCalendar.Today(game.TimeZone, clock);
 
@@ -159,15 +161,24 @@ public static class GetGame
                     .Select(teams => new GameSideSummary(
                         teams[0].Side,
                         teams[0].TeamId,
-                        [.. teams.SelectMany(t => lineup.Plays.Where(e => e.TeamId == t.TeamId).Select(e => new GamePlayer(e.PlayerId, e.Name, e.Withdrawn)))],
+                        [
+                            .. teams.SelectMany(t => lineup.Plays
+                                .Where(e => e.TeamId == t.TeamId)
+                                .Select(e => new GamePlayer(e.PlayerId, e.Name, e.Withdrawn, e.SubForPlayerId, e.SubFor))),
+                        ],
                         teams.Count > 1 ? teams[1].TeamId : null,
                         teams.Any(t => t.Withdrawn))),
             ],
+            [.. lineup.Substitutes.Select(e => new GameSubstituteSummary(e.Side, e.SubForPlayerId!.Value, e.SubFor!, e.PlayerId, e.Name))],
             score,
             game.NotPlayed,
             history,
             yours,
+            yourRegulars,
             manages,
+            game.SubstitutesAllowed,
+            // As Substitutions decides who and when, for the screens to offer it.
+            (yourRegulars.Count > 0 || manages) && game.SubstitutesAllowed && game.Score is null && !game.NotPlayed && !game.Stage.Closed,
             managers,
             game.TimeZone,
             today,
