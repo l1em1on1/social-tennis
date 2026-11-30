@@ -536,6 +536,10 @@ public partial class ScoreTests
         Assert.Equal("team-withdrawn", await ProblemTypeAsync(await NameAsync(game.Manager, game.GameId, game.Vic.PlayerId, null, sam.PlayerId), HttpStatusCode.Conflict));
         // The other Side isn't withdrawn, though its Game won't be played: settling that is the Manager's (#21).
         Assert.Equal(HttpStatusCode.NoContent, (await NameAsync(game.Una.Client, game.GameId, game.Una.PlayerId, game.Una.PlayerId, sam.PlayerId)).StatusCode);
+        // So the Game offers it to Una and the Manager, not to Vic, whose every name would be refused.
+        Assert.False((await GameAsync(game.Vic.Client, game.GameId)).CanNameSubstitutes);
+        Assert.True((await GameAsync(game.Una.Client, game.GameId)).CanNameSubstitutes);
+        Assert.True((await GameAsync(game.Manager, game.GameId)).CanNameSubstitutes);
     }
 
     [Fact]

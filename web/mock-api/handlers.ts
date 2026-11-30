@@ -481,8 +481,13 @@ export const handlers = [
       yourRegularPlayerIds: yourPlayerIds,
       canManage,
       substitutesAllowed: league.substitutesAllowed,
+      // As the API: a regular names only for their own Side, which a withdrawn Team's regular can't.
       canNameSubstitutes:
-        (yourPlayerIds.length > 0 || canManage) && league.substitutesAllowed && !game.score && !game.notPlayed && !closed,
+        (sides.flatMap((side) => side.players).some((p) => mine.has(p.playerId) && !p.withdrawn) || canManage) &&
+        league.substitutesAllowed &&
+        !game.score &&
+        !game.notPlayed &&
+        !closed,
       managers: league.managers.map(({ name }) => ({ name })),
       timeZone: TIME_ZONE,
       today: FIXTURE_TODAY,

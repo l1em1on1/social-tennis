@@ -177,8 +177,10 @@ public static class GetGame
             yourRegulars,
             manages,
             game.SubstitutesAllowed,
-            // As Substitutions decides who and when, for the screens to offer it.
-            (yourRegulars.Count > 0 || manages) && game.SubstitutesAllowed && game.Score is null && !game.NotPlayed && !game.Stage.Closed,
+            // As Substitutions decides who and when, for the screens to offer it: a regular names only for their own Side,
+            // which a withdrawn Team's regular can't (409 team-withdrawn); a Manager can still for the other Side.
+            (lineup.Regulars.Any(e => e.UserId == userId && !e.Withdrawn) || manages)
+                && game.SubstitutesAllowed && game.Score is null && !game.NotPlayed && !game.Stage.Closed,
             managers,
             game.TimeZone,
             today,
