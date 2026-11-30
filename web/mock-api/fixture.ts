@@ -746,6 +746,23 @@ export const fixtureUsers: Schemas["UserSummary"][] = [
 const snapshot = (gameScore: Schemas["LadderGameScore"], playedOn: string) => ({ ...gameScore, playedOn });
 
 /** Who set each arranged Game's Date (#9), by Game id. */
+/** A sub in one of a Game's Sides (#11): who plays for whom. */
+export interface FixtureSubstitute {
+  side: number;
+  replaced: { playerId: string; name: string };
+  substitute: { playerId: string; name: string };
+}
+
+/**
+ * Subs (#11): Alex stands in for Nia against Ella, in Summer Ladder's Division 1, where Alex doesn't play. A Game
+ * nobody has scored, so Alex can enter its score, and Jo, who runs the League, can take Alex out.
+ */
+export const fixtureSubstitutes: Record<string, FixtureSubstitute[]> = {
+  [G.ellaNia]: [
+    { side: 1, replaced: { playerId: nia.playerId, name: nia.name }, substitute: { playerId: alex.playerId, name: alex.name } },
+  ],
+};
+
 export const fixtureDateSetBy: Record<string, string> = { [G.chrisAlex]: chris.name };
 
 /**

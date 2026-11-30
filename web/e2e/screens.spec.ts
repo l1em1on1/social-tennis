@@ -112,6 +112,13 @@ test.describe("a member, with a child on the same login", () => {
   test("Home with games to score", async ({ page }, testInfo) => {
     await as(page, testInfo, FIXTURE_MEMBER, "/");
     await expect(page.getByRole("list", { name: "Your games in Summer Ladder" })).toBeVisible();
+    // Standing in as a sub (#11), for Nia in a Division Alex doesn't play in: Alex's to score.
+    const standingIn = page.getByRole("region", { name: "Standing in" });
+    await expect(standingIn.getByRole("listitem")).toContainText("For Nia Brooks: v Ella Grant");
+    await expect(standingIn.getByRole("link", { name: "Enter score" })).toHaveAttribute(
+      "href",
+      `/games/${FIXTURE_RUNNING_GAME_IDS.ellaNia}/score`,
+    );
     await expectNoSeriousA11yViolations(page);
   });
 
@@ -163,6 +170,20 @@ test.describe("a member, with a child on the same login", () => {
       "Tue 24 Nov, 18:30–22:00",
       "Fri 27 Nov, any time",
     ]);
+    // Can't make it (#11): a club member can play it for Alex.
+    await expect(page.getByRole("region", { name: "Subs" }).getByRole("combobox", { name: "Who's playing for you?" })).toBeVisible();
+    await expectNoSeriousA11yViolations(page);
+  });
+
+  test("a Game the Player stands in for, as the sub", async ({ page }, testInfo) => {
+    // Alex plays for Nia (#11): shown as a sub, Alex enters its score, and the way back is Home, not the ladder.
+    await as(page, testInfo, FIXTURE_MEMBER, `/games/${FIXTURE_RUNNING_GAME_IDS.ellaNia}`);
+    await expect(h1(page, "Alex Morgan v Ella Grant")).toBeVisible();
+    await expect(page.getByRole("list", { name: "Subs", exact: true })).toHaveText("Sub Alex Morgan, sub for Nia Brooks");
+    await expect(page.getByRole("link", { name: "Enter score" })).toBeVisible();
+    // Not Alex's own Team's Game: nobody to name a sub for.
+    await expect(page.getByRole("region", { name: "Subs" })).toHaveCount(0);
+    await expect(page.getByRole("link", { name: "Back to Home" })).toBeVisible();
     await expectNoSeriousA11yViolations(page);
   });
 
@@ -269,6 +290,8 @@ test.describe("a League manager who plays too", () => {
   test("a new League", async ({ page }, testInfo) => {
     await as(page, testInfo, FIXTURE_LEAGUE_MANAGER, `/manage/leagues/new?club=${RIVERSIDE.id}`);
     await expect(page.getByRole("button", { name: "Create League" })).toBeVisible();
+    // Subs are allowed unless the Manager unticks it (#11).
+    await expect(page.getByRole("checkbox", { name: /Subs allowed/ })).toBeChecked();
     // It starts today where the Club is, as the API says: the fixture's day, so the snapshot doesn't move with the clock.
     await expect(page.getByLabel("Starts")).toHaveValue(FIXTURE_TODAY);
     await expectNoSeriousA11yViolations(page);
@@ -277,12 +300,19 @@ test.describe("a League manager who plays too", () => {
   test("a running League's page, as the League manager who runs it", async ({ page }, testInfo) => {
     await as(page, testInfo, FIXTURE_LEAGUE_MANAGER, `/manage/leagues/${FIXTURE_RUNNING_LEAGUE_ID}`);
     await expect(page.getByRole("list", { name: "Games with no score" })).toBeVisible();
+    // Subs (#11): allowed, and the Manager can turn them off.
+    await expect(page.getByRole("button", { name: "Turn subs off" })).toBeVisible();
     await expectNoSeriousA11yViolations(page);
   });
 
   test("a Game with no score, as the League manager", async ({ page }, testInfo) => {
     await as(page, testInfo, FIXTURE_LEAGUE_MANAGER, `/games/${FIXTURE_RUNNING_GAME_IDS.ellaNia}`);
     await expect(page.getByRole("button", { name: "Mark not played (manager)" })).toBeVisible();
+    // Alex stands in for Nia (#11): the manager can take Alex out, or name a sub for either side.
+    const subs = page.getByRole("region", { name: "Subs" });
+    await expect(subs.getByRole("button", { name: "Take out Alex Morgan, sub for Nia Brooks" })).toBeVisible();
+    await expect(subs.getByRole("group", { name: "Who can't play?" }).getByRole("radio")).toHaveCount(2);
+    await expectNoSeriousA11yViolations(page);
   });
 
   test("a ladder held up, as a Player in it", async ({ page }, testInfo) => {

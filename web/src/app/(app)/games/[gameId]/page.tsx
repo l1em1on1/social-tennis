@@ -225,7 +225,7 @@ export default async function MatchPage({ params, searchParams }: PageProps<"/ga
         <SubstitutesCard
           gameId={game.id}
           playerId={subActor ?? null}
-          named={named}
+          named={named.filter((sub) => sub.canRemove)}
           replaceable={candidates !== null ? replaceable : []}
           candidates={candidates}
         />

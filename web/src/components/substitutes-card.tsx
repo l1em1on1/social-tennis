@@ -34,7 +34,7 @@ export function SubstitutesCard({
   gameId: string;
   /** The Acting Player, a regular of the Game; null when the League's manager acts. */
   playerId: string | null;
-  /** Who stands in already, and for whom. */
+  /** Who stands in already, and for whom: those the viewer may take out (the page lists every sub for everyone). */
   named: NamedSub[];
   /** The regulars a sub could play for, from the viewer's side; empty when naming isn't offered. */
   replaceable: SubPlayer[];

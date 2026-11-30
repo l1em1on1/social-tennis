@@ -26,6 +26,7 @@ import {
   fixtureStageDays,
   fixtureDefaultTimes,
   fixtureGameAvailability,
+  fixtureSubstitutes,
 } from "./fixture";
 
 /**
@@ -126,6 +127,24 @@ const gamePlayers = (division: Schemas["LadderDivision"], teams: string[]) =>
   });
 
 /**
+ * Who is in a Game (#11), as the API's GameLineup: each Side's regulars, and who plays, a sub in place of the
+ * regular they stand in for, with `subFor` saying whom.
+ */
+function lineupOf(division: Schemas["LadderDivision"], game: Schemas["LadderGame"]) {
+  const subs = fixtureSubstitutes[game.id] ?? [];
+  const regulars = sidesOf(game).map((teams) => gamePlayers(division, teams));
+  const plays = regulars.map((players) =>
+    players.map((player) => {
+      const sub = subs.find((candidate) => candidate.replaced.playerId === player.playerId);
+      return sub
+        ? { ...sub.substitute, withdrawn: player.withdrawn, subForPlayerId: player.playerId, subFor: player.name }
+        : { ...player, subForPlayerId: null, subFor: null };
+    }),
+  );
+  return { subs, regulars, plays };
+}
+
+/**
  * As the API's StageDates.LastDayToPick: the Stage's end, or once it's held up past its deadline (#10), the next week
  * from today (owner, 2026-11-29), never past the League's end.
  */
@@ -215,15 +234,46 @@ export const handlers = [
                   date: game.date ?? null,
                   startTime: game.startTime ?? null,
                   court: game.court ?? null,
-                  // Nobody stands in in the fixture (#11).
-                  substitutes: [],
+                  // Who stands in (#11), and for whom.
+                  substitutes: (fixtureSubstitutes[game.id] ?? []).map((sub) => ({
+                    name: sub.substitute.name,
+                    subForPlayerId: sub.replaced.playerId,
+                    subFor: sub.replaced.name,
+                  })),
                 };
               }),
           },
         ];
       })
       .sort((a, b) => a.stage.endDate.localeCompare(b.stage.endDate) || a.leagueName.localeCompare(b.leagueName));
-    return response(200).json({ leagues, standingIn: [], page: wholeList(leagues.length) });
+    // The Games the Player stands in for (#11), while their Stage is open.
+    const standingIn = Object.entries(fixtureSubstitutes).flatMap(([gameId, subs]) => {
+      const found = gameById(gameId);
+      const sub = subs.find((candidate) => candidate.substitute.playerId === params.playerId);
+      if (!found || !sub || !found.ladder.stage || STAGE_CLOSED[found.league.id]) return [];
+      const { regulars } = lineupOf(found.division, found.game);
+      const [ours, theirs] = sub.side === 1 ? [regulars[0], regulars[1]] : [regulars[1], regulars[0]];
+      return [
+        {
+          gameId,
+          leagueId: found.league.id,
+          leagueName: found.league.name,
+          clubName: found.league.clubName,
+          stage: found.ladder.stage,
+          yourSide: sub.side,
+          subForPlayerId: sub.replaced.playerId,
+          subFor: sub.replaced.name,
+          partners: ours.filter((p) => p.playerId !== sub.replaced.playerId).map((p) => p.name),
+          opponents: theirs.map((p) => p.name),
+          score: found.game.score,
+          notPlayed: found.game.notPlayed,
+          date: found.game.date ?? null,
+          startTime: found.game.startTime ?? null,
+          court: found.game.court ?? null,
+        },
+      ];
+    });
+    return response(200).json({ leagues, standingIn, page: wholeList(leagues.length) });
   }),
 
   // The days a Player picked in a League's current Stage (#9, #276), each with its time, as the fixture writes them
@@ -450,18 +500,22 @@ export const handlers = [
     const { league, ladder, division, game } = found;
     const email = emailOf(request) ?? "";
     const mine = playerIdsOf(email);
+    const { subs, regulars, plays } = lineupOf(division, game);
     const sides = sidesOf(game).map((teams, index) => ({
       side: index + 1,
       teamId: teams[0],
-      players: gamePlayers(division, teams),
+      // Who plays (#11): a sub in place of the regular they stand in for.
+      players: plays[index],
       partnerTeamId: teams[1] ?? null,
       // As the API says it (#21): a side whose Team, or in Foursomes either Player's, has withdrawn.
       withdrawn: teams.some((teamId) => division.competitors.some((c) => c.teamId === teamId && c.withdrawn)),
     }));
     const yourPlayerIds = sides.flatMap((side) => side.players).filter((p) => mine.has(p.playerId)).map((p) => p.playerId);
+    const yourRegularPlayerIds = regulars.flat().filter((p) => mine.has(p.playerId)).map((p) => p.playerId);
     const canManage = rolesOf(email).runs(league);
     const inLeague = league.participants.some((p) => mine.has(p.playerId));
-    if (!inLeague && !canManage) return response(404).empty();
+    // A sub from outside the League sees the Game they play (#11).
+    if (!inLeague && !canManage && yourPlayerIds.length === 0) return response(404).empty();
     const recorded = fixtureGameScores[game.id];
     const closed = STAGE_CLOSED[league.id] ?? false;
     return response(200).json({
@@ -474,19 +528,24 @@ export const handlers = [
       stage: { ...ladder.stage!, closed },
       division: division.number,
       sides,
-      // Nobody stands in in the fixture (#11), so who plays is who is on the Teams.
-      substitutes: [],
+      substitutes: subs.map((sub) => ({
+        side: sub.side,
+        replacedPlayerId: sub.replaced.playerId,
+        replaced: sub.replaced.name,
+        substituteId: sub.substitute.playerId,
+        substitute: sub.substitute.name,
+      })),
       score: recorded?.score ?? null,
       notPlayed: game.notPlayed,
       history: recorded?.history ?? [],
       yourPlayerIds,
-      yourRegularPlayerIds: yourPlayerIds,
+      yourRegularPlayerIds,
       canManage,
       substitutesAllowed: league.substitutesAllowed,
       // As the API: a regular names only for their own Side, and only while someone on it hasn't withdrawn.
       canNameSubstitutes:
-        (sides.some((side) => side.players.some((p) => mine.has(p.playerId)) && side.players.some((p) => !p.withdrawn)) ||
-          (canManage && sides.some((side) => side.players.some((p) => !p.withdrawn)))) &&
+        (regulars.some((side) => side.some((p) => mine.has(p.playerId)) && side.some((p) => !p.withdrawn)) ||
+          (canManage && regulars.some((side) => side.some((p) => !p.withdrawn)))) &&
         league.substitutesAllowed &&
         !game.score &&
         !game.notPlayed &&
@@ -504,6 +563,36 @@ export const handlers = [
           ? (fixtureGameAvailability[game.id] ?? { shared: [], notGiven: [] })
           : null,
     });
+  }),
+
+  // Who could stand in (#11): the Club's members not in the Game, only for someone who may name a sub now.
+  http.get("/games/{gameId}/substitute-candidates", ({ request, params, query, response }) => {
+    const found = gameById(params.gameId);
+    if (!found) return response(404).empty();
+    const { league, division, game } = found;
+    const email = emailOf(request) ?? "";
+    const mine = playerIdsOf(email);
+    const acting = query.get("playerId");
+    if (acting && !mine.has(acting)) return response(404).empty();
+    const { regulars, plays } = lineupOf(division, game);
+    const ownSide = acting ? regulars.find((side) => side.some((p) => p.playerId === acting)) : undefined;
+    if (acting ? !ownSide : !rolesOf(email).runs(league)) {
+      return response(403).json({ type: "not-on-side", title: "Only a Player on that side, or a manager of the League, can name a Substitute for them.", status: 403 }, problemJson);
+    }
+    const refused = (type: string, title: string) => response(409).json({ type, title, status: 409 }, problemJson);
+    if (game.score) return refused("already-scored", "This game has a score, so who played it is settled.");
+    if (STAGE_CLOSED[league.id]) return refused("stage-closed", "This game's Stage has closed, so it isn't played any more.");
+    if (game.notPlayed) return refused("not-played", "A manager marked this game as not played.");
+    if (!league.substitutesAllowed) return refused("substitutes-off", "This League doesn't allow Substitutes.");
+    if (!(ownSide ?? regulars.flat()).some((p) => !p.withdrawn)) {
+      return refused("team-withdrawn", "Their Team has withdrawn from the League, so a Substitute doesn't play its games.");
+    }
+    const inGame = new Set([...regulars.flat(), ...plays.flat()].map((p) => p.playerId));
+    const candidates = (fixtureMembers[league.clubId]?.members ?? [])
+      .filter((member) => member.approved && !inGame.has(member.playerId))
+      .map(({ playerId, name }) => ({ playerId, name }))
+      .sort((a, b) => a.name.localeCompare(b.name) || a.playerId.localeCompare(b.playerId));
+    return response(200).json({ candidates, page: wholeList(candidates.length) });
   }),
 
   // An Admin's list of Users (#116, #134, #245): newest first, searchable, by Club, paged.
