@@ -108,6 +108,11 @@ export default async function PrivacyPage() {
             The other players in a game: the days and times that suit everyone in it, which shows them where your free
             times overlap with theirs. Your usual week and your whole list of free days are seen by you alone.
           </li>
+          <li>
+            Substitutes: a player in a game, or its league&apos;s managers, see the names of the club&apos;s members, to
+            pick someone to stand in. Someone standing in for a player sees that one game, with its players, score and
+            the days that suit everyone in it, but not the rest of the league.
+          </li>
         </ul>
         <p>
           Outside the club, nobody: we don&apos;t sell or share it. The app runs on Microsoft Azure, which also sends the
