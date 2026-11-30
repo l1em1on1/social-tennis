@@ -34,6 +34,7 @@ public static class GetLeague
                 l.ScoreFormat,
                 l.DivisionSize,
                 l.StandingsMode,
+                l.SubstitutesAllowed,
                 l.Participants
                     .OrderBy(p => p.JoinedAt)
                     .ThenBy(p => p.Player.Name)

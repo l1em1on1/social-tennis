@@ -17,7 +17,8 @@ namespace SocialTennis.Api.Features.Games;
 /// <remarks>
 /// <list type="bullet">
 /// <item>A Player the User doesn't hold, or a Game they can't see: 404, as for entering one.</item>
-/// <item>Their Player not in this Game: 403 <c>not-in-game</c>.</item>
+/// <item>Their Player not playing this Game: 403 <c>not-in-game</c>. Once it has a Score, who played is what it
+/// recorded (#11): a Substitute corrects it, not the Player they stood in for.</item>
 /// <item>No Score yet: 409 <c>not-scored</c>; enter one instead.</item>
 /// <item>The Stage has closed: 409 <c>stage-closed</c>. Only a Manager's override changes it then.</item>
 /// <item>A correction made from an older version than the Score's: 409 <c>score-changed</c>, and nothing
@@ -59,16 +60,20 @@ public static class CorrectScore
                 Closed = g.Stage.ClosedAt != null,
                 g.Stage.League.Club.TimeZone,
                 g.Stage.League.ScoreFormat,
-                InLeague = g.Stage.League.Participants.Any(p => p.Player.UserId == userId),
-                Plays = g.Sides.Any(s => s.Team.Members.Any(m => m.PlayerId == request.PlayerId)),
             })
             .SingleOrDefaultAsync(cancellationToken);
-        if (game is null || !(game.InLeague || await access.RunsLeagueAsync(user, game.LeagueId, cancellationToken)))
+        if (game is null)
         {
             return TypedResults.NotFound();
         }
 
-        if (!game.Plays)
+        var lineup = await GameLineups.OfAsync(db, gameId, cancellationToken);
+        if (!await GameAccess.SeesAsync(db, access, user, game.LeagueId, lineup, cancellationToken))
+        {
+            return TypedResults.NotFound();
+        }
+
+        if (!lineup.PlaysIn(request.PlayerId))
         {
             return GameScores.NotInGame();
         }

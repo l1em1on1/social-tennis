@@ -179,6 +179,8 @@ const winterSingles = {
   scoreFormat: { gamesPerSet: 6, setsPerGame: 3, matchTiebreakDecider: true },
   divisionSize: 4,
   standingsMode: "Standard",
+  // Substitutes (#11): every League allows them unless its Manager says not.
+  substitutesAllowed: true,
 } as const;
 
 const springDoubles = {
@@ -193,6 +195,7 @@ const springDoubles = {
   scoreFormat: { gamesPerSet: 6, setsPerGame: 1, matchTiebreakDecider: false },
   divisionSize: null,
   standingsMode: null,
+  substitutesAllowed: true,
 } as const;
 
 const autumnSingles = {
@@ -207,6 +210,7 @@ const autumnSingles = {
   scoreFormat: { gamesPerSet: 6, setsPerGame: 1, matchTiebreakDecider: false },
   divisionSize: 4,
   standingsMode: "Standard",
+  substitutesAllowed: true,
 } as const;
 
 const summerLadder = {
@@ -222,6 +226,7 @@ const summerLadder = {
   divisionSize: 3,
   // Ranked by points (#214): see its standings.
   standingsMode: "BonusPoints",
+  substitutesAllowed: true,
 } as const;
 
 const springLadder = {
@@ -236,6 +241,7 @@ const springLadder = {
   scoreFormat: { gamesPerSet: 6, setsPerGame: 1, matchTiebreakDecider: false },
   divisionSize: 2,
   standingsMode: "Standard",
+  substitutesAllowed: true,
 } as const;
 
 const summerDoubles = {
@@ -250,6 +256,7 @@ const summerDoubles = {
   scoreFormat: { gamesPerSet: 6, setsPerGame: 3, matchTiebreakDecider: true },
   divisionSize: 4,
   standingsMode: "Standard",
+  substitutesAllowed: true,
 } as const;
 
 const thursdayFoursomes = {
@@ -264,6 +271,7 @@ const thursdayFoursomes = {
   scoreFormat: { gamesPerSet: 9, setsPerGame: 1, matchTiebreakDecider: false },
   divisionSize: null,
   standingsMode: null,
+  substitutesAllowed: true,
 } as const;
 
 const autumnStage = { number: 1, startDate: "2026-10-01", endDate: "2026-10-31" };

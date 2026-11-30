@@ -62,6 +62,13 @@ public class League
     /// </summary>
     public StandingsMode? StandingsMode { get; set; }
 
+    /// <summary>
+    /// Whether a Player may stand in for a Team's regular Player in one of its Games (#11). A new League allows it
+    /// unless the Manager says not, and they can change it at any time, even after the start. Turning it off stops
+    /// new or changed Substitutes; those already named still play, and can still be removed.
+    /// </summary>
+    public bool SubstitutesAllowed { get; set; } = true;
+
     public DateTimeOffset CreatedAt { get; set; }
 
     public List<LeagueParticipant> Participants { get; set; } = [];

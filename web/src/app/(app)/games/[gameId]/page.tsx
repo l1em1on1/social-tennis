@@ -63,6 +63,8 @@ export default async function MatchPage({ params, searchParams }: PageProps<"/ga
   const sides = game.sides.map((side) => side.players.map((player) => player.name).join(" & ")) as [string, string];
   const acting = viewer.actingPlayer;
   const playing = acting ? game.yourPlayerIds.includes(acting.id) : false;
+  // On one of its Teams, whether or not they play it (#11): a Foursomes tie is the Division's four Players' to settle.
+  const onTeam = acting ? game.yourRegularPlayerIds.includes(acting.id) : false;
   const manager = game.canManage;
   const { score, stage } = game;
   // A side that has withdrawn (#21): its Game isn't played, so nobody arranges it. A score from before still goes in.
@@ -89,7 +91,7 @@ export default async function MatchPage({ params, searchParams }: PageProps<"/ga
 
   // Foursomes (#14 part 3): the ties this Game's Division leaves its Players to settle, asked here as the score lands.
   const ladder =
-    game.type === "Foursomes" && playing && !stage.closed
+    game.type === "Foursomes" && onTeam && !stage.closed
       ? (await api.GET("/leagues/{leagueId}/ladder", { params: { path: { leagueId: game.leagueId } } })).data
       : undefined;
   const division = ladder?.divisions.find((candidate) => Number(candidate.number) === Number(game.division));

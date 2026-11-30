@@ -1,0 +1,61 @@
+using System.Security.Claims;
+using Microsoft.AspNetCore.Http.HttpResults;
+using Microsoft.EntityFrameworkCore;
+using SocialTennis.Api.Access;
+using SocialTennis.Api.Authentication;
+using SocialTennis.Api.Data;
+
+namespace SocialTennis.Api.Features.Games;
+
+/// <summary>
+/// Takes a Substitute off a League Game (#11), so the regular Player plays it again. The same who and when as naming
+/// one (<see cref="NameSubstitute"/>), but allowed in a League that no longer allows Substitutes. Removing one that
+/// isn't there changes nothing.
+/// </summary>
+/// <remarks>
+/// <c>?playerId=</c> is the Acting Player, a regular on the replaced Player's Side; left out, the User acts as a
+/// manager of the League. An Acting Player the User doesn't hold, a Game they can't see, or a replaced Player who
+/// isn't one of its regulars: 404. Otherwise 403 <c>not-on-side</c>, or 409 <c>already-scored</c>,
+/// <c>stage-closed</c> or <c>not-played</c>, as naming one.
+/// </remarks>
+public static class RemoveSubstitute
+{
+    public static async Task<Results<NoContent, NotFound, ProblemHttpResult>> HandleAsync(
+        Guid gameId,
+        Guid replacedPlayerId,
+        Guid? playerId,
+        ClaimsPrincipal user,
+        TennisDbContext db,
+        ManagerAccess access,
+        CancellationToken cancellationToken)
+    {
+        var userId = user.UserId();
+        if (playerId is { } acting && !await db.Players.AnyAsync(p => p.Id == acting && p.UserId == userId, cancellationToken))
+        {
+            return TypedResults.NotFound();
+        }
+
+        if (await GameScores.LeagueOfAsync(db, gameId, cancellationToken) is not { } leagueId)
+        {
+            return TypedResults.NotFound();
+        }
+
+        await using var transaction = await GameScores.LockResultsAsync(db, leagueId, cancellationToken);
+        var outcome = await Substitutions.CheckAsync(db, access, user, gameId, playerId, replacedPlayerId, cancellationToken);
+        if (outcome.NotFound)
+        {
+            return TypedResults.NotFound();
+        }
+
+        if (outcome.Refusal is { } refusal)
+        {
+            return refusal;
+        }
+
+        await db.GameSubstitutes
+            .Where(s => s.GameId == gameId && s.ReplacedPlayerId == replacedPlayerId)
+            .ExecuteDeleteAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return TypedResults.NoContent();
+    }
+}

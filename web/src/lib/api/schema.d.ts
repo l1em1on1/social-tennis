@@ -484,6 +484,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/leagues/{leagueId}/substitutes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["SetSubstitutesAllowed"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/leagues/{leagueId}/managers/{userId}": {
         parameters: {
             query?: never;
@@ -868,6 +884,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/games/{gameId}/substitutes/{replacedPlayerId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["NameSubstitute"];
+        post?: never;
+        delete: operations["RemoveSubstitute"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/games/{gameId}/substitute-candidates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GetSubstituteCandidates"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/games/{gameId}/score/record": {
         parameters: {
             query?: never;
@@ -1081,6 +1129,7 @@ export interface components {
             /** Format: int32 */
             divisionSize?: null | number | string;
             standingsMode?: null | components["schemas"]["StandingsMode"];
+            substitutesAllowed?: null | boolean;
         };
         CreateLeagueResponse: {
             /** Format: uuid */
@@ -1116,6 +1165,9 @@ export interface components {
             name: string;
             /** @default false */
             withdrawn: boolean;
+            /** Format: uuid */
+            subForPlayerId?: null | string;
+            subFor?: null | string;
         };
         GameScore: {
             /** Format: date */
@@ -1150,6 +1202,16 @@ export interface components {
             /** Format: date */
             endDate: string;
             closed: boolean;
+        };
+        GameSubstituteSummary: {
+            /** Format: int32 */
+            side: number | string;
+            /** Format: uuid */
+            replacedPlayerId: string;
+            replaced: string;
+            /** Format: uuid */
+            substituteId: string;
+            substitute: string;
         };
         GetAddablePlayersResponse: {
             players: components["schemas"]["AddablePlayer"][];
@@ -1198,11 +1260,15 @@ export interface components {
             /** Format: int32 */
             division: number | string;
             sides: components["schemas"]["GameSideSummary"][];
+            substitutes: components["schemas"]["GameSubstituteSummary"][];
             score: null | components["schemas"]["GameScore"];
             notPlayed: boolean;
             history: components["schemas"]["ScoreHistoryEntry"][];
             yourPlayerIds: string[];
+            yourRegularPlayerIds: string[];
             canManage: boolean;
+            substitutesAllowed: boolean;
+            canNameSubstitutes: boolean;
             managers: components["schemas"]["LeagueManagerName"][];
             timeZone: string;
             /** Format: date */
@@ -1258,6 +1324,7 @@ export interface components {
             /** Format: int32 */
             divisionSize: null | number | string;
             standingsMode: null | components["schemas"]["StandingsMode"];
+            substitutesAllowed: boolean;
             participants: components["schemas"]["LeagueParticipantSummary"][];
             joinRequests: components["schemas"]["LeagueJoinRequestSummary"][];
             teams: components["schemas"]["LeagueTeamSummary"][];
@@ -1278,6 +1345,7 @@ export interface components {
         };
         GetPlayerGamesResponse: {
             leagues: components["schemas"]["PlayerGamesLeague"][];
+            standingIn: components["schemas"]["StandingInGame"][];
             page: components["schemas"]["PageInfo"];
         };
         GetPlayerLeaguesResponse: {
@@ -1298,6 +1366,10 @@ export interface components {
             waiting: components["schemas"]["CloseWaitingTeam"][];
             nextStage: null | components["schemas"]["CloseNextStage"];
             replaceable: components["schemas"]["CloseWaitingTeam"][];
+        };
+        GetSubstituteCandidatesResponse: {
+            candidates: components["schemas"]["SubstituteCandidate"][];
+            page: components["schemas"]["PageInfo"];
         };
         GetUsersResponse: {
             users: components["schemas"]["UserSummary"][];
@@ -1525,6 +1597,12 @@ export interface components {
             /** Format: int32 */
             toDivision: number | string;
         };
+        NameSubstituteRequest: {
+            /** Format: uuid */
+            playerId: null | string;
+            /** Format: uuid */
+            substituteId: string;
+        };
         OverrideScoreRequest: {
             /** Format: date */
             playedOn: string;
@@ -1575,6 +1653,7 @@ export interface components {
             /** Format: time */
             startTime: null | string;
             court: null | string;
+            substitutes: components["schemas"]["PlayerGameSubstitute"][];
         };
         PlayerGamesLeague: {
             /** Format: uuid */
@@ -1590,6 +1669,10 @@ export interface components {
             /** Format: int32 */
             openTies: number | string;
             games: components["schemas"]["PlayerGame"][];
+        };
+        PlayerGameSubstitute: {
+            name: string;
+            subFor: string;
         };
         /** @enum {unknown} */
         PlayerGender: "Male" | "Female" | null;
@@ -1750,6 +1833,9 @@ export interface components {
             secondTiebreak: null | number | string;
             matchTiebreak: boolean;
         };
+        SetSubstitutesAllowedRequest: {
+            allowed: null | boolean;
+        };
         SharedTime: {
             /** Format: date */
             date: string;
@@ -1767,6 +1853,29 @@ export interface components {
         StageLengthUnit: "Weeks" | "Months";
         /** @enum {unknown} */
         StageRoll: "Automatic" | "Manual" | null;
+        StandingInGame: {
+            /** Format: uuid */
+            gameId: string;
+            /** Format: uuid */
+            leagueId: string;
+            leagueName: string;
+            clubName: string;
+            stage: components["schemas"]["LeagueStageSummary"];
+            /** Format: int32 */
+            yourSide: number | string;
+            /** Format: uuid */
+            subForPlayerId: string;
+            subFor: string;
+            partners: string[];
+            opponents: string[];
+            score: null | components["schemas"]["LadderGameScore"];
+            notPlayed: boolean;
+            /** Format: date */
+            date: null | string;
+            /** Format: time */
+            startTime: null | string;
+            court: null | string;
+        };
         /** @enum {unknown} */
         StandingMove: "Up" | "Down" | "Stays" | null;
         /** @enum {unknown} */
@@ -1785,6 +1894,11 @@ export interface components {
             sets: components["schemas"]["ScoreSet"][];
             /** Format: int32 */
             retirementWinner: null | number | string;
+        };
+        SubstituteCandidate: {
+            /** Format: uuid */
+            playerId: string;
+            name: string;
         };
         /** @enum {unknown} */
         TieMarkPlace: "Up" | "Down";
@@ -3696,6 +3810,64 @@ export interface operations {
             };
         };
     };
+    SetSubstitutesAllowed: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                leagueId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetSubstitutesAllowedRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     AssignLeagueManager: {
         parameters: {
             query?: never;
@@ -5343,6 +5515,189 @@ export interface operations {
                 };
                 content: {
                     "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    NameSubstitute: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                gameId: string;
+                replacedPlayerId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NameSubstituteRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    RemoveSubstitute: {
+        parameters: {
+            query?: {
+                playerId?: string;
+            };
+            header?: never;
+            path: {
+                gameId: string;
+                replacedPlayerId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    GetSubstituteCandidates: {
+        parameters: {
+            query?: {
+                playerId?: string;
+            };
+            header?: never;
+            path: {
+                gameId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GetSubstituteCandidatesResponse"];
                 };
             };
             /** @description Unauthorized */

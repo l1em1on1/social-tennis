@@ -6,7 +6,7 @@ At Stage close, whatever remains unsettled — Deadlocked Scores and Games with 
 
 Social Game Scores are exempt: recorded and settled immediately by the submitter, correctable, no protocol — nothing rides on a Social result, so agreement machinery would be pure overhead.
 
-Chosen because the club's alternative is arguing over WhatsApp with the Manager as referee of first resort; this makes the Manager the referee of *last* resort while keeping obstacles minimal (the same silence-is-consent shape is reused for Substitute proposals).
+Chosen because the club's alternative is arguing over WhatsApp with the Manager as referee of first resort; this makes the Manager the referee of *last* resort while keeping obstacles minimal. (This shape was once to be reused for Substitute proposals; since the owner's decision of 2026-11-20 (#11), a Substitute stands at once, with no proposal or objection window.)
 
 ## Considered Options
 

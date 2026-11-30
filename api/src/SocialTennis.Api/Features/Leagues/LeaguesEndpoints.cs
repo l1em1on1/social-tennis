@@ -38,6 +38,12 @@ public static class LeaguesEndpoints
             .ValidatesBody<RenameLeagueRequest, RenameLeagueRequest.Validator>()
             .WithName(nameof(RenameLeague));
 
+        // Whether a Player may stand in for a regular in one of its Games (#11): the Manager's, at any time.
+        league.MapPut("/substitutes", SetSubstitutesAllowed.HandleAsync)
+            .RequireAuthorization(Policies.LeagueManager)
+            .ValidatesBody<SetSubstitutesAllowedRequest, SetSubstitutesAllowedRequest.Validator>()
+            .WithName(nameof(SetSubstitutesAllowed));
+
         // Who runs it (#220): a manager of its Club to say.
         league.MapPut("/managers/{userId:guid}", AssignLeagueManager.HandleAsync)
             .RequireAuthorization(Policies.LeagueClubManager)

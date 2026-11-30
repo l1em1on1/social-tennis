@@ -252,6 +252,39 @@ namespace SocialTennis.Api.Migrations
                     b.ToTable("Games");
                 });
 
+            modelBuilder.Entity("SocialTennis.Api.Domain.GamePlayed", b =>
+                {
+                    b.Property<Guid>("GameId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("PlayerId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("LeagueId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("ReplacedPlayerId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Side")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("TeamId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("GameId", "PlayerId");
+
+                    b.HasIndex("PlayerId");
+
+                    b.HasIndex("ReplacedPlayerId");
+
+                    b.HasIndex("LeagueId", "GameId");
+
+                    b.HasIndex("LeagueId", "TeamId");
+
+                    b.ToTable("GamesPlayed");
+                });
+
             modelBuilder.Entity("SocialTennis.Api.Domain.GameSide", b =>
                 {
                     b.Property<Guid>("GameId")
@@ -275,6 +308,47 @@ namespace SocialTennis.Api.Migrations
                     b.HasIndex("LeagueId", "TeamId");
 
                     b.ToTable("GameSides");
+                });
+
+            modelBuilder.Entity("SocialTennis.Api.Domain.GameSubstitute", b =>
+                {
+                    b.Property<Guid>("GameId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ReplacedPlayerId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("LeagueId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("NamedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("NamedByPlayerId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("NamedByUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("SubstitutePlayerId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("GameId", "ReplacedPlayerId");
+
+                    b.HasIndex("NamedByPlayerId");
+
+                    b.HasIndex("NamedByUserId");
+
+                    b.HasIndex("ReplacedPlayerId");
+
+                    b.HasIndex("SubstitutePlayerId");
+
+                    b.HasIndex("GameId", "SubstitutePlayerId")
+                        .IsUnique();
+
+                    b.HasIndex("LeagueId", "GameId");
+
+                    b.ToTable("GameSubstitutes");
                 });
 
             modelBuilder.Entity("SocialTennis.Api.Domain.LadderPlace", b =>
@@ -340,6 +414,11 @@ namespace SocialTennis.Api.Migrations
 
                     b.Property<int>("Structure")
                         .HasColumnType("integer");
+
+                    b.Property<bool>("SubstitutesAllowed")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true);
 
                     b.Property<int>("Type")
                         .HasColumnType("integer");
@@ -974,6 +1053,42 @@ namespace SocialTennis.Api.Migrations
                     b.Navigation("Stage");
                 });
 
+            modelBuilder.Entity("SocialTennis.Api.Domain.GamePlayed", b =>
+                {
+                    b.HasOne("SocialTennis.Api.Domain.Player", "Player")
+                        .WithMany()
+                        .HasForeignKey("PlayerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("SocialTennis.Api.Domain.Player", "ReplacedPlayer")
+                        .WithMany()
+                        .HasForeignKey("ReplacedPlayerId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("SocialTennis.Api.Domain.Game", "Game")
+                        .WithMany()
+                        .HasForeignKey("LeagueId", "GameId")
+                        .HasPrincipalKey("LeagueId", "Id")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("SocialTennis.Api.Domain.Team", "Team")
+                        .WithMany()
+                        .HasForeignKey("LeagueId", "TeamId")
+                        .HasPrincipalKey("LeagueId", "Id")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.Navigation("Game");
+
+                    b.Navigation("Player");
+
+                    b.Navigation("ReplacedPlayer");
+
+                    b.Navigation("Team");
+                });
+
             modelBuilder.Entity("SocialTennis.Api.Domain.GameSide", b =>
                 {
                     b.HasOne("SocialTennis.Api.Domain.Game", "Game")
@@ -993,6 +1108,44 @@ namespace SocialTennis.Api.Migrations
                     b.Navigation("Game");
 
                     b.Navigation("Team");
+                });
+
+            modelBuilder.Entity("SocialTennis.Api.Domain.GameSubstitute", b =>
+                {
+                    b.HasOne("SocialTennis.Api.Domain.Player", null)
+                        .WithMany()
+                        .HasForeignKey("NamedByPlayerId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("SocialTennis.Api.Domain.User", null)
+                        .WithMany()
+                        .HasForeignKey("NamedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("SocialTennis.Api.Domain.Player", "ReplacedPlayer")
+                        .WithMany()
+                        .HasForeignKey("ReplacedPlayerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("SocialTennis.Api.Domain.Player", "SubstitutePlayer")
+                        .WithMany()
+                        .HasForeignKey("SubstitutePlayerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("SocialTennis.Api.Domain.Game", "Game")
+                        .WithMany()
+                        .HasForeignKey("LeagueId", "GameId")
+                        .HasPrincipalKey("LeagueId", "Id")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Game");
+
+                    b.Navigation("ReplacedPlayer");
+
+                    b.Navigation("SubstitutePlayer");
                 });
 
             modelBuilder.Entity("SocialTennis.Api.Domain.LadderPlace", b =>

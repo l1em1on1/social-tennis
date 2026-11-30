@@ -13,6 +13,7 @@ const game = (gameId: string, opponents: string[], extra: Record<string, unknown
   date: null,
   startTime: null,
   court: null,
+  substitutes: [],
   ...extra,
 });
 

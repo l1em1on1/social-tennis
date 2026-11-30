@@ -1,8 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
-using Microsoft.Extensions.DependencyInjection;
-using Npgsql;
 using SocialTennis.Api.Data;
 using SocialTennis.Api.Domain;
 
@@ -25,7 +23,7 @@ public class ClubRolesMigrationTests(AuthTestFactory factory) : IClassFixture<Au
     [InlineData(2)]
     public async Task Every_Manager_becomes_a_manager_of_every_Club_there_is_and_back(int clubs)
     {
-        await using var world = await DatabaseAsync();
+        await using var world = await MigrationDatabase.CreateAsync(factory);
         var db = world.Db;
         var migrator = db.GetService<IMigrator>();
         await migrator.MigrateAsync(Before);
@@ -64,31 +62,5 @@ public class ClubRolesMigrationTests(AuthTestFactory factory) : IClassFixture<Au
         // Back: a manager of any Club is a Manager again, and nobody else is.
         var back = await db.Database.SqlQuery<Guid>($"""SELECT "Id" AS "Value" FROM "Users" WHERE ("Roles" & 1) = 1""").ToListAsync();
         Assert.Equal((clubs > 0 ? new[] { manager, both } : []).Order(), back.Order());
-    }
-
-    private sealed class World(TennisDbContext db, string server, string name) : IAsyncDisposable
-    {
-        public TennisDbContext Db => db;
-
-        public async ValueTask DisposeAsync()
-        {
-            await db.DisposeAsync();
-            NpgsqlConnection.ClearAllPools();
-            await using var connection = new NpgsqlConnection(server);
-            await connection.OpenAsync();
-            await using var drop = new NpgsqlCommand($"DROP DATABASE IF EXISTS \"{name}\" WITH (FORCE)", connection);
-            await drop.ExecuteNonQueryAsync();
-        }
-    }
-
-    private async Task<World> DatabaseAsync()
-    {
-        await using var scope = factory.Services.CreateAsyncScope();
-        var shared = scope.ServiceProvider.GetRequiredService<TennisDbContext>().Database.GetConnectionString();
-        var name = $"tennis_test_migration_{Guid.NewGuid():N}";
-        var own = new NpgsqlConnectionStringBuilder(shared) { Database = name, Pooling = false }.ConnectionString;
-        var server = new NpgsqlConnectionStringBuilder(shared) { Database = "postgres", Pooling = false }.ConnectionString;
-        var options = new DbContextOptionsBuilder<TennisDbContext>().UseNpgsql(own).Options;
-        return new World(new TennisDbContext(options), server, name);
     }
 }

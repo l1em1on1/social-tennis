@@ -23,7 +23,9 @@ namespace SocialTennis.Api.Accounts;
 /// results change.</item>
 /// <item><b>Memberships and requests go:</b> the Players leave their Clubs, and their League join
 /// requests go, with waiting requests that name one of them as partner.</item>
-/// <item><b>The User leaves no trace:</b> Scores, changes and not-played marks they made keep no
+/// <item><b>Substitutes (#11):</b> one of their Players named to stand in a Game not yet played is taken
+/// off it, so its regular plays again; who played a Game already scored stays recorded.</item>
+/// <item><b>The User leaves no trace:</b> Scores, changes, not-played marks and Substitutes they made keep no
 /// pointer to them (a Manager's override then reads "A manager"). Their sessions, sign-in links and
 /// the invites for their email go, then the User. The email can sign up again as a new, empty
 /// account.</item>
@@ -113,7 +115,8 @@ public static class AccountDeletion
                     && (players.Contains(r.PlayerId) || (r.PartnerId != null && players.Contains(r.PartnerId.Value))))
                 || db.Scores.Any(s => s.LeagueId == l.Id && s.SubmittedByUserId == userId)
                 || db.ScoreChanges.Any(c => c.LeagueId == l.Id && c.ByUserId == userId)
-                || db.Games.Any(g => g.LeagueId == l.Id && g.VoidedByUserId == userId))
+                || db.Games.Any(g => g.LeagueId == l.Id && g.VoidedByUserId == userId)
+                || db.GameSubstitutes.Any(s => s.LeagueId == l.Id && (players.Contains(s.SubstitutePlayerId) || s.NamedByUserId == userId)))
             .Select(l => l.Id)
             .OrderBy(id => id)
             .ToListAsync(cancellationToken);
@@ -150,6 +153,14 @@ public static class AccountDeletion
         await db.Games
             .Where(g => g.VoidedByUserId == userId)
             .ExecuteUpdateAsync(set => set.SetProperty(g => g.VoidedByUserId, (Guid?)null), cancellationToken);
+        // A Substitute they named stays, naming nobody. One of their Players standing in a Game not yet played goes:
+        // a Former player can't play it, so the regular plays again (#11). One who played stays in the record.
+        await db.GameSubstitutes
+            .Where(s => s.NamedByUserId == userId)
+            .ExecuteUpdateAsync(set => set.SetProperty(s => s.NamedByUserId, (Guid?)null), cancellationToken);
+        await db.GameSubstitutes
+            .Where(s => players.Contains(s.SubstitutePlayerId) && s.Game.Score == null)
+            .ExecuteDeleteAsync(cancellationToken);
 
         await db.MagicLinkTokens.Where(t => t.Email == user.Email).ExecuteDeleteAsync(cancellationToken);
         await db.ClubInvites.Where(i => i.Email == user.Email).ExecuteDeleteAsync(cancellationToken);

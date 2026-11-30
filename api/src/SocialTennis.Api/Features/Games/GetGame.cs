@@ -11,10 +11,12 @@ using SocialTennis.Api.Features.Games.Contracts;
 namespace SocialTennis.Api.Features.Games;
 
 /// <summary>
-/// A League Game for its Match screen (#38): both Sides, its Score once
-/// entered with every change to it, and which of the signed-in User's
-/// Players play in it. Seen by
-/// whoever can see its League's ladder (#7): the League's Players and Managers.
+/// A League Game for its Match screen (#38): both Sides with who plays them
+/// and who stands in for whom (#11), its Score once entered with every change
+/// to it, and which of the signed-in User's Players play in it or are on its Teams. Seen by
+/// whoever can see its League's ladder (#7), the League's Players and Managers, and
+/// by whoever plays it (<see cref="GameAccess"/>): a Substitute from outside the
+/// League sees this Game alone (#11).
 /// </summary>
 /// <remarks>Anyone else gets a 404, as if the Game weren't there (ADR-0017).</remarks>
 public static class GetGame
@@ -39,18 +41,16 @@ public static class GetGame
                 g.Stage.League.Club.TimeZone,
                 g.Stage.League.Type,
                 g.Stage.League.ScoreFormat,
+                g.Stage.League.SubstitutesAllowed,
                 Stage = new GameStage(g.Stage.Number, g.Stage.StartDate, g.Stage.EndDate, g.Stage.ClosedAt != null),
                 LeagueEndDate = g.Stage.League.EndDate,
                 g.Division,
-                InLeague = g.Stage.League.Participants.Any(p => p.Player.UserId == userId),
                 NotPlayed = g.VoidedAt != null,
                 g.StageId,
                 g.Date,
                 g.StartTime,
                 g.Court,
                 DateSetBy = g.DateSetBy == null ? null : g.DateSetBy.Name,
-                // Every Player it needs, on both Sides (#9): their free days make its shared ones.
-                Needed = g.Sides.SelectMany(s => s.Team.Members).Select(m => new { m.PlayerId, m.Player.Name }).ToList(),
                 // A Side is one Team, or in Foursomes two Players' Teams of one (ADR-0036), grouped below.
                 Sides = g.Sides
                     .Select(s => new
@@ -59,17 +59,7 @@ public static class GetGame
                         s.TeamId,
                         Place = db.LadderPlaces.Where(p => p.StageId == g.StageId && p.TeamId == s.TeamId).Select(p => p.Position).FirstOrDefault(),
                         Withdrawn = s.Team.WithdrawnAt != null,
-                        Players = s.Team.Members
-                            .OrderBy(m => m.JoinedAt)
-                            .ThenBy(m => m.PlayerId)
-                            .Select(m => new GamePlayer(m.PlayerId, m.Player.Name, s.Team.WithdrawnAt != null))
-                            .ToList(),
                     })
-                    .ToList(),
-                Yours = g.Sides
-                    .SelectMany(s => s.Team.Members)
-                    .Where(m => m.Player.UserId == userId)
-                    .Select(m => m.PlayerId)
                     .ToList(),
                 Score = g.Score == null
                     ? null
@@ -92,33 +82,43 @@ public static class GetGame
             })
             .AsSplitQuery()
             .SingleOrDefaultAsync(cancellationToken);
-        var manages = game is not null && await access.RunsLeagueAsync(user, game.LeagueId, cancellationToken);
-        if (game is null || !(game.InLeague || manages))
+        if (game is null)
         {
             return TypedResults.NotFound();
         }
 
+        // Who plays (#11): each Side's Players, the ones the signed-in User holds, and whose free days make the shared ones.
+        var lineup = await GameLineups.OfAsync(db, gameId, cancellationToken);
+        if (!await GameAccess.SeesAsync(db, access, user, game.LeagueId, lineup, cancellationToken))
+        {
+            return TypedResults.NotFound();
+        }
+
+        var manages = await access.RunsLeagueAsync(user, game.LeagueId, cancellationToken);
+        var needed = lineup.Plays.DistinctBy(e => e.PlayerId).ToList();
+        var yours = lineup.Plays.Where(e => e.UserId == userId).Select(e => e.PlayerId).ToList();
+        var yourRegulars = lineup.Regulars.Where(e => e.UserId == userId).Select(e => e.PlayerId).ToList();
         var managers = await LeagueManagerList.NamesAsync(db, game.LeagueId, cancellationToken);
         var today = ClubCalendar.Today(game.TimeZone, clock);
 
         // The days that suit everyone (#9, #276), for the Game's own Players while there's still a Stage to play it in:
         // from today, or the Stage's start if later, to the last day its Players can set (Availability.CurrentStage).
         GameAvailability? availability = null;
-        if (game.Yours.Count > 0 && !game.Stage.Closed)
+        if (yours.Count > 0 && !game.Stage.Closed)
         {
-            var needed = game.Needed.Select(p => p.PlayerId).ToList();
+            var neededIds = needed.Select(p => p.PlayerId).ToList();
             var own = await db.AvailableDays.AsNoTracking()
-                .Where(d => d.StageId == game.StageId && needed.Contains(d.PlayerId))
+                .Where(d => d.StageId == game.StageId && neededIds.Contains(d.PlayerId))
                 .ToListAsync(cancellationToken);
-            var defaults = await db.DefaultTimes.AsNoTracking().Where(t => needed.Contains(t.PlayerId)).ToListAsync(cancellationToken);
-            var times = game.Needed.DistinctBy(p => p.PlayerId).ToDictionary(
+            var defaults = await db.DefaultTimes.AsNoTracking().Where(t => neededIds.Contains(t.PlayerId)).ToListAsync(cancellationToken);
+            var times = needed.ToDictionary(
                 p => p.PlayerId,
                 p => PlayerFreeTime.Of(own.Where(d => d.PlayerId == p.PlayerId), defaults.Where(t => t.PlayerId == p.PlayerId)));
             var first = today > game.Stage.StartDate ? today : game.Stage.StartDate;
             var last = StageDates.LastDayToPick(game.Stage.EndDate, game.LeagueEndDate, game.TimeZone, clock);
             availability = new GameAvailability(
                 [.. FreeTime.Shared(times.Values, first, last).Select(day => new SharedTime(day.Date, day.Window.From, day.Window.To))],
-                [.. game.Needed.Where(p => !times[p.PlayerId].Given).Select(p => p.Name)]);
+                [.. needed.Where(p => !times[p.PlayerId].Given).Select(p => p.Name)]);
         }
         var score = game.Score is { } s
             ? new GameScore(s.PlayedOn, SetScore.Of(game.ScoreFormat, s.Sets), s.Winner, s.Retired, s.SubmittedBy, s.RecordedByManager, s.SubmittedAt, s.Version)
@@ -161,15 +161,26 @@ public static class GetGame
                     .Select(teams => new GameSideSummary(
                         teams[0].Side,
                         teams[0].TeamId,
-                        [.. teams.SelectMany(t => t.Players)],
+                        [
+                            .. teams.SelectMany(t => lineup.Plays
+                                .Where(e => e.TeamId == t.TeamId)
+                                .Select(e => new GamePlayer(e.PlayerId, e.Name, e.Withdrawn, e.SubForPlayerId, e.SubFor))),
+                        ],
                         teams.Count > 1 ? teams[1].TeamId : null,
                         teams.Any(t => t.Withdrawn))),
             ],
+            [.. lineup.Substitutes.Select(e => new GameSubstituteSummary(e.Side, e.SubForPlayerId!.Value, e.SubFor!, e.PlayerId, e.Name))],
             score,
             game.NotPlayed,
             history,
-            game.Yours,
+            yours,
+            yourRegulars,
             manages,
+            game.SubstitutesAllowed,
+            // As Substitutions decides who and when, for the screens to offer it: a regular names only for their own Side,
+            // and only while someone on it hasn't withdrawn; a Manager names for either Side.
+            (lineup.Regulars.Any(e => e.UserId == userId && lineup.CanNameOnSideOf(e.PlayerId)) || (manages && lineup.AnyoneToNameFor))
+                && game.SubstitutesAllowed && game.Score is null && !game.NotPlayed && !game.Stage.Closed,
             managers,
             game.TimeZone,
             today,

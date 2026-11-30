@@ -6,14 +6,26 @@ namespace SocialTennis.Api.Features.Games.Contracts;
 /// <summary>A League Game, for its Match screen (#38).</summary>
 /// <param name="ScoreFormat">What its Score is checked against.</param>
 /// <param name="Division">The Division it is played in, 1 at the top.</param>
-/// <param name="Sides">Side 1, then Side 2.</param>
+/// <param name="Sides">Side 1, then Side 2, each with who plays it (#11): a Substitute in the place of the regular they stand in for.</param>
+/// <param name="Substitutes">Who stands in for whom (#11), Side 1 first; none if nobody does.</param>
 /// <param name="Score">None until it's entered.</param>
 /// <param name="NotPlayed">A Manager marked it not played (#10): it counts for nothing, and takes no Score.</param>
 /// <param name="YourPlayerIds">
 /// The signed-in User's Players who play in it, any of whom can enter its
 /// Score. The Acting Player may be another of them, or none.
 /// </param>
+/// <param name="YourRegularPlayerIds">
+/// The signed-in User's Players on its Teams (#11), whether they play it or not: one of them, or a Manager, names
+/// its Substitutes. A regular who is replaced is here and not in <paramref name="YourPlayerIds"/>; a Substitute is
+/// the other way round.
+/// </param>
 /// <param name="CanManage">The signed-in User runs its League, so may record, override or set aside its Score.</param>
+/// <param name="SubstitutesAllowed">Its League allows Substitutes (#11).</param>
+/// <param name="CanNameSubstitutes">
+/// The signed-in User may name, change or remove its Substitutes now (#11): they hold one of its regulars or run its
+/// League, its League allows them, and it has no Score, isn't marked not played and its Stage is open. Removing one
+/// is allowed with the League's setting off too.
+/// </param>
 /// <param name="Managers">Who runs its League (#220), by name; none if its Club's managers do.</param>
 /// <param name="History">Every change to its Score, the latest first; none before it's entered.</param>
 /// <param name="TimeZone">The Club's IANA time zone, which the history's times are shown in (ADR-0016).</param>
@@ -33,11 +45,15 @@ public record GetGameResponse(
     GameStage Stage,
     int Division,
     IReadOnlyList<GameSideSummary> Sides,
+    IReadOnlyList<GameSubstituteSummary> Substitutes,
     GameScore? Score,
     bool NotPlayed,
     IReadOnlyList<ScoreHistoryEntry> History,
     IReadOnlyList<Guid> YourPlayerIds,
+    IReadOnlyList<Guid> YourRegularPlayerIds,
     bool CanManage,
+    bool SubstitutesAllowed,
+    bool CanNameSubstitutes,
     IReadOnlyList<LeagueManagerName> Managers,
     string TimeZone,
     DateOnly Today,

@@ -43,6 +43,10 @@ public class TennisDbContext(DbContextOptions<TennisDbContext> options) : DbCont
 
     public DbSet<Score> Scores => Set<Score>();
 
+    public DbSet<GameSubstitute> GameSubstitutes => Set<GameSubstitute>();
+
+    public DbSet<GamePlayed> GamesPlayed => Set<GamePlayed>();
+
     public DbSet<TieMark> TieMarks => Set<TieMark>();
 
     public DbSet<AvailableDay> AvailableDays => Set<AvailableDay>();
@@ -144,6 +148,10 @@ public class TennisDbContext(DbContextOptions<TennisDbContext> options) : DbCont
             league.ComplexProperty(l => l.ScoreFormat);
             league.HasIndex(l => l.ClubId);
             league.HasOne(l => l.Club).WithMany().OnDelete(DeleteBehavior.Cascade);
+            // Leagues that predate Substitutes (#11) allow them, as a new one does. A bool with a database default
+            // takes that default as its sentinel (EF Core 8+ docs, "Database defaults for booleans"), so false is
+            // still written.
+            league.Property(l => l.SubstitutesAllowed).HasDefaultValue(true);
         });
 
         modelBuilder.Entity<LeagueParticipant>(participant =>
@@ -252,6 +260,42 @@ public class TennisDbContext(DbContextOptions<TennisDbContext> options) : DbCont
                 .HasForeignKey(s => new { s.LeagueId, s.TeamId })
                 .HasPrincipalKey(t => new { t.LeagueId, t.Id })
                 .OnDelete(DeleteBehavior.NoAction);
+        });
+
+        // Substitutes (#11): one per regular replaced in a Game, and a Player stands in once per Game. Kept in the
+        // Game's League like its Sides, and gone with the Game: a Manager's move deletes a Team's unscored Games
+        // in SQL (#10), so the cascade is the database's. Players are never deleted (#116), so their keys
+        // restrict; who named one is cleared when their account goes (AccountDeletion), as for a Score.
+        modelBuilder.Entity<GameSubstitute>(substitute =>
+        {
+            substitute.HasKey(s => new { s.GameId, s.ReplacedPlayerId });
+            substitute.HasIndex(s => new { s.GameId, s.SubstitutePlayerId }).IsUnique();
+            substitute.HasIndex(s => s.SubstitutePlayerId);
+            substitute.HasOne(s => s.Game).WithMany()
+                .HasForeignKey(s => new { s.LeagueId, s.GameId })
+                .HasPrincipalKey(g => new { g.LeagueId, g.Id })
+                .OnDelete(DeleteBehavior.Cascade);
+            substitute.HasOne(s => s.ReplacedPlayer).WithMany().HasForeignKey(s => s.ReplacedPlayerId).OnDelete(DeleteBehavior.Restrict);
+            substitute.HasOne(s => s.SubstitutePlayer).WithMany().HasForeignKey(s => s.SubstitutePlayerId).OnDelete(DeleteBehavior.Restrict);
+            substitute.HasOne<Player>().WithMany().HasForeignKey(s => s.NamedByPlayerId).OnDelete(DeleteBehavior.Restrict);
+            substitute.HasOne<User>().WithMany().HasForeignKey(s => s.NamedByUserId).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        // Who played a Game (#11), written with its Score: one row per Player in it, in its League, on a Team of it.
+        modelBuilder.Entity<GamePlayed>(played =>
+        {
+            played.HasKey(p => new { p.GameId, p.PlayerId });
+            played.HasIndex(p => p.PlayerId);
+            played.HasOne(p => p.Game).WithMany()
+                .HasForeignKey(p => new { p.LeagueId, p.GameId })
+                .HasPrincipalKey(g => new { g.LeagueId, g.Id })
+                .OnDelete(DeleteBehavior.Cascade);
+            played.HasOne(p => p.Team).WithMany()
+                .HasForeignKey(p => new { p.LeagueId, p.TeamId })
+                .HasPrincipalKey(t => new { t.LeagueId, t.Id })
+                .OnDelete(DeleteBehavior.NoAction);
+            played.HasOne(p => p.Player).WithMany().HasForeignKey(p => p.PlayerId).OnDelete(DeleteBehavior.Restrict);
+            played.HasOne(p => p.ReplacedPlayer).WithMany().HasForeignKey(p => p.ReplacedPlayerId).OnDelete(DeleteBehavior.Restrict);
         });
 
         // Scores (#38): one per Game, keyed by it and kept in its League like

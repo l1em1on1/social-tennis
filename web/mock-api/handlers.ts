@@ -215,13 +215,15 @@ export const handlers = [
                   date: game.date ?? null,
                   startTime: game.startTime ?? null,
                   court: game.court ?? null,
+                  // Nobody stands in in the fixture (#11).
+                  substitutes: [],
                 };
               }),
           },
         ];
       })
       .sort((a, b) => a.stage.endDate.localeCompare(b.stage.endDate) || a.leagueName.localeCompare(b.leagueName));
-    return response(200).json({ leagues, page: wholeList(leagues.length) });
+    return response(200).json({ leagues, standingIn: [], page: wholeList(leagues.length) });
   }),
 
   // The days a Player picked in a League's current Stage (#9, #276), each with its time, as the fixture writes them
@@ -461,6 +463,7 @@ export const handlers = [
     const inLeague = league.participants.some((p) => mine.has(p.playerId));
     if (!inLeague && !canManage) return response(404).empty();
     const recorded = fixtureGameScores[game.id];
+    const closed = STAGE_CLOSED[league.id] ?? false;
     return response(200).json({
       id: game.id,
       leagueId: league.id,
@@ -468,14 +471,26 @@ export const handlers = [
       clubName: league.clubName,
       type: league.type,
       scoreFormat: league.scoreFormat,
-      stage: { ...ladder.stage!, closed: STAGE_CLOSED[league.id] ?? false },
+      stage: { ...ladder.stage!, closed },
       division: division.number,
       sides,
+      // Nobody stands in in the fixture (#11), so who plays is who is on the Teams.
+      substitutes: [],
       score: recorded?.score ?? null,
       notPlayed: game.notPlayed,
       history: recorded?.history ?? [],
       yourPlayerIds,
+      yourRegularPlayerIds: yourPlayerIds,
       canManage,
+      substitutesAllowed: league.substitutesAllowed,
+      // As the API: a regular names only for their own Side, and only while someone on it hasn't withdrawn.
+      canNameSubstitutes:
+        (sides.some((side) => side.players.some((p) => mine.has(p.playerId)) && side.players.some((p) => !p.withdrawn)) ||
+          (canManage && sides.some((side) => side.players.some((p) => !p.withdrawn)))) &&
+        league.substitutesAllowed &&
+        !game.score &&
+        !game.notPlayed &&
+        !closed,
       managers: league.managers.map(({ name }) => ({ name })),
       timeZone: TIME_ZONE,
       today: FIXTURE_TODAY,
@@ -485,7 +500,7 @@ export const handlers = [
       court: game.court ?? null,
       dateSetBy: fixtureDateSetBy[game.id] ?? null,
       availability:
-        yourPlayerIds.length > 0 && !game.score && !game.notPlayed && !STAGE_CLOSED[league.id]
+        yourPlayerIds.length > 0 && !game.score && !game.notPlayed && !closed
           ? (fixtureGameAvailability[game.id] ?? { shared: [], notGiven: [] })
           : null,
     });

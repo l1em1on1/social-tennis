@@ -78,6 +78,7 @@ public partial class ManagerAccessTests(ManagerAccessTests.Factory factory) : IC
         ["POST /clubs/{clubId}/leagues"] = Policies.LeagueCreator,
         ["GET /leagues/{leagueId}"] = Policies.LeagueManager,
         ["PUT /leagues/{leagueId}"] = Policies.LeagueManager,
+        ["PUT /leagues/{leagueId}/substitutes"] = Policies.LeagueManager,
         ["PUT /leagues/{leagueId}/managers/{userId}"] = Policies.LeagueClubManager,
         ["DELETE /leagues/{leagueId}/managers/{userId}"] = Policies.LeagueClubManager,
         ["GET /leagues/{leagueId}/addable-players"] = Policies.LeagueManager,
@@ -105,11 +106,15 @@ public partial class ManagerAccessTests(ManagerAccessTests.Factory factory) : IC
         ["DELETE /leagues/{leagueId}/join-requests/{playerId}"] = SignedIn,
         ["GET /leagues/{leagueId}/partners"] = SignedIn,
 
-        // The same three: the Game's League's Players and managers.
+        // The same three: the Game's League's Players and managers, and whoever plays it (#11).
         ["GET /games/{gameId}"] = SignedIn,
         ["PUT /games/{gameId}/date"] = SignedIn,
         ["POST /games/{gameId}/score"] = SignedIn,
         ["PUT /games/{gameId}/score"] = SignedIn,
+        // A regular of the Game, or a manager of its League acting as no Player: the handler asks, and hides the Game from anyone else.
+        ["PUT /games/{gameId}/substitutes/{replacedPlayerId}"] = SignedIn,
+        ["DELETE /games/{gameId}/substitutes/{replacedPlayerId}"] = SignedIn,
+        ["GET /games/{gameId}/substitute-candidates"] = SignedIn,
         ["PUT /games/{gameId}/score/override"] = Policies.LeagueManager,
         ["POST /games/{gameId}/score/record"] = Policies.LeagueManager,
         ["PUT /games/{gameId}/not-played"] = Policies.LeagueManager,
