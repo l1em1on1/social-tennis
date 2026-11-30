@@ -745,7 +745,6 @@ export const fixtureUsers: Schemas["UserSummary"][] = [
 
 const snapshot = (gameScore: Schemas["LadderGameScore"], playedOn: string) => ({ ...gameScore, playedOn });
 
-/** Who set each arranged Game's Date (#9), by Game id. */
 /** A sub in one of a Game's Sides (#11): who plays for whom. */
 export interface FixtureSubstitute {
   side: number;
@@ -763,6 +762,7 @@ export const fixtureSubstitutes: Record<string, FixtureSubstitute[]> = {
   ],
 };
 
+/** Who set each arranged Game's Date (#9), by Game id. */
 export const fixtureDateSetBy: Record<string, string> = { [G.chrisAlex]: chris.name };
 
 /**

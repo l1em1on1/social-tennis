@@ -308,9 +308,12 @@ export default async function MatchPage({ params, searchParams }: PageProps<"/ga
                 Record the score (manager)
               </ButtonLink>
             ) : yourSub ? (
-              <p className="text-sm text-fg-muted">
-                {yourSub.substitute} is playing for {acting?.name} in this game, so they enter the score.
-              </p>
+              // Not once the Stage has closed, when nobody enters it (#297 review). The close refuses while a Game has no score.
+              !stage.closed && (
+                <p className="text-sm text-fg-muted">
+                  {yourSub.substitute} is playing for {acting?.name} in this game, so they enter the score.
+                </p>
+              )
             ) : (
               acting &&
               !playing && (

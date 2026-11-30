@@ -54,6 +54,23 @@ test("a Player names a sub, who scores the Game for them; subs turned off still 
   // Read once the Match screen is showing: straight after the click it can still be Home's.
   const matchUrl = page.url();
   await expectNoSeriousA11yViolations(page);
+
+  // While she picks, the Manager turns subs off: her save is refused, and the page says why (#297 review).
+  await manager.goto(leagueUrl);
+  await manager.getByRole("button", { name: "Turn subs off" }).click();
+  await expect(manager.getByRole("status").filter({ hasText: "No new subs from now on." })).toBeVisible();
+  const picking = page.getByRole("region", { name: "Subs" });
+  await picking.getByRole("combobox", { name: "Who's playing for you?" }).fill(sam.name);
+  await picking.getByRole("option", { name: sam.name }).click();
+  await picking.getByRole("button", { name: "Save the sub" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Hmm, that didn't save. The league's manager has turned subs off." })).toBeVisible();
+  await expect(page.getByRole("list", { name: "Subs", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("region", { name: "Subs" })).toHaveCount(0);
+  // Allowed again, she names Sam.
+  await manager.goto(leagueUrl);
+  await manager.getByRole("button", { name: "Allow subs" }).click();
+  await expect(manager.getByRole("status").filter({ hasText: "Players can bring in a sub now." })).toBeVisible();
+  await page.goto(matchUrl);
   await nameSub(page, "Who's playing for you?", sam.name);
   await expect(page.getByRole("heading", { name: `${sam.name} v ${vic.name}`, level: 1 })).toBeVisible();
   await expect(page.getByRole("list", { name: "Subs", exact: true })).toHaveText(`Sub ${sam.name}, sub for ${una.name}`);
