@@ -63,15 +63,18 @@ const utc = (instant: Date) => instant.toISOString().replace(/[-:]/g, "").replac
 
 /**
  * The instant a time on a date is reached where the Club is: the wall-clock time read as UTC, less the zone's offset
- * then. The offset is taken twice, at a first guess and at the result, so a time near a change of clocks takes the
- * offset in force at it. A time the clocks skip (01:30 as they go forward) comes out an hour later, as a clock shows it.
+ * then. The offset is taken at a first guess and again at the result, so a time near a change of clocks takes the
+ * offset in force at it. A time the clocks skip as they go forward (01:30 in London, 02:30 in New York) has no instant:
+ * it comes out at the later of the two readings, an hour on, as a clock that was set forward shows it, on either side
+ * of UTC.
  */
 function instantOf(date: string, time: string, timeZone: string): Date {
   const [year, month, day] = date.split("-").map(Number);
   const [hour, minute] = time.split(":").map(Number);
   const wall = Date.UTC(year, month - 1, day, hour, minute);
   const guess = wall - offsetAt(wall, timeZone);
-  return new Date(wall - offsetAt(guess, timeZone));
+  const instant = wall - offsetAt(guess, timeZone);
+  return new Date(instant + offsetAt(instant, timeZone) === wall ? instant : Math.max(guess, instant));
 }
 
 /** How far a zone's clocks are ahead of UTC at an instant, in milliseconds. */
