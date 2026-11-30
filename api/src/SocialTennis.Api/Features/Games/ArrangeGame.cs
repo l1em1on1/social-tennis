@@ -58,7 +58,6 @@ public static class ArrangeGame
                 LeagueEndDate = g.Stage.League.EndDate,
                 Closed = g.Stage.ClosedAt != null,
                 InLeague = g.Stage.League.Participants.Any(p => p.Player.UserId == userId),
-                Plays = g.Sides.Any(s => s.Team.Members.Any(m => m.PlayerId == request.PlayerId)),
                 Scored = g.Score != null,
                 Voided = g.VoidedAt != null,
             })
@@ -68,7 +67,7 @@ public static class ArrangeGame
             return TypedResults.NotFound();
         }
 
-        if (!game.Plays)
+        if (!(await GameLineups.OfAsync(db, gameId, cancellationToken)).PlaysIn(request.PlayerId))
         {
             return Refused(StatusCodes.Status403Forbidden, "not-in-game", "Only a Player in this game can arrange it.");
         }

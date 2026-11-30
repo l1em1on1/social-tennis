@@ -63,7 +63,6 @@ public static class SubmitScore
                 g.Stage.League.Club.TimeZone,
                 g.Stage.League.ScoreFormat,
                 InLeague = g.Stage.League.Participants.Any(p => p.Player.UserId == userId),
-                Plays = g.Sides.Any(s => s.Team.Members.Any(m => m.PlayerId == request.PlayerId)),
                 Scored = g.Score != null,
                 Voided = g.VoidedAt != null,
             })
@@ -73,7 +72,7 @@ public static class SubmitScore
             return TypedResults.NotFound();
         }
 
-        if (!game.Plays)
+        if (!(await GameLineups.OfAsync(db, gameId, cancellationToken)).PlaysIn(request.PlayerId))
         {
             return GameScores.NotInGame();
         }

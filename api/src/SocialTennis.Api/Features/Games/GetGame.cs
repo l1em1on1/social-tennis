@@ -49,8 +49,6 @@ public static class GetGame
                 g.StartTime,
                 g.Court,
                 DateSetBy = g.DateSetBy == null ? null : g.DateSetBy.Name,
-                // Every Player it needs, on both Sides (#9): their free days make its shared ones.
-                Needed = g.Sides.SelectMany(s => s.Team.Members).Select(m => new { m.PlayerId, m.Player.Name }).ToList(),
                 // A Side is one Team, or in Foursomes two Players' Teams of one (ADR-0036), grouped below.
                 Sides = g.Sides
                     .Select(s => new
@@ -59,17 +57,7 @@ public static class GetGame
                         s.TeamId,
                         Place = db.LadderPlaces.Where(p => p.StageId == g.StageId && p.TeamId == s.TeamId).Select(p => p.Position).FirstOrDefault(),
                         Withdrawn = s.Team.WithdrawnAt != null,
-                        Players = s.Team.Members
-                            .OrderBy(m => m.JoinedAt)
-                            .ThenBy(m => m.PlayerId)
-                            .Select(m => new GamePlayer(m.PlayerId, m.Player.Name, s.Team.WithdrawnAt != null))
-                            .ToList(),
                     })
-                    .ToList(),
-                Yours = g.Sides
-                    .SelectMany(s => s.Team.Members)
-                    .Where(m => m.Player.UserId == userId)
-                    .Select(m => m.PlayerId)
                     .ToList(),
                 Score = g.Score == null
                     ? null
@@ -98,27 +86,31 @@ public static class GetGame
             return TypedResults.NotFound();
         }
 
+        // Who plays (#11): each Side's Players, the ones the signed-in User holds, and whose free days make the shared ones.
+        var lineup = await GameLineups.OfAsync(db, gameId, cancellationToken);
+        var needed = lineup.Plays.DistinctBy(e => e.PlayerId).ToList();
+        var yours = lineup.Plays.Where(e => e.UserId == userId).Select(e => e.PlayerId).ToList();
         var managers = await LeagueManagerList.NamesAsync(db, game.LeagueId, cancellationToken);
         var today = ClubCalendar.Today(game.TimeZone, clock);
 
         // The days that suit everyone (#9, #276), for the Game's own Players while there's still a Stage to play it in:
         // from today, or the Stage's start if later, to the last day its Players can set (Availability.CurrentStage).
         GameAvailability? availability = null;
-        if (game.Yours.Count > 0 && !game.Stage.Closed)
+        if (yours.Count > 0 && !game.Stage.Closed)
         {
-            var needed = game.Needed.Select(p => p.PlayerId).ToList();
+            var neededIds = needed.Select(p => p.PlayerId).ToList();
             var own = await db.AvailableDays.AsNoTracking()
-                .Where(d => d.StageId == game.StageId && needed.Contains(d.PlayerId))
+                .Where(d => d.StageId == game.StageId && neededIds.Contains(d.PlayerId))
                 .ToListAsync(cancellationToken);
-            var defaults = await db.DefaultTimes.AsNoTracking().Where(t => needed.Contains(t.PlayerId)).ToListAsync(cancellationToken);
-            var times = game.Needed.DistinctBy(p => p.PlayerId).ToDictionary(
+            var defaults = await db.DefaultTimes.AsNoTracking().Where(t => neededIds.Contains(t.PlayerId)).ToListAsync(cancellationToken);
+            var times = needed.ToDictionary(
                 p => p.PlayerId,
                 p => PlayerFreeTime.Of(own.Where(d => d.PlayerId == p.PlayerId), defaults.Where(t => t.PlayerId == p.PlayerId)));
             var first = today > game.Stage.StartDate ? today : game.Stage.StartDate;
             var last = StageDates.LastDayToPick(game.Stage.EndDate, game.LeagueEndDate, game.TimeZone, clock);
             availability = new GameAvailability(
                 [.. FreeTime.Shared(times.Values, first, last).Select(day => new SharedTime(day.Date, day.Window.From, day.Window.To))],
-                [.. game.Needed.Where(p => !times[p.PlayerId].Given).Select(p => p.Name)]);
+                [.. needed.Where(p => !times[p.PlayerId].Given).Select(p => p.Name)]);
         }
         var score = game.Score is { } s
             ? new GameScore(s.PlayedOn, SetScore.Of(game.ScoreFormat, s.Sets), s.Winner, s.Retired, s.SubmittedBy, s.RecordedByManager, s.SubmittedAt, s.Version)
@@ -161,14 +153,14 @@ public static class GetGame
                     .Select(teams => new GameSideSummary(
                         teams[0].Side,
                         teams[0].TeamId,
-                        [.. teams.SelectMany(t => t.Players)],
+                        [.. teams.SelectMany(t => lineup.Plays.Where(e => e.TeamId == t.TeamId).Select(e => new GamePlayer(e.PlayerId, e.Name, e.Withdrawn)))],
                         teams.Count > 1 ? teams[1].TeamId : null,
                         teams.Any(t => t.Withdrawn))),
             ],
             score,
             game.NotPlayed,
             history,
-            game.Yours,
+            yours,
             manages,
             managers,
             game.TimeZone,
