@@ -70,9 +70,7 @@ async function ensureAClub() {
     body: JSON.stringify({ name: "Riverside Tennis Club" }),
   });
   if (!created.ok) {
-    throw new Error(
-      `Creating the suite's Club failed: HTTP ${created.status}. Is ${email} in the api's Auth__AdminEmails?`,
-    );
+    throw new Error(`Creating the suite's Club failed: HTTP ${created.status}. Is ${email} in the api's Auth__AdminEmails?`);
   }
   process.env.E2E_CLUB_ID = ((await created.json()) as { id: string }).id;
 }

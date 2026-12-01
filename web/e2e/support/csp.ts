@@ -9,5 +9,4 @@ export async function recordCspViolations(page: Page) {
   });
 }
 
-export const cspViolations = (page: Page) =>
-  page.evaluate(() => (window as unknown as { cspViolations: string[] }).cspViolations);
+export const cspViolations = (page: Page) => page.evaluate(() => (window as unknown as { cspViolations: string[] }).cspViolations);

@@ -42,7 +42,10 @@ export default async function Home({ searchParams }: PageProps<"/">) {
         <Card title="Welcome! What's your name?">
           {formError === "name" && (
             <div className="mb-4">
-              <ErrorState title="Hmm, that name didn't work" description="Type a name of up to 100 characters, without tabs, then try again." />
+              <ErrorState
+                title="Hmm, that name didn't work"
+                description="Type a name of up to 100 characters, without tabs, then try again."
+              />
             </div>
           )}
           <PlayerForm

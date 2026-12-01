@@ -6,6 +6,10 @@ A mobile-first web app where club members join leagues, arrange games and record
 
 Run every build, test, migration, package install and codegen as a compose service: `docker compose run --rm <service> <command>` (ADR-0005). The host has Docker and an editor, no toolchain. Write every new workflow, script, README command and CI step the same way.
 
+## Format before committing
+
+Web code is formatted by Prettier (ADR-0037). Before committing a change under `web/`, run `docker compose -f docker-compose.yml -f docker-compose.dev.yml run --rm --no-deps web sh -c "npm ci --no-audit --no-fund --loglevel=error && npm run format"` (installing first: the service's `node_modules` volume may be empty, or from before Prettier); CI's lint job fails on unformatted code.
+
 ## Library docs first
 
 Before writing, changing or reviewing code that uses a library or framework (Next.js, React, EF Core, ASP.NET Core, Npgsql, openapi-fetch, openapi-typescript, Tailwind, xUnit, …), query Context7: `resolve-library-id`, then `query-docs`, one question per concept. The docs outrank memory; when they change a decision, cite them in the code comment or PR. For Next.js, also read the guide in `web/node_modules/next/dist/docs/`.

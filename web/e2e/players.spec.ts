@@ -45,10 +45,7 @@ test("a name of only spaces is refused with a message", async ({ page }, testInf
   await expect(page.getByTestId("acting-player")).toHaveCount(0);
 });
 
-test("a Player asks to join through the Club's link, and is a member once a Manager approves", async ({
-  page,
-  browser,
-}, testInfo) => {
+test("a Player asks to join through the Club's link, and is a member once a Manager approves", async ({ page, browser }, testInfo) => {
   const robin = uniqueName(testInfo, "Robin Requester");
   // A Manager, in a browser of their own, shares the Club's join link (#222).
   const managerContext = await browser.newContext();
@@ -162,10 +159,7 @@ test("a Manager declines a request, and the Player can ask again", async ({ page
   await expect(page.getByRole("button", { name: `Ask to join ${clubName}` })).toBeVisible();
 });
 
-test("someone a Manager invited by email is in the Club as soon as they save their name", async ({
-  page,
-  browser,
-}, testInfo) => {
+test("someone a Manager invited by email is in the Club as soon as they save their name", async ({ page, browser }, testInfo) => {
   const ivy = uniqueName(testInfo, "Ivy Invited");
   const email = personaEmail(testInfo, "invited");
 
@@ -267,10 +261,7 @@ test("a Player takes back a request, and a member leaves a Club", async ({ page,
   await expect(page.getByText("Not in a club yet")).toBeVisible();
 });
 
-test("a Manager adds a Player by name and email, and they hold it on signing in", async ({
-  page,
-  browser,
-}, testInfo) => {
+test("a Manager adds a Player by name and email, and they hold it on signing in", async ({ page, browser }, testInfo) => {
   const child = uniqueName(testInfo, "Casey Child");
   const email = personaEmail(testInfo, "newparent");
 

@@ -36,11 +36,11 @@ export default async function DefaultTimesPage({ params, searchParams }: PagePro
     <PageColumn>
       <div className="flex flex-col gap-1">
         <h1 className="text-4xl leading-none font-black break-words">Your usual week</h1>
-        <p className="text-fg-muted break-words">{player.name} · for all your leagues</p>
+        <p className="break-words text-fg-muted">{player.name} · for all your leagues</p>
       </div>
       <p className="text-sm">
-        When can you usually play? Set your times for each day and we&apos;ll use them whenever you pick days in a league.
-        You can always change a single day.
+        When can you usually play? Set your times for each day and we&apos;ll use them whenever you pick days in a league. You can always
+        change a single day.
       </p>
       {saved === "1" && (
         <p role="status" className="rounded-md border border-success bg-success-muted px-4 py-3 text-sm">
@@ -48,7 +48,10 @@ export default async function DefaultTimesPage({ params, searchParams }: PagePro
         </p>
       )}
       {saved === "invalid" && (
-        <ErrorState title="Hmm, that didn't save" description="One of your times is missing or ends before it starts. Fix it and try again." />
+        <ErrorState
+          title="Hmm, that didn't save"
+          description="One of your times is missing or ends before it starts. Fix it and try again."
+        />
       )}
       <DefaultTimesForm
         key={data.days.map((day) => `${day.weekday}|${day.from}|${day.to}`).join(",")}

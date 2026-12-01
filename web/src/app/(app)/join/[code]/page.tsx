@@ -53,7 +53,10 @@ export default async function JoinPage({ params, searchParams }: PageProps<"/joi
         <Card title="Welcome! What's your name?">
           {error === "name" && (
             <div className="mb-4">
-              <ErrorState title="Hmm, that name didn't work" description="Type a name of up to 100 characters, without tabs, then try again." />
+              <ErrorState
+                title="Hmm, that name didn't work"
+                description="Type a name of up to 100 characters, without tabs, then try again."
+              />
             </div>
           )}
           <PlayerForm
@@ -76,8 +79,8 @@ export default async function JoinPage({ params, searchParams }: PageProps<"/joi
       ) : membership ? (
         <Card title="Waiting for approval">
           <p className="text-fg-muted">
-            We&apos;ve passed {actingPlayer.name}&apos;s request to {club.clubName}&apos;s manager. Once they let you in,
-            your leagues and games show up on Home.
+            We&apos;ve passed {actingPlayer.name}&apos;s request to {club.clubName}&apos;s manager. Once they let you in, your leagues and
+            games show up on Home.
           </p>
         </Card>
       ) : (
