@@ -165,7 +165,7 @@ test.describe("a member, with a child on the same login", () => {
 
   test("a ladder whose League has ended, as a Player in it", async ({ page }, testInfo) => {
     await as(page, testInfo, FIXTURE_MEMBER, `/leagues/${FIXTURE_STARTED_LEAGUE_ID}`);
-    await expect(page.getByRole("note")).toContainText("The League has ended");
+    await expect(page.getByRole("note")).toContainText("the league's over");
   });
 
   test("a Game with no score, as a Player in it", async ({ page }, testInfo) => {
