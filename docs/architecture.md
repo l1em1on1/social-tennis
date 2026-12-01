@@ -295,6 +295,7 @@ Statuses that come from middleware rather than a handler are put into the docume
 └── web/
     ├── Dockerfile              multi-stage: node:24-alpine build → standalone runtime as `node`; no build arguments
     ├── next.config.ts          output: "standalone"; static security headers
+    ├── prettier.config.mjs, .prettierignore   the web code's formatter (ADR-0037)
     ├── playwright.config.ts    E2E projects: mock (web-mock, the screens' snapshots) and real (web-e2e, everything else)
     ├── playwright.storybook.config.ts, storybook-tests/   Storybook's accessibility check (#232)
     ├── playwright.guide.config.ts, e2e/guide/   takes the how-to guides' screenshots, by hand (#251, docs/ui/README.md)
@@ -577,7 +578,7 @@ flowchart LR
         T6["image-scan<br/>docker compose build api<br/>→ scripts/scan-image.sh (Trivy)"]
     end
     subgraph webwf ["web.yml — web/**, api/**, compose"]
-        T5["lint<br/>npm run lint (eslint)"]
+        T5["lint<br/>npm run lint (eslint)<br/>+ npm run format:check (prettier)"]
         T3["build<br/>docker compose build web<br/>+ assert no mock code in the image<br/>+ scripts/scan-image.sh (Trivy)"]
         T4["e2e<br/>docker compose --profile e2e run --rm e2e<br/>then run --rm --no-deps chromatic (if token set)<br/>report uploaded on failure"]
         T7["storybook<br/>build-storybook + tsc + axe on every story, in the storybook service<br/>then chromatic --storybook-build-dir (if token set)"]
@@ -606,7 +607,7 @@ flowchart LR
 
 It bills the owner's Claude subscription through an OAuth token (`claude setup-token`), never API credits. Each run reports what it used (#176). The job summary gets a table of tokens per model, from the result message's `modelUsage`, which unlike `usage` counts subagents and compaction. It also shows the turns and the duration. Claude's summary comment from that run gets a one-line footer with the totals. The dollar figure in both is what those tokens would cost at API prices, not a charge. Only these numbers are read from the run's output. The token is a secret of the `review` environment, deployable from `main` only. The workflow runs on `pull_request_target`, so its definition and Claude's configuration (`.claude/`, `CLAUDE.md`) always come from `main`. The PR's files are checked out, without credentials, into `pr-head/` for Claude to read. It runs only for branches of this repository (not forks, not Dependabot's PRs, not drafts), with tools limited to reading files, reading the PR and commenting, and it posts with the workflow's own token. Until the token is set, it says so and passes. The one-time setup is in the workflow's header.
 
-**Build hygiene.** `api/Directory.Build.props` turns warnings into errors with the recommended analyzers, and `api/.editorconfig` holds the C# style rules `dotnet format` checks. It lives under `api/` because the compose services mount `./api` alone. EF Core's generated migrations are marked `generated_code`. ESLint runs in its own job because `next build` no longer lints.
+**Build hygiene.** `api/Directory.Build.props` turns warnings into errors with the recommended analyzers, and `api/.editorconfig` holds the C# style rules `dotnet format` checks. It lives under `api/` because the compose services mount `./api` alone. EF Core's generated migrations are marked `generated_code`. ESLint runs in its own job because `next build` no longer lints. The same job checks the web code's layout with Prettier (`npm run format:check`, ADR-0037): width 140, Tailwind classes sorted by `prettier-plugin-tailwindcss` from `src/app/globals.css`, and `eslint-config-prettier` last in `eslint.config.mjs`. `npm run format` fixes it, in the `web` compose service. The generated client is left alone (`web/.prettierignore`).
 
 **Dependency updates.** Dependabot (`.github/dependabot.yml`) opens monthly grouped PRs, minor and patch versions only, for npm, NuGet, GitHub Actions, the Docker base images, the Terraform providers and the compose images (#113). Major versions are ignored and taken by hand; a vulnerability still raises a Dependabot alert. The Playwright image tag is excluded, because it must equal the `@playwright/test` version: bump it by hand on the npm PR.
 
@@ -627,6 +628,7 @@ It bills the owner's Claude subscription through an OAuth token (`claude setup-t
 | Build images | `dotnet/sdk:10.0@sha256:…`, `node:24-alpine@sha256:…` | Pinned the same way, so a build is reproducible |
 | Postgres | 18-alpine | Volume mounted at `/var/lib/postgresql` (18+ image layout) |
 | openapi-typescript / openapi-fetch | 7.x / 0.17.x | `js-yaml` override in `web/package.json` clears a dev-chain CVE |
+| prettier / prettier-plugin-tailwindcss / eslint-config-prettier | 3.10.x / 0.8.x / 10.1.x | ADR-0037. A new version can change the layout: run `npm run format` on its Dependabot PR |
 | eslint / eslint-config-next | 9.x / 16.4.6 | `typescript-estree`'s `minimatch` is overridden to ^11.0.1 (no fixed 10.x, #133). Drop each override in `web/package.json` once its parent ships a fixed version |
 | msw / openapi-msw | 3.0.7 / 2.1.1 | Exact pins. Only the mock API uses them |
 | esbuild | 0.28.2 | Exact pin. Bundles the mock API; `overrides` holds Storybook's copy to the same version |
