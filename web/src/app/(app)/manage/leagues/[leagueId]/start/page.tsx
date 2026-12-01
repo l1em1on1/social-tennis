@@ -90,7 +90,8 @@ export default async function StartLeaguePage({ params, searchParams }: PageProp
       )}
       {competitors.length < 2 ? (
         <ErrorState
-          title="Not enough players yet"
+          // In doubles the ladder is Teams: with players to pair, it's teams that are missing (#306 review).
+          title={unpaired.length > 0 ? "Not enough teams yet" : "Not enough players yet"}
           description={
             unpaired.length > 0
               ? "A ladder needs at least two teams. Pair the players without a partner first."
