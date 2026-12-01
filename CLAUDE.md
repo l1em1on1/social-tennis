@@ -8,7 +8,7 @@ Run every build, test, migration, package install and codegen as a compose servi
 
 ## Format before committing
 
-Web code is formatted by Prettier (ADR-0037). Before committing a change under `web/`, run `docker compose -f docker-compose.yml -f docker-compose.dev.yml run --rm --no-deps web npm run format`; CI's lint job fails on unformatted code.
+Web code is formatted by Prettier (ADR-0037). Before committing a change under `web/`, run `docker compose -f docker-compose.yml -f docker-compose.dev.yml run --rm --no-deps web sh -c "npm ci --no-audit --no-fund --loglevel=error && npm run format"` (installing first: the service's `node_modules` volume may be empty, or from before Prettier); CI's lint job fails on unformatted code.
 
 ## Library docs first
 
