@@ -63,7 +63,7 @@ export default async function VerifyPage({ searchParams }: PageProps<"/auth/veri
         Hits & Giggles
       </h1>
       <Card title="Finish signing in">
-        <p className="text-fg-muted">Press the button to sign in on this device.</p>
+        <p className="text-fg-muted">One more tap and you&apos;re in, on this device.</p>
         <form action={signIn} className="mt-4">
           <input type="hidden" name="token" value={token} />
           {isJoinCode(join) && <input type="hidden" name="join" value={join} />}

@@ -41,7 +41,7 @@ test("a name of only spaces is refused with a message", async ({ page }, testInf
   await page.getByLabel("Your name").fill("   ");
   await page.getByRole("button", { name: "Save my name" }).click();
 
-  await expect(page.getByText("That name didn't work")).toBeVisible();
+  await expect(page.getByText("Hmm, that name didn't work")).toBeVisible();
   await expect(page.getByTestId("acting-player")).toHaveCount(0);
 });
 
@@ -81,7 +81,7 @@ test("a Player asks to join through the Club's link, and is a member once a Mana
   await expect(page.getByRole("heading", { name: "Waiting to join" })).toHaveCount(0);
   await expect(page.getByText("No games yet")).toBeVisible();
   await page.goto(path);
-  await expect(page.getByRole("heading", { name: `${robin} is a member` })).toBeVisible();
+  await expect(page.getByRole("heading", { name: `${robin}'s in already` })).toBeVisible();
   await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Profiles" }).click();
   await expect(page.getByText(`Member of ${clubName}`, { exact: true })).toBeVisible();
   await expectNoSeriousA11yViolations(page);

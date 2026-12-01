@@ -33,11 +33,11 @@ public class EmailMagicLinkSender(IEmailSender emailSender, IOptions<AuthOptions
         // The link sits on a line of its own: mail clients turn it into a
         // link, and the dev log and the tests read it from there.
         var plainText = $"""
-            Open this link to sign in to Hits & Giggles:
+            Here's your link to sign in to Hits & Giggles:
 
             {link}
 
-            It works once and expires in {minutes} minutes. If you didn't ask for it, you can ignore this email.
+            It works once, for the next {minutes} minutes. Didn't ask for it? You can ignore this email.
 
             How we use your data: {privacy}
             """;
@@ -46,12 +46,12 @@ public class EmailMagicLinkSender(IEmailSender emailSender, IOptions<AuthOptions
             <!doctype html>
             <html lang="en">
               <body style="font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; line-height: 1.5;">
-                <h1 style="font-size: 20px;">Sign in to Hits &amp; Giggles</h1>
+                <h1 style="font-size: 20px;">Here's your sign-in link</h1>
                 <p>
                   <a href="{htmlLink}" style="display: inline-block; padding: 12px 20px; border-radius: 8px; background: #166534; color: #ffffff; font-weight: 600; text-decoration: none;">Sign in</a>
                 </p>
-                <p>Or copy this address into your browser:<br><a href="{htmlLink}">{htmlLink}</a></p>
-                <p>It works once and expires in {minutes} minutes. If you didn't ask for it, you can ignore this email.</p>
+                <p>Button not working? Copy this address into your browser:<br><a href="{htmlLink}">{htmlLink}</a></p>
+                <p>It works once, for the next {minutes} minutes. Didn't ask for it? You can ignore this email.</p>
                 <p style="font-size: 14px; color: #555555;"><a href="{htmlPrivacy}">How we use your data</a></p>
               </body>
             </html>

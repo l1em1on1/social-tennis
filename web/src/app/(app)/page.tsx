@@ -42,13 +42,13 @@ export default async function Home({ searchParams }: PageProps<"/">) {
         <Card title="Welcome! What's your name?">
           {formError === "name" && (
             <div className="mb-4">
-              <ErrorState title="That name didn't work" description="Enter a name of up to 100 characters." />
+              <ErrorState title="Hmm, that name didn't work" description="Keep it to 100 characters or fewer, then try again." />
             </div>
           )}
           <PlayerForm
             id="welcome-name"
             label="Your name"
-            hint="The name other players see on ladders and scores. You can change it, and add your level, in Profiles."
+            hint="It's the name other players see on ladders and scores. You can change it, and add your level, in Profiles."
             submitLabel="Save my name"
             from="/"
           />
@@ -60,10 +60,10 @@ export default async function Home({ searchParams }: PageProps<"/">) {
         <Card title={waitingOn.length > 0 ? "Waiting to join" : "Join your club"}>
           <p className="text-fg-muted">
             {waitingOn.length > 0
-              ? `${actingPlayer.name}'s request to join ${waitingOn.join(" and ")} is with the club's manager. Once you're in, your leagues and games show here.`
+              ? `We've passed ${actingPlayer.name}'s request to join ${waitingOn.join(" and ")} to the club's manager. Once you're in, your leagues and games show up here.`
               : viewer.managesClub
-                ? `To play, pre-approve ${viewer.email} for your club on Manage: ${actingPlayer.name} is in at once, and your leagues and games show here.`
-                : `Ask your club's manager for the club's join link, or to add ${viewer.email}. Once you're in, your leagues and games show here.`}
+                ? `Want to play too? Add ${viewer.email} to your club on Manage, and ${actingPlayer.name} is in straight away. Your leagues and games then show up here.`
+                : `Ask your club's manager for its join link, or to add ${viewer.email}. Once you're in, your leagues and games show up here.`}
           </p>
           {waitingOn.length === 0 && viewer.managesClub && (
             <ButtonLink href="/manage" variant="secondary" className="mt-4">
@@ -80,7 +80,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
         ) : games.leagues.length === 0 ? (
           <EmptyState
             title="No games yet"
-            description={`${actingPlayer.name}'s games appear here once a league they're in starts. Ask to join one, or wait for the manager to add you.`}
+            description={`${actingPlayer.name}'s games show up here once a league they're in starts. Ask to join one, or the league's manager can add you.`}
             action={
               <ButtonLink href="/leagues" variant="secondary">
                 See leagues

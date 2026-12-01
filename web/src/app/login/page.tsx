@@ -49,22 +49,22 @@ async function requestMagicLink(formData: FormData) {
 }
 
 const errors: Record<string, { title: string; description: string }> = {
-  "invalid-email": { title: "That email didn't work", description: "Please enter a valid email address." },
+  "invalid-email": { title: "Hmm, that email didn't work", description: "Check it for typos, then try again." },
   "try-later": {
-    title: "Too many sign-in requests",
-    description: "Please wait a minute, then try again.",
+    title: "Hmm, that's a lot of sign-in links",
+    description: "Give it a minute, then try again.",
   },
   "send-failed": {
-    title: "We couldn't send the email",
-    description: "Nothing was sent. Please try again in a moment.",
+    title: "Hmm, the email didn't go",
+    description: "Nothing was sent. Try again in a moment.",
   },
   unexpected: {
-    title: "Something went wrong",
-    description: "That's a problem on our side. Please try again in a moment.",
+    title: "Hmm, something went wrong",
+    description: "That's on us, not you. Try again in a moment.",
   },
   "invalid-link": {
-    title: "That sign-in link has expired",
-    description: "It's invalid, already used, or too old. Request a fresh one below.",
+    title: "Hmm, that link didn't work",
+    description: "It's been used already, or it's too old. Get a fresh one below.",
   },
 };
 
@@ -92,8 +92,8 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
       {sentTo ? (
         <Card title="Check your email">
           <p className="text-fg-muted">
-            A sign-in link is on its way to <strong className="text-fg">{sentTo}</strong>. It works once and expires
-            shortly.
+            We&apos;ve sent a sign-in link to <strong className="text-fg">{sentTo}</strong>. It works once, so use it
+            soon.
           </p>
         </Card>
       ) : (
