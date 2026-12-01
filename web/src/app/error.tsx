@@ -20,7 +20,7 @@ export default function RootError({ retry }: { error: Error & { digest?: string 
       <h1 className="text-4xl leading-none font-black">Hits & Giggles</h1>
       <ErrorState
         title="Hmm, something went wrong"
-        description="We couldn't reach the server just now. It's usually back in a moment, so try again."
+        description="The app didn't load. The server's usually back in a moment, so try again."
         action={
           <Button variant="secondary" disabled={retrying} aria-busy={retrying || undefined} onClick={() => startRetry(() => retry())}>
             {retrying && <Spinner />}

@@ -82,7 +82,7 @@ export default async function JoinPage({ params, searchParams }: PageProps<"/joi
         </Card>
       ) : (
         <Card title="Ask to join">
-          <p className="text-fg-muted">Ask, and one of the club&apos;s managers will let you in.</p>
+          <p className="text-fg-muted">Ask, and one of the club&apos;s managers will take a look.</p>
           <form action={askToJoinClub} className="mt-4">
             <input type="hidden" name="code" value={code} />
             <input type="hidden" name="playerId" value={actingPlayer.id} />

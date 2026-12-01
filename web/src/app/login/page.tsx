@@ -64,7 +64,7 @@ const errors: Record<string, { title: string; description: string }> = {
   },
   "invalid-link": {
     title: "Hmm, that link didn't work",
-    description: "It's been used already, or it's too old. Get a fresh one below.",
+    description: "It may be used already, too old, or cut short. Get a fresh one below.",
   },
 };
 
