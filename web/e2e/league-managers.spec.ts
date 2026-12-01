@@ -199,8 +199,8 @@ test("a League manager who isn't in the Club is told how to get in, not to pre-a
 
   // They manage something, so Manage is there; but they can't let anyone into a Club, themselves included.
   await expect(page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Manage" })).toBeVisible();
-  await expect(page.getByText(/Ask your club's manager for the club's join link/)).toBeVisible();
-  await expect(page.getByText(/pre-approve/)).toHaveCount(0);
+  await expect(page.getByText(/Ask your club's manager for its join link/)).toBeVisible();
+  await expect(page.getByText(/to your club on Manage/)).toHaveCount(0);
   await expect(page.getByRole("link", { name: "Go to Manage" })).toHaveCount(0);
 
   // Manage has the Club whose role they hold, and no League of theirs in it yet.
