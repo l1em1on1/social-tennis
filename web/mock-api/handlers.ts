@@ -218,6 +218,7 @@ export const handlers = [
             heldUp: ladder.heldUp,
             unscoredGames: ladder.awaiting.unscoredGameIds.length,
             openTies: ladder.awaiting.ties.length,
+            partnersLeaving: ladder.awaiting.partnersLeaving.length,
             games: division.games
               .filter((game) => sidesOf(game).flat().includes(teamId))
               .map((game) => {
@@ -479,7 +480,7 @@ export const handlers = [
         stage: null,
         divisions: [],
         heldUp: false,
-        awaiting: { unscoredGameIds: [], ties: [] },
+        awaiting: { unscoredGameIds: [], ties: [], partnersLeaving: [] },
         ended: false,
       });
     }

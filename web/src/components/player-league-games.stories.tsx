@@ -34,6 +34,7 @@ const meta = {
       heldUp: false,
       unscoredGames: 4,
       openTies: 0,
+      partnersLeaving: 0,
       games: [
         game("g1", ["Dev Shah"]),
         // Won from Side 2: shown with the Player's games first.
