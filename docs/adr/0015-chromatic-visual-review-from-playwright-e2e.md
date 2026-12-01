@@ -61,7 +61,7 @@ The override is a `<style>` with the page's CSP nonce (ADR-0027). The showcase n
 
 **Amended (2026-12-01): TurboSnap for the Storybook project.** The Chromatic plan ran out of snapshots: each push to a PR snapshotted all 305 stories, and a day of pushes to eight PRs used much of the month's allowance. The Storybook upload now passes `--only-changed` (TurboSnap), from the stats file `build-storybook` writes (`--stats-json`).
 - **Snapshotted:** only the stories a change reaches. The rest are copied from their baselines at a fifth of a snapshot's cost.
-- **Everything is tested** when `.storybook/preview.tsx` or what it imports changes (`globals.css`), when the lockfile changes in a way it can't trace, or when `web/public` changes (`--externals`).
+- **Everything is tested** when `.storybook/preview.tsx` or what it imports changes (`globals.css`), when the lockfile changes in a way it can't trace, or when `web/public` or a story mock (`__mocks__`, swapped in by `sb.mock`) changes. Neither of those last two is in the import graph, so both are `--externals`.
 - **CI fails if the stats file is missing,** rather than letting Chromatic quietly snapshot everything.
 - **Not covered:** the Playwright project (the app's screens). TurboSnap works from Storybook's build graph, which it doesn't have. Its 58 tests are snapshotted on every run that touches the web app.
 

@@ -218,11 +218,13 @@ jobs:
           if [ "$AUTO_ACCEPT" = true ]; then accept=(--auto-accept-changes main); fi
           # TurboSnap (--only-changed): only the stories a change reaches are snapshotted; the rest are copied from
           # their baselines at a fifth of the cost. web/public is served beside the stories, outside their import
-          # graph, so a change there re-tests them all. --storybook-base-dir: the stats file's paths are relative to
-          # web/, and git's to the repository root.
+          # graph, so a change there re-tests them all. So do the stories' mocks (`sb.mock` in preview.tsx swaps
+          # them in at run time, so they aren't in the graph either; #311 review). --storybook-base-dir: the stats
+          # file's paths are relative to web/, and git's to the repository root.
           docker compose --profile storybook run --rm --no-deps chromatic \
             npx chromatic --storybook-build-dir storybook-static --exit-zero-on-changes \
-            --only-changed --storybook-base-dir web --externals 'web/public/**' "${accept[@]}"
+            --only-changed --storybook-base-dir web \
+            --externals 'web/public/**' --externals 'web/src/**/__mocks__/**' "${accept[@]}"
 
   # Chromatic posts its "UI Tests: <project>" checks only when a build is
   # published (or skipped), so a
