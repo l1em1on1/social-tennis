@@ -54,7 +54,7 @@ test("a Manager creates a League; a Player asks to join and is in once approved"
   const mine = page.getByRole("region", { name: `${robin}'s leagues` });
   await expect(mine.getByRole("region", { name: league })).toContainText("Joined");
   // Robin is its one player so far.
-  await expect(mine.getByRole("region", { name: league })).toContainText("1 player. The ladder appears when the manager starts the league.");
+  await expect(mine.getByRole("region", { name: league })).toContainText("1 player so far. The ladder shows up once the manager starts the league.");
   await expect(joinable.getByRole("region", { name: league })).toHaveCount(0);
 });
 
@@ -334,7 +334,7 @@ test("a Player asks to join a doubles League with a partner, who can take it bac
     await evesCard.getByRole("option", { name: fin }).click();
     await expect(partner).toHaveValue(fin);
     await evesCard.getByRole("button", { name: `Ask to join ${league}` }).click();
-    await expect(evesCard).toContainText(`Asked with ${fin}`);
+    await expect(evesCard).toContainText(`You asked with ${fin}`);
   };
   await partner.pressSequentially(fin.slice(0, 9));
   await expectNoSeriousA11yViolations(page);
@@ -431,7 +431,7 @@ test("a named partner sees the request wherever they are, and the Manager is tol
     await halsCard.getByRole("combobox", { name: "Partner (optional)" }).pressSequentially(partner.slice(0, 9));
     await halsCard.getByRole("option", { name: partner }).click();
     await halsCard.getByRole("button", { name: `Ask to join ${league}` }).click();
-    await expect(halsCard).toContainText(`Asked with ${partner}`);
+    await expect(halsCard).toContainText(`You asked with ${partner}`);
   };
   await askWith(gus);
 
@@ -1460,7 +1460,7 @@ test("a Player asks to leave and takes it back, a Manager declines one and accep
   await page.getByRole("button", { name: `Decline ${wes.name}'s request to leave` }).click();
   await expect(requests).toHaveText([new RegExp(vic.name)]);
   await wesPage.reload();
-  await expect(wesCard.getByText(/A manager kept you in the league/)).toBeVisible();
+  await expect(wesCard.getByText(/A manager kept you in on/)).toBeVisible();
   await wesContext.close();
 
   // The Manager accepts Vic's, after a sheet that says what follows, and withdraws Xan directly.
@@ -1478,7 +1478,7 @@ test("a Player asks to leave and takes it back, a Manager declines one and accep
 
   // Vic's card says he has left; on the ladder he's marked, and his Games say why they won't be played.
   await vicPage.reload();
-  await expect(vicCard.getByText(/You left this league on .*The place stays on the ladder until Stage 1 closes/)).toBeVisible();
+  await expect(vicCard.getByText(/You left this league on .*Your place stays on the ladder until Stage 1 closes/)).toBeVisible();
   await page.getByRole("link", { name: "See the ladder" }).click();
   const standings = page.getByRole("table", { name: "Division 1 standings" }).getByRole("row").filter({ has: page.getByRole("rowheader") });
   await expect(standings.filter({ hasText: vic.name })).toContainText("Withdrawn");
@@ -1509,7 +1509,7 @@ test("a Player asks to leave and takes it back, a Manager declines one and accep
   await expect(playerRow(vic.name)).toContainText("Withdrawn");
   await expect(playerRow(vic.name).getByRole("button")).toHaveCount(0);
   await vicPage.reload();
-  await expect(vicCard.getByText(/You left this league on .*Results already played stay\./)).toBeVisible();
+  await expect(vicCard.getByText(/You left this league on .*Results you've played stay\./)).toBeVisible();
   await vicContext.close();
 });
 
