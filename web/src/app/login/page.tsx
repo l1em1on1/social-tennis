@@ -92,8 +92,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
       {sentTo ? (
         <Card title="Check your email">
           <p className="text-fg-muted">
-            A sign-in link is on its way to <strong className="text-fg">{sentTo}</strong>. It works once and expires
-            shortly.
+            A sign-in link is on its way to <strong className="text-fg">{sentTo}</strong>. It works once and expires shortly.
           </p>
         </Card>
       ) : (
@@ -106,9 +105,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
             </>
           )}
           <Field id="email" label="Email address" hint="We'll email you a link to sign in. No password needed.">
-            {(control) => (
-              <Input {...control} name="email" type="email" required autoComplete="email" placeholder="you@example.com" />
-            )}
+            {(control) => <Input {...control} name="email" type="email" required autoComplete="email" placeholder="you@example.com" />}
           </Field>
           <SubmitButton fullWidth pendingLabel="Sending…">
             Email me a sign-in link

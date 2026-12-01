@@ -112,7 +112,10 @@ export function PlayerLeagueGames({ league }: { league: League }) {
           </p>
           {/* A line of its own (owner, 2026-11-29): beside the deadline it broke in two on a phone. */}
           <p>
-            <Link href={`/leagues/${league.leagueId}/availability`} className="inline-flex min-h-11 items-center font-medium text-accent underline">
+            <Link
+              href={`/leagues/${league.leagueId}/availability`}
+              className="inline-flex min-h-11 items-center font-medium text-accent underline"
+            >
               Your availability
             </Link>
           </p>

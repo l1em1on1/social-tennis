@@ -208,7 +208,9 @@ export const handlers = [
                 return {
                   gameId: game.id,
                   yourSide,
-                  partners: sidePlayers(division, ours).filter((p) => p.playerId !== params.playerId).map((p) => p.name),
+                  partners: sidePlayers(division, ours)
+                    .filter((p) => p.playerId !== params.playerId)
+                    .map((p) => p.name),
                   opponents: sidePlayers(division, theirs).map((p) => p.name),
                   score: game.score,
                   notPlayed: game.notPlayed,
@@ -267,9 +269,7 @@ export const handlers = [
       const joinRequest = league.joinRequests.find((candidate) => candidate.playerId === playerId);
       const namedIn = league.joinRequests.find((candidate) => candidate.partner?.playerId === playerId && candidate.status === "Pending");
       const teamId = teamOf(league, playerId);
-      const partner = teamId
-        ? league.participants.find((p) => p.teamId === teamId && p.playerId !== playerId)
-        : undefined;
+      const partner = teamId ? league.participants.find((p) => p.teamId === teamId && p.playerId !== playerId) : undefined;
       const ladder = fixtureLadders[league.id];
       const division = ladder?.divisions.find((candidate) => candidate.competitors.some((c) => c.teamId === teamId));
       return {
@@ -279,7 +279,12 @@ export const handlers = [
         participantCount: league.participants.length,
         joined: league.participants.some((p) => p.playerId === playerId),
         joinRequest: joinRequest
-          ? { status: joinRequest.status, requestedAt: joinRequest.requestedAt, decidedAt: joinRequest.decidedAt, partnerName: joinRequest.partner?.name ?? null }
+          ? {
+              status: joinRequest.status,
+              requestedAt: joinRequest.requestedAt,
+              decidedAt: joinRequest.decidedAt,
+              partnerName: joinRequest.partner?.name ?? null,
+            }
           : null,
         partnerName: partner?.name ?? null,
         stage: league.stage,
@@ -320,9 +325,7 @@ export const handlers = [
 
   // The Club a join link is for (#222); a link that's off, reset or unknown is a 404 alike.
   http.get("/join-links/{code}", ({ params, response }) =>
-    params.code === FIXTURE_JOIN_CODE
-      ? response(200).json({ clubId: CLUBS[0].id, clubName: CLUBS[0].name })
-      : response(404).empty(),
+    params.code === FIXTURE_JOIN_CODE ? response(200).json({ clubId: CLUBS[0].id, clubName: CLUBS[0].name }) : response(404).empty(),
   ),
 
   // The Clubs someone has a standing in (#110, #220): every one for an Admin.
@@ -458,7 +461,10 @@ export const handlers = [
       // As the API says it (#21): a side whose Team, or in Foursomes either Player's, has withdrawn.
       withdrawn: teams.some((teamId) => division.competitors.some((c) => c.teamId === teamId && c.withdrawn)),
     }));
-    const yourPlayerIds = sides.flatMap((side) => side.players).filter((p) => mine.has(p.playerId)).map((p) => p.playerId);
+    const yourPlayerIds = sides
+      .flatMap((side) => side.players)
+      .filter((p) => mine.has(p.playerId))
+      .map((p) => p.playerId);
     const canManage = rolesOf(email).runs(league);
     const inLeague = league.participants.some((p) => mine.has(p.playerId));
     if (!inLeague && !canManage) return response(404).empty();
@@ -527,4 +533,3 @@ export const handlers = [
   // Not in the OpenAPI contract: the real API's liveness check, which web's /health asks.
   http.untyped.get("/health", () => HttpResponse.text("Healthy")),
 ];
-

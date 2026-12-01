@@ -126,7 +126,9 @@ export const TiebreakEnteredAsSixFive: Story = {
 export const Impossible: Story = {
   args: { initial: { sets: [set(6, 6)] } },
   play: async ({ canvas }) => {
-    await expect(within(canvas.getByRole("region", { name: "Set" })).getByText("6–6 can't happen: at 5–5 the set goes to a tiebreak.")).toBeVisible();
+    await expect(
+      within(canvas.getByRole("region", { name: "Set" })).getByText("6–6 can't happen: at 5–5 the set goes to a tiebreak."),
+    ).toBeVisible();
     await expect(more(canvas, "Set, Ben Carter")).toBeDisabled();
     await expect(save(canvas)).toBeDisabled();
   },
@@ -138,7 +140,10 @@ export const Correcting: Story = {
     mode: "correct",
     version: 7,
     format: bestOf3MatchTiebreak,
-    initial: { sets: [entryOf({ first: 6, second: 5, firstTiebreak: 7, secondTiebreak: 4 }), set(3, 6), set(10, 7)], playedOn: "2026-11-12" },
+    initial: {
+      sets: [entryOf({ first: 6, second: 5, firstTiebreak: 7, secondTiebreak: 4 }), set(3, 6), set(10, 7)],
+      playedOn: "2026-11-12",
+    },
   },
   play: async ({ canvas, userEvent }) => {
     await expect(canvas.getByLabelText("Score so far")).toHaveTextContent("6–5(4) 3–6 [10–7]");

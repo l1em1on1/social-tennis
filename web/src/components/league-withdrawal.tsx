@@ -75,9 +75,9 @@ export function LeagueWithdrawal({ league, playerId }: { league: PlayerLeague; p
       <div>
         <Sheet title={`Leave ${league.name}?`} trigger="Ask to leave" triggerVariant="secondary">
           <p className="text-fg-muted">
-            A manager decides. If they say yes, {partnerName ? `you and ${partnerName} keep your` : "you keep your"} place on the
-            ladder until Stage {stage.number} closes, then leave it. Games without a score by then won&apos;t be played: a manager
-            marks them not played. Results you&apos;ve played stay.
+            A manager decides. If they say yes, {partnerName ? `you and ${partnerName} keep your` : "you keep your"} place on the ladder
+            until Stage {stage.number} closes, then leave it. Games without a score by then won&apos;t be played: a manager marks them not
+            played. Results you&apos;ve played stay.
           </p>
           {league.type === "Foursomes" && (
             <p className="text-fg-muted">At the close, the manager names a player to take your place, so the Division stays 4.</p>

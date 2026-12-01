@@ -55,8 +55,8 @@ export default async function AvailabilityPage({ params, searchParams }: PagePro
       </div>
       {daysLeft && (
         <p className="text-sm">
-          Which days could you play? Tick them and we&apos;ll use your usual times. If a day&apos;s different, just change it.
-          Only you can see this.
+          Which days could you play? Tick them and we&apos;ll use your usual times. If a day&apos;s different, just change it. Only you can
+          see this.
         </p>
       )}
       <div className="flex flex-col gap-1 rounded-md border border-border bg-surface px-4 py-3 text-sm">
@@ -77,7 +77,10 @@ export default async function AvailabilityPage({ params, searchParams }: PagePro
         </p>
       )}
       {saved === "invalid" && (
-        <ErrorState title="Hmm, that didn't save" description="One of your times is missing or ends before it starts. Fix it and try again." />
+        <ErrorState
+          title="Hmm, that didn't save"
+          description="One of your times is missing or ends before it starts. Fix it and try again."
+        />
       )}
       {saved === "refused" && (
         <ErrorState title="Hmm, that didn't save" description="Things moved while you were picking. Have a look and save again." />
