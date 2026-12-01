@@ -21,15 +21,7 @@ type SubmitButtonProps = Omit<ComponentProps<"button">, "type"> & {
  *
  * Before hydration it is an ordinary submit button, and the form still works.
  */
-export function SubmitButton({
-  variant,
-  fullWidth,
-  pendingLabel,
-  className,
-  children,
-  disabled,
-  ...props
-}: SubmitButtonProps) {
+export function SubmitButton({ variant, fullWidth, pendingLabel, className, children, disabled, ...props }: SubmitButtonProps) {
   const { pending } = useFormStatus();
 
   return (

@@ -147,14 +147,7 @@ export default async function LeaguePage({ params, searchParams }: PageProps<"/m
             <input type="hidden" name="leagueId" value={league.id} />
             <Field id="league-name" label="League name" hint="Only the name changes: players, requests and format stay.">
               {(control) => (
-                <Input
-                  {...control}
-                  name="name"
-                  required
-                  maxLength={NAME_MAX_LENGTH}
-                  autoComplete="off"
-                  defaultValue={league.name}
-                />
+                <Input {...control} name="name" required maxLength={NAME_MAX_LENGTH} autoComplete="off" defaultValue={league.name} />
               )}
             </Field>
             <SubmitButton fullWidth pendingLabel="Saving…">
@@ -181,7 +174,13 @@ export default async function LeaguePage({ params, searchParams }: PageProps<"/m
           <div className="flex flex-col gap-4 md:grid md:grid-cols-2 md:items-start">
             {ladder && <ToDo ladder={ladder} />}
             {/* A Foursomes Division is always 4, playing its rotation together: nobody moves mid-Stage (#14). */}
-            {ladder && !ladder.ended && league.type !== "Foursomes" && <MoveTeamCard ladder={ladder} moved={typeof moved === "string" ? moved : undefined} refused={typeof moveRefused === "string" ? moveRefused : undefined} />}
+            {ladder && !ladder.ended && league.type !== "Foursomes" && (
+              <MoveTeamCard
+                ladder={ladder}
+                moved={typeof moved === "string" ? moved : undefined}
+                refused={typeof moveRefused === "string" ? moveRefused : undefined}
+              />
+            )}
           </div>
         </div>
       ) : (
@@ -200,23 +199,18 @@ export default async function LeaguePage({ params, searchParams }: PageProps<"/m
       )}
       {justStarted === "1" && stage && (
         <p role="status" className="rounded-md border border-border bg-surface-muted px-4 py-3 text-sm">
-          <strong>{league.name}</strong> has started. Each Division&apos;s Games are waiting to be played by{" "}
-          {formatDate(stage.endDate)}.
+          <strong>{league.name}</strong> has started. Each Division&apos;s Games are waiting to be played by {formatDate(stage.endDate)}.
         </p>
       )}
 
-      {error === "name" && (
-        <ErrorState title="That league name didn't work" description="Enter a name of up to 200 characters." />
-      )}
+      {error === "name" && <ErrorState title="That league name didn't work" description="Enter a name of up to 200 characters." />}
 
       {created === "1" && (
         <p role="status" className="rounded-md border border-border bg-surface-muted px-4 py-3 text-sm">
           <strong>{league.name}</strong> is created. Players at the club can ask to join it now, or add them below.
         </p>
       )}
-      {error === "pair" && (
-        <ErrorState title="That pairing didn't work" description="Pick two different players without a partner." />
-      )}
+      {error === "pair" && <ErrorState title="That pairing didn't work" description="Pick two different players without a partner." />}
       {error === "partner-paired" && (
         <ErrorState
           title="That pair can't be approved"
@@ -242,7 +236,10 @@ export default async function LeaguePage({ params, searchParams }: PageProps<"/m
         />
       )}
       {error === "withdrawal-decided" && (
-        <ErrorState title="That request was already decided" description="Another manager accepted or declined it first. The lists below are up to date." />
+        <ErrorState
+          title="That request was already decided"
+          description="Another manager accepted or declined it first. The lists below are up to date."
+        />
       )}
       {error === "withdrawal-off-ladder" && (
         <ErrorState
@@ -377,27 +374,27 @@ export default async function LeaguePage({ params, searchParams }: PageProps<"/m
                     )}
                     {/* Behind a sheet: removing is one tap away from a name in a list. */}
                     {canLeave(participant.teamId) && (
-                    <Sheet
-                      title={`Remove ${participant.name}?`}
-                      triggerIcon="trash"
-                      triggerTone="danger"
-                      triggerWord="Remove"
-                      trigger={`Remove ${participant.name}`}
-                    >
-                      <p className="text-fg-muted">
-                        {participant.name} will no longer be in {league.name}.{" "}
-                        {turnedDown.has(participant.playerId)
-                          ? "Their request to join was turned down, so they can't ask again, but you can add them back."
-                          : "They can ask to join again, or you can add them back."}
-                      </p>
-                      <form action={removeLeagueParticipant}>
-                        <input type="hidden" name="leagueId" value={league.id} />
-                        <input type="hidden" name="playerId" value={participant.playerId} />
-                        <SubmitButton variant="danger" fullWidth pendingLabel="Removing…">
-                          Remove from league
-                        </SubmitButton>
-                      </form>
-                    </Sheet>
+                      <Sheet
+                        title={`Remove ${participant.name}?`}
+                        triggerIcon="trash"
+                        triggerTone="danger"
+                        triggerWord="Remove"
+                        trigger={`Remove ${participant.name}`}
+                      >
+                        <p className="text-fg-muted">
+                          {participant.name} will no longer be in {league.name}.{" "}
+                          {turnedDown.has(participant.playerId)
+                            ? "Their request to join was turned down, so they can't ask again, but you can add them back."
+                            : "They can ask to join again, or you can add them back."}
+                        </p>
+                        <form action={removeLeagueParticipant}>
+                          <input type="hidden" name="leagueId" value={league.id} />
+                          <input type="hidden" name="playerId" value={participant.playerId} />
+                          <SubmitButton variant="danger" fullWidth pendingLabel="Removing…">
+                            Remove from league
+                          </SubmitButton>
+                        </form>
+                      </Sheet>
                     )}
                   </div>
                 </li>
@@ -458,9 +455,7 @@ export default async function LeaguePage({ params, searchParams }: PageProps<"/m
           {addable.length === 0 ? (
             <p className="text-sm text-fg-muted">
               Every member of {league.clubName} is in this league.{" "}
-              {league.canAssignManagers
-                ? "Add new players to the club on Manage first."
-                : "A manager of the club adds new players to it."}
+              {league.canAssignManagers ? "Add new players to the club on Manage first." : "A manager of the club adds new players to it."}
             </p>
           ) : (
             <form action={addLeagueParticipant} className="flex flex-col gap-3">
@@ -524,7 +519,11 @@ export default async function LeaguePage({ params, searchParams }: PageProps<"/m
             ) : (
               <form action={assignLeagueManager} className="mt-3 flex flex-col gap-3">
                 <input type="hidden" name="leagueId" value={league.id} />
-                <Field id="add-manager" label="Give this league to" hint="Anyone with a player in the club. They run this league, and nothing else in the club.">
+                <Field
+                  id="add-manager"
+                  label="Give this league to"
+                  hint="Anyone with a player in the club. They run this league, and nothing else in the club."
+                >
                   {(control) => (
                     <Select {...control} name="userId" required defaultValue="">
                       <option value="" disabled>
@@ -569,7 +568,10 @@ function ToDo({ ladder }: { ladder: components["schemas"]["GetLeagueLadderRespon
 
   const competitors = ladder.divisions.flatMap((division) => division.competitors);
   const name = (teamId: string) =>
-    competitors.find((competitor) => competitor.teamId === teamId)?.players.map((player) => player.name).join(" & ") ?? "";
+    competitors
+      .find((competitor) => competitor.teamId === teamId)
+      ?.players.map((player) => player.name)
+      .join(" & ") ?? "";
   const unscored = ladder.divisions.flatMap((division) =>
     division.games
       .filter((game) => ladder.awaiting.unscoredGameIds.includes(game.id))
@@ -577,7 +579,11 @@ function ToDo({ ladder }: { ladder: components["schemas"]["GetLeagueLadderRespon
   );
   const { ties } = ladder.awaiting;
   return (
-    <Card title="To do before the Stage closes" aria-label="To do" aside={ladder.heldUp ? <Badge tone="warning">Held up</Badge> : undefined}>
+    <Card
+      title="To do before the Stage closes"
+      aria-label="To do"
+      aside={ladder.heldUp ? <Badge tone="warning">Held up</Badge> : undefined}
+    >
       {unscored.length === 0 && ties.length === 0 ? (
         <p className="text-sm text-fg-muted">Nothing to settle: every game has a score or is marked not played.</p>
       ) : (
@@ -626,7 +632,8 @@ function ToDo({ ladder }: { ladder: components["schemas"]["GetLeagueLadderRespon
 
 /** Why a move was refused, by the API's type (#10). */
 const MOVE_REFUSED: Record<string, string> = {
-  "team-has-results": "That Team has a result this Stage, so it can't move now: results stay where they were played. It moves at the close instead.",
+  "team-has-results":
+    "That Team has a result this Stage, so it can't move now: results stay where they were played. It moves at the close instead.",
   "division-too-small": "That would leave its Division with one Team. A Division keeps at least two.",
   "not-on-the-ladder": "That Team isn't on the ladder this Stage: add it when you close the Stage.",
   "stage-closed": "The League has ended, so nobody moves.",
@@ -640,7 +647,15 @@ const MOVE_REFUSED: Record<string, string> = {
  * by its own path, not the close's Relegation. It starts at the bottom there
  * and plays everyone; its Games in the Division it leaves are dropped.
  */
-function MoveTeamCard({ ladder, moved, refused }: { ladder: components["schemas"]["GetLeagueLadderResponse"]; moved?: string; refused?: string }) {
+function MoveTeamCard({
+  ladder,
+  moved,
+  refused,
+}: {
+  ladder: components["schemas"]["GetLeagueLadderResponse"];
+  moved?: string;
+  refused?: string;
+}) {
   const teams = ladder.divisions.flatMap((division) =>
     division.competitors.map((competitor) => ({
       teamId: competitor.teamId,
@@ -654,8 +669,8 @@ function MoveTeamCard({ ladder, moved, refused }: { ladder: components["schemas"
       <div className="flex flex-col gap-3">
         {movedTeam && (
           <p role="status" className="rounded-md border border-success bg-success-muted px-3 py-2 text-sm">
-            {movedTeam.name} is in Division {movedTeam.division} now, at the bottom, with a Game against everyone there. Its unplayed Games in its old
-            Division are gone.
+            {movedTeam.name} is in Division {movedTeam.division} now, at the bottom, with a Game against everyone there. Its unplayed Games
+            in its old Division are gone.
           </p>
         )}
         {refused && MOVE_REFUSED[refused] && <ErrorState title="That move didn't happen" description={MOVE_REFUSED[refused]} />}

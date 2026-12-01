@@ -1,6 +1,7 @@
 import { defineConfig, globalIgnores } from "eslint/config";
 import nextVitals from "eslint-config-next/core-web-vitals";
 import nextTs from "eslint-config-next/typescript";
+import prettier from "eslint-config-prettier/flat";
 
 const eslintConfig = defineConfig([
   ...nextVitals,
@@ -35,13 +36,14 @@ const eslintConfig = defineConfig([
           message: "The app is the same in every environment (ADR-0033): configure what differs by its own setting.",
         },
         {
-          selector:
-            "VariableDeclarator[init.object.name='process'][init.property.name='env'] Property[key.name=/^(NODE_ENV|MOCK_API)$/]",
+          selector: "VariableDeclarator[init.object.name='process'][init.property.name='env'] Property[key.name=/^(NODE_ENV|MOCK_API)$/]",
           message: "The app is the same in every environment (ADR-0033): configure what differs by its own setting.",
         },
       ],
     },
   },
+  // Layout is Prettier's (ADR-0037): last, so it turns off any rule that would disagree with it.
+  prettier,
   // Override default ignores of eslint-config-next.
   globalIgnores([
     // Default ignores of eslint-config-next:

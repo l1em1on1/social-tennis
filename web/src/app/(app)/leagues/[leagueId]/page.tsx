@@ -155,8 +155,8 @@ export default async function LadderPage({ params, searchParams }: PageProps<"/l
           You&apos;re in <strong>Division {mine.number}</strong>.{" "}
           {foursomes ? (
             <>
-              You play 3 games with and against <strong>{list}</strong> by {formatDate(stage.endDate)}: arrange each game
-              between the four of you.
+              You play 3 games with and against <strong>{list}</strong> by {formatDate(stage.endDate)}: arrange each game between the four
+              of you.
             </>
           ) : (
             <>
@@ -230,7 +230,9 @@ export default async function LadderPage({ params, searchParams }: PageProps<"/l
                 </h3>
                 <ul aria-label={`Division ${division.number} Games`} className="divide-y divide-border text-sm">
                   {division.games.map((game) => {
-                    const ourGame = sidesOf(game).flat().some((teamId) => myTeams.includes(teamId));
+                    const ourGame = sidesOf(game)
+                      .flat()
+                      .some((teamId) => myTeams.includes(teamId));
                     const { score } = game;
                     return (
                       <li key={game.id}>
@@ -241,7 +243,9 @@ export default async function LadderPage({ params, searchParams }: PageProps<"/l
                           <span className={cx("min-w-0 break-words", ourGame && "font-semibold")}>
                             {gameLabel(game, nameOf, myTeams)}
                             {!score && !game.notPlayed && game.date && (
-                              <span className="block text-xs font-normal text-fg-muted">{describeArrangement(game.date, game.startTime, game.court)}</span>
+                              <span className="block text-xs font-normal text-fg-muted">
+                                {describeArrangement(game.date, game.startTime, game.court)}
+                              </span>
                             )}
                           </span>
                           <span className="flex shrink-0 items-center gap-2">

@@ -37,7 +37,11 @@ export const PickedDays: Story = {
     await expect(canvas.getAllByRole("checkbox")[0]).toHaveAccessibleName("Friday 20 November");
     await expect(canvas.queryByRole("checkbox", { name: "Thursday 19 November" })).toBeNull();
     const list = canvas.getByRole("list", { name: "Your days" });
-    await expect(within(list).getAllByRole("listitem").map((item) => item.querySelector("p")?.textContent)).toEqual([
+    await expect(
+      within(list)
+        .getAllByRole("listitem")
+        .map((item) => item.querySelector("p")?.textContent),
+    ).toEqual([
       "Tue 24 Nov · 18:00–22:00 usual",
       "Thu 26 Nov · 10:00–12:00 changed",
       "Fri 27 Nov · any time changed",

@@ -23,11 +23,11 @@ export const WaitingOnTheManager: Story = {
   play: async ({ canvas }) => {
     const banner = canvas.getByRole("region", { name: "Stage held up" });
     await expect(banner).toHaveTextContent("Stage 1 ended on 30 Nov 2026 and is held up");
-    await expect(within(banner).getAllByRole("listitem").map((item) => item.textContent)).toEqual([
-      "No score yet: Josh Lee v Ravi Rao",
-      "No score yet: Dev Shah v Liam Moss",
-      "A tie in Division 2: Omar Ali, Tom Reid",
-    ]);
+    await expect(
+      within(banner)
+        .getAllByRole("listitem")
+        .map((item) => item.textContent),
+    ).toEqual(["No score yet: Josh Lee v Ravi Rao", "No score yet: Dev Shah v Liam Moss", "A tie in Division 2: Omar Ali, Tom Reid"]);
   },
 };
 
@@ -35,7 +35,9 @@ export const WaitingOnTheManager: Story = {
 export const ReadyToClose: Story = {
   args: { unscored: [], ties: [] },
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole("region", { name: "Stage held up" })).toHaveTextContent("Everything is settled: the manager closes it next.");
+    await expect(canvas.getByRole("region", { name: "Stage held up" })).toHaveTextContent(
+      "Everything is settled: the manager closes it next.",
+    );
   },
 };
 
@@ -50,9 +52,10 @@ export const TwoTiesInOneDivision: Story = {
   },
   play: async ({ canvas }) => {
     const banner = canvas.getByRole("region", { name: "Stage held up" });
-    await expect(within(banner).getAllByRole("listitem").map((item) => item.textContent)).toEqual([
-      "A tie in Division 2: Omar Ali, Tom Reid",
-      "A tie in Division 2: Josh Lee, Ravi Rao",
-    ]);
+    await expect(
+      within(banner)
+        .getAllByRole("listitem")
+        .map((item) => item.textContent),
+    ).toEqual(["A tie in Division 2: Omar Ali, Tom Reid", "A tie in Division 2: Josh Lee, Ravi Rao"]);
   },
 };

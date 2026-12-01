@@ -120,7 +120,9 @@ export const FoursomesReplacement: Story = {
 export const TeamJoining: Story = {
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole("checkbox", { name: "Dev Shah" }));
-    await expect(canvas.getByRole("group", { name: "Teams waiting for a place" })).toHaveTextContent("Ticked Teams start Stage 2 at the bottom of Division 2.");
+    await expect(canvas.getByRole("group", { name: "Teams waiting for a place" })).toHaveTextContent(
+      "Ticked Teams start Stage 2 at the bottom of Division 2.",
+    );
   },
 };
 
