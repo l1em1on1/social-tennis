@@ -15,7 +15,7 @@ const meta = {
     trigger: "Remove",
     children: (
       <>
-        <p className="text-fg-muted">Anna Smith will no longer be a member of Riverside Tennis Club.</p>
+        <p className="text-fg-muted">Anna Smith won&apos;t be a member of Riverside Tennis Club any more.</p>
         <Button variant="danger" fullWidth>
           Remove from club
         </Button>

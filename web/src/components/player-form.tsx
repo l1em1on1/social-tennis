@@ -57,7 +57,7 @@ export function PlayerForm({ id, label, hint, submitLabel, from, details = false
               </Select>
             )}
           </Field>
-          <Field id={`${id}-level`} label="Level" hint="The club's grouping, 1 to 5. Leave it unset if you don't know.">
+          <Field id={`${id}-level`} label="Level" hint="Your club's grouping, 1 to 5. Not sure? Leave it on Not set.">
             {(control) => (
               <Select {...control} name="level" defaultValue={player?.level ?? ""}>
                 <option value="">Not set</option>
