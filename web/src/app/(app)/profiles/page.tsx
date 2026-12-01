@@ -21,10 +21,10 @@ export default async function ProfilesPage({ searchParams }: PageProps<"/profile
       <h1 className="text-4xl leading-none font-black">Profiles</h1>
 
       {error === "name" && (
-        <ErrorState title="Hmm, that didn't save" description="Keep the name to 100 characters or fewer, and pick a level and gender from the lists." />
+        <ErrorState title="Hmm, that didn't save" description="A name can't be blank or longer than 100 characters, and the level and gender come from the lists." />
       )}
       {error === "limit" && (
-        <ErrorState title="Hmm, that's as many players as one login can have" description="Ask your club's manager to add anyone else." />
+        <ErrorState title="Hmm, that's as many players as you can add yourself" description="Ask your club's manager to add anyone else." />
       )}
 
       <Card title="Your players">
@@ -95,7 +95,7 @@ export default async function ProfilesPage({ searchParams }: PageProps<"/profile
                               trigger={`Leave ${club.name}`}
                             >
                               <p className="text-fg-muted">
-                                {player.name} won&apos;t be a member of {club.name} any more. Coming back means asking a
+                                {player.name} won&apos;t be a member of {club.name} any more. Coming back may mean asking a
                                 manager again.
                               </p>
                               <form action={leaveClub}>
