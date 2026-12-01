@@ -18,7 +18,10 @@ export async function expectButtonsApart(page: Page, where: string) {
         const filled = !/^rgba\(.*, 0\)$|^transparent$/.test(style.backgroundColor);
         return (filled || Number.parseFloat(style.borderTopWidth) > 0) && element.getClientRects().length > 0;
       })
-      .map((element) => ({ name: element.getAttribute("aria-label") ?? element.textContent?.trim() ?? "", box: element.getBoundingClientRect() }));
+      .map((element) => ({
+        name: element.getAttribute("aria-label") ?? element.textContent?.trim() ?? "",
+        box: element.getBoundingClientRect(),
+      }));
     return buttons.flatMap((upper) =>
       buttons
         .filter(({ box }) => box.top >= upper.box.bottom && box.left < upper.box.right && box.right > upper.box.left)

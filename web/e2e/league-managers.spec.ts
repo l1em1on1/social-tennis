@@ -15,10 +15,7 @@ const pathOf = (page: Page) => new URL(page.url()).pathname;
 // Their Stages are far off, so nothing here depends on today's date.
 const dates = { starts: "2030-12-01", ends: "2031-03-31" };
 
-test("a Club's manager makes a member a League manager, who creates a League and runs that alone", async ({
-  page,
-  browser,
-}, testInfo) => {
+test("a Club's manager makes a member a League manager, who creates a League and runs that alone", async ({ page, browser }, testInfo) => {
   // Four sign-ins' worth of round trips: over the default timeout on a busy real-API run.
   test.slow();
   const email = personaEmail(testInfo, "runner");
@@ -152,7 +149,10 @@ test("giving a League to someone who has just left the Club says so, and gives n
   const takeOut = async (who: string) => {
     await other.goto("/manage");
     await other.getByRole("button", { name: `Remove ${who}`, exact: true }).click();
-    await other.getByRole("dialog", { name: `Remove ${who}?` }).getByRole("button", { name: "Remove from club" }).click();
+    await other
+      .getByRole("dialog", { name: `Remove ${who}?` })
+      .getByRole("button", { name: "Remove from club" })
+      .click();
     await expect(other.getByRole("button", { name: `Remove ${who}`, exact: true })).toHaveCount(0);
   };
   await takeOut(name);
@@ -190,9 +190,9 @@ test("a League manager who isn't in the Club is told how to get in, not to pre-a
   const email = personaEmail(testInfo, "league-manager");
   await logIn(page, testInfo, email);
   const club = process.env.E2E_CLUB_ID;
-  const added = (await (
-    await asAdmin(`/clubs/${club}/players`, "POST", { name: uniqueName(testInfo, "Lee Outside"), email })
-  ).json()) as { playerId: string };
+  const added = (await (await asAdmin(`/clubs/${club}/players`, "POST", { name: uniqueName(testInfo, "Lee Outside"), email })).json()) as {
+    playerId: string;
+  };
   await asAdmin(`/clubs/${club}/league-managers/${await userIdOf(email)}`, "PUT");
   await asAdmin(`/clubs/${club}/members/${added.playerId}`, "DELETE");
   await page.reload();

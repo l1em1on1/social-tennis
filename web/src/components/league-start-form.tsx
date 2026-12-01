@@ -221,106 +221,106 @@ export function LeagueStartForm({
         }
       >
         <div className="flex flex-col gap-3">
-        {sizes.map((size, division) => (
-          <section key={division} aria-labelledby={`division-${division + 1}`} className="flex flex-col gap-1">
-            <h3 id={`division-${division + 1}`} className="text-sm font-semibold">
-              Division {division + 1}{" "}
-              <span className="font-normal text-fg-muted">
-                {foursomes
-                  ? "· 4 Players · 3 Games"
-                  : `· ${size} ${size === 1 ? "Team" : "Teams"} · ${gamesIn(size)} ${gamesIn(size) === 1 ? "Game" : "Games"}`}
-              </span>
-            </h3>
-            <ol aria-label={`Division ${division + 1}`} className="divide-y divide-border">
-              {ladder.slice(starts[division], starts[division] + size).map((teamId, offset) => row(teamId, starts[division] + offset))}
-            </ol>
-            {division < sizes.length - 1 && !foursomes && (
-              // The line between two Divisions, on one row: arrows move it, as they move a Team,
-              // in the Teams' arrow column, with its label where their Leave out sits.
-              <div className="flex items-center">
-                <span aria-hidden="true" className="mr-2 flex-1 border-t border-dashed border-border-strong" />
-                <IconButton
-                  id={`line-up-${division + 1}`}
-                  icon="up"
-                  label={`Move the line between Division ${division + 1} and ${division + 2} up`}
-                  disabled={size <= 2}
-                  onClick={() => moveLine(division + 1, "up")}
-                />
-                <IconButton
-                  id={`line-down-${division + 1}`}
-                  icon="down"
-                  label={`Move the line between Division ${division + 1} and ${division + 2} down`}
-                  disabled={sizes[division + 1] <= 2}
-                  onClick={() => moveLine(division + 1, "down")}
-                />
-                <span className="w-16 text-center text-[0.6875rem] whitespace-nowrap text-fg-muted">Move line</span>
-              </div>
-            )}
-          </section>
-        ))}
-
-        {spare.length > 0 && (
-          // Foursomes: below the last full Division of 4, until someone is left out or more join.
-          <section aria-labelledby="spare" className="flex flex-col gap-1">
-            <h3 id="spare" className="text-sm font-semibold">
-              Not in a Division{" "}
-              <span className="font-normal text-fg-muted">
-                · {ladder.length >= 4 ? `leave out ${spare.length}, or add ${4 - spare.length} more` : `add ${4 - spare.length} more`}
-              </span>
-            </h3>
-            <ol aria-label="Not in a Division" className="divide-y divide-border">
-              {spare.map((teamId, offset) => row(teamId, placed + offset))}
-            </ol>
-          </section>
-        )}
-
-        {sizes.length === 0 && ladder.length > 0 && !foursomes && (
-          // Too few for a Division: the Teams still on the ladder stay in view, to leave out or add to.
-          <section aria-labelledby="too-few" className="flex flex-col gap-1">
-            <h3 id="too-few" className="text-sm font-semibold">
-              On the ladder <span className="font-normal text-fg-muted">· a Division needs at least two</span>
-            </h3>
-            <ol aria-label="On the ladder" className="divide-y divide-border">
-              {ladder.map((teamId) => (
-                <li key={teamId} className="flex items-center justify-between gap-2 py-1">
-                  <p className="min-w-0 flex-1 font-medium break-words">{nameOf(teamId)}</p>
+          {sizes.map((size, division) => (
+            <section key={division} aria-labelledby={`division-${division + 1}`} className="flex flex-col gap-1">
+              <h3 id={`division-${division + 1}`} className="text-sm font-semibold">
+                Division {division + 1}{" "}
+                <span className="font-normal text-fg-muted">
+                  {foursomes
+                    ? "· 4 Players · 3 Games"
+                    : `· ${size} ${size === 1 ? "Team" : "Teams"} · ${gamesIn(size)} ${gamesIn(size) === 1 ? "Game" : "Games"}`}
+                </span>
+              </h3>
+              <ol aria-label={`Division ${division + 1}`} className="divide-y divide-border">
+                {ladder.slice(starts[division], starts[division] + size).map((teamId, offset) => row(teamId, starts[division] + offset))}
+              </ol>
+              {division < sizes.length - 1 && !foursomes && (
+                // The line between two Divisions, on one row: arrows move it, as they move a Team,
+                // in the Teams' arrow column, with its label where their Leave out sits.
+                <div className="flex items-center">
+                  <span aria-hidden="true" className="mr-2 flex-1 border-t border-dashed border-border-strong" />
                   <IconButton
-                    id={`leave-out-${teamId}`}
-                    icon="personMinus"
-                    word="Leave out"
-                    label={`Leave out ${nameOf(teamId)}`}
-                    onClick={() => leaveOut(teamId)}
+                    id={`line-up-${division + 1}`}
+                    icon="up"
+                    label={`Move the line between Division ${division + 1} and ${division + 2} up`}
+                    disabled={size <= 2}
+                    onClick={() => moveLine(division + 1, "up")}
                   />
-                </li>
-              ))}
-            </ol>
-          </section>
-        )}
-
-        {leftOut.length > 0 && (
-          <section aria-labelledby="left-out" className="flex flex-col gap-1">
-            <h3 id="left-out" className="text-sm font-semibold">
-              Left out <span className="font-normal text-fg-muted">· in the league, without a place</span>
-            </h3>
-            <ul aria-label="Left out" className="divide-y divide-border">
-              {leftOut.map((teamId) => (
-                <li key={teamId} className="flex items-center justify-between gap-2 py-1 text-fg-muted">
-                  <p className="min-w-0 flex-1 break-words">{nameOf(teamId)}</p>
                   <IconButton
-                    id={`put-back-${teamId}`}
-                    icon="personPlus"
-                    word="Put back"
-                    label={`Put back ${nameOf(teamId)}`}
-                    onClick={() => putBack(teamId)}
+                    id={`line-down-${division + 1}`}
+                    icon="down"
+                    label={`Move the line between Division ${division + 1} and ${division + 2} down`}
+                    disabled={sizes[division + 1] <= 2}
+                    onClick={() => moveLine(division + 1, "down")}
                   />
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
-        <p role="status" className="sr-only">
-          {announcement}
-        </p>
+                  <span className="w-16 text-center text-[0.6875rem] whitespace-nowrap text-fg-muted">Move line</span>
+                </div>
+              )}
+            </section>
+          ))}
+
+          {spare.length > 0 && (
+            // Foursomes: below the last full Division of 4, until someone is left out or more join.
+            <section aria-labelledby="spare" className="flex flex-col gap-1">
+              <h3 id="spare" className="text-sm font-semibold">
+                Not in a Division{" "}
+                <span className="font-normal text-fg-muted">
+                  · {ladder.length >= 4 ? `leave out ${spare.length}, or add ${4 - spare.length} more` : `add ${4 - spare.length} more`}
+                </span>
+              </h3>
+              <ol aria-label="Not in a Division" className="divide-y divide-border">
+                {spare.map((teamId, offset) => row(teamId, placed + offset))}
+              </ol>
+            </section>
+          )}
+
+          {sizes.length === 0 && ladder.length > 0 && !foursomes && (
+            // Too few for a Division: the Teams still on the ladder stay in view, to leave out or add to.
+            <section aria-labelledby="too-few" className="flex flex-col gap-1">
+              <h3 id="too-few" className="text-sm font-semibold">
+                On the ladder <span className="font-normal text-fg-muted">· a Division needs at least two</span>
+              </h3>
+              <ol aria-label="On the ladder" className="divide-y divide-border">
+                {ladder.map((teamId) => (
+                  <li key={teamId} className="flex items-center justify-between gap-2 py-1">
+                    <p className="min-w-0 flex-1 font-medium break-words">{nameOf(teamId)}</p>
+                    <IconButton
+                      id={`leave-out-${teamId}`}
+                      icon="personMinus"
+                      word="Leave out"
+                      label={`Leave out ${nameOf(teamId)}`}
+                      onClick={() => leaveOut(teamId)}
+                    />
+                  </li>
+                ))}
+              </ol>
+            </section>
+          )}
+
+          {leftOut.length > 0 && (
+            <section aria-labelledby="left-out" className="flex flex-col gap-1">
+              <h3 id="left-out" className="text-sm font-semibold">
+                Left out <span className="font-normal text-fg-muted">· in the league, without a place</span>
+              </h3>
+              <ul aria-label="Left out" className="divide-y divide-border">
+                {leftOut.map((teamId) => (
+                  <li key={teamId} className="flex items-center justify-between gap-2 py-1 text-fg-muted">
+                    <p className="min-w-0 flex-1 break-words">{nameOf(teamId)}</p>
+                    <IconButton
+                      id={`put-back-${teamId}`}
+                      icon="personPlus"
+                      word="Put back"
+                      label={`Put back ${nameOf(teamId)}`}
+                      onClick={() => putBack(teamId)}
+                    />
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+          <p role="status" className="sr-only">
+            {announcement}
+          </p>
         </div>
       </Card>
 
@@ -336,15 +336,14 @@ export function LeagueStartForm({
         )}
         {unpaired.length > 0 && (
           <li className="text-danger">
-            Starting removes <strong>{unpaired.map((player) => player.name).join(", ")}</strong> from the league: they have no
-            partner. They can ask to join again.
+            Starting removes <strong>{unpaired.map((player) => player.name).join(", ")}</strong> from the league: they have no partner. They
+            can ask to join again.
           </li>
         )}
         {waitingRequestCount > 0 && (
           <li>
-            {waitingRequestCount === 1 ? "1 join request is" : `${waitingRequestCount} join requests are`} still waiting. They
-            don&apos;t hold up the start: they stay as reserves, and anyone you approve later joins without a place on the
-            ladder.
+            {waitingRequestCount === 1 ? "1 join request is" : `${waitingRequestCount} join requests are`} still waiting. They don&apos;t
+            hold up the start: they stay as reserves, and anyone you approve later joins without a place on the ladder.
           </li>
         )}
       </ul>

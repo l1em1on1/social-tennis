@@ -78,7 +78,7 @@ export default async function ScorePage({ params, searchParams }: PageProps<"/ga
     <PageColumn>
       <div className="flex flex-col gap-1">
         <h1 className="text-4xl leading-none font-black">{HEADINGS[mode]}</h1>
-        <p className="text-fg-muted break-words">
+        <p className="break-words text-fg-muted">
           {sides[0]} v {sides[1]} · {describeScoreFormat(game.scoreFormat)}
         </p>
         {score && (
@@ -88,7 +88,9 @@ export default async function ScorePage({ params, searchParams }: PageProps<"/ga
           </p>
         )}
         {(mode === "enter" || mode === "correct") && viewer.players.length > 1 && (
-          <p className="text-sm text-fg-muted">You&apos;re {mode === "enter" ? "entering" : "correcting"} it as {acting!.name}.</p>
+          <p className="text-sm text-fg-muted">
+            You&apos;re {mode === "enter" ? "entering" : "correcting"} it as {acting!.name}.
+          </p>
         )}
       </div>
       {changed === "1" && (

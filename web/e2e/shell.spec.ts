@@ -11,9 +11,7 @@ const mainNav = (page: Page) => page.getByRole("navigation", { name: "Main" });
 test("the shell fits a 360px screen with 44px tap targets", async ({ page }, testInfo) => {
   await logIn(page, testInfo, personaEmail(testInfo, "manager-admin"));
 
-  const overflow = await page.evaluate(
-    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-  );
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow, "horizontal scroll at 360px").toBeLessThanOrEqual(0);
 
   const links = mainNav(page).getByRole("link");
@@ -28,14 +26,10 @@ test("the shell fits a 360px screen with 44px tap targets", async ({ page }, tes
 test.describe("on a desktop screen", () => {
   test.use({ viewport: { width: 1280, height: 800 }, isMobile: false, hasTouch: false });
 
-  test("the navigation is a top bar in the header, with 44px targets and nothing wider than the screen", async ({
-    page,
-  }, testInfo) => {
+  test("the navigation is a top bar in the header, with 44px targets and nothing wider than the screen", async ({ page }, testInfo) => {
     await logIn(page, testInfo, personaEmail(testInfo, "manager-admin"));
 
-    const overflow = await page.evaluate(
-      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-    );
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     expect(overflow, "horizontal scroll at 1280px").toBeLessThanOrEqual(0);
 
     // In the header, at the top: no bar of tabs at the bottom (#225).
@@ -67,9 +61,7 @@ test.describe("at the narrow end of md, a tablet held upright", () => {
 
     // Icons only here, each still named by its label (#229 review).
     await expect(mainNav(page).getByRole("link")).toHaveText(["Home", "Leagues", "Profiles", "Manage", "Admin"]);
-    const overflow = await page.evaluate(
-      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-    );
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     expect(overflow, "horizontal scroll at 768px").toBeLessThanOrEqual(0);
     for (const link of await mainNav(page).getByRole("link").all()) {
       const box = await link.boundingBox();

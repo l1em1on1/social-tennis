@@ -35,8 +35,7 @@ export function describeManagers(managers: { name: string | null }[]): string {
 }
 
 /** Foursomes is a Division-of-4 rotation, meaningless in a Bracket: the API refuses the pair too. */
-export const isValidCombination = (type: LeagueType, structure: LeagueStructure) =>
-  !(type === "Foursomes" && structure === "Knockout");
+export const isValidCombination = (type: LeagueType, structure: LeagueStructure) => !(type === "Foursomes" && structure === "Knockout");
 
 /** The generated types allow an integer as text (how the API's schema describes one); it is always a number. */
 interface ScoreFormat {
