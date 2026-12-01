@@ -166,7 +166,9 @@ services:
   # The build lands in web/storybook-static, which `chromatic` uploads to the
   # Storybook project with that project's token:
   #   CHROMATIC_PROJECT_TOKEN=<storybook project token> docker compose --profile storybook \
-  #     run --rm --no-deps chromatic npx chromatic --storybook-build-dir storybook-static --exit-zero-on-changes
+  #     run --rm --no-deps chromatic npx chromatic --storybook-build-dir storybook-static --exit-zero-on-changes \
+  #     --only-changed --storybook-base-dir web --externals 'web/public/**' --externals 'web/src/**/__mocks__/**'
+  # (`--only-changed` is TurboSnap: the build must have run with `--stats-json`, which `build-storybook` does.)
   # Same image as e2e and chromatic (glibc), with its own node_modules volume.
   storybook:
     image: mcr.microsoft.com/playwright:v1.65.1-noble
