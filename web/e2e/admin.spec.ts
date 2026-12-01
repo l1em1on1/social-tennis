@@ -94,7 +94,7 @@ test("an Admin creates a Club and renames it; on Manage its join link is turned 
   await mainNav(page).getByRole("link", { name: "Manage" }).click();
   const card = page.locator("section").filter({ has: page.getByRole("heading", { level: 2, name: renamed, exact: true }) });
   const joinLink = card.getByRole("region", { name: "Join link" });
-  await expect(joinLink).toContainText("Off.");
+  await expect(joinLink).toContainText("It's off.");
 
   await joinLink.getByRole("button", { name: "Turn on the join link" }).click();
   const field = joinLink.getByLabel(`Link to ask to join ${renamed}`);
@@ -111,7 +111,7 @@ test("an Admin creates a Club and renames it; on Manage its join link is turned 
   // Off: no link at all.
   await page.goto("/manage");
   await joinLink.getByRole("button", { name: "Turn off" }).click();
-  await expect(joinLink).toContainText("Off.");
+  await expect(joinLink).toContainText("It's off.");
   await expect(field).toHaveCount(0);
 });
 
@@ -123,7 +123,7 @@ test("a club name of only spaces is refused with a message", async ({ page }, te
   await create.getByLabel("Club name").fill("   ");
   await create.getByRole("button", { name: "Create club" }).click();
 
-  await expect(page.getByText("That club name didn't work")).toBeVisible();
+  await expect(page.getByText("Hmm, that club name didn't work")).toBeVisible();
 });
 
 test("an Admin makes a User a manager of one Club, and it takes effect without signing in again", async ({
@@ -343,7 +343,7 @@ test("an Admin pages through a search with Next and Previous", async ({ page }, 
   // and Previous from there goes to the last page (#167's review).
   await page.goto(`/admin?q=${tag}&offset=9999999999`);
   await expect(page.getByText("No users on this page.")).toBeVisible();
-  await expect(page.getByText("That search didn't work")).toHaveCount(0);
+  await expect(page.getByText("Hmm, that search didn't work")).toHaveCount(0);
   await pager.getByRole("link", { name: "Previous" }).click();
   await expect(page.getByText(`51–51 of 51 matching “${tag}”`)).toBeVisible();
 });

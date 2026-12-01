@@ -6,7 +6,7 @@ export async function addClubPlayer(manager: Page, name: string, email: string) 
   await manager.getByLabel("Name (optional)").first().fill(name);
   await manager.getByLabel("Their email address").first().fill(email);
   await manager.getByRole("button", { name: "Add", exact: true }).first().click();
-  await expect(manager.getByRole("status")).toContainText(`${name} is added`);
+  await expect(manager.getByRole("status")).toContainText(`${name} is in the club`);
 }
 
 /**

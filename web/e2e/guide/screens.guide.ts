@@ -183,7 +183,7 @@ test("the guides' screenshots", async ({ browser }) => {
   await morgan.getByLabel("Name (optional)").fill(people.jo.name);
   await shot(morgan, "club-05-add", { top: addHeading, ring: morgan.getByRole("button", { name: "Add", exact: true }) });
   await morgan.getByRole("button", { name: "Add", exact: true }).click();
-  await expect(morgan.getByRole("status")).toContainText(`${people.jo.name} is added`);
+  await expect(morgan.getByRole("status")).toContainText(`${people.jo.name} is in the club`);
   await shot(morgan, "club-06-added", { ring: morgan.getByRole("status") });
   for (const name of players) {
     await call(admin, `/clubs/${club.id}/players`, "POST", {

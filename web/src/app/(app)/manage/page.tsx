@@ -32,8 +32,11 @@ import { getViewer } from "@/lib/viewer";
 export const metadata: Metadata = { title: "Manage" };
 
 const errors: Record<string, { title: string; description: string }> = {
-  email: { title: "That email address didn't work", description: "Check it and try again." },
-  player: { title: "That player wasn't added", description: "Check the email address, and keep the name to 100 characters." },
+  email: { title: "Hmm, that email address didn't work", description: "Check it for typos, then try again." },
+  player: {
+    title: "Hmm, that player wasn't added",
+    description: "Check the email address, and type a name of up to 100 characters, without tabs.",
+  },
 };
 
 /** Members by the email of the login holding them, in the order the logins first appear. */
@@ -182,14 +185,14 @@ export default async function ManagePage({ searchParams }: PageProps<"/manage">)
       {problem && <ErrorState title={problem.title} description={problem.description} />}
       {typeof added === "string" && (
         <p role="status" className="rounded-md border border-border bg-surface-muted px-4 py-3 text-sm">
-          <strong>{added}</strong> is added.
+          Done! <strong>{added}</strong> is in the club.
         </p>
       )}
       {typeof invited === "string" && (
         <p role="status" className="rounded-md border border-border bg-surface-muted px-4 py-3 text-sm">
-          <strong>{invited}</strong> is pre-approved. If they already have a player, they&apos;re in the club now; if not,
-          they&apos;re in as soon as they sign in with that address and save their name. We don&apos;t email them, so let
-          them know.
+          All set! <strong>{invited}</strong> is pre-approved. If they have a player already, they&apos;re in the club now.
+          If not, they&apos;re in as soon as they sign in with that address and save their name. We don&apos;t email them,
+          so let them know.
         </p>
       )}
 
@@ -247,7 +250,7 @@ export default async function ManagePage({ searchParams }: PageProps<"/manage">)
                   ) : (
                     <>
                       <p className="text-sm text-fg-muted">
-                        Off. Turn it on for a link you can share: whoever opens it can ask to join.
+                        It&apos;s off. Turn it on to get a link to share: whoever opens it can ask to join.
                       </p>
                       <form action={turnOnJoinLink}>
                         <input type="hidden" name="clubId" value={club.id} />
@@ -338,13 +341,13 @@ export default async function ManagePage({ searchParams }: PageProps<"/manage">)
                                     {" · "}
                                     {[member.level === null ? null : `Level ${member.level}`, member.gender]
                                       .filter(Boolean)
-                                      .join(" · ") || "Level and gender not set"}
+                                      .join(" · ") || "No level or gender yet"}
                                   </span>
                                 </p>
                                 {/* Behind a sheet: removing is one tap away from a name in a list. */}
                                 <Sheet title={`Remove ${member.name}?`} triggerIcon="trash" triggerTone="danger" trigger={`Remove ${member.name}`}>
                                   <p className="text-fg-muted">
-                                    {member.name} will no longer be a member of {club.name}. They can ask to join again.
+                                    {member.name} won&apos;t be a member of {club.name} any more. They can ask to join again.
                                   </p>
                                   <form action={removeClubMember}>
                                     <input type="hidden" name="clubId" value={club.id} />
