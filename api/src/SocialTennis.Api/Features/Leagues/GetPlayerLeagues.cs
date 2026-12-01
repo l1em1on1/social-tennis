@@ -76,11 +76,17 @@ public static class GetPlayerLeagues
                     .Select(s => new LeagueStageSummary(s.Number, s.StartDate, s.EndDate))
                     .FirstOrDefault(),
                 null,
-                // The withdrawal request that matters to the Player's Team (#21): one waiting, else the accepted one,
-                // else the latest declined (Pending, Accepted and Declined sort in that order).
+                // The withdrawal request that matters to the Player's Team (#21): one waiting, else a partner leaving at
+                // the close, else the accepted one, else the latest declined. Only the current pair's: a request from
+                // before a partner swap (#21 part 4) was the old pair's, and the swap settled it.
                 db.WithdrawalRequests
-                    .Where(r => r.LeagueId == l.Id && l.Participants.Any(p => p.PlayerId == playerId && p.TeamId == r.TeamId))
-                    .OrderBy(r => r.Status)
+                    .Where(r => r.LeagueId == l.Id && l.Participants.Any(p => p.PlayerId == playerId && p.TeamId == r.TeamId)
+                        && r.Status != WithdrawalStatus.PartnerSwapped
+                        && (r.Team.PartnerSwappedAt == null || r.RequestedAt > r.Team.PartnerSwappedAt))
+                    .OrderBy(r => r.Status == WithdrawalStatus.Pending ? 0
+                        : r.Status == WithdrawalStatus.PartnerLeaving ? 1
+                        : r.Status == WithdrawalStatus.Accepted ? 2
+                        : 3)
                     .ThenByDescending(r => r.RequestedAt)
                     .Select(r => new PlayerLeagueWithdrawal(r.Status, r.RequestedAt, r.DecidedAt))
                     .FirstOrDefault(),

@@ -6,7 +6,11 @@ namespace SocialTennis.Api.Features.Leagues.Contracts;
 /// <param name="HeldUp">Past its deadline and still open (#10): it waits on the Manager.</param>
 /// <param name="UnscoredGames">Games in the whole League this Stage with no Score that aren't marked not played.</param>
 /// <param name="OpenTies">Ties in the League that decide who moves, for the Manager to order at close.</param>
-/// <param name="Games">The Player's own Games this Stage, in ladder order.</param>
+/// <param name="Games">
+/// The Player's own Games this Stage, in ladder order: their Team's Games still to play, and those already scored that
+/// they played, or had a sub play for them (#21 part 4). A scored Game names the partners and opponents it was played by.
+/// </param>
+/// <param name="PartnersLeaving">Doubles Teams in the League whose partner leaves at this close (#21 part 4): the Manager names each new partner before it closes.</param>
 public record PlayerGamesLeague(
     Guid LeagueId,
     string LeagueName,
@@ -16,4 +20,5 @@ public record PlayerGamesLeague(
     bool HeldUp,
     int UnscoredGames,
     int OpenTies,
-    IReadOnlyList<PlayerGame> Games);
+    IReadOnlyList<PlayerGame> Games,
+    int PartnersLeaving = 0);

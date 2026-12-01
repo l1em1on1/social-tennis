@@ -10,6 +10,10 @@ namespace SocialTennis.Api.Features.Leagues.Contracts;
 /// <param name="Date">The Date its Players agreed (#9); none until one of them sets it.</param>
 /// <param name="StartTime">When it starts on its Date, in the Club's time zone (#276); none until agreed, or for a Game arranged before #276.</param>
 /// <param name="Court">Where, as its Players noted it; none if they didn't.</param>
+/// <param name="PlayedBy">
+/// Once it has a Score, who played each Side, by name (#21 part 4), Side 1 first: from the record kept with the Score,
+/// so a Game played before a partner swap, or with a sub, keeps its players. None until it's scored.
+/// </param>
 public record LadderGame(
     Guid Id,
     Guid FirstTeamId,
@@ -20,4 +24,5 @@ public record LadderGame(
     Guid? SecondPartnerTeamId = null,
     DateOnly? Date = null,
     TimeOnly? StartTime = null,
-    string? Court = null);
+    string? Court = null,
+    IReadOnlyList<IReadOnlyList<string>>? PlayedBy = null);

@@ -53,6 +53,21 @@ public static class StageLadder
             .AsSplitQuery()
             .ToListAsync(cancellationToken);
 
+        // Who played each scored Game, by Side (#21 part 4): the record kept with its Score, not the Teams as they are now.
+        var gameIds = games.Where(g => g.Score is not null).Select(g => g.Id).ToList();
+        var playedBy = (await db.GamesPlayed
+                .Where(p => gameIds.Contains(p.GameId))
+                .Select(p => new { p.GameId, p.Side, p.Player.Name, p.PlayerId })
+                .ToListAsync(cancellationToken))
+            .GroupBy(p => p.GameId)
+            .ToDictionary(
+                g => g.Key,
+                g =>
+                {
+                    IReadOnlyList<string> Side(int side) => [.. g.Where(p => p.Side == side).OrderBy(p => p.Name).ThenBy(p => p.PlayerId).Select(p => p.Name)];
+                    return (IReadOnlyList<IReadOnlyList<string>>)[Side(1), Side(2)];
+                });
+
         // Each Side's Teams top first; each Division's Games in ladder order: by Side 1's places, then Side 2's.
         var positionOf = places.ToDictionary(p => p.Competitor.TeamId, p => p.Competitor.Position);
         var sided = games
@@ -158,7 +173,8 @@ public static class StageLadder
                             g.Second.Count > 1 ? g.Second[1] : null,
                             g.Date,
                             g.StartTime,
-                            g.Court)),
+                            g.Court,
+                            playedBy.GetValueOrDefault(g.Id))),
                     ],
                     [
                         .. standings.Select(s => new LadderStanding(
@@ -173,9 +189,11 @@ public static class StageLadder
         var divisions = ranked.Select(r => r.Division).ToList();
 
         // What waits on the Manager (#10): Games nobody scored or voided, and ties that decide a move.
+        // And doubles Teams whose partner leaves at the close (#21 part 4), on its ladder and not withdrawn.
         var awaiting = new LadderAwaiting(
             [.. divisions.SelectMany(d => d.Games).Where(g => g.Score is null && !g.NotPlayed).Select(g => g.Id)],
-            [.. ranked.SelectMany(r => r.Ties)]);
+            [.. ranked.SelectMany(r => r.Ties)],
+            await PartnerSwaps.LeavingAtCloseAsync(db, stageId, cancellationToken));
         return (divisions, awaiting);
     }
 

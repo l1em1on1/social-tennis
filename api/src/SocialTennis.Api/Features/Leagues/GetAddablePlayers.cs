@@ -35,7 +35,7 @@ public static class GetAddablePlayers
                 && !db.LeagueParticipants.Any(p => p.LeagueId == leagueId && p.PlayerId == m.PlayerId))
             .OrderBy(m => m.Player.Name)
             .ThenBy(m => m.PlayerId)
-            .Select(m => new AddablePlayer(m.PlayerId, m.Player.Name, emails ? m.Player.User!.Email : null))
+            .Select(m => new AddablePlayer(m.PlayerId, m.Player.Name, emails ? m.Player.User!.Email : null, m.Player.Gender))
             .ToListAsync(cancellationToken);
 
         return TypedResults.Ok(new GetAddablePlayersResponse(players, new PageInfo(players.Count)));
