@@ -93,6 +93,8 @@ test("an ended League's Manager page, from fixed data", async ({ page }, testInf
   // Its one Stage has closed (#10): nothing left to settle, and nobody to move.
   await expect(page.getByRole("region", { name: "To do" })).toContainText("The League has ended");
   await expect(page.getByRole("region", { name: "Move a Team" })).toHaveCount(0);
+  // Nothing left to play: no subs to allow or stop (#11).
+  await expect(page.getByRole("heading", { name: "Subs", exact: true })).toHaveCount(0);
   await expect(page.getByRole("link", { name: "Start the league" })).toHaveCount(0);
   const players = page.getByRole("list", { name: "Players in the league" });
   await expect(players.getByRole("listitem").filter({ hasText: "Chris Lee" })).toContainText("Division 1");
