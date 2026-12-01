@@ -1007,7 +1007,7 @@ test("a Manager closes a Stage: the top goes up, the bottom down, a tie they ord
 
   // Closing on what the screen showed is refused; it reloads as things now stand, the order and ticks afresh.
   await page.getByRole("button", { name: "Close Stage 1 and open Stage 2" }).click();
-  await expect(page.getByRole("alert").filter({ hasText: "Things changed while you were looking" })).toBeVisible();
+  await expect(page.getByRole("alert").filter({ hasText: "Things moved while you were looking" })).toBeVisible();
   await expect(divisionOne).toHaveText([new RegExp(`${bo.name}.*stays`), new RegExp(`${abe.name}.*▼ to Division 2`)]);
   await expect(page.getByRole("checkbox", { name: ed.name })).not.toBeChecked();
   // The dates don't depend on the scores: they stay as typed (#217 review).

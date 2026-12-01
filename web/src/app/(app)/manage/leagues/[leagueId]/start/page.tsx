@@ -47,7 +47,7 @@ export default async function StartLeaguePage({ params, searchParams }: PageProp
   const cantStart = (reason: string) => (
     <PageColumn>
       <h1 className="text-4xl leading-none font-black break-words">Start {league.name}</h1>
-      <ErrorState title="This league can't start" description={reason} />
+      <ErrorState title="Hmm, this league can't start" description={reason} />
       <div>{back}</div>
     </PageColumn>
   );
@@ -81,16 +81,16 @@ export default async function StartLeaguePage({ params, searchParams }: PageProp
       </p>
       {error === "changed" && (
         <ErrorState
-          title="The league changed in the meantime"
-          description="Someone was added, paired or removed since this page loaded, so nothing started. This is the ladder as it is now."
+          title="Hmm, the league didn't start"
+          description="Things moved while you were looking: someone was added, paired or removed, so nothing started. Here's the ladder as it is now."
         />
       )}
       {error === "ladder" && (
-        <ErrorState title="That ladder didn't work" description="Put at least two on the ladder, each once." />
+        <ErrorState title="Hmm, that ladder didn't work" description="Put at least two on the ladder, each once." />
       )}
       {competitors.length < 2 ? (
         <ErrorState
-          title="Not enough to start"
+          title="Not enough players yet"
           description={
             unpaired.length > 0
               ? "A ladder needs at least two teams. Pair the players without a partner first."

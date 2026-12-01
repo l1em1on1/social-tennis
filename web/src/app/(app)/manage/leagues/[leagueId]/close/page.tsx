@@ -71,11 +71,11 @@ export default async function CloseStagePage({ params, searchParams }: PageProps
 
       {error === "changed" && (
         <ErrorState
-          title="Things changed while you were looking"
-          description="A score was entered or changed, or a Team waiting for a place went. This is how it stands now: check it and close again."
+          title="Hmm, the Stage didn't close"
+          description="Things moved while you were looking: a score was entered or changed, or a Team waiting for a place went. Here's how it stands now. Check it and close again."
         />
       )}
-      {error === "queue" && <ErrorState title="A game still has no score" description="Settle it below, then close the Stage." />}
+      {error === "queue" && <ErrorState title="Hmm, a game still has no score" description="Settle it below, then close the Stage." />}
 
       {unscored.length > 0 ? (
         <Card title="Settle these first" aria-label="Settle these first">
