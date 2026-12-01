@@ -82,8 +82,8 @@ export default async function LadderPage({ params, searchParams }: PageProps<"/l
       <>
         {heading}
         <EmptyState
-          title="This league hasn't started"
-          description="The manager is still adding players. The ladder appears when they start the league."
+          title="Not started yet"
+          description="The manager's still adding players. The ladder shows up once they start the league."
         />
         {back}
       </>
@@ -122,7 +122,7 @@ export default async function LadderPage({ params, searchParams }: PageProps<"/l
 
       {ladder.ended && (
         <p role="note" className="rounded-md border border-border bg-surface-muted px-4 py-3 text-sm">
-          The League has ended: this is how its last Stage finished.
+          That&apos;s a wrap: the league&apos;s over, and this is how its last Stage finished.
         </p>
       )}
       {ladder.heldUp && (
@@ -143,11 +143,11 @@ export default async function LadderPage({ params, searchParams }: PageProps<"/l
       )}
 
       {tie === "changed" && (
-        <ErrorState title="That didn't save" description="The tie changed meanwhile, or the Stage closed. This is how it stands now." />
+        <ErrorState title="Hmm, that didn't save" description="Things moved while you were picking: the tie changed, or the Stage closed. Here's how it stands now." />
       )}
-      {tie === "pick" && <ErrorState title="Nothing saved" description="Pick who goes, then save." />}
+      {tie === "pick" && <ErrorState title="Hmm, that didn't save" description="Pick who goes, then save again." />}
       {tie === "invalid" && (
-        <ErrorState title="Nothing saved" description="Pick one of the players level there, and not one already going the other way." />
+        <ErrorState title="Hmm, that didn't save" description="Pick one of the players who are level, and not one already going the other way." />
       )}
 
       {mine ? (
@@ -166,7 +166,7 @@ export default async function LadderPage({ params, searchParams }: PageProps<"/l
         </p>
       ) : actingInLeague ? (
         <p role="status" className="rounded-md border border-border bg-surface-muted px-4 py-3 text-sm">
-          {viewer.actingPlayer?.name} isn&apos;t on the ladder this Stage. Ask the manager if that&apos;s a mistake.
+          {viewer.actingPlayer?.name} isn&apos;t on the ladder this Stage. If that&apos;s a mistake, ask the manager.
         </p>
       ) : (
         // Not in this League: another of the login's Players is, or a Manager is looking.

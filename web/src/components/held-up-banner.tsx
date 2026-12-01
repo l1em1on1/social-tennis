@@ -40,7 +40,7 @@ export function HeldUpBanner({
               </li>
             ))}
           </ul>
-          <p className="text-fg-muted">The manager settles these, then closes the Stage, and nobody moves before then.</p>
+          <p className="text-fg-muted">The manager sorts these out, then closes the Stage. Nobody moves until then.</p>
         </>
       ) : (
         <p className="text-fg-muted">Everything is settled: the manager closes it next.</p>
