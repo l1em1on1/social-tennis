@@ -21,7 +21,10 @@ export default async function ProfilesPage({ searchParams }: PageProps<"/profile
       <h1 className="text-4xl leading-none font-black">Profiles</h1>
 
       {error === "name" && (
-        <ErrorState title="Hmm, that didn't save" description="A name can't be blank, over 100 characters, or have a tab in it. Pick a level and gender from the lists." />
+        <ErrorState
+          title="Hmm, that didn't save"
+          description="A name can't be blank, over 100 characters, or have a tab in it. Pick a level and gender from the lists."
+        />
       )}
       {error === "limit" && (
         <ErrorState title="Hmm, that's as many players as you can add yourself" description="Ask your club's manager to add anyone else." />
@@ -39,40 +42,27 @@ export default async function ProfilesPage({ searchParams }: PageProps<"/profile
               const acting = player.id === viewer.actingPlayer?.id;
               return (
                 // Keyed by what the sheet edits: saving remounts the row, so its sheet starts closed with the new values.
-                <li
-                  key={`${player.id}:${player.name}:${player.gender}:${player.level}`}
-                  className="flex flex-col gap-2 py-3"
-                >
+                <li key={`${player.id}:${player.name}:${player.gender}:${player.level}`} className="flex flex-col gap-2 py-3">
                   <div className="flex min-h-11 items-center justify-between gap-3">
                     <div className="min-w-0">
                       <p className="font-medium break-words">{player.name}</p>
                       <p className="text-sm text-fg-muted">
-                        {[player.gender, player.level === null ? null : `Level ${player.level}`]
-                          .filter(Boolean)
-                          .join(" · ") || "No level or gender yet"}
+                        {[player.gender, player.level === null ? null : `Level ${player.level}`].filter(Boolean).join(" · ") ||
+                          "No level or gender yet"}
                       </p>
                     </div>
                     <div className="flex shrink-0 items-center gap-2">
                       {acting && <Badge tone="accent">Playing as</Badge>}
-                      <Sheet
-                        title={`Edit ${player.name}`}
-                        triggerIcon="pencil"
-                        triggerWord="Edit"
-                        trigger={`Edit ${player.name}`}
-                      >
-                        <PlayerForm
-                          id={`player-${player.id}`}
-                          label="Name"
-                          submitLabel="Save"
-                          from="/profiles"
-                          details
-                          player={player}
-                        />
+                      <Sheet title={`Edit ${player.name}`} triggerIcon="pencil" triggerWord="Edit" trigger={`Edit ${player.name}`}>
+                        <PlayerForm id={`player-${player.id}`} label="Name" submitLabel="Save" from="/profiles" details player={player} />
                       </Sheet>
                     </div>
                   </div>
                   <div className="flex flex-col text-sm">
-                    <Link href={`/profiles/${player.id}/default-times`} className="inline-flex min-h-11 items-center self-start font-medium text-accent underline">
+                    <Link
+                      href={`/profiles/${player.id}/default-times`}
+                      className="inline-flex min-h-11 items-center self-start font-medium text-accent underline"
+                    >
                       Your usual week
                     </Link>
                     <p className="text-fg-muted">The times you can normally play each day</p>
@@ -88,15 +78,9 @@ export default async function ProfilesPage({ searchParams }: PageProps<"/profile
                           </span>
                           {club.approved ? (
                             // Behind a sheet: coming back means asking a Manager again.
-                            <Sheet
-                              title={`Leave ${club.name}?`}
-                              triggerIcon="leave"
-                              triggerWord="Leave"
-                              trigger={`Leave ${club.name}`}
-                            >
+                            <Sheet title={`Leave ${club.name}?`} triggerIcon="leave" triggerWord="Leave" trigger={`Leave ${club.name}`}>
                               <p className="text-fg-muted">
-                                {player.name} won&apos;t be a member of {club.name} any more. Coming back may mean asking a
-                                manager again.
+                                {player.name} won&apos;t be a member of {club.name} any more. Coming back may mean asking a manager again.
                               </p>
                               <form action={leaveClub}>
                                 <input type="hidden" name="clubId" value={club.id} />

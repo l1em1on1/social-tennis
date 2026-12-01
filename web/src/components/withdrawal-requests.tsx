@@ -19,12 +19,20 @@ export interface WithdrawalRequestRow {
  * What withdrawing does (#21), as the Manager confirms it: said the same way
  * when they accept a request and when they withdraw a Team themselves.
  */
-export function WithdrawalConsequences({ teamName, stageNumber, foursomes }: { teamName: string; stageNumber: number; foursomes: boolean }) {
+export function WithdrawalConsequences({
+  teamName,
+  stageNumber,
+  foursomes,
+}: {
+  teamName: string;
+  stageNumber: number;
+  foursomes: boolean;
+}) {
   return (
     <>
       <p className="text-fg-muted">
-        {teamName} keeps its place until Stage {stageNumber} closes, so the Division keeps its shape. Its games without a score go
-        to your to-do, to mark not played. Results already played stay.
+        {teamName} keeps its place until Stage {stageNumber} closes, so the Division keeps its shape. Its games without a score go to your
+        to-do, to mark not played. Results already played stay.
       </p>
       <p className="text-fg-muted">
         {foursomes

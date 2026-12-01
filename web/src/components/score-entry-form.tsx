@@ -75,11 +75,19 @@ const SAVE: Record<ScoreEntryMode, string> = {
 const entryKey = (format: ScoreFormat, entries: SetEntry[], playedOn: string, retirementWinner: Side | null) =>
   JSON.stringify({ sets: setsToSend(format, entries), playedOn, retirementWinner });
 
-export function ScoreEntryForm({ gameId, mode = "enter", playerId, version, sides, format, stageStart, today, initial }: ScoreEntryFormProps) {
+export function ScoreEntryForm({
+  gameId,
+  mode = "enter",
+  playerId,
+  version,
+  sides,
+  format,
+  stageStart,
+  today,
+  initial,
+}: ScoreEntryFormProps) {
   const [state, action] = useActionState<SubmitScoreState, FormData>(submitScore, { errors: {} });
-  const [entries, setEntries] = useState<SetEntry[]>(() =>
-    [0, 1, 2].map((index) => initial?.sets?.[index] ?? emptySet()),
-  );
+  const [entries, setEntries] = useState<SetEntry[]>(() => [0, 1, 2].map((index) => initial?.sets?.[index] ?? emptySet()));
   const [playedOn, setPlayedOn] = useState(initial?.playedOn ?? today);
   const [retired, setRetired] = useState(initial?.retirementWinner !== undefined);
   const [retirementWinner, setRetirementWinner] = useState<Side | null>(initial?.retirementWinner ?? null);
@@ -102,13 +110,14 @@ export function ScoreEntryForm({ gameId, mode = "enter", playerId, version, side
   const change = (index: number, patch: Partial<SetEntry>) =>
     setEntries((current) => current.map((entry, at) => (at === index ? { ...entry, ...patch } : entry)));
 
-  const verdict = retired && retirementWinner === null
-    ? "Pick who won the game that stopped early."
-    : unchanged
-      ? `Change something to save ${mode === "override" ? "an override" : "a correction"}.`
-      : check.ok
-      ? `${sides[check.winner - 1]} wins${retired ? " (retirement)" : ""}`
-      : check.message;
+  const verdict =
+    retired && retirementWinner === null
+      ? "Pick who won the game that stopped early."
+      : unchanged
+        ? `Change something to save ${mode === "override" ? "an override" : "a correction"}.`
+        : check.ok
+          ? `${sides[check.winner - 1]} wins${retired ? " (retirement)" : ""}`
+          : check.message;
 
   return (
     <form action={action} className="flex flex-col gap-4" noValidate>
@@ -162,7 +171,11 @@ export function ScoreEntryForm({ gameId, mode = "enter", playerId, version, side
             aria-label={title}
             className={cx(
               "flex flex-col gap-4 rounded-md border bg-surface p-4",
-              result.state === "won" && !serverError ? "border-success" : result.state === "impossible" || serverError ? "border-danger" : "border-border",
+              result.state === "won" && !serverError
+                ? "border-success"
+                : result.state === "impossible" || serverError
+                  ? "border-danger"
+                  : "border-border",
             )}
           >
             <header className="flex items-center justify-between gap-3">
@@ -172,7 +185,7 @@ export function ScoreEntryForm({ gameId, mode = "enter", playerId, version, side
             </header>
             {sides.map((name, side) => (
               <div key={side} className="flex items-center justify-between gap-3">
-                <span className="min-w-0 break-words font-medium">{name}</span>
+                <span className="min-w-0 font-medium break-words">{name}</span>
                 <Stepper
                   label={`${title}, ${name}`}
                   value={side === 0 ? entry.first : entry.second}
@@ -188,7 +201,7 @@ export function ScoreEntryForm({ gameId, mode = "enter", playerId, version, side
                 </p>
                 {sides.map((name, side) => (
                   <div key={side} className="flex items-center justify-between gap-3">
-                    <span className="min-w-0 break-words text-sm">{name}</span>
+                    <span className="min-w-0 text-sm break-words">{name}</span>
                     <Stepper
                       label={`${title} tiebreak, ${name}`}
                       value={side === 0 ? entry.firstPoints : entry.secondPoints}
@@ -267,7 +280,10 @@ export function ScoreEntryForm({ gameId, mode = "enter", playerId, version, side
         </p>
         <p
           role="status"
-          className={cx("text-sm", check.ok && !unchanged && !(retired && retirementWinner === null) ? "font-semibold text-success" : "text-fg-muted")}
+          className={cx(
+            "text-sm",
+            check.ok && !unchanged && !(retired && retirementWinner === null) ? "font-semibold text-success" : "text-fg-muted",
+          )}
         >
           {verdict}
         </p>
@@ -283,7 +299,11 @@ export function ScoreEntryForm({ gameId, mode = "enter", playerId, version, side
                 : "Your correction is recorded with your name and the score it replaces, and everyone in the league can see it."}
           </p>
         )}
-        <SubmitButton fullWidth pendingLabel="Saving…" disabled={!check.ok || !dateOk || unchanged || (retired && retirementWinner === null)}>
+        <SubmitButton
+          fullWidth
+          pendingLabel="Saving…"
+          disabled={!check.ok || !dateOk || unchanged || (retired && retirementWinner === null)}
+        >
           {SAVE[mode]}
         </SubmitButton>
       </div>

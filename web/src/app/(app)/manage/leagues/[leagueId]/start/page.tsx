@@ -85,9 +85,7 @@ export default async function StartLeaguePage({ params, searchParams }: PageProp
           description="Someone was added, paired or removed since this page loaded, so nothing started. This is the ladder as it is now."
         />
       )}
-      {error === "ladder" && (
-        <ErrorState title="That ladder didn't work" description="Put at least two on the ladder, each once." />
-      )}
+      {error === "ladder" && <ErrorState title="That ladder didn't work" description="Put at least two on the ladder, each once." />}
       {competitors.length < 2 ? (
         <ErrorState
           title="Not enough to start"

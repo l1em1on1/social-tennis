@@ -23,8 +23,7 @@ export const ACTING_PLAYER_COOKIE = "st_player";
  * relative Locations — so redirects must be built from the configured public
  * origin instead.
  */
-export const publicUrl = (path: string) =>
-  `${process.env.PUBLIC_BASE_URL ?? "http://localhost:3000"}${path}`;
+export const publicUrl = (path: string) => `${process.env.PUBLIC_BASE_URL ?? "http://localhost:3000"}${path}`;
 
 /**
  * Cookies are `Secure` exactly when the app is served over https. Keyed to

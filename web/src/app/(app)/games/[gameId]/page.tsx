@@ -42,12 +42,7 @@ const SAVED: Record<string, string> = {
  * score left the Division level for a place that moves is asked who goes.
  */
 export default async function MatchPage({ params, searchParams }: PageProps<"/games/[gameId]">) {
-  const [viewer, api, { gameId }, { saved, refused, tie }] = await Promise.all([
-    getViewer(),
-    apiWithSession(),
-    params,
-    searchParams,
-  ]);
+  const [viewer, api, { gameId }, { saved, refused, tie }] = await Promise.all([getViewer(), apiWithSession(), params, searchParams]);
   if (!isId(gameId)) {
     notFound();
   }
@@ -70,7 +65,12 @@ export default async function MatchPage({ params, searchParams }: PageProps<"/ga
   // A side that has withdrawn (#21): its Game isn't played, so nobody arranges it. A score from before still goes in.
   // It names who left: in Foursomes, one Player of the pair, not their partner for this Game.
   const withdrawn = game.sides
-    .map((side) => side.players.filter((player) => player.withdrawn).map((player) => player.name).join(" & "))
+    .map((side) =>
+      side.players
+        .filter((player) => player.withdrawn)
+        .map((player) => player.name)
+        .join(" & "),
+    )
     .filter((names) => names !== "");
   const leaving = !score && !game.notPlayed && game.sides.some((side) => side.withdrawn);
   const stageName = `Stage ${stage.number}`;
@@ -147,8 +147,8 @@ export default async function MatchPage({ params, searchParams }: PageProps<"/ga
 
       {leaving && (
         <p role="note" className="rounded-md border border-border bg-surface-muted px-4 py-3 text-sm">
-          <Badge>Withdrawn</Badge> {withdrawn.join(" and ")} left the league, so this game won&apos;t be played: a manager marks it
-          not played. If it was played before, its score can still go in.
+          <Badge>Withdrawn</Badge> {withdrawn.join(" and ")} left the league, so this game won&apos;t be played: a manager marks it not
+          played. If it was played before, its score can still go in.
         </p>
       )}
 
@@ -199,8 +199,8 @@ export default async function MatchPage({ params, searchParams }: PageProps<"/ga
             ) : (
               playing && (
                 <p role="note" className="rounded-md border border-border bg-surface-muted px-3 py-2 text-sm">
-                  <strong>🔒 {stageName} is closed.</strong> This score can&apos;t be changed any more. If it&apos;s wrong, ask the
-                  manager to override it.
+                  <strong>🔒 {stageName} is closed.</strong> This score can&apos;t be changed any more. If it&apos;s wrong, ask the manager
+                  to override it.
                 </p>
               )
             )}
@@ -250,7 +250,9 @@ export default async function MatchPage({ params, searchParams }: PageProps<"/ga
                 <SubmitButton variant="secondary" fullWidth pendingLabel="Marking…">
                   Mark not played (manager)
                 </SubmitButton>
-                <p className="text-xs text-fg-muted">It then counts for nothing, for either side. You can undo it while the Stage is open.</p>
+                <p className="text-xs text-fg-muted">
+                  It then counts for nothing, for either side. You can undo it while the Stage is open.
+                </p>
               </form>
             )}
           </ButtonStack>

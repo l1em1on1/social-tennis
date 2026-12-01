@@ -29,16 +29,7 @@ export function SearchForm({ action, id, label, hint, defaultValue, maxLength, c
   return (
     <Form action={action} role="search" className="flex flex-col gap-4">
       <Field id={id} label={label} hint={hint}>
-        {(control) => (
-          <Input
-            {...control}
-            type="search"
-            name="q"
-            defaultValue={defaultValue}
-            maxLength={maxLength}
-            autoComplete="off"
-          />
-        )}
+        {(control) => <Input {...control} type="search" name="q" defaultValue={defaultValue} maxLength={maxLength} autoComplete="off" />}
       </Field>
       {children}
       <Button type="submit" variant="secondary" fullWidth>
