@@ -1293,7 +1293,13 @@ test("two Players say when they're free, see the time that suits both, and agree
     await who.getByLabel(`${day}, to`).fill(to);
   };
   const save = async (who: Page) => {
+    // Its own answer, not just "Got it!": after the first save that's on the page already, so a second save would
+    // seem done at once, and what follows (a reload) could cut it short (#301).
+    const answered = who.waitForResponse(
+      (response) => response.request().method() === "POST" && "next-action" in response.request().headers(),
+    );
     await who.getByRole("button", { name: "Save my days" }).click();
+    await answered;
     await expect(who.getByRole("status").filter({ hasText: "Got it!" })).toBeVisible();
   };
   const days = (who: Page) => who.getByRole("list", { name: "Your days" }).getByRole("listitem");
