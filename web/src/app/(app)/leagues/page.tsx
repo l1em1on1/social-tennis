@@ -145,7 +145,7 @@ function JoinState({
       <div className="flex flex-col gap-2">
         <p className="text-sm">
           <Badge tone="danger">Not accepted</Badge>{" "}
-          <span className="text-fg-muted">A manager said no this time. If you think that&apos;s a mistake, ask them.</span>
+          <span className="text-fg-muted">A manager turned this one down. If you think that&apos;s a mistake, ask them: they can still add you.</span>
         </p>
         <NamedAsPartner league={league} />
       </div>
