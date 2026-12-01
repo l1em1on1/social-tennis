@@ -610,11 +610,11 @@ public partial class ScoreTests
 
         // Una's Games: Sam stands in for her against Vic, not against Wes. Vic sees it from his side.
         var unas = (await HomeOfAsync(three.Una)).Leagues.Single().Games;
-        Assert.Equal([new PlayerGameSubstitute("Sam", "Una")], unas.Single(g => g.GameId == three.UnaVic).Substitutes);
+        Assert.Equal([new PlayerGameSubstitute("Sam", three.Una.PlayerId, "Una")], unas.Single(g => g.GameId == three.UnaVic).Substitutes);
         Assert.Empty(unas.Single(g => g.GameId == three.UnaWes).Substitutes);
         var vics = (await HomeOfAsync(three.Vic)).Leagues.Single().Games.Single(g => g.GameId == three.UnaVic);
         Assert.Equal(["Una"], vics.Opponents);
-        Assert.Equal([new PlayerGameSubstitute("Sam", "Una")], vics.Substitutes);
+        Assert.Equal([new PlayerGameSubstitute("Sam", three.Una.PlayerId, "Una")], vics.Substitutes);
         Assert.Empty((await HomeOfAsync(three.Una)).StandingIn);
 
         // Sam is in no League: his Home has the Game he stands in.

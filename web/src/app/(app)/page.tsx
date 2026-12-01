@@ -1,5 +1,5 @@
 import { PlayerForm } from "@/components/player-form";
-import { HeldUpNotice, owedGames, PlayerLeagueGames } from "@/components/player-league-games";
+import { HeldUpNotice, owedGames, owedStandingIn, PlayerLeagueGames, StandingInGames } from "@/components/player-league-games";
 import { ButtonLink } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { EmptyState, ErrorState } from "@/components/ui/states";
@@ -9,7 +9,7 @@ import { getViewer } from "@/lib/viewer";
 /**
  * Home (#42, wireframe P2): the Acting Player's Games this Stage in each of
  * their Leagues, the Scores they still owe, the deadlines, and any Stage held
- * up. It is also where a new User says who they are. There's no list of Clubs
+ * up, and the Games they stand in for as a sub (#11). It is also where a new User says who they are. There's no list of Clubs
  * to join (#222): a Player asks through their Club's join link, or a Manager
  * adds them, so a Player in no Club yet is told how to get in.
  */
@@ -24,13 +24,17 @@ export default async function Home({ searchParams }: PageProps<"/">) {
     actingPlayer && inAClub
       ? await api.GET("/players/{playerId}/games", { params: { path: { playerId: actingPlayer.id } } })
       : { data: undefined, error: undefined };
-  const owed = (games?.leagues ?? []).flatMap(owedGames).length;
+  const owed =
+    (games?.leagues ?? []).flatMap((league) => (actingPlayer ? owedGames(league, actingPlayer.id) : [])).length +
+    owedStandingIn(games?.standingIn ?? []).length;
+  // Games they stand in for (#11), in Leagues they may not be in.
+  const standingIn = games?.standingIn ?? [];
 
   return (
     <>
       <div className="flex flex-col gap-1">
         <h1 className="text-4xl leading-none font-black">Home</h1>
-        {games && games.leagues.length > 0 && (
+        {games && (games.leagues.length > 0 || standingIn.length > 0) && (
           <p className="text-fg-muted">
             {actingPlayer?.name} · {owed === 0 ? "no scores owed" : `${owed} ${owed === 1 ? "score" : "scores"} needed`}
           </p>
@@ -77,7 +81,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
         inAClub &&
         (gamesError || !games ? (
           <ErrorState title="Your games didn't load" description="The server isn't reachable right now. Try again shortly." />
-        ) : games.leagues.length === 0 ? (
+        ) : games.leagues.length === 0 && standingIn.length === 0 ? (
           <EmptyState
             title="No games yet"
             description={`${actingPlayer.name}'s games appear here once a league they're in starts. Ask to join one, or wait for the manager to add you.`}
@@ -96,13 +100,16 @@ export default async function Home({ searchParams }: PageProps<"/">) {
                 <HeldUpNotice key={league.leagueId} league={league} />
               ))}
             {/* A column on a phone, as before; two from md (#225). A bare grid would let a long word widen it. */}
-            <ul aria-label="Your leagues" className="flex flex-col gap-3 md:grid md:grid-cols-2 md:items-start">
-              {games.leagues.map((league) => (
-                <li key={league.leagueId}>
-                  <PlayerLeagueGames league={league} />
-                </li>
-              ))}
-            </ul>
+            {games.leagues.length > 0 && (
+              <ul aria-label="Your leagues" className="flex flex-col gap-3 md:grid md:grid-cols-2 md:items-start">
+                {games.leagues.map((league) => (
+                  <li key={league.leagueId}>
+                    <PlayerLeagueGames league={league} playerId={actingPlayer.id} />
+                  </li>
+                ))}
+              </ul>
+            )}
+            {standingIn.length > 0 && <StandingInGames games={standingIn} />}
           </>
         ))}
 
