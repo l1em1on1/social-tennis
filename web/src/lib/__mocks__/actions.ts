@@ -68,3 +68,6 @@ export const markTie = pending;
 export const saveAvailability = pending;
 export const saveDefaultTimes = pending;
 export const arrangeGame = pending;
+export const setSubstitutesAllowed = pending;
+export const nameSubstitute = pending;
+export const removeSubstitute = pending;

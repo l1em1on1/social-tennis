@@ -22,6 +22,7 @@ import {
   rejectLeagueJoinRequest,
   removeLeagueParticipant,
   renameLeague,
+  setSubstitutesAllowed,
   unassignLeagueManager,
   unpairTeam,
   withdrawTeam,
@@ -46,12 +47,8 @@ const NAME_MAX_LENGTH = 200;
  * manager of its Club also says who else runs it (#220).
  */
 export default async function LeaguePage({ params, searchParams }: PageProps<"/manage/leagues/[leagueId]">) {
-  const [viewer, api, { leagueId }, { created, error, started: justStarted, closed: justClosed, moved, moveRefused }] = await Promise.all([
-    getViewer(),
-    apiWithSession(),
-    params,
-    searchParams,
-  ]);
+  const [viewer, api, { leagueId }, { created, error, started: justStarted, closed: justClosed, moved, moveRefused, subs }] =
+    await Promise.all([getViewer(), apiWithSession(), params, searchParams]);
   if (!viewer.manages || !isId(leagueId)) {
     notFound();
   }
@@ -266,6 +263,34 @@ export default async function LeaguePage({ params, searchParams }: PageProps<"/m
             <dd>{describeScoreFormat(league.scoreFormat)}</dd>
           </dl>
         </Card>
+
+        {/* Subs (#11): the Manager's to allow or stop, at any time, until the League has ended. Ones already named still play. */}
+        {!ladder?.ended && (
+          <Card
+            title="Subs"
+            aside={<Badge tone={league.substitutesAllowed ? "success" : "neutral"}>{league.substitutesAllowed ? "Allowed" : "Off"}</Badge>}
+          >
+            <div className="flex flex-col gap-3">
+              {(subs === "on" || subs === "off") && (
+                <p role="status" className="rounded-md border border-success bg-success-muted px-3 py-2 text-sm">
+                  {subs === "on" ? "Done! Players can bring in a sub now." : "Done! No new subs from now on."}
+                </p>
+              )}
+              <p className="text-sm text-fg-muted">
+                {league.substitutesAllowed
+                  ? "If a player can't make a game, someone from the club can play it for them. The players name the sub, and so can you."
+                  : "Nobody can bring in a new sub. Any already named still play, and you or the players can take them out."}
+              </p>
+              <form action={setSubstitutesAllowed}>
+                <input type="hidden" name="leagueId" value={league.id} />
+                <input type="hidden" name="allowed" value={league.substitutesAllowed ? "false" : "true"} />
+                <SubmitButton variant="secondary" fullWidth pendingLabel="Saving…">
+                  {league.substitutesAllowed ? "Turn subs off" : "Allow subs"}
+                </SubmitButton>
+              </form>
+            </div>
+          </Card>
+        )}
 
         {stage && (
           <WithdrawalRequests
