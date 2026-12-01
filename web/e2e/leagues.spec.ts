@@ -1395,7 +1395,7 @@ test("two Players say when they're free, see the time that suits both, and agree
   await tick(vicPage, "Saturday 14 December");
   await ownTime(vicPage, "Saturday 14 December", "20:00", "18:00");
   await vicPage.getByRole("button", { name: "Save my days" }).click();
-  await expect(vicPage.getByRole("alert").filter({ hasText: "Hmm, that didn't save" })).toContainText("ends before it starts");
+  await expect(vicPage.getByRole("alert").filter({ hasText: "That didn't save" })).toContainText("ends before it starts");
   await vicPage.reload();
   await expect(vicPage.getByRole("checkbox", { name: "Saturday 14 December" })).not.toBeChecked();
   // He picks the 12th from 19:00 to 23:00, and the 13th at his default, any time.

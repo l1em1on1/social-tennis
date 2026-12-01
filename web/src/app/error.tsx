@@ -19,7 +19,7 @@ export default function RootError({ retry }: { error: Error & { digest?: string 
     <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center gap-4 px-4 py-8">
       <h1 className="text-4xl leading-none font-black">Hits & Giggles</h1>
       <ErrorState
-        title="Hmm, something went wrong"
+        title="Something went wrong"
         description="The app didn't load. The server's usually back in a moment, so try again."
         action={
           <Button variant="secondary" disabled={retrying} aria-busy={retrying || undefined} onClick={() => startRetry(() => retry())}>

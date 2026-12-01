@@ -17,7 +17,7 @@ export default function AppError({ retry }: { error: Error & { digest?: string }
 
   return (
     <ErrorState
-      title="Hmm, something went wrong"
+      title="Something went wrong"
       description="This page didn't load. The server's usually back in a moment, so try again."
       action={
         <Button variant="secondary" disabled={retrying} aria-busy={retrying || undefined} onClick={() => startRetry(() => retry())}>

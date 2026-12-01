@@ -77,13 +77,10 @@ export default async function AvailabilityPage({ params, searchParams }: PagePro
         </p>
       )}
       {saved === "invalid" && (
-        <ErrorState
-          title="Hmm, that didn't save"
-          description="One of your times is missing or ends before it starts. Fix it and try again."
-        />
+        <ErrorState title="That didn't save" description="One of your times is missing or ends before it starts. Fix it and try again." />
       )}
       {saved === "refused" && (
-        <ErrorState title="Hmm, that didn't save" description="Things moved while you were picking. Have a look and save again." />
+        <ErrorState title="That didn't save" description="Things moved while you were picking. Have a look and save again." />
       )}
       <AvailabilityForm
         // A save starts it afresh, so its list can't outlive what was saved.

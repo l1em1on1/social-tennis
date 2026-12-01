@@ -33,7 +33,7 @@ public class EmailMagicLinkSender(IEmailSender emailSender, IOptions<AuthOptions
         // The link sits on a line of its own: mail clients turn it into a
         // link, and the dev log and the tests read it from there.
         var plainText = $"""
-            Here's your link to sign in to Hits & Giggles:
+            Tap the link below to sign in to Hits & Giggles:
 
             {link}
 

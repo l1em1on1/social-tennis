@@ -49,21 +49,21 @@ async function requestMagicLink(formData: FormData) {
 }
 
 const errors: Record<string, { title: string; description: string }> = {
-  "invalid-email": { title: "Hmm, that email didn't work", description: "Check it for typos, then try again." },
+  "invalid-email": { title: "That email didn't work", description: "Check it for typos, then try again." },
   "try-later": {
-    title: "Hmm, that's a lot of sign-in links",
+    title: "That's a lot of sign-in links",
     description: "Give it a minute, then try again.",
   },
   "send-failed": {
-    title: "Hmm, the email didn't go",
+    title: "The email didn't go",
     description: "Nothing was sent. Try again in a moment.",
   },
   unexpected: {
-    title: "Hmm, something went wrong",
+    title: "Something went wrong",
     description: "That's on us, not you. Try again in a moment.",
   },
   "invalid-link": {
-    title: "Hmm, that link didn't work",
+    title: "That link didn't work",
     description: "It may be used already, too old, or cut short. Get a fresh one below.",
   },
 };
@@ -92,7 +92,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
       {sentTo ? (
         <Card title="Check your email">
           <p className="text-fg-muted">
-            We&apos;ve sent a sign-in link to <strong className="text-fg">{sentTo}</strong>. It works once, so use it soon.
+            We&apos;ve sent a sign-in link to <strong className="text-fg">{sentTo}</strong>. It works once, and only for a few minutes.
           </p>
         </Card>
       ) : (
