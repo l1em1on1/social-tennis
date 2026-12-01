@@ -22,12 +22,12 @@ export default async function ProfilesPage({ searchParams }: PageProps<"/profile
 
       {error === "name" && (
         <ErrorState
-          title="Hmm, that didn't save"
+          title="That didn't save"
           description="A name can't be blank, over 100 characters, or have a tab in it. Pick a level and gender from the lists."
         />
       )}
       {error === "limit" && (
-        <ErrorState title="Hmm, that's as many players as you can add yourself" description="Ask your club's manager to add anyone else." />
+        <ErrorState title="That's as many players as you can add yourself" description="Ask your club's manager to add anyone else." />
       )}
 
       <Card title="Your players">
