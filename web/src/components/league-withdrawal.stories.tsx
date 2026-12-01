@@ -80,9 +80,24 @@ export const Pending: Story = {
   args: { league: { ...running, withdrawal: { status: "Pending", requestedAt: "2026-12-10T09:00:00Z", decidedAt: null } } },
   play: async ({ canvas }) => {
     await expect(canvas.getByText("Asked to leave")).toBeVisible();
-    await expect(canvas.getByText(/Asked 10 Dec 2026\. A manager decides\./)).toBeVisible();
+    await expect(canvas.getByText(/You asked on 10 Dec 2026\. A manager decides\./)).toBeVisible();
     await expect(canvas.getByRole("button", { name: "Take back the request to leave Winter Singles" })).toBeEnabled();
     await expect(canvas.queryByRole("button", { name: "Ask to leave" })).toBeNull();
+  },
+};
+
+/** Doubles: either partner may have asked (#302 review), so it doesn't say which. */
+export const PendingDoubles: Story = {
+  args: {
+    league: {
+      ...running,
+      type: "DoublesMix",
+      partnerName: "Sam Lee",
+      withdrawal: { status: "Pending", requestedAt: "2026-12-10T09:00:00Z", decidedAt: null },
+    },
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText(/You or Sam Lee asked on 10 Dec 2026\. A manager decides\./)).toBeVisible();
   },
 };
 
@@ -92,7 +107,7 @@ export const Declined: Story = {
     league: { ...running, withdrawal: { status: "Declined", requestedAt: "2026-12-10T09:00:00Z", decidedAt: "2026-12-11T18:00:00Z" } },
   },
   play: async ({ canvas }) => {
-    await expect(canvas.getByText(/A manager kept you in the league on 11 Dec 2026/)).toBeVisible();
+    await expect(canvas.getByText(/A manager kept you in on 11 Dec 2026/)).toBeVisible();
     await expect(canvas.getByRole("button", { name: "Ask to leave" })).toBeEnabled();
   },
 };
@@ -105,7 +120,7 @@ export const Withdrawn: Story = {
   play: async ({ canvas }) => {
     await expect(canvas.getByText("Withdrawn")).toBeVisible();
     await expect(
-      canvas.getByText(/You left this league on 11 Dec 2026\. The place stays on the ladder until Stage 1 closes/),
+      canvas.getByText(/You left this league on 11 Dec 2026\. Your place stays on the ladder until Stage 1 closes/),
     ).toBeVisible();
     await expect(canvas.queryByRole("button")).toBeNull();
   },
@@ -122,7 +137,7 @@ export const WithdrawnAfterTheClose: Story = {
     },
   },
   play: async ({ canvas }) => {
-    await expect(canvas.getByText(/You left this league on 11 Dec 2026\. Results already played stay\./)).toBeVisible();
+    await expect(canvas.getByText(/You left this league on 11 Dec 2026\. Results you've played stay\./)).toBeVisible();
   },
 };
 
@@ -152,7 +167,7 @@ export const WithdrawnInAnEndedLeague: Story = {
     },
   },
   play: async ({ canvas }) => {
-    await expect(canvas.getByText(/You left this league on 11 Dec 2026\. Results already played stay\./)).toBeVisible();
+    await expect(canvas.getByText(/You left this league on 11 Dec 2026\. Results you've played stay\./)).toBeVisible();
     await expect(canvas.queryByText(/until Stage 1 closes/)).toBeNull();
   },
 };

@@ -22,10 +22,10 @@ const isDoubles = (league: PlayerLeague) => ["DoublesMen", "DoublesWomen", "Doub
 
 /** Why asking with a partner didn't go through (#6), from `askToJoinLeague`. */
 const REFUSALS: Record<JoinRefusal, string> = {
-  "partner-in-a-team": "That partner already has a partner in this league.",
+  "partner-in-a-team": "That partner's got a partner in this league already. Pick someone else, or ask alone.",
   "partner-in-a-request":
-    "That partner is already in a request to join this league, their own or someone else's. It has to be decided or taken back first.",
-  "named-as-partner": "Someone has already asked to join this league with you. Take that back first to ask yourself.",
+    "That partner's in a request to join this league already, their own or someone else's. Once it's decided or taken back, try again.",
+  "named-as-partner": "Someone's already asked to join this league with you. Take that back first if you'd rather ask yourself.",
   "partner-gone": "That partner isn't a member of the club any more. Pick someone else.",
 };
 
@@ -64,8 +64,8 @@ function LadderState({ league }: { league: PlayerLeague }) {
   if (!stage) {
     return (
       <p className="mt-2 text-sm text-fg-muted">
-        {league.participantCount} {Number(league.participantCount) === 1 ? "player" : "players"}. The ladder appears when the manager starts
-        the league.
+        {league.participantCount} {Number(league.participantCount) === 1 ? "player" : "players"} so far. The ladder shows up once the
+        manager starts the league.
       </p>
     );
   }
@@ -73,7 +73,9 @@ function LadderState({ league }: { league: PlayerLeague }) {
     return (
       <p className="mt-2 text-sm">
         <Badge>Not on the ladder</Badge>{" "}
-        <span className="text-fg-muted">The league has started without you on its ladder. Ask the manager if that&apos;s a mistake.</span>
+        <span className="text-fg-muted">
+          The league&apos;s started, but you&apos;re not on its ladder. If that&apos;s a mistake, ask the manager.
+        </span>
       </p>
     );
   }
@@ -83,7 +85,7 @@ function LadderState({ league }: { league: PlayerLeague }) {
     <p className="mt-2 text-sm">
       <Badge tone="accent">{`Division ${place.division}`}</Badge> You play <strong>{list}</strong>, once each.{" "}
       <span className="text-fg-muted">
-        Stage {stage.number} runs to {formatDate(stage.endDate)}: arrange the {opponents.length === 1 ? "game" : "games"} between you.
+        Stage {stage.number} runs to {formatDate(stage.endDate)}: sort out when to play between you.
       </span>
     </p>
   );
@@ -102,8 +104,8 @@ function NamedAsPartner({ league }: { league: PlayerLeague }) {
       <p className="text-sm">
         <Badge tone="warning">Asked with you</Badge>{" "}
         <span className="text-fg-muted">
-          {named.name} asked to join with you as partners {formatDate(named.requestedAt.slice(0, 10))}. A manager decides. If you&apos;re
-          not playing together, take it back.
+          {named.name} asked to join with you as partners on {formatDate(named.requestedAt.slice(0, 10))}. A manager decides. Not playing
+          together? Take it back.
         </span>
       </p>
       <TakeBack league={league} askerId={named.playerId} label={`Take back ${named.name}'s request to join ${league.name} with you`} />
@@ -125,7 +127,7 @@ function JoinState({ league, playerId, partners }: { league: PlayerLeague; playe
         <p className="text-sm">
           <Badge tone="warning">Request sent</Badge>{" "}
           <span className="text-fg-muted">
-            Asked{asked} {formatDate(request.requestedAt.slice(0, 10))}. A manager decides.
+            You asked{asked} on {formatDate(request.requestedAt.slice(0, 10))}. A manager decides.
           </span>
         </p>
         <TakeBack league={league} askerId={playerId} label={`Take back the request to join ${league.name}`} />
@@ -137,7 +139,9 @@ function JoinState({ league, playerId, partners }: { league: PlayerLeague; playe
       <div className="flex flex-col gap-2">
         <p className="text-sm">
           <Badge tone="danger">Not accepted</Badge>{" "}
-          <span className="text-fg-muted">A manager turned down this request. Ask them if you think it&apos;s a mistake.</span>
+          <span className="text-fg-muted">
+            A manager turned this one down. If you think that&apos;s a mistake, ask them: they can still add you.
+          </span>
         </p>
         <NamedAsPartner league={league} />
       </div>
@@ -154,7 +158,7 @@ function JoinState({ league, playerId, partners }: { league: PlayerLeague; playe
         <Field
           id={`partner-${league.id}`}
           label="Partner (optional)"
-          hint="Who you're playing with, if you've agreed. Leave it empty to join alone: the manager pairs you."
+          hint="Agreed to play with someone? Name them here. Leave it empty to join alone, and the manager pairs you up."
         >
           {(control) => (
             <Combobox
@@ -189,7 +193,7 @@ export default async function LeaguesPage({ searchParams }: PageProps<"/leagues"
     return (
       <>
         <h1 className="text-4xl leading-none font-black">Leagues</h1>
-        <EmptyState title="Say who you are first" description="Save your name on Home, then join a club and its leagues." />
+        <EmptyState title="Tell us your name first" description="Save it on Home, then join a club and its leagues." />
       </>
     );
   }
@@ -199,7 +203,7 @@ export default async function LeaguesPage({ searchParams }: PageProps<"/leagues"
     return (
       <>
         <h1 className="text-4xl leading-none font-black">Leagues</h1>
-        <ErrorState title="Leagues didn't load" description="The server isn't reachable right now. Try again shortly." />
+        <ErrorState title="Your leagues didn't load" description="The server didn't answer just now. Try again in a moment." />
       </>
     );
   }
@@ -234,7 +238,7 @@ export default async function LeaguesPage({ searchParams }: PageProps<"/leagues"
           {actingPlayer.name}&apos;s leagues
         </h2>
         {mine.length === 0 ? (
-          <EmptyState title="Not in a league yet" description="Ask to join one below, or wait for a manager to add you." />
+          <EmptyState title="Not in a league yet" description="Ask to join one below, or a manager can add you." />
         ) : (
           mine.map((league) => (
             <Card key={league.id} title={league.name} aria-label={league.name} aside={<Badge tone="accent">Joined</Badge>}>
@@ -246,7 +250,7 @@ export default async function LeaguesPage({ searchParams }: PageProps<"/leagues"
                       Partner: <strong>{league.partnerName}</strong>
                     </>
                   ) : (
-                    "No partner yet. The manager pairs players into teams."
+                    "No partner yet: the manager pairs you up."
                   )}
                 </p>
               )}
@@ -278,7 +282,7 @@ export default async function LeaguesPage({ searchParams }: PageProps<"/leagues"
             title={inAClub ? "Nothing else to join" : "Join a club first"}
             description={
               inAClub
-                ? "When a manager creates a league at your club, it shows here."
+                ? "When a manager sets up a new league at your club, it shows up here."
                 : "Leagues belong to a club. Ask your club's manager for its join link, or to add you."
             }
           />
@@ -288,7 +292,9 @@ export default async function LeaguesPage({ searchParams }: PageProps<"/leagues"
               <div className="flex flex-col gap-3">
                 <div>
                   <LeagueFacts league={league} />
-                  {league.stage && <p className="text-sm text-fg-muted">Started. Anyone joining now waits for a place on the ladder.</p>}
+                  {league.stage && (
+                    <p className="text-sm text-fg-muted">Already started: if you join now, you wait for a place on the ladder.</p>
+                  )}
                 </div>
                 <JoinState league={league} playerId={actingPlayer.id} partners={partnersOf.get(league.id)} />
               </div>
@@ -296,7 +302,9 @@ export default async function LeaguesPage({ searchParams }: PageProps<"/leagues"
           ))
         )}
         {viewer.players.length > 1 && (
-          <p className="text-sm text-fg-muted">Showing {actingPlayer.name}. Switch player at the top to see someone else&apos;s leagues.</p>
+          <p className="text-sm text-fg-muted">
+            You&apos;re looking as {actingPlayer.name}. To see someone else&apos;s leagues, switch player at the top.
+          </p>
         )}
       </section>
     </>
