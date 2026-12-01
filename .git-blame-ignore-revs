@@ -1,6 +1,8 @@
 # Commits that `git blame` skips: they changed layout only, so the line's last real change shows instead.
 # GitHub's blame view reads this file. Locally: git config blame.ignoreRevsFile .git-blame-ignore-revs
 
-# Prettier formats the web code, once (#287, #298, ADR-0037). Its squash also holds the formatter's setup:
-# those few lines show this commit anyway, since nothing earlier wrote them.
+# Prettier formats the web code, once (#287, #298, ADR-0037). Its squash also holds the formatter's setup.
+# Lines it added still show this commit. Lines it rewrote show the commit before instead, among them the lint
+# step's `format:check` in .github/workflows/web.yml and the CI diagram's lint node in docs/architecture.md.
+# To see this commit there, blame without the file: git blame --ignore-revs-file "" <file>
 3b254a63c8c172a4a774dfeae224cf04f192e9fe
