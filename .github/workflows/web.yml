@@ -45,8 +45,10 @@ permissions:
 # A Dependabot merge keeps a group of its own, so nothing cancels it: its
 # build isn't accepted automatically and must land in Chromatic for review
 # (#158). A run on main that fails publishes nothing (a partial set of
-# snapshots mustn't be auto-accepted): re-run it, or let the next merge's run
-# publish.
+# snapshots mustn't be auto-accepted). The next merge's run covers it, since
+# its changes job compares against the last run that published. Re-run a
+# failed run only when it's the newest on main: a re-run joins this group, so
+# it would cancel a newer run, or be cancelled by the next merge.
 concurrency:
   group: >-
     web-${{ github.event_name == 'push' && github.event.head_commit.author.name == 'dependabot[bot]'
@@ -65,6 +67,10 @@ jobs:
   changes:
     name: changed paths
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      # To find main's last run that tested and published (below).
+      actions: read
     outputs:
       run: ${{ steps.filter.outputs.run }}
     steps:
@@ -75,9 +81,26 @@ jobs:
         env:
           BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
           PATTERN: '^(web/|api/|docker-compose(\.dev)?\.yml$|\.github/workflows/web\.yml$|scripts/scan-image\.sh$|\.trivyignore\.yaml$)'
+          GH_TOKEN: ${{ github.token }}
         run: |
-          # No usable base (a branch's first push): run everything.
-          if ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then
+          # On main, a newer merge cancels the run still going (concurrency above), so the commits since the
+          # previous push may not be the only ones untested: compare against the last commit whose run tested and
+          # published (its chromatic job passed), or a merge after a cancelled, failed or skipped one would miss
+          # that one's changes (#316 review). The job is found by its name's start, "chromatic (publish".
+          if [ "$GITHUB_EVENT_NAME" = push ]; then
+            BASE=""
+            for run in $(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/web.yml/runs?branch=main&event=push&per_page=30" \
+                --jq ".workflow_runs[] | select(.id != $GITHUB_RUN_ID) | \"\(.id):\(.head_sha)\""); do
+              if gh api "repos/$GITHUB_REPOSITORY/actions/runs/${run%%:*}/jobs" \
+                  --jq '.jobs[] | select(.name | startswith("chromatic (publish")) | .conclusion' | grep -qx success; then
+                BASE=${run##*:}
+                break
+              fi
+            done
+            echo "Comparing against $BASE, the last commit on main that was tested and published"
+          fi
+          # No usable base (a branch's first push, or no published run on main lately): run everything.
+          if [ -z "$BASE" ] || ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then
             echo "run=true" >> "$GITHUB_OUTPUT"
           elif git diff --name-only "$BASE...HEAD" | grep -qE "$PATTERN"; then
             echo "run=true" >> "$GITHUB_OUTPUT"
