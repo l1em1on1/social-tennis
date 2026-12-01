@@ -93,7 +93,7 @@ public static class GetPlayerGames
                         g.Game.Date,
                         g.Game.StartTime,
                         g.Game.Court,
-                        [.. lineups[g.Game.Id].Substitutes.Select(e => new PlayerGameSubstitute(e.Name, e.SubFor!))]);
+                        [.. lineups[g.Game.Id].Substitutes.Select(e => new PlayerGameSubstitute(e.Name, e.SubForPlayerId!.Value, e.SubFor!))]);
                 })
                 .ToList();
             items.Add(new PlayerGamesLeague(
