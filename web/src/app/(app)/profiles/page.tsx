@@ -23,18 +23,18 @@ export default async function ProfilesPage({ searchParams }: PageProps<"/profile
       {error === "name" && (
         <ErrorState
           title="That didn't save"
-          description="Enter a name of up to 100 characters, and choose a level and gender from the lists."
+          description="A name can't be blank, over 100 characters, or have a tab in it. Pick a level and gender from the lists."
         />
       )}
       {error === "limit" && (
-        <ErrorState title="That's as many Players as one login can add" description="Ask a Manager to add anyone else." />
+        <ErrorState title="That's as many players as you can add yourself" description="Ask your club's manager to add anyone else." />
       )}
 
-      <Card title="Players on this login">
+      <Card title="Your players">
         {viewer.players.length === 0 ? (
           <EmptyState
-            title="No player yet"
-            description="Add yourself to join clubs and leagues. A login that only runs leagues doesn't need one."
+            title="No players yet"
+            description="Add yourself to join clubs and leagues. If you only run leagues, you don't need one."
           />
         ) : (
           <ul className="-my-2 divide-y divide-border">
@@ -48,7 +48,7 @@ export default async function ProfilesPage({ searchParams }: PageProps<"/profile
                       <p className="font-medium break-words">{player.name}</p>
                       <p className="text-sm text-fg-muted">
                         {[player.gender, player.level === null ? null : `Level ${player.level}`].filter(Boolean).join(" · ") ||
-                          "Level and gender not set"}
+                          "No level or gender yet"}
                       </p>
                     </div>
                     <div className="flex shrink-0 items-center gap-2">
@@ -74,13 +74,13 @@ export default async function ProfilesPage({ searchParams }: PageProps<"/profile
                       {player.clubs.map((club) => (
                         <li key={club.id} className="flex min-h-11 items-center justify-between gap-3">
                           <span className="min-w-0 text-sm break-words text-fg-muted">
-                            {club.approved ? `Member of ${club.name}` : `Waiting for approval at ${club.name}`}
+                            {club.approved ? `Member of ${club.name}` : `Waiting to join ${club.name}`}
                           </span>
                           {club.approved ? (
                             // Behind a sheet: coming back means asking a Manager again.
                             <Sheet title={`Leave ${club.name}?`} triggerIcon="leave" triggerWord="Leave" trigger={`Leave ${club.name}`}>
                               <p className="text-fg-muted">
-                                {player.name} will no longer be a member of {club.name}. Joining again may need a manager&apos;s approval.
+                                {player.name} won&apos;t be a member of {club.name} any more. Coming back may mean asking a manager again.
                               </p>
                               <form action={leaveClub}>
                                 <input type="hidden" name="clubId" value={club.id} />
@@ -127,8 +127,8 @@ export default async function ProfilesPage({ searchParams }: PageProps<"/profile
               label="Name"
               hint={
                 viewer.players.length === 0
-                  ? "The name other players see on ladders and scores."
-                  : "For someone you manage on this login, such as a child."
+                  ? "It's the name other players see on ladders and scores."
+                  : "For someone you look after, such as a child. They play from your login."
               }
               submitLabel="Add player"
               from="/profiles"
