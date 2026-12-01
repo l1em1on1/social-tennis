@@ -74,7 +74,10 @@ test("starting a League, from fixed data", async ({ page }, testInfo) => {
   await expectButtonsApart(page, "the Start page");
   // Names have the row's space: no word is broken, and Leave out is as high as before and narrower (#255).
   await expectWordsWhole(page.getByRole("list", { name: "Division 1" }).getByRole("listitem").locator("p"));
-  const leaveOut = (await page.getByRole("button", { name: /^Leave out/ }).first().boundingBox())!;
+  const leaveOut = (await page
+    .getByRole("button", { name: /^Leave out/ })
+    .first()
+    .boundingBox())!;
   expect(leaveOut.height).toBe(44);
   expect(leaveOut.width).toBeLessThanOrEqual(64);
   await expectNoSeriousA11yViolations(page);
@@ -110,7 +113,10 @@ test("an ended League's ladder, from fixed data", async ({ page }, testInfo) => 
   await expect(page.getByRole("heading", { name: "Autumn Singles", level: 1 })).toBeVisible();
   const division = page.getByRole("region", { name: "Division 1" });
   // Chris and Jo both won once; Chris by more games (#10). One Division, so nobody moves.
-  const standings = division.getByRole("table", { name: "Division 1 standings" }).getByRole("row").filter({ has: page.getByRole("rowheader") });
+  const standings = division
+    .getByRole("table", { name: "Division 1 standings" })
+    .getByRole("row")
+    .filter({ has: page.getByRole("rowheader") });
   await expect(standings).toHaveText([/^1Chris Lee110\+2stays$/, /^2Jo Bennett211-1stays$/, /^3Alex Morgan101-1stays$/]);
   await expect(division.getByRole("list", { name: "Division 1 Games" }).getByRole("listitem")).toHaveText([
     /Jo Bennett v Alex Morgan/,
@@ -149,7 +155,10 @@ test("a Game's Match screen, from fixed data", async ({ page }, testInfo) => {
 
   // Entered, then corrected; the Manager can override it after the close (#38).
   await page.goto(`/games/${FIXTURE_GAME_IDS.played}`);
-  const rows = page.getByRole("region", { name: "Score" }).getByRole("row").filter({ has: page.getByRole("rowheader") });
+  const rows = page
+    .getByRole("region", { name: "Score" })
+    .getByRole("row")
+    .filter({ has: page.getByRole("rowheader") });
   await expect(rows).toHaveText([/Jo Bennett.*6/, /Alex Morgan.*5\(4\)/]);
   await expect(page.getByRole("list", { name: "Changes to the score" }).getByRole("listitem")).toHaveText([
     /Jo Bennett corrected it · 9 Oct, 08:15.*5–6\(4\) · Alex Morgan won.*6–5\(4\) · Jo Bennett won/,

@@ -2,7 +2,13 @@ import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, within } from "storybook/test";
 import { ScoreHistory } from "./score-history";
 
-const set = (first: number, second: number, matchTiebreak = false) => ({ first, second, firstTiebreak: null, secondTiebreak: null, matchTiebreak });
+const set = (first: number, second: number, matchTiebreak = false) => ({
+  first,
+  second,
+  firstTiebreak: null,
+  secondTiebreak: null,
+  matchTiebreak,
+});
 
 const entered = {
   kind: "Entered" as const,

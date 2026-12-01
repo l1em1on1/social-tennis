@@ -32,10 +32,7 @@ test("an inline script in the page without the nonce is blocked", async ({ page 
   page.on("requestfailed", (request) => failedRequests.push(request.url()));
   await page.route("**/login", async (route) => {
     const response = await route.fetch();
-    const html = (await response.text()).replace(
-      "</body>",
-      "<script>window.injectedScriptRan = true;</script></body>",
-    );
+    const html = (await response.text()).replace("</body>", "<script>window.injectedScriptRan = true;</script></body>");
     await route.fulfill({ response, body: html });
   });
 
@@ -44,9 +41,7 @@ test("an inline script in the page without the nonce is blocked", async ({ page 
 
   // The page's own (nonced) scripts ran: Next's client runtime is there,
   // and every asset loaded.
-  const hydrated = await page.evaluate(
-    () => typeof (window as unknown as { next?: { version?: string } }).next?.version === "string",
-  );
+  const hydrated = await page.evaluate(() => typeof (window as unknown as { next?: { version?: string } }).next?.version === "string");
   expect(hydrated, "the app's own scripts ran").toBe(true);
   expect(failedRequests).toEqual([]);
 

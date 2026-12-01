@@ -9,8 +9,9 @@
 #           screens' DOM snapshots go to Chromatic for visual
 #           review (ADR-0015). Skipped while CHROMATIC_PROJECT_TOKEN is unset.
 #
-#   lint  — ESLint. `next build` stopped linting in Next.js 16, so nothing
-#           else runs it.
+#   lint  — ESLint, then Prettier's check of the layout (ADR-0037). `next
+#           build` stopped linting in Next.js 16, so nothing else runs it. The
+#           job keeps its name: branch protection requires "lint (eslint)".
 #
 #   storybook — builds and type-checks the component stories, checks each
 #           one's accessibility in light and dark (#232), then sends them to
@@ -84,7 +85,7 @@ jobs:
         run: >-
           docker compose -f docker-compose.yml -f docker-compose.dev.yml
           run --rm --no-deps web sh -c
-          "npm ci --no-audit --no-fund --loglevel=error && npm run lint"
+          "npm ci --no-audit --no-fund --loglevel=error && npm run lint && npm run format:check"
 
   build:
     name: production image build (next build)

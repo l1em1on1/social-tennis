@@ -15,9 +15,7 @@ type StandingIn = components["schemas"]["StandingInGame"];
 
 /** The Games still owing the Player a Score: none, not marked not played, and not one a sub plays for them (#11). */
 export const owedGames = (league: League, playerId: string) =>
-  league.games.filter(
-    (game) => !game.score && !game.notPlayed && !game.substitutes.some((sub) => sub.subForPlayerId === playerId),
-  );
+  league.games.filter((game) => !game.score && !game.notPlayed && !game.substitutes.some((sub) => sub.subForPlayerId === playerId));
 
 /** The Games the Player stands in for still owing a Score (#11): theirs to enter. */
 export const owedStandingIn = (games: StandingIn[]) => games.filter((game) => !game.score && !game.notPlayed);
@@ -124,7 +122,10 @@ export function PlayerLeagueGames({ league, playerId }: { league: League; player
           </p>
           {/* A line of its own (owner, 2026-11-29): beside the deadline it broke in two on a phone. */}
           <p>
-            <Link href={`/leagues/${league.leagueId}/availability`} className="inline-flex min-h-11 items-center font-medium text-accent underline">
+            <Link
+              href={`/leagues/${league.leagueId}/availability`}
+              className="inline-flex min-h-11 items-center font-medium text-accent underline"
+            >
               Your availability
             </Link>
           </p>

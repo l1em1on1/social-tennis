@@ -49,7 +49,10 @@ test("a Player names a sub, who scores the Game for them; subs turned off still 
 
   // Una can't make her Game: she picks Sam, who plays it at once.
   await logIn(page, testInfo, una.email);
-  await page.getByRole("list", { name: `Your games in ${league}` }).getByRole("link", { name: new RegExp(`v ${vic.name}`) }).click();
+  await page
+    .getByRole("list", { name: `Your games in ${league}` })
+    .getByRole("link", { name: new RegExp(`v ${vic.name}`) })
+    .click();
   await expect(page.getByRole("region", { name: "Subs" })).toContainText("Someone from the club can play this game for you.");
   // Read once the Match screen is showing: straight after the click it can still be Home's.
   const matchUrl = page.url();
@@ -63,7 +66,9 @@ test("a Player names a sub, who scores the Game for them; subs turned off still 
   await picking.getByRole("combobox", { name: "Who's playing for you?" }).fill(sam.name);
   await picking.getByRole("option", { name: sam.name }).click();
   await picking.getByRole("button", { name: "Save the sub" }).click();
-  await expect(page.getByRole("status").filter({ hasText: "Hmm, that didn't save. The league's manager has turned subs off." })).toBeVisible();
+  await expect(
+    page.getByRole("status").filter({ hasText: "Hmm, that didn't save. The league's manager has turned subs off." }),
+  ).toBeVisible();
   await expect(page.getByRole("list", { name: "Subs", exact: true })).toHaveCount(0);
   await expect(page.getByRole("region", { name: "Subs" })).toHaveCount(0);
   // Allowed again, she names Sam.
@@ -120,7 +125,10 @@ test("a Player names a sub, who scores the Game for them; subs turned off still 
   await expect(samPage.getByRole("heading", { name: "Enter score", level: 1 })).toBeVisible();
   const more = samPage.getByRole("group", { name: `Set, ${sam.name}` }).getByRole("button", { name: "One more" });
   for (let i = 0; i < 6; i++) await more.click();
-  await samPage.getByRole("group", { name: `Set, ${vic.name}` }).getByRole("button", { name: "One more" }).click();
+  await samPage
+    .getByRole("group", { name: `Set, ${vic.name}` })
+    .getByRole("button", { name: "One more" })
+    .click();
   await expect(samPage.getByLabel("Score so far")).toHaveText("6–1");
   await samPage.getByRole("button", { name: "Save score" }).click();
   await expect(samPage.getByRole("status").filter({ hasText: "Score saved" })).toBeVisible();
@@ -136,6 +144,9 @@ test("a Player names a sub, who scores the Game for them; subs turned off still 
   await page.goto(matchUrl);
   await expect(page.getByRole("region", { name: "Subs" })).toHaveCount(0);
   await page.getByRole("link", { name: "Back to the ladder" }).click();
-  const standings = page.getByRole("table", { name: "Division 1 standings" }).getByRole("row").filter({ has: page.getByRole("rowheader") });
+  const standings = page
+    .getByRole("table", { name: "Division 1 standings" })
+    .getByRole("row")
+    .filter({ has: page.getByRole("rowheader") });
   await expect(standings).toHaveText([new RegExp(`^1${una.name}110\\+5stays$`), new RegExp(`^2${vic.name}101-5stays$`)]);
 });

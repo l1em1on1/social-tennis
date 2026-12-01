@@ -101,13 +101,13 @@ export default async function Home({ searchParams }: PageProps<"/">) {
               ))}
             {/* A column on a phone, as before; two from md (#225). A bare grid would let a long word widen it. */}
             {games.leagues.length > 0 && (
-            <ul aria-label="Your leagues" className="flex flex-col gap-3 md:grid md:grid-cols-2 md:items-start">
-              {games.leagues.map((league) => (
-                <li key={league.leagueId}>
-                  <PlayerLeagueGames league={league} playerId={actingPlayer.id} />
-                </li>
-              ))}
-            </ul>
+              <ul aria-label="Your leagues" className="flex flex-col gap-3 md:grid md:grid-cols-2 md:items-start">
+                {games.leagues.map((league) => (
+                  <li key={league.leagueId}>
+                    <PlayerLeagueGames league={league} playerId={actingPlayer.id} />
+                  </li>
+                ))}
+              </ul>
             )}
             {standingIn.length > 0 && <StandingInGames games={standingIn} />}
           </>

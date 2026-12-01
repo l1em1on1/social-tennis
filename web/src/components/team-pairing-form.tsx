@@ -17,15 +17,7 @@ export interface UnpairedPlayer {
  * In mixed doubles it warns about two Players of the same gender but still
  * lets the Manager pair them, to make up the numbers (owner, 2026-11-20).
  */
-export function TeamPairingForm({
-  leagueId,
-  mixed,
-  players,
-}: {
-  leagueId: string;
-  mixed: boolean;
-  players: UnpairedPlayer[];
-}) {
+export function TeamPairingForm({ leagueId, mixed, players }: { leagueId: string; mixed: boolean; players: UnpairedPlayer[] }) {
   const [first, setFirst] = useState("");
   const [second, setSecond] = useState("");
   const genderOf = (playerId: string) => players.find((player) => player.playerId === playerId)?.gender ?? null;

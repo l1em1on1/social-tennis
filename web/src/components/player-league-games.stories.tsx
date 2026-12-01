@@ -172,7 +172,15 @@ const standing = (gameId: string, extra: Record<string, unknown> = {}) => ({
 export const StandingIn: Story = {
   render: () => (
     <StandingInGames
-      games={[standing("g8", { date: "2026-11-28", startTime: "18:30:00", court: "Court 2" }), standing("g9", { subFor: "Bea Moss", partners: [], opponents: ["Dev Shah"], score: { winner: 1, retired: false, sets: [set(6, 2)] } })]}
+      games={[
+        standing("g8", { date: "2026-11-28", startTime: "18:30:00", court: "Court 2" }),
+        standing("g9", {
+          subFor: "Bea Moss",
+          partners: [],
+          opponents: ["Dev Shah"],
+          score: { winner: 1, retired: false, sets: [set(6, 2)] },
+        }),
+      ]}
     />
   ),
   play: async ({ canvas }) => {

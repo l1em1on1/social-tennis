@@ -134,10 +134,7 @@ export function LeagueSetupForm({ clubId, today }: { clubId: string; today: stri
       <input type="hidden" name="clubId" value={clubId} />
 
       {fieldErrors.length > 0 && (
-        <ErrorState
-          title="The League wasn't created"
-          description={error("form") ?? "Fix the fields marked below and try again."}
-        />
+        <ErrorState title="The League wasn't created" description={error("form") ?? "Fix the fields marked below and try again."} />
       )}
 
       <Field id="league-name" label="Name" hint="As Players will see it." error={error("name")}>
@@ -247,9 +244,7 @@ export function LeagueSetupForm({ clubId, today }: { clubId: string; today: stri
             <option value="Weeks">Weeks</option>
           </Select>
         </div>
-        {error("stageLength.count") && (
-          <p className="text-sm font-medium text-danger">{error("stageLength.count")}</p>
-        )}
+        {error("stageLength.count") && <p className="text-sm font-medium text-danger">{error("stageLength.count")}</p>}
       </fieldset>
 
       {structure === "Divisional" && type !== "Foursomes" && (
@@ -343,9 +338,7 @@ export function LeagueSetupForm({ clubId, today }: { clubId: string; today: stri
           />
           <span>
             <span className="block font-medium">Match tiebreak decider</span>
-            <span className="block text-sm text-fg-muted">
-              At one set all, play first to 10 points instead of a third set.
-            </span>
+            <span className="block text-sm text-fg-muted">At one set all, play first to 10 points instead of a third set.</span>
           </span>
         </label>
       )}

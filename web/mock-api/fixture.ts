@@ -85,12 +85,7 @@ export const FIXTURE_FOURSOMES_GAME_IDS = { joNia: id("9", 20), joElla: id("9", 
 
 const whole = (total: number) => ({ total, offset: 0, limit: null });
 
-const member = (
-  n: number,
-  name: string,
-  email: string,
-  rest: Partial<Schemas["ClubMember"]> = {},
-): Schemas["ClubMember"] => ({
+const member = (n: number, name: string, email: string, rest: Partial<Schemas["ClubMember"]> = {}): Schemas["ClubMember"] => ({
   playerId: id("b", n),
   userId: FIXTURE_USER_IDS[email],
   name,
@@ -115,19 +110,21 @@ const nia = member(7, "Nia Brooks", "nia.brooks@example.com", { gender: "Female"
 const ella = member(8, "Ella Grant", "ella.grant@example.com", { gender: "Female", level: 2 });
 
 /** Every Player, by id: the Club's members, and Olly, who is in none. */
-export const PLAYERS: Record<string, { id: string; name: string; email: string; gender: Schemas["PlayerGender"] | null; level: number | null }> =
-  Object.fromEntries(
-    [
-      ...[alex, sam, jo, chris, priya, tom, nia, ella].map((m) => ({
-        id: m.playerId,
-        name: m.name,
-        email: m.email!,
-        gender: m.gender ?? null,
-        level: m.level === null || m.level === undefined ? null : Number(m.level),
-      })),
-      { id: id("b", 9), name: "Olly Outside", email: FIXTURE_OUTSIDER, gender: null, level: null },
-    ].map((player) => [player.id, player]),
-  );
+export const PLAYERS: Record<
+  string,
+  { id: string; name: string; email: string; gender: Schemas["PlayerGender"] | null; level: number | null }
+> = Object.fromEntries(
+  [
+    ...[alex, sam, jo, chris, priya, tom, nia, ella].map((m) => ({
+      id: m.playerId,
+      name: m.name,
+      email: m.email!,
+      gender: m.gender ?? null,
+      level: m.level === null || m.level === undefined ? null : Number(m.level),
+    })),
+    { id: id("b", 9), name: "Olly Outside", email: FIXTURE_OUTSIDER, gender: null, level: null },
+  ].map((player) => [player.id, player]),
+);
 
 /** Riverside has someone in every state; Hillside has no one, so its empty states show. */
 export const fixtureMembers: Record<string, Schemas["GetClubMembersResponse"]> = {
@@ -279,11 +276,7 @@ const foursomesStage = { number: 1, startDate: "2026-11-01", endDate: "2026-11-3
 const summerStage = { number: 2, startDate: "2026-11-01", endDate: "2026-11-30" };
 const springStage = { number: 1, startDate: "2026-10-01", endDate: "2026-10-31" };
 
-const inLeague = (
-  who: Schemas["ClubMember"],
-  joinedAt: string,
-  teamId: string | null,
-): Schemas["LeagueParticipantSummary"] => ({
+const inLeague = (who: Schemas["ClubMember"], joinedAt: string, teamId: string | null): Schemas["LeagueParticipantSummary"] => ({
   playerId: who.playerId,
   name: who.name,
   email: who.email,
@@ -544,12 +537,22 @@ export const fixtureLadders: Record<string, Schemas["GetLeagueLadderResponse"]> 
         // Every pair once, the higher place first (ADR-0031).
         games: [
           { id: FIXTURE_GAME_IDS.played, firstTeamId: id("f", 4), secondTeamId: id("f", 5), score: autumnScores.played, notPlayed: false },
-          { id: FIXTURE_GAME_IDS.retirement, firstTeamId: id("f", 4), secondTeamId: id("f", 6), score: autumnScores.retirement, notPlayed: false },
+          {
+            id: FIXTURE_GAME_IDS.retirement,
+            firstTeamId: id("f", 4),
+            secondTeamId: id("f", 6),
+            score: autumnScores.retirement,
+            notPlayed: false,
+          },
           // Not played (#10): Alex and Chris never found a date.
           { id: FIXTURE_GAME_IDS.notPlayed, firstTeamId: id("f", 5), secondTeamId: id("f", 6), score: null, notPlayed: true },
         ],
         // Chris 4–2 and Jo 8–9 both won once, so games difference puts Chris first (#10).
-        standings: [standing(6, 1, [1, 1, 0, 4, 2], "Stays"), standing(4, 2, [2, 1, 1, 8, 9], "Stays"), standing(5, 3, [1, 0, 1, 5, 6], "Stays")],
+        standings: [
+          standing(6, 1, [1, 1, 0, 4, 2], "Stays"),
+          standing(4, 2, [2, 1, 1, 8, 9], "Stays"),
+          standing(5, 3, [1, 0, 1, 5, 6], "Stays"),
+        ],
       },
     ],
   },
@@ -589,7 +592,16 @@ export const fixtureLadders: Record<string, Schemas["GetLeagueLadderResponse"]> 
         games: [
           { id: G.chrisSam, firstTeamId: id("f", 13), secondTeamId: id("f", 15), score: score(1, 6, 2), notPlayed: false },
           // Arranged (#9): Chris set it for yesterday, and nobody has entered the score yet.
-          { id: G.chrisAlex, firstTeamId: id("f", 13), secondTeamId: id("f", 14), score: null, notPlayed: false, date: "2026-11-19", startTime: "18:30:00", court: "6 - astro" },
+          {
+            id: G.chrisAlex,
+            firstTeamId: id("f", 13),
+            secondTeamId: id("f", 14),
+            score: null,
+            notPlayed: false,
+            date: "2026-11-19",
+            startTime: "18:30:00",
+            court: "6 - astro",
+          },
           { id: G.alexSam, firstTeamId: id("f", 15), secondTeamId: id("f", 14), score: score(1, 6, 4), notPlayed: false },
         ],
         // Sam and Chris won once each, but Sam has played both Games: 1 + 2 + 1 beats Chris's 1 + 1.
@@ -650,9 +662,33 @@ export const fixtureLadders: Record<string, Schemas["GetLeagueLadderResponse"]> 
         playersTies: [],
         competitors: [competitor(40, 1, jo), competitor(41, 2, nia), competitor(42, 3, ella), competitor(43, 4, alex)],
         games: [
-          { id: F.joNia, firstTeamId: id("f", 40), firstPartnerTeamId: id("f", 41), secondTeamId: id("f", 42), secondPartnerTeamId: id("f", 43), score: score(1, 9, 6), notPlayed: false },
-          { id: F.joElla, firstTeamId: id("f", 40), firstPartnerTeamId: id("f", 42), secondTeamId: id("f", 41), secondPartnerTeamId: id("f", 43), score: score(2, 5, 9), notPlayed: false },
-          { id: F.joAlex, firstTeamId: id("f", 40), firstPartnerTeamId: id("f", 43), secondTeamId: id("f", 41), secondPartnerTeamId: id("f", 42), score: null, notPlayed: false },
+          {
+            id: F.joNia,
+            firstTeamId: id("f", 40),
+            firstPartnerTeamId: id("f", 41),
+            secondTeamId: id("f", 42),
+            secondPartnerTeamId: id("f", 43),
+            score: score(1, 9, 6),
+            notPlayed: false,
+          },
+          {
+            id: F.joElla,
+            firstTeamId: id("f", 40),
+            firstPartnerTeamId: id("f", 42),
+            secondTeamId: id("f", 41),
+            secondPartnerTeamId: id("f", 43),
+            score: score(2, 5, 9),
+            notPlayed: false,
+          },
+          {
+            id: F.joAlex,
+            firstTeamId: id("f", 40),
+            firstPartnerTeamId: id("f", 43),
+            secondTeamId: id("f", 41),
+            secondPartnerTeamId: id("f", 42),
+            score: null,
+            notPlayed: false,
+          },
         ],
         // Games banked: Nia 9 + 9 = 18, Alex 6 + 9 = 15, Jo 9 + 5 = 14, Ella 6 + 5 = 11.
         standings: [
@@ -809,15 +845,37 @@ export const fixtureStageDays: Record<string, Record<string, Schemas["Availabili
 export const fixtureGameScores: Record<string, Pick<Schemas["GetGameResponse"], "score" | "history">> = {
   // Alex entered it as Alex's win; Jo corrected the tiebreak the next morning.
   [FIXTURE_GAME_IDS.played]: {
-    score: { ...autumnScores.played, playedOn: "2026-10-08", submittedBy: alex.name, recordedByManager: false, submittedAt: "2026-10-08T19:40:00Z", version: 812 },
+    score: {
+      ...autumnScores.played,
+      playedOn: "2026-10-08",
+      submittedBy: alex.name,
+      recordedByManager: false,
+      submittedAt: "2026-10-08T19:40:00Z",
+      version: 812,
+    },
     history: [
-      { kind: "Corrected", by: jo.name, at: "2026-10-09T07:15:00Z", before: snapshot(alexFirst, "2026-10-08"), after: snapshot(autumnScores.played, "2026-10-08") },
+      {
+        kind: "Corrected",
+        by: jo.name,
+        at: "2026-10-09T07:15:00Z",
+        before: snapshot(alexFirst, "2026-10-08"),
+        after: snapshot(autumnScores.played, "2026-10-08"),
+      },
       { kind: "Entered", by: alex.name, at: "2026-10-08T19:40:00Z", before: null, after: snapshot(alexFirst, "2026-10-08") },
     ],
   },
   [FIXTURE_GAME_IDS.retirement]: {
-    score: { ...autumnScores.retirement, playedOn: "2026-10-12", submittedBy: jo.name, recordedByManager: false, submittedAt: "2026-10-12T18:05:00Z", version: 640 },
-    history: [{ kind: "Entered", by: jo.name, at: "2026-10-12T18:05:00Z", before: null, after: snapshot(autumnScores.retirement, "2026-10-12") }],
+    score: {
+      ...autumnScores.retirement,
+      playedOn: "2026-10-12",
+      submittedBy: jo.name,
+      recordedByManager: false,
+      submittedAt: "2026-10-12T18:05:00Z",
+      version: 640,
+    },
+    history: [
+      { kind: "Entered", by: jo.name, at: "2026-10-12T18:05:00Z", before: null, after: snapshot(autumnScores.retirement, "2026-10-12") },
+    ],
   },
   [G.joElla]: entered(score(1, 6, 3), "2026-11-04", jo.name, "2026-11-04T20:10:00Z"),
   [G.joNia]: entered(score(1, 6, 4), "2026-11-09", nia.name, "2026-11-09T21:00:00Z"),
@@ -828,7 +886,12 @@ export const fixtureGameScores: Record<string, Pick<Schemas["GetGameResponse"], 
   [F.joElla]: entered(score(2, 5, 9), "2026-11-12", alex.name, "2026-11-12T21:15:00Z"),
 };
 
-function entered(gameScore: Schemas["LadderGameScore"], playedOn: string, by: string, at: string): Pick<Schemas["GetGameResponse"], "score" | "history"> {
+function entered(
+  gameScore: Schemas["LadderGameScore"],
+  playedOn: string,
+  by: string,
+  at: string,
+): Pick<Schemas["GetGameResponse"], "score" | "history"> {
   return {
     score: { ...gameScore, playedOn, submittedBy: by, recordedByManager: false, submittedAt: at, version: 100 },
     history: [{ kind: "Entered", by, at, before: null, after: snapshot(gameScore, playedOn) }],

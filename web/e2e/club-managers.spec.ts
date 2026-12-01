@@ -6,9 +6,7 @@ import { asAdmin, logIn, personaEmail, uniqueName, userIdOf } from "./support/au
 // What these pages show is a refusal, the same for any Club, so there is nothing to review.
 test.use({ disableAutoSnapshot: true });
 
-test("a manager of one Club can't open another Club's League, whether or not they can see it", async ({
-  page,
-}, testInfo) => {
+test("a manager of one Club can't open another Club's League, whether or not they can see it", async ({ page }, testInfo) => {
   // Sign-in and several API calls: over the default timeout on a busy real-API run.
   test.slow();
   const email = personaEmail(testInfo, "elsewhere");

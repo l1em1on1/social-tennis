@@ -226,9 +226,7 @@ export function AvailabilityForm({
                       choice={day?.times ?? "Default"}
                       from={day?.times === "Window" ? day.from : null}
                       to={day?.times === "Window" ? day.to : null}
-                      onChange={(next) =>
-                        setEdits((current) => new Map(current).set(date, { ...next, choice: next.choice as DayTimes }))
-                      }
+                      onChange={(next) => setEdits((current) => new Map(current).set(date, { ...next, choice: next.choice as DayTimes }))}
                     />
                   </div>
                 </li>
