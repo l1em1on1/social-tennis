@@ -87,8 +87,8 @@ test("logging in lands on Home, and logging out ends the session", async ({ page
   await expectNoSeriousA11yViolations(page);
 
   await page.getByRole("link", { name: "Profiles" }).click();
-  const loggingOut = page.waitForResponse(
-    async (response) => /^(__Host-)?st_session=;/m.test((await response.headerValue("set-cookie")) ?? ""),
+  const loggingOut = page.waitForResponse(async (response) =>
+    /^(__Host-)?st_session=;/m.test((await response.headerValue("set-cookie")) ?? ""),
   );
   await page.getByRole("button", { name: "Log out" }).click();
   await expect(page).toHaveURL(/\/login$/);

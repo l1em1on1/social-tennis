@@ -64,11 +64,19 @@ function ClubManagerForms({
             <SubmitButton variant="secondary" pendingLabel="Saving…">
               {manages(club) ? (
                 <>
-                  Remove<span className="sr-only"> as manager of {club.name} ({who})</span>
+                  Remove
+                  <span className="sr-only">
+                    {" "}
+                    as manager of {club.name} ({who})
+                  </span>
                 </>
               ) : (
                 <>
-                  Make manager<span className="sr-only"> of {club.name} ({who})</span>
+                  Make manager
+                  <span className="sr-only">
+                    {" "}
+                    of {club.name} ({who})
+                  </span>
                 </>
               )}
             </SubmitButton>
@@ -98,10 +106,7 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
     notFound();
   }
   const search = typeof q === "string" ? q.trim() : "";
-  const start = Math.min(
-    MAX_OFFSET,
-    Math.max(0, Number.parseInt(typeof offset === "string" ? offset : "", 10) || 0),
-  );
+  const start = Math.min(MAX_OFFSET, Math.max(0, Number.parseInt(typeof offset === "string" ? offset : "", 10) || 0));
 
   // The Clubs first: only a Club that is listed filters, so what the page says of the filter is what the API was asked.
   const { data: clubList } = await api.GET("/clubs");
@@ -173,9 +178,9 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
 
       <Card title={`Users (${total})`}>
         <p className="mb-3 text-sm text-fg-muted">
-          A club&apos;s managers approve who joins it and run its leagues. Admins manage every club, and can do everything
-          on this page. A change takes effect straight away. Removing someone deletes their account; their players stay
-          in results as &ldquo;Former player&rdquo;.
+          A club&apos;s managers approve who joins it and run its leagues. Admins manage every club, and can do everything on this page. A
+          change takes effect straight away. Removing someone deletes their account; their players stay in results as &ldquo;Former
+          player&rdquo;.
         </p>
         <div className="mb-3">
           <SearchForm
@@ -250,8 +255,8 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
                 {!user.adminBySetting && (
                   <Sheet title={`Roles for ${who}`} triggerIcon="more" trigger={`Roles for ${user.email}`}>
                     <p className="text-fg-muted">
-                      A club&apos;s managers approve who joins it and run its leagues. An Admin manages every club, can create
-                      clubs, and can change anyone&apos;s roles, including yours.
+                      A club&apos;s managers approve who joins it and run its leagues. An Admin manages every club, can create clubs, and
+                      can change anyone&apos;s roles, including yours.
                     </p>
                     <ClubManagerForms user={user} who={who} clubs={clubList.clubs} />
                     {user.admin ? (
@@ -286,9 +291,8 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
                 {removable && (
                   <Sheet title={`Remove ${user.email}?`} triggerIcon="trash" triggerTone="danger" trigger={`Remove ${user.email}`}>
                     <p className="text-fg-muted">
-                      Their players show as &ldquo;Former player&rdquo; in results, so nobody else&apos;s scores change.
-                      They leave their clubs, and their sign-in ends. They can sign up again with this email, as a new
-                      account. This can&apos;t be undone.
+                      Their players show as &ldquo;Former player&rdquo; in results, so nobody else&apos;s scores change. They leave their
+                      clubs, and their sign-in ends. They can sign up again with this email, as a new account. This can&apos;t be undone.
                     </p>
                     <form action={deleteUser}>
                       <input type="hidden" name="userId" value={user.id} />

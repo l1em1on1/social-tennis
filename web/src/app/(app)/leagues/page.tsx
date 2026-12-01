@@ -64,8 +64,8 @@ function LadderState({ league }: { league: PlayerLeague }) {
   if (!stage) {
     return (
       <p className="mt-2 text-sm text-fg-muted">
-        {league.participantCount} {Number(league.participantCount) === 1 ? "player" : "players"}. The ladder appears when the
-        manager starts the league.
+        {league.participantCount} {Number(league.participantCount) === 1 ? "player" : "players"}. The ladder appears when the manager starts
+        the league.
       </p>
     );
   }
@@ -102,8 +102,8 @@ function NamedAsPartner({ league }: { league: PlayerLeague }) {
       <p className="text-sm">
         <Badge tone="warning">Asked with you</Badge>{" "}
         <span className="text-fg-muted">
-          {named.name} asked to join with you as partners {formatDate(named.requestedAt.slice(0, 10))}. A manager decides.
-          If you&apos;re not playing together, take it back.
+          {named.name} asked to join with you as partners {formatDate(named.requestedAt.slice(0, 10))}. A manager decides. If you&apos;re
+          not playing together, take it back.
         </span>
       </p>
       <TakeBack league={league} askerId={named.playerId} label={`Take back ${named.name}'s request to join ${league.name} with you`} />
@@ -116,15 +116,7 @@ function NamedAsPartner({ league }: { league: PlayerLeague }) {
  * asking. In a doubles League they may name a partner (#6), and someone may
  * have named them: either of the two can take that request back.
  */
-function JoinState({
-  league,
-  playerId,
-  partners,
-}: {
-  league: PlayerLeague;
-  playerId: string;
-  partners: LeaguePartner[] | undefined;
-}) {
+function JoinState({ league, playerId, partners }: { league: PlayerLeague; playerId: string; partners: LeaguePartner[] | undefined }) {
   const request = league.joinRequest;
   const asked = request?.partnerName ? ` with ${request.partnerName}` : "";
   if (request?.status === "Pending") {
@@ -242,10 +234,7 @@ export default async function LeaguesPage({ searchParams }: PageProps<"/leagues"
           {actingPlayer.name}&apos;s leagues
         </h2>
         {mine.length === 0 ? (
-          <EmptyState
-            title="Not in a league yet"
-            description="Ask to join one below, or wait for a manager to add you."
-          />
+          <EmptyState title="Not in a league yet" description="Ask to join one below, or wait for a manager to add you." />
         ) : (
           mine.map((league) => (
             <Card key={league.id} title={league.name} aria-label={league.name} aside={<Badge tone="accent">Joined</Badge>}>
@@ -299,11 +288,7 @@ export default async function LeaguesPage({ searchParams }: PageProps<"/leagues"
               <div className="flex flex-col gap-3">
                 <div>
                   <LeagueFacts league={league} />
-                  {league.stage && (
-                    <p className="text-sm text-fg-muted">
-                      Started. Anyone joining now waits for a place on the ladder.
-                    </p>
-                  )}
+                  {league.stage && <p className="text-sm text-fg-muted">Started. Anyone joining now waits for a place on the ladder.</p>}
                 </div>
                 <JoinState league={league} playerId={actingPlayer.id} partners={partnersOf.get(league.id)} />
               </div>
@@ -311,9 +296,7 @@ export default async function LeaguesPage({ searchParams }: PageProps<"/leagues"
           ))
         )}
         {viewer.players.length > 1 && (
-          <p className="text-sm text-fg-muted">
-            Showing {actingPlayer.name}. Switch player at the top to see someone else&apos;s leagues.
-          </p>
+          <p className="text-sm text-fg-muted">Showing {actingPlayer.name}. Switch player at the top to see someone else&apos;s leagues.</p>
         )}
       </section>
     </>

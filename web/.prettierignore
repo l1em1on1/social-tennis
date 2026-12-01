@@ -1,0 +1,8 @@
+# Generated: openapi-typescript writes it, and CI's drift check compares it byte for byte.
+src/lib/api/schema.d.ts
+next-env.d.ts
+package-lock.json
+# Build and test output.
+storybook-static/
+playwright-report/
+test-results/

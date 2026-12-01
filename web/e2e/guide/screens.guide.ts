@@ -116,7 +116,10 @@ async function shot(page: Page, name: string, { top, ring }: { top?: Locator; ri
 }
 
 const card = (page: Page, title: string | RegExp) =>
-  page.locator("section").filter({ has: page.getByRole("heading", { level: 2, name: title }) }).first();
+  page
+    .locator("section")
+    .filter({ has: page.getByRole("heading", { level: 2, name: title }) })
+    .first();
 
 test("the guides' screenshots", async ({ browser }) => {
   mkdirSync(OUT, { recursive: true });
@@ -241,7 +244,10 @@ test("the guides' screenshots", async ({ browser }) => {
   await jo.getByLabel("Starts").fill(starts);
   await jo.getByLabel("Ends").fill(ends);
   await shot(jo, "league-02-new");
-  await shot(jo, "league-03-format", { top: jo.getByRole("group", { name: "Standings" }), ring: jo.getByRole("button", { name: "Create League" }) });
+  await shot(jo, "league-03-format", {
+    top: jo.getByRole("group", { name: "Standings" }),
+    ring: jo.getByRole("button", { name: "Create League" }),
+  });
   await jo.getByRole("button", { name: "Create League" }).click();
   await expect(jo.getByRole("heading", { name: LEAGUE, level: 1 })).toBeVisible();
   const leaguePath = new URL(jo.url()).pathname;
@@ -301,9 +307,7 @@ test("the guides' screenshots", async ({ browser }) => {
   const games = ladder.divisions.flatMap((division) =>
     division.games.map((game) => ({
       id: game.id,
-      sides: [game.firstTeamId, game.secondTeamId].map(
-        (team) => division.competitors.find((entry) => entry.teamId === team)!.players[0],
-      ),
+      sides: [game.firstTeamId, game.secondTeamId].map((team) => division.competitors.find((entry) => entry.teamId === team)!.players[0]),
     })),
   );
   const gameOf = (one: string, two: string) => {
@@ -321,7 +325,10 @@ test("the guides' screenshots", async ({ browser }) => {
   await enter.click();
   await expect(alex.getByRole("heading", { name: "Enter score" })).toBeVisible();
   const games6 = async (page: Page, name: string, count: number) => {
-    const more = page.getByRole("group", { name: new RegExp(`, ${name}$`) }).first().getByRole("button", { name: "One more" });
+    const more = page
+      .getByRole("group", { name: new RegExp(`, ${name}$`) })
+      .first()
+      .getByRole("button", { name: "One more" });
     for (let n = 0; n < count; n++) await more.click();
   };
   await games6(alex, people.alex.name, 6);

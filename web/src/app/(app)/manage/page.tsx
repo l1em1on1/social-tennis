@@ -60,9 +60,7 @@ function ClubLeagues({
         Leagues ({club.leagues.length})
       </h3>
       {club.leagues.length === 0 ? (
-        <p className="text-sm text-fg-muted">
-          {club.canManage ? "No leagues yet." : "You don't run a league here yet."}
-        </p>
+        <p className="text-sm text-fg-muted">{club.canManage ? "No leagues yet." : "You don't run a league here yet."}</p>
       ) : (
         <ul className="divide-y divide-border">
           {club.leagues.map((league) => (
@@ -73,9 +71,7 @@ function ClubLeagues({
                 </Link>
                 <div className="flex gap-1">
                   {league.stage && <Badge tone="success">Started</Badge>}
-                  {Number(league.pendingRequestCount) > 0 && (
-                    <Badge tone="warning">{`${league.pendingRequestCount} asking`}</Badge>
-                  )}
+                  {Number(league.pendingRequestCount) > 0 && <Badge tone="warning">{`${league.pendingRequestCount} asking`}</Badge>}
                 </div>
               </div>
               <p className="text-sm text-fg-muted">
@@ -105,8 +101,7 @@ function ClubManagers({ club }: { club: { id: string; roles: components["schemas
         Managers ({club.roles.length})
       </h3>
       <p className="text-sm text-fg-muted">
-        Managers run the club, and an Admin chooses them. League managers create leagues, and run those they create or
-        are given.
+        Managers run the club, and an Admin chooses them. League managers create leagues, and run those they create or are given.
       </p>
       <ul className="divide-y divide-border">
         {club.roles.map((role) => (
@@ -114,9 +109,7 @@ function ClubManagers({ club }: { club: { id: string; roles: components["schemas
             {/* The email is all that says who they are: never cut short. */}
             <div className="flex min-w-0 flex-1 flex-col items-start gap-1">
               <p className="text-sm break-all">{role.email}</p>
-              <Badge tone={role.role === "Manager" ? "accent" : undefined}>
-                {role.role === "Manager" ? "Manager" : "League manager"}
-              </Badge>
+              <Badge tone={role.role === "Manager" ? "accent" : undefined}>{role.role === "Manager" ? "Manager" : "League manager"}</Badge>
             </div>
             {role.role === "LeagueManager" && (
               <form action={removeLeagueManagerRole}>
@@ -190,9 +183,8 @@ export default async function ManagePage({ searchParams }: PageProps<"/manage">)
       )}
       {typeof invited === "string" && (
         <p role="status" className="rounded-md border border-border bg-surface-muted px-4 py-3 text-sm">
-          All set! <strong>{invited}</strong> is pre-approved. If they have a player already, they&apos;re in the club now.
-          If not, they&apos;re in as soon as they sign in with that address and save their name. We don&apos;t email them,
-          so let them know.
+          All set! <strong>{invited}</strong> is pre-approved. If they have a player already, they&apos;re in the club now. If not,
+          they&apos;re in as soon as they sign in with that address and save their name. We don&apos;t email them, so let them know.
         </p>
       )}
 
@@ -317,15 +309,18 @@ export default async function ManagePage({ searchParams }: PageProps<"/manage">)
                                 trigger={`Role for ${email}`}
                               >
                                 <p className="text-fg-muted">
-                                  A league manager creates leagues at {club.name}, and runs those they create or are given.
-                                  They don&apos;t manage the club or its members.
+                                  A league manager creates leagues at {club.name}, and runs those they create or are given. They don&apos;t
+                                  manage the club or its members.
                                 </p>
                                 <form action={grantLeagueManagerRole}>
                                   <input type="hidden" name="clubId" value={club.id} />
                                   <input type="hidden" name="userId" value={held[0].userId} />
                                   <SubmitButton fullWidth pendingLabel="Saving…">
                                     Make league manager
-                                    <span className="sr-only"> of {club.name} ({email})</span>
+                                    <span className="sr-only">
+                                      {" "}
+                                      of {club.name} ({email})
+                                    </span>
                                   </SubmitButton>
                                 </form>
                               </Sheet>
@@ -339,13 +334,17 @@ export default async function ManagePage({ searchParams }: PageProps<"/manage">)
                                   <span className="font-medium">{member.name}</span>
                                   <span className="text-sm text-fg-muted">
                                     {" · "}
-                                    {[member.level === null ? null : `Level ${member.level}`, member.gender]
-                                      .filter(Boolean)
-                                      .join(" · ") || "No level or gender yet"}
+                                    {[member.level === null ? null : `Level ${member.level}`, member.gender].filter(Boolean).join(" · ") ||
+                                      "No level or gender yet"}
                                   </span>
                                 </p>
                                 {/* Behind a sheet: removing is one tap away from a name in a list. */}
-                                <Sheet title={`Remove ${member.name}?`} triggerIcon="trash" triggerTone="danger" trigger={`Remove ${member.name}`}>
+                                <Sheet
+                                  title={`Remove ${member.name}?`}
+                                  triggerIcon="trash"
+                                  triggerTone="danger"
+                                  trigger={`Remove ${member.name}`}
+                                >
                                   <p className="text-fg-muted">
                                     {member.name} won&apos;t be a member of {club.name} any more. They can ask to join again.
                                   </p>

@@ -19,16 +19,7 @@ export function ClubNameForm({ id, submitLabel, club }: ClubNameFormProps) {
     <form action={club ? renameClub : createClub} className="flex flex-col gap-4">
       {club && <input type="hidden" name="clubId" value={club.id} />}
       <Field id={id} label="Club name">
-        {(control) => (
-          <Input
-            {...control}
-            name="name"
-            required
-            maxLength={NAME_MAX_LENGTH}
-            autoComplete="off"
-            defaultValue={club?.name}
-          />
-        )}
+        {(control) => <Input {...control} name="name" required maxLength={NAME_MAX_LENGTH} autoComplete="off" defaultValue={club?.name} />}
       </Field>
       <SubmitButton fullWidth pendingLabel="Saving…">
         {submitLabel}
