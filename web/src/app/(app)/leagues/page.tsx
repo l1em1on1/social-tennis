@@ -22,11 +22,11 @@ const isDoubles = (league: PlayerLeague) => ["DoublesMen", "DoublesWomen", "Doub
 
 /** Why asking with a partner didn't go through (#6), from `askToJoinLeague`. */
 const REFUSALS: Record<JoinRefusal, string> = {
-  "partner-in-a-team": "They've got a partner in this league already. Pick someone else, or ask alone.",
+  "partner-in-a-team": "That partner's got a partner in this league already. Pick someone else, or ask alone.",
   "partner-in-a-request":
-    "They're in a request to join this league already, their own or someone else's. Once it's decided or taken back, try again.",
+    "That partner's in a request to join this league already, their own or someone else's. Once it's decided or taken back, try again.",
   "named-as-partner": "Someone's already asked to join this league with you. Take that back first if you'd rather ask yourself.",
-  "partner-gone": "They're not a member of the club any more. Pick someone else.",
+  "partner-gone": "That partner isn't a member of the club any more. Pick someone else.",
 };
 
 function LeagueFacts({ league }: { league: PlayerLeague }) {

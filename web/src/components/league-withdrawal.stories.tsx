@@ -86,6 +86,21 @@ export const Pending: Story = {
   },
 };
 
+/** Doubles: either partner may have asked (#302 review), so it doesn't say which. */
+export const PendingDoubles: Story = {
+  args: {
+    league: {
+      ...running,
+      type: "DoublesMix",
+      partnerName: "Sam Lee",
+      withdrawal: { status: "Pending", requestedAt: "2026-12-10T09:00:00Z", decidedAt: null },
+    },
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText(/You or Sam Lee asked on 10 Dec 2026\. A manager decides\./)).toBeVisible();
+  },
+};
+
 /** A Manager said no: it says so, and the Player can still ask again. */
 export const Declined: Story = {
   args: {

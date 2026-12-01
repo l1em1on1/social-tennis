@@ -46,7 +46,10 @@ export function LeagueWithdrawal({ league, playerId }: { league: PlayerLeague; p
       <div className="mt-3 flex flex-col gap-2">
         <p className="text-sm">
           <Badge tone="warning">Asked to leave</Badge>{" "}
-          <span className="text-fg-muted">You asked on {day(withdrawal.requestedAt)}. A manager decides.</span>
+          <span className="text-fg-muted">
+            {/* The Team's request: either partner may have asked (#302 review). */}
+            {partnerName ? `You or ${partnerName}` : "You"} asked on {day(withdrawal.requestedAt)}. A manager decides.
+          </span>
         </p>
         <form action={cancelWithdrawal}>
           <input type="hidden" name="leagueId" value={league.id} />
