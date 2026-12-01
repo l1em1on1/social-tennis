@@ -53,7 +53,7 @@ test("pages run under the policy with no violations", async ({ page }, testInfo)
 
 test("the login page shows back only an email address, never other text", async ({ page }) => {
   await page.goto("/login?sent=someone%40example.com");
-  await expect(page.getByText("A sign-in link is on its way to someone@example.com.")).toBeVisible();
+  await expect(page.getByText("We've sent a sign-in link to someone@example.com.")).toBeVisible();
 
   await page.goto(`/login?sent=${encodeURIComponent("Your account is locked. Call 0800 000 000")}`);
   await expect(page.getByRole("heading", { name: "Check your email" })).toHaveCount(0);

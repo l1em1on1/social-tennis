@@ -12,7 +12,8 @@ Write as a friendly **club-mate** sorting out the games: warm and relaxed, a lit
 - **Use the member's own words for what they do and see:** "your usual week", "changed", "pick", "games". The words the app works with inside ("default", "window", a day that "takes" a time) stay in the code.
 - **Buttons say what the member gets, in their own words:** "Save my days", "Save my week".
 - **Confirmations open warm:** "Got it!", "All set!", then what changed for them. One exclamation mark per message.
-- **Errors say "Hmm, that didn't save".** Then say what happened in plain words, and what to do next: "One of your times is missing or ends before it starts. Fix it and try again." When something changed under them, the world moved, not the member: "Things moved while you were picking. Have a look and save again."
+- **Errors say plainly what didn't work:** "That didn't save", "That link didn't work". No "Hmm" or other filler: it adds nothing (owner, 2026-12-01, #299). Then say what happened in plain words, and what to do next: "One of your times is missing or ends before it starts. Fix it and try again." When something changed under them, the world moved, not the member: "Things moved while you were picking. Have a look and save again."
+- **Say what's true, and only that.** A message names a cause only when it's the only one ("It may be used already, too old, or cut short"), and promises nothing the app doesn't do ("a manager will take a look", not "will let you in").
 - **A link gets a line of its own** rather than trailing a sentence. Beside other text it breaks in two on a phone.
 
 ## Examples
@@ -25,9 +26,18 @@ These are from #285. Each "before" is the plain or robotic version it replaced.
 | Default times · the time a day you pick in a league takes | Your usual week · The times you can normally play each day |
 | Tick the days you could play. Each takes your default time for its weekday, or give it its own. | Which days could you play? Tick them and we'll use your usual times. If a day's different, just change it. |
 | Saved. Your games show the days and times that suit everyone. | Got it! Your games now show the days that work for everyone. |
-| That didn't save. The Stage changed meanwhile. These are the days it takes now. | Hmm, that didn't save. Things moved while you were picking. Have a look and save again. |
+| That didn't save. The Stage changed meanwhile. These are the days it takes now. | That didn't save. Things moved while you were picking. Have a look and save again. |
 | Save default times | Save my week |
 | default · own time | usual · changed |
+
+These are the owner's picks from #299 (2026-12-01), signing in and joining:
+
+| Before | After |
+| --- | --- |
+| Press the button to sign in on this device. | Nearly there! Tap Sign in to finish signing in on this device. |
+| Alex is a member · Alex is in Riverside already. | You're all set · Alex is a member of Riverside already. Your leagues and games are on Home. |
+| Open this link to sign in to Hits & Giggles: (the email) | Tap the link below to sign in to Hits & Giggles: |
+| A sign-in link is on its way to you@…. It works once and expires shortly. | We've sent a sign-in link to you@…. It works once, and only for a few minutes. |
 
 ## Where the voice leaves room
 

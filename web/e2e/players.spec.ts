@@ -78,7 +78,7 @@ test("a Player asks to join through the Club's link, and is a member once a Mana
   await expect(page.getByRole("heading", { name: "Waiting to join" })).toHaveCount(0);
   await expect(page.getByText("No games yet")).toBeVisible();
   await page.goto(path);
-  await expect(page.getByRole("heading", { name: `${robin} is a member` })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "You're all set" })).toBeVisible();
   await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Profiles" }).click();
   await expect(page.getByText(`Member of ${clubName}`, { exact: true })).toBeVisible();
   await expectNoSeriousA11yViolations(page);

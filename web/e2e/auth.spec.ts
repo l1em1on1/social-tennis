@@ -66,7 +66,7 @@ test.describe("after asking for a link", () => {
 test("a sign-in address with no token goes back to the login page", async ({ page }) => {
   await page.goto("/auth/verify");
   await expect(page).toHaveURL(/\/login\?error=invalid-link$/);
-  await expect(page.getByText("That sign-in link has expired")).toBeVisible();
+  await expect(page.getByText("That link didn't work")).toBeVisible();
 });
 
 test("a link a mail scanner has already fetched still signs the User in", async ({ page }, testInfo) => {

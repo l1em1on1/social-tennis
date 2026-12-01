@@ -48,10 +48,7 @@ export default async function DefaultTimesPage({ params, searchParams }: PagePro
         </p>
       )}
       {saved === "invalid" && (
-        <ErrorState
-          title="Hmm, that didn't save"
-          description="One of your times is missing or ends before it starts. Fix it and try again."
-        />
+        <ErrorState title="That didn't save" description="One of your times is missing or ends before it starts. Fix it and try again." />
       )}
       <DefaultTimesForm
         key={data.days.map((day) => `${day.weekday}|${day.from}|${day.to}`).join(",")}

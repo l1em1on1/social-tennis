@@ -7,8 +7,8 @@ export default function NotFound() {
       <h1 className="text-4xl leading-none font-black">Page not found</h1>
       <EmptyState
         title="Nothing here"
-        description="This page doesn't exist, or it's not available to you."
-        action={<ButtonLink href="/">Go home</ButtonLink>}
+        description="This page doesn't exist, or it isn't yours to see."
+        action={<ButtonLink href="/">Go to Home</ButtonLink>}
       />
     </main>
   );
