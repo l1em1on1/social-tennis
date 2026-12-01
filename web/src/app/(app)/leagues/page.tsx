@@ -312,7 +312,7 @@ export default async function LeaguesPage({ searchParams }: PageProps<"/leagues"
         )}
         {viewer.players.length > 1 && (
           <p className="text-sm text-fg-muted">
-            These are {actingPlayer.name}&apos;s leagues. To see someone else&apos;s, switch player at the top.
+            You&apos;re looking as {actingPlayer.name}. To see someone else&apos;s leagues, switch player at the top.
           </p>
         )}
       </section>
