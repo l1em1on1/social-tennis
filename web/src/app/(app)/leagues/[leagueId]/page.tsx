@@ -143,11 +143,17 @@ export default async function LadderPage({ params, searchParams }: PageProps<"/l
       )}
 
       {tie === "changed" && (
-        <ErrorState title="Hmm, that didn't save" description="Things moved while you were picking: the tie changed, or the Stage closed. Here's how it stands now." />
+        <ErrorState
+          title="Hmm, that didn't save"
+          description="Things moved while you were picking: the tie changed, or the Stage closed. Here's how it stands now."
+        />
       )}
       {tie === "pick" && <ErrorState title="Hmm, that didn't save" description="Pick who goes, then save again." />}
       {tie === "invalid" && (
-        <ErrorState title="Hmm, that didn't save" description="Pick one of the players who are level, and not one already going the other way." />
+        <ErrorState
+          title="Hmm, that didn't save"
+          description="Pick one of the players who are level, and not one already going the other way."
+        />
       )}
 
       {mine ? (
