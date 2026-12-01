@@ -65,7 +65,9 @@ export default async function CloseStagePage({ params, searchParams }: PageProps
         <h1 className="text-4xl leading-none font-black">Close Stage {Number(stage.number)}</h1>
         <p className="text-fg-muted">
           {formatDates(stage.startDate, stage.endDate)}
-          {close.heldUp ? `. It ended on ${formatDate(stage.endDate)}.` : `. It runs to ${formatDate(stage.endDate)}: closing early is fine.`}
+          {close.heldUp
+            ? `. It ended on ${formatDate(stage.endDate)}.`
+            : `. It runs to ${formatDate(stage.endDate)}: closing early is fine.`}
         </p>
       </div>
 
@@ -105,10 +107,9 @@ export default async function CloseStagePage({ params, searchParams }: PageProps
                 rank: Number(standing.rank),
                 withdrawn: division.competitors.some((competitor) => competitor.teamId === standing.teamId && competitor.withdrawn),
                 // Points first where they rank (#214): "5 pts, 2–0, +5". In Foursomes, the games banked that rank them (#14).
-                record:
-                  foursomes
-                    ? `${Number(standing.gamesFor)} games${marked ? ` · the players say ${marked.place === "Up" ? "up" : "down"}` : ""}`
-                    : `${standing.points != null ? `${Number(standing.points)} pts, ` : ""}${Number(standing.won)}–${Number(standing.lost)}, ${difference > 0 ? "+" : ""}${difference}`,
+                record: foursomes
+                  ? `${Number(standing.gamesFor)} games${marked ? ` · the players say ${marked.place === "Up" ? "up" : "down"}` : ""}`
+                  : `${standing.points != null ? `${Number(standing.points)} pts, ` : ""}${Number(standing.won)}–${Number(standing.lost)}, ${difference > 0 ? "+" : ""}${difference}`,
               };
             }),
             // Ties still open, and those the Players marked, which the Manager can still reorder.

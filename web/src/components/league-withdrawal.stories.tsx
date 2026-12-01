@@ -104,7 +104,9 @@ export const Withdrawn: Story = {
   },
   play: async ({ canvas }) => {
     await expect(canvas.getByText("Withdrawn")).toBeVisible();
-    await expect(canvas.getByText(/You left this league on 11 Dec 2026\. The place stays on the ladder until Stage 1 closes/)).toBeVisible();
+    await expect(
+      canvas.getByText(/You left this league on 11 Dec 2026\. The place stays on the ladder until Stage 1 closes/),
+    ).toBeVisible();
     await expect(canvas.queryByRole("button")).toBeNull();
   },
 };
@@ -143,7 +145,11 @@ export const Ended: Story = {
 /** Withdrawn in the last Stage, after it closed: no "until Stage 1 closes", only that results stay. */
 export const WithdrawnInAnEndedLeague: Story = {
   args: {
-    league: { ...running, ended: true, withdrawal: { status: "Accepted", requestedAt: "2026-12-10T09:00:00Z", decidedAt: "2026-12-11T18:00:00Z" } },
+    league: {
+      ...running,
+      ended: true,
+      withdrawal: { status: "Accepted", requestedAt: "2026-12-10T09:00:00Z", decidedAt: "2026-12-11T18:00:00Z" },
+    },
   },
   play: async ({ canvas }) => {
     await expect(canvas.getByText(/You left this league on 11 Dec 2026\. Results already played stay\./)).toBeVisible();

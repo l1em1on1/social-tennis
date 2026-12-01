@@ -101,7 +101,10 @@ export function StageCloseForm({
   const tooSmall =
     next && !foursomes
       ? next
-          .map((division, index) => ({ number: index + 1, size: division.filter((id) => !withdrawnIds.has(id) || replacements[id]).length }))
+          .map((division, index) => ({
+            number: index + 1,
+            size: division.filter((id) => !withdrawnIds.has(id) || replacements[id]).length,
+          }))
           .filter((division) => division.size < 2)
       : [];
   // What to tell the Manager for such a Division: nobody waits at all, or everyone waiting is already joining or
@@ -158,7 +161,10 @@ export function StageCloseForm({
                     const canUp = tie !== undefined && at > 0 && tie.includes(orders[d][at - 1]);
                     const canDown = tie !== undefined && at < orders[d].length - 1 && tie.includes(orders[d][at + 1]);
                     return (
-                      <li key={teamId} className={cx("flex items-center justify-between gap-2 py-1.5 text-sm", tie && "bg-warning-muted -mx-2 px-2")}>
+                      <li
+                        key={teamId}
+                        className={cx("flex items-center justify-between gap-2 py-1.5 text-sm", tie && "-mx-2 bg-warning-muted px-2")}
+                      >
                         <span className="min-w-0 break-words">
                           <span className="text-fg-muted">{at + 1}.</span> <span className="font-medium">{team.name}</span>{" "}
                           <span className="text-fg-muted">· {team.record}</span>
@@ -195,7 +201,9 @@ export function StageCloseForm({
 
       {!ends && withdrawn.length > 0 && (
         <fieldset className="flex flex-col gap-3 rounded-md border border-border bg-surface p-4">
-          <legend className="px-1 text-base font-semibold">{foursomes ? "Places left by withdrawn players" : "Places left by withdrawn Teams"}</legend>
+          <legend className="px-1 text-base font-semibold">
+            {foursomes ? "Places left by withdrawn players" : "Places left by withdrawn Teams"}
+          </legend>
           {tooSmall.map((division) => (
             <ErrorState
               key={division.number}
@@ -211,7 +219,11 @@ export function StageCloseForm({
           ))}
           {tooFewWaiting && (
             <ErrorState
-              title={replaceable.length === 0 ? "Nobody is waiting for a place" : `Only ${replaceable.length} waiting for ${withdrawn.length} places`}
+              title={
+                replaceable.length === 0
+                  ? "Nobody is waiting for a place"
+                  : `Only ${replaceable.length} waiting for ${withdrawn.length} places`
+              }
               description="Add a player to the league on its page first, then come back to close the Stage."
             />
           )}
@@ -260,7 +272,9 @@ export function StageCloseForm({
       {!ends && waiting.length > 0 && (
         <fieldset className="flex flex-col gap-2 rounded-md border border-border bg-surface p-4">
           <legend className="px-1 text-base font-semibold">Teams waiting for a place</legend>
-          <p className="text-sm text-fg-muted">Ticked Teams start Stage {stageNumber + 1} at the bottom of Division {divisions.length}.</p>
+          <p className="text-sm text-fg-muted">
+            Ticked Teams start Stage {stageNumber + 1} at the bottom of Division {divisions.length}.
+          </p>
           {waiting.map((team) => (
             <label key={team.teamId} className="flex min-h-11 items-center gap-3 text-sm">
               <input
@@ -289,10 +303,22 @@ export function StageCloseForm({
             error={state.errors.nextStartDate?.join(" ")}
           >
             {(control) => (
-              <Input {...control} type="date" name="nextStartDate" value={startDate} onChange={(event) => setStartDate(event.target.value)} required />
+              <Input
+                {...control}
+                type="date"
+                name="nextStartDate"
+                value={startDate}
+                onChange={(event) => setStartDate(event.target.value)}
+                required
+              />
             )}
           </Field>
-          <Field id="nextEndDate" label="Ends" hint={`The League ends on ${formatDate(leagueEnd)}.`} error={state.errors.nextEndDate?.join(" ")}>
+          <Field
+            id="nextEndDate"
+            label="Ends"
+            hint={`The League ends on ${formatDate(leagueEnd)}.`}
+            error={state.errors.nextEndDate?.join(" ")}
+          >
             {(control) => (
               <Input
                 {...control}

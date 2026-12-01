@@ -52,12 +52,7 @@ export function PlayerSwitcher({ viewer }: { viewer: Viewer }) {
             <li key={player.id}>
               <form action={switchActingPlayer}>
                 <input type="hidden" name="playerId" value={player.id} />
-                <SubmitButton
-                  aria-pressed={current}
-                  variant={current ? "primary" : "secondary"}
-                  fullWidth
-                  className="justify-between"
-                >
+                <SubmitButton aria-pressed={current} variant={current ? "primary" : "secondary"} fullWidth className="justify-between">
                   {player.name}
                   {current && <Badge tone="accent">Current</Badge>}
                 </SubmitButton>

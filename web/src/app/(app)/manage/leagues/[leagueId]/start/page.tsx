@@ -85,9 +85,7 @@ export default async function StartLeaguePage({ params, searchParams }: PageProp
           description="Things moved while you were looking: someone was added, paired or removed, so nothing started. Here's the ladder as it is now."
         />
       )}
-      {error === "ladder" && (
-        <ErrorState title="Hmm, that ladder didn't work" description="Put at least two on the ladder, each once." />
-      )}
+      {error === "ladder" && <ErrorState title="Hmm, that ladder didn't work" description="Put at least two on the ladder, each once." />}
       {competitors.length < 2 ? (
         <ErrorState
           // In doubles the ladder is Teams: with players to pair, it's teams that are missing (#306 review).

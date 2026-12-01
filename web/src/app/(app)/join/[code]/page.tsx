@@ -76,8 +76,8 @@ export default async function JoinPage({ params, searchParams }: PageProps<"/joi
       ) : membership ? (
         <Card title="Waiting for approval">
           <p className="text-fg-muted">
-            {actingPlayer.name}&apos;s request to join {club.clubName} is with the club&apos;s manager. Once you&apos;re in,
-            your leagues and games show on Home.
+            {actingPlayer.name}&apos;s request to join {club.clubName} is with the club&apos;s manager. Once you&apos;re in, your leagues
+            and games show on Home.
           </p>
         </Card>
       ) : (
@@ -91,9 +91,7 @@ export default async function JoinPage({ params, searchParams }: PageProps<"/joi
             </SubmitButton>
           </form>
           {viewer.players.length > 1 && (
-            <p className="mt-3 text-sm text-fg-muted">
-              Asking as {actingPlayer.name}. Switch player at the top to ask as someone else.
-            </p>
+            <p className="mt-3 text-sm text-fg-muted">Asking as {actingPlayer.name}. Switch player at the top to ask as someone else.</p>
           )}
         </Card>
       )}
