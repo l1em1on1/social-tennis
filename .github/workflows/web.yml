@@ -5,18 +5,22 @@
 #           holds no mock code (ADR-0033), and a scan that fails on a fixable
 #           critical vulnerability (#114).
 #   e2e   — Playwright: what the app does against the real stack, and each
-#           screen against the mock's fixed data (ADR-0014, #234); the
-#           screens' DOM snapshots go to Chromatic for visual
-#           review (ADR-0015). Skipped while CHROMATIC_PROJECT_TOKEN is unset.
+#           screen against the mock's fixed data (ADR-0014, #234). It keeps the
+#           screens' DOM snapshots for the publish job.
 #
 #   lint  — ESLint, then Prettier's check of the layout (ADR-0037). `next
 #           build` stopped linting in Next.js 16, so nothing else runs it. The
 #           job keeps its name: branch protection requires "lint (eslint)".
 #
 #   storybook — builds and type-checks the component stories, checks each
-#           one's accessibility in light and dark (#232), then sends them to
-#           Chromatic's Storybook project (#46; that step is skipped while
-#           CHROMATIC_STORYBOOK_PROJECT_TOKEN is unset).
+#           one's accessibility in light and dark (#232), and keeps the build
+#           for the publish job.
+#
+#   chromatic — sends the screens and the stories to Chromatic for visual
+#           review (ADR-0015, #46). On a PR it waits for the owner's approval
+#           (the chromatic-review environment), so a push that isn't ready for
+#           review spends no snapshots; on main it runs at once. Skipped while
+#           the projects' tokens are unset.
 #
 # Runs on every PR and every push to main, and decides per job whether the
 # change touches it (ADR-0002). api/** counts, because the e2e job runs the
@@ -113,37 +117,22 @@ jobs:
     needs: changes
     if: ${{ !cancelled() && needs.changes.outputs.run != 'false' }}
     runs-on: ubuntu-latest
-    env:
-      CHROMATIC_PROJECT_TOKEN: ${{ secrets.CHROMATIC_PROJECT_TOKEN }}
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
-          # Chromatic finds baselines through git history: full history, and on
-          # a PR the head commit rather than GitHub's ephemeral merge commit
-          # (Chromatic docs, "Run with caution when using the pull_request event").
-          fetch-depth: 0
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
       - name: Build the e2e stack (web-e2e, web-mock, mock-api, api)
         run: docker compose --profile e2e build
       - name: Run Playwright in its compose service
         run: docker compose --profile e2e run --rm e2e
-      - name: Publish the snapshots to Chromatic
-        # Visual changes don't fail this job; Chromatic's own "UI Tests: social-tennis"
-        # check on the PR holds the merge until they're accepted there.
-        if: env.CHROMATIC_PROJECT_TOKEN != ''
-        env:
-          CHROMATIC_BRANCH: ${{ github.event.pull_request.head.ref || github.ref_name }}
-          CHROMATIC_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
-          CHROMATIC_SLUG: ${{ github.repository }}
-          # On main, accepted automatically (ADR-0015), unless Dependabot's
-          # merge: its PR had no visual review (#158), so its build waits in
-          # Chromatic to be reviewed there, before anything else is merged.
-          AUTO_ACCEPT: ${{ github.event_name == 'push' && github.event.head_commit.author.name != 'dependabot[bot]' }}
-        run: |
-          accept=()
-          if [ "$AUTO_ACCEPT" = true ]; then accept=(--auto-accept-changes main); fi
-          docker compose --profile e2e run --rm --no-deps chromatic \
-            npx chromatic --playwright --exit-zero-on-changes "${accept[@]}"
+      # The screens' DOM archives, which the mock project wrote: the chromatic job publishes them.
+      - name: Keep the screens' snapshots for Chromatic
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: chromatic-archives
+          path: web/test-results/chromatic-archives/
+          if-no-files-found: error
+          retention-days: 7
       - name: Service logs
         if: failure()
         run: docker compose --profile e2e logs web-e2e web-mock mock-api api
@@ -157,32 +146,19 @@ jobs:
             web/test-results/
           retention-days: 7
 
-  # On main, both Chromatic uploads accept their changes automatically
-  # (`--auto-accept-changes main` when AUTO_ACCEPT, here and in the e2e
-  # job), in CI only, so a local publish from main is never accepted
-  # unreviewed; nor is a Dependabot merge, whose PR had no visual review: a squash
-  # merge's commit isn't a descendant of the PR's, so the baselines accepted
-  # on the PR don't carry to main otherwise (Chromatic docs, "GitHub
-  # squash/rebase merge and the main branch"; ADR-0015).
-  #
   # Component stories, light and dark at 360px (#46). Built, type-checked and
   # checked with axe on every web change, so a broken story, a play that throws
-  # or a failing contrast fails here (#232). Published to Chromatic's
-  # Storybook project, a second project beside the Playwright one (Chromatic
-  # docs, "combine stories and E2E"), once CHROMATIC_STORYBOOK_PROJECT_TOKEN
-  # is set; skipped until then.
+  # or a failing contrast fails here (#232). The chromatic job publishes them to
+  # Chromatic's Storybook project, a second project beside the Playwright one
+  # (Chromatic docs, "combine stories and E2E").
   storybook:
-    name: storybook (build, and publish to Chromatic)
+    name: storybook (build and check)
     needs: changes
     if: ${{ !cancelled() && needs.changes.outputs.run != 'false' }}
     runs-on: ubuntu-latest
-    env:
-      CHROMATIC_STORYBOOK_PROJECT_TOKEN: ${{ secrets.CHROMATIC_STORYBOOK_PROJECT_TOKEN }}
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
-          # As the e2e job: full history and the PR's head commit, for baselines.
-          fetch-depth: 0
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
       - name: Build Storybook in its compose service
         run: docker compose --profile storybook run --rm --no-deps storybook npm run build-storybook
@@ -202,17 +178,79 @@ jobs:
       # "UI Tests: social-tennis_storybook" check is then never reported.
       - name: Check every story's accessibility, in light and dark
         run: docker compose --profile storybook run --rm --no-deps storybook npm run test-storybook
+      # The built stories, with TurboSnap's stats file: the chromatic job publishes them.
+      - name: Keep the built stories for Chromatic
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: storybook-static
+          path: web/storybook-static/
+          if-no-files-found: error
+          retention-days: 7
+
+  # Publishes both to Chromatic, after both have passed: the screens to the
+  # Playwright project and the stories to the Storybook project. On a PR it
+  # waits for the owner's approval in the chromatic-review environment
+  # (required reviewers), so pushes that aren't ready for review (a rebase,
+  # a fix in progress) spend no snapshots, and a newer push cancels the wait.
+  # Until it's approved, Chromatic's required "UI Tests" checks aren't
+  # reported, so the PR can't merge. On main it runs at once (the chromatic
+  # environment has no reviewers), as the baselines need it. Dependabot PRs
+  # never get here: they have no Chromatic token (#158).
+  #
+  # On main, both uploads accept their changes automatically
+  # (`--auto-accept-changes main` when AUTO_ACCEPT), in CI only, so a local
+  # publish from main is never accepted unreviewed; nor is a Dependabot
+  # merge, whose PR had no visual review: a squash merge's commit isn't a
+  # descendant of the PR's, so the baselines accepted on the PR don't carry
+  # to main otherwise (Chromatic docs, "GitHub squash/rebase merge and the
+  # main branch"; ADR-0015).
+  chromatic:
+    name: chromatic (publish; on a PR, after the owner approves)
+    needs: [e2e, storybook]
+    if: >-
+      ${{ !cancelled() && needs.e2e.result == 'success' && needs.storybook.result == 'success'
+      && !(github.event_name == 'pull_request' && github.event.pull_request.user.login == 'dependabot[bot]') }}
+    runs-on: ubuntu-latest
+    environment: ${{ github.event_name == 'pull_request' && 'chromatic-review' || 'chromatic' }}
+    env:
+      CHROMATIC_PROJECT_TOKEN: ${{ secrets.CHROMATIC_PROJECT_TOKEN }}
+      CHROMATIC_STORYBOOK_PROJECT_TOKEN: ${{ secrets.CHROMATIC_STORYBOOK_PROJECT_TOKEN }}
+      CHROMATIC_BRANCH: ${{ github.event.pull_request.head.ref || github.ref_name }}
+      CHROMATIC_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+      CHROMATIC_SLUG: ${{ github.repository }}
+      # On main, accepted automatically (ADR-0015), unless Dependabot's
+      # merge: its PR had no visual review (#158), so its build waits in
+      # Chromatic to be reviewed there, before anything else is merged.
+      AUTO_ACCEPT: ${{ github.event_name == 'push' && github.event.head_commit.author.name != 'dependabot[bot]' }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          # Chromatic finds baselines through git history: full history, and on
+          # a PR the head commit rather than GitHub's ephemeral merge commit
+          # (Chromatic docs, "Run with caution when using the pull_request event").
+          fetch-depth: 0
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: chromatic-archives
+          path: web/test-results/chromatic-archives/
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: storybook-static
+          path: web/storybook-static/
+      - name: Publish the screens to Chromatic
+        # Visual changes don't fail this job; Chromatic's own "UI Tests: social-tennis"
+        # check on the PR holds the merge until they're accepted there.
+        if: env.CHROMATIC_PROJECT_TOKEN != ''
+        run: |
+          accept=()
+          if [ "$AUTO_ACCEPT" = true ]; then accept=(--auto-accept-changes main); fi
+          docker compose --profile e2e run --rm --no-deps chromatic \
+            npx chromatic --playwright --exit-zero-on-changes "${accept[@]}"
       - name: Publish the stories to Chromatic
         if: env.CHROMATIC_STORYBOOK_PROJECT_TOKEN != ''
         env:
           CHROMATIC_PROJECT_TOKEN: ${{ env.CHROMATIC_STORYBOOK_PROJECT_TOKEN }}
-          CHROMATIC_BRANCH: ${{ github.event.pull_request.head.ref || github.ref_name }}
-          CHROMATIC_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
-          CHROMATIC_SLUG: ${{ github.repository }}
-          # On main, accepted automatically (ADR-0015), unless Dependabot's
-          # merge: its PR had no visual review (#158), so its build waits in
-          # Chromatic to be reviewed there, before anything else is merged.
-          AUTO_ACCEPT: ${{ github.event_name == 'push' && github.event.head_commit.author.name != 'dependabot[bot]' }}
         run: |
           accept=()
           if [ "$AUTO_ACCEPT" = true ]; then accept=(--auto-accept-changes main); fi
