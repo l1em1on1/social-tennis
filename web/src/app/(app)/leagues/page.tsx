@@ -203,7 +203,7 @@ export default async function LeaguesPage({ searchParams }: PageProps<"/leagues"
     return (
       <>
         <h1 className="text-4xl leading-none font-black">Leagues</h1>
-        <ErrorState title="Hmm, your leagues didn't load" description="The server didn't answer just now. Try again in a moment." />
+        <ErrorState title="Your leagues didn't load" description="The server didn't answer just now. Try again in a moment." />
       </>
     );
   }
@@ -230,7 +230,7 @@ export default async function LeaguesPage({ searchParams }: PageProps<"/leagues"
     <>
       <h1 className="text-4xl leading-none font-black">Leagues</h1>
 
-      {refusal && <ErrorState title="Hmm, that request didn't go through" description={refusal} />}
+      {refusal && <ErrorState title="That request didn't go through" description={refusal} />}
 
       {/* From md, the cards sit two by two (#225). */}
       <section aria-labelledby="mine" className="flex flex-col gap-3 md:grid md:grid-cols-2 md:items-start">
