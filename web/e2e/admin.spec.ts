@@ -93,7 +93,7 @@ test("an Admin creates a Club and renames it; on Manage its join link is turned 
   await mainNav(page).getByRole("link", { name: "Manage" }).click();
   const card = page.locator("section").filter({ has: page.getByRole("heading", { level: 2, name: renamed, exact: true }) });
   const joinLink = card.getByRole("region", { name: "Join link" });
-  await expect(joinLink).toContainText("Off.");
+  await expect(joinLink).toContainText("It's off.");
 
   await joinLink.getByRole("button", { name: "Turn on the join link" }).click();
   const field = joinLink.getByLabel(`Link to ask to join ${renamed}`);
@@ -110,7 +110,7 @@ test("an Admin creates a Club and renames it; on Manage its join link is turned 
   // Off: no link at all.
   await page.goto("/manage");
   await joinLink.getByRole("button", { name: "Turn off" }).click();
-  await expect(joinLink).toContainText("Off.");
+  await expect(joinLink).toContainText("It's off.");
   await expect(field).toHaveCount(0);
 });
 

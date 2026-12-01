@@ -274,7 +274,7 @@ test("a Manager adds a Player by name and email, and they hold it on signing in"
   await manager.getByLabel("Name (optional)").first().fill(child);
   await manager.getByLabel("Their email address").first().fill(email);
   await manager.getByRole("button", { name: "Add", exact: true }).first().click();
-  await expect(manager.getByRole("status")).toContainText(`${child} is added`);
+  await expect(manager.getByRole("status")).toContainText(`${child} is in the club`);
 
   // Listed under the login that will hold it, which nobody has used yet.
   const held = manager.getByRole("list", { name: `Players of ${email}` }).first();

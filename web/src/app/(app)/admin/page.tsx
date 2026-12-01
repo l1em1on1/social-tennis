@@ -20,7 +20,7 @@ import { getViewer } from "@/lib/viewer";
 export const metadata: Metadata = { title: "Admin" };
 
 const errors: Record<string, { title: string; description: string }> = {
-  name: { title: "That club name didn't work", description: "Enter a name of up to 200 characters." },
+  name: { title: "That club name didn't work", description: "Type a name of up to 200 characters, then try again." },
   "admin-kept": {
     title: "The Admin role wasn't removed",
     description: "That person is the only Admin, or is an Admin in the app's configuration.",
