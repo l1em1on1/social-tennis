@@ -20,14 +20,14 @@ import { getViewer } from "@/lib/viewer";
 export const metadata: Metadata = { title: "Admin" };
 
 const errors: Record<string, { title: string; description: string }> = {
-  name: { title: "Hmm, that club name didn't work", description: "Type a name of up to 200 characters, then try again." },
+  name: { title: "That club name didn't work", description: "Type a name of up to 200 characters, then try again." },
   "admin-kept": {
-    title: "Hmm, the Admin role wasn't removed",
+    title: "The Admin role wasn't removed",
     description: "That person is the only Admin, or is an Admin in the app's configuration.",
   },
-  search: { title: "Hmm, that search didn't work", description: "Search with letters, numbers, spaces and punctuation." },
+  search: { title: "That search didn't work", description: "Search with letters, numbers, spaces and punctuation." },
   "user-kept": {
-    title: "Hmm, that user wasn't removed",
+    title: "That user wasn't removed",
     description: "They're you, the only Admin, or an Admin in the app's configuration.",
   },
 };

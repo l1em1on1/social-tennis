@@ -32,9 +32,9 @@ import { getViewer } from "@/lib/viewer";
 export const metadata: Metadata = { title: "Manage" };
 
 const errors: Record<string, { title: string; description: string }> = {
-  email: { title: "Hmm, that email address didn't work", description: "Check it for typos, then try again." },
+  email: { title: "That email address didn't work", description: "Check it for typos, then try again." },
   player: {
-    title: "Hmm, that player wasn't added",
+    title: "That player wasn't added",
     description: "Check the email address, and type a name of up to 100 characters, without tabs.",
   },
 };
