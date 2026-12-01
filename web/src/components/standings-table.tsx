@@ -114,9 +114,7 @@ export function StandingsTable({
               key={standing.teamId}
               className={cx("border-t border-border", mine.includes(standing.teamId) ? "font-bold" : "font-medium")}
             >
-              <td className="py-1.5 tabular-nums text-fg-muted">
-                {results ? `${standing.tied ? "=" : ""}${Number(standing.rank)}` : "–"}
-              </td>
+              <td className="py-1.5 text-fg-muted tabular-nums">{results ? `${standing.tied ? "=" : ""}${Number(standing.rank)}` : "–"}</td>
               <th scope="row" className="py-1.5 pr-2 font-[weight:inherit] wrap-anywhere">
                 {names[standing.teamId] ?? ""}
                 {withdrawn.includes(standing.teamId) && (
@@ -145,9 +143,7 @@ export function StandingsTable({
         </tbody>
       </table>
       <p className="text-xs text-fg-muted">
-        {results
-          ? `${rule} Arrows show who would move if the Stage closed now.`
-          : "No scores yet: the table fills in as games are played."}
+        {results ? `${rule} Arrows show who would move if the Stage closed now.` : "No scores yet: the table fills in as games are played."}
       </p>
     </div>
   );

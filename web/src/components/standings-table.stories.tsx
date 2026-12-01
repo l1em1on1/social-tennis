@@ -5,8 +5,27 @@ import { Card } from "./ui/card";
 
 const ids = ["t1", "t2", "t3", "t4"];
 const names = { t1: "Tom Reid", t2: "Omar Ali", t3: "Josh Lee", t4: "Ravi Rao" };
-const row = (teamId: string, rank: number, won: number, lost: number, gamesFor: number, gamesAgainst: number, move: "Up" | "Down" | "Stays" | null, tied = false, points?: number) => ({
-  teamId, rank, played: won + lost, won, lost, gamesFor, gamesAgainst, tied, move, points,
+const row = (
+  teamId: string,
+  rank: number,
+  won: number,
+  lost: number,
+  gamesFor: number,
+  gamesAgainst: number,
+  move: "Up" | "Down" | "Stays" | null,
+  tied = false,
+  points?: number,
+) => ({
+  teamId,
+  rank,
+  played: won + lost,
+  won,
+  lost,
+  gamesFor,
+  gamesAgainst,
+  tied,
+  move,
+  points,
 });
 
 const meta = {
@@ -28,7 +47,9 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 const rows = (canvas: Parameters<NonNullable<Story["play"]>>[0]["canvas"]) =>
-  within(canvas.getByRole("table", { name: "Division 2 standings" })).getAllByRole("row").slice(1);
+  within(canvas.getByRole("table", { name: "Division 2 standings" }))
+    .getAllByRole("row")
+    .slice(1);
 
 /** Mid-Stage: first goes up, last goes down, the Acting Player's Team in bold. */
 export const MidStage: Story = {
@@ -148,7 +169,12 @@ export const BonusPoints: Story = {
 export const Foursomes: Story = {
   args: {
     foursomes: { gameNotPlayed: false },
-    standings: [row("t2", 1, 2, 0, 18, 11, "Up"), row("t3", 2, 1, 1, 15, 14, "Stays"), row("t1", 3, 1, 1, 14, 15, "Stays"), row("t4", 4, 0, 2, 11, 18, "Down")],
+    standings: [
+      row("t2", 1, 2, 0, 18, 11, "Up"),
+      row("t3", 2, 1, 1, 15, 14, "Stays"),
+      row("t1", 3, 1, 1, 14, 15, "Stays"),
+      row("t4", 4, 0, 2, 11, 18, "Down"),
+    ],
   },
   play: async ({ canvas }) => {
     const [first, , , last] = rows(canvas);
@@ -165,7 +191,12 @@ export const Foursomes: Story = {
 export const FoursomesGameNotPlayed: Story = {
   args: {
     foursomes: { gameNotPlayed: true },
-    standings: [row("t2", 1, 2, 0, 12, 4, null, true), row("t3", 1, 1, 1, 9, 9, null, true), row("t1", 1, 1, 1, 8, 9, null, true), row("t4", 1, 0, 2, 5, 12, null, true)],
+    standings: [
+      row("t2", 1, 2, 0, 12, 4, null, true),
+      row("t3", 1, 1, 1, 9, 9, null, true),
+      row("t1", 1, 1, 1, 8, 9, null, true),
+      row("t4", 1, 0, 2, 5, 12, null, true),
+    ],
   },
   play: async ({ canvas }) => {
     await expect(rows(canvas)[0]).toHaveTextContent("=1Omar Ali212tied");

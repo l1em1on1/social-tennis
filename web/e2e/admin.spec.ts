@@ -11,8 +11,7 @@ import { addClubPlayer } from "./support/league";
 const mainNav = (page: Page) => page.getByRole("navigation", { name: "Main" });
 
 /** The Users row for exactly this email: "admin@example.com" must not match "manager-admin@example.com". */
-const userRow = (page: Page, email: string) =>
-  page.getByRole("listitem").filter({ has: page.getByText(email, { exact: true }) });
+const userRow = (page: Page, email: string) => page.getByRole("listitem").filter({ has: page.getByText(email, { exact: true }) });
 
 /** A Club's row, by its Rename button: every User's roles sheet names the Clubs too (#110). */
 const clubRow = (page: Page, name: string) =>
@@ -20,7 +19,9 @@ const clubRow = (page: Page, name: string) =>
 
 /** Opens a User's roles sheet from their row (#116) and returns it. Named by their email: these Users hold no Player. */
 async function rolesOf(page: Page, email: string) {
-  await userRow(page, email).getByRole("button", { name: `Roles for ${email}` }).click();
+  await userRow(page, email)
+    .getByRole("button", { name: `Roles for ${email}` })
+    .click();
   const sheet = page.getByRole("dialog", { name: `Roles for ${email}` });
   await expect(sheet).toBeVisible();
   return sheet;
@@ -62,9 +63,7 @@ async function addUsers(emails: string[]) {
 // explicitly: a search that matches a single User (#134).
 test.use({ disableAutoSnapshot: true });
 
-test("an Admin creates a Club and renames it; on Manage its join link is turned on, reset and turned off", async ({
-  page,
-}, testInfo) => {
+test("an Admin creates a Club and renames it; on Manage its join link is turned on, reset and turned off", async ({ page }, testInfo) => {
   // Two axe scans of a page that lists every User: slow against a database many runs have filled.
   test.slow();
   // "Zz": sorts after the Club the other specs join, which they find as the first one listed.
@@ -126,10 +125,7 @@ test("a club name of only spaces is refused with a message", async ({ page }, te
   await expect(page.getByText("That club name didn't work")).toBeVisible();
 });
 
-test("an Admin makes a User a manager of one Club, and it takes effect without signing in again", async ({
-  page,
-  browser,
-}, testInfo) => {
+test("an Admin makes a User a manager of one Club, and it takes effect without signing in again", async ({ page, browser }, testInfo) => {
   const email = personaEmail(testInfo, "promoted");
   const other = uniqueName(testInfo, "Zz Elsewhere Tennis Club");
   await logIn(page, testInfo, email);
@@ -163,9 +159,7 @@ test("an Admin makes a User a manager of one Club, and it takes effect without s
   await expect(page.getByRole("heading", { name: "Riverside Tennis Club", level: 2, exact: true })).toBeVisible();
   await expect(page.getByRole("region", { name: "Join link" })).toHaveCount(1);
 
-  await (await rolesOf(admin, email))
-    .getByRole("button", { name: `Remove as manager of Riverside Tennis Club (${email})` })
-    .click();
+  await (await rolesOf(admin, email)).getByRole("button", { name: `Remove as manager of Riverside Tennis Club (${email})` }).click();
   await expect(row.getByText("Manager", { exact: true })).toHaveCount(0);
   await adminContext.close();
 
@@ -173,10 +167,7 @@ test("an Admin makes a User a manager of one Club, and it takes effect without s
   await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible();
 });
 
-test("an Admin makes another User an Admin from their roles sheet, and can take it back", async ({
-  page,
-  browser,
-}, testInfo) => {
+test("an Admin makes another User an Admin from their roles sheet, and can take it back", async ({ page, browser }, testInfo) => {
   const email = personaEmail(testInfo, "deputy");
   await logIn(page, testInfo, email);
 
@@ -202,10 +193,7 @@ test("an Admin makes another User an Admin from their roles sheet, and can take 
   await expect(mainNav(page).getByRole("link")).toHaveText(["Home", "Leagues", "Profiles"]);
 });
 
-test("an Admin removes a User after confirming: their row goes, and their sign-in ends", async ({
-  page,
-  browser,
-}, testInfo) => {
+test("an Admin removes a User after confirming: their row goes, and their sign-in ends", async ({ page, browser }, testInfo) => {
   const email = personaEmail(testInfo, "leaving");
   await logIn(page, testInfo, email);
 

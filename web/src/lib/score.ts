@@ -37,9 +37,7 @@ export type Side = 1 | 2;
 export type ScoreCheck = { ok: true; winner: Side } | { ok: false; field: string; message: string };
 
 export type SetResult =
-  | { state: "won"; winner: Side }
-  | { state: "unfinished"; message: string }
-  | { state: "impossible"; message: string };
+  { state: "won"; winner: Side } | { state: "unfinished"; message: string } | { state: "impossible"; message: string };
 
 export const TIEBREAK_POINTS = 7;
 export const MATCH_TIEBREAK_POINTS = 10;
@@ -111,7 +109,12 @@ export function checkSet(format: ScoreFormat, set: ScoreSet, matchTiebreak: bool
     }
     // A tiebreak still being played, in a Retirement; a finished one wins the Set.
     return (
-      race(Math.max(set.firstTiebreak, set.secondTiebreak), Math.min(set.firstTiebreak, set.secondTiebreak), TIEBREAK_POINTS, "tiebreak") ?? {
+      race(
+        Math.max(set.firstTiebreak, set.secondTiebreak),
+        Math.min(set.firstTiebreak, set.secondTiebreak),
+        TIEBREAK_POINTS,
+        "tiebreak",
+      ) ?? {
         state: "impossible",
         message: `A finished tiebreak wins the set ${games}–${games - 1}.`,
       }
@@ -172,7 +175,9 @@ export function checkScore(format: ScoreFormat, sets: ScoreSet[], retirementWinn
 }
 
 /** A Set as the app shows it: 6–4, 6–5(4) with the loser's tiebreak points, [10–7] for a Match Tiebreak. */
-export function formatSet(set: Pick<Schemas["SetScore"], "first" | "second" | "firstTiebreak" | "secondTiebreak" | "matchTiebreak">): string {
+export function formatSet(
+  set: Pick<Schemas["SetScore"], "first" | "second" | "firstTiebreak" | "secondTiebreak" | "matchTiebreak">,
+): string {
   const games = `${Number(set.first)}–${Number(set.second)}`;
   if (set.matchTiebreak) {
     return `[${games}]`;

@@ -525,8 +525,7 @@ function leagueFromForm(formData: FormData) {
   const gamesPerSet = Number(text("gamesPerSet"));
   const setsPerGame = Number(text("setsPerGame"));
   // Only a Divisional League of Teams has a Division size (ADR-0031); the API refuses one otherwise.
-  const divisionSize =
-    structure === "Divisional" && type !== "Foursomes" && text("divisionSize") ? Number(text("divisionSize")) : null;
+  const divisionSize = structure === "Divisional" && type !== "Foursomes" && text("divisionSize") ? Number(text("divisionSize")) : null;
   // The same Leagues choose how their Standings rank (#214); Foursomes always ranks by games won.
   const standingsMode =
     structure === "Divisional" && type !== "Foursomes" ? (text("standingsMode") === "BonusPoints" ? "BonusPoints" : "Standard") : null;
@@ -566,10 +565,7 @@ function leagueFromForm(formData: FormData) {
  * A Manager creates a League. A refusal comes back as the API's own messages,
  * which the setup page shows next to the fields they name.
  */
-export async function createLeague(
-  _previous: CreateLeagueState,
-  formData: FormData,
-): Promise<CreateLeagueState> {
+export async function createLeague(_previous: CreateLeagueState, formData: FormData): Promise<CreateLeagueState> {
   const clubId = formData.get("clubId");
   const league = leagueFromForm(formData);
   if (!isId(clubId) || !league) {
@@ -1018,7 +1014,9 @@ async function setPlayed(formData: FormData, played: boolean) {
 
   const api = await apiWithSession();
   const path = { params: { path: { gameId } } };
-  const { error, response } = played ? await api.DELETE("/games/{gameId}/not-played", path) : await api.PUT("/games/{gameId}/not-played", path);
+  const { error, response } = played
+    ? await api.DELETE("/games/{gameId}/not-played", path)
+    : await api.PUT("/games/{gameId}/not-played", path);
   const refusal = error && "type" in error && typeof error.type === "string" ? SCORE_REFUSALS[error.type] : undefined;
   if (response.status === 409) {
     redirect(`/games/${gameId}?refused=${refusal ?? "stage-closed"}`);
@@ -1282,7 +1280,12 @@ export async function arrangeGame(formData: FormData) {
   const api = await apiWithSession();
   const { error, response } = await api.PUT("/games/{gameId}/date", {
     params: { path: { gameId } },
-    body: { playerId, date: isDay(date) ? date : null, startTime: isDay(date) && isTime(startTime) ? hhmm(startTime) : null, court: typeof court === "string" && court.trim() ? court : null },
+    body: {
+      playerId,
+      date: isDay(date) ? date : null,
+      startTime: isDay(date) && isTime(startTime) ? hhmm(startTime) : null,
+      court: typeof court === "string" && court.trim() ? court : null,
+    },
   });
   if (response.status === 400) {
     redirect(`/games/${gameId}?refused=arrange-invalid`);
