@@ -26,10 +26,11 @@ type Story = StoryObj<typeof meta>;
 export const SharedDays: Story = {
   play: async ({ canvas }) => {
     await expect(canvas.queryByRole("link", { name: "Add to calendar" })).toBeNull();
-    await expect(within(canvas.getByRole("list", { name: "Days that suit everyone" })).getAllByRole("listitem").map((item) => item.textContent)).toEqual([
-      "Tue 24 Nov, 18:30–22:00",
-      "Fri 27 Nov, any time",
-    ]);
+    await expect(
+      within(canvas.getByRole("list", { name: "Days that suit everyone" }))
+        .getAllByRole("listitem")
+        .map((item) => item.textContent),
+    ).toEqual(["Tue 24 Nov, 18:30–22:00", "Fri 27 Nov, any time"]);
     await expect(canvas.getByLabelText("Agreed date")).toHaveValue("2026-11-24");
     await expect(canvas.getByLabelText("Start time")).toHaveValue("18:30");
     await expect(canvas.getByRole("button", { name: "Save" })).toBeVisible();
@@ -42,7 +43,10 @@ export const Agreed: Story = {
   play: async ({ canvas }) => {
     await expect(canvas.getByRole("note")).toHaveTextContent("Agreed for Fri 27 Nov, 19:00 · 6 - astro, set by Chris Lee");
     await expect(canvas.getByLabelText("Start time")).toHaveValue("19:00");
-    await expect(canvas.getByRole("link", { name: "Add to calendar" })).toHaveAttribute("href", "/games/00000000-0000-4000-8000-000000000001/calendar");
+    await expect(canvas.getByRole("link", { name: "Add to calendar" })).toHaveAttribute(
+      "href",
+      "/games/00000000-0000-4000-8000-000000000001/calendar",
+    );
     await expect(canvas.getByRole("button", { name: "Change" })).toBeVisible();
   },
 };

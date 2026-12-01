@@ -46,8 +46,7 @@ export function ScoreHistory({ history, sides, timeZone }: { history: Entry[]; s
         return (
           <li key={index} className="flex flex-col gap-1">
             <p className="text-sm">
-              <strong>{who(entry)}</strong> {DID[entry.kind]}{" "}
-              <span className="text-fg-muted">· {formatInstant(entry.at, timeZone)}</span>
+              <strong>{who(entry)}</strong> {DID[entry.kind]} <span className="text-fg-muted">· {formatInstant(entry.at, timeZone)}</span>
             </p>
             <p className="font-mono text-sm break-words">
               {entry.before && (

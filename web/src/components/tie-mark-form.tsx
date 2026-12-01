@@ -56,27 +56,29 @@ export function TieMarkForm({
       <fieldset className="flex flex-col gap-2">
         <legend className="mb-1 font-semibold">{legend}</legend>
         <p className="text-fg-muted">
-          {list(tie.teamIds.map((teamId) => names[teamId] ?? ""))} are level on games. Settle it between you, with a coin toss or
-          however you like, and say who goes {direction}.
+          {list(tie.teamIds.map((teamId) => names[teamId] ?? ""))} are level on games. Settle it between you, with a coin toss or however
+          you like, and say who goes {direction}.
         </p>
-        {tie.teamIds.filter((teamId) => teamId !== otherWay).map((teamId) => (
-          <label key={teamId} className="flex min-h-11 items-center gap-3">
-            <input
-              type="radio"
-              name="teamId"
-              value={teamId}
-              defaultChecked={tie.mark?.teamId === teamId}
-              required
-              className="size-5 accent-[var(--color-accent)]"
-            />
-            <span className="font-medium">{names[teamId] ?? ""}</span>
-          </label>
-        ))}
+        {tie.teamIds
+          .filter((teamId) => teamId !== otherWay)
+          .map((teamId) => (
+            <label key={teamId} className="flex min-h-11 items-center gap-3">
+              <input
+                type="radio"
+                name="teamId"
+                value={teamId}
+                defaultChecked={tie.mark?.teamId === teamId}
+                required
+                className="size-5 accent-[var(--color-accent)]"
+              />
+              <span className="font-medium">{names[teamId] ?? ""}</span>
+            </label>
+          ))}
       </fieldset>
       {tie.mark && (
         <p>
-          {tie.mark.markedBy ?? "A player"} said <strong>{names[tie.mark.teamId] ?? ""}</strong> goes {direction}. Any of you can
-          change it until the Stage closes; the manager can too, at the close.
+          {tie.mark.markedBy ?? "A player"} said <strong>{names[tie.mark.teamId] ?? ""}</strong> goes {direction}. Any of you can change it
+          until the Stage closes; the manager can too, at the close.
         </p>
       )}
       <div>

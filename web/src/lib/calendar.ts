@@ -59,7 +59,11 @@ function when(game: { date: string; startTime?: string | null; timeZone: string;
 }
 
 /** An instant as a UTC date-time: 20301212T190000Z. */
-const utc = (instant: Date) => instant.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
+const utc = (instant: Date) =>
+  instant
+    .toISOString()
+    .replace(/[-:]/g, "")
+    .replace(/\.\d{3}/, "");
 
 /**
  * The instant a time on a date is reached where the Club is: the wall-clock time read as UTC, less the zone's offset
@@ -97,8 +101,7 @@ function offsetAt(instant: number, timeZone: string): number {
   return shown - (instant - (instant % 1000));
 }
 
-const text = (value: string) =>
-  value.replaceAll("\\", "\\\\").replaceAll(";", "\\;").replaceAll(",", "\\,").replace(/\r?\n/g, "\\n");
+const text = (value: string) => value.replaceAll("\\", "\\\\").replaceAll(";", "\\;").replaceAll(",", "\\,").replace(/\r?\n/g, "\\n");
 
 /** Folds a line longer than 75 octets: a CRLF and a space before each further part, never inside a character. */
 function fold(line: string): string {

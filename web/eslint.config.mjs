@@ -36,8 +36,7 @@ const eslintConfig = defineConfig([
           message: "The app is the same in every environment (ADR-0033): configure what differs by its own setting.",
         },
         {
-          selector:
-            "VariableDeclarator[init.object.name='process'][init.property.name='env'] Property[key.name=/^(NODE_ENV|MOCK_API)$/]",
+          selector: "VariableDeclarator[init.object.name='process'][init.property.name='env'] Property[key.name=/^(NODE_ENV|MOCK_API)$/]",
           message: "The app is the same in every environment (ADR-0033): configure what differs by its own setting.",
         },
       ],
