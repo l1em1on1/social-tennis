@@ -186,6 +186,14 @@ jobs:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
       - name: Build Storybook in its compose service
         run: docker compose --profile storybook run --rm --no-deps storybook npm run build-storybook
+      # TurboSnap reads it to know which stories a change can reach. Without it, Chromatic only warns and snapshots
+      # every story, as it did before TurboSnap: so fail here instead.
+      - name: TurboSnap's stats file is there
+        run: |
+          if [ ! -s web/storybook-static/preview-stats.json ]; then
+            echo "No preview-stats.json, so build-storybook has lost --stats-json"
+            exit 1
+          fi
       - name: Type-check the stories (next build doesn't see them)
         run: >-
           docker compose --profile storybook run --rm --no-deps storybook
@@ -208,8 +216,13 @@ jobs:
         run: |
           accept=()
           if [ "$AUTO_ACCEPT" = true ]; then accept=(--auto-accept-changes main); fi
+          # TurboSnap (--only-changed): only the stories a change reaches are snapshotted; the rest are copied from
+          # their baselines at a fifth of the cost. web/public is served beside the stories, outside their import
+          # graph, so a change there re-tests them all. --storybook-base-dir: the stats file's paths are relative to
+          # web/, and git's to the repository root.
           docker compose --profile storybook run --rm --no-deps chromatic \
-            npx chromatic --storybook-build-dir storybook-static --exit-zero-on-changes "${accept[@]}"
+            npx chromatic --storybook-build-dir storybook-static --exit-zero-on-changes \
+            --only-changed --storybook-base-dir web --externals 'web/public/**' "${accept[@]}"
 
   # Chromatic posts its "UI Tests: <project>" checks only when a build is
   # published (or skipped), so a

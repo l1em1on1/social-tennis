@@ -58,3 +58,10 @@ The override is a `<style>` with the page's CSP nonce (ADR-0027). The showcase n
 - **Considered:** a fixed world for the Leagues page, as the Manager pages have (#187). It needs a Player's side in the fixed data; worth it if more Player pages need one.
 
 **Amended (2026-11-26): every snapshot from fixed data (#234).** The flow specs run against the real API only, so they no longer snapshot. The mock project runs `screens.spec.ts` and `manager-pages.spec.ts`: each test signs in as one of the fixed world's people (`mock-api/fixture.ts`), opens one screen in one state, and ends there, on a phone or at desktop width. A snapshot no longer depends on which flow reached it, or on the order tests ran, so `showOnly` and the fixed persona emails are gone.
+
+**Amended (2026-12-01): TurboSnap for the Storybook project.** The Chromatic plan ran out of snapshots: each push to a PR snapshotted all 305 stories, and a day of pushes to eight PRs used much of the month's allowance. The Storybook upload now passes `--only-changed` (TurboSnap), from the stats file `build-storybook` writes (`--stats-json`).
+- **Snapshotted:** only the stories a change reaches. The rest are copied from their baselines at a fifth of a snapshot's cost.
+- **Everything is tested** when `.storybook/preview.tsx` or what it imports changes (`globals.css`), when the lockfile changes in a way it can't trace, or when `web/public` changes (`--externals`).
+- **CI fails if the stats file is missing,** rather than letting Chromatic quietly snapshot everything.
+- **Not covered:** the Playwright project (the app's screens). TurboSnap works from Storybook's build graph, which it doesn't have. Its 58 tests are snapshotted on every run that touches the web app.
+
