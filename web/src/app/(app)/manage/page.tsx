@@ -350,8 +350,9 @@ export default async function ManagePage({ searchParams }: PageProps<"/manage">)
                           : (["LeagueManager", "SocialManager"] as const).filter((role) => !roles.includes(role));
                         return (
                           <li key={email} className="flex flex-col py-2">
-                            <div className="flex items-center gap-2">
-                              <p className="min-w-0 flex-1 truncate text-sm text-fg-muted">{email}</p>
+                            {/* Up to three badges and an icon don't fit beside an email on a phone: they wrap below it. */}
+                            <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                              <p className="min-w-0 flex-1 basis-40 truncate text-sm text-fg-muted">{email}</p>
                               {!held[0].signedIn && <Badge>Not signed in yet</Badge>}
                               {roles.map((role) => (
                                 <Badge key={role} tone={role === "Manager" ? "accent" : undefined}>
