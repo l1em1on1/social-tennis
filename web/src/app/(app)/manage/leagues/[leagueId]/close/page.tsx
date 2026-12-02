@@ -75,6 +75,11 @@ export default async function CloseStagePage({ params, searchParams }: PageProps
           api.GET("/leagues/{leagueId}/addable-players", { params: { path: { leagueId } } }).then(({ data }) => data?.players),
         ])
       : [undefined, undefined];
+  // Without them the Manager couldn't name a new partner, and the close form stays hidden while one leaves, so a
+  // failed read is an error, as on the League's page, never an empty screen.
+  if (leaving.length > 0 && (!league || !addable)) {
+    throw new Error(`GET /leagues/${leagueId} or its addable players failed`);
+  }
   const swap = league && addable ? partnerSwapData(league, addable) : undefined;
 
   return (

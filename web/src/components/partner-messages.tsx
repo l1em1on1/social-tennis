@@ -26,7 +26,7 @@ const REFUSED: Record<PartnerRefusal, string> = {
   "in-a-request": "The new partner is in a request to join this league. Decide that request first, or pick someone else.",
   "already-in-game":
     "The new partner is down as a sub in one of the team's games still to play. Take them out of it first, or pick someone else.",
-  "not-the-asker": "The other player asked to leave. Change their partner instead, or decide their request first.",
+  "not-the-asker": "The other player asked to leave. Pick them as the one leaving instead, or decide their request first.",
   "already-leaving": "The other player leaves at the close already. Change them instead, or take that back first.",
   "substitutes-off": "Subs are off in this league, so the team can't play on until the close. Swap now, or withdraw the team.",
   "last-stage": "This is the league's last Stage, so nobody would play after the close. Swap now, or withdraw the team.",
