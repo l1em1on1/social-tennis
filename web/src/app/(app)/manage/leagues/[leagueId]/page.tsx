@@ -326,7 +326,11 @@ export default async function LeaguePage({ params, searchParams }: PageProps<"/m
             stageNumber={Number(stage.number)}
             foursomes={foursomes}
             keepTeam={(request) =>
-              doubles && request.playerId && canWithdraw(request.teamId) ? (
+              // Not while the other Player leaves at the close: the API would refuse it (`already-leaving`).
+              doubles &&
+              request.playerId &&
+              canWithdraw(request.teamId) &&
+              [null, request.playerId].includes(swap.team(request.teamId).leavingPlayerId) ? (
                 <PartnerSheet
                   leagueId={league.id}
                   team={swap.team(request.teamId)}

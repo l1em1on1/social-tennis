@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import { Field } from "@/components/ui/field";
 import { Select } from "@/components/ui/select";
 import { SubmitButton } from "@/components/ui/submit-button";
@@ -58,6 +58,8 @@ export function PartnerSwapForm({
   const [leavingId, setLeavingId] = useState(leaving ?? "");
   const [when, setWhen] = useState<"now" | "close">("now");
   const [newId, setNewId] = useState("");
+  // One per form: the same Team's sheet can be on the page twice, on its row and on a request to leave.
+  const pickerId = useId();
   const leaver = players.find((player) => player.playerId === leavingId);
   const stayer = players.find((player) => player.playerId !== leavingId);
   const newPartner = candidates.find((candidate) => candidate.playerId === newId);
@@ -145,7 +147,7 @@ export function PartnerSwapForm({
 
       {when === "now" && (
         <Field
-          id={`new-partner-${teamId}`}
+          id={pickerId}
           label="New partner"
           hint="Anyone in the club who isn't in a team or a request to join. Someone new joins the league."
         >
