@@ -66,9 +66,7 @@ test("a Player names a sub, who scores the Game for them; subs turned off still 
   await picking.getByRole("combobox", { name: "Who's playing for you?" }).fill(sam.name);
   await picking.getByRole("option", { name: sam.name }).click();
   await picking.getByRole("button", { name: "Save the sub" }).click();
-  await expect(
-    page.getByRole("status").filter({ hasText: "Hmm, that didn't save. The league's manager has turned subs off." }),
-  ).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: "That didn't save. The league's manager has turned subs off." })).toBeVisible();
   await expect(page.getByRole("list", { name: "Subs", exact: true })).toHaveCount(0);
   await expect(page.getByRole("region", { name: "Subs" })).toHaveCount(0);
   // Allowed again, she names Sam.
@@ -131,7 +129,7 @@ test("a Player names a sub, who scores the Game for them; subs turned off still 
     .click();
   await expect(samPage.getByLabel("Score so far")).toHaveText("6–1");
   await samPage.getByRole("button", { name: "Save score" }).click();
-  await expect(samPage.getByRole("status").filter({ hasText: "Score saved" })).toBeVisible();
+  await expect(samPage.getByRole("status").filter({ hasText: "The score's in, and everyone" })).toBeVisible();
   await expect(samPage.getByRole("region", { name: "Score" })).toContainText(`entered by ${sam.name}`);
   // Scored: who played is settled, so no sub can be named or taken out; the way back is Home, not the ladder.
   await expect(samPage.getByRole("list", { name: "Subs", exact: true })).toHaveText(`Sub ${sam.name}, sub for ${una.name}`);

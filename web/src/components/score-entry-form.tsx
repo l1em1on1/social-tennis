@@ -134,7 +134,7 @@ export function ScoreEntryForm({
         </span>
       ))}
 
-      {state.errors.form && <ErrorState title="The score wasn't saved" description={state.errors.form.join(" ")} />}
+      {state.errors.form && <ErrorState title="That didn't save" description={state.errors.form.join(" ")} />}
 
       <Field
         id="playedOn"
@@ -292,11 +292,9 @@ export function ScoreEntryForm({
         )}
         {mode !== "enter" && (
           <p className="text-sm text-fg-muted">
-            {mode === "override"
-              ? "Your override is recorded as yours, with the score it replaces, and everyone in the league can see it."
-              : mode === "record"
-                ? "It's recorded as a manager's, and the players in the game can still correct it while the Stage is open."
-                : "Your correction is recorded with your name and the score it replaces, and everyone in the league can see it."}
+            {mode === "record"
+              ? "It's recorded as a manager's, and the players in the game can still correct it while the Stage is open."
+              : "It's saved under your name, with the score it replaces, and everyone in the league can see it."}
           </p>
         )}
         <SubmitButton

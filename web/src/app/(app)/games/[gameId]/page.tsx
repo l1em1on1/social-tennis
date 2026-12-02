@@ -23,13 +23,14 @@ export const metadata: Metadata = { title: "Match" };
 
 /** What saving said, for the Match screen it lands on. */
 const SAVED: Record<string, string> = {
-  enter: "Score saved. Everyone in the league can see it now.",
-  correct: "Correction saved: the score is as shown, and its history keeps every change.",
-  override: "Override saved: the score is as shown, and its history keeps every change.",
-  record: "Score recorded. The players in the game can still correct it while the Stage is open.",
-  void: "Marked not played: the game counts for nothing.",
-  unvoid: "No longer marked not played: the game can be scored again.",
-  arranged: "Saved: everyone in the game can see when it's played.",
+  enter: "Got it! The score's in, and everyone in the league can see it.",
+  correct: "Got it! The score's corrected, and its history keeps every change.",
+  override: "Got it! Your override's in, and the score's history keeps every change.",
+  record: "Got it! The score's in. The players in the game can still correct it while the Stage is open.",
+  void: "Done! It's marked not played, so it doesn't count for either side.",
+  unvoid: "Done! It's back on, so it can be played and scored.",
+  arranged: "All set! Everyone in the game can see when it's on.",
+  unarranged: "Done! There's no agreed date now. Any of you can set one.",
   "sub-named": "All set! The sub plays this game now: they arrange it and enter its score.",
   "sub-removed": "Done! The sub's out, and the regular player is back in for this game.",
 };
@@ -81,27 +82,27 @@ export default async function MatchPage({ params, searchParams }: PageProps<"/ga
   const leaving = !score && !game.notPlayed && game.sides.some((side) => side.withdrawn);
   const stageName = `Stage ${stage.number}`;
   const refusals: Record<string, string> = {
-    "already-scored": "Someone entered this game's score first. Here it is.",
+    "already-scored": "Someone got there first: here's the score they entered.",
     "not-in-game": "Only the players in this game can enter its score.",
     "stage-closed": `${stageName} has closed, so its players can't change this game's score any more.`,
     "not-scored": "This game has no score to change yet.",
-    "not-played": "A manager has marked this game as not played, so it takes no score.",
-    "arrange-invalid": "That date isn't in this game's Stage or League, or the court note is too long.",
-    "arrange-time": "Give a start time with the date.",
-    "arrange-stage-closed": `${stageName} has closed, so this game isn't arranged any more.`,
-    "arrange-not-in-game": "Only the players in this game can arrange it.",
-    "arrange-not-played": "A manager has marked this game as not played, so it isn't arranged.",
-    "arrange-already-scored": "This game has a score now: it's been played.",
-    "sub-who": "Hmm, that didn't save. Pick who can't play, then save again.",
-    "sub-pick": "Hmm, that didn't save. Pick who's playing from the list, then save again.",
-    "sub-not-member": "Hmm, that didn't save. They're not a member of the club any more. Pick someone else.",
-    "sub-already-in-game": "Hmm, that didn't save. They're already playing in this game. Pick someone else.",
-    "sub-substitutes-off": "Hmm, that didn't save. The league's manager has turned subs off.",
-    "sub-team-withdrawn": "Hmm, that didn't save. That team has left the league, so its games aren't played.",
-    "sub-already-scored": "Hmm, that didn't save. This game has a score now, so who played it is settled.",
-    "sub-stage-closed": `Hmm, that didn't save. ${stageName} has closed.`,
-    "sub-not-played": "Hmm, that didn't save. A manager has marked this game as not played.",
-    "sub-not-on-side": "Hmm, that didn't save. Only a player on that side, or the league's manager, can pick their sub.",
+    "not-played": "A manager has marked this game as not played, so there's no score to enter.",
+    "arrange-invalid": "That didn't save. Pick a day from the Stage's start to the league's end, and check the court note isn't too long.",
+    "arrange-time": "That didn't save. Add a start time to go with the date.",
+    "arrange-stage-closed": `That didn't save. ${stageName} has closed, so there's nothing to arrange now.`,
+    "arrange-not-in-game": "That didn't save. Only the players in this game can arrange it.",
+    "arrange-not-played": "That didn't save. A manager has marked this game as not played.",
+    "arrange-already-scored": "That didn't save. This game has a score now, so it's been played.",
+    "sub-who": "That didn't save. Pick who can't play, then save again.",
+    "sub-pick": "That didn't save. Pick who's playing from the list, then save again.",
+    "sub-not-member": "That didn't save. They're not a member of the club any more. Pick someone else.",
+    "sub-already-in-game": "That didn't save. They're already playing in this game. Pick someone else.",
+    "sub-substitutes-off": "That didn't save. The league's manager has turned subs off.",
+    "sub-team-withdrawn": "That didn't save. That team has left the league, so its games aren't played.",
+    "sub-already-scored": "That didn't save. This game has a score now, so who played it is settled.",
+    "sub-stage-closed": `That didn't save. ${stageName} has closed.`,
+    "sub-not-played": "That didn't save. A manager has marked this game as not played.",
+    "sub-not-on-side": "That didn't save. Only a player on that side, or the league's manager, can pick their sub.",
   };
   const savedMessage = typeof saved === "string" ? SAVED[saved] : undefined;
 
@@ -194,11 +195,17 @@ export default async function MatchPage({ params, searchParams }: PageProps<"/ga
         </p>
       )}
       {tie === "changed" && (
-        <ErrorState title="That didn't save" description="The tie changed meanwhile, or the Stage closed. This is how it stands now." />
+        <ErrorState
+          title="That didn't save"
+          description="Things moved while you were picking: the tie changed, or the Stage closed. Here's how it stands now."
+        />
       )}
-      {tie === "pick" && <ErrorState title="Nothing saved" description="Pick who goes, then save." />}
+      {tie === "pick" && <ErrorState title="That didn't save" description="Pick who goes, then save again." />}
       {tie === "invalid" && (
-        <ErrorState title="Nothing saved" description="Pick one of the players level there, and not one already going the other way." />
+        <ErrorState
+          title="That didn't save"
+          description="Pick one of the players who are level, and not one already going the other way."
+        />
       )}
       {acting &&
         division?.playersTies.map((playersTie) => (
@@ -216,8 +223,8 @@ export default async function MatchPage({ params, searchParams }: PageProps<"/ga
 
       {leaving && (
         <p role="note" className="rounded-md border border-border bg-surface-muted px-4 py-3 text-sm">
-          <Badge>Withdrawn</Badge> {withdrawn.join(" and ")} left the league, so this game won&apos;t be played: a manager marks it not
-          played. If it was played before, its score can still go in.
+          <Badge>Withdrawn</Badge> {withdrawn.join(" and ")} left the league, so this game won&apos;t be played: a manager will mark it not
+          played. If it was played before they left, its score can still go in.
         </p>
       )}
 
@@ -269,7 +276,7 @@ export default async function MatchPage({ params, searchParams }: PageProps<"/ga
               playing && (
                 <p role="note" className="rounded-md border border-border bg-surface-muted px-3 py-2 text-sm">
                   <strong>🔒 {stageName} is closed.</strong> This score can&apos;t be changed any more. If it&apos;s wrong, ask the manager
-                  to override it.
+                  to fix it.
                 </p>
               )
             )}
@@ -278,7 +285,7 @@ export default async function MatchPage({ params, searchParams }: PageProps<"/ga
       ) : game.notPlayed ? (
         <Card title="Not played" aria-label="Not played" aside={<ResultStatusBadge status="void" />}>
           <div className="flex flex-col gap-3">
-            <p className="text-sm">A manager marked this game as not played: it counts for nothing, for either side.</p>
+            <p className="text-sm">A manager marked this game as not played, so it doesn&apos;t count for either side.</p>
             {manager && !stage.closed && (
               <form action={unvoidGame}>
                 <input type="hidden" name="gameId" value={game.id} />
@@ -293,10 +300,10 @@ export default async function MatchPage({ params, searchParams }: PageProps<"/ga
         <Card title="No score yet" aria-label="No score yet" aside={<ResultStatusBadge status="pending" />}>
           <ButtonStack>
             {stage.closed ? (
-              <p className="text-sm">{stageName} has closed without a score for this game: the manager settles it.</p>
+              <p className="text-sm">{stageName} closed without a score for this game, so the manager sorts it out.</p>
             ) : (
               <p className="text-sm">
-                Play by <strong>{formatDate(stage.endDate)}</strong>. Anyone who plays in it can enter the score.
+                Play it by <strong>{formatDate(stage.endDate)}</strong>. Whoever plays can enter the score.
               </p>
             )}
             {playing && !stage.closed ? (
@@ -327,7 +334,7 @@ export default async function MatchPage({ params, searchParams }: PageProps<"/ga
                   Mark not played (manager)
                 </SubmitButton>
                 <p className="text-xs text-fg-muted">
-                  It then counts for nothing, for either side. You can undo it while the Stage is open.
+                  Then it doesn&apos;t count for either side. You can undo it while the Stage is open.
                 </p>
               </form>
             )}

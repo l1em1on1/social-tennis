@@ -95,7 +95,7 @@ export default async function ScorePage({ params, searchParams }: PageProps<"/ga
       </div>
       {changed === "1" && (
         <p role="note" className="rounded-md border border-warning bg-warning-muted px-4 py-3 text-sm">
-          <strong>Someone changed this score while you had it open.</strong> This is it now: make your change again.
+          <strong>Someone changed this score while you had it open.</strong> Here it is now: make your change again.
         </p>
       )}
       <ScoreEntryForm
