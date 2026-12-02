@@ -805,6 +805,100 @@ export async function withdrawTeam(formData: FormData) {
 }
 
 /**
+ * Why a partner change didn't go through (#21 part 4): the API's types, kept as they are, and the form's own. Not
+ * exported: a "use server" module exports only async functions. `PartnerMessages` words each one.
+ */
+const PARTNER_REFUSALS = [
+  "not-doubles",
+  "already-withdrawn",
+  "not-on-the-ladder",
+  "not-a-club-member",
+  "in-a-team",
+  "in-a-request",
+  "already-in-game",
+  "not-the-asker",
+  "already-leaving",
+  "substitutes-off",
+  "last-stage",
+  "pick",
+  "invalid",
+  "changed",
+] as const;
+export type PartnerRefusal = (typeof PARTNER_REFUSALS)[number];
+
+const problemType = (error: unknown) =>
+  error && typeof error === "object" && "type" in error && typeof error.type === "string" ? error.type : undefined;
+
+/** Where a partner form goes back to: the League's Manager page, or its close screen. */
+const partnerBack = (leagueId: string, returnTo: FormDataEntryValue | null) =>
+  returnTo === "close" ? `/manage/leagues/${leagueId}/close` : `/manage/leagues/${leagueId}`;
+
+/**
+ * The League's Manager changes a doubles Team's partner (#21 part 4): `when` is "now", with the new partner, who plays
+ * the Team's Games still to play, or "close", when the Player leaving goes at the close and the Team plays on with subs
+ * until then. A refusal goes back as `partnerRefused`, by the API's type; a 404 (the Team or a Player went) reloads.
+ */
+export async function changePartner(formData: FormData) {
+  const leagueId = formData.get("leagueId");
+  const teamId = formData.get("teamId");
+  const leavingPlayerId = formData.get("leavingPlayerId");
+  const newPlayerId = formData.get("newPlayerId");
+  const when = formData.get("when");
+  if (!isId(leagueId)) return;
+  const back = partnerBack(leagueId, formData.get("returnTo"));
+  if (!isId(teamId) || !isId(leavingPlayerId) || (when !== "now" && when !== "close")) {
+    redirect(`${back}?partnerRefused=invalid`);
+  }
+  if (when === "now" && !isId(newPlayerId)) {
+    redirect(`${back}?partnerRefused=pick`);
+  }
+
+  const api = await apiWithSession();
+  const { error, response } =
+    when === "now"
+      ? await api.PUT("/leagues/{leagueId}/teams/{teamId}/partner", {
+          params: { path: { leagueId, teamId } },
+          body: { leavingPlayerId, newPlayerId: newPlayerId as string },
+        })
+      : await api.PUT("/leagues/{leagueId}/teams/{teamId}/leaving", {
+          params: { path: { leagueId, teamId } },
+          body: { playerId: leavingPlayerId },
+        });
+  if (response.status === 400) {
+    redirect(`${back}?partnerRefused=invalid`);
+  }
+  if (response.status === 409) {
+    const type = problemType(error);
+    const known = (PARTNER_REFUSALS as readonly string[]).includes(type ?? "") ? type : "changed";
+    redirect(`${back}?partnerRefused=${known}`);
+  }
+  if (!response.ok && response.status !== 404) {
+    throw new Error(`Changing team ${teamId}'s partner in league ${leagueId} failed with ${response.status}`);
+  }
+  revalidatePath("/", "layout");
+  redirect(`${back}${response.ok ? `?partner=${when === "now" ? "swapped" : "leaving"}` : ""}`);
+}
+
+/**
+ * The League's Manager takes back a partner leaving at the close (#21 part 4): they stay after all. Nothing to take
+ * back (a 404: it was settled meanwhile) just reloads.
+ */
+export async function takeBackPartnerLeaving(formData: FormData) {
+  const leagueId = formData.get("leagueId");
+  const teamId = formData.get("teamId");
+  if (!isId(leagueId) || !isId(teamId)) return;
+  const back = partnerBack(leagueId, formData.get("returnTo"));
+
+  const api = await apiWithSession();
+  const { response } = await api.DELETE("/leagues/{leagueId}/teams/{teamId}/leaving", { params: { path: { leagueId, teamId } } });
+  if (!response.ok && response.status !== 404) {
+    throw new Error(`Taking back team ${teamId}'s partner leaving in league ${leagueId} failed with ${response.status}`);
+  }
+  revalidatePath("/", "layout");
+  redirect(`${back}${response.ok ? "?partner=stays" : ""}`);
+}
+
+/**
  * A Manager makes a Team of two unpaired Players in a doubles League (#6). A
  * Player already paired, or no longer in the League, comes back as a conflict;
  * the same Player twice, as a bad pairing.
@@ -1105,6 +1199,10 @@ export async function closeStage(_previous: CloseStageState, formData: FormData)
   }
   if (refusal === "stage-queue-not-empty") {
     redirect(`/manage/leagues/${leagueId}/close?error=queue`);
+  }
+  // A doubles Team's partner leaves at this close (#21 part 4): the Manager names the new one, takes it back, or withdraws.
+  if (refusal === "partner-leaving") {
+    redirect(`/manage/leagues/${leagueId}/close?error=partner-leaving`);
   }
   if (!response.ok && response.status !== 404 && response.status !== 409) {
     throw new Error(`POST /leagues/${leagueId}/close failed with ${response.status}`);

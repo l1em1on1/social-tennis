@@ -85,7 +85,7 @@ public static class GetLeague
                 db.WithdrawalRequests
                     .Where(r => r.LeagueId == l.Id && r.Status == WithdrawalStatus.Pending)
                     .OrderBy(r => r.RequestedAt)
-                    .Select(r => new LeagueWithdrawalSummary(r.Id, r.TeamId, r.Player != null ? r.Player.Name : "", r.RequestedAt))
+                    .Select(r => new LeagueWithdrawalSummary(r.Id, r.TeamId, r.Player != null ? r.Player.Name : "", r.RequestedAt, r.PlayerId))
                     .ToList()))
             .AsSplitQuery()
             .SingleOrDefaultAsync(cancellationToken);

@@ -41,6 +41,21 @@ export function LeagueWithdrawal({ league, playerId }: { league: PlayerLeague; p
   }
   if (!stage || !place || ended) return null;
 
+  // A doubles partner leaving at the close (#21 part 4): the manager set it, so only they can take it back.
+  if (withdrawal?.status === "PartnerLeaving") {
+    const you = withdrawal.playerId === playerId;
+    return (
+      <p className="mt-2 text-sm">
+        <Badge tone="warning">Leaving at the close</Badge>{" "}
+        <span className="text-fg-muted">
+          {you
+            ? `You leave this league when Stage ${stage.number} closes. Until then, ${partnerName ? `you and ${partnerName}` : "you"} play on, with subs when you need them. If plans change, ask a manager.`
+            : `${partnerName ?? "Your partner"} leaves this league when Stage ${stage.number} closes, and a manager names your new partner by then. Until then, you play on, with subs when you need them.`}
+        </span>
+      </p>
+    );
+  }
+
   if (withdrawal?.status === "Pending") {
     return (
       <div className="mt-3 flex flex-col gap-2">

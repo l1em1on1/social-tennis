@@ -36,6 +36,8 @@ export function HeldUpNotice({ league }: { league: League }) {
   const { stage } = league;
   const unscored = Number(league.unscoredGames);
   const ties = Number(league.openTies);
+  // Doubles Teams whose partner leaves at this close (#21 part 4): the manager names each new partner.
+  const partners = Number(league.partnersLeaving ?? 0);
   return (
     <section
       aria-label={`${league.leagueName}: Stage held up`}
@@ -45,13 +47,18 @@ export function HeldUpNotice({ league }: { league: League }) {
         {league.leagueName}: Stage {Number(stage.number)} ended on {formatDate(stage.endDate)} and is held up
       </p>
       <p>
-        {unscored > 0 || ties > 0
+        {unscored > 0 || ties > 0 || partners > 0
           ? `${[
               unscored > 0 && `${unscored} ${unscored === 1 ? "game has" : "games have"} no score`,
               ties > 0 && `${ties} ${ties === 1 ? "tie decides" : "ties decide"} who moves`,
+              partners > 0 && `${partners} ${partners === 1 ? "team needs" : "teams need"} a new partner`,
             ]
-              .filter(Boolean)
-              .join(", and ")
+              .filter((reason): reason is string => Boolean(reason))
+              // "A, and B" as before; "A, B, and C" with a new partner too (#21 part 4).
+              .reduce(
+                (list, reason, index, all) => (index === 0 ? reason : `${list}${index === all.length - 1 ? ", and " : ", "}${reason}`),
+                "",
+              )
               .replace(/^./, (first) => first.toUpperCase())}. Your manager settles them; scores stay editable until it closes.`
           : "Everything is settled: your manager closes it next."}
       </p>

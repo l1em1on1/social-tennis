@@ -10,9 +10,18 @@ const meta = {
     stageNumber: 1,
     foursomes: false,
     requests: [
-      { id: "00000000-0000-4000-8000-000000000011", playerName: "Vic Patel", teamName: "Vic Patel", requestedAt: "2026-12-10T09:00:00Z" },
+      {
+        id: "00000000-0000-4000-8000-000000000011",
+        teamId: "00000000-0000-4000-8000-000000000021",
+        playerId: "00000000-0000-4000-8000-000000000031",
+        playerName: "Vic Patel",
+        teamName: "Vic Patel",
+        requestedAt: "2026-12-10T09:00:00Z",
+      },
       {
         id: "00000000-0000-4000-8000-000000000012",
+        teamId: "00000000-0000-4000-8000-000000000022",
+        playerId: "00000000-0000-4000-8000-000000000032",
         playerName: "Ann Lee",
         teamName: "Ann Lee & Bob Ray",
         requestedAt: "2026-12-12T09:00:00Z",

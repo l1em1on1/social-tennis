@@ -88,11 +88,11 @@ public partial class ScoreTests
         Assert.Equal(1, ladder.Divisions.Single().Standings.Single(s => s.TeamId == league.AnnBob).Won);
         // The Game already played keeps who played it, on the ladder and on the Match screen.
         var playedNow = ladder.Divisions.Single().Games.Single(g => g.Id == played.Id);
-        Assert.Equal(["Ann", "Bob"], playedNow.PlayedBy![playedNow.FirstTeamId == league.AnnBob ? 0 : 1].Order());
+        Assert.Equal(["Ann", "Bob"], playedNow.Regulars![playedNow.FirstTeamId == league.AnnBob ? 0 : 1].Order());
         Assert.Equal(
             ["Ann", "Bob"],
             (await GameAsync(ann.Client, played.Id)).Sides.Single(s => s.TeamId == league.AnnBob).Players.Select(p => p.Name).Order());
-        Assert.Null(ladder.Divisions.Single().Games.Single(g => g.Id == toPlay.Id).PlayedBy);
+        Assert.Null(ladder.Divisions.Single().Games.Single(g => g.Id == toPlay.Id).Regulars);
         // The Game still to play is Gus's, and Bob's sub is gone.
         var next = await GameAsync(gus.Client, toPlay.Id);
         Assert.Equal([gus.PlayerId], next.YourPlayerIds);
@@ -417,5 +417,25 @@ public partial class ScoreTests
         Assert.NotNull(bobs.Score);
         Assert.Equal(["Ann"], bobs.Partners);
         Assert.Equal(["Cat", "Dan"], bobs.Opponents.Order());
+        // The ladder names the Game as the Team's, as it names Games with a sub still to play: Ann & Bob, not Ann & Sam.
+        var onLadder = (await LadderOfAsync(league.Manager, league.LeagueId)).Divisions.Single().Games.Single(g => g.Id == game.Id);
+        Assert.Equal(["Ann", "Bob"], onLadder.Regulars![onLadder.FirstTeamId == league.AnnBob ? 0 : 1].Order());
+    }
+
+    [Fact]
+    public async Task The_Manager_sees_who_asked_to_leave_and_both_partners_see_who_leaves_at_the_close()
+    {
+        var league = await SwapDoublesAsync();
+        var (ann, bob) = (league.Players["Ann"], league.Players["Bob"]);
+        (await AskToWithdrawAsync(bob, league.LeagueId)).EnsureSuccessStatusCode();
+        // Who asked, so the Manager can swap them out from the request.
+        Assert.Equal(bob.PlayerId, (await ManagedAsync(league.Manager, league.LeagueId)).WithdrawalRequests.Single().PlayerId);
+        Assert.Equal(bob.PlayerId, (await MyWithdrawalAsync(ann, league.LeagueId))!.PlayerId);
+
+        (await LeavingAtCloseAsync(league.Manager, league.LeagueId, league.AnnBob, bob.PlayerId)).EnsureSuccessStatusCode();
+
+        // Ann reads "Bob leaves at the close", and Bob "You leave".
+        Assert.Equal(bob.PlayerId, (await MyWithdrawalAsync(ann, league.LeagueId))!.PlayerId);
+        Assert.Equal(bob.PlayerId, (await MyWithdrawalAsync(bob, league.LeagueId))!.PlayerId);
     }
 }

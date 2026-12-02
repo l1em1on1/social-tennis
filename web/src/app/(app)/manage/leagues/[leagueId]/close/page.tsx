@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { GamesToSettle } from "@/components/games-to-settle";
+import { PartnerMessages, partnerSwapData } from "@/components/partner-messages";
+import { PartnerSheet } from "@/components/partner-sheet";
 import { StageCloseForm } from "@/components/stage-close-form";
 import { ButtonLink } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -23,7 +25,12 @@ const typed = (value: string | string[] | undefined) => (typeof value === "strin
  * dates, and confirms.
  */
 export default async function CloseStagePage({ params, searchParams }: PageProps<"/manage/leagues/[leagueId]/close">) {
-  const [viewer, api, { leagueId }, { error, start, end }] = await Promise.all([getViewer(), apiWithSession(), params, searchParams]);
+  const [viewer, api, { leagueId }, { error, start, end, partner, partnerRefused }] = await Promise.all([
+    getViewer(),
+    apiWithSession(),
+    params,
+    searchParams,
+  ]);
   if (!viewer.manages || !isId(leagueId)) {
     notFound();
   }
@@ -58,6 +65,22 @@ export default async function CloseStagePage({ params, searchParams }: PageProps
         label: gameLabel(game, teamName),
       })),
   );
+  // Doubles Teams whose partner leaves at this close (#21 part 4): the Manager names each new partner here, or takes
+  // it back, before the Stage closes. Only then does the page need the League's Players and the Club's members.
+  const leaving = close.awaiting.partnersLeaving;
+  const [league, addable] =
+    leaving.length > 0
+      ? await Promise.all([
+          api.GET("/leagues/{leagueId}", { params: { path: { leagueId } } }).then(({ data }) => data),
+          api.GET("/leagues/{leagueId}/addable-players", { params: { path: { leagueId } } }).then(({ data }) => data?.players),
+        ])
+      : [undefined, undefined];
+  // Without them the Manager couldn't name a new partner, and the close form stays hidden while one leaves, so a
+  // failed read is an error, as on the League's page, never an empty screen.
+  if (leaving.length > 0 && (!league || !addable)) {
+    throw new Error(`GET /leagues/${leagueId} or its addable players failed`);
+  }
+  const swap = league && addable ? partnerSwapData(league, addable) : undefined;
 
   return (
     <PageColumn>
@@ -78,14 +101,45 @@ export default async function CloseStagePage({ params, searchParams }: PageProps
         />
       )}
       {error === "queue" && <ErrorState title="A game still has no score" description="Settle it below, then close the Stage." />}
-
-      {unscored.length > 0 ? (
-        <Card title="Settle these first" aria-label="Settle these first">
+      {error === "partner-leaving" && (
+        <ErrorState
+          title="The Stage didn't close"
+          description="A team's partner leaves at this close. Name the new partner below, or take it back."
+        />
+      )}
+      <PartnerMessages partner={partner} refused={partnerRefused} />
+      {swap && (
+        <Card title="Name the new partners first" aria-label="Partners leaving">
           <p className="mb-2 text-sm text-fg-muted">
-            A Stage closes only when every game has a score or is marked not played, so nobody moves on a missing result.
+            A partner leaves each of these teams at this close. Name who takes their place, take it back if they&apos;re staying, or
+            withdraw the team on the league&apos;s page.
           </p>
-          <GamesToSettle games={unscored} />
+          <ul aria-label="Partners leaving at the close" className="flex flex-col gap-2 text-sm">
+            {leaving.map((teamId) => (
+              <li key={teamId} className="flex flex-wrap items-center justify-between gap-2">
+                <span className="min-w-0 break-words">{swap.leavingLine(teamId)}</span>
+                <PartnerSheet
+                  leagueId={leagueId}
+                  team={swap.team(teamId)}
+                  {...swap.sheet}
+                  trigger="Name the new partner"
+                  returnTo="close"
+                />
+              </li>
+            ))}
+          </ul>
         </Card>
+      )}
+
+      {unscored.length > 0 || leaving.length > 0 ? (
+        unscored.length > 0 && (
+          <Card title="Settle these first" aria-label="Settle these first">
+            <p className="mb-2 text-sm text-fg-muted">
+              A Stage closes only when every game has a score or is marked not played, so nobody moves on a missing result.
+            </p>
+            <GamesToSettle games={unscored} />
+          </Card>
+        )
       ) : (
         <StageCloseForm
           // Rebuilt from what it shows: after a "things changed" refusal the URL changes only its query, so

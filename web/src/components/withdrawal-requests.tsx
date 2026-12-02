@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
 import { ButtonRow } from "@/components/ui/button-stack";
 import { Card } from "@/components/ui/card";
@@ -8,6 +9,9 @@ import { formatDate } from "@/lib/league";
 
 export interface WithdrawalRequestRow {
   id: string;
+  teamId: string;
+  /** Who asked (#21 part 4): a doubles Team can keep its place with a new partner instead. */
+  playerId: string | null;
   /** The Player who asked. */
   playerName: string;
   /** Their Team as the ladder names it: in doubles, both Players. */
@@ -53,11 +57,14 @@ export function WithdrawalRequests({
   stageNumber,
   foursomes,
   requests,
+  keepTeam,
 }: {
   leagueId: string;
   stageNumber: number;
   foursomes: boolean;
   requests: WithdrawalRequestRow[];
+  /** In doubles, the Team kept with a new partner in place of the one asking (#21 part 4; owner, 2026-11-27). */
+  keepTeam?: (request: WithdrawalRequestRow) => ReactNode;
 }) {
   if (requests.length === 0) return null;
   return (
@@ -100,6 +107,7 @@ export function WithdrawalRequests({
                   Decline
                 </SubmitButton>
               </form>
+              {keepTeam?.(request)}
             </ButtonRow>
           </li>
         ))}
