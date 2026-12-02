@@ -30,13 +30,12 @@ az role assignment create --assignee "$(az ad signed-in-user show --query id -o 
   --role "Storage Blob Data Reader" --scope "$(terraform output -raw backup_container_id)"
 ```
 
-Role assignments take a minute or two to apply. Then list the dumps and download one:
+Role assignments take a minute or two to apply. Meanwhile, outside the toolbox, from the repo's root on your machine, make the folder the dump goes in: `mkdir -p infra/.restore-drill`. Made there rather than in the toolbox, which runs as root, it stays yours: you can delete the dump afterwards, and the drill script can write in it later. Then, in the toolbox, list the dumps and download one:
 
 ```sh
 ACCOUNT="$(terraform output -raw backup_storage_account)"
 az storage blob list --auth-mode login --account-name "$ACCOUNT" --container-name backups \
   --prefix dumps/ --query "[].{name:name, size:properties.contentLength}" -o table
-mkdir -p /infra/.restore-drill
 az storage blob download --auth-mode login --account-name "$ACCOUNT" --container-name backups \
   --name dumps/<name>.dump --file /infra/.restore-drill/restore.dump
 ```
