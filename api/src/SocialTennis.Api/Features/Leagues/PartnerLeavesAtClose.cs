@@ -26,6 +26,7 @@ namespace SocialTennis.Api.Features.Leagues;
 /// <c>not-the-asker</c> (the other Player asked to leave) or <c>already-leaving</c> (the other Player leaves at the
 /// close already). 400 under <c>playerId</c> for someone not in the Team.
 /// </para>
+/// <para>The Manager takes it back with <see cref="CancelPartnerLeaving"/>.</para>
 /// </remarks>
 public static class PartnerLeavesAtClose
 {
@@ -87,23 +88,14 @@ public static class PartnerLeavesAtClose
             .ToListAsync(cancellationToken);
         if (open.FirstOrDefault(r => r.Status == WithdrawalStatus.PartnerLeaving) is { } leaving)
         {
-            return leaving.PlayerId == request.PlayerId
-                ? TypedResults.NoContent()
-                : TypedResults.Problem(
-                    statusCode: StatusCodes.Status409Conflict,
-                    type: "already-leaving",
-                    title: "The Team's other Player leaves at the close already.");
+            return leaving.PlayerId == request.PlayerId ? TypedResults.NoContent() : PartnerSwaps.AlreadyLeaving();
         }
 
         var now = clock.GetUtcNow();
         var asked = open.SingleOrDefault(r => r.Status == WithdrawalStatus.Pending);
         if (asked is not null && asked.PlayerId is { } asker && asker != request.PlayerId)
         {
-            return TypedResults.Problem(
-                statusCode: StatusCodes.Status409Conflict,
-                type: "not-the-asker",
-                title: "The Team's other Player asked to leave.",
-                detail: "Say they leave at the close, or decide their request.");
+            return PartnerSwaps.NotTheAsker();
         }
 
         var record = asked ?? db.WithdrawalRequests.Add(new WithdrawalRequest

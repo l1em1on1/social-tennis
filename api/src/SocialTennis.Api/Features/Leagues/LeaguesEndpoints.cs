@@ -156,6 +156,10 @@ public static class LeaguesEndpoints
             .ProducesProblem(StatusCodes.Status409Conflict)
             .WithName(nameof(PartnerLeavesAtClose));
 
+        league.MapDelete("/teams/{teamId:guid}/leaving", CancelPartnerLeaving.HandleAsync)
+            .RequireAuthorization(Policies.LeagueManager)
+            .WithName(nameof(CancelPartnerLeaving));
+
         // A Player's free days this Stage (#9): a Player the User holds, in the League; theirs alone.
         league.MapGet("/players/{playerId:guid}/availability", GetAvailability.HandleAsync)
             .WithName(nameof(GetAvailability));

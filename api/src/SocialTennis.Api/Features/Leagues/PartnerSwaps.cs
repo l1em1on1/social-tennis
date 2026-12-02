@@ -15,16 +15,16 @@ internal static class PartnerSwaps
 {
     /// <summary>
     /// The Teams on <paramref name="stageId"/>'s ladder, not withdrawn, whose partner leaves at the close: the Stage
-    /// can't close until the Manager names each one's new partner or withdraws it. None once the Stage has closed, or
-    /// on the League's last Stage, which no new partner would play.
+    /// can't close until the Manager names each one's new partner, takes it back or withdraws the Team. None once the
+    /// Stage has closed: a request is the Team's, not the Stage's, and an earlier Stage closed without one.
     /// </summary>
+    /// <remarks>
+    /// Never on the League's last Stage: <see cref="PartnerLeavesAtClose"/> refuses there, and a Stage with one can't
+    /// close, so none is carried on to it.
+    /// </remarks>
     public static async Task<IReadOnlyList<Guid>> LeavingAtCloseAsync(TennisDbContext db, Guid stageId, CancellationToken cancellationToken)
     {
-        var stage = await db.Stages
-            .Where(s => s.Id == stageId)
-            .Select(s => new { s.EndDate, s.ClosedAt, LeagueEnd = s.League.EndDate, s.League.StageLength })
-            .SingleOrDefaultAsync(cancellationToken);
-        if (stage is null || stage.ClosedAt is not null || StageDates.Next(stage.EndDate, stage.LeagueEnd, stage.StageLength) is null)
+        if (!await db.Stages.AnyAsync(s => s.Id == stageId && s.ClosedAt == null, cancellationToken))
         {
             return [];
         }
@@ -58,10 +58,24 @@ internal static class PartnerSwaps
             title: "The new partner is in a request to join this League.",
             detail: "Decide that request first.");
 
+    public static ProblemHttpResult NotTheAsker() =>
+        TypedResults.Problem(
+            statusCode: StatusCodes.Status409Conflict,
+            type: "not-the-asker",
+            title: "The Team's other Player asked to leave.",
+            detail: "Name them instead, or decide their request first.");
+
+    public static ProblemHttpResult AlreadyLeaving() =>
+        TypedResults.Problem(
+            statusCode: StatusCodes.Status409Conflict,
+            type: "already-leaving",
+            title: "The Team's other Player leaves at the close already.",
+            detail: "Name them instead, or take that back first.");
+
     public static ProblemHttpResult PartnerLeaving() =>
         TypedResults.Problem(
             statusCode: StatusCodes.Status409Conflict,
             type: "partner-leaving",
             title: "A Team's partner leaves at this close.",
-            detail: "Name each such Team's new partner, or withdraw it, then close the Stage.");
+            detail: "Name each such Team's new partner, take back their leaving, or withdraw the Team, then close the Stage.");
 }

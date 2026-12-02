@@ -101,6 +101,7 @@ public partial class ManagerAccessTests(ManagerAccessTests.Factory factory) : IC
         ["PUT /leagues/{leagueId}/teams/{teamId}/withdrawal"] = Policies.LeagueManager,
         ["PUT /leagues/{leagueId}/teams/{teamId}/partner"] = Policies.LeagueManager,
         ["PUT /leagues/{leagueId}/teams/{teamId}/leaving"] = Policies.LeagueManager,
+        ["DELETE /leagues/{leagueId}/teams/{teamId}/leaving"] = Policies.LeagueManager,
         ["PUT /leagues/{leagueId}/tie-marks"] = SignedIn,
         ["GET /leagues/{leagueId}/players/{playerId}/availability"] = SignedIn,
         ["PUT /leagues/{leagueId}/players/{playerId}/availability"] = SignedIn,
