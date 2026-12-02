@@ -91,7 +91,7 @@ test("an ended League's Manager page, from fixed data", async ({ page }, testInf
   await expect(page.getByRole("heading", { name: "Autumn Singles", level: 1 })).toBeVisible();
   await expect(page.getByText("Stage 1 runs 1 Oct 2026 – 31 Oct 2026.")).toBeVisible();
   // Its one Stage has closed (#10): nothing left to settle, and nobody to move.
-  await expect(page.getByRole("region", { name: "To do" })).toContainText("The League has ended");
+  await expect(page.getByRole("region", { name: "To do" })).toContainText("The league's over");
   await expect(page.getByRole("region", { name: "Move a Team" })).toHaveCount(0);
   // Nothing left to play: no subs to allow or stop (#11).
   await expect(page.getByRole("heading", { name: "Subs", exact: true })).toHaveCount(0);
@@ -208,7 +208,7 @@ test.describe("on a desktop screen", () => {
     await page.goto(`/manage/leagues/${FIXTURE_STARTED_LEAGUE_ID}`);
 
     await expect(page.getByRole("heading", { name: "Autumn Singles", level: 1 })).toBeVisible();
-    await expect(page.getByRole("region", { name: "To do" })).toContainText("The League has ended");
+    await expect(page.getByRole("region", { name: "To do" })).toContainText("The league's over");
     await expectNoSeriousA11yViolations(page);
   });
 
