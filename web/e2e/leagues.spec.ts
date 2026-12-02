@@ -619,7 +619,7 @@ test("a Player enters a Game's score set by set, and the League sees it on the G
   // She opens the Game from Home: no score yet, and she can enter it.
   await homeGames.getByRole("link", { name: new RegExp(`v ${vic.name}`) }).click();
   await expect(page.getByRole("heading", { name: `${una.name} v ${vic.name}`, level: 1 })).toBeVisible();
-  await expect(page.getByRole("region", { name: "No score yet" })).toContainText("Anyone who plays in it can enter the score.");
+  await expect(page.getByRole("region", { name: "No score yet" })).toContainText("Whoever plays can enter the score.");
   await page.getByRole("link", { name: "Enter score" }).click();
 
   // One set of 6: 6–3, tapped in, on today's date.
@@ -638,7 +638,7 @@ test("a Player enters a Game's score set by set, and the League sees it on the G
   await save.click();
 
   // Saved: the Match screen shows it, with who entered it, and the ladder has it.
-  await expect(page.getByRole("status").filter({ hasText: "Score saved" })).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: "The score's in, and everyone" })).toBeVisible();
   const score = page.getByRole("region", { name: "Score" });
   await expect(score.getByRole("row").filter({ has: page.getByRole("rowheader") })).toHaveText([
     new RegExp(`${una.name}.*6`),
@@ -690,7 +690,7 @@ test("a Player enters a Game's score set by set, and the League sees it on the G
     .click();
   await expect(vicPage.getByLabel("Score so far")).toHaveText("6–4");
   await vicPage.getByRole("button", { name: "Save correction" }).click();
-  await expect(vicPage.getByRole("status").filter({ hasText: "Correction saved" })).toBeVisible();
+  await expect(vicPage.getByRole("status").filter({ hasText: "The score's corrected" })).toBeVisible();
   await expect(vicPage.getByRole("list", { name: "Changes to the score" }).getByRole("listitem")).toHaveText([
     new RegExp(`${vic.name} corrected it .*6–3 · ${una.name} won.*6–4 · ${una.name} won`),
     new RegExp(`${una.name} entered it`),
@@ -743,7 +743,7 @@ test("a Player enters a Game's score set by set, and the League sees it on the G
   }
   await expect(managerPage.getByLabel("Score so far")).toHaveText("4–6");
   await managerPage.getByRole("button", { name: "Save override" }).click();
-  await expect(managerPage.getByRole("status").filter({ hasText: "Override saved" })).toBeVisible();
+  await expect(managerPage.getByRole("status").filter({ hasText: "Your override's in" })).toBeVisible();
   await expect(managerPage.getByRole("list", { name: "Changes to the score" }).getByRole("listitem").first()).toContainText("overrode it");
   await expect(managerPage.getByRole("region", { name: "Score" })).toContainText(`${vic.name} won`);
   await managerAgain.close();
@@ -843,7 +843,7 @@ test.describe("with a Player whose name is one long word", () => {
     await expectNoSidewaysScroll(longPage, "score entry for a retirement");
     await stopped.uncheck();
     await save.click();
-    await expect(longPage.getByRole("status").filter({ hasText: "Score saved" })).toBeVisible();
+    await expect(longPage.getByRole("status").filter({ hasText: "The score's in, and everyone" })).toBeVisible();
     await expect(longPage.getByRole("region", { name: "Score" })).toContainText(`${long.name} won`);
     await expect(longPage.getByRole("list", { name: "Changes to the score" })).toContainText(`${long.name} entered it`);
     await expectNoSidewaysScroll(longPage, "the Match screen with a score");
@@ -922,7 +922,7 @@ test("a Manager settles Games nobody scored from the to-do list: records one, ma
   const more = page.getByRole("group", { name: `Set, ${ada.name}` }).getByRole("button", { name: "One more" });
   for (let i = 0; i < 6; i++) await more.click();
   await page.getByRole("button", { name: "Save score" }).click();
-  await expect(page.getByRole("status").filter({ hasText: "Score recorded" })).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: "The score's in. The players" })).toBeVisible();
   await expect(page.getByRole("region", { name: "Score" })).toContainText("recorded by a manager");
 
   // Ada v Cy: marked not played, undone, and marked again.
@@ -989,7 +989,7 @@ test("a Manager closes a Stage: the top goes up, the bottom down, a tie they ord
   const more = page.getByRole("group", { name: `Set, ${abe.name}` }).getByRole("button", { name: "One more" });
   for (let i = 0; i < 6; i++) await more.click();
   await page.getByRole("button", { name: "Save score" }).click();
-  await expect(page.getByRole("status").filter({ hasText: "Score recorded" })).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: "The score's in. The players" })).toBeVisible();
   await page.goto(leaguePage);
   await toDo
     .getByRole("listitem")
@@ -1030,7 +1030,7 @@ test("a Manager closes a Stage: the top goes up, the bottom down, a tie they ord
   for (let i = 0; i < 6; i++) await boMore.click();
   await expect(otherTab.getByLabel("Score so far")).toHaveText("0–6");
   await otherTab.getByRole("button", { name: "Save override" }).click();
-  await expect(otherTab.getByRole("status").filter({ hasText: "Override saved" })).toBeVisible();
+  await expect(otherTab.getByRole("status").filter({ hasText: "Your override's in" })).toBeVisible();
   await otherTab.close();
 
   // Closing on what the screen showed is refused; it reloads as things now stand, the order and ticks afresh.
@@ -1191,7 +1191,7 @@ test("a Manager starts a Foursomes League in Divisions of 4, and each Player ban
   await tap(`${ann.name} & ${dan.name}`, 6);
   await tap(`${bob.name} & ${cat.name}`, 3);
   await page.getByRole("button", { name: "Save score" }).click();
-  await expect(page.getByRole("status").filter({ hasText: "Score recorded" })).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: "The score's in. The players" })).toBeVisible();
   await page.getByRole("link", { name: "Back to the ladder" }).click();
   const standings = page
     .getByRole("table", { name: "Division 1 standings" })
@@ -1221,7 +1221,7 @@ test("a Manager starts a Foursomes League in Divisions of 4, and each Player ban
     await page.getByRole("link", { name: "Record the score (manager)" }).click();
     await tap(winners, 6);
     await page.getByRole("button", { name: "Save score" }).click();
-    await expect(page.getByRole("status").filter({ hasText: "Score recorded" })).toBeVisible();
+    await expect(page.getByRole("status").filter({ hasText: "The score's in. The players" })).toBeVisible();
     await page.goto(leaguePage);
   }
 
@@ -1280,7 +1280,7 @@ test("Foursomes Players level for last say who goes down, and the close screen k
     const more = page.getByRole("group", { name: `Set, ${winners}` }).getByRole("button", { name: "One more" });
     for (let i = 0; i < 6; i++) await more.click();
     await page.getByRole("button", { name: "Save score" }).click();
-    await expect(page.getByRole("status").filter({ hasText: "Score recorded" })).toBeVisible();
+    await expect(page.getByRole("status").filter({ hasText: "The score's in. The players" })).toBeVisible();
     await page.goto(leaguePage);
   }
 
@@ -1420,11 +1420,11 @@ test("two Players say when they're free, see the time that suits both, and agree
   // A date needs a start time.
   await when.getByLabel("Start time").fill("");
   await when.getByRole("button", { name: "Save" }).click();
-  await expect(vicPage.getByRole("status").filter({ hasText: "Give a start time with the date." })).toBeVisible();
+  await expect(vicPage.getByRole("status").filter({ hasText: "Add a start time to go with the date." })).toBeVisible();
   // A court note with a semicolon and a comma, which a calendar file must escape.
   await vicPage.getByRole("region", { name: "When to play" }).getByLabel("Court (optional)").fill("6; astro, back");
   await vicPage.getByRole("region", { name: "When to play" }).getByRole("button", { name: "Save" }).click();
-  await expect(vicPage.getByRole("status").filter({ hasText: "Saved: everyone in the game" })).toBeVisible();
+  await expect(vicPage.getByRole("status").filter({ hasText: "Everyone in the game can see when it's on" })).toBeVisible();
   await expect(vicPage.getByRole("region", { name: "When to play" }).getByRole("note")).toHaveText(
     `Agreed for Thu 12 Dec, 19:00 · 6; astro, back, set by ${vic.name}`,
   );
@@ -1456,7 +1456,9 @@ test("two Players say when they're free, see the time that suits both, and agree
   await page.getByRole("button", { name: "Mark not played (manager)" }).click();
   await expect(page.getByRole("region", { name: "Not played" })).toBeVisible();
   await vicPage.getByRole("region", { name: "When to play" }).getByRole("button", { name: "Change" }).click();
-  await expect(vicPage.getByRole("status").filter({ hasText: "marked this game as not played, so it isn't arranged" })).toBeVisible();
+  await expect(
+    vicPage.getByRole("status").filter({ hasText: "That didn't save. A manager has marked this game as not played." }),
+  ).toBeVisible();
   await vicContext.close();
 });
 

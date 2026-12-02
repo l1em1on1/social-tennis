@@ -148,9 +148,9 @@ test("a Game's Match screen, from fixed data", async ({ page }, testInfo) => {
   await expect(score).toContainText("Retirement");
   await expect(score).toContainText("Chris Lee won when the game stopped early · played 12 Oct 2026 · entered by Jo Bennett");
 
-  // Marked not played before October closed (#10): it counts for nothing, and can't be undone now.
+  // Marked not played before October closed (#10): it doesn't count, and can't be undone now.
   await page.goto(`/games/${FIXTURE_GAME_IDS.notPlayed}`);
-  await expect(page.getByRole("region", { name: "Not played" })).toContainText("it counts for nothing, for either side");
+  await expect(page.getByRole("region", { name: "Not played" })).toContainText("so it doesn't count for either side");
   await expect(page.getByRole("button", { name: /Undo/ })).toHaveCount(0);
 
   // Entered, then corrected; the Manager can override it after the close (#38).
