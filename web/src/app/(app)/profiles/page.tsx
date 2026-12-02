@@ -23,7 +23,7 @@ export default async function ProfilesPage({ searchParams }: PageProps<"/profile
       {error === "name" && (
         <ErrorState
           title="That didn't save"
-          description="A name can't be blank, over 100 characters, or have a tab in it. Pick a level and gender from the lists."
+          description="A name can't be blank, over 100 characters, or have a tab in it. Pick a gender from the list."
         />
       )}
       {error === "limit" && (

@@ -48,7 +48,7 @@ export default async function PrivacyPage() {
             Your email address, which is how you sign in, when you last signed in, which clubs and leagues you manage, and whether
             you&apos;re an Admin.
           </li>
-          <li>For each of your players: name, gender, level and rating.</li>
+          <li>For each of your players: name, gender, level and rating. Your club&apos;s managers set the level and rating.</li>
           <li>
             Which clubs and leagues each player is in or has asked to join or leave, the answers, and their games and scores: the days they
             pick as free to play with their times, their usual week, and the date, start time and court note agreed for a game.
@@ -88,11 +88,15 @@ export default async function PrivacyPage() {
       <Section title="Who sees it">
         <ul className="list-disc pl-5">
           <li>Admins: everyone&apos;s email address and roles.</li>
-          <li>Managers: their club&apos;s members with their email addresses, requests to join, and pre-approved addresses.</li>
+          <li>
+            Managers: their club&apos;s members with their email addresses, levels and ratings, requests to join, and pre-approved
+            addresses.
+          </li>
           <li>
             League managers: the names of the club&apos;s members, to add them to a league, and the email address, gender and rating of
             players in their leagues or asking to join one.
           </li>
+          <li>Social managers: for now, nothing more than any member sees. They&apos;ll run the club&apos;s socials once they&apos;re here.</li>
           <li>
             Other members: players&apos; names in clubs and leagues, and their games and scores. A league says who runs it, by name. A
             game&apos;s agreed date, start time and court note are seen by its league.

@@ -46,17 +46,16 @@ function nameFormPage(formData: FormData): NameFormPage {
   return isJoinCode(code) ? joinPath(code) : "/";
 }
 
-/** Gender and Level as a form sends them: absent or "" is unset. Null if the value isn't one a form offers. */
-function playerDetails(formData: FormData): { gender: "Male" | "Female" | null; level: number | null } | null {
+/**
+ * Gender as a form sends it: absent or "" is unset. Null if the value isn't one a form offers. Level isn't the
+ * holder's: a Club manager gives it (#15), so a form here never sends one.
+ */
+function playerDetails(formData: FormData): { gender: "Male" | "Female" | null } | null {
   const gender = formData.get("gender") ?? "";
-  const level = formData.get("level") ?? "";
-  if ((gender !== "" && gender !== "Male" && gender !== "Female") || typeof level !== "string") {
+  if (gender !== "" && gender !== "Male" && gender !== "Female") {
     return null;
   }
-  if (level !== "" && !/^[1-5]$/.test(level)) {
-    return null;
-  }
-  return { gender: gender === "" ? null : gender, level: level === "" ? null : Number(level) };
+  return { gender: gender === "" ? null : gender };
 }
 
 /**
@@ -89,8 +88,8 @@ export async function createPlayer(formData: FormData) {
 }
 
 /**
- * Change the Name, Gender and Level of a Player this login holds. The API
- * replaces all three, so the form sends all three.
+ * Change the Name and Gender of a Player this login holds. The API replaces
+ * both, so the form sends both. Its Level is a Club manager's to give (#15).
  */
 export async function updatePlayer(formData: FormData) {
   const playerId = formData.get("playerId");
@@ -289,6 +288,80 @@ export async function removeLeagueManagerRole(formData: FormData) {
     throw new Error(`Removing a League manager failed with ${response.status}`);
   }
   revalidatePath("/", "layout");
+}
+
+/** A Club's manager makes a member of it a Social manager (#15). Until Socials exist, the role is only listed. */
+export async function grantSocialManagerRole(formData: FormData) {
+  const path = clubAndUser(formData);
+  if (!path) return;
+
+  const api = await apiWithSession();
+  const { response } = await api.PUT("/clubs/{clubId}/social-managers/{userId}", { params: { path } });
+  // 409: their last player left the Club meanwhile. The refreshed list shows that.
+  if (!response.ok && response.status !== 409 && response.status !== 404) {
+    throw new Error(`Making a Social manager failed with ${response.status}`);
+  }
+  revalidatePath("/", "layout");
+}
+
+/** A Club's manager takes the Social manager role (#15). A League manager role held beside it stays. */
+export async function removeSocialManagerRole(formData: FormData) {
+  const path = clubAndUser(formData);
+  if (!path) return;
+
+  const api = await apiWithSession();
+  const { response } = await api.DELETE("/clubs/{clubId}/social-managers/{userId}", { params: { path } });
+  if (!response.ok && response.status !== 404) {
+    throw new Error(`Removing a Social manager failed with ${response.status}`);
+  }
+  revalidatePath("/", "layout");
+}
+
+/** The API's range for a Rating (Player.MinRating to MaxRating), as a whole number. */
+const RATING_PATTERN = /^[1-9][0-9]{0,4}$/;
+const MAX_RATING = 10_000;
+
+/**
+ * A Club's manager gives a member a Level and a Rating (#15), on Manage. Level
+ * says who a Social is for, 1 to 5 with 5 the strongest, or none; Rating evens
+ * out games. Each has its own route, so the two go one after the other, the
+ * Rating only once the Level is saved.
+ */
+export async function setLevelAndRating(formData: FormData) {
+  const playerId = formData.get("playerId");
+  const name = formData.get("name");
+  const level = formData.get("level") ?? "";
+  const rating = formData.get("rating");
+  if (
+    !isId(playerId) ||
+    typeof name !== "string" ||
+    typeof level !== "string" ||
+    (level !== "" && !/^[1-5]$/.test(level)) ||
+    typeof rating !== "string" ||
+    !RATING_PATTERN.test(rating.trim()) ||
+    Number(rating) > MAX_RATING
+  ) {
+    redirect("/manage?error=grading");
+  }
+
+  const api = await apiWithSession();
+  const params = { params: { path: { playerId } } };
+  const saved = async (call: Promise<{ response: Response }>) => {
+    const { response } = await call;
+    if (response.status === 400) {
+      redirect("/manage?error=grading");
+    }
+    // 404: they left the Club meanwhile, and the refreshed list shows that.
+    if (!response.ok && response.status !== 404) {
+      throw new Error(`Saving a level and rating failed with ${response.status}`);
+    }
+    return response.ok;
+  };
+  if (await saved(api.PUT("/players/{playerId}/level", { ...params, body: { level: level === "" ? null : Number(level) } }))) {
+    await saved(api.PUT("/players/{playerId}/rating", { ...params, body: { rating: Number(rating.trim()) } }));
+  }
+  revalidatePath("/manage");
+  redirect(`/manage?graded=${encodeURIComponent(name)}`);
 }
 
 /** The League and User a form names, for who runs a League (#220). */

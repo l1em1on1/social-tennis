@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { CopyField } from "@/components/copy-field";
+import { LevelRatingForm } from "@/components/level-rating-form";
 import { Badge } from "@/components/ui/badge";
 import { ButtonLink } from "@/components/ui/button";
 import { ButtonRow } from "@/components/ui/button-stack";
@@ -15,8 +16,10 @@ import {
   addToClub,
   approveClubMember,
   grantLeagueManagerRole,
+  grantSocialManagerRole,
   removeClubMember,
   removeLeagueManagerRole,
+  removeSocialManagerRole,
   resetJoinLink,
   turnOffJoinLink,
   turnOnJoinLink,
@@ -37,7 +40,29 @@ const errors: Record<string, { title: string; description: string }> = {
     title: "That player wasn't added",
     description: "Check the email address, and type a name of up to 100 characters, without tabs.",
   },
+  grading: {
+    title: "That didn't save",
+    description: "Pick a level from the list, and give a rating that's a whole number from 1 to 10,000.",
+  },
 };
+
+type ClubRole = components["schemas"]["ClubRoleSummary"];
+
+/** What each role is called on the page (#110, #220, #15). */
+const ROLE_NAMES: Record<ClubRole["role"], string> = {
+  Manager: "Manager",
+  LeagueManager: "League manager",
+  SocialManager: "Social manager",
+};
+
+/** Each person with a role, and the roles they hold: a League manager can be a Social manager too (#15). */
+function byPerson(roles: ClubRole[]): [string, ClubRole[]][] {
+  const people = new Map<string, ClubRole[]>();
+  for (const role of roles) {
+    people.set(role.userId, [...(people.get(role.userId) ?? []), role]);
+  }
+  return [...people];
+}
 
 /** Members by the email of the login holding them, in the order the logins first appear. */
 function groupByEmail<T extends { email: string }>(members: T[]): [string, T[]][] {
@@ -93,31 +118,48 @@ function ClubLeagues({
   );
 }
 
-/** Who has a role in a Club (#110, #220): its managers, whom an Admin chooses, and the League managers its managers choose. */
-function ClubManagers({ club }: { club: { id: string; roles: components["schemas"]["ClubRoleSummary"][] } }) {
+/**
+ * Who has a role in a Club (#110, #220, #15): its managers, whom an Admin chooses, and the League and Social managers
+ * its managers choose. One entry per person, with each role they hold and, for the two its managers give, a way to take it.
+ */
+function ClubManagers({ club }: { club: { id: string; roles: ClubRole[] } }) {
+  const people = byPerson(club.roles);
+  const removals = { LeagueManager: removeLeagueManagerRole, SocialManager: removeSocialManagerRole } as const;
   return (
     <section aria-labelledby={`managers-${club.id}`} className="mt-5 flex flex-col gap-2">
       <h3 id={`managers-${club.id}`} className="font-semibold">
-        Managers ({club.roles.length})
+        Managers ({people.length})
       </h3>
       <p className="text-sm text-fg-muted">
-        Managers run the club, and an Admin chooses them. League managers create leagues, and run those they create or are given.
+        Managers run the club, and an Admin chooses them. League managers create leagues, and run those they create or are given. Social
+        managers will run the club&apos;s socials, once they&apos;re here.
       </p>
       <ul className="divide-y divide-border">
-        {club.roles.map((role) => (
-          <li key={role.userId} className="flex items-center gap-2 py-1.5">
+        {people.map(([userId, roles]) => (
+          <li key={userId} className="flex flex-col gap-1 py-1.5">
             {/* The email is all that says who they are: never cut short. */}
-            <div className="flex min-w-0 flex-1 flex-col items-start gap-1">
-              <p className="text-sm break-all">{role.email}</p>
-              <Badge tone={role.role === "Manager" ? "accent" : undefined}>{role.role === "Manager" ? "Manager" : "League manager"}</Badge>
-            </div>
-            {role.role === "LeagueManager" && (
-              <form action={removeLeagueManagerRole}>
-                <input type="hidden" name="clubId" value={club.id} />
-                <input type="hidden" name="userId" value={role.userId} />
-                <SubmitIconButton icon="cross" tone="danger" label={`Remove ${role.email} as league manager`} />
-              </form>
-            )}
+            <p className="text-sm break-all">{roles[0].email}</p>
+            <ul aria-label={`Roles of ${roles[0].email}`} className="flex flex-col gap-1">
+              {roles.map((role) => {
+                const remove = role.role === "Manager" ? undefined : removals[role.role];
+                return (
+                  <li key={role.role} className="flex items-center justify-between gap-2">
+                    <Badge tone={role.role === "Manager" ? "accent" : undefined}>{ROLE_NAMES[role.role]}</Badge>
+                    {remove && (
+                      <form action={remove}>
+                        <input type="hidden" name="clubId" value={club.id} />
+                        <input type="hidden" name="userId" value={userId} />
+                        <SubmitIconButton
+                          icon="cross"
+                          tone="danger"
+                          label={`Remove ${role.email} as ${ROLE_NAMES[role.role].toLowerCase()}`}
+                        />
+                      </form>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
           </li>
         ))}
       </ul>
@@ -131,14 +173,14 @@ function ClubManagers({ club }: { club: { id: string; roles: components["schemas
  * they run. The Club's join link is shared, reset and turned off here (#222),
  * and the requests it brings approved or declined; someone is added by email,
  * with a name to add their Player now or without one to pre-approve the email
- * (#224), members removed, and a pre-approval taken back. Starting the ladder (#7), the to-do queue and month
- * close land here later. Rating is hidden from the UI for now (#161, ADR-0007).
+ * (#224), members removed, and a pre-approval taken back. A Club manager gives each member a Level and a Rating
+ * here (#15, ADR-0007), and makes them a League or Social manager.
  *
  * Hidden from the nav for non-Managers, and refused here too, since a URL can
  * be typed. The API is the real gate: it refuses each call by role.
  */
 export default async function ManagePage({ searchParams }: PageProps<"/manage">) {
-  const [viewer, api, { error, invited, added }] = await Promise.all([getViewer(), apiWithSession(), searchParams]);
+  const [viewer, api, { error, invited, added, graded }] = await Promise.all([getViewer(), apiWithSession(), searchParams]);
   const problem = typeof error === "string" ? errors[error] : undefined;
   if (!viewer.manages) {
     notFound();
@@ -181,6 +223,11 @@ export default async function ManagePage({ searchParams }: PageProps<"/manage">)
           Done! <strong>{added}</strong> is in the club.
         </p>
       )}
+      {typeof graded === "string" && (
+        <p role="status" className="rounded-md border border-border bg-surface-muted px-4 py-3 text-sm">
+          Got it! <strong>{graded}</strong>&apos;s level and rating are saved.
+        </p>
+      )}
       {typeof invited === "string" && (
         <p role="status" className="rounded-md border border-border bg-surface-muted px-4 py-3 text-sm">
           All set! <strong>{invited}</strong> is pre-approved. If they have a player already, they&apos;re in the club now. If not,
@@ -201,7 +248,7 @@ export default async function ManagePage({ searchParams }: PageProps<"/manage">)
             </Card>
           );
         }
-        const roleOf = (userId: string) => club.roles.find((role) => role.userId === userId)?.role;
+        const rolesOf = (userId: string) => club.roles.filter((role) => role.userId === userId).map((role) => role.role);
 
         return (
           <Card key={club.id} title={club.name}>
@@ -295,72 +342,106 @@ export default async function ManagePage({ searchParams }: PageProps<"/manage">)
                   ) : (
                     // One entry per login, with the Players it holds: a parent and their children sit together.
                     <ul className="divide-y divide-border">
-                      {groupByEmail(members).map(([email, held]) => (
-                        <li key={email} className="flex flex-col py-2">
-                          <div className="flex items-center gap-2">
-                            <p className="min-w-0 flex-1 truncate text-sm text-fg-muted">{email}</p>
-                            {!held[0].signedIn && <Badge>Not signed in yet</Badge>}
-                            {roleOf(held[0].userId) === "Manager" && <Badge tone="accent">Manager</Badge>}
-                            {roleOf(held[0].userId) === "LeagueManager" && <Badge>League manager</Badge>}
-                            {!roleOf(held[0].userId) && (
-                              <Sheet
-                                title={`Role for ${held.map((member) => member.name).join(", ")}`}
-                                triggerIcon="more"
-                                trigger={`Role for ${email}`}
-                              >
-                                <p className="text-fg-muted">
-                                  A league manager creates leagues at {club.name}, and runs those they create or are given. They don&apos;t
-                                  manage the club or its members.
-                                </p>
-                                <form action={grantLeagueManagerRole}>
-                                  <input type="hidden" name="clubId" value={club.id} />
-                                  <input type="hidden" name="userId" value={held[0].userId} />
-                                  <SubmitButton fullWidth pendingLabel="Saving…">
-                                    Make league manager
-                                    <span className="sr-only">
-                                      {" "}
-                                      of {club.name} ({email})
-                                    </span>
-                                  </SubmitButton>
-                                </form>
-                              </Sheet>
-                            )}
-                          </div>
-                          <ul aria-label={`Players of ${email}`} className="flex flex-col">
-                            {held.map((member) => (
-                              // One line: the name, its level and gender, and removing it (#224).
-                              <li key={member.playerId} className="flex items-center gap-2">
-                                <p className="min-w-0 flex-1 truncate">
-                                  <span className="font-medium">{member.name}</span>
-                                  <span className="text-sm text-fg-muted">
-                                    {" · "}
-                                    {[member.level === null ? null : `Level ${member.level}`, member.gender].filter(Boolean).join(" · ") ||
-                                      "No level or gender yet"}
-                                  </span>
-                                </p>
-                                {/* Behind a sheet: removing is one tap away from a name in a list. */}
+                      {groupByEmail(members).map(([email, held]) => {
+                        const roles = rolesOf(held[0].userId);
+                        // A Club manager's role covers the other two, so there's nothing to give them.
+                        const canGive = roles.includes("Manager")
+                          ? []
+                          : (["LeagueManager", "SocialManager"] as const).filter((role) => !roles.includes(role));
+                        return (
+                          <li key={email} className="flex flex-col py-2">
+                            <div className="flex items-center gap-2">
+                              <p className="min-w-0 flex-1 truncate text-sm text-fg-muted">{email}</p>
+                              {!held[0].signedIn && <Badge>Not signed in yet</Badge>}
+                              {roles.map((role) => (
+                                <Badge key={role} tone={role === "Manager" ? "accent" : undefined}>
+                                  {ROLE_NAMES[role]}
+                                </Badge>
+                              ))}
+                              {canGive.length > 0 && (
                                 <Sheet
-                                  title={`Remove ${member.name}?`}
-                                  triggerIcon="trash"
-                                  triggerTone="danger"
-                                  trigger={`Remove ${member.name}`}
+                                  title={`Role for ${held.map((member) => member.name).join(", ")}`}
+                                  triggerIcon="more"
+                                  trigger={`Role for ${email}`}
                                 >
                                   <p className="text-fg-muted">
-                                    {member.name} won&apos;t be a member of {club.name} any more. They can ask to join again.
+                                    A league manager creates leagues at {club.name}, and runs those they create or are given. A social
+                                    manager will run its socials, once they&apos;re here. Neither manages the club or its members.
                                   </p>
-                                  <form action={removeClubMember}>
-                                    <input type="hidden" name="clubId" value={club.id} />
-                                    <input type="hidden" name="playerId" value={member.playerId} />
-                                    <SubmitButton variant="danger" fullWidth pendingLabel="Removing…">
-                                      Remove from club
-                                    </SubmitButton>
-                                  </form>
+                                  {canGive.includes("LeagueManager") && (
+                                    <form action={grantLeagueManagerRole}>
+                                      <input type="hidden" name="clubId" value={club.id} />
+                                      <input type="hidden" name="userId" value={held[0].userId} />
+                                      <SubmitButton fullWidth pendingLabel="Saving…">
+                                        Make league manager
+                                        <span className="sr-only">
+                                          {" "}
+                                          of {club.name} ({email})
+                                        </span>
+                                      </SubmitButton>
+                                    </form>
+                                  )}
+                                  {canGive.includes("SocialManager") && (
+                                    <form action={grantSocialManagerRole}>
+                                      <input type="hidden" name="clubId" value={club.id} />
+                                      <input type="hidden" name="userId" value={held[0].userId} />
+                                      <SubmitButton variant="secondary" fullWidth pendingLabel="Saving…">
+                                        Make social manager
+                                        <span className="sr-only">
+                                          {" "}
+                                          of {club.name} ({email})
+                                        </span>
+                                      </SubmitButton>
+                                    </form>
+                                  )}
                                 </Sheet>
-                              </li>
-                            ))}
-                          </ul>
-                        </li>
-                      ))}
+                              )}
+                            </div>
+                            <ul aria-label={`Players of ${email}`} className="flex flex-col">
+                              {held.map((member) => (
+                                // One line: the name, its level and gender, giving its level and rating (#15), and removing it (#224).
+                                // Keyed by what the sheet edits: saving remounts the row, so its sheet starts closed with the new values.
+                                <li key={`${member.playerId}:${member.level}:${member.rating}`} className="flex items-center gap-2">
+                                  <p className="min-w-0 flex-1 truncate">
+                                    <span className="font-medium">{member.name}</span>
+                                    <span className="text-sm text-fg-muted">
+                                      {" · "}
+                                      {[member.level === null ? null : `Level ${member.level}`, member.gender]
+                                        .filter(Boolean)
+                                        .join(" · ") || "No level or gender yet"}
+                                    </span>
+                                  </p>
+                                  <Sheet
+                                    title={`${member.name}'s level and rating`}
+                                    triggerIcon="pencil"
+                                    trigger={`Level and rating for ${member.name}`}
+                                  >
+                                    <LevelRatingForm member={member} />
+                                  </Sheet>
+                                  {/* Behind a sheet: removing is one tap away from a name in a list. */}
+                                  <Sheet
+                                    title={`Remove ${member.name}?`}
+                                    triggerIcon="trash"
+                                    triggerTone="danger"
+                                    trigger={`Remove ${member.name}`}
+                                  >
+                                    <p className="text-fg-muted">
+                                      {member.name} won&apos;t be a member of {club.name} any more. They can ask to join again.
+                                    </p>
+                                    <form action={removeClubMember}>
+                                      <input type="hidden" name="clubId" value={club.id} />
+                                      <input type="hidden" name="playerId" value={member.playerId} />
+                                      <SubmitButton variant="danger" fullWidth pendingLabel="Removing…">
+                                        Remove from club
+                                      </SubmitButton>
+                                    </form>
+                                  </Sheet>
+                                </li>
+                              ))}
+                            </ul>
+                          </li>
+                        );
+                      })}
                     </ul>
                   )}
                 </section>

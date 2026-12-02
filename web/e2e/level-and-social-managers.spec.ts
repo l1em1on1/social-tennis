@@ -1,0 +1,93 @@
+// Runs in the real project only (playwright.config.ts), which takes no snapshots: those come
+// from the fixed data (screens.spec.ts, #234). `test` is e2e/support/chromatic.ts's all the same.
+import { expect, test } from "./support/chromatic";
+import type { Page } from "@playwright/test";
+import { logIn, personaEmail, uniqueName } from "./support/auth";
+import { expectNoSeriousA11yViolations } from "./support/axe";
+import { addClubPlayer } from "./support/league";
+
+// Manage lists the whole suite's members: the fixed world's snapshots (manager-pages.spec.ts) are what's reviewed.
+test.use({ disableAutoSnapshot: true });
+
+const mainNav = (page: Page) => page.getByRole("navigation", { name: "Main" });
+
+test("a Club's manager gives a member a level and a rating, which the member sees but can't change (#15)", async ({
+  page,
+  browser,
+}, testInfo) => {
+  test.slow();
+  const email = personaEmail(testInfo, "graded");
+  const name = uniqueName(testInfo, "Gwen Graded");
+
+  const manager = await (await browser.newContext()).newPage();
+  await logIn(manager, testInfo, personaEmail(testInfo, "manager"));
+  await addClubPlayer(manager, name, email);
+
+  await manager.getByRole("button", { name: `Level and rating for ${name}` }).click();
+  const sheet = manager.getByRole("dialog", { name: `${name}'s level and rating` });
+  await expect(sheet.getByLabel("Level")).toHaveValue("");
+  await expect(sheet.getByLabel("Rating")).toHaveValue("1");
+  await expectNoSeriousA11yViolations(manager);
+  await sheet.getByLabel("Level").selectOption("4");
+  await sheet.getByLabel("Rating").fill("37");
+  await sheet.getByRole("button", { name: `Save ${name}'s level and rating` }).click();
+
+  await expect(manager.getByRole("status")).toContainText(`${name}'s level and rating are saved`);
+  await expect(manager.getByText(`${name} · Level 4`)).toBeVisible();
+  // Stored: it opens with what was saved.
+  await manager.reload();
+  await manager.getByRole("button", { name: `Level and rating for ${name}` }).click();
+  await expect(manager.getByRole("dialog", { name: `${name}'s level and rating` }).getByLabel("Rating")).toHaveValue("37");
+
+  // The member sees their level on Profiles, and has no way to change it.
+  await logIn(page, testInfo, email);
+  await mainNav(page).getByRole("link", { name: "Profiles" }).click();
+  await expect(page.getByText("Level 4")).toBeVisible();
+  await page.getByRole("button", { name: `Edit ${name}` }).click();
+  const edit = page.getByRole("dialog", { name: `Edit ${name}` });
+  await expect(edit.getByText(/Your club sets it/)).toBeVisible();
+  await expect(edit.getByRole("combobox", { name: "Level" })).toHaveCount(0);
+  await expect(edit.getByText("Rating")).toHaveCount(0);
+});
+
+test("a Club's manager makes a member a Social manager and a League manager, and takes one back (#15)", async ({
+  page,
+  browser,
+}, testInfo) => {
+  test.slow();
+  const email = personaEmail(testInfo, "social");
+  const name = uniqueName(testInfo, "Sol Social");
+
+  const manager = await (await browser.newContext()).newPage();
+  await logIn(manager, testInfo, personaEmail(testInfo, "manager"));
+  await addClubPlayer(manager, name, email);
+
+  await manager.getByRole("button", { name: `Role for ${email}` }).click();
+  const sheet = manager.getByRole("dialog", { name: `Role for ${name}` });
+  await expect(sheet).toContainText("A social manager will run its socials, once they're here.");
+  await expectNoSeriousA11yViolations(manager);
+  await sheet.getByRole("button", { name: /^Make social manager/ }).click();
+  const roles = manager.getByRole("list", { name: `Roles of ${email}` });
+  await expect(roles).toContainText("Social manager");
+
+  // A Social manager alone has nothing to manage yet: no Manage tab.
+  await logIn(page, testInfo, email);
+  await expect(page.getByTestId("acting-player")).toHaveText(name);
+  await expect(mainNav(page).getByRole("link")).toHaveText(["Home", "Leagues", "Profiles"]);
+
+  // The sheet now offers the other role only, and both can be held.
+  await manager.getByRole("button", { name: `Role for ${email}` }).click();
+  const again = manager.getByRole("dialog", { name: `Role for ${name}` });
+  await expect(again.getByRole("button", { name: /^Make social manager/ })).toHaveCount(0);
+  await again.getByRole("button", { name: /^Make league manager/ }).click();
+  await expect(roles).toContainText("League manager");
+  await expect(roles).toContainText("Social manager");
+  await expect(manager.getByRole("button", { name: `Role for ${email}` })).toHaveCount(0);
+
+  // Taking the Social manager role leaves the League manager one.
+  await manager.getByRole("button", { name: `Remove ${email} as social manager` }).click();
+  await expect(roles).not.toContainText("Social manager");
+  await expect(roles).toContainText("League manager");
+  await page.reload();
+  await expect(mainNav(page).getByRole("link")).toHaveText(["Home", "Leagues", "Profiles", "Manage"]);
+});
