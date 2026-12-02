@@ -20,6 +20,8 @@ namespace SocialTennis.Api.Access;
 /// <item><b>A Club manager</b> runs their Club and every League in it.</item>
 /// <item><b>A League manager</b> (#220) runs the Leagues they are assigned or created, and creates Leagues in a Club
 /// whose role they hold. The two can be held apart: an assignment needs no role, and a role no assignment.</item>
+/// <item><b>A Social manager</b> (#15) holds a role that gives them nothing yet: until Socials exist it is no standing
+/// in the Club, so they are whoever else they are there.</item>
 /// <item><b>Anyone else</b> is refused if they can see what they asked about (a member of the Club, a participant
 /// of the League, or with standing there), and otherwise it is hidden from them.</item>
 /// </list>
@@ -64,7 +66,7 @@ public sealed class ManagerAccess(TennisDbContext db)
                 c.Id,
                 c.Name,
                 admin || db.ClubRoles.Any(r => r.ClubId == c.Id && r.UserId == userId && r.Kind == ClubRoleKind.Manager),
-                admin || db.ClubRoles.Any(r => r.ClubId == c.Id && r.UserId == userId),
+                admin || LeagueRoles.Any(r => r.ClubId == c.Id && r.UserId == userId),
                 c.TimeZone))
             .ToListAsync(cancellationToken);
     }
@@ -100,9 +102,9 @@ public sealed class ManagerAccess(TennisDbContext db)
     public Task<ManagerAnswer> LeagueCreatorAsync(ClaimsPrincipal user, Guid clubId, CancellationToken cancellationToken)
     {
         var clubs = ClubOf(clubId);
-        // Either kind of role creates Leagues: it's what a League manager's is for.
+        // A Club manager's role or a League manager's creates Leagues: it's what a League manager's is for.
         return AnswerAsync(
-            user, clubs, userId => db.ClubRoles.AnyAsync(r => r.UserId == userId && clubs.Contains(r.ClubId), cancellationToken), null, cancellationToken);
+            user, clubs, userId => LeagueRoles.AnyAsync(r => r.UserId == userId && clubs.Contains(r.ClubId), cancellationToken), null, cancellationToken);
     }
 
     public Task<ManagerAnswer> LeagueManagerAsync(ClaimsPrincipal user, Guid leagueId, CancellationToken cancellationToken) =>
@@ -153,10 +155,17 @@ public sealed class ManagerAccess(TennisDbContext db)
 
     private IQueryable<Guid> ClubOf(Guid clubId) => db.Clubs.Where(c => c.Id == clubId).Select(c => c.Id);
 
-    /// <summary>The Clubs they have any standing in: a role there, or a League of its they run.</summary>
+    /// <summary>The Clubs they have any standing in: a Club manager's or League manager's role there, or a League of its they run.</summary>
     private IQueryable<Guid> StandingIn(Guid userId) =>
-        db.ClubRoles.Where(r => r.UserId == userId).Select(r => r.ClubId)
+        LeagueRoles.Where(r => r.UserId == userId).Select(r => r.ClubId)
             .Concat(db.LeagueManagers.Where(m => m.UserId == userId).Select(m => m.League.ClubId));
+
+    /// <summary>
+    /// The roles that run Leagues, and so give standing in a Club: a Club manager's and a League manager's. A Social
+    /// manager's isn't one (#15): until Socials exist it gives nothing.
+    /// </summary>
+    private IQueryable<ClubRole> LeagueRoles =>
+        db.ClubRoles.Where(r => r.Kind == ClubRoleKind.Manager || r.Kind == ClubRoleKind.LeagueManager);
 
     private Task<bool> RunsClubAsync(Guid userId, IQueryable<Guid> clubs, CancellationToken cancellationToken) =>
         db.ClubRoles.AnyAsync(

@@ -32,7 +32,6 @@ public static class CreatePlayer
             Id = Guid.NewGuid(),
             Name = request.Name.Trim(),
             Gender = request.Gender,
-            Level = request.Level,
             UserId = userId,
             CreatedAt = clock.GetUtcNow(),
         };

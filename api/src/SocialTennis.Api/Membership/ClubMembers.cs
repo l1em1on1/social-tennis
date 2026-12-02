@@ -17,5 +17,5 @@ internal static class ClubMembers
         TypedResults.Problem(
             statusCode: StatusCodes.Status409Conflict,
             type: "no-player-in-club",
-            title: "They have no player in this Club, so they can't be its League manager.");
+            title: "They have no player in this Club, so they can't be given a role in it.");
 }

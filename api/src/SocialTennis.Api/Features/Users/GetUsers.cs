@@ -101,6 +101,8 @@ public static class GetUsers
                     .Where(r => r.UserId == u.Id)
                     .OrderBy(r => r.Club.Name)
                     .ThenBy(r => r.ClubId)
+                    // A League manager can be a Social manager there too (#15): one entry each.
+                    .ThenBy(r => r.Kind)
                     .Select(r => new UserClubRole(r.ClubId, r.Club.Name, r.Kind))
                     .ToList(),
                 Players = db.Players

@@ -141,13 +141,13 @@ namespace SocialTennis.Api.Migrations
                     b.Property<Guid>("UserId")
                         .HasColumnType("uuid");
 
-                    b.Property<DateTimeOffset>("GrantedAt")
-                        .HasColumnType("timestamp with time zone");
-
                     b.Property<int>("Kind")
                         .HasColumnType("integer");
 
-                    b.HasKey("ClubId", "UserId");
+                    b.Property<DateTimeOffset>("GrantedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("ClubId", "UserId", "Kind");
 
                     b.HasIndex("UserId");
 

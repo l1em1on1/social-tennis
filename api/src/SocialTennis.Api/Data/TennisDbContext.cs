@@ -123,7 +123,8 @@ public class TennisDbContext(DbContextOptions<TennisDbContext> options) : DbCont
 
         modelBuilder.Entity<ClubRole>(role =>
         {
-            role.HasKey(r => new { r.ClubId, r.UserId });
+            // One of each kind (#15): League manager and Social manager can be held together.
+            role.HasKey(r => new { r.ClubId, r.UserId, r.Kind });
             // Every request of a manager's looks up their Clubs.
             role.HasIndex(r => r.UserId);
             role.HasOne(r => r.Club).WithMany().OnDelete(DeleteBehavior.Cascade);
