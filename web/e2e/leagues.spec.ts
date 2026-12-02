@@ -1451,11 +1451,18 @@ test("two Players say when they're free, see the time that suits both, and agree
   await expect(unaPage.getByRole("list", { name: "Division 1 Games" })).toContainText("Agreed for Thu 12 Dec, 19:00 · 6; astro, back");
   await unaContext.close();
 
+  // Vic clears the date: nothing is agreed now, and the message says so (#318 review).
+  await vicPage.getByRole("region", { name: "When to play" }).getByLabel("Agreed date").fill("");
+  await vicPage.getByRole("region", { name: "When to play" }).getByLabel("Start time").fill("");
+  await vicPage.getByRole("region", { name: "When to play" }).getByRole("button", { name: "Change" }).click();
+  await expect(vicPage.getByRole("status").filter({ hasText: "There's no agreed date now. Any of you can set one." })).toBeVisible();
+  await expect(vicPage.getByRole("region", { name: "When to play" }).getByRole("link", { name: "Add to calendar" })).toHaveCount(0);
+
   // While Vic still has the form open, the Manager marks the Game not played: Vic's change is refused, in words about arranging.
   await page.goto(vicGame);
   await page.getByRole("button", { name: "Mark not played (manager)" }).click();
   await expect(page.getByRole("region", { name: "Not played" })).toBeVisible();
-  await vicPage.getByRole("region", { name: "When to play" }).getByRole("button", { name: "Change" }).click();
+  await vicPage.getByRole("region", { name: "When to play" }).getByRole("button", { name: "Save" }).click();
   await expect(
     vicPage.getByRole("status").filter({ hasText: "That didn't save. A manager has marked this game as not played." }),
   ).toBeVisible();

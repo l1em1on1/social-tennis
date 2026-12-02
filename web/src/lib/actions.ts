@@ -1323,7 +1323,8 @@ export async function arrangeGame(formData: FormData) {
     throw new Error(`PUT /games/${gameId}/date failed with ${response.status}`);
   }
   revalidatePath("/", "layout");
-  redirect(`/games/${gameId}${response.ok ? "?saved=arranged" : ""}`);
+  // Clearing the date has its own message: nothing is agreed then (#318 review).
+  redirect(`/games/${gameId}${response.ok ? `?saved=${isDay(date) ? "arranged" : "unarranged"}` : ""}`);
 }
 
 /** The Acting Player a sub form acts as (#11): one this login holds, or none when the League's manager acts. */

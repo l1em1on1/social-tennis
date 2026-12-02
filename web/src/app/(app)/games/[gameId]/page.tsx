@@ -30,6 +30,7 @@ const SAVED: Record<string, string> = {
   void: "Done! It's marked not played, so it doesn't count for either side.",
   unvoid: "Done! It's back on, so it can be played and scored.",
   arranged: "All set! Everyone in the game can see when it's on.",
+  unarranged: "Done! There's no agreed date now. Any of you can set one.",
   "sub-named": "All set! The sub plays this game now: they arrange it and enter its score.",
   "sub-removed": "Done! The sub's out, and the regular player is back in for this game.",
 };
@@ -86,7 +87,7 @@ export default async function MatchPage({ params, searchParams }: PageProps<"/ga
     "stage-closed": `${stageName} has closed, so its players can't change this game's score any more.`,
     "not-scored": "This game has no score to change yet.",
     "not-played": "A manager has marked this game as not played, so there's no score to enter.",
-    "arrange-invalid": "That didn't save. Check the date's in this game's Stage, and the court note isn't too long.",
+    "arrange-invalid": "That didn't save. Pick a day from the Stage's start to the league's end, and check the court note isn't too long.",
     "arrange-time": "That didn't save. Add a start time to go with the date.",
     "arrange-stage-closed": `That didn't save. ${stageName} has closed, so there's nothing to arrange now.`,
     "arrange-not-in-game": "That didn't save. Only the players in this game can arrange it.",
