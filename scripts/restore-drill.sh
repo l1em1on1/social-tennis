@@ -260,8 +260,14 @@ if ! LATEST=$(latest 2>/dev/null); then
   fi
   LATEST=$(latest) || { warn "Still can't list the dumps: see the runbook, section B.1."; exit 1; }
 fi
-DUMP="${LATEST%%$'\t'*}"
-DUMP_SIZE="${LATEST##*$'\t'}"
+# az's tsv prints a list's two values one per line (and tab-separated in some versions), so take the two words
+# either way. Bash would read a size that isn't a number as a variable inside $((…)): "dumps: unbound variable".
+read -r DUMP DUMP_SIZE <<<"$(printf '%s' "$LATEST" | tr '\t\n' '  ')"
+if [[ -z "${DUMP:-}" || ! "${DUMP_SIZE:-}" =~ ^[0-9]+$ ]]; then
+  warn "Couldn't read the latest dump's name and size from Azure's answer: '${LATEST}'."
+  warn "Is there a dump in the backups container under dumps/ yet? See the runbook, section B.1."
+  exit 1
+fi
 say "Latest dump: $DUMP ($((DUMP_SIZE / 1024)) KiB)"
 if ! confirm "Restore this one?"; then
   ask DUMP "Name of the dump to restore instead (dumps/…):"
