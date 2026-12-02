@@ -73,6 +73,22 @@ public static class GetPlayerGames
                     .Select(g => (Game: g, First: SideOf(g.FirstTeamId, g.FirstPartnerTeamId), Second: SideOf(g.SecondTeamId, g.SecondPartnerTeamId)))
                     .Where(g => g.First.Contains(league.TeamId!.Value) || g.Second.Contains(league.TeamId!.Value))
                     .ToList();
+            // A scored Game's regulars as they were when it was played (#21 part 4), from the record kept with its Score:
+            // each Player who played, or the regular a sub stood in for. After a partner swap the Team has a new pair,
+            // and its earlier results are the old pair's: they're shown to those who played them, with their partners.
+            var scored = own.Where(g => g.Game.Score is not null).Select(g => g.Game.Id).ToList();
+            var regularsThen = (await db.GamesPlayed
+                    .Where(p => scored.Contains(p.GameId))
+                    .Select(p => new
+                    {
+                        p.GameId,
+                        p.Side,
+                        PlayerId = p.ReplacedPlayerId ?? p.PlayerId,
+                        Name = p.ReplacedPlayerId == null ? p.Player.Name : p.ReplacedPlayer!.Name,
+                    })
+                    .ToListAsync(cancellationToken))
+                .ToLookup(p => p.GameId);
+            own = [.. own.Where(g => g.Game.Score is null || regularsThen[g.Game.Id].Any(p => p.PlayerId == playerId))];
             // Who stands in for whom in each (#11): the ladder names the Teams' regulars.
             var lineups = await GameLineups.OfAsync(db, [.. own.Select(g => g.Game.Id)], cancellationToken);
             var games = own
@@ -83,11 +99,16 @@ public static class GetPlayerGames
                     var (ours, theirs) = yourSide == 1 ? (g.First, g.Second) : (g.Second, g.First);
                     var players = (IEnumerable<Guid> teams) =>
                         teams.SelectMany(team => division!.Competitors.Single(c => c.TeamId == team).Players);
+                    // A scored Game names the regulars it was played by; one still to play, the Teams as they are.
+                    var then = (int side) => regularsThen[g.Game.Id].Where(p => p.Side == side).OrderBy(p => p.Name).Select(p => (p.PlayerId, p.Name));
+                    var (partners, opponents) = g.Game.Score is null
+                        ? (players(ours).Select(p => (p.PlayerId, p.Name)), players(theirs).Select(p => (p.PlayerId, p.Name)))
+                        : (then(yourSide), then(3 - yourSide));
                     return new PlayerGame(
                         g.Game.Id,
                         yourSide,
-                        [.. players(ours).Where(p => p.PlayerId != playerId).Select(p => p.Name)],
-                        [.. players(theirs).Select(p => p.Name)],
+                        [.. partners.Where(p => p.PlayerId != playerId).Select(p => p.Name)],
+                        [.. opponents.Select(p => p.Name)],
                         g.Game.Score,
                         g.Game.NotPlayed,
                         g.Game.Date,
@@ -105,7 +126,8 @@ public static class GetPlayerGames
                 StageDates.DeadlinePassed(stage.EndDate, league.TimeZone, clock),
                 awaiting.UnscoredGameIds.Count,
                 awaiting.Ties.Count,
-                games));
+                games,
+                awaiting.PartnersLeaving.Count));
         }
 
         return TypedResults.Ok(new GetPlayerGamesResponse(items, await StandingInAsync(db, playerId, cancellationToken), new PageInfo(items.Count)));

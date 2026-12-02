@@ -34,11 +34,23 @@ public class WithdrawalRequest
     public Guid? DecidedByUserId { get; set; }
 }
 
-/// <summary>Where a withdrawal request stands. A Player cancelling one that waits deletes it.</summary>
+/// <summary>
+/// Where a withdrawal request stands. A Player cancelling one that waits deletes it. In a doubles League the
+/// Manager can keep the Team instead, with a new partner (#21 part 4): <see cref="PartnerLeaving"/> while the Team
+/// plays on with subs until the close, <see cref="PartnerSwapped"/> once the new partner is in.
+/// </summary>
 [JsonConverter(typeof(JsonStringEnumConverter<WithdrawalStatus>))]
 public enum WithdrawalStatus
 {
     Pending = 1,
     Accepted = 2,
     Declined = 3,
+    /// <summary>
+    /// The Player (<see cref="WithdrawalRequest.PlayerId"/>) leaves at the close, and the Team stays with a new
+    /// partner the Manager names by then. The Team plays on with subs meanwhile. A Manager can set it without a
+    /// request, as for a direct withdrawal; the request then names the Player who leaves.
+    /// </summary>
+    PartnerLeaving = 4,
+    /// <summary>A new partner took the Player's place, and they left the League (#21 part 4). Nobody is shown it.</summary>
+    PartnerSwapped = 5,
 }

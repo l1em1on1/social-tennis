@@ -56,13 +56,13 @@ public static class GetLeagueLadder
         if (league.Stage is null)
         {
             return TypedResults.Ok(new GetLeagueLadderResponse(
-                leagueId, league.Name, league.ClubName, league.Type, null, [], false, new LadderAwaiting([], []), false, league.Yours, managers, manages));
+                leagueId, league.Name, league.ClubName, league.Type, null, [], false, new LadderAwaiting([], [], []), false, league.Yours, managers, manages));
         }
 
         var (divisions, awaiting) = await StageLadder.BuildAsync(db, league.Stage.Id, league.ScoreFormat, league.Type, league.StandingsMode, cancellationToken);
         if (league.Stage.Closed)
         {
-            awaiting = new LadderAwaiting([], []);
+            awaiting = new LadderAwaiting([], [], []);
         }
 
         return TypedResults.Ok(new GetLeagueLadderResponse(

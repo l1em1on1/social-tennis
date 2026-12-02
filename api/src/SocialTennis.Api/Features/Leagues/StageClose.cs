@@ -120,6 +120,13 @@ public static class StageClose
             return new CloseResult(CloseRefusal.TiesOpen);
         }
 
+        // A doubles partner who leaves at this close (#21 part 4): the Manager names the new one, or withdraws the
+        // Team, first. The automatic close waits for it too.
+        if (awaiting.PartnersLeaving.Count > 0)
+        {
+            return new CloseResult(CloseRefusal.PartnersLeaving);
+        }
+
         // The automatic close orders no tie of its own: its order must be the Standings' exactly, as rebuilt
         // under the locks, so a Players' mark changed since it read the ladder (#14 part 3) can't be passed over.
         var follows = ordersTies
@@ -292,6 +299,8 @@ public enum CloseRefusal
     InvalidDates,
     /// <summary>A replacement for a withdrawn Team that doesn't fit (#21).</summary>
     InvalidReplacements,
+    /// <summary>A doubles partner leaves at this close, and the Manager hasn't named the new one yet (#21 part 4).</summary>
+    PartnersLeaving,
 }
 
 /// <summary>A close's outcome: refused or not, and the dates' problems by wire name.</summary>

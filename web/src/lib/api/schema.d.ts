@@ -724,6 +724,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/leagues/{leagueId}/teams/{teamId}/partner": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["SwapPartner"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/leagues/{leagueId}/teams/{teamId}/leaving": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["PartnerLeavesAtClose"];
+        post?: never;
+        delete: operations["CancelPartnerLeaving"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/leagues/{leagueId}/players/{playerId}/availability": {
         parameters: {
             query?: never;
@@ -957,6 +989,7 @@ export interface components {
             playerId: string;
             name: string;
             email: null | string;
+            gender?: null | components["schemas"]["PlayerGender"];
         };
         AddClubPlayerRequest: {
             name: string;
@@ -1392,6 +1425,7 @@ export interface components {
         LadderAwaiting: {
             unscoredGameIds: string[];
             ties: components["schemas"]["LadderTie"][];
+            partnersLeaving: string[];
         };
         LadderCompetitor: {
             /** Format: uuid */
@@ -1428,6 +1462,7 @@ export interface components {
             /** Format: time */
             startTime?: null | string;
             court?: null | string;
+            playedBy?: null | string[][];
         };
         LadderGameScore: {
             /** Format: int32 */
@@ -1566,6 +1601,8 @@ export interface components {
             division: null | number | string;
             /** @default false */
             withdrawn: boolean;
+            /** Format: uuid */
+            leavingPlayerId?: null | string;
         };
         /** @enum {unknown} */
         LeagueType: "SinglesMen" | "SinglesWomen" | "SinglesMixed" | "DoublesMen" | "DoublesWomen" | "DoublesMix" | "Foursomes";
@@ -1633,6 +1670,10 @@ export interface components {
             /** Format: uuid */
             id: string;
         };
+        PartnerLeavesAtCloseRequest: {
+            /** Format: uuid */
+            playerId: string;
+        };
         PlayerClub: {
             /** Format: uuid */
             id: string;
@@ -1669,6 +1710,11 @@ export interface components {
             /** Format: int32 */
             openTies: number | string;
             games: components["schemas"]["PlayerGame"][];
+            /**
+             * Format: int32
+             * @default 0
+             */
+            partnersLeaving: number | string;
         };
         PlayerGameSubstitute: {
             name: string;
@@ -1902,6 +1948,12 @@ export interface components {
             playerId: string;
             name: string;
         };
+        SwapPartnerRequest: {
+            /** Format: uuid */
+            leavingPlayerId: string;
+            /** Format: uuid */
+            newPlayerId: string;
+        };
         /** @enum {unknown} */
         TieMarkPlace: "Up" | "Down";
         UpdatePlayerRequest: {
@@ -1941,7 +1993,7 @@ export interface components {
             to: null | string;
         };
         /** @enum {unknown} */
-        WithdrawalStatus: "Pending" | "Accepted" | "Declined";
+        WithdrawalStatus: "Pending" | "Accepted" | "Declined" | "PartnerLeaving" | "PartnerSwapped";
     };
     responses: never;
     parameters: never;
@@ -4885,6 +4937,188 @@ export interface operations {
                 content: {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
+            };
+        };
+    };
+    SwapPartner: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                leagueId: string;
+                teamId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SwapPartnerRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    PartnerLeavesAtClose: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                leagueId: string;
+                teamId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PartnerLeavesAtCloseRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    CancelPartnerLeaving: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                leagueId: string;
+                teamId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

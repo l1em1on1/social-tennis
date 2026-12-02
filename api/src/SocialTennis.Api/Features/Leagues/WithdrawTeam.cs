@@ -47,16 +47,23 @@ public static class WithdrawTeam
         }
 
         var now = clock.GetUtcNow();
-        var request = await db.WithdrawalRequests.SingleOrDefaultAsync(r => r.TeamId == teamId && r.Status == WithdrawalStatus.Pending, cancellationToken);
-        if (request is null)
+        // A request waiting, or a partner leaving at the close (#21 part 4), is accepted: the whole Team goes.
+        var open = await db.WithdrawalRequests
+            .Where(r => r.TeamId == teamId && (r.Status == WithdrawalStatus.Pending || r.Status == WithdrawalStatus.PartnerLeaving))
+            .ToListAsync(cancellationToken);
+        if (open.Count == 0)
         {
-            request = new WithdrawalRequest { Id = Guid.NewGuid(), LeagueId = leagueId, TeamId = teamId, RequestedAt = now };
-            db.WithdrawalRequests.Add(request);
+            var created = new WithdrawalRequest { Id = Guid.NewGuid(), LeagueId = leagueId, TeamId = teamId, RequestedAt = now };
+            db.WithdrawalRequests.Add(created);
+            open.Add(created);
         }
 
-        request.Status = WithdrawalStatus.Accepted;
-        request.DecidedAt = now;
-        request.DecidedByUserId = user.UserId();
+        foreach (var request in open)
+        {
+            request.Status = WithdrawalStatus.Accepted;
+            request.DecidedAt = now;
+            request.DecidedByUserId = user.UserId();
+        }
         team.WithdrawnAt = now;
         await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);

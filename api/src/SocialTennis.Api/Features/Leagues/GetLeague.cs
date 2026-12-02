@@ -69,7 +69,11 @@ public static class GetLeague
                         t.Members.Average(m => (double)m.Player.Rating),
                         null,
                         null,
-                        t.WithdrawnAt != null))
+                        t.WithdrawnAt != null,
+                        db.WithdrawalRequests
+                            .Where(r => r.TeamId == t.Id && r.Status == WithdrawalStatus.PartnerLeaving)
+                            .Select(r => r.PlayerId)
+                            .FirstOrDefault()))
                     .ToList(),
                 l.Stages
                     .OrderByDescending(s => s.Number)

@@ -9,4 +9,9 @@ namespace SocialTennis.Api.Features.Leagues.Contracts;
 /// <param name="Position">Its place on the current Stage's ladder, 1 at the top; null if it isn't on it (left out, or came in after the start) or the League hasn't started.</param>
 /// <param name="Division">Its Division on that ladder (ADR-0031); null with no place.</param>
 /// <param name="Withdrawn">Its withdrawal was accepted (#21): it leaves the ladder at the close.</param>
-public record LeagueTeamSummary(Guid Id, IReadOnlyList<Guid> PlayerIds, double Rating, int? Position, int? Division, bool Withdrawn = false);
+/// <param name="LeavingPlayerId">
+/// In doubles, the Team's Player who leaves at the close (#21 part 4), while the Team plays on with subs and the
+/// Manager names the new partner; none otherwise.
+/// </param>
+public record LeagueTeamSummary(
+    Guid Id, IReadOnlyList<Guid> PlayerIds, double Rating, int? Position, int? Division, bool Withdrawn = false, Guid? LeavingPlayerId = null);
