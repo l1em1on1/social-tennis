@@ -38,6 +38,13 @@
 #        gh secret set CLAUDE_CODE_OAUTH_TOKEN --env review
 #   Until the token is set, the job says so and passes. Renew it yearly the
 #   same way; deleting the secret does not revoke the token.
+#   3. Allow this workflow's trigger. Since 2026-12-02 GitHub blocks
+#      `pull_request_target` in a public repository unless an Actions policy
+#      allows it: without one, every run ends in "startup_failure", with no
+#      job and no comment. Settings → Actions → Policies → a new policy,
+#      Active, targeting `.github/workflows/review.yml` only, with a "Restrict
+#      events" rule that allows `pull_request_target` (owner, 2026-12-02).
+#      https://docs.github.com/en/actions/how-tos/administer/control-workflow-execution
 #
 # Comments are posted with the workflow's own GITHUB_TOKEN, as
 # github-actions[bot], so no GitHub App has to be installed.
