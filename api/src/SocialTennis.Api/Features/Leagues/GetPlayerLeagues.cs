@@ -88,7 +88,7 @@ public static class GetPlayerLeagues
                         : r.Status == WithdrawalStatus.Accepted ? 2
                         : 3)
                     .ThenByDescending(r => r.RequestedAt)
-                    .Select(r => new PlayerLeagueWithdrawal(r.Status, r.RequestedAt, r.DecidedAt))
+                    .Select(r => new PlayerLeagueWithdrawal(r.Status, r.RequestedAt, r.DecidedAt, r.PlayerId))
                     .FirstOrDefault(),
                 // As the ladder says it: the latest Stage is closed, so the League has ended.
                 l.Stages.OrderByDescending(s => s.Number).Select(s => s.ClosedAt != null).FirstOrDefault()))

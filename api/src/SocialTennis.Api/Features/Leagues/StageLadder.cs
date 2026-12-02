@@ -53,11 +53,18 @@ public static class StageLadder
             .AsSplitQuery()
             .ToListAsync(cancellationToken);
 
-        // Who played each scored Game, by Side (#21 part 4): the record kept with its Score, not the Teams as they are now.
+        // Each scored Game's regulars, by Side (#21 part 4): the record kept with its Score, not the Teams as they are now.
+        // A sub counts as the Player they stood in for, as Home names it (GetPlayerGames).
         var gameIds = games.Where(g => g.Score is not null).Select(g => g.Id).ToList();
-        var playedBy = (await db.GamesPlayed
+        var regulars = (await db.GamesPlayed
                 .Where(p => gameIds.Contains(p.GameId))
-                .Select(p => new { p.GameId, p.Side, p.Player.Name, p.PlayerId })
+                .Select(p => new
+                {
+                    p.GameId,
+                    p.Side,
+                    Name = p.ReplacedPlayerId == null ? p.Player.Name : p.ReplacedPlayer!.Name,
+                    PlayerId = p.ReplacedPlayerId ?? p.PlayerId,
+                })
                 .ToListAsync(cancellationToken))
             .GroupBy(p => p.GameId)
             .ToDictionary(
@@ -174,7 +181,7 @@ public static class StageLadder
                             g.Date,
                             g.StartTime,
                             g.Court,
-                            playedBy.GetValueOrDefault(g.Id))),
+                            regulars.GetValueOrDefault(g.Id))),
                     ],
                     [
                         .. standings.Select(s => new LadderStanding(
