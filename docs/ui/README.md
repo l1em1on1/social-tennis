@@ -19,7 +19,7 @@ For the people who use the app (#251): [`index.html`](index.html) leads to one g
     npx playwright test --config playwright.guide.config.ts
   ```
 
-  The story is `web/e2e/guide/screens.guide.ts`. It isn't a test and CI doesn't run it. It follows today's date, so update the date at the foot of the guides and any they mention, and drop pictures no guide uses.
+  The story is `web/e2e/guide/screens.guide.ts`. It isn't a test and CI doesn't run it. It follows today's date, and needs ten days left in the month: the days its players pick are in this month's Stage. Update the date at the foot of the guides and any they mention, and drop pictures no guide uses.
 
 ## Phase 1 wireframes
 
