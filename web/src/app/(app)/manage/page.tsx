@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { CopyField } from "@/components/copy-field";
-import { LevelRatingForm } from "@/components/level-rating-form";
+import { LevelRatingButton, LevelRatingSheet } from "@/components/level-rating-sheet";
 import { Badge } from "@/components/ui/badge";
 import { ButtonLink } from "@/components/ui/button";
 import { ButtonRow } from "@/components/ui/button-stack";
@@ -341,113 +341,111 @@ export default async function ManagePage({ searchParams }: PageProps<"/manage">)
                     <p className="text-sm text-fg-muted">No members yet.</p>
                   ) : (
                     // One entry per login, with the Players it holds: a parent and their children sit together.
-                    <ul className="divide-y divide-border">
-                      {groupByEmail(members).map(([email, held]) => {
-                        const roles = rolesOf(held[0].userId);
-                        // A Club manager's role covers the other two, so there's nothing to give them.
-                        const canGive = roles.includes("Manager")
-                          ? []
-                          : (["LeagueManager", "SocialManager"] as const).filter((role) => !roles.includes(role));
-                        return (
-                          <li key={email} className="flex flex-col py-2">
-                            <div className="flex items-center gap-2">
-                              <p className="min-w-0 flex-1 truncate text-sm text-fg-muted">{email}</p>
-                              {/* Up to three badges don't fit in a row beside an email on a phone: they stack, at the right. */}
-                              {(!held[0].signedIn || roles.length > 0) && (
-                                <div className="flex min-w-0 flex-wrap justify-end gap-1">
-                                  {!held[0].signedIn && <Badge>Not signed in yet</Badge>}
-                                  {roles.map((role) => (
-                                    <Badge key={role} tone={role === "Manager" ? "accent" : undefined}>
-                                      {ROLE_NAMES[role]}
-                                    </Badge>
-                                  ))}
-                                </div>
-                              )}
-                              {canGive.length > 0 && (
-                                <Sheet
-                                  title={`Role for ${held.map((member) => member.name).join(", ")}`}
-                                  triggerIcon="more"
-                                  trigger={`Role for ${email}`}
-                                >
-                                  <p className="text-fg-muted">
-                                    A league manager creates leagues at {club.name}, and runs those they create or are given. A social
-                                    manager will run its socials, once they&apos;re here. Neither manages the club or its members.
-                                  </p>
-                                  {canGive.includes("LeagueManager") && (
-                                    <form action={grantLeagueManagerRole}>
-                                      <input type="hidden" name="clubId" value={club.id} />
-                                      <input type="hidden" name="userId" value={held[0].userId} />
-                                      <SubmitButton fullWidth pendingLabel="Saving…">
-                                        Make league manager
-                                        <span className="sr-only">
-                                          {" "}
-                                          of {club.name} ({email})
-                                        </span>
-                                      </SubmitButton>
-                                    </form>
-                                  )}
-                                  {canGive.includes("SocialManager") && (
-                                    <form action={grantSocialManagerRole}>
-                                      <input type="hidden" name="clubId" value={club.id} />
-                                      <input type="hidden" name="userId" value={held[0].userId} />
-                                      <SubmitButton variant="secondary" fullWidth pendingLabel="Saving…">
-                                        Make social manager
-                                        <span className="sr-only">
-                                          {" "}
-                                          of {club.name} ({email})
-                                        </span>
-                                      </SubmitButton>
-                                    </form>
-                                  )}
-                                </Sheet>
-                              )}
-                            </div>
-                            <ul aria-label={`Players of ${email}`} className="flex flex-col">
-                              {held.map((member) => (
-                                // One line: the name, its level and gender, giving its level and rating (#15), and removing it (#224).
-                                // Keyed by what the sheet edits: saving remounts the row, so its sheet starts closed with the new values.
-                                <li key={`${member.playerId}:${member.level}:${member.rating}`} className="flex items-center gap-2">
-                                  <p className="min-w-0 flex-1 truncate">
-                                    <span className="font-medium">{member.name}</span>
-                                    <span className="text-sm text-fg-muted">
-                                      {" · "}
-                                      {[member.level === null ? null : `Level ${member.level}`, member.gender]
-                                        .filter(Boolean)
-                                        .join(" · ") || "No level or gender yet"}
-                                    </span>
-                                  </p>
+                    // One level-and-rating sheet for them all, which each member's pencil opens (#15).
+                    <LevelRatingSheet>
+                      <ul className="divide-y divide-border">
+                        {groupByEmail(members).map(([email, held]) => {
+                          const roles = rolesOf(held[0].userId);
+                          // A Club manager's role covers the other two, so there's nothing to give them.
+                          const canGive = roles.includes("Manager")
+                            ? []
+                            : (["LeagueManager", "SocialManager"] as const).filter((role) => !roles.includes(role));
+                          return (
+                            <li key={email} className="flex flex-col py-2">
+                              <div className="flex items-center gap-2">
+                                <p className="min-w-0 flex-1 truncate text-sm text-fg-muted">{email}</p>
+                                {/* Up to three badges don't fit in a row beside an email on a phone: they stack, at the right. */}
+                                {(!held[0].signedIn || roles.length > 0) && (
+                                  <div className="flex min-w-0 flex-wrap justify-end gap-1">
+                                    {!held[0].signedIn && <Badge>Not signed in yet</Badge>}
+                                    {roles.map((role) => (
+                                      <Badge key={role} tone={role === "Manager" ? "accent" : undefined}>
+                                        {ROLE_NAMES[role]}
+                                      </Badge>
+                                    ))}
+                                  </div>
+                                )}
+                                {canGive.length > 0 && (
                                   <Sheet
-                                    title={`${member.name}'s level and rating`}
-                                    triggerIcon="pencil"
-                                    trigger={`Level and rating for ${member.name}`}
-                                  >
-                                    <LevelRatingForm member={member} />
-                                  </Sheet>
-                                  {/* Behind a sheet: removing is one tap away from a name in a list. */}
-                                  <Sheet
-                                    title={`Remove ${member.name}?`}
-                                    triggerIcon="trash"
-                                    triggerTone="danger"
-                                    trigger={`Remove ${member.name}`}
+                                    title={`Role for ${held.map((member) => member.name).join(", ")}`}
+                                    triggerIcon="more"
+                                    trigger={`Role for ${email}`}
                                   >
                                     <p className="text-fg-muted">
-                                      {member.name} won&apos;t be a member of {club.name} any more. They can ask to join again.
+                                      A league manager creates leagues at {club.name}, and runs those they create or are given. A social
+                                      manager will run its socials, once they&apos;re here. Neither manages the club or its members.
                                     </p>
-                                    <form action={removeClubMember}>
-                                      <input type="hidden" name="clubId" value={club.id} />
-                                      <input type="hidden" name="playerId" value={member.playerId} />
-                                      <SubmitButton variant="danger" fullWidth pendingLabel="Removing…">
-                                        Remove from club
-                                      </SubmitButton>
-                                    </form>
+                                    {canGive.includes("LeagueManager") && (
+                                      <form action={grantLeagueManagerRole}>
+                                        <input type="hidden" name="clubId" value={club.id} />
+                                        <input type="hidden" name="userId" value={held[0].userId} />
+                                        <SubmitButton fullWidth pendingLabel="Saving…">
+                                          Make league manager
+                                          <span className="sr-only">
+                                            {" "}
+                                            of {club.name} ({email})
+                                          </span>
+                                        </SubmitButton>
+                                      </form>
+                                    )}
+                                    {canGive.includes("SocialManager") && (
+                                      <form action={grantSocialManagerRole}>
+                                        <input type="hidden" name="clubId" value={club.id} />
+                                        <input type="hidden" name="userId" value={held[0].userId} />
+                                        <SubmitButton variant="secondary" fullWidth pendingLabel="Saving…">
+                                          Make social manager
+                                          <span className="sr-only">
+                                            {" "}
+                                            of {club.name} ({email})
+                                          </span>
+                                        </SubmitButton>
+                                      </form>
+                                    )}
                                   </Sheet>
-                                </li>
-                              ))}
-                            </ul>
-                          </li>
-                        );
-                      })}
-                    </ul>
+                                )}
+                              </div>
+                              <ul aria-label={`Players of ${email}`} className="flex flex-col">
+                                {held.map((member) => (
+                                  // One line: the name, its level and gender, giving its level and rating (#15), and removing it (#224).
+                                  <li key={member.playerId} className="flex items-center gap-2">
+                                    <p className="min-w-0 flex-1 truncate">
+                                      <span className="font-medium">{member.name}</span>
+                                      <span className="text-sm text-fg-muted">
+                                        {" · "}
+                                        {[member.level === null ? null : `Level ${member.level}`, member.gender]
+                                          .filter(Boolean)
+                                          .join(" · ") || "No level or gender yet"}
+                                      </span>
+                                    </p>
+                                    <LevelRatingButton
+                                      member={{ playerId: member.playerId, name: member.name, level: member.level, rating: member.rating }}
+                                    />
+                                    {/* Behind a sheet: removing is one tap away from a name in a list. */}
+                                    <Sheet
+                                      title={`Remove ${member.name}?`}
+                                      triggerIcon="trash"
+                                      triggerTone="danger"
+                                      trigger={`Remove ${member.name}`}
+                                    >
+                                      <p className="text-fg-muted">
+                                        {member.name} won&apos;t be a member of {club.name} any more. They can ask to join again.
+                                      </p>
+                                      <form action={removeClubMember}>
+                                        <input type="hidden" name="clubId" value={club.id} />
+                                        <input type="hidden" name="playerId" value={member.playerId} />
+                                        <SubmitButton variant="danger" fullWidth pendingLabel="Removing…">
+                                          Remove from club
+                                        </SubmitButton>
+                                      </form>
+                                    </Sheet>
+                                  </li>
+                                ))}
+                              </ul>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    </LevelRatingSheet>
                   )}
                 </section>
 
