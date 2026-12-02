@@ -31,12 +31,14 @@ test("a first sign-in asks for a name; name and gender are edited in Profiles, a
   await expect(page.getByTestId("acting-player")).toHaveText("Samantha Smith");
   await expect(page.getByRole("dialog")).toHaveCount(0);
 
-  await expect(page.getByText("Female", { exact: true })).toBeVisible();
+  // The line under the name: the gender, and no level yet.
+  const details = page.getByRole("paragraph").filter({ hasText: /^Female$/ });
+  await expect(details).toBeVisible();
 
   // It is stored, not just shown.
   await page.reload();
   await expect(page.getByTestId("acting-player")).toHaveText("Samantha Smith");
-  await expect(page.getByText("Female", { exact: true })).toBeVisible();
+  await expect(details).toBeVisible();
 });
 
 test("a name of only spaces is refused with a message", async ({ page }, testInfo) => {
@@ -283,8 +285,9 @@ test("a Manager adds a Player by name and email, and they hold it on signing in"
   const held = manager.getByRole("list", { name: `Players of ${email}` }).first();
   await expect(held.getByText(child, { exact: true }).first()).toBeVisible();
 
-  // Rating is hidden from the UI for now (#161).
-  await expect(manager.getByText(/\brating\b/i)).toHaveCount(0);
+  // A Club manager gives its level and rating, behind the pencil beside it (#15): every Player starts at 1.
+  await manager.getByRole("button", { name: `Level and rating for ${child}` }).click();
+  await expect(manager.getByRole("dialog", { name: `${child}'s level and rating` }).getByLabel("Rating")).toHaveValue("1");
   await expectNoSeriousA11yViolations(manager);
   await managerContext.close();
 

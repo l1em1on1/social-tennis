@@ -350,15 +350,19 @@ export default async function ManagePage({ searchParams }: PageProps<"/manage">)
                           : (["LeagueManager", "SocialManager"] as const).filter((role) => !roles.includes(role));
                         return (
                           <li key={email} className="flex flex-col py-2">
-                            {/* Up to three badges and an icon don't fit beside an email on a phone: they wrap below it. */}
-                            <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                              <p className="min-w-0 flex-1 basis-40 truncate text-sm text-fg-muted">{email}</p>
-                              {!held[0].signedIn && <Badge>Not signed in yet</Badge>}
-                              {roles.map((role) => (
-                                <Badge key={role} tone={role === "Manager" ? "accent" : undefined}>
-                                  {ROLE_NAMES[role]}
-                                </Badge>
-                              ))}
+                            <div className="flex items-center gap-2">
+                              <p className="min-w-0 flex-1 truncate text-sm text-fg-muted">{email}</p>
+                              {/* Up to three badges don't fit in a row beside an email on a phone: they stack, at the right. */}
+                              {(!held[0].signedIn || roles.length > 0) && (
+                                <div className="flex min-w-0 flex-wrap justify-end gap-1">
+                                  {!held[0].signedIn && <Badge>Not signed in yet</Badge>}
+                                  {roles.map((role) => (
+                                    <Badge key={role} tone={role === "Manager" ? "accent" : undefined}>
+                                      {ROLE_NAMES[role]}
+                                    </Badge>
+                                  ))}
+                                </div>
+                              )}
                               {canGive.length > 0 && (
                                 <Sheet
                                   title={`Role for ${held.map((member) => member.name).join(", ")}`}
