@@ -135,6 +135,8 @@ const card = (page: Page, title: string | RegExp) =>
     .first();
 
 test("the guides' screenshots", async ({ browser }) => {
+  // Before any picture is written over: Maya's last day, ahead(9), is the furthest anyone picks.
+  if (ahead(9) > stageOneEnds) throw new Error(`Take the pictures with ten days left in the month: Stage 1 ends ${stageOneEnds}`);
   mkdirSync(OUT, { recursive: true });
   converter = await newPage(browser);
 
@@ -357,8 +359,6 @@ test("the guides' screenshots", async ({ browser }) => {
 
   // Then the days Alex could play this Stage, from Home: four, one of them at a time of its own.
   const alexDays = [1, 3, 6, 8].map(ahead);
-  // Maya's last, ahead(9), is the furthest day anyone picks.
-  if (ahead(9) > stageOneEnds) throw new Error(`Take the pictures with ten days left in the month: Stage 1 ends ${stageOneEnds}`);
   const dayBox = (page: Page, day: string) => page.getByRole("checkbox", { name: longDay(day), exact: true }).locator("xpath=..");
   await alex.goto("/");
   await alex.getByRole("link", { name: "Your availability" }).click();
@@ -377,7 +377,8 @@ test("the guides' screenshots", async ({ browser }) => {
   await expect(alex.getByRole("status").filter({ hasText: "Got it!" })).toBeVisible();
 
   // Maya says when she's free, which no guide shows; then Alex opens their game, sees the days that suit both, and
-  // agrees the first.
+  // agrees the first. Her evening on ahead(3) meets Alex's usual time on any weekday, and any time at the weekend, so
+  // two days suit both whichever day the story runs.
   const mayaGame = gameOf(people.alex.name, maya);
   await call(
     await session(emailOf(maya)),
@@ -385,7 +386,7 @@ test("the guides' screenshots", async ({ browser }) => {
     "PUT",
     {
       days: [
-        { date: ahead(3), times: "Window", from: "10:00", to: "13:00" },
+        { date: ahead(3), times: "Window", from: "18:30", to: "21:00" },
         { date: ahead(8), times: "AnyTime", from: null, to: null },
         { date: ahead(9), times: "AnyTime", from: null, to: null },
       ],
