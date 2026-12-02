@@ -96,7 +96,9 @@ export default async function PrivacyPage() {
             League managers: the names of the club&apos;s members, to add them to a league, and the email address, gender and rating of
             players in their leagues or asking to join one.
           </li>
-          <li>Social managers: for now, nothing more than any member sees. They&apos;ll run the club&apos;s socials once they&apos;re here.</li>
+          <li>
+            Social managers: for now, nothing more than any member sees. They&apos;ll run the club&apos;s socials once they&apos;re here.
+          </li>
           <li>
             Other members: players&apos; names in clubs and leagues, and their games and scores. A league says who runs it, by name. A
             game&apos;s agreed date, start time and court note are seen by its league.
