@@ -108,7 +108,13 @@ public partial class ScoreTests
         Assert.Equal(HttpStatusCode.NotFound, (await bob.Client.GetAsync($"/games/{toPlay.Id}")).StatusCode);
         // Gus's Home has the Team's Game to play, not the one Bob played; Ann's has both.
         Assert.Equal([toPlay.Id], (await HomeAsync(gus.Client, gus.PlayerId)).Leagues.Single().Games.Select(g => g.GameId));
-        Assert.Equal(2, (await HomeAsync(ann.Client, ann.PlayerId)).Leagues.Single().Games.Count);
+        var annHome = (await HomeAsync(ann.Client, ann.PlayerId)).Leagues.Single().Games;
+        Assert.Equal(2, annHome.Count);
+        // The Game she played names Bob as her partner, as it was played; the one still to play, Gus.
+        var annPlayed = annHome.Single(g => g.GameId == played.Id);
+        Assert.Equal(["Bob"], annPlayed.Partners);
+        Assert.Equal(["Cat", "Dan"], annPlayed.Opponents.Order());
+        Assert.Equal(["Gus"], annHome.Single(g => g.GameId == toPlay.Id).Partners);
         // Gus enters its score.
         Assert.Equal(HttpStatusCode.NoContent, (await SubmitAsync(gus.Client, toPlay.Id, gus.PlayerId, [Set(6, 4)])).StatusCode);
     }
@@ -393,5 +399,23 @@ public partial class ScoreTests
         Assert.Equal(WithdrawalStatus.Accepted, (await MyWithdrawalAsync(ann, league.LeagueId))!.Status);
         Assert.Equal(WithdrawalStatus.Accepted, (await MyWithdrawalAsync(bob, league.LeagueId))!.Status);
         Assert.Empty((await LadderOfAsync(league.Manager, league.LeagueId)).Awaiting.PartnersLeaving);
+    }
+
+    [Fact]
+    public async Task A_Player_whose_sub_played_a_Game_still_has_it_on_Home_once_its_scored()
+    {
+        var league = await SwapDoublesAsync();
+        var (ann, bob) = (league.Players["Ann"], league.Players["Bob"]);
+        var game = await GameBetweenAsync(league, league.AnnBob, league.CatDan);
+        var sam = await MemberAsync(league.Manager, league.ClubId, "Sam");
+        (await NameAsync(ann.Client, game.Id, bob.PlayerId, ann.PlayerId, sam.PlayerId)).EnsureSuccessStatusCode();
+
+        (await SubmitAsync(sam.Client, game.Id, sam.PlayerId, [Set(6, 3)])).EnsureSuccessStatusCode();
+
+        // Sam played it for Bob: it's still Bob's Game, with his partner and opponents.
+        var bobs = (await HomeAsync(bob.Client, bob.PlayerId)).Leagues.Single().Games.Single(g => g.GameId == game.Id);
+        Assert.NotNull(bobs.Score);
+        Assert.Equal(["Ann"], bobs.Partners);
+        Assert.Equal(["Cat", "Dan"], bobs.Opponents.Order());
     }
 }
