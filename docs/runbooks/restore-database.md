@@ -36,6 +36,7 @@ Role assignments take a minute or two to apply. Then list the dumps and download
 ACCOUNT="$(terraform output -raw backup_storage_account)"
 az storage blob list --auth-mode login --account-name "$ACCOUNT" --container-name backups \
   --prefix dumps/ --query "[].{name:name, size:properties.contentLength}" -o table
+mkdir -p /infra/.restore-drill
 az storage blob download --auth-mode login --account-name "$ACCOUNT" --container-name backups \
   --name dumps/<name>.dump --file /infra/.restore-drill/restore.dump
 ```
