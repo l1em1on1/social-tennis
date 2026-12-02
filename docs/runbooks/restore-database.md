@@ -100,3 +100,4 @@ Afterwards, remove your own reader role on the backup container if you no longer
 | Date | Kind | Time taken | Notes |
 |---|---|---|---|
 | 2026-12-02 | Dump (B): `dumps/2026-12-02T0230Z.dump` | 2m 45s | Finding it 0m 07s, downloading 0m 04s, the empty branch 0m 14s, restoring 0m 05s, checking 0m 31s. 4 Users, 4 Players, 1 Clubs, 1 Leagues, 0 Games; latest migration `20261130193824_Substitutes`. The counts looked right; the dump file was deleted. Run by the owner, with #325's fixes to stages 3 and 6. |
+| 2026-12-02 | Point in time (A): a new branch of `production` with past data, from within the last 6 hours | About 1m | Timed by hand, from Create branch to the check in step 4. The counts looked right: nothing had changed since the dump, as the app isn't in use yet. |
