@@ -37,8 +37,10 @@ ACCOUNT="$(terraform output -raw backup_storage_account)"
 az storage blob list --auth-mode login --account-name "$ACCOUNT" --container-name backups \
   --prefix dumps/ --query "[].{name:name, size:properties.contentLength}" -o table
 az storage blob download --auth-mode login --account-name "$ACCOUNT" --container-name backups \
-  --name dumps/<name>.dump --file /tmp/restore.dump
+  --name dumps/<name>.dump --file /infra/.restore-drill/restore.dump
 ```
+
+The toolbox mounts the repo's `infra/` at `/infra`, so the dump lands in `infra/.restore-drill/` on your machine, which is gitignored. It holds every member's data: delete it once you're done.
 
 ### 2. Make an empty Neon branch to restore into
 
@@ -51,14 +53,16 @@ CREATE SCHEMA public;
 
 ### 3. Restore
 
-Use the new branch's **direct** (not pooled) connection string as a URI, with `sslmode=verify-full&sslrootcert=system`. From any machine with Docker, in the folder that holds the dump:
+Use the new branch's **direct** (not pooled) connection string as a URI, with `sslmode=verify-full&sslrootcert=system`. From the repo's `infra/.restore-drill/` folder, on a machine with Docker:
 
 ```sh
-docker run --rm -v "$PWD:/dump" postgres:18-alpine \
-  pg_restore --no-owner --no-privileges --exit-on-error \
-  --dbname="postgresql://<user>:<password>@<branch host>/tennis?sslmode=verify-full&sslrootcert=system" \
-  /dump/restore.dump
+docker run --rm -i \
+  -e PGURI="postgresql://<user>:<password>@<branch host>/tennis?sslmode=verify-full&sslrootcert=system" \
+  postgres:18-alpine sh -c 'cat > /tmp/restore.dump && pg_restore --no-owner --no-privileges --exit-on-error --dbname="$PGURI" /tmp/restore.dump' \
+  < restore.dump
 ```
+
+The dump goes in on stdin, and the container writes it to its own disk before restoring it. A folder mounted with `-v` showed up empty inside the container on the owner's machine (2026-12-02, #325), and this way doesn't need one.
 
 `--no-owner --no-privileges`: the dump was taken that way, and the branch's role owns what it restores. A restore of the whole database includes `__EFMigrationsHistory`, so the API sees the schema as already migrated and changes nothing on startup.
 
