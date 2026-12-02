@@ -372,4 +372,26 @@ public partial class ScoreTests
         await RollAsync();
         Assert.Equal(2, (int)(await LadderOfAsync(league.Manager, league.LeagueId)).Stage!.Number);
     }
+
+    [Fact]
+    public async Task Accepting_a_request_to_leave_withdraws_a_Team_whose_partner_was_leaving_at_the_close()
+    {
+        var league = await SwapDoublesAsync();
+        var (ann, bob) = (league.Players["Ann"], league.Players["Bob"]);
+        (await LeavingAtCloseAsync(league.Manager, league.LeagueId, league.AnnBob, bob.PlayerId)).EnsureSuccessStatusCode();
+        Assert.Equal(bob.PlayerId, (await ManagedAsync(league.Manager, league.LeagueId)).Teams.Single(t => t.Id == league.AnnBob).LeavingPlayerId);
+        // Ann would rather leave too, and the Manager agrees.
+        (await AskToWithdrawAsync(ann, league.LeagueId)).EnsureSuccessStatusCode();
+        var asked = (await ManagedAsync(league.Manager, league.LeagueId)).WithdrawalRequests.Single();
+
+        (await DecideAsync(league.Manager, league.LeagueId, asked.Id, accept: true)).EnsureSuccessStatusCode();
+
+        // The Team has withdrawn, and Bob's leaving went with it: nobody waits on a new partner.
+        var team = (await ManagedAsync(league.Manager, league.LeagueId)).Teams.Single(t => t.Id == league.AnnBob);
+        Assert.True(team.Withdrawn);
+        Assert.Null(team.LeavingPlayerId);
+        Assert.Equal(WithdrawalStatus.Accepted, (await MyWithdrawalAsync(ann, league.LeagueId))!.Status);
+        Assert.Equal(WithdrawalStatus.Accepted, (await MyWithdrawalAsync(bob, league.LeagueId))!.Status);
+        Assert.Empty((await LadderOfAsync(league.Manager, league.LeagueId)).Awaiting.PartnersLeaving);
+    }
 }
