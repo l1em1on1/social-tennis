@@ -190,34 +190,36 @@ export default async function LeaguePage({ params, searchParams }: PageProps<"/m
       {justClosed === "1" && ladder?.stage && (
         <p role="status" className="rounded-md border border-success bg-success-muted px-4 py-3 text-sm">
           {ladder.ended
-            ? "The League's last Stage is closed: the League has ended."
-            : `Stage ${Number(ladder.stage.number) - 1} is closed, and Stage ${Number(ladder.stage.number)} runs ${formatDates(ladder.stage.startDate, ladder.stage.endDate)}.`}
+            ? "That's a wrap! The last Stage is closed, so the league's over."
+            : `Done! Stage ${Number(ladder.stage.number) - 1} is closed, and Stage ${Number(ladder.stage.number)} runs ${formatDates(ladder.stage.startDate, ladder.stage.endDate)}.`}
         </p>
       )}
       {justStarted === "1" && stage && (
         <p role="status" className="rounded-md border border-border bg-surface-muted px-4 py-3 text-sm">
-          <strong>{league.name}</strong> has started. Each Division&apos;s Games are waiting to be played by {formatDate(stage.endDate)}.
+          All set! <strong>{league.name}</strong> has started. Each Division&apos;s games are to be played by {formatDate(stage.endDate)}.
         </p>
       )}
 
-      {error === "name" && <ErrorState title="That league name didn't work" description="Enter a name of up to 200 characters." />}
+      {error === "name" && <ErrorState title="That name didn't save" description="Give the league a name, up to 200 characters." />}
 
       {created === "1" && (
         <p role="status" className="rounded-md border border-border bg-surface-muted px-4 py-3 text-sm">
-          <strong>{league.name}</strong> is created. Players at the club can ask to join it now, or add them below.
+          All set! <strong>{league.name}</strong> is ready. Players at the club can ask to join it now, or you can add them below.
         </p>
       )}
-      {error === "pair" && <ErrorState title="That pairing didn't work" description="Pick two different players without a partner." />}
+      {error === "pair" && (
+        <ErrorState title="That pairing didn't work" description="Pick two different players who don't have a partner yet." />
+      )}
       {error === "partner-paired" && (
         <ErrorState
           title="That pair can't be approved"
-          description="One of them already has a partner in this league. Unpair them first. Or the player who asked can take the request back and ask with someone else; rejecting it stops them asking again, though you can still add them."
+          description="One of them already has a partner in this league. Unpair them first, or the player who asked can take the request back and ask with someone else. Rejecting it stops them asking again, though you can still add them."
         />
       )}
       {error === "partner-gone" && (
         <ErrorState
           title="That pair can't be approved"
-          description="The partner they named is no longer a member of the club. The player who asked can take the request back and ask with someone else; rejecting it stops them asking again, though you can still add them."
+          description="The partner they named isn't a member of the club any more. The player who asked can take the request back and ask with someone else. Rejecting it stops them asking again, though you can still add them."
         />
       )}
       {error === "on-the-ladder" && (
@@ -228,13 +230,13 @@ export default async function LeaguePage({ params, searchParams }: PageProps<"/m
       )}
       {error === "not-in-club" && (
         <ErrorState
-          title="That wasn't given"
+          title="That didn't save"
           description="Only someone with a player in the club can run one of its leagues, and they may have left it since."
         />
       )}
       {error === "withdrawal-decided" && (
         <ErrorState
-          title="That request was already decided"
+          title="Someone got there first"
           description="Another manager accepted or declined it first. The lists below are up to date."
         />
       )}
@@ -585,7 +587,7 @@ export default async function LeaguePage({ params, searchParams }: PageProps<"/m
 function ToDo({ ladder }: { ladder: components["schemas"]["GetLeagueLadderResponse"] }) {
   if (ladder.ended) {
     return (
-      <Card title="The League has ended" aria-label="To do">
+      <Card title="The league's over" aria-label="To do">
         <p className="text-sm text-fg-muted">Its last Stage is closed. The ladder shows how it finished.</p>
       </Card>
     );
@@ -661,9 +663,9 @@ const MOVE_REFUSED: Record<string, string> = {
     "That Team has a result this Stage, so it can't move now: results stay where they were played. It moves at the close instead.",
   "division-too-small": "That would leave its Division with one Team. A Division keeps at least two.",
   "not-on-the-ladder": "That Team isn't on the ladder this Stage: add it when you close the Stage.",
-  "stage-closed": "The League has ended, so nobody moves.",
+  "stage-closed": "The league's over, so nobody moves.",
   invalid: "Pick a Team and a different Division.",
-  changed: "The ladder changed meanwhile. Look at it again.",
+  changed: "Things moved while you were picking. Have a look and try again.",
 };
 
 /**
@@ -694,8 +696,8 @@ function MoveTeamCard({
       <div className="flex flex-col gap-3">
         {movedTeam && (
           <p role="status" className="rounded-md border border-success bg-success-muted px-3 py-2 text-sm">
-            {movedTeam.name} is in Division {movedTeam.division} now, at the bottom, with a Game against everyone there. Its unplayed Games
-            in its old Division are gone.
+            Done! {movedTeam.name} is in Division {movedTeam.division} now, at the bottom, with a game against everyone there. Its unplayed
+            games in its old Division are gone.
           </p>
         )}
         {refused && MOVE_REFUSED[refused] && <ErrorState title="That move didn't happen" description={MOVE_REFUSED[refused]} />}

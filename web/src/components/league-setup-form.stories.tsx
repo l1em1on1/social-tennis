@@ -20,7 +20,7 @@ export const Refused: Story = {
     // The browser's own check needs every required field before the action runs.
     await userEvent.type(canvas.getByLabelText("Ends"), "2027-03-31");
     await userEvent.click(canvas.getByRole("button", { name: "Create League" }));
-    await canvas.findByText("The League wasn't created");
+    await canvas.findByText("That league wasn't created");
   },
 };
 

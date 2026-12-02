@@ -20,7 +20,7 @@ test("a Manager creates a League; a Player asks to join and is in once approved"
   await logIn(manager, testInfo, personaEmail(testInfo, "manager"));
   await addClubPlayer(manager, robin, email);
   await createLeague(manager, league);
-  await expect(manager.getByRole("status")).toContainText(`${league} is created`);
+  await expect(manager.getByRole("status")).toContainText(`${league} is ready`);
   await expect(manager.getByText("One set of 6, tiebreak at 5–5")).toBeVisible();
   await expect(manager.getByText("Divisional · Divisions of 4 · calendar month Stages · Manager closes")).toBeVisible();
   await expectNoSeriousA11yViolations(manager);
@@ -190,7 +190,7 @@ test("a Manager renames a League, and its Player sees the new name", async ({ pa
   await manager.getByRole("button", { name: `Rename ${league}` }).click();
   await manager.getByLabel("League name").fill("   ");
   await manager.getByRole("button", { name: "Save name" }).click();
-  await expect(manager.getByText("That league name didn't work")).toBeVisible();
+  await expect(manager.getByText("That name didn't save")).toBeVisible();
   await expect(manager.getByRole("heading", { name: league, level: 1 })).toBeVisible();
 
   await manager.getByRole("button", { name: `Rename ${league}` }).click();

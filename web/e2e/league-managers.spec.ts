@@ -158,7 +158,7 @@ test("giving a League to someone who has just left the Club says so, and gives n
   await takeOut(name);
 
   await page.getByRole("button", { name: "Make league manager" }).click();
-  await expect(page.getByText("That wasn't given")).toBeVisible();
+  await expect(page.getByText("Only someone with a player in the club can run one of its leagues")).toBeVisible();
   await expect(page.getByText("Run by the club's managers.")).toBeVisible();
 
   // Given to someone who then leaves: they have no Player to be named by, and the button that takes it back says whose.
