@@ -31,6 +31,16 @@ export const WaitingOnTheManager: Story = {
   },
 };
 
+/** A doubles partner leaves at the close (#21 part 4): the Stage waits for the new partner, named by Team. */
+export const WaitingOnANewPartner: Story = {
+  args: { unscored: [], ties: [], partnersLeaving: [{ teamId: "t3", name: "Ann Lee & Bob Ray" }] },
+  play: async ({ canvas }) => {
+    const banner = canvas.getByRole("region", { name: "Stage held up" });
+    await expect(banner).toHaveTextContent("Stage 1 ended on 30 Nov 2026 and is held up");
+    await expect(within(banner).getByRole("listitem")).toHaveTextContent("A new partner for Ann Lee & Bob Ray");
+  },
+};
+
 /** Everything settled: it only waits for the Manager to close it. */
 export const ReadyToClose: Story = {
   args: { unscored: [], ties: [] },

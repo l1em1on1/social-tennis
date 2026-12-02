@@ -90,6 +90,17 @@ export const HeldUp: Story = {
   },
 };
 
+/** Held up on a doubles partner leaving at the close too (#21 part 4): the manager names the new partner. */
+export const HeldUpOnANewPartner: Story = {
+  args: { league: { ...meta.args.league, heldUp: true, unscoredGames: 1, openTies: 1, partnersLeaving: 1 } },
+  render: (args) => <HeldUpNotice league={args.league} />,
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole("region")).toHaveTextContent(
+      "1 game has no score, 1 tie decides who moves, and 1 team needs a new partner. Your manager settles them",
+    );
+  },
+};
+
 /** Held up with nothing left to settle: the manager closes it next. */
 export const HeldUpSettled: Story = {
   args: { league: { ...meta.args.league, heldUp: true, unscoredGames: 0, openTies: 0 } },
