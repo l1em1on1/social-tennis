@@ -101,6 +101,51 @@ export const PendingDoubles: Story = {
   },
 };
 
+/** A partner leaves at the close (#21 part 4), as the one leaving reads it: only a manager takes it back. */
+export const LeavingAtTheClose: Story = {
+  args: {
+    league: {
+      ...running,
+      type: "DoublesMix",
+      partnerName: "Sam Lee",
+      withdrawal: {
+        status: "PartnerLeaving",
+        requestedAt: "2026-12-10T09:00:00Z",
+        decidedAt: "2026-12-11T18:00:00Z",
+        playerId: "00000000-0000-4000-8000-000000000003",
+      },
+    },
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText("Leaving at the close")).toBeVisible();
+    await expect(canvas.getByText(/You leave this league when Stage 1 closes\. Until then, you and Sam Lee play on/)).toBeVisible();
+    await expect(canvas.queryByRole("button")).toBeNull();
+  },
+};
+
+/** As the partner who stays reads it: a manager names their new partner. */
+export const PartnerLeavingAtTheClose: Story = {
+  args: {
+    league: {
+      ...running,
+      type: "DoublesMix",
+      partnerName: "Sam Lee",
+      withdrawal: {
+        status: "PartnerLeaving",
+        requestedAt: "2026-12-10T09:00:00Z",
+        decidedAt: "2026-12-11T18:00:00Z",
+        playerId: "00000000-0000-4000-8000-000000000009",
+      },
+    },
+  },
+  play: async ({ canvas }) => {
+    await expect(
+      canvas.getByText(/Sam Lee leaves this league when Stage 1 closes, and a manager names your new partner by then/),
+    ).toBeVisible();
+    await expect(canvas.queryByRole("button")).toBeNull();
+  },
+};
+
 /** A Manager said no: it says so, and the Player can still ask again. */
 export const Declined: Story = {
   args: {

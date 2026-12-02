@@ -10,6 +10,7 @@ export function HeldUpBanner({
   endDate,
   unscored,
   ties,
+  partnersLeaving = [],
 }: {
   stageNumber: number;
   endDate: string;
@@ -20,8 +21,10 @@ export function HeldUpBanner({
    * names. A middle Division can have two, for first and for last.
    */
   ties: { division: number; teamIds: string[]; names: string[] }[];
+  /** Each doubles Team whose partner leaves at this close (#21 part 4), by name: the manager names the new partner. */
+  partnersLeaving?: { teamId: string; name: string }[];
 }) {
-  const waiting = unscored.length > 0 || ties.length > 0;
+  const waiting = unscored.length > 0 || ties.length > 0 || partnersLeaving.length > 0;
   return (
     <section aria-label="Stage held up" className="flex flex-col gap-1 rounded-md border border-warning bg-warning-muted px-4 py-3 text-sm">
       <p className="font-semibold">
@@ -38,6 +41,9 @@ export function HeldUpBanner({
               <li key={`${tie.division}:${tie.teamIds.join()}`}>
                 A tie in Division {tie.division}: {tie.names.join(", ")}
               </li>
+            ))}
+            {partnersLeaving.map((team) => (
+              <li key={team.teamId}>A new partner for {team.name}</li>
             ))}
           </ul>
           <p className="text-fg-muted">The manager sorts these out, then closes the Stage. Nobody moves until then.</p>

@@ -18,6 +18,8 @@ const paths = {
   personMinus: "M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21a7 7 0 0 1 14 0M16 11h6",
   personPlus: "M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21a7 7 0 0 1 14 0M16 11h6M19 8v6",
   unlink: "M10 14l-2 2a3.5 3.5 0 0 1-5-5l3-3M14 10l2-2a3.5 3.5 0 0 1 5 5l-3 3M9 3v3M3 8h3M15 21v-3M21 16h-3",
+  // Two arrows passing: a partner swapped (#21 part 4).
+  swap: "M7 4 3 8l4 4M3 8h14M17 12l4 4-4 4M21 16H7",
 } as const;
 
 export type IconName = keyof typeof paths;

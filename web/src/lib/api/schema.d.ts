@@ -1462,7 +1462,7 @@ export interface components {
             /** Format: time */
             startTime?: null | string;
             court?: null | string;
-            playedBy?: null | string[][];
+            regulars?: null | string[][];
         };
         LadderGameScore: {
             /** Format: int32 */
@@ -1614,6 +1614,8 @@ export interface components {
             playerName: string;
             /** Format: date-time */
             requestedAt: string;
+            /** Format: uuid */
+            playerId?: null | string;
         };
         MagicLinkRequest: {
             email: string;
@@ -1786,6 +1788,8 @@ export interface components {
             requestedAt: string;
             /** Format: date-time */
             decidedAt: null | string;
+            /** Format: uuid */
+            playerId?: null | string;
         };
         PlayerSummary: {
             /** Format: uuid */

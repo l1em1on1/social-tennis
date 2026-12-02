@@ -14,7 +14,7 @@ import { apiWithSession } from "@/lib/api/server";
 import type { components } from "@/lib/api/schema";
 import { cx } from "@/lib/cx";
 import { isId } from "@/lib/ids";
-import { describeManagers, formatDate, formatDates, gameLabel, labelledSide, sidesOf, typeLabel } from "@/lib/league";
+import { describeManagers, formatDate, formatDates, gameLabel, labelledSide, regularsThen, sidesOf, typeLabel } from "@/lib/league";
 import { formatSets } from "@/lib/score";
 import { getViewer } from "@/lib/viewer";
 
@@ -139,6 +139,7 @@ export default async function LadderPage({ params, searchParams }: PageProps<"/l
             teamIds: tie.teamIds,
             names: tie.teamIds.map(teamName),
           }))}
+          partnersLeaving={ladder.awaiting.partnersLeaving.map((teamId) => ({ teamId, name: teamName(teamId) }))}
         />
       )}
 
@@ -194,6 +195,8 @@ export default async function LadderPage({ params, searchParams }: PageProps<"/l
             const team = division.competitors.find((competitor) => competitor.teamId === teamId);
             return team ? names(team) : "";
           };
+          const playersOf = (teamId: string) =>
+            division.competitors.find((competitor) => competitor.teamId === teamId)?.players.map((player) => player.name) ?? [];
           const divisionNames = Object.fromEntries(division.competitors.map((competitor) => [competitor.teamId, names(competitor)]));
           return (
             <li key={division.number}>
@@ -247,7 +250,7 @@ export default async function LadderPage({ params, searchParams }: PageProps<"/l
                           className="flex min-h-11 items-center justify-between gap-2 py-1.5 hover:underline"
                         >
                           <span className={cx("min-w-0 break-words", ourGame && "font-semibold")}>
-                            {gameLabel(game, nameOf, myTeams)}
+                            {gameLabel(game, regularsThen(game, nameOf, playersOf), myTeams)}
                             {!score && !game.notPlayed && game.date && (
                               <span className="block text-xs font-normal text-fg-muted">
                                 {describeArrangement(game.date, game.startTime, game.court)}

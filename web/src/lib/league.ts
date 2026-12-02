@@ -143,6 +143,35 @@ export function gameLabel(game: Parameters<typeof sidesOf>[0], name: (teamId: st
   return ordered.map((side) => mineFirst(side).map(name).join(" & ")).join(" v ");
 }
 
+/**
+ * Names a Game's Teams for `gameLabel` as it was played (#21 part 4): a scored Game's Side whose pair has changed
+ * since, by a partner swap, keeps the regulars who played it, so an old Game still says "Ann & Bob" after Bob is
+ * swapped for Gus. A pair as it is now keeps `name`'s order, as does a Game still to play, and a Side of two Teams of
+ * one (Foursomes), whose Players don't change.
+ */
+export function regularsThen(
+  game: {
+    regulars?: string[][] | null;
+    firstTeamId: string;
+    secondTeamId: string;
+    firstPartnerTeamId?: string | null;
+    secondPartnerTeamId?: string | null;
+  },
+  name: (teamId: string) => string,
+  players: (teamId: string) => string[],
+): (teamId: string) => string {
+  const { regulars } = game;
+  if (!regulars) return name;
+  const same = (a: string[], b: string[]) => [...a].sort().join("\n") === [...b].sort().join("\n");
+  const side = (teamId: string) =>
+    teamId === game.firstTeamId && !game.firstPartnerTeamId ? 0 : teamId === game.secondTeamId && !game.secondPartnerTeamId ? 1 : null;
+  return (teamId: string) => {
+    const index = side(teamId);
+    const then = index === null ? undefined : regulars[index];
+    return then && then.length > 0 && !same(then, players(teamId)) ? then.join(" & ") : name(teamId);
+  };
+}
+
 /** Teams per Division, as the API's League (ADR-0031): 4 unless the Manager says, from 2 to 8. */
 export const DIVISION_SIZE = { default: 4, min: 2, max: 8 } as const;
 

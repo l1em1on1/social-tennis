@@ -36,6 +36,8 @@ export function HeldUpNotice({ league }: { league: League }) {
   const { stage } = league;
   const unscored = Number(league.unscoredGames);
   const ties = Number(league.openTies);
+  // Doubles Teams whose partner leaves at this close (#21 part 4): the manager names each new partner.
+  const partners = Number(league.partnersLeaving ?? 0);
   return (
     <section
       aria-label={`${league.leagueName}: Stage held up`}
@@ -45,10 +47,11 @@ export function HeldUpNotice({ league }: { league: League }) {
         {league.leagueName}: Stage {Number(stage.number)} ended on {formatDate(stage.endDate)} and is held up
       </p>
       <p>
-        {unscored > 0 || ties > 0
+        {unscored > 0 || ties > 0 || partners > 0
           ? `${[
               unscored > 0 && `${unscored} ${unscored === 1 ? "game has" : "games have"} no score`,
               ties > 0 && `${ties} ${ties === 1 ? "tie decides" : "ties decide"} who moves`,
+              partners > 0 && `${partners} ${partners === 1 ? "team needs" : "teams need"} a new partner`,
             ]
               .filter(Boolean)
               .join(", and ")

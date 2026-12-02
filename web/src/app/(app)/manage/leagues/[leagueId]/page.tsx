@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
+import type { ReactNode } from "react";
 import { notFound } from "next/navigation";
 import { DivisionMark } from "@/components/division-mark";
 import { GamesToSettle } from "@/components/games-to-settle";
+import { PartnerMessages, partnerSwapData } from "@/components/partner-messages";
+import { PartnerSheet } from "@/components/partner-sheet";
 import { TeamPairingForm } from "@/components/team-pairing-form";
 import { WithdrawalConsequences, WithdrawalRequests } from "@/components/withdrawal-requests";
 import { Badge } from "@/components/ui/badge";
@@ -47,8 +50,12 @@ const NAME_MAX_LENGTH = 200;
  * manager of its Club also says who else runs it (#220).
  */
 export default async function LeaguePage({ params, searchParams }: PageProps<"/manage/leagues/[leagueId]">) {
-  const [viewer, api, { leagueId }, { created, error, started: justStarted, closed: justClosed, moved, moveRefused, subs }] =
-    await Promise.all([getViewer(), apiWithSession(), params, searchParams]);
+  const [
+    viewer,
+    api,
+    { leagueId },
+    { created, error, started: justStarted, closed: justClosed, moved, moveRefused, subs, partner, partnerRefused },
+  ] = await Promise.all([getViewer(), apiWithSession(), params, searchParams]);
   if (!viewer.manages || !isId(leagueId)) {
     notFound();
   }
@@ -128,6 +135,8 @@ export default async function LeaguePage({ params, searchParams }: PageProps<"/m
   // Withdrawing (#21): a Team on the ladder of a Stage still open, that hasn't already.
   const canWithdraw = (teamId: string | null) => Boolean(stage && !ladder?.ended && onLadder(teamId) && !teamOf(teamId)?.withdrawn);
   const foursomes = league.type === "Foursomes";
+  // The partner swap (#21 part 4): for a doubles Team on the ladder of an open Stage, as for withdrawing.
+  const swap = partnerSwapData(league, addable);
 
   return (
     <>
@@ -169,7 +178,23 @@ export default async function LeaguePage({ params, searchParams }: PageProps<"/m
           </div>
           {/* From md, side by side (#225): what holds the close up, and moving a Team. */}
           <div className="flex flex-col gap-4 md:grid md:grid-cols-2 md:items-start">
-            {ladder && <ToDo ladder={ladder} />}
+            {ladder && (
+              <ToDo
+                ladder={ladder}
+                partnersLeaving={
+                  ladder.awaiting.partnersLeaving.length > 0 && (
+                    <ul aria-label="Partners leaving at the close" className="flex flex-col gap-2">
+                      {ladder.awaiting.partnersLeaving.map((teamId) => (
+                        <li key={teamId} className="flex flex-wrap items-center justify-between gap-2">
+                          <span className="min-w-0 break-words">{swap.leavingLine(teamId)}</span>
+                          <PartnerSheet leagueId={league.id} team={swap.team(teamId)} {...swap.sheet} trigger="Name the new partner" />
+                        </li>
+                      ))}
+                    </ul>
+                  )
+                }
+              />
+            )}
             {/* A Foursomes Division is always 4, playing its rotation together: nobody moves mid-Stage (#14). */}
             {ladder && !ladder.ended && league.type !== "Foursomes" && (
               <MoveTeamCard
@@ -200,6 +225,7 @@ export default async function LeaguePage({ params, searchParams }: PageProps<"/m
         </p>
       )}
 
+      <PartnerMessages partner={partner} refused={partnerRefused} />
       {error === "name" && <ErrorState title="That name didn't save" description="Give the league a name, up to 200 characters." />}
 
       {created === "1" && (
@@ -299,8 +325,21 @@ export default async function LeaguePage({ params, searchParams }: PageProps<"/m
             leagueId={league.id}
             stageNumber={Number(stage.number)}
             foursomes={foursomes}
+            keepTeam={(request) =>
+              doubles && request.playerId && canWithdraw(request.teamId) ? (
+                <PartnerSheet
+                  leagueId={league.id}
+                  team={swap.team(request.teamId)}
+                  {...swap.sheet}
+                  leaving={request.playerId}
+                  trigger="Keep the team, new partner"
+                />
+              ) : null
+            }
             requests={league.withdrawalRequests.map((request) => ({
               id: request.id,
+              teamId: request.teamId,
+              playerId: request.playerId ?? null,
               playerName: request.playerName,
               teamName: teamName(request.teamId) || request.playerName,
               requestedAt: request.requestedAt,
@@ -441,8 +480,11 @@ export default async function LeaguePage({ params, searchParams }: PageProps<"/m
                   return (
                     <li key={team.id} className="flex min-h-12 items-center justify-between gap-3 py-2">
                       <p className="min-w-0 font-medium break-words">
-                        {names} {placeBadge(team.id)}
+                        {names} {placeBadge(team.id)} {swap.leavingBadge(team.id)}
                       </p>
+                      {canWithdraw(team.id) && (
+                        <PartnerSheet leagueId={league.id} team={swap.team(team.id)} {...swap.sheet} trigger="icon" />
+                      )}
                       {canLeave(team.id) && (
                         <form action={unpairTeam}>
                           <input type="hidden" name="leagueId" value={league.id} />
@@ -584,7 +626,7 @@ export default async function LeaguePage({ params, searchParams }: PageProps<"/m
  * each Game nobody scored, to record or mark not played on its Match screen,
  * and each tie that decides who moves, which they order when they close it.
  */
-function ToDo({ ladder }: { ladder: components["schemas"]["GetLeagueLadderResponse"] }) {
+function ToDo({ ladder, partnersLeaving }: { ladder: components["schemas"]["GetLeagueLadderResponse"]; partnersLeaving: ReactNode }) {
   if (ladder.ended) {
     return (
       <Card title="The league's over" aria-label="To do">
@@ -611,7 +653,7 @@ function ToDo({ ladder }: { ladder: components["schemas"]["GetLeagueLadderRespon
       aria-label="To do"
       aside={ladder.heldUp ? <Badge tone="warning">Held up</Badge> : undefined}
     >
-      {unscored.length === 0 && ties.length === 0 ? (
+      {unscored.length === 0 && ties.length === 0 && !partnersLeaving ? (
         <p className="text-sm text-fg-muted">Nothing to settle: every game has a score or is marked not played.</p>
       ) : (
         <div className="flex flex-col gap-3 text-sm">
@@ -644,6 +686,12 @@ function ToDo({ ladder }: { ladder: components["schemas"]["GetLeagueLadderRespon
                 ))}
               </ul>
               <p className="text-fg-muted">You put them in order when you close the Stage.</p>
+            </div>
+          )}
+          {partnersLeaving && (
+            <div className="flex flex-col gap-1">
+              <h3 className="font-semibold">Partners leaving at the close</h3>
+              {partnersLeaving}
             </div>
           )}
         </div>
