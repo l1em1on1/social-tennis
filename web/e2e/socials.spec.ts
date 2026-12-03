@@ -191,8 +191,21 @@ test("a Club's manager changes a Social, gives it to a Social manager who opens 
   await manager.getByRole("button", { name: "Save the settings" }).click();
   await expect(manager.getByRole("status").filter({ hasText: "The weeks still to come follow the new settings" })).toBeVisible();
   await expect(manager.getByRole("list", { name: "Weeks to come" }).getByRole("link").first()).toContainText("3 courts");
+
+  // Their role is taken meanwhile: giving it to them is refused, and the page says why.
+  const runnerId = await userIdOf(email);
+  await asAdmin(`/clubs/${club()}/social-managers/${runnerId}`, "DELETE");
   await manager.getByLabel("Give this social to").selectOption({ label: `${runner} (${email})` });
   await manager.getByRole("button", { name: "Give them the social" }).click();
+  const refused = manager.getByRole("alert").filter({ hasText: "They aren't a social manager here any more" });
+  await expect(refused).toBeVisible();
+  // Once they have it again, giving it works, and the refusal no longer shows (#331 review round 1).
+  await asAdmin(`/clubs/${club()}/social-managers/${runnerId}`, "PUT");
+  await manager.reload();
+  await manager.getByLabel("Give this social to").selectOption({ label: `${runner} (${email})` });
+  await manager.getByRole("button", { name: "Give them the social" }).click();
+  await expect(manager.getByRole("list", { name: `Managers of ${social}` })).toContainText(runner);
+  await expect(refused).toHaveCount(0);
   const managers = manager.getByRole("list", { name: `Managers of ${social}` });
   await expect(managers).toContainText(runner);
 

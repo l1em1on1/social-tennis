@@ -1777,7 +1777,8 @@ function socialAndUser(formData: FormData) {
 
 /**
  * A manager of the Social's Club gives it to a Social manager there (#15), who runs it beside the Club's managers. One
- * who isn't a Social manager any more is refused (`not-a-social-manager`), and the page says so.
+ * who isn't a Social manager any more is refused (`not-a-social-manager`), and the page says so; once one is given,
+ * back to the page without that message (#331 review).
  */
 export async function assignSocialManager(formData: FormData) {
   const path = socialAndUser(formData);
@@ -1792,9 +1793,13 @@ export async function assignSocialManager(formData: FormData) {
     throw new Error(`Giving social ${path.socialId} to a manager failed with ${response.status}`);
   }
   revalidatePath("/", "layout");
+  redirect(`/manage/socials/${path.socialId}`);
 }
 
-/** A manager of the Social's Club takes it back from a Social manager (#15). The Club's managers still run it. */
+/**
+ * A manager of the Social's Club takes it back from a Social manager (#15). The Club's managers still run it. Back to
+ * the page without any message from before (#331 review).
+ */
 export async function unassignSocialManager(formData: FormData) {
   const path = socialAndUser(formData);
   if (!path) return;
@@ -1805,6 +1810,7 @@ export async function unassignSocialManager(formData: FormData) {
     throw new Error(`Taking social ${path.socialId} back failed with ${response.status}`);
   }
   revalidatePath("/", "layout");
+  redirect(`/manage/socials/${path.socialId}`);
 }
 
 /**

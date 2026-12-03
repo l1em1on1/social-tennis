@@ -3,8 +3,8 @@ namespace SocialTennis.Api.Features.Auth.Contracts;
 /// <param name="Admin">An Admin, by grant or by configuration.</param>
 /// <param name="Manages">
 /// Manages a Club or a League, or as a League manager one to come (#220; an Admin manages them all), so
-/// Manage has Leagues for them. What they may do with a Club, League or Game is said there. A Social
-/// manager alone doesn't, until Manage has Socials: see <paramref name="ManagesSocials"/>.
+/// Manage has Leagues for them. What they may do with a Club, League or Game is said there. Socials are
+/// apart (<paramref name="ManagesSocials"/>), and the web shows Manage for either.
 /// </param>
 /// <param name="ManagesClub">Manages a Club, so can let people into it (an Admin manages every Club).</param>
 /// <param name="ManagesSocials">
