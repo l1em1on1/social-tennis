@@ -521,7 +521,7 @@ The default seam, per the spec's Testing Decisions (issue #1): integration tests
 
 ADR-0010 adds one narrow exception rather than a second general seam. Because endpoint handlers and request validators are directly callable, pure logic **with no `DbContext`** may be unit-tested in `SocialTennis.Api.UnitTests`. That project references no test host, so the boundary is structural: if a test needs the database, it cannot live there. For validators the boundary is stronger still — ADR-0011's `new()` constraint means a validator cannot take a `DbContext` even in principle.
 
-A migration that changes data is tested on a database of its own, taken to the migration before it and back up (`MigrationDatabase`, used by `ClubRolesMigrationTests` and `SubstitutesMigrationTests`): the shared test database is only ever at the latest.
+A migration that changes data is tested on a database of its own, taken to the migration before it and back up (`MigrationDatabase`, used by `ClubRolesMigrationTests`, `StandingsModeMigrationTests` and `SubstitutesMigrationTests`): the shared test database is only ever at the latest. Test classes run in parallel on it, so SQL that updates every matching row there changes other tests' data mid-run: the `StandingsMode` migration's, replayed there, made Bonus points Leagues Standard (#284).
 
 ```mermaid
 flowchart LR

@@ -288,32 +288,6 @@ public class LeagueStartTests(AuthTestFactory factory) : IClassFixture<AuthTestF
         }
     }
 
-    /// <summary>The StandingsMode migration's SQL on rows made the old way: Leagues with no mode.</summary>
-    [Fact]
-    public async Task The_migration_makes_old_Divisional_Leagues_of_Teams_Standard_and_leaves_the_rest()
-    {
-        using var manager = await factory.CreateManagerClientAsync();
-        var clubId = await NewClubAsync(manager);
-        var divisional = await CreateLeagueAsync(manager, clubId);
-        var knockout = await CreateLeagueAsync(manager, clubId, structure: "Knockout");
-        var foursomes = await CreateLeagueAsync(manager, clubId, "Foursomes");
-
-        using (var scope = factory.Services.CreateScope())
-        {
-            var db = scope.ServiceProvider.GetRequiredService<TennisDbContext>();
-            await db.Leagues.Where(l => l.Id == divisional).ExecuteUpdateAsync(set => set.SetProperty(l => l.StandingsMode, (StandingsMode?)null));
-
-            foreach (var sql in new SocialTennis.Api.Migrations.StandingsMode().UpOperations.OfType<SqlOperation>().Select(o => o.Sql))
-            {
-                await db.Database.ExecuteSqlRawAsync(sql);
-            }
-        }
-
-        Assert.Equal(StandingsMode.Standard, (await LeagueAsync(manager, divisional)).StandingsMode);
-        Assert.Null((await LeagueAsync(manager, knockout)).StandingsMode);
-        Assert.Null((await LeagueAsync(manager, foursomes)).StandingsMode);
-    }
-
     [Fact]
     public async Task Divisions_hold_the_whole_ladder_with_at_least_two_each()
     {
