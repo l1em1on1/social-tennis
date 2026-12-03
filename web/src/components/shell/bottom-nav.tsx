@@ -6,11 +6,17 @@ import type { ReactNode } from "react";
 import { LinkPending } from "@/components/ui/link-pending";
 import { cx } from "@/lib/cx";
 
-export type NavKey = "home" | "leagues" | "profiles" | "manage" | "admin";
+export type NavKey = "home" | "leagues" | "socials" | "profiles" | "manage" | "admin";
 
 const items: Record<NavKey, { href: string; label: string; icon: ReactNode }> = {
   home: { href: "/", label: "Home", icon: <path d="M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z" /> },
   leagues: { href: "/leagues", label: "Leagues", icon: <path d="M7 3v18M17 3v18M7 7h10M7 12h10M7 17h10" /> },
+  // Two people, one behind the other: a night out together (#15). Profiles is one person on their own.
+  socials: {
+    href: "/socials",
+    label: "Socials",
+    icon: <path d="M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21a7 7 0 0 1 14 0M15.5 3.3a4 4 0 0 1 0 7.4M18 14.2a7 7 0 0 1 4 6.8" />,
+  },
   profiles: {
     href: "/profiles",
     label: "Profiles",

@@ -1,4 +1,4 @@
-import { SocialWeekActions } from "@/components/social-week-actions";
+import type { ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import type { components } from "@/lib/api/schema";
@@ -7,17 +7,16 @@ import { hhmm } from "@/lib/times";
 
 /**
  * One week of a Social on its page (#15): its status, times and rounds, courts, draw, singles and scores, whether it
- * changed any of the Social's settings for itself, its note, and what its manager can do with it now.
+ * changed any of the Social's settings for itself, and its note. Its managers' page puts what they can do with it now
+ * below (`actions`); members see the week alone.
  */
 export function SocialWeekCard({
-  socialId,
   week,
-  ended,
+  actions,
 }: {
-  socialId: string;
   week: components["schemas"]["SocialSessionSummary"];
-  /** The Social has ended: nothing about the week changes. */
-  ended: boolean;
+  /** What its managers can do with the week now (`SocialWeekActions`). */
+  actions?: ReactNode;
 }) {
   const status = WEEK_STATUS[week.status];
   const rounds = roundsIn(week.startTime, week.endTime, Number(week.roundMinutes));
@@ -44,9 +43,7 @@ export function SocialWeekCard({
           <p className="whitespace-pre-line">{week.note}</p>
         </div>
       )}
-      <div className="mt-4">
-        <SocialWeekActions socialId={socialId} date={week.date} status={week.status} ended={ended} />
-      </div>
+      {actions && <div className="mt-4">{actions}</div>}
     </Card>
   );
 }

@@ -190,7 +190,8 @@ export function SocialList({
             <span className="text-sm font-normal text-fg-muted">· in order: the first moves up when someone leaves</span>
           </h3>
           <ol aria-label="Waiting" aria-busy={saving || undefined} className="divide-y divide-border">
-            {waiting.map((entry, offset) => row(entry, playing.length + offset + 1))}
+            {/* While its managers sort it, a move goes across the whole list, so the places run on. Otherwise the line counts from its first, as a member's own place says it ("Waiting: 2nd"). */}
+            {waiting.map((entry, offset) => row(entry, editable ? playing.length + offset + 1 : offset + 1))}
           </ol>
         </section>
       )}

@@ -914,7 +914,10 @@ export const TIME_ZONE = "Europe/London";
 
 /*
  * Socials (#15, ADR-0038): Riverside's weekly series, with weeks in every state and a list with each kind of name,
- * for the Social managers' screens. Nia runs Friday Mornings, as a Social manager; Jo was given Club Night.
+ * for the Social managers' screens and the members' (#15 PR 4b). Nia runs Friday Mornings, as a Social manager; Jo
+ * was given Club Night. Members see each week's list by name and their own Players' replies: on Club Night's open
+ * week Alex is playing, Sam is a Maybe and Ella waits first; Friday Mornings keeps Jo out by gender, and Sam by having
+ * no level.
  */
 
 /** Thursday Club Night: an open week whose list has every kind of name, a cancelled week, and past weeks. */
@@ -929,6 +932,8 @@ export const FIXTURE_OPEN_WEEK = "2026-11-26";
 export const FIXTURE_CANCELLED_WEEK = "2026-12-03";
 /** Friday Mornings' week under way. */
 export const FIXTURE_STARTED_WEEK = FIXTURE_TODAY;
+/** Friday Mornings' next week, opened early by Nia: Jo's kept out of it by gender, and Sam by having no level (#15). */
+export const FIXTURE_FRIDAY_OPEN_WEEK = "2026-11-27";
 /** Nia Brooks: a Social manager of Riverside and nothing else (#15). Runs Friday Mornings. */
 export const FIXTURE_SOCIAL_MANAGER = nia.email!;
 
@@ -1010,6 +1015,9 @@ const ownWeeks: Record<string, Record<string, Partial<Schemas["SocialSessionSumm
     "2026-11-12": { status: "Cancelled" },
     [FIXTURE_OPEN_WEEK]: { courts: 1, note: "Just court 3 this week: the juniors have the rest.", changed: true },
     [FIXTURE_CANCELLED_WEEK]: { status: "Cancelled", note: "Off for the club's Christmas party." },
+  },
+  [FIXTURE_FRIDAY_SOCIAL_ID]: {
+    [FIXTURE_FRIDAY_OPEN_WEEK]: { status: "Open" },
   },
 };
 
@@ -1099,6 +1107,14 @@ export const fixtureSocialLists: Record<string, Record<string, Schemas["SocialSe
       waiting: [],
       maybes: [],
       doublesCourts: 1,
+      singlesCourts: 0,
+    },
+    // Opened early: two in so far, too few for a court, so both wait. Alex hasn't replied.
+    [FIXTURE_FRIDAY_OPEN_WEEK]: {
+      playing: [],
+      waiting: [entry(15, nia), entry(16, ella)],
+      maybes: [],
+      doublesCourts: 0,
       singlesCourts: 0,
     },
   },

@@ -109,3 +109,4 @@ export const reorderSocialList = pending;
 export const addPlayerToSocialList = pending;
 export const addGuestToSocialList = pending;
 export const removeFromSocialList = pending;
+export const replyToSocialWeek = pending;

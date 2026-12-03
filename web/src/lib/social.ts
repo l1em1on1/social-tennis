@@ -117,6 +117,38 @@ export const WEEK_STATUS: Record<SocialWeekStatus, { label: string; tone: "neutr
   Cancelled: { label: "Cancelled", tone: "warning" },
 };
 
+/** Weeks a page on a Social's page, as the API pages them by default (ADR-0012). */
+export const WEEKS_A_PAGE = 10;
+
+/** An offset into a Social's weeks, from its page's URL: a whole number, or the first page. */
+export const weeksOffset = (value: string | string[] | undefined) =>
+  typeof value === "string" && /^\d{1,4}$/.test(value) ? Number(value) : 0;
+
+/**
+ * The pager's links for one of a Social's lists of weeks (`?upcoming=` or `?past=`) on its page at `basePath`,
+ * keeping the other list where it is.
+ */
+export function weeksPager(
+  basePath: string,
+  offsets: { upcoming: number; past: number },
+  key: "upcoming" | "past",
+  total: number,
+): { previousHref?: string; nextHref?: string } {
+  const href = (offset: number) => {
+    const search = new URLSearchParams();
+    const other = key === "upcoming" ? "past" : "upcoming";
+    if (offset > 0) search.set(key, String(offset));
+    if (offsets[other] > 0) search.set(other, String(offsets[other]));
+    const text = search.toString();
+    return `${basePath}${text ? `?${text}` : ""}`;
+  };
+  const offset = offsets[key];
+  return {
+    previousHref: offset > 0 ? href(Math.max(0, offset - WEEKS_A_PAGE)) : undefined,
+    nextHref: offset + WEEKS_A_PAGE < total ? href(offset + WEEKS_A_PAGE) : undefined,
+  };
+}
+
 /** A week's date, as the API names a week in its path: YYYY-MM-DD. */
 export const isWeekDate = (value: unknown): value is string => typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value);
 
@@ -159,9 +191,10 @@ export function describeCourtsFilled({ doublesCourts, singlesCourts }: { doubles
 }
 
 /**
- * What a refusal on a Social's managers' screens means, by the API's 409 type (#15, PRs 2 and 3), in the club-mate
- * voice. The limits' three (`outside-levels`, `no-level`, `other-gender`) refuse only a member's own reply, which is
- * PR 4b's screen: a manager's add skips the limits.
+ * What a refusal on a Social's screens means, by the API's 409 type (#15, PRs 2 and 3), in the club-mate voice. The
+ * limits' three (`outside-levels`, `no-level`, `other-gender`) refuse only a member's own reply, so they're said as
+ * the API's titles say them (#330): a manager's add skips the limits. A member's reply has its own words for the rest
+ * (`replyRefusal`).
  */
 export const SOCIAL_REFUSALS: Record<string, { title: string; description: string }> = {
   "social-ended": { title: "That didn't save", description: "This social has ended, so nothing about it changes now." },
@@ -183,6 +216,12 @@ export const SOCIAL_REFUSALS: Record<string, { title: string; description: strin
     title: "That didn't save",
     description: "They aren't a social manager here any more. Make them one again on Manage, then give them the social.",
   },
+  "outside-levels": { title: "That reply didn't save", description: "This social is for other levels." },
+  "no-level": {
+    title: "That reply didn't save",
+    description: "This social is for set levels, and this player hasn't got one yet. A club manager sets levels.",
+  },
+  "other-gender": { title: "That reply didn't save", description: "This social isn't for this player's gender." },
 };
 
 /** A refusal's words, by its type, or the page's own for one it doesn't know. */
@@ -190,3 +229,118 @@ export const socialRefusal = (type: unknown) =>
   typeof type === "string" && type in SOCIAL_REFUSALS
     ? SOCIAL_REFUSALS[type]
     : { title: "That didn't save", description: "Things moved while you were looking. Have a look and try again." };
+
+/**
+ * Why a member's reply didn't save (#15), by the API's 409 type: the week's state as a member sees it, since only its
+ * managers open a week early or bring one back; and the limits, as `SOCIAL_REFUSALS` words them.
+ */
+const REPLY_REFUSALS: Record<string, string> = {
+  "session-not-open": "This week isn't open for replies yet. It opens when the week before it ends.",
+  "session-off": "This week's social is off, so replies are closed.",
+  "session-started": "This week has started, so replies are closed now.",
+  "social-ended": "This social has ended, so replies are closed.",
+};
+
+/** A member's reply refused, in words, or the page's own for a refusal it doesn't know. */
+export function replyRefusal(type: unknown): { title: string; description: string } {
+  const title = "That reply didn't save";
+  if (typeof type === "string" && Object.hasOwn(REPLY_REFUSALS, type)) return { title, description: REPLY_REFUSALS[type] };
+  if (type === "outside-levels" || type === "no-level" || type === "other-gender") return SOCIAL_REFUSALS[type];
+  return { title, description: "Things moved while you were replying. Have a look and try again." };
+}
+
+export type SocialAnswer = NonNullable<Schemas["SocialAnswer"]>;
+export type SocialLimit = NonNullable<Schemas["SocialLimit"]>;
+type SessionList = Schemas["SocialSessionList"];
+
+/** The three replies a member gives (#15, CONTEXT.md's RSVP), in the order the buttons show them. */
+export const SOCIAL_ANSWERS: SocialAnswer[] = ["In", "Maybe", "Out"];
+
+/** "1st", "2nd", "3rd", "4th", "11th", "22nd": a place in line. */
+export function ordinal(n: number): string {
+  const tens = n % 100;
+  if (tens >= 11 && tens <= 13) return `${n}th`;
+  const suffix: Record<number, string> = { 1: "st", 2: "nd", 3: "rd" };
+  return `${n}${suffix[n % 10] ?? "th"}`;
+}
+
+/**
+ * Where one of a member's Players stands on a week (#15), from the API's list as it is, its places cut by the courts:
+ * - `playing`: given a place;
+ * - `waiting`: In with every court full, so in line for a place, counted from the first one waiting;
+ * - `filling`: In with a court still free but too few in to fill it (fewer than four on a week of doubles), so nobody
+ *   plays on it yet;
+ * - `maybe`, `out`, or `none` for no reply yet.
+ */
+export type SocialPlace =
+  { kind: "playing" } | { kind: "waiting"; line: number } | { kind: "filling" } | { kind: "maybe" } | { kind: "out" } | { kind: "none" };
+
+export function placeOf(
+  list: SessionList,
+  courts: number | string,
+  player: { playerId: string; answer: SocialAnswer | null },
+): SocialPlace {
+  if (player.answer === "Maybe") return { kind: "maybe" };
+  if (player.answer === "Out") return { kind: "out" };
+  if (player.answer !== "In") return { kind: "none" };
+  if (list.playing.some((entry) => entry.playerId === player.playerId)) return { kind: "playing" };
+  const full = Number(list.doublesCourts) + Number(list.singlesCourts) >= Number(courts);
+  const line = list.waiting.findIndex((entry) => entry.playerId === player.playerId);
+  return full && line >= 0 ? { kind: "waiting", line: line + 1 } : { kind: "filling" };
+}
+
+export type PlaceTone = "neutral" | "accent" | "success" | "warning" | "info";
+
+/** A place in a word or two, for a badge (#15): "You're playing", "Waiting: 3rd", "Maybe". */
+export function describePlace(place: SocialPlace): { label: string; tone: PlaceTone } {
+  switch (place.kind) {
+    case "playing":
+      return { label: "You're playing", tone: "success" };
+    case "waiting":
+      return { label: `Waiting: ${ordinal(place.line)}`, tone: "warning" };
+    case "filling":
+      return { label: "You're in", tone: "accent" };
+    case "maybe":
+      return { label: "Maybe", tone: "info" };
+    case "out":
+      return { label: "Out", tone: "neutral" };
+    case "none":
+      return { label: "No reply yet", tone: "neutral" };
+  }
+}
+
+/** Why someone In isn't playing yet though a court is free (#15): too few in to fill it. */
+export const notEnoughYet = (singles: SocialSingles) => `Not enough in for a court yet: ${singles === "Only" ? "two" : "four"} make one.`;
+
+type Limits = { minLevel: number | string | null; maxLevel: number | string | null; gender: SocialGender | null };
+
+/** Who a Social is for, in a sentence (#15): "women at levels 2 to 4", "levels 2 to 4", "level 3", "men", "anyone". */
+export function forWhom(social: Limits): string {
+  const min = social.minLevel === null ? null : Number(social.minLevel);
+  const max = social.maxLevel === null ? null : Number(social.maxLevel);
+  const levels = min === null || max === null ? null : min === max ? `level ${min}` : `levels ${min} to ${max}`;
+  const gender = social.gender === "Female" ? "women" : social.gender === "Male" ? "men" : null;
+  return gender && levels ? `${gender} at ${levels}` : (gender ?? levels ?? "anyone");
+}
+
+/** The limit that keeps a Player from replying In or Maybe (#15), in a word or two, for a badge. */
+export function keptOutLabel(limit: SocialLimit, gender: SocialGender | null): string {
+  if (limit === "Gender") return gender === "Male" ? "For men" : "For women";
+  return limit === "NoLevel" ? "Needs a level" : "Not your level";
+}
+
+/** Why a Player can't reply In or Maybe (#15): who the Social is for, and for one with no level, who gives it. */
+export function describeKeptOut(limit: SocialLimit, social: Limits): string {
+  const who = forWhom(social);
+  return limit === "NoLevel"
+    ? `This one's for ${who}, and you haven't got a level yet. A club manager sets levels.`
+    : `This one's for ${who}.`;
+}
+
+/** Why a week takes no replies now (#15), by its status, as a member reads it. */
+export const REPLIES_CLOSED: Record<Exclude<SocialWeekStatus, "Open">, string> = {
+  Upcoming: "It opens for replies when the week before it ends.",
+  Started: "It's under way, so replies are closed.",
+  Ended: "It's been played.",
+  Cancelled: "It's off this week, so replies are closed.",
+};

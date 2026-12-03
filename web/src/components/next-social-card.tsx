@@ -1,0 +1,40 @@
+import { Badge } from "@/components/ui/badge";
+import { ButtonLink } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import type { components } from "@/lib/api/schema";
+import { WEEK_STATUS, describePlace, formatWeekDate, notEnoughYet, placeOf } from "@/lib/social";
+import { hhmm } from "@/lib/times";
+
+/**
+ * The Player's next social on Home (#15): the soonest week they've said In or Maybe to, open or under way, with their
+ * place on its list now and its note, and the way to the week's page.
+ */
+export function NextSocialCard({ week, playerId }: { week: components["schemas"]["GetSocialSessionResponse"]; playerId: string }) {
+  const player = week.yourPlayers.find((candidate) => candidate.playerId === playerId);
+  if (!player) return null;
+  const place = placeOf(week.list, week.courts, { playerId, answer: player.answer ?? null });
+  const { label, tone } = describePlace(place);
+  const status = WEEK_STATUS[week.status];
+  return (
+    <Card title="Your next social" aria-label="Your next social" aside={<Badge tone={status.tone}>{status.label}</Badge>}>
+      <div className="flex flex-col gap-3">
+        <div className="flex flex-wrap items-start justify-between gap-2">
+          <div className="min-w-0">
+            <p className="font-semibold break-words">{week.socialName}</p>
+            <p className="text-sm text-fg-muted">
+              {formatWeekDate(week.date)}, {hhmm(week.startTime)}–{hhmm(week.endTime)}
+            </p>
+          </div>
+          <Badge tone={tone}>{label}</Badge>
+        </div>
+        {place.kind === "filling" && <p className="text-sm text-fg-muted">{notEnoughYet(week.singles)}</p>}
+        {week.note && <p className="text-sm break-words whitespace-pre-line">{week.note}</p>}
+        <div>
+          <ButtonLink href={`/socials/${week.socialId}/weeks/${week.date}`} variant="secondary">
+            See the week
+          </ButtonLink>
+        </div>
+      </div>
+    </Card>
+  );
+}
