@@ -32,7 +32,7 @@ test("a Club's manager makes a member a League manager, who creates a League and
   // In the Club, and nothing to manage.
   await logIn(page, testInfo, email);
   await expect(page.getByTestId("acting-player")).toHaveText(name);
-  await expect(mainNav(page).getByRole("link")).toHaveText(["Home", "Leagues", "Profiles"]);
+  await expect(mainNav(page).getByRole("link")).toHaveText(["Home", "Leagues", "Socials", "Profiles"]);
 
   await manager.goto("/manage");
   await manager.getByRole("button", { name: `Role for ${email}` }).click();
@@ -44,7 +44,7 @@ test("a Club's manager makes a member a League manager, who creates a League and
 
   // Takes effect on their next page: the Club's Leagues they run, and a way to a new one. No members, no join link.
   await page.reload();
-  await expect(mainNav(page).getByRole("link")).toHaveText(["Home", "Leagues", "Profiles", "Manage"]);
+  await expect(mainNav(page).getByRole("link")).toHaveText(["Home", "Leagues", "Socials", "Profiles", "Manage"]);
   await mainNav(page).getByRole("link", { name: "Manage" }).click();
   await expect(page.getByText("You don't run a league here yet.")).toBeVisible();
   await expect(page.getByRole("heading", { name: /^(Members|Join link|Asking to join|Managers)/ })).toHaveCount(0);

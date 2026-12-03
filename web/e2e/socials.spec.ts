@@ -1,7 +1,7 @@
 // Runs in the real project only (playwright.config.ts), which takes no snapshots: those come
 // from the fixed data (manager-pages.spec.ts, #234). `test` is e2e/support/chromatic.ts's all the same.
 import { expect, test } from "./support/chromatic";
-import type { Page, TestInfo } from "@playwright/test";
+import type { Browser, Page, TestInfo } from "@playwright/test";
 import { asAdmin, logIn, personaEmail, uniqueName, userIdOf } from "./support/auth";
 import { expectNoSeriousA11yViolations } from "./support/axe";
 import { addClubPlayer } from "./support/league";
@@ -56,6 +56,26 @@ async function createSocial(page: Page, name: string): Promise<{ socialId: strin
   await expect(first).toContainText("Open");
   const date = /\/weeks\/(\d{4}-\d{2}-\d{2})$/.exec((await first.getAttribute("href"))!)![1];
   return { socialId, date };
+}
+
+/**
+ * A member of the suite's Club, added through the API with the Level a Club's manager gave them (or none), signed in
+ * in a browser of their own as the Player they hold.
+ */
+async function memberSignedIn(
+  browser: Browser,
+  testInfo: TestInfo,
+  base: string,
+  level: number | null,
+): Promise<{ page: Page; name: string; close: () => Promise<void> }> {
+  const email = personaEmail(testInfo, "social-member");
+  const name = uniqueName(testInfo, base);
+  const { playerId } = (await (await asAdmin(`/clubs/${club()}/players`, "POST", { name, email })).json()) as { playerId: string };
+  if (level !== null) await asAdmin(`/players/${playerId}/level`, "PUT", { level });
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  await logIn(page, testInfo, email);
+  return { page, name, close: () => context.close() };
 }
 
 /** The names on one part of a week's list, in order. */
@@ -242,4 +262,93 @@ test("a Club's manager changes a Social, gives it to a Social manager who opens 
   await expect(manager.getByRole("link", { name: "Change the settings" })).toHaveCount(0);
   await expect(manager.getByRole("list", { name: "Weeks to come" })).toHaveCount(0);
   await managerContext.close();
+});
+
+test("members reply to a week: an In takes a place, a Maybe gets none, one more waits, and moves up when someone drops out; a limit keeps someone out (#15 PR 4b)", async ({
+  browser,
+}, testInfo) => {
+  test.slow();
+  const social = uniqueName(testInfo, "Members Night");
+
+  // Through the API, as the suite's Admin, who runs every Social: one court of doubles, for levels 2 to 5. Its first
+  // week is open from the start. Three members are on its list already, as its manager would put them.
+  const { id: socialId, firstDate: date } = (await (
+    await asAdmin(`/clubs/${club()}/socials`, "POST", {
+      name: social,
+      weekday: weekdayAhead(),
+      startTime: "19:00",
+      endTime: "21:00",
+      roundMinutes: 30,
+      courts: 1,
+      format: "FullRedraw",
+      riverStart: null,
+      singles: "None",
+      minLevel: 2,
+      maxLevel: 5,
+      gender: null,
+      keepScores: false,
+    })
+  ).json()) as { id: string; firstDate: string };
+  for (const base of ["Ann Early", "Ben Middle", "Cat Late"]) {
+    await asAdmin(`/socials/${socialId}/sessions/${date}/list/players/${(await memberOf(testInfo, base)).playerId}`, "PUT");
+  }
+  const weekPath = `/socials/${socialId}/weeks/${date}`;
+  const reply = (member: { page: Page; name: string }) => member.page.getByRole("region", { name: member.name });
+
+  // Dee finds it on the Socials tab, replies In, and is the fourth: the court is full, and she plays.
+  const dee = await memberSignedIn(browser, testInfo, "Dee Keen", 3);
+  await mainNav(dee.page).getByRole("link", { name: "Socials" }).click();
+  await expect(dee.page.getByRole("heading", { name: "Socials", level: 1 })).toBeVisible();
+  const card = dee.page.getByRole("region", { name: social });
+  await expect(card.getByRole("listitem")).toHaveText(new RegExp(`^${dee.name}\\s*No reply yet$`));
+  await expectNoSeriousA11yViolations(dee.page);
+  await expectPhoneWidth(dee.page, "the Socials page");
+  await card.getByRole("link", { name: /^Reply: / }).click();
+  await reply(dee).getByRole("button", { name: "In", exact: true }).click();
+  await expect(dee.page.getByRole("status").filter({ hasText: `Got it! ${dee.name} is in.` })).toBeVisible();
+  await expect(reply(dee)).toContainText("You're playing");
+  await expect(namesIn(dee.page, "Playing")).toHaveText([/Ann Early/, /Ben Middle/, /Cat Late/, new RegExp(dee.name)]);
+  await expectNoSeriousA11yViolations(dee.page);
+  await expectPhoneWidth(dee.page, "a week's page, as a member");
+
+  // Eve's a Maybe: shown, never given a place.
+  const eve = await memberSignedIn(browser, testInfo, "Eve Unsure", 3);
+  await eve.page.goto(weekPath);
+  await reply(eve).getByRole("button", { name: "Maybe", exact: true }).click();
+  await expect(eve.page.getByRole("status").filter({ hasText: `Got it! ${eve.name} is a maybe.` })).toBeVisible();
+  await expect(reply(eve)).toContainText("Maybe");
+  await expect(eve.page.getByRole("list", { name: "Maybes" }).getByRole("listitem")).toHaveText([new RegExp(eve.name)]);
+
+  // Fay replies In after the court is full: she waits, first in line.
+  const fay = await memberSignedIn(browser, testInfo, "Fay Later", 4);
+  await fay.page.goto(weekPath);
+  await reply(fay).getByRole("button", { name: "In", exact: true }).click();
+  await expect(reply(fay)).toContainText("Waiting: 1st");
+  await expect(namesIn(fay.page, "Waiting")).toHaveText([new RegExp(`^1\\.\\s*${fay.name}`)]);
+
+  // Dee can't make it after all: she's out, and Fay moves up into her place.
+  await reply(dee).getByRole("button", { name: "Out", exact: true }).click();
+  await expect(dee.page.getByRole("status").filter({ hasText: `Got it! ${dee.name} is out.` })).toBeVisible();
+  await expect(reply(dee).getByRole("button", { name: "Out (your reply now)" })).toBeVisible();
+  await fay.page.reload();
+  await expect(reply(fay)).toContainText("You're playing");
+  await expect(namesIn(fay.page, "Playing")).toHaveText([/Ann Early/, /Ben Middle/, /Cat Late/, new RegExp(fay.name)]);
+  // Home says so too: her next social, and her place.
+  await mainNav(fay.page).getByRole("link", { name: "Home" }).click();
+  const next = fay.page.getByRole("region", { name: "Your next social" });
+  await expect(next).toContainText(social);
+  await expect(next).toContainText("You're playing");
+
+  // Gus has no level: he sees who it's for, and nothing to tap.
+  const gus = await memberSignedIn(browser, testInfo, "Gus Unrated", null);
+  await mainNav(gus.page).getByRole("link", { name: "Socials" }).click();
+  await expect(gus.page.getByRole("region", { name: social }).getByRole("listitem")).toHaveText(
+    new RegExp(`^${gus.name}\\s*Needs a level$`),
+  );
+  await gus.page.goto(weekPath);
+  await expect(reply(gus)).toContainText("This one's for levels 2 to 5, and you haven't got a level yet. A club manager sets levels.");
+  await expect(reply(gus).getByRole("button")).toHaveCount(0);
+  await expectNoSeriousA11yViolations(gus.page);
+
+  for (const member of [dee, eve, fay, gus]) await member.close();
 });

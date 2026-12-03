@@ -102,7 +102,7 @@ test("a Club's manager makes a member a Social manager and a League manager, and
   // A Social manager alone has Manage, with the club's Socials to create and run, and no Leagues (#15, PR 4a).
   await logIn(page, testInfo, email);
   await expect(page.getByTestId("acting-player")).toHaveText(name);
-  await expect(mainNav(page).getByRole("link")).toHaveText(["Home", "Leagues", "Profiles", "Manage"]);
+  await expect(mainNav(page).getByRole("link")).toHaveText(["Home", "Leagues", "Socials", "Profiles", "Manage"]);
   await mainNav(page).getByRole("link", { name: "Manage" }).click();
   await expect(page.getByRole("heading", { name: "Socials (0)" }).first()).toBeVisible();
   await expect(page.getByText("You don't run a social here yet.").first()).toBeVisible();
@@ -123,5 +123,5 @@ test("a Club's manager makes a member a Social manager and a League manager, and
   await expect(roles).not.toContainText("Social manager");
   await expect(roles).toContainText("League manager");
   await page.reload();
-  await expect(mainNav(page).getByRole("link")).toHaveText(["Home", "Leagues", "Profiles", "Manage"]);
+  await expect(mainNav(page).getByRole("link")).toHaveText(["Home", "Leagues", "Socials", "Profiles", "Manage"]);
 });

@@ -143,6 +143,24 @@ export const UnderWay: Story = {
   },
 };
 
+/**
+ * As members see it (#15 PR 4b): names only, with the Guest badge, and nothing to move. The line of those waiting
+ * counts from its first, as a member's own place says it ("Waiting: 1st").
+ */
+export const ForMembers: Story = {
+  args: {
+    ins: [JO, NIA, ALEX, PAT, ELLA, CHRIS].map((entry) => ({ ...entry, details: null })),
+    maybes: [{ ...SAM, details: null }],
+    editable: false,
+  },
+  play: async ({ canvas }) => {
+    await expect(names(canvas, "Playing")).toEqual(["1. Jo Bennett", "2. Nia Brooks", "3. Alex Morgan", "4. Pat Visitor Guest"]);
+    await expect(names(canvas, "Waiting")).toEqual(["1. Ella Grant", "2. Chris Lee"]);
+    await expect(canvas.queryByText(/Rating|Level/)).toBeNull();
+    await expect(canvas.queryAllByRole("button")).toEqual([]);
+  },
+};
+
 /** Nobody's in yet. */
 export const Empty: Story = {
   args: { ins: [], maybes: [] },

@@ -5,8 +5,11 @@ import { expect, test } from "./support/chromatic";
 import type { Page, TestInfo } from "@playwright/test";
 import {
   FIXTURE_ADMIN,
+  FIXTURE_CANCELLED_WEEK,
   FIXTURE_FOURSOMES_GAME_IDS,
   FIXTURE_FOURSOMES_LEAGUE_ID,
+  FIXTURE_FRIDAY_OPEN_WEEK,
+  FIXTURE_FRIDAY_SOCIAL_ID,
   FIXTURE_GAME_IDS,
   FIXTURE_HELD_UP_LEAGUE_ID,
   FIXTURE_JOIN_CODE,
@@ -15,10 +18,13 @@ import {
   FIXTURE_MEMBER,
   FIXTURE_MEMBER_PLAYER_ID,
   FIXTURE_NEWCOMER,
+  FIXTURE_OPEN_WEEK,
   FIXTURE_OUTSIDER,
   FIXTURE_RUNNING_GAME_IDS,
   FIXTURE_RUNNING_LEAGUE_ID,
+  FIXTURE_SOCIAL_ID,
   FIXTURE_STARTED_LEAGUE_ID,
+  FIXTURE_STARTED_WEEK,
   FIXTURE_TODAY,
   FIXTURE_WAITING,
   RIVERSIDE,
@@ -112,6 +118,15 @@ test.describe("a member, with a child on the same login", () => {
   test("Home with games to score", async ({ page }, testInfo) => {
     await as(page, testInfo, FIXTURE_MEMBER, "/");
     await expect(page.getByRole("list", { name: "Your games in Summer Ladder" })).toBeVisible();
+    // Alex's next social (#15): Friday Mornings, under way today, where Alex plays.
+    const social = page.getByRole("region", { name: "Your next social" });
+    await expect(social).toContainText("Friday Mornings");
+    await expect(social).toContainText("Friday 20 November 2026, 10:00–12:00");
+    await expect(social).toContainText("You're playing");
+    await expect(social.getByRole("link", { name: "See the week" })).toHaveAttribute(
+      "href",
+      `/socials/${FIXTURE_FRIDAY_SOCIAL_ID}/weeks/${FIXTURE_STARTED_WEEK}`,
+    );
     // Standing in as a sub (#11), for Nia in a Division Alex doesn't play in: Alex's to score.
     const standingIn = page.getByRole("region", { name: "Standing in" });
     await expect(standingIn.getByRole("listitem")).toContainText("For Nia Brooks: v Ella Grant");
@@ -277,9 +292,111 @@ test.describe("a member, with a child on the same login", () => {
     await expect(page.getByText("Request sent")).toBeVisible();
   });
 
+  test("the Socials page: each Social's next week, with both Players' replies and places", async ({ page }, testInfo) => {
+    await as(page, testInfo, FIXTURE_MEMBER, "/socials");
+    await expect(h1(page, "Socials")).toBeVisible();
+    await expect(page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Socials" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+    const clubNight = page.getByRole("region", { name: "Thursday Club Night" });
+    await expect(clubNight.getByRole("listitem")).toHaveText([/^Alex Morgan\s*You're playing$/, /^Sam Morgan\s*Maybe$/]);
+    // For women at levels 2 to 4: Sam has no level, but Nia put Sam on today's list.
+    const friday = page.getByRole("region", { name: "Friday Mornings" });
+    await expect(friday).toContainText("Fridays, 10:00–12:00 · Levels 2–4 · Women");
+    await expect(friday).toContainText("Under way");
+    await expect(page.getByRole("list", { name: `Ended socials at ${RIVERSIDE.name}` }).getByRole("link")).toHaveText("Summer Evenings");
+    await expectNoSeriousA11yViolations(page);
+  });
+
+  test("a week's page, open, as a member with two Players", async ({ page }, testInfo) => {
+    await as(page, testInfo, FIXTURE_MEMBER, `/socials/${FIXTURE_SOCIAL_ID}/weeks/${FIXTURE_OPEN_WEEK}`);
+    await expect(h1(page, "Thursday 26 November 2026")).toBeVisible();
+    const alex = page.getByRole("region", { name: "Alex Morgan" });
+    await expect(alex.getByText("You're playing")).toBeVisible();
+    await expect(alex.getByRole("button", { name: "In (your reply now)" })).toBeVisible();
+    await expect(alex.getByRole("checkbox", { name: /Happy to play singles/ })).not.toBeChecked();
+    await expect(page.getByRole("region", { name: "Sam Morgan" }).getByRole("button", { name: "Maybe (your reply now)" })).toBeVisible();
+    // The list by name, the guest's too, and no Level, gender or Rating.
+    await expect(page.getByRole("list", { name: "Playing" }).getByRole("listitem")).toHaveText([
+      /Jo Bennett/,
+      /Nia Brooks/,
+      /Alex Morgan/,
+      /Pat Visitor\s*Guest/,
+    ]);
+    await expect(page.getByRole("list", { name: "Waiting" }).getByRole("listitem")).toHaveText([/^1\.\s*Ella Grant/, /^2\.\s*Chris Lee/]);
+    await expect(page.getByText(/Rating \d/)).toHaveCount(0);
+    await expectNoSeriousA11yViolations(page);
+  });
+
+  test("a week's page, kept out by a limit, as a member and their child", async ({ page }, testInfo) => {
+    await as(page, testInfo, FIXTURE_MEMBER, `/socials/${FIXTURE_FRIDAY_SOCIAL_ID}/weeks/${FIXTURE_FRIDAY_OPEN_WEEK}`);
+    // Alex can reply; Sam has no level, so sees who it's for, and nothing to tap.
+    await expect(page.getByRole("region", { name: "Alex Morgan" }).getByRole("button")).toHaveCount(3);
+    const sam = page.getByRole("region", { name: "Sam Morgan" });
+    await expect(sam).toContainText("Needs a level");
+    await expect(sam).toContainText("This one's for women at levels 2 to 4, and you haven't got a level yet. A club manager sets levels.");
+    await expect(sam.getByRole("button")).toHaveCount(0);
+    await expectNoSeriousA11yViolations(page);
+  });
+
+  test("a week's page, cancelled, as a member", async ({ page }, testInfo) => {
+    await as(page, testInfo, FIXTURE_MEMBER, `/socials/${FIXTURE_SOCIAL_ID}/weeks/${FIXTURE_CANCELLED_WEEK}`);
+    await expect(page.getByText("It's off this week, so replies are closed.")).toBeVisible();
+    await expect(page.getByText("Off for the club's Christmas party.")).toBeVisible();
+    await expect(page.getByRole("main").getByRole("button")).toHaveCount(0);
+  });
+
+  test("a week's page after a reply a limit refused", async ({ page }, testInfo) => {
+    await as(page, testInfo, FIXTURE_MEMBER, `/socials/${FIXTURE_FRIDAY_SOCIAL_ID}/weeks/${FIXTURE_FRIDAY_OPEN_WEEK}?refused=no-level`);
+    await expect(page.getByRole("alert").filter({ hasText: "That reply didn't save" })).toContainText(
+      "This social is for set levels, and this player hasn't got one yet. A club manager sets levels.",
+    );
+  });
+
+  test("a Social's page, as a member", async ({ page }, testInfo) => {
+    await as(page, testInfo, FIXTURE_MEMBER, `/socials/${FIXTURE_SOCIAL_ID}`);
+    await expect(page.getByRole("heading", { name: "How it runs" })).toBeVisible();
+    // Past weeks are there to open, with their lists; the draws and scores come later (#16).
+    await expect(page.getByRole("list", { name: "Past weeks" }).getByRole("link").first()).toHaveAttribute(
+      "href",
+      `/socials/${FIXTURE_SOCIAL_ID}/weeks/2026-11-19`,
+    );
+    await expect(page.getByRole("link", { name: "Run it on Manage" })).toHaveCount(0);
+    await expectNoSeriousA11yViolations(page);
+  });
+
   test("Manage, which a Player can't open", async ({ page }, testInfo) => {
     await as(page, testInfo, FIXTURE_MEMBER, "/manage");
     await expect(h1(page, /not found|isn't here/i)).toBeVisible();
+  });
+});
+
+test.describe("other members, on Socials (#15)", () => {
+  test("a week's page, waiting for a place", async ({ page }, testInfo) => {
+    // Ella, on Club Night's one court this week: first in line, with singles ticked.
+    await as(page, testInfo, "ella.grant@example.com", `/socials/${FIXTURE_SOCIAL_ID}/weeks/${FIXTURE_OPEN_WEEK}`);
+    const ella = page.getByRole("region", { name: "Ella Grant" });
+    await expect(ella.getByText("Waiting: 1st")).toBeVisible();
+    await expect(ella.getByRole("checkbox", { name: /Happy to play singles/ })).toBeChecked();
+    await expectNoSeriousA11yViolations(page);
+  });
+
+  test("a week's page, kept out by gender", async ({ page }, testInfo) => {
+    await as(page, testInfo, FIXTURE_LEAGUE_MANAGER, `/socials/${FIXTURE_FRIDAY_SOCIAL_ID}/weeks/${FIXTURE_FRIDAY_OPEN_WEEK}`);
+    const jo = page.getByRole("region", { name: "Jo Bennett" });
+    await expect(jo).toContainText("For women");
+    await expect(jo).toContainText("This one's for women at levels 2 to 4.");
+    await expect(jo.getByRole("button")).toHaveCount(0);
+    await expectNoSeriousA11yViolations(page);
+  });
+
+  test("the Socials page, kept out of one, and running the other", async ({ page }, testInfo) => {
+    await as(page, testInfo, FIXTURE_LEAGUE_MANAGER, "/socials");
+    await expect(page.getByRole("region", { name: "Friday Mornings" }).getByRole("listitem")).toHaveText(/^Jo Bennett\s*For women$/);
+    await expect(page.getByRole("region", { name: "Thursday Club Night" }).getByRole("listitem")).toHaveText(
+      /^Jo Bennett\s*You're playing$/,
+    );
   });
 });
 
@@ -369,6 +486,18 @@ test.describe("an Admin", () => {
     await as(page, testInfo, FIXTURE_ADMIN, `/admin?club=${RIVERSIDE.id}`);
     await expect(page.getByLabel("Club", { exact: true })).toHaveValue(RIVERSIDE.id);
   });
+
+  test("the bar of tabs at 360px, with all six", async ({ page }, testInfo) => {
+    // The most anyone has, Socials among them (#15): each still a 44px target, and nothing wider than the phone.
+    await as(page, testInfo, FIXTURE_ADMIN, "/socials");
+    const tabs = page.getByRole("navigation", { name: "Main" }).getByRole("link");
+    await expect(tabs).toHaveText(["Home", "Leagues", "Socials", "Profiles", "Manage", "Admin"]);
+    for (const tab of await tabs.all()) {
+      expect((await tab.boundingBox())!.width).toBeGreaterThanOrEqual(44);
+    }
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    expect(overflow, "sideways scroll at 360px").toBeLessThanOrEqual(0);
+  });
 });
 
 /** The wide layouts (#225): Chromatic snapshots each test at its own viewport. */
@@ -378,6 +507,16 @@ test.describe("on a desktop screen", () => {
   test("Home with games to score, on a desktop", async ({ page }, testInfo) => {
     await as(page, testInfo, FIXTURE_MEMBER, "/");
     await expect(page.getByRole("list", { name: "Your games in Summer Ladder" })).toBeVisible();
+  });
+
+  test("the Socials page, on a desktop", async ({ page }, testInfo) => {
+    await as(page, testInfo, FIXTURE_MEMBER, "/socials");
+    await expect(page.getByRole("region", { name: "Thursday Club Night" })).toBeVisible();
+  });
+
+  test("a week's page as a member, on a desktop", async ({ page }, testInfo) => {
+    await as(page, testInfo, FIXTURE_MEMBER, `/socials/${FIXTURE_SOCIAL_ID}/weeks/${FIXTURE_OPEN_WEEK}`);
+    await expect(page.getByRole("region", { name: "Alex Morgan" })).toBeVisible();
   });
 
   test("the Leagues page, on a desktop", async ({ page }, testInfo) => {
