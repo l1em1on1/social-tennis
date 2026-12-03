@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore.Storage;
 using SocialTennis.Api.Data;
 using SocialTennis.Api.Domain;
 using SocialTennis.Api.Features.Socials.Contracts;
+using SocialTennis.Api.Membership;
 
 namespace SocialTennis.Api.Features.Socials;
 
@@ -21,6 +22,28 @@ internal sealed record SocialSchedule(Social Social, SocialWeeks Weeks)
     public static async Task<IDbContextTransaction> LockAsync(TennisDbContext db, Guid socialId, CancellationToken cancellationToken)
     {
         var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        await TakeLockAsync(db, socialId, cancellationToken);
+        return transaction;
+    }
+
+    /// <summary>
+    /// The same, for a change that puts a Player on a week's list: their holder's admission lock first, then the
+    /// Social's, the order deleting an account takes them in (#116). A reply or an add made while the account is being
+    /// deleted waits, then finds the Player in no Club, as a League's add does.
+    /// </summary>
+    public static async Task<IDbContextTransaction> LockForPlayerAsync(
+        TennisDbContext db, Guid socialId, Guid playerId, CancellationToken cancellationToken)
+    {
+        var email = await db.Players
+            .Where(p => p.Id == playerId && p.User != null)
+            .Select(p => p.User!.Email)
+            .SingleOrDefaultAsync(cancellationToken);
+        var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        if (email is not null)
+        {
+            await ClubAdmission.TakeEmailLockAsync(db, email, cancellationToken);
+        }
+
         await TakeLockAsync(db, socialId, cancellationToken);
         return transaction;
     }

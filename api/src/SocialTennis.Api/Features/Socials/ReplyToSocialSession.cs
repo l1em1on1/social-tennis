@@ -37,7 +37,7 @@ public static class ReplyToSocialSession
         TimeProvider clock,
         CancellationToken cancellationToken)
     {
-        await using var transaction = await SocialSchedule.LockAsync(db, socialId, cancellationToken);
+        await using var transaction = await SocialSchedule.LockForPlayerAsync(db, socialId, playerId, cancellationToken);
         var schedule = await SocialSchedule.LoadAsync(db, socialId, cancellationToken);
         var now = clock.GetUtcNow();
         if (schedule is null)
