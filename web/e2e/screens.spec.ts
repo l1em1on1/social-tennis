@@ -5,7 +5,7 @@ import { expect, test } from "./support/chromatic";
 import type { Page, TestInfo } from "@playwright/test";
 import {
   FIXTURE_ADMIN,
-  FIXTURE_CANCELLED_WEEK,
+  FIXTURE_PAST_CANCELLED_WEEK,
   FIXTURE_CHILD_PLAYER_ID,
   FIXTURE_FOURSOMES_GAME_IDS,
   FIXTURE_FOURSOMES_LEAGUE_ID,
@@ -343,9 +343,12 @@ test.describe("a member, with a child on the same login", () => {
   });
 
   test("a week's page, cancelled, as a member", async ({ page }, testInfo) => {
-    await as(page, testInfo, FIXTURE_MEMBER, `/socials/${FIXTURE_SOCIAL_ID}/weeks/${FIXTURE_CANCELLED_WEEK}`);
+    // Called off with Alex in a place: the list is kept, but nobody's playing on a week that's off (#332 review).
+    await as(page, testInfo, FIXTURE_MEMBER, `/socials/${FIXTURE_SOCIAL_ID}/weeks/${FIXTURE_PAST_CANCELLED_WEEK}`);
     await expect(page.getByText("It's off this week, so replies are closed.")).toBeVisible();
-    await expect(page.getByText("Off for the club's Christmas party.")).toBeVisible();
+    await expect(page.getByRole("region", { name: "Alex Morgan" })).toContainText("It's off");
+    await expect(page.getByRole("region", { name: "Alex Morgan" })).not.toContainText("You're playing");
+    await expect(page.getByRole("region", { name: "Sam Morgan" })).toContainText("Maybe");
     await expect(page.getByRole("main").getByRole("button")).toHaveCount(0);
   });
 

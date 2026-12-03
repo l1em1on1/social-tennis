@@ -298,10 +298,14 @@ export type PlaceTone = "neutral" | "accent" | "success" | "warning" | "info";
 
 /**
  * A place in a word or two, for a badge (#15): "You're playing", "Waiting: 3rd", "Maybe". Said as the week stands: once
- * it's been played, who played and who didn't get a place, and no reply is no longer "yet" once replies have closed.
+ * it's been played, who played and who didn't get a place; on a week that's off, nobody plays or waits, though the list
+ * is kept for its coming back (#332 review); and no reply is no longer "yet" once replies have closed.
  */
 export function describePlace(place: SocialPlace, status: SocialWeekStatus): { label: string; tone: PlaceTone } {
   const played = status === "Ended";
+  if (status === "Cancelled" && (place.kind === "playing" || place.kind === "waiting" || place.kind === "filling")) {
+    return { label: "It's off", tone: "neutral" };
+  }
   switch (place.kind) {
     case "playing":
       return played ? { label: "You played", tone: "success" } : { label: "You're playing", tone: "success" };

@@ -932,6 +932,8 @@ export const FIXTURE_ENDED_SOCIAL_ID = id("5", 3);
 export const FIXTURE_OPEN_WEEK = "2026-11-26";
 /** Club Night's last week played, with its list (#15 PR 4b): past weeks keep theirs. */
 export const FIXTURE_PLAYED_WEEK = "2026-11-19";
+/** Club Night's week called off, now past, its list kept: nobody played (#332 review). */
+export const FIXTURE_PAST_CANCELLED_WEEK = "2026-11-12";
 /** Club Night's cancelled week, still to come. */
 export const FIXTURE_CANCELLED_WEEK = "2026-12-03";
 /** Friday Mornings' week under way. */
@@ -1016,7 +1018,7 @@ export const SOCIAL_RUNNERS: Record<string, string[]> = {
 /** What a week changed for itself, and the weeks cancelled, by Social and date. */
 const ownWeeks: Record<string, Record<string, Partial<Schemas["SocialSessionSummary"]>>> = {
   [FIXTURE_SOCIAL_ID]: {
-    "2026-11-12": { status: "Cancelled" },
+    [FIXTURE_PAST_CANCELLED_WEEK]: { status: "Cancelled" },
     [FIXTURE_OPEN_WEEK]: { courts: 1, note: "Just court 3 this week: the juniors have the rest.", changed: true },
     [FIXTURE_CANCELLED_WEEK]: { status: "Cancelled", note: "Off for the club's Christmas party." },
   },
@@ -1100,6 +1102,14 @@ export const fixtureSocialLists: Record<string, Record<string, Schemas["SocialSe
       playing: [entry(1, jo), entry(2, nia, true), entry(3, alex), entry(4, { guest: "Pat Visitor", rating: 3 })],
       waiting: [entry(5, ella, true), entry(6, chris, true)],
       maybes: [entry(7, sam)],
+      doublesCourts: 1,
+      singlesCourts: 0,
+    },
+    // Called off with its list as it stood: four in, so one court, and Sam a Maybe.
+    [FIXTURE_PAST_CANCELLED_WEEK]: {
+      playing: [entry(31, jo), entry(32, nia), entry(33, alex), entry(34, ella)],
+      waiting: [],
+      maybes: [entry(35, sam)],
       doublesCourts: 1,
       singlesCourts: 0,
     },

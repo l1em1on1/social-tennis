@@ -33,6 +33,17 @@ export const Socials: Story = {
   },
 };
 
+/** A Club whose Socials have all ended: none running, rather than none yet, above the ended ones (#332 review). */
+export const AllEnded: Story = {
+  args: { socials: [{ social: SUMMER_EVENINGS, week: null }] },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText("No socials running")).toBeVisible();
+    await expect(canvas.getByText("When a new one starts at Riverside Tennis Club, it shows up here.")).toBeVisible();
+    await expect(canvas.queryByText("No socials yet")).toBeNull();
+    await expect(canvas.getByRole("link", { name: "Summer Evenings" })).toBeVisible();
+  },
+};
+
 /** A Club with none yet. */
 export const NoneYet: Story = {
   args: { club: { id: "00000000-0000-4000-8000-0000000c0002", name: "Hillside Social Tennis" }, socials: [] },

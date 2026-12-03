@@ -28,7 +28,12 @@ export function SocialsAtClub({
       </h2>
       {running.length === 0 ? (
         <div className="md:col-span-2">
-          <EmptyState title="No socials yet" description={`When a social starts at ${club.name}, it shows up here.`} />
+          {/* With ended ones below, "yet" would read as wrong (#332 review). */}
+          {ended.length > 0 ? (
+            <EmptyState title="No socials running" description={`When a new one starts at ${club.name}, it shows up here.`} />
+          ) : (
+            <EmptyState title="No socials yet" description={`When a social starts at ${club.name}, it shows up here.`} />
+          )}
         </div>
       ) : (
         running.map(({ social, week }) => <SocialCard key={social.id} social={social} week={week} />)

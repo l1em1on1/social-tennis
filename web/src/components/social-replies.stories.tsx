@@ -97,15 +97,19 @@ export const KeptOut: Story = {
   },
 };
 
-/** Kept out by gender, but a manager put them on the list: they can drop out, and only a manager can put them back. */
+/**
+ * Kept out by gender, but a manager put them on the list: they can drop out, and only a manager can put them back.
+ * Their own answer is still theirs to send again, with the singles tick where singles are allowed (#332 review), but
+ * not the other of In and Maybe.
+ */
 export const KeptOutButIn: Story = {
-  args: { ...NotEnoughYet.args, players: [yours(PLAYERS.jo, "In", { keptOutBy: "Gender" })] },
+  args: { ...NotEnoughYet.args, singles: "Allowed", players: [yours(PLAYERS.jo, "In", { keptOutBy: "Gender" })] },
   play: async ({ canvas }) => {
     await expect(
       canvas.getByText("This one's for women at levels 2 to 4. If you drop out, only a manager can put you back."),
     ).toBeVisible();
-    await expect(canvas.getAllByRole("button")).toHaveLength(1);
-    await expect(canvas.getByRole("button", { name: "Out" })).toBeVisible();
+    await expect(canvas.getByRole("checkbox", { name: /Happy to play singles/ })).not.toBeChecked();
+    await expect(canvas.getAllByRole("button").map((button) => button.textContent)).toEqual(["In (your reply now)", "Out"]);
   },
 };
 
@@ -134,11 +138,21 @@ export const Played: Story = {
   },
 };
 
-/** Cancelled: no replies, the answers kept for when it's back on. */
+/**
+ * Cancelled: no replies, the answers kept for when it's back on. Nobody is playing, or waiting for a place, on a week
+ * that's off (#332 review): whoever's in reads that it's off.
+ */
 export const Cancelled: Story = {
-  args: { status: "Cancelled" },
+  args: {
+    status: "Cancelled",
+    players: [yours(PLAYERS.alex, "In"), yours(PLAYERS.ella, "In", { singles: true }), yours(PLAYERS.sam, "Maybe")],
+  },
   play: async ({ canvas }) => {
     await expect(canvas.getByText("It's off this week, so replies are closed.")).toBeVisible();
+    await expect(reply(canvas, "Alex Morgan").getByText("It's off", { exact: true })).toBeVisible();
+    await expect(reply(canvas, "Ella Grant").getByText("It's off", { exact: true })).toBeVisible();
+    await expect(reply(canvas, "Sam Morgan").getByText("Maybe", { exact: true })).toBeVisible();
+    await expect(canvas.queryByText(/You're playing|Waiting:|Not enough in/)).toBeNull();
     await expect(canvas.queryByRole("button")).toBeNull();
   },
 };

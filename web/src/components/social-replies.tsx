@@ -1,10 +1,8 @@
 "use client";
 
-import { useFormStatus } from "react-dom";
 import { Badge } from "@/components/ui/badge";
-import { buttonClasses } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Spinner } from "@/components/ui/spinner";
+import { SubmitButton } from "@/components/ui/submit-button";
 import { replyToSocialWeek } from "@/lib/actions";
 import type { components } from "@/lib/api/schema";
 import { cx } from "@/lib/cx";
@@ -27,25 +25,15 @@ type Schemas = components["schemas"];
 type YourPlayer = Schemas["SocialSessionPlayer"];
 
 /**
- * One answer's button. The three share a form, so a tap sends its answer with the singles tick; only the one tapped
- * shows it's working, from what the form is sending (react.dev, `useFormStatus`'s `data`), and all three wait.
+ * One answer's button. The answers share a form, so a tap sends its answer with the singles tick; `SubmitButton` shows
+ * the one tapped working, by its `name` and `value`, and holds the others.
  */
 function AnswerButton({ answer, current }: { answer: SocialAnswer; current: boolean }) {
-  const { pending, data } = useFormStatus();
-  const sending = pending && data?.get("answer") === answer;
   return (
-    <button
-      type="submit"
-      name="answer"
-      value={answer}
-      disabled={pending}
-      aria-busy={sending || undefined}
-      className={cx(buttonClasses(current ? "primary" : "secondary"), "px-2")}
-    >
-      {sending && <Spinner />}
+    <SubmitButton name="answer" value={answer} variant={current ? "primary" : "secondary"} className="px-2">
       {answer}
       {current && <span className="sr-only"> (your reply now)</span>}
-    </button>
+    </SubmitButton>
   );
 }
 
@@ -62,8 +50,9 @@ function ReplyFields({ socialId, date, playerId }: { socialId: string; date: str
 
 /**
  * One of the member's Players on a week (#15): where they stand, and their reply while the week is open. A Player a
- * limit keeps out sees who the Social is for, and no In or Maybe; one who has an answer may still drop out, and then
- * only a manager can put them back (#330).
+ * limit keeps out sees who the Social is for, and can't say In or Maybe. One who has an answer already (a manager added
+ * them) may send it again, with the singles tick, or drop out, and then only a manager can put them back (#330; #332
+ * review).
  */
 function PlayerReply({
   player,
@@ -92,6 +81,8 @@ function PlayerReply({
   const badge =
     kept && answer === null ? { label: keptOutLabel(kept, limits.gender), tone: "neutral" as const } : describePlace(place, status);
   const canDropOut = open && kept !== null && (answer === "In" || answer === "Maybe");
+  // What they may say: all three, or, kept out, the answer they have and Out (the limits refuse a new In or Maybe).
+  const answers: SocialAnswer[] = !kept ? SOCIAL_ANSWERS : canDropOut && answer ? [answer, "Out"] : [];
   const headingId = `reply-${player.playerId}`;
 
   return (
@@ -102,7 +93,10 @@ function PlayerReply({
         </h3>
         <Badge tone={badge.tone}>{badge.label}</Badge>
       </div>
-      {place.kind === "filling" && status !== "Ended" && <p className="text-sm text-fg-muted">{notEnoughIn(singles, isOver(status))}</p>}
+      {/* Only while it's on: a week played or off says so in the badge. */}
+      {place.kind === "filling" && (status === "Open" || status === "Started") && (
+        <p className="text-sm text-fg-muted">{notEnoughIn(singles, isOver(status))}</p>
+      )}
       {kept && (
         <p className="text-sm">
           {describeKeptOut(kept, limits)}
@@ -110,7 +104,7 @@ function PlayerReply({
         </p>
       )}
 
-      {open && !kept && (
+      {open && answers.length > 0 && (
         <form action={replyToSocialWeek} className="flex flex-col gap-3">
           <ReplyFields socialId={socialId} date={date} playerId={player.playerId} />
           {singles === "Allowed" && (
@@ -131,19 +125,12 @@ function PlayerReply({
           )}
           <fieldset>
             <legend className="mb-1.5 text-sm font-medium">Are you coming?</legend>
-            <div className="grid grid-cols-3 gap-2">
-              {SOCIAL_ANSWERS.map((option) => (
+            <div className={cx("grid gap-2", answers.length === 3 ? "grid-cols-3" : "grid-cols-2")}>
+              {answers.map((option) => (
                 <AnswerButton key={option} answer={option} current={answer === option} />
               ))}
             </div>
           </fieldset>
-        </form>
-      )}
-
-      {canDropOut && (
-        <form action={replyToSocialWeek}>
-          <ReplyFields socialId={socialId} date={date} playerId={player.playerId} />
-          <AnswerButton answer="Out" current={false} />
         </form>
       )}
     </section>
