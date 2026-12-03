@@ -911,3 +911,200 @@ export const STAGE_CLOSED: Record<string, boolean> = { [autumnSingles.id]: true 
 
 /** The Club's time zone, for the history's times (ADR-0016). */
 export const TIME_ZONE = "Europe/London";
+
+/*
+ * Socials (#15, ADR-0038): Riverside's weekly series, with weeks in every state and a list with each kind of name,
+ * for the Social managers' screens. Nia runs Friday Mornings, as a Social manager; Jo was given Club Night.
+ */
+
+/** Thursday Club Night: an open week whose list has every kind of name, a cancelled week, and past weeks. */
+export const FIXTURE_SOCIAL_ID = id("5", 1);
+/** Friday Mornings: for women at levels 2 to 4, its week under way today (FIXTURE_TODAY is a Friday). */
+export const FIXTURE_FRIDAY_SOCIAL_ID = id("5", 2);
+/** Summer Evenings: ended. */
+export const FIXTURE_ENDED_SOCIAL_ID = id("5", 3);
+/** Club Night's open week: one court this week, so four play, two wait, with a Maybe and a guest. */
+export const FIXTURE_OPEN_WEEK = "2026-11-26";
+/** Club Night's cancelled week, still to come. */
+export const FIXTURE_CANCELLED_WEEK = "2026-12-03";
+/** Friday Mornings' week under way. */
+export const FIXTURE_STARTED_WEEK = FIXTURE_TODAY;
+/** Nia Brooks: a Social manager of Riverside and nothing else (#15). Runs Friday Mornings. */
+export const FIXTURE_SOCIAL_MANAGER = nia.email!;
+
+type SocialFacts = Omit<Schemas["GetSocialResponse"], "managers" | "canManage" | "canAssignManagers" | "nextSession">;
+
+const socialOf = (n: number, facts: Omit<SocialFacts, "id" | "clubId" | "clubName">): SocialFacts => ({
+  id: id("5", n),
+  clubId: RIVERSIDE.id,
+  clubName: RIVERSIDE.name,
+  ...facts,
+});
+
+/** Riverside's Socials, in the API's order: running first, by weekday and start, then ended. */
+export const fixtureSocials: Record<string, SocialFacts> = Object.fromEntries(
+  [
+    socialOf(1, {
+      name: "Thursday Club Night",
+      weekday: "Thursday",
+      startTime: "19:00:00",
+      endTime: "21:00:00",
+      roundMinutes: 30,
+      courts: 2,
+      format: "FullRedraw",
+      riverStart: null,
+      singles: "Allowed",
+      minLevel: null,
+      maxLevel: null,
+      gender: null,
+      keepScores: false,
+      firstDate: "2026-10-01",
+      endedAt: null,
+    }),
+    socialOf(2, {
+      name: "Friday Mornings",
+      weekday: "Friday",
+      startTime: "10:00:00",
+      endTime: "12:00:00",
+      roundMinutes: 20,
+      courts: 2,
+      format: "UpAndDownTheRiver",
+      riverStart: "ByLevel",
+      singles: "None",
+      minLevel: 2,
+      maxLevel: 4,
+      gender: "Female",
+      keepScores: true,
+      firstDate: "2026-11-06",
+      endedAt: null,
+    }),
+    socialOf(3, {
+      name: "Summer Evenings",
+      weekday: "Wednesday",
+      startTime: "18:30:00",
+      endTime: "20:30:00",
+      roundMinutes: 30,
+      courts: 3,
+      format: "NeighbouringCourts",
+      riverStart: null,
+      singles: "None",
+      minLevel: null,
+      maxLevel: null,
+      gender: null,
+      keepScores: false,
+      firstDate: "2026-06-03",
+      endedAt: "2026-09-30T19:30:00Z",
+    }),
+  ].map((social) => [social.id, social]),
+);
+
+/** Who runs each Social, besides its Club's managers (#15): by email, while they hold the Social manager role. */
+export const SOCIAL_RUNNERS: Record<string, string[]> = {
+  [FIXTURE_SOCIAL_ID]: [jo.email!],
+  [FIXTURE_FRIDAY_SOCIAL_ID]: [nia.email!],
+};
+
+/** What a week changed for itself, and the weeks cancelled, by Social and date. */
+const ownWeeks: Record<string, Record<string, Partial<Schemas["SocialSessionSummary"]>>> = {
+  [FIXTURE_SOCIAL_ID]: {
+    "2026-11-12": { status: "Cancelled" },
+    [FIXTURE_OPEN_WEEK]: { courts: 1, note: "Just court 3 this week: the juniors have the rest.", changed: true },
+    [FIXTURE_CANCELLED_WEEK]: { status: "Cancelled", note: "Off for the club's Christmas party." },
+  },
+};
+
+const addDays = (date: string, days: number) => new Date(Date.parse(`${date}T00:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
+
+/**
+ * Every week of a Social on FIXTURE_TODAY, at mid-morning: from its first date to a year ahead, or to its end. Fixed,
+ * not worked out by the API's rules: today's week is under way, the first week after the last one played is open,
+ * and what `ownWeeks` gives a week stands.
+ */
+export function fixtureSocialWeeks(socialId: string): Schemas["SocialSessionSummary"][] {
+  const social = fixtureSocials[socialId];
+  if (!social) return [];
+  const last = social.endedAt ? social.endedAt.slice(0, 10) : addDays(FIXTURE_TODAY, 7 * 52);
+  const weeks: Schemas["SocialSessionSummary"][] = [];
+  for (let date = social.firstDate; date <= last; date = addDays(date, 7)) {
+    const own = ownWeeks[socialId]?.[date] ?? {};
+    // The last week played before this one: a cancelled week counts as ended.
+    const before = weeks.findLast((week) => week.status !== "Cancelled")?.status;
+    const status: Schemas["SocialSessionStatus"] =
+      date < FIXTURE_TODAY
+        ? "Ended"
+        : date === FIXTURE_TODAY
+          ? "Started"
+          : before === undefined || before === "Ended"
+            ? "Open"
+            : "Upcoming";
+    weeks.push({
+      date,
+      startTime: social.startTime,
+      endTime: social.endTime,
+      courts: social.courts,
+      format: social.format,
+      riverStart: social.riverStart,
+      singles: social.singles,
+      roundMinutes: social.roundMinutes,
+      keepScores: social.keepScores,
+      note: null,
+      changed: false,
+      ...own,
+      status: own.status ?? status,
+    });
+  }
+  return weeks;
+}
+
+const entry = (
+  n: number,
+  who: Schemas["ClubMember"] | { guest: string; rating: number },
+  happyToPlaySingles = false,
+  genderUnset = false,
+): Schemas["SocialListEntry"] =>
+  "guest" in who
+    ? {
+        id: id("6", n),
+        playerId: null,
+        name: who.guest,
+        guest: true,
+        happyToPlaySingles: false,
+        details: { level: null, gender: null, rating: who.rating, genderUnset: false },
+      }
+    : {
+        id: id("6", n),
+        playerId: who.playerId,
+        name: who.name,
+        guest: false,
+        happyToPlaySingles,
+        details: { level: who.level, gender: who.gender, rating: who.rating, genderUnset },
+      };
+
+/** Each week's list as its managers see it, its places cut as the API cuts them. A week not here has nobody on it. */
+export const fixtureSocialLists: Record<string, Record<string, Schemas["SocialSessionList"]>> = {
+  [FIXTURE_SOCIAL_ID]: {
+    // One court this week: Jo, Nia, Alex and a guest play. Ella and Chris both ticked singles, but no court is free.
+    [FIXTURE_OPEN_WEEK]: {
+      playing: [entry(1, jo), entry(2, nia, true), entry(3, alex), entry(4, { guest: "Pat Visitor", rating: 3 })],
+      waiting: [entry(5, ella, true), entry(6, chris, true)],
+      maybes: [entry(7, sam)],
+      doublesCourts: 1,
+      singlesCourts: 0,
+    },
+  },
+  [FIXTURE_FRIDAY_SOCIAL_ID]: {
+    // For women: Sam's gender isn't set, so the managers see it marked. Nia added Sam, who has no level yet.
+    [FIXTURE_STARTED_WEEK]: {
+      playing: [entry(11, alex), entry(12, nia), entry(13, ella), entry(14, sam, false, true)],
+      waiting: [],
+      maybes: [],
+      doublesCourts: 1,
+      singlesCourts: 0,
+    },
+  },
+};
+
+/** Whom a Social's limits keep out (#15), by Social and Player, as the API would answer. */
+export const fixtureKeptOut: Record<string, Record<string, Schemas["SocialLimit"]>> = {
+  [FIXTURE_FRIDAY_SOCIAL_ID]: { [jo.playerId]: "Gender", [sam.playerId]: "NoLevel" },
+};

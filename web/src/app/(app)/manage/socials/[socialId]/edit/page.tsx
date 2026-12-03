@@ -1,0 +1,65 @@
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { PageColumn } from "@/components/shell/page-column";
+import { SocialForm } from "@/components/social-form";
+import { ButtonLink } from "@/components/ui/button";
+import { apiWithSession } from "@/lib/api/server";
+import { isId } from "@/lib/ids";
+import { getViewer } from "@/lib/viewer";
+
+export const metadata: Metadata = { title: "Change a social" };
+
+/**
+ * Its manager changes a Social's settings (#15): the same form as a new one's, without the day, which stays. An ended
+ * Social changes no more, so its page has no way here.
+ */
+export default async function EditSocialPage({ params }: PageProps<"/manage/socials/[socialId]/edit">) {
+  const [viewer, api, { socialId }] = await Promise.all([getViewer(), apiWithSession(), params]);
+  if (!viewer.manages || !isId(socialId)) {
+    notFound();
+  }
+
+  const { data: social, response } = await api.GET("/socials/{socialId}", { params: { path: { socialId } } });
+  if (response.status === 404 || response.status === 403 || (social && (!social.canManage || social.endedAt !== null))) {
+    notFound();
+  }
+  if (!social) {
+    throw new Error(`GET /socials/${socialId} failed with ${response.status}`);
+  }
+
+  return (
+    <PageColumn>
+      <div className="flex flex-col gap-1">
+        <h1 className="text-4xl leading-none font-black break-words">Change {social.name}</h1>
+        <p className="text-fg-muted">
+          {social.clubName} · every {social.weekday}, which stays: to move the night, end this social and create another.
+        </p>
+      </div>
+      {/* Its settings only: the page's other facts (who runs it, its weeks) aren't the form's to send to the browser. */}
+      <SocialForm
+        mode="edit"
+        socialId={social.id}
+        social={{
+          name: social.name,
+          weekday: social.weekday,
+          startTime: social.startTime,
+          endTime: social.endTime,
+          roundMinutes: social.roundMinutes,
+          courts: social.courts,
+          format: social.format,
+          riverStart: social.riverStart,
+          singles: social.singles,
+          minLevel: social.minLevel,
+          maxLevel: social.maxLevel,
+          gender: social.gender,
+          keepScores: social.keepScores,
+        }}
+      />
+      <div>
+        <ButtonLink href={`/manage/socials/${social.id}`} variant="secondary">
+          Back to {social.name}
+        </ButtonLink>
+      </div>
+    </PageColumn>
+  );
+}

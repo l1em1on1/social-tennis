@@ -10,6 +10,7 @@ import { isJoinCode, joinPath, type NameFormPage } from "@/lib/join";
 import { ACTING_PLAYER_COOKIE, cookieOptions, sessionCookie } from "@/lib/session";
 import { getViewer } from "@/lib/viewer";
 import { LEAGUE_TYPES, type LeagueStructure, type LeagueType, type StageLengthUnit } from "@/lib/league";
+import { SOCIAL_FORMATS, SOCIAL_SINGLES, isWeekDate, socialRefusal } from "@/lib/social";
 import { WEEKDAYS, hhmm, isTime } from "@/lib/times";
 
 /**
@@ -1572,4 +1573,364 @@ export async function removeSubstitute(formData: FormData) {
   }
   revalidatePath("/", "layout");
   redirect(`/games/${gameId}${response.ok ? "?saved=sub-removed" : ""}`);
+}
+
+/** A Social form's last refusal (#15), by the API's field names ("name", "roundMinutes", "riverStart"…); "form" is the form's own. */
+export interface SocialFormState {
+  errors: Record<string, string[]>;
+}
+
+/** The formats and singles the form offers, as `lib/social.ts` lists them. */
+const FORMATS = SOCIAL_FORMATS.map((option) => option.value);
+const SINGLES = SOCIAL_SINGLES.map((option) => option.value);
+const offered = <T extends string>(options: readonly T[], value: unknown): value is T => options.some((option) => option === value);
+const NOT_OFFERED: SocialFormState = { errors: { form: ["Some of the choices weren't ones this form offers. Reload and try again."] } };
+
+/** A whole number from a form field, or null when it's blank; NaN when it isn't one. */
+const wholeOrBlank = (value: FormDataEntryValue | null) =>
+  typeof value !== "string" || value.trim() === "" ? null : /^\d{1,5}$/.test(value.trim()) ? Number(value) : Number.NaN;
+
+/**
+ * A number the API needs, from a form field: one that's blank or isn't whole goes as 0, which the API refuses with its
+ * own words beside the field ("A social uses from 1 to 30 courts."). JSON has no NaN, and a null it can't bind says
+ * nothing about which field.
+ */
+const wholeForApi = (value: FormDataEntryValue | null) => {
+  const number = wholeOrBlank(value);
+  return number === null || Number.isNaN(number) ? 0 : number;
+};
+
+/** A Level from a form's select: blank is any level; one that isn't whole goes as 0, which the API refuses. */
+const levelForApi = (value: FormDataEntryValue | null) => {
+  const level = wholeOrBlank(value);
+  return level === null ? null : Number.isNaN(level) ? 0 : level;
+};
+
+/**
+ * What a week can set for itself (#15), from a Social's or a week's form: its times, courts, format with the river's
+ * round-1 start (only for the river), and singles. Null if a value isn't one the form offers.
+ */
+function weekSettingsFromForm(formData: FormData) {
+  const startTime = formData.get("startTime");
+  const endTime = formData.get("endTime");
+  const format = formData.get("format");
+  const riverStart = formData.get("riverStart");
+  const singles = formData.get("singles");
+  if (!isTime(startTime) || !isTime(endTime) || !offered(FORMATS, format) || !offered(SINGLES, singles)) {
+    return null;
+  }
+  const river = format === "UpAndDownTheRiver";
+  if (river && riverStart !== "ByLevel" && riverStart !== "AtRandom") {
+    return null;
+  }
+  return {
+    startTime: hhmm(startTime),
+    endTime: hhmm(endTime),
+    courts: wholeForApi(formData.get("courts")),
+    format,
+    // Only the river draws round 1 on its own: a start left from a format picked before is dropped.
+    riverStart: river ? (riverStart as "ByLevel" | "AtRandom") : null,
+    singles,
+  };
+}
+
+/** A Social's settings from its form (#15): the week's, and its name, round, limits and Keep scores. */
+function socialSettingsFromForm(formData: FormData) {
+  const week = weekSettingsFromForm(formData);
+  const name = formData.get("name");
+  const gender = formData.get("gender") ?? "";
+  if (!week || typeof name !== "string" || (gender !== "" && gender !== "Female" && gender !== "Male")) {
+    return null;
+  }
+  return {
+    ...week,
+    name,
+    roundMinutes: wholeForApi(formData.get("roundMinutes")),
+    minLevel: levelForApi(formData.get("minLevel")),
+    maxLevel: levelForApi(formData.get("maxLevel")),
+    gender: gender === "" ? null : (gender as "Female" | "Male"),
+    // The box is always on the form, so an unticked one, which sends nothing, means no scores.
+    keepScores: formData.get("keepScores") === "on",
+  };
+}
+
+/** The API's 400 as the form shows it: its messages by field. A number that wasn't one is the API's to word too. */
+function socialFormErrors(error: unknown): SocialFormState | null {
+  return error && typeof error === "object" && "errors" in error && error.errors && typeof error.errors === "object"
+    ? { errors: error.errors as Record<string, string[]> }
+    : null;
+}
+
+/**
+ * A Club's manager, or a Social manager there, creates a Social (#15). It runs weekly from the first date on its
+ * weekday still to come, and that week is open for replies at once. A refusal comes back as the API's own messages,
+ * which the form shows beside the fields they name.
+ */
+export async function createSocial(_previous: SocialFormState, formData: FormData): Promise<SocialFormState> {
+  const clubId = formData.get("clubId");
+  const weekday = formData.get("weekday");
+  const settings = socialSettingsFromForm(formData);
+  if (!isId(clubId) || !settings || !offered(WEEKDAYS, weekday)) {
+    return NOT_OFFERED;
+  }
+
+  const api = await apiWithSession();
+  const { data, error, response } = await api.POST("/clubs/{clubId}/socials", {
+    params: { path: { clubId } },
+    body: { ...settings, weekday },
+  });
+  if (response.status === 400) {
+    return socialFormErrors(error) ?? NOT_OFFERED;
+  }
+  if (!data) {
+    throw new Error(`Creating a social failed with ${response.status}`);
+  }
+  revalidatePath("/", "layout");
+  redirect(`/manage/socials/${data.id}?created=1`);
+}
+
+/**
+ * Its manager changes a Social's settings (#15): they reach every week not started yet, except what a week changed
+ * for itself. Its weekday stays. A refusal comes back beside the fields, or, once it has ended, on top of the form.
+ */
+export async function updateSocial(_previous: SocialFormState, formData: FormData): Promise<SocialFormState> {
+  const socialId = formData.get("socialId");
+  const settings = socialSettingsFromForm(formData);
+  if (!isId(socialId) || !settings) {
+    return NOT_OFFERED;
+  }
+
+  const api = await apiWithSession();
+  const { error, response } = await api.PUT("/socials/{socialId}", { params: { path: { socialId } }, body: settings });
+  if (response.status === 400) {
+    return socialFormErrors(error) ?? NOT_OFFERED;
+  }
+  if (response.status === 409) {
+    return { errors: { form: [socialRefusal(problemType(error)).description] } };
+  }
+  if (!response.ok && response.status !== 404) {
+    throw new Error(`PUT /socials/${socialId} failed with ${response.status}`);
+  }
+  revalidatePath("/", "layout");
+  redirect(`/manage/socials/${socialId}${response.ok ? "?saved=1" : ""}`);
+}
+
+/** The Social and week a form names (#15): a week is its date. */
+function socialAndWeek(formData: FormData): { socialId: string; date: string } | null {
+  const socialId = formData.get("socialId");
+  const date = formData.get("date");
+  return isId(socialId) && isWeekDate(date) ? { socialId, date } : null;
+}
+
+const weekPage = ({ socialId, date }: { socialId: string; date: string }) => `/manage/socials/${socialId}/weeks/${date}`;
+
+/**
+ * Its manager changes one week of a Social, for that week alone (#15): its times, courts, format, singles and note,
+ * until it starts. What's set back to the Social's follows the Social again.
+ */
+export async function updateSocialWeek(_previous: SocialFormState, formData: FormData): Promise<SocialFormState> {
+  const path = socialAndWeek(formData);
+  const settings = weekSettingsFromForm(formData);
+  const note = formData.get("note") ?? "";
+  if (!path || !settings || typeof note !== "string") {
+    return NOT_OFFERED;
+  }
+
+  const api = await apiWithSession();
+  const { error, response } = await api.PUT("/socials/{socialId}/sessions/{date}", {
+    params: { path },
+    body: { ...settings, note: note.trim() === "" ? null : note },
+  });
+  if (response.status === 400) {
+    return socialFormErrors(error) ?? NOT_OFFERED;
+  }
+  if (response.status === 409) {
+    return { errors: { form: [socialRefusal(problemType(error)).description] } };
+  }
+  if (!response.ok && response.status !== 404) {
+    throw new Error(`PUT /socials/${path.socialId}/sessions/${path.date} failed with ${response.status}`);
+  }
+  revalidatePath("/", "layout");
+  redirect(`${weekPage(path)}${response.ok ? "?saved=1" : ""}`);
+}
+
+/** Its manager ends a Social (#15): the weeks not started go, with their lists. There's no undoing it. */
+export async function endSocial(formData: FormData) {
+  const socialId = formData.get("socialId");
+  if (!isId(socialId)) return;
+
+  const api = await apiWithSession();
+  const { response } = await api.POST("/socials/{socialId}/end", { params: { path: { socialId } } });
+  if (!response.ok && response.status !== 404) {
+    throw new Error(`POST /socials/${socialId}/end failed with ${response.status}`);
+  }
+  revalidatePath("/", "layout");
+  redirect(`/manage/socials/${socialId}${response.ok ? "?ended=1" : ""}`);
+}
+
+/** The Social and User a form names, for who runs a Social (#15). */
+function socialAndUser(formData: FormData) {
+  const socialId = formData.get("socialId");
+  const userId = formData.get("userId");
+  return isId(socialId) && isId(userId) ? { socialId, userId } : null;
+}
+
+/**
+ * A manager of the Social's Club gives it to a Social manager there (#15), who runs it beside the Club's managers. One
+ * who isn't a Social manager any more is refused (`not-a-social-manager`), and the page says so.
+ */
+export async function assignSocialManager(formData: FormData) {
+  const path = socialAndUser(formData);
+  if (!path) return;
+
+  const api = await apiWithSession();
+  const { error, response } = await api.PUT("/socials/{socialId}/managers/{userId}", { params: { path } });
+  if (response.status === 409) {
+    redirect(`/manage/socials/${path.socialId}?refused=${encodeURIComponent(problemType(error) ?? "")}`);
+  }
+  if (!response.ok && response.status !== 404) {
+    throw new Error(`Giving social ${path.socialId} to a manager failed with ${response.status}`);
+  }
+  revalidatePath("/", "layout");
+}
+
+/** A manager of the Social's Club takes it back from a Social manager (#15). The Club's managers still run it. */
+export async function unassignSocialManager(formData: FormData) {
+  const path = socialAndUser(formData);
+  if (!path) return;
+
+  const api = await apiWithSession();
+  const { response } = await api.DELETE("/socials/{socialId}/managers/{userId}", { params: { path } });
+  if (!response.ok && response.status !== 404) {
+    throw new Error(`Taking social ${path.socialId} back failed with ${response.status}`);
+  }
+  revalidatePath("/", "layout");
+}
+
+/**
+ * A week's open, cancel and bring back (#15), until it starts: each back to the week's page, which says what
+ * happened, or why not by the API's 409 type.
+ */
+async function changeWeek(formData: FormData, change: "opened" | "cancelled" | "back") {
+  const path = socialAndWeek(formData);
+  if (!path) return;
+
+  const api = await apiWithSession();
+  const params = { params: { path } };
+  const { error, response } =
+    change === "opened"
+      ? await api.PUT("/socials/{socialId}/sessions/{date}/open", params)
+      : change === "cancelled"
+        ? await api.PUT("/socials/{socialId}/sessions/{date}/cancelled", params)
+        : await api.DELETE("/socials/{socialId}/sessions/{date}/cancelled", params);
+  if (response.status === 409) {
+    redirect(`${weekPage(path)}?refused=${encodeURIComponent(problemType(error) ?? "")}`);
+  }
+  if (!response.ok && response.status !== 404) {
+    throw new Error(`Changing week ${path.date} of social ${path.socialId} failed with ${response.status}`);
+  }
+  revalidatePath("/", "layout");
+  redirect(`${weekPage(path)}${response.ok ? `?done=${change}` : ""}`);
+}
+
+/** Its manager opens a week early (#15): it takes replies, and its list can change, from now until it starts. */
+export async function openSocialWeek(formData: FormData) {
+  await changeWeek(formData, "opened");
+}
+
+/** Its manager cancels a week (#15). It counts as ended, so the week after it opens when the last one played ends. */
+export async function cancelSocialWeek(formData: FormData) {
+  await changeWeek(formData, "cancelled");
+}
+
+/** Its manager brings a cancelled week back (#15), list and all, as it was. */
+export async function uncancelSocialWeek(formData: FormData) {
+  await changeWeek(formData, "back");
+}
+
+/**
+ * Its manager puts a week's list in a new order (#15), as the League start orders its ladder (#7): every In, by
+ * their id on the list, top first. Called on each move, from the list's up and down buttons. The page refreshes with
+ * the order as saved, and the answer is "saved"; if the list changed meanwhile (`list-changed`), or the week can't
+ * change now, it reloads saying why.
+ */
+export async function reorderSocialList(socialId: string, date: string, order: string[]): Promise<"saved" | undefined> {
+  if (!isId(socialId) || !isWeekDate(date) || !Array.isArray(order) || !order.every(isId)) return;
+  const path = { socialId, date };
+
+  const api = await apiWithSession();
+  const { error, response } = await api.PUT("/socials/{socialId}/sessions/{date}/list", { params: { path }, body: { order } });
+  // 400: an id twice, from a page out of date: the list changed under it.
+  if (response.status === 400 || response.status === 409) {
+    redirect(`${weekPage(path)}?refused=${encodeURIComponent(response.status === 400 ? "list-changed" : (problemType(error) ?? ""))}`);
+  }
+  if (!response.ok && response.status !== 404) {
+    throw new Error(`PUT /socials/${socialId}/sessions/${date}/list failed with ${response.status}`);
+  }
+  revalidatePath("/", "layout");
+  return response.ok ? "saved" : undefined;
+}
+
+/** Back to the week's page after a change to its list (#15): what changed, by name, or why it didn't. */
+function backFromList(path: { socialId: string; date: string }, response: Response, error: unknown, done: string): never {
+  if (response.status === 409) {
+    redirect(`${weekPage(path)}?refused=${encodeURIComponent(problemType(error) ?? "")}`);
+  }
+  if (!response.ok && response.status !== 404) {
+    throw new Error(`Changing the list of week ${path.date} of social ${path.socialId} failed with ${response.status}`);
+  }
+  revalidatePath("/", "layout");
+  redirect(`${weekPage(path)}${response.ok ? done : ""}`);
+}
+
+/** Its manager adds a member to a week's list (#15), In at the end, whatever the Social's limits. */
+export async function addPlayerToSocialList(formData: FormData) {
+  const path = socialAndWeek(formData);
+  const playerId = formData.get("playerId");
+  if (!path) return;
+  if (!isId(playerId)) {
+    redirect(`${weekPage(path)}?refused=pick`);
+  }
+
+  const api = await apiWithSession();
+  const { error, response } = await api.PUT("/socials/{socialId}/sessions/{date}/list/players/{playerId}", {
+    params: { path: { ...path, playerId } },
+  });
+  // The page names them from its list: a member's name isn't on the form.
+  backFromList(path, response, error, `?added=${playerId}`);
+}
+
+/** Its manager adds a guest to a week's list (#15): someone with no account, by name, In at the end, Rating 1 unless given. */
+export async function addGuestToSocialList(formData: FormData) {
+  const path = socialAndWeek(formData);
+  const name = formData.get("name");
+  const rating = wholeOrBlank(formData.get("rating"));
+  if (!path) return;
+  if (typeof name !== "string" || Number.isNaN(rating)) {
+    redirect(`${weekPage(path)}?refused=guest`);
+  }
+
+  const api = await apiWithSession();
+  const { error, response } = await api.POST("/socials/{socialId}/sessions/{date}/list/guests", {
+    params: { path },
+    body: { name, rating },
+  });
+  if (response.status === 400) {
+    redirect(`${weekPage(path)}?refused=guest`);
+  }
+  backFromList(path, response, error, `?guest=${encodeURIComponent(name.trim())}`);
+}
+
+/** Its manager takes anyone off a week's list (#15): the rest keep their order, and a Player may reply again. */
+export async function removeFromSocialList(formData: FormData) {
+  const path = socialAndWeek(formData);
+  const entryId = formData.get("entryId");
+  const name = formData.get("name");
+  if (!path || !isId(entryId)) return;
+
+  const api = await apiWithSession();
+  const { error, response } = await api.DELETE("/socials/{socialId}/sessions/{date}/list/{entryId}", {
+    params: { path: { ...path, entryId } },
+  });
+  backFromList(path, response, error, typeof name === "string" ? `?removed=${encodeURIComponent(name)}` : "");
 }

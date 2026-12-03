@@ -27,6 +27,11 @@ import {
   fixtureDefaultTimes,
   fixtureGameAvailability,
   fixtureSubstitutes,
+  SOCIAL_RUNNERS,
+  fixtureKeptOut,
+  fixtureSocialLists,
+  fixtureSocialWeeks,
+  fixtureSocials,
 } from "./fixture";
 
 /**
@@ -64,7 +69,7 @@ const wholeList = (total: number) => ({ total, offset: 0, limit: null });
 /** What a User may do, as the API's roles say it (ADR-0022, ADR-0034, #220). */
 function rolesOf(email: string) {
   const admin = email === FIXTURE_ADMIN;
-  // Manage shows Leagues (`manages`), not yet Socials (#15): a Social manager alone isn't shown it.
+  // `manages` is about Leagues, as the API's is; `managesSocials` says who runs Socials (#15).
   const clubRoles = fixtureMembers[CLUBS[0].id].roles.filter((role) => role.email === email && role.role !== "SocialManager");
   const manages = (clubId: string) =>
     admin || (fixtureMembers[clubId]?.roles ?? []).some((role) => role.email === email && role.role === "Manager");
@@ -73,12 +78,22 @@ function rolesOf(email: string) {
   const socialManagerIn = (clubId: string) =>
     (fixtureMembers[clubId]?.roles ?? []).some((role) => role.email === email && role.role === "SocialManager");
   const runs = (league: Schemas["GetLeagueResponse"]) => manages(league.clubId) || (LEAGUE_RUNNERS[league.id] ?? []).includes(email);
+  // A Social is its Club's managers', and its Social managers' while they hold the role (#15).
+  const runsSocial = (social: { id: string; clubId: string }) =>
+    manages(social.clubId) || (socialManagerIn(social.clubId) && (SOCIAL_RUNNERS[social.id] ?? []).includes(email));
+  // Who sees a Club's Socials: its members, its Social managers and its managers.
+  const seesSocials = (clubId: string) =>
+    manages(clubId) || socialManagerIn(clubId) || fixturePlayersOf(email).some((player) => isMember(player.id, clubId));
+  const standingIn = (clubId: string) => manages(clubId) || leagueManagerIn(clubId) || socialManagerIn(clubId);
   return {
     admin,
     manages,
     leagueManagerIn,
     socialManagerIn,
     runs,
+    runsSocial,
+    seesSocials,
+    standingIn,
     managesAny: admin || email === FIXTURE_MANAGER || clubRoles.length > 0,
     managesClub: admin || CLUBS.some((club) => manages(club.id)),
     managesSocials: admin || CLUBS.some((club) => manages(club.id) || socialManagerIn(club.id)),
@@ -89,6 +104,18 @@ const playersOf = (email: string) => fixturePlayersOf(email);
 const playerIdsOf = (email: string) => new Set(playersOf(email).map((player) => player.id));
 const isMember = (playerId: string, clubId: string) =>
   (fixtureMembers[clubId]?.members ?? []).some((m) => m.playerId === playerId && m.approved);
+
+/** A Social's next week to play, or being played (#15): none once it has ended. */
+const nextWeekOf = (socialId: string) =>
+  fixtureSocialWeeks(socialId).find((week) => week.status !== "Ended" && week.status !== "Cancelled") ?? null;
+
+/** Why someone can't see a Social (#15): 404 to an outsider, 403 to someone with other standing in its Club. */
+function socialRefused(social: (typeof fixtureSocials)[string] | undefined, email: string): 403 | 404 | null {
+  if (!social) return 404;
+  const roles = rolesOf(email);
+  if (roles.seesSocials(social.clubId)) return null;
+  return roles.standingIn(social.clubId) ? 403 : 404;
+}
 
 const leagueFacts = (league: Schemas["GetLeagueResponse"]) => ({
   id: league.id,
@@ -430,6 +457,140 @@ export const handlers = [
       stage: league.stage,
     }));
     return response(200).json({ leagues, page: wholeList(leagues.length) });
+  }),
+
+  // A Club's Socials (#15), for its members, Social managers and managers: each says whether the caller runs it.
+  http.get("/clubs/{clubId}/socials", ({ request, params, response }) => {
+    if (!CLUBS.some((club) => club.id === params.clubId)) return response(404).empty();
+    const roles = rolesOf(emailOf(request) ?? "");
+    if (!roles.seesSocials(params.clubId)) {
+      return roles.standingIn(params.clubId) ? response(403).json(forbidden, problemJson) : response(404).empty();
+    }
+    const socials = Object.values(fixtureSocials)
+      .filter((social) => social.clubId === params.clubId)
+      .map(
+        ({
+          id,
+          name,
+          weekday,
+          startTime,
+          endTime,
+          courts,
+          format,
+          riverStart,
+          singles,
+          minLevel,
+          maxLevel,
+          gender,
+          keepScores,
+          endedAt,
+        }) => ({
+          id,
+          name,
+          weekday,
+          startTime,
+          endTime,
+          courts,
+          format,
+          riverStart,
+          singles,
+          minLevel,
+          maxLevel,
+          gender,
+          keepScores,
+          endedAt,
+          nextSession: nextWeekOf(id),
+          canManage: roles.runsSocial({ id, clubId: params.clubId }),
+        }),
+      );
+    return response(200).json({ socials, page: wholeList(socials.length) });
+  }),
+
+  // One Social (#15): who runs it named by their Player in the Club, emails only for its Club's managers.
+  http.get("/socials/{socialId}", ({ request, params, response }) => {
+    const social = fixtureSocials[params.socialId];
+    const email = emailOf(request) ?? "";
+    const refused = socialRefused(social, email);
+    if (refused) return refused === 404 ? response(404).empty() : response(403).json(forbidden, problemJson);
+    const roles = rolesOf(email);
+    const clubManager = roles.manages(social.clubId);
+    return response(200).json({
+      ...social,
+      nextSession: nextWeekOf(social.id),
+      managers: (SOCIAL_RUNNERS[social.id] ?? []).map((runner) => ({
+        userId: FIXTURE_USER_IDS[runner],
+        name: fixtureMembers[social.clubId].members.find((member) => member.email === runner && member.approved)?.name ?? null,
+        email: clubManager ? runner : null,
+      })),
+      canManage: roles.runsSocial(social),
+      canAssignManagers: clubManager,
+    });
+  }),
+
+  // Its weeks (#15): to come, soonest first, or past, the latest first; ten at a time unless asked.
+  http.get("/socials/{socialId}/sessions", ({ request, params, query, response }) => {
+    const social = fixtureSocials[params.socialId];
+    const refused = socialRefused(social, emailOf(request) ?? "");
+    if (refused) return refused === 404 ? response(404).empty() : response(403).json(forbidden, problemJson);
+    const past = query.get("past") === "true";
+    const offset = Number(query.get("offset") ?? 0);
+    const limit = Number(query.get("limit") ?? 10);
+    const weeks = fixtureSocialWeeks(social.id);
+    const chosen = past ? weeks.filter((week) => week.date < FIXTURE_TODAY).reverse() : weeks.filter((week) => week.date >= FIXTURE_TODAY);
+    return response(200).json({ sessions: chosen.slice(offset, offset + limit), page: { total: chosen.length, offset, limit } });
+  }),
+
+  // One week (#15): its list by name for whoever sees the Social, each name's details only for those who run it.
+  http.get("/socials/{socialId}/sessions/{date}", ({ request, params, response }) => {
+    const social = fixtureSocials[params.socialId];
+    const email = emailOf(request) ?? "";
+    const refused = socialRefused(social, email);
+    if (refused) return refused === 404 ? response(404).empty() : response(403).json(forbidden, problemJson);
+    const week = fixtureSocialWeeks(social.id).find((candidate) => candidate.date === params.date);
+    if (!week) return response(404).empty();
+    const runs = rolesOf(email).runsSocial(social);
+    const list = fixtureSocialLists[social.id]?.[week.date] ?? { playing: [], waiting: [], maybes: [], doublesCourts: 0, singlesCourts: 0 };
+    const names = (entries: Schemas["SocialListEntry"][]) => entries.map((entry) => ({ ...entry, details: runs ? entry.details : null }));
+    const answerOf = (playerId: string) =>
+      list.playing.concat(list.waiting).some((entry) => entry.playerId === playerId)
+        ? ("In" as const)
+        : list.maybes.some((entry) => entry.playerId === playerId)
+          ? ("Maybe" as const)
+          : null;
+    return response(200).json({
+      ...week,
+      socialId: social.id,
+      socialName: social.name,
+      clubId: social.clubId,
+      canManage: runs,
+      list: { ...list, playing: names(list.playing), waiting: names(list.waiting), maybes: names(list.maybes) },
+      yourPlayers: playersOf(email)
+        .filter((player) => isMember(player.id, social.clubId))
+        .map((player) => ({
+          playerId: player.id,
+          name: player.name,
+          answer: answerOf(player.id),
+          happyToPlaySingles: [...list.playing, ...list.waiting, ...list.maybes].some(
+            (e) => e.playerId === player.id && e.happyToPlaySingles,
+          ),
+          keptOutBy: fixtureKeptOut[social.id]?.[player.id] ?? null,
+        })),
+    });
+  }),
+
+  // Whom a week's manager could add (#15): the Club's members not In that week, by name, emails only for its managers.
+  http.get("/socials/{socialId}/sessions/{date}/addable-players", ({ request, params, response }) => {
+    const social = fixtureSocials[params.socialId];
+    const roles = rolesOf(emailOf(request) ?? "");
+    const week = social && fixtureSocialWeeks(social.id).find((candidate) => candidate.date === params.date);
+    if (!week || !roles.runsSocial(social)) return response(404).empty();
+    const list = fixtureSocialLists[social.id]?.[week.date];
+    const ins = new Set([...(list?.playing ?? []), ...(list?.waiting ?? [])].map((entry) => entry.playerId));
+    const players = fixtureMembers[social.clubId].members
+      .filter((member) => member.approved && !ins.has(member.playerId))
+      .map(({ playerId, name, email }) => ({ playerId, name, email: roles.manages(social.clubId) ? email : null }))
+      .sort((a, b) => a.name.localeCompare(b.name));
+    return response(200).json({ players, page: wholeList(players.length) });
   }),
 
   // A League as whoever runs it sees it (#5, #220): emails of who else runs it only for its Club's managers.
