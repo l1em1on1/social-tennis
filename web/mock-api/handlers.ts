@@ -64,20 +64,24 @@ const wholeList = (total: number) => ({ total, offset: 0, limit: null });
 /** What a User may do, as the API's roles say it (ADR-0022, ADR-0034, #220). */
 function rolesOf(email: string) {
   const admin = email === FIXTURE_ADMIN;
-  // A Social manager's role gives nothing yet (#15): no standing, so no Manage.
+  // Manage shows Leagues (`manages`), not yet Socials (#15): a Social manager alone isn't shown it.
   const clubRoles = fixtureMembers[CLUBS[0].id].roles.filter((role) => role.email === email && role.role !== "SocialManager");
   const manages = (clubId: string) =>
     admin || (fixtureMembers[clubId]?.roles ?? []).some((role) => role.email === email && role.role === "Manager");
   const leagueManagerIn = (clubId: string) =>
     (fixtureMembers[clubId]?.roles ?? []).some((role) => role.email === email && role.role === "LeagueManager");
+  const socialManagerIn = (clubId: string) =>
+    (fixtureMembers[clubId]?.roles ?? []).some((role) => role.email === email && role.role === "SocialManager");
   const runs = (league: Schemas["GetLeagueResponse"]) => manages(league.clubId) || (LEAGUE_RUNNERS[league.id] ?? []).includes(email);
   return {
     admin,
     manages,
     leagueManagerIn,
+    socialManagerIn,
     runs,
     managesAny: admin || email === FIXTURE_MANAGER || clubRoles.length > 0,
     managesClub: admin || CLUBS.some((club) => manages(club.id)),
+    managesSocials: admin || CLUBS.some((club) => manages(club.id) || socialManagerIn(club.id)),
   };
 }
 
@@ -189,6 +193,7 @@ export const handlers = [
       admin: roles.admin,
       manages: roles.managesAny,
       managesClub: roles.managesClub,
+      managesSocials: roles.managesSocials,
     });
   }),
 
@@ -380,16 +385,19 @@ export const handlers = [
     params.code === FIXTURE_JOIN_CODE ? response(200).json({ clubId: CLUBS[0].id, clubName: CLUBS[0].name }) : response(404).empty(),
   ),
 
-  // The Clubs someone has a standing in (#110, #220): every one for an Admin.
+  // The Clubs someone has a standing in (#110, #220, #15): every one for an Admin.
   http.get("/clubs", ({ request, response }) => {
     const roles = rolesOf(emailOf(request) ?? "");
-    const clubs = CLUBS.filter((club) => roles.manages(club.id) || roles.leagueManagerIn(club.id)).map((club) => ({
-      ...club,
-      canManage: roles.manages(club.id),
-      canCreateLeagues: roles.manages(club.id) || roles.leagueManagerIn(club.id),
-      // The fixture's day, as for the free days: a page that starts from today shows the same date on every run.
-      today: FIXTURE_TODAY,
-    }));
+    const clubs = CLUBS.filter((club) => roles.manages(club.id) || roles.leagueManagerIn(club.id) || roles.socialManagerIn(club.id)).map(
+      (club) => ({
+        ...club,
+        canManage: roles.manages(club.id),
+        canCreateLeagues: roles.manages(club.id) || roles.leagueManagerIn(club.id),
+        canCreateSocials: roles.manages(club.id) || roles.socialManagerIn(club.id),
+        // The fixture's day, as for the free days: a page that starts from today shows the same date on every run.
+        today: FIXTURE_TODAY,
+      }),
+    );
     return response(200).json({ clubs, page: wholeList(clubs.length) });
   }),
 
