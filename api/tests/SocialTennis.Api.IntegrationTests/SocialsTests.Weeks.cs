@@ -236,6 +236,23 @@ public partial class SocialsTests
     }
 
     [Fact]
+    public async Task No_change_puts_a_week_still_to_start_in_the_past()
+    {
+        var (clubId, manager) = await ClubAsync();
+        var created = await CreatedAsync(manager, clubId);
+        factory.Clock.Now = London(Week(0), 12, 0);
+
+        // A week's own start that has gone already is refused.
+        Assert.Equal(["startTime"], await ErrorKeysAsync(await EditWeekAsync(manager, created.Id, Week(0), With(WeekSettings(), ("startTime", "11:00")))));
+
+        // The Social's is not, but today's week, which it would have started already, keeps what it had.
+        (await UpdateAsync(manager, created.Id, With(Settings(), ("startTime", "11:00"), ("endTime", "13:00")))).EnsureSuccessStatusCode();
+        var today = await SessionAsync(manager, created.Id, Week(0));
+        Assert.Equal((new TimeOnly(19, 0), new TimeOnly(21, 0), SocialSessionStatus.Open), (today.StartTime, today.EndTime, today.Status));
+        Assert.Equal(new TimeOnly(11, 0), (await SessionAsync(manager, created.Id, Week(1))).StartTime);
+    }
+
+    [Fact]
     public async Task Ending_a_Social_keeps_the_weeks_played_and_drops_the_rest()
     {
         var (clubId, manager) = await ClubAsync();

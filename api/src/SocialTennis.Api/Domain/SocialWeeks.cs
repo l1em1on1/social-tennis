@@ -112,15 +112,21 @@ public sealed class SocialWeeks
         return added;
     }
 
+    /// <summary>When a time on a date is where the Club is.</summary>
+    public DateTimeOffset At(DateOnly date, TimeOnly time) => ClubCalendar.Instant(date, time, zone);
+
     /// <summary>
-    /// Before the Social's settings change: every week that has started is given all the settings it had, so the
-    /// change reaches only the weeks still to start.
+    /// Before the Social's settings change to start at <paramref name="startTime"/>: every week that has started is
+    /// given all the settings it had, so the change reaches only the weeks still to start. So is a week still to start
+    /// that the new start would put in the past (today's, moved earlier than now): no change starts a week for it.
     /// </summary>
     /// <returns>The rows this adds; those it changes are already tracked.</returns>
-    public IReadOnlyList<SocialSession> Freeze(DateTimeOffset now)
+    public IReadOnlyList<SocialSession> Freeze(DateTimeOffset now, TimeOnly startTime)
     {
         var added = new List<SocialSession>();
-        foreach (var week in All(now).Where(w => w.StartsAt <= now))
+        var kept = All(now).Where(w => w.StartsAt <= now
+            || (rows.GetValueOrDefault(w.Date)?.StartTime is null && At(w.Date, startTime) <= now));
+        foreach (var week in kept.ToList())
         {
             var row = RowFor(week.Date, added);
             var settings = week.Settings;

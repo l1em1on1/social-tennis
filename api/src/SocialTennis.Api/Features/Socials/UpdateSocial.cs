@@ -30,10 +30,10 @@ public static class UpdateSocial
             return SocialSchedule.Ended();
         }
 
-        // Both from the settings as they were: which weeks are open, and what the started ones had.
+        // Both from the settings as they were: which weeks are open, and what those it can't reach had.
         var now = clock.GetUtcNow();
         schedule.KeepOpen(db, now);
-        db.SocialSessions.AddRange(schedule.Weeks.Freeze(now));
+        db.SocialSessions.AddRange(schedule.Weeks.Freeze(now, request.StartTime));
 
         SocialSchedule.Apply(schedule.Social, request);
         await db.SaveChangesAsync(cancellationToken);

@@ -274,6 +274,41 @@ public partial class SocialsTests(ClockedTestFactory factory) : IClassFixture<Cl
     }
 
     [Fact]
+    public async Task A_Social_manager_made_a_Club_manager_and_then_not_runs_nothing_until_given_the_role_again()
+    {
+        var (clubId, manager) = await ClubAsync();
+        var admin = await factory.AdminClientAsync();
+        var sam = await SocialManagerAsync(manager, clubId, "Sam Social");
+        var created = await CreatedAsync(sam.Client, clubId);
+
+        // A Club manager holds that one role, and runs every Social.
+        (await admin.PutAsync($"/clubs/{clubId}/managers/{sam.UserId}", null)).EnsureSuccessStatusCode();
+        Assert.Equal(HttpStatusCode.NoContent, (await UpdateAsync(sam.Client, created.Id, Settings())).StatusCode);
+
+        // Taking it leaves no role behind, so nothing to run.
+        (await admin.DeleteAsync($"/clubs/{clubId}/managers/{sam.UserId}")).EnsureSuccessStatusCode();
+        Assert.Equal(HttpStatusCode.Forbidden, (await UpdateAsync(sam.Client, created.Id, Settings())).StatusCode);
+
+        // The Social they created is theirs again with the role.
+        (await manager.PutAsync($"/clubs/{clubId}/social-managers/{sam.UserId}", null)).EnsureSuccessStatusCode();
+        Assert.Equal(HttpStatusCode.NoContent, (await UpdateAsync(sam.Client, created.Id, Settings())).StatusCode);
+    }
+
+    [Fact]
+    public async Task Deleting_a_User_who_runs_a_Social_keeps_the_Social()
+    {
+        var (clubId, manager) = await ClubAsync();
+        var sam = await SocialManagerAsync(manager, clubId, "Sam Social");
+        var created = await CreatedAsync(sam.Client, clubId);
+
+        Assert.Equal(HttpStatusCode.NoContent, (await (await factory.AdminClientAsync()).DeleteAsync($"/users/{sam.UserId}")).StatusCode);
+
+        var social = await SocialAsync(manager, created.Id);
+        Assert.Equal("Summer Social", social.Name);
+        Assert.Empty(social.Managers);
+    }
+
+    [Fact]
     public async Task Members_see_every_Social_who_its_for_and_its_next_week()
     {
         var (clubId, manager) = await ClubAsync();

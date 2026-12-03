@@ -42,12 +42,21 @@ public static class UpdateSocialSession
             return SocialSchedule.Started();
         }
 
+        // No change starts a week: its own start is still to come.
+        var errors = new Dictionary<string, string[]>();
+        if (schedule.Weeks.At(date, request.StartTime) <= now)
+        {
+            errors["startTime"] = ["That time has gone already. Pick one still to come."];
+        }
+
         if ((request.EndTime - request.StartTime).TotalMinutes < schedule.Social.RoundMinutes)
         {
-            return TypedResults.ValidationProblem(new Dictionary<string, string[]>
-            {
-                ["endTime"] = [$"A social lasts a round at least: {schedule.Social.RoundMinutes} minutes."],
-            });
+            errors["endTime"] = [$"A social lasts a round at least: {schedule.Social.RoundMinutes} minutes."];
+        }
+
+        if (errors.Count > 0)
+        {
+            return TypedResults.ValidationProblem(errors);
         }
 
         schedule.KeepOpen(db, now);
