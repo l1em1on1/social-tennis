@@ -198,6 +198,37 @@ export const OutOfDate: Story = {
   },
 };
 
+/**
+ * Out of date on the night (#16): it says why, and who'd move, but it can't be made again once the week's started, so
+ * it says to swap names instead.
+ */
+export const OutOfDateUnderWay: Story = {
+  args: { week: { ...OutOfDate.args!.week!, status: "Started" } },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText("The draw's out of date")).toBeVisible();
+    await expect(canvas.getByText("It's under way, so it stays as it is: swap names to change it.")).toBeVisible();
+    await expect(canvas.queryByRole("button", { name: "Make the draw again" })).toBeNull();
+    await expect(canvas.getByRole("button", { name: "Ella Grant, round 1, court 2" })).toBeVisible();
+  },
+};
+
+/** A week that's off, for its managers (#16): its draw is kept for its coming back, as it is, with nothing to change. */
+export const CancelledForManagers: Story = {
+  args: { week: weekOf({ status: "Cancelled", draw: CLUB_NIGHT_DRAW }) },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText("It's off, so its draw stays as it is, and comes back with the week.")).toBeVisible();
+    await expect(canvas.queryAllByRole("button")).toEqual([]);
+  },
+};
+
+/** Members see no draw on a week that's off: nobody plays. */
+export const CancelledForMembers: Story = {
+  args: { ...CancelledForManagers.args, manage: false },
+  play: async ({ canvasElement }) => {
+    await expect(canvasElement.querySelector("section")).toBeNull();
+  },
+};
+
 /** Taking the draw away, behind a sheet: for when too few are left to make it again. */
 export const TakeAway: Story = {
   play: async ({ canvas, canvasElement, userEvent }) => {

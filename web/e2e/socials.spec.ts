@@ -486,6 +486,9 @@ test("a Social manager makes the draw, swaps two names in a round, gives someone
       .filter({ hasText: "They aren't waiting any more: things moved while you were looking. Have a look and try again." }),
   ).toBeVisible();
   await expect(page.getByRole("list", { name: "Not in the draw" }).getByRole("button")).toHaveText([leaving]);
+  // It didn't happen, so nothing still says it did.
+  await expect(page.getByRole("status").filter({ hasText: `Done! ${fay.name}` })).toHaveCount(0);
+  await expect.poll(() => namesInRound(page, 1)).toEqual(given);
 
   // Ben reads his rounds: court, time, partner and opponents, as round 1 has them now.
   const at = given.indexOf(ben.name);

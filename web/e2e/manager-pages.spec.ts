@@ -152,9 +152,14 @@ test("an open week, after a move the list changed under, from fixed data", async
 test("a week under way, as its Social manager, from fixed data", async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== "mock", "the fixed data is the mock's");
   await logIn(page, testInfo, FIXTURE_SOCIAL_MANAGER);
-  await page.goto(`/manage/socials/${FIXTURE_FRIDAY_SOCIAL_ID}/weeks/${FIXTURE_STARTED_WEEK}`);
+  // As it comes back when its manager tapped "Make the draw again" on a page from before the start (#16).
+  await page.goto(`/manage/socials/${FIXTURE_FRIDAY_SOCIAL_ID}/weeks/${FIXTURE_STARTED_WEEK}?refused=session-started&draw=make`);
 
   await expect(page.getByRole("heading", { name: "Friday 20 November 2026", level: 1 })).toBeVisible();
+  // Not the router's own announcer, which is an alert too.
+  await expect(page.getByRole("alert").filter({ hasText: "The draw wasn't made" })).toContainText(
+    "This week's social has started, so the draw can't be made again. You can still swap names.",
+  );
   await expect(page.getByText("It's under way, so its list stays as it is. You can still swap names in the draw.")).toBeVisible();
   // For women: Sam's gender isn't set, which its managers see.
   await expect(page.getByRole("list", { name: "Playing" }).getByRole("listitem").nth(3)).toContainText("Gender not set");

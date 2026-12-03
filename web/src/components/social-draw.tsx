@@ -110,8 +110,8 @@ const toggleClasses = (empty: boolean) =>
  * is a toggle button, so it works by keyboard and screen reader as by touch: the first tap picks it (pressed), a
  * second on it unpicks it, as Escape does, and one in another round picks that one instead. What's picked, and each
  * change, is said aloud and shown. A change shows at once and is saved at once (`swapInSocialDraw`,
- * `giveSocialDrawPlace`), as the list's moves are; if the draw changed meanwhile, the page reloads with it as it is and
- * says so. Each name keeps its spot on the page, so focus stays on the one tapped while its name changes.
+ * `giveSocialDrawPlace`), as the list's moves are; if it's refused (the draw changed meanwhile, say), the line takes
+ * back its "Done!", and the page shows the draw as it is and says why. Each name keeps its spot on the page, so focus stays on the one tapped while its name changes.
  */
 export function SocialDraw({
   socialId,
@@ -150,12 +150,19 @@ export function SocialDraw({
     setAnnouncement(done);
     startTransition(async () => {
       change(next);
-      const saved =
+      const changed =
         next.kind === "swap"
           ? await swapInSocialDraw(socialId, date, next.round, next.first, next.second)
           : await giveSocialDrawPlace(socialId, date, next.place, next.entry.id);
-      // A message from before (a refusal, the draw made) no longer says how it stands: the page drops it, where it is.
-      if (saved === "saved" && window.location.search) router.replace(window.location.pathname, { scroll: false });
+      if (changed === "saved") {
+        // A message from before (a refusal, the draw made) no longer says how it stands: the page drops it, where it is.
+        if (window.location.search) router.replace(window.location.pathname, { scroll: false });
+      } else if (changed) {
+        // Refused: it didn't happen, so the line takes back its "Done!", and the page says why at its top, with the
+        // draw as it is now (the action refreshed it).
+        setAnnouncement("");
+        router.replace(`${window.location.pathname}?refused=${encodeURIComponent(changed.refused)}&draw=change`);
+      }
     });
   }
 

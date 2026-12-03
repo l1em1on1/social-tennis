@@ -2018,33 +2018,28 @@ export async function removeSocialDraw(formData: FormData) {
   backFromDraw(path, response, error, "remove", "undrawn");
 }
 
+/** What a change to the draw from its names comes back as: saved, or refused by this type. */
+export type DrawChanged = "saved" | { refused: string } | undefined;
+
 /**
  * After a change to the draw from its names (#16), called from the tap that makes it, as the list's moves are: the
- * page refreshes with the draw as saved, and the answer is "saved". A refusal reloads the page saying why. A place or
- * round the draw no longer has (a 400 or 404: made again under the page) is things having moved.
+ * page refreshes with the draw as it is now, and the answer is "saved", or the refusal's type, which the draw shows
+ * the page with, having taken back what it said it did. A place or round the draw no longer has (a 400 or 404: made
+ * again under the page) is things having moved.
  */
-async function savedInDraw(path: { socialId: string; date: string }, response: Response, error: unknown): Promise<"saved" | undefined> {
-  if (response.status === 400 || response.status === 404 || response.status === 409) {
-    const type = response.status === 409 ? (problemType(error) ?? "") : "draw-changed";
-    redirect(`${weekPage(path)}?refused=${encodeURIComponent(type)}&draw=change`);
-  }
-  if (!response.ok) {
+async function savedInDraw(path: { socialId: string; date: string }, response: Response, error: unknown): Promise<DrawChanged> {
+  if (response.status !== 400 && response.status !== 404 && response.status !== 409 && !response.ok) {
     throw new Error(`Changing the draw of week ${path.date} of social ${path.socialId} failed with ${response.status}`);
   }
   revalidatePath("/", "layout");
-  return "saved";
+  if (response.ok) return "saved";
+  return { refused: response.status === 409 ? (problemType(error) ?? "") : "draw-changed" };
 }
 
 const isPlace = (value: unknown): value is number => typeof value === "number" && Number.isInteger(value) && value >= 1 && value <= 10_000;
 
 /** Its manager swaps two places in one round of a week's draw (#16), until the week ends: on any court, empty or not. */
-export async function swapInSocialDraw(
-  socialId: string,
-  date: string,
-  round: number,
-  first: number,
-  second: number,
-): Promise<"saved" | undefined> {
+export async function swapInSocialDraw(socialId: string, date: string, round: number, first: number, second: number): Promise<DrawChanged> {
   if (!isId(socialId) || !isWeekDate(date) || !isPlace(round) || !isPlace(first) || !isPlace(second) || first === second) return;
   const path = { socialId, date };
 
@@ -2060,7 +2055,7 @@ export async function swapInSocialDraw(
  * Its manager gives someone waiting a place in a week's draw (#16), for every round, until the week ends. Whoever held
  * it waits instead: the two swap places on the list too.
  */
-export async function giveSocialDrawPlace(socialId: string, date: string, place: number, entryId: string): Promise<"saved" | undefined> {
+export async function giveSocialDrawPlace(socialId: string, date: string, place: number, entryId: string): Promise<DrawChanged> {
   if (!isId(socialId) || !isWeekDate(date) || !isPlace(place) || !isId(entryId)) return;
   const path = { socialId, date };
 

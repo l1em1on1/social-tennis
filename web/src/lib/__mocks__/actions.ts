@@ -12,6 +12,7 @@
 import type {
   CloseStageState,
   CreateLeagueState,
+  DrawChanged,
   JoinRefusal,
   PartnerRefusal,
   SocialFormState,
@@ -19,7 +20,16 @@ import type {
   WithdrawalRefusal,
 } from "../actions";
 
-export type { CloseStageState, CreateLeagueState, JoinRefusal, PartnerRefusal, SocialFormState, SubmitScoreState, WithdrawalRefusal };
+export type {
+  CloseStageState,
+  CreateLeagueState,
+  DrawChanged,
+  JoinRefusal,
+  PartnerRefusal,
+  SocialFormState,
+  SubmitScoreState,
+  WithdrawalRefusal,
+};
 
 const pending = () => new Promise<never>(() => {});
 
