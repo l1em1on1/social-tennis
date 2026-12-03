@@ -13,7 +13,13 @@ namespace SocialTennis.Api.Features.Socials.Contracts;
 /// it's open; and the list gives them each name's Level, gender and Rating.
 /// </param>
 /// <param name="List">Its list, by name, guests included: kept when the week is cancelled.</param>
-/// <param name="YourPlayers">The caller's Players in the Social's Club, each with their reply and whether they may reply.</param>
+/// <param name="Draw">
+/// Its draw, once its manager has made it (#16): null until then. Here rather than on a route of its own, since the
+/// draw is read against the list (who holds each place, who's in or out since), and the pages that show it read the week.
+/// </param>
+/// <param name="YourPlayers">
+/// The caller's Players in the Social's Club, each with their reply, whether they may reply, and their rounds in the draw.
+/// </param>
 public record GetSocialSessionResponse(
     Guid SocialId,
     string SocialName,
@@ -32,4 +38,5 @@ public record GetSocialSessionResponse(
     bool Changed,
     bool CanManage,
     SocialSessionList List,
+    SocialSessionDraw? Draw,
     IReadOnlyList<SocialSessionPlayer> YourPlayers);

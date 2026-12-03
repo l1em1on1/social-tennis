@@ -75,7 +75,8 @@ public static class GetSocialSession
             week.Changed,
             runs,
             await SocialList.ReadAsync(db, social, week, runs, cancellationToken),
+            null,
             [.. yours.Select(p => new SocialSessionPlayer(
-                p.PlayerId, p.Name, p.Reply?.Answer, p.Reply?.HappyToPlaySingles ?? false, social.KeepsOut(p.Level, p.Gender)))]));
+                p.PlayerId, p.Name, p.Reply?.Answer, p.Reply?.HappyToPlaySingles ?? false, social.KeepsOut(p.Level, p.Gender), []))]));
     }
 }

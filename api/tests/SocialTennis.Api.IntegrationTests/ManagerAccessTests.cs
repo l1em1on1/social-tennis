@@ -150,6 +150,10 @@ public partial class ManagerAccessTests(ManagerAccessTests.Factory factory) : IC
         ["PUT /socials/{socialId}/sessions/{date}/list/players/{playerId}"] = Policies.SocialManager,
         ["POST /socials/{socialId}/sessions/{date}/list/guests"] = Policies.SocialManager,
         ["DELETE /socials/{socialId}/sessions/{date}/list/{entryId}"] = Policies.SocialManager,
+        // A week's draw (#16), its manager's: made, two places swapped in a round, someone waiting given a place.
+        ["PUT /socials/{socialId}/sessions/{date}/draw"] = Policies.SocialManager,
+        ["POST /socials/{socialId}/sessions/{date}/draw/rounds/{round}/swaps"] = Policies.SocialManager,
+        ["PUT /socials/{socialId}/sessions/{date}/draw/places/{place}"] = Policies.SocialManager,
     };
 
     [Fact]
@@ -243,9 +247,12 @@ public partial class ManagerAccessTests(ManagerAccessTests.Factory factory) : IC
     public async Task What_isnt_there_answers_as_what_is_hidden_does()
     {
         var world = await WorldAsync();
-        var gone = world.Ids.Keys.Where(k => k is not ("role" or "date")).ToDictionary(k => k, _ => Guid.NewGuid().ToString());
-        // A week's date stays a date, so its route is found: what isn't there is the Social it's a week of.
+        var gone = world.Ids.Keys.Where(k => k is not ("role" or "date" or "round" or "place")).ToDictionary(k => k, _ => Guid.NewGuid().ToString());
+        // A week's date stays a date, and a round and a place numbers, so the route is found: what isn't there is the
+        // Social it's a week of.
         gone["date"] = world.Ids["date"];
+        gone["round"] = world.Ids["round"];
+        gone["place"] = world.Ids["place"];
         foreach (var (operation, policy) in Operations.Where(o => o.Value is not (Anonymous or SignedIn or Policies.Admin or Policies.AnyManager)))
         {
             foreach (var who in new[] { "the Club's manager", TheLeaguesManager, RoleHolder, SocialRoleHolder, TheSocialsManager, "a member", "an outsider" })
@@ -347,6 +354,8 @@ public partial class ManagerAccessTests(ManagerAccessTests.Factory factory) : IC
                 ["role"] = "Admin",
                 ["socialId"] = socialId.ToString(),
                 ["date"] = firstDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+                ["round"] = "1",
+                ["place"] = "1",
             });
     }
 

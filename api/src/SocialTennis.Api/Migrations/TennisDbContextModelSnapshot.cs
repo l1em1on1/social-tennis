@@ -854,6 +854,109 @@ namespace SocialTennis.Api.Migrations
                         });
                 });
 
+            modelBuilder.Entity("SocialTennis.Api.Domain.SocialDraw", b =>
+                {
+                    b.Property<Guid>("SocialId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateOnly>("Date")
+                        .HasColumnType("date");
+
+                    b.Property<int>("Courts")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("DoublesCourts")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Format")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTimeOffset>("MadeAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int?>("RiverStart")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Rounds")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Seed")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Singles")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("SinglesCourts")
+                        .HasColumnType("integer");
+
+                    b.HasKey("SocialId", "Date");
+
+                    b.ToTable("SocialDraws");
+                });
+
+            modelBuilder.Entity("SocialTennis.Api.Domain.SocialDrawPlace", b =>
+                {
+                    b.Property<Guid>("SocialId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateOnly>("Date")
+                        .HasColumnType("date");
+
+                    b.Property<int>("Place")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid?>("EntryId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("SocialId", "Date", "Place");
+
+                    b.HasIndex("EntryId")
+                        .IsUnique();
+
+                    b.ToTable("SocialDrawPlaces");
+                });
+
+            modelBuilder.Entity("SocialTennis.Api.Domain.SocialGame", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Court")
+                        .HasColumnType("integer");
+
+                    b.Property<DateOnly>("Date")
+                        .HasColumnType("date");
+
+                    b.Property<int>("Round")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Side1First")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("Side1Second")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Side2First")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("Side2Second")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("SocialId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SocialId", "Date", "Round", "Court")
+                        .IsUnique();
+
+                    b.ToTable("SocialGames", t =>
+                        {
+                            t.HasCheckConstraint("CK_SocialGames_Sides", "(\"Side1Second\" IS NULL) = (\"Side2Second\" IS NULL)");
+                        });
+                });
+
             modelBuilder.Entity("SocialTennis.Api.Domain.SocialManager", b =>
                 {
                     b.Property<Guid>("SocialId")
@@ -1521,6 +1624,46 @@ namespace SocialTennis.Api.Migrations
                         .IsRequired();
 
                     b.Navigation("Club");
+                });
+
+            modelBuilder.Entity("SocialTennis.Api.Domain.SocialDraw", b =>
+                {
+                    b.HasOne("SocialTennis.Api.Domain.SocialSession", "Session")
+                        .WithOne()
+                        .HasForeignKey("SocialTennis.Api.Domain.SocialDraw", "SocialId", "Date")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Session");
+                });
+
+            modelBuilder.Entity("SocialTennis.Api.Domain.SocialDrawPlace", b =>
+                {
+                    b.HasOne("SocialTennis.Api.Domain.SocialReply", "Entry")
+                        .WithMany()
+                        .HasForeignKey("EntryId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("SocialTennis.Api.Domain.SocialDraw", "Draw")
+                        .WithMany()
+                        .HasForeignKey("SocialId", "Date")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Draw");
+
+                    b.Navigation("Entry");
+                });
+
+            modelBuilder.Entity("SocialTennis.Api.Domain.SocialGame", b =>
+                {
+                    b.HasOne("SocialTennis.Api.Domain.SocialDraw", "Draw")
+                        .WithMany()
+                        .HasForeignKey("SocialId", "Date")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Draw");
                 });
 
             modelBuilder.Entity("SocialTennis.Api.Domain.SocialManager", b =>

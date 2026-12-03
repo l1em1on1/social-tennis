@@ -1,0 +1,32 @@
+using SocialTennis.Api.Domain;
+
+namespace SocialTennis.Api.Features.Socials.Contracts;
+
+/// <summary>
+/// A week's draw (#16, ADR-0038): who plays with and against whom in each round, made by its manager from the week's
+/// places. Seen by whoever sees the week, by name, guests included.
+/// </summary>
+/// <param name="Format">The format it was made in. The week's own may have changed since: see <paramref name="OutOfDate"/>.</param>
+/// <param name="RiverStart">How the river's round 1 was drawn; null for the other formats.</param>
+/// <param name="RoundCount">The week's rounds when it was made. Up and down the river has round 1 only, until scores make the rest.</param>
+/// <param name="DoublesCourts">Courts of four it fills, numbered first.</param>
+/// <param name="SinglesCourts">Courts of two it fills, after them.</param>
+/// <param name="Rounds">Each round drawn, first first.</param>
+/// <param name="OutOfDate">
+/// A draw made now would differ: the week's courts, singles, format or rounds changed since, or the list's places fill
+/// more courts now. Its manager should make it again. Not when names left with nobody to take their places: those
+/// places show empty instead.
+/// </param>
+/// <param name="NowIn">When it's out of date: those the list places now who have no place in it.</param>
+/// <param name="NowOut">When it's out of date: those with a place in it whom the list doesn't place now.</param>
+public record SocialSessionDraw(
+    SocialFormat Format,
+    RiverStart? RiverStart,
+    int RoundCount,
+    int DoublesCourts,
+    int SinglesCourts,
+    DateTimeOffset MadeAt,
+    IReadOnlyList<SocialDrawRound> Rounds,
+    bool OutOfDate,
+    IReadOnlyList<SocialListEntry> NowIn,
+    IReadOnlyList<SocialListEntry> NowOut);

@@ -9,4 +9,11 @@ namespace SocialTennis.Api.Features.Socials.Contracts;
 /// The limit that keeps them from replying In or Maybe themselves; null if none does. They may always reply Out, and
 /// keep the answer they have.
 /// </param>
-public record SocialSessionPlayer(Guid PlayerId, string Name, SocialAnswer? Answer, bool HappyToPlaySingles, SocialLimit? KeptOutBy);
+/// <param name="Rounds">Their rounds in the week's draw (#16), first first: none until it's made, or if they have no place in it.</param>
+public record SocialSessionPlayer(
+    Guid PlayerId,
+    string Name,
+    SocialAnswer? Answer,
+    bool HappyToPlaySingles,
+    SocialLimit? KeptOutBy,
+    IReadOnlyList<SocialPlayerRound> Rounds);
