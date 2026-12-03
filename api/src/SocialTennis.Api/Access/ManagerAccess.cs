@@ -43,8 +43,8 @@ public sealed class ManagerAccess(TennisDbContext db)
     }
 
     /// <summary>
-    /// Whether they run a Club or a League, or may create one, which is what shows them Manage today. A Social manager
-    /// alone doesn't, until Manage has Socials (#15): <see cref="RunsSocialsAsync"/> says what they run.
+    /// Whether they run a Club or a League, or may create one. Socials are apart: <see cref="RunsSocialsAsync"/> says
+    /// whether they run those, and the web shows Manage for either (#15).
     /// </summary>
     public async Task<bool> RunsLeaguesAsync(ClaimsPrincipal user, CancellationToken cancellationToken)
     {
