@@ -67,7 +67,7 @@ async function memberSignedIn(
   testInfo: TestInfo,
   base: string,
   level: number | null,
-): Promise<{ page: Page; name: string; close: () => Promise<void> }> {
+): Promise<{ page: Page; name: string; playerId: string; close: () => Promise<void> }> {
   const email = personaEmail(testInfo, "social-member");
   const name = uniqueName(testInfo, base);
   const { playerId } = (await (await asAdmin(`/clubs/${club()}/players`, "POST", { name, email })).json()) as { playerId: string };
@@ -75,7 +75,7 @@ async function memberSignedIn(
   const context = await browser.newContext();
   const page = await context.newPage();
   await logIn(page, testInfo, email);
-  return { page, name, close: () => context.close() };
+  return { page, name, playerId, close: () => context.close() };
 }
 
 /** The names on one part of a week's list, in order. */
@@ -264,7 +264,7 @@ test("a Club's manager changes a Social, gives it to a Social manager who opens 
   await managerContext.close();
 });
 
-test("members reply to a week: an In takes a place, a Maybe gets none, one more waits, and moves up when someone drops out; a limit keeps someone out (#15 PR 4b)", async ({
+test("members reply to a week: an In takes a place, a reply a limit refuses says so, a Maybe gets none, one more waits and moves up when someone drops out, and a limit keeps someone out (#15 PR 4b)", async ({
   browser,
 }, testInfo) => {
   test.slow();
@@ -311,11 +311,24 @@ test("members reply to a week: an In takes a place, a Maybe gets none, one more 
   await expectNoSeriousA11yViolations(dee.page);
   await expectPhoneWidth(dee.page, "a week's page, as a member");
 
-  // Eve's a Maybe: shown, never given a place.
+  // Eve's level changes while she's looking: a Club's manager gives her 1, so her Maybe is refused, and the page says
+  // whose reply didn't save and who the Social is for, with nothing to tap.
   const eve = await memberSignedIn(browser, testInfo, "Eve Unsure", 3);
   await eve.page.goto(weekPath);
+  await asAdmin(`/players/${eve.playerId}/level`, "PUT", { level: 1 });
+  await reply(eve).getByRole("button", { name: "Maybe", exact: true }).click();
+  const refused = eve.page.getByRole("alert").filter({ hasText: `${eve.name}'s reply didn't save` });
+  await expect(refused).toContainText("This social is for other levels.");
+  await expect(reply(eve)).toContainText("This one's for levels 2 to 5.");
+  await expect(reply(eve).getByRole("button")).toHaveCount(0);
+  await expectNoSeriousA11yViolations(eve.page);
+
+  // Given her level back, she's a Maybe: shown, never given a place, and the refusal goes.
+  await asAdmin(`/players/${eve.playerId}/level`, "PUT", { level: 3 });
+  await eve.page.reload();
   await reply(eve).getByRole("button", { name: "Maybe", exact: true }).click();
   await expect(eve.page.getByRole("status").filter({ hasText: `Got it! ${eve.name} is a maybe.` })).toBeVisible();
+  await expect(refused).toHaveCount(0);
   await expect(reply(eve)).toContainText("Maybe");
   await expect(eve.page.getByRole("list", { name: "Maybes" }).getByRole("listitem")).toHaveText([new RegExp(eve.name)]);
 

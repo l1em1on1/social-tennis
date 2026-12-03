@@ -119,6 +119,21 @@ export const UnderWay: Story = {
   },
 };
 
+/** Played: who played, who didn't get a place, and no reply is just that, with nothing to come. */
+export const Played: Story = {
+  args: {
+    status: "Ended",
+    players: [yours(PLAYERS.alex, "In"), yours(PLAYERS.ella, "In", { singles: true }), yours(PLAYERS.sam, null)],
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText("It's been played.")).toBeVisible();
+    await expect(reply(canvas, "Alex Morgan").getByText("You played")).toBeVisible();
+    await expect(reply(canvas, "Ella Grant").getByText("Didn't get a place")).toBeVisible();
+    await expect(reply(canvas, "Sam Morgan").getByText("No reply", { exact: true })).toBeVisible();
+    await expect(canvas.queryByRole("button")).toBeNull();
+  },
+};
+
 /** Cancelled: no replies, the answers kept for when it's back on. */
 export const Cancelled: Story = {
   args: { status: "Cancelled" },

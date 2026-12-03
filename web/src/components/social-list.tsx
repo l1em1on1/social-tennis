@@ -9,7 +9,7 @@ import { SheetDialog } from "@/components/ui/sheet";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { removeFromSocialList, reorderSocialList } from "@/lib/actions";
 import type { components } from "@/lib/api/schema";
-import { describeCourtsFilled, placesOf, type SocialSingles } from "@/lib/social";
+import { describeCourtsFilled, notEnoughIn, placesOf, type SocialSingles } from "@/lib/social";
 
 export type SocialListEntry = components["schemas"]["SocialListEntry"];
 
@@ -46,6 +46,7 @@ export function SocialList({
   ins,
   maybes,
   editable,
+  over = false,
 }: {
   socialId: string;
   date: string;
@@ -57,6 +58,8 @@ export function SocialList({
   maybes: SocialListEntry[];
   /** Whether its managers can change it: an open week. */
   editable: boolean;
+  /** The week is under way or played, so its list stays as it is: nothing is "yet". */
+  over?: boolean;
 }) {
   const saved = ins.map((entry) => entry.id);
   // Each move shows at once, until the page comes back with the order as saved (react.dev, "useOptimistic").
@@ -174,7 +177,7 @@ export function SocialList({
         </h3>
         {playing.length === 0 ? (
           <p className="text-sm text-fg-muted">
-            {ordered.length === 0 ? "Nobody's in yet." : `Not enough in for a court yet: ${singles === "Only" ? "two" : "four"} make one.`}
+            {ordered.length === 0 ? (over ? "Nobody's on the list." : "Nobody's in yet.") : notEnoughIn(singles, over)}
           </p>
         ) : (
           <ol aria-label="Playing" aria-busy={saving || undefined} className="divide-y divide-border">

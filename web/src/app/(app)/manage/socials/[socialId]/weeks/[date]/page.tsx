@@ -9,7 +9,7 @@ import { Card } from "@/components/ui/card";
 import { ErrorState } from "@/components/ui/states";
 import { apiWithSession } from "@/lib/api/server";
 import { isId } from "@/lib/ids";
-import { formatWeekDate, isWeekDate, socialRefusal } from "@/lib/social";
+import { formatWeekDate, isOver, isWeekDate, socialRefusal } from "@/lib/social";
 import { hhmm } from "@/lib/times";
 import { getViewer } from "@/lib/viewer";
 
@@ -116,6 +116,7 @@ export default async function SocialWeekPage({ params, searchParams }: PageProps
             ins={ins}
             maybes={list.maybes}
             editable={open}
+            over={isOver(week.status)}
           />
         </Card>
 

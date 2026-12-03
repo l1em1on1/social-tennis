@@ -6,6 +6,7 @@ import type { Page, TestInfo } from "@playwright/test";
 import {
   FIXTURE_ADMIN,
   FIXTURE_CANCELLED_WEEK,
+  FIXTURE_CHILD_PLAYER_ID,
   FIXTURE_FOURSOMES_GAME_IDS,
   FIXTURE_FOURSOMES_LEAGUE_ID,
   FIXTURE_FRIDAY_OPEN_WEEK,
@@ -20,6 +21,7 @@ import {
   FIXTURE_NEWCOMER,
   FIXTURE_OPEN_WEEK,
   FIXTURE_OUTSIDER,
+  FIXTURE_PLAYED_WEEK,
   FIXTURE_RUNNING_GAME_IDS,
   FIXTURE_RUNNING_LEAGUE_ID,
   FIXTURE_SOCIAL_ID,
@@ -348,10 +350,29 @@ test.describe("a member, with a child on the same login", () => {
   });
 
   test("a week's page after a reply a limit refused", async ({ page }, testInfo) => {
-    await as(page, testInfo, FIXTURE_MEMBER, `/socials/${FIXTURE_FRIDAY_SOCIAL_ID}/weeks/${FIXTURE_FRIDAY_OPEN_WEEK}?refused=no-level`);
-    await expect(page.getByRole("alert").filter({ hasText: "That reply didn't save" })).toContainText(
+    await as(
+      page,
+      testInfo,
+      FIXTURE_MEMBER,
+      `/socials/${FIXTURE_FRIDAY_SOCIAL_ID}/weeks/${FIXTURE_FRIDAY_OPEN_WEEK}?refused=no-level&player=${FIXTURE_CHILD_PLAYER_ID}`,
+    );
+    // Two Players on the page: the refusal says whose reply it was.
+    await expect(page.getByRole("alert").filter({ hasText: "Sam Morgan's reply didn't save" })).toContainText(
       "This social is for set levels, and this player hasn't got one yet. A club manager sets levels.",
     );
+  });
+
+  test("a week's page once it's been played, as a member", async ({ page }, testInfo) => {
+    // Club Night's 19 November, with its list: Alex played, Ella didn't get a place, and Sam didn't reply.
+    await as(page, testInfo, FIXTURE_MEMBER, `/socials/${FIXTURE_SOCIAL_ID}/weeks/${FIXTURE_PLAYED_WEEK}`);
+    await expect(page.getByText("It's been played.")).toBeVisible();
+    await expect(page.getByRole("region", { name: "Alex Morgan" })).toContainText("You played");
+    await expect(page.getByRole("region", { name: "Sam Morgan" })).toContainText("No reply");
+    await expect(page.getByRole("region", { name: "Sam Morgan" })).not.toContainText("No reply yet");
+    await expect(page.getByRole("list", { name: "Playing" }).getByRole("listitem")).toHaveCount(4);
+    await expect(page.getByRole("list", { name: "Waiting" }).getByRole("listitem")).toHaveText([/^1\.\s*Ella Grant/]);
+    await expect(page.getByRole("main").getByRole("button")).toHaveCount(0);
+    await expectNoSeriousA11yViolations(page);
   });
 
   test("a Social's page, as a member", async ({ page }, testInfo) => {

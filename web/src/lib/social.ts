@@ -241,11 +241,16 @@ const REPLY_REFUSALS: Record<string, string> = {
   "social-ended": "This social has ended, so replies are closed.",
 };
 
-/** A member's reply refused, in words, or the page's own for a refusal it doesn't know. */
-export function replyRefusal(type: unknown): { title: string; description: string } {
-  const title = "That reply didn't save";
+/**
+ * A member's reply refused, in words, or the page's own for a refusal it doesn't know. With two Players on the page,
+ * the title names whose reply it was.
+ */
+export function replyRefusal(type: unknown, name?: string): { title: string; description: string } {
+  const title = name ? `${name}'s reply didn't save` : "That reply didn't save";
   if (typeof type === "string" && Object.hasOwn(REPLY_REFUSALS, type)) return { title, description: REPLY_REFUSALS[type] };
-  if (type === "outside-levels" || type === "no-level" || type === "other-gender") return SOCIAL_REFUSALS[type];
+  if (type === "outside-levels" || type === "no-level" || type === "other-gender") {
+    return { title, description: SOCIAL_REFUSALS[type].description };
+  }
   return { title, description: "Things moved while you were replying. Have a look and try again." };
 }
 
@@ -291,26 +296,37 @@ export function placeOf(
 
 export type PlaceTone = "neutral" | "accent" | "success" | "warning" | "info";
 
-/** A place in a word or two, for a badge (#15): "You're playing", "Waiting: 3rd", "Maybe". */
-export function describePlace(place: SocialPlace): { label: string; tone: PlaceTone } {
+/**
+ * A place in a word or two, for a badge (#15): "You're playing", "Waiting: 3rd", "Maybe". Said as the week stands: once
+ * it's been played, who played and who didn't get a place, and no reply is no longer "yet" once replies have closed.
+ */
+export function describePlace(place: SocialPlace, status: SocialWeekStatus): { label: string; tone: PlaceTone } {
+  const played = status === "Ended";
   switch (place.kind) {
     case "playing":
-      return { label: "You're playing", tone: "success" };
+      return played ? { label: "You played", tone: "success" } : { label: "You're playing", tone: "success" };
     case "waiting":
-      return { label: `Waiting: ${ordinal(place.line)}`, tone: "warning" };
+      return played ? { label: "Didn't get a place", tone: "neutral" } : { label: `Waiting: ${ordinal(place.line)}`, tone: "warning" };
     case "filling":
-      return { label: "You're in", tone: "accent" };
+      return played ? { label: "Didn't get a place", tone: "neutral" } : { label: "You're in", tone: "accent" };
     case "maybe":
       return { label: "Maybe", tone: "info" };
     case "out":
       return { label: "Out", tone: "neutral" };
     case "none":
-      return { label: "No reply yet", tone: "neutral" };
+      return { label: status === "Open" || status === "Upcoming" ? "No reply yet" : "No reply", tone: "neutral" };
   }
 }
 
-/** Why someone In isn't playing yet though a court is free (#15): too few in to fill it. */
-export const notEnoughYet = (singles: SocialSingles) => `Not enough in for a court yet: ${singles === "Only" ? "two" : "four"} make one.`;
+/**
+ * Why someone In isn't playing though a court is free (#15): too few in to fill it. "Yet" while the week can still
+ * change: not once it's under way or played (`over`).
+ */
+export const notEnoughIn = (singles: SocialSingles, over = false) =>
+  `Not enough in for a court${over ? "" : " yet"}: ${singles === "Only" ? "two" : "four"} make one.`;
+
+/** A week under way or played: its list stays as it is. */
+export const isOver = (status: SocialWeekStatus) => status === "Started" || status === "Ended";
 
 type Limits = { minLevel: number | string | null; maxLevel: number | string | null; gender: SocialGender | null };
 

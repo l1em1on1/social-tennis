@@ -30,6 +30,8 @@ export const FIXTURE_TODAY = "2026-11-20";
 const id = (kind: string, n: number) => `00000000-0000-4000-8000-f${kind}${String(n).padStart(10, "0")}`;
 /** Alex Morgan, FIXTURE_MEMBER's first Player (`member(1, …)` below). */
 export const FIXTURE_MEMBER_PLAYER_ID = id("b", 1);
+/** Sam Morgan, FIXTURE_MEMBER's child, with no level (`member(2, …)` below). */
+export const FIXTURE_CHILD_PLAYER_ID = id("b", 2);
 
 /** Fixed, so the Admin page marks the fixture Admin's own row as theirs. */
 export const FIXTURE_USER_IDS: Record<string, string> = {
@@ -916,8 +918,8 @@ export const TIME_ZONE = "Europe/London";
  * Socials (#15, ADR-0038): Riverside's weekly series, with weeks in every state and a list with each kind of name,
  * for the Social managers' screens and the members' (#15 PR 4b). Nia runs Friday Mornings, as a Social manager; Jo
  * was given Club Night. Members see each week's list by name and their own Players' replies: on Club Night's open
- * week Alex is playing, Sam is a Maybe and Ella waits first; Friday Mornings keeps Jo out by gender, and Sam by having
- * no level.
+ * week Alex is playing, Sam is a Maybe and Ella waits first, and its last week played keeps its list; Friday Mornings
+ * keeps Jo out by gender, and Sam by having no level.
  */
 
 /** Thursday Club Night: an open week whose list has every kind of name, a cancelled week, and past weeks. */
@@ -928,6 +930,8 @@ export const FIXTURE_FRIDAY_SOCIAL_ID = id("5", 2);
 export const FIXTURE_ENDED_SOCIAL_ID = id("5", 3);
 /** Club Night's open week: one court this week, so four play, two wait, with a Maybe and a guest. */
 export const FIXTURE_OPEN_WEEK = "2026-11-26";
+/** Club Night's last week played, with its list (#15 PR 4b): past weeks keep theirs. */
+export const FIXTURE_PLAYED_WEEK = "2026-11-19";
 /** Club Night's cancelled week, still to come. */
 export const FIXTURE_CANCELLED_WEEK = "2026-12-03";
 /** Friday Mornings' week under way. */
@@ -1096,6 +1100,14 @@ export const fixtureSocialLists: Record<string, Record<string, Schemas["SocialSe
       playing: [entry(1, jo), entry(2, nia, true), entry(3, alex), entry(4, { guest: "Pat Visitor", rating: 3 })],
       waiting: [entry(5, ella, true), entry(6, chris, true)],
       maybes: [entry(7, sam)],
+      doublesCourts: 1,
+      singlesCourts: 0,
+    },
+    // Played on its usual two courts: five came, so one court of four, and Ella, the fifth, had no place.
+    [FIXTURE_PLAYED_WEEK]: {
+      playing: [entry(21, jo), entry(22, nia), entry(23, alex), entry(24, chris)],
+      waiting: [entry(25, ella, true)],
+      maybes: [],
       doublesCourts: 1,
       singlesCourts: 0,
     },

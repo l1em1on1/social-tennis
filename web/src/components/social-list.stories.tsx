@@ -161,6 +161,23 @@ export const ForMembers: Story = {
   },
 };
 
+/** A week played with too few for a court: as it was, with no "yet" about it. */
+export const PlayedTooFew: Story = {
+  args: { ins: [ALEX, ELLA].map((entry) => ({ ...entry, details: null })), maybes: [], editable: false, over: true },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText("Not enough in for a court: four make one.")).toBeVisible();
+    await expect(names(canvas, "Waiting")).toEqual(["1. Alex Morgan", "2. Ella Grant"]);
+  },
+};
+
+/** A week played with nobody on it. */
+export const PlayedEmpty: Story = {
+  args: { ins: [], maybes: [], editable: false, over: true },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText("Nobody's on the list.")).toBeVisible();
+  },
+};
+
 /** Nobody's in yet. */
 export const Empty: Story = {
   args: { ins: [], maybes: [] },

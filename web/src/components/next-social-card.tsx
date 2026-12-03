@@ -2,7 +2,7 @@ import { Badge } from "@/components/ui/badge";
 import { ButtonLink } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import type { components } from "@/lib/api/schema";
-import { WEEK_STATUS, describePlace, formatWeekDate, notEnoughYet, placeOf } from "@/lib/social";
+import { WEEK_STATUS, describePlace, formatWeekDate, isOver, notEnoughIn, placeOf } from "@/lib/social";
 import { hhmm } from "@/lib/times";
 
 /**
@@ -13,7 +13,7 @@ export function NextSocialCard({ week, playerId }: { week: components["schemas"]
   const player = week.yourPlayers.find((candidate) => candidate.playerId === playerId);
   if (!player) return null;
   const place = placeOf(week.list, week.courts, { playerId, answer: player.answer ?? null });
-  const { label, tone } = describePlace(place);
+  const { label, tone } = describePlace(place, week.status);
   const status = WEEK_STATUS[week.status];
   return (
     <Card title="Your next social" aria-label="Your next social" aside={<Badge tone={status.tone}>{status.label}</Badge>}>
@@ -27,7 +27,7 @@ export function NextSocialCard({ week, playerId }: { week: components["schemas"]
           </div>
           <Badge tone={tone}>{label}</Badge>
         </div>
-        {place.kind === "filling" && <p className="text-sm text-fg-muted">{notEnoughYet(week.singles)}</p>}
+        {place.kind === "filling" && <p className="text-sm text-fg-muted">{notEnoughIn(week.singles, isOver(week.status))}</p>}
         {week.note && <p className="text-sm break-words whitespace-pre-line">{week.note}</p>}
         <div>
           <ButtonLink href={`/socials/${week.socialId}/weeks/${week.date}`} variant="secondary">

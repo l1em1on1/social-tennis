@@ -8,7 +8,7 @@ import { Card } from "@/components/ui/card";
 import { ErrorState } from "@/components/ui/states";
 import { apiWithSession } from "@/lib/api/server";
 import { isId } from "@/lib/ids";
-import { formatWeekDate, isWeekDate, replyRefusal } from "@/lib/social";
+import { formatWeekDate, isOver, isWeekDate, replyRefusal } from "@/lib/social";
 import { hhmm } from "@/lib/times";
 
 export const metadata: Metadata = { title: "A week of a social" };
@@ -42,7 +42,10 @@ export default async function MemberWeekPage({ params, searchParams }: PageProps
   const { list } = week;
   const ins = [...list.playing, ...list.waiting];
   const replied = typeof query.replied === "string" ? week.yourPlayers.find((player) => player.playerId === query.replied) : undefined;
-  const refused = typeof query.refused === "string" ? replyRefusal(query.refused) : undefined;
+  // Whose reply was refused, by name: one of the member's Players on this page.
+  const refusedFor =
+    typeof query.player === "string" ? week.yourPlayers.find((player) => player.playerId === query.player)?.name : undefined;
+  const refused = typeof query.refused === "string" ? replyRefusal(query.refused, refusedFor) : undefined;
 
   return (
     <>
@@ -88,6 +91,7 @@ export default async function MemberWeekPage({ params, searchParams }: PageProps
             ins={ins}
             maybes={list.maybes}
             editable={false}
+            over={isOver(week.status)}
           />
         </Card>
       </div>

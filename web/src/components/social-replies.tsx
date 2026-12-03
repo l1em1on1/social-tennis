@@ -14,7 +14,8 @@ import {
   describeKeptOut,
   describePlace,
   keptOutLabel,
-  notEnoughYet,
+  isOver,
+  notEnoughIn,
   placeOf,
   type SocialAnswer,
   type SocialGender,
@@ -69,6 +70,7 @@ function PlayerReply({
   socialId,
   date,
   open,
+  status,
   singles,
   courts,
   list,
@@ -78,6 +80,7 @@ function PlayerReply({
   socialId: string;
   date: string;
   open: boolean;
+  status: SocialWeekStatus;
   singles: SocialSingles;
   courts: number | string;
   list: Schemas["SocialSessionList"];
@@ -86,7 +89,8 @@ function PlayerReply({
   const answer = player.answer ?? null;
   const kept = player.keptOutBy ?? null;
   const place = placeOf(list, courts, { playerId: player.playerId, answer });
-  const badge = kept && answer === null ? { label: keptOutLabel(kept, limits.gender), tone: "neutral" as const } : describePlace(place);
+  const badge =
+    kept && answer === null ? { label: keptOutLabel(kept, limits.gender), tone: "neutral" as const } : describePlace(place, status);
   const canDropOut = open && kept !== null && (answer === "In" || answer === "Maybe");
   const headingId = `reply-${player.playerId}`;
 
@@ -98,7 +102,7 @@ function PlayerReply({
         </h3>
         <Badge tone={badge.tone}>{badge.label}</Badge>
       </div>
-      {place.kind === "filling" && <p className="text-sm text-fg-muted">{notEnoughYet(singles)}</p>}
+      {place.kind === "filling" && status !== "Ended" && <p className="text-sm text-fg-muted">{notEnoughIn(singles, isOver(status))}</p>}
       {kept && (
         <p className="text-sm">
           {describeKeptOut(kept, limits)}
@@ -187,6 +191,7 @@ export function SocialReplies({
             socialId={socialId}
             date={date}
             open={open}
+            status={status}
             singles={singles}
             courts={courts}
             list={list}

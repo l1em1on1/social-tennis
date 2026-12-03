@@ -1950,7 +1950,8 @@ export async function replyToSocialWeek(formData: FormData) {
     body: { answer, happyToPlaySingles: answer !== "Out" && formData.get("happyToPlaySingles") === "on" },
   });
   if (response.status === 400 || response.status === 409) {
-    redirect(`${memberWeekPage(path)}?refused=${encodeURIComponent(response.status === 400 ? "reply" : (problemType(error) ?? ""))}`);
+    const type = response.status === 400 ? "reply" : (problemType(error) ?? "");
+    redirect(`${memberWeekPage(path)}?refused=${encodeURIComponent(type)}&player=${playerId}`);
   }
   if (!response.ok && response.status !== 404) {
     throw new Error(`PUT /socials/${path.socialId}/sessions/${path.date}/replies/${playerId} failed with ${response.status}`);
