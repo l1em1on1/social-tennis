@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore.Storage;
 using SocialTennis.Api.Data;
 using SocialTennis.Api.Domain;
 using SocialTennis.Api.Features.Socials.Contracts;
+using SocialTennis.Api.Membership;
 
 namespace SocialTennis.Api.Features.Socials;
 
@@ -21,21 +22,60 @@ internal sealed record SocialSchedule(Social Social, SocialWeeks Weeks)
     public static async Task<IDbContextTransaction> LockAsync(TennisDbContext db, Guid socialId, CancellationToken cancellationToken)
     {
         var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
-        await db.Database.ExecuteSqlAsync(
-            $"SELECT pg_advisory_xact_lock({LockClass}, hashtext({socialId.ToString()}))", cancellationToken);
+        await TakeLockAsync(db, socialId, cancellationToken);
         return transaction;
     }
 
-    /// <summary>The Social and every week of it with a row, tracked to change them; none if it isn't there.</summary>
-    public static async Task<SocialSchedule?> LoadAsync(TennisDbContext db, Guid socialId, CancellationToken cancellationToken)
+    /// <summary>
+    /// The same, for a change that puts a Player on a week's list: their holder's admission lock first, then the
+    /// Social's, the order deleting an account takes them in (#116). A reply or an add made while the account is being
+    /// deleted waits, then finds the Player in no Club, as a League's add does.
+    /// </summary>
+    public static async Task<IDbContextTransaction> LockForPlayerAsync(
+        TennisDbContext db, Guid socialId, Guid playerId, CancellationToken cancellationToken)
     {
-        var social = await db.Socials.Include(s => s.Club).SingleOrDefaultAsync(s => s.Id == socialId, cancellationToken);
+        var email = await db.Players
+            .Where(p => p.Id == playerId && p.User != null)
+            .Select(p => p.User!.Email)
+            .SingleOrDefaultAsync(cancellationToken);
+        var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        if (email is not null)
+        {
+            await ClubAdmission.TakeEmailLockAsync(db, email, cancellationToken);
+        }
+
+        await TakeLockAsync(db, socialId, cancellationToken);
+        return transaction;
+    }
+
+    /// <summary>The same lock, in a transaction already open: for account deletion, which takes several.</summary>
+    public static async Task TakeLockAsync(TennisDbContext db, Guid socialId, CancellationToken cancellationToken) =>
+        await db.Database.ExecuteSqlAsync(
+            $"SELECT pg_advisory_xact_lock({LockClass}, hashtext({socialId.ToString()}))", cancellationToken);
+
+    /// <summary>The Social and every week of it with a row, tracked to change them; none if it isn't there.</summary>
+    public static Task<SocialSchedule?> LoadAsync(TennisDbContext db, Guid socialId, CancellationToken cancellationToken) =>
+        LoadAsync(db, socialId, tracked: true, cancellationToken);
+
+    /// <summary>
+    /// The same, as it is in the database now and untracked: for a caller that changes nothing on them and may read
+    /// again in the same context, as account deletion does for one account after another in the retention job. A
+    /// tracked read would give back the entities of the first read, as they were then.
+    /// </summary>
+    public static Task<SocialSchedule?> ReadAsync(TennisDbContext db, Guid socialId, CancellationToken cancellationToken) =>
+        LoadAsync(db, socialId, tracked: false, cancellationToken);
+
+    private static async Task<SocialSchedule?> LoadAsync(TennisDbContext db, Guid socialId, bool tracked, CancellationToken cancellationToken)
+    {
+        var socials = tracked ? db.Socials : db.Socials.AsNoTracking();
+        var social = await socials.Include(s => s.Club).SingleOrDefaultAsync(s => s.Id == socialId, cancellationToken);
         if (social is null)
         {
             return null;
         }
 
-        var rows = await db.SocialSessions.Where(r => r.SocialId == socialId).ToListAsync(cancellationToken);
+        var sessions = tracked ? db.SocialSessions : db.SocialSessions.AsNoTracking();
+        var rows = await sessions.Where(r => r.SocialId == socialId).ToListAsync(cancellationToken);
         return new SocialSchedule(social, new SocialWeeks(social, rows, social.Club.TimeZone));
     }
 
@@ -89,4 +129,22 @@ internal sealed record SocialSchedule(Social Social, SocialWeeks Weeks)
             statusCode: StatusCodes.Status409Conflict,
             type: "session-cancelled",
             title: "This week is cancelled. Bring it back first, then open it.");
+
+    /// <summary>
+    /// Why a week's list can't change now, by a reply or by its manager: none while the week is open. Replies close
+    /// at the start, and a cancelled week keeps its list as it was.
+    /// </summary>
+    public ProblemHttpResult? ListClosed(SocialWeek week) => Social.EndedAt is not null ? Ended() : week.Status switch
+    {
+        SocialSessionStatus.Open => null,
+        SocialSessionStatus.Upcoming => TypedResults.Problem(
+            statusCode: StatusCodes.Status409Conflict,
+            type: "session-not-open",
+            title: "This week isn't open for replies yet."),
+        SocialSessionStatus.Cancelled => TypedResults.Problem(
+            statusCode: StatusCodes.Status409Conflict,
+            type: "session-off",
+            title: "This week's social is off, so its list can't change."),
+        _ => Started(),
+    };
 }

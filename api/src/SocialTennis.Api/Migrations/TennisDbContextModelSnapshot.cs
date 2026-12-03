@@ -872,6 +872,53 @@ namespace SocialTennis.Api.Migrations
                     b.ToTable("SocialManagers");
                 });
 
+            modelBuilder.Entity("SocialTennis.Api.Domain.SocialReply", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Answer")
+                        .HasColumnType("integer");
+
+                    b.Property<DateOnly>("Date")
+                        .HasColumnType("date");
+
+                    b.Property<string>("GuestName")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<int?>("GuestRating")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("HappyToPlaySingles")
+                        .HasColumnType("boolean");
+
+                    b.Property<Guid?>("PlayerId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTimeOffset>("RepliedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("SocialId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PlayerId");
+
+                    b.HasIndex("SocialId", "Date", "PlayerId")
+                        .IsUnique();
+
+                    b.ToTable("SocialReplies", t =>
+                        {
+                            t.HasCheckConstraint("CK_SocialReplies_Guest", "(\"PlayerId\" IS NULL) = (\"GuestRating\" IS NOT NULL) AND (\"PlayerId\" IS NOT NULL OR \"Answer\" = 1) AND (\"PlayerId\" IS NULL OR \"GuestName\" IS NULL)");
+                        });
+                });
+
             modelBuilder.Entity("SocialTennis.Api.Domain.SocialSession", b =>
                 {
                     b.Property<Guid>("SocialId")
@@ -1493,6 +1540,24 @@ namespace SocialTennis.Api.Migrations
                     b.Navigation("Social");
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("SocialTennis.Api.Domain.SocialReply", b =>
+                {
+                    b.HasOne("SocialTennis.Api.Domain.Player", "Player")
+                        .WithMany()
+                        .HasForeignKey("PlayerId")
+                        .OnDelete(DeleteBehavior.Cascade);
+
+                    b.HasOne("SocialTennis.Api.Domain.SocialSession", "Session")
+                        .WithMany()
+                        .HasForeignKey("SocialId", "Date")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Player");
+
+                    b.Navigation("Session");
                 });
 
             modelBuilder.Entity("SocialTennis.Api.Domain.SocialSession", b =>

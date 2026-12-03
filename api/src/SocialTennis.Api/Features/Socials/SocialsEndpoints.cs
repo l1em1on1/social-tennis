@@ -82,6 +82,40 @@ public static class SocialsEndpoints
             .ProducesProblem(StatusCodes.Status409Conflict)
             .WithName(nameof(OpenSocialSession));
 
+        // A Player's own reply (PR 3): one the User holds, a member of the Social's Club, which the handler checks, as
+        // a League's availability does; a 404 to anyone else.
+        social.MapPut("/sessions/{date:datetime}/replies/{playerId:guid}", ReplyToSocialSession.HandleAsync)
+            .ValidatesBody<ReplyToSocialSessionRequest, ReplyToSocialSessionRequest.Validator>()
+            .ProducesProblem(StatusCodes.Status409Conflict)
+            .WithName(nameof(ReplyToSocialSession));
+
+        // A week's list, its manager's: whom they could add, its order, a member or a guest added, anyone taken off.
+        social.MapGet("/sessions/{date:datetime}/addable-players", GetSocialAddablePlayers.HandleAsync)
+            .RequireAuthorization(Policies.SocialManager)
+            .WithName(nameof(GetSocialAddablePlayers));
+
+        social.MapPut("/sessions/{date:datetime}/list", ReorderSocialList.HandleAsync)
+            .RequireAuthorization(Policies.SocialManager)
+            .ValidatesBody<ReorderSocialListRequest, ReorderSocialListRequest.Validator>()
+            .ProducesProblem(StatusCodes.Status409Conflict)
+            .WithName(nameof(ReorderSocialList));
+
+        social.MapPut("/sessions/{date:datetime}/list/players/{playerId:guid}", AddPlayerToSocialList.HandleAsync)
+            .RequireAuthorization(Policies.SocialManager)
+            .ProducesProblem(StatusCodes.Status409Conflict)
+            .WithName(nameof(AddPlayerToSocialList));
+
+        social.MapPost("/sessions/{date:datetime}/list/guests", AddGuestToSocialList.HandleAsync)
+            .RequireAuthorization(Policies.SocialManager)
+            .ValidatesBody<AddGuestToSocialListRequest, AddGuestToSocialListRequest.Validator>()
+            .ProducesProblem(StatusCodes.Status409Conflict)
+            .WithName(nameof(AddGuestToSocialList));
+
+        social.MapDelete("/sessions/{date:datetime}/list/{entryId:guid}", RemoveFromSocialList.HandleAsync)
+            .RequireAuthorization(Policies.SocialManager)
+            .ProducesProblem(StatusCodes.Status409Conflict)
+            .WithName(nameof(RemoveFromSocialList));
+
         return app;
     }
 }

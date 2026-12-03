@@ -1,0 +1,17 @@
+using System.Text.Json.Serialization;
+
+namespace SocialTennis.Api.Domain;
+
+/// <summary>Which of a Social's limits keeps a Player from replying In or Maybe themselves (#15, ADR-0038).</summary>
+[JsonConverter(typeof(JsonStringEnumConverter<SocialLimit>))]
+public enum SocialLimit
+{
+    /// <summary>The Social has a Level range, and the Player's Level is outside it.</summary>
+    Levels = 1,
+
+    /// <summary>The Social has a Level range, and the Player has no Level yet: a Club manager gives it.</summary>
+    NoLevel = 2,
+
+    /// <summary>The Social is for one gender, and the Player is the other. A Player whose gender isn't set may reply.</summary>
+    Gender = 3,
+}

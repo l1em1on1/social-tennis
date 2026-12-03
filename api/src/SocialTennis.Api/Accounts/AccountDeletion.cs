@@ -5,6 +5,7 @@ using SocialTennis.Api.Domain;
 using SocialTennis.Api.Features.Auth;
 using SocialTennis.Api.Features.Games;
 using SocialTennis.Api.Features.Leagues;
+using SocialTennis.Api.Features.Socials;
 using SocialTennis.Api.Membership;
 using SocialTennis.Api.Roles;
 
@@ -25,6 +26,9 @@ namespace SocialTennis.Api.Accounts;
 /// requests go, with waiting requests that name one of them as partner.</item>
 /// <item><b>Substitutes (#11):</b> one of their Players named to stand in a Game not yet played is taken
 /// off it, so its regular plays again; who played a Game already scored stays recorded.</item>
+/// <item><b>Replies to Socials (#15):</b> their Players' replies to the weeks still to start go, so the next one
+/// waiting moves up, as a Substitute in a Game not yet played does; those to weeks started stay, as "Former player",
+/// like a Game they played.</item>
 /// <item><b>The User leaves no trace:</b> Scores, changes, not-played marks and Substitutes they made keep no
 /// pointer to them (a Manager's override then reads "A manager"). Their sessions, sign-in links and
 /// the invites for their email go, then the User. The email can sign up again as a new, empty
@@ -32,7 +36,7 @@ namespace SocialTennis.Api.Accounts;
 /// </list>
 /// Locks, in this order, so it can't deadlock with anything taking a subset of them: roles (the
 /// last-Admin check), the email's sign-in links, its admission, then for each League it touches,
-/// by id, the entry lock and the results lock.
+/// by id, the entry lock and the results lock, then each Social it touches, by id.
 /// </remarks>
 public static class AccountDeletion
 {
@@ -55,6 +59,7 @@ public static class AccountDeletion
     }
 
     /// <param name="byUserId">The Admin deleting, refused for their own account; none for a job.</param>
+    /// <param name="now">From the injected clock (ADR-0016): which weeks of a Social have started.</param>
     /// <param name="lastSignedInBefore">
     /// For the retention job (#117): delete only if they last signed in before this, checked under the
     /// email's sign-in lock, so someone signing in as the job runs stays.
@@ -64,6 +69,7 @@ public static class AccountDeletion
         AuthOptions auth,
         Guid userId,
         Guid? byUserId,
+        DateTimeOffset now,
         CancellationToken cancellationToken,
         DateTimeOffset? lastSignedInBefore = null)
     {
@@ -126,6 +132,17 @@ public static class AccountDeletion
             await GameScores.TakeResultsLockAsync(db, leagueId, cancellationToken);
         }
 
+        var socials = await db.SocialReplies
+            .Where(r => r.PlayerId != null && players.Contains(r.PlayerId.Value))
+            .Select(r => r.SocialId)
+            .Distinct()
+            .OrderBy(id => id)
+            .ToListAsync(cancellationToken);
+        foreach (var socialId in socials)
+        {
+            await SocialSchedule.TakeLockAsync(db, socialId, cancellationToken);
+        }
+
         await db.Players
             .Where(p => p.UserId == userId)
             .ExecuteUpdateAsync(
@@ -161,6 +178,18 @@ public static class AccountDeletion
         await db.GameSubstitutes
             .Where(s => players.Contains(s.SubstitutePlayerId) && s.Game.Score == null)
             .ExecuteDeleteAsync(cancellationToken);
+
+        // A Former player won't come to a Social: their replies to the weeks still to start go, so the next one waiting
+        // moves up. Those to weeks started stay, as Former player's.
+        foreach (var socialId in socials)
+        {
+            // Untracked: the retention job deletes one account after another in one context, and the Social may change between.
+            var schedule = (await SocialSchedule.ReadAsync(db, socialId, cancellationToken))!;
+            var toCome = schedule.Weeks.All(now).Where(w => w.StartsAt > now).Select(w => w.Date).ToList();
+            await db.SocialReplies
+                .Where(r => r.SocialId == socialId && toCome.Contains(r.Date) && r.PlayerId != null && players.Contains(r.PlayerId.Value))
+                .ExecuteDeleteAsync(cancellationToken);
+        }
 
         await db.MagicLinkTokens.Where(t => t.Email == user.Email).ExecuteDeleteAsync(cancellationToken);
         await db.ClubInvites.Where(i => i.Email == user.Email).ExecuteDeleteAsync(cancellationToken);

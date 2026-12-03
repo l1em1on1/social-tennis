@@ -1,11 +1,13 @@
 using Microsoft.AspNetCore.Http.HttpResults;
+using Microsoft.EntityFrameworkCore;
 using SocialTennis.Api.Data;
 
 namespace SocialTennis.Api.Features.Socials;
 
 /// <summary>
 /// Its manager ends a Social (#15): its weeks run until then. The weeks that had started stay, with what they had;
-/// those still to start, the open one too, are gone. Nothing about it changes after. Ending it again changes nothing.
+/// those still to start, the open one too, are gone, with their replies and guests (PR 3): their rows are deleted, not
+/// just out of sight. Nothing about it changes after. Ending it again changes nothing.
 /// </summary>
 public static class EndSocial
 {
@@ -24,7 +26,11 @@ public static class EndSocial
 
         if (schedule.Social.EndedAt is null)
         {
-            schedule.Social.EndedAt = clock.GetUtcNow();
+            var now = clock.GetUtcNow();
+            schedule.Social.EndedAt = now;
+            // Its weeks now are those that had started; any other week's row goes, and its names with it (cascade).
+            var kept = schedule.Weeks.All(now).Select(w => w.Date).ToList();
+            await db.SocialSessions.Where(r => r.SocialId == socialId && !kept.Contains(r.Date)).ExecuteDeleteAsync(cancellationToken);
             await db.SaveChangesAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);
         }
