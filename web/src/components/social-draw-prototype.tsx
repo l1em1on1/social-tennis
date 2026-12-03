@@ -325,16 +325,75 @@ export function VariantC({ draw, players, yours }: { draw: Draw; players: Player
   );
 }
 
+// ─── D: the order of play ────────────────────────────────────────────────────────────────────────────────────────────
+
+/** "Pat Visitor" → "P. Visitor", as a club's order of play prints names. */
+function boardName(place: Place) {
+  if (place.empty || !place.name) return "Empty place";
+  const parts = place.name.split(" ");
+  return parts.length > 1 ? `${parts[0][0]}. ${parts.slice(1).join(" ")}` : parts[0];
+}
+
+/** The courtside noticeboard: every round, each court a line, names as a club prints them. */
+export function VariantD({ draw, yours, title }: { draw: Draw; yours: Set<string>; title: string }) {
+  const side = (places: Place[]) =>
+    places.map((place, i) => (
+      <span key={i}>
+        {i > 0 && <span className="text-[#fff]/60"> / </span>}
+        <span className={cx(isYours(place, yours) && "rounded-sm bg-ball px-1 text-ball-fg", place.empty && "text-[#fff]/60 italic")}>
+          {boardName(place)}
+        </span>
+        {place.guest && <span className="text-xs text-[#fff]/60"> (G)</span>}
+      </span>
+    ));
+  return (
+    <div className="overflow-hidden rounded-lg border-4 border-[#0d2a1e] bg-[#123a2a] text-[#fff] shadow-lg">
+      <div className="border-b-4 border-ball px-4 py-3 text-center">
+        <p className="font-display text-3xl leading-none font-extrabold tracking-wide uppercase">Order of play</p>
+        <p className="mt-1 text-xs tracking-[0.25em] text-[#fff]/70 uppercase">{title}</p>
+      </div>
+      <ol className="divide-y-2 divide-[#0d2a1e]">
+        {draw.rounds.map((round) => (
+          <li key={String(round.round)} className="px-4 py-3">
+            <p className="mb-2 flex items-baseline justify-between font-display text-lg font-extrabold tracking-wider text-ball uppercase">
+              <span>Round {round.round}</span>
+              <span>{round.round === draw.rounds[0].round ? "Starts" : "Not before"} {hhmm(round.startTime)}</span>
+            </p>
+            <ul className="flex flex-col gap-2">
+              {round.games.map((game) => (
+                <li key={String(game.court)} className="flex items-start gap-3">
+                  <span className="flex w-16 shrink-0 flex-col items-center rounded-sm border-2 border-[#fff]/80 py-0.5 font-display leading-none font-extrabold uppercase">
+                    <span className="text-[10px] tracking-widest">Court</span>
+                    <span className="text-2xl">{game.court}</span>
+                  </span>
+                  <span className="min-w-0 font-display text-base leading-snug font-bold tracking-wide uppercase">
+                    <span className="block">{side(game.side1)}</span>
+                    <span className="block text-xs text-[#fff]/60">{game.singles ? "v · singles" : "v"}</span>
+                    <span className="block">{side(game.side2)}</span>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
+}
+
 export function SocialDrawPrototype({
   variant,
   draw,
   players,
+  title,
 }: {
   variant: string;
   draw: Draw;
   players: Player[];
+  title: string;
 }) {
   const yours = new Set(players.map((player) => player.playerId));
+  if (variant === "D") return <VariantD draw={draw} yours={yours} title={title} />;
   if (variant === "A") return <VariantA draw={draw} yours={yours} />;
   if (variant === "B") return <VariantB draw={draw} players={players} yours={yours} />;
   if (variant === "C") return <VariantC draw={draw} players={players} yours={yours} />;

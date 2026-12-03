@@ -4,7 +4,6 @@ import { SocialDrawCard } from "@/components/social-draw-card";
 // PROTOTYPE (branch prototype/social-draw-courts): the draw as courts, by `?variant=`.
 import { SocialDrawPrototype } from "@/components/social-draw-prototype";
 import { DRAW_VARIANTS } from "@/components/social-draw-prototype-variants";
-import { PrototypeSwitcher } from "@/components/prototype-switcher";
 import { SocialList } from "@/components/social-list";
 import { SocialReplies } from "@/components/social-replies";
 import { SocialWeekCard } from "@/components/social-week-card";
@@ -74,7 +73,7 @@ export default async function MemberWeekPage({ params, searchParams }: PageProps
 
       {prototype && draw && (
         <Card title="The draw">
-          <SocialDrawPrototype variant={variant} draw={draw} players={week.yourPlayers} />
+          <SocialDrawPrototype variant={variant} draw={draw} players={week.yourPlayers} title={week.socialName} />
         </Card>
       )}
 
@@ -137,7 +136,6 @@ export default async function MemberWeekPage({ params, searchParams }: PageProps
       <ButtonLink href={`/socials/${socialId}`} variant="ghost" className="md:self-start">
         Back to {week.socialName}
       </ButtonLink>
-      {draw && <PrototypeSwitcher variants={DRAW_VARIANTS} current={variant} />}
     </>
   );
 }
