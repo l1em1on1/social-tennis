@@ -1246,7 +1246,7 @@ export interface paths {
         get?: never;
         put: operations["MakeSocialDraw"];
         post?: never;
-        delete?: never;
+        delete: operations["RemoveSocialDraw"];
         options?: never;
         head?: never;
         patch?: never;
@@ -8002,6 +8002,61 @@ export interface operations {
         };
     };
     MakeSocialDraw: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                socialId: string;
+                date: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    RemoveSocialDraw: {
         parameters: {
             query?: never;
             header?: never;

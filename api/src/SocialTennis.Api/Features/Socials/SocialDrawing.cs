@@ -233,6 +233,16 @@ internal static class SocialDrawing
             _ => Refused("session-started", "This week's social has started, so the draw can't be made again. You can still swap names."),
         };
 
+    /// <summary>Why the draw can't be taken away now: as making it, only while the week is open, before it starts.</summary>
+    public static ProblemHttpResult? RemoveClosed(SocialSchedule schedule, SocialWeek week) =>
+        schedule.Social.EndedAt is not null ? SocialSchedule.Ended() : week.Status switch
+        {
+            SocialSessionStatus.Open => null,
+            SocialSessionStatus.Upcoming => Refused("session-not-open", "This week isn't open yet, so it has no draw to take away."),
+            SocialSessionStatus.Cancelled => Refused("session-off", "This week's social is off, so its draw stays as it is."),
+            _ => Refused("session-started", "This week's social has started, so its draw stays. You can still swap names."),
+        };
+
     /// <summary>Why the draw can't change now: its manager swaps names until the week ends, on the night too.</summary>
     public static ProblemHttpResult? ChangeClosed(SocialSchedule schedule, SocialWeek week) =>
         schedule.Social.EndedAt is not null ? SocialSchedule.Ended() : week.Status switch

@@ -116,12 +116,17 @@ public static class SocialsEndpoints
             .ProducesProblem(StatusCodes.Status409Conflict)
             .WithName(nameof(RemoveFromSocialList));
 
-        // A week's draw (#16), its manager's: made or made again, two places swapped in a round, someone waiting given
-        // a place in every round. Read with the week.
+        // A week's draw (#16), its manager's: made or made again, taken away, two places swapped in a round, someone
+        // waiting given a place in every round. Read with the week.
         social.MapPut("/sessions/{date:datetime}/draw", MakeSocialDraw.HandleAsync)
             .RequireAuthorization(Policies.SocialManager)
             .ProducesProblem(StatusCodes.Status409Conflict)
             .WithName(nameof(MakeSocialDraw));
+
+        social.MapDelete("/sessions/{date:datetime}/draw", RemoveSocialDraw.HandleAsync)
+            .RequireAuthorization(Policies.SocialManager)
+            .ProducesProblem(StatusCodes.Status409Conflict)
+            .WithName(nameof(RemoveSocialDraw));
 
         social.MapPost("/sessions/{date:datetime}/draw/rounds/{round:int}/swaps", SwapInSocialDraw.HandleAsync)
             .RequireAuthorization(Policies.SocialManager)

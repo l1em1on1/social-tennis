@@ -150,7 +150,7 @@ public partial class ManagerAccessTests(ManagerAccessTests.Factory factory) : IC
         ["PUT /socials/{socialId}/sessions/{date}/list/players/{playerId}"] = Policies.SocialManager,
         ["POST /socials/{socialId}/sessions/{date}/list/guests"] = Policies.SocialManager,
         ["DELETE /socials/{socialId}/sessions/{date}/list/{entryId}"] = Policies.SocialManager,
-        // A week's draw (#16), its manager's: made, two places swapped in a round, someone waiting given a place.
+        // A week's draw (#16), its manager's: made, taken away, two places swapped in a round, someone waiting given a place.
         ["PUT /socials/{socialId}/sessions/{date}/draw"] = Policies.SocialManager,
         ["DELETE /socials/{socialId}/sessions/{date}/draw"] = Policies.SocialManager,
         ["POST /socials/{socialId}/sessions/{date}/draw/rounds/{round}/swaps"] = Policies.SocialManager,
