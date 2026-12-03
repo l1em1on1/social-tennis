@@ -564,6 +564,8 @@ export const handlers = [
       clubId: social.clubId,
       canManage: runs,
       list: { ...list, playing: names(list.playing), waiting: names(list.waiting), maybes: names(list.maybes) },
+      // No week in the fixed data has a draw yet: the draw's screens and their data come with PR 6 (#16).
+      draw: null,
       yourPlayers: playersOf(email)
         .filter((player) => isMember(player.id, social.clubId))
         .map((player) => ({
@@ -574,6 +576,7 @@ export const handlers = [
             (e) => e.playerId === player.id && e.happyToPlaySingles,
           ),
           keptOutBy: fixtureKeptOut[social.id]?.[player.id] ?? null,
+          rounds: [],
         })),
     });
   }),

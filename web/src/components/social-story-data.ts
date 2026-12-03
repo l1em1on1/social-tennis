@@ -39,6 +39,7 @@ export function yours(
     answer,
     happyToPlaySingles: extra.singles ?? false,
     keptOutBy: extra.keptOutBy ?? null,
+    rounds: [],
   };
 }
 
@@ -71,6 +72,7 @@ export function weekOf(own: Partial<Schemas["GetSocialSessionResponse"]> = {}): 
     changed: true,
     canManage: false,
     list: CLUB_NIGHT_LIST,
+    draw: null,
     yourPlayers: [yours(PLAYERS.alex, "In"), yours(PLAYERS.sam, "Maybe")],
     ...own,
   };
