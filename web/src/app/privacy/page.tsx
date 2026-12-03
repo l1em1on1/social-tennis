@@ -54,8 +54,8 @@ export default async function PrivacyPage() {
             pick as free to play with their times, their usual week, and the date, start time and court note agreed for a game.
           </li>
           <li>
-            Each player&apos;s replies to a social&apos;s weeks (in, maybe or out, and whether they&apos;re happy to play singles), and
-            each week&apos;s list, in order.
+            Each player&apos;s replies to a social&apos;s weeks (in, maybe or out, and whether they&apos;re happy to play singles), and each
+            week&apos;s list, in order.
           </li>
           <li>The name and rating of a guest a social&apos;s manager adds to a week, for someone without an account.</li>
           <li>An email address a Manager pre-approves for a club, before that person has signed in.</li>
@@ -102,13 +102,13 @@ export default async function PrivacyPage() {
             players in their leagues or asking to join one.
           </li>
           <li>
-            Social managers: the names of the club&apos;s members, to add them to a social, and the level, gender and rating of the
-            players on the lists of the socials they run. Never an email address.
+            Social managers: the names of the club&apos;s members, to add them to a social, and the level, gender and rating of the players
+            on the lists of the socials they run. Never an email address.
           </li>
           <li>
             Other members: players&apos; names in clubs and leagues, and their games and scores. A league says who runs it, by name. A
-            game&apos;s agreed date, start time and court note are seen by its league. Each week of a social shows its list by name,
-            guests included, to the club.
+            game&apos;s agreed date, start time and court note are seen by its league. Each week of a social shows its list by name, guests
+            included, to the club.
           </li>
           <li>
             The other players in a game: the days and times that suit everyone in it, which shows them where your free times overlap with
@@ -130,16 +130,16 @@ export default async function PrivacyPage() {
         <p>
           While you use the app. An account with no sign-in for 24 months is deleted, in the way described below: we record when you last
           signed in for that. An account you have never signed in to is kept, as when a manager adds you and records your scores. A
-          guest&apos;s name is kept with their social&apos;s week for 24 months, then shown as &ldquo;Guest&rdquo;. Backups of the
-          database are kept for up to three weeks.
+          guest&apos;s name is kept with their social&apos;s week for 24 months, then shown as &ldquo;Guest&rdquo;. Backups of the database
+          are kept for up to three weeks.
         </p>
       </Section>
 
       <Section title="Seeing, correcting or deleting your data">
         <p>
           Email {contact}, and we&apos;ll do it. When an account is deleted, its login goes, and its players are kept as &ldquo;Former
-          player&rdquo;, so other members&apos; results stay correct. The days they picked and their usual week go, and so do their
-          replies to socials still to come; on socials already played they stay, as &ldquo;Former player&rdquo;.
+          player&rdquo;, so other members&apos; results stay correct. The days they picked and their usual week go, and so do their replies
+          to socials still to come; on socials already played they stay, as &ldquo;Former player&rdquo;.
         </p>
       </Section>
 

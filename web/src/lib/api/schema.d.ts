@@ -1140,6 +1140,102 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/socials/{socialId}/sessions/{date}/replies/{playerId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["ReplyToSocialSession"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/socials/{socialId}/sessions/{date}/addable-players": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GetSocialAddablePlayers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/socials/{socialId}/sessions/{date}/list": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["ReorderSocialList"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/socials/{socialId}/sessions/{date}/list/players/{playerId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["AddPlayerToSocialList"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/socials/{socialId}/sessions/{date}/list/guests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["AddGuestToSocialList"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/socials/{socialId}/sessions/{date}/list/{entryId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["RemoveFromSocialList"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1159,6 +1255,15 @@ export interface components {
             /** Format: uuid */
             playerId: string;
             name: string;
+        };
+        AddGuestToSocialListRequest: {
+            name: string;
+            /** Format: int32 */
+            rating?: null | number | string;
+        };
+        AddGuestToSocialListResponse: {
+            /** Format: uuid */
+            id: string;
         };
         ArrangeGameRequest: {
             /** Format: uuid */
@@ -1607,6 +1712,10 @@ export interface components {
             players: components["schemas"]["PlayerSummary"][];
             page: components["schemas"]["PageInfo"];
         };
+        GetSocialAddablePlayersResponse: {
+            players: components["schemas"]["SocialAddablePlayer"][];
+            page: components["schemas"]["PageInfo"];
+        };
         GetSocialResponse: {
             /** Format: uuid */
             id: string;
@@ -1665,6 +1774,8 @@ export interface components {
             status: components["schemas"]["SocialSessionStatus"];
             changed: boolean;
             canManage: boolean;
+            list: components["schemas"]["SocialSessionList"];
+            yourPlayers: components["schemas"]["SocialSessionPlayer"][];
         };
         GetSocialSessionsResponse: {
             sessions: components["schemas"]["SocialSessionSummary"][];
@@ -2110,6 +2221,14 @@ export interface components {
         RenameLeagueRequest: {
             name: string;
         };
+        ReorderSocialListRequest: {
+            order: string[];
+        };
+        ReplyToSocialSessionRequest: {
+            answer: components["schemas"]["SocialAnswer"];
+            /** @default false */
+            happyToPlaySingles: boolean;
+        };
         /** @enum {unknown} */
         RiverStart: "ByLevel" | "AtRandom" | null;
         /** @enum {unknown} */
@@ -2183,13 +2302,58 @@ export interface components {
             /** Format: time */
             to: null | string;
         };
+        SocialAddablePlayer: {
+            /** Format: uuid */
+            playerId: string;
+            name: string;
+            email: null | string;
+        };
+        /** @enum {unknown} */
+        SocialAnswer: "In" | "Maybe" | "Out" | null;
         /** @enum {unknown} */
         SocialFormat: "FullRedraw" | "NeighbouringCourts" | "UpAndDownTheRiver";
+        /** @enum {unknown} */
+        SocialLimit: "Levels" | "NoLevel" | "Gender" | null;
+        SocialListDetails: {
+            /** Format: int32 */
+            level: null | number | string;
+            gender: null | components["schemas"]["PlayerGender"];
+            /** Format: int32 */
+            rating: number | string;
+            genderUnset: boolean;
+        };
+        SocialListEntry: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            playerId: null | string;
+            name: string;
+            guest: boolean;
+            happyToPlaySingles: boolean;
+            details: null | components["schemas"]["SocialListDetails"];
+        };
         SocialManagerSummary: {
             /** Format: uuid */
             userId: string;
             name: null | string;
             email: null | string;
+        };
+        SocialSessionList: {
+            playing: components["schemas"]["SocialListEntry"][];
+            waiting: components["schemas"]["SocialListEntry"][];
+            maybes: components["schemas"]["SocialListEntry"][];
+            /** Format: int32 */
+            doublesCourts: number | string;
+            /** Format: int32 */
+            singlesCourts: number | string;
+        };
+        SocialSessionPlayer: {
+            /** Format: uuid */
+            playerId: string;
+            name: string;
+            answer: null | components["schemas"]["SocialAnswer"];
+            happyToPlaySingles: boolean;
+            keptOutBy: null | components["schemas"]["SocialLimit"];
         };
         /** @enum {unknown} */
         SocialSessionStatus: "Upcoming" | "Open" | "Started" | "Ended" | "Cancelled";
@@ -7319,6 +7483,364 @@ export interface operations {
             path: {
                 socialId: string;
                 date: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    ReplyToSocialSession: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                socialId: string;
+                date: string;
+                playerId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReplyToSocialSessionRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    GetSocialAddablePlayers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                socialId: string;
+                date: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GetSocialAddablePlayersResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ReorderSocialList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                socialId: string;
+                date: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReorderSocialListRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    AddPlayerToSocialList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                socialId: string;
+                date: string;
+                playerId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    AddGuestToSocialList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                socialId: string;
+                date: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddGuestToSocialListRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AddGuestToSocialListResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    RemoveFromSocialList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                socialId: string;
+                date: string;
+                entryId: string;
             };
             cookie?: never;
         };
