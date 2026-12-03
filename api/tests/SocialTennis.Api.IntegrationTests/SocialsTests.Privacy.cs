@@ -2,6 +2,9 @@ using System.Net;
 using System.Net.Http.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
+using SocialTennis.Api.Accounts;
+using SocialTennis.Api.Authentication;
 using SocialTennis.Api.Data;
 using SocialTennis.Api.Domain;
 using SocialTennis.Api.Jobs;
@@ -108,5 +111,49 @@ public partial class SocialsTests
 
         Assert.Equal(["Former player", "Bob"], await InNamesAsync(manager, created.Id, Today));
         Assert.Equal(["Bob"], await InNamesAsync(manager, created.Id, Week(1)));
+    }
+
+    [Fact]
+    public async Task Deleting_accounts_one_after_another_reads_each_Socials_weeks_as_they_are_then()
+    {
+        var (clubId, manager) = await ClubAsync();
+        var created = await CreatedAsync(manager, clubId);
+        var ann = await MemberAsync(manager, clubId, "Ann");
+        var bob = await MemberAsync(manager, clubId, "Bob");
+        await RepliedAsync(ann, created.Id, Today, "In");
+        await RepliedAsync(bob, created.Id, Today, "In");
+        await using var scope = factory.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<TennisDbContext>();
+        var auth = scope.ServiceProvider.GetRequiredService<IOptions<AuthOptions>>().Value;
+
+        // One context for each account in turn, as the retention job has. Between the two, today's week moves to 18:30, and starts.
+        factory.Clock.Now = London(Today, 18, 0);
+        Assert.Equal(
+            AccountDeletion.Outcome.Deleted,
+            await AccountDeletion.DeleteAsync(db, auth, ann.UserId, null, factory.Clock.Now, CancellationToken.None));
+        (await EditWeekAsync(manager, created.Id, Today, With(WeekSettings(), ("startTime", "18:30")))).EnsureSuccessStatusCode();
+        factory.Clock.Now = London(Today, 18, 45);
+        Assert.Equal(
+            AccountDeletion.Outcome.Deleted,
+            await AccountDeletion.DeleteAsync(db, auth, bob.UserId, null, factory.Clock.Now, CancellationToken.None));
+
+        // Ann's went, from a week still to come; Bob's stays, on one that had started.
+        Assert.Equal(["Former player"], await InNamesAsync(manager, created.Id, Today));
+    }
+
+    [Fact]
+    public async Task A_Former_player_on_a_one_gender_Social_isnt_marked_as_gender_unset()
+    {
+        var (clubId, manager) = await ClubAsync();
+        var created = await CreatedAsync(manager, clubId, With(Settings("Ladies' Night"), ("gender", "Female")));
+        var wyn = await MemberAsync(manager, clubId, "Wyn", PlayerGender.Female);
+        await RepliedAsync(wyn, created.Id, Today, "In");
+
+        factory.Clock.Now = London(Today, 19, 30);
+        (await (await factory.AdminClientAsync()).DeleteAsync($"/users/{wyn.UserId}")).EnsureSuccessStatusCode();
+
+        // Deleting the account cleared her gender; she had one when she replied.
+        var entry = Assert.Single(await InsAsync(manager, created.Id, Today));
+        Assert.Equal(("Former player", false), (entry.Name, entry.Details!.GenderUnset));
     }
 }

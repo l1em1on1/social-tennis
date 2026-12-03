@@ -54,15 +54,28 @@ internal sealed record SocialSchedule(Social Social, SocialWeeks Weeks)
             $"SELECT pg_advisory_xact_lock({LockClass}, hashtext({socialId.ToString()}))", cancellationToken);
 
     /// <summary>The Social and every week of it with a row, tracked to change them; none if it isn't there.</summary>
-    public static async Task<SocialSchedule?> LoadAsync(TennisDbContext db, Guid socialId, CancellationToken cancellationToken)
+    public static Task<SocialSchedule?> LoadAsync(TennisDbContext db, Guid socialId, CancellationToken cancellationToken) =>
+        LoadAsync(db, socialId, tracked: true, cancellationToken);
+
+    /// <summary>
+    /// The same, as it is in the database now and untracked: for a caller that changes nothing on them and may read
+    /// again in the same context, as account deletion does for one account after another in the retention job. A
+    /// tracked read would give back the entities of the first read, as they were then.
+    /// </summary>
+    public static Task<SocialSchedule?> ReadAsync(TennisDbContext db, Guid socialId, CancellationToken cancellationToken) =>
+        LoadAsync(db, socialId, tracked: false, cancellationToken);
+
+    private static async Task<SocialSchedule?> LoadAsync(TennisDbContext db, Guid socialId, bool tracked, CancellationToken cancellationToken)
     {
-        var social = await db.Socials.Include(s => s.Club).SingleOrDefaultAsync(s => s.Id == socialId, cancellationToken);
+        var socials = tracked ? db.Socials : db.Socials.AsNoTracking();
+        var social = await socials.Include(s => s.Club).SingleOrDefaultAsync(s => s.Id == socialId, cancellationToken);
         if (social is null)
         {
             return null;
         }
 
-        var rows = await db.SocialSessions.Where(r => r.SocialId == socialId).ToListAsync(cancellationToken);
+        var sessions = tracked ? db.SocialSessions : db.SocialSessions.AsNoTracking();
+        var rows = await sessions.Where(r => r.SocialId == socialId).ToListAsync(cancellationToken);
         return new SocialSchedule(social, new SocialWeeks(social, rows, social.Club.TimeZone));
     }
 

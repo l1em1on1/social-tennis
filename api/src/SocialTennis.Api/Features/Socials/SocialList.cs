@@ -38,6 +38,8 @@ internal static class SocialList
                 r.Player.Level,
                 r.Player.Gender,
                 Rating = (int?)r.Player.Rating,
+                // A Former player is held by nobody (#116): deleting the account cleared their gender.
+                Held = r.Player.UserId != null,
             })
             .ToListAsync(cancellationToken);
 
@@ -56,7 +58,7 @@ internal static class SocialList
                         name.Level,
                         name.Gender,
                         name.Rating ?? name.GuestRating ?? Player.DefaultRating,
-                        !guest && name.Gender is null && social.Gender is not null)
+                        name.Held && name.Gender is null && social.Gender is not null)
                     : null);
         }
 
