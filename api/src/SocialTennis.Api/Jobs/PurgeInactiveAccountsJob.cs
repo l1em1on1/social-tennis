@@ -3,13 +3,15 @@ using Microsoft.Extensions.Options;
 using SocialTennis.Api.Accounts;
 using SocialTennis.Api.Authentication;
 using SocialTennis.Api.Data;
+using SocialTennis.Api.Domain;
 
 namespace SocialTennis.Api.Jobs;
 
 /// <summary>
-/// Deletes the accounts nobody has signed in to for 24 months (#117, ADR-0024),
-/// through the same path as an Admin's delete (<see cref="AccountDeletion"/>):
-/// their Players become Former players, and every result stays.
+/// The daily 24-month retention job (ADR-0024). It deletes the accounts nobody has signed in to for 24 months (#117),
+/// through the same path as an Admin's delete (<see cref="AccountDeletion"/>): their Players become Former players,
+/// and every result stays. And it forgets the names of guests on Social weeks more than 24 months ago (#15): the list
+/// then calls each one "Guest".
 /// </summary>
 /// <remarks>
 /// <list type="bullet">
@@ -17,9 +19,11 @@ namespace SocialTennis.Api.Jobs;
 /// and record their scores, so a regular player may never sign in.</item>
 /// <item><b>An Admin is never deleted by it</b> when that would leave nobody able to act: the deletion
 /// path refuses, as it does for an Admin.</item>
+/// <item><b>Guests' names are here, not in a job of their own:</b> the same 24 months, on the same daily schedule,
+/// with no other cron entry to deploy (ADR-0038's implementation notes).</item>
 /// </list>
-/// Idempotent: a deleted account is gone, and one kept is kept again. The time comes from the
-/// injected clock (ADR-0016). Someone who signs in while it runs stays: the deletion checks the
+/// Idempotent: a deleted account is gone, and one kept is kept again; a name forgotten stays forgotten. The time
+/// comes from the injected clock (ADR-0016). Someone who signs in while it runs stays: the deletion checks the
 /// last sign-in again under the email's sign-in lock.
 /// </remarks>
 public sealed class PurgeInactiveAccountsJob(
@@ -43,7 +47,8 @@ public sealed class PurgeInactiveAccountsJob(
         var (deleted, kept) = (0, 0);
         foreach (var userId in due)
         {
-            var outcome = await AccountDeletion.DeleteAsync(db, auth.Value, userId, null, cancellationToken, lastSignedInBefore: before);
+            var outcome = await AccountDeletion.DeleteAsync(
+                db, auth.Value, userId, null, clock.GetUtcNow(), cancellationToken, lastSignedInBefore: before);
             if (outcome == AccountDeletion.Outcome.Deleted)
             {
                 deleted++;
@@ -57,5 +62,13 @@ public sealed class PurgeInactiveAccountsJob(
 
         logger.LogInformation(
             "Deleted {Deleted} accounts with no sign-in since before {Before}; kept {Kept}.", deleted, before, kept);
+
+        // A guest's name is kept with their week for 24 months: by its date, so a day either side of the Club's zone
+        // makes no difference worth a lookup.
+        var weeksBefore = DateOnly.FromDateTime(clock.GetUtcNow().AddMonths(-SocialReply.GuestNameMonths).UtcDateTime);
+        var forgotten = await db.SocialReplies
+            .Where(r => r.GuestName != null && r.Date < weeksBefore)
+            .ExecuteUpdateAsync(set => set.SetProperty(r => r.GuestName, (string?)null), cancellationToken);
+        logger.LogInformation("Forgot the names of {Forgotten} guests on Social weeks before {Before}.", forgotten, weeksBefore);
     }
 }

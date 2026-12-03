@@ -24,9 +24,10 @@ public static class DeleteUser
         ClaimsPrincipal user,
         TennisDbContext db,
         IOptions<AuthOptions> authOptions,
+        TimeProvider clock,
         CancellationToken cancellationToken)
     {
-        var outcome = await AccountDeletion.DeleteAsync(db, authOptions.Value, userId, user.UserId(), cancellationToken);
+        var outcome = await AccountDeletion.DeleteAsync(db, authOptions.Value, userId, user.UserId(), clock.GetUtcNow(), cancellationToken);
         return outcome switch
         {
             AccountDeletion.Outcome.Deleted => TypedResults.NoContent(),

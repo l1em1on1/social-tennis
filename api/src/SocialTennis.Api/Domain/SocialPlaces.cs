@@ -22,6 +22,24 @@ public sealed record SocialPlaces(int Playing, int DoublesCourts, int SinglesCou
     /// <param name="happyToPlaySingles">Each In, top of the list first: whether they said "Happy to play singles".</param>
     public static SocialPlaces Of(SocialSingles singles, int courts, IReadOnlyList<bool> happyToPlaySingles)
     {
-        throw new NotImplementedException();
+        var count = happyToPlaySingles.Count;
+        if (singles == SocialSingles.Only)
+        {
+            var singlesCourts = Math.Min(courts, count / 2);
+            return new SocialPlaces(singlesCourts * 2, 0, singlesCourts);
+        }
+
+        var doublesCourts = Math.Min(courts, count / 4);
+        var placed = doublesCourts * 4;
+        if (singles == SocialSingles.Allowed
+            && doublesCourts < courts
+            && count - placed == 2
+            && happyToPlaySingles[placed]
+            && happyToPlaySingles[placed + 1])
+        {
+            return new SocialPlaces(placed + 2, doublesCourts, 1);
+        }
+
+        return new SocialPlaces(placed, doublesCourts, 0);
     }
 }

@@ -21,10 +21,14 @@ internal sealed record SocialSchedule(Social Social, SocialWeeks Weeks)
     public static async Task<IDbContextTransaction> LockAsync(TennisDbContext db, Guid socialId, CancellationToken cancellationToken)
     {
         var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
-        await db.Database.ExecuteSqlAsync(
-            $"SELECT pg_advisory_xact_lock({LockClass}, hashtext({socialId.ToString()}))", cancellationToken);
+        await TakeLockAsync(db, socialId, cancellationToken);
         return transaction;
     }
+
+    /// <summary>The same lock, in a transaction already open: for account deletion, which takes several.</summary>
+    public static async Task TakeLockAsync(TennisDbContext db, Guid socialId, CancellationToken cancellationToken) =>
+        await db.Database.ExecuteSqlAsync(
+            $"SELECT pg_advisory_xact_lock({LockClass}, hashtext({socialId.ToString()}))", cancellationToken);
 
     /// <summary>The Social and every week of it with a row, tracked to change them; none if it isn't there.</summary>
     public static async Task<SocialSchedule?> LoadAsync(TennisDbContext db, Guid socialId, CancellationToken cancellationToken)
@@ -89,4 +93,22 @@ internal sealed record SocialSchedule(Social Social, SocialWeeks Weeks)
             statusCode: StatusCodes.Status409Conflict,
             type: "session-cancelled",
             title: "This week is cancelled. Bring it back first, then open it.");
+
+    /// <summary>
+    /// Why a week's list can't change now, by a reply or by its manager: none while the week is open. Replies close
+    /// at the start, and a cancelled week keeps its list as it was.
+    /// </summary>
+    public ProblemHttpResult? ListClosed(SocialWeek week) => Social.EndedAt is not null ? Ended() : week.Status switch
+    {
+        SocialSessionStatus.Open => null,
+        SocialSessionStatus.Upcoming => TypedResults.Problem(
+            statusCode: StatusCodes.Status409Conflict,
+            type: "session-not-open",
+            title: "This week isn't open for replies yet."),
+        SocialSessionStatus.Cancelled => TypedResults.Problem(
+            statusCode: StatusCodes.Status409Conflict,
+            type: "session-off",
+            title: "This week's social is off, so its list can't change."),
+        _ => Started(),
+    };
 }

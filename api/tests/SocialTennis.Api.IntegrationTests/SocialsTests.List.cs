@@ -298,7 +298,7 @@ public partial class SocialsTests
         // The Social's manager, and the Club's, see the details; never an email.
         foreach (var runs in new[] { sam.Client, manager })
         {
-            var entry = Assert.Single((await ListAsync(runs, created.Id, Today)).Playing);
+            var entry = Assert.Single(await InsAsync(runs, created.Id, Today));
             Assert.Equal(new SocialListDetails(4, PlayerGender.Female, 25, false), entry.Details);
             Assert.DoesNotContain("@", await runs.GetStringAsync($"/socials/{created.Id}/sessions/{Iso(Today)}"));
         }
@@ -306,7 +306,7 @@ public partial class SocialsTests
         // A member, another Social's manager and a League manager see names alone.
         foreach (var sees in new[] { ann.Client, kim.Client, lee.Client })
         {
-            var entry = Assert.Single((await ListAsync(sees, created.Id, Today)).Playing);
+            var entry = Assert.Single(await InsAsync(sees, created.Id, Today));
             Assert.Equal(("Ann", (SocialListDetails?)null), (entry.Name, entry.Details));
         }
 

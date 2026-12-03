@@ -49,11 +49,14 @@ public partial class SocialsTests
 
         await RepliedAsync(ann, created.Id, Today, "In");
         Assert.Equal(SocialAnswer.In, (await YourAsync(ann, created.Id, Today)).Answer);
-        Assert.Equal(["Ann Reply"], (await ListAsync(manager, created.Id, Today)).Playing.Select(e => e.Name));
-
-        await RepliedAsync(ann, created.Id, Today, "Maybe");
+        // On the list, but one In alone can't fill a court of four: she waits.
         var list = await ListAsync(manager, created.Id, Today);
         Assert.Empty(list.Playing);
+        Assert.Equal(["Ann Reply"], list.Waiting.Select(e => e.Name));
+
+        await RepliedAsync(ann, created.Id, Today, "Maybe");
+        list = await ListAsync(manager, created.Id, Today);
+        Assert.Empty(list.Playing.Concat(list.Waiting));
         Assert.Equal(["Ann Reply"], list.Maybes.Select(e => e.Name));
 
         await RepliedAsync(ann, created.Id, Today, "Out");
@@ -61,8 +64,10 @@ public partial class SocialsTests
         list = await ListAsync(manager, created.Id, Today);
         Assert.Empty(list.Playing.Concat(list.Waiting).Concat(list.Maybes));
 
-        // Not an answer there is.
-        Assert.Equal(["answer"], await ErrorKeysAsync(await ReplyAsync(ann, created.Id, Today, "Perhaps")));
+        // Not an answer there is: a name doesn't bind, and a number is checked.
+        Assert.Equal(HttpStatusCode.BadRequest, (await ReplyAsync(ann, created.Id, Today, "Perhaps")).StatusCode);
+        Assert.Equal(["answer"], await ErrorKeysAsync(await ann.Client.PutAsJsonAsync(
+            $"/socials/{created.Id}/sessions/{Iso(Today)}/replies/{ann.PlayerId}", new { answer = 9 })));
     }
 
     [Fact]
@@ -95,7 +100,7 @@ public partial class SocialsTests
         await RepliedAsync(ann, created.Id, Today, "In");
 
         Assert.Null((await YourAsync(ann, created.Id, Week(1))).Answer);
-        Assert.Empty((await ListAsync(manager, created.Id, Week(1))).Playing);
+        Assert.Empty(await InsAsync(manager, created.Id, Week(1)));
     }
 
     [Fact]
@@ -152,7 +157,7 @@ public partial class SocialsTests
 
         // Their own, then: the only name on the list.
         await RepliedAsync(ann, created.Id, Today, "In");
-        Assert.Equal(["Ann Reply"], (await ListAsync(manager, created.Id, Today)).Playing.Select(e => e.Name));
+        Assert.Equal(["Ann Reply"], await InNamesAsync(manager, created.Id, Today));
     }
 
     [Fact]
@@ -199,7 +204,7 @@ public partial class SocialsTests
         Assert.Null((await YourAsync(fits, created.Id, Today)).KeptOutBy);
         await RepliedAsync(low, created.Id, Today, "Out");
 
-        Assert.Equal(["Fay Fits"], (await ListAsync(manager, created.Id, Today)).Playing.Select(e => e.Name));
+        Assert.Equal(["Fay Fits"], await InNamesAsync(manager, created.Id, Today));
     }
 
     [Fact]
@@ -220,8 +225,8 @@ public partial class SocialsTests
         // The manager sees whose gender isn't set; members see names alone.
         Assert.Equal(
             [("Wyn Woman", (PlayerGender?)PlayerGender.Female, false), ("Uri Unset", null, true)],
-            (await ListAsync(manager, created.Id, Today)).Playing.Select(e => (e.Name, e.Details!.Gender, e.Details.GenderUnset)));
-        Assert.All((await ListAsync(woman.Client, created.Id, Today)).Playing, e => Assert.Null(e.Details));
+            (await InsAsync(manager, created.Id, Today)).Select(e => (e.Name, e.Details!.Gender, e.Details.GenderUnset)));
+        Assert.All(await InsAsync(woman.Client, created.Id, Today), e => Assert.Null(e.Details));
     }
 
     [Fact]
@@ -252,7 +257,7 @@ public partial class SocialsTests
 
         Assert.Equal(HttpStatusCode.NoContent, (await UpdateAsync(manager, created.Id, With(Settings(), ("gender", "Female")))).StatusCode);
 
-        Assert.Equal(["Max Male"], (await ListAsync(manager, created.Id, Today)).Playing.Select(e => e.Name));
+        Assert.Equal(["Max Male"], await InNamesAsync(manager, created.Id, Today));
         Assert.Equal(SocialLimit.Gender, (await YourAsync(man, created.Id, Today)).KeptOutBy);
     }
 }

@@ -1,15 +1,24 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Http.HttpResults;
+using Microsoft.EntityFrameworkCore;
 using SocialTennis.Api.Access;
+using SocialTennis.Api.Authentication;
 using SocialTennis.Api.Data;
+using SocialTennis.Api.Domain;
 using SocialTennis.Api.Features.Socials.Contracts;
 
 namespace SocialTennis.Api.Features.Socials;
 
 /// <summary>
-/// One week of a Social (#15): its settings, its note and where it is. A date that isn't one of its weeks (another
-/// weekday, before its first, more than a year ahead, or after it ended) is a 404.
+/// One week of a Social (#15): its settings, its note and where it is, its list, and the caller's Players' replies. A
+/// date that isn't one of its weeks (another weekday, before its first, more than a year ahead, or after it ended) is a
+/// 404.
 /// </summary>
+/// <remarks>
+/// Whoever sees the Social sees the list by name, guests included; those who run it see each name's Level, gender and
+/// Rating too, and whose gender isn't set where the Social is for one gender, never an email (ADR-0024). Each of the
+/// caller's Players in the Club comes with their reply and the limit, if any, that keeps them from replying In or Maybe.
+/// </remarks>
 public static class GetSocialSession
 {
     public static async Task<Results<Ok<GetSocialSessionResponse>, NotFound>> HandleAsync(
@@ -29,6 +38,25 @@ public static class GetSocialSession
 
         var social = schedule.Social;
         var settings = week.Settings;
+        var runs = await access.RunsSocialAsync(user, socialId, cancellationToken);
+        var userId = user.UserId();
+        var yours = await db.ClubMemberships
+            .Where(m => m.ClubId == social.ClubId && m.Status == ClubMembershipStatus.Active && m.Player.UserId == userId)
+            .OrderBy(m => m.Player.CreatedAt)
+            .ThenBy(m => m.PlayerId)
+            .Select(m => new
+            {
+                m.PlayerId,
+                m.Player.Name,
+                m.Player.Level,
+                m.Player.Gender,
+                Reply = db.SocialReplies
+                    .Where(r => r.SocialId == socialId && r.Date == week.Date && r.PlayerId == m.PlayerId)
+                    .Select(r => new { r.Answer, r.HappyToPlaySingles })
+                    .FirstOrDefault(),
+            })
+            .ToListAsync(cancellationToken);
+
         return TypedResults.Ok(new GetSocialSessionResponse(
             social.Id,
             social.Name,
@@ -45,8 +73,9 @@ public static class GetSocialSession
             week.Note,
             week.Status,
             week.Changed,
-            await access.RunsSocialAsync(user, socialId, cancellationToken),
-            new SocialSessionList([], [], [], 0, 0),
-            []));
+            runs,
+            await SocialList.ReadAsync(db, social, week, runs, cancellationToken),
+            [.. yours.Select(p => new SocialSessionPlayer(
+                p.PlayerId, p.Name, p.Reply?.Answer, p.Reply?.HappyToPlaySingles ?? false, social.KeepsOut(p.Level, p.Gender)))]));
     }
 }
