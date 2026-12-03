@@ -47,7 +47,7 @@ internal static class LeagueLadder
             statusCode: StatusCodes.Status409Conflict,
             type: "on-the-ladder",
             title: "This Team is on the League's ladder.",
-            detail: "Once the League has started, a Team on its ladder stays together and in the League. Leaving it is a Withdrawal, which isn't built yet.");
+            detail: "Once the League has started, a Team on its ladder stays together and in the League. To take it out, withdraw it: it leaves the ladder when the Stage closes.");
 
     /// <summary>
     /// Why this League can't start, or null if it can (apart from who is in

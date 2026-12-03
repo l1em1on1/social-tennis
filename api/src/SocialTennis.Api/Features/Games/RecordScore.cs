@@ -20,8 +20,8 @@ namespace SocialTennis.Api.Features.Games;
 /// <list type="bullet">
 /// <item>No such Game: 404.</item>
 /// <item>A Game with a Score: 409 <c>already-scored</c>, also when a Player enters one at the same time. Change one with an override.</item>
-/// <item>A Game marked not played: 409 <c>not-played</c>; undo that first.</item>
 /// <item>A Game whose Stage has closed: 409 <c>stage-closed</c>.</item>
+/// <item>A Game marked not played: 409 <c>not-played</c>; undo that first.</item>
 /// <item>The format and date rules of entering one: 400 under the wire name.</item>
 /// </list>
 /// </remarks>
