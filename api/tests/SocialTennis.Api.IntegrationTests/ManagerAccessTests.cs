@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
@@ -15,6 +16,7 @@ using SocialTennis.Api.Features.Auth.Contracts;
 using SocialTennis.Api.Features.Clubs.Contracts;
 using SocialTennis.Api.Features.Leagues.Contracts;
 using SocialTennis.Api.Features.Players.Contracts;
+using SocialTennis.Api.Features.Socials.Contracts;
 
 namespace SocialTennis.Api.IntegrationTests;
 
@@ -125,6 +127,21 @@ public partial class ManagerAccessTests(ManagerAccessTests.Factory factory) : IC
         ["POST /games/{gameId}/score/record"] = Policies.LeagueManager,
         ["PUT /games/{gameId}/not-played"] = Policies.LeagueManager,
         ["DELETE /games/{gameId}/not-played"] = Policies.LeagueManager,
+
+        // Socials (#15): seen by the Club's members, run by its Social managers and managers.
+        ["GET /clubs/{clubId}/socials"] = Policies.SocialViewer,
+        ["POST /clubs/{clubId}/socials"] = Policies.SocialCreator,
+        ["GET /socials/{socialId}"] = Policies.SocialViewer,
+        ["PUT /socials/{socialId}"] = Policies.SocialManager,
+        ["POST /socials/{socialId}/end"] = Policies.SocialManager,
+        ["PUT /socials/{socialId}/managers/{userId}"] = Policies.SocialClubManager,
+        ["DELETE /socials/{socialId}/managers/{userId}"] = Policies.SocialClubManager,
+        ["GET /socials/{socialId}/sessions"] = Policies.SocialViewer,
+        ["GET /socials/{socialId}/sessions/{date}"] = Policies.SocialViewer,
+        ["PUT /socials/{socialId}/sessions/{date}"] = Policies.SocialManager,
+        ["PUT /socials/{socialId}/sessions/{date}/cancelled"] = Policies.SocialManager,
+        ["DELETE /socials/{socialId}/sessions/{date}/cancelled"] = Policies.SocialManager,
+        ["PUT /socials/{socialId}/sessions/{date}/open"] = Policies.SocialManager,
     };
 
     [Fact]
@@ -187,17 +204,22 @@ public partial class ManagerAccessTests(ManagerAccessTests.Factory factory) : IC
         (_, "an Admin") => Allowed,
         (Policies.Admin, _) => HttpStatusCode.Forbidden,
         (_, "the Club's manager") => Allowed,
-        (Policies.AnyManager, "another Club's manager" or TheLeaguesManager or AnotherLeaguesManager or RoleHolder) => Allowed,
+        (Policies.AnyManager, "another Club's manager") => Allowed,
+        // Any role in the Club is standing there (#15): a Social manager's lists the Club, and no League of it.
+        (Policies.AnyManager or Policies.ClubStaff, TheLeaguesManager or AnotherLeaguesManager or RoleHolder or SocialRoleHolder
+            or TheSocialsManager or AnotherSocialsManager) => Allowed,
         // Nothing to hide: the route names nothing.
         (Policies.AnyManager, _) => HttpStatusCode.Forbidden,
-        (Policies.ClubStaff, TheLeaguesManager or AnotherLeaguesManager or RoleHolder) => Allowed,
         (Policies.LeagueCreator, RoleHolder) => Allowed,
         (Policies.LeagueManager, TheLeaguesManager) => Allowed,
+        // A Club's Socials are its members', and its Social managers' (#15). A League manager gets nothing new.
+        (Policies.SocialViewer, "a member" or SocialRoleHolder or TheSocialsManager or AnotherSocialsManager) => Allowed,
+        (Policies.SocialCreator, SocialRoleHolder or TheSocialsManager or AnotherSocialsManager) => Allowed,
+        (Policies.SocialManager, TheSocialsManager) => Allowed,
         // They can see what they asked about, or they can't (ADR-0017).
-        (_, "a member" or TheLeaguesManager or AnotherLeaguesManager or RoleHolder) => HttpStatusCode.Forbidden,
+        (_, "a member" or TheLeaguesManager or AnotherLeaguesManager or RoleHolder or SocialRoleHolder or TheSocialsManager
+            or AnotherSocialsManager) => HttpStatusCode.Forbidden,
         (Policies.LeagueManager or Policies.LeagueClubManager, "a participant who left the Club") => HttpStatusCode.Forbidden,
-        // Everything else, a Social manager among them: their role gives them nothing yet (#15), so with no Player in
-        // the Club they are as much an outsider as anyone.
         _ => HttpStatusCode.NotFound,
     };
 
@@ -205,16 +227,20 @@ public partial class ManagerAccessTests(ManagerAccessTests.Factory factory) : IC
     private const string TheLeaguesManager = "the League's manager";
     private const string AnotherLeaguesManager = "another League's manager";
     private const string RoleHolder = "a League manager with no League";
-    private const string SocialRoleHolder = "a Social manager";
+    private const string SocialRoleHolder = "a Social manager with no Social";
+    private const string TheSocialsManager = "the Social's manager";
+    private const string AnotherSocialsManager = "another Social's manager";
 
     [Fact]
     public async Task What_isnt_there_answers_as_what_is_hidden_does()
     {
         var world = await WorldAsync();
-        var gone = world.Ids.Keys.Where(k => k != "role").ToDictionary(k => k, _ => Guid.NewGuid().ToString());
+        var gone = world.Ids.Keys.Where(k => k is not ("role" or "date")).ToDictionary(k => k, _ => Guid.NewGuid().ToString());
+        // A week's date stays a date, so its route is found: what isn't there is the Social it's a week of.
+        gone["date"] = world.Ids["date"];
         foreach (var (operation, policy) in Operations.Where(o => o.Value is not (Anonymous or SignedIn or Policies.Admin or Policies.AnyManager)))
         {
-            foreach (var who in new[] { "the Club's manager", TheLeaguesManager, RoleHolder, SocialRoleHolder, "a member", "an outsider" })
+            foreach (var who in new[] { "the Club's manager", TheLeaguesManager, RoleHolder, SocialRoleHolder, TheSocialsManager, "a member", "an outsider" })
             {
                 Assert.Equal((operation, who, HttpStatusCode.NotFound), (operation, who, await AskAsync(world.Callers[who], operation, gone)));
             }
@@ -284,6 +310,8 @@ public partial class ManagerAccessTests(ManagerAccessTests.Factory factory) : IC
         var roleHolder = await LeftTheClubAsync(manager, clubId, "Role Holder", id => manager.PutAsync($"/clubs/{clubId}/league-managers/{id}", null));
         var socialRoleHolder = await LeftTheClubAsync(
             manager, clubId, "Social Holder", id => manager.PutAsync($"/clubs/{clubId}/social-managers/{id}", null));
+        var (socialsManager, socialId, firstDate) = await SocialManagerWhoLeftAsync(manager, clubId, "Social Boss");
+        var (othersSocialManager, _, _) = await SocialManagerWhoLeftAsync(manager, clubId, "Other Social Boss");
 
         return new World(
             new Dictionary<string, HttpClient>
@@ -297,6 +325,8 @@ public partial class ManagerAccessTests(ManagerAccessTests.Factory factory) : IC
                 [AnotherLeaguesManager] = othersManager,
                 [RoleHolder] = roleHolder,
                 [SocialRoleHolder] = socialRoleHolder,
+                [TheSocialsManager] = socialsManager,
+                [AnotherSocialsManager] = othersSocialManager,
                 ["a participant who left the Club"] = gone,
                 ["an outsider"] = await factory.CreateSignedInClientAsync(),
             },
@@ -307,7 +337,32 @@ public partial class ManagerAccessTests(ManagerAccessTests.Factory factory) : IC
                 ["gameId"] = ladder.Divisions.Single().Games.Single().Id.ToString(),
                 ["playerId"] = playerId.ToString(),
                 ["role"] = "Admin",
+                ["socialId"] = socialId.ToString(),
+                ["date"] = firstDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
             });
+    }
+
+    /// <summary>A member made a Social manager, who creates a Social and then leaves the Club: the role still runs it (#15).</summary>
+    private async Task<(HttpClient Client, Guid SocialId, DateOnly FirstDate)> SocialManagerWhoLeftAsync(HttpClient manager, Guid clubId, string name)
+    {
+        var (client, playerId) = await MemberAsync(manager, clubId, name);
+        var me = (await client.GetFromJsonAsync<GetCurrentUserResponse>("/auth/me"))!;
+        (await manager.PutAsync($"/clubs/{clubId}/social-managers/{me.UserId}", null)).EnsureSuccessStatusCode();
+        var created = await client.PostAsJsonAsync($"/clubs/{clubId}/socials", new
+        {
+            name = $"{name}'s Social",
+            weekday = "Tuesday",
+            startTime = "19:00",
+            endTime = "21:00",
+            roundMinutes = 20,
+            courts = 3,
+            format = "FullRedraw",
+            singles = "None",
+        });
+        created.EnsureSuccessStatusCode();
+        var social = (await created.Content.ReadFromJsonAsync<CreateSocialResponse>())!;
+        (await client.DeleteAsync($"/players/{playerId}/clubs/{clubId}")).EnsureSuccessStatusCode();
+        return (client, social.Id, social.FirstDate);
     }
 
     /// <summary>A member who is given something to run, and then leaves the Club: it stays theirs until it's taken (ADR-0034).</summary>

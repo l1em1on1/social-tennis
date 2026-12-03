@@ -29,4 +29,19 @@ public static class Policies
 
     /// <summary>Runs a Club the Player in the route is in.</summary>
     public const string PlayerManager = "PlayerManager";
+
+    /// <summary>
+    /// Sees the Socials of the Club in the route, or the Social in it (#15): the Club's members, its Social managers
+    /// and its managers.
+    /// </summary>
+    public const string SocialViewer = "SocialViewer";
+
+    /// <summary>May create Socials in the Club in the route: its managers and its Social managers.</summary>
+    public const string SocialCreator = "SocialCreator";
+
+    /// <summary>Runs the Social in the route: a manager of its Club, or a Social manager it's given to.</summary>
+    public const string SocialManager = "SocialManager";
+
+    /// <summary>Runs the Club of the Social in the route, so says who runs that Social.</summary>
+    public const string SocialClubManager = "SocialClubManager";
 }

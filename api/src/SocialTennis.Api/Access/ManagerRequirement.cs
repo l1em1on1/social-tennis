@@ -25,6 +25,18 @@ public enum ManagerStanding
 
     /// <summary>Runs a Club the route's Player is in.</summary>
     PlayerManager,
+
+    /// <summary>Sees the Socials of the route's Club, or of the Club of its Social.</summary>
+    SocialViewer,
+
+    /// <summary>May create Socials in the route's Club.</summary>
+    SocialCreator,
+
+    /// <summary>Runs the route's Social.</summary>
+    SocialManager,
+
+    /// <summary>Runs the Club of the route's Social.</summary>
+    SocialClubManager,
 }
 
 public sealed record ManagerRequirement(ManagerStanding Standing) : IAuthorizationRequirement;

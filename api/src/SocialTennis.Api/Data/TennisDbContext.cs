@@ -60,8 +60,47 @@ public class TennisDbContext(DbContextOptions<TennisDbContext> options) : DbCont
 
     public DbSet<ScoreChange> ScoreChanges => Set<ScoreChange>();
 
+    public DbSet<Social> Socials => Set<Social>();
+
+    public DbSet<SocialSession> SocialSessions => Set<SocialSession>();
+
+    public DbSet<SocialManager> SocialManagers => Set<SocialManager>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        // Socials (#15, ADR-0038). Times are time-of-day in the Club's zone: TimeOnly is Postgres's "time without time
+        // zone", and DateOnly its "date" (Npgsql docs, default type mappings), so neither needs a conversion.
+        modelBuilder.Entity<Social>(social =>
+        {
+            social.Property(s => s.Name).HasMaxLength(Social.NameMaxLength);
+            social.HasIndex(s => s.ClubId);
+            social.HasOne(s => s.Club).WithMany().OnDelete(DeleteBehavior.Cascade);
+            social.ToTable(table =>
+            {
+                table.HasCheckConstraint("CK_Socials_Times", "\"StartTime\" < \"EndTime\"");
+                table.HasCheckConstraint("CK_Socials_Levels", """("MinLevel" IS NULL) = ("MaxLevel" IS NULL) AND ("MinLevel" IS NULL OR "MinLevel" <= "MaxLevel")""");
+            });
+        });
+        // A week with something of its own: one row per Social and date, made when it's needed.
+        modelBuilder.Entity<SocialSession>(session =>
+        {
+            session.HasKey(s => new { s.SocialId, s.Date });
+            session.Property(s => s.Note).HasMaxLength(SocialSession.NoteMaxLength);
+            session.HasOne(s => s.Social).WithMany().OnDelete(DeleteBehavior.Cascade);
+            // Its own times come as a pair, the start first.
+            session.ToTable(table => table.HasCheckConstraint(
+                "CK_SocialSessions_Times",
+                """("StartTime" IS NULL AND "EndTime" IS NULL) OR ("StartTime" IS NOT NULL AND "EndTime" IS NOT NULL AND "StartTime" < "EndTime")"""));
+        });
+        modelBuilder.Entity<SocialManager>(manager =>
+        {
+            manager.HasKey(m => new { m.SocialId, m.UserId });
+            // Every request of a manager's looks up what they run.
+            manager.HasIndex(m => m.UserId);
+            manager.HasOne(m => m.Social).WithMany().OnDelete(DeleteBehavior.Cascade);
+            manager.HasOne(m => m.User).WithMany().OnDelete(DeleteBehavior.Cascade);
+        });
+
         modelBuilder.Entity<Club>(club =>
         {
             // No seeded Club: an Admin creates it (issue #18).

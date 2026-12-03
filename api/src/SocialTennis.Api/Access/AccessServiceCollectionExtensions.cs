@@ -15,6 +15,10 @@ public static class AccessServiceCollectionExtensions
         [Policies.LeagueManager] = ManagerStanding.LeagueManager,
         [Policies.LeagueClubManager] = ManagerStanding.LeagueClubManager,
         [Policies.PlayerManager] = ManagerStanding.PlayerManager,
+        [Policies.SocialViewer] = ManagerStanding.SocialViewer,
+        [Policies.SocialCreator] = ManagerStanding.SocialCreator,
+        [Policies.SocialManager] = ManagerStanding.SocialManager,
+        [Policies.SocialClubManager] = ManagerStanding.SocialClubManager,
     };
 
     /// <summary>Whether this policy can answer 404, hiding what its route names.</summary>
