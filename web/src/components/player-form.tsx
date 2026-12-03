@@ -62,7 +62,7 @@ export function PlayerForm({ id, label, hint, submitLabel, from, details = false
             <dl className="flex flex-col gap-1">
               <dt className="text-sm font-medium">Level</dt>
               <dd>{player.level === null ? "Not set yet" : player.level}</dd>
-              <dd className="text-sm text-fg-muted">Your club sets it, from 1 to 5, and 5 is the strongest.</dd>
+              <dd className="text-sm text-fg-muted">Your club sets it, from 1 to 5.</dd>
             </dl>
           )}
         </>
