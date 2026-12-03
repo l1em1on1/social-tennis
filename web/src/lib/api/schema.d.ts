@@ -1236,6 +1236,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/socials/{socialId}/sessions/{date}/draw": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["MakeSocialDraw"];
+        post?: never;
+        delete: operations["RemoveSocialDraw"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/socials/{socialId}/sessions/{date}/draw/rounds/{round}/swaps": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["SwapInSocialDraw"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/socials/{socialId}/sessions/{date}/draw/places/{place}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["GiveSocialDrawPlace"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1775,6 +1823,7 @@ export interface components {
             changed: boolean;
             canManage: boolean;
             list: components["schemas"]["SocialSessionList"];
+            draw: null | components["schemas"]["SocialSessionDraw"];
             yourPlayers: components["schemas"]["SocialSessionPlayer"][];
         };
         GetSocialSessionsResponse: {
@@ -1799,6 +1848,10 @@ export interface components {
         GetUsersResponse: {
             users: components["schemas"]["UserSummary"][];
             page: components["schemas"]["PageInfo"];
+        };
+        GiveSocialDrawPlaceRequest: {
+            /** Format: uuid */
+            entryId: string;
         };
         HttpValidationProblemDetails: {
             type?: null | string;
@@ -2310,8 +2363,33 @@ export interface components {
         };
         /** @enum {unknown} */
         SocialAnswer: "In" | "Maybe" | "Out" | null;
+        SocialDrawGame: {
+            /** Format: int32 */
+            court: number | string;
+            singles: boolean;
+            side1: components["schemas"]["SocialGamePlace"][];
+            side2: components["schemas"]["SocialGamePlace"][];
+        };
+        SocialDrawRound: {
+            /** Format: int32 */
+            round: number | string;
+            /** Format: time */
+            startTime: string;
+            games: components["schemas"]["SocialDrawGame"][];
+        };
         /** @enum {unknown} */
         SocialFormat: "FullRedraw" | "NeighbouringCourts" | "UpAndDownTheRiver";
+        SocialGamePlace: {
+            /** Format: int32 */
+            place: number | string;
+            /** Format: uuid */
+            entryId: null | string;
+            /** Format: uuid */
+            playerId: null | string;
+            name: null | string;
+            guest: boolean;
+            empty: boolean;
+        };
         /** @enum {unknown} */
         SocialLimit: "Levels" | "NoLevel" | "Gender" | null;
         SocialListDetails: {
@@ -2338,6 +2416,33 @@ export interface components {
             name: null | string;
             email: null | string;
         };
+        SocialPlayerRound: {
+            /** Format: int32 */
+            round: number | string;
+            /** Format: time */
+            startTime: string;
+            /** Format: int32 */
+            court: number | string;
+            singles: boolean;
+            partner: null | components["schemas"]["SocialGamePlace"];
+            opponents: components["schemas"]["SocialGamePlace"][];
+        };
+        SocialSessionDraw: {
+            format: components["schemas"]["SocialFormat"];
+            riverStart: null | components["schemas"]["RiverStart"];
+            /** Format: int32 */
+            roundCount: number | string;
+            /** Format: int32 */
+            doublesCourts: number | string;
+            /** Format: int32 */
+            singlesCourts: number | string;
+            /** Format: date-time */
+            madeAt: string;
+            rounds: components["schemas"]["SocialDrawRound"][];
+            outOfDate: boolean;
+            nowIn: components["schemas"]["SocialListEntry"][];
+            nowOut: components["schemas"]["SocialListEntry"][];
+        };
         SocialSessionList: {
             playing: components["schemas"]["SocialListEntry"][];
             waiting: components["schemas"]["SocialListEntry"][];
@@ -2354,6 +2459,7 @@ export interface components {
             answer: null | components["schemas"]["SocialAnswer"];
             happyToPlaySingles: boolean;
             keptOutBy: null | components["schemas"]["SocialLimit"];
+            rounds: components["schemas"]["SocialPlayerRound"][];
         };
         /** @enum {unknown} */
         SocialSessionStatus: "Upcoming" | "Open" | "Started" | "Ended" | "Cancelled";
@@ -2433,6 +2539,12 @@ export interface components {
             /** Format: uuid */
             playerId: string;
             name: string;
+        };
+        SwapInSocialDrawRequest: {
+            /** Format: int32 */
+            first: number | string;
+            /** Format: int32 */
+            second: number | string;
         };
         SwapPartnerRequest: {
             /** Format: uuid */
@@ -7852,6 +7964,254 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    MakeSocialDraw: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                socialId: string;
+                date: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    RemoveSocialDraw: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                socialId: string;
+                date: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    SwapInSocialDraw: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                socialId: string;
+                date: string;
+                round: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SwapInSocialDrawRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    GiveSocialDrawPlace: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                socialId: string;
+                date: string;
+                place: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GiveSocialDrawPlaceRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
             };
             /** @description Unauthorized */
             401: {

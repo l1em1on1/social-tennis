@@ -68,6 +68,12 @@ public class TennisDbContext(DbContextOptions<TennisDbContext> options) : DbCont
 
     public DbSet<SocialReply> SocialReplies => Set<SocialReply>();
 
+    public DbSet<SocialDraw> SocialDraws => Set<SocialDraw>();
+
+    public DbSet<SocialDrawPlace> SocialDrawPlaces => Set<SocialDrawPlace>();
+
+    public DbSet<SocialGame> SocialGames => Set<SocialGame>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         // Socials (#15, ADR-0038). Times are time-of-day in the Club's zone: TimeOnly is Postgres's "time without time
@@ -114,6 +120,39 @@ public class TennisDbContext(DbContextOptions<TennisDbContext> options) : DbCont
                     "CK_SocialReplies_Guest",
                     """("PlayerId" IS NULL) = ("GuestRating" IS NOT NULL) AND ("PlayerId" IS NOT NULL OR "Answer" = 1) AND ("PlayerId" IS NULL OR "GuestName" IS NULL)""");
             });
+        });
+        // A week's draw (PR 5, #16): on the week's row, and gone with it, with its places and games.
+        modelBuilder.Entity<SocialDraw>(draw =>
+        {
+            draw.HasKey(d => new { d.SocialId, d.Date });
+            draw.HasOne(d => d.Session).WithOne()
+                .HasForeignKey<SocialDraw>(d => new { d.SocialId, d.Date })
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+        modelBuilder.Entity<SocialDrawPlace>(place =>
+        {
+            place.HasKey(p => new { p.SocialId, p.Date, p.Place });
+            place.HasOne(p => p.Draw).WithMany()
+                .HasForeignKey(p => new { p.SocialId, p.Date })
+                .OnDelete(DeleteBehavior.Cascade);
+            // A name taken off, or gone with their account, empties its place in the database, loaded or not: the
+            // default for an optional key (ClientSetNull) is a Restrict there (EF Core docs, "Cascade delete").
+            place.HasOne(p => p.Entry).WithMany()
+                .HasForeignKey(p => p.EntryId)
+                .OnDelete(DeleteBehavior.SetNull);
+            // A name holds one place at most; empty places are nulls, which Postgres counts as distinct.
+            place.HasIndex(p => p.EntryId).IsUnique();
+        });
+        modelBuilder.Entity<SocialGame>(game =>
+        {
+            game.HasOne(g => g.Draw).WithMany()
+                .HasForeignKey(g => new { g.SocialId, g.Date })
+                .OnDelete(DeleteBehavior.Cascade);
+            game.HasIndex(g => new { g.SocialId, g.Date, g.Round, g.Court }).IsUnique();
+            game.Ignore(g => g.Singles);
+            // Doubles has a partner on both sides, singles on neither.
+            game.ToTable(table => table.HasCheckConstraint(
+                "CK_SocialGames_Sides", """("Side1Second" IS NULL) = ("Side2Second" IS NULL)"""));
         });
         modelBuilder.Entity<SocialManager>(manager =>
         {

@@ -53,16 +53,23 @@ public partial class SocialsTests
         (await OpenAsync(manager, created.Id, Week(1))).EnsureSuccessStatusCode();
         await RepliedAsync(ann, created.Id, Today, "In");
         await RepliedAsync(ann, created.Id, Week(1), "In");
-        (await AddGuestAsync(manager, created.Id, Week(1), new { name = "Gus Guest" })).EnsureSuccessStatusCode();
+        foreach (var guest in new[] { "Gus Guest", "Gil Guest", "Gem Guest" })
+        {
+            (await AddGuestAsync(manager, created.Id, Week(1), new { name = guest })).EnsureSuccessStatusCode();
+        }
+
+        await MadeDrawAsync(manager, created.Id, Week(1));
 
         factory.Clock.Now = London(Today, 19, 30);
         (await manager.PostAsync($"/socials/{created.Id}/end", null)).EnsureSuccessStatusCode();
 
         Assert.Equal(["Ann"], await InNamesAsync(ann.Client, created.Id, Today));
         Assert.Equal(HttpStatusCode.NotFound, (await ann.Client.GetAsync($"/socials/{created.Id}/sessions/{Iso(Week(1))}")).StatusCode);
-        // Gone, not just out of sight: the week's row and its names, the guest's too.
+        // Gone, not just out of sight: the week's row and its names, the guests' too, and its draw (#16).
         Assert.Equal(0, await InDatabaseAsync(db => db.SocialReplies.CountAsync(r => r.SocialId == created.Id && r.Date == Week(1))));
         Assert.Equal(0, await InDatabaseAsync(db => db.SocialSessions.CountAsync(r => r.SocialId == created.Id && r.Date == Week(1))));
+        Assert.Equal(0, await InDatabaseAsync(db => db.SocialDraws.CountAsync(r => r.SocialId == created.Id && r.Date == Week(1))));
+        Assert.Equal(0, await InDatabaseAsync(db => db.SocialGames.CountAsync(r => r.SocialId == created.Id && r.Date == Week(1))));
     }
 
     [Fact]
@@ -139,6 +146,44 @@ public partial class SocialsTests
 
         // Ann's went, from a week still to come; Bob's stays, on one that had started.
         Assert.Equal(["Former player"], await InNamesAsync(manager, created.Id, Today));
+    }
+
+    [Fact]
+    public async Task Deleting_an_account_after_the_draw_hands_its_place_on_and_keeps_it_as_Former_player_once_started()
+    {
+        var (_, manager, socialId, people) = await DrawingAsync("ABCDEFGHIJKLMN");
+        await MadeDrawAsync(manager, socialId, Today);
+        var admin = await factory.AdminClientAsync();
+
+        // C's account goes before the week: M, first waiting, takes C's place in every round.
+        (await admin.DeleteAsync($"/users/{people['C'].UserId}")).EnsureSuccessStatusCode();
+        Assert.Equal([.. FullRedrawOfTwelve.Select(r => r.Replace('C', 'M'))], await RoundsAsync(manager, socialId, Today));
+
+        // D's goes once it has started: D played, so the place stays, as Former player.
+        factory.Clock.Now = London(Today, 19, 30);
+        (await admin.DeleteAsync($"/users/{people['D'].UserId}")).EnsureSuccessStatusCode();
+        var d = (await DrawAsync(manager, socialId, Today)).Rounds[0].Games[0].Side1[1];
+        Assert.Equal((4, "Former player", false), (d.Place, d.Name, d.Empty));
+    }
+
+    [Fact]
+    public async Task Deleting_accounts_one_after_another_hands_each_place_on_in_turn()
+    {
+        var (_, manager, socialId, people) = await DrawingAsync("ABCDEFGHIJKLMN");
+        await MadeDrawAsync(manager, socialId, Today);
+        await using var scope = factory.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<TennisDbContext>();
+        var auth = scope.ServiceProvider.GetRequiredService<IOptions<AuthOptions>>().Value;
+
+        // One context for both, as the retention job has.
+        foreach (var gone in "CD")
+        {
+            Assert.Equal(
+                AccountDeletion.Outcome.Deleted,
+                await AccountDeletion.DeleteAsync(db, auth, people[gone].UserId, null, factory.Clock.Now, CancellationToken.None));
+        }
+
+        Assert.Equal([.. FullRedrawOfTwelve.Select(r => r.Replace('C', 'M').Replace('D', 'N'))], await RoundsAsync(manager, socialId, Today));
     }
 
     [Fact]

@@ -10,7 +10,8 @@ using SocialTennis.Api.Features.Socials.Contracts;
 namespace SocialTennis.Api.Features.Socials;
 
 /// <summary>
-/// One week of a Social (#15): its settings, its note and where it is, its list, and the caller's Players' replies. A
+/// One week of a Social (#15): its settings, its note and where it is, its list, its draw (#16), and the caller's
+/// Players' replies and rounds. A
 /// date that isn't one of its weeks (another weekday, before its first, more than a year ahead, or after it ended) is a
 /// 404.
 /// </summary>
@@ -18,6 +19,7 @@ namespace SocialTennis.Api.Features.Socials;
 /// Whoever sees the Social sees the list by name, guests included; those who run it see each name's Level, gender and
 /// Rating too, and whose gender isn't set where the Social is for one gender, never an email (ADR-0024). Each of the
 /// caller's Players in the Club comes with their reply and the limit, if any, that keeps them from replying In or Maybe.
+/// Whoever sees the week sees its draw by name too, and each of the caller's Players their rounds in it.
 /// </remarks>
 public static class GetSocialSession
 {
@@ -56,6 +58,10 @@ public static class GetSocialSession
                     .FirstOrDefault(),
             })
             .ToListAsync(cancellationToken);
+        var list = await SocialList.ReadAsync(db, social, week, runs, cancellationToken);
+        var draw = await SocialDrawing.ReadAsync(db, socialId, week.Date, cancellationToken) is { } stored
+            ? SocialDrawing.View(stored, week, list)
+            : null;
 
         return TypedResults.Ok(new GetSocialSessionResponse(
             social.Id,
@@ -74,8 +80,14 @@ public static class GetSocialSession
             week.Status,
             week.Changed,
             runs,
-            await SocialList.ReadAsync(db, social, week, runs, cancellationToken),
+            list,
+            draw,
             [.. yours.Select(p => new SocialSessionPlayer(
-                p.PlayerId, p.Name, p.Reply?.Answer, p.Reply?.HappyToPlaySingles ?? false, social.KeepsOut(p.Level, p.Gender)))]));
+                p.PlayerId,
+                p.Name,
+                p.Reply?.Answer,
+                p.Reply?.HappyToPlaySingles ?? false,
+                social.KeepsOut(p.Level, p.Gender),
+                SocialDrawing.RoundsOf(draw, p.PlayerId)))]));
     }
 }
