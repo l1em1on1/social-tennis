@@ -124,8 +124,10 @@ public sealed class SocialWeeks
 
     /// <summary>
     /// Before the Social's settings change to start at <paramref name="startTime"/>: every week that has started is
-    /// given all the settings it had, so the change reaches only the weeks still to start. So is a week still to start
-    /// that the new start would put in the past (today's, moved earlier than now): no change starts a week for it.
+    /// given all the settings it had, its round and Keep scores among them, so the change reaches only the weeks still
+    /// to start. A week still to start that the new start would put in the past (today's, moved earlier than now) keeps
+    /// its settings too, so no change starts a week, but follows the Social's round and Keep scores, as every week to
+    /// come does.
     /// </summary>
     /// <returns>The rows this adds; those it changes are already tracked.</returns>
     public IReadOnlyList<SocialSession> Freeze(DateTimeOffset now, TimeOnly startTime)
@@ -143,8 +145,12 @@ public sealed class SocialWeeks
             row.Format = settings.Format;
             row.RiverStart = settings.RiverStart;
             row.Singles = settings.Singles;
-            row.RoundMinutes = week.RoundMinutes;
-            row.KeepScores = week.KeepScores;
+            // Only one that has started keeps its round and scores: today's, kept only from a start in the past, follows.
+            if (week.StartsAt <= now)
+            {
+                row.RoundMinutes = week.RoundMinutes;
+                row.KeepScores = week.KeepScores;
+            }
         }
 
         return added;

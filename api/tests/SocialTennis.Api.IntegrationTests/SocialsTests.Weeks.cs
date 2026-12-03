@@ -279,6 +279,13 @@ public partial class SocialsTests
         var today = await SessionAsync(manager, created.Id, Week(0));
         Assert.Equal((new TimeOnly(19, 0), new TimeOnly(21, 0), SocialSessionStatus.Open), (today.StartTime, today.EndTime, today.Status));
         Assert.Equal(new TimeOnly(11, 0), (await SessionAsync(manager, created.Id, Week(1))).StartTime);
+
+        // It keeps its times, and still follows the rest: it hasn't started.
+        factory.Clock.Now = London(Week(0), 12, 5);
+        (await UpdateAsync(manager, created.Id, With(Settings(), ("startTime", "11:00"), ("endTime", "13:00"), ("roundMinutes", 30), ("keepScores", true))))
+            .EnsureSuccessStatusCode();
+        today = await SessionAsync(manager, created.Id, Week(0));
+        Assert.Equal((new TimeOnly(19, 0), 30, true), (today.StartTime, today.RoundMinutes, today.KeepScores));
     }
 
     [Fact]
