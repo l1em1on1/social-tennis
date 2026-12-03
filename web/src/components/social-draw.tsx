@@ -84,6 +84,13 @@ function Name({ place }: { place: DrawPlace }) {
   );
 }
 
+/**
+ * A name as a screen reader hears it, starting with the words shown (WCAG 2.5.3): "Pat Visitor Guest",
+ * "Empty place: nobody's waiting".
+ */
+const spoken = (name: string | null, guest: boolean, empty = false) =>
+  empty || !name ? "Empty place: nobody's waiting" : guest ? `${name} Guest` : name;
+
 /** An empty place, highlighted: a dashed amber box, with its words, so colour isn't the only sign. */
 const emptyClasses = "rounded-md border-2 border-dashed border-warning bg-warning-muted px-2 text-warning";
 
@@ -208,14 +215,12 @@ export function SocialDraw({
       <button
         type="button"
         id={placeId(round, n)}
+        aria-label={`${spoken(spot.name, spot.guest, spot.empty)}, round ${round}, court ${court}`}
         aria-pressed={picked?.kind === "place" && picked.round === round && picked.place === n}
         onClick={() => tapPlace(round, spot)}
         className={toggleClasses(spot.empty)}
       >
         <Name place={spot} />
-        <span className="sr-only">
-          , round {round}, court {court}
-        </span>
       </button>
     );
   }
@@ -289,20 +294,14 @@ export function SocialDraw({
                 <li key={index}>
                   <button
                     type="button"
+                    aria-label={`${spoken(entry.name, entry.guest)}, not in the draw`}
                     aria-pressed={picked?.kind === "waiting" && picked.entry.id === entry.id}
                     onClick={() => tapWaiting(entry)}
                     className={toggleClasses(false)}
                   >
-                    <span className="break-words">
-                      {entry.name}
-                      {entry.guest && (
-                        <>
-                          {" "}
-                          <Badge>Guest</Badge>
-                        </>
-                      )}
-                    </span>
-                    <span className="sr-only">, not in the draw</span>
+                    <Name
+                      place={{ place: 0, entryId: entry.id, playerId: entry.playerId, name: entry.name, guest: entry.guest, empty: false }}
+                    />
                   </button>
                 </li>
               ))}

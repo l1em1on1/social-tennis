@@ -7,6 +7,7 @@ import {
   FIXTURE_ADMIN,
   FIXTURE_PAST_CANCELLED_WEEK,
   FIXTURE_CHILD_PLAYER_ID,
+  FIXTURE_EMPTY_PLACE_WEEK,
   FIXTURE_FOURSOMES_GAME_IDS,
   FIXTURE_FOURSOMES_LEAGUE_ID,
   FIXTURE_FRIDAY_OPEN_WEEK,
@@ -120,11 +121,12 @@ test.describe("a member, with a child on the same login", () => {
   test("Home with games to score", async ({ page }, testInfo) => {
     await as(page, testInfo, FIXTURE_MEMBER, "/");
     await expect(page.getByRole("list", { name: "Your games in Summer Ladder" })).toBeVisible();
-    // Alex's next social (#15): Friday Mornings, under way today, where Alex plays.
+    // Alex's next social (#15): Friday Mornings, under way today, where Alex plays, and starts on court 1 (#16).
     const social = page.getByRole("region", { name: "Your next social" });
     await expect(social).toContainText("Friday Mornings");
     await expect(social).toContainText("Friday 20 November 2026, 10:00–12:00");
     await expect(social).toContainText("You're playing");
+    await expect(social).toContainText("First up: court 1 at 10:00.");
     await expect(social.getByRole("link", { name: "See the week" })).toHaveAttribute(
       "href",
       `/socials/${FIXTURE_FRIDAY_SOCIAL_ID}/weeks/${FIXTURE_STARTED_WEEK}`,
@@ -328,6 +330,13 @@ test.describe("a member, with a child on the same login", () => {
     ]);
     await expect(page.getByRole("list", { name: "Waiting" }).getByRole("listitem")).toHaveText([/^1\.\s*Ella Grant/, /^2\.\s*Chris Lee/]);
     await expect(page.getByText(/Rating \d/)).toHaveCount(0);
+    // The draw's made (#16): Alex's rounds, then the whole draw by name, the guest's too, with nothing to tap.
+    const rounds = alex.getByRole("list", { name: "Alex Morgan's rounds" }).getByRole("listitem");
+    await expect(rounds).toHaveCount(4);
+    await expect(rounds.first()).toHaveText(/^Round 1 · 19:00 · Court 1\s*With Pat Visitor, against Jo Bennett and Nia Brooks$/);
+    await expect(page.getByRole("heading", { name: "Round 4 · 20:30" })).toBeVisible();
+    await expect(page.getByRole("list", { name: "Round 1's courts" })).toContainText("Pat Visitor");
+    await expect(page.getByRole("list", { name: "Round 1's courts" }).getByRole("button")).toHaveCount(0);
     await expectNoSeriousA11yViolations(page);
   });
 
@@ -407,6 +416,24 @@ test.describe("other members, on Socials (#15)", () => {
     const ella = page.getByRole("region", { name: "Ella Grant" });
     await expect(ella.getByText("Waiting: 1st")).toBeVisible();
     await expect(ella.getByRole("checkbox", { name: /Happy to play singles/ })).toBeChecked();
+    await expectNoSeriousA11yViolations(page);
+  });
+
+  test("a week's page, in the draw though the list's cut leaves her waiting, with a place empty", async ({ page }, testInfo) => {
+    // Club Night's 10 December, drawn for eight before Sam went Maybe with nobody waiting (#16): the courts' cut fills
+    // one court and leaves Ella, fifth, waiting, but she holds a place in the draw, so she's playing.
+    await as(page, testInfo, "ella.grant@example.com", `/socials/${FIXTURE_SOCIAL_ID}/weeks/${FIXTURE_EMPTY_PLACE_WEEK}`);
+    const ella = page.getByRole("region", { name: "Ella Grant" });
+    await expect(ella.getByText("You're playing")).toBeVisible();
+    await expect(ella).not.toContainText("Waiting");
+    await expect(ella.getByRole("list", { name: "Ella Grant's rounds" }).getByRole("listitem").first()).toHaveText(
+      /^Round 1 · 19:00 · Court 2\s*With Chris Lee, against Alex Morgan and an empty place$/,
+    );
+    await expect(page.getByText("A place is empty in every round: nobody's waiting to take it. Whoever's in next fills it.")).toBeVisible();
+    await expect(page.getByText("Empty place", { exact: true })).toHaveCount(4);
+    // The list says the same: seven playing, by the draw, and nobody waiting.
+    await expect(page.getByRole("heading", { name: /^Playing \(7\)/ })).toContainText("a place empty");
+    await expect(page.getByRole("list", { name: "Waiting" })).toHaveCount(0);
     await expectNoSeriousA11yViolations(page);
   });
 

@@ -130,7 +130,10 @@ export const SwapByKeyboard: Story = {
 export const GiveAPlace: Story = {
   play: async ({ canvas, userEvent }) => {
     const waiting = () => within(canvas.getByRole("list", { name: "Not in the draw" })).getAllByRole("button");
-    await expect(waiting().map((button) => button.textContent)).toEqual(["Ella Grant, not in the draw", "Chris Lee, not in the draw"]);
+    await expect(waiting().map((button) => button.getAttribute("aria-label"))).toEqual([
+      "Ella Grant, not in the draw",
+      "Chris Lee, not in the draw",
+    ]);
     await userEvent.click(canvas.getByRole("button", { name: "Ella Grant, not in the draw" }));
     await expect(canvas.getByRole("status")).toHaveTextContent(
       "Ella Grant picked. Now tap a name in the draw, and Ella Grant takes that place in every round.",
@@ -138,7 +141,12 @@ export const GiveAPlace: Story = {
     await userEvent.click(canvas.getByRole("button", { name: "Nia Brooks, round 3, court 1" }));
     await waitFor(() => expect(game(canvas, 1)).toBe("Pat Visitor Guest & Alex Morgan v Jo Bennett & Ella Grant"));
     await expect(game(canvas, 2)).toBe("Pat Visitor Guest & Ella Grant v Jo Bennett & Alex Morgan");
-    await expect(waiting().map((button) => button.textContent)).toEqual(["Nia Brooks, not in the draw", "Chris Lee, not in the draw"]);
+    await expect(waiting().map((button) => button.getAttribute("aria-label"))).toEqual([
+      "Nia Brooks, not in the draw",
+      "Chris Lee, not in the draw",
+    ]);
+    // Focus stays on the spot in the draw tapped, Ella's now.
+    await expect(canvas.getByRole("button", { name: "Ella Grant, round 3, court 1" })).toHaveFocus();
     await expect(canvas.getByRole("status")).toHaveTextContent("Done! Ella Grant takes Nia Brooks's place, in every round.");
   },
 };
@@ -155,7 +163,7 @@ export const EmptyPlace: Story = {
       canvas.getByText("A place is empty in every round: nobody's waiting to take it. Whoever's in next fills it."),
     ).toBeVisible();
     await expect(canvas.getByRole("button", { name: "Empty place: nobody's waiting, round 1, court 2" })).toBeVisible();
-    await expect(game(canvas, 1, 2)).toBe("Alex Morgan & Empty place v Chris Lee & Ella Grant");
+    await expect(game(canvas, 1, 2)).toBe("Alex Morgan & Empty place: nobody's waiting v Chris Lee & Ella Grant");
     await expect(canvas.queryByRole("list", { name: "Not in the draw" })).toBeNull();
   },
 };
