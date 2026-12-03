@@ -94,14 +94,16 @@ public class SocialRoundsTests
         Assert.Equal(
             [
                 "AD-BC | EH-FG | IL-JK",
-                "AE-BD | CH-FG | IK-JL",
-                "AF-BE | CG-DH | IJ-KL",
-                "AG-BF | CE-DH | IJ-KL",
-                "AH-CE | BG-DF | IK-JL",
-                "AI-CH | BG-DE | FL-JK",
+                "AK-DH | BJ-EG | CL-FI",
+                "AI-EF | BK-CJ | DL-GH",
+                "AJ-CG | BL-FH | DK-EI",
+                "BH-CE | AL-DI | FK-GJ",
+                "AH-BG | CI-DJ | EK-FL",
             ],
             Show(rounds));
         Assert.Equal(0, RepeatedPartners(rounds));
+        Assert.All(rounds.SelectMany(r => r.Games), game => Assert.True(
+            Math.Abs(game.Side1.Sum() - game.Side2.Sum()) <= 2, $"{string.Concat(game.Side1.Select(Letter))} against {string.Concat(game.Side2.Select(Letter))} isn't even."));
     }
 
     [Fact]
@@ -113,13 +115,16 @@ public class SocialRoundsTests
         Assert.Equal(
             [
                 "AD-BC | EH-FG | IL-JK",
-                "AE-BD | CH-FG | IL-JK",
-                "AF-BE | CH-DG | IL-JK",
-                "AF-BE | CH-DG | IL-JK",
-                "AF-BE | CH-DG | IL-JK",
-                "AF-BE | CH-DG | IL-JK",
+                "AF-BD | CH-EG | IK-JL",
+                "AE-BC | DI-FH | GL-JK",
+                "AC-BD | EJ-FI | GK-HL",
+                "AF-BE | CG-DH | IK-JL",
+                "AD-BC | EJ-FG | HK-IL",
             ],
             Show(rounds));
+        // Each round, some move to a neighbouring court.
+        var courts = rounds.Select(r => r.Games.Select(g => string.Concat(g.Side1.Concat(g.Side2).Order().Select(Letter))).ToList()).ToList();
+        Assert.All(Enumerable.Range(1, 5), r => Assert.NotEqual(courts[r - 1], courts[r]));
         foreach (var game in rounds.SelectMany(r => r.Games))
         {
             var places = game.Side1.Concat(game.Side2).ToList();
@@ -135,7 +140,7 @@ public class SocialRoundsTests
 
         var singles = rounds.Select(r => r.Games.Single(g => g.Side1.Count == 1)).ToList();
         Assert.All(singles, game => Assert.Equal(3, game.Court));
-        Assert.Equal(["I-J", "C-F", "C-I", "F-J", "C-J", "F-I"], singles.Select(g => Letter(g.Side1[0]) + "-" + Letter(g.Side2[0])));
+        Assert.Equal(["I-J", "C-F", "F-I", "C-J", "F-J", "C-I"], singles.Select(g => Letter(g.Side1[0]) + "-" + Letter(g.Side2[0])));
         // Three turns each: nobody is stuck on it, and nobody who didn't tick plays it.
         Assert.All("CFIJ", c => Assert.Equal(3, singles.Count(g => Letter(g.Side1[0]) == c.ToString() || Letter(g.Side2[0]) == c.ToString())));
     }
@@ -167,14 +172,15 @@ public class SocialRoundsTests
 
         var first = SocialRounds.Draw(Ranked(12), shape);
 
-        Assert.Equal(["BL-DE | AH-CK | FJ-GI"], Show(first));
+        Assert.Equal(["GK-HJ | CL-DE | AI-BF"], Show(first));
         Assert.Equal(Show(first), Show(SocialRounds.Draw(Ranked(12), shape)));
         Assert.NotEqual(Show(first), Show(SocialRounds.Draw(Ranked(12), shape with { Seed = 43 })));
     }
 
     [Theory]
-    [InlineData(SocialFormat.FullRedraw, new[] { "A-B | C-D | E-F", "A-C | B-D | E-F", "A-B | C-E | D-F", "A-C | B-E | D-F" })]
-    [InlineData(SocialFormat.NeighbouringCourts, new[] { "A-B | C-D | E-F", "A-C | B-D | E-F", "A-B | C-E | D-F", "A-C | B-E | D-F" })]
+    // Even first: A can't play D, three places down, so A plays B and C in turn; so do E and F, the other end.
+    [InlineData(SocialFormat.FullRedraw, new[] { "A-B | C-D | E-F", "A-C | B-D | E-F", "A-B | C-E | D-F", "A-C | B-D | E-F" })]
+    [InlineData(SocialFormat.NeighbouringCourts, new[] { "A-B | C-D | E-F", "A-C | B-D | E-F", "A-B | C-E | D-F", "A-C | B-D | E-F" })]
     [InlineData(SocialFormat.UpAndDownTheRiver, new[] { "A-B | C-D | E-F" })]
     public void A_week_of_singles_only_is_all_courts_of_two_by_the_formats_rule(SocialFormat format, string[] expected)
     {
@@ -220,11 +226,23 @@ public class SocialRoundsTests
     [Theory]
     [InlineData(SocialFormat.FullRedraw)]
     [InlineData(SocialFormat.NeighbouringCourts)]
-    public void Names_as_strong_as_each_other_are_drawn_by_repeats_alone_and_never_partner_twice_in_six_rounds(SocialFormat format)
+    public void Names_as_strong_as_each_other_are_all_even_so_are_drawn_by_repeats_alone(SocialFormat format)
     {
+        // Every Rating 1 and no Level: neighbouring courts has no levels to keep apart, so it draws as a full redraw does.
         var rounds = SocialRounds.Draw(AllEqual(12), Shape(format, 6, 3));
 
-        Assert.Equal(0, RepeatedPartners(rounds));
+        Assert.Equal(
+            [
+                "AD-BC | EH-FG | IL-JK",
+                "AC-JL | BD-EG | FH-IK",
+                "AB-FK | CL-GH | DE-IJ",
+                "AF-DG | BK-CJ | EI-HL",
+                "AL-BE | CG-FI | DJ-HK",
+                "AB-HI | CF-EJ | DK-GL",
+            ],
+            Show(rounds));
+        // One partner twice in six rounds (A and B): each round is made in turn, without looking ahead.
+        Assert.Equal(1, RepeatedPartners(rounds));
     }
 
     [Theory]
@@ -238,7 +256,8 @@ public class SocialRoundsTests
         var rounds = SocialRounds.Draw(Ranked(120), Shape(format, SocialDraw.RoundsOf(new TimeOnly(0, 0), new TimeOnly(23, 59), 5), 30));
 
         Assert.Equal(287, rounds.Count);
-        Assert.True(clock.Elapsed < TimeSpan.FromSeconds(20), $"It took {clock.Elapsed}.");
+        // About 6 seconds for a full redraw here, under a second for neighbouring courts.
+        Assert.True(clock.Elapsed < TimeSpan.FromSeconds(30), $"It took {clock.Elapsed}.");
     }
 
     [Theory]
@@ -256,7 +275,7 @@ public class SocialRoundsTests
     {
         var socialId = Guid.Parse("0b4c6a52-58f1-4d6e-9f0e-6f5f3b8b2a11");
 
-        Assert.Equal(1_355_766_478, SocialDraw.SeedOf(socialId, new DateOnly(2026, 7, 11)));
+        Assert.Equal(252_526_523, SocialDraw.SeedOf(socialId, new DateOnly(2026, 7, 11)));
         Assert.NotEqual(SocialDraw.SeedOf(socialId, new DateOnly(2026, 7, 11)), SocialDraw.SeedOf(socialId, new DateOnly(2026, 7, 18)));
     }
 

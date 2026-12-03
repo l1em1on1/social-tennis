@@ -44,8 +44,7 @@ public sealed record DrawnRound(int Round, IReadOnlyList<DrawnGame> Games);
 /// </remarks>
 public static class SocialRounds
 {
-    public static IReadOnlyList<DrawnRound> Draw(IReadOnlyList<DrawEntrant> entrants, DrawShape shape) =>
-        entrants.Count < 0 ? new Drawing(entrants, shape).Rounds() : throw new NotImplementedException();
+    public static IReadOnlyList<DrawnRound> Draw(IReadOnlyList<DrawEntrant> entrants, DrawShape shape) => new Drawing(entrants, shape).Rounds();
 
     private sealed class Drawing
     {
@@ -65,6 +64,19 @@ public static class SocialRounds
 
         /// <summary>Enough for the largest week to settle; each pass only ever lowers the cost.</summary>
         private const int MaxPasses = 50;
+
+        /// <summary>
+        /// How often a round is shaken up and settled again: a few hundred times for a court or three, once for 30,
+        /// since settling costs about the cube of the names.
+        /// </summary>
+        private const int ShakeWork = 3_000_000;
+
+        private const int MinShakes = 1;
+
+        private const int MaxShakes = 300;
+
+        /// <summary>The shakes' fixed seed, the round added: the same list always gives the same draw, whatever the week.</summary>
+        private const ulong ShakeSeed = 0x5EED;
 
         private readonly IReadOnlyList<DrawEntrant> entrants;
         private readonly DrawShape shape;
@@ -152,7 +164,7 @@ public static class SocialRounds
                 // Neighbouring courts keeps round 1 by level; a full redraw evens it out too, as every round.
                 if (shape.Format == SocialFormat.FullRedraw || round > 1)
                 {
-                    Improve(seats, shape.Format == SocialFormat.NeighbouringCourts);
+                    Improve(seats, shape.Format == SocialFormat.NeighbouringCourts, round);
                 }
 
                 var games = Games(seats, byStrength: true);
@@ -208,13 +220,70 @@ public static class SocialRounds
         private static int[] EvenSides(int[] court) => court.Length == 4 ? [court[0], court[3], court[1], court[2]] : court;
 
         /// <summary>
-        /// Swaps names two at a time, any two seats, keeping each swap that lowers the round's cost, until none does.
-        /// In neighbouring courts a swap must keep both courts' names near each other's level.
+        /// Makes a round better, by its cost: swaps names two at a time, any two seats, keeping each swap that lowers
+        /// it, until none does. Then, so as not to stop at the first arrangement no single swap improves, it shakes the
+        /// round up with three swaps drawn from a fixed seed, settles it again, and keeps the best it has seen, up to a
+        /// few hundred times. In neighbouring courts every swap keeps both courts' names near each other's level.
         /// </summary>
-        private void Improve(int[] seats, bool neighbouring)
+        private void Improve(int[] seats, bool neighbouring, int round)
         {
             var size = CourtSize;
-            var costs = Enumerable.Range(0, seats.Length / size).Select(c => Cost(seats, c)).ToArray();
+            var costs = Costs(seats);
+            Settle(seats, costs, neighbouring);
+            if (seats.Length <= 2)
+            {
+                return;
+            }
+
+            var best = (int[])seats.Clone();
+            var bestCost = costs.Sum();
+            var current = (int[])seats.Clone();
+            var currentCost = bestCost;
+            var random = new SplitMix64(ShakeSeed + (ulong)round);
+            var shakes = Math.Clamp(ShakeWork / (seats.Length * seats.Length * seats.Length), MinShakes, MaxShakes);
+            for (var shake = 0; shake < shakes; shake++)
+            {
+                var trial = (int[])current.Clone();
+                for (var moved = 0; moved < 3;)
+                {
+                    var (i, j) = (random.Below(trial.Length), random.Below(trial.Length));
+                    if (i / size == j / size && (size == 2 || (i % size) / 2 == (j % size) / 2))
+                    {
+                        continue;
+                    }
+
+                    (trial[i], trial[j]) = (trial[j], trial[i]);
+                    if (neighbouring && (!Near(trial, i / size) || !Near(trial, j / size)))
+                    {
+                        (trial[i], trial[j]) = (trial[j], trial[i]);
+                    }
+
+                    moved++;
+                }
+
+                var trialCosts = Costs(trial);
+                Settle(trial, trialCosts, neighbouring);
+                var cost = trialCosts.Sum();
+                if (cost <= currentCost)
+                {
+                    (current, currentCost) = (trial, cost);
+                }
+
+                if (cost < bestCost)
+                {
+                    (best, bestCost) = ((int[])trial.Clone(), cost);
+                }
+            }
+
+            Array.Copy(best, seats, seats.Length);
+        }
+
+        private long[] Costs(int[] seats) => [.. Enumerable.Range(0, seats.Length / CourtSize).Select(c => Cost(seats, c))];
+
+        /// <summary>Swaps names two at a time, any two seats, keeping each swap that lowers the round's cost, until none does.</summary>
+        private void Settle(int[] seats, long[] costs, bool neighbouring)
+        {
+            var size = CourtSize;
             for (var pass = 0; pass < MaxPasses; pass++)
             {
                 var better = false;
@@ -389,23 +458,34 @@ public static class SocialRounds
 
         private (int Rating, int Level) Strength(int index) => (entrants[index].Rating, entrants[index].Level ?? 0);
 
-        /// <summary>
-        /// A Fisher-Yates shuffle driven by SplitMix64 from the seed: written out here rather than <see cref="Random"/>,
-        /// so a seed gives the same shuffle on every runtime.
-        /// </summary>
+        /// <summary>A Fisher-Yates shuffle from the seed.</summary>
         private static void Shuffle(List<int> names, int seed)
         {
-            var state = (ulong)(uint)seed;
+            var random = new SplitMix64((ulong)(uint)seed);
             for (var i = names.Count - 1; i > 0; i--)
             {
-                state += 0x9E3779B97F4A7C15;
-                var z = state;
-                z = (z ^ (z >> 30)) * 0xBF58476D1CE4E5B9;
-                z = (z ^ (z >> 27)) * 0x94D049BB133111EB;
-                z ^= z >> 31;
-                var j = (int)(z % (ulong)(i + 1));
+                var j = random.Below(i + 1);
                 (names[i], names[j]) = (names[j], names[i]);
             }
+        }
+    }
+
+    /// <summary>
+    /// SplitMix64, written out here rather than <see cref="Random"/>, so a seed gives the same numbers on every runtime.
+    /// </summary>
+    private sealed class SplitMix64(ulong seed)
+    {
+        private ulong state = seed;
+
+        /// <summary>A number from 0 up to, not including, <paramref name="bound"/>.</summary>
+        public int Below(int bound)
+        {
+            state += 0x9E3779B97F4A7C15;
+            var z = state;
+            z = (z ^ (z >> 30)) * 0xBF58476D1CE4E5B9;
+            z = (z ^ (z >> 27)) * 0x94D049BB133111EB;
+            z ^= z >> 31;
+            return (int)(z % (ulong)bound);
         }
     }
 }

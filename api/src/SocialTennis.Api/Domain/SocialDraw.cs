@@ -52,7 +52,7 @@ public class SocialDraw
     public int Places => (DoublesCourts * 4) + (SinglesCourts * 2);
 
     /// <summary>A week's rounds: its length divided by its round, whole rounds only.</summary>
-    public static int RoundsOf(TimeOnly start, TimeOnly end, int roundMinutes) => throw new NotImplementedException();
+    public static int RoundsOf(TimeOnly start, TimeOnly end, int roundMinutes) => (int)(end - start).TotalMinutes / roundMinutes;
 
     /// <summary>
     /// The seed for a week's random draw, from the Social and the date alone (FNV-1a over their bytes), so the same week
@@ -60,7 +60,15 @@ public class SocialDraw
     /// </summary>
     public static int SeedOf(Guid socialId, DateOnly date)
     {
-        throw new NotImplementedException();
+        const uint offset = 2_166_136_261;
+        const uint prime = 16_777_619;
+        var hash = offset;
+        foreach (var b in socialId.ToByteArray().Concat(BitConverter.GetBytes(date.DayNumber)))
+        {
+            hash = (hash ^ b) * prime;
+        }
+
+        return (int)(hash & int.MaxValue);
     }
 
     /// <summary>
@@ -73,7 +81,25 @@ public class SocialDraw
     /// <param name="ins">The list's Ins, top first.</param>
     public static Guid?[] Follow(IReadOnlyList<Guid?> holders, IReadOnlyList<Guid> ins)
     {
-        throw new NotImplementedException();
+        var top = ins.Take(holders.Count).ToList();
+        var placed = top.ToHashSet();
+        var next = new Guid?[holders.Count];
+        var held = new HashSet<Guid>();
+        for (var i = 0; i < holders.Count; i++)
+        {
+            if (holders[i] is { } holder && placed.Contains(holder) && held.Add(holder))
+            {
+                next[i] = holder;
+            }
+        }
+
+        var coming = new Queue<Guid>(top.Where(id => !held.Contains(id)));
+        for (var i = 0; i < next.Length && coming.Count > 0; i++)
+        {
+            next[i] ??= coming.Dequeue();
+        }
+
+        return next;
     }
 
     /// <summary>
@@ -87,6 +113,12 @@ public class SocialDraw
     /// <param name="ins">How many are In now.</param>
     public bool OutOfDate(WeekSettings week, int rounds, SocialPlaces places, int ins)
     {
-        throw new NotImplementedException();
+        if ((week.Format, week.RiverStart, rounds) != (Format, RiverStart, Rounds))
+        {
+            return true;
+        }
+
+        var fewerOnlyBecauseNamesLeft = (week.Courts, week.Singles) == (Courts, Singles) && ins < Places;
+        return (places.DoublesCourts, places.SinglesCourts) != (DoublesCourts, SinglesCourts) && !fewerOnlyBecauseNamesLeft;
     }
 }
