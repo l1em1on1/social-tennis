@@ -1,7 +1,20 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, within } from "storybook/test";
 import { SocialReplies } from "./social-replies";
-import { CLUB_NIGHT_ID, CLUB_NIGHT_LIST, FRIDAY_ID, FRIDAY_WEEK, PLAYERS, yours } from "./social-story-data";
+import {
+  CLUB_NIGHT_DRAW,
+  CLUB_NIGHT_ID,
+  CLUB_NIGHT_LIST,
+  EMPTY_PLACE_DRAW,
+  EMPTY_PLACE_LIST,
+  FRIDAY_ID,
+  FRIDAY_WEEK,
+  PLAYERS,
+  RIVER_DRAW,
+  RIVER_LIST,
+  roundsIn,
+  yours,
+} from "./social-story-data";
 
 const ANYONE = { minLevel: null, maxLevel: null, gender: null };
 const WOMEN_2_TO_4 = { minLevel: 2, maxLevel: 4, gender: "Female" as const };
@@ -18,6 +31,7 @@ const meta = {
     singles: "Allowed",
     courts: 1,
     list: CLUB_NIGHT_LIST,
+    draw: null,
     limits: ANYONE,
     players: [yours(PLAYERS.alex, "In"), yours(PLAYERS.sam, "Maybe")],
   },
@@ -154,6 +168,68 @@ export const Cancelled: Story = {
     await expect(reply(canvas, "Sam Morgan").getByText("Maybe", { exact: true })).toBeVisible();
     await expect(canvas.queryByText(/You're playing|Waiting:|Not enough in/)).toBeNull();
     await expect(canvas.queryByRole("button")).toBeNull();
+  },
+};
+
+/**
+ * The draw's made (#16): Alex plays, and reads each round's time and court, and who with and against, the guest by
+ * name. Ella, not in the draw, waits first.
+ */
+export const Drawn: Story = {
+  args: {
+    draw: CLUB_NIGHT_DRAW,
+    players: [
+      { ...yours(PLAYERS.alex, "In"), rounds: roundsIn(CLUB_NIGHT_DRAW, PLAYERS.alex.id) },
+      yours(PLAYERS.ella, "In", { singles: true }),
+    ],
+  },
+  play: async ({ canvas }) => {
+    const alex = reply(canvas, "Alex Morgan");
+    await expect(alex.getByText("You're playing")).toBeVisible();
+    const rounds = within(alex.getByRole("list", { name: "Alex Morgan's rounds" })).getAllByRole("listitem");
+    await expect(rounds).toHaveLength(4);
+    await expect(rounds[0]).toHaveTextContent("Round 1 · 19:00 · Court 1With Pat Visitor, against Jo Bennett and Nia Brooks");
+    await expect(rounds[1]).toHaveTextContent("Round 2 · 19:30 · Court 1With Jo Bennett, against Pat Visitor and Nia Brooks");
+    await expect(reply(canvas, "Ella Grant").getByText("Waiting: 1st")).toBeVisible();
+    await expect(reply(canvas, "Ella Grant").queryByRole("list")).toBeNull();
+  },
+};
+
+/**
+ * After someone left with nobody waiting, the draw keeps its places (#16): Ella holds one, though the list's cut by
+ * the courts leaves her waiting, so she's playing, by the draw. An empty place is said as one.
+ */
+export const DrawnAfterADropOut: Story = {
+  args: {
+    courts: 2,
+    list: EMPTY_PLACE_LIST,
+    draw: EMPTY_PLACE_DRAW,
+    players: [{ ...yours(PLAYERS.ella, "In", { singles: true }), rounds: roundsIn(EMPTY_PLACE_DRAW, PLAYERS.ella.id) }],
+  },
+  play: async ({ canvas }) => {
+    const ella = reply(canvas, "Ella Grant");
+    await expect(ella.getByText("You're playing")).toBeVisible();
+    await expect(ella.queryByText(/Waiting/)).toBeNull();
+    const rounds = within(ella.getByRole("list", { name: "Ella Grant's rounds" })).getAllByRole("listitem");
+    await expect(rounds[0]).toHaveTextContent("Round 1 · 19:00 · Court 2With Chris Lee, against Alex Morgan and an empty place");
+  },
+};
+
+/** The river, round 1 only (#16): the rest of the night follows the scores, as it says. */
+export const DrawnInTheRiver: Story = {
+  args: {
+    ...NotEnoughYet.args,
+    status: "Started",
+    list: RIVER_LIST,
+    draw: RIVER_DRAW,
+    players: [{ ...yours(PLAYERS.alex, "In"), rounds: roundsIn(RIVER_DRAW, PLAYERS.alex.id) }],
+  },
+  play: async ({ canvas }) => {
+    const alex = reply(canvas, "Alex Morgan");
+    const rounds = within(alex.getByRole("list", { name: "Alex Morgan's rounds" })).getAllByRole("listitem");
+    await expect(rounds).toHaveLength(1);
+    await expect(rounds[0]).toHaveTextContent("Round 1 · 10:00 · Court 1With Sam Morgan, against Nia Brooks and Ella Grant");
+    await expect(alex.getByText("We draw round 1. Then winners go up a court, losers go down, and pairs split.")).toBeVisible();
   },
 };
 

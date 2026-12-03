@@ -919,7 +919,8 @@ export const TIME_ZONE = "Europe/London";
  * for the Social managers' screens and the members' (#15 PR 4b). Nia runs Friday Mornings, as a Social manager; Jo
  * was given Club Night. Members see each week's list by name and their own Players' replies: on Club Night's open
  * week Alex is playing, Sam is a Maybe and Ella waits first, and its last week played keeps its list; Friday Mornings
- * keeps Jo out by gender, and Sam by having no level.
+ * keeps Jo out by gender, and Sam by having no level. Four weeks have a draw (#16): a full redraw, the river's round 1,
+ * one with an empty place, and one out of date with a singles court (`fixtureSocialDraws`).
  */
 
 /** Thursday Club Night: an open week whose list has every kind of name, a cancelled week, and past weeks. */
@@ -940,6 +941,16 @@ export const FIXTURE_CANCELLED_WEEK = "2026-12-03";
 export const FIXTURE_STARTED_WEEK = FIXTURE_TODAY;
 /** Friday Mornings' next week, opened early by Nia: Jo's kept out of it by gender, and Sam by having no level (#15). */
 export const FIXTURE_FRIDAY_OPEN_WEEK = "2026-11-27";
+/**
+ * Club Night's week opened early, drawn on two courts for eight, before Sam went Maybe with nobody waiting (#16): seven
+ * hold places, one is empty, and the list's cut leaves three of them waiting. Ella, fifth, plays by the draw.
+ */
+export const FIXTURE_EMPTY_PLACE_WEEK = "2026-12-10";
+/**
+ * Club Night's week opened early, drawn with a singles court beside the doubles, then cut to one court for itself
+ * (#16): the draw's out of date, and Ella and Chris, on its singles court, would wait if it's made again.
+ */
+export const FIXTURE_OUT_OF_DATE_WEEK = "2026-12-17";
 /** Nia Brooks: a Social manager of Riverside and nothing else (#15). Runs Friday Mornings. */
 export const FIXTURE_SOCIAL_MANAGER = nia.email!;
 
@@ -1021,6 +1032,8 @@ const ownWeeks: Record<string, Record<string, Partial<Schemas["SocialSessionSumm
     [FIXTURE_PAST_CANCELLED_WEEK]: { status: "Cancelled" },
     [FIXTURE_OPEN_WEEK]: { courts: 1, note: "Just court 3 this week: the juniors have the rest.", changed: true },
     [FIXTURE_CANCELLED_WEEK]: { status: "Cancelled", note: "Off for the club's Christmas party." },
+    [FIXTURE_EMPTY_PLACE_WEEK]: { status: "Open" },
+    [FIXTURE_OUT_OF_DATE_WEEK]: { status: "Open", courts: 1, note: "Court 3 only: court 4's being resurfaced.", changed: true },
   },
   [FIXTURE_FRIDAY_SOCIAL_ID]: {
     [FIXTURE_FRIDAY_OPEN_WEEK]: { status: "Open" },
@@ -1121,6 +1134,24 @@ export const fixtureSocialLists: Record<string, Record<string, Schemas["SocialSe
       doublesCourts: 1,
       singlesCourts: 0,
     },
+    // Opened early, and drawn (#16). Seven In on two courts: the list's cut fills one, and three wait, though all
+    // seven hold a place in the draw.
+    [FIXTURE_EMPTY_PLACE_WEEK]: {
+      playing: [entry(41, jo), entry(42, nia), entry(43, alex), entry(44, chris)],
+      waiting: [entry(45, ella, true), entry(46, { guest: "Pat Visitor", rating: 3 }), entry(47, { guest: "Robin Fairway", rating: 2 })],
+      maybes: [entry(48, sam)],
+      doublesCourts: 1,
+      singlesCourts: 0,
+    },
+    // Opened early, and drawn on two courts (#16). One court now: four play by the list, and Ella and Chris, who both
+    // ticked singles, wait.
+    [FIXTURE_OUT_OF_DATE_WEEK]: {
+      playing: [entry(51, jo), entry(52, nia, true), entry(53, alex), entry(54, { guest: "Pat Visitor", rating: 3 })],
+      waiting: [entry(55, ella, true), entry(56, chris, true)],
+      maybes: [],
+      doublesCourts: 1,
+      singlesCourts: 0,
+    },
   },
   [FIXTURE_FRIDAY_SOCIAL_ID]: {
     // For women: Sam's gender isn't set, so the managers see it marked. Nia added Sam, who has no level yet.
@@ -1138,6 +1169,124 @@ export const fixtureSocialLists: Record<string, Record<string, Schemas["SocialSe
       maybes: [],
       doublesCourts: 0,
       singlesCourts: 0,
+    },
+  },
+};
+
+/**
+ * A week's draw as the API stores it (#16): each place's holder, by its id on the week's list, or none when it's
+ * empty; and each round's games, as places. The mock names them from the list, as the API does.
+ */
+export interface FixtureDraw {
+  format: Schemas["SocialFormat"];
+  riverStart: Schemas["RiverStart"];
+  roundCount: number;
+  doublesCourts: number;
+  singlesCourts: number;
+  madeAt: string;
+  /** Each place's holder, place 1 first. */
+  holders: (string | null)[];
+  /** Each round's games: court, and each side's places; the river has round 1 only. */
+  rounds: { court: number; singles?: boolean; side1: number[]; side2: number[] }[][];
+  outOfDate: boolean;
+}
+
+/**
+ * The weeks with a draw (#16), one of each kind, the screens' snapshots read: Club Night's open week, a full redraw on
+ * its one court with a guest; Friday Mornings' week under way, the river by level, round 1 only; and two Club Night
+ * weeks opened early, one with an empty place and one out of date, with a singles court. Each is as the API would draw
+ * it: round 1 by level, the guest Pat the strongest by Rating.
+ */
+export const fixtureSocialDraws: Record<string, Record<string, FixtureDraw>> = {
+  [FIXTURE_SOCIAL_ID]: {
+    // Pat (Rating 3), Jo (Level 4), Nia and Alex (Level 3): Pat and Alex against Jo and Nia, then Pat and Nia against Jo and Alex, in turn.
+    [FIXTURE_OPEN_WEEK]: {
+      format: "FullRedraw",
+      riverStart: null,
+      roundCount: 4,
+      doublesCourts: 1,
+      singlesCourts: 0,
+      madeAt: "2026-11-19T21:30:00Z",
+      holders: [id("6", 1), id("6", 2), id("6", 3), id("6", 4)],
+      rounds: [
+        [{ court: 1, side1: [4, 3], side2: [1, 2] }],
+        [{ court: 1, side1: [4, 2], side2: [1, 3] }],
+        [{ court: 1, side1: [4, 3], side2: [1, 2] }],
+        [{ court: 1, side1: [4, 2], side2: [1, 3] }],
+      ],
+      outOfDate: false,
+    },
+    // Drawn for eight; Sam, the eighth, went Maybe with nobody waiting, so place 8 is empty in every round.
+    [FIXTURE_EMPTY_PLACE_WEEK]: {
+      format: "FullRedraw",
+      riverStart: null,
+      roundCount: 4,
+      doublesCourts: 2,
+      singlesCourts: 0,
+      madeAt: "2026-11-20T09:00:00Z",
+      holders: [id("6", 41), id("6", 42), id("6", 43), id("6", 44), id("6", 45), id("6", 46), id("6", 47), null],
+      rounds: [
+        [
+          { court: 1, side1: [6, 2], side2: [7, 1] },
+          { court: 2, side1: [3, 8], side2: [4, 5] },
+        ],
+        [
+          { court: 1, side1: [6, 4], side2: [1, 3] },
+          { court: 2, side1: [7, 5], side2: [2, 8] },
+        ],
+        [
+          { court: 1, side1: [6, 8], side2: [2, 4] },
+          { court: 2, side1: [7, 3], side2: [1, 5] },
+        ],
+        [
+          { court: 1, side1: [1, 7], side2: [6, 5] },
+          { court: 2, side1: [2, 3], side2: [4, 8] },
+        ],
+      ],
+      outOfDate: false,
+    },
+    // Drawn on two courts: four doubles, and the singles court in turns among Nia, Ella and Chris, who ticked it.
+    [FIXTURE_OUT_OF_DATE_WEEK]: {
+      format: "FullRedraw",
+      riverStart: null,
+      roundCount: 4,
+      doublesCourts: 1,
+      singlesCourts: 1,
+      madeAt: "2026-11-20T09:05:00Z",
+      holders: [id("6", 51), id("6", 52), id("6", 53), id("6", 54), id("6", 55), id("6", 56)],
+      rounds: [
+        [
+          { court: 1, side1: [4, 3], side2: [1, 2] },
+          { court: 2, singles: true, side1: [5], side2: [6] },
+        ],
+        [
+          { court: 1, side1: [4, 6], side2: [1, 3] },
+          { court: 2, singles: true, side1: [2], side2: [5] },
+        ],
+        [
+          { court: 1, side1: [1, 5], side2: [4, 3] },
+          { court: 2, singles: true, side1: [2], side2: [6] },
+        ],
+        [
+          { court: 1, side1: [4, 2], side2: [1, 3] },
+          { court: 2, singles: true, side1: [5], side2: [6] },
+        ],
+      ],
+      outOfDate: true,
+    },
+  },
+  [FIXTURE_FRIDAY_SOCIAL_ID]: {
+    // The river by level: Alex and Nia (Level 3), Ella (2), Sam (none). Round 1 only; the rest follow the scores.
+    [FIXTURE_STARTED_WEEK]: {
+      format: "UpAndDownTheRiver",
+      riverStart: "ByLevel",
+      roundCount: 6,
+      doublesCourts: 1,
+      singlesCourts: 0,
+      madeAt: "2026-11-19T12:00:00Z",
+      holders: [id("6", 11), id("6", 12), id("6", 13), id("6", 14)],
+      rounds: [[{ court: 1, side1: [1, 4], side2: [2, 3] }]],
+      outOfDate: false,
     },
   },
 };

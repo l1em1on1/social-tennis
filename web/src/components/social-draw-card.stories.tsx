@@ -1,0 +1,227 @@
+import type { Meta, StoryObj } from "@storybook/nextjs-vite";
+import { expect, waitFor, within } from "storybook/test";
+import { SocialDrawCard } from "./social-draw-card";
+import {
+  CLUB_NIGHT_DRAW,
+  CLUB_NIGHT_ID,
+  EMPTY_PLACE_DRAW,
+  EMPTY_PLACE_LIST,
+  FRIDAY_ID,
+  FRIDAY_WEEK,
+  OUT_OF_DATE_DRAW,
+  OUT_OF_DATE_LIST,
+  RIVER_DRAW,
+  RIVER_LIST,
+  weekOf,
+} from "./social-story-data";
+
+const meta = {
+  title: "Socials/SocialDrawCard",
+  component: SocialDrawCard,
+  // Club Night's open week, drawn: one court, four rounds, Pat a guest. Ella and Chris aren't in the draw.
+  args: { socialId: CLUB_NIGHT_ID, week: weekOf({ draw: CLUB_NIGHT_DRAW }), manage: true, ended: false },
+} satisfies Meta<typeof SocialDrawCard>;
+export default meta;
+type Story = StoryObj<typeof meta>;
+type Canvas = Parameters<NonNullable<Story["play"]>>[0]["canvas"];
+
+/** One game's names, side by side: "Pat Visitor Guest & Alex Morgan v Jo Bennett & Nia Brooks". */
+function game(canvas: Canvas, round: number, court = 1) {
+  const courts = within(canvas.getByRole("list", { name: `Round ${round}'s courts` })).getAllByRole("listitem");
+  const sides = [...courts[court - 1].querySelectorAll(":scope > div")].map((side) =>
+    [...side.children]
+      .filter((child) => !child.classList.contains("sr-only"))
+      .map((child) => (child.firstElementChild?.textContent ?? child.textContent ?? "").replace(/\s+/g, " ").trim())
+      .join(" & "),
+  );
+  return sides.join(" v ");
+}
+
+/** The week's open with no draw yet (#16): its managers make it, from the top of the list. */
+export const NoDrawYet: Story = {
+  args: { week: weekOf() },
+  play: async ({ canvas, userEvent }) => {
+    await expect(canvas.getByRole("heading", { name: "The draw" })).toBeVisible();
+    await expect(canvas.getByText(/it draws who's playing, from the top/)).toBeVisible();
+    await userEvent.click(canvas.getByRole("button", { name: "Make the draw" }));
+    await expect(canvas.getByRole("button", { name: "Making the draw…" })).toHaveAttribute("aria-busy", "true");
+  },
+};
+
+/** Too few in for a court: nothing to draw yet, and the button says so by waiting. */
+export const TooFewToDraw: Story = {
+  args: { socialId: FRIDAY_ID, week: FRIDAY_WEEK },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText("There aren't enough in for a court yet, so there's nothing to draw.")).toBeVisible();
+    await expect(canvas.getByRole("button", { name: "Make the draw" })).toBeDisabled();
+  },
+};
+
+/** As members see it (#16): every round's time, court and sides, by name, guests too, and nothing to tap. */
+export const ForMembers: Story = {
+  args: { manage: false },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText("Full redraw · 4 rounds · 1 doubles court")).toBeVisible();
+    await expect(canvas.getByRole("heading", { name: "Round 1 · 19:00" })).toBeVisible();
+    await expect(canvas.getByRole("heading", { name: "Round 4 · 20:30" })).toBeVisible();
+    await expect(game(canvas, 1)).toBe("Pat Visitor Guest & Alex Morgan v Jo Bennett & Nia Brooks");
+    await expect(game(canvas, 2)).toBe("Pat Visitor Guest & Nia Brooks v Jo Bennett & Alex Morgan");
+    await expect(canvas.queryAllByRole("button")).toEqual([]);
+    await expect(canvas.queryByText(/Tap two names/)).toBeNull();
+  },
+};
+
+/**
+ * Its managers swap two names in a round by tapping them, the owner's pick (#16): the first is picked, said aloud; one
+ * in another round picks that one instead; the second in the same round swaps them, in that round only. It shows at
+ * once, and focus stays where it was tapped.
+ */
+export const SwapInARound: Story = {
+  play: async ({ canvas, userEvent }) => {
+    await expect(canvas.getByText(/Tap two names in a round to swap them, for that round only/)).toBeVisible();
+    const jo1 = canvas.getByRole("button", { name: "Jo Bennett, round 1, court 1" });
+    await userEvent.click(jo1);
+    await expect(jo1).toHaveAttribute("aria-pressed", "true");
+    await expect(canvas.getByRole("status")).toHaveTextContent(
+      "Jo Bennett picked, in round 1. Now tap who to swap with in round 1, or someone not in the draw.",
+    );
+
+    // A name in another round picks that one instead.
+    await userEvent.click(canvas.getByRole("button", { name: "Pat Visitor Guest, round 2, court 1" }));
+    await expect(jo1).toHaveAttribute("aria-pressed", "false");
+    await expect(canvas.getByRole("status")).toHaveTextContent("Pat Visitor picked, in round 2.");
+
+    const jo2 = canvas.getByRole("button", { name: "Jo Bennett, round 2, court 1" });
+    await userEvent.click(jo2);
+    await waitFor(() => expect(game(canvas, 2)).toBe("Jo Bennett & Nia Brooks v Pat Visitor Guest & Alex Morgan"));
+    await expect(game(canvas, 1)).toBe("Pat Visitor Guest & Alex Morgan v Jo Bennett & Nia Brooks");
+    await expect(canvas.getByRole("status")).toHaveTextContent("Done! Pat Visitor and Jo Bennett swapped, in round 2.");
+    // The spot tapped keeps focus, with the name it has now.
+    await expect(jo2).toHaveFocus();
+    await expect(jo2).toHaveAccessibleName("Pat Visitor Guest, round 2, court 1");
+    await expect(canvas.queryAllByRole("button", { pressed: true })).toEqual([]);
+  },
+};
+
+/** By keyboard: Enter picks a name, Escape unpicks it, and Space on another in the round swaps them. */
+export const SwapByKeyboard: Story = {
+  play: async ({ canvas, userEvent }) => {
+    const alex = canvas.getByRole("button", { name: "Alex Morgan, round 1, court 1" });
+    alex.focus();
+    await userEvent.keyboard("{Enter}");
+    await expect(alex).toHaveAttribute("aria-pressed", "true");
+    await userEvent.keyboard("{Escape}");
+    await expect(alex).toHaveAttribute("aria-pressed", "false");
+    await expect(canvas.getByRole("status")).toHaveTextContent("Nothing picked.");
+
+    await userEvent.keyboard("{Enter}");
+    await userEvent.tab();
+    await expect(canvas.getByRole("button", { name: "Jo Bennett, round 1, court 1" })).toHaveFocus();
+    await userEvent.keyboard(" ");
+    await waitFor(() => expect(game(canvas, 1)).toBe("Pat Visitor Guest & Jo Bennett v Alex Morgan & Nia Brooks"));
+    await expect(canvas.getByRole("status")).toHaveTextContent("Done! Alex Morgan and Jo Bennett swapped, in round 1.");
+  },
+};
+
+/**
+ * Someone not in the draw takes a place, for every round (#16): tap them, then a name in the draw (either way round
+ * works). Whoever held it takes their spot in the line.
+ */
+export const GiveAPlace: Story = {
+  play: async ({ canvas, userEvent }) => {
+    const waiting = () => within(canvas.getByRole("list", { name: "Not in the draw" })).getAllByRole("button");
+    await expect(waiting().map((button) => button.textContent)).toEqual(["Ella Grant, not in the draw", "Chris Lee, not in the draw"]);
+    await userEvent.click(canvas.getByRole("button", { name: "Ella Grant, not in the draw" }));
+    await expect(canvas.getByRole("status")).toHaveTextContent(
+      "Ella Grant picked. Now tap a name in the draw, and Ella Grant takes that place in every round.",
+    );
+    await userEvent.click(canvas.getByRole("button", { name: "Nia Brooks, round 3, court 1" }));
+    await waitFor(() => expect(game(canvas, 1)).toBe("Pat Visitor Guest & Alex Morgan v Jo Bennett & Ella Grant"));
+    await expect(game(canvas, 2)).toBe("Pat Visitor Guest & Ella Grant v Jo Bennett & Alex Morgan");
+    await expect(waiting().map((button) => button.textContent)).toEqual(["Nia Brooks, not in the draw", "Chris Lee, not in the draw"]);
+    await expect(canvas.getByRole("status")).toHaveTextContent("Done! Ella Grant takes Nia Brooks's place, in every round.");
+  },
+};
+
+/**
+ * After someone left with nobody waiting (#16): their place is empty in every round, marked and said, and whoever's in
+ * next fills it. A manager can still swap it, to another court say.
+ */
+export const EmptyPlace: Story = {
+  args: { week: weekOf({ courts: 2, endTime: "20:00:00", list: EMPTY_PLACE_LIST, draw: EMPTY_PLACE_DRAW }) },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText("Full redraw · 2 rounds · 2 doubles courts")).toBeVisible();
+    await expect(
+      canvas.getByText("A place is empty in every round: nobody's waiting to take it. Whoever's in next fills it."),
+    ).toBeVisible();
+    await expect(canvas.getByRole("button", { name: "Empty place: nobody's waiting, round 1, court 2" })).toBeVisible();
+    await expect(game(canvas, 1, 2)).toBe("Alex Morgan & Empty place v Chris Lee & Ella Grant");
+    await expect(canvas.queryByRole("list", { name: "Not in the draw" })).toBeNull();
+  },
+};
+
+/** An empty place as members see it: marked in the game, with the same words above. */
+export const EmptyPlaceForMembers: Story = {
+  args: { ...EmptyPlace.args, manage: false },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText(/A place is empty in every round: nobody's waiting to take it/)).toBeVisible();
+    await expect(canvas.getAllByText("Empty place")).toHaveLength(2);
+    await expect(canvas.queryAllByRole("button")).toEqual([]);
+  },
+};
+
+/**
+ * The week changed under the draw (#16): cut to one court, so its singles court has gone. It says why, who would wait
+ * if it's made again, and offers to, behind a sheet, since names swapped in it go back.
+ */
+export const OutOfDate: Story = {
+  args: { week: weekOf({ courts: 1, endTime: "20:00:00", list: OUT_OF_DATE_LIST, draw: OUT_OF_DATE_DRAW }) },
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    await expect(canvas.getByText("Out of date")).toBeVisible();
+    await expect(canvas.getByText("The draw's out of date")).toBeVisible();
+    await expect(canvas.getByText("It's on 1 doubles court and a singles court, and the list fills 1 doubles court now.")).toBeVisible();
+    await expect(canvas.getByText("Made again, Ella Grant and Chris Lee would wait.")).toBeVisible();
+    await expect(canvas.getByText("Court 2 · singles", { exact: false })).toBeVisible();
+    await expect(game(canvas, 1, 2)).toBe("Ella Grant v Chris Lee");
+    await userEvent.click(canvas.getByRole("button", { name: "Make the draw again" }));
+    const sheet = within(canvasElement.ownerDocument.body).getByRole("dialog", { name: "Make the draw again?" });
+    await expect(sheet).toHaveTextContent("Any names you swapped in the draw go back.");
+    await expect(within(sheet).getByRole("button", { name: "Make it again" })).toBeVisible();
+  },
+};
+
+/** Taking the draw away, behind a sheet: for when too few are left to make it again. */
+export const TakeAway: Story = {
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Take the draw away" }));
+    const sheet = within(canvasElement.ownerDocument.body).getByRole("dialog", { name: "Take the draw away?" });
+    await expect(sheet).toHaveTextContent("The list stays as it is");
+    await expect(within(sheet).getByRole("button", { name: "Take it away" })).toBeVisible();
+  },
+};
+
+/**
+ * The river under way, for Nia who runs it (#16): round 1 only, by level, the rest from the scores. Names can still be
+ * swapped on the night, but it can't be made again or taken away.
+ */
+export const RiverUnderWay: Story = {
+  args: { socialId: FRIDAY_ID, week: { ...FRIDAY_WEEK, date: "2026-11-20", status: "Started", list: RIVER_LIST, draw: RIVER_DRAW } },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText("Up and down the river, by level · round 1 of 6 · 1 doubles court")).toBeVisible();
+    await expect(canvas.getByText("We draw round 1. Then winners go up a court, losers go down, and pairs split.")).toBeVisible();
+    await expect(canvas.getByRole("heading", { name: "Round 1 · 10:00" })).toBeVisible();
+    await expect(canvas.queryByRole("heading", { name: /Round 2/ })).toBeNull();
+    await expect(game(canvas, 1)).toBe("Alex Morgan & Sam Morgan v Nia Brooks & Ella Grant");
+    await expect(canvas.getByRole("button", { name: "Alex Morgan, round 1, court 1" })).toBeVisible();
+    await expect(canvas.queryByRole("button", { name: /Make the draw again|Take the draw away/ })).toBeNull();
+  },
+};
+
+/** A week played, for its managers: the draw as it was, with nothing to change. */
+export const Played: Story = {
+  args: { week: weekOf({ status: "Ended", draw: CLUB_NIGHT_DRAW }) },
+  play: async ({ canvas }) => {
+    await expect(game(canvas, 3)).toBe("Pat Visitor Guest & Alex Morgan v Jo Bennett & Nia Brooks");
+    await expect(canvas.queryAllByRole("button")).toEqual([]);
+  },
+};

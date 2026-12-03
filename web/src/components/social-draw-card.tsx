@@ -1,0 +1,172 @@
+import { SocialDraw } from "@/components/social-draw";
+import { Badge } from "@/components/ui/badge";
+import { ButtonStack } from "@/components/ui/button-stack";
+import { Card } from "@/components/ui/card";
+import { Sheet } from "@/components/ui/sheet";
+import { SubmitButton } from "@/components/ui/submit-button";
+import { makeSocialDraw, removeSocialDraw } from "@/lib/actions";
+import type { components } from "@/lib/api/schema";
+import {
+  SOCIAL_FORMATS,
+  describeCourtsFilled,
+  describeFormat,
+  drawPlaces,
+  waitingForDraw,
+  whoMovesIfRedrawn,
+  whyOutOfDate,
+} from "@/lib/social";
+
+type Week = Pick<
+  components["schemas"]["GetSocialSessionResponse"],
+  "date" | "status" | "format" | "riverStart" | "startTime" | "endTime" | "roundMinutes" | "list" | "draw"
+>;
+
+/** "A place is empty in every round: nobody's waiting to take it." With replies still open, who fills it. */
+function emptyPlaces(empty: number, open: boolean): string {
+  const which = empty === 1 ? "A place is" : `${empty} places are`;
+  const it = empty === 1 ? "it" : "them";
+  return `${which} empty in every round: nobody's waiting to take ${it}.${open ? ` Whoever's in next fills ${it}.` : ""}`;
+}
+
+/**
+ * A week's draw on its page (#16): who plays with and against whom in each round. Its managers make it from the top of
+ * the list while the week is open, make it again or take it away until it starts, and swap names in it until it ends
+ * (`SocialDraw`). When the week has changed under it, it says why, who a draw made again would bring in or leave
+ * waiting, and offers to make it again. Members see it by name, from the time it's made; a week that's off shows them
+ * none, though it's kept for its coming back.
+ */
+export function SocialDrawCard({
+  socialId,
+  week,
+  manage,
+  ended,
+}: {
+  socialId: string;
+  week: Week;
+  /** Its managers' page: they make and change it. */
+  manage: boolean;
+  /** The Social has ended: nothing about its weeks changes. */
+  ended: boolean;
+}) {
+  const { draw, list, status, date } = week;
+  const open = status === "Open" && !ended;
+  const fields = (
+    <>
+      <input type="hidden" name="socialId" value={socialId} />
+      <input type="hidden" name="date" value={date} />
+    </>
+  );
+
+  if (!draw) {
+    if (!manage || !open) return null;
+    const tooFew = list.playing.length === 0;
+    return (
+      <Card title="The draw">
+        <div className="flex flex-col gap-3">
+          <p className="text-sm text-fg-muted">
+            {tooFew
+              ? "There aren't enough in for a court yet, so there's nothing to draw."
+              : "Make it when the list's ready: it draws who's playing, from the top. You can make it again until the week starts."}
+          </p>
+          <form action={makeSocialDraw}>
+            {fields}
+            <SubmitButton fullWidth disabled={tooFew} pendingLabel="Making the draw…">
+              Make the draw
+            </SubmitButton>
+          </form>
+        </div>
+      </Card>
+    );
+  }
+  if (!manage && status === "Cancelled") return null;
+
+  const river = draw.format === "UpAndDownTheRiver";
+  const rounds = Number(draw.roundCount);
+  const { empty } = drawPlaces(draw);
+  // Its managers swap names until the week ends, on the night too; they make it again, or take it away, until it starts.
+  const swappable = manage && !ended && (status === "Open" || status === "Started");
+  const outOfDate = manage && draw.outOfDate && swappable;
+  const moves = whoMovesIfRedrawn(draw);
+
+  return (
+    <Card title="The draw" aside={outOfDate ? <Badge tone="warning">Out of date</Badge> : undefined}>
+      <div className="flex flex-col gap-4">
+        <div className="flex flex-col gap-1 text-sm">
+          <p className="text-fg-muted">
+            {describeFormat(draw.format, draw.riverStart)} ·{" "}
+            {river ? `round 1 of ${rounds}` : `${rounds} ${rounds === 1 ? "round" : "rounds"}`} ·{" "}
+            {describeCourtsFilled({ doublesCourts: Number(draw.doublesCourts), singlesCourts: Number(draw.singlesCourts) })}
+          </p>
+          {river && <p>{SOCIAL_FORMATS.find((format) => format.value === "UpAndDownTheRiver")?.rule}</p>}
+          {manage && status === "Cancelled" && <p>It&apos;s off, so its draw stays as it is, and comes back with the week.</p>}
+        </div>
+
+        {empty > 0 && status !== "Cancelled" && (
+          <p className="rounded-md border-2 border-dashed border-warning bg-warning-muted px-3 py-2 text-sm text-fg">
+            {emptyPlaces(empty, open)}
+          </p>
+        )}
+
+        {outOfDate && (
+          <div className="flex flex-col gap-1 rounded-md border-2 border-warning bg-warning-muted px-3 py-2 text-sm text-fg">
+            <p className="font-semibold">The draw&apos;s out of date</p>
+            {whyOutOfDate(week, list, draw).map((reason) => (
+              <p key={reason}>{reason}</p>
+            ))}
+            {moves && <p>{moves}</p>}
+            <p>{open ? "Make it again to bring it up to date." : "It's under way, so it stays as it is: swap names to change it."}</p>
+          </div>
+        )}
+
+        {swappable && (
+          <p className="text-sm">
+            Tap two names in a round to swap them, for that round only. Tap a name and someone not in the draw to give them that place, in
+            every round.
+          </p>
+        )}
+
+        <SocialDraw
+          socialId={socialId}
+          date={date}
+          rounds={draw.rounds}
+          waiting={swappable ? waitingForDraw(list, draw) : []}
+          swappable={swappable}
+        />
+
+        {manage && open && (
+          <ButtonStack>
+            <Sheet
+              title="Make the draw again?"
+              trigger="Make the draw again"
+              triggerVariant={draw.outOfDate ? "primary" : "secondary"}
+              triggerClassName="w-full"
+            >
+              <p className="text-fg-muted">
+                It starts over from the list as it is now, in its order. Any names you swapped in the draw go back.
+              </p>
+              <form action={makeSocialDraw}>
+                {fields}
+                <input type="hidden" name="again" value="1" />
+                <SubmitButton fullWidth pendingLabel="Making the draw…">
+                  Make it again
+                </SubmitButton>
+              </form>
+            </Sheet>
+            <Sheet title="Take the draw away?" trigger="Take the draw away" triggerVariant="ghost" triggerClassName="w-full">
+              <p className="text-fg-muted">
+                Its rounds go, and everyone&apos;s places in them. The list stays as it is, and you can make the draw again until the week
+                starts.
+              </p>
+              <form action={removeSocialDraw}>
+                {fields}
+                <SubmitButton variant="danger" fullWidth pendingLabel="Taking it away…">
+                  Take it away
+                </SubmitButton>
+              </form>
+            </Sheet>
+          </ButtonStack>
+        )}
+      </div>
+    </Card>
+  );
+}

@@ -6,7 +6,8 @@
  * An action never finishes, so a pressed button stays in its pending state.
  * `createLeague`, `createSocial` and `updateSocialWeek` answer with a refusal,
  * so their forms show their errors. `reorderSocialList` never finishes either,
- * so a Social's list keeps the order its moves showed.
+ * so a Social's list keeps the order its moves showed, and `swapInSocialDraw`
+ * and `giveSocialDrawPlace` likewise keep a draw's names as a tap changed them.
  */
 import type {
   CloseStageState,
@@ -110,3 +111,7 @@ export const addPlayerToSocialList = pending;
 export const addGuestToSocialList = pending;
 export const removeFromSocialList = pending;
 export const replyToSocialWeek = pending;
+export const makeSocialDraw = pending;
+export const removeSocialDraw = pending;
+export const swapInSocialDraw = pending;
+export const giveSocialDrawPlace = pending;

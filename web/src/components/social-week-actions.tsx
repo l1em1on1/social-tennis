@@ -24,13 +24,18 @@ export function SocialWeekActions({
   date,
   status,
   ended,
+  drawn = false,
 }: {
   socialId: string;
   date: string;
   status: SocialWeekStatus;
   /** The Social has ended: nothing changes. */
   ended: boolean;
+  /** It has a draw (#16): under way, its names can still be swapped. */
+  drawn?: boolean;
 }) {
+  const now =
+    status === "Started" && drawn ? "It's under way, so its list stays as it is. You can still swap names in the draw." : WHAT_NOW[status];
   const changeable = !ended && (status === "Upcoming" || status === "Open" || status === "Cancelled");
   const week = (
     <>
@@ -40,7 +45,7 @@ export function SocialWeekActions({
   );
   return (
     <div className="flex flex-col gap-3">
-      <p className="text-sm text-fg-muted">{ended ? "The social has ended, so this week stays as it is." : WHAT_NOW[status]}</p>
+      <p className="text-sm text-fg-muted">{ended ? "The social has ended, so this week stays as it is." : now}</p>
       {changeable && (
         <ButtonStack>
           {status === "Upcoming" && (
