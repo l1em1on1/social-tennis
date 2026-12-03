@@ -251,7 +251,7 @@ export default async function LeaguePage({ params, searchParams }: PageProps<"/m
       {error === "on-the-ladder" && (
         <ErrorState
           title="They're on the ladder"
-          description="Once the league has started, a team on its ladder stays together and in the league. To take it out, withdraw it: it leaves the ladder when the Stage closes."
+          description="Once the league has started, a team on its ladder stays together and in the league. To take it out, withdraw it: it leaves the ladder at the close, or someone you name takes its place (always, in Foursomes). If one of a doubles pair is leaving, tap Partner to swap in a new one instead."
         />
       )}
       {error === "not-in-club" && (
