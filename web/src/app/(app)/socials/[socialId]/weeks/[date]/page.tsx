@@ -1,6 +1,10 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { SocialDrawCard } from "@/components/social-draw-card";
+// PROTOTYPE (branch prototype/social-draw-courts): the draw as courts, by `?variant=`.
+import { SocialDrawPrototype } from "@/components/social-draw-prototype";
+import { DRAW_VARIANTS } from "@/components/social-draw-prototype-variants";
+import { PrototypeSwitcher } from "@/components/prototype-switcher";
 import { SocialList } from "@/components/social-list";
 import { SocialReplies } from "@/components/social-replies";
 import { SocialWeekCard } from "@/components/social-week-card";
@@ -48,6 +52,9 @@ export default async function MemberWeekPage({ params, searchParams }: PageProps
   const refusedFor =
     typeof query.player === "string" ? week.yourPlayers.find((player) => player.playerId === query.player)?.name : undefined;
   const refused = typeof query.refused === "string" ? replyRefusal(query.refused, refusedFor) : undefined;
+  const variant =
+    typeof query.variant === "string" && DRAW_VARIANTS.some((v) => v.key === query.variant) ? query.variant : "now";
+  const prototype = variant !== "now" && draw !== null;
 
   return (
     <>
@@ -64,6 +71,12 @@ export default async function MemberWeekPage({ params, searchParams }: PageProps
         </p>
       )}
       {refused && <ErrorState title={refused.title} description={refused.description} />}
+
+      {prototype && draw && (
+        <Card title="The draw">
+          <SocialDrawPrototype variant={variant} draw={draw} players={week.yourPlayers} />
+        </Card>
+      )}
 
       {/* From md, the replies and the week beside the list (#225). */}
       <div className="flex flex-col gap-4 md:grid md:grid-cols-2 md:items-start">
@@ -86,7 +99,7 @@ export default async function MemberWeekPage({ params, searchParams }: PageProps
         </div>
 
         <div className="flex flex-col gap-4">
-          <SocialDrawCard socialId={socialId} week={week} manage={false} ended={social.endedAt !== null} />
+          {!prototype && <SocialDrawCard socialId={socialId} week={week} manage={false} ended={social.endedAt !== null} />}
 
           <Card title={`The list (${ins.length})`}>
             <SocialList
@@ -124,6 +137,7 @@ export default async function MemberWeekPage({ params, searchParams }: PageProps
       <ButtonLink href={`/socials/${socialId}`} variant="ghost" className="md:self-start">
         Back to {week.socialName}
       </ButtonLink>
+      {draw && <PrototypeSwitcher variants={DRAW_VARIANTS} current={variant} />}
     </>
   );
 }
