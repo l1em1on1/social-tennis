@@ -92,6 +92,7 @@ export default async function MemberWeekPage({ params, searchParams }: PageProps
             maybes={list.maybes}
             editable={false}
             over={isOver(week.status)}
+            off={week.status === "Cancelled"}
           />
         </Card>
       </div>

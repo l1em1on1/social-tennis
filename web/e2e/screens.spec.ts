@@ -349,6 +349,10 @@ test.describe("a member, with a child on the same login", () => {
     await expect(page.getByRole("region", { name: "Alex Morgan" })).toContainText("It's off");
     await expect(page.getByRole("region", { name: "Alex Morgan" })).not.toContainText("You're playing");
     await expect(page.getByRole("region", { name: "Sam Morgan" })).toContainText("Maybe");
+    // The list beside it says so too: the Ins in order, with nobody playing (#332 review round 2).
+    await expect(page.getByRole("heading", { name: /^In \(4\)/ })).toContainText("it's off, so nobody plays");
+    await expect(page.getByRole("list", { name: "In", exact: true }).getByRole("listitem")).toHaveCount(4);
+    await expect(page.getByRole("list", { name: "Playing" })).toHaveCount(0);
     await expect(page.getByRole("main").getByRole("button")).toHaveCount(0);
   });
 

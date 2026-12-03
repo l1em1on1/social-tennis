@@ -161,6 +161,33 @@ export const ForMembers: Story = {
   },
 };
 
+/**
+ * A week that's off, as members see it (#332 review): the list is kept for its coming back, but nobody plays, so it's
+ * the Ins in order, with no places or courts.
+ */
+export const Off: Story = {
+  args: {
+    ins: [JO, NIA, ALEX, PAT, ELLA].map((entry) => ({ ...entry, details: null })),
+    maybes: [{ ...SAM, details: null }],
+    editable: false,
+    off: true,
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole("heading", { name: /^In \(5\)/ })).toHaveTextContent("it's off, so nobody plays");
+    await expect(names(canvas, "In")).toEqual([
+      "1. Jo Bennett",
+      "2. Nia Brooks",
+      "3. Alex Morgan",
+      "4. Pat Visitor Guest",
+      "5. Ella Grant",
+    ]);
+    await expect(canvas.queryByRole("list", { name: "Playing" })).toBeNull();
+    await expect(canvas.queryByRole("list", { name: "Waiting" })).toBeNull();
+    await expect(canvas.queryByText(/court/)).toBeNull();
+    await expect(within(canvas.getByRole("list", { name: "Maybes" })).getByRole("listitem")).toHaveTextContent("Sam Morgan");
+  },
+};
+
 /** A week played with too few for a court: as it was, with no "yet" about it. */
 export const PlayedTooFew: Story = {
   args: { ins: [ALEX, ELLA].map((entry) => ({ ...entry, details: null })), maybes: [], editable: false, over: true },
