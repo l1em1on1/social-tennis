@@ -33,10 +33,11 @@ export async function readMemberSocials(api: Api, clubs: { id: string; name: str
         data.socials.map(async (social): Promise<MemberSocial | null> => {
           const next = social.endedAt === null ? social.nextSession : null;
           if (!next) return { social, week: null };
-          const { data: week } = await api.GET("/socials/{socialId}/sessions/{date}", {
+          const { data: week, response } = await api.GET("/socials/{socialId}/sessions/{date}", {
             params: { path: { socialId: social.id, date: next.date } },
           });
-          return week ? { social, week } : null;
+          // A 404: it ended between the two reads, and its week went with it.
+          return week ? { social, week } : response.status === 404 ? { social, week: null } : null;
         }),
       );
       return socials.every((social): social is MemberSocial => social !== null) ? { club, socials } : null;
