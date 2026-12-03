@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { SocialDrawCard } from "@/components/social-draw-card";
 import { SocialList } from "@/components/social-list";
 import { SocialListAdd } from "@/components/social-list-add";
 import { SocialWeekActions } from "@/components/social-week-actions";
@@ -9,7 +10,7 @@ import { Card } from "@/components/ui/card";
 import { ErrorState } from "@/components/ui/states";
 import { apiWithSession } from "@/lib/api/server";
 import { isId } from "@/lib/ids";
-import { formatWeekDate, isOver, isWeekDate, socialRefusal } from "@/lib/social";
+import { drawPlaces, drawRefusal, formatWeekDate, isDrawAction, isOver, isWeekDate, socialRefusal } from "@/lib/social";
 import { hhmm } from "@/lib/times";
 import { getViewer } from "@/lib/viewer";
 
@@ -26,9 +27,10 @@ const FORM_REFUSALS: Record<string, { title: string; description: string }> = {
 
 /**
  * One week of a Social, as its managers run it (#15): its settings and note, which they change for this week alone;
- * opening it early, cancelling it or bringing it back; and its list, which they sort, add a member or a guest to, and
- * take anyone off, while it's open. A member who can see the Social but doesn't run it is answered as for a page
- * that isn't there.
+ * opening it early, cancelling it or bringing it back; its draw (#16), which they make, make again or take away while
+ * it's open and swap names in until it ends; and its list, which they sort, add a member or a guest to, and take
+ * anyone off, while it's open. A member who can see the Social but doesn't run it is answered as for a page that isn't
+ * there.
  */
 export default async function SocialWeekPage({ params, searchParams }: PageProps<"/manage/socials/[socialId]/weeks/[date]">) {
   const [viewer, api, { socialId, date }, query] = await Promise.all([getViewer(), apiWithSession(), params, searchParams]);
@@ -54,14 +56,22 @@ export default async function SocialWeekPage({ params, searchParams }: PageProps
     throw new Error(`GET /socials/${socialId}/sessions/${date}/addable-players failed`);
   }
 
-  const { list } = week;
+  const { list, draw } = week;
   const ins = [...list.playing, ...list.waiting];
   const added = typeof query.added === "string" ? ins.find((entry) => entry.playerId === query.added)?.name : undefined;
-  const refused = typeof query.refused === "string" ? (FORM_REFUSALS[query.refused] ?? socialRefusal(query.refused)) : undefined;
+  const refused =
+    typeof query.refused !== "string"
+      ? undefined
+      : isDrawAction(query.draw)
+        ? drawRefusal(query.draw, query.refused)
+        : (FORM_REFUSALS[query.refused] ?? socialRefusal(query.refused));
   const done: Record<string, string> = {
     opened: "Done! This week is open for replies now, and you can add to its list.",
     cancelled: "Done! This week is off. Its list stays, in case you bring it back.",
     back: "All set! This week is back on, list and all.",
+    drawn: "All set! The draw's made, and members can see their rounds now.",
+    redrawn: "All set! The draw's made again, from the list as it is now.",
+    undrawn: "Done! The draw's gone. The list stays as it is.",
   };
 
   return (
@@ -95,30 +105,55 @@ export default async function SocialWeekPage({ params, searchParams }: PageProps
       )}
       {refused && <ErrorState title={refused.title} description={refused.description} />}
 
-      {/* From md, the week and the list side by side (#225). */}
-      <div className="flex flex-col gap-4 md:grid md:grid-cols-2 md:items-start">
+      {/* From md, the week and what's added to the list beside the draw and the list (#225): on a phone, the draw and
+          the list come before the adding, as the list did. The second row takes what the first doesn't need. */}
+      <div className="flex flex-col gap-4 md:grid md:grid-cols-2 md:grid-rows-[auto_1fr] md:items-start">
         <SocialWeekCard
           week={week}
-          actions={<SocialWeekActions socialId={socialId} date={week.date} status={week.status} ended={social.endedAt !== null} />}
+          actions={
+            <SocialWeekActions
+              socialId={socialId}
+              date={week.date}
+              status={week.status}
+              ended={social.endedAt !== null}
+              drawn={draw !== null}
+            />
+          }
         />
 
-        <Card title={`The list (${ins.length})`}>
-          {/* Keyed by who's on it, so names added or taken off elsewhere start it again from the list as saved. */}
-          <SocialList
-            key={ins
-              .map((entry) => entry.id)
-              .sort()
-              .join()}
-            socialId={socialId}
-            date={week.date}
-            courts={Number(week.courts)}
-            singles={week.singles}
-            ins={ins}
-            maybes={list.maybes}
-            editable={open}
-            over={isOver(week.status)}
-          />
-        </Card>
+        <div className="flex flex-col gap-4 md:row-span-2">
+          <SocialDrawCard socialId={socialId} week={week} manage ended={social.endedAt !== null} />
+
+          <Card title={`The list (${ins.length})`}>
+            {/* Keyed by who's on it, so names added or taken off elsewhere start it again from the list as saved. */}
+            <SocialList
+              key={ins
+                .map((entry) => entry.id)
+                .sort()
+                .join()}
+              socialId={socialId}
+              date={week.date}
+              courts={Number(week.courts)}
+              singles={week.singles}
+              ins={ins}
+              maybes={list.maybes}
+              cut={{
+                playing: list.playing.length,
+                doublesCourts: Number(list.doublesCourts),
+                singlesCourts: Number(list.singlesCourts),
+              }}
+              drawn={
+                draw && {
+                  places: drawPlaces(draw).places,
+                  doublesCourts: Number(draw.doublesCourts),
+                  singlesCourts: Number(draw.singlesCourts),
+                }
+              }
+              editable={open}
+              over={isOver(week.status)}
+            />
+          </Card>
+        </div>
 
         {open && addableList && (
           <SocialListAdd socialId={socialId} date={week.date} clubName={social.clubName} addable={addableList.players} />

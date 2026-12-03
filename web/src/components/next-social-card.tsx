@@ -7,14 +7,16 @@ import { hhmm } from "@/lib/times";
 
 /**
  * The Player's next social on Home (#15): the soonest week they've said In or Maybe to, open or under way, with their
- * place on its list now and its note, and the way to the week's page.
+ * place now, its note, and the way to the week's page. Once the draw's made (#16), their place comes from it, and the
+ * card says where and when they start: their first round's court and time.
  */
 export function NextSocialCard({ week, playerId }: { week: components["schemas"]["GetSocialSessionResponse"]; playerId: string }) {
   const player = week.yourPlayers.find((candidate) => candidate.playerId === playerId);
   if (!player) return null;
-  const place = placeOf(week.list, week.courts, { playerId, answer: player.answer ?? null });
+  const place = placeOf(week, { ...player, answer: player.answer ?? null });
   const { label, tone } = describePlace(place, week.status);
   const status = WEEK_STATUS[week.status];
+  const first = place.kind === "playing" && week.status !== "Cancelled" ? player.rounds[0] : undefined;
   return (
     <Card title="Your next social" aria-label="Your next social" aside={<Badge tone={status.tone}>{status.label}</Badge>}>
       <div className="flex flex-col gap-3">
@@ -27,6 +29,11 @@ export function NextSocialCard({ week, playerId }: { week: components["schemas"]
           </div>
           <Badge tone={tone}>{label}</Badge>
         </div>
+        {first && (
+          <p className="font-semibold">
+            First up: court {Number(first.court)} at {hhmm(first.startTime)}.
+          </p>
+        )}
         {place.kind === "filling" && <p className="text-sm text-fg-muted">{notEnoughIn(week.singles, isOver(week.status))}</p>}
         {week.note && <p className="text-sm break-words whitespace-pre-line">{week.note}</p>}
         <div>

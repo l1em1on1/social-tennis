@@ -52,3 +52,12 @@ export const UnderWay: Story = {
     await expect(canvas.queryByRole("link")).toBeNull();
   },
 };
+
+/** Under way with a draw (#16): the list stays, and names in the draw can still be swapped, on the night. */
+export const UnderWayWithADraw: Story = {
+  args: { status: "Started", drawn: true },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText("It's under way, so its list stays as it is. You can still swap names in the draw.")).toBeVisible();
+    await expect(canvas.queryByRole("button")).toBeNull();
+  },
+};

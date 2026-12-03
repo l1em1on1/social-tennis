@@ -257,6 +257,128 @@ export function replyRefusal(type: unknown, name?: string): { title: string; des
 export type SocialAnswer = NonNullable<Schemas["SocialAnswer"]>;
 export type SocialLimit = NonNullable<Schemas["SocialLimit"]>;
 type SessionList = Schemas["SocialSessionList"];
+type ListEntry = Schemas["SocialListEntry"];
+export type SocialDraw = Schemas["SocialSessionDraw"];
+export type DrawPlace = Schemas["SocialGamePlace"];
+export type PlayerRound = Schemas["SocialPlayerRound"];
+
+/** The names holding a place in a week's draw (#16): the entries its places name, in any round. An empty place holds none. */
+export function drawHolders(draw: SocialDraw): Set<string> {
+  const held = new Set<string>();
+  for (const round of draw.rounds) {
+    for (const game of round.games) {
+      for (const place of [...game.side1, ...game.side2]) if (place.entryId) held.add(place.entryId);
+    }
+  }
+  return held;
+}
+
+/** A draw's places, and how many are empty (#16): from its first round, which has every place, since nobody sits out a round. */
+export function drawPlaces(draw: SocialDraw): { places: number; empty: number } {
+  const first = (draw.rounds[0]?.games ?? []).flatMap((game) => [...game.side1, ...game.side2]);
+  return { places: first.length, empty: first.filter((place) => place.empty).length };
+}
+
+/**
+ * Who's waiting for a place in a week's draw (#16): the Ins holding none, in list order. Once there's a draw it says
+ * who plays, not the list's cut by the courts: after someone leaves with nobody waiting the draw keeps its places, so
+ * a name the list cuts can still hold one (#333's notes).
+ */
+export function waitingForDraw(list: SessionList, draw: SocialDraw): ListEntry[] {
+  const held = drawHolders(draw);
+  return [...list.playing, ...list.waiting].filter((entry) => !held.has(entry.id));
+}
+
+/** A place in a game, by who holds it (#16), or "an empty place". */
+export const nameInDraw = (place: DrawPlace) => (place.empty || !place.name ? "an empty place" : place.name);
+
+/** "Jo Bennett and Nia Brooks", "Jo, Nia and Alex": names as a sentence says them. */
+export const andList = (names: string[]) => new Intl.ListFormat("en-GB", { type: "conjunction" }).format(names);
+
+/**
+ * One of a Player's games in a draw (#16), as they'd say it: "With Jo Bennett, against Nia Brooks and Pat Visitor",
+ * or in singles "Against Chris Lee".
+ */
+export function describeGame(round: Pick<PlayerRound, "partner" | "opponents">): string {
+  const against = `against ${andList(round.opponents.map(nameInDraw))}`;
+  return round.partner ? `With ${nameInDraw(round.partner)}, ${against}` : `A${against.slice(1)}`;
+}
+
+/** The week as a draw made now would see it: its format and times. */
+type DrawnWeek = { format: SocialFormat; riverStart: RiverStart | null; startTime: string; endTime: string; roundMinutes: number | string };
+
+/**
+ * Why a draw is out of date (#16), in sentences: what a draw made now would do differently, as the API compares them
+ * (`SocialDraw.OutOfDate`): its format, its rounds, or the courts the list's places fill now.
+ */
+export function whyOutOfDate(week: DrawnWeek, list: SessionList, draw: SocialDraw): string[] {
+  const reasons: string[] = [];
+  const then = describeFormat(draw.format, draw.riverStart);
+  const now = describeFormat(week.format, week.riverStart);
+  if (then !== now) reasons.push(`It was drawn as ${then.toLowerCase()}, and this week's ${now.toLowerCase()} now.`);
+  const rounds = roundsIn(week.startTime, week.endTime, Number(week.roundMinutes));
+  if (rounds !== Number(draw.roundCount)) {
+    reasons.push(
+      `It has ${Number(draw.roundCount)} ${Number(draw.roundCount) === 1 ? "round" : "rounds"}, and this week has ${rounds} now.`,
+    );
+  }
+  const filled = { doublesCourts: Number(list.doublesCourts), singlesCourts: Number(list.singlesCourts) };
+  const drawn = { doublesCourts: Number(draw.doublesCourts), singlesCourts: Number(draw.singlesCourts) };
+  if (filled.doublesCourts !== drawn.doublesCourts || filled.singlesCourts !== drawn.singlesCourts) {
+    reasons.push(`It's on ${describeCourtsFilled(drawn)}, and the list fills ${describeCourtsFilled(filled)} now.`);
+  }
+  return reasons.length > 0 ? reasons : ["This week's changed since the draw was made."];
+}
+
+/** Who a draw made again would change (#16), from its `nowIn` and `nowOut`: "Made again, Dee would get a place, and Ella would wait." */
+export function whoMovesIfRedrawn(draw: Pick<SocialDraw, "nowIn" | "nowOut">): string | null {
+  const gain = draw.nowIn.length > 0 ? `${andList(draw.nowIn.map((entry) => entry.name))} would get a place` : null;
+  const wait = draw.nowOut.length > 0 ? `${andList(draw.nowOut.map((entry) => entry.name))} would wait` : null;
+  return gain || wait ? `Made again, ${[gain, wait].filter(Boolean).join(", and ")}.` : null;
+}
+
+/** What its managers did to a week's draw (#16), for a refusal's words: make it (or again), take it away, or change it. */
+export type DrawAction = "make" | "remove" | "change";
+export const isDrawAction = (value: unknown): value is DrawAction => value === "make" || value === "remove" || value === "change";
+
+const DRAW_REFUSED_TITLES: Record<DrawAction, string> = {
+  make: "The draw wasn't made",
+  remove: "The draw wasn't taken away",
+  change: "That didn't save",
+};
+
+/**
+ * Why a change to a week's draw was refused (#16), by what it was and the API's 409 type. A type means a different
+ * thing for each: a week started can't be drawn again, but its names can still be swapped. The words are the API's
+ * titles (#333), except where the page only offers what's allowed, so a refusal means things moved under it.
+ */
+const DRAW_REFUSALS: Record<DrawAction, Record<string, string>> = {
+  make: {
+    "too-few-to-draw": "There aren't enough in for a court yet, so there's nothing to draw.",
+    "session-not-open": "This week isn't open yet, so there's nobody to draw.",
+    "session-off": "This week's social is off, so there's no draw to make.",
+    "session-started": "This week's social has started, so the draw can't be made again. You can still swap names.",
+  },
+  remove: {
+    "session-not-open": "This week isn't open yet, so it has no draw to take away.",
+    "session-off": "This week's social is off, so its draw stays as it is.",
+    "session-started": "This week's social has started, so its draw stays. You can still swap names.",
+  },
+  change: {
+    "session-off": "This week's social is off, so its draw can't change.",
+    "session-ended": "This week's been played, so its draw stays as it was.",
+    "no-draw": "The draw was taken away while you were looking. Make it again, then swap names.",
+    "not-waiting": "They aren't waiting any more: things moved while you were looking. Have a look and try again.",
+  },
+};
+
+/** A refusal of a change to the draw, in words; the page's own for one it doesn't know, such as a draw made again under it. */
+export function drawRefusal(action: DrawAction, type: unknown): { title: string; description: string } {
+  const title = DRAW_REFUSED_TITLES[action];
+  if (typeof type === "string" && Object.hasOwn(DRAW_REFUSALS[action], type)) return { title, description: DRAW_REFUSALS[action][type] };
+  if (type === "social-ended") return { title, description: SOCIAL_REFUSALS["social-ended"].description };
+  return { title, description: "Things moved while you were looking at the draw. Have a look and try again." };
+}
 
 /** The three replies a member gives (#15, CONTEXT.md's RSVP), in the order the buttons show them. */
 export const SOCIAL_ANSWERS: SocialAnswer[] = ["In", "Maybe", "Out"];
@@ -270,9 +392,9 @@ export function ordinal(n: number): string {
 }
 
 /**
- * Where one of a member's Players stands on a week (#15), from the API's list as it is, its places cut by the courts:
+ * Where one of a member's Players stands on a week (#15):
  * - `playing`: given a place;
- * - `waiting`: In with every court full, so in line for a place, counted from the first one waiting;
+ * - `waiting`: In with every place taken, so in line for one, counted from the first one waiting;
  * - `filling`: In with a court still free but too few in to fill it (fewer than four on a week of doubles), so nobody
  *   plays on it yet;
  * - `maybe`, `out`, or `none` for no reply yet.
@@ -280,16 +402,26 @@ export function ordinal(n: number): string {
 export type SocialPlace =
   { kind: "playing" } | { kind: "waiting"; line: number } | { kind: "filling" } | { kind: "maybe" } | { kind: "out" } | { kind: "none" };
 
+/**
+ * A Player's place, from the API's answers. Once there's a draw (#16), the draw says it: a Player with rounds in it is
+ * playing, and anyone else In waits, counted among those with no place in it, since after someone leaves with nobody
+ * waiting the draw keeps a name the list's cut would leave waiting. Before it, the list's cut by the courts says it.
+ */
 export function placeOf(
-  list: SessionList,
-  courts: number | string,
-  player: { playerId: string; answer: SocialAnswer | null },
+  week: { list: SessionList; courts: number | string; draw: SocialDraw | null },
+  player: { playerId: string; answer: SocialAnswer | null; rounds: readonly PlayerRound[] },
 ): SocialPlace {
   if (player.answer === "Maybe") return { kind: "maybe" };
   if (player.answer === "Out") return { kind: "out" };
   if (player.answer !== "In") return { kind: "none" };
+  const { list, draw } = week;
+  if (draw) {
+    if (player.rounds.length > 0) return { kind: "playing" };
+    const line = waitingForDraw(list, draw).findIndex((entry) => entry.playerId === player.playerId);
+    return line >= 0 ? { kind: "waiting", line: line + 1 } : { kind: "filling" };
+  }
   if (list.playing.some((entry) => entry.playerId === player.playerId)) return { kind: "playing" };
-  const full = Number(list.doublesCourts) + Number(list.singlesCourts) >= Number(courts);
+  const full = Number(list.doublesCourts) + Number(list.singlesCourts) >= Number(week.courts);
   const line = list.waiting.findIndex((entry) => entry.playerId === player.playerId);
   return full && line >= 0 ? { kind: "waiting", line: line + 1 } : { kind: "filling" };
 }

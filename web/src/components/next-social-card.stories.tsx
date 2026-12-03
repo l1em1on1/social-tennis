@@ -1,7 +1,17 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect } from "storybook/test";
 import { NextSocialCard } from "./next-social-card";
-import { CLUB_NIGHT_ID, FRIDAY_WEEK, PLAYERS, weekOf, yours } from "./social-story-data";
+import {
+  CLUB_NIGHT_DRAW,
+  CLUB_NIGHT_ID,
+  EMPTY_PLACE_DRAW,
+  EMPTY_PLACE_LIST,
+  FRIDAY_WEEK,
+  PLAYERS,
+  roundsIn,
+  weekOf,
+  yours,
+} from "./social-story-data";
 
 const meta = {
   title: "Home/NextSocialCard",
@@ -54,5 +64,41 @@ export const UnderWay: Story = {
   play: async ({ canvas }) => {
     await expect(canvas.getByText("Under way")).toBeVisible();
     await expect(canvas.getByText("You're playing")).toBeVisible();
+  },
+};
+
+/** The draw's made (#16): the card says where and when the Player starts, their first round's court and time. */
+export const WithACourt: Story = {
+  args: {
+    week: weekOf({
+      status: "Started",
+      draw: CLUB_NIGHT_DRAW,
+      yourPlayers: [{ ...yours(PLAYERS.alex, "In"), rounds: roundsIn(CLUB_NIGHT_DRAW, PLAYERS.alex.id) }],
+    }),
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText("You're playing")).toBeVisible();
+    await expect(canvas.getByText("First up: court 1 at 19:00.")).toBeVisible();
+  },
+};
+
+/**
+ * After someone left with nobody waiting, the draw keeps its places (#16): Ella holds one though the list's cut by the
+ * courts leaves her waiting, so the card says she's playing, and where she starts.
+ */
+export const InTheDrawPastTheCut: Story = {
+  args: {
+    week: weekOf({
+      courts: 2,
+      list: EMPTY_PLACE_LIST,
+      draw: EMPTY_PLACE_DRAW,
+      yourPlayers: [{ ...yours(PLAYERS.ella, "In", { singles: true }), rounds: roundsIn(EMPTY_PLACE_DRAW, PLAYERS.ella.id) }],
+    }),
+    playerId: PLAYERS.ella.id,
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText("You're playing")).toBeVisible();
+    await expect(canvas.queryByText(/Waiting/)).toBeNull();
+    await expect(canvas.getByText("First up: court 2 at 19:00.")).toBeVisible();
   },
 };

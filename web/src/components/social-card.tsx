@@ -9,7 +9,7 @@ type Schemas = components["schemas"];
 
 /**
  * A Social on the members' Socials tab (#15): when it's played and who it's for, then its next week, with each of the
- * member's Players' replies and places, or the limit that keeps one out. "Reply" while the week is open and one of
+ * member's Players' replies and places (from its draw, once there is one, #16), or the limit that keeps one out. "Reply" while the week is open and one of
  * them can still say; otherwise "See the week". Its other weeks, past ones too, are on its own page.
  */
 export function SocialCard({ social, week }: { social: Schemas["ClubSocial"]; week: Schemas["GetSocialSessionResponse"] | null }) {
@@ -37,7 +37,7 @@ export function SocialCard({ social, week }: { social: Schemas["ClubSocial"]; we
                   const badge =
                     player.keptOutBy && answer === null
                       ? { label: keptOutLabel(player.keptOutBy, social.gender), tone: "neutral" as const }
-                      : describePlace(placeOf(week.list, week.courts, { playerId: player.playerId, answer }), week.status);
+                      : describePlace(placeOf(week, { ...player, answer }), week.status);
                   return (
                     <li key={player.playerId} className="flex min-h-8 flex-wrap items-center justify-between gap-x-2">
                       <span className="min-w-0 break-words">{player.name}</span>

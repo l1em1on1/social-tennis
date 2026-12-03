@@ -47,6 +47,7 @@ const meta = {
     singles: "Allowed",
     ins: [JO, NIA, ALEX, PAT, ELLA, CHRIS],
     maybes: [SAM],
+    cut: { playing: 4, doublesCourts: 1, singlesCourts: 0 },
     editable: true,
   },
 } satisfies Meta<typeof SocialList>;
@@ -190,7 +191,13 @@ export const Off: Story = {
 
 /** A week played with too few for a court: as it was, with no "yet" about it. */
 export const PlayedTooFew: Story = {
-  args: { ins: [ALEX, ELLA].map((entry) => ({ ...entry, details: null })), maybes: [], editable: false, over: true },
+  args: {
+    ins: [ALEX, ELLA].map((entry) => ({ ...entry, details: null })),
+    maybes: [],
+    cut: { playing: 0, doublesCourts: 0, singlesCourts: 0 },
+    editable: false,
+    over: true,
+  },
   play: async ({ canvas }) => {
     await expect(canvas.getByText("Not enough in for a court: four make one.")).toBeVisible();
     await expect(names(canvas, "Waiting")).toEqual(["1. Alex Morgan", "2. Ella Grant"]);
@@ -199,9 +206,53 @@ export const PlayedTooFew: Story = {
 
 /** A week played with nobody on it. */
 export const PlayedEmpty: Story = {
-  args: { ins: [], maybes: [], editable: false, over: true },
+  args: { ins: [], maybes: [], cut: { playing: 0, doublesCourts: 0, singlesCourts: 0 }, editable: false, over: true },
   play: async ({ canvas }) => {
     await expect(canvas.getByText("Nobody's on the list.")).toBeVisible();
+  },
+};
+
+/**
+ * Once the draw's made (#16), its places are the top of the list, and the list says moving someone out of them
+ * changes the draw: before, in words, and as it happens, aloud. A move across the line hands that place on.
+ */
+export const WithADraw: Story = {
+  args: { drawn: { places: 4, doublesCourts: 1, singlesCourts: 0 } },
+  play: async ({ canvas, userEvent }) => {
+    await expect(canvas.getByRole("heading", { name: /Playing \(4\)/ })).toHaveTextContent("in the draw, on 1 doubles court");
+    await expect(
+      canvas.getByText("The draw follows the list: move someone down to waiting, and whoever moves up takes their place in every round."),
+    ).toBeVisible();
+    await userEvent.click(canvas.getByRole("button", { name: "Move Pat Visitor down" }));
+    await waitFor(() => expect(names(canvas, "Waiting")).toEqual(["5. Pat Visitor Guest", "6. Chris Lee"]));
+    await expect(canvas.getByRole("status")).toHaveTextContent(
+      "Pat Visitor moved down to place 5, waiting. Ella Grant takes their place in the draw.",
+    );
+    await expect(canvas.getByRole("button", { name: "Move Pat Visitor down" })).toHaveFocus();
+    await userEvent.click(canvas.getByRole("button", { name: "Move Chris Lee up" }));
+    await waitFor(() => expect(names(canvas, "Waiting")).toEqual(["5. Chris Lee", "6. Pat Visitor Guest"]));
+    await expect(canvas.getByRole("status")).toHaveTextContent("Chris Lee moved up to place 5, waiting.");
+  },
+};
+
+/**
+ * After someone left with nobody waiting (#16), as members see it: the draw keeps its eight places, so all seven In
+ * play, though the courts' cut would fill one court and leave three waiting, and it says a place is empty.
+ */
+export const DrawnWithAnEmptyPlace: Story = {
+  args: {
+    courts: 2,
+    ins: [JO, NIA, ALEX, CHRIS, ELLA, PAT, guest(8, "Robin Fairway", 2)].map((entry) => ({ ...entry, details: null })),
+    maybes: [{ ...SAM, details: null }],
+    drawn: { places: 8, doublesCourts: 2, singlesCourts: 0 },
+    editable: false,
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole("heading", { name: /Playing \(7\)/ })).toHaveTextContent(
+      "in the draw, on 2 doubles courts, a place empty",
+    );
+    await expect(names(canvas, "Playing")).toHaveLength(7);
+    await expect(canvas.queryByRole("list", { name: "Waiting" })).toBeNull();
   },
 };
 

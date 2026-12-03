@@ -97,6 +97,154 @@ export const FRIDAY_WEEK = weekOf({
   yourPlayers: [yours(PLAYERS.alex, null), yours(PLAYERS.sam, null, { keptOutBy: "NoLevel" })],
 });
 
+/** A round's games, as places: each court, and each side's places (one in singles, two in doubles). */
+type Games = { court: number; singles?: boolean; side1: number[]; side2: number[] }[];
+
+/**
+ * A week's draw as the API answers it (#16): `holders` are its places' names, place 1 first (null for an empty one),
+ * and each round's games name places. Each round starts a round's length after the one before.
+ */
+export function drawOf(
+  holders: (Schemas["SocialListEntry"] | null)[],
+  rounds: Games[],
+  own: Partial<Schemas["SocialSessionDraw"]> = {},
+  { startTime = "19:00", roundMinutes = 30 } = {},
+): Schemas["SocialSessionDraw"] {
+  const placeOf = (n: number): Schemas["SocialGamePlace"] => {
+    const holder = holders[n - 1];
+    return holder
+      ? { place: n, entryId: holder.id, playerId: holder.playerId, name: holder.name, guest: holder.guest, empty: false }
+      : { place: n, entryId: null, playerId: null, name: null, guest: false, empty: true };
+  };
+  const [hours, minutes] = startTime.split(":").map(Number);
+  const startOf = (round: number) => {
+    const at = hours * 60 + minutes + (round - 1) * roundMinutes;
+    return `${String(Math.floor(at / 60)).padStart(2, "0")}:${String(at % 60).padStart(2, "0")}:00`;
+  };
+  const doublesCourts = rounds[0].filter((game) => !game.singles).length;
+  return {
+    format: "FullRedraw",
+    riverStart: null,
+    roundCount: rounds.length,
+    doublesCourts,
+    singlesCourts: rounds[0].length - doublesCourts,
+    madeAt: "2026-11-25T18:00:00Z",
+    rounds: rounds.map((games, index) => ({
+      round: index + 1,
+      startTime: startOf(index + 1),
+      games: games.map((game) => ({
+        court: game.court,
+        singles: game.singles ?? false,
+        side1: game.side1.map(placeOf),
+        side2: game.side2.map(placeOf),
+      })),
+    })),
+    outOfDate: false,
+    nowIn: [],
+    nowOut: [],
+    ...own,
+  };
+}
+
+/** A Player's rounds in a draw, as the API gives them with the week (`yourPlayers[].rounds`). */
+export function roundsIn(draw: Schemas["SocialSessionDraw"], playerId: string): Schemas["SocialPlayerRound"][] {
+  return draw.rounds.flatMap((round) =>
+    round.games.flatMap((game) =>
+      [
+        [game.side1, game.side2],
+        [game.side2, game.side1],
+      ].flatMap(([side, other]) => {
+        const own = side.find((place) => place.playerId === playerId);
+        if (!own) return [];
+        const partner = side.find((place) => place.place !== own.place) ?? null;
+        return [{ round: round.round, startTime: round.startTime, court: game.court, singles: game.singles, partner, opponents: other }];
+      }),
+    ),
+  );
+}
+
+const [JO, NIA, ALEX, PAT] = CLUB_NIGHT_LIST.playing;
+
+/**
+ * Club Night's open week, drawn (#16): a full redraw on its one court, four rounds. Pat, a guest with Rating 3, is the
+ * strongest, so Pat and Alex play Jo and Nia, then Pat and Nia play Jo and Alex, in turn. Ella and Chris wait.
+ */
+export const CLUB_NIGHT_DRAW = drawOf(
+  [JO, NIA, ALEX, PAT],
+  [
+    [{ court: 1, side1: [4, 3], side2: [1, 2] }],
+    [{ court: 1, side1: [4, 2], side2: [1, 3] }],
+    [{ court: 1, side1: [4, 3], side2: [1, 2] }],
+    [{ court: 1, side1: [4, 2], side2: [1, 3] }],
+  ],
+);
+
+/**
+ * A week drawn for eight on two courts (#16), before Sam went Maybe with nobody waiting: seven hold places, the
+ * eighth is empty in every round, and the list's cut by the courts would leave three of the seven waiting.
+ */
+export const EMPTY_PLACE_LIST: Schemas["SocialSessionList"] = {
+  playing: [named(41, PLAYERS.jo), named(42, PLAYERS.nia), named(43, PLAYERS.alex), named(44, PLAYERS.chris)],
+  waiting: [named(45, PLAYERS.ella, true), named(46, { guest: "Pat Visitor" }), named(47, { guest: "Robin Fairway" })],
+  maybes: [named(48, PLAYERS.sam)],
+  doublesCourts: 1,
+  singlesCourts: 0,
+};
+export const EMPTY_PLACE_DRAW = drawOf(
+  [...EMPTY_PLACE_LIST.playing, ...EMPTY_PLACE_LIST.waiting, null],
+  [
+    [
+      { court: 1, side1: [6, 2], side2: [7, 1] },
+      { court: 2, side1: [3, 8], side2: [4, 5] },
+    ],
+    [
+      { court: 1, side1: [6, 4], side2: [1, 3] },
+      { court: 2, side1: [7, 5], side2: [2, 8] },
+    ],
+  ],
+);
+
+/**
+ * A week drawn on two courts, four doubles and a singles court in turns among those who ticked it, then cut to one
+ * court (#16): out of date, with Ella and Chris, on the singles court, waiting by the list now.
+ */
+export const OUT_OF_DATE_LIST: Schemas["SocialSessionList"] = {
+  playing: [named(51, PLAYERS.jo), named(52, PLAYERS.nia, true), named(53, PLAYERS.alex), named(54, { guest: "Pat Visitor" })],
+  waiting: [named(55, PLAYERS.ella, true), named(56, PLAYERS.chris, true)],
+  maybes: [],
+  doublesCourts: 1,
+  singlesCourts: 0,
+};
+export const OUT_OF_DATE_DRAW = drawOf(
+  [...OUT_OF_DATE_LIST.playing, ...OUT_OF_DATE_LIST.waiting],
+  [
+    [
+      { court: 1, side1: [4, 3], side2: [1, 2] },
+      { court: 2, singles: true, side1: [5], side2: [6] },
+    ],
+    [
+      { court: 1, side1: [4, 6], side2: [1, 3] },
+      { court: 2, singles: true, side1: [2], side2: [5] },
+    ],
+  ],
+  { outOfDate: true, nowOut: OUT_OF_DATE_LIST.waiting },
+);
+
+/** Friday Mornings under way: the river by level, round 1 only of six, the rest from the scores (#16). */
+export const RIVER_LIST: Schemas["SocialSessionList"] = {
+  playing: [named(11, PLAYERS.alex), named(12, PLAYERS.nia), named(13, PLAYERS.ella), named(14, PLAYERS.sam)],
+  waiting: [],
+  maybes: [],
+  doublesCourts: 1,
+  singlesCourts: 0,
+};
+export const RIVER_DRAW = drawOf(
+  RIVER_LIST.playing,
+  [[{ court: 1, side1: [1, 4], side2: [2, 3] }]],
+  { format: "UpAndDownTheRiver", riverStart: "ByLevel", roundCount: 6 },
+  { startTime: "10:00", roundMinutes: 20 },
+);
+
 const socialOf = (week: Schemas["GetSocialSessionResponse"], own: Partial<Schemas["ClubSocial"]>): Schemas["ClubSocial"] => ({
   id: week.socialId,
   name: week.socialName,

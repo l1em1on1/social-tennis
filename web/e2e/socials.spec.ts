@@ -81,6 +81,41 @@ async function memberSignedIn(
 /** The names on one part of a week's list, in order. */
 const namesIn = (page: Page, part: "Playing" | "Waiting") => page.getByRole("list", { name: part }).getByRole("listitem");
 
+/**
+ * A Social of doubles only, full redraw, 19:00 to 21:00 in rounds of 30 minutes (four rounds), on `courts` courts,
+ * created through the API by the suite's Admin, who runs every Social. Its first week is open from the start.
+ */
+async function socialOf(name: string, courts: number): Promise<{ socialId: string; date: string }> {
+  const { id, firstDate } = (await (
+    await asAdmin(`/clubs/${club()}/socials`, "POST", {
+      name,
+      weekday: weekdayAhead(),
+      startTime: "19:00",
+      endTime: "21:00",
+      roundMinutes: 30,
+      courts,
+      format: "FullRedraw",
+      riverStart: null,
+      singles: "None",
+      minLevel: null,
+      maxLevel: null,
+      gender: null,
+      keepScores: false,
+    })
+  ).json()) as { id: string; firstDate: string };
+  return { socialId: id, date: firstDate };
+}
+
+/** A member's own reply card on a week's page, by their Player's name. */
+const replyOf = (member: { page: Page; name: string }) => member.page.getByRole("region", { name: member.name });
+
+/** The names in one round of a week's draw, in order (each side's, then the other's), as its managers' toggles name them. */
+const namesInRound = (page: Page, round: number) =>
+  page
+    .getByRole("list", { name: `Round ${round}'s courts` })
+    .getByRole("button")
+    .evaluateAll((buttons) => buttons.map((button) => (button.getAttribute("aria-label") ?? "").replace(/, round \d+, court \d+$/, "")));
+
 test("a Club's manager makes someone a Social manager, who creates a Social, changes a week, and sorts its list of players and a guest (#15)", async ({
   page,
   browser,
@@ -364,4 +399,171 @@ test("members reply to a week: an In takes a place, a reply a limit refuses says
   await expectNoSeriousA11yViolations(gus.page);
 
   for (const member of [dee, eve, fay, gus]) await member.close();
+});
+
+test("a Social manager makes the draw, swaps two names in a round, gives someone waiting a place, and a member reads their rounds (#16 PR 6)", async ({
+  page,
+  browser,
+}, testInfo) => {
+  test.slow();
+  const { socialId, date } = await socialOf(uniqueName(testInfo, "Draw Night"), 1);
+
+  // A Social manager runs it, given the role and the Social by the suite's Admin.
+  const email = personaEmail(testInfo, "socials-drawer");
+  await asAdmin(`/clubs/${club()}/players`, "POST", { name: uniqueName(testInfo, "Dot Drawer"), email });
+  await logIn(page, testInfo, email);
+  const runnerId = await userIdOf(email);
+  await asAdmin(`/clubs/${club()}/social-managers/${runnerId}`, "PUT");
+  await asAdmin(`/socials/${socialId}/managers/${runnerId}`, "PUT");
+
+  // Six on the list, as its manager would put them: four play on its one court, and Eve and Fay wait. Ben, second,
+  // reads his rounds.
+  const ben = await memberSignedIn(browser, testInfo, "Ben Reader", 3);
+  const eve = await memberOf(testInfo, "Eve Waits");
+  const fay = await memberOf(testInfo, "Fay Waits");
+  const listed = [
+    await memberOf(testInfo, "Ann Early"),
+    ben,
+    await memberOf(testInfo, "Cat Third"),
+    await memberOf(testInfo, "Dan Fourth"),
+    eve,
+    fay,
+  ];
+  for (const player of listed) {
+    await asAdmin(`/socials/${socialId}/sessions/${date}/list/players/${player.playerId}`, "PUT");
+  }
+
+  // They make the draw, from the top of the list: four rounds on the one court, each name a toggle.
+  await page.goto(`/manage/socials/${socialId}/weeks/${date}`);
+  await page.getByRole("button", { name: "Make the draw" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "The draw's made, and members can see their rounds now." })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Round 4 · 20:30" })).toBeVisible();
+  const round1 = await namesInRound(page, 1);
+  expect(round1).toHaveLength(4);
+  await expect(page.getByRole("list", { name: "Not in the draw" }).getByRole("button")).toHaveText([eve.name, fay.name]);
+  await expectNoSeriousA11yViolations(page);
+  await expectPhoneWidth(page, "a week's page with its draw");
+
+  // They swap two names in round 2, a partner for an opponent: that round alone changes, at once, and it's saved.
+  const round2 = await namesInRound(page, 2);
+  const inRound2 = page.getByRole("list", { name: "Round 2's courts" }).getByRole("button");
+  await inRound2.nth(0).click();
+  await expect(inRound2.nth(0)).toHaveAttribute("aria-pressed", "true");
+  await inRound2.nth(2).click();
+  const swapped = [round2[2], round2[1], round2[0], round2[3]];
+  await expect.poll(() => namesInRound(page, 2)).toEqual(swapped);
+  await expect(page.getByRole("status").filter({ hasText: `Done! ${round2[0]} and ${round2[2]} swapped, in round 2.` })).toBeVisible();
+  await expect(page.locator("[aria-busy=true]")).toHaveCount(0);
+  await page.reload();
+  await expect.poll(() => namesInRound(page, 2)).toEqual(swapped);
+  expect(await namesInRound(page, 1)).toEqual(round1);
+
+  // Eve, waiting, takes a place for every round: tap her, then a name in the draw who isn't Ben. Whoever held it waits.
+  const leaving = round1.find((name) => name !== ben.name)!;
+  await page.getByRole("button", { name: `${eve.name}, not in the draw` }).click();
+  await page.getByRole("button", { name: `${leaving}, round 3, court 1` }).click();
+  await expect(page.getByRole("status").filter({ hasText: `Done! ${eve.name} takes ${leaving}'s place, in every round.` })).toBeVisible();
+  await expect(page.locator("[aria-busy=true]")).toHaveCount(0);
+  await page.reload();
+  const given = round1.map((name) => (name === leaving ? eve.name : name));
+  await expect.poll(() => namesInRound(page, 1)).toEqual(given);
+  await expect(page.getByRole("list", { name: "Not in the draw" }).getByRole("button")).toHaveText([leaving, fay.name]);
+  // The list shows it too: they swapped places on it.
+  await expect(namesIn(page, "Playing")).toContainText([new RegExp(eve.name)]);
+  await expect(namesIn(page, "Waiting")).toHaveText([new RegExp(leaving), new RegExp(fay.name)]);
+
+  // Things move while they're looking: Fay is taken off, so giving her a place is refused, and the page says why.
+  const week = (await (await asAdmin(`/socials/${socialId}/sessions/${date}`)).json()) as {
+    list: { waiting: { id: string; playerId: string | null }[] };
+  };
+  const fayEntry = week.list.waiting.find((entry) => entry.playerId === fay.playerId)!.id;
+  await asAdmin(`/socials/${socialId}/sessions/${date}/list/${fayEntry}`, "DELETE");
+  await page.getByRole("button", { name: `${fay.name}, not in the draw` }).click();
+  await page.getByRole("button", { name: `${given[0]}, round 1, court 1` }).click();
+  await expect(
+    page
+      .getByRole("alert")
+      .filter({ hasText: "They aren't waiting any more: things moved while you were looking. Have a look and try again." }),
+  ).toBeVisible();
+  await expect(page.getByRole("list", { name: "Not in the draw" }).getByRole("button")).toHaveText([leaving]);
+  // It didn't happen, so nothing still says it did.
+  await expect(page.getByRole("status").filter({ hasText: `Done! ${fay.name}` })).toHaveCount(0);
+  await expect.poll(() => namesInRound(page, 1)).toEqual(given);
+
+  // Ben reads his rounds: court, time, partner and opponents, as round 1 has them now.
+  const at = given.indexOf(ben.name);
+  const partner = given[at ^ 1];
+  const opponents = at < 2 ? given.slice(2) : given.slice(0, 2);
+  await ben.page.goto(`/socials/${socialId}/weeks/${date}`);
+  const rounds = replyOf(ben)
+    .getByRole("list", { name: `${ben.name}'s rounds` })
+    .getByRole("listitem");
+  await expect(rounds).toHaveCount(4);
+  await expect(rounds.first()).toHaveText(`Round 1 · 19:00 · Court 1With ${partner}, against ${opponents[0]} and ${opponents[1]}`);
+  await expect(ben.page.getByRole("list", { name: "Round 1's courts" }).getByRole("button")).toHaveCount(0);
+  await expectNoSeriousA11yViolations(ben.page);
+  await expectPhoneWidth(ben.page, "a week's page with its draw, as a member");
+  // Home says where and when he starts.
+  await mainNav(ben.page).getByRole("link", { name: "Home" }).click();
+  await expect(ben.page.getByRole("region", { name: "Your next social" })).toContainText("First up: court 1 at 19:00.");
+  await ben.close();
+});
+
+test("a week of eight is drawn, one drops out with nobody waiting, and the other seven still play, with the place empty (#16 PR 6)", async ({
+  page,
+  browser,
+}, testInfo) => {
+  test.slow();
+  const { socialId, date } = await socialOf(uniqueName(testInfo, "Eight Night"), 2);
+  const weekPath = `/socials/${socialId}/weeks/${date}`;
+
+  // Eight In on two courts: Quin second, Rae sixth. Once Quin's gone, the courts' cut fills one court and leaves Rae,
+  // fifth of seven, waiting; but the draw keeps its eight places, Rae's among them.
+  const quin = await memberSignedIn(browser, testInfo, "Quin Quits", 3);
+  const rae = await memberSignedIn(browser, testInfo, "Rae Stays", 3);
+  const others = [];
+  for (const base of ["Abe One", "Bea Three", "Cy Four", "Di Five", "Ed Seven", "Flo Eight"]) others.push(await memberOf(testInfo, base));
+  const listed = [others[0], quin, others[1], others[2], others[3], rae, others[4], others[5]];
+  for (const player of listed) {
+    await asAdmin(`/socials/${socialId}/sessions/${date}/list/players/${player.playerId}`, "PUT");
+  }
+  await asAdmin(`/socials/${socialId}/sessions/${date}/draw`, "PUT");
+
+  // Quin drops out, with nobody waiting to take the place.
+  await quin.page.goto(weekPath);
+  await replyOf(quin).getByRole("button", { name: "Out", exact: true }).click();
+  await expect(quin.page.getByRole("status").filter({ hasText: `Got it! ${quin.name} is out.` })).toBeVisible();
+
+  // Rae still plays, by the draw, with her rounds; the list says seven play, and the place is empty, highlighted.
+  await rae.page.goto(weekPath);
+  await expect(replyOf(rae)).toContainText("You're playing");
+  await expect(replyOf(rae)).not.toContainText("Waiting");
+  await expect(
+    replyOf(rae)
+      .getByRole("list", { name: `${rae.name}'s rounds` })
+      .getByRole("listitem"),
+  ).toHaveCount(4);
+  await expect(rae.page.getByRole("heading", { name: /^Playing \(7\)/ })).toContainText("a place empty");
+  await expect(namesIn(rae.page, "Playing")).toHaveCount(7);
+  await expect(rae.page.getByRole("list", { name: "Waiting" })).toHaveCount(0);
+  await expect(
+    rae.page.getByText("A place is empty in every round: nobody's waiting to take it. Whoever's in next fills it."),
+  ).toBeVisible();
+  await expect(rae.page.getByRole("list", { name: "Round 1's courts" }).getByText("Empty place", { exact: true })).toHaveCount(1);
+  await expectNoSeriousA11yViolations(rae.page);
+  await expectPhoneWidth(rae.page, "a week's page with a place empty, as a member");
+  // Home says so too.
+  await mainNav(rae.page).getByRole("link", { name: "Home" }).click();
+  const next = rae.page.getByRole("region", { name: "Your next social" });
+  await expect(next).toContainText("You're playing");
+  await expect(next).toContainText(/First up: court [12] at 19:00\./);
+
+  // Its manager sees the empty place highlighted in round 1, to swap if they like.
+  await logIn(page, testInfo, personaEmail(testInfo, "manager"));
+  await page.goto(`/manage/socials/${socialId}/weeks/${date}`);
+  await expect(page.getByRole("button", { name: /^Empty place: nobody's waiting, round 1, court [12]$/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /^Playing \(7\)/ })).toContainText("in the draw, on 2 doubles courts, a place empty");
+  await expectNoSeriousA11yViolations(page);
+
+  for (const member of [quin, rae]) await member.close();
 });

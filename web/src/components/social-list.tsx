@@ -27,16 +27,25 @@ function detailsOf(entry: SocialListEntry): string | null {
     .join(" · ");
 }
 
+/** The courts a week's places fill, and how many of its Ins play: the list's cut, or the draw's. */
+type Places = { playing: number; doublesCourts: number; singlesCourts: number };
+
 /**
  * A week's list (#15, ADR-0038): who's playing, cut from the top by the week's courts, who's waiting in order, and the
  * Maybes, who are never placed. Its managers see each name's Level, gender and Rating, and a mark where a one-gender
  * Social's player hasn't set theirs.
  *
+ * Once the draw's made (#16), the draw says who plays: its places are held by the top of the list, as many as it has
+ * (the API's follow step), so the line between playing and waiting is the draw's, not the courts' cut. After someone
+ * leaves with nobody waiting, the draw keeps its places, and the list says one is empty.
+ *
  * While the week is open its managers sort it as the League start sorts its ladder (#7): up and down buttons, easier
  * with a thumb or a screen reader than dragging, with focus kept on the button and each move announced. Each move
  * shows at once and is saved at once, the whole order sent (`reorderSocialList`); if the list changed meanwhile, the
- * page reloads with it as it is and says so. The places follow the order as the API cuts them (`placesOf`), so a move
- * shows who's in and who waits before it's saved. One sheet takes anyone off, which each name's button opens.
+ * page reloads with it as it is and says so. Before a draw, the places follow the order as the API cuts them
+ * (`placesOf`), so a move shows who's in and who waits before it's saved; with one, a move across its line hands that
+ * place on in every round, which the list says before and as it happens. One sheet takes anyone off, which each name's
+ * button opens.
  */
 export function SocialList({
   socialId,
@@ -45,6 +54,8 @@ export function SocialList({
   singles,
   ins,
   maybes,
+  cut,
+  drawn = null,
   editable,
   over = false,
   off = false,
@@ -57,6 +68,10 @@ export function SocialList({
   /** The Ins, top first: `playing`, then `waiting`. */
   ins: SocialListEntry[];
   maybes: SocialListEntry[];
+  /** The list's places as the API cut them, for the order as saved. */
+  cut: Places;
+  /** Once there's a draw (#16): its places, empty ones too (`drawPlaces`), and the courts it's on. */
+  drawn?: { places: number; doublesCourts: number; singlesCourts: number } | null;
   /** Whether its managers can change it: an open week. */
   editable: boolean;
   /** The week is under way or played, so its list stays as it is: nothing is "yet". */
@@ -78,11 +93,16 @@ export function SocialList({
   const byId = new Map(ins.map((entry) => [entry.id, entry]));
   // A name the page no longer has (taken off in another tab) drops out until the order saved comes back.
   const ordered = order.flatMap((id) => byId.get(id) ?? []);
-  const places = placesOf(
-    singles,
-    courts,
-    ordered.map((entry) => entry.happyToPlaySingles),
-  );
+  // Who plays in an order: the draw's places from the top, once there's a draw; before one, the courts' cut as the API
+  // makes it, worked out again only while its managers sort it.
+  const placesIn = (happyToPlaySingles: boolean[]): Places =>
+    drawn
+      ? { ...drawn, playing: Math.min(drawn.places, happyToPlaySingles.length) }
+      : editable
+        ? placesOf(singles, courts, happyToPlaySingles)
+        : cut;
+  const places = placesIn(ordered.map((entry) => entry.happyToPlaySingles));
+  const empty = drawn ? Math.max(0, drawn.places - ordered.length) : 0;
 
   useEffect(() => {
     if (!refocus.current) return;
@@ -98,12 +118,18 @@ export function SocialList({
     [next[index], next[target]] = [next[target], next[index]];
     const entry = ordered[index];
     refocus.current = { id: `move-${direction}-${entry.id}`, fallback: `move-${direction === "up" ? "down" : "up"}-${entry.id}` };
-    const after = placesOf(
-      singles,
-      courts,
-      next.map((id) => byId.get(id)?.happyToPlaySingles ?? false),
+    const after = placesIn(next.map((id) => byId.get(id)?.happyToPlaySingles ?? false));
+    const where = `${entry.name} moved ${direction} to place ${target + 1}, ${target < after.playing ? "playing" : "waiting"}`;
+    // Across the draw's line, the one moving the other way hands their place on, or takes it, in every round.
+    const other = ordered[target];
+    const crossed = drawn && index < places.playing !== target < places.playing;
+    setAnnouncement(
+      !crossed
+        ? `${where}.`
+        : direction === "down"
+          ? `${where}. ${other.name} takes their place in the draw.`
+          : `${where}, and takes ${other.name}'s place in the draw.`,
     );
-    setAnnouncement(`${entry.name} moved ${direction} to place ${target + 1}, ${target < after.playing ? "playing" : "waiting"}.`);
     startTransition(async () => {
       setOrder(next);
       // A message from before (a refusal, a name added) no longer says how the list stands once a move is saved: the
@@ -195,9 +221,16 @@ export function SocialList({
             <h3 id={`playing-${date}`} className="font-semibold">
               Playing ({playing.length}){" "}
               <span className="text-sm font-normal text-fg-muted">
-                · {describeCourtsFilled(places)}, of {courts} {courts === 1 ? "court" : "courts"}
+                {drawn
+                  ? `· in the draw, on ${describeCourtsFilled(places)}${empty > 0 ? `, ${empty === 1 ? "a place" : `${empty} places`} empty` : ""}`
+                  : `· ${describeCourtsFilled(places)}, of ${courts} ${courts === 1 ? "court" : "courts"}`}
               </span>
             </h3>
+            {drawn && editable && waiting.length > 0 && (
+              <p className="text-sm">
+                The draw follows the list: move someone down to waiting, and whoever moves up takes their place in every round.
+              </p>
+            )}
             {playing.length === 0 ? (
               <p className="text-sm text-fg-muted">
                 {ordered.length === 0 ? (over ? "Nobody's on the list." : "Nobody's in yet.") : notEnoughIn(singles, over)}

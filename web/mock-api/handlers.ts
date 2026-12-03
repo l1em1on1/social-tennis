@@ -29,9 +29,11 @@ import {
   fixtureSubstitutes,
   SOCIAL_RUNNERS,
   fixtureKeptOut,
+  fixtureSocialDraws,
   fixtureSocialLists,
   fixtureSocialWeeks,
   fixtureSocials,
+  type FixtureDraw,
 } from "./fixture";
 
 /**
@@ -108,6 +110,70 @@ const isMember = (playerId: string, clubId: string) =>
 /** A Social's next week to play, or being played (#15): none once it has ended. */
 const nextWeekOf = (socialId: string) =>
   fixtureSocialWeeks(socialId).find((week) => week.status !== "Ended" && week.status !== "Cancelled") ?? null;
+
+/**
+ * A week's draw as the API answers it (#16, `SocialDrawing.View`): each place by the name on the list holding it, or
+ * empty; each round's start, a round's length after the one before; and, when it's out of date, who the list places
+ * with no place in it (`nowIn`) and who it places that the list now leaves waiting (`nowOut`).
+ */
+function drawOf(
+  fixed: FixtureDraw | undefined,
+  week: Schemas["SocialSessionSummary"],
+  list: Schemas["SocialSessionList"],
+): Schemas["SocialSessionDraw"] | null {
+  if (!fixed) return null;
+  const ins = new Map([...list.playing, ...list.waiting].map((entry) => [entry.id, entry]));
+  const placeOf = (n: number): Schemas["SocialGamePlace"] => {
+    const holder = ins.get(fixed.holders[n - 1] ?? "");
+    return holder
+      ? { place: n, entryId: holder.id, playerId: holder.playerId, name: holder.name, guest: holder.guest, empty: false }
+      : { place: n, entryId: null, playerId: null, name: null, guest: false, empty: true };
+  };
+  const [hours, minutes] = week.startTime.split(":").map(Number);
+  const startOf = (round: number) => {
+    const at = hours * 60 + minutes + (round - 1) * Number(week.roundMinutes);
+    return `${String(Math.floor(at / 60)).padStart(2, "0")}:${String(at % 60).padStart(2, "0")}:00`;
+  };
+  const held = new Set(fixed.holders.filter((holder): holder is string => holder !== null));
+  return {
+    format: fixed.format,
+    riverStart: fixed.riverStart,
+    roundCount: fixed.roundCount,
+    doublesCourts: fixed.doublesCourts,
+    singlesCourts: fixed.singlesCourts,
+    madeAt: fixed.madeAt,
+    rounds: fixed.rounds.map((games, index) => ({
+      round: index + 1,
+      startTime: startOf(index + 1),
+      games: games.map((game) => ({
+        court: game.court,
+        singles: game.singles ?? false,
+        side1: game.side1.map(placeOf),
+        side2: game.side2.map(placeOf),
+      })),
+    })),
+    outOfDate: fixed.outOfDate,
+    nowIn: fixed.outOfDate ? list.playing.filter((entry) => !held.has(entry.id)) : [],
+    nowOut: fixed.outOfDate ? list.waiting.filter((entry) => held.has(entry.id)) : [],
+  };
+}
+
+/** A Player's rounds in a draw, as the API gives them (#16, `SocialDrawing.RoundsOf`): court, start, partner and opponents. */
+function roundsOf(draw: Schemas["SocialSessionDraw"] | null, playerId: string): Schemas["SocialPlayerRound"][] {
+  return (draw?.rounds ?? []).flatMap((round) =>
+    round.games.flatMap((game) =>
+      [
+        [game.side1, game.side2],
+        [game.side2, game.side1],
+      ].flatMap(([side, other]) => {
+        const own = side.find((place) => place.playerId === playerId);
+        if (!own) return [];
+        const partner = side.find((place) => place.place !== own.place) ?? null;
+        return [{ round: round.round, startTime: round.startTime, court: game.court, singles: game.singles, partner, opponents: other }];
+      }),
+    ),
+  );
+}
 
 /** Why someone can't see a Social (#15): 404 to an outsider, 403 to someone with other standing in its Club. */
 function socialRefused(social: (typeof fixtureSocials)[string] | undefined, email: string): 403 | 404 | null {
@@ -557,6 +623,7 @@ export const handlers = [
         : list.maybes.some((entry) => entry.playerId === playerId)
           ? ("Maybe" as const)
           : null;
+    const draw = drawOf(fixtureSocialDraws[social.id]?.[week.date], week, list);
     return response(200).json({
       ...week,
       socialId: social.id,
@@ -564,8 +631,7 @@ export const handlers = [
       clubId: social.clubId,
       canManage: runs,
       list: { ...list, playing: names(list.playing), waiting: names(list.waiting), maybes: names(list.maybes) },
-      // No week in the fixed data has a draw yet: the draw's screens and their data come with PR 6 (#16).
-      draw: null,
+      draw: draw && { ...draw, nowIn: names(draw.nowIn), nowOut: names(draw.nowOut) },
       yourPlayers: playersOf(email)
         .filter((player) => isMember(player.id, social.clubId))
         .map((player) => ({
@@ -576,7 +642,7 @@ export const handlers = [
             (e) => e.playerId === player.id && e.happyToPlaySingles,
           ),
           keptOutBy: fixtureKeptOut[social.id]?.[player.id] ?? null,
-          rounds: [],
+          rounds: roundsOf(draw, player.id),
         })),
     });
   }),

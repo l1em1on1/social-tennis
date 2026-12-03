@@ -10,7 +10,7 @@ import { isJoinCode, joinPath, type NameFormPage } from "@/lib/join";
 import { ACTING_PLAYER_COOKIE, cookieOptions, sessionCookie } from "@/lib/session";
 import { getViewer } from "@/lib/viewer";
 import { LEAGUE_TYPES, type LeagueStructure, type LeagueType, type StageLengthUnit } from "@/lib/league";
-import { SOCIAL_FORMATS, SOCIAL_SINGLES, isWeekDate, socialRefusal } from "@/lib/social";
+import { SOCIAL_FORMATS, SOCIAL_SINGLES, isWeekDate, socialRefusal, type DrawAction } from "@/lib/social";
 import { WEEKDAYS, hhmm, isTime } from "@/lib/times";
 
 /**
@@ -1972,4 +1972,97 @@ export async function removeFromSocialList(formData: FormData) {
     params: { path: { ...path, entryId } },
   });
   backFromList(path, response, error, typeof name === "string" ? `?removed=${encodeURIComponent(name)}` : "");
+}
+
+/**
+ * Back to the week's page after its manager made the draw, or took it away (#16): what happened, or why not, by the
+ * API's 409 type and what was tried, since a type means a different thing for each (`drawRefusal`).
+ */
+function backFromDraw(
+  path: { socialId: string; date: string },
+  response: Response,
+  error: unknown,
+  action: DrawAction,
+  done: string,
+): never {
+  if (response.status === 409) {
+    redirect(`${weekPage(path)}?refused=${encodeURIComponent(problemType(error) ?? "")}&draw=${action}`);
+  }
+  if (!response.ok && response.status !== 404) {
+    throw new Error(`Changing the draw of week ${path.date} of social ${path.socialId} failed with ${response.status}`);
+  }
+  revalidatePath("/", "layout");
+  redirect(`${weekPage(path)}${response.ok ? `?done=${done}` : ""}`);
+}
+
+/**
+ * Its manager makes a week's draw (#16), or makes it again, from the list's places as they are, while the week is
+ * open, until it starts. Made again, it starts over from the list: names swapped in the draw go back.
+ */
+export async function makeSocialDraw(formData: FormData) {
+  const path = socialAndWeek(formData);
+  if (!path) return;
+
+  const api = await apiWithSession();
+  const { error, response } = await api.PUT("/socials/{socialId}/sessions/{date}/draw", { params: { path } });
+  backFromDraw(path, response, error, "make", formData.get("again") === "1" ? "redrawn" : "drawn");
+}
+
+/** Its manager takes a week's draw away (#16), in the same window as making it. The list stays as it is. */
+export async function removeSocialDraw(formData: FormData) {
+  const path = socialAndWeek(formData);
+  if (!path) return;
+
+  const api = await apiWithSession();
+  const { error, response } = await api.DELETE("/socials/{socialId}/sessions/{date}/draw", { params: { path } });
+  backFromDraw(path, response, error, "remove", "undrawn");
+}
+
+/** What a change to the draw from its names comes back as: saved, or refused by this type. */
+export type DrawChanged = "saved" | { refused: string } | undefined;
+
+/**
+ * After a change to the draw from its names (#16), called from the tap that makes it, as the list's moves are: the
+ * page refreshes with the draw as it is now, and the answer is "saved", or the refusal's type, which the draw shows
+ * the page with, having taken back what it said it did. A place or round the draw no longer has (a 400 or 404: made
+ * again under the page) is things having moved.
+ */
+async function savedInDraw(path: { socialId: string; date: string }, response: Response, error: unknown): Promise<DrawChanged> {
+  if (response.status !== 400 && response.status !== 404 && response.status !== 409 && !response.ok) {
+    throw new Error(`Changing the draw of week ${path.date} of social ${path.socialId} failed with ${response.status}`);
+  }
+  revalidatePath("/", "layout");
+  if (response.ok) return "saved";
+  return { refused: response.status === 409 ? (problemType(error) ?? "") : "draw-changed" };
+}
+
+const isPlace = (value: unknown): value is number => typeof value === "number" && Number.isInteger(value) && value >= 1 && value <= 10_000;
+
+/** Its manager swaps two places in one round of a week's draw (#16), until the week ends: on any court, empty or not. */
+export async function swapInSocialDraw(socialId: string, date: string, round: number, first: number, second: number): Promise<DrawChanged> {
+  if (!isId(socialId) || !isWeekDate(date) || !isPlace(round) || !isPlace(first) || !isPlace(second) || first === second) return;
+  const path = { socialId, date };
+
+  const api = await apiWithSession();
+  const { error, response } = await api.POST("/socials/{socialId}/sessions/{date}/draw/rounds/{round}/swaps", {
+    params: { path: { ...path, round } },
+    body: { first, second },
+  });
+  return savedInDraw(path, response, error);
+}
+
+/**
+ * Its manager gives someone waiting a place in a week's draw (#16), for every round, until the week ends. Whoever held
+ * it waits instead: the two swap places on the list too.
+ */
+export async function giveSocialDrawPlace(socialId: string, date: string, place: number, entryId: string): Promise<DrawChanged> {
+  if (!isId(socialId) || !isWeekDate(date) || !isPlace(place) || !isId(entryId)) return;
+  const path = { socialId, date };
+
+  const api = await apiWithSession();
+  const { error, response } = await api.PUT("/socials/{socialId}/sessions/{date}/draw/places/{place}", {
+    params: { path: { ...path, place } },
+    body: { entryId },
+  });
+  return savedInDraw(path, response, error);
 }
