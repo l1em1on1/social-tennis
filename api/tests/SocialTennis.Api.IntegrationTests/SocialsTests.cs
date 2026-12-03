@@ -148,7 +148,7 @@ public partial class SocialsTests(ClockedTestFactory factory) : IClassFixture<Cl
     public async Task A_Social_that_would_start_today_once_today_has_passed_starts_next_week()
     {
         var (clubId, manager) = await ClubAsync();
-        factory.Clock.Now = new DateTimeOffset(Today.ToDateTime(new TimeOnly(19, 30)), TimeSpan.FromHours(1));
+        factory.Clock.Now = London(Today, 19, 30);
 
         var created = await CreatedAsync(manager, clubId);
 

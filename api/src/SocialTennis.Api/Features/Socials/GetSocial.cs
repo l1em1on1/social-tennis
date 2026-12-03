@@ -1,0 +1,76 @@
+using System.Security.Claims;
+using Microsoft.AspNetCore.Http.HttpResults;
+using Microsoft.EntityFrameworkCore;
+using SocialTennis.Api.Access;
+using SocialTennis.Api.Data;
+using SocialTennis.Api.Domain;
+using SocialTennis.Api.Features.Socials.Contracts;
+
+namespace SocialTennis.Api.Features.Socials;
+
+/// <summary>
+/// One Social (#15): its settings and its next week, for its Club's members, Social managers and managers. It names
+/// the Social managers who run it, by their Player in the Club, and gives their emails only to a manager of the Club,
+/// who gives and takes it.
+/// </summary>
+public static class GetSocial
+{
+    public static async Task<Results<Ok<GetSocialResponse>, NotFound>> HandleAsync(
+        Guid socialId,
+        ClaimsPrincipal user,
+        TennisDbContext db,
+        ManagerAccess access,
+        TimeProvider clock,
+        CancellationToken cancellationToken)
+    {
+        var schedule = await SocialSchedule.LoadAsync(db, socialId, cancellationToken);
+        if (schedule is null)
+        {
+            return TypedResults.NotFound();
+        }
+
+        var social = schedule.Social;
+        var runsClub = await access.RunsClubAsync(user, social.ClubId, cancellationToken);
+        // Those it's given to who hold the role, so run it: the others get it back with the role.
+        var managers = await db.SocialManagers
+            .Where(m => m.SocialId == socialId
+                && db.ClubRoles.Any(r => r.ClubId == social.ClubId && r.UserId == m.UserId && r.Kind == ClubRoleKind.SocialManager))
+            .OrderBy(m => m.AssignedAt)
+            .ThenBy(m => m.UserId)
+            .Select(m => new SocialManagerSummary(
+                m.UserId,
+                db.ClubMemberships
+                    .Where(c => c.ClubId == social.ClubId && c.Status == ClubMembershipStatus.Active && c.Player.UserId == m.UserId)
+                    .OrderBy(c => c.Player.CreatedAt)
+                    .ThenBy(c => c.PlayerId)
+                    .Select(c => c.Player.Name)
+                    .FirstOrDefault(),
+                runsClub ? m.User.Email : null))
+            .ToListAsync(cancellationToken);
+        var next = schedule.Weeks.Next(clock.GetUtcNow());
+
+        return TypedResults.Ok(new GetSocialResponse(
+            social.Id,
+            social.ClubId,
+            social.Club.Name,
+            social.Name,
+            social.Weekday,
+            social.StartTime,
+            social.EndTime,
+            social.RoundMinutes,
+            social.Courts,
+            social.Format,
+            social.RiverStart,
+            social.Singles,
+            social.MinLevel,
+            social.MaxLevel,
+            social.Gender,
+            social.KeepScores,
+            social.FirstDate,
+            social.EndedAt,
+            next is null ? null : SocialSessionSummary.Of(next),
+            managers,
+            await access.RunsSocialAsync(user, socialId, cancellationToken),
+            runsClub));
+    }
+}

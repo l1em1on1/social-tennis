@@ -32,6 +32,8 @@ public interface ISocialSettings : IWeekSettings
     int? MaxLevel { get; }
 
     PlayerGender? Gender { get; }
+
+    bool KeepScores { get; }
 }
 
 /// <summary>The rules a Social's settings and a week's share, for creating and changing either (#15).</summary>

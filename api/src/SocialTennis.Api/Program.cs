@@ -15,6 +15,7 @@ using SocialTennis.Api.Features.Clubs;
 using SocialTennis.Api.Features.Games;
 using SocialTennis.Api.Features.Leagues;
 using SocialTennis.Api.Features.Players;
+using SocialTennis.Api.Features.Socials;
 using SocialTennis.Api.Features.Users;
 using SocialTennis.Api.Jobs;
 using SocialTennis.Api.OpenApi;
@@ -195,6 +196,7 @@ app.MapPlayersEndpoints();
 app.MapUsersEndpoints();
 app.MapLeaguesEndpoints();
 app.MapGamesEndpoints();
+app.MapSocialsEndpoints();
 
 await app.RunAsync();
 return 0;

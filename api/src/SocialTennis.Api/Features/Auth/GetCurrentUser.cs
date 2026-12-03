@@ -21,6 +21,6 @@ public static class GetCurrentUser
                 user.IsInRole(SessionRoles.Admin),
                 await access.RunsLeaguesAsync(user, cancellationToken),
                 await access.RunsAClubAsync(user, cancellationToken),
-                false));
+                await access.RunsSocialsAsync(user, cancellationToken)));
     }
 }

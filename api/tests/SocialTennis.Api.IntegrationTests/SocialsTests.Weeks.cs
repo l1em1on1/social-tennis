@@ -15,9 +15,9 @@ namespace SocialTennis.Api.IntegrationTests;
 /// </summary>
 public partial class SocialsTests
 {
-    /// <summary>A time on a date in London in July, on summer time.</summary>
+    /// <summary>A time on a date in London in July, on summer time, as the clock gives it: in UTC.</summary>
     private static DateTimeOffset London(DateOnly date, int hour, int minute = 0) =>
-        new(date.ToDateTime(new TimeOnly(hour, minute)), TimeSpan.FromHours(1));
+        new DateTimeOffset(date.ToDateTime(new TimeOnly(hour, minute)), TimeSpan.FromHours(1)).ToUniversalTime();
 
     private static DateOnly Week(int n) => Today.AddDays(7 * n);
 
