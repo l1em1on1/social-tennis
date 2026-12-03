@@ -44,6 +44,11 @@ const errors: Record<string, { title: string; description: string }> = {
     title: "That didn't save",
     description: "Pick a level from the list, and give a rating that's a whole number from 1 to 10,000.",
   },
+  // A level or rating for someone who left the club while the sheet was open (#15).
+  gone: {
+    title: "That didn't save",
+    description: "They're not in the club any more, so there's no level or rating to give them.",
+  },
 };
 
 type ClubRole = components["schemas"]["ClubRoleSummary"];

@@ -2,7 +2,7 @@
 // from the fixed data (screens.spec.ts, #234). `test` is e2e/support/chromatic.ts's all the same.
 import { expect, test } from "./support/chromatic";
 import type { Page } from "@playwright/test";
-import { logIn, personaEmail, uniqueName } from "./support/auth";
+import { asAdmin, logIn, personaEmail, uniqueName } from "./support/auth";
 import { expectNoSeriousA11yViolations } from "./support/axe";
 import { addClubPlayer } from "./support/league";
 
@@ -48,6 +48,35 @@ test("a Club's manager gives a member a level and a rating, which the member see
   await expect(edit.getByText(/Your club sets it/)).toBeVisible();
   await expect(edit.getByRole("combobox", { name: "Level" })).toHaveCount(0);
   await expect(edit.getByText("Rating")).toHaveCount(0);
+});
+
+// #327 review: a 404 from a member who left meanwhile was reported as saved.
+test("a level and rating for someone who left the club while the sheet was open isn't saved, and Manage says so (#15)", async ({
+  browser,
+}, testInfo) => {
+  test.slow();
+  const name = uniqueName(testInfo, "Lou Leaver");
+
+  const manager = await (await browser.newContext()).newPage();
+  await logIn(manager, testInfo, personaEmail(testInfo, "manager"));
+  await addClubPlayer(manager, name, personaEmail(testInfo, "leaver"));
+  await manager.getByRole("button", { name: `Level and rating for ${name}` }).click();
+  const sheet = manager.getByRole("dialog", { name: `${name}'s level and rating` });
+
+  // Meanwhile another manager removes them from the club.
+  const { clubs } = (await (await asAdmin("/clubs")).json()) as { clubs: { id: string }[] };
+  for (const club of clubs) {
+    const { members } = (await (await asAdmin(`/clubs/${club.id}/members`)).json()) as {
+      members: { playerId: string; name: string }[];
+    };
+    const leaver = members.find((member) => member.name === name);
+    if (leaver) await asAdmin(`/clubs/${club.id}/members/${leaver.playerId}`, "DELETE");
+  }
+
+  await sheet.getByLabel("Level").selectOption("2");
+  await sheet.getByRole("button", { name: `Save ${name}'s level and rating` }).click();
+  await expect(manager.getByText("They're not in the club any more, so there's no level or rating to give them.")).toBeVisible();
+  await expect(manager.getByRole("status")).toHaveCount(0);
 });
 
 test("a Club's manager makes a member a Social manager and a League manager, and takes one back (#15)", async ({

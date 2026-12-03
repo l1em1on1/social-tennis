@@ -351,17 +351,17 @@ export async function setLevelAndRating(formData: FormData) {
     if (response.status === 400) {
       redirect("/manage?error=grading");
     }
-    // 404: they left the Club meanwhile, and the refreshed list shows that.
+    // 404: they left the Club meanwhile. Nothing (more) was saved, and the page says so.
     if (!response.ok && response.status !== 404) {
       throw new Error(`Saving a level and rating failed with ${response.status}`);
     }
     return response.ok;
   };
-  if (await saved(api.PUT("/players/{playerId}/level", { ...params, body: { level: level === "" ? null : Number(level) } }))) {
-    await saved(api.PUT("/players/{playerId}/rating", { ...params, body: { rating: Number(rating.trim()) } }));
-  }
+  const all =
+    (await saved(api.PUT("/players/{playerId}/level", { ...params, body: { level: level === "" ? null : Number(level) } }))) &&
+    (await saved(api.PUT("/players/{playerId}/rating", { ...params, body: { rating: Number(rating.trim()) } })));
   revalidatePath("/manage");
-  redirect(`/manage?graded=${encodeURIComponent(name)}`);
+  redirect(all ? `/manage?graded=${encodeURIComponent(name)}` : "/manage?error=gone");
 }
 
 /** The League and User a form names, for who runs a League (#220). */
