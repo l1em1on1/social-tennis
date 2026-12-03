@@ -23,19 +23,20 @@ public sealed record DrawnRound(int Round, IReadOnlyList<DrawnGame> Games);
 /// </summary>
 /// <remarks>
 /// <list type="bullet">
-/// <item><b>Strength</b> is Rating, then Level (5 the strongest, none the weakest), then the place on the list. Names
-/// with the same Rating and Level are as strong as each other, so they're even against each other; the list only
-/// says who comes first.</item>
-/// <item><b>Even games first.</b> A game is even when its sides are no more than two places apart by strength, added
-/// up: the best and the weakest of four against the two in the middle always is. The draw keeps every game even if it
+/// <item><b>Strength</b> is Rating, then Level (5 the strongest, none the weakest), then the place on the list. Its
+/// steps: names with the same Rating and Level are on the same step, as strong as each other, and the next strength
+/// down is one step lower, so the list only says who comes first on a step.</item>
+/// <item><b>Even games first.</b> A game is even when its sides, their steps added up, are no more than two apart: the
+/// best and the weakest of four in a row against the two in the middle always is. The draw keeps every game even if it
 /// can, then repeats partners and opponents as little as it can (a partner counting twice an opponent), then makes
 /// the games as even as it can.</item>
 /// <item><b>Round 1 is by level</b> in every format: courts of four from the strongest down, court 1 the best, each the
 /// best and the weakest against the two in the middle. A river drawn at random shuffles instead.</item>
 /// <item><b>Full redraw</b> makes each later round afresh, by that rule, starting from round 1's courts and swapping
 /// names two at a time while a swap makes it better.</item>
-/// <item><b>Neighbouring courts</b> does the same, keeping everyone on a court with names near their level: no more
-/// than five places apart (three on a court of two), so players shift between neighbouring courts.</item>
+/// <item><b>Neighbouring courts</b> does the same, keeping everyone on a court with names near their level: their
+/// places in the strength order no more than five apart (three on a court of two), names as strong as each other
+/// taking the places nearest the rest of the court, one each. So players shift between neighbouring courts.</item>
 /// <item><b>Up and down the river</b> draws round 1 only; scores make the rest (#16, PR 7).</item>
 /// <item><b>A singles court</b> beside doubles goes in turns to those who ticked "Happy to play singles", the fewest
 /// turns first, then someone new, then the closest in strength. In the river, the two left over keep it all
@@ -48,11 +49,8 @@ public static class SocialRounds
 
     private sealed class Drawing
     {
-        /// <summary>How far apart, in half places, two sides may be and still be even: two places.</summary>
-        private const int EvenMargin = 4;
-
-        /// <summary>Courts of four with names no more than this many places apart, in neighbouring courts; courts of two, two less.</summary>
-        private const int NeighbouringSpan = 5;
+        /// <summary>How far apart, in steps of strength added up, two sides may be and still be even.</summary>
+        private const int EvenMargin = 2;
 
         /// <summary>
         /// A round's cost, compared in this order: how far its games are past even, then its repeats, then how far
@@ -88,8 +86,8 @@ public static class SocialRounds
         /// <summary>Each name's place in <see cref="order"/>.</summary>
         private readonly int[] position;
 
-        /// <summary>Twice each name's rank, with names of the same Rating and Level sharing the middle of theirs.</summary>
-        private readonly int[] halfRank;
+        /// <summary>Each name's step of strength, 0 the strongest: names of the same Rating and Level share one.</summary>
+        private readonly int[] step;
 
         /// <summary>The first and last <see cref="position"/> of the names as strong as each one.</summary>
         private readonly int[] equalFrom;
@@ -118,10 +116,10 @@ public static class SocialRounds
                 .ThenByDescending(i => entrants[i].Level ?? 0)
                 .ThenBy(i => i)];
             position = new int[count];
-            halfRank = new int[count];
+            step = new int[count];
             equalFrom = new int[count];
             equalTo = new int[count];
-            for (var from = 0; from < count;)
+            for (var (from, rank) = (0, 0); from < count; rank++)
             {
                 var to = from;
                 while (to + 1 < count && Strength(order[to + 1]) == Strength(order[from]))
@@ -132,7 +130,7 @@ public static class SocialRounds
                 for (var p = from; p <= to; p++)
                 {
                     position[order[p]] = p;
-                    halfRank[order[p]] = from + to;
+                    step[order[p]] = rank;
                     equalFrom[order[p]] = from;
                     equalTo[order[p]] = to;
                 }
@@ -161,8 +159,8 @@ public static class SocialRounds
             {
                 var singles = !AllSingles && shape.SinglesCourts == 1 ? SinglesTurn() : [];
                 var seats = ByLevel([.. order.Where(i => !singles.Contains(i))]);
-                // Neighbouring courts keeps round 1 by level; a full redraw evens it out too, as every round.
-                if (shape.Format == SocialFormat.FullRedraw || round > 1)
+                // Round 1 is by level, and always even: four in a row are at most a step apart each.
+                if (round > 1)
                 {
                     Improve(seats, shape.Format == SocialFormat.NeighbouringCourts, round);
                 }
@@ -331,19 +329,42 @@ public static class SocialRounds
             }
         }
 
-        /// <summary>A court's names are near each other's level: no more apart than the neighbouring span, as strong counting as level.</summary>
+        /// <summary>
+        /// A court's names are near each other's level: their places in the strength order no more than five apart (three
+        /// on a court of two). Names as strong as each other may be in any of their places, one each, so the strongest
+        /// take the last of theirs and the weakest the first of theirs.
+        /// </summary>
         private bool Near(int[] seats, int court)
         {
             var size = CourtSize;
-            var weakest = int.MinValue;
-            var strongest = int.MaxValue;
+            var (strongest, weakest) = (int.MaxValue, int.MinValue);
             for (var s = court * size; s < (court + 1) * size; s++)
             {
+                strongest = Math.Min(strongest, equalFrom[seats[s]]);
                 weakest = Math.Max(weakest, equalFrom[seats[s]]);
-                strongest = Math.Min(strongest, equalTo[seats[s]]);
             }
 
-            return weakest - strongest <= NeighbouringSpan - (4 - size);
+            if (strongest == weakest)
+            {
+                return true;
+            }
+
+            var (strong, weak, strongLast) = (0, 0, 0);
+            for (var s = court * size; s < (court + 1) * size; s++)
+            {
+                var from = equalFrom[seats[s]];
+                if (from == strongest)
+                {
+                    strong++;
+                    strongLast = equalTo[seats[s]];
+                }
+                else if (from == weakest)
+                {
+                    weak++;
+                }
+            }
+
+            return (weakest + weak - 1) - (strongLast - strong + 1) <= size + 1;
         }
 
         /// <summary>One court's cost: past even, repeats (a partner twice an opponent), then how far apart its sides are.</summary>
@@ -354,14 +375,14 @@ public static class SocialRounds
             if (CourtSize == 2)
             {
                 var (a, b) = (seats[court * 2], seats[(court * 2) + 1]);
-                apart = Math.Abs(halfRank[a] - halfRank[b]);
+                apart = Math.Abs(step[a] - step[b]);
                 repeats = opponents[a, b];
             }
             else
             {
                 var s = court * 4;
                 var (a, b, c, d) = (seats[s], seats[s + 1], seats[s + 2], seats[s + 3]);
-                apart = Math.Abs(halfRank[a] + halfRank[b] - halfRank[c] - halfRank[d]);
+                apart = Math.Abs(step[a] + step[b] - step[c] - step[d]);
                 repeats = (2 * (partners[a, b] + partners[c, d])) + opponents[a, c] + opponents[a, d] + opponents[b, c] + opponents[b, d];
             }
 
@@ -391,7 +412,7 @@ public static class SocialRounds
                         Math.Max(singlesTurns[a], singlesTurns[b]),
                         singlesTurns[a] + singlesTurns[b],
                         opponents[a, b],
-                        Math.Abs(halfRank[a] - halfRank[b]),
+                        Math.Abs(step[a] - step[b]),
                         position[a],
                         position[b]);
                     if (best is null || key.CompareTo(bestKey) < 0)
@@ -418,7 +439,7 @@ public static class SocialRounds
                 .Select(court =>
                 {
                     var sides = court.Chunk(size / 2).Select(side => side.OrderBy(i => position[i]).ToArray()).OrderBy(side => position[side[0]]).ToArray();
-                    return (Sides: sides, Strength: court.Sum(i => halfRank[i]), Best: court.Min(i => position[i]));
+                    return (Sides: sides, Strength: court.Sum(i => step[i]), Best: court.Min(i => position[i]));
                 })
                 .ToList();
             if (byStrength)

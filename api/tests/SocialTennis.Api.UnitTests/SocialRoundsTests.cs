@@ -132,6 +132,50 @@ public class SocialRoundsTests
         }
     }
 
+    /// <summary>A club's usual list: every Rating 1, and Levels set. A to D are 5, E to H 4, I to L 3.</summary>
+    private static List<DrawEntrant> ByLevels(string levels) => [.. levels.Select(c => new DrawEntrant(1, c - '0', false))];
+
+    [Theory]
+    [InlineData(SocialFormat.FullRedraw, new[]
+    {
+        "AD-BC | EH-FG | IL-JK",
+        "BH-CE | AI-DL | FJ-GK",
+        "AJ-FH | BL-DK | CI-EG",
+        "CF-DI | BK-GH | AL-EJ",
+        "BF-CL | AH-GI | DJ-EK",
+        "AE-CK | DH-GL | BJ-FI",
+    })]
+    [InlineData(SocialFormat.NeighbouringCourts, new[]
+    {
+        "AD-BC | EH-FG | IL-JK",
+        "AH-DE | BF-CG | IK-JL",
+        "AC-BH | DJ-EF | GI-KL",
+        "AB-DF | CI-EG | HJ-KL",
+        "BD-CE | AF-GL | HK-IJ",
+        "AG-CD | BE-HL | FJ-IK",
+    })]
+    [InlineData(SocialFormat.UpAndDownTheRiver, new[] { "AD-BC | EH-FG | IL-JK" })]
+    public void With_Levels_set_and_every_Rating_1_names_of_a_Level_are_as_strong_as_each_other(SocialFormat format, string[] expected)
+    {
+        var list = ByLevels("555544443333");
+
+        var rounds = SocialRounds.Draw(list, Shape(format, 6, 3));
+
+        Assert.Equal(expected, Show(rounds));
+        int Step(int place) => 5 - list[place - 1].Level!.Value;
+        foreach (var game in rounds.SelectMany(r => r.Games))
+        {
+            var levels = game.Side1.Concat(game.Side2).Select(p => list[p - 1].Level!.Value).ToList();
+            // Even: the sides' steps, added up, no more than two apart.
+            Assert.True(Math.Abs(game.Side1.Sum(Step) - game.Side2.Sum(Step)) <= 2, $"Levels {string.Concat(levels)} aren't even.");
+            // Neighbouring courts: a 5 meets a 3 only as the weakest 5 meets the strongest 3, with two 4s between.
+            if (format == SocialFormat.NeighbouringCourts && levels.Contains(5) && levels.Contains(3))
+            {
+                Assert.Equal([3, 4, 4, 5], levels.Order());
+            }
+        }
+    }
+
     [Fact]
     public void A_singles_court_goes_in_turns_to_those_who_ticked_it()
     {
