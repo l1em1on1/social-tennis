@@ -46,6 +46,8 @@ public partial class ManagerAccessTests(ManagerAccessTests.Factory factory) : IC
         ["DELETE /clubs/{clubId}/managers/{userId}"] = Policies.Admin,
         ["PUT /clubs/{clubId}/league-managers/{userId}"] = Policies.ClubManager,
         ["DELETE /clubs/{clubId}/league-managers/{userId}"] = Policies.ClubManager,
+        ["PUT /clubs/{clubId}/social-managers/{userId}"] = Policies.ClubManager,
+        ["DELETE /clubs/{clubId}/social-managers/{userId}"] = Policies.ClubManager,
         ["GET /clubs/{clubId}/members"] = Policies.ClubManager,
         ["PUT /clubs/{clubId}/members/{playerId}/approval"] = Policies.ClubManager,
         ["DELETE /clubs/{clubId}/members/{playerId}"] = Policies.ClubManager,
@@ -65,6 +67,7 @@ public partial class ManagerAccessTests(ManagerAccessTests.Factory factory) : IC
         ["GET /players/{playerId}/default-times"] = SignedIn,
         ["PUT /players/{playerId}/default-times"] = SignedIn,
         ["PUT /players/{playerId}/rating"] = Policies.PlayerManager,
+        ["PUT /players/{playerId}/level"] = Policies.PlayerManager,
         ["DELETE /players/{playerId}/clubs/{clubId}"] = SignedIn,
         ["GET /players/{playerId}/leagues"] = SignedIn,
         ["GET /players/{playerId}/games"] = SignedIn,
@@ -193,6 +196,8 @@ public partial class ManagerAccessTests(ManagerAccessTests.Factory factory) : IC
         // They can see what they asked about, or they can't (ADR-0017).
         (_, "a member" or TheLeaguesManager or AnotherLeaguesManager or RoleHolder) => HttpStatusCode.Forbidden,
         (Policies.LeagueManager or Policies.LeagueClubManager, "a participant who left the Club") => HttpStatusCode.Forbidden,
+        // Everything else, a Social manager among them: their role gives them nothing yet (#15), so with no Player in
+        // the Club they are as much an outsider as anyone.
         _ => HttpStatusCode.NotFound,
     };
 
@@ -200,6 +205,7 @@ public partial class ManagerAccessTests(ManagerAccessTests.Factory factory) : IC
     private const string TheLeaguesManager = "the League's manager";
     private const string AnotherLeaguesManager = "another League's manager";
     private const string RoleHolder = "a League manager with no League";
+    private const string SocialRoleHolder = "a Social manager";
 
     [Fact]
     public async Task What_isnt_there_answers_as_what_is_hidden_does()
@@ -208,7 +214,7 @@ public partial class ManagerAccessTests(ManagerAccessTests.Factory factory) : IC
         var gone = world.Ids.Keys.Where(k => k != "role").ToDictionary(k => k, _ => Guid.NewGuid().ToString());
         foreach (var (operation, policy) in Operations.Where(o => o.Value is not (Anonymous or SignedIn or Policies.Admin or Policies.AnyManager)))
         {
-            foreach (var who in new[] { "the Club's manager", TheLeaguesManager, RoleHolder, "a member", "an outsider" })
+            foreach (var who in new[] { "the Club's manager", TheLeaguesManager, RoleHolder, SocialRoleHolder, "a member", "an outsider" })
             {
                 Assert.Equal((operation, who, HttpStatusCode.NotFound), (operation, who, await AskAsync(world.Callers[who], operation, gone)));
             }
@@ -276,6 +282,8 @@ public partial class ManagerAccessTests(ManagerAccessTests.Factory factory) : IC
         var leaguesManager = await LeftTheClubAsync(manager, clubId, "League Boss", id => manager.PutAsync($"/leagues/{leagueId}/managers/{id}", null));
         var othersManager = await LeftTheClubAsync(manager, clubId, "Other Boss", id => manager.PutAsync($"/leagues/{otherLeagueId}/managers/{id}", null));
         var roleHolder = await LeftTheClubAsync(manager, clubId, "Role Holder", id => manager.PutAsync($"/clubs/{clubId}/league-managers/{id}", null));
+        var socialRoleHolder = await LeftTheClubAsync(
+            manager, clubId, "Social Holder", id => manager.PutAsync($"/clubs/{clubId}/social-managers/{id}", null));
 
         return new World(
             new Dictionary<string, HttpClient>
@@ -288,6 +296,7 @@ public partial class ManagerAccessTests(ManagerAccessTests.Factory factory) : IC
                 [TheLeaguesManager] = leaguesManager,
                 [AnotherLeaguesManager] = othersManager,
                 [RoleHolder] = roleHolder,
+                [SocialRoleHolder] = socialRoleHolder,
                 ["a participant who left the Club"] = gone,
                 ["an outsider"] = await factory.CreateSignedInClientAsync(),
             },

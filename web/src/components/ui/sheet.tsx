@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useRef, type ReactNode } from "react";
+import { useId, useRef, type ReactNode, type RefObject } from "react";
 import { cx } from "@/lib/cx";
 import { buttonClasses, type ButtonVariant } from "./button";
 import { IconButtonContent, iconButtonClasses, type IconButtonTone } from "./icon-button";
@@ -36,7 +36,6 @@ type SheetProps = {
 export function Sheet(props: SheetProps) {
   const { title, trigger, triggerClassName, children } = props;
   const ref = useRef<HTMLDialogElement>(null);
-  const titleId = useId();
   const open = () => ref.current?.showModal();
 
   return (
@@ -62,38 +61,59 @@ export function Sheet(props: SheetProps) {
           {trigger}
         </button>
       )}
-      <dialog
-        ref={ref}
-        aria-labelledby={titleId}
-        // Clicking the backdrop (the dialog element itself, outside its panel) closes it.
-        onClick={(event) => {
-          if (event.target === event.currentTarget) event.currentTarget.close();
-        }}
-        // A choice made inside the sheet (any form submitting, e.g. to a server
-        // action) is the end of the interaction: close, and let the page update.
-        onSubmit={() => ref.current?.close()}
-        className={cx(
-          "m-0 mt-auto w-full max-w-none rounded-t-xl border-0 border-t-8 border-court bg-surface p-0 text-fg",
-          "sm:m-auto sm:max-w-md sm:rounded-md",
-          "backdrop:bg-fg/40",
-        )}
-      >
-        <div className="flex flex-col gap-4 p-5 pb-8">
-          <header className="flex items-center justify-between gap-3">
-            <h2 id={titleId} className="font-display text-2xl leading-tight font-extrabold">
-              {title}
-            </h2>
-            <form method="dialog">
-              <button type="submit" className={buttonClasses("ghost")} aria-label="Close">
-                <span aria-hidden="true" className="text-xl leading-none">
-                  ×
-                </span>
-              </button>
-            </form>
-          </header>
-          {children}
-        </div>
-      </dialog>
+      <SheetDialog dialogRef={ref} title={title}>
+        {children}
+      </SheetDialog>
     </>
+  );
+}
+
+/**
+ * The sheet itself, without its button: for a component that opens one sheet
+ * from many places (`LevelRatingSheet`), with `showModal()` on `dialogRef`.
+ */
+export function SheetDialog({
+  dialogRef: ref,
+  title,
+  children,
+}: {
+  dialogRef: RefObject<HTMLDialogElement | null>;
+  title: string;
+  children: ReactNode;
+}) {
+  const titleId = useId();
+  return (
+    <dialog
+      ref={ref}
+      aria-labelledby={titleId}
+      // Clicking the backdrop (the dialog element itself, outside its panel) closes it.
+      onClick={(event) => {
+        if (event.target === event.currentTarget) event.currentTarget.close();
+      }}
+      // A choice made inside the sheet (any form submitting, e.g. to a server
+      // action) is the end of the interaction: close, and let the page update.
+      onSubmit={() => ref.current?.close()}
+      className={cx(
+        "m-0 mt-auto w-full max-w-none rounded-t-xl border-0 border-t-8 border-court bg-surface p-0 text-fg",
+        "sm:m-auto sm:max-w-md sm:rounded-md",
+        "backdrop:bg-fg/40",
+      )}
+    >
+      <div className="flex flex-col gap-4 p-5 pb-8">
+        <header className="flex items-center justify-between gap-3">
+          <h2 id={titleId} className="font-display text-2xl leading-tight font-extrabold">
+            {title}
+          </h2>
+          <form method="dialog">
+            <button type="submit" className={buttonClasses("ghost")} aria-label="Close">
+              <span aria-hidden="true" className="text-xl leading-none">
+                ×
+              </span>
+            </button>
+          </form>
+        </header>
+        {children}
+      </div>
+    </dialog>
   );
 }

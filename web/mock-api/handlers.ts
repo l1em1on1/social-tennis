@@ -64,7 +64,8 @@ const wholeList = (total: number) => ({ total, offset: 0, limit: null });
 /** What a User may do, as the API's roles say it (ADR-0022, ADR-0034, #220). */
 function rolesOf(email: string) {
   const admin = email === FIXTURE_ADMIN;
-  const clubRoles = fixtureMembers[CLUBS[0].id].roles.filter((role) => role.email === email);
+  // A Social manager's role gives nothing yet (#15): no standing, so no Manage.
+  const clubRoles = fixtureMembers[CLUBS[0].id].roles.filter((role) => role.email === email && role.role !== "SocialManager");
   const manages = (clubId: string) =>
     admin || (fixtureMembers[clubId]?.roles ?? []).some((role) => role.email === email && role.role === "Manager");
   const leagueManagerIn = (clubId: string) =>

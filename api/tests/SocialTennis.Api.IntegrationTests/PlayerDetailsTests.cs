@@ -40,33 +40,54 @@ public class PlayerDetailsTests(AuthTestFactory factory) : IClassFixture<AuthTes
     }
 
     [Fact]
-    public async Task A_Player_is_created_with_a_Gender_and_Level_or_with_just_a_name()
+    public async Task A_Player_is_created_with_a_Gender_or_with_just_a_name_and_never_with_a_Level()
     {
         using var client = await factory.CreateSignedInClientAsync();
 
+        // A Level is a Club manager's to give (#15): one sent here is ignored, like any field the request doesn't have.
         await CreatePlayerAsync(client, new { name = "Sam", gender = "Female", level = 3 });
         await CreatePlayerAsync(client, new { name = "Alex" });
 
         var players = await PlayersAsync(client);
-        Assert.Equal((PlayerGender.Female, 3), (players[0].Gender, players[0].Level));
+        Assert.Equal((PlayerGender.Female, (int?)null), (players[0].Gender, players[0].Level));
         Assert.Equal((null, null), (players[1].Gender, players[1].Level));
     }
 
     [Fact]
-    public async Task The_holding_User_edits_Name_Gender_and_Level_as_a_whole()
+    public async Task The_holding_User_edits_Name_and_Gender_as_a_whole_and_never_the_Level()
     {
-        using var client = await factory.CreateSignedInClientAsync();
-        var playerId = await CreatePlayerAsync(client, new { name = "Sam", gender = "Male", level = 2 });
+        using var manager = await factory.CreateManagerClientAsync();
+        var (client, playerId, _) = await PlayerInAClubAsync(new { name = "Sam", gender = "Male" });
+        using var _ = client;
+        (await manager.PutAsJsonAsync($"/players/{playerId}/level", new { level = 2 })).EnsureSuccessStatusCode();
 
         var edit = await client.PutAsJsonAsync($"/players/{playerId}", new { name = "Sam Smith", gender = "Female", level = 5 });
         Assert.Equal(HttpStatusCode.NoContent, edit.StatusCode);
         var edited = Assert.Single(await PlayersAsync(client));
-        Assert.Equal(("Sam Smith", PlayerGender.Female, 5), (edited.Name, edited.Gender, edited.Level));
+        Assert.Equal(("Sam Smith", PlayerGender.Female, 2), (edited.Name, edited.Gender, edited.Level));
 
-        // A field left out is cleared.
+        // A field left out is cleared, and the Level isn't one of the holder's.
         await client.PutAsJsonAsync($"/players/{playerId}", new { name = "Sam Smith" });
         var cleared = Assert.Single(await PlayersAsync(client));
-        Assert.Equal((null, null), (cleared.Gender, cleared.Level));
+        Assert.Equal((null, 2), (cleared.Gender, cleared.Level));
+    }
+
+    [Fact]
+    public async Task A_Club_manager_gives_a_Level_and_takes_it_away()
+    {
+        using var manager = await factory.CreateManagerClientAsync();
+        var (client, playerId, clubId) = await PlayerInAClubAsync();
+        using var _ = client;
+
+        var set = await manager.PutAsJsonAsync($"/players/{playerId}/level", new { level = 4 });
+
+        Assert.Equal(HttpStatusCode.NoContent, set.StatusCode);
+        Assert.Equal(4, (await MemberAsync(manager, clubId, playerId)).Level);
+        // The holder sees it on their own Player.
+        Assert.Equal(4, Assert.Single(await PlayersAsync(client)).Level);
+
+        (await manager.PutAsJsonAsync($"/players/{playerId}/level", new { level = (int?)null })).EnsureSuccessStatusCode();
+        Assert.Null((await MemberAsync(manager, clubId, playerId)).Level);
     }
 
     [Theory]
@@ -74,15 +95,34 @@ public class PlayerDetailsTests(AuthTestFactory factory) : IClassFixture<AuthTes
     [InlineData(6)]
     public async Task A_Level_outside_1_to_5_is_refused(int level)
     {
-        using var client = await factory.CreateSignedInClientAsync();
-        var playerId = await CreatePlayerAsync(client, new { name = "Sam" });
+        using var manager = await factory.CreateManagerClientAsync();
+        var (client, playerId, clubId) = await PlayerInAClubAsync();
+        using var _ = client;
 
-        Assert.Equal(
-            HttpStatusCode.BadRequest,
-            (await client.PostAsJsonAsync("/players", new { name = "Alex", level })).StatusCode);
-        Assert.Equal(
-            HttpStatusCode.BadRequest,
-            (await client.PutAsJsonAsync($"/players/{playerId}", new { name = "Sam", level })).StatusCode);
+        var response = await manager.PutAsJsonAsync($"/players/{playerId}/level", new { level });
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Null((await MemberAsync(manager, clubId, playerId)).Level);
+    }
+
+    [Fact]
+    public async Task Only_a_manager_of_the_Players_Club_gives_it_a_Level()
+    {
+        using var manager = await factory.CreateManagerClientAsync();
+        var (client, playerId, clubId) = await PlayerInAClubAsync();
+        using var _ = client;
+        (await manager.PutAsync($"/clubs/{clubId}/members/{playerId}/approval", null)).EnsureSuccessStatusCode();
+        var admin = await factory.AdminClientAsync();
+        var elsewhere = (await (await admin.PostAsJsonAsync("/clubs", new { name = $"Elsewhere {Guid.NewGuid():N}" }))
+            .Content.ReadFromJsonAsync<CreateClubResponse>())!.Id;
+        using var otherClubsManager = await factory.CreateManagerClientAsync(elsewhere);
+        var body = new { level = 3 };
+
+        // The holder sees their own Player, so is refused; a manager of another Club can't see it at all.
+        Assert.Equal(HttpStatusCode.Forbidden, (await client.PutAsJsonAsync($"/players/{playerId}/level", body)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await otherClubsManager.PutAsJsonAsync($"/players/{playerId}/level", body)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await manager.PutAsJsonAsync($"/players/{Guid.NewGuid()}/level", body)).StatusCode);
+        Assert.Null((await MemberAsync(manager, clubId, playerId)).Level);
     }
 
     [Fact]
@@ -97,11 +137,13 @@ public class PlayerDetailsTests(AuthTestFactory factory) : IClassFixture<AuthTes
     }
 
     [Fact]
-    public async Task A_new_Players_Rating_is_1_whatever_its_Level()
+    public async Task A_Players_Rating_is_1_whatever_Level_it_is_given()
     {
         using var manager = await factory.CreateManagerClientAsync();
-        var (client, playerId, clubId) = await PlayerInAClubAsync(new { name = "Sam", level = 5 });
+        var (client, playerId, clubId) = await PlayerInAClubAsync();
         using var _ = client;
+
+        (await manager.PutAsJsonAsync($"/players/{playerId}/level", new { level = 5 })).EnsureSuccessStatusCode();
 
         Assert.Equal(1, (await MemberAsync(manager, clubId, playerId)).Rating);
     }
@@ -125,7 +167,7 @@ public class PlayerDetailsTests(AuthTestFactory factory) : IClassFixture<AuthTes
         await client.PutAsJsonAsync($"/players/{playerId}", new { name = "Sam", level = 4, rating = 99 });
         var member = await MemberAsync(manager, clubId, playerId);
         Assert.Equal(42, member.Rating);
-        Assert.Equal(4, member.Level);
+        Assert.Null(member.Level);
     }
 
     [Theory]

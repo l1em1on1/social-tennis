@@ -8,8 +8,10 @@ namespace SocialTennis.Api.Features.Clubs;
 
 /// <summary>
 /// An Admin makes a User a manager of this Club (#110), on that User's next
-/// request. Any User: a manager needn't play. Making one again changes nothing,
-/// and a League manager becomes a manager.
+/// request. Any User: a manager needn't play. Making one again changes nothing.
+/// A Club manager holds that one role, which covers the others: a League or
+/// Social manager's roles there are replaced by it (#15), and taking it later
+/// leaves none of them behind.
 /// </summary>
 public static class MakeClubManager
 {
@@ -28,9 +30,10 @@ public static class MakeClubManager
             return TypedResults.NotFound();
         }
 
-        var role = await db.ClubRoles.SingleOrDefaultAsync(r => r.ClubId == clubId && r.UserId == userId, cancellationToken);
-        if (role is null)
+        var roles = await db.ClubRoles.Where(r => r.ClubId == clubId && r.UserId == userId).ToListAsync(cancellationToken);
+        if (roles.All(r => r.Kind != ClubRoleKind.Manager))
         {
+            db.ClubRoles.RemoveRange(roles);
             db.ClubRoles.Add(new ClubRole
             {
                 ClubId = clubId,
@@ -38,13 +41,8 @@ public static class MakeClubManager
                 Kind = ClubRoleKind.Manager,
                 GrantedAt = clock.GetUtcNow(),
             });
+            await db.SaveChangesAsync(cancellationToken);
         }
-        else if (role.Kind != ClubRoleKind.Manager)
-        {
-            (role.Kind, role.GrantedAt) = (ClubRoleKind.Manager, clock.GetUtcNow());
-        }
-
-        await db.SaveChangesAsync(cancellationToken);
 
         await transaction.CommitAsync(cancellationToken);
         return TypedResults.NoContent();

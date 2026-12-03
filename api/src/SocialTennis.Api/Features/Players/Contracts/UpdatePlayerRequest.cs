@@ -5,9 +5,10 @@ namespace SocialTennis.Api.Features.Players.Contracts;
 
 /// <summary>
 /// Everything the holder may change, as a whole: a field left out is cleared.
-/// There is no Rating here on purpose: only a Manager sets it (ADR-0007).
+/// There is no Level or Rating here on purpose: a Club manager gives those
+/// (<see cref="SetPlayerLevel"/>, <see cref="SetPlayerRating"/>; #15, ADR-0007).
 /// </summary>
-public record UpdatePlayerRequest(string Name, PlayerGender? Gender = null, int? Level = null)
+public record UpdatePlayerRequest(string Name, PlayerGender? Gender = null)
 {
     public sealed class Validator : AbstractValidator<UpdatePlayerRequest>
     {
@@ -15,7 +16,6 @@ public record UpdatePlayerRequest(string Name, PlayerGender? Gender = null, int?
         {
             RuleFor(request => request.Name).PlayerName();
             RuleFor(request => request.Gender).PlayerGender();
-            RuleFor(request => request.Level).PlayerLevel();
         }
     }
 }

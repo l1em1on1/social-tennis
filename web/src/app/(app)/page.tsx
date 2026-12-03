@@ -52,7 +52,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
           <PlayerForm
             id="welcome-name"
             label="Your name"
-            hint="It's the name other players see on ladders and scores. You can change it, and add your level, in Profiles."
+            hint="It's the name other players see on ladders and scores. You can change it in Profiles."
             submitLabel="Save my name"
             from="/"
           />

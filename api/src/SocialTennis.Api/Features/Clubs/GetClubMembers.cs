@@ -51,7 +51,7 @@ public static class GetClubMembers
             .Select(i => new ClubInviteSummary(i.Id, i.Email, i.CreatedAt))
             .ToListAsync(cancellationToken);
 
-        // Its managers first, then its League managers.
+        // Its managers first, then its League managers, then its Social managers: one entry for each role someone holds.
         var roles = await db.ClubRoles
             .Where(r => r.ClubId == clubId)
             .OrderBy(r => r.Kind)

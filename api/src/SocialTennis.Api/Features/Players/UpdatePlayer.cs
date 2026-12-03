@@ -8,9 +8,10 @@ using SocialTennis.Api.Features.Players.Contracts;
 namespace SocialTennis.Api.Features.Players;
 
 /// <summary>
-/// The holding User changes a Player's Name, Gender and Level. Another User's
+/// The holding User changes a Player's Name and Gender. Another User's
 /// Player is "not found", the same answer as one that doesn't exist, so ids
-/// can't be probed. Rating is not theirs to change (<see cref="SetPlayerRating"/>).
+/// can't be probed. Level and Rating are not theirs to change: a Club manager
+/// gives them (<see cref="SetPlayerLevel"/>, <see cref="SetPlayerRating"/>; #15).
 /// </summary>
 public static class UpdatePlayer
 {
@@ -31,7 +32,6 @@ public static class UpdatePlayer
 
         player.Name = request.Name.Trim();
         player.Gender = request.Gender;
-        player.Level = request.Level;
         await db.SaveChangesAsync(cancellationToken);
         return TypedResults.NoContent();
     }

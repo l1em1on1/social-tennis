@@ -20,8 +20,8 @@ const CANT_START: Record<string, string> = {
 /**
  * Start a Divisional League (#7, wireframe M4): the proposed starting ladder,
  * by Rating, then whoever joined first (ADR-0013), for the Manager to reorder,
- * cut and confirm. Every Rating is 1 while Rating is hidden (#161), so in
- * practice the proposal is the order Players joined. A Foursomes ladder (#14)
+ * cut and confirm. Every Rating is 1 until a Club manager gives one on Manage
+ * (#15), so often the proposal is the order Players joined. A Foursomes ladder (#14)
  * is Divisions of exactly 4 Players: it starts once the count fits.
  */
 export default async function StartLeaguePage({ params, searchParams }: PageProps<"/manage/leagues/[leagueId]/start">) {
@@ -61,8 +61,8 @@ export default async function StartLeaguePage({ params, searchParams }: PageProp
   }
 
   const { competitors, divisions, divisionSize, unpaired, waitingRequestCount, firstStage } = start.data;
-  // The proposal is by Rating, then join time (ADR-0013). Rating isn't shown anywhere (ADR-0007,
-  // owner 2026-11-21) and stays 1, so the order is join order; the screen only says so when it is.
+  // The proposal is by Rating, then join time (ADR-0013). Every Rating is 1 until a Club manager gives one (#15),
+  // so with none given the order is join order, and the screen says which it is.
   const byJoinTime = new Set(competitors.map((competitor) => Number(competitor.rating))).size <= 1;
   const foursomes = league.type === "Foursomes";
   return (
@@ -74,7 +74,7 @@ export default async function StartLeaguePage({ params, searchParams }: PageProp
         </p>
       </div>
       <p className="text-sm">
-        {byJoinTime ? "Proposed in the order players joined" : "Proposed order"}
+        {byJoinTime ? "Proposed in the order players joined" : "Proposed by rating, then the order players joined"}
         {foursomes
           ? ", in Divisions of 4. Move anyone up or down, or leave them out, then confirm."
           : `, in Divisions of about ${String(divisionSize)}. Move anyone up or down, leave them out, or change where the Divisions split, then confirm.`}

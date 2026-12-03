@@ -100,6 +100,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/clubs/{clubId}/social-managers/{userId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["GrantSocialManagerRole"];
+        post?: never;
+        delete: operations["RemoveSocialManagerRole"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/clubs/{clubId}/members": {
         parameters: {
             query?: never;
@@ -381,6 +397,22 @@ export interface paths {
         };
         get?: never;
         put: operations["SetPlayerRating"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/players/{playerId}/level": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["SetPlayerLevel"];
         post?: never;
         delete?: never;
         options?: never;
@@ -1113,7 +1145,7 @@ export interface components {
             requestedAt: string;
         };
         /** @enum {unknown} */
-        ClubRoleKind: "Manager" | "LeagueManager";
+        ClubRoleKind: "Manager" | "LeagueManager" | "SocialManager";
         ClubRoleSummary: {
             /** Format: uuid */
             userId: string;
@@ -1172,8 +1204,6 @@ export interface components {
         CreatePlayerRequest: {
             name: string;
             gender?: null | components["schemas"]["PlayerGender"];
-            /** Format: int32 */
-            level?: null | number | string;
         };
         CreatePlayerResponse: {
             /** Format: uuid */
@@ -1870,6 +1900,10 @@ export interface components {
         SetDefaultTimesRequest: {
             days: components["schemas"]["WeekdayTimes"][];
         };
+        SetPlayerLevelRequest: {
+            /** Format: int32 */
+            level: null | number | string;
+        };
         SetPlayerRatingRequest: {
             /** Format: int32 */
             rating: number | string;
@@ -1963,8 +1997,6 @@ export interface components {
         UpdatePlayerRequest: {
             name: string;
             gender?: null | components["schemas"]["PlayerGender"];
-            /** Format: int32 */
-            level?: null | number | string;
         };
         UserClubRole: {
             /** Format: uuid */
@@ -2378,6 +2410,107 @@ export interface operations {
         };
     };
     RemoveLeagueManagerRole: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                clubId: string;
+                userId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    GrantSocialManagerRole: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                clubId: string;
+                userId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    RemoveSocialManagerRole: {
         parameters: {
             query?: never;
             header?: never;
@@ -3366,6 +3499,64 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["SetPlayerRatingRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    SetPlayerLevel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                playerId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetPlayerLevelRequest"];
             };
         };
         responses: {

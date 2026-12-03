@@ -140,6 +140,9 @@ export const fixtureMembers: Record<string, Schemas["GetClubMembersResponse"]> =
       { userId: FIXTURE_USER_IDS[FIXTURE_MANAGER], email: FIXTURE_MANAGER, role: "Manager" },
       // Jo creates leagues, and runs Autumn Singles and Summer Ladder (#220).
       { userId: FIXTURE_USER_IDS[jo.email!], email: jo.email!, role: "LeagueManager" },
+      // The API's order is by role, then email: Jo again, a Social manager too, and Nia, only that (#15).
+      { userId: FIXTURE_USER_IDS[jo.email!], email: jo.email!, role: "SocialManager" },
+      { userId: FIXTURE_USER_IDS[nia.email!], email: nia.email!, role: "SocialManager" },
     ],
     page: whole(8),
   },
@@ -769,11 +772,16 @@ export const fixtureUsers: Schemas["UserSummary"][] = [
   user(FIXTURE_OUTSIDER, holds(FIXTURE_OUTSIDER)),
   user(FIXTURE_NEWCOMER, []),
   user(ella.email!, holds(ella.email!)),
-  user(nia.email!, holds(nia.email!)),
+  user(nia.email!, holds(nia.email!), { clubs: [{ clubId: RIVERSIDE.id, clubName: RIVERSIDE.name, role: "SocialManager" }] }),
   user(tom.email!, holds(tom.email!)),
   user(priya.email!, holds(priya.email!)),
   user(chris.email!, holds(chris.email!)),
-  user(jo.email!, holds(jo.email!), { clubs: [{ clubId: RIVERSIDE.id, clubName: RIVERSIDE.name, role: "LeagueManager" }] }),
+  user(jo.email!, holds(jo.email!), {
+    clubs: [
+      { clubId: RIVERSIDE.id, clubName: RIVERSIDE.name, role: "LeagueManager" },
+      { clubId: RIVERSIDE.id, clubName: RIVERSIDE.name, role: "SocialManager" },
+    ],
+  }),
   user(alex.email!, holds(alex.email!)),
   user(FIXTURE_MANAGER, [], { clubs: CLUBS.map(({ id, name }) => ({ clubId: id, clubName: name, role: "Manager" as const })) }),
   user(FIXTURE_ADMIN, [], { admin: true, adminBySetting: true }),

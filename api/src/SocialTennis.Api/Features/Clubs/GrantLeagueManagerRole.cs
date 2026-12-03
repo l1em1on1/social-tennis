@@ -10,7 +10,7 @@ namespace SocialTennis.Api.Features.Clubs;
 /// <summary>
 /// A Club's manager makes someone with a Player in the Club a League manager
 /// (#220): they create Leagues there, and run those and any they are assigned.
-/// One of its managers is left as they are.
+/// One of its managers is left as they are, and a Social manager stays one too (#15).
 /// </summary>
 public static class GrantLeagueManagerRole
 {
@@ -34,7 +34,9 @@ public static class GrantLeagueManagerRole
             return ClubMembers.NotInClub();
         }
 
-        if (!await db.ClubRoles.AnyAsync(r => r.ClubId == clubId && r.UserId == userId, cancellationToken))
+        if (!await db.ClubRoles.AnyAsync(
+                r => r.ClubId == clubId && r.UserId == userId && (r.Kind == ClubRoleKind.Manager || r.Kind == ClubRoleKind.LeagueManager),
+                cancellationToken))
         {
             db.ClubRoles.Add(new ClubRole
             {

@@ -46,6 +46,16 @@ public static class ClubsEndpoints
             .RequireAuthorization(Policies.ClubManager)
             .WithName(nameof(RemoveLeagueManagerRole));
 
+        // Who runs its Socials (#15): the Club's managers to say, as for League managers.
+        group.MapPut("/{clubId:guid}/social-managers/{userId:guid}", GrantSocialManagerRole.HandleAsync)
+            .RequireAuthorization(Policies.ClubManager)
+            .ProducesProblem(StatusCodes.Status409Conflict)
+            .WithName(nameof(GrantSocialManagerRole));
+
+        group.MapDelete("/{clubId:guid}/social-managers/{userId:guid}", RemoveSocialManagerRole.HandleAsync)
+            .RequireAuthorization(Policies.ClubManager)
+            .WithName(nameof(RemoveSocialManagerRole));
+
         // A Manager's side of membership.
         group.MapGet("/{clubId:guid}/members", GetClubMembers.HandleAsync)
             .RequireAuthorization(Policies.ClubManager)

@@ -7,9 +7,9 @@ namespace SocialTennis.Api.Features.Players;
 public static class PlayersEndpoints
 {
     /// <summary>
-    /// The signed-in User's own Players. Every route but the Rating one is
-    /// scoped to the caller: there is no way to list another User's Players or
-    /// change their Name, Gender or Level.
+    /// The signed-in User's own Players. Every route but the Level and Rating
+    /// ones is scoped to the caller: there is no way to list another User's
+    /// Players or change their Name or Gender.
     /// </summary>
     public static IEndpointRouteBuilder MapPlayersEndpoints(this IEndpointRouteBuilder app)
     {
@@ -37,12 +37,17 @@ public static class PlayersEndpoints
             .ValidatesBody<SetDefaultTimesRequest, SetDefaultTimesRequest.Validator>()
             .WithName(nameof(SetDefaultTimes));
 
-        // The one route here that isn't the holder's: Rating is a Manager's to
-        // set, for a Player in a Club they run.
+        // The two routes here that aren't the holder's: Rating and Level are a
+        // Club manager's to give, for a Player in a Club they run (#15).
         group.MapPut("/{playerId:guid}/rating", SetPlayerRating.HandleAsync)
             .RequireAuthorization(Policies.PlayerManager)
             .ValidatesBody<SetPlayerRatingRequest, SetPlayerRatingRequest.Validator>()
             .WithName(nameof(SetPlayerRating));
+
+        group.MapPut("/{playerId:guid}/level", SetPlayerLevel.HandleAsync)
+            .RequireAuthorization(Policies.PlayerManager)
+            .ValidatesBody<SetPlayerLevelRequest, SetPlayerLevelRequest.Validator>()
+            .WithName(nameof(SetPlayerLevel));
 
         // The Player's own way out. A Manager removing them is in ClubsEndpoints.
         group.MapDelete("/{playerId:guid}/clubs/{clubId:guid}", LeaveClub.HandleAsync)

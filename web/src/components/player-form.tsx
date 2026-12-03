@@ -8,9 +8,6 @@ import type { PlayerGender } from "@/lib/viewer";
 /** Matches the API's limit (Player.NameMaxLength). */
 const NAME_MAX_LENGTH = 100;
 
-/** The club's informal grouping (Player.MinLevel to MaxLevel). */
-const LEVELS = [1, 2, 3, 4, 5];
-
 interface PlayerFormProps {
   /** Unique on the page: there is one form per Player on Profiles. */
   id: string;
@@ -20,15 +17,19 @@ interface PlayerFormProps {
   /** The page the form is on, where a refused value is reported. */
   from: NameFormPage;
   /**
-   * Also ask for Gender and Level. The first sign-in doesn't: one question,
-   * and the rest can wait for Profiles.
+   * Also ask for Gender, and show an edited Player's Level. The first sign-in
+   * doesn't: one question, and the rest can wait for Profiles.
    */
   details?: boolean;
   /** Edits this Player; without it the form adds a new one. */
   player?: { id: string; name: string; gender: PlayerGender | null; level: number | null };
 }
 
-/** A Player's own fields: adds one, or edits the one given. No Rating: it is hidden from the UI for now (#161). */
+/**
+ * A Player's own fields: adds one, or edits the one given. Level and Rating
+ * aren't the holder's: a Club manager gives them on Manage (#15), so an edited
+ * Player's Level is shown, and its Rating isn't.
+ */
 export function PlayerForm({ id, label, hint, submitLabel, from, details = false, player }: PlayerFormProps) {
   return (
     <form action={player ? updatePlayer : createPlayer} className="flex flex-col gap-4">
@@ -57,18 +58,13 @@ export function PlayerForm({ id, label, hint, submitLabel, from, details = false
               </Select>
             )}
           </Field>
-          <Field id={`${id}-level`} label="Level" hint="Your club's grouping, 1 to 5, or Not set if you're not sure.">
-            {(control) => (
-              <Select {...control} name="level" defaultValue={player?.level ?? ""}>
-                <option value="">Not set</option>
-                {LEVELS.map((level) => (
-                  <option key={level} value={level}>
-                    {level}
-                  </option>
-                ))}
-              </Select>
-            )}
-          </Field>
+          {player && (
+            <dl className="flex flex-col gap-1">
+              <dt className="text-sm font-medium">Level</dt>
+              <dd>{player.level === null ? "Not set yet" : player.level}</dd>
+              <dd className="text-sm text-fg-muted">Your club sets it, from 1 to 5.</dd>
+            </dl>
+          )}
         </>
       )}
       <SubmitButton fullWidth pendingLabel="Saving…">

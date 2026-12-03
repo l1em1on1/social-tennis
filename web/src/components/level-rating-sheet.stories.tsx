@@ -1,0 +1,42 @@
+import type { Meta, StoryObj } from "@storybook/nextjs-vite";
+import { expect, within } from "storybook/test";
+import { LevelRatingButton, LevelRatingSheet } from "./level-rating-sheet";
+
+const ALEX = { playerId: "00000000-0000-4000-8000-0000000000c1", name: "Alex Morgan", level: 3, rating: 12 };
+const SAM = { playerId: "00000000-0000-4000-8000-0000000000c2", name: "Sam Lee", level: null, rating: 1 };
+
+const meta = {
+  title: "Forms/LevelRatingSheet",
+  component: LevelRatingSheet,
+  args: {
+    children: (
+      <ul>
+        {[ALEX, SAM].map((member) => (
+          <li key={member.playerId} className="flex items-center gap-2">
+            <span className="flex-1">{member.name}</span>
+            <LevelRatingButton member={member} />
+          </li>
+        ))}
+      </ul>
+    ),
+  },
+} satisfies Meta<typeof LevelRatingSheet>;
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+/** Manage's members (#15): one sheet, which each member's pencil opens with theirs. */
+export const OneSheetForEveryone: Story = {
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    const page = within(canvasElement.ownerDocument.body);
+    await userEvent.click(canvas.getByRole("button", { name: "Level and rating for Alex Morgan" }));
+    const alex = page.getByRole("dialog", { name: "Alex Morgan's level and rating" });
+    await expect(within(alex).getByLabelText("Level")).toHaveValue("3");
+    await expect(within(alex).getByLabelText("Rating")).toHaveValue(12);
+    await userEvent.click(within(alex).getByRole("button", { name: "Close" }));
+
+    await userEvent.click(canvas.getByRole("button", { name: "Level and rating for Sam Lee" }));
+    const sam = page.getByRole("dialog", { name: "Sam Lee's level and rating" });
+    await expect(within(sam).getByLabelText("Level")).toHaveValue("");
+    await expect(within(sam).getByLabelText("Rating")).toHaveValue(1);
+  },
+};
