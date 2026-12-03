@@ -1,7 +1,28 @@
-import { takeSnapshot as chromaticTakeSnapshot, test as base } from "@chromatic-com/playwright";
+import { expect, takeSnapshot as chromaticTakeSnapshot, test as base } from "@chromatic-com/playwright";
 import type { Page, TestInfo } from "@playwright/test";
 
-export { expect } from "@chromatic-com/playwright";
+export { expect };
+
+/**
+ * Waits until every part of the page React streamed is showing (#337). A
+ * signed-in page streams: `(app)/loading.tsx`'s skeleton shows first, where a
+ * `<template id="B:…">` marks a Suspense boundary. The page then arrives in a
+ * hidden `<div id="S:…">` (a `<template id="P:…">` holds the place of a part
+ * still to come), and React swaps it in for the skeleton. React 19.3 queues the
+ * swap: react-dom-server's `$RC` lists the boundary and `$RV` reveals the list,
+ * up to 300 ms after the last reveal. Until then the page is in the DOM but
+ * hidden. A test's last check that matches hidden elements, such as
+ * `getByLabel(…).toHaveValue(…)`, passed on that copy, and Chromatic captured
+ * the skeleton. `getByRole` and `toBeVisible` don't match hidden elements, so
+ * they wait. Once the swap is done, React has removed every marker. If they're
+ * still there at the timeout, the test fails instead of saving a skeleton.
+ */
+async function streamedContentShown(page: Page) {
+  await expect(
+    page.locator('template[id^="B:"], template[id^="P:"], div[hidden][id^="S:"]'),
+    "the page's streamed content is still hidden: the capture would show the loading skeleton (#337)",
+  ).toHaveCount(0);
+}
 
 /**
  * Chromatic captures the whole page but draws a fixed element once, where it
@@ -52,22 +73,26 @@ async function navInFlow(page: Page): Promise<() => Promise<void>> {
 /**
  * `test` from `@chromatic-com/playwright`, whose `chromaticSnapshot` fixture
  * takes the automatic snapshot as it is torn down. This fixture depends on it,
- * so Playwright tears it down first: the nav is in flow by the time the
- * snapshot is taken.
+ * so Playwright tears it down first: the page's streamed content is showing,
+ * and the nav in flow, by the time the snapshot is taken.
  */
 export const test = base.extend<{ chromaticNavInFlow: void }>({
   chromaticNavInFlow: [
-    async ({ page, chromaticSnapshot, disableAutoSnapshot }, use) => {
+    async ({ page, chromaticSnapshot, disableAutoSnapshot }, use, testInfo) => {
       void chromaticSnapshot;
       await use();
-      if (!disableAutoSnapshot) await navInFlow(page);
+      if (disableAutoSnapshot) return;
+      // A test that failed has already said why: a second failure here would only bury it.
+      if (testInfo.status === testInfo.expectedStatus) await streamedContentShown(page);
+      await navInFlow(page);
     },
     { auto: true },
   ],
 });
 
-/** `takeSnapshot` with the nav in flow for the capture, and pinned again after it. */
+/** `takeSnapshot` once the streamed content shows, with the nav in flow for the capture, and pinned again after it. */
 export async function takeSnapshot(page: Page, name: string, testInfo: TestInfo) {
+  await streamedContentShown(page);
   const restore = await navInFlow(page);
   await chromaticTakeSnapshot(page, name, testInfo);
   await restore();
