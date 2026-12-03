@@ -20,6 +20,9 @@ public partial class SocialsTests
     private static async Task MadeDrawAsync(HttpClient client, Guid socialId, DateOnly date) =>
         Assert.Equal(HttpStatusCode.NoContent, (await MakeDrawAsync(client, socialId, date)).StatusCode);
 
+    private static Task<HttpResponseMessage> RemoveDrawAsync(HttpClient client, Guid socialId, DateOnly date) =>
+        client.DeleteAsync($"/socials/{socialId}/sessions/{Iso(date)}/draw");
+
     private static Task<HttpResponseMessage> SwapAsync(HttpClient client, Guid socialId, DateOnly date, int round, int first, int second) =>
         client.PostAsJsonAsync($"/socials/{socialId}/sessions/{Iso(date)}/draw/rounds/{round}/swaps", new { first, second });
 
@@ -146,6 +149,41 @@ public partial class SocialsTests
         factory.Clock.Now = London(Today, 19, 30);
         (await manager.PostAsync($"/socials/{socialId}/end", null)).EnsureSuccessStatusCode();
         await AssertRefusedAsync(await MakeDrawAsync(manager, socialId, Today), "social-ended");
+    }
+
+    [Fact]
+    public async Task The_manager_takes_the_draw_away_when_too_few_are_left_to_make_it_again()
+    {
+        // Review round 1: eight drawn on two courts, then five drop out with nobody waiting.
+        var (_, manager, socialId, people) = await DrawingAsync("ABCDEFGH");
+        await MadeDrawAsync(manager, socialId, Today);
+        foreach (var gone in "DEFGH")
+        {
+            await RepliedAsync(people[gone], socialId, Today, "Out");
+        }
+
+        // Three can't be drawn, so the draw stays, five of its places empty for names to come.
+        await AssertRefusedAsync(await MakeDrawAsync(manager, socialId, Today), "too-few-to-draw");
+        Assert.Equal(5, (await DrawAsync(manager, socialId, Today)).Rounds[0].Games.SelectMany(g => g.Side1.Concat(g.Side2)).Count(p => p.Empty));
+
+        // Its manager takes it away; members can't. Once it's gone, taking it again changes nothing.
+        Assert.Equal(HttpStatusCode.Forbidden, (await RemoveDrawAsync(people['A'].Client, socialId, Today)).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await RemoveDrawAsync(manager, socialId, Today)).StatusCode);
+        var week = await SessionAsync(people['A'].Client, socialId, Today);
+        Assert.Null(week.Draw);
+        Assert.Empty(week.YourPlayers.Single().Rounds);
+        Assert.Equal(HttpStatusCode.NoContent, (await RemoveDrawAsync(manager, socialId, Today)).StatusCode);
+
+        // As making it, only before the week starts.
+        foreach (var back in "DEFGH")
+        {
+            await RepliedAsync(people[back], socialId, Today, "In");
+        }
+
+        await MadeDrawAsync(manager, socialId, Today);
+        factory.Clock.Now = London(Today, 19, 0);
+        await AssertRefusedAsync(await RemoveDrawAsync(manager, socialId, Today), "session-started");
+        Assert.NotNull((await SessionAsync(manager, socialId, Today)).Draw);
     }
 
     [Fact]
