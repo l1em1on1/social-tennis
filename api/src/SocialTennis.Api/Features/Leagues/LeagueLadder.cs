@@ -47,7 +47,7 @@ internal static class LeagueLadder
             statusCode: StatusCodes.Status409Conflict,
             type: "on-the-ladder",
             title: "This Team is on the League's ladder.",
-            detail: "Once the League has started, a Team on its ladder stays together and in the League. Leaving it is a Withdrawal, which isn't built yet.");
+            detail: "Once the League has started, a Team on its ladder stays together and in the League. While it's still playing, withdraw it to take it out: it leaves the ladder at the close, or a replacement the Manager names takes its place (always, in Foursomes). When one Player of a doubles Team leaves, swap in a new partner instead.");
 
     /// <summary>
     /// Why this League can't start, or null if it can (apart from who is in

@@ -12,8 +12,9 @@ namespace SocialTennis.Api.Features.Leagues;
 /// </summary>
 /// <remarks>
 /// A Team on the started League's ladder, or in a Game, is a 409 (#7): a
-/// partner change is then a Withdrawal and a fresh join (#21). A Team the
-/// Manager left out, or that came in after the start, can still be broken up.
+/// partner change is then <see cref="SwapPartner"/>, which keeps the Team (#21
+/// part 4), or the Team withdraws. A Team the Manager left out, or that came in
+/// after the start, can still be broken up.
 /// </remarks>
 public static class UnpairTeam
 {
