@@ -30,15 +30,17 @@ az role assignment create --assignee "$(az ad signed-in-user show --query id -o 
   --role "Storage Blob Data Reader" --scope "$(terraform output -raw backup_container_id)"
 ```
 
-Role assignments take a minute or two to apply. Then list the dumps and download one:
+Role assignments take a minute or two to apply. Meanwhile, outside the toolbox, from the repo's root on your machine, make the folder the dump goes in: `mkdir -p infra/.restore-drill`. Made there rather than in the toolbox, which runs as root, it stays yours: you can delete the dump afterwards, and the drill script can write in it later. Then, in the toolbox, list the dumps and download one:
 
 ```sh
 ACCOUNT="$(terraform output -raw backup_storage_account)"
 az storage blob list --auth-mode login --account-name "$ACCOUNT" --container-name backups \
   --prefix dumps/ --query "[].{name:name, size:properties.contentLength}" -o table
 az storage blob download --auth-mode login --account-name "$ACCOUNT" --container-name backups \
-  --name dumps/<name>.dump --file /tmp/restore.dump
+  --name dumps/<name>.dump --file /infra/.restore-drill/restore.dump
 ```
+
+The toolbox mounts the repo's `infra/` at `/infra`, so the dump lands in `infra/.restore-drill/` on your machine, which is gitignored. It holds every member's data: delete it once you're done.
 
 ### 2. Make an empty Neon branch to restore into
 
@@ -51,14 +53,16 @@ CREATE SCHEMA public;
 
 ### 3. Restore
 
-Use the new branch's **direct** (not pooled) connection string as a URI, with `sslmode=verify-full&sslrootcert=system`. From any machine with Docker, in the folder that holds the dump:
+Use the new branch's **direct** (not pooled) connection string as a URI, with `sslmode=verify-full&sslrootcert=system`. From the repo's `infra/.restore-drill/` folder, on a machine with Docker:
 
 ```sh
-docker run --rm -v "$PWD:/dump" postgres:18-alpine \
-  pg_restore --no-owner --no-privileges --exit-on-error \
-  --dbname="postgresql://<user>:<password>@<branch host>/tennis?sslmode=verify-full&sslrootcert=system" \
-  /dump/restore.dump
+docker run --rm -i \
+  -e PGURI="postgresql://<user>:<password>@<branch host>/tennis?sslmode=verify-full&sslrootcert=system" \
+  postgres:18-alpine sh -c 'cat > /tmp/restore.dump && pg_restore --no-owner --no-privileges --exit-on-error --dbname="$PGURI" /tmp/restore.dump' \
+  < restore.dump
 ```
+
+The dump goes in on stdin, and the container writes it to its own disk before restoring it. A folder mounted with `-v` showed up empty inside the container on the owner's machine (2026-12-02, #325), and this way doesn't need one.
 
 `--no-owner --no-privileges`: the dump was taken that way, and the branch's role owns what it restores. A restore of the whole database includes `__EFMigrationsHistory`, so the API sees the schema as already migrated and changes nothing on startup.
 
@@ -95,4 +99,5 @@ Afterwards, remove your own reader role on the backup container if you no longer
 
 | Date | Kind | Time taken | Notes |
 |---|---|---|---|
-| | | | |
+| 2026-12-02 | Dump (B): `dumps/2026-12-02T0230Z.dump` | 2m 45s | Finding it 0m 07s, downloading 0m 04s, the empty branch 0m 14s, restoring 0m 05s, checking 0m 31s. 4 Users, 4 Players, 1 Clubs, 1 Leagues, 0 Games; latest migration `20261130193824_Substitutes`. The counts looked right; the dump file was deleted. Run by the owner, with #325's fixes to stages 3 and 6. |
+| 2026-12-02 | Point in time (A): a new branch of `production` with past data, from within the last 6 hours | About 1m | Timed by hand, from Create branch to the check in step 4. The counts looked right: nothing had changed since the dump, as the app isn't in use yet. |

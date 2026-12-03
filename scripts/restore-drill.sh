@@ -204,7 +204,9 @@ toolbox() { docker compose -f infra/compose.yml run --rm -T infra sh -c "$1"; }
 POSTGRES_IMAGE="postgres:18-alpine@sha256:b6972e1115a4ff8eba5d7f7d19184926d1e16d7d1136ae1e1a7ebf286da0f015"
 # pg "command" — run in that client, with the branch's address in $PGURI. Docker takes it by name from this
 # command's environment, so the password is never on a command line, where any local user could read it.
-pg() { PGURI="$BRANCH_URI_FULL" docker run --rm -i -e PGURI -v "$PWD/$DRILL_DIR:/dump" "$POSTGRES_IMAGE" sh -c "$1"; }
+# It mounts no folder: a file goes in on stdin (stage 6), so nothing depends on how Docker shares this
+# machine's folders with a container, which on the owner's machine left the dump out (2026-12-02, #52).
+pg() { PGURI="$BRANCH_URI_FULL" docker run --rm -i -e PGURI "$POSTGRES_IMAGE" sh -c "$1"; }
 now() { date +%s; }
 took() { local seconds=$(($2 - $1)); printf '%dm %02ds' $((seconds / 60)) $((seconds % 60)); }
 
@@ -260,8 +262,14 @@ if ! LATEST=$(latest 2>/dev/null); then
   fi
   LATEST=$(latest) || { warn "Still can't list the dumps: see the runbook, section B.1."; exit 1; }
 fi
-DUMP="${LATEST%%$'\t'*}"
-DUMP_SIZE="${LATEST##*$'\t'}"
+# az's tsv prints a list's two values one per line (and tab-separated in some versions), so take the two words
+# either way. Bash would read a size that isn't a number as a variable inside $((…)): "dumps: unbound variable".
+read -r DUMP DUMP_SIZE <<<"$(printf '%s' "$LATEST" | tr '\t\n' '  ')"
+if [[ -z "${DUMP:-}" || ! "${DUMP_SIZE:-}" =~ ^[0-9]+$ ]]; then
+  warn "Couldn't read the latest dump's name and size from Azure's answer: '${LATEST}'."
+  warn "Is there a dump in the backups container under dumps/ yet? See the runbook, section B.1."
+  exit 1
+fi
 say "Latest dump: $DUMP ($((DUMP_SIZE / 1024)) KiB)"
 if ! confirm "Restore this one?"; then
   ask DUMP "Name of the dump to restore instead (dumps/…):"
@@ -329,7 +337,9 @@ say "pg_restore puts $DUMP into $BRANCH_NAME."
 confirm "Restore now?" || { warn "Stopped before restoring."; exit 1; }
 T6=$(now)
 # shellcheck disable=SC2016 # expanded in the container, not here
-pg 'pg_restore --no-owner --no-privileges --exit-on-error --dbname="$PGURI" /dump/restore.dump'
+# The dump goes in on stdin and is written inside the container first, so pg_restore reads a file it can seek in,
+# as it would read the downloaded one (pg_restore reads stdin itself too, but only front to back).
+pg 'cat > /tmp/restore.dump && pg_restore --no-owner --no-privileges --exit-on-error --dbname="$PGURI" /tmp/restore.dump' < "$DUMP_FILE"
 T6_DONE=$(now)
 say "Restored in $(took "$T6" "$T6_DONE")."
 pause
