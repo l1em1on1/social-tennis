@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Link from "next/link";
+import { ClubSocials } from "@/components/club-socials";
 import { CopyField } from "@/components/copy-field";
 import { LevelRatingButton, LevelRatingSheet } from "@/components/level-rating-sheet";
 import { Badge } from "@/components/ui/badge";
@@ -137,7 +138,7 @@ function ClubManagers({ club }: { club: { id: string; roles: ClubRole[] } }) {
       </h3>
       <p className="text-sm text-fg-muted">
         Managers run the club, and an Admin chooses them. League managers create leagues, and run those they create or are given. Social
-        managers will run the club&apos;s socials, once they&apos;re here.
+        managers create socials, and run those they create or are given.
       </p>
       <ul className="divide-y divide-border">
         {people.map(([userId, roles]) => (
@@ -173,9 +174,9 @@ function ClubManagers({ club }: { club: { id: string; roles: ClubRole[] } }) {
 }
 
 /**
- * Manager area: each Club's Leagues (each opens its own page, #5), and who is
- * in the Club, for its managers; a League manager (#220) has only the Leagues
- * they run. The Club's join link is shared, reset and turned off here (#222),
+ * Manager area: each Club's Leagues (each opens its own page, #5) and Socials
+ * (#15), and who is in the Club, for its managers; a League manager (#220) has
+ * only the Leagues they run, and a Social manager the Socials they run. The Club's join link is shared, reset and turned off here (#222),
  * and the requests it brings approved or declined; someone is added by email,
  * with a name to add their Player now or without one to pre-approve the email
  * (#224), members removed, and a pre-approval taken back. A Club manager gives each member a Level and a Rating
@@ -198,23 +199,33 @@ export default async function ManagePage({ searchParams }: PageProps<"/manage">)
   const clubs = await Promise.all(
     clubList.clubs.map(async (club) => {
       const params = { params: { path: { clubId: club.id } } };
-      // A League manager (#220) sees their own Leagues in a Club, and nothing of its members.
+      // Only someone who may run Socials there reads them (#15): a League manager who has left the Club can't.
+      const socials = async () => {
+        if (!club.canCreateSocials) return [];
+        const { data: socialList } = await api.GET("/clubs/{clubId}/socials", params);
+        if (!socialList) {
+          throw new Error(`GET /clubs/${club.id}/socials failed`);
+        }
+        return socialList.socials;
+      };
+      // A League manager (#220) sees their own Leagues in a Club, and a Social manager their Socials (#15): nothing of its members.
       if (!club.canManage) {
-        const { data: leagueList } = await api.GET("/clubs/{clubId}/leagues", params);
+        const [{ data: leagueList }, socialList] = await Promise.all([api.GET("/clubs/{clubId}/leagues", params), socials()]);
         if (!leagueList) {
           throw new Error(`GET /clubs/${club.id}/leagues failed`);
         }
-        return { ...club, leagues: leagueList.leagues, members: [], invites: [], roles: [], joinCode: null };
+        return { ...club, leagues: leagueList.leagues, socials: socialList, members: [], invites: [], roles: [], joinCode: null };
       }
-      const [{ data }, { data: leagueList }, { data: joinLink }] = await Promise.all([
+      const [{ data }, { data: leagueList }, { data: joinLink }, socialList] = await Promise.all([
         api.GET("/clubs/{clubId}/members", params),
         api.GET("/clubs/{clubId}/leagues", params),
         api.GET("/clubs/{clubId}/join-link", params),
+        socials(),
       ]);
       if (!data || !leagueList || !joinLink) {
         throw new Error(`GET /clubs/${club.id}/members, /leagues or /join-link failed`);
       }
-      return { ...club, ...data, leagues: leagueList.leagues, joinCode: joinLink.code ?? null };
+      return { ...club, ...data, leagues: leagueList.leagues, socials: socialList, joinCode: joinLink.code ?? null };
     }),
   );
 
@@ -247,9 +258,14 @@ export default async function ManagePage({ searchParams }: PageProps<"/manage">)
         const members = club.members.filter((member) => member.approved);
 
         if (!club.canManage) {
+          // Leagues for whoever runs or may create one there, Socials likewise (#15): a Social manager alone has no Leagues to see.
+          const leagues = club.canCreateLeagues || club.leagues.length > 0;
           return (
             <Card key={club.id} title={club.name}>
-              <ClubLeagues club={club} />
+              <div className="flex flex-col gap-5">
+                {leagues && <ClubLeagues club={club} />}
+                {club.canCreateSocials && <ClubSocials club={club} />}
+              </div>
             </Card>
           );
         }
@@ -259,11 +275,12 @@ export default async function ManagePage({ searchParams }: PageProps<"/manage">)
           <Card key={club.id} title={club.name}>
             {/* From md, two columns (#225): the Club's Leagues and link | who's in it. */}
             <div className="md:grid md:grid-cols-2 md:gap-x-8">
-              <div>
+              <div className="flex flex-col gap-5">
                 <ClubLeagues club={club} />
+                <ClubSocials club={club} />
 
                 {/* One shared link per Club (#222, ADR-0032): opening it lets someone ask to join, approved below. */}
-                <section aria-labelledby={`join-link-${club.id}`} className="mt-5 flex flex-col gap-2">
+                <section aria-labelledby={`join-link-${club.id}`} className="flex flex-col gap-2">
                   <h3 id={`join-link-${club.id}`} className="font-semibold">
                     Join link
                   </h3>
@@ -378,7 +395,7 @@ export default async function ManagePage({ searchParams }: PageProps<"/manage">)
                                   >
                                     <p className="text-fg-muted">
                                       A league manager creates leagues at {club.name}, and runs those they create or are given. A social
-                                      manager will run its socials, once they&apos;re here. Neither manages the club or its members.
+                                      manager does the same for its socials. Neither manages the club or its members.
                                     </p>
                                     {canGive.includes("LeagueManager") && (
                                       <form action={grantLeagueManagerRole}>

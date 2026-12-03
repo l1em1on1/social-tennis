@@ -4,11 +4,21 @@
  * this file in and the real module is never loaded. Same exports, no server.
  *
  * An action never finishes, so a pressed button stays in its pending state.
- * `createLeague` answers with a refusal, so the setup form shows its errors.
+ * `createLeague`, `createSocial` and `updateSocialWeek` answer with a refusal,
+ * so their forms show their errors. `reorderSocialList` never finishes either,
+ * so a Social's list keeps the order its moves showed.
  */
-import type { CloseStageState, CreateLeagueState, JoinRefusal, PartnerRefusal, SubmitScoreState, WithdrawalRefusal } from "../actions";
+import type {
+  CloseStageState,
+  CreateLeagueState,
+  JoinRefusal,
+  PartnerRefusal,
+  SocialFormState,
+  SubmitScoreState,
+  WithdrawalRefusal,
+} from "../actions";
 
-export type { CloseStageState, CreateLeagueState, JoinRefusal, PartnerRefusal, SubmitScoreState, WithdrawalRefusal };
+export type { CloseStageState, CreateLeagueState, JoinRefusal, PartnerRefusal, SocialFormState, SubmitScoreState, WithdrawalRefusal };
 
 const pending = () => new Promise<never>(() => {});
 
@@ -76,3 +86,26 @@ export const arrangeGame = pending;
 export const setSubstitutesAllowed = pending;
 export const nameSubstitute = pending;
 export const removeSubstitute = pending;
+
+export async function createSocial(): Promise<SocialFormState> {
+  return {
+    errors: {
+      roundMinutes: ["A round can't be longer than the social."],
+      maxLevel: ["The top of the level range can't be below its bottom."],
+    },
+  };
+}
+export const updateSocial = pending;
+export async function updateSocialWeek(): Promise<SocialFormState> {
+  return { errors: { startTime: ["That time has gone already. Pick one still to come."] } };
+}
+export const endSocial = pending;
+export const assignSocialManager = pending;
+export const unassignSocialManager = pending;
+export const openSocialWeek = pending;
+export const cancelSocialWeek = pending;
+export const uncancelSocialWeek = pending;
+export const reorderSocialList = pending;
+export const addPlayerToSocialList = pending;
+export const addGuestToSocialList = pending;
+export const removeFromSocialList = pending;

@@ -1,0 +1,85 @@
+import { Card } from "@/components/ui/card";
+import { Field, Input } from "@/components/ui/field";
+import { Select } from "@/components/ui/select";
+import { SubmitButton } from "@/components/ui/submit-button";
+import { addGuestToSocialList, addPlayerToSocialList } from "@/lib/actions";
+import type { components } from "@/lib/api/schema";
+import { SOCIAL_LIMITS } from "@/lib/social";
+
+/**
+ * Its managers add to an open week's list (#15): a member of the Club who isn't In, whatever the Social's limits, or
+ * a guest with no account, by name with an optional Rating. Either goes In, at the end.
+ */
+export function SocialListAdd({
+  socialId,
+  date,
+  clubName,
+  addable,
+}: {
+  socialId: string;
+  date: string;
+  clubName: string;
+  /** The Club's members not In that week, by name; with emails for a Club manager. */
+  addable: components["schemas"]["SocialAddablePlayer"][];
+}) {
+  return (
+    <Card title="Add to the list">
+      <div className="flex flex-col gap-6">
+        {addable.length === 0 ? (
+          <p className="text-sm text-fg-muted">Every member of {clubName} is on the list already.</p>
+        ) : (
+          <form action={addPlayerToSocialList} className="flex flex-col gap-3">
+            <input type="hidden" name="socialId" value={socialId} />
+            <input type="hidden" name="date" value={date} />
+            <Field id="add-member" label="A member" hint="In at the end of the list, even if the social isn't for their level or gender.">
+              {(control) => (
+                <Select {...control} name="playerId" required defaultValue="">
+                  <option value="" disabled>
+                    Pick a member…
+                  </option>
+                  {addable.map((member) => (
+                    <option key={member.playerId} value={member.playerId}>
+                      {member.email ? `${member.name} (${member.email})` : member.name}
+                    </option>
+                  ))}
+                </Select>
+              )}
+            </Field>
+            <SubmitButton variant="secondary" pendingLabel="Adding…">
+              Add to the list
+            </SubmitButton>
+          </form>
+        )}
+
+        <form action={addGuestToSocialList} className="flex flex-col gap-3 border-t border-border pt-4">
+          <input type="hidden" name="socialId" value={socialId} />
+          <input type="hidden" name="date" value={date} />
+          <Field id="add-guest" label="A guest's name" hint="Someone without an account. We keep their name with this week for 24 months.">
+            {(control) => <Input {...control} name="name" required maxLength={SOCIAL_LIMITS.guestName} autoComplete="off" />}
+          </Field>
+          <Field
+            id="add-guest-rating"
+            label="Their rating (optional)"
+            hint="For even games: the higher, the stronger. 1 if you leave it blank."
+          >
+            {(control) => (
+              <Input
+                {...control}
+                name="rating"
+                type="number"
+                inputMode="numeric"
+                min={SOCIAL_LIMITS.rating.min}
+                max={SOCIAL_LIMITS.rating.max}
+                step={1}
+                className="w-28"
+              />
+            )}
+          </Field>
+          <SubmitButton variant="secondary" pendingLabel="Adding…">
+            Add the guest
+          </SubmitButton>
+        </form>
+      </div>
+    </Card>
+  );
+}

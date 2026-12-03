@@ -93,16 +93,21 @@ test("a Club's manager makes a member a Social manager and a League manager, and
 
   await manager.getByRole("button", { name: `Role for ${email}` }).click();
   const sheet = manager.getByRole("dialog", { name: `Role for ${name}` });
-  await expect(sheet).toContainText("A social manager will run its socials, once they're here.");
+  await expect(sheet).toContainText("A social manager does the same for its socials.");
   await expectNoSeriousA11yViolations(manager);
   await sheet.getByRole("button", { name: /^Make social manager/ }).click();
   const roles = manager.getByRole("list", { name: `Roles of ${email}` });
   await expect(roles).toContainText("Social manager");
 
-  // A Social manager alone has nothing to manage yet: no Manage tab.
+  // A Social manager alone has Manage, with the club's Socials to create and run, and no Leagues (#15, PR 4a).
   await logIn(page, testInfo, email);
   await expect(page.getByTestId("acting-player")).toHaveText(name);
-  await expect(mainNav(page).getByRole("link")).toHaveText(["Home", "Leagues", "Profiles"]);
+  await expect(mainNav(page).getByRole("link")).toHaveText(["Home", "Leagues", "Profiles", "Manage"]);
+  await mainNav(page).getByRole("link", { name: "Manage" }).click();
+  await expect(page.getByRole("heading", { name: "Socials (0)" }).first()).toBeVisible();
+  await expect(page.getByText("You don't run a social here yet.").first()).toBeVisible();
+  await expect(page.getByRole("link", { name: "New social" }).first()).toBeVisible();
+  await expect(page.getByRole("link", { name: "New league" })).toHaveCount(0);
 
   // The sheet now offers the other role only, and both can be held.
   await manager.getByRole("button", { name: `Role for ${email}` }).click();

@@ -27,10 +27,12 @@ export interface Viewer {
   /** An Admin (CONTEXT.md). */
   admin: boolean;
   /**
-   * Manages a Club, or a League (#110, #220), so Manage has something for them.
-   * What they may do with a Club, League or Game, that Club, League or Game says.
+   * Manages a Club, a League (#110, #220) or Socials (#15), so Manage has something for them.
+   * What they may do with a Club, League, Social or Game, that Club, League, Social or Game says.
    */
   manages: boolean;
+  /** Runs Socials (#15): a Club manager, a Social manager or an Admin. Manage lists the ones they run. */
+  managesSocials: boolean;
   /** Manages a Club, so can let people into one: a League manager can't. */
   managesClub: boolean;
   players: PlayerSummary[];
