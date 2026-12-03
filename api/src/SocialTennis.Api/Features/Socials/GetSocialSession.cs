@@ -45,6 +45,8 @@ public static class GetSocialSession
             week.Note,
             week.Status,
             week.Changed,
-            await access.RunsSocialAsync(user, socialId, cancellationToken)));
+            await access.RunsSocialAsync(user, socialId, cancellationToken),
+            new SocialSessionList([], [], [], 0, 0),
+            []));
     }
 }

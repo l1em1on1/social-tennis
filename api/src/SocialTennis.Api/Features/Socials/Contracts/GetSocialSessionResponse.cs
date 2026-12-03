@@ -2,13 +2,18 @@ using SocialTennis.Api.Domain;
 
 namespace SocialTennis.Api.Features.Socials.Contracts;
 
-/// <summary>One week of a Social, on its own (#15). Replies and the list join it later.</summary>
+/// <summary>One week of a Social, on its own (#15), with its list and the caller's replies.</summary>
 /// <param name="Date">The week's date, in the Club's time zone (ADR-0016); its times are there too.</param>
 /// <param name="RiverStart">How round 1 is drawn, for up and down the river; null for the other formats.</param>
 /// <param name="RoundMinutes">Its round: the Social's, or for a week that had started, the one it had then.</param>
 /// <param name="KeepScores">Whether its games take scores: the same.</param>
 /// <param name="Changed">Its settings aren't the Social's as they are now.</param>
-/// <param name="CanManage">The caller runs the Social, so may change, cancel or open this week until it starts.</param>
+/// <param name="CanManage">
+/// The caller runs the Social, so may change, cancel or open this week until it starts, and change its list while
+/// it's open; and the list gives them each name's Level, gender and Rating.
+/// </param>
+/// <param name="List">Its list, by name, guests included: kept when the week is cancelled.</param>
+/// <param name="YourPlayers">The caller's Players in the Social's Club, each with their reply and whether they may reply.</param>
 public record GetSocialSessionResponse(
     Guid SocialId,
     string SocialName,
@@ -25,4 +30,6 @@ public record GetSocialSessionResponse(
     string? Note,
     SocialSessionStatus Status,
     bool Changed,
-    bool CanManage);
+    bool CanManage,
+    SocialSessionList List,
+    IReadOnlyList<SocialSessionPlayer> YourPlayers);

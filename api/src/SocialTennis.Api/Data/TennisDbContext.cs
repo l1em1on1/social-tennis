@@ -66,6 +66,8 @@ public class TennisDbContext(DbContextOptions<TennisDbContext> options) : DbCont
 
     public DbSet<SocialManager> SocialManagers => Set<SocialManager>();
 
+    public DbSet<SocialReply> SocialReplies => Set<SocialReply>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         // Socials (#15, ADR-0038). Times are time-of-day in the Club's zone: TimeOnly is Postgres's "time without time
@@ -91,6 +93,27 @@ public class TennisDbContext(DbContextOptions<TennisDbContext> options) : DbCont
             session.ToTable(table => table.HasCheckConstraint(
                 "CK_SocialSessions_Times",
                 """("StartTime" IS NULL AND "EndTime" IS NULL) OR ("StartTime" IS NOT NULL AND "EndTime" IS NOT NULL AND "StartTime" < "EndTime")"""));
+        });
+        // A week's replies and guests (PR 3): on the week's row, and gone with it.
+        modelBuilder.Entity<SocialReply>(reply =>
+        {
+            reply.HasOne(r => r.Session).WithMany()
+                .HasForeignKey(r => new { r.SocialId, r.Date })
+                .OnDelete(DeleteBehavior.Cascade);
+            // Players are never deleted: a deleted User's become Former players (#116).
+            reply.HasOne(r => r.Player).WithMany().HasForeignKey(r => r.PlayerId).OnDelete(DeleteBehavior.Cascade);
+            // One reply per Player a week. A guest has no Player, and Postgres counts nulls as distinct in a unique
+            // index (Npgsql docs, "Treating nulls as non-distinct"), so a week takes any number of guests.
+            reply.HasIndex(r => new { r.SocialId, r.Date, r.PlayerId }).IsUnique();
+            // No unique position: a reorder swaps them in one save, and the Social's lock keeps writes apart.
+            reply.Property(r => r.GuestName).HasMaxLength(SocialReply.GuestNameMaxLength);
+            reply.ToTable(table =>
+            {
+                // A Player, or a guest with a Rating, who is always In.
+                table.HasCheckConstraint(
+                    "CK_SocialReplies_Guest",
+                    """("PlayerId" IS NULL) = ("GuestRating" IS NOT NULL) AND ("PlayerId" IS NOT NULL OR "Answer" = 1) AND ("PlayerId" IS NULL OR "GuestName" IS NULL)""");
+            });
         });
         modelBuilder.Entity<SocialManager>(manager =>
         {

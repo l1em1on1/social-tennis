@@ -71,4 +71,27 @@ public class Social
 
     /// <summary>When its manager ended it. Only the weeks that had started by then are its sessions.</summary>
     public DateTimeOffset? EndedAt { get; set; }
+
+    /// <summary>
+    /// Which of its limits keeps a Player with this Level and gender from replying In or Maybe themselves (#15): none if
+    /// none does. With a Level range, a Player with no Level is kept out; with a gender, a Player whose gender isn't
+    /// set isn't, and its managers see it's unset. A manager adding someone skips them.
+    /// </summary>
+    public SocialLimit? KeepsOut(int? level, PlayerGender? gender)
+    {
+        if (MinLevel is { } lowest && MaxLevel is { } highest)
+        {
+            if (level is not { } theirs)
+            {
+                return SocialLimit.NoLevel;
+            }
+
+            if (theirs < lowest || theirs > highest)
+            {
+                return SocialLimit.Levels;
+            }
+        }
+
+        return Gender is { } only && gender is { } given && given != only ? SocialLimit.Gender : null;
+    }
 }

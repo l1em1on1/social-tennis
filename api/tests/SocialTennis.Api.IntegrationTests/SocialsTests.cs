@@ -33,13 +33,19 @@ public partial class SocialsTests(ClockedTestFactory factory) : IClassFixture<Cl
         return (clubId, await factory.CreateManagerClientAsync(clubId));
     }
 
-    private async Task<Person> MemberAsync(HttpClient manager, Guid clubId, string name)
+    /// <summary>A member with a Player of that name, its gender as they give it, and the Level a Club manager gives it.</summary>
+    private async Task<Person> MemberAsync(HttpClient manager, Guid clubId, string name, PlayerGender? gender = null, int? level = null)
     {
         var client = await factory.CreateSignedInClientAsync();
-        var created = await client.PostAsJsonAsync("/players", new { name });
+        var created = await client.PostAsJsonAsync("/players", new { name, gender = gender?.ToString() });
         var playerId = (await created.Content.ReadFromJsonAsync<CreatePlayerResponse>())!.Id;
         (await factory.AskToJoinAsync(client, clubId, playerId)).EnsureSuccessStatusCode();
         (await manager.PutAsync($"/clubs/{clubId}/members/{playerId}/approval", null)).EnsureSuccessStatusCode();
+        if (level is not null)
+        {
+            (await manager.PutAsJsonAsync($"/players/{playerId}/level", new { level })).EnsureSuccessStatusCode();
+        }
+
         var me = (await client.GetFromJsonAsync<GetCurrentUserResponse>("/auth/me"))!;
         return new Person(client, me.UserId, playerId);
     }
