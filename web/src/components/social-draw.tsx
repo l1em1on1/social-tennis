@@ -67,9 +67,8 @@ function Name({ place }: { place: DrawPlace }) {
   return place.empty ? (
     <span className="flex flex-col leading-tight">
       <span className="font-semibold">Empty place</span>
-      <span className="text-xs">
-        <span className="sr-only">: </span>nobody&apos;s waiting
-      </span>
+      {/* The space starts the second line, so the words read as two, as they're seen (axe, label-content-name-mismatch). */}
+      <span className="text-xs"> nobody&apos;s waiting</span>
     </span>
   ) : (
     <span className="break-words">

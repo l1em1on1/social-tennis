@@ -163,7 +163,7 @@ export const EmptyPlace: Story = {
       canvas.getByText("A place is empty in every round: nobody's waiting to take it. Whoever's in next fills it."),
     ).toBeVisible();
     await expect(canvas.getByRole("button", { name: "Empty place: nobody's waiting, round 1, court 2" })).toBeVisible();
-    await expect(game(canvas, 1, 2)).toBe("Alex Morgan & Empty place: nobody's waiting v Chris Lee & Ella Grant");
+    await expect(game(canvas, 1, 2)).toBe("Alex Morgan & Empty place nobody's waiting v Chris Lee & Ella Grant");
     await expect(canvas.queryByRole("list", { name: "Not in the draw" })).toBeNull();
   },
 };
@@ -189,7 +189,7 @@ export const OutOfDate: Story = {
     await expect(canvas.getByText("The draw's out of date")).toBeVisible();
     await expect(canvas.getByText("It's on 1 doubles court and a singles court, and the list fills 1 doubles court now.")).toBeVisible();
     await expect(canvas.getByText("Made again, Ella Grant and Chris Lee would wait.")).toBeVisible();
-    await expect(canvas.getByText("Court 2 · singles", { exact: false })).toBeVisible();
+    await expect(canvas.getAllByText("Court 2 · singles")).toHaveLength(2);
     await expect(game(canvas, 1, 2)).toBe("Ella Grant v Chris Lee");
     await userEvent.click(canvas.getByRole("button", { name: "Make the draw again" }));
     const sheet = within(canvasElement.ownerDocument.body).getByRole("dialog", { name: "Make the draw again?" });
