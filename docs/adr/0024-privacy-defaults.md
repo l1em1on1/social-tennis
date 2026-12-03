@@ -33,3 +33,10 @@ The notice is a public page, `/privacy`, linked from the login page, the app she
 Users who signed in before the last sign-in was recorded (part 1) have none on record either. The app isn't live yet, and the owner clears the production database at the next release (2026-11-26), so every account there has its sign-ins recorded from the start. No account can be due before November 2028.
 
 **Amended (2026-12-02) — Level and Rating set by Club managers, and Social managers (#15, ADR-0038).** A Player's Level is no longer the holder's: a Club's managers give it, as they give Rating, which is back on Manage. The notice says the club's managers set both, and that managers see them. Social managers are a role now, and see nothing more than any member until Socials are built; the notice says so. Replies to Socials, guests' names (kept with their sessions for 24 months, then shown as "Guest") and what a Social manager sees join the notice when Socials are built.
+
+**Amended (2026-12-03) — replies to Socials, guests, and what a Social manager sees (#15, ADR-0038).** The notice now lists:
+
+- **Replies:** each Player's reply to a week of a Social (in, maybe or out), with "happy to play singles", and a week's list, in order. Whoever sees a Club's Socials (its members, Social managers and managers) sees each week's list by name. A Player's reply, Out included, reaches its holder; Outs aren't listed for others.
+- **Guests:** someone with no account whom a Social's manager adds to a week by name, with a rating for the draw. The name is kept with the week for 24 months, then forgotten by the daily retention job, and the list says "Guest".
+- **Social managers** see the names, level, gender and rating of the players on the lists of the Socials they run, and whose gender isn't set; never an email. To add someone, they see the club's members by name, as a League manager does.
+- **Deletion:** a deleted account's replies to weeks still to come go; those to weeks played stay, as "Former player". A week a Social drops when it ends goes with its replies and guests.
