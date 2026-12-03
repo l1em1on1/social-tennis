@@ -2,17 +2,31 @@
 // see playwright.config.ts), through e2e/support/chromatic.ts, which keeps the bottom
 // nav off a long page's content (#182). Otherwise identical to @playwright/test.
 import { expect, test } from "./support/chromatic";
+import type { Page } from "@playwright/test";
 import {
   FIXTURE_ADMIN,
+  FIXTURE_CANCELLED_WEEK,
   FIXTURE_DOUBLES_LEAGUE_ID,
+  FIXTURE_FRIDAY_SOCIAL_ID,
   FIXTURE_GAME_IDS,
   FIXTURE_LEAGUE_ID,
   FIXTURE_MANAGER,
+  FIXTURE_OPEN_WEEK,
+  FIXTURE_SOCIAL_ID,
+  FIXTURE_SOCIAL_MANAGER,
   FIXTURE_STARTED_LEAGUE_ID,
+  FIXTURE_STARTED_WEEK,
+  RIVERSIDE,
 } from "../mock-api/fixture";
 import { logIn } from "./support/auth";
 import { expectNoSeriousA11yViolations } from "./support/axe";
 import { expectButtonsApart, expectWordsWhole } from "./support/spacing";
+
+/** No sideways scroll at the 360px phone width (#225). */
+async function expectPhoneWidth(page: Page, where: string) {
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  expect(overflow, `sideways scroll on ${where} at 360px`).toBeLessThanOrEqual(0);
+}
 
 /**
  * Snapshots of the Manager and Admin pages (#187). The specs that use these
@@ -31,7 +45,125 @@ test("Manage, from fixed data", async ({ page }, testInfo) => {
   await expect(page.getByRole("heading", { name: "Manage", level: 1 })).toBeVisible();
   await expect(page.getByRole("link", { name: "Winter Singles" })).toBeVisible();
   await expect(page.getByText("Nobody is waiting.")).toBeVisible();
+  // A Club's manager runs every Social (#15), the ended one too.
+  await expect(page.getByRole("heading", { name: "Socials (3)" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Summer Evenings" })).toBeVisible();
   await expectButtonsApart(page, "Manage");
+  await expectPhoneWidth(page, "Manage");
+  await expectNoSeriousA11yViolations(page);
+});
+
+test("Manage, as a Social manager, from fixed data", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== "mock", "the fixed data is the mock's");
+  await logIn(page, testInfo, FIXTURE_SOCIAL_MANAGER);
+  await page.goto("/manage");
+
+  // Nia runs Friday Mornings, and sees nothing of the Club's Leagues or members (#15).
+  await expect(page.getByRole("heading", { name: "Socials (1)" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Friday Mornings" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Thursday Club Night" })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: /^Leagues/ })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: /^Members/ })).toHaveCount(0);
+  await expectPhoneWidth(page, "Manage, as a Social manager");
+  await expectNoSeriousA11yViolations(page);
+});
+
+test("a new social, from fixed data", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== "mock", "the fixed data is the mock's");
+  await logIn(page, testInfo, FIXTURE_SOCIAL_MANAGER);
+  await page.goto(`/manage/socials/new?club=${RIVERSIDE.id}`);
+
+  await expect(page.getByRole("heading", { name: "New social", level: 1 })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Create social" })).toBeVisible();
+  await expectButtonsApart(page, "a new social");
+  await expectNoSeriousA11yViolations(page);
+});
+
+test("a Social's page, from fixed data", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== "mock", "the fixed data is the mock's");
+  await logIn(page, testInfo, FIXTURE_MANAGER);
+  await page.goto(`/manage/socials/${FIXTURE_SOCIAL_ID}`);
+
+  await expect(page.getByRole("heading", { name: "Thursday Club Night", level: 1 })).toBeVisible();
+  // A year of weeks ahead, ten a page: the open one first, then a cancelled one.
+  const toCome = page.getByRole("list", { name: "Weeks to come" }).getByRole("link");
+  await expect(toCome).toHaveCount(10);
+  await expect(toCome.first()).toContainText("Thu 26 Nov 2026");
+  await expect(toCome.first()).toContainText("Open");
+  await expect(toCome.nth(1)).toContainText("Cancelled");
+  await expect(page.getByRole("navigation", { name: "Pages of weeks to come" })).toBeVisible();
+  await expect(page.getByRole("list", { name: "Past weeks" }).getByRole("link").first()).toContainText("Thu 19 Nov 2026");
+  // Jo runs it; a Club's manager could give it to Nia, the other Social manager.
+  await expect(page.getByRole("list", { name: "Managers of Thursday Club Night" })).toContainText("Jo Bennett");
+  await expect(page.getByLabel("Give this social to")).toContainText("Nia Brooks (nia.brooks@example.com)");
+  await expectButtonsApart(page, "a Social's page");
+  await expectPhoneWidth(page, "a Social's page");
+  await expectNoSeriousA11yViolations(page);
+});
+
+/** The open week's list, as its managers see it (#15): one court this week, so four play, two wait, with a Maybe. */
+async function expectOpenWeek(page: Page) {
+  await expect(page.getByRole("heading", { name: "Thursday 26 November 2026", level: 1 })).toBeVisible();
+  await expect(page.getByRole("list", { name: "Playing" }).getByRole("listitem")).toHaveCount(4);
+  await expect(page.getByRole("list", { name: "Waiting" }).getByRole("listitem")).toHaveCount(2);
+  await expect(page.getByRole("list", { name: "Maybes" }).getByRole("listitem")).toHaveCount(1);
+}
+
+test("an open week's list, from fixed data", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== "mock", "the fixed data is the mock's");
+  await logIn(page, testInfo, FIXTURE_MANAGER);
+  await page.goto(`/manage/socials/${FIXTURE_SOCIAL_ID}/weeks/${FIXTURE_OPEN_WEEK}`);
+
+  await expectOpenWeek(page);
+  await expect(page.getByRole("list", { name: "Playing" }).getByRole("listitem").nth(3)).toContainText("Pat Visitor");
+  await expect(page.getByText("Level 4 · Male · Rating 1")).toBeVisible();
+  await expect(page.getByText("Just court 3 this week: the juniors have the rest.")).toBeVisible();
+  // Its manager adds a member not In yet, or a guest.
+  await expect(page.getByLabel("A member")).toContainText("Sam Morgan (alex.morgan@example.com)");
+  await expect(page.getByRole("button", { name: "Add the guest" })).toBeVisible();
+  await expectButtonsApart(page, "an open week's page");
+  // Names have the row's space beside its buttons: no word is broken (#255).
+  await expectWordsWhole(page.getByRole("list", { name: "Playing" }).getByRole("listitem").locator("p"));
+  await expectPhoneWidth(page, "an open week's page");
+  await expectNoSeriousA11yViolations(page);
+});
+
+test("an open week, after a move the list changed under, from fixed data", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== "mock", "the fixed data is the mock's");
+  await logIn(page, testInfo, FIXTURE_MANAGER);
+  await page.goto(`/manage/socials/${FIXTURE_SOCIAL_ID}/weeks/${FIXTURE_OPEN_WEEK}?refused=list-changed`);
+
+  // Not the router's own announcer, which is an alert too.
+  await expect(
+    page.getByRole("alert").filter({ hasText: "Things moved while you were sorting the list. Have a look and try again." }),
+  ).toBeVisible();
+  await expectOpenWeek(page);
+});
+
+test("a week under way, as its Social manager, from fixed data", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== "mock", "the fixed data is the mock's");
+  await logIn(page, testInfo, FIXTURE_SOCIAL_MANAGER);
+  await page.goto(`/manage/socials/${FIXTURE_FRIDAY_SOCIAL_ID}/weeks/${FIXTURE_STARTED_WEEK}`);
+
+  await expect(page.getByRole("heading", { name: "Friday 20 November 2026", level: 1 })).toBeVisible();
+  await expect(page.getByText("It's under way, so it stays as it is now.")).toBeVisible();
+  // For women: Sam's gender isn't set, which its managers see.
+  await expect(page.getByRole("list", { name: "Playing" }).getByRole("listitem").nth(3)).toContainText("Gender not set");
+  await expect(page.getByRole("list", { name: "Playing" }).getByRole("button")).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Add to the list" })).toHaveCount(0);
+  await expectNoSeriousA11yViolations(page);
+});
+
+test("a cancelled week, from fixed data", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== "mock", "the fixed data is the mock's");
+  await logIn(page, testInfo, FIXTURE_MANAGER);
+  await page.goto(`/manage/socials/${FIXTURE_SOCIAL_ID}/weeks/${FIXTURE_CANCELLED_WEEK}`);
+
+  await expect(page.getByRole("heading", { name: "Thursday 3 December 2026", level: 1 })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Bring it back" })).toBeVisible();
+  await expect(page.getByText("Off for the club's Christmas party.")).toBeVisible();
+  await expect(page.getByText("Nobody's in yet.")).toBeVisible();
+  await expectButtonsApart(page, "a cancelled week's page");
   await expectNoSeriousA11yViolations(page);
 });
 
@@ -199,6 +331,15 @@ test.describe("on a desktop screen", () => {
 
     await expect(page.getByRole("heading", { name: "Manage", level: 1 })).toBeVisible();
     await expect(page.getByRole("list", { name: "Players of alex.morgan@example.com" })).toBeVisible();
+    await expectNoSeriousA11yViolations(page);
+  });
+
+  test("an open week's list, from fixed data, on a desktop", async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== "mock", "the fixed data is the mock's");
+    await logIn(page, testInfo, FIXTURE_MANAGER);
+    await page.goto(`/manage/socials/${FIXTURE_SOCIAL_ID}/weeks/${FIXTURE_OPEN_WEEK}`);
+
+    await expectOpenWeek(page);
     await expectNoSeriousA11yViolations(page);
   });
 
