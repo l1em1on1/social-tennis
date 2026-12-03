@@ -13,8 +13,8 @@ public enum ClubRoleKind
     LeagueManager = 2,
 
     /// <summary>
-    /// Runs the Club's Socials: those they create or are given (#15, ADR-0038). Held beside League manager, or alone.
-    /// Until Socials exist it is given, taken and listed, and lets its holder do nothing else.
+    /// Creates the Club's Socials, and runs those they create or are given while they hold it (#15, ADR-0038). Held
+    /// beside League manager, or alone. It is standing in the Club, over nothing of its Leagues or members.
     /// </summary>
     SocialManager = 3,
 }

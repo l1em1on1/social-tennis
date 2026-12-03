@@ -1,0 +1,202 @@
+namespace SocialTennis.Api.Domain;
+
+/// <summary>A week's settings: the Social's, with whatever that week changed for itself.</summary>
+public sealed record WeekSettings(
+    TimeOnly StartTime,
+    TimeOnly EndTime,
+    int Courts,
+    SocialFormat Format,
+    RiverStart? RiverStart,
+    SocialSingles Singles);
+
+/// <summary>One week of a Social, as it stands at a moment.</summary>
+/// <param name="RoundMinutes">The Social's round, or the one the week had when it started, if the Social has changed since.</param>
+/// <param name="KeepScores">The same, for whether its games take scores.</param>
+/// <param name="Changed">Its settings aren't the Social's as they are now.</param>
+public sealed record SocialWeek(
+    DateOnly Date,
+    WeekSettings Settings,
+    int RoundMinutes,
+    bool KeepScores,
+    string? Note,
+    DateTimeOffset StartsAt,
+    DateTimeOffset EndsAt,
+    SocialSessionStatus Status,
+    bool Changed);
+
+/// <summary>
+/// The weeks of one Social (#15, ADR-0038), worked out on read from its settings, the rows of the weeks with
+/// something of their own (<see cref="SocialSession"/>), the Club's time zone and the clock (ADR-0016). Nothing
+/// runs in the background: a week opens because the clock says the week before it has ended.
+/// </summary>
+/// <remarks>
+/// <list type="bullet">
+/// <item><b>Its weeks</b> are the dates on its weekday from <see cref="Social.FirstDate"/>, as far as
+/// <see cref="Social.WeeksAhead"/> weeks past today. Once it has ended, only those that had started by then.</item>
+/// <item><b>A week opens for replies when the one before it ends</b>, at that week's end time in the Club's time
+/// zone. A cancelled week counts as ended, so the week after it opens when the last one played ends. The first
+/// week, with none before it, is open from the start. A manager can open any week early, and a week once open
+/// stays open until it starts (<see cref="KeepOpen"/>).</item>
+/// <item><b>A week's settings</b> are the Social's, except those it changed for itself.</item>
+/// </list>
+/// </remarks>
+public sealed class SocialWeeks
+{
+    private readonly Social social;
+    private readonly Dictionary<DateOnly, SocialSession> rows;
+    private readonly TimeZoneInfo zone;
+
+    public SocialWeeks(Social social, IEnumerable<SocialSession> rows, string timeZone)
+    {
+        this.social = social;
+        this.rows = rows.ToDictionary(r => r.Date);
+        zone = TimeZoneInfo.FindSystemTimeZoneById(timeZone);
+    }
+
+    /// <summary>Every week there is now, first first.</summary>
+    public IReadOnlyList<SocialWeek> All(DateTimeOffset now)
+    {
+        var last = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(now, zone).DateTime).AddDays(7 * Social.WeeksAhead);
+        var weeks = new List<SocialWeek>();
+        // When the last week played before this one ends: none before the first, so it's open from the start.
+        DateTimeOffset? before = null;
+        for (var date = social.FirstDate; date <= last; date = date.AddDays(7))
+        {
+            rows.TryGetValue(date, out var row);
+            var settings = SettingsOf(row);
+            var startsAt = ClubCalendar.Instant(date, settings.StartTime, zone);
+            if (startsAt >= social.EndedAt)
+            {
+                break;
+            }
+
+            var endsAt = ClubCalendar.Instant(date, settings.EndTime, zone);
+            var status = row?.CancelledAt is not null ? SocialSessionStatus.Cancelled
+                : now >= endsAt ? SocialSessionStatus.Ended
+                : now >= startsAt ? SocialSessionStatus.Started
+                : row?.OpenedAt is not null || before is null || now >= before ? SocialSessionStatus.Open
+                : SocialSessionStatus.Upcoming;
+            var round = row?.RoundMinutes ?? social.RoundMinutes;
+            var scores = row?.KeepScores ?? social.KeepScores;
+            var changed = settings != Own || round != social.RoundMinutes || scores != social.KeepScores;
+            weeks.Add(new SocialWeek(date, settings, round, scores, row?.Note, startsAt, endsAt, status, changed));
+            if (status != SocialSessionStatus.Cancelled)
+            {
+                before = endsAt;
+            }
+        }
+
+        return weeks;
+    }
+
+    /// <summary>The week on this date, or none if it isn't one of its weeks.</summary>
+    public SocialWeek? Week(DateOnly date, DateTimeOffset now) => All(now).SingleOrDefault(w => w.Date == date);
+
+    /// <summary>The weeks not over yet, soonest first: the one being played, and those to come, cancelled or not.</summary>
+    public IReadOnlyList<SocialWeek> Upcoming(DateTimeOffset now) => [.. All(now).Where(w => w.EndsAt > now)];
+
+    /// <summary>The weeks over, the latest first: played or cancelled.</summary>
+    public IReadOnlyList<SocialWeek> Past(DateTimeOffset now) => [.. All(now).Where(w => w.EndsAt <= now).Reverse()];
+
+    /// <summary>The next week to be played, or being played: none once it has ended.</summary>
+    public SocialWeek? Next(DateTimeOffset now) =>
+        All(now).FirstOrDefault(w => w.EndsAt > now && w.Status != SocialSessionStatus.Cancelled);
+
+    /// <summary>
+    /// Before anything about the Social or its weeks changes: every week open by the clock alone is marked open, so
+    /// the change can't close it again. Uncancelling a week before it, or moving that week's end, would otherwise.
+    /// </summary>
+    /// <returns>The rows this adds; those it changes are already tracked.</returns>
+    public IReadOnlyList<SocialSession> KeepOpen(DateTimeOffset now)
+    {
+        var added = new List<SocialSession>();
+        foreach (var week in All(now).Where(w => w.Status == SocialSessionStatus.Open))
+        {
+            var row = RowFor(week.Date, added);
+            row.OpenedAt ??= now;
+        }
+
+        return added;
+    }
+
+    /// <summary>When a time on a date is where the Club is.</summary>
+    public DateTimeOffset At(DateOnly date, TimeOnly time) => ClubCalendar.Instant(date, time, zone);
+
+    /// <summary>
+    /// Before the Social's settings change to start at <paramref name="startTime"/>: every week that has started is
+    /// given all the settings it had, its round and Keep scores among them, so the change reaches only the weeks still
+    /// to start. A week still to start that the new start would put in the past (today's, moved earlier than now) keeps
+    /// its settings too, so no change starts a week, but follows the Social's round and Keep scores, as every week to
+    /// come does.
+    /// </summary>
+    /// <returns>The rows this adds; those it changes are already tracked.</returns>
+    public IReadOnlyList<SocialSession> Freeze(DateTimeOffset now, TimeOnly startTime)
+    {
+        var added = new List<SocialSession>();
+        var kept = All(now).Where(w => w.StartsAt <= now
+            || (rows.GetValueOrDefault(w.Date)?.StartTime is null && At(w.Date, startTime) <= now));
+        foreach (var week in kept.ToList())
+        {
+            var row = RowFor(week.Date, added);
+            var settings = week.Settings;
+            row.StartTime = settings.StartTime;
+            row.EndTime = settings.EndTime;
+            row.Courts = settings.Courts;
+            row.Format = settings.Format;
+            row.RiverStart = settings.RiverStart;
+            row.Singles = settings.Singles;
+            // Only one that has started keeps its round and scores: today's, kept only from a start in the past, follows.
+            if (week.StartsAt <= now)
+            {
+                row.RoundMinutes = week.RoundMinutes;
+                row.KeepScores = week.KeepScores;
+            }
+        }
+
+        return added;
+    }
+
+    /// <summary>
+    /// A week's own settings: only what differs from the Social's is kept, so what it's set back to follows the
+    /// Social again. The times go as a pair, and so do the format and its river start.
+    /// </summary>
+    public static void SetOwn(SocialSession row, Social social, WeekSettings wanted)
+    {
+        var river = wanted.Format == SocialFormat.UpAndDownTheRiver ? wanted.RiverStart : null;
+        var ownTimes = (wanted.StartTime, wanted.EndTime) != (social.StartTime, social.EndTime);
+        row.StartTime = ownTimes ? wanted.StartTime : null;
+        row.EndTime = ownTimes ? wanted.EndTime : null;
+        row.Courts = wanted.Courts != social.Courts ? wanted.Courts : null;
+        var ownDraw = (wanted.Format, river) != (social.Format, social.RiverStart);
+        row.Format = ownDraw ? wanted.Format : null;
+        row.RiverStart = ownDraw ? river : null;
+        row.Singles = wanted.Singles != social.Singles ? wanted.Singles : null;
+    }
+
+    /// <summary>The Social's own settings, which a week with nothing of its own has.</summary>
+    private WeekSettings Own =>
+        new(social.StartTime, social.EndTime, social.Courts, social.Format, social.RiverStart, social.Singles);
+
+    private WeekSettings SettingsOf(SocialSession? row)
+    {
+        var (start, end) = row is { StartTime: { } ownStart, EndTime: { } ownEnd }
+            ? (ownStart, ownEnd)
+            : (social.StartTime, social.EndTime);
+        var (format, river) = row?.Format is { } ownFormat
+            ? (ownFormat, ownFormat == SocialFormat.UpAndDownTheRiver ? row.RiverStart : null)
+            : (social.Format, social.RiverStart);
+        return new WeekSettings(start, end, row?.Courts ?? social.Courts, format, river, row?.Singles ?? social.Singles);
+    }
+
+    private SocialSession RowFor(DateOnly date, List<SocialSession> added)
+    {
+        if (!rows.TryGetValue(date, out var row))
+        {
+            row = new SocialSession { SocialId = social.Id, Date = date };
+            rows[date] = row;
+            added.Add(row);
+        }
+
+        return row;
+    }
+}

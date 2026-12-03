@@ -4,15 +4,16 @@ using Microsoft.AspNetCore.Mvc;
 using SocialTennis.Api.Domain;
 using SocialTennis.Api.Features.Auth.Contracts;
 using SocialTennis.Api.Features.Clubs.Contracts;
+using SocialTennis.Api.Features.Leagues.Contracts;
 using SocialTennis.Api.Features.Players.Contracts;
 using SocialTennis.Api.Features.Users.Contracts;
 
 namespace SocialTennis.Api.IntegrationTests;
 
 /// <summary>
-/// Social managers (#15, ADR-0038): a Club role beside League manager, which a Club's managers give and take. Until
-/// Socials exist it is given, taken and listed, and lets its holder do nothing else. Who may call which route is
-/// <see cref="ManagerAccessTests"/>'; this is what each gets.
+/// Social managers (#15, ADR-0038): a Club role beside League manager, which a Club's managers give and take. It runs
+/// the Socials its holder creates or is given (<see cref="SocialsTests"/>), and nothing of the Club's Leagues or
+/// members. Who may call which route is <see cref="ManagerAccessTests"/>'; this is what each gets.
 /// </summary>
 public class SocialManagersTests(AuthTestFactory factory) : IClassFixture<AuthTestFactory>
 {
@@ -157,18 +158,21 @@ public class SocialManagersTests(AuthTestFactory factory) : IClassFixture<AuthTe
     }
 
     [Fact]
-    public async Task The_role_lets_its_holder_do_nothing_else_yet()
+    public async Task The_role_runs_Socials_and_nothing_of_the_Leagues_or_the_members()
     {
         var (clubId, manager) = await ClubAsync();
         var sam = await MemberAsync(manager, clubId, "Sam");
         var other = await MemberAsync(manager, clubId, "Other");
         (await SocialAsync(manager, clubId, sam.UserId)).EnsureSuccessStatusCode();
 
+        // The web learns the role where it learns the others (#15): Manage shows Leagues only to whoever runs one.
         var me = (await sam.Client.GetFromJsonAsync<GetCurrentUserResponse>("/auth/me"))!;
         Assert.False(me.Manages);
         Assert.False(me.ManagesClub);
-        Assert.Equal(HttpStatusCode.Forbidden, (await sam.Client.GetAsync("/clubs")).StatusCode);
-        Assert.Equal(HttpStatusCode.Forbidden, (await sam.Client.GetAsync($"/clubs/{clubId}/leagues")).StatusCode);
+        Assert.True(me.ManagesSocials);
+        var club = Assert.Single((await sam.Client.GetFromJsonAsync<GetClubsResponse>("/clubs"))!.Clubs);
+        Assert.Equal((clubId, false, false, true), (club.Id, club.CanManage, club.CanCreateLeagues, club.CanCreateSocials));
+        Assert.Empty((await sam.Client.GetFromJsonAsync<GetClubLeaguesResponse>($"/clubs/{clubId}/leagues"))!.Leagues);
         Assert.Equal(HttpStatusCode.Forbidden, (await sam.Client.GetAsync($"/clubs/{clubId}/members")).StatusCode);
         Assert.Equal(
             HttpStatusCode.Forbidden,

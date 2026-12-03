@@ -290,7 +290,7 @@ export async function removeLeagueManagerRole(formData: FormData) {
   revalidatePath("/", "layout");
 }
 
-/** A Club's manager makes a member of it a Social manager (#15). Until Socials exist, the role is only listed. */
+/** A Club's manager makes a member of it a Social manager (#15), who runs the Socials they create or are given. */
 export async function grantSocialManagerRole(formData: FormData) {
   const path = clubAndUser(formData);
   if (!path) return;

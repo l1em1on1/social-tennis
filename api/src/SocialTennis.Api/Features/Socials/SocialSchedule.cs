@@ -1,0 +1,92 @@
+using Microsoft.AspNetCore.Http.HttpResults;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
+using SocialTennis.Api.Data;
+using SocialTennis.Api.Domain;
+using SocialTennis.Api.Features.Socials.Contracts;
+
+namespace SocialTennis.Api.Features.Socials;
+
+/// <summary>A Social with its weeks, as one request reads or changes them (#15).</summary>
+internal sealed record SocialSchedule(Social Social, SocialWeeks Weeks)
+{
+    /// <summary>Advisory-lock class for a Social's changes, apart from 1160001 to 1160006.</summary>
+    private const int LockClass = 1_160_007;
+
+    /// <summary>
+    /// Opens a transaction holding an advisory lock on this Social, released at commit or rollback. Every change to a
+    /// Social or its weeks takes it first: a week's row is made when it's needed, so two changes to one week at once
+    /// would both make it, and a change to the Social must see the weeks it keeps as they are.
+    /// </summary>
+    public static async Task<IDbContextTransaction> LockAsync(TennisDbContext db, Guid socialId, CancellationToken cancellationToken)
+    {
+        var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        await db.Database.ExecuteSqlAsync(
+            $"SELECT pg_advisory_xact_lock({LockClass}, hashtext({socialId.ToString()}))", cancellationToken);
+        return transaction;
+    }
+
+    /// <summary>The Social and every week of it with a row, tracked to change them; none if it isn't there.</summary>
+    public static async Task<SocialSchedule?> LoadAsync(TennisDbContext db, Guid socialId, CancellationToken cancellationToken)
+    {
+        var social = await db.Socials.Include(s => s.Club).SingleOrDefaultAsync(s => s.Id == socialId, cancellationToken);
+        if (social is null)
+        {
+            return null;
+        }
+
+        var rows = await db.SocialSessions.Where(r => r.SocialId == socialId).ToListAsync(cancellationToken);
+        return new SocialSchedule(social, new SocialWeeks(social, rows, social.Club.TimeZone));
+    }
+
+    /// <summary>The row of a week, made if it has none yet.</summary>
+    public static async Task<SocialSession> RowAsync(TennisDbContext db, Guid socialId, DateOnly date, CancellationToken cancellationToken)
+    {
+        var row = await db.SocialSessions.FindAsync([socialId, date], cancellationToken);
+        if (row is null)
+        {
+            row = new SocialSession { SocialId = socialId, Date = date };
+            db.SocialSessions.Add(row);
+        }
+
+        return row;
+    }
+
+    /// <summary>The settings a Social is created with, or changed to: all but its weekday.</summary>
+    public static void Apply(Social social, ISocialSettings settings)
+    {
+        social.Name = settings.Name.Trim();
+        social.StartTime = settings.StartTime;
+        social.EndTime = settings.EndTime;
+        social.RoundMinutes = settings.RoundMinutes;
+        social.Courts = settings.Courts;
+        social.Format = settings.Format;
+        social.RiverStart = settings.Format == SocialFormat.UpAndDownTheRiver ? settings.RiverStart : null;
+        social.Singles = settings.Singles;
+        social.MinLevel = settings.MinLevel;
+        social.MaxLevel = settings.MaxLevel;
+        social.Gender = settings.Gender;
+        social.KeepScores = settings.KeepScores;
+    }
+
+    /// <summary>Before any change: the weeks open now are kept open, whatever the change does to the weeks before them.</summary>
+    public void KeepOpen(TennisDbContext db, DateTimeOffset now) => db.SocialSessions.AddRange(Weeks.KeepOpen(now));
+
+    public static ProblemHttpResult Ended() =>
+        TypedResults.Problem(
+            statusCode: StatusCodes.Status409Conflict,
+            type: "social-ended",
+            title: "This social has ended, so it can't change now.");
+
+    public static ProblemHttpResult Started() =>
+        TypedResults.Problem(
+            statusCode: StatusCodes.Status409Conflict,
+            type: "session-started",
+            title: "This week's social has started, so it can't change now.");
+
+    public static ProblemHttpResult Cancelled() =>
+        TypedResults.Problem(
+            statusCode: StatusCodes.Status409Conflict,
+            type: "session-cancelled",
+            title: "This week is cancelled. Bring it back first, then open it.");
+}

@@ -17,7 +17,7 @@ public static class GetClubs
         CancellationToken cancellationToken)
     {
         var clubs = (await access.ClubsAsync(user, cancellationToken))
-            .Select(c => new ClubSummary(c.ClubId, c.Name, c.CanManage, c.CanCreateLeagues, ClubCalendar.Today(c.TimeZone, clock)))
+            .Select(c => new ClubSummary(c.ClubId, c.Name, c.CanManage, c.CanCreateLeagues, c.CanCreateSocials, ClubCalendar.Today(c.TimeZone, clock)))
             .ToList();
 
         // Unwindowed, so the count is the whole matching set — which is what

@@ -19,7 +19,8 @@ public static class GetCurrentUser
                 Guid.Parse(id),
                 email,
                 user.IsInRole(SessionRoles.Admin),
-                await access.RunsAnythingAsync(user, cancellationToken),
-                await access.RunsAClubAsync(user, cancellationToken)));
+                await access.RunsLeaguesAsync(user, cancellationToken),
+                await access.RunsAClubAsync(user, cancellationToken),
+                await access.RunsSocialsAsync(user, cancellationToken)));
     }
 }

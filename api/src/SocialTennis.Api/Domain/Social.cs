@@ -1,0 +1,74 @@
+namespace SocialTennis.Api.Domain;
+
+/// <summary>
+/// A Club's weekly series of informal sessions (CONTEXT.md, Social; #15, ADR-0038), run by a Social manager. It
+/// runs week after week from <see cref="FirstDate"/> until its manager ends it. Each week is a session: it starts
+/// from these settings, and may change some for itself (<see cref="SocialSession"/>). A week needs no row until it
+/// has something of its own: <see cref="SocialWeeks"/> works the weeks out on read.
+/// </summary>
+public class Social
+{
+    public const int NameMaxLength = 200;
+
+    public const int MinCourts = 1;
+
+    public const int MaxCourts = 30;
+
+    public const int MinRoundMinutes = 5;
+
+    public const int MaxRoundMinutes = 180;
+
+    /// <summary>How far ahead its weeks run: a week further off than this isn't one yet.</summary>
+    public const int WeeksAhead = 52;
+
+    public Guid Id { get; set; }
+
+    public Guid ClubId { get; set; }
+
+    public Club Club { get; set; } = null!;
+
+    public required string Name { get; set; }
+
+    /// <summary>The day it's played on. Fixed when it's created: each week is a date on it.</summary>
+    public Weekday Weekday { get; set; }
+
+    /// <summary>A time of day in the Club's time zone (ADR-0016), as is <see cref="EndTime"/>, later the same day.</summary>
+    public TimeOnly StartTime { get; set; }
+
+    public TimeOnly EndTime { get; set; }
+
+    /// <summary>How long a round of its draw lasts: the session's length divided by it is its rounds.</summary>
+    public int RoundMinutes { get; set; }
+
+    /// <summary>The usual number of courts. Places are cut from the top of a week's list by its courts.</summary>
+    public int Courts { get; set; }
+
+    public SocialFormat Format { get; set; }
+
+    /// <summary>Set for up and down the river, and only for it.</summary>
+    public RiverStart? RiverStart { get; set; }
+
+    public SocialSingles Singles { get; set; }
+
+    /// <summary>The lowest Level it's for, with <see cref="MaxLevel"/>: both or neither.</summary>
+    public int? MinLevel { get; set; }
+
+    public int? MaxLevel { get; set; }
+
+    /// <summary>The gender it's for; none for anyone.</summary>
+    public PlayerGender? Gender { get; set; }
+
+    /// <summary>Whether its games take scores. Off unless its manager turns it on.</summary>
+    public bool KeepScores { get; set; }
+
+    /// <summary>
+    /// Its first week: the first date on its weekday, in the Club's time zone, that hadn't started when it was
+    /// created. That week is open for replies from the start, since there is no week before it.
+    /// </summary>
+    public DateOnly FirstDate { get; set; }
+
+    public DateTimeOffset CreatedAt { get; set; }
+
+    /// <summary>When its manager ended it. Only the weeks that had started by then are its sessions.</summary>
+    public DateTimeOffset? EndedAt { get; set; }
+}
