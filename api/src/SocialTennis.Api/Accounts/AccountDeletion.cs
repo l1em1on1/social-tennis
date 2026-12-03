@@ -28,7 +28,7 @@ namespace SocialTennis.Api.Accounts;
 /// off it, so its regular plays again; who played a Game already scored stays recorded.</item>
 /// <item><b>Replies to Socials (#15):</b> their Players' replies to the weeks still to start go, so the next one
 /// waiting moves up, as a Substitute in a Game not yet played does; those to weeks started stay, as "Former player",
-/// like a Game they played.</item>
+/// like a Game they played. A week's draw made already hands their place to the next one waiting (#16).</item>
 /// <item><b>The User leaves no trace:</b> Scores, changes, not-played marks and Substitutes they made keep no
 /// pointer to them (a Manager's override then reads "A manager"). Their sessions, sign-in links and
 /// the invites for their email go, then the User. The email can sign up again as a new, empty
@@ -189,6 +189,15 @@ public static class AccountDeletion
             await db.SocialReplies
                 .Where(r => r.SocialId == socialId && toCome.Contains(r.Date) && r.PlayerId != null && players.Contains(r.PlayerId.Value))
                 .ExecuteDeleteAsync(cancellationToken);
+            // Their place in a week's draw emptied with the reply; the next one waiting takes it, in every round (#16).
+            var drawn = await db.SocialDraws
+                .Where(d => d.SocialId == socialId && toCome.Contains(d.Date))
+                .Select(d => d.Date)
+                .ToListAsync(cancellationToken);
+            foreach (var date in drawn)
+            {
+                await SocialDrawing.FollowAsync(db, socialId, date, cancellationToken);
+            }
         }
 
         await db.MagicLinkTokens.Where(t => t.Email == user.Email).ExecuteDeleteAsync(cancellationToken);

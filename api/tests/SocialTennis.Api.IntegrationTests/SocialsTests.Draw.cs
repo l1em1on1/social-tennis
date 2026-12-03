@@ -143,6 +143,7 @@ public partial class SocialsTests
         // Once it's started, it isn't made again.
         factory.Clock.Now = London(Today, 19, 0);
         await AssertRefusedAsync(await MakeDrawAsync(manager, socialId, Today), "session-started");
+        factory.Clock.Now = London(Today, 19, 30);
         (await manager.PostAsync($"/socials/{socialId}/end", null)).EnsureSuccessStatusCode();
         await AssertRefusedAsync(await MakeDrawAsync(manager, socialId, Today), "social-ended");
     }
