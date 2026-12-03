@@ -40,6 +40,8 @@ public static class GetSocialSession
             settings.Format,
             settings.RiverStart,
             settings.Singles,
+            week.RoundMinutes,
+            week.KeepScores,
             week.Note,
             week.Status,
             week.Changed,

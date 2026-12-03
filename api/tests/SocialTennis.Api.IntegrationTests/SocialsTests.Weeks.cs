@@ -225,6 +225,21 @@ public partial class SocialsTests
     }
 
     [Fact]
+    public async Task A_week_being_played_keeps_its_round_and_scores_when_the_Social_changes()
+    {
+        var (clubId, manager) = await ClubAsync();
+        var created = await CreatedAsync(manager, clubId, With(Settings(), ("endTime", "20:00"), ("roundMinutes", 30)));
+        factory.Clock.Now = London(Week(0), 19, 30);
+
+        (await UpdateAsync(manager, created.Id, With(Settings(), ("endTime", "21:30"), ("roundMinutes", 90), ("keepScores", true)))).EnsureSuccessStatusCode();
+
+        var tonight = await SessionAsync(manager, created.Id, Week(0));
+        Assert.Equal((new TimeOnly(20, 0), 30, false, true), (tonight.EndTime, tonight.RoundMinutes, tonight.KeepScores, tonight.Changed));
+        var next = await SessionAsync(manager, created.Id, Week(1));
+        Assert.Equal((new TimeOnly(21, 30), 90, true, false), (next.EndTime, next.RoundMinutes, next.KeepScores, next.Changed));
+    }
+
+    [Fact]
     public async Task A_week_that_has_started_cant_change()
     {
         var (clubId, manager) = await ClubAsync();

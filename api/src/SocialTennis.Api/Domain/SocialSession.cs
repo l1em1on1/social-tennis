@@ -35,6 +35,14 @@ public class SocialSession
 
     public SocialSingles? Singles { get; set; }
 
+    /// <summary>
+    /// The round it had, kept once it has started and the Social changes, as is <see cref="KeepScores"/>. Neither is a
+    /// week's to change: a week still to start follows the Social's.
+    /// </summary>
+    public int? RoundMinutes { get; set; }
+
+    public bool? KeepScores { get; set; }
+
     /// <summary>The manager's note for that week alone.</summary>
     public string? Note { get; set; }
 

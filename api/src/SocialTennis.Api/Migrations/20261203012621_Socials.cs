@@ -84,6 +84,8 @@ namespace SocialTennis.Api.Migrations
                     Format = table.Column<int>(type: "integer", nullable: true),
                     RiverStart = table.Column<int>(type: "integer", nullable: true),
                     Singles = table.Column<int>(type: "integer", nullable: true),
+                    RoundMinutes = table.Column<int>(type: "integer", nullable: true),
+                    KeepScores = table.Column<bool>(type: "boolean", nullable: true),
                     Note = table.Column<string>(type: "character varying(500)", maxLength: 500, nullable: true),
                     CancelledAt = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true),
                     OpenedAt = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true)

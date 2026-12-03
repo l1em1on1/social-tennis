@@ -10,10 +10,14 @@ public sealed record WeekSettings(
     SocialSingles Singles);
 
 /// <summary>One week of a Social, as it stands at a moment.</summary>
+/// <param name="RoundMinutes">The Social's round, or the one the week had when it started, if the Social has changed since.</param>
+/// <param name="KeepScores">The same, for whether its games take scores.</param>
 /// <param name="Changed">Its settings aren't the Social's as they are now.</param>
 public sealed record SocialWeek(
     DateOnly Date,
     WeekSettings Settings,
+    int RoundMinutes,
+    bool KeepScores,
     string? Note,
     DateTimeOffset StartsAt,
     DateTimeOffset EndsAt,
@@ -72,7 +76,10 @@ public sealed class SocialWeeks
                 : now >= startsAt ? SocialSessionStatus.Started
                 : row?.OpenedAt is not null || before is null || now >= before ? SocialSessionStatus.Open
                 : SocialSessionStatus.Upcoming;
-            weeks.Add(new SocialWeek(date, settings, row?.Note, startsAt, endsAt, status, settings != Own));
+            var round = row?.RoundMinutes ?? social.RoundMinutes;
+            var scores = row?.KeepScores ?? social.KeepScores;
+            var changed = settings != Own || round != social.RoundMinutes || scores != social.KeepScores;
+            weeks.Add(new SocialWeek(date, settings, round, scores, row?.Note, startsAt, endsAt, status, changed));
             if (status != SocialSessionStatus.Cancelled)
             {
                 before = endsAt;
@@ -136,6 +143,8 @@ public sealed class SocialWeeks
             row.Format = settings.Format;
             row.RiverStart = settings.RiverStart;
             row.Singles = settings.Singles;
+            row.RoundMinutes = week.RoundMinutes;
+            row.KeepScores = week.KeepScores;
         }
 
         return added;

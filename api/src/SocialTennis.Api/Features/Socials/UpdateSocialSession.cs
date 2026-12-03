@@ -49,9 +49,9 @@ public static class UpdateSocialSession
             errors["startTime"] = ["That time has gone already. Pick one still to come."];
         }
 
-        if ((request.EndTime - request.StartTime).TotalMinutes < schedule.Social.RoundMinutes)
+        if ((request.EndTime - request.StartTime).TotalMinutes < week.RoundMinutes)
         {
-            errors["endTime"] = [$"A social lasts a round at least: {schedule.Social.RoundMinutes} minutes."];
+            errors["endTime"] = [$"A social lasts a round at least: {week.RoundMinutes} minutes."];
         }
 
         if (errors.Count > 0)

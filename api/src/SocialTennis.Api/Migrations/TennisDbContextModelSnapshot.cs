@@ -892,6 +892,9 @@ namespace SocialTennis.Api.Migrations
                     b.Property<int?>("Format")
                         .HasColumnType("integer");
 
+                    b.Property<bool?>("KeepScores")
+                        .HasColumnType("boolean");
+
                     b.Property<string>("Note")
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)");
@@ -900,6 +903,9 @@ namespace SocialTennis.Api.Migrations
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<int?>("RiverStart")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("RoundMinutes")
                         .HasColumnType("integer");
 
                     b.Property<int?>("Singles")

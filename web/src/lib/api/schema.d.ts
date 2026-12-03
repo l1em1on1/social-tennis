@@ -1658,6 +1658,9 @@ export interface components {
             format: components["schemas"]["SocialFormat"];
             riverStart: null | components["schemas"]["RiverStart"];
             singles: components["schemas"]["SocialSingles"];
+            /** Format: int32 */
+            roundMinutes: number | string;
+            keepScores: boolean;
             note: null | string;
             status: components["schemas"]["SocialSessionStatus"];
             changed: boolean;
@@ -2202,6 +2205,9 @@ export interface components {
             format: components["schemas"]["SocialFormat"];
             riverStart: null | components["schemas"]["RiverStart"];
             singles: components["schemas"]["SocialSingles"];
+            /** Format: int32 */
+            roundMinutes: number | string;
+            keepScores: boolean;
             note: null | string;
             status: components["schemas"]["SocialSessionStatus"];
             changed: boolean;

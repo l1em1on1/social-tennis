@@ -13,7 +13,7 @@ using SocialTennis.Api.Data;
 namespace SocialTennis.Api.Migrations
 {
     [DbContext(typeof(TennisDbContext))]
-    [Migration("20261203002815_Socials")]
+    [Migration("20261203012621_Socials")]
     partial class Socials
     {
         /// <inheritdoc />
@@ -895,6 +895,9 @@ namespace SocialTennis.Api.Migrations
                     b.Property<int?>("Format")
                         .HasColumnType("integer");
 
+                    b.Property<bool?>("KeepScores")
+                        .HasColumnType("boolean");
+
                     b.Property<string>("Note")
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)");
@@ -903,6 +906,9 @@ namespace SocialTennis.Api.Migrations
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<int?>("RiverStart")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("RoundMinutes")
                         .HasColumnType("integer");
 
                     b.Property<int?>("Singles")
