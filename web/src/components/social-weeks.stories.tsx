@@ -27,7 +27,7 @@ const meta = {
   title: "Socials/SocialWeeks",
   component: SocialWeeks,
   args: {
-    socialId: SOCIAL_ID,
+    basePath: `/manage/socials/${SOCIAL_ID}`,
     title: "Weeks to come",
     weeks: [
       week("2026-11-26", "Open", { courts: 1, changed: true, note: "Just court 3 this week." }),
@@ -70,6 +70,15 @@ export const Past: Story = {
   play: async ({ canvas }) => {
     await expect(within(canvas.getByRole("list", { name: "Past weeks" })).getAllByRole("link")[0]).toHaveTextContent("Played");
     await expect(canvas.queryByRole("navigation")).toBeNull();
+  },
+};
+
+/** A member's (#15 PR 4b): each week opens the page where they reply. */
+export const ForMembers: Story = {
+  args: { basePath: `/socials/${SOCIAL_ID}`, nextHref: `/socials/${SOCIAL_ID}?upcoming=10` },
+  play: async ({ canvas }) => {
+    const rows = within(canvas.getByRole("list", { name: "Weeks to come" })).getAllByRole("link");
+    await expect(rows[0]).toHaveAttribute("href", `/socials/${SOCIAL_ID}/weeks/2026-11-26`);
   },
 };
 

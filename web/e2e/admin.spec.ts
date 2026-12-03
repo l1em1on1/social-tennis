@@ -129,7 +129,7 @@ test("an Admin makes a User a manager of one Club, and it takes effect without s
   const email = personaEmail(testInfo, "promoted");
   const other = uniqueName(testInfo, "Zz Elsewhere Tennis Club");
   await logIn(page, testInfo, email);
-  await expect(mainNav(page).getByRole("link")).toHaveText(["Home", "Leagues", "Profiles"]);
+  await expect(mainNav(page).getByRole("link")).toHaveText(["Home", "Leagues", "Socials", "Profiles"]);
 
   const adminContext = await browser.newContext();
   const admin = await adminContext.newPage();
@@ -152,7 +152,7 @@ test("an Admin makes a User a manager of one Club, and it takes effect without s
   await expect(row.getByText("Manager", { exact: true })).toBeVisible();
 
   await page.reload();
-  await expect(mainNav(page).getByRole("link")).toHaveText(["Home", "Leagues", "Profiles", "Manage"]);
+  await expect(mainNav(page).getByRole("link")).toHaveText(["Home", "Leagues", "Socials", "Profiles", "Manage"]);
   await mainNav(page).getByRole("link", { name: "Manage" }).click();
   await expect(page.getByRole("heading", { name: "Manage", level: 1 })).toBeVisible();
   // Their Club alone, whatever others there are.
@@ -183,14 +183,14 @@ test("an Admin makes another User an Admin from their roles sheet, and can take 
   await expect(row.getByText("Admin", { exact: true })).toBeVisible();
 
   await page.reload();
-  await expect(mainNav(page).getByRole("link")).toHaveText(["Home", "Leagues", "Profiles", "Manage", "Admin"]);
+  await expect(mainNav(page).getByRole("link")).toHaveText(["Home", "Leagues", "Socials", "Profiles", "Manage", "Admin"]);
 
   await (await rolesOf(admin, email)).getByRole("button", { name: `Remove admin from ${email}` }).click();
   await expect(row.getByText("Admin", { exact: true })).toHaveCount(0);
   await adminContext.close();
 
   await page.reload();
-  await expect(mainNav(page).getByRole("link")).toHaveText(["Home", "Leagues", "Profiles"]);
+  await expect(mainNav(page).getByRole("link")).toHaveText(["Home", "Leagues", "Socials", "Profiles"]);
 });
 
 test("an Admin removes a User after confirming: their row goes, and their sign-in ends", async ({ page, browser }, testInfo) => {

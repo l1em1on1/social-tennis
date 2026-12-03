@@ -19,21 +19,25 @@ type SubmitButtonProps = Omit<ComponentProps<"button">, "type"> & {
  * (`useFormStatus`, per the Next.js forms guide). Every form that changes
  * something uses this, not a bare Button.
  *
+ * A form with several, each sending its own `name` and `value` (a week's In, Maybe and Out, #15), shows the spinner
+ * on the one pressed only, from the data the form is sending (react.dev, `useFormStatus`'s `data`); all of them wait.
+ *
  * Before hydration it is an ordinary submit button, and the form still works.
  */
 export function SubmitButton({ variant, fullWidth, pendingLabel, className, children, disabled, ...props }: SubmitButtonProps) {
-  const { pending } = useFormStatus();
+  const { pending, data } = useFormStatus();
+  const sending = pending && (props.name === undefined || data?.get(props.name) === String(props.value));
 
   return (
     <button
       {...props}
       type="submit"
       disabled={disabled || pending}
-      aria-busy={pending || undefined}
+      aria-busy={sending || undefined}
       className={cx(buttonClasses(variant, fullWidth), className)}
     >
-      {pending && <Spinner />}
-      {pending && pendingLabel ? pendingLabel : children}
+      {sending && <Spinner />}
+      {sending && pendingLabel ? pendingLabel : children}
     </button>
   );
 }

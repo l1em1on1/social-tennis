@@ -1,0 +1,168 @@
+import type { Meta, StoryObj } from "@storybook/nextjs-vite";
+import { expect, within } from "storybook/test";
+import { SocialReplies } from "./social-replies";
+import { CLUB_NIGHT_ID, CLUB_NIGHT_LIST, FRIDAY_ID, FRIDAY_WEEK, PLAYERS, yours } from "./social-story-data";
+
+const ANYONE = { minLevel: null, maxLevel: null, gender: null };
+const WOMEN_2_TO_4 = { minLevel: 2, maxLevel: 4, gender: "Female" as const };
+
+const meta = {
+  title: "Socials/SocialReplies",
+  component: SocialReplies,
+  // Club Night's open week: one court, singles allowed. Alex plays; Sam, on the same login, is a Maybe.
+  args: {
+    socialId: CLUB_NIGHT_ID,
+    date: "2026-11-26",
+    status: "Open",
+    ended: false,
+    singles: "Allowed",
+    courts: 1,
+    list: CLUB_NIGHT_LIST,
+    limits: ANYONE,
+    players: [yours(PLAYERS.alex, "In"), yours(PLAYERS.sam, "Maybe")],
+  },
+} satisfies Meta<typeof SocialReplies>;
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+const reply = (canvas: Parameters<NonNullable<Story["play"]>>[0]["canvas"], name: string) => within(canvas.getByRole("region", { name }));
+
+/**
+ * An open week, for two Players on one login (#15): each says In, Maybe or Out, with the singles tick, and where they
+ * stand. A tap shows it's working on that answer alone, and holds the others.
+ */
+export const Open: Story = {
+  play: async ({ canvas, userEvent }) => {
+    await expect(canvas.getByRole("heading", { name: "Your replies" })).toBeVisible();
+    const alex = reply(canvas, "Alex Morgan");
+    await expect(alex.getByText("You're playing")).toBeVisible();
+    await expect(alex.getByRole("button", { name: "In (your reply now)" })).toBeVisible();
+    await expect(alex.getByRole("checkbox", { name: /Happy to play singles/ })).not.toBeChecked();
+    await expect(reply(canvas, "Sam Morgan").getByText("Maybe", { selector: "span" })).toBeVisible();
+
+    await userEvent.click(alex.getByRole("button", { name: "Maybe" }));
+    await expect(alex.getByRole("button", { name: "Maybe" })).toHaveAttribute("aria-busy", "true");
+    await expect(alex.getByRole("button", { name: /^In/ })).toBeDisabled();
+    await expect(alex.getByRole("button", { name: "Out" })).not.toHaveAttribute("aria-busy");
+  },
+};
+
+/** Waiting for a place: every court is full, and Ella is first in line. Her singles tick stays as she left it. */
+export const Waiting: Story = {
+  args: { players: [yours(PLAYERS.ella, "In", { singles: true })] },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole("heading", { name: "Your reply" })).toBeVisible();
+    await expect(canvas.getByText("Waiting: 1st")).toBeVisible();
+    await expect(canvas.getByRole("checkbox", { name: /Happy to play singles/ })).toBeChecked();
+  },
+};
+
+/**
+ * In, with a court free but too few to fill it: on Friday Mornings' early week, Nia's in with Ella, and they wait for
+ * two more. No singles there, so no tick.
+ */
+export const NotEnoughYet: Story = {
+  args: {
+    socialId: FRIDAY_ID,
+    date: FRIDAY_WEEK.date,
+    singles: "None",
+    courts: 2,
+    list: FRIDAY_WEEK.list,
+    limits: WOMEN_2_TO_4,
+    players: [yours(PLAYERS.nia, "In")],
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText("You're in")).toBeVisible();
+    await expect(canvas.getByText("Not enough in for a court yet: four make one.")).toBeVisible();
+    await expect(canvas.queryByRole("checkbox")).toBeNull();
+  },
+};
+
+/**
+ * Kept out by the limits (#15): Alex can reply to Friday Mornings, Sam can't without a level, and sees who it's for,
+ * with no buttons at all.
+ */
+export const KeptOut: Story = {
+  args: { ...NotEnoughYet.args, players: FRIDAY_WEEK.yourPlayers },
+  play: async ({ canvas }) => {
+    const alex = reply(canvas, "Alex Morgan");
+    await expect(alex.getByText("No reply yet")).toBeVisible();
+    await expect(alex.getAllByRole("button")).toHaveLength(3);
+    const sam = reply(canvas, "Sam Morgan");
+    await expect(sam.getByText("Needs a level")).toBeVisible();
+    await expect(
+      sam.getByText("This one's for women at levels 2 to 4, and you haven't got a level yet. A club manager sets levels."),
+    ).toBeVisible();
+    await expect(sam.queryByRole("button")).toBeNull();
+  },
+};
+
+/**
+ * Kept out by gender, but a manager put them on the list: they can drop out, and only a manager can put them back.
+ * Their own answer is still theirs to send again, with the singles tick where singles are allowed (#332 review), but
+ * not the other of In and Maybe.
+ */
+export const KeptOutButIn: Story = {
+  args: { ...NotEnoughYet.args, singles: "Allowed", players: [yours(PLAYERS.jo, "In", { keptOutBy: "Gender" })] },
+  play: async ({ canvas }) => {
+    await expect(
+      canvas.getByText("This one's for women at levels 2 to 4. If you drop out, only a manager can put you back."),
+    ).toBeVisible();
+    await expect(canvas.getByRole("checkbox", { name: /Happy to play singles/ })).not.toBeChecked();
+    await expect(canvas.getAllByRole("button").map((button) => button.textContent)).toEqual(["In (your reply now)", "Out"]);
+  },
+};
+
+/** Under way: replies are closed, and each Player's place stays shown. */
+export const UnderWay: Story = {
+  args: { status: "Started" },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText("It's under way, so replies are closed.")).toBeVisible();
+    await expect(canvas.getByText("You're playing")).toBeVisible();
+    await expect(canvas.queryByRole("button")).toBeNull();
+  },
+};
+
+/** Played: who played, who didn't get a place, and no reply is just that, with nothing to come. */
+export const Played: Story = {
+  args: {
+    status: "Ended",
+    players: [yours(PLAYERS.alex, "In"), yours(PLAYERS.ella, "In", { singles: true }), yours(PLAYERS.sam, null)],
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText("It's been played.")).toBeVisible();
+    await expect(reply(canvas, "Alex Morgan").getByText("You played")).toBeVisible();
+    await expect(reply(canvas, "Ella Grant").getByText("Didn't get a place")).toBeVisible();
+    await expect(reply(canvas, "Sam Morgan").getByText("No reply", { exact: true })).toBeVisible();
+    await expect(canvas.queryByRole("button")).toBeNull();
+  },
+};
+
+/**
+ * Cancelled: no replies, the answers kept for when it's back on. Nobody is playing, or waiting for a place, on a week
+ * that's off (#332 review): whoever's in reads that it's off.
+ */
+export const Cancelled: Story = {
+  args: {
+    status: "Cancelled",
+    players: [yours(PLAYERS.alex, "In"), yours(PLAYERS.ella, "In", { singles: true }), yours(PLAYERS.sam, "Maybe")],
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText("It's off this week, so replies are closed.")).toBeVisible();
+    await expect(reply(canvas, "Alex Morgan").getByText("It's off", { exact: true })).toBeVisible();
+    await expect(reply(canvas, "Ella Grant").getByText("It's off", { exact: true })).toBeVisible();
+    await expect(reply(canvas, "Sam Morgan").getByText("Maybe", { exact: true })).toBeVisible();
+    await expect(canvas.queryByText(/You're playing|Waiting:|Not enough in/)).toBeNull();
+    await expect(canvas.queryByRole("button")).toBeNull();
+  },
+};
+
+/** Not open yet: it opens when the week before it ends. */
+export const NotOpenYet: Story = {
+  args: { status: "Upcoming", players: [yours(PLAYERS.alex, null)] },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText("It opens for replies when the week before it ends.")).toBeVisible();
+    await expect(canvas.getByText("No reply yet")).toBeVisible();
+    await expect(canvas.queryByRole("button")).toBeNull();
+  },
+};

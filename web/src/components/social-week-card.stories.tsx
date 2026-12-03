@@ -1,13 +1,14 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect } from "storybook/test";
+import { SocialWeekActions } from "./social-week-actions";
 import { SocialWeekCard } from "./social-week-card";
+
+const SOCIAL_ID = "00000000-0000-4000-8000-000000000051";
 
 const meta = {
   title: "Socials/SocialWeekCard",
   component: SocialWeekCard,
   args: {
-    socialId: "00000000-0000-4000-8000-000000000051",
-    ended: false,
     week: {
       date: "2026-11-26",
       startTime: "19:00:00",
@@ -22,6 +23,7 @@ const meta = {
       status: "Open",
       changed: true,
     },
+    actions: <SocialWeekActions socialId={SOCIAL_ID} date="2026-11-26" status="Open" ended={false} />,
   },
 } satisfies Meta<typeof SocialWeekCard>;
 export default meta;
@@ -40,9 +42,23 @@ export const OpenAndChanged: Story = {
 
 /** A week of an ended Social: as it was, with nothing to do. */
 export const SocialEnded: Story = {
-  args: { ended: true },
+  args: { actions: <SocialWeekActions socialId={SOCIAL_ID} date="2026-11-26" status="Open" ended /> },
   play: async ({ canvas }) => {
     await expect(canvas.getByText("The social has ended, so this week stays as it is.")).toBeVisible();
     await expect(canvas.queryByRole("button")).toBeNull();
+  },
+};
+
+/** As members see it (#15 PR 4b): the week and its note, with nothing of its managers'. */
+export const ForMembers: Story = {
+  args: {
+    actions: undefined,
+    week: { ...meta.args.week, status: "Cancelled", changed: false, note: "Off for the club's Christmas party." },
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText("Cancelled")).toBeVisible();
+    await expect(canvas.getByText("Off for the club's Christmas party.")).toBeVisible();
+    await expect(canvas.queryByRole("button")).toBeNull();
+    await expect(canvas.queryByRole("link")).toBeNull();
   },
 };

@@ -20,11 +20,15 @@ import type { Weekday } from "@/lib/times";
 
 /**
  * A Social's settings on its page (#15), with "Change the settings" and "End the social" while it runs. Ending is
- * behind a sheet: it can't be undone, and the weeks to come go with their lists.
+ * behind a sheet: it can't be undone, and the weeks to come go with their lists. Members see how it runs, and nothing
+ * to change (`forMembers`).
  */
 export function SocialSettingsCard({
   social,
+  forMembers = false,
 }: {
+  /** The members' page: how it runs, with nothing of its managers'. */
+  forMembers?: boolean;
   social: {
     id: string;
     name: string;
@@ -46,7 +50,7 @@ export function SocialSettingsCard({
 }) {
   const ended = social.endedAt !== null;
   return (
-    <Card title="Settings" aside={ended ? <Badge>Ended</Badge> : undefined}>
+    <Card title={forMembers ? "How it runs" : "Settings"} aside={ended ? <Badge>Ended</Badge> : undefined}>
       <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
         <dt className="text-fg-muted">When</dt>
         <dd>{describeWhen(social.weekday, social.startTime, social.endTime)}</dd>
@@ -65,7 +69,9 @@ export function SocialSettingsCard({
         <dt className="text-fg-muted">First week</dt>
         <dd>{formatDate(social.firstDate)}</dd>
       </dl>
-      {ended ? (
+      {forMembers ? (
+        ended && <p className="mt-4 text-sm text-fg-muted">It&apos;s ended. Its past weeks are still here, with their lists.</p>
+      ) : ended ? (
         <p className="mt-4 text-sm text-fg-muted">It&apos;s ended, so nothing about it changes now.</p>
       ) : (
         <div className="mt-4">

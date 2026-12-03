@@ -43,6 +43,25 @@ export const Running: Story = {
   },
 };
 
+/** As members see it (#15 PR 4b): how it runs and who it's for, and nothing of its managers'. */
+export const ForMembers: Story = {
+  args: { forMembers: true },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole("heading", { name: "How it runs" })).toBeVisible();
+    await expect(canvas.getByText("Levels 2–4 · Women")).toBeVisible();
+    await expect(canvas.queryByRole("button")).toBeNull();
+    await expect(canvas.queryByRole("link")).toBeNull();
+  },
+};
+
+/** Ended, as members see it: its past weeks are still there. */
+export const EndedForMembers: Story = {
+  args: { forMembers: true, social: { ...SOCIAL, endedAt: "2026-11-27T12:00:00Z" } },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText("It's ended. Its past weeks are still here, with their lists.")).toBeVisible();
+  },
+};
+
 /** Ended: its settings as they were, and nothing to change. */
 export const Ended: Story = {
   args: { social: { ...SOCIAL, endedAt: "2026-11-27T12:00:00Z" } },

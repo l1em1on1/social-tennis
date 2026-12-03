@@ -9,12 +9,13 @@ import { hhmm } from "@/lib/times";
 type Week = components["schemas"]["SocialSessionSummary"];
 
 /**
- * A Social's weeks on its page (#15): to come, or past, a page at a time (ADR-0012). Each opens the week's own page,
- * where its manager opens it early, cancels it or brings it back, changes it, and sees its list. A row says the
- * week's times and courts, whether it changed anything for itself, and its status.
+ * A Social's weeks on its page (#15): to come, or past, a page at a time (ADR-0012). Each opens the week's own page:
+ * its managers', where they open it early, cancel it or bring it back, change it, and sort its list; or the members',
+ * where they reply and see the list. A row says the week's times and courts, whether it changed anything for itself,
+ * and its status.
  */
 export function SocialWeeks({
-  socialId,
+  basePath,
   title,
   weeks,
   total,
@@ -23,7 +24,8 @@ export function SocialWeeks({
   previousHref,
   nextHref,
 }: {
-  socialId: string;
+  /** The Social's page its weeks' pages are under: `/manage/socials/{id}` for its managers, `/socials/{id}` for members. */
+  basePath: string;
   /** "Weeks to come" or "Past weeks": the card's title and the list's name. */
   title: string;
   weeks: Week[];
@@ -42,10 +44,7 @@ export function SocialWeeks({
           <ul aria-label={title} className="divide-y divide-border">
             {weeks.map((week) => (
               <li key={week.date}>
-                <Link
-                  href={`/manage/socials/${socialId}/weeks/${week.date}`}
-                  className="flex min-h-12 items-center justify-between gap-3 py-2"
-                >
+                <Link href={`${basePath}/weeks/${week.date}`} className="flex min-h-12 items-center justify-between gap-3 py-2">
                   <span className="min-w-0">
                     <span className="block font-medium text-accent underline">{formatWeekShort(week.date)}</span>
                     <span className="block text-sm text-fg-muted">

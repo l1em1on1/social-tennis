@@ -2,13 +2,14 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { SocialList } from "@/components/social-list";
 import { SocialListAdd } from "@/components/social-list-add";
+import { SocialWeekActions } from "@/components/social-week-actions";
 import { SocialWeekCard } from "@/components/social-week-card";
 import { ButtonLink } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { ErrorState } from "@/components/ui/states";
 import { apiWithSession } from "@/lib/api/server";
 import { isId } from "@/lib/ids";
-import { formatWeekDate, isWeekDate, socialRefusal } from "@/lib/social";
+import { formatWeekDate, isOver, isWeekDate, socialRefusal } from "@/lib/social";
 import { hhmm } from "@/lib/times";
 import { getViewer } from "@/lib/viewer";
 
@@ -96,7 +97,10 @@ export default async function SocialWeekPage({ params, searchParams }: PageProps
 
       {/* From md, the week and the list side by side (#225). */}
       <div className="flex flex-col gap-4 md:grid md:grid-cols-2 md:items-start">
-        <SocialWeekCard socialId={socialId} week={week} ended={social.endedAt !== null} />
+        <SocialWeekCard
+          week={week}
+          actions={<SocialWeekActions socialId={socialId} date={week.date} status={week.status} ended={social.endedAt !== null} />}
+        />
 
         <Card title={`The list (${ins.length})`}>
           {/* Keyed by who's on it, so names added or taken off elsewhere start it again from the list as saved. */}
@@ -112,6 +116,7 @@ export default async function SocialWeekPage({ params, searchParams }: PageProps
             ins={ins}
             maybes={list.maybes}
             editable={open}
+            over={isOver(week.status)}
           />
         </Card>
 

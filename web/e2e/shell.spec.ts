@@ -14,8 +14,9 @@ test("the shell fits a 360px screen with 44px tap targets", async ({ page }, tes
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow, "horizontal scroll at 360px").toBeLessThanOrEqual(0);
 
+  // Six, the most anyone has: Socials joined them (#15).
   const links = mainNav(page).getByRole("link");
-  await expect(links).toHaveCount(5);
+  await expect(links).toHaveCount(6);
   for (const link of await links.all()) {
     const box = await link.boundingBox();
     expect(box?.width).toBeGreaterThanOrEqual(44);
@@ -34,7 +35,7 @@ test.describe("on a desktop screen", () => {
 
     // In the header, at the top: no bar of tabs at the bottom (#225).
     const nav = page.getByRole("banner").getByRole("navigation", { name: "Main" });
-    await expect(nav.getByRole("link")).toHaveText(["Home", "Leagues", "Profiles", "Manage", "Admin"]);
+    await expect(nav.getByRole("link")).toHaveText(["Home", "Leagues", "Socials", "Profiles", "Manage", "Admin"]);
     const header = (await page.getByRole("banner").boundingBox())!;
     const navBox = (await nav.boundingBox())!;
     expect(navBox.y + navBox.height).toBeLessThanOrEqual(header.y + header.height);
@@ -48,10 +49,29 @@ test.describe("on a desktop screen", () => {
   });
 });
 
+test.describe("at the narrow end of lg, where the labels show", () => {
+  test.use({ viewport: { width: 1024, height: 768 }, isMobile: false, hasTouch: false });
+
+  test("the header fits six labelled entries and a Player with a long name (#15)", async ({ page }, testInfo) => {
+    await logIn(page, testInfo, personaEmail(testInfo, "manager-admin"));
+    await addFirstPlayer(page, "Bartholomew Featherstonehaugh");
+
+    const nav = mainNav(page);
+    await expect(nav.getByRole("link")).toHaveText(["Home", "Leagues", "Socials", "Profiles", "Manage", "Admin"]);
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    expect(overflow, "horizontal scroll at 1024px").toBeLessThanOrEqual(0);
+    // Each label shows, on one line, and the Player's name keeps room to be read.
+    for (const link of await nav.getByRole("link").all()) {
+      expect((await link.boundingBox())!.height).toBeLessThanOrEqual(48);
+    }
+    expect((await page.getByTestId("acting-player").boundingBox())!.width, "the Player's name").toBeGreaterThanOrEqual(80);
+  });
+});
+
 test.describe("at the narrow end of md, a tablet held upright", () => {
   test.use({ viewport: { width: 768, height: 1024 }, isMobile: false, hasTouch: false });
 
-  test("the header fits five entries and two Players with a long name", async ({ page }, testInfo) => {
+  test("the header fits six entries and two Players with a long name", async ({ page }, testInfo) => {
     await logIn(page, testInfo, personaEmail(testInfo, "manager-admin"));
     await addFirstPlayer(page, "Bartholomew Featherstonehaugh");
     await mainNav(page).getByRole("link", { name: "Profiles" }).click();
@@ -60,7 +80,7 @@ test.describe("at the narrow end of md, a tablet held upright", () => {
     await expect(page.getByRole("heading", { name: "Home", level: 1 })).toBeVisible();
 
     // Icons only here, each still named by its label (#229 review).
-    await expect(mainNav(page).getByRole("link")).toHaveText(["Home", "Leagues", "Profiles", "Manage", "Admin"]);
+    await expect(mainNav(page).getByRole("link")).toHaveText(["Home", "Leagues", "Socials", "Profiles", "Manage", "Admin"]);
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     expect(overflow, "horizontal scroll at 768px").toBeLessThanOrEqual(0);
     for (const link of await mainNav(page).getByRole("link").all()) {
@@ -74,7 +94,7 @@ test.describe("at the narrow end of md, a tablet held upright", () => {
 test("a Player without roles sees no Manage or Admin entry, and can't open them", async ({ page }, testInfo) => {
   await logIn(page, testInfo, personaEmail(testInfo, "player"));
 
-  await expect(mainNav(page).getByRole("link")).toHaveText(["Home", "Leagues", "Profiles"]);
+  await expect(mainNav(page).getByRole("link")).toHaveText(["Home", "Leagues", "Socials", "Profiles"]);
   // Asserted on the page, not the status: the page streams under a loading
   // boundary, so notFound() can arrive after a 200 has already been sent.
   for (const path of ["/manage", "/admin"]) {
@@ -85,7 +105,7 @@ test("a Player without roles sees no Manage or Admin entry, and can't open them"
 
 test("a Manager sees Manage; an Admin sees Manage and Admin", async ({ page }, testInfo) => {
   await logIn(page, testInfo, personaEmail(testInfo, "manager"));
-  await expect(mainNav(page).getByRole("link")).toHaveText(["Home", "Leagues", "Profiles", "Manage"]);
+  await expect(mainNav(page).getByRole("link")).toHaveText(["Home", "Leagues", "Socials", "Profiles", "Manage"]);
   await mainNav(page).getByRole("link", { name: "Manage" }).click();
   await expect(page.getByRole("heading", { name: "Manage", level: 1 })).toBeVisible();
   await expect(mainNav(page).getByRole("link", { name: "Manage" })).toHaveAttribute("aria-current", "page");
@@ -93,7 +113,7 @@ test("a Manager sees Manage; an Admin sees Manage and Admin", async ({ page }, t
   await page.context().clearCookies();
   await logIn(page, testInfo, personaEmail(testInfo, "admin"));
   // An Admin can do everything a Manager can.
-  await expect(mainNav(page).getByRole("link")).toHaveText(["Home", "Leagues", "Profiles", "Manage", "Admin"]);
+  await expect(mainNav(page).getByRole("link")).toHaveText(["Home", "Leagues", "Socials", "Profiles", "Manage", "Admin"]);
 });
 
 test("switching the acting Player survives navigation", async ({ page }, testInfo) => {

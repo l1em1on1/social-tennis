@@ -8,16 +8,10 @@ import { ErrorState } from "@/components/ui/states";
 import { apiWithSession } from "@/lib/api/server";
 import { isId } from "@/lib/ids";
 import { formatDate } from "@/lib/league";
-import { describeWhen, socialRefusal } from "@/lib/social";
+import { WEEKS_A_PAGE, describeWhen, socialRefusal, weeksOffset, weeksPager } from "@/lib/social";
 import { getViewer } from "@/lib/viewer";
 
 export const metadata: Metadata = { title: "Social" };
-
-/** Weeks a page, as the API pages them by default (ADR-0012). */
-const WEEKS_A_PAGE = 10;
-
-/** An offset from the URL: a whole number, or the first page. */
-const offsetOf = (value: string | string[] | undefined) => (typeof value === "string" && /^\d{1,4}$/.test(value) ? Number(value) : 0);
 
 /**
  * One Social as its managers run it (#15): its settings, which they change or end it from; its weeks to come and past,
@@ -39,8 +33,8 @@ export default async function SocialPage({ params, searchParams }: PageProps<"/m
     throw new Error(`GET /socials/${socialId} failed with ${response.status}`);
   }
 
-  const upcoming = offsetOf(query.upcoming);
-  const past = offsetOf(query.past);
+  const upcoming = weeksOffset(query.upcoming);
+  const past = weeksOffset(query.past);
   const weeks = (pastWeeks: boolean, offset: number) =>
     api.GET("/socials/{socialId}/sessions", {
       params: { path: { socialId }, query: { past: pastWeeks, offset, limit: WEEKS_A_PAGE } },
@@ -66,19 +60,7 @@ export default async function SocialPage({ params, searchParams }: PageProps<"/m
     }))
     .filter((login) => login.names.length > 0);
 
-  const pageHref = (key: "upcoming" | "past", offset: number) => {
-    const other = key === "upcoming" ? past : upcoming;
-    const otherKey = key === "upcoming" ? "past" : "upcoming";
-    const search = new URLSearchParams();
-    if (offset > 0) search.set(key, String(offset));
-    if (other > 0) search.set(otherKey, String(other));
-    const text = search.toString();
-    return `/manage/socials/${socialId}${text ? `?${text}` : ""}`;
-  };
-  const pager = (key: "upcoming" | "past", offset: number, total: number) => ({
-    previousHref: offset > 0 ? pageHref(key, Math.max(0, offset - WEEKS_A_PAGE)) : undefined,
-    nextHref: offset + WEEKS_A_PAGE < total ? pageHref(key, offset + WEEKS_A_PAGE) : undefined,
-  });
+  const pager = (key: "upcoming" | "past", total: number) => weeksPager(`/manage/socials/${socialId}`, { upcoming, past }, key, total);
   const ended = social.endedAt !== null;
   const refused = typeof query.refused === "string" ? socialRefusal(query.refused) : undefined;
 
@@ -127,23 +109,23 @@ export default async function SocialPage({ params, searchParams }: PageProps<"/m
 
         {!ended && (
           <SocialWeeks
-            socialId={social.id}
+            basePath={`/manage/socials/${social.id}`}
             title="Weeks to come"
             weeks={toCome.sessions}
             total={Number(toCome.page.total)}
             offset={upcoming}
             empty="None: the social has no weeks left."
-            {...pager("upcoming", upcoming, Number(toCome.page.total))}
+            {...pager("upcoming", Number(toCome.page.total))}
           />
         )}
         <SocialWeeks
-          socialId={social.id}
+          basePath={`/manage/socials/${social.id}`}
           title="Past weeks"
           weeks={played.sessions}
           total={Number(played.page.total)}
           offset={past}
           empty="None yet: its first week is still to come."
-          {...pager("past", past, Number(played.page.total))}
+          {...pager("past", Number(played.page.total))}
         />
       </div>
 

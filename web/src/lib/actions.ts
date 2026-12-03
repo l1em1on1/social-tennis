@@ -1927,6 +1927,39 @@ export async function addGuestToSocialList(formData: FormData) {
   backFromList(path, response, error, `?guest=${encodeURIComponent(name.trim())}`);
 }
 
+/** A week's page for members (#15), where they reply. */
+const memberWeekPage = ({ socialId, date }: { socialId: string; date: string }) => `/socials/${socialId}/weeks/${date}`;
+
+/**
+ * A member replies to a week of a Social for one of their Players (#15): In, Maybe or Out, with "Happy to play
+ * singles" where the week allows singles; Out sends no tick, since it clears it. The Player is one this login holds;
+ * the API checks again, and the limits. Back to the week's page, which shows where they stand, or why the reply didn't
+ * save, by the API's 409 type. A 400 (the week dropped singles meanwhile) reloads it as it is now.
+ */
+export async function replyToSocialWeek(formData: FormData) {
+  const path = socialAndWeek(formData);
+  const playerId = formData.get("playerId");
+  const answer = formData.get("answer");
+  if (!path || !isId(playerId) || (answer !== "In" && answer !== "Maybe" && answer !== "Out")) return;
+  const viewer = await getViewer();
+  if (!viewer.players.some((player) => player.id === playerId)) return;
+
+  const api = await apiWithSession();
+  const { error, response } = await api.PUT("/socials/{socialId}/sessions/{date}/replies/{playerId}", {
+    params: { path: { ...path, playerId } },
+    body: { answer, happyToPlaySingles: answer !== "Out" && formData.get("happyToPlaySingles") === "on" },
+  });
+  if (response.status === 400 || response.status === 409) {
+    const type = response.status === 400 ? "reply" : (problemType(error) ?? "");
+    redirect(`${memberWeekPage(path)}?refused=${encodeURIComponent(type)}&player=${playerId}`);
+  }
+  if (!response.ok && response.status !== 404) {
+    throw new Error(`PUT /socials/${path.socialId}/sessions/${path.date}/replies/${playerId} failed with ${response.status}`);
+  }
+  revalidatePath("/", "layout");
+  redirect(`${memberWeekPage(path)}${response.ok ? `?replied=${playerId}` : ""}`);
+}
+
 /** Its manager takes anyone off a week's list (#15): the rest keep their order, and a Player may reply again. */
 export async function removeFromSocialList(formData: FormData) {
   const path = socialAndWeek(formData);

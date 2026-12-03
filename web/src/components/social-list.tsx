@@ -9,7 +9,7 @@ import { SheetDialog } from "@/components/ui/sheet";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { removeFromSocialList, reorderSocialList } from "@/lib/actions";
 import type { components } from "@/lib/api/schema";
-import { describeCourtsFilled, placesOf, type SocialSingles } from "@/lib/social";
+import { describeCourtsFilled, notEnoughIn, placesOf, type SocialSingles } from "@/lib/social";
 
 export type SocialListEntry = components["schemas"]["SocialListEntry"];
 
@@ -46,6 +46,8 @@ export function SocialList({
   ins,
   maybes,
   editable,
+  over = false,
+  off = false,
 }: {
   socialId: string;
   date: string;
@@ -57,6 +59,10 @@ export function SocialList({
   maybes: SocialListEntry[];
   /** Whether its managers can change it: an open week. */
   editable: boolean;
+  /** The week is under way or played, so its list stays as it is: nothing is "yet". */
+  over?: boolean;
+  /** The week is off, as members see it: its Ins in order, with no places, since nobody plays (#332 review). */
+  off?: boolean;
 }) {
   const saved = ins.map((entry) => entry.id);
   // Each move shows at once, until the page comes back with the order as saved (react.dev, "useOptimistic").
@@ -163,36 +169,59 @@ export function SocialList({
 
   const playing = ordered.slice(0, places.playing);
   const waiting = ordered.slice(places.playing);
+  // A week that's off, as members see it: the Ins in order, kept for its coming back, with nobody given a place.
+  const offList = (
+    <section aria-labelledby={`in-${date}`} className="flex flex-col gap-1">
+      <h3 id={`in-${date}`} className="font-semibold">
+        In ({ordered.length}) <span className="text-sm font-normal text-fg-muted">· it&apos;s off, so nobody plays</span>
+      </h3>
+      {ordered.length === 0 ? (
+        <p className="text-sm text-fg-muted">Nobody&apos;s on the list.</p>
+      ) : (
+        <ol aria-label="In" className="divide-y divide-border">
+          {ordered.map((entry, offset) => row(entry, offset + 1))}
+        </ol>
+      )}
+    </section>
+  );
+
   return (
     <div className="flex flex-col gap-4">
-      <section aria-labelledby={`playing-${date}`} className="flex flex-col gap-1">
-        <h3 id={`playing-${date}`} className="font-semibold">
-          Playing ({playing.length}){" "}
-          <span className="text-sm font-normal text-fg-muted">
-            · {describeCourtsFilled(places)}, of {courts} {courts === 1 ? "court" : "courts"}
-          </span>
-        </h3>
-        {playing.length === 0 ? (
-          <p className="text-sm text-fg-muted">
-            {ordered.length === 0 ? "Nobody's in yet." : `Not enough in for a court yet: ${singles === "Only" ? "two" : "four"} make one.`}
-          </p>
-        ) : (
-          <ol aria-label="Playing" aria-busy={saving || undefined} className="divide-y divide-border">
-            {playing.map((entry, offset) => row(entry, offset + 1))}
-          </ol>
-        )}
-      </section>
+      {off ? (
+        offList
+      ) : (
+        <>
+          <section aria-labelledby={`playing-${date}`} className="flex flex-col gap-1">
+            <h3 id={`playing-${date}`} className="font-semibold">
+              Playing ({playing.length}){" "}
+              <span className="text-sm font-normal text-fg-muted">
+                · {describeCourtsFilled(places)}, of {courts} {courts === 1 ? "court" : "courts"}
+              </span>
+            </h3>
+            {playing.length === 0 ? (
+              <p className="text-sm text-fg-muted">
+                {ordered.length === 0 ? (over ? "Nobody's on the list." : "Nobody's in yet.") : notEnoughIn(singles, over)}
+              </p>
+            ) : (
+              <ol aria-label="Playing" aria-busy={saving || undefined} className="divide-y divide-border">
+                {playing.map((entry, offset) => row(entry, offset + 1))}
+              </ol>
+            )}
+          </section>
 
-      {waiting.length > 0 && (
-        <section aria-labelledby={`waiting-${date}`} className="flex flex-col gap-1">
-          <h3 id={`waiting-${date}`} className="font-semibold">
-            Waiting ({waiting.length}){" "}
-            <span className="text-sm font-normal text-fg-muted">· in order: the first moves up when someone leaves</span>
-          </h3>
-          <ol aria-label="Waiting" aria-busy={saving || undefined} className="divide-y divide-border">
-            {waiting.map((entry, offset) => row(entry, playing.length + offset + 1))}
-          </ol>
-        </section>
+          {waiting.length > 0 && (
+            <section aria-labelledby={`waiting-${date}`} className="flex flex-col gap-1">
+              <h3 id={`waiting-${date}`} className="font-semibold">
+                Waiting ({waiting.length}){" "}
+                <span className="text-sm font-normal text-fg-muted">· in order: the first moves up when someone leaves</span>
+              </h3>
+              <ol aria-label="Waiting" aria-busy={saving || undefined} className="divide-y divide-border">
+                {/* While its managers sort it, a move goes across the whole list, so the places run on. Otherwise the line counts from its first, as a member's own place says it ("Waiting: 2nd"). */}
+                {waiting.map((entry, offset) => row(entry, editable ? playing.length + offset + 1 : offset + 1))}
+              </ol>
+            </section>
+          )}
+        </>
       )}
 
       {maybes.length > 0 && (

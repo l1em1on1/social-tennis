@@ -21,7 +21,8 @@ export const dynamic = "force-dynamic";
 export default async function AppLayout({ children }: { children: ReactNode }) {
   const viewer = await getViewer();
 
-  const nav: NavKey[] = ["home", "leagues", "profiles"];
+  // Socials is every member's, as Leagues is (#15).
+  const nav: NavKey[] = ["home", "leagues", "socials", "profiles"];
   if (viewer.manages) nav.push("manage");
   if (viewer.admin) nav.push("admin");
 
