@@ -419,7 +419,8 @@ export const handlers = [
   // A Club's Leagues: all of them for its managers, the ones they run for a League manager (#220).
   http.get("/clubs/{clubId}/leagues", ({ request, params, response }) => {
     const roles = rolesOf(emailOf(request) ?? "");
-    if (!roles.manages(params.clubId) && !roles.leagueManagerIn(params.clubId)) {
+    // Any role is standing in the Club (#15): a Social manager's lists its Leagues they run, which is none.
+    if (!roles.manages(params.clubId) && !roles.leagueManagerIn(params.clubId) && !roles.socialManagerIn(params.clubId)) {
       return response(403).json(forbidden, problemJson);
     }
     const leagues = LEAGUES_BY_START.filter((league) => league.clubId === params.clubId && roles.runs(league)).map((league) => ({

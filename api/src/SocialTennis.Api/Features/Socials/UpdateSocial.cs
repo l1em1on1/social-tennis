@@ -1,3 +1,4 @@
+using System.Globalization;
 using Microsoft.AspNetCore.Http.HttpResults;
 using SocialTennis.Api.Data;
 using SocialTennis.Api.Features.Socials.Contracts;
@@ -11,7 +12,7 @@ namespace SocialTennis.Api.Features.Socials;
 /// </summary>
 public static class UpdateSocial
 {
-    public static async Task<Results<NoContent, NotFound, ProblemHttpResult>> HandleAsync(
+    public static async Task<Results<NoContent, NotFound, ProblemHttpResult, ValidationProblem>> HandleAsync(
         Guid socialId,
         UpdateSocialRequest request,
         TennisDbContext db,
@@ -36,6 +37,20 @@ public static class UpdateSocial
         db.SocialSessions.AddRange(schedule.Weeks.Freeze(now, request.StartTime));
 
         SocialSchedule.Apply(schedule.Social, request);
+        // A week to come that kept its own times still lasts a round, as a week's own change must. Nothing is saved if not.
+        if (schedule.Weeks.All(now).FirstOrDefault(w =>
+                w.StartsAt > now && (w.Settings.EndTime - w.Settings.StartTime).TotalMinutes < request.RoundMinutes) is { } tooShort)
+        {
+            return TypedResults.ValidationProblem(new Dictionary<string, string[]>
+            {
+                ["roundMinutes"] =
+                [
+                    $"The week of {tooShort.Date.ToString("d MMMM", CultureInfo.GetCultureInfo("en-GB"))} is shorter than a round. " +
+                    "Change that week first, or pick a shorter round.",
+                ],
+            });
+        }
+
         await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         return TypedResults.NoContent();

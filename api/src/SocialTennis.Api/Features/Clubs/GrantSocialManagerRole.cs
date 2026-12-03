@@ -9,10 +9,9 @@ namespace SocialTennis.Api.Features.Clubs;
 
 /// <summary>
 /// A Club's manager makes someone with a Player in the Club a Social manager
-/// (#15, ADR-0038): they will run the Club's Socials they create or are given.
-/// Until Socials exist the role is given, taken and listed, and lets them do
-/// nothing else. A League manager keeps that role beside it; one of the Club's
-/// managers is left as they are, since theirs covers it.
+/// (#15, ADR-0038): they create the Club's Socials, and run those they create or
+/// are given while they hold it. A League manager keeps that role beside it; one
+/// of the Club's managers is left as they are, since theirs covers it.
 /// </summary>
 public static class GrantSocialManagerRole
 {

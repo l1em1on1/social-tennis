@@ -211,6 +211,20 @@ public partial class SocialsTests
     }
 
     [Fact]
+    public async Task A_longer_round_cant_leave_a_week_to_come_shorter_than_one()
+    {
+        var (clubId, manager) = await ClubAsync();
+        var created = await CreatedAsync(manager, clubId);
+        (await EditWeekAsync(manager, created.Id, Week(1), With(WeekSettings(), ("endTime", "19:45")))).EnsureSuccessStatusCode();
+
+        var refused = await UpdateAsync(manager, created.Id, With(Settings(), ("roundMinutes", 60)));
+        Assert.Equal(["roundMinutes"], await ErrorKeysAsync(refused));
+        Assert.Equal(20, (await SocialAsync(manager, created.Id)).RoundMinutes);
+
+        Assert.Equal(HttpStatusCode.NoContent, (await UpdateAsync(manager, created.Id, With(Settings(), ("roundMinutes", 45)))).StatusCode);
+    }
+
+    [Fact]
     public async Task A_week_that_has_started_cant_change()
     {
         var (clubId, manager) = await ClubAsync();
