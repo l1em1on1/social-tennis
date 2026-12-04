@@ -173,7 +173,8 @@ function Row({
  * at either end, and each move is announced. Either way a move shows at once and is saved at once, the whole order sent
  * (`reorderSocialList`); if the list changed meanwhile, the page reloads with it as it is and says so. With a draw, a
  * move across its line hands that place on in every round, which the list says before and as it happens. ⋯ also takes
- * anyone off, behind one sheet; each Maybe has its own button for it.
+ * anyone off, behind one sheet; each Maybe has its own button for it. On a week that's off, nobody plays or waits: the
+ * list is in order, kept for its coming back (`off`).
  */
 export function SocialListPlanner({
   socialId,
@@ -186,6 +187,7 @@ export function SocialListPlanner({
   drawn = null,
   editable,
   over = false,
+  off = false,
 }: {
   socialId: string;
   date: string;
@@ -203,6 +205,8 @@ export function SocialListPlanner({
   editable: boolean;
   /** The week is under way or played, so replies are closed: nothing is "yet". */
   over?: boolean;
+  /** The week is off: its Ins in order, kept for its coming back, with nobody playing or waiting (#347 review). */
+  off?: boolean;
 }) {
   const saved = ins.map((entry) => entry.id);
   // Each move shows at once, until the page comes back with the order as saved (react.dev, "useOptimistic").
@@ -300,6 +304,12 @@ export function SocialListPlanner({
           ) : (
             "Nobody's in yet."
           )
+        ) : off ? (
+          // A week that's off has nobody playing: the list is kept as it was, for its coming back (#347 review).
+          <>
+            <span className="font-semibold">{ordered.length} in</span>{" "}
+            <span className="text-fg-muted">· it&apos;s off, so nobody plays</span>
+          </>
         ) : playing.length === 0 ? (
           notEnoughIn(singles, over)
         ) : (
@@ -336,7 +346,7 @@ export function SocialListPlanner({
                 entry={entry}
                 index={index}
                 last={index === ordered.length - 1}
-                waiting={index >= places.playing}
+                waiting={!off && index >= places.playing}
                 editable={editable}
                 open={opened === entry.id}
                 onOpen={() => setOpened(opened === entry.id ? null : entry.id)}

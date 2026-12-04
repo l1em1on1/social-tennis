@@ -280,6 +280,21 @@ export const LongNames: Story = {
   },
 };
 
+/**
+ * A week that's off, for its managers (#347 review): its list is kept for its coming back, in order, but nobody plays,
+ * so nobody's marked waiting either, as the pills above say ("6 on the list").
+ */
+export const Off: Story = {
+  args: { editable: false, off: true },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText("6 in")).toBeVisible();
+    await expect(canvas.getByText("· it's off, so nobody plays")).toBeVisible();
+    await expect(canvas.queryByText(/playing/)).toBeNull();
+    await expect(canvas.queryByText("waiting")).toBeNull();
+    await expect(rows(canvas)[5]).toBe("6 Chris Lee · L2 · R1 · singles");
+  },
+};
+
 /** Nobody's in yet. */
 export const Empty: Story = {
   args: { ins: [], maybes: [] },

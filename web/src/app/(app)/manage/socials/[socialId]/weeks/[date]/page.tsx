@@ -153,6 +153,7 @@ export default async function SocialWeekPage({ params, searchParams }: PageProps
               }
               editable={listOpen}
               over={isOver(week.status)}
+              off={week.status === "Cancelled"}
             />
             {listOpen && addableList && (
               <SocialListAdd socialId={socialId} date={week.date} clubName={social.clubName} addable={addableList.players} />
