@@ -1962,7 +1962,10 @@ export async function replyToSocialWeek(formData: FormData) {
   redirect(`${memberWeekPage(path)}${response.ok ? `?replied=${playerId}` : ""}`);
 }
 
-/** Its manager takes anyone off a week's list (#15): the rest keep their order, and a Player may reply again. */
+/**
+ * Its manager takes anyone off a week's list (#15), on the night too (#120): the rest keep their order, and a Player may
+ * reply again while the week takes replies, until it starts.
+ */
 export async function removeFromSocialList(formData: FormData) {
   const path = socialAndWeek(formData);
   const entryId = formData.get("entryId");

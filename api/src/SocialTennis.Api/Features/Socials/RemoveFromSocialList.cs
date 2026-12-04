@@ -6,8 +6,9 @@ namespace SocialTennis.Api.Features.Socials;
 
 /// <summary>
 /// Its manager takes anyone off a week's list (#15): a Player, In or Maybe, or a guest. The rest keep their order, so
-/// the next one waiting moves up. A Player taken off has no reply, and may reply again, at the end. While the week is
-/// open, and on the night too, until it ends (<see cref="SocialSchedule.ListClosed"/>). One not there changes nothing.
+/// the next one waiting moves up. A Player taken off has no reply, and may reply again, at the end, while the week takes
+/// replies; on the night only a manager puts them back. While the week is open, and on the night too, until it ends
+/// (<see cref="SocialSchedule.ListClosed"/>). One not there changes nothing.
 /// </summary>
 public static class RemoveFromSocialList
 {

@@ -137,6 +137,23 @@ export const TakeOff: Story = {
   },
 };
 
+/**
+ * On the night its managers still take anyone off (#120), but replies are closed: a Player taken off can't reply again,
+ * so the sheet says only a manager can put them back (#344 review).
+ */
+export const TakeOffUnderWay: Story = {
+  args: { over: true },
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    const page = within(canvasElement.ownerDocument.body);
+    await userEvent.click(canvas.getByRole("button", { name: "Take off Sam Morgan" }));
+    const sam = page.getByRole("dialog", { name: "Take Sam Morgan off the list?" });
+    await expect(sam).toHaveTextContent(
+      "Sam Morgan comes off this week's list, with no reply. Replies are closed, so only a manager can put them back.",
+    );
+    await expect(sam).not.toHaveTextContent(/reply again/);
+  },
+};
+
 /** A week under way, for women only: the list as it stands, nothing to move, and Sam's gender marked as not set. */
 export const UnderWay: Story = {
   args: {

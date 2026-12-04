@@ -278,9 +278,12 @@ export function SocialList({
           {leaving && (
             <>
               <p className="text-fg-muted">
+                {/* Under way, replies are closed (#120): only its managers can put a Player back (#344 review). */}
                 {leaving.guest
                   ? `${leaving.name} comes off this week's list.`
-                  : `${leaving.name} comes off this week's list, with no reply. They can reply again, and go to the end.`}
+                  : over
+                    ? `${leaving.name} comes off this week's list, with no reply. Replies are closed, so only a manager can put them back.`
+                    : `${leaving.name} comes off this week's list, with no reply. They can reply again, and go to the end.`}
               </p>
               <form action={removeFromSocialList}>
                 <input type="hidden" name="socialId" value={socialId} />
