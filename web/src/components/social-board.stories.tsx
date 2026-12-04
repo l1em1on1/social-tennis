@@ -97,7 +97,7 @@ export const ManyRoundsAndLongNames: Story = {
       Array.from({ length: 8 }, (_, round) => [{ court: 1, side1: [4, round % 2 ? 2 : 3], side2: [1, round % 2 ? 3 : 2] }]),
     ),
   },
-  play: async ({ canvas, canvasElement }) => {
+  play: async ({ canvas, canvasElement, userEvent }) => {
     await expect(within(canvas.getByRole("table")).getAllByRole("columnheader")).toHaveLength(9);
     await expect(canvas.getByRole("rowheader", { name: "Bartholomew Featherstonehaugh-Cholmondeley" })).toBeVisible();
     const page = canvasElement.ownerDocument.documentElement;
@@ -109,5 +109,15 @@ export const ManyRoundsAndLongNames: Story = {
     region.scrollLeft = region.scrollWidth;
     await waitFor(() => expect(region.scrollLeft).toBeGreaterThan(0));
     await expect(name.getBoundingClientRect().left).toBeCloseTo(left, 0);
+    // Its names are raised over the rounds, but only within it, so they pass under the page's sticky header and its
+    // tab bar, faded or not (#347 review).
+    await expect(getComputedStyle(region).isolation).toBe("isolate");
+
+    // Tabbed to, it shows its ring on its wrapper, where its fade can't clip it (#347 review).
+    region.scrollLeft = 0;
+    await waitFor(() => expect(getComputedStyle(region).maskImage).not.toBe("none"));
+    await userEvent.tab();
+    await expect(region).toHaveFocus();
+    await expect(getComputedStyle(region.parentElement!).outlineStyle).toBe("solid");
   },
 };

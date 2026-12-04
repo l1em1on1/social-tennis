@@ -86,7 +86,7 @@ export function SocialBoard({
       <p aria-hidden="true" className="-mb-1 text-sm font-bold tracking-[0.3em] text-ball uppercase">
         The board
       </p>
-      <ScrollRegion labelledBy={caption} className="relative -mx-1 overflow-x-auto px-1">
+      <ScrollRegion labelledBy={caption} className="-mx-1 has-[>:focus-visible]:outline-ball" scrollerClassName="px-1">
         <table className="w-full border-separate border-spacing-x-1 border-spacing-y-1 text-sm">
           <caption id={caption} className="sr-only">
             The board: everyone&apos;s court, round by round

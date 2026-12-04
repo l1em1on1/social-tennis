@@ -55,6 +55,15 @@ export const YourNight: Story = {
     await userEvent.click(canvas.getByRole("button", { name: "Alex Morgan's later rounds" }));
     await waitFor(() => expect(row(canvas, "Alex Morgan").scrollLeft).toBeGreaterThan(0));
     await waitFor(() => expect(earlier).toHaveAttribute("aria-disabled", "false"));
+
+    // Tabbed to while it fades both ways, the row shows its ring: on its wrapper, since the fade's mask would clip
+    // its own (#347 review).
+    const night = row(canvas, "Alex Morgan");
+    await userEvent.tab();
+    await expect(night).toHaveFocus();
+    await expect(getComputedStyle(night).maskImage).not.toBe("none");
+    await expect(getComputedStyle(night.parentElement!).outlineStyle).toBe("solid");
+    await expect(getComputedStyle(night).outlineStyle).toBe("none");
   },
 };
 

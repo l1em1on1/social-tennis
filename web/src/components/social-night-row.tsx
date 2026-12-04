@@ -2,14 +2,15 @@
 
 import { type ReactNode, useRef } from "react";
 import { IconButton } from "@/components/ui/icon-button";
-import { FADE_AFTER, FADE_BEFORE, useScrollEdges } from "@/components/ui/scroll-edges";
+import { FADE_AFTER, FADE_BEFORE, RING_FOR_ROW, useScrollEdges } from "@/components/ui/scroll-edges";
 import { cx } from "@/lib/cx";
 
 /**
  * One Player's night as a row of round cards (#343, design 2; owner's review of #347). While every card fits, they
  * share the row's width: one round is one wide card. Past that, each keeps its width and the row scrolls sideways:
  * a phone swipes it, ‹ and › beside the heading move a card at a time (a mouse can't drag a row), and the side with
- * more fades. The row takes focus, so a keyboard scrolls it too (axe, scrollable-region-focusable).
+ * more fades. The row takes focus, so a keyboard scrolls it too (axe, scrollable-region-focusable); its wrapper shows
+ * its ring, which its fade would clip (`RING_FOR_ROW`).
  *
  * An arrow at its end stays focusable, marked unavailable, so pressing it to the end doesn't drop focus to the page.
  * A press while the row is still moving goes on from where the last one was heading, so two quick presses move two
@@ -57,19 +58,21 @@ export function NightRow({ id, name, children }: { id: string; name: string; chi
           </div>
         )}
       </div>
-      <ol
-        ref={row}
-        id={cards}
-        aria-labelledby={id}
-        tabIndex={0}
-        className={cx(
-          "relative -mx-4 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4 pt-1 pb-3",
-          edges.before && FADE_BEFORE,
-          edges.after && FADE_AFTER,
-        )}
-      >
-        {children}
-      </ol>
+      <div className={cx(RING_FOR_ROW, "-mx-4 has-[>:focus-visible]:outline-accent")}>
+        <ol
+          ref={row}
+          id={cards}
+          aria-labelledby={id}
+          tabIndex={0}
+          className={cx(
+            "relative flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4 pt-1 pb-3",
+            edges.before && FADE_BEFORE,
+            edges.after && FADE_AFTER,
+          )}
+        >
+          {children}
+        </ol>
+      </div>
     </section>
   );
 }
