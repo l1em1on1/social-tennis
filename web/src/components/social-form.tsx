@@ -254,6 +254,7 @@ export function SocialForm(props: SocialFormProps) {
                     maxLength={SOCIAL_LIMITS.courtName}
                     autoComplete="off"
                     aria-invalid={error("courtNames") ? true : undefined}
+                    aria-describedby={error("courtNames") ? `${prefix}-court-names-error` : undefined}
                     value={courtNames[index] ?? ""}
                     onChange={(event) => nameCourt(index, event.target.value)}
                   />
@@ -261,7 +262,11 @@ export function SocialForm(props: SocialFormProps) {
               </Field>
             ))}
           </div>
-          {error("courtNames") && <p className="text-sm font-medium text-danger">{error("courtNames")}</p>}
+          {error("courtNames") && (
+            <p id={`${prefix}-court-names-error`} className="text-sm font-medium text-danger">
+              {error("courtNames")}
+            </p>
+          )}
         </fieldset>
       )}
 

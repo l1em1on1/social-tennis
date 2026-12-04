@@ -484,7 +484,7 @@ export function describePlace(place: SocialPlace, status: SocialWeekStatus): { l
 export const notEnoughIn = (singles: SocialSingles, over = false) =>
   `Not enough in for a court${over ? "" : " yet"}: ${singles === "Only" ? "two" : "four"} make one.`;
 
-/** A week under way or played: its list stays as it is. */
+/** A week under way or played: replies are closed, so nothing on its list is "yet" (its managers may still change it under way, #120). */
 export const isOver = (status: SocialWeekStatus) => status === "Started" || status === "Ended";
 
 type Limits = { minLevel: number | string | null; maxLevel: number | string | null; gender: SocialGender | null };

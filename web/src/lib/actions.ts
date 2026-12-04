@@ -1841,7 +1841,7 @@ async function changeWeek(formData: FormData, change: "opened" | "cancelled" | "
   redirect(`${weekPage(path)}${response.ok ? `?done=${change}` : ""}`);
 }
 
-/** Its manager opens a week early (#15): it takes replies, and its list can change, from now until it starts. */
+/** Its manager opens a week early (#15): it takes replies from now until it starts, and its list can change until it ends (#120). */
 export async function openSocialWeek(formData: FormData) {
   await changeWeek(formData, "opened");
 }

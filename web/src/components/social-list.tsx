@@ -75,7 +75,7 @@ export function SocialList({
   drawn?: { places: number; doublesCourts: number; singlesCourts: number } | null;
   /** Whether its managers can change it: a week open, or under way (#120). */
   editable: boolean;
-  /** The week is under way or played, so its list stays as it is: nothing is "yet". */
+  /** The week is under way or played, so replies are closed: nothing is "yet". */
   over?: boolean;
   /** The week is off, as members see it: its Ins in order, with no places, since nobody plays (#332 review). */
   off?: boolean;
