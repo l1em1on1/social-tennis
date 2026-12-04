@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { SocialDrawCard } from "@/components/social-draw-card";
+// PROTOTYPE (branch prototype/social-draw-courts): the managers' week page in design 2, by `?variant=M1|M2|M3`.
+import { SocialManagePrototype } from "@/components/social-manage-prototype";
 import { SocialList } from "@/components/social-list";
 import { SocialListAdd } from "@/components/social-list-add";
 import { SocialWeekActions } from "@/components/social-week-actions";
@@ -105,8 +107,10 @@ export default async function SocialWeekPage({ params, searchParams }: PageProps
       )}
       {refused && <ErrorState title={refused.title} description={refused.description} />}
 
-      {/* From md, the week and what's added to the list beside the draw and the list (#225): on a phone, the draw and
-          the list come before the adding, as the list did. The second row takes what the first doesn't need. */}
+      {/* PROTOTYPE: the managers' designs replace the week, the draw, the list and the adding. */}
+      {typeof query.variant === "string" && /^M[123]$/.test(query.variant) && draw ? (
+        <SocialManagePrototype variant={query.variant} week={week} />
+      ) : (
       <div className="flex flex-col gap-4 md:grid md:grid-cols-2 md:grid-rows-[auto_1fr] md:items-start">
         <SocialWeekCard
           week={week}
@@ -159,6 +163,7 @@ export default async function SocialWeekPage({ params, searchParams }: PageProps
           <SocialListAdd socialId={socialId} date={week.date} clubName={social.clubName} addable={addableList.players} />
         )}
       </div>
+      )}
 
       <ButtonLink href={`/manage/socials/${socialId}`} variant="ghost" className="md:self-start">
         Back to {week.socialName}
