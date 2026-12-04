@@ -19,7 +19,7 @@ Read every source:
 
 `gh issue list --state open --limit 200 --json number,title,labels,body,comments,author` and `gh pr list --state open --limit 200 --json number,title,body,comments,reviews` read the tracker in two calls. A PR's line comments come apart: `gh api repos/{owner}/{repo}/pulls/<n>/comments`.
 
-**Already answered** means an answer in the item's comments, a PR's reviews or line comments, #120's Done, or this session. A chase is answered while its comment asking the reporter is the issue's latest. Record it where it's missing (step 4), and leave it out of the form.
+**Already answered** means an answer in the item's comments, a PR's reviews or line comments, #120's Done, or this session. A chase is answered until the reporter replies to its ask. Record it where it's missing (step 4), and leave it out of the form.
 
 Facts are yours: look them up. A question that hangs off another still open waits for a later round.
 
