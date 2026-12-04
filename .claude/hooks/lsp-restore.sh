@@ -13,7 +13,9 @@
 #   - C#: csharp-ls resolves packages through each project's
 #     obj/project.assets.json. Restored here when one is missing, older than
 #     its project file or api/Directory.Build.props, or written for another
-#     checkout path.
+#     checkout path, or when a package it used is gone from the package cache
+#     (obj/project.nuget.cache lists them). A new sandbox starts with an empty
+#     ~/.nuget/packages while obj/, on the bind mount, survives from the last.
 #   - TypeScript: typescript-language-server reads web/node_modules. Installed
 #     here (`npm ci`, scripts off) when missing or older than package-lock.json.
 #     On the sandbox's bind mount a full install takes several minutes, which
@@ -50,12 +52,25 @@ stale() {
   return 1
 }
 
+# packages_missing CACHE: CACHE (obj/project.nuget.cache) is missing, or a
+# package file it expects isn't in the package cache. NuGet's own no-op check
+# reads the same list.
+packages_missing() {
+  local cache="$1" file
+  [ -f "$cache" ] || return 0
+  while IFS= read -r file; do
+    [ -f "$file" ] || return 0
+  done < <(grep -o '"[^"]*\.nupkg\.sha512"' "$cache" | tr -d '"')
+  return 1
+}
+
 if [ "$part" = dotnet ] && command -v dotnet >/dev/null 2>&1; then
   needs_restore=false
   while IFS= read -r project; do
     assets="$(dirname "$project")/obj/project.assets.json"
     if stale "$assets" "$project" "$repo/api/Directory.Build.props" \
-       || ! grep -qF "\"projectPath\": \"$project\"" "$assets"; then
+       || ! grep -qF "\"projectPath\": \"$project\"" "$assets" \
+       || packages_missing "$(dirname "$project")/obj/project.nuget.cache"; then
       needs_restore=true
     fi
   done < <(find "$repo/api" -name '*.csproj' -not -path '*/obj/*' -not -path '*/bin/*')

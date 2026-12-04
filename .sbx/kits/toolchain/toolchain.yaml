@@ -43,9 +43,10 @@ args:
 
 capabilities:
   # Install: the marketplace is a git repository on GitHub, cloned once at
-  # creation, and apt fetches Chromium. Runtime: the Playwright MCP server is
-  # fetched from npm on each start, and security-guidance installs the Agent
-  # SDK from PyPI into a venv on its first session.
+  # creation, and apt fetches Chromium and python3-venv. Runtime: the
+  # Playwright MCP server is fetched from npm on each start, and
+  # security-guidance installs the Agent SDK from PyPI into a venv on its
+  # first session.
   - type: com.docker.sandbox/network-policy@1
     config:
       install:
@@ -86,9 +87,9 @@ capabilities:
             - |
               set -e
               apt-get update -qq
-              DEBIAN_FRONTEND=noninteractive apt-get install -y -qq chromium
+              DEBIAN_FRONTEND=noninteractive apt-get install -y -qq chromium python3-venv
           user: "0"
-          description: Install Debian's Chromium for the Playwright plugin's MCP server
+          description: Install Debian's Chromium for the Playwright plugin's MCP server, and python3-venv for security-guidance's Agent SDK venv
 
   # The claude kit accepts either context version; the runtime picks one.
   - type: com.docker.sandbox/agent-context@1

@@ -11,12 +11,13 @@ this way: ADR-0025.
 
 - `kits/toolchain/`: the .NET 10 SDK (with ICU), Node 24, `csharp-ls` and
   `typescript-language-server`, linked into `/usr/local/bin`, plus install
-  hooks that add Debian's Chromium and the Claude Code plugins in
-  `.claude/settings.json`, from a list kept by hand in the hook (add a line
-  there with each new plugin; `context7` comes from its own kit). Chromium is
-  the browser the `playwright` plugin's MCP server drives (headless, set by the
-  kit's `PLAYWRIGHT_MCP_*` args). It allows egress to npm and PyPI, which that
-  server and `security-guidance` fetch from.
+  hooks that add Debian's Chromium and `python3-venv` and the Claude Code
+  plugins in `.claude/settings.json`, from a list kept by hand in the hook (add
+  a line there with each new plugin; `context7` comes from its own kit).
+  Chromium is the browser the `playwright` plugin's MCP server drives
+  (headless, set by the kit's `PLAYWRIGHT_MCP_*` args). `python3-venv` lets
+  `security-guidance` build the venv for its Agent SDK. It allows egress to
+  npm and PyPI, which that server and `security-guidance` fetch from.
 - `kits/context7/`: the Context7 MCP server's API key, through the sandbox
   proxy, and the Context7 plugin.
 - `kits/github/`: `gh` (issues, PRs) and `git push` to github.com over HTTPS as
@@ -320,7 +321,10 @@ keeps them current:
 - `dotnet` (synchronous, seconds once the package cache is warm): runs
   `dotnet restore api/SocialTennis.slnx` when a project's
   `obj/project.assets.json` is missing, older than its project file or
-  `api/Directory.Build.props`, or written for another checkout path.
+  `api/Directory.Build.props`, or written for another checkout path, or when
+  a package listed in `obj/project.nuget.cache` is gone from
+  `~/.nuget/packages`. That is the case after `sbx rm` and a new sandbox:
+  `obj/` is on the bind mount and survives, the package cache doesn't.
 - `npm` (async, about two minutes on the bind mount): runs
   `npm ci --ignore-scripts --no-bin-links` in `web/` when `node_modules` is
   missing or older than `package-lock.json` (`--no-bin-links`: ADR-0025).
