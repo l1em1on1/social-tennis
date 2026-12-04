@@ -14,12 +14,12 @@ Read every source:
 - **This session:** questions you raised that haven't been answered, and decisions you've been holding.
 - **Memory:** `MEMORY.md` and the notes it points to, for pending decisions and open questions.
 - **#120, the owner action list:** "To answer or decide", and the "To do" items that ask for answers.
-- **Open issues:** sections such as "Open questions", "Still open" or "To discuss", and the `needs-info` label. A `needs-triage` issue with none of these is one question: which triage role it takes (`docs/agents/triage-labels.md`).
+- **Open issues:** sections such as "Open questions", "Still open" or "To discuss". A `needs-triage` issue with none of these is one question: which triage role it takes (`docs/agents/triage-labels.md`). A `needs-info` issue waits on its reporter: its questions are the owner's when the owner reported it, or an agent did for them; for anyone else's, the one question is whether to chase the reporter.
 - **Open PRs:** "Choices to check".
 
-`gh issue list --state open --limit 200 --json number,title,labels,body,comments` and `gh pr list --state open --json number,title,body,comments` read the tracker in two calls.
+`gh issue list --state open --limit 200 --json number,title,labels,body,comments,author` and `gh pr list --state open --limit 200 --json number,title,body,comments,reviews` read the tracker in two calls. A PR's line comments come apart: `gh api repos/{owner}/{repo}/pulls/<n>/comments`.
 
-**Already answered** means an answer in the item's comments, in #120's Done, or in this session. Record it where it's missing (step 4), and leave it out of the form.
+**Already answered** means an answer in the item's comments, a PR's reviews or line comments, #120's Done, or this session. Record it where it's missing (step 4), and leave it out of the form.
 
 Facts are yours: look them up. A question that hangs off another still open waits for a later round.
 
@@ -49,7 +49,7 @@ Done when every question reads true to someone who hasn't seen the chat.
 
 Write each answer where its question lives, through `gh` as `docs/agents/issue-tracker.md` says:
 
-- **A ticket:** a "Decided (owner, <date>)" section in its body, the question gone from its open list. With none left open, relabel it `ready-for-agent`.
+- **A ticket:** a "Decided (owner, <date>)" section in its body, the question gone from its open list. Its label moves as `/triage` moves it (`.claude/skills/triage/SKILL.md`, "Apply the outcome"): to the role the owner picked, when that was the question; an answered `needs-info` back to `needs-triage`; into `ready-for-agent` with its agent brief, or once the owner has said whether to write one.
 - **A PR's "Choices to check":** a comment listing each choice and its answer.
 - **#120:** its item updated or ticked, and a dated line under Done.
 - **A memory:** the note updated, or deleted once settled.
