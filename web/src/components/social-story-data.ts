@@ -62,6 +62,8 @@ export function weekOf(own: Partial<Schemas["GetSocialSessionResponse"]> = {}): 
     startTime: "19:00:00",
     endTime: "21:00:00",
     courts: 1,
+    // No names unless a story gives them (#120): its courts are "Court 1", "Court 2".
+    courtNames: [],
     format: "FullRedraw",
     riverStart: null,
     singles: "Allowed",
@@ -97,8 +99,8 @@ export const FRIDAY_WEEK = weekOf({
   yourPlayers: [yours(PLAYERS.alex, null), yours(PLAYERS.sam, null, { keptOutBy: "NoLevel" })],
 });
 
-/** A round's games, as places: each court, and each side's places (one in singles, two in doubles). */
-type Games = { court: number; singles?: boolean; side1: number[]; side2: number[] }[];
+/** A round's games, as places: each court, its name if it has one (#120), and each side's places (one in singles, two in doubles). */
+type Games = { court: number; courtName?: string; singles?: boolean; side1: number[]; side2: number[] }[];
 
 /**
  * A week's draw as the API answers it (#16): `holders` are its places' names, place 1 first (null for an empty one),
@@ -134,6 +136,7 @@ export function drawOf(
       startTime: startOf(index + 1),
       games: games.map((game) => ({
         court: game.court,
+        courtName: game.courtName ?? null,
         singles: game.singles ?? false,
         side1: game.side1.map(placeOf),
         side2: game.side2.map(placeOf),
@@ -157,7 +160,17 @@ export function roundsIn(draw: Schemas["SocialSessionDraw"], playerId: string): 
         const own = side.find((place) => place.playerId === playerId);
         if (!own) return [];
         const partner = side.find((place) => place.place !== own.place) ?? null;
-        return [{ round: round.round, startTime: round.startTime, court: game.court, singles: game.singles, partner, opponents: other }];
+        return [
+          {
+            round: round.round,
+            startTime: round.startTime,
+            court: game.court,
+            courtName: game.courtName,
+            singles: game.singles,
+            partner,
+            opponents: other,
+          },
+        ];
       }),
     ),
   );
@@ -229,6 +242,29 @@ export const OUT_OF_DATE_DRAW = drawOf(
   ],
   { outOfDate: true, nowOut: OUT_OF_DATE_LIST.waiting },
 );
+
+/**
+ * Club Night on its two courts, which its managers named (#120): Astro 3, the top court, and Astro 4 for singles. Six
+ * in, and Nia, Ella and Chris ticked singles, so Astro 4 is a singles court they take turns on.
+ */
+export const NAMED_COURTS_LIST: Schemas["SocialSessionList"] = {
+  playing: [...OUT_OF_DATE_LIST.playing, ...OUT_OF_DATE_LIST.waiting],
+  waiting: [],
+  maybes: [],
+  doublesCourts: 1,
+  singlesCourts: 1,
+};
+export const NAMED_COURTS = ["Astro 3", "Astro 4"];
+export const NAMED_COURTS_DRAW = drawOf(NAMED_COURTS_LIST.playing, [
+  [
+    { court: 1, courtName: "Astro 3", side1: [4, 3], side2: [1, 2] },
+    { court: 2, courtName: "Astro 4", singles: true, side1: [5], side2: [6] },
+  ],
+  [
+    { court: 1, courtName: "Astro 3", side1: [4, 6], side2: [1, 3] },
+    { court: 2, courtName: "Astro 4", singles: true, side1: [2], side2: [5] },
+  ],
+]);
 
 /** Friday Mornings under way: the river by level, round 1 only of six, the rest from the scores (#16). */
 export const RIVER_LIST: Schemas["SocialSessionList"] = {

@@ -792,6 +792,10 @@ namespace SocialTennis.Api.Migrations
                     b.Property<Guid>("ClubId")
                         .HasColumnType("uuid");
 
+                    b.PrimitiveCollection<List<string>>("CourtNames")
+                        .IsRequired()
+                        .HasColumnType("text[]");
+
                     b.Property<int>("Courts")
                         .HasColumnType("integer");
 
@@ -1032,6 +1036,9 @@ namespace SocialTennis.Api.Migrations
 
                     b.Property<DateTimeOffset?>("CancelledAt")
                         .HasColumnType("timestamp with time zone");
+
+                    b.PrimitiveCollection<List<string>>("CourtNames")
+                        .HasColumnType("text[]");
 
                     b.Property<int?>("Courts")
                         .HasColumnType("integer");

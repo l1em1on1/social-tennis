@@ -333,7 +333,7 @@ test.describe("a member, with a child on the same login", () => {
     // The draw's made (#16): Alex's rounds, then the whole draw by name, the guest's too, with nothing to tap.
     const rounds = alex.getByRole("list", { name: "Alex Morgan's rounds" }).getByRole("listitem");
     await expect(rounds).toHaveCount(4);
-    await expect(rounds.first()).toHaveText(/^Round 1 · 19:00 · Court 1\s*With Pat Visitor, against Jo Bennett and Nia Brooks$/);
+    await expect(rounds.first()).toHaveText(/^Round 1 · 19:00 · Astro 3\s*With Pat Visitor, against Jo Bennett and Nia Brooks$/);
     await expect(page.getByRole("heading", { name: "Round 4 · 20:30" })).toBeVisible();
     await expect(page.getByRole("list", { name: "Round 1's courts" })).toContainText("Pat Visitor");
     await expect(page.getByRole("list", { name: "Round 1's courts" }).getByRole("button")).toHaveCount(0);
@@ -427,7 +427,7 @@ test.describe("other members, on Socials (#15)", () => {
     await expect(ella.getByText("You're playing")).toBeVisible();
     await expect(ella).not.toContainText("Waiting");
     await expect(ella.getByRole("list", { name: "Ella Grant's rounds" }).getByRole("listitem").first()).toHaveText(
-      /^Round 1 · 19:00 · Court 2\s*With Chris Lee, against Alex Morgan and an empty place$/,
+      /^Round 1 · 19:00 · Astro 4\s*With Chris Lee, against Alex Morgan and an empty place$/,
     );
     await expect(page.getByText("A place is empty in every round: nobody's waiting to take it. Whoever's in next fills it.")).toBeVisible();
     await expect(page.getByText("Empty place", { exact: true })).toHaveCount(4);

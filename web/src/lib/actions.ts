@@ -1607,8 +1607,8 @@ const levelForApi = (value: FormDataEntryValue | null) => {
 };
 
 /**
- * What a week can set for itself (#15), from a Social's or a week's form: its times, courts, format with the river's
- * round-1 start (only for the river), and singles. Null if a value isn't one the form offers.
+ * What a week can set for itself (#15), from a Social's or a week's form: its times, courts and their names (#120),
+ * format with the river's round-1 start (only for the river), and singles. Null if a value isn't one the form offers.
  */
 function weekSettingsFromForm(formData: FormData) {
   const startTime = formData.get("startTime");
@@ -1627,6 +1627,8 @@ function weekSettingsFromForm(formData: FormData) {
     startTime: hhmm(startTime),
     endTime: hhmm(endTime),
     courts: wholeForApi(formData.get("courts")),
+    // One box a court, court 1's first; a blank one is a court with no name, which the API keeps as such.
+    courtNames: formData.getAll("courtNames").map((name) => (typeof name === "string" ? name : "")),
     format,
     // Only the river draws round 1 on its own: a start left from a format picked before is dropped.
     riverStart: river ? (riverStart as "ByLevel" | "AtRandom") : null,

@@ -92,21 +92,32 @@ export const Moved: Story = {
 };
 
 /**
- * With singles allowed and two courts, the two left over take the second court for singles if both ticked (#16): a
- * move that puts someone who didn't tick among them sends both to wait.
+ * With singles allowed and two courts, two left over get the second court for singles when two or more on the list
+ * ticked it, wherever they are (the owner, 2026-12-03, #120): the draw puts those who ticked on it in turns, so a move
+ * doesn't change who plays. Pat and Sam, the last two, didn't tick; Nia and Ella, at the top, did.
  */
 export const SinglesCourt: Story = {
-  args: { courts: 2, ins: [JO, ALEX, PAT, SAM, NIA, ELLA], maybes: [] },
+  args: { courts: 2, ins: [NIA, ELLA, JO, ALEX, PAT, SAM], maybes: [] },
   play: async ({ canvas, userEvent }) => {
     await expect(canvas.getByRole("heading", { name: /Playing \(6\)/ })).toHaveTextContent(
       "1 doubles court and a singles court, of 2 courts",
     );
     await expect(canvas.queryByRole("list", { name: "Waiting" })).toBeNull();
-    await userEvent.click(canvas.getByRole("button", { name: "Move Sam Morgan down" }));
-    await waitFor(() => expect(canvas.getByRole("heading", { name: /Playing \(4\)/ })).toBeVisible());
+    await userEvent.click(canvas.getByRole("button", { name: "Move Nia Brooks down" }));
+    await waitFor(() => expect(names(canvas, "Playing")[1]).toBe("2. Nia Brooks"));
+    await expect(canvas.getByRole("heading", { name: /Playing \(6\)/ })).toHaveTextContent(
+      "1 doubles court and a singles court, of 2 courts",
+    );
+    await expect(canvas.getByRole("status")).toHaveTextContent("Nia Brooks moved down to place 2, playing.");
+  },
+};
+
+/** One tick isn't enough for a singles court: with only Nia ticking, the two left over wait for a fourth. */
+export const OneTick: Story = {
+  args: { courts: 2, ins: [NIA, JO, ALEX, PAT, SAM, { ...ELLA, happyToPlaySingles: false }], maybes: [] },
+  play: async ({ canvas }) => {
     await expect(canvas.getByRole("heading", { name: /Playing \(4\)/ })).toHaveTextContent("1 doubles court, of 2 courts");
     await expect(names(canvas, "Waiting")).toEqual(["5. Sam Morgan", "6. Ella Grant"]);
-    await expect(canvas.getByRole("status")).toHaveTextContent("Sam Morgan moved down to place 5, waiting.");
   },
 };
 

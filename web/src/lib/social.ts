@@ -18,6 +18,8 @@ export const SOCIAL_LIMITS = {
   /** A guest's name: Player.NameMaxLength. */
   guestName: 100,
   rating: { min: 1, max: 10_000 },
+  /** A court's name (#120): CourtNames.MaxLength, as long as a League Game's court. */
+  courtName: 50,
 } as const;
 
 /** How the games are drawn (#16), with what each means, in the club-mate voice. */
@@ -45,7 +47,7 @@ export const SOCIAL_SINGLES: { value: SocialSingles; label: string; rule: string
   {
     value: "Allowed",
     label: "Allowed",
-    rule: "Two left over get a court of their own if both tick “Happy to play singles”.",
+    rule: "Two left over get a singles court if two or more tick “Happy to play singles”. Everyone who ticked takes turns on it.",
   },
   { value: "Only", label: "Singles only", rule: "Two to a court." },
 ];
@@ -94,6 +96,30 @@ export function roundsIn(startTime: string, endTime: string, roundMinutes: numbe
 }
 
 export const courtCount = (courts: number | string) => `${Number(courts)} ${Number(courts) === 1 ? "court" : "courts"}`;
+
+/**
+ * A court in the draw, as members read it (#120): the name its managers gave it for the week, or "Court 2" by its
+ * number, which is by strength, court 1 the strongest, a singles court after the doubles.
+ */
+export const courtLabel = (game: { court: number | string; courtName?: string | null }) => game.courtName || `Court ${Number(game.court)}`;
+
+/**
+ * A week's or a Social's courts by name (#120), court 1's first, "Court 2" for one with no name: null when none has
+ * one, so the courts are said as a number alone.
+ */
+export function namedCourts(courts: number | string, names: readonly string[] | undefined): string[] | null {
+  const count = Number(courts);
+  const shown = (names ?? []).slice(0, count);
+  return shown.some((name) => name.trim() !== "")
+    ? Array.from({ length: count }, (_, index) => courtLabel({ court: index + 1, courtName: shown[index] }))
+    : null;
+}
+
+/** "3", or "3: Astro 3, Court 2 and Clubhouse": a week's or a Social's courts, with their names if they have any. */
+export function describeCourts(courts: number | string, names: readonly string[] | undefined): string {
+  const named = namedCourts(courts, names);
+  return named ? `${Number(courts)}: ${andList(named)}` : String(Number(courts));
+}
 
 /** A date in two parts, so the weekday has no comma after it, as the app writes days ("Friday 20 November"). */
 function sayDay(date: string, length: "long" | "short"): string {
@@ -157,7 +183,8 @@ export const isWeekDate = (value: unknown): value is string => typeof value === 
  * is sorting: how many from the top play, on how many courts of each kind. The rest wait.
  * - Singles only: two a court, as many courts as the list fills.
  * - Otherwise doubles courts first, four a court, as many as the list fills; with singles allowed, exactly two left
- *   over with a court free take it for singles, if both ticked "Happy to play singles".
+ *   over with a court free take it for singles, if at least two of the Ins ticked "Happy to play singles", anywhere on
+ *   the list (the owner, 2026-12-03, #120). The draw puts those who ticked on it in turns.
  */
 export function placesOf(
   singles: SocialSingles,
@@ -171,13 +198,8 @@ export function placesOf(
   }
   const doublesCourts = Math.min(courts, Math.floor(count / 4));
   const placed = doublesCourts * 4;
-  if (
-    singles === "Allowed" &&
-    doublesCourts < courts &&
-    count - placed === 2 &&
-    happyToPlaySingles[placed] &&
-    happyToPlaySingles[placed + 1]
-  ) {
+  // Two over and a court free place everyone, so the ticks counted are everyone's.
+  if (singles === "Allowed" && doublesCourts < courts && count - placed === 2 && happyToPlaySingles.filter(Boolean).length >= 2) {
     return { playing: placed + 2, doublesCourts, singlesCourts: 1 };
   }
   return { playing: placed, doublesCourts, singlesCourts: 0 };
@@ -199,6 +221,7 @@ export function describeCourtsFilled({ doublesCourts, singlesCourts }: { doubles
 export const SOCIAL_REFUSALS: Record<string, { title: string; description: string }> = {
   "social-ended": { title: "That didn't save", description: "This social has ended, so nothing about it changes now." },
   "session-started": { title: "That didn't save", description: "This week has started, so it stays as it is now." },
+  "session-ended": { title: "That didn't save", description: "This week's been played, so its list stays as it was." },
   "session-cancelled": { title: "That week didn't open", description: "It's cancelled. Bring it back first, then open it." },
   "session-not-open": {
     title: "That didn't save",

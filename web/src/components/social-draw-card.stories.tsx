@@ -8,6 +8,9 @@ import {
   EMPTY_PLACE_LIST,
   FRIDAY_ID,
   FRIDAY_WEEK,
+  NAMED_COURTS,
+  NAMED_COURTS_DRAW,
+  NAMED_COURTS_LIST,
   OUT_OF_DATE_DRAW,
   OUT_OF_DATE_LIST,
   RIVER_DRAW,
@@ -253,6 +256,22 @@ export const RiverUnderWay: Story = {
     await expect(game(canvas, 1)).toBe("Alex Morgan & Sam Morgan v Nia Brooks & Ella Grant");
     await expect(canvas.getByRole("button", { name: "Alex Morgan, round 1, court 1" })).toBeVisible();
     await expect(canvas.queryByRole("button", { name: /Make the draw again|Take the draw away/ })).toBeNull();
+  },
+};
+
+/**
+ * Courts by the names its managers gave them for the week (#120): each court's heading, and each name's label for a
+ * screen reader, say the court's name rather than its number.
+ */
+export const NamedCourts: Story = {
+  args: {
+    week: weekOf({ courts: 2, courtNames: NAMED_COURTS, list: NAMED_COURTS_LIST, draw: NAMED_COURTS_DRAW }),
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getAllByText("Astro 3")).toHaveLength(2);
+    await expect(canvas.getAllByText("Astro 4 · singles")).toHaveLength(2);
+    await expect(canvas.queryByText(/Court \d/)).toBeNull();
+    await expect(canvas.getByRole("button", { name: "Ella Grant, round 1, Astro 4" })).toBeVisible();
   },
 };
 

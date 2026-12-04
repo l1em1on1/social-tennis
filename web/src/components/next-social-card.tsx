@@ -8,7 +8,7 @@ import { hhmm } from "@/lib/times";
 /**
  * The Player's next social on Home (#15): the soonest week they've said In or Maybe to, open or under way, with their
  * place now, its note, and the way to the week's page. Once the draw's made (#16), their place comes from it, and the
- * card says where and when they start: their first round's court and time.
+ * card says where and when they start: their first round's court, by its name if it has one (#120), and time.
  */
 export function NextSocialCard({ week, playerId }: { week: components["schemas"]["GetSocialSessionResponse"]; playerId: string }) {
   const player = week.yourPlayers.find((candidate) => candidate.playerId === playerId);
@@ -30,8 +30,9 @@ export function NextSocialCard({ week, playerId }: { week: components["schemas"]
           <Badge tone={tone}>{label}</Badge>
         </div>
         {first && (
-          <p className="font-semibold">
-            First up: court {Number(first.court)} at {hhmm(first.startTime)}.
+          <p className="font-semibold break-words">
+            {/* By the name its managers gave it for the week (#120), or its number. */}
+            First up: {first.courtName || `court ${Number(first.court)}`} at {hhmm(first.startTime)}.
           </p>
         )}
         {place.kind === "filling" && <p className="text-sm text-fg-muted">{notEnoughIn(week.singles, isOver(week.status))}</p>}

@@ -209,10 +209,29 @@ public partial class SocialsTests
         Assert.Equal(HttpStatusCode.NoContent, (await TakeOffAsync(manager, created.Id, Today, ins[3].Id)).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await TakeOffAsync(people[1].Client, created.Id, Today, ins[1].Id)).StatusCode);
 
-        // Once the week has started, the list stays as it was.
+        // Once the week has started, members' replies close, but its manager still changes the list, on the night, until
+        // the week ends (the owner, 2026-12-03, #120): a late guest, someone who can't stay, a member come on the day.
         factory.Clock.Now = London(Today, 19, 0);
-        await AssertRefusedAsync(await TakeOffAsync(manager, created.Id, Today, ins[1].Id), "session-started");
-        await AssertRefusedAsync(await AddGuestAsync(manager, created.Id, Today, new { name = "Late Guest" }), "session-started");
+        await AssertRefusedAsync(await ReplyAsync(people[1], created.Id, Today, "Out"), "session-started");
+        var late = await MemberAsync(manager, clubId, "Late Member");
+        Assert.Equal(HttpStatusCode.Created, (await AddGuestAsync(manager, created.Id, Today, new { name = "Late Guest" })).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await AddPlayerAsync(manager, created.Id, Today, late.PlayerId)).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await TakeOffAsync(manager, created.Id, Today, ins[1].Id)).StatusCode);
+        var started = await InsAsync(manager, created.Id, Today);
+        Assert.Equal(["Player 03", "Player 01", "Late Guest", "Late Member"], started.Select(e => e.Name));
+        Assert.Equal(
+            HttpStatusCode.NoContent,
+            (await ReorderAsync(manager, created.Id, Today, [started[3].Id, started[0].Id, started[1].Id, started[2].Id])).StatusCode);
+        Assert.Equal(["Late Member", "Player 03", "Player 01", "Late Guest"], await InNamesAsync(manager, created.Id, Today));
+
+        // Once it's been played, the list stays as it was.
+        factory.Clock.Now = London(Today, 21, 0);
+        var played = await InsAsync(manager, created.Id, Today);
+        await AssertRefusedAsync(await TakeOffAsync(manager, created.Id, Today, played[0].Id), "session-ended");
+        await AssertRefusedAsync(await AddGuestAsync(manager, created.Id, Today, new { name = "Too Late" }), "session-ended");
+        await AssertRefusedAsync(await AddPlayerAsync(manager, created.Id, Today, may.PlayerId), "session-ended");
+        await AssertRefusedAsync(await ReorderAsync(manager, created.Id, Today, [.. played.Select(e => e.Id).Reverse()]), "session-ended");
+        Assert.Equal(["Late Member", "Player 03", "Player 01", "Late Guest"], await InNamesAsync(manager, created.Id, Today));
     }
 
     [Fact]
@@ -260,23 +279,26 @@ public partial class SocialsTests
     }
 
     [Fact]
-    public async Task Two_left_over_who_both_ticked_singles_get_a_singles_court_where_singles_are_allowed()
+    public async Task Two_left_over_get_a_singles_court_where_singles_are_allowed_when_two_on_the_list_ticked_it()
     {
         var (clubId, manager) = await ClubAsync();
         var created = await CreatedAsync(manager, clubId, With(Settings("Singles Too"), ("singles", "Allowed")));
-        // Six on three courts: one court of four, and two over who both ticked.
-        var people = await InAsync(manager, clubId, created.Id, 6, 5, 6);
+        // Six on three courts: one court of four, and two over. Players 01 and 03 ticked, at the top; the two over didn't
+        // (the owner, 2026-12-03, #120).
+        var people = await InAsync(manager, clubId, created.Id, 6, 1, 3);
 
         var list = await ListAsync(manager, created.Id, Today);
         Assert.Equal((6, 0, 1, 1), (list.Playing.Count, list.Waiting.Count, list.DoublesCourts, list.SinglesCourts));
 
-        // One of the two unticks: both wait, as the last on the list do.
-        await RepliedAsync(people[5], created.Id, Today, "In", singles: false);
+        // One of the two unticks: one tick isn't enough, so the last two on the list wait.
+        await RepliedAsync(people[2], created.Id, Today, "In", singles: false);
         list = await ListAsync(manager, created.Id, Today);
         Assert.Equal((4, 2, 1, 0), (list.Playing.Count, list.Waiting.Count, list.DoublesCourts, list.SinglesCourts));
+        Assert.Equal(["Player 05", "Player 06"], list.Waiting.Select(e => e.Name));
 
         // The same six on a week of doubles only: two wait.
-        await RepliedAsync(people[5], created.Id, Today, "In", singles: true);
+        await RepliedAsync(people[2], created.Id, Today, "In", singles: true);
+        Assert.Equal(6, (await ListAsync(manager, created.Id, Today)).Playing.Count);
         (await EditWeekAsync(manager, created.Id, Today, WeekSettings())).EnsureSuccessStatusCode();
         Assert.Equal(4, (await ListAsync(manager, created.Id, Today)).Playing.Count);
     }

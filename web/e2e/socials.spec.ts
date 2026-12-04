@@ -567,3 +567,45 @@ test("a week of eight is drawn, one drops out with nobody waiting, and the other
 
   for (const member of [quin, rae]) await member.close();
 });
+
+test("its manager names a week's court, and the draw, a member's rounds and Home say it by name (#120)", async ({
+  page,
+  browser,
+}, testInfo) => {
+  test.slow();
+  const { socialId, date } = await socialOf(uniqueName(testInfo, "Named Night"), 1);
+  const gil = await memberSignedIn(browser, testInfo, "Gil Plays", 3);
+  const others = [];
+  for (const base of ["Hal Two", "Ivy Three", "Jon Four"]) others.push(await memberOf(testInfo, base));
+  for (const player of [gil, ...others]) {
+    await asAdmin(`/socials/${socialId}/sessions/${date}/list/players/${player.playerId}`, "PUT");
+  }
+
+  // The Club's manager names the week's one court on its form, for that week alone.
+  await logIn(page, testInfo, personaEmail(testInfo, "manager"));
+  await page.goto(`/manage/socials/${socialId}/weeks/${date}/edit`);
+  await expect(page.getByRole("group", { name: "Court names (optional)" })).toBeVisible();
+  await page.getByLabel("Court 1", { exact: true }).fill("Astro 3");
+  await expectNoSeriousA11yViolations(page);
+  await page.getByRole("button", { name: "Save this week" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "This week's changes are saved." })).toBeVisible();
+  // The week's card says its courts by name.
+  await expect(page.getByText("1: Astro 3", { exact: true })).toBeVisible();
+
+  // Drawn, its court has the name, on the managers' page and to a screen reader.
+  await page.getByRole("button", { name: "Make the draw" }).click();
+  await expect(page.getByRole("list", { name: "Round 1's courts" }).getByText("Astro 3", { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: `${gil.name}, round 1, Astro 3`, exact: true })).toBeVisible();
+
+  // Gil reads it in his rounds, and on Home.
+  await gil.page.goto(`/socials/${socialId}/weeks/${date}`);
+  await expect(
+    replyOf(gil)
+      .getByRole("list", { name: `${gil.name}'s rounds` })
+      .getByRole("listitem")
+      .first(),
+  ).toContainText("Round 1 · 19:00 · Astro 3");
+  await mainNav(gil.page).getByRole("link", { name: "Home" }).click();
+  await expect(gil.page.getByRole("region", { name: "Your next social" })).toContainText("First up: Astro 3 at 19:00.");
+  await gil.close();
+});

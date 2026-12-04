@@ -58,7 +58,7 @@ public static class ReplyToSocialSession
             return TypedResults.NotFound();
         }
 
-        if (schedule.ListClosed(week) is { } closed)
+        if (schedule.RepliesClosed(week) is { } closed)
         {
             return closed;
         }

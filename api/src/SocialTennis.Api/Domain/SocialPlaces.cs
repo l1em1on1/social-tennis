@@ -14,9 +14,11 @@ public sealed record SocialPlaces(int Playing, int DoublesCourts, int SinglesCou
     /// <list type="bullet">
     /// <item><b>Singles only:</b> two a court, as many courts as the list fills; one left over waits.</item>
     /// <item><b>Otherwise doubles courts come first,</b> four a court, as many as the list fills.</item>
-    /// <item><b>With singles allowed,</b> when that leaves exactly two over and a court free, and both of those two said
-    /// "Happy to play singles", they take that court for singles. Who plays singles in each round is the draw's (#16).</item>
-    /// <item><b>Anyone else left over waits:</b> one or three, or two without a free court, or without both ticking.</item>
+    /// <item><b>With singles allowed,</b> when that leaves exactly two over and a court free, and at least two of the
+    /// Ins said "Happy to play singles", anywhere on the list, that court is for singles and the two play (the owner,
+    /// 2026-12-03, #120). Those who ticked take turns on it, and the rest play doubles: who plays it in each round is
+    /// the draw's (<see cref="SocialRounds"/>).</item>
+    /// <item><b>Anyone else left over waits:</b> one or three, or two without a free court, or with fewer than two ticks.</item>
     /// </list>
     /// </summary>
     /// <param name="happyToPlaySingles">Each In, top of the list first: whether they said "Happy to play singles".</param>
@@ -31,11 +33,11 @@ public sealed record SocialPlaces(int Playing, int DoublesCourts, int SinglesCou
 
         var doublesCourts = Math.Min(courts, count / 4);
         var placed = doublesCourts * 4;
+        // Two over and a court free place everyone, so the ticks counted are everyone's.
         if (singles == SocialSingles.Allowed
             && doublesCourts < courts
             && count - placed == 2
-            && happyToPlaySingles[placed]
-            && happyToPlaySingles[placed + 1])
+            && happyToPlaySingles.Count(ticked => ticked) >= 2)
         {
             return new SocialPlaces(placed + 2, doublesCourts, 1);
         }

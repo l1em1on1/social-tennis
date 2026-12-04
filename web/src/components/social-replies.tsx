@@ -10,6 +10,7 @@ import {
   REPLIES_CLOSED,
   SOCIAL_ANSWERS,
   SOCIAL_FORMATS,
+  courtLabel,
   describeGame,
   describeKeptOut,
   describePlace,
@@ -54,8 +55,8 @@ function ReplyFields({ socialId, date, playerId }: { socialId: string; date: str
 }
 
 /**
- * A Player's rounds in the week's draw (#16): each round's time and court, and who they play with and against. In the
- * river only round 1 is drawn, so it says how the rest go.
+ * A Player's rounds in the week's draw (#16): each round's time and court, by the name its managers gave it (#120), and
+ * who they play with and against. In the river only round 1 is drawn, so it says how the rest go.
  */
 function PlayerRounds({ name, rounds, river }: { name: string; rounds: PlayerRound[]; river: boolean }) {
   return (
@@ -64,8 +65,8 @@ function PlayerRounds({ name, rounds, river }: { name: string; rounds: PlayerRou
       <ol aria-label={`${name}'s rounds`} className="flex flex-col divide-y divide-border text-sm">
         {rounds.map((round) => (
           <li key={Number(round.round)} className="py-1.5">
-            <p className="font-medium">
-              Round {Number(round.round)} · {hhmm(round.startTime)} · Court {Number(round.court)}
+            <p className="font-medium break-words">
+              Round {Number(round.round)} · {hhmm(round.startTime)} · {courtLabel(round)}
               {round.singles && " · singles"}
             </p>
             <p className="break-words text-fg-muted">{describeGame(round)}</p>
@@ -154,7 +155,8 @@ function PlayerReply({
               <span>
                 <span className="block font-medium">Happy to play singles</span>
                 <span className="block text-sm text-fg-muted">
-                  Two left over get a court of their own if both tick this. It saves with your In or Maybe.
+                  Two left over get a singles court if two or more tick this. Everyone who ticked takes turns on it. It saves with your In
+                  or Maybe.
                 </span>
               </span>
             </label>

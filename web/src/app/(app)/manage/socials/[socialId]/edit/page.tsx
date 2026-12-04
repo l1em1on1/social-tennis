@@ -46,6 +46,7 @@ export default async function EditSocialPage({ params }: PageProps<"/manage/soci
           endTime: social.endTime,
           roundMinutes: social.roundMinutes,
           courts: social.courts,
+          courtNames: social.courtNames,
           format: social.format,
           riverStart: social.riverStart,
           singles: social.singles,

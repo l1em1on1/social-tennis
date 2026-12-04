@@ -1538,6 +1538,7 @@ export interface components {
             gender?: null | components["schemas"]["PlayerGender"];
             /** @default false */
             keepScores: boolean;
+            courtNames?: null | string[];
         };
         CreateSocialResponse: {
             /** Format: uuid */
@@ -1780,6 +1781,7 @@ export interface components {
             roundMinutes: number | string;
             /** Format: int32 */
             courts: number | string;
+            courtNames: string[];
             format: components["schemas"]["SocialFormat"];
             riverStart: null | components["schemas"]["RiverStart"];
             singles: components["schemas"]["SocialSingles"];
@@ -1812,6 +1814,7 @@ export interface components {
             endTime: string;
             /** Format: int32 */
             courts: number | string;
+            courtNames: string[];
             format: components["schemas"]["SocialFormat"];
             riverStart: null | components["schemas"]["RiverStart"];
             singles: components["schemas"]["SocialSingles"];
@@ -2366,6 +2369,7 @@ export interface components {
         SocialDrawGame: {
             /** Format: int32 */
             court: number | string;
+            courtName: null | string;
             singles: boolean;
             side1: components["schemas"]["SocialGamePlace"][];
             side2: components["schemas"]["SocialGamePlace"][];
@@ -2423,6 +2427,7 @@ export interface components {
             startTime: string;
             /** Format: int32 */
             court: number | string;
+            courtName: null | string;
             singles: boolean;
             partner: null | components["schemas"]["SocialGamePlace"];
             opponents: components["schemas"]["SocialGamePlace"][];
@@ -2578,6 +2583,7 @@ export interface components {
             gender?: null | components["schemas"]["PlayerGender"];
             /** @default false */
             keepScores: boolean;
+            courtNames?: null | string[];
         };
         UpdateSocialSessionRequest: {
             /** Format: time */
@@ -2590,6 +2596,7 @@ export interface components {
             riverStart: null | components["schemas"]["RiverStart"];
             singles: components["schemas"]["SocialSingles"];
             note?: null | string;
+            courtNames?: null | string[];
         };
         UserClubRole: {
             /** Format: uuid */

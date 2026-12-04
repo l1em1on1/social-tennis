@@ -7,7 +7,8 @@ import type { components } from "@/lib/api/schema";
 import { SOCIAL_LIMITS } from "@/lib/social";
 
 /**
- * Its managers add to an open week's list (#15): a member of the Club who isn't In, whatever the Social's limits, or
+ * Its managers add to a week's list while it's open, and on the night (#15, #120): a member of the Club who isn't In,
+ * whatever the Social's limits, or
  * a guest with no account, by name with an optional Rating. Either goes In, at the end.
  */
 export function SocialListAdd({

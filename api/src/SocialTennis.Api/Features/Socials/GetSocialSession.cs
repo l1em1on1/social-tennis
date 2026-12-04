@@ -71,6 +71,7 @@ public static class GetSocialSession
             settings.StartTime,
             settings.EndTime,
             settings.Courts,
+            settings.CourtNames.Names,
             settings.Format,
             settings.RiverStart,
             settings.Singles,

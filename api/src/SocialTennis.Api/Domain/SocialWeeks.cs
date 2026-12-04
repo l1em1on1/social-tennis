@@ -1,13 +1,15 @@
 namespace SocialTennis.Api.Domain;
 
 /// <summary>A week's settings: the Social's, with whatever that week changed for itself.</summary>
+/// <param name="CourtNames">The names of its courts (#120): a value, so two settings compare by them.</param>
 public sealed record WeekSettings(
     TimeOnly StartTime,
     TimeOnly EndTime,
     int Courts,
     SocialFormat Format,
     RiverStart? RiverStart,
-    SocialSingles Singles);
+    SocialSingles Singles,
+    CourtNames CourtNames);
 
 /// <summary>One week of a Social, as it stands at a moment.</summary>
 /// <param name="RoundMinutes">The Social's round, or the one the week had when it started, if the Social has changed since.</param>
@@ -142,6 +144,7 @@ public sealed class SocialWeeks
             row.StartTime = settings.StartTime;
             row.EndTime = settings.EndTime;
             row.Courts = settings.Courts;
+            row.CourtNames = [.. settings.CourtNames.Names];
             row.Format = settings.Format;
             row.RiverStart = settings.RiverStart;
             row.Singles = settings.Singles;
@@ -158,7 +161,8 @@ public sealed class SocialWeeks
 
     /// <summary>
     /// A week's own settings: only what differs from the Social's is kept, so what it's set back to follows the
-    /// Social again. The times go as a pair, and so do the format and its river start.
+    /// Social again. The times go as a pair, and so do the format and its river start. Its court names are its own
+    /// when they differ from the Social's for the courts it has: names past them are none of its business.
     /// </summary>
     public static void SetOwn(SocialSession row, Social social, WeekSettings wanted)
     {
@@ -167,6 +171,7 @@ public sealed class SocialWeeks
         row.StartTime = ownTimes ? wanted.StartTime : null;
         row.EndTime = ownTimes ? wanted.EndTime : null;
         row.Courts = wanted.Courts != social.Courts ? wanted.Courts : null;
+        row.CourtNames = wanted.CourtNames.SameFor(CourtNames.Of(social.CourtNames), wanted.Courts) ? null : [.. wanted.CourtNames.Names];
         var ownDraw = (wanted.Format, river) != (social.Format, social.RiverStart);
         row.Format = ownDraw ? wanted.Format : null;
         row.RiverStart = ownDraw ? river : null;
@@ -175,7 +180,7 @@ public sealed class SocialWeeks
 
     /// <summary>The Social's own settings, which a week with nothing of its own has.</summary>
     private WeekSettings Own =>
-        new(social.StartTime, social.EndTime, social.Courts, social.Format, social.RiverStart, social.Singles);
+        new(social.StartTime, social.EndTime, social.Courts, social.Format, social.RiverStart, social.Singles, CourtNames.Of(social.CourtNames));
 
     private WeekSettings SettingsOf(SocialSession? row)
     {
@@ -185,7 +190,14 @@ public sealed class SocialWeeks
         var (format, river) = row?.Format is { } ownFormat
             ? (ownFormat, ownFormat == SocialFormat.UpAndDownTheRiver ? row.RiverStart : null)
             : (social.Format, social.RiverStart);
-        return new WeekSettings(start, end, row?.Courts ?? social.Courts, format, river, row?.Singles ?? social.Singles);
+        return new WeekSettings(
+            start,
+            end,
+            row?.Courts ?? social.Courts,
+            format,
+            river,
+            row?.Singles ?? social.Singles,
+            CourtNames.Of(row?.CourtNames ?? social.CourtNames));
     }
 
     private SocialSession RowFor(DateOnly date, List<SocialSession> added)

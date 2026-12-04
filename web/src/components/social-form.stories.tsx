@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect } from "storybook/test";
-import { SocialForm } from "./social-form";
+import { SocialForm, type SocialSettings } from "./social-form";
 
 const SOCIAL_ID = "00000000-0000-4000-8000-000000000051";
 /** A new Social's: each story names its own, since the form's props differ by mode. */
@@ -58,27 +58,26 @@ export const Refused: Story = {
   },
 };
 
+/** Friday Mornings' settings, as its manager changes them. */
+const FRIDAY_MORNINGS: SocialSettings = {
+  name: "Friday Mornings",
+  weekday: "Friday",
+  startTime: "10:00:00",
+  endTime: "12:00:00",
+  roundMinutes: 20,
+  courts: 2,
+  format: "UpAndDownTheRiver",
+  riverStart: "ByLevel",
+  singles: "None",
+  minLevel: 2,
+  maxLevel: 4,
+  gender: "Female",
+  keepScores: true,
+};
+
 /** Changing a social: its settings as they are, and no day to pick, since it stays. */
 export const Settings: Story = {
-  args: {
-    mode: "edit",
-    socialId: SOCIAL_ID,
-    social: {
-      name: "Friday Mornings",
-      weekday: "Friday",
-      startTime: "10:00:00",
-      endTime: "12:00:00",
-      roundMinutes: 20,
-      courts: 2,
-      format: "UpAndDownTheRiver",
-      riverStart: "ByLevel",
-      singles: "None",
-      minLevel: 2,
-      maxLevel: 4,
-      gender: "Female",
-      keepScores: true,
-    },
-  },
+  args: { mode: "edit", socialId: SOCIAL_ID, social: FRIDAY_MORNINGS },
   play: async ({ canvas }) => {
     await expect(canvas.queryByLabelText("Day")).toBeNull();
     await expect(canvas.getByLabelText("From level")).toHaveValue("2");
@@ -86,6 +85,30 @@ export const Settings: Story = {
     await expect(canvas.getByRole("radio", { name: "Women" })).toBeChecked();
     await expect(canvas.getByRole("checkbox", { name: /Keep scores/ })).toBeChecked();
     await expect(canvas.getByRole("button", { name: "Save the settings" })).toBeVisible();
+  },
+};
+
+/**
+ * Court names (#120): a box for each court, as many as the Courts field says, court 1 the top court. Fewer courts and
+ * then more again gives a name back.
+ */
+export const CourtNames: Story = {
+  args: { mode: "edit", socialId: SOCIAL_ID, social: { ...FRIDAY_MORNINGS, courtNames: ["Astro 3", "Astro 4"] } },
+  play: async ({ canvas, userEvent }) => {
+    await expect(canvas.getByRole("group", { name: "Court names (optional)" })).toHaveAccessibleDescription(
+      "Members see them in the draw. Court 1 is the top court, and a singles court comes after the doubles. You can change any week's.",
+    );
+    await expect(canvas.getByLabelText("Court 1")).toHaveValue("Astro 3");
+    await expect(canvas.getByLabelText("Court 2")).toHaveValue("Astro 4");
+    await userEvent.clear(canvas.getByLabelText("Courts"));
+    await userEvent.type(canvas.getByLabelText("Courts"), "3");
+    await expect(canvas.getByLabelText("Court 3")).toHaveValue("");
+    await userEvent.clear(canvas.getByLabelText("Courts"));
+    await userEvent.type(canvas.getByLabelText("Courts"), "1");
+    await expect(canvas.queryByLabelText("Court 2")).toBeNull();
+    await userEvent.clear(canvas.getByLabelText("Courts"));
+    await userEvent.type(canvas.getByLabelText("Courts"), "2");
+    await expect(canvas.getByLabelText("Court 2")).toHaveValue("Astro 4");
   },
 };
 

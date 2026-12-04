@@ -18,6 +18,9 @@ public interface IWeekSettings
     RiverStart? RiverStart { get; }
 
     SocialSingles Singles { get; }
+
+    /// <summary>The courts' names, court 1's first; a blank one for a court with no name, and none for no names.</summary>
+    IReadOnlyList<string?>? CourtNames { get; }
 }
 
 /// <summary>What a Social sets, beyond its weeks' settings.</summary>
@@ -81,6 +84,16 @@ internal static class SocialRules
         validator.RuleFor(request => request.Singles).IsInEnum()
             .WithMessage("Pick whether there's singles: none, allowed, or singles only.")
             .OverridePropertyName("singles");
+
+        validator.RuleFor(request => request.CourtNames)
+            .Cascade(CascadeMode.Stop)
+            .Must(names => names is null || names.Count <= Social.MaxCourts)
+            .WithMessage($"Name {Social.MaxCourts} courts at most, one name each.")
+            .Must(names => names is null || names.All(name => name is null || name.Trim().Length <= CourtNames.MaxLength))
+            .WithMessage($"A court's name can be at most {CourtNames.MaxLength} characters.")
+            .Must(names => names is null || names.All(name => name is null || TextRules.HasNoControlCharacters(name)))
+            .WithMessage(TextRules.ControlCharacterMessage)
+            .OverridePropertyName("courtNames");
     }
 
     public static void SocialSettings<T>(AbstractValidator<T> validator)
