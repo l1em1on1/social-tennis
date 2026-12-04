@@ -43,6 +43,17 @@ function game(canvas: Canvas, round: number, court = 1) {
   return sides.join(" v ");
 }
 
+/**
+ * Where a court's card is in its round's row, and whether its two sides stand left and right of the "v" or one above
+ * the other (the owner's review of #347).
+ */
+function court(canvas: Canvas, round: number, n = 1) {
+  const list = canvas.getByRole("list", { name: `Round ${round}'s courts` });
+  const card = within(list).getAllByRole("listitem")[n - 1];
+  const [first, second] = [...card.querySelectorAll(":scope > div")].map((side) => side.getBoundingClientRect());
+  return { row: list.getBoundingClientRect(), card: card.getBoundingClientRect(), abreast: Math.abs(first.top - second.top) < 1 };
+}
+
 /** The week's open with no draw yet (#16): its managers make it, from the top of the list. */
 export const NoDrawYet: Story = {
   args: { week: weekOf() },
@@ -342,7 +353,8 @@ export const RiverUnderWay: Story = {
 
 /**
  * Courts by the names its managers gave them for the week (#120): each court's heading, and each name's label for a
- * screen reader, say the court's name rather than its number.
+ * screen reader, say the court's name rather than its number. Two courts share a phone's row, half each, too narrow
+ * for their sides to stand abreast.
  */
 export const NamedCourts: Story = {
   args: {
@@ -353,14 +365,26 @@ export const NamedCourts: Story = {
     await expect(canvas.getAllByText("Astro 4 · singles")).toHaveLength(2);
     await expect(canvas.queryByText(/Court \d/)).toBeNull();
     await expect(canvas.getByRole("button", { name: "Ella Grant, round 1, Astro 4" })).toBeVisible();
+    const [astro3, astro4] = [court(canvas, 1, 1), court(canvas, 1, 2)];
+    await expect(astro4.card.top).toBeCloseTo(astro3.card.top, 0);
+    await expect(astro4.card.width).toBeCloseTo(astro3.card.width, 0);
+    await expect(astro3.card.width * 2).toBeGreaterThan(astro3.row.width - 16);
+    await expect(astro3.abreast).toBe(false);
+    await expect(astro4.abreast).toBe(false);
   },
 };
 
-/** A week played, for its managers: the draw as it was, with nothing to change. */
+/**
+ * A week played, for its managers: the draw as it was, with nothing to change. Its one court takes the whole of each
+ * round's row, its sides left and right of the "v" (the owner's review of #347).
+ */
 export const Played: Story = {
   args: { week: weekOf({ status: "Ended", draw: CLUB_NIGHT_DRAW }) },
   play: async ({ canvas }) => {
     await expect(game(canvas, 3)).toBe("Pat Visitor Guest & Alex Morgan v Jo Bennett & Nia Brooks");
+    const only = court(canvas, 3);
+    await expect(only.card.width).toBeCloseTo(only.row.width, 0);
+    await expect(only.abreast).toBe(true);
     await expect(canvas.queryAllByRole("button")).toEqual([]);
   },
 };

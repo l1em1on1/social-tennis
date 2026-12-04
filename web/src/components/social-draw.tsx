@@ -108,6 +108,15 @@ const courtToggleClasses = (empty: boolean) =>
     "aria-pressed:border-2 aria-pressed:border-solid aria-pressed:border-[#fff] aria-pressed:bg-ball aria-pressed:text-ball-fg aria-pressed:hover:bg-ball-hover",
   );
 
+/**
+ * A court's card is a grid of three columns, a side, the "v" and a side, and each of its parts takes the whole row
+ * until the card is wide enough for each side to have 7.5rem, room for a name and its Guest mark (a container query,
+ * Tailwind's `@container`): then its sides take the outer columns. On a phone that's a round's one court, or a last
+ * court on a row of its own; on a wide screen, a round's one or two.
+ */
+const WHOLE_ROW = "col-span-3";
+const MATCH_SIDE = "col-span-3 @min-[16.5rem]:col-span-1";
+
 /** Someone not in the draw, to tap: on the card's own surface, in the ball's yellow while they're picked. */
 const waitingToggleClasses = cx(
   "min-h-11 w-full min-w-0 rounded-md border border-border px-2 py-1 text-left font-medium transition-colors hover:bg-surface-muted",
@@ -116,8 +125,11 @@ const waitingToggleClasses = cx(
 
 /**
  * A week's draw, as its managers plan it (#16; #343, the owner's M3): each round, its start time in a ball-yellow pill,
- * and its courts as cards of the court's blue, two abreast on a phone, each with its two sides, "v" between them.
- * Partners stand one above the other, 16px apart, as #255's spacing asks of buttons one above another.
+ * and its courts as cards of the court's blue, each with its two sides, "v" between them. Partners stand one above the
+ * other, 16px apart, as #255's spacing asks of buttons one above another. A round's courts fill its row (the owner's
+ * review of #347): two abreast on a phone, three on a wide screen, and a court left on a row of its own, or a week's
+ * one court, takes the whole of it. A card wide enough for it puts its sides left and right of the "v", as a court is
+ * seen from above, so a wide card isn't a column of long chips (`MATCH_SIDE`).
  *
  * Its managers change it by tapping two names, the owner's pick: two in the same round swap for that round, and a
  * name in the draw and someone waiting, either way round, give that place to the one waiting in every round. Each name
@@ -267,7 +279,7 @@ export function SocialDraw({
    */
   function side(round: number, court: string, places: DrawPlace[]) {
     return (
-      <div className="flex flex-col gap-4">
+      <div className={cx(MATCH_SIDE, "flex flex-col gap-4")}>
         {places.map((spot, index) => (
           <Fragment key={index}>
             {index > 0 && <span className="sr-only">and</span>}
@@ -301,7 +313,9 @@ export function SocialDraw({
                   {hhmm(round.startTime)}
                 </span>
               </h3>
-              <ol aria-label={`Round ${n}'s courts`} className="grid grid-cols-2 gap-2 lg:grid-cols-3">
+              {/* Each court at least 9rem, so two abreast on a phone and three on a wide screen; growing, they fill the
+                  row they're on (the owner's review of #347). */}
+              <ol aria-label={`Round ${n}'s courts`} className="flex flex-wrap gap-2">
                 {round.games.map((game) => {
                   const court = Number(game.court);
                   // By the name its managers gave it for the week, or "court 2" (#120).
@@ -309,14 +323,14 @@ export function SocialDraw({
                   return (
                     <li
                       key={court}
-                      className="flex min-w-0 flex-col gap-2 rounded-md border-l-4 border-ball bg-court p-2 text-court-fg [&_:focus-visible]:outline-ball"
+                      className="@container grid grow basis-36 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] content-start gap-2 rounded-md border-l-4 border-ball bg-court p-2 text-court-fg [&_:focus-visible]:outline-ball"
                     >
-                      <p className="text-xs font-bold break-words uppercase">
+                      <p className={cx(WHOLE_ROW, "text-xs font-bold break-words uppercase")}>
                         {courtLabel(game)}
                         {game.singles && " · singles"}
                       </p>
                       {side(n, heard, game.side1)}
-                      <p className="text-center text-xs leading-4 font-bold text-court-muted">
+                      <p className={cx(MATCH_SIDE, "self-center text-center text-xs leading-4 font-bold text-court-muted")}>
                         <span aria-hidden="true">v</span>
                         <span className="sr-only">against</span>
                       </p>
