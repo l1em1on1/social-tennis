@@ -275,6 +275,9 @@ public partial class SocialsTests(ClockedTestFactory factory) : IClassFixture<Cl
         var roles = (await manager.GetFromJsonAsync<GetClubMembersResponse>($"/clubs/{clubId}/members"))!.Roles;
         Assert.DoesNotContain(roles, r => r.UserId == mo.UserId);
         Assert.False((await SocialAsync(mo.Client, created.Id)).CanManage);
+        // Nor given the Social to wait for the role: made a Social manager later, they still don't run it.
+        (await manager.PutAsync($"/clubs/{clubId}/social-managers/{mo.UserId}", null)).EnsureSuccessStatusCode();
+        Assert.False((await SocialAsync(mo.Client, created.Id)).CanManage);
 
         // Another Social manager: they run it beside Sam, for when Sam's away.
         Assert.Equal(HttpStatusCode.NoContent, (await sam.Client.PutAsync($"/socials/{created.Id}/managers/{kim.UserId}", null)).StatusCode);

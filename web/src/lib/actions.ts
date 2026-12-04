@@ -376,6 +376,7 @@ function leagueAndUser(formData: FormData) {
  * Someone who runs a League gives it to another to run beside them (#220, #341): a manager of its Club to anyone with a
  * player there, making them a League manager; its own managers to a League manager. A refusal goes back to the page by
  * its type: no player in the Club any more (`no-player-in-club`), or not a League manager (`not-a-league-manager`).
+ * Otherwise back to the page without any message from before, as for a Social (#331 review).
  */
 export async function assignLeagueManager(formData: FormData) {
   const path = leagueAndUser(formData);
@@ -393,11 +394,13 @@ export async function assignLeagueManager(formData: FormData) {
     throw new Error(`Assigning a League failed with ${response.status}`);
   }
   revalidatePath("/", "layout");
+  redirect(`/manage/leagues/${path.leagueId}`);
 }
 
 /**
  * Someone who runs a League takes it from another who does (#220, #341). Its own managers can't take it from
- * themselves, and aren't offered it; a refusal (`self-removal`) says so all the same.
+ * themselves, and aren't offered it; a refusal (`self-removal`) says so all the same. Otherwise back to the page
+ * without any message from before.
  */
 export async function unassignLeagueManager(formData: FormData) {
   const path = leagueAndUser(formData);
@@ -412,6 +415,7 @@ export async function unassignLeagueManager(formData: FormData) {
     throw new Error(`Taking a League back failed with ${response.status}`);
   }
   revalidatePath("/", "layout");
+  redirect(`/manage/leagues/${path.leagueId}`);
 }
 
 /** A Manager takes back an invite. Players it already let in stay members. */

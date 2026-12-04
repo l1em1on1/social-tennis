@@ -5,7 +5,7 @@
 namespace SocialTennis.Api.Migrations
 {
     /// <summary>
-    /// No role, no League (#341, ADR-0034's amendment of 2026-12-03): a League given to someone counts only while they
+    /// No role, no League (#341, ADR-0034's amendment of 2026-12-04): a League given to someone counts only while they
     /// hold the League manager role in its Club. Up gives the role to everyone given a League in a Club where they hold
     /// no role that runs Leagues, so nobody who ran one loses it on deploy. A Club manager's role covers it, so they get
     /// no second row; nor does anyone who already holds it. Someone who has left the Club gets it too, as their League

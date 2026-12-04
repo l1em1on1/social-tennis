@@ -210,6 +210,9 @@ public class LeagueManagersTests(AuthTestFactory factory) : IClassFixture<AuthTe
             await ProblemTypeAsync(await ada.Client.PutAsync($"/leagues/{leagueId}/managers/{mo.UserId}", null), HttpStatusCode.Conflict));
         Assert.Empty(await RolesAsync(manager, clubId, mo.UserId));
         Assert.Equal(HttpStatusCode.Forbidden, (await mo.Client.GetAsync($"/leagues/{leagueId}")).StatusCode);
+        // Nor given the League to wait for the role: made a League manager later, they still don't run it.
+        await RoleAsync(manager, clubId, mo.UserId);
+        Assert.Equal(HttpStatusCode.Forbidden, (await mo.Client.GetAsync($"/leagues/{leagueId}")).StatusCode);
         Assert.Equal(
             "no-player-in-club",
             await ProblemTypeAsync(await ada.Client.PutAsync($"/leagues/{leagueId}/managers/{stranger}", null), HttpStatusCode.Conflict));

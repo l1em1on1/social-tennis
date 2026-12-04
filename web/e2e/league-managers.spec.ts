@@ -171,15 +171,17 @@ test("a League's manager gives it to another League manager to run beside them, 
   await giveTo.selectOption({ label: helper });
   await asAdmin(`/clubs/${club}/league-managers/${helperId}`, "DELETE");
   await page.getByRole("button", { name: "Give them the league" }).click();
-  await expect(page.getByRole("alert").filter({ hasText: "That didn't save" })).toContainText("They aren't a league manager here any more");
+  const refused = page.getByRole("alert").filter({ hasText: "They aren't a league manager here any more" });
+  await expect(refused).toBeVisible();
 
-  // With the role back, they run it beside the runner, who takes it back from them.
+  // With the role back, they run it beside the runner, and the refusal no longer shows; then the runner takes it back.
   await asAdmin(`/clubs/${club}/league-managers/${helperId}`, "PUT");
-  await page.goto(leaguePath);
+  await page.reload();
   await page.getByLabel("Give this league to").selectOption({ label: helper });
   await page.getByRole("button", { name: "Give them the league" }).click();
   const managers = page.getByRole("list", { name: "Managers of this league" });
   await expect(managers).toContainText(helper);
+  await expect(refused).toHaveCount(0);
   await expect(managers).not.toContainText("@");
   await page.getByRole("button", { name: `Remove ${helper} as a manager of ${league}` }).click();
   await expect(managers).not.toContainText(helper);
