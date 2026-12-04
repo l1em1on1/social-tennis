@@ -19,7 +19,8 @@ namespace SocialTennis.Api.Features.Socials;
 /// Whoever sees the Social sees the list by name, guests included; those who run it see each name's Level, gender and
 /// Rating too, and whose gender isn't set where the Social is for one gender, never an email (ADR-0024). Each of the
 /// caller's Players in the Club comes with their reply and the limit, if any, that keeps them from replying In or Maybe.
-/// Whoever sees the week sees its draw by name too, and each of the caller's Players their rounds in it.
+/// Whoever sees the week sees its draw by name too, with each game's score where the week keeps them (PR 7), and each
+/// of the caller's Players their rounds in it. Each game says whether the caller may enter its score.
 /// </remarks>
 public static class GetSocialSession
 {
@@ -60,8 +61,9 @@ public static class GetSocialSession
             })
             .ToListAsync(cancellationToken);
         var list = await SocialList.ReadAsync(db, social, week, runs, cancellationToken);
+        var caller = new SocialDrawing.Caller(runs, yours.Select(p => p.PlayerId).ToHashSet());
         var draw = await SocialDrawing.ReadAsync(db, socialId, week.Date, cancellationToken) is { } stored
-            ? SocialDrawing.View(stored, week, list)
+            ? SocialDrawing.View(stored, week, list, caller)
             : null;
 
         return TypedResults.Ok(new GetSocialSessionResponse(

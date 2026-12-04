@@ -160,6 +160,9 @@ public partial class ManagerAccessTests(ManagerAccessTests.Factory factory) : IC
         ["DELETE /socials/{socialId}/sessions/{date}/draw"] = Policies.SocialManager,
         ["POST /socials/{socialId}/sessions/{date}/draw/rounds/{round}/swaps"] = Policies.SocialManager,
         ["PUT /socials/{socialId}/sessions/{date}/draw/places/{place}"] = Policies.SocialManager,
+        // Scores (#16, PR 7): whoever sees the Social, and the handler asks who's in the game, or runs it; a 403 otherwise.
+        ["PUT /socials/{socialId}/sessions/{date}/games/{gameId}/score"] = Policies.SocialViewer,
+        ["POST /socials/{socialId}/sessions/{date}/games"] = Policies.SocialViewer,
     };
 
     [Fact]

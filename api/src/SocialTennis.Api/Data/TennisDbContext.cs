@@ -74,6 +74,8 @@ public class TennisDbContext(DbContextOptions<TennisDbContext> options) : DbCont
 
     public DbSet<SocialGame> SocialGames => Set<SocialGame>();
 
+    public DbSet<SocialRoundPlace> SocialRoundPlaces => Set<SocialRoundPlace>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         // Socials (#15, ADR-0038). Times are time-of-day in the Club's zone: TimeOnly is Postgres's "time without time
@@ -150,9 +152,37 @@ public class TennisDbContext(DbContextOptions<TennisDbContext> options) : DbCont
                 .OnDelete(DeleteBehavior.Cascade);
             game.HasIndex(g => new { g.SocialId, g.Date, g.Round, g.Court }).IsUnique();
             game.Ignore(g => g.Singles);
-            // Doubles has a partner on both sides, singles on neither.
-            game.ToTable(table => table.HasCheckConstraint(
-                "CK_SocialGames_Sides", """("Side1Second" IS NULL) = ("Side2Second" IS NULL)"""));
+            game.Ignore(g => g.Scored);
+            game.Ignore(g => g.Winner);
+            // Postgres's own row version, xmin (Npgsql docs, "Concurrency tokens"), as a League Score's (ADR-0018).
+            game.Property(g => g.Version).IsRowVersion();
+            game.ToTable(table =>
+            {
+                // Doubles has a partner on both sides, singles on neither.
+                table.HasCheckConstraint("CK_SocialGames_Sides", """("Side1Second" IS NULL) = ("Side2Second" IS NULL)""");
+                // A score is both sides' games, or none (PR 7).
+                table.HasCheckConstraint(
+                    "CK_SocialGames_Score",
+                    $"""("Side1Games" IS NULL) = ("Side2Games" IS NULL) AND ("Side1Games" IS NULL) = ("ScoredAt" IS NULL) AND ("Side1Games" IS NULL OR ("Side1Games" BETWEEN 0 AND {SocialGame.MaxGames} AND "Side2Games" BETWEEN 0 AND {SocialGame.MaxGames}))""");
+            });
+        });
+        // Who held each place in a round with a score (PR 7): on the draw, and gone with it.
+        modelBuilder.Entity<SocialRoundPlace>(kept =>
+        {
+            kept.HasKey(k => new { k.SocialId, k.Date, k.Round, k.Place });
+            kept.HasOne(k => k.Draw).WithMany()
+                .HasForeignKey(k => new { k.SocialId, k.Date })
+                .OnDelete(DeleteBehavior.Cascade);
+            // Taken off, a name's id empties here in the database; the Player or the guest's name stays.
+            kept.HasOne(k => k.Entry).WithMany()
+                .HasForeignKey(k => k.EntryId)
+                .OnDelete(DeleteBehavior.SetNull);
+            kept.HasIndex(k => k.EntryId);
+            // Players are never deleted: a deleted User's become Former players (#116).
+            kept.HasOne(k => k.Player).WithMany().HasForeignKey(k => k.PlayerId).OnDelete(DeleteBehavior.Cascade);
+            kept.HasIndex(k => k.PlayerId);
+            kept.Property(k => k.GuestName).HasMaxLength(SocialReply.GuestNameMaxLength);
+            kept.ToTable(table => table.HasCheckConstraint("CK_SocialRoundPlaces_Guest", """("PlayerId" IS NULL OR "GuestName" IS NULL)"""));
         });
         modelBuilder.Entity<SocialManager>(manager =>
         {

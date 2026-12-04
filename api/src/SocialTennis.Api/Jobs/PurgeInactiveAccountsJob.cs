@@ -69,6 +69,10 @@ public sealed class PurgeInactiveAccountsJob(
         var forgotten = await db.SocialReplies
             .Where(r => r.GuestName != null && r.Date < weeksBefore)
             .ExecuteUpdateAsync(set => set.SetProperty(r => r.GuestName, (string?)null), cancellationToken);
+        // And where a round with a score kept who played it (#16, PR 7).
+        forgotten += await db.SocialRoundPlaces
+            .Where(k => k.GuestName != null && k.Date < weeksBefore)
+            .ExecuteUpdateAsync(set => set.SetProperty(k => k.GuestName, (string?)null), cancellationToken);
         logger.LogInformation("Forgot the names of {Forgotten} guests on Social weeks before {Before}.", forgotten, weeksBefore);
     }
 }

@@ -17,6 +17,10 @@ public sealed record DrawnGame(int Court, IReadOnlyList<int> Side1, IReadOnlyLis
 
 public sealed record DrawnRound(int Round, IReadOnlyList<DrawnGame> Games);
 
+/// <summary>A game played in the river (#16, PR 7): its court, each side's places, and the side that won, 1 or 2.</summary>
+/// <param name="Winner">None for a game with no score, or a level one: the singles court outside the river may have either.</param>
+public sealed record PlayedGame(int Court, IReadOnlyList<int> Side1, IReadOnlyList<int> Side2, int? Winner);
+
 /// <summary>
 /// Makes a week's rounds from its places (#16, ADR-0038): pure, and the same names in the same order always give the
 /// same rounds. Nobody sits out: everyone placed plays every round.
@@ -37,16 +41,40 @@ public sealed record DrawnRound(int Round, IReadOnlyList<DrawnGame> Games);
 /// <item><b>Neighbouring courts</b> does the same, keeping everyone on a court with names near their level: their
 /// places in the strength order no more than five apart (three on a court of two), names as strong as each other
 /// taking the places nearest the rest of the court, one each. So players shift between neighbouring courts.</item>
-/// <item><b>Up and down the river</b> draws round 1 only; scores make the rest (#16, PR 7).</item>
+/// <item><b>Up and down the river</b> draws round 1 only. Each round after comes from the scores of the one before
+/// (<see cref="RiverNext"/>): winners go up a court, losers go down, and pairs split.</item>
 /// <item><b>A singles court</b> beside doubles goes in turns to everyone placed who ticked "Happy to play singles",
 /// wherever they are on the list, the fewest turns first, then someone new, then the closest in strength; when it isn't
-/// their turn they play doubles (the owner, 2026-12-03, #120). In the river, round 1's goes to two who ticked by the
-/// same rule, outside the river. A week of singles only is all courts of two, by the format's rule.</item>
+/// their turn they play doubles (the owner, 2026-12-03, #120). In the river it's a court of its own, outside the river:
+/// each round's goes by the same rule, and those coming off it take the river places of those going on. A week of
+/// singles only is all courts of two, by the format's rule.</item>
 /// </list>
 /// </remarks>
 public static class SocialRounds
 {
     public static IReadOnlyList<DrawnRound> Draw(IReadOnlyList<DrawEntrant> entrants, DrawShape shape) => new Drawing(entrants, shape).Rounds();
+
+    /// <summary>
+    /// The river's next round (#16, PR 7), from the rounds played so far, the last of them with a winner on every court
+    /// of the river.
+    /// </summary>
+    /// <remarks>
+    /// <list type="bullet">
+    /// <item><b>Winners go up a court, losers go down:</b> court 1's winners stay, and so do the bottom court's losers. So
+    /// each court has two pairs: court 1 its winners and court 2's; a court in the middle the losers from above and the
+    /// winners from below; the bottom court the losers from above and its own. With one court, its winners and losers
+    /// stay. A week of singles only moves one a side the same way.</item>
+    /// <item><b>Pairs split:</b> each new side is one from each pair, the way that repeats the fewest partners, then by
+    /// the draw's rule (even games, then the fewest repeats), then the first way.</item>
+    /// <item><b>The singles court beside doubles</b> is outside the river: its next pair is by the turns rule, from
+    /// everyone who ticked. Those coming off it take the river places of those going on, the stronger the higher court.
+    /// With fewer than two who ticked holding places now, the two on it stay.</item>
+    /// </list>
+    /// </remarks>
+    /// <param name="entrants">Who holds each place now, place 1 first: an empty place is the weakest, and didn't tick.</param>
+    /// <param name="played">Each round played, first first, as its games are now (a manager's swaps included).</param>
+    public static IReadOnlyList<DrawnGame> RiverNext(IReadOnlyList<DrawEntrant> entrants, DrawShape shape, IReadOnlyList<IReadOnlyList<PlayedGame>> played) =>
+        new Drawing(entrants, shape).RiverNext(played);
 
     private sealed class Drawing
     {
@@ -182,7 +210,7 @@ public static class SocialRounds
         /// <summary>
         /// The river's round 1: by level, best on court 1, or shuffled. A singles court beside doubles goes to two who
         /// ticked it, as a first turn does in the other formats: they play on a court of their own, outside the river.
-        /// Who takes it in the rounds after comes with those rounds, from scores (PR 7).
+        /// Who takes it in the rounds after comes with those rounds, from scores (<see cref="RiverNext"/>).
         /// </summary>
         private List<DrawnGame> River()
         {
@@ -211,6 +239,104 @@ public static class SocialRounds
             }
 
             return games;
+        }
+
+        /// <summary>The river's next round, from the rounds played: see <see cref="SocialRounds.RiverNext"/>.</summary>
+        public List<DrawnGame> RiverNext(IReadOnlyList<IReadOnlyList<PlayedGame>> played)
+        {
+            var asideCourt = !AllSingles && shape.SinglesCourts == 1;
+            foreach (var round in played)
+            {
+                Record(round.Select(g => new DrawnGame(g.Court, g.Side1, g.Side2)));
+                if (asideCourt)
+                {
+                    foreach (var place in round.Where(g => g.Side1.Count == 1).SelectMany(g => g.Side1.Concat(g.Side2)))
+                    {
+                        singlesTurns[place - 1]++;
+                    }
+                }
+            }
+
+            var last = played.Count > 0 ? played[^1] : throw new ArgumentException("No round has been played.", nameof(played));
+            var river = last.Where(g => AllSingles || g.Side1.Count == 2).OrderBy(g => g.Court).ToList();
+            var courts = AllSingles ? shape.SinglesCourts : shape.DoublesCourts;
+            if (river.Count != courts || river.Any(g => g.Winner is not (1 or 2)))
+            {
+                throw new ArgumentException("Every court of the river needs a winner.", nameof(played));
+            }
+
+            int[] Side(PlayedGame game, bool won) => [.. ((game.Winner == 1) == won ? game.Side1 : game.Side2).Select(p => p - 1)];
+            var winners = river.Select(g => Side(g, won: true)).ToList();
+            var losers = river.Select(g => Side(g, won: false)).ToList();
+
+            // Each court's two pairs: the one from above (or court 1's winners), and the one from below (or the bottom
+            // court's losers).
+            var arrivals = new List<(int[] Upper, int[] Lower)>();
+            for (var c = 0; c < courts; c++)
+            {
+                var upper = c == 0 ? winners[0] : losers[c - 1];
+                var lower = courts == 1 ? losers[0] : c == 0 ? winners[1] : c == courts - 1 ? losers[c] : winners[c + 1];
+                arrivals.Add((upper, lower));
+            }
+
+            int[] singles = [];
+            if (asideCourt)
+            {
+                var on = last.Where(g => g.Side1.Count == 1).SelectMany(g => g.Side1.Concat(g.Side2)).Select(p => p - 1).ToArray();
+                if (on.Length != 2)
+                {
+                    throw new ArgumentException("The singles court beside the river needs its two.", nameof(played));
+                }
+
+                singles = order.Count(i => entrants[i].HappyToPlaySingles) >= 2 ? SinglesTurn() : on;
+                // Those coming off it take the river places of those going on, the stronger the higher court.
+                var coming = new Queue<int>(on.Where(i => !singles.Contains(i)).OrderBy(i => position[i]));
+                foreach (var side in arrivals.SelectMany(a => new[] { a.Upper, a.Lower }))
+                {
+                    for (var s = 0; s < side.Length; s++)
+                    {
+                        if (singles.Contains(side[s]))
+                        {
+                            side[s] = coming.Dequeue();
+                        }
+                    }
+                }
+            }
+
+            var games = new List<DrawnGame>();
+            for (var c = 0; c < courts; c++)
+            {
+                var (upper, lower) = arrivals[c];
+                if (AllSingles)
+                {
+                    games.Add(Game(c + 1, [upper[0], lower[0]]));
+                    continue;
+                }
+
+                // Pairs split: each side one from each pair, the way that repeats the fewest partners, then by the
+                // draw's own rule, then the first way.
+                int[] one = [upper[0], lower[0], upper[1], lower[1]];
+                int[] other = [upper[0], lower[1], upper[1], lower[0]];
+                (int, long) Key(int[] seats) => (partners[seats[0], seats[1]] + partners[seats[2], seats[3]], Cost(seats, 0));
+                games.Add(Game(c + 1, Key(other).CompareTo(Key(one)) < 0 ? other : one));
+            }
+
+            if (singles.Length == 2)
+            {
+                games.Add(Game(courts + 1, singles));
+            }
+
+            return games;
+        }
+
+        /// <summary>A game on a court from its seats, half a side: each side strongest first, the side with the strongest first.</summary>
+        private DrawnGame Game(int court, int[] seats)
+        {
+            var sides = seats.Chunk(seats.Length / 2)
+                .Select(side => side.OrderBy(i => position[i]).ToArray())
+                .OrderBy(side => position[side[0]])
+                .ToArray();
+            return new DrawnGame(court, [.. sides[0].Select(Place)], [.. sides[1].Select(Place)]);
         }
 
         /// <summary>Courts from the strongest down, in seats: a court's first two seats are a side, its last two the other.</summary>

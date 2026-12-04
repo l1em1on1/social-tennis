@@ -147,6 +147,21 @@ public static class SocialsEndpoints
             .ProducesProblem(StatusCodes.Status409Conflict)
             .WithName(nameof(GiveSocialDrawPlace));
 
+        // Scores (#16, PR 7), where the week keeps them: anyone in a game, or whoever runs the Social, which the handler
+        // asks (a 403 to anyone else who sees the Social).
+        social.MapPut("/sessions/{date:datetime}/games/{gameId:guid}/score", ScoreSocialGame.HandleAsync)
+            .RequireAuthorization(Policies.SocialViewer)
+            .ValidatesBody<ScoreSocialGameRequest, ScoreSocialGameRequest.Validator>()
+            .ProducesProblem(StatusCodes.Status409Conflict)
+            .WithName(nameof(ScoreSocialGame));
+
+        // In the river, a game added with its score, by picking its players: the same.
+        social.MapPost("/sessions/{date:datetime}/games", AddSocialGame.HandleAsync)
+            .RequireAuthorization(Policies.SocialViewer)
+            .ValidatesBody<AddSocialGameRequest, AddSocialGameRequest.Validator>()
+            .ProducesProblem(StatusCodes.Status409Conflict)
+            .WithName(nameof(AddSocialGame));
+
         return app;
     }
 }

@@ -12,8 +12,17 @@ namespace SocialTennis.Api.Features.Socials;
 /// </summary>
 internal static class SocialDrawing
 {
-    /// <summary>A draw as it's stored: its row, its places (place 1 first) and its games (round, then court).</summary>
-    internal sealed record Stored(SocialDraw Draw, IReadOnlyList<SocialDrawPlace> Places, IReadOnlyList<SocialGame> Games);
+    /// <summary>A draw as it's stored: its row, its places (place 1 first), its games (round, then court), and who held each place in a round with a score.</summary>
+    internal sealed record Stored(SocialDraw Draw, IReadOnlyList<SocialDrawPlace> Places, IReadOnlyList<SocialGame> Games, IReadOnlyList<Kept> KeptPlaces);
+
+    /// <summary>Who held a place in a round with a score (<see cref="SocialRoundPlace"/>), by name: a Player's own, or a guest's.</summary>
+    internal sealed record Kept(int Round, int Place, Guid? EntryId, Guid? PlayerId, string Name, bool Guest);
+
+    /// <summary>Who is asking, for what the draw lets them do: whether they run the Social, and their Players in its Club.</summary>
+    internal sealed record Caller(bool Runs, IReadOnlySet<Guid> PlayerIds);
+
+    /// <summary>An empty place's strength in the river's next round: the weakest, and no tick for singles.</summary>
+    private static readonly DrawEntrant Nobody = new(0, null, false);
 
     /// <summary>The week's draw, untracked; none if it hasn't been made.</summary>
     public static async Task<Stored?> ReadAsync(TennisDbContext db, Guid socialId, DateOnly date, CancellationToken cancellationToken)
@@ -33,24 +42,45 @@ internal static class SocialDrawing
             .OrderBy(g => g.Round)
             .ThenBy(g => g.Court)
             .ToListAsync(cancellationToken);
-        return new Stored(draw, places, games);
+        var kept = await db.SocialRoundPlaces.AsNoTracking()
+            .Where(k => k.SocialId == socialId && k.Date == date)
+            .Select(k => new { k.Round, k.Place, k.EntryId, k.PlayerId, PlayerName = k.Player != null ? k.Player.Name : null, k.GuestName })
+            .ToListAsync(cancellationToken);
+        return new Stored(
+            draw,
+            places,
+            games,
+            [.. kept.Select(k => new Kept(
+                k.Round, k.Place, k.EntryId, k.PlayerId, k.PlayerName ?? k.GuestName ?? SocialReply.ForgottenGuestName, k.PlayerId is null))]);
     }
 
     /// <summary>
-    /// The draw as the week's answer gives it: each place by the name on the list that holds it, or empty, and against
-    /// the list's places now, whether it's out of date, and who's now in or out.
+    /// The draw as the week's answer gives it: each place by the name on the list that holds it, or empty, except in a
+    /// round with a score, which keeps who played it; each game's score, and whether the caller may enter it; and
+    /// against the list's places now, whether it's out of date, and who's now in or out.
     /// </summary>
-    public static SocialSessionDraw View(Stored stored, SocialWeek week, SocialSessionList list)
+    public static SocialSessionDraw View(Stored stored, SocialWeek week, SocialSessionList list, Caller caller)
     {
         var ins = list.Playing.Concat(list.Waiting).ToDictionary(e => e.Id);
         var holders = stored.Places.ToDictionary(p => p.Place, p => p.EntryId);
+        var kept = stored.KeptPlaces.GroupBy(k => k.Round).ToDictionary(r => r.Key, r => r.ToDictionary(k => k.Place));
 
-        SocialGamePlace PlaceOf(int place) =>
+        static SocialGamePlace Empty(int place) => new(place, null, null, null, Guest: false, Empty: true);
+
+        SocialGamePlace Now(int place) =>
             holders.GetValueOrDefault(place) is { } id && ins.TryGetValue(id, out var entry)
                 ? new SocialGamePlace(place, entry.Id, entry.PlayerId, entry.Name, entry.Guest, Empty: false)
-                : new SocialGamePlace(place, null, null, null, Guest: false, Empty: true);
+                : Empty(place);
 
-        IReadOnlyList<SocialGamePlace> Side(int first, int? second) => second is { } partner ? [PlaceOf(first), PlaceOf(partner)] : [PlaceOf(first)];
+        SocialGamePlace PlaceOf(int round, int place) =>
+            !kept.TryGetValue(round, out var played) ? Now(place)
+            : played.TryGetValue(place, out var held) ? new SocialGamePlace(place, held.EntryId, held.PlayerId, held.Name, held.Guest, Empty: false)
+            : Empty(place);
+
+        IReadOnlyList<SocialGamePlace> Side(int round, int first, int? second) =>
+            second is { } partner ? [PlaceOf(round, first), PlaceOf(round, partner)] : [PlaceOf(round, first)];
+
+        var scoring = ScoringClosed(week) is null;
 
         // Each court by the name the week gives it now (#120): names aren't kept with the draw, so renaming a court needs
         // no new draw.
@@ -60,9 +90,16 @@ internal static class SocialDrawing
             .Select(round => new SocialDrawRound(
                 round.Key,
                 week.Settings.StartTime.AddMinutes((round.Key - 1) * week.RoundMinutes),
-                [.. round.Select(g => new SocialDrawGame(
-                    g.Court, names.Of(g.Court), g.Singles, Side(g.Side1First, g.Side1Second), Side(g.Side2First, g.Side2Second)))]))
+                [.. round.Select(g =>
+                {
+                    var (side1, side2) = (Side(g.Round, g.Side1First, g.Side1Second), Side(g.Round, g.Side2First, g.Side2Second));
+                    var theirs = side1.Concat(side2).Any(p => p.PlayerId is { } id && caller.PlayerIds.Contains(id));
+                    return new SocialDrawGame(
+                        g.Id, g.Court, names.Of(g.Court), g.Singles, side1, side2, ScoreOf(g), scoring && (caller.Runs || theirs));
+                })],
+                kept.ContainsKey(round.Key) || round.Any(g => g.Scored)))
             .ToList();
+        var places = stored.Places.Select(p => Now(p.Place)).ToList();
         var draw = stored.Draw;
         var outOfDate = draw.OutOfDate(
             week.Settings,
@@ -70,6 +107,7 @@ internal static class SocialDrawing
             new SocialPlaces(list.Playing.Count, list.DoublesCourts, list.SinglesCourts),
             ins.Count);
         var held = stored.Places.Where(p => p.EntryId is not null).Select(p => p.EntryId!.Value).ToHashSet();
+        var inDraw = places.Any(p => p.PlayerId is { } id && caller.PlayerIds.Contains(id));
         return new SocialSessionDraw(
             draw.Format,
             draw.RiverStart,
@@ -77,11 +115,16 @@ internal static class SocialDrawing
             draw.DoublesCourts,
             draw.SinglesCourts,
             draw.MadeAt,
+            places,
             rounds,
             outOfDate,
             outOfDate ? [.. list.Playing.Where(e => !held.Contains(e.Id))] : [],
-            outOfDate ? [.. list.Waiting.Where(e => held.Contains(e.Id))] : []);
+            outOfDate ? [.. list.Waiting.Where(e => held.Contains(e.Id))] : [],
+            draw.Format == SocialFormat.UpAndDownTheRiver && scoring && (caller.Runs || inDraw));
     }
+
+    private static SocialGameScore? ScoreOf(SocialGame game) =>
+        game.Scored ? new SocialGameScore(game.Side1Games!.Value, game.Side2Games!.Value, game.Version) : null;
 
     /// <summary>A Player's rounds in the draw: none if it isn't made, or they hold no place in it.</summary>
     public static IReadOnlyList<SocialPlayerRound> RoundsOf(SocialSessionDraw? draw, Guid playerId)
@@ -91,24 +134,59 @@ internal static class SocialDrawing
         {
             foreach (var game in round.Games)
             {
-                foreach (var (side, other) in new[] { (game.Side1, game.Side2), (game.Side2, game.Side1) })
+                foreach (var (number, side, other) in new[] { (1, game.Side1, game.Side2), (2, game.Side2, game.Side1) })
                 {
                     if (side.FirstOrDefault(p => p.PlayerId == playerId) is { } own)
                     {
                         rounds.Add(new SocialPlayerRound(
                             round.Round,
+                            game.Id,
                             round.StartTime,
                             game.Court,
                             game.CourtName,
                             game.Singles,
+                            number,
                             side.FirstOrDefault(p => p.Place != own.Place),
-                            other));
+                            other,
+                            game.Score,
+                            game.CanScore));
                     }
                 }
             }
         }
 
         return rounds;
+    }
+
+    /// <summary>
+    /// Each place's holder as a name to draw (#16): its Rating (a guest's own), Level and singles tick, in the order
+    /// given; an empty place as <see cref="Nobody"/>. The one read of strength for the draw, made or carried on.
+    /// </summary>
+    public static async Task<List<DrawEntrant>> EntrantsAsync(TennisDbContext db, IReadOnlyList<Guid?> entryIds, CancellationToken cancellationToken)
+    {
+        var ids = entryIds.OfType<Guid>().ToList();
+        var names = await db.SocialReplies.AsNoTracking()
+            .Where(r => ids.Contains(r.Id))
+            // A guest has no Player: their own Rating, and no Level. A Player's Level is the one in the Social's Club (#340),
+            // none if they've left it since.
+            .Select(r => new
+            {
+                r.Id,
+                r.HappyToPlaySingles,
+                r.GuestRating,
+                Rating = (int?)r.Player!.Rating,
+                Level = db.ClubMemberships
+                    .Where(m => m.PlayerId == r.PlayerId && db.Socials.Any(s => s.Id == r.SocialId && s.ClubId == m.ClubId))
+                    .Select(m => m.Level)
+                    .FirstOrDefault(),
+            })
+            .ToDictionaryAsync(r => r.Id, cancellationToken);
+        return
+        [
+            .. entryIds.Select(id => id is { } entry && names.TryGetValue(entry, out var name)
+                ? new DrawEntrant(name.Rating ?? name.GuestRating ?? Player.DefaultRating, name.Level, name.HappyToPlaySingles)
+                : Nobody),
+        ];
     }
 
     /// <summary>
@@ -125,19 +203,7 @@ internal static class SocialDrawing
             .OrderBy(r => r.Position)
             .ThenBy(r => r.RepliedAt)
             .ThenBy(r => r.Id)
-            // A guest has no Player: their own Rating, and no Level. A Player's Level is the one in the Social's Club (#340),
-            // none if they've left it since.
-            .Select(r => new
-            {
-                r.Id,
-                r.HappyToPlaySingles,
-                r.GuestRating,
-                Rating = (int?)r.Player!.Rating,
-                Level = db.ClubMemberships
-                    .Where(m => m.PlayerId == r.PlayerId && m.ClubId == social.ClubId)
-                    .Select(m => m.Level)
-                    .FirstOrDefault(),
-            })
+            .Select(r => new { r.Id, r.HappyToPlaySingles })
             .ToListAsync(cancellationToken);
         var settings = week.Settings;
         var places = SocialPlaces.Of(settings.Singles, settings.Courts, [.. ins.Select(i => i.HappyToPlaySingles)]);
@@ -157,11 +223,11 @@ internal static class SocialDrawing
             places.DoublesCourts,
             places.SinglesCourts,
             SocialDraw.SeedOf(social.Id, week.Date));
-        var rounds = SocialRounds.Draw(
-            [.. placed.Select(p => new DrawEntrant(p.Rating ?? p.GuestRating ?? Player.DefaultRating, p.Level, p.HappyToPlaySingles))],
-            shape);
+        var rounds = SocialRounds.Draw(await EntrantsAsync(db, [.. placed.Select(p => (Guid?)p.Id)], cancellationToken), shape);
 
+        // Made only before the week starts, so nothing has a score yet; whatever was kept goes with the rest.
         await db.SocialGames.Where(g => g.SocialId == social.Id && g.Date == week.Date).ExecuteDeleteAsync(cancellationToken);
+        await db.SocialRoundPlaces.Where(k => k.SocialId == social.Id && k.Date == week.Date).ExecuteDeleteAsync(cancellationToken);
         await db.SocialDrawPlaces.Where(p => p.SocialId == social.Id && p.Date == week.Date).ExecuteDeleteAsync(cancellationToken);
         var draw = await db.SocialDraws.SingleOrDefaultAsync(d => d.SocialId == social.Id && d.Date == week.Date, cancellationToken);
         if (draw is null)
@@ -186,25 +252,16 @@ internal static class SocialDrawing
             Place = i + 1,
             EntryId = p.Id,
         }));
-        db.SocialGames.AddRange(rounds.SelectMany(round => round.Games.Select(game => new SocialGame
-        {
-            Id = Guid.NewGuid(),
-            SocialId = social.Id,
-            Date = week.Date,
-            Round = round.Round,
-            Court = game.Court,
-            Side1First = game.Side1[0],
-            Side1Second = game.Side1.Count > 1 ? game.Side1[1] : null,
-            Side2First = game.Side2[0],
-            Side2Second = game.Side2.Count > 1 ? game.Side2[1] : null,
-        })));
+        db.SocialGames.AddRange(rounds.SelectMany(round => round.Games.Select(game =>
+            NewGame(social.Id, week.Date, round.Round, game.Court, game.Side1, game.Side2))));
         return null;
     }
 
     /// <summary>
     /// After a change to the week's list, already saved: the draw's places follow it (<see cref="SocialDraw.Follow"/>),
-    /// so someone leaving hands theirs to the next one waiting, in every round. Nothing if no draw is made. Read and
-    /// written past the change tracker, so it holds when one context deletes several accounts, as the retention job does.
+    /// so someone leaving hands theirs to the next one waiting, in every round still to score; a round with a score
+    /// keeps who played it (<see cref="KeepRoundAsync"/>). Nothing if no draw is made. Read and written past the change
+    /// tracker, so it holds when one context deletes several accounts, as the retention job does.
     /// </summary>
     public static async Task FollowAsync(TennisDbContext db, Guid socialId, DateOnly date, CancellationToken cancellationToken)
     {
@@ -243,6 +300,158 @@ internal static class SocialDrawing
             }
         }
     }
+
+    /// <summary>
+    /// Who holds each place in a round, by place: those who played it once it has a score, or who hold the places now.
+    /// A place nobody holds isn't there.
+    /// </summary>
+    public static async Task<Dictionary<int, (Guid? EntryId, Guid? PlayerId)>> HoldersAsync(
+        TennisDbContext db, Guid socialId, DateOnly date, int round, CancellationToken cancellationToken)
+    {
+        var kept = await db.SocialRoundPlaces.AsNoTracking()
+            .Where(k => k.SocialId == socialId && k.Date == date && k.Round == round)
+            .Select(k => new { k.Place, k.EntryId, k.PlayerId })
+            .ToListAsync(cancellationToken);
+        if (kept.Count > 0)
+        {
+            return kept.ToDictionary(k => k.Place, k => (k.EntryId, k.PlayerId));
+        }
+
+        var now = await db.SocialDrawPlaces.AsNoTracking()
+            .Where(p => p.SocialId == socialId && p.Date == date && p.EntryId != null)
+            .Select(p => new { p.Place, p.EntryId, p.Entry!.PlayerId })
+            .ToListAsync(cancellationToken);
+        return now.ToDictionary(p => p.Place, p => (p.EntryId, p.PlayerId));
+    }
+
+    /// <summary>
+    /// A round's first score (PR 7): its names are kept as they hold its places now, so a change to the list after it
+    /// leaves it as it was played. The Player, or a guest's name, is kept as well as the name's id, since taking someone
+    /// off deletes that. Nothing if it's kept already. Added to the context, to save with the score.
+    /// </summary>
+    public static async Task KeepRoundAsync(TennisDbContext db, Guid socialId, DateOnly date, int round, CancellationToken cancellationToken)
+    {
+        if (await db.SocialRoundPlaces.AnyAsync(k => k.SocialId == socialId && k.Date == date && k.Round == round, cancellationToken))
+        {
+            return;
+        }
+
+        var held = await db.SocialDrawPlaces.AsNoTracking()
+            .Where(p => p.SocialId == socialId && p.Date == date && p.EntryId != null)
+            .Select(p => new { p.Place, p.EntryId, p.Entry!.PlayerId, p.Entry.GuestName })
+            .ToListAsync(cancellationToken);
+        db.SocialRoundPlaces.AddRange(held.Select(h => new SocialRoundPlace
+        {
+            SocialId = socialId,
+            Date = date,
+            Round = round,
+            Place = h.Place,
+            EntryId = h.EntryId,
+            PlayerId = h.PlayerId,
+            GuestName = h.GuestName,
+        }));
+    }
+
+    /// <summary>
+    /// Up and down the river (#16, PR 7), after a score in a round, already saved: once every court of the river has a
+    /// winner, and every place a game, the next round is worked out from them (<see cref="SocialRounds.RiverNext"/>).
+    /// A next round with a score is left as it was played. One already worked out is worked out again only when the
+    /// score changed a winner (<paramref name="winnerChanged"/>), so a manager's swaps in it stay otherwise; and goes if
+    /// the round is no longer whole (a game added in place of two).
+    /// </summary>
+    public static async Task AdvanceRiverAsync(
+        TennisDbContext db, SocialDraw draw, int round, bool winnerChanged, CancellationToken cancellationToken)
+    {
+        if (draw.Format != SocialFormat.UpAndDownTheRiver || round >= draw.Rounds)
+        {
+            return;
+        }
+
+        var week = db.SocialGames.Where(g => g.SocialId == draw.SocialId && g.Date == draw.Date);
+        var games = await week.AsNoTracking().Where(g => g.Round <= round + 1).ToListAsync(cancellationToken);
+        var next = games.Where(g => g.Round == round + 1).ToList();
+        if (next.Any(g => g.Scored) || (next.Count > 0 && !winnerChanged))
+        {
+            return;
+        }
+
+        var holders = await db.SocialDrawPlaces.AsNoTracking()
+            .Where(p => p.SocialId == draw.SocialId && p.Date == draw.Date)
+            .OrderBy(p => p.Place)
+            .Select(p => p.EntryId)
+            .ToListAsync(cancellationToken);
+        var played = Enumerable.Range(1, round)
+            .Select(r => (IReadOnlyList<PlayedGame>)[.. games.Where(g => g.Round == r).OrderBy(g => g.Court).Select(PlayedOf)])
+            .ToList();
+        await week.Where(g => g.Round == round + 1).ExecuteDeleteAsync(cancellationToken);
+        if (!Whole(draw, holders.Count, played[^1]))
+        {
+            return;
+        }
+
+        var shape = new DrawShape(draw.Format, draw.RiverStart, draw.Rounds, draw.DoublesCourts, draw.SinglesCourts, draw.Seed);
+        var worked = SocialRounds.RiverNext(await EntrantsAsync(db, holders, cancellationToken), shape, played);
+        db.SocialGames.AddRange(worked.Select(game => NewGame(draw.SocialId, draw.Date, round + 1, game.Court, game.Side1, game.Side2)));
+        await db.SaveChangesAsync(cancellationToken);
+    }
+
+    /// <summary>A game for the draw, from its court and its sides' places.</summary>
+    public static SocialGame NewGame(Guid socialId, DateOnly date, int round, int court, IReadOnlyList<int> side1, IReadOnlyList<int> side2) => new()
+    {
+        Id = Guid.NewGuid(),
+        SocialId = socialId,
+        Date = date,
+        Round = round,
+        Court = court,
+        Side1First = side1[0],
+        Side1Second = side1.Count > 1 ? side1[1] : null,
+        Side2First = side2[0],
+        Side2Second = side2.Count > 1 ? side2[1] : null,
+    };
+
+    /// <summary>The river's courts: its doubles courts, or on a week of singles only, its singles courts.</summary>
+    public static int RiverCourts(SocialDraw draw) => draw.DoublesCourts > 0 ? draw.DoublesCourts : draw.SinglesCourts;
+
+    /// <summary>Whether a game is on a court of the river, and not the singles court beside it.</summary>
+    public static bool InTheRiver(SocialDraw draw, int court) =>
+        draw.Format == SocialFormat.UpAndDownTheRiver && court <= RiverCourts(draw);
+
+    private static PlayedGame PlayedOf(SocialGame game)
+    {
+        var (side1, side2) = game.Sides();
+        return new PlayedGame(game.Court, side1, side2, game.Winner is 1 or 2 ? game.Winner : null);
+    }
+
+    /// <summary>A round the next can come from: a winner on each court of the river, and every place in one game of it.</summary>
+    private static bool Whole(SocialDraw draw, int places, IReadOnlyList<PlayedGame> round)
+    {
+        var courts = RiverCourts(draw);
+        var river = round.Where(g => g.Court <= courts).ToList();
+        var seated = round.SelectMany(g => g.Side1.Concat(g.Side2)).ToList();
+        return river.Select(g => g.Court).Order().SequenceEqual(Enumerable.Range(1, courts))
+            && river.All(g => g.Winner is 1 or 2)
+            && seated.Count == places
+            && seated.Distinct().Count() == places;
+    }
+
+    /// <summary>
+    /// Why a game's score can't be entered now (PR 7): only where the week keeps scores, during or after the session,
+    /// and not on a week that's off. A Social that has ended keeps its weeks played, and their scores can still go in.
+    /// </summary>
+    public static ProblemHttpResult? ScoringClosed(SocialWeek week) => week.Status switch
+    {
+        SocialSessionStatus.Cancelled => Refused("session-off", "This week's social is off, so there's nothing to score."),
+        _ when !week.KeepScores => Refused("no-scores", "This week doesn't keep scores."),
+        SocialSessionStatus.Started or SocialSessionStatus.Ended => null,
+        _ => Refused("session-not-started", "This week hasn't started yet, so there's nothing to score."),
+    };
+
+    /// <summary>The caller's Players who are members of the Social's Club: who they may enter a score as.</summary>
+    public static async Task<HashSet<Guid>> PlayersOfAsync(TennisDbContext db, Guid clubId, Guid userId, CancellationToken cancellationToken) =>
+        [.. await db.ClubMemberships
+            .Where(m => m.ClubId == clubId && m.Status == ClubMembershipStatus.Active && m.Player.UserId == userId)
+            .Select(m => m.PlayerId)
+            .ToListAsync(cancellationToken)];
 
     /// <summary>Why the draw can't be made now: as for replies, only while the week is open, before it starts.</summary>
     public static ProblemHttpResult? MakeClosed(SocialSchedule schedule, SocialWeek week) =>
