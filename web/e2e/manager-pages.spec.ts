@@ -118,11 +118,21 @@ test("a Social's weeks to come on its own day, from fixed data", async ({ page }
   await expect(page.getByRole("heading", { name: "Weeks to come (5)" })).toBeVisible();
 });
 
+/** The names on a week's list, as its managers plan it (#343): one list, in order, each marked "waiting" when it is. */
+const listed = (page: Page) => page.getByRole("list", { name: "On the list" }).getByRole("listitem");
+
+/** Opens a name's ⋯ on a week's list, which shows its up, down and "Take off" (#343). */
+async function moreFor(page: Page, name: string) {
+  const more = page.getByRole("button", { name: `Move or take off ${name}` });
+  await more.click();
+  await expect(more).toHaveAttribute("aria-expanded", "true");
+}
+
 /** The open week's list, as its managers see it (#15): one court this week, so four play, two wait, with a Maybe. */
 async function expectOpenWeek(page: Page) {
   await expect(page.getByRole("heading", { name: "Thursday 26 November 2026", level: 1 })).toBeVisible();
-  await expect(page.getByRole("list", { name: "Playing" }).getByRole("listitem")).toHaveCount(4);
-  await expect(page.getByRole("list", { name: "Waiting" }).getByRole("listitem")).toHaveCount(2);
+  await expect(listed(page)).toHaveCount(6);
+  await expect(listed(page).filter({ hasText: "waiting" })).toHaveText([/Ella Grant/, /Chris Lee/]);
   await expect(page.getByRole("list", { name: "Maybes" }).getByRole("listitem")).toHaveCount(1);
 }
 
@@ -132,24 +142,56 @@ test("an open week's list, from fixed data", async ({ page }, testInfo) => {
   await page.goto(`/manage/socials/${FIXTURE_SOCIAL_ID}/weeks/${FIXTURE_OPEN_WEEK}`);
 
   await expectOpenWeek(page);
-  await expect(page.getByRole("list", { name: "Playing" }).getByRole("listitem").nth(3)).toContainText("Pat Visitor");
-  await expect(page.getByText("Level 4 · Male · Rating 1")).toBeVisible();
+  // The week on a line, and how it stands at a glance (#343, the owner's M3).
+  await expect(page.getByText("Open · 1 court · Full redraw")).toBeVisible();
+  await expect(page.getByRole("list", { name: "This week at a glance" }).getByRole("listitem")).toHaveText([
+    "Open",
+    "1 court · 4 rounds",
+    "4 in the draw",
+    "2 waiting",
+  ]);
+  await expect(listed(page).nth(3)).toContainText("Pat Visitor");
+  await expect(page.getByText("L4 · M · R1", { exact: true })).toBeVisible();
   await expect(page.getByText("Just court 3 this week: the juniors have the rest.")).toBeVisible();
-  // Its draw (#16): each name a toggle to swap, those not in it to give a place to, and the list saying it follows.
+  // Its draw (#16), round by round, a card a court: each name a toggle to swap, those not in it to give a place to.
+  await expect(page.getByRole("heading", { name: "Round 1 · 19:00" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Pat Visitor Guest, round 1, Astro 3" })).toHaveAttribute("aria-pressed", "false");
   await expect(page.getByRole("list", { name: "Not in the draw" }).getByRole("button")).toHaveText(["Ella Grant", "Chris Lee"]);
   await expect(page.getByRole("button", { name: "Make the draw again" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Take the draw away" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: /^Playing \(4\)/ })).toContainText("in the draw, on 1 doubles court");
+  await expect(page.getByText("· in the draw, on 1 doubles court", { exact: true })).toBeVisible();
   await expect(page.getByText(/^The draw follows the list/)).toBeVisible();
-  // Its manager adds a member not In yet, or a guest.
-  await expect(page.getByLabel("A member")).toContainText("Sam Morgan (alex.morgan@example.com)");
-  await expect(page.getByRole("button", { name: "Add the guest" })).toBeVisible();
   await expectButtonsApart(page, "an open week's page");
   // Names have the row's space beside its buttons: no word is broken (#255).
-  await expectWordsWhole(page.getByRole("list", { name: "Playing" }).getByRole("listitem").locator("p"));
+  await expectWordsWhole(listed(page).locator("p"));
   await expectPhoneWidth(page, "an open week's page");
   await expectNoSeriousA11yViolations(page);
+
+  // "Change ⋯" shows the week's settings and what can change, under its line.
+  await page.getByRole("button", { name: "Change" }).click();
+  await expect(page.getByRole("link", { name: "Change this week" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Cancel this week" })).toBeVisible();
+  // A name's ⋯ shows its moves and "Take off".
+  await moreFor(page, "Ella Grant");
+  await expect(page.getByRole("button", { name: "Move Ella Grant up" })).toBeEnabled();
+  await expect(page.getByRole("button", { name: "Take off Ella Grant", exact: true })).toBeVisible();
+  await expectButtonsApart(page, "an open week's page, with its week and a name open");
+  await expectNoSeriousA11yViolations(page);
+
+  // One button adds a member not In yet, or a guest, in a sheet.
+  await page.getByRole("button", { name: "Add a member or a guest" }).click();
+  const adding = page.getByRole("dialog", { name: "Add to the list" });
+  await expect(adding.getByLabel("A member")).toContainText("Sam Morgan (alex.morgan@example.com)");
+  await expect(adding.getByRole("button", { name: "Add the guest" })).toBeVisible();
+  await expectButtonsApart(page, "the sheet to add to a week's list");
+  await expectNoSeriousA11yViolations(page);
+  await adding.getByRole("button", { name: "Close" }).click();
+  await expect(adding).toBeHidden();
+  // Closed again, so the snapshot shows the page at rest.
+  await page.getByRole("button", { name: "Move or take off Ella Grant" }).click();
+  await expect(page.getByRole("button", { name: "Move Ella Grant up" })).toBeHidden();
+  await page.getByRole("button", { name: "Change" }).click();
+  await expect(page.getByRole("link", { name: "Change this week" })).toBeHidden();
 });
 
 test("an open week, after a move the list changed under, from fixed data", async ({ page }, testInfo) => {
@@ -178,12 +220,12 @@ test("a week under way, as its Social manager, from fixed data", async ({ page }
   await expect(
     page.getByText("It's under way, so replies are closed. You can still swap names in the draw, and change the list below."),
   ).toBeVisible();
+  // Its settings stay once it's started: "Details", not "Change" (#343).
+  await expect(page.getByRole("button", { name: "Details" })).toBeVisible();
   // For women: Sam's gender isn't set, which its managers see.
-  await expect(page.getByRole("list", { name: "Playing" }).getByRole("listitem").nth(3)).toContainText("Gender not set");
+  await expect(listed(page).nth(3)).toContainText("Gender not set");
   // Its managers change the list on the night too, until the week ends (#120): a late arrival, or someone who can't stay.
-  await expect(page.getByRole("button", { name: "Take off Alex Morgan" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Move Alex Morgan down" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Add to the list" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Add a member or a guest" })).toBeVisible();
   // The river's round 1, by level (#16): its names swap on the night, but it isn't made again.
   await expect(page.getByText("Up and down the river, by level · round 1 of 6 · 1 doubles court")).toBeVisible();
   await expect(page.getByRole("button", { name: "Alex Morgan, round 1, court 1" })).toBeVisible();
@@ -192,6 +234,12 @@ test("a week under way, as its Social manager, from fixed data", async ({ page }
   await expectButtonsApart(page, "a week under way, with its draw");
   await expectPhoneWidth(page, "a week under way, with its draw");
   await expectNoSeriousA11yViolations(page);
+
+  await moreFor(page, "Alex Morgan");
+  await expect(page.getByRole("button", { name: "Take off Alex Morgan", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Move Alex Morgan down" })).toBeVisible();
+  await page.getByRole("button", { name: "Move or take off Alex Morgan" }).click();
+  await expect(page.getByRole("button", { name: "Move Alex Morgan down" })).toBeHidden();
 });
 
 test("a week whose draw has a place empty, from fixed data", async ({ page }, testInfo) => {
@@ -203,10 +251,12 @@ test("a week whose draw has a place empty, from fixed data", async ({ page }, te
   await expect(page.getByRole("heading", { name: "Thursday 10 December 2026", level: 1 })).toBeVisible();
   await expect(page.getByText("A place is empty in every round: nobody's waiting to take it. Whoever's in next fills it.")).toBeVisible();
   await expect(page.getByRole("button", { name: "Empty place: nobody's waiting, round 1, Astro 4" })).toBeVisible();
+  await expect(page.getByRole("list", { name: "This week at a glance" })).toContainText("1 empty");
   await expect(page.getByRole("list", { name: "Not in the draw" })).toHaveCount(0);
   // The list's line is the draw's: all seven play, though the courts' cut would fill one court.
-  await expect(page.getByRole("heading", { name: /^Playing \(7\)/ })).toContainText("in the draw, on 2 doubles courts, a place empty");
-  await expect(page.getByRole("list", { name: "Waiting" })).toHaveCount(0);
+  await expect(page.getByText("7 playing")).toBeVisible();
+  await expect(page.getByText("· in the draw, on 2 doubles courts, a place empty")).toBeVisible();
+  await expect(listed(page).filter({ hasText: "waiting" })).toHaveCount(0);
   await expectButtonsApart(page, "a week whose draw has a place empty");
   await expectPhoneWidth(page, "a week whose draw has a place empty");
   await expectNoSeriousA11yViolations(page);
@@ -225,7 +275,8 @@ test("a week whose draw is out of date, from fixed data", async ({ page }, testI
   await expect(page.getByText("Astro 4 · singles").first()).toBeVisible();
   await expect(page.getByRole("button", { name: "Make the draw again" })).toBeVisible();
   // The list's line is still the draw's until it's made again: Ella and Chris play.
-  await expect(page.getByRole("heading", { name: /^Playing \(6\)/ })).toContainText("in the draw, on 1 doubles court and a singles court");
+  await expect(page.getByText("6 playing")).toBeVisible();
+  await expect(page.getByText("· in the draw, on 1 doubles court and a singles court")).toBeVisible();
   await expectButtonsApart(page, "a week whose draw is out of date");
   await expectPhoneWidth(page, "a week whose draw is out of date");
   await expectNoSeriousA11yViolations(page);
@@ -237,11 +288,15 @@ test("a cancelled week, from fixed data", async ({ page }, testInfo) => {
   await page.goto(`/manage/socials/${FIXTURE_SOCIAL_ID}/weeks/${FIXTURE_CANCELLED_WEEK}`);
 
   await expect(page.getByRole("heading", { name: "Thursday 3 December 2026", level: 1 })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Bring it back" })).toBeVisible();
   await expect(page.getByText("Off for the club's Christmas party.")).toBeVisible();
   await expect(page.getByText("Nobody's in yet.")).toBeVisible();
   await expectButtonsApart(page, "a cancelled week's page");
   await expectNoSeriousA11yViolations(page);
+  await page.getByRole("button", { name: "Change" }).click();
+  await expect(page.getByRole("button", { name: "Bring it back" })).toBeVisible();
+  await expectButtonsApart(page, "a cancelled week's page, with its week open");
+  await page.getByRole("button", { name: "Change" }).click();
+  await expect(page.getByRole("button", { name: "Bring it back" })).toBeHidden();
 });
 
 test("a League's Manager page, from fixed data", async ({ page }, testInfo) => {

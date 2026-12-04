@@ -320,15 +320,6 @@ export const nameInDraw = (place: DrawPlace) => (place.empty || !place.name ? "a
 /** "Jo Bennett and Nia Brooks", "Jo, Nia and Alex": names as a sentence says them. */
 export const andList = (names: string[]) => new Intl.ListFormat("en-GB", { type: "conjunction" }).format(names);
 
-/**
- * One of a Player's games in a draw (#16), as they'd say it: "With Jo Bennett, against Nia Brooks and Pat Visitor",
- * or in singles "Against Chris Lee".
- */
-export function describeGame(round: Pick<PlayerRound, "partner" | "opponents">): string {
-  const against = `against ${andList(round.opponents.map(nameInDraw))}`;
-  return round.partner ? `With ${nameInDraw(round.partner)}, ${against}` : `A${against.slice(1)}`;
-}
-
 /** The week as a draw made now would see it: its format and times. */
 type DrawnWeek = { format: SocialFormat; riverStart: RiverStart | null; startTime: string; endTime: string; roundMinutes: number | string };
 

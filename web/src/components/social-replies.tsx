@@ -9,23 +9,18 @@ import { cx } from "@/lib/cx";
 import {
   REPLIES_CLOSED,
   SOCIAL_ANSWERS,
-  SOCIAL_FORMATS,
-  courtLabel,
-  describeGame,
   describeKeptOut,
   describePlace,
   keptOutLabel,
   isOver,
   notEnoughIn,
   placeOf,
-  type PlayerRound,
   type SocialAnswer,
   type SocialDraw,
   type SocialGender,
   type SocialSingles,
   type SocialWeekStatus,
 } from "@/lib/social";
-import { hhmm } from "@/lib/times";
 
 type Schemas = components["schemas"];
 type YourPlayer = Schemas["SocialSessionPlayer"];
@@ -55,32 +50,8 @@ function ReplyFields({ socialId, date, playerId }: { socialId: string; date: str
 }
 
 /**
- * A Player's rounds in the week's draw (#16): each round's time and court, by the name its managers gave it (#120), and
- * who they play with and against. In the river only round 1 is drawn, so it says how the rest go.
- */
-function PlayerRounds({ name, rounds, river }: { name: string; rounds: PlayerRound[]; river: boolean }) {
-  return (
-    <div className="flex flex-col gap-1">
-      <h4 className="text-sm font-semibold">Your rounds</h4>
-      <ol aria-label={`${name}'s rounds`} className="flex flex-col divide-y divide-border text-sm">
-        {rounds.map((round) => (
-          <li key={Number(round.round)} className="py-1.5">
-            <p className="font-medium break-words">
-              Round {Number(round.round)} · {hhmm(round.startTime)} · {courtLabel(round)}
-              {round.singles && " · singles"}
-            </p>
-            <p className="break-words text-fg-muted">{describeGame(round)}</p>
-          </li>
-        ))}
-      </ol>
-      {river && <p className="text-sm text-fg-muted">{SOCIAL_FORMATS.find((format) => format.value === "UpAndDownTheRiver")?.rule}</p>}
-    </div>
-  );
-}
-
-/**
- * One of the member's Players on a week (#15): where they stand, their rounds once the draw's made (#16), and their
- * reply while the week is open. A Player a
+ * One of the member's Players on a week (#15): where they stand, and their reply while the week is open. Their rounds,
+ * once the draw's made, are their night's cards in the draw (#343). A Player a
  * limit keeps out sees who the Social is for, and can't say In or Maybe. One who has an answer already (a manager added
  * them) may send it again, with the singles tick, or drop out, and then only a manager can put them back (#330; #332
  * review).
@@ -130,10 +101,6 @@ function PlayerReply({
       {place.kind === "filling" && (status === "Open" || status === "Started") && (
         <p className="text-sm text-fg-muted">{notEnoughIn(singles, isOver(status))}</p>
       )}
-      {/* A week that's off has no games, though its draw is kept for its coming back. */}
-      {draw && place.kind === "playing" && status !== "Cancelled" && (
-        <PlayerRounds name={player.name} rounds={player.rounds} river={draw.format === "UpAndDownTheRiver"} />
-      )}
       {kept && (
         <p className="text-sm">
           {describeKeptOut(kept, limits)}
@@ -177,8 +144,8 @@ function PlayerReply({
 
 /**
  * The member's replies to a week (#15), one for each of their Players in the Club: In, Maybe or Out, the singles tick
- * where singles are allowed, and where each stands now ("You're playing", "Waiting: 3rd", "Maybe"), with their rounds
- * once the draw's made (#16). Replies are taken while the week is open, until it starts; otherwise it says why not, and
+ * where singles are allowed, and where each stands now ("You're playing", "Waiting: 3rd", "Maybe"), from the
+ * draw once it's made (#16). Replies are taken while the week is open, until it starts; otherwise it says why not, and
  * each Player's answer stays shown.
  */
 export function SocialReplies({

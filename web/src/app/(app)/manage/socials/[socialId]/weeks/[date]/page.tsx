@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { SocialDrawCard } from "@/components/social-draw-card";
-import { SocialList } from "@/components/social-list";
 import { SocialListAdd } from "@/components/social-list-add";
-import { SocialWeekActions } from "@/components/social-week-actions";
-import { SocialWeekCard } from "@/components/social-week-card";
+import { SocialListPlanner } from "@/components/social-list-planner";
+import { SocialWeekSummary } from "@/components/social-week-summary";
 import { ButtonLink } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { Icon } from "@/components/ui/icons";
 import { ErrorState } from "@/components/ui/states";
 import { apiWithSession } from "@/lib/api/server";
 import { isId } from "@/lib/ids";
@@ -26,11 +26,12 @@ const FORM_REFUSALS: Record<string, { title: string; description: string }> = {
 };
 
 /**
- * One week of a Social, as its managers run it (#15): its settings and note, which they change for this week alone;
- * opening it early, cancelling it or bringing it back; its draw (#16), which they make, make again or take away while
- * it's open and swap names in until it ends; and its list, which they sort, add a member or a guest to, and take
- * anyone off, while it's open and on the night, until it ends (#120). A member who can see the Social but doesn't run
- * it is answered as for a page that isn't there.
+ * One week of a Social, as its managers run it (#15), the planner on one page (#343, the owner's M3): the week on a
+ * line, with its settings and note, which they change for this week alone, and opening it early, cancelling it or
+ * bringing it back, under "Change ⋯"; pills saying how it stands; its draw (#16), round by round, which they make, make
+ * again or take away while it's open and swap names in until it ends; and its list, which they sort, by dragging or
+ * with ⋯, add a member or a guest to, and take anyone off, while it's open and on the night, until it ends (#120). A
+ * member who can see the Social but doesn't run it is answered as for a page that isn't there.
  */
 export default async function SocialWeekPage({ params, searchParams }: PageProps<"/manage/socials/[socialId]/weeks/[date]">) {
   const [viewer, api, { socialId, date }, query] = await Promise.all([getViewer(), apiWithSession(), params, searchParams]);
@@ -106,28 +107,28 @@ export default async function SocialWeekPage({ params, searchParams }: PageProps
       )}
       {refused && <ErrorState title={refused.title} description={refused.description} />}
 
-      {/* From md, the week and what's added to the list beside the draw and the list (#225): on a phone, the draw and
-          the list come before the adding, as the list did. The second row takes what the first doesn't need. */}
-      <div className="flex flex-col gap-4 md:grid md:grid-cols-2 md:grid-rows-[auto_1fr] md:items-start">
-        <SocialWeekCard
-          week={week}
-          actions={
-            <SocialWeekActions
-              socialId={socialId}
-              date={week.date}
-              status={week.status}
-              ended={social.endedAt !== null}
-              drawn={draw !== null}
-            />
+      {/* The planner, all on one page (#343, the owner's M3): the week on a line, with its pills, then the draw and
+          the list, side by side from md (#225). */}
+      {/* Keyed by its status, so "Change ⋯" closes once an action under it has changed the week. */}
+      <SocialWeekSummary key={week.status} socialId={socialId} week={week} ended={social.endedAt !== null} />
+
+      <div className="flex flex-col gap-4 md:grid md:grid-cols-[3fr_2fr] md:items-start">
+        <SocialDrawCard socialId={socialId} week={week} manage ended={social.endedAt !== null} />
+
+        <Card
+          title={`The list (${ins.length})`}
+          aside={
+            listOpen && ins.length > 1 ? (
+              // For the pointer: a screen reader's way to sort is ⋯, on each name.
+              <span aria-hidden="true" className="flex shrink-0 items-center gap-1 text-xs font-semibold text-court-muted">
+                Drag <Icon name="grip" className="size-4" /> to sort
+              </span>
+            ) : undefined
           }
-        />
-
-        <div className="flex flex-col gap-4 md:row-span-2">
-          <SocialDrawCard socialId={socialId} week={week} manage ended={social.endedAt !== null} />
-
-          <Card title={`The list (${ins.length})`}>
+        >
+          <div className="flex flex-col gap-4">
             {/* Keyed by who's on it, so names added or taken off elsewhere start it again from the list as saved. */}
-            <SocialList
+            <SocialListPlanner
               key={ins
                 .map((entry) => entry.id)
                 .sort()
@@ -152,13 +153,13 @@ export default async function SocialWeekPage({ params, searchParams }: PageProps
               }
               editable={listOpen}
               over={isOver(week.status)}
+              off={week.status === "Cancelled"}
             />
-          </Card>
-        </div>
-
-        {listOpen && addableList && (
-          <SocialListAdd socialId={socialId} date={week.date} clubName={social.clubName} addable={addableList.players} />
-        )}
+            {listOpen && addableList && (
+              <SocialListAdd socialId={socialId} date={week.date} clubName={social.clubName} addable={addableList.players} />
+            )}
+          </div>
+        </Card>
       </div>
 
       <ButtonLink href={`/manage/socials/${socialId}`} variant="ghost" className="md:self-start">

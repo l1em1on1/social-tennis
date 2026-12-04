@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { ResultStatusBadge, resultStatuses } from "../result-status-badge";
 import { Badge, type BadgeTone } from "./badge";
 
-const tones: BadgeTone[] = ["neutral", "accent", "success", "warning", "danger", "info"];
+const tones: BadgeTone[] = ["neutral", "accent", "success", "warning", "danger", "info", "court"];
 
 const meta = { title: "UI/Badge", component: Badge } satisfies Meta<typeof Badge>;
 export default meta;
@@ -14,6 +14,20 @@ export const Tones: Story = {
     <div className="flex flex-wrap gap-2">
       {tones.map((tone) => (
         <Badge key={tone} tone={tone}>
+          {tone}
+        </Badge>
+      ))}
+    </div>
+  ),
+};
+
+/** A dashed edge in each tone's own colour, for something missing: an empty place in a draw (#343). */
+export const Dashed: Story = {
+  args: { children: "" },
+  render: () => (
+    <div className="flex flex-wrap gap-2">
+      {tones.map((tone) => (
+        <Badge key={tone} tone={tone} dashed>
           {tone}
         </Badge>
       ))}

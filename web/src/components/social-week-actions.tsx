@@ -15,30 +15,38 @@ const WHAT_NOW: Record<SocialWeekStatus, string> = {
 };
 
 /**
+ * What a week's status means for its managers now, in a sentence (#15): an ended Social's weeks stay as they are, and
+ * under way with a draw, its names can still be swapped, as the list can still change (#120).
+ */
+export function weekNow(status: SocialWeekStatus, ended: boolean, drawn: boolean): string {
+  if (ended) return "The social has ended, so this week stays as it is.";
+  return status === "Started" && drawn
+    ? "It's under way, so replies are closed. You can still swap names in the draw, and change the list below."
+    : WHAT_NOW[status];
+}
+
+/** Whether a week's own settings can change (#15): until it starts, or while it's off, unless the Social has ended. */
+export const weekChangeable = (status: SocialWeekStatus, ended: boolean) =>
+  !ended && (status === "Upcoming" || status === "Open" || status === "Cancelled");
+
+/**
  * A week's own changes (#15), until it starts: change its settings, open it early, cancel it, or bring it back. Each
  * goes back to the week's page, which says what happened. Cancelling is behind a sheet: members who replied lose
- * their night.
+ * their night. Nothing, once it can't change (`weekChangeable`); `weekNow` says why.
  */
 export function SocialWeekActions({
   socialId,
   date,
   status,
   ended,
-  drawn = false,
 }: {
   socialId: string;
   date: string;
   status: SocialWeekStatus;
   /** The Social has ended: nothing changes. */
   ended: boolean;
-  /** It has a draw (#16): under way, its names can still be swapped, as the list can still change (#120). */
-  drawn?: boolean;
 }) {
-  const now =
-    status === "Started" && drawn
-      ? "It's under way, so replies are closed. You can still swap names in the draw, and change the list below."
-      : WHAT_NOW[status];
-  const changeable = !ended && (status === "Upcoming" || status === "Open" || status === "Cancelled");
+  if (!weekChangeable(status, ended)) return null;
   const week = (
     <>
       <input type="hidden" name="socialId" value={socialId} />
@@ -46,45 +54,40 @@ export function SocialWeekActions({
     </>
   );
   return (
-    <div className="flex flex-col gap-3">
-      <p className="text-sm text-fg-muted">{ended ? "The social has ended, so this week stays as it is." : now}</p>
-      {changeable && (
-        <ButtonStack>
-          {status === "Upcoming" && (
-            <form action={openSocialWeek}>
-              {week}
-              <SubmitButton fullWidth pendingLabel="Opening…">
-                Open it early
-              </SubmitButton>
-            </form>
-          )}
-          {status === "Cancelled" && (
-            <form action={uncancelSocialWeek}>
-              {week}
-              <SubmitButton fullWidth pendingLabel="Bringing it back…">
-                Bring it back
-              </SubmitButton>
-            </form>
-          )}
-          <ButtonLink href={`/manage/socials/${socialId}/weeks/${date}/edit`} variant="secondary" fullWidth>
-            Change this week
-          </ButtonLink>
-          {status !== "Cancelled" && (
-            <Sheet title="Cancel this week?" trigger="Cancel this week" triggerClassName="w-full">
-              <p className="text-fg-muted">
-                It&apos;s off for everyone, and its list stays as it was, in case you bring it back. If it&apos;s the week taking replies,
-                the next one opens once the last week played has ended.
-              </p>
-              <form action={cancelSocialWeek}>
-                {week}
-                <SubmitButton variant="danger" fullWidth pendingLabel="Cancelling…">
-                  Cancel the week
-                </SubmitButton>
-              </form>
-            </Sheet>
-          )}
-        </ButtonStack>
+    <ButtonStack>
+      {status === "Upcoming" && (
+        <form action={openSocialWeek}>
+          {week}
+          <SubmitButton fullWidth pendingLabel="Opening…">
+            Open it early
+          </SubmitButton>
+        </form>
       )}
-    </div>
+      {status === "Cancelled" && (
+        <form action={uncancelSocialWeek}>
+          {week}
+          <SubmitButton fullWidth pendingLabel="Bringing it back…">
+            Bring it back
+          </SubmitButton>
+        </form>
+      )}
+      <ButtonLink href={`/manage/socials/${socialId}/weeks/${date}/edit`} variant="secondary" fullWidth>
+        Change this week
+      </ButtonLink>
+      {status !== "Cancelled" && (
+        <Sheet title="Cancel this week?" trigger="Cancel this week" triggerClassName="w-full">
+          <p className="text-fg-muted">
+            It&apos;s off for everyone, and its list stays as it was, in case you bring it back. If it&apos;s the week taking replies, the
+            next one opens once the last week played has ended.
+          </p>
+          <form action={cancelSocialWeek}>
+            {week}
+            <SubmitButton variant="danger" fullWidth pendingLabel="Cancelling…">
+              Cancel the week
+            </SubmitButton>
+          </form>
+        </Sheet>
+      )}
+    </ButtonStack>
   );
 }

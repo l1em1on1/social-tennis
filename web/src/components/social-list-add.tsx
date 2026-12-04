@@ -1,6 +1,6 @@
-import { Card } from "@/components/ui/card";
 import { Field, Input } from "@/components/ui/field";
 import { Select } from "@/components/ui/select";
+import { Sheet } from "@/components/ui/sheet";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { addGuestToSocialList, addPlayerToSocialList } from "@/lib/actions";
 import type { components } from "@/lib/api/schema";
@@ -8,8 +8,8 @@ import { SOCIAL_LIMITS } from "@/lib/social";
 
 /**
  * Its managers add to a week's list while it's open, and on the night (#15, #120): a member of the Club who isn't In,
- * whatever the Social's limits, or
- * a guest with no account, by name with an optional Rating. Either goes In, at the end.
+ * whatever the Social's limits, or a guest with no account, by name with an optional Rating. Either goes In, at the
+ * end. One button under the list opens both forms in a sheet (#343, the owner's M3); the page says who was added.
  */
 export function SocialListAdd({
   socialId,
@@ -24,7 +24,15 @@ export function SocialListAdd({
   addable: components["schemas"]["SocialAddablePlayer"][];
 }) {
   return (
-    <Card title="Add to the list">
+    <Sheet
+      title="Add to the list"
+      trigger={
+        <>
+          <span aria-hidden="true">+</span> Add a member or a guest
+        </>
+      }
+      triggerClassName="w-full"
+    >
       <div className="flex flex-col gap-6">
         {addable.length === 0 ? (
           <p className="text-sm text-fg-muted">Every member of {clubName} is on the list already.</p>
@@ -81,6 +89,6 @@ export function SocialListAdd({
           </SubmitButton>
         </form>
       </div>
-    </Card>
+    </Sheet>
   );
 }
