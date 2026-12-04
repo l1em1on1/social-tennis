@@ -1388,6 +1388,8 @@ export interface components {
             side1Games: number | string;
             /** Format: int32 */
             side2Games: number | string;
+            /** Format: int32 */
+            placesVersion: number | string;
         };
         AddSocialGameResponse: {
             /** Format: uuid */
@@ -2577,6 +2579,8 @@ export interface components {
             nowIn: components["schemas"]["SocialListEntry"][];
             nowOut: components["schemas"]["SocialListEntry"][];
             canAddGames: boolean;
+            /** Format: int32 */
+            placesVersion: number | string;
         };
         SocialSessionList: {
             playing: components["schemas"]["SocialListEntry"][];

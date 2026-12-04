@@ -28,7 +28,7 @@ export function SocialAddGame({
   date: string;
   /** From its managers' page: they add any game. */
   manage: boolean;
-  draw: Pick<SocialDraw, "roundCount" | "doublesCourts" | "singlesCourts" | "places" | "rounds">;
+  draw: Pick<SocialDraw, "roundCount" | "doublesCourts" | "singlesCourts" | "places" | "rounds" | "placesVersion">;
   /** The week's names for its courts (#120), court 1's first. */
   courtNames: readonly string[];
   /** The member's own Players, by id: the first in the draw starts on the first side. */
@@ -72,6 +72,8 @@ export function SocialAddGame({
         <input type="hidden" name="date" value={date} />
         <input type="hidden" name="from" value={manage ? "manage" : "member"} />
         <input type="hidden" name="riverCourts" value={riverCourts} />
+        {/* Who held the places as they were picked: a list changed since is refused, not saved under someone else. */}
+        <input type="hidden" name="placesVersion" value={Number(draw.placesVersion)} />
         <p className="text-fg-muted">
           For a game that isn&apos;t in the draw as you played it. It takes the place of what we worked out for that round, unless that has
           a score.

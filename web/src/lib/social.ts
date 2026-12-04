@@ -358,6 +358,7 @@ const SCORE_REFUSALS: Record<string, string> = {
   "not-in-the-draw": "Someone you picked isn't in the draw. Pick from the names in it.",
   "game-scored": "One of these players' games in that round has a score already. Change that one instead.",
   "not-the-river": "Games are added in the river only: every round of this draw is drawn already.",
+  "draw-changed": "The draw changed while you were picking. Have a look and pick again.",
   "no-draw": "There's no draw for this week any more.",
 };
 

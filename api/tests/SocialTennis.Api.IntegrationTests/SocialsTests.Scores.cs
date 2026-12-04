@@ -20,9 +20,14 @@ public partial class SocialsTests
     private static async Task ScoredAsync(HttpClient client, Guid socialId, DateOnly date, Guid gameId, int side1, int side2, uint? version = null) =>
         Assert.Equal(HttpStatusCode.NoContent, (await ScoreAsync(client, socialId, date, gameId, side1, side2, version)).StatusCode);
 
-    private static Task<HttpResponseMessage> AddGameAsync(
-        HttpClient client, Guid socialId, DateOnly date, int round, int court, int[] side1, int[] side2, int side1Games, int side2Games) =>
-        client.PostAsJsonAsync($"/socials/{socialId}/sessions/{Iso(date)}/games", new { round, court, side1, side2, side1Games, side2Games });
+    /// <summary>A game added by places, with the draw's places' version as the caller reads it now, unless given one read before.</summary>
+    private static async Task<HttpResponseMessage> AddGameAsync(
+        HttpClient client, Guid socialId, DateOnly date, int round, int court, int[] side1, int[] side2, int side1Games, int side2Games, int? version = null)
+    {
+        var placesVersion = version ?? (await DrawAsync(client, socialId, date)).PlacesVersion;
+        return await client.PostAsJsonAsync(
+            $"/socials/{socialId}/sessions/{Iso(date)}/games", new { round, court, side1, side2, side1Games, side2Games, placesVersion });
+    }
 
     private static async Task<SocialDrawGame> GameAsync(HttpClient client, Guid socialId, DateOnly date, int round, int court) =>
         (await DrawAsync(client, socialId, date)).Rounds.Single(r => r.Round == round).Games.Single(g => g.Court == court);
@@ -242,8 +247,13 @@ public partial class SocialsTests
         Assert.Equal(["AD-BC | EH-FG", "AH-DE"], await RoundsAsync(manager, socialId, Today));
         Assert.Equal(((int, int)?)(6, 3), Of((await GameAsync(people['H'].Client, socialId, Today, 2, 1)).Score));
 
-        // C has to go before the last round, so its manager takes C off: I, who was waiting, has C's place now.
+        // C has to go before the last round, so its manager takes C off: I, who was waiting, has C's place now. A game
+        // picked from the draw as it was before, for a round with no score, isn't saved under I's name (#349 review).
+        var before = (await DrawAsync(people['A'].Client, socialId, Today)).PlacesVersion;
         (await TakeOffAsync(manager, socialId, Today, await EntryOfAsync(manager, socialId, Today, "C"))).EnsureSuccessStatusCode();
+        await AssertRefusedAsync(
+            await AddGameAsync(people['A'].Client, socialId, Today, 4, 1, Side("AC"), Side("DE"), 6, 3, before), "draw-changed");
+        Assert.Equal(2, (await DrawAsync(manager, socialId, Today)).Rounds.Count);
 
         // The next morning, court 2's round 1 score goes in: round 2 has a score already, so nothing is worked out over it.
         factory.Clock.Now = London(Today.AddDays(1), 9);

@@ -2174,10 +2174,21 @@ export async function addSocialGame(formData: FormData) {
     redirect(`${page}?refused=${side1Games === null || side2Games === null ? "games" : "game"}&game=added`);
   }
 
+  const placesVersion = formData.get("placesVersion");
+
   const api = await apiWithSession();
   const { error, response } = await api.POST("/socials/{socialId}/sessions/{date}/games", {
     params: { path },
-    body: { round, court, side1: side("side1"), side2: side("side2"), side1Games, side2Games },
+    body: {
+      round,
+      court,
+      side1: side("side1"),
+      side2: side("side2"),
+      side1Games,
+      side2Games,
+      // The draw's places as they were picked (#349 review): a list changed since is a 409 `draw-changed`.
+      placesVersion: typeof placesVersion === "string" && /^\d+$/.test(placesVersion) ? Number(placesVersion) : -1,
+    },
   });
   const refused = side1Games === side2Games && inTheRiverForm(formData, court) ? "level" : "game";
   backFromScore(page, response, error, refused, "added=game", "game=added");

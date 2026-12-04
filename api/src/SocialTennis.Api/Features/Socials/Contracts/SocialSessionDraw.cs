@@ -30,6 +30,10 @@ namespace SocialTennis.Api.Features.Socials.Contracts;
 /// The caller may add a game they played, by picking its players (PR 7): in the river, where the week keeps scores and
 /// has started, to a Player in the draw, or to whoever runs the Social.
 /// </param>
+/// <param name="PlacesVersion">
+/// A version of who holds its <paramref name="Places"/> now: a game added sends it back, and is refused if the list has
+/// changed them since, for a round without a score (#349 review).
+/// </param>
 public record SocialSessionDraw(
     SocialFormat Format,
     RiverStart? RiverStart,
@@ -42,4 +46,5 @@ public record SocialSessionDraw(
     bool OutOfDate,
     IReadOnlyList<SocialListEntry> NowIn,
     IReadOnlyList<SocialListEntry> NowOut,
-    bool CanAddGames);
+    bool CanAddGames,
+    int PlacesVersion);

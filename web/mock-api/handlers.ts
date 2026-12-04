@@ -194,6 +194,8 @@ function drawOf(
     nowIn: fixed.outOfDate ? list.playing.filter((entry) => !held.has(entry.id)) : [],
     nowOut: fixed.outOfDate ? list.waiting.filter((entry) => held.has(entry.id)) : [],
     canAddGames: fixed.format === "UpAndDownTheRiver" && scoring && (caller.runs || yours(places)),
+    // The mock changes nothing, so its draws' places never move.
+    placesVersion: 1,
   };
 }
 

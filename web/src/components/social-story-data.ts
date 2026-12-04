@@ -156,6 +156,7 @@ export function drawOf(
     nowIn: [],
     nowOut: [],
     canAddGames: false,
+    placesVersion: 1,
     ...own,
   };
 }

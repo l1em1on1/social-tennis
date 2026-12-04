@@ -72,6 +72,31 @@ public class SocialDraw
     }
 
     /// <summary>
+    /// A version of who holds each place now (#349 review): the same holders give the same number, so a game added by
+    /// places from a screen read before the list changed can be refused (ADR-0018's way), rather than saved under
+    /// whoever holds the places since. FNV-1a over each holder's id, place 1 first, an empty place as no bytes and a
+    /// separator.
+    /// </summary>
+    /// <param name="holders">Each place's holder now, place 1 first: a name's id on the list, or none.</param>
+    public static int PlacesVersion(IEnumerable<Guid?> holders)
+    {
+        const uint offset = 2_166_136_261;
+        const uint prime = 16_777_619;
+        var hash = offset;
+        foreach (var holder in holders)
+        {
+            foreach (var b in holder?.ToByteArray() ?? [])
+            {
+                hash = (hash ^ b) * prime;
+            }
+
+            hash = (hash ^ 0xFF) * prime;
+        }
+
+        return (int)(hash & int.MaxValue);
+    }
+
+    /// <summary>
     /// Who holds each place once the list has changed: the top of the list, as many as there are places. Those still
     /// there keep theirs. A place whose holder left (Out, taken off, gone with their account, or moved below the
     /// places) goes to the next one up from those waiting, in list order, the lowest place first. With nobody to take

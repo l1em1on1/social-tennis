@@ -126,7 +126,8 @@ internal static class SocialDrawing
             outOfDate,
             outOfDate ? [.. list.Playing.Where(e => !held.Contains(e.Id))] : [],
             outOfDate ? [.. list.Waiting.Where(e => held.Contains(e.Id))] : [],
-            draw.Format == SocialFormat.UpAndDownTheRiver && scoring && (caller.Runs || inDraw));
+            draw.Format == SocialFormat.UpAndDownTheRiver && scoring && (caller.Runs || inDraw),
+            SocialDraw.PlacesVersion(stored.Places.Select(p => p.EntryId)));
     }
 
     private static SocialGameScore? ScoreOf(SocialGame game) =>
