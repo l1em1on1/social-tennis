@@ -14,8 +14,11 @@ namespace SocialTennis.Api.Features.Socials.Contracts;
 /// <param name="EndedAt">When its manager ended it; null while it runs.</param>
 /// <param name="NextSession">The week being played, or the next to be: null once it has ended.</param>
 /// <param name="Managers">The Social managers who run it, first given first. Its Club's managers run it too, and aren't listed.</param>
-/// <param name="CanManage">The caller runs it: changes it, its weeks, and ends it.</param>
-/// <param name="CanAssignManagers">The caller runs its Club, so gives it to a Social manager and takes it back.</param>
+/// <param name="CanManage">The caller runs it: changes it, its weeks, and ends it, and gives it to a Social manager (#341).</param>
+/// <param name="RunsClub">
+/// The caller runs its Club: sees its managers' emails, and takes it from anyone. Its own managers take it from the
+/// others, not themselves (#341).
+/// </param>
 public record GetSocialResponse(
     Guid Id,
     Guid ClubId,
@@ -39,4 +42,4 @@ public record GetSocialResponse(
     SocialSessionSummary? NextSession,
     IReadOnlyList<SocialManagerSummary> Managers,
     bool CanManage,
-    bool CanAssignManagers);
+    bool RunsClub);

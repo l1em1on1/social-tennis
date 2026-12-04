@@ -30,8 +30,8 @@ public static class GetUsers
     /// <param name="offset">How many matching Users to skip.</param>
     /// <param name="limit">How many to return, 1 to <see cref="MaxLimit"/>.</param>
     /// <param name="clubId">
-    /// Only Users of this Club: with a Player in it or asking to be, a role there, or a League of its they
-    /// run. One that isn't there matches nobody.
+    /// Only Users of this Club: with a Player in it or asking to be, or a role there, which a League of its
+    /// they run comes with (#341). One that isn't there matches nobody.
     /// </param>
     public static async Task<Results<Ok<GetUsersResponse>, ValidationProblem>> HandleAsync(
         TennisDbContext db,
@@ -76,8 +76,7 @@ public static class GetUsers
         {
             matching = matching.Where(u =>
                 db.ClubMemberships.Any(m => m.ClubId == club && m.Player.UserId == u.Id)
-                || db.ClubRoles.Any(r => r.ClubId == club && r.UserId == u.Id)
-                || db.LeagueManagers.Any(m => m.League.ClubId == club && m.UserId == u.Id));
+                || db.ClubRoles.Any(r => r.ClubId == club && r.UserId == u.Id));
         }
 
         var total = await matching.CountAsync(cancellationToken);

@@ -84,8 +84,11 @@ public partial class ManagerAccessTests(ManagerAccessTests.Factory factory) : IC
         ["GET /leagues/{leagueId}"] = Policies.LeagueManager,
         ["PUT /leagues/{leagueId}"] = Policies.LeagueManager,
         ["PUT /leagues/{leagueId}/substitutes"] = Policies.LeagueManager,
-        ["PUT /leagues/{leagueId}/managers/{userId}"] = Policies.LeagueClubManager,
-        ["DELETE /leagues/{leagueId}/managers/{userId}"] = Policies.LeagueClubManager,
+        // Who runs it (#341): its Club's managers say, and so do its own, who add only League managers and can't take
+        // it from themselves; the handler asks which they are.
+        ["PUT /leagues/{leagueId}/managers/{userId}"] = Policies.LeagueManager,
+        ["DELETE /leagues/{leagueId}/managers/{userId}"] = Policies.LeagueManager,
+        ["GET /leagues/{leagueId}/addable-managers"] = Policies.LeagueManager,
         ["GET /leagues/{leagueId}/addable-players"] = Policies.LeagueManager,
         ["PUT /leagues/{leagueId}/participants/{playerId}"] = Policies.LeagueManager,
         ["DELETE /leagues/{leagueId}/participants/{playerId}"] = Policies.LeagueManager,
@@ -134,8 +137,10 @@ public partial class ManagerAccessTests(ManagerAccessTests.Factory factory) : IC
         ["GET /socials/{socialId}"] = Policies.SocialViewer,
         ["PUT /socials/{socialId}"] = Policies.SocialManager,
         ["POST /socials/{socialId}/end"] = Policies.SocialManager,
-        ["PUT /socials/{socialId}/managers/{userId}"] = Policies.SocialClubManager,
-        ["DELETE /socials/{socialId}/managers/{userId}"] = Policies.SocialClubManager,
+        // Who runs it (#341): its Club's managers and its own say, giving it only to Social managers.
+        ["PUT /socials/{socialId}/managers/{userId}"] = Policies.SocialManager,
+        ["DELETE /socials/{socialId}/managers/{userId}"] = Policies.SocialManager,
+        ["GET /socials/{socialId}/addable-managers"] = Policies.SocialManager,
         ["GET /socials/{socialId}/sessions"] = Policies.SocialViewer,
         ["GET /socials/{socialId}/sessions/{date}"] = Policies.SocialViewer,
         ["PUT /socials/{socialId}/sessions/{date}"] = Policies.SocialManager,
@@ -223,7 +228,8 @@ public partial class ManagerAccessTests(ManagerAccessTests.Factory factory) : IC
             or TheSocialsManager or AnotherSocialsManager) => Allowed,
         // Nothing to hide: the route names nothing.
         (Policies.AnyManager, _) => HttpStatusCode.Forbidden,
-        (Policies.LeagueCreator, RoleHolder) => Allowed,
+        // A League given to them came with the role (#341), which creates Leagues.
+        (Policies.LeagueCreator, RoleHolder or TheLeaguesManager or AnotherLeaguesManager) => Allowed,
         (Policies.LeagueManager, TheLeaguesManager) => Allowed,
         // A Club's Socials are its members', and its Social managers' (#15). A League manager gets nothing new.
         (Policies.SocialViewer, "a member" or SocialRoleHolder or TheSocialsManager or AnotherSocialsManager) => Allowed,
@@ -232,12 +238,14 @@ public partial class ManagerAccessTests(ManagerAccessTests.Factory factory) : IC
         // They can see what they asked about, or they can't (ADR-0017).
         (_, "a member" or TheLeaguesManager or AnotherLeaguesManager or RoleHolder or SocialRoleHolder or TheSocialsManager
             or AnotherSocialsManager) => HttpStatusCode.Forbidden,
-        (Policies.LeagueManager or Policies.LeagueClubManager, "a participant who left the Club") => HttpStatusCode.Forbidden,
+        (Policies.LeagueManager, "a participant who left the Club") => HttpStatusCode.Forbidden,
+        // A League given to them counts only with the role (#341): without it, nothing of the Club is theirs to see.
         _ => HttpStatusCode.NotFound,
     };
 
-    // Each has left the Club since, so it's the assignment or the role alone that counts.
+    // Each has left the Club since, so it's the role alone that counts, and what was given to them with it (#341).
     private const string TheLeaguesManager = "the League's manager";
+    private const string RoleTaken = "the League's manager whose role was taken";
     private const string AnotherLeaguesManager = "another League's manager";
     private const string RoleHolder = "a League manager with no League";
     private const string SocialRoleHolder = "a Social manager with no Social";
@@ -323,6 +331,9 @@ public partial class ManagerAccessTests(ManagerAccessTests.Factory factory) : IC
         var otherLeagueId = (await other.Content.ReadFromJsonAsync<CreateLeagueResponse>())!.Id;
         var leaguesManager = await LeftTheClubAsync(manager, clubId, "League Boss", id => manager.PutAsync($"/leagues/{leagueId}/managers/{id}", null));
         var othersManager = await LeftTheClubAsync(manager, clubId, "Other Boss", id => manager.PutAsync($"/leagues/{otherLeagueId}/managers/{id}", null));
+        var roleTaken = await LeftTheClubAsync(manager, clubId, "Former Boss", id => manager.PutAsync($"/leagues/{leagueId}/managers/{id}", null));
+        var roleTakenId = (await roleTaken.GetFromJsonAsync<GetCurrentUserResponse>("/auth/me"))!.UserId;
+        (await manager.DeleteAsync($"/clubs/{clubId}/league-managers/{roleTakenId}")).EnsureSuccessStatusCode();
         var roleHolder = await LeftTheClubAsync(manager, clubId, "Role Holder", id => manager.PutAsync($"/clubs/{clubId}/league-managers/{id}", null));
         var socialRoleHolder = await LeftTheClubAsync(
             manager, clubId, "Social Holder", id => manager.PutAsync($"/clubs/{clubId}/social-managers/{id}", null));
@@ -339,6 +350,7 @@ public partial class ManagerAccessTests(ManagerAccessTests.Factory factory) : IC
                 ["a member"] = player,
                 [TheLeaguesManager] = leaguesManager,
                 [AnotherLeaguesManager] = othersManager,
+                [RoleTaken] = roleTaken,
                 [RoleHolder] = roleHolder,
                 [SocialRoleHolder] = socialRoleHolder,
                 [TheSocialsManager] = socialsManager,

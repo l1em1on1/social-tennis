@@ -15,17 +15,17 @@ public static class Policies
     /// <summary>Runs the Club in the route.</summary>
     public const string ClubManager = "ClubManager";
 
-    /// <summary>Has any standing in the Club in the route: a role there, or a League of its they run.</summary>
+    /// <summary>Has any standing in the Club in the route: a role there, of any kind.</summary>
     public const string ClubStaff = "ClubStaff";
 
     /// <summary>May create Leagues in the Club in the route: its managers and its League managers.</summary>
     public const string LeagueCreator = "LeagueCreator";
 
-    /// <summary>Runs the League in the route, or the League of the Game in it: a manager of the Club, or of that League.</summary>
+    /// <summary>
+    /// Runs the League in the route, or the League of the Game in it: a manager of the Club, or of that League while
+    /// they hold the role (#341).
+    /// </summary>
     public const string LeagueManager = "LeagueManager";
-
-    /// <summary>Runs the Club of the League in the route, so says who manages that League.</summary>
-    public const string LeagueClubManager = "LeagueClubManager";
 
     /// <summary>Runs a Club the Player in the route is in.</summary>
     public const string PlayerManager = "PlayerManager";
@@ -41,7 +41,4 @@ public static class Policies
 
     /// <summary>Runs the Social in the route: a manager of its Club, or a Social manager it's given to.</summary>
     public const string SocialManager = "SocialManager";
-
-    /// <summary>Runs the Club of the Social in the route, so says who runs that Social.</summary>
-    public const string SocialClubManager = "SocialClubManager";
 }

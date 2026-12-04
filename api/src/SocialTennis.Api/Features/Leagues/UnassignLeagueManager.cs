@@ -1,27 +1,41 @@
+using System.Security.Claims;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
+using SocialTennis.Api.Access;
+using SocialTennis.Api.Authentication;
 using SocialTennis.Api.Data;
 using SocialTennis.Api.Roles;
 
 namespace SocialTennis.Api.Features.Leagues;
 
 /// <summary>
-/// A manager of the League's Club takes a League from someone who runs it
-/// (#220). Their role in the Club stays. One who doesn't run it changes nothing.
+/// Takes a League from someone who runs it (#220, #341): a manager of its Club, an Admin, or another of its own
+/// managers. Their role in the Club stays. A League's own manager can't take it from themselves (409
+/// <c>self-removal</c>): a manager of the Club does that. One who doesn't run it changes nothing.
 /// </summary>
 public static class UnassignLeagueManager
 {
-    public static async Task<Results<NoContent, NotFound>> HandleAsync(
+    public static async Task<Results<NoContent, NotFound, ProblemHttpResult>> HandleAsync(
         Guid leagueId,
         Guid userId,
+        ClaimsPrincipal user,
         TennisDbContext db,
+        ManagerAccess access,
         CancellationToken cancellationToken)
     {
         await using var transaction = await AdminRoleRules.LockRolesAsync(db, cancellationToken);
-        if (!await db.Leagues.AnyAsync(l => l.Id == leagueId, cancellationToken)
-            || !await db.Users.AnyAsync(u => u.Id == userId, cancellationToken))
+        var clubId = await db.Leagues.Where(l => l.Id == leagueId).Select(l => (Guid?)l.ClubId).SingleOrDefaultAsync(cancellationToken);
+        if (clubId is null || !await db.Users.AnyAsync(u => u.Id == userId, cancellationToken))
         {
             return TypedResults.NotFound();
+        }
+
+        if (userId == user.UserId() && !await access.RunsClubAsync(user, clubId.Value, cancellationToken))
+        {
+            return TypedResults.Problem(
+                statusCode: StatusCodes.Status409Conflict,
+                type: "self-removal",
+                title: "You can't take yourself off it. A manager of the club can.");
         }
 
         await db.LeagueManagers

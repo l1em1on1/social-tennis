@@ -47,7 +47,8 @@ const NAME_MAX_LENGTH = 200;
  * Join Requests to approve or reject; then who is in, by join time, with each
  * one's Division once started; in a doubles League, its Teams and the Players
  * without a partner, to pair (#6); then adding a Club member straight in. A
- * manager of its Club also says who else runs it (#220).
+ * manager of its Club also says who else runs it (#220), and so do its own
+ * managers, from the Club's League managers (#341).
  */
 export default async function LeaguePage({ params, searchParams }: PageProps<"/manage/leagues/[leagueId]">) {
   const [
@@ -76,12 +77,10 @@ export default async function LeaguePage({ params, searchParams }: PageProps<"/m
   if (!addableList) {
     throw new Error(`GET /leagues/${leagueId}/addable-players failed`);
   }
-  // Who could be given the League to run: only a manager of its Club sees its members, and says so (#220).
-  const { data: members } = league.canAssignManagers
-    ? await api.GET("/clubs/{clubId}/members", { params: { path: { clubId: league.clubId } } })
-    : { data: undefined };
-  if (league.canAssignManagers && !members) {
-    throw new Error(`GET /clubs/${league.clubId}/members failed`);
+  // Who could be given the League to run (#341): any member for a manager of its Club, its League managers for its own.
+  const { data: addableManagers } = await api.GET("/leagues/{leagueId}/addable-managers", { params: { path: { leagueId } } });
+  if (!addableManagers) {
+    throw new Error(`GET /leagues/${leagueId}/addable-managers failed`);
   }
 
   const pending = league.joinRequests.filter((request) => request.status === "Pending");
@@ -90,14 +89,8 @@ export default async function LeaguePage({ params, searchParams }: PageProps<"/m
   // a Player who was turned down can only be added back.
   const turnedDown = new Set(decided.filter((request) => request.status === "Rejected").map((request) => request.playerId));
   const addable = addableList.players;
-  // One per login: each Player they hold in the Club, and not those who run it already.
-  const managerIds = new Set(league.managers.map((manager) => manager.userId));
-  const couldManage = new Map<string, { names: string[]; email: string }>();
-  for (const member of members?.members ?? []) {
-    if (!member.approved || managerIds.has(member.userId)) continue;
-    const login = couldManage.get(member.userId) ?? { names: [], email: member.email };
-    couldManage.set(member.userId, { ...login, names: [...login.names, member.name] });
-  }
+  // One per login, each named by the Players they hold in the Club, none who runs it already.
+  const couldManage = addableManagers.managers;
   // Doubles: the Manager pairs Players into Teams (#6). Teams of one, in
   // singles and in Foursomes (where partners change every Game), need nothing on this page.
   const doubles = ["DoublesMen", "DoublesWomen", "DoublesMix"].includes(league.type);
@@ -259,6 +252,15 @@ export default async function LeaguePage({ params, searchParams }: PageProps<"/m
           title="That didn't save"
           description="Only someone with a player in the club can run one of its leagues, and they may have left it since."
         />
+      )}
+      {error === "not-a-league-manager" && (
+        <ErrorState
+          title="That didn't save"
+          description="They aren't a league manager here any more. Only a manager of the club can make them one again."
+        />
+      )}
+      {error === "self-removal" && (
+        <ErrorState title="That didn't save" description="You can't take yourself off a league you run. A manager of the club can." />
       )}
       {error === "withdrawal-decided" && (
         <ErrorState
@@ -528,7 +530,7 @@ export default async function LeaguePage({ params, searchParams }: PageProps<"/m
           {addable.length === 0 ? (
             <p className="text-sm text-fg-muted">
               Every member of {league.clubName} is in this league.{" "}
-              {league.canAssignManagers ? "Add new players to the club on Manage first." : "A manager of the club adds new players to it."}
+              {league.runsClub ? "Add new players to the club on Manage first." : "A manager of the club adds new players to it."}
             </p>
           ) : (
             <form action={addLeagueParticipant} className="flex flex-col gap-3">
@@ -554,11 +556,13 @@ export default async function LeaguePage({ params, searchParams }: PageProps<"/m
           )}
         </Card>
 
+        {/* Whoever runs it says who else does (#341): a manager of the Club gives it to any member, making them a
+            league manager; its own managers give it to another league manager, and take it from the others. */}
         <Card title={`Managers (${league.managers.length})`}>
           <p className="text-sm text-fg-muted">
             {league.managers.length === 0
               ? "Run by the club's managers."
-              : league.canAssignManagers
+              : league.runsClub
                 ? "They run this league. The club's managers run it too."
                 : "Those who run this league, beside the club's managers."}
           </p>
@@ -566,7 +570,7 @@ export default async function LeaguePage({ params, searchParams }: PageProps<"/m
             <ul aria-label="Managers of this league" className="mt-2 divide-y divide-border">
               {league.managers.map((manager) => {
                 const who = manager.name ?? "A manager";
-                // Two with no Player in the Club are told apart by email: whoever may take the League back sees it.
+                // Two with no Player in the Club are told apart by email: a manager of the Club sees it.
                 const told = manager.name ?? manager.email ?? "a manager";
                 return (
                   <li key={manager.userId} className="flex min-h-12 items-center gap-2 py-1.5">
@@ -574,7 +578,8 @@ export default async function LeaguePage({ params, searchParams }: PageProps<"/m
                       <p className="truncate font-medium">{who}</p>
                       {manager.email && <p className="truncate text-sm text-fg-muted">{manager.email}</p>}
                     </div>
-                    {league.canAssignManagers && (
+                    {/* Its own managers can't take it from themselves: a manager of the Club does that. */}
+                    {(league.runsClub || manager.userId !== viewer.userId) && (
                       <form action={unassignLeagueManager}>
                         <input type="hidden" name="leagueId" value={league.id} />
                         <input type="hidden" name="userId" value={manager.userId} />
@@ -586,35 +591,42 @@ export default async function LeaguePage({ params, searchParams }: PageProps<"/m
               })}
             </ul>
           )}
-          {league.canAssignManagers &&
-            (couldManage.size === 0 ? (
-              <p className="mt-3 text-sm text-fg-muted">Everyone with a player in {league.clubName} runs this league.</p>
-            ) : (
-              <form action={assignLeagueManager} className="mt-3 flex flex-col gap-3">
-                <input type="hidden" name="leagueId" value={league.id} />
-                <Field
-                  id="add-manager"
-                  label="Give this league to"
-                  hint="Anyone with a player in the club. They run this league, and nothing else in the club."
-                >
-                  {(control) => (
-                    <Select {...control} name="userId" required defaultValue="">
-                      <option value="" disabled>
-                        Pick a member…
+          {couldManage.length === 0 ? (
+            <p className="mt-3 text-sm text-fg-muted">
+              {league.runsClub
+                ? `Everyone with a player in ${league.clubName} runs this league.`
+                : `Every league manager at ${league.clubName} runs it already. A manager of the club can make someone else one.`}
+            </p>
+          ) : (
+            <form action={assignLeagueManager} className="mt-3 flex flex-col gap-3">
+              <input type="hidden" name="leagueId" value={league.id} />
+              <Field
+                id="add-manager"
+                label="Give this league to"
+                hint={
+                  league.runsClub
+                    ? "Anyone with a player in the club. They run this league, and become a league manager here if they aren't one."
+                    : "One of the club's league managers. They run it beside you."
+                }
+              >
+                {(control) => (
+                  <Select {...control} name="userId" required defaultValue="">
+                    <option value="" disabled>
+                      {league.runsClub ? "Pick a member…" : "Pick a league manager…"}
+                    </option>
+                    {couldManage.map((login) => (
+                      <option key={login.userId} value={login.userId}>
+                        {login.email ? `${login.names.join(", ")} (${login.email})` : login.names.join(", ")}
                       </option>
-                      {[...couldManage].map(([userId, login]) => (
-                        <option key={userId} value={userId}>
-                          {login.names.join(", ")} ({login.email})
-                        </option>
-                      ))}
-                    </Select>
-                  )}
-                </Field>
-                <SubmitButton variant="secondary" pendingLabel="Saving…">
-                  Make league manager
-                </SubmitButton>
-              </form>
-            ))}
+                    ))}
+                  </Select>
+                )}
+              </Field>
+              <SubmitButton variant="secondary" pendingLabel="Saving…">
+                {league.runsClub ? "Make league manager" : "Give them the league"}
+              </SubmitButton>
+            </form>
+          )}
         </Card>
       </div>
 

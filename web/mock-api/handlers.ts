@@ -79,7 +79,9 @@ function rolesOf(email: string) {
     (fixtureMembers[clubId]?.roles ?? []).some((role) => role.email === email && role.role === "LeagueManager");
   const socialManagerIn = (clubId: string) =>
     (fixtureMembers[clubId]?.roles ?? []).some((role) => role.email === email && role.role === "SocialManager");
-  const runs = (league: Schemas["GetLeagueResponse"]) => manages(league.clubId) || (LEAGUE_RUNNERS[league.id] ?? []).includes(email);
+  // A League is its Club's managers', and its League managers' while they hold the role (#341), as a Social is.
+  const runs = (league: Schemas["GetLeagueResponse"]) =>
+    manages(league.clubId) || (leagueManagerIn(league.clubId) && (LEAGUE_RUNNERS[league.id] ?? []).includes(email));
   // A Social is its Club's managers', and its Social managers' while they hold the role (#15).
   const runsSocial = (social: { id: string; clubId: string }) =>
     manages(social.clubId) || (socialManagerIn(social.clubId) && (SOCIAL_RUNNERS[social.id] ?? []).includes(email));
@@ -100,6 +102,19 @@ function rolesOf(email: string) {
     managesClub: admin || CLUBS.some((club) => manages(club.id)),
     managesSocials: admin || CLUBS.some((club) => manages(club.id) || socialManagerIn(club.id)),
   };
+}
+
+/**
+ * Who could be given a League or a Social to run (#341), as the API lists them: one per login, named by its Players in
+ * the Club in name order, and an email only for the Club's managers.
+ */
+function loginsOf(members: Schemas["GetClubMembersResponse"]["members"], emails: boolean) {
+  const logins = new Map<string, { userId: string; names: string[]; email: string | null }>();
+  for (const member of [...members].sort((a, b) => a.name.localeCompare(b.name))) {
+    const login = logins.get(member.userId) ?? { userId: member.userId, names: [], email: emails ? member.email : null };
+    logins.set(member.userId, { ...login, names: [...login.names, member.name] });
+  }
+  return [...logins.values()];
 }
 
 const playersOf = (email: string) => fixturePlayersOf(email);
@@ -602,8 +617,23 @@ export const handlers = [
         email: clubManager ? runner : null,
       })),
       canManage: roles.runsSocial(social),
-      canAssignManagers: clubManager,
+      runsClub: clubManager,
     });
+  }),
+
+  // Whom a Social could be given to (#341): its Club's Social managers who don't run it yet, emails for its managers.
+  http.get("/socials/{socialId}/addable-managers", ({ request, params, response }) => {
+    const social = fixtureSocials[params.socialId];
+    const roles = rolesOf(emailOf(request) ?? "");
+    if (!social || !roles.runsSocial(social)) return response(404).empty();
+    const club = fixtureMembers[social.clubId];
+    const running = new Set((SOCIAL_RUNNERS[social.id] ?? []).map((runner) => FIXTURE_USER_IDS[runner]));
+    const socialManagers = new Set(club.roles.filter((role) => role.role === "SocialManager").map((role) => role.userId));
+    const managers = loginsOf(
+      club.members.filter((member) => member.approved && socialManagers.has(member.userId) && !running.has(member.userId)),
+      roles.manages(social.clubId),
+    );
+    return response(200).json({ managers, page: wholeList(managers.length) });
   }),
 
   // Its weeks (#15): to come, soonest first, or past, the latest first; ten at a time unless asked.
@@ -687,8 +717,25 @@ export const handlers = [
     return response(200).json({
       ...league,
       managers: league.managers.map((manager) => ({ ...manager, email: clubManager ? manager.email : null })),
-      canAssignManagers: clubManager,
+      runsClub: clubManager,
     });
+  }),
+
+  // Whom the caller could give a League to (#341): any member for its Club's managers, with emails; its League managers
+  // for its own, by name.
+  http.get("/leagues/{leagueId}/addable-managers", ({ request, params, response }) => {
+    const league = fixtureLeaguePages[params.leagueId];
+    const roles = rolesOf(emailOf(request) ?? "");
+    if (!league || !roles.runs(league)) return response(404).empty();
+    const clubManager = roles.manages(league.clubId);
+    const club = fixtureMembers[league.clubId];
+    const running = new Set(league.managers.map((manager) => manager.userId));
+    const leagueManagers = new Set(club.roles.filter((role) => role.role === "LeagueManager").map((role) => role.userId));
+    const managers = loginsOf(
+      club.members.filter((member) => member.approved && !running.has(member.userId) && (clubManager || leagueManagers.has(member.userId))),
+      clubManager,
+    );
+    return response(200).json({ managers, page: wholeList(managers.length) });
   }),
 
   // Who could be added (#220): the Club's members who aren't in it, with emails only for its Club's managers.

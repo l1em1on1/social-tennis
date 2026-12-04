@@ -44,15 +44,21 @@ public static class LeaguesEndpoints
             .ValidatesBody<SetSubstitutesAllowedRequest, SetSubstitutesAllowedRequest.Validator>()
             .WithName(nameof(SetSubstitutesAllowed));
 
-        // Who runs it (#220): a manager of its Club to say.
+        // Who runs it (#220): a manager of its Club to say, or its own managers, who add only League managers (#341).
         league.MapPut("/managers/{userId:guid}", AssignLeagueManager.HandleAsync)
-            .RequireAuthorization(Policies.LeagueClubManager)
+            .RequireAuthorization(Policies.LeagueManager)
             .ProducesProblem(StatusCodes.Status409Conflict)
             .WithName(nameof(AssignLeagueManager));
 
         league.MapDelete("/managers/{userId:guid}", UnassignLeagueManager.HandleAsync)
-            .RequireAuthorization(Policies.LeagueClubManager)
+            .RequireAuthorization(Policies.LeagueManager)
+            .ProducesProblem(StatusCodes.Status409Conflict)
             .WithName(nameof(UnassignLeagueManager));
+
+        // Whom the caller could give it to (#341): the Club's members for its managers, its League managers for the rest.
+        league.MapGet("/addable-managers", GetLeagueAddableManagers.HandleAsync)
+            .RequireAuthorization(Policies.LeagueManager)
+            .WithName(nameof(GetLeagueAddableManagers));
 
         // Who could be added (#220): the Club's members, by name.
         league.MapGet("/addable-players", GetAddablePlayers.HandleAsync)

@@ -4,6 +4,7 @@ import { SocialManagers } from "./social-managers";
 
 const JO = { userId: "00000000-0000-4000-8000-0000000000a6", name: "Jo Bennett", email: "jo.bennett@example.com" };
 const NIA = { userId: "00000000-0000-4000-8000-0000000000a9", names: ["Nia Brooks"], email: "nia.brooks@example.com" };
+const MANAGER = "00000000-0000-4000-8000-0000000000a1";
 
 const meta = {
   title: "Socials/SocialManagers",
@@ -15,9 +16,10 @@ const meta = {
       clubName: "Riverside Tennis Club",
       ended: false,
       managers: [JO],
-      canAssignManagers: true,
+      runsClub: true,
     },
     couldRun: [NIA],
+    viewerId: MANAGER,
   },
 } satisfies Meta<typeof SocialManagers>;
 export default meta;
@@ -42,7 +44,7 @@ export const NoneToGive: Story = {
       clubName: "Riverside Tennis Club",
       ended: false,
       managers: [],
-      canAssignManagers: true,
+      runsClub: true,
     },
     couldRun: [],
   },
@@ -52,7 +54,10 @@ export const NoneToGive: Story = {
   },
 };
 
-/** A Social manager who runs it sees who else does, by name only, and can't change it (#329). */
+/**
+ * One of its own Social managers (#341): who else runs it by name only, given to another Social manager for when
+ * they're away, and taken from the others, never from themselves.
+ */
 export const SocialManager: Story = {
   args: {
     social: {
@@ -60,14 +65,21 @@ export const SocialManager: Story = {
       name: "Thursday Club Night",
       clubName: "Riverside Tennis Club",
       ended: false,
-      managers: [{ ...JO, email: null }],
-      canAssignManagers: false,
+      managers: [
+        { ...JO, email: null },
+        { userId: "00000000-0000-4000-8000-0000000000b2", name: "Sam Okafor", email: null },
+      ],
+      runsClub: false,
     },
-    couldRun: [],
+    couldRun: [{ ...NIA, email: null }],
+    viewerId: JO.userId,
   },
   play: async ({ canvas }) => {
     await expect(canvas.getByText("Those who run this social, beside the club's managers.")).toBeVisible();
-    await expect(canvas.queryByRole("button")).toBeNull();
     await expect(canvas.queryByText("jo.bennett@example.com")).toBeNull();
+    await expect(canvas.queryByRole("button", { name: "Take Thursday Club Night back from Jo Bennett" })).toBeNull();
+    await expect(canvas.getByRole("button", { name: "Take Thursday Club Night back from Sam Okafor" })).toBeVisible();
+    await expect(canvas.getByRole("option", { name: "Nia Brooks" })).toBeInTheDocument();
+    await expect(canvas.getByRole("button", { name: "Give them the social" })).toBeVisible();
   },
 };

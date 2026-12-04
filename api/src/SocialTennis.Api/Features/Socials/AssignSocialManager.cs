@@ -7,9 +7,10 @@ using SocialTennis.Api.Roles;
 namespace SocialTennis.Api.Features.Socials;
 
 /// <summary>
-/// A manager of the Social's Club gives it to a Social manager there to run (#15): one who holds the role, else a 409
-/// <c>not-a-social-manager</c>. They run it while they hold the role. Giving it again changes nothing, and so does
-/// giving it to one of the Club's managers, who run every Social already.
+/// Gives the Social to a Social manager of its Club to run (#15), beside whoever runs it: a manager of the Club, an
+/// Admin, or one of its own Social managers (#341). Only to someone who holds the role, else a 409
+/// <c>not-a-social-manager</c>: nobody is given the role this way. They run it while they hold the role. Giving it
+/// again changes nothing, and so does giving it to one of the Club's managers, who run every Social already.
 /// </summary>
 public static class AssignSocialManager
 {
@@ -39,7 +40,7 @@ public static class AssignSocialManager
             return TypedResults.Problem(
                 statusCode: StatusCodes.Status409Conflict,
                 type: "not-a-social-manager",
-                title: "They aren't a social manager here yet. Make them one first, then give them the social.");
+                title: "They aren't a social manager here, and only a manager of the club can make them one.");
         }
 
         if (!await db.SocialManagers.AnyAsync(m => m.SocialId == socialId && m.UserId == userId, cancellationToken))

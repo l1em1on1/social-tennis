@@ -9,7 +9,8 @@ namespace SocialTennis.Api.Features.Clubs;
 
 /// <summary>
 /// A Club's manager makes someone with a Player in the Club a League manager
-/// (#220): they create Leagues there, and run those and any they are assigned.
+/// (#220): they create Leagues there, and run those and any they are given,
+/// while they hold it (#341).
 /// One of its managers is left as they are, and a Social manager stays one too (#15).
 /// </summary>
 public static class GrantLeagueManagerRole

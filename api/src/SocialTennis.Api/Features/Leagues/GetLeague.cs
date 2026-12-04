@@ -99,7 +99,7 @@ public static class GetLeague
         league = league with
         {
             Managers = [.. managers.Select(m => new LeagueManagerSummary(m.UserId, m.Name, runsClub ? m.Email : null))],
-            CanAssignManagers = runsClub,
+            RunsClub = runsClub,
         };
 
         if (league.Stage is null)

@@ -28,14 +28,12 @@ public sealed class ManagerAuthorizationHandler(ManagerAccess access) : Authoriz
             ManagerStanding.LeagueManager => http.Request.RouteValues.ContainsKey("leagueId")
                 ? await access.LeagueManagerAsync(user, Id(http, "leagueId"), cancelled)
                 : await access.LeagueManagerOfGameAsync(user, Id(http, "gameId"), cancelled),
-            ManagerStanding.LeagueClubManager => await access.LeagueClubManagerAsync(user, Id(http, "leagueId"), cancelled),
             ManagerStanding.PlayerManager => await access.PlayerManagerAsync(user, Id(http, "playerId"), cancelled),
             ManagerStanding.SocialViewer => http.Request.RouteValues.ContainsKey("socialId")
                 ? await access.SocialViewerOfSocialAsync(user, Id(http, "socialId"), cancelled)
                 : await access.SocialViewerAsync(user, Id(http, "clubId"), cancelled),
             ManagerStanding.SocialCreator => await access.SocialCreatorAsync(user, Id(http, "clubId"), cancelled),
             ManagerStanding.SocialManager => await access.SocialManagerAsync(user, Id(http, "socialId"), cancelled),
-            ManagerStanding.SocialClubManager => await access.SocialClubManagerAsync(user, Id(http, "socialId"), cancelled),
             _ => throw new InvalidOperationException($"No rule for {requirement.Standing}."),
         };
         // Refused leaves the requirement unmet, which is a 403.

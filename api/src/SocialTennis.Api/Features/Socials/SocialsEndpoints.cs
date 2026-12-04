@@ -9,7 +9,8 @@ public static class SocialsEndpoints
     /// <summary>
     /// Socials (#15, ADR-0038): a Club's weekly series and their weeks. A Club's members, Social managers and managers
     /// see them; its Social managers create them and run those they create or are given, and its managers run them
-    /// all and say who else does. A week is named by its date, in the Club's time zone (ADR-0016).
+    /// all. Who else runs one, its managers and the Club's say (#341). A week is named by its date, in the Club's time
+    /// zone (ADR-0016).
     /// </summary>
     public static IEndpointRouteBuilder MapSocialsEndpoints(this IEndpointRouteBuilder app)
     {
@@ -42,15 +43,21 @@ public static class SocialsEndpoints
             .RequireAuthorization(Policies.SocialManager)
             .WithName(nameof(EndSocial));
 
-        // Who runs it: a manager of its Club to say, as for a League (#220).
+        // Who runs it: a manager of its Club to say, or its own managers (#341), each from its Social managers.
         social.MapPut("/managers/{userId:guid}", AssignSocialManager.HandleAsync)
-            .RequireAuthorization(Policies.SocialClubManager)
+            .RequireAuthorization(Policies.SocialManager)
             .ProducesProblem(StatusCodes.Status409Conflict)
             .WithName(nameof(AssignSocialManager));
 
         social.MapDelete("/managers/{userId:guid}", UnassignSocialManager.HandleAsync)
-            .RequireAuthorization(Policies.SocialClubManager)
+            .RequireAuthorization(Policies.SocialManager)
+            .ProducesProblem(StatusCodes.Status409Conflict)
             .WithName(nameof(UnassignSocialManager));
+
+        // Whom it could be given to (#341): its Club's Social managers who don't run it yet.
+        social.MapGet("/addable-managers", GetSocialAddableManagers.HandleAsync)
+            .RequireAuthorization(Policies.SocialManager)
+            .WithName(nameof(GetSocialAddableManagers));
 
         // Its weeks: to come, or past, a page at a time; and one, by its date.
         social.MapGet("/sessions", GetSocialSessions.HandleAsync)

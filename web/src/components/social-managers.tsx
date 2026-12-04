@@ -7,13 +7,16 @@ import { assignSocialManager, unassignSocialManager } from "@/lib/actions";
 import type { components } from "@/lib/api/schema";
 
 /**
- * Who runs a Social, besides its Club's managers (#15), as a League's Managers card says it (#220). A manager of the
- * Club gives it to a Social manager there, and takes it back; nobody else can, as #329 decided. Only someone holding
- * the Social manager role is offered: a Social is given to a Social manager.
+ * Who runs a Social, besides its Club's managers (#15), as a League's Managers card says it (#220). Whoever runs it
+ * gives it to another Social manager of the Club, and takes it back (#341): a manager of the Club, or one of its own
+ * managers, for when they're away. Only someone holding the Social manager role is offered: a Social is given to a
+ * Social manager. Its own managers can't take it from themselves, so their own row has no cross: a manager of the
+ * Club does that.
  */
 export function SocialManagers({
   social,
   couldRun,
+  viewerId,
 }: {
   social: {
     id: string;
@@ -21,18 +24,21 @@ export function SocialManagers({
     clubName: string;
     ended: boolean;
     managers: components["schemas"]["SocialManagerSummary"][];
-    canAssignManagers: boolean;
+    /** The viewer runs the Club: sees emails, and takes it from anyone, themselves too. */
+    runsClub: boolean;
   };
-  /** The Club's Social managers who don't run it yet, one per login: their Players' names, and their email. */
-  couldRun: { userId: string; names: string[]; email: string }[];
+  /** The Club's Social managers who don't run it yet, one per login: their Players' names, and their email for a Club manager. */
+  couldRun: { userId: string; names: string[]; email: string | null }[];
+  /** Who's looking, so their own row has no cross unless they run the Club. */
+  viewerId: string;
 }) {
-  const { managers, canAssignManagers } = social;
+  const { managers, runsClub } = social;
   return (
     <Card title={`Managers (${managers.length})`}>
       <p className="text-sm text-fg-muted">
         {managers.length === 0
           ? "Run by the club's managers."
-          : canAssignManagers
+          : runsClub
             ? "They run this social. The club's managers run it too."
             : "Those who run this social, beside the club's managers."}
       </p>
@@ -47,7 +53,7 @@ export function SocialManagers({
                   <p className="truncate font-medium">{who}</p>
                   {manager.email && <p className="truncate text-sm text-fg-muted">{manager.email}</p>}
                 </div>
-                {canAssignManagers && (
+                {(runsClub || manager.userId !== viewerId) && (
                   <form action={unassignSocialManager}>
                     <input type="hidden" name="socialId" value={social.id} />
                     <input type="hidden" name="userId" value={manager.userId} />
@@ -59,8 +65,7 @@ export function SocialManagers({
           })}
         </ul>
       )}
-      {canAssignManagers &&
-        !social.ended &&
+      {!social.ended &&
         (couldRun.length === 0 ? (
           <p className="mt-3 text-sm text-fg-muted">
             {managers.length === 0
@@ -78,7 +83,7 @@ export function SocialManagers({
                   </option>
                   {couldRun.map((login) => (
                     <option key={login.userId} value={login.userId}>
-                      {login.names.join(", ")} ({login.email})
+                      {login.email ? `${login.names.join(", ")} (${login.email})` : login.names.join(", ")}
                     </option>
                   ))}
                 </Select>
