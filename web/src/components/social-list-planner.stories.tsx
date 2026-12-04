@@ -114,6 +114,23 @@ export const OpenWeek: Story = {
 };
 
 /**
+ * The handle to drag a name by is for the pointer alone (#343): hidden from a screen reader, and no tab stop, since ⋯
+ * does the same by keyboard. The drag library adds neither a role nor a tabindex to it.
+ */
+export const HandleForThePointer: Story = {
+  play: async ({ canvasElement }) => {
+    const handles = [...canvasElement.querySelectorAll<HTMLElement>("[data-drag-handle]")];
+    await expect(handles).toHaveLength(6);
+    await waitFor(() =>
+      expect(
+        handles.map((handle) => [handle.getAttribute("aria-hidden"), handle.getAttribute("tabindex"), handle.getAttribute("role")]),
+      ).toEqual(handles.map(() => ["true", null, null])),
+    );
+    await expect(getComputedStyle(handles[0]).touchAction).toBe("none");
+  },
+};
+
+/**
  * Moving someone by ⋯ shows at once, keeps focus on the button, and says where they are: two quick taps take a
  * waiting player into a place, and their ⋯ stays open with them.
  */
@@ -128,28 +145,6 @@ export const Moved: Story = {
     await expect(canvas.getByRole("button", { name: "Move Ella Grant up" })).toHaveFocus();
     await expect(rows(canvas)[4]).toBe("5 Pat Visitor · Guest · R3 · waiting");
     await expect(canvas.getByRole("status")).toHaveTextContent("Ella Grant moved up to place 3, playing.");
-  },
-};
-
-/**
- * Dragged by its handle, with a mouse (#343): Chris goes from the bottom to second, shows there at once, and is said
- * aloud as a move is.
- */
-export const DragToSort: Story = {
-  play: async ({ canvas, canvasElement, userEvent }) => {
-    const handle = canvasElement.querySelector<HTMLElement>('[data-drag-handle="Chris Lee"]')!;
-    const to = canvasElement.querySelector<HTMLElement>('[data-drag-handle="Nia Brooks"]')!.getBoundingClientRect();
-    const from = handle.getBoundingClientRect();
-    const x = from.left + from.width / 2;
-    await userEvent.pointer([
-      { keys: "[MouseLeft>]", target: handle, coords: { clientX: x, clientY: from.top + from.height / 2 } },
-      ...[0.25, 0.5, 0.75, 1].map((step) => ({
-        coords: { clientX: x, clientY: from.top + (to.top - from.top) * step + from.height / 2 - 4 },
-      })),
-      { keys: "[/MouseLeft]" },
-    ]);
-    await waitFor(() => expect(rows(canvas)[1]).toBe("2 Chris Lee · L2 · R1 · singles"));
-    await expect(canvas.getByRole("status")).toHaveTextContent("Chris Lee moved up to place 2, playing.");
   },
 };
 

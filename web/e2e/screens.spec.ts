@@ -478,7 +478,12 @@ test.describe("other members, on Socials (#15)", () => {
     }
     await expect(page.getByText("A place is empty in every round: nobody's waiting to take it. Whoever's in next fills it.")).toBeVisible();
     // The board's last row is the empty place, muted.
-    await expect(page.getByRole("table", { name: /^The board/ }).getByRole("rowheader").last()).toHaveText("Empty place");
+    await expect(
+      page
+        .getByRole("table", { name: /^The board/ })
+        .getByRole("rowheader")
+        .last(),
+    ).toHaveText("Empty place");
     // The list says the same: seven playing, by the draw, and nobody waiting.
     await expect(page.getByRole("heading", { name: /^Playing \(7\)/ })).toContainText("a place empty");
     await expect(page.getByRole("list", { name: "Waiting" })).toHaveCount(0);

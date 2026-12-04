@@ -61,7 +61,7 @@ export function SocialNight({ players }: { players: YourPlayer[] }) {
           <ol
             aria-labelledby={heading}
             tabIndex={0}
-            className="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4 pt-1 pb-3"
+            className="relative -mx-4 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4 pt-1 pb-3"
           >
             {player.rounds.map((round) => (
               <RoundCard key={Number(round.round)} round={round} />

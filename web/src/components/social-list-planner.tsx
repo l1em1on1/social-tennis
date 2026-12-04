@@ -291,8 +291,6 @@ export function SocialListPlanner({
     sheet.current?.showModal();
   }
 
-  const maybesLabel = `maybes-${date}`;
-
   return (
     <div className="flex flex-col gap-3">
       <p className="text-sm">
@@ -352,10 +350,11 @@ export function SocialListPlanner({
 
       {maybes.length > 0 && (
         <div className="flex flex-wrap items-center gap-x-2 text-sm">
-          <span id={maybesLabel} className="text-fg-muted">
+          {/* Heard as the list's name, "Maybes", with how many. */}
+          <span aria-hidden="true" className="text-fg-muted">
             {maybes.length === 1 ? "Maybe:" : "Maybes:"}
           </span>
-          <ul aria-labelledby={maybesLabel} className="flex flex-wrap items-center gap-x-2">
+          <ul aria-label="Maybes" className="flex flex-wrap items-center gap-x-2">
             {maybes.map((entry, index) => (
               <li key={entry.id} className="flex min-h-11 items-center">
                 <span className="break-words">

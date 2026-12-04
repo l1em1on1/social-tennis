@@ -73,10 +73,12 @@ export function SocialBoard({
   const rows = boardOf(draw);
   return (
     <div className="flex flex-col gap-3 rounded-md bg-[#123a2a] p-4 text-[#fff] shadow-card [&_:focus-visible]:outline-ball">
-      <div role="region" aria-labelledby={caption} tabIndex={0} className="-mx-1 overflow-x-auto px-1">
+      <div role="region" aria-labelledby={caption} tabIndex={0} className="relative -mx-1 overflow-x-auto px-1">
         <table className="w-full border-separate border-spacing-x-1 border-spacing-y-1 text-sm">
           <caption id={caption} className="pb-2 text-left text-sm font-bold tracking-[0.3em] text-ball uppercase">
-            The board<span className="sr-only">: everyone&apos;s court, round by round</span>
+            {/* Seen as the board's title; heard with what it holds, in one piece. */}
+            <span aria-hidden="true">The board</span>
+            <span className="sr-only">The board: everyone&apos;s court, round by round</span>
           </caption>
           <thead>
             <tr>

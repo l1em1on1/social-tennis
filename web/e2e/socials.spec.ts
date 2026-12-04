@@ -463,7 +463,7 @@ test("a Social manager makes the draw, swaps two names in a round, gives someone
   const ben = await memberSignedIn(browser, testInfo, "Ben Reader", 3);
   const eve = await memberOf(testInfo, "Eve Waits");
   const fay = await memberOf(testInfo, "Fay Waits");
-  const listed = [
+  const onTheList = [
     await memberOf(testInfo, "Ann Early"),
     ben,
     await memberOf(testInfo, "Cat Third"),
@@ -471,7 +471,7 @@ test("a Social manager makes the draw, swaps two names in a round, gives someone
     eve,
     fay,
   ];
-  for (const player of listed) {
+  for (const player of onTheList) {
     await asAdmin(`/socials/${socialId}/sessions/${date}/list/players/${player.playerId}`, "PUT");
   }
 
@@ -569,8 +569,8 @@ test("a week of eight is drawn, one drops out with nobody waiting, and the other
   const rae = await memberSignedIn(browser, testInfo, "Rae Stays", 3);
   const others = [];
   for (const base of ["Abe One", "Bea Three", "Cy Four", "Di Five", "Ed Seven", "Flo Eight"]) others.push(await memberOf(testInfo, base));
-  const listed = [others[0], quin, others[1], others[2], others[3], rae, others[4], others[5]];
-  for (const player of listed) {
+  const onTheList = [others[0], quin, others[1], others[2], others[3], rae, others[4], others[5]];
+  for (const player of onTheList) {
     await asAdmin(`/socials/${socialId}/sessions/${date}/list/players/${player.playerId}`, "PUT");
   }
   await asAdmin(`/socials/${socialId}/sessions/${date}/draw`, "PUT");
