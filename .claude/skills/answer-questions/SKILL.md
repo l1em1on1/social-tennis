@@ -14,12 +14,12 @@ Read every source:
 - **This session:** questions you raised that haven't been answered, and decisions you've been holding.
 - **Memory:** `MEMORY.md` and the notes it points to, for pending decisions and open questions.
 - **#120, the owner action list:** "To answer or decide", and the "To do" items that ask for answers.
-- **Open issues:** sections such as "Open questions", "Still open" or "To discuss". A `needs-triage` issue with none of these is one question: which triage role it takes (`docs/agents/triage-labels.md`). A `needs-info` issue waits on its reporter: its questions are the owner's when the owner reported it, or an agent did for them; for anyone else's, the one question is whether to chase the reporter.
+- **Open issues:** sections such as "Open questions", "Still open" or "To discuss". A `needs-triage` issue with none of these is one question: which triage role it takes (`docs/agents/triage-labels.md`). A `needs-info` issue waits on its reporter: its questions are the owner's when the owner reported it, or an agent did for them; for anyone else's, the one question is whether to chase the reporter, or, once they've replied since the last ask, whether to re-triage it with the reply (`/triage`, back to `needs-triage`).
 - **Open PRs:** "Choices to check".
 
 `gh issue list --state open --limit 200 --json number,title,labels,body,comments,author` and `gh pr list --state open --limit 200 --json number,title,body,comments,reviews` read the tracker in two calls. A PR's line comments come apart: `gh api repos/{owner}/{repo}/pulls/<n>/comments`.
 
-**Already answered** means an answer in the item's comments, a PR's reviews or line comments, #120's Done, or this session. A chase is answered once a comment asks the reporter. Record it where it's missing (step 4), and leave it out of the form.
+**Already answered** means an answer in the item's comments, a PR's reviews or line comments, #120's Done, or this session. A chase is answered while its comment asking the reporter is the issue's latest. Record it where it's missing (step 4), and leave it out of the form.
 
 Facts are yours: look them up. A question that hangs off another still open waits for a later round.
 
