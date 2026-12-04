@@ -272,12 +272,14 @@ jobs:
       - name: Publish the screens to Chromatic
         # Visual changes don't fail this job; Chromatic's own "UI Tests: social-tennis"
         # check on the PR holds the merge until they're accepted there.
+        # --ci, on every call here: the CLI runs in a container without GitHub's `CI`, so it
+        # can't tell it's in CI, and TurboSnap waits for a project's 10th build from CI.
         if: env.CHROMATIC_PROJECT_TOKEN != ''
         run: |
           accept=()
           if [ "$AUTO_ACCEPT" = true ]; then accept=(--auto-accept-changes main); fi
           docker compose --profile e2e run --rm --no-deps chromatic \
-            npx chromatic --playwright --exit-zero-on-changes "${accept[@]}"
+            npx chromatic --ci --playwright --exit-zero-on-changes "${accept[@]}"
       - name: Publish the stories to Chromatic
         if: env.CHROMATIC_STORYBOOK_PROJECT_TOKEN != ''
         env:
@@ -291,7 +293,7 @@ jobs:
           # them in at run time, so they aren't in the graph either; #311 review). --storybook-base-dir: the stats
           # file's paths are relative to web/, and git's to the repository root.
           docker compose --profile storybook run --rm --no-deps chromatic \
-            npx chromatic --storybook-build-dir storybook-static --exit-zero-on-changes \
+            npx chromatic --ci --storybook-build-dir storybook-static --exit-zero-on-changes \
             --only-changed --storybook-base-dir web \
             --externals 'web/public/**' --externals 'web/src/**/__mocks__/**' "${accept[@]}"
 
@@ -319,7 +321,7 @@ jobs:
           CHROMATIC_BRANCH: ${{ github.event.pull_request.head.ref || github.ref_name }}
           CHROMATIC_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
           CHROMATIC_SLUG: ${{ github.repository }}
-        run: docker compose --profile e2e run --rm --no-deps chromatic npx chromatic --skip
+        run: docker compose --profile e2e run --rm --no-deps chromatic npx chromatic --ci --skip
       - name: Tell Chromatic's Storybook project to skip this commit
         if: env.CHROMATIC_STORYBOOK_PROJECT_TOKEN != ''
         env:
@@ -327,7 +329,7 @@ jobs:
           CHROMATIC_BRANCH: ${{ github.event.pull_request.head.ref || github.ref_name }}
           CHROMATIC_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
           CHROMATIC_SLUG: ${{ github.repository }}
-        run: docker compose --profile storybook run --rm --no-deps chromatic npx chromatic --skip
+        run: docker compose --profile storybook run --rm --no-deps chromatic npx chromatic --ci --skip
 
   # Dependabot PRs get no visual review (owner's decision, #158; ADR-0015).
   # They see only Dependabot's own secrets, so Chromatic never runs on them and
