@@ -242,9 +242,14 @@ public partial class SocialsTests
         await AssertRefusedAsync(await AddGameAsync(people['B'].Client, socialId, Today, 2, 2, [2, 7], [3, 6], 2, 6, read), "draw-changed");
         Assert.Equal("AH-DE | BG-IF", (await RoundsAsync(manager, socialId, Today))[1]);
 
-        // Read again, round 2 has I in place 3, and the game goes in as B sees it.
-        Assert.Equal(HttpStatusCode.Created, (await AddGameAsync(people['B'].Client, socialId, Today, 2, 2, [2, 7], [3, 6], 2, 6)).StatusCode);
+        // Read again, round 2 has I in place 3. Then D, who played round 2, has to go: round 2 is kept, so who played it
+        // hasn't changed, and the game goes in as B sees it (#349 review, round 4).
+        read = (await DrawAsync(people['B'].Client, socialId, Today)).Rounds[1].PlacesVersion;
+        (await TakeOffAsync(manager, socialId, Today, await EntryOfAsync(manager, socialId, Today, "D"))).EnsureSuccessStatusCode();
+        Assert.Equal(read, (await DrawAsync(people['B'].Client, socialId, Today)).Rounds[1].PlacesVersion);
+        Assert.Equal(HttpStatusCode.Created, (await AddGameAsync(people['B'].Client, socialId, Today, 2, 2, [2, 7], [3, 6], 2, 6, read)).StatusCode);
         Assert.Equal(((int, int)?)(2, 6), Of((await GameAsync(manager, socialId, Today, 2, 2)).Score));
+        Assert.Equal("AH-DE | BG-IF", (await RoundsAsync(manager, socialId, Today))[1]);
     }
 
     [Fact]

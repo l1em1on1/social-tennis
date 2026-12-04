@@ -80,9 +80,12 @@ internal static class SocialDrawing
         IReadOnlyList<SocialGamePlace> Side(int round, int first, int? second) =>
             second is { } partner ? [PlaceOf(round, first), PlaceOf(round, partner)] : [PlaceOf(round, first)];
 
-        // Who held a place in a round, for its version: as HoldersAsync gives them, kept or now.
+        // Who holds a place now, or held it in a round, for a version of them: as HoldersAsync gives them, kept or now.
+        Guid? NowKey(SocialDrawPlace place) =>
+            place.EntryId is { } id ? HolderKey(id, ins.TryGetValue(id, out var entry) ? entry.PlayerId : null) : null;
+
         Guid? KeyOf(int round, SocialDrawPlace place) =>
-            !kept.TryGetValue(round, out var played) ? place.EntryId
+            !kept.TryGetValue(round, out var played) ? NowKey(place)
             : played.TryGetValue(place.Place, out var held) ? HolderKey(held.EntryId, held.PlayerId)
             : null;
 
@@ -134,7 +137,7 @@ internal static class SocialDrawing
             outOfDate ? [.. list.Playing.Where(e => !held.Contains(e.Id))] : [],
             outOfDate ? [.. list.Waiting.Where(e => held.Contains(e.Id))] : [],
             draw.Format == SocialFormat.UpAndDownTheRiver && scoring && (caller.Runs || inDraw),
-            SocialDraw.PlacesVersion(stored.Places.Select(p => p.EntryId)));
+            SocialDraw.PlacesVersion(stored.Places.Select(NowKey)));
     }
 
     private static SocialGameScore? ScoreOf(SocialGame game) =>
@@ -316,10 +319,11 @@ internal static class SocialDrawing
     }
 
     /// <summary>
-    /// Who a place's holder is, for a version of a round's places (<see cref="SocialDraw.PlacesVersion"/>): the name's id
-    /// on the list, or once they've been taken off after the round was kept, their Player.
+    /// Who a place's holder is, for a version of a round's places (<see cref="SocialDraw.PlacesVersion"/>): their Player,
+    /// or a guest's name's id on the list. The Player stays when someone is taken off after their round was kept, so the
+    /// round's version doesn't change while who played it hasn't (#349 review); a guest taken off then does change it.
     /// </summary>
-    public static Guid? HolderKey(Guid? entryId, Guid? playerId) => entryId ?? playerId;
+    public static Guid? HolderKey(Guid? entryId, Guid? playerId) => playerId ?? entryId;
 
     /// <summary>
     /// Who holds each place in a round, by place: those who played it once it has a score, or who hold the places now.
