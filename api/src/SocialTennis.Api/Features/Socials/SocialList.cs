@@ -35,7 +35,11 @@ internal static class SocialList
                 r.GuestRating,
                 // A guest has no Player: these are null for one.
                 PlayerName = r.Player!.Name,
-                r.Player.Level,
+                // The Level in the Social's Club (#340): none for a Player who has left it since, whose reply stays.
+                Level = db.ClubMemberships
+                    .Where(m => m.PlayerId == r.PlayerId && m.ClubId == social.ClubId)
+                    .Select(m => m.Level)
+                    .FirstOrDefault(),
                 r.Player.Gender,
                 Rating = (int?)r.Player.Rating,
                 // A Former player is held by nobody (#116): deleting the account cleared their gender.

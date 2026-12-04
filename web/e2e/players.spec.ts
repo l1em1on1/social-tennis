@@ -20,9 +20,9 @@ test("a first sign-in asks for a name; name and gender are edited in Profiles, a
   await page.getByRole("button", { name: "Edit Sam Smith" }).click();
   const sheet = page.getByRole("dialog", { name: "Edit Sam Smith" });
   await expectNoSeriousA11yViolations(page);
-  // The level is shown, not chosen: a Club manager gives it (#15).
+  // The level is shown, not chosen: each Club's manager gives its own (#15, #340), and Sam is in none yet.
   await expect(sheet.getByText("Not set yet")).toBeVisible();
-  await expect(sheet.getByText(/Your club sets it/)).toBeVisible();
+  await expect(sheet.getByText(/Each club sets its own/)).toBeVisible();
   await expect(sheet.getByRole("combobox", { name: "Level" })).toHaveCount(0);
   await sheet.getByLabel("Name").fill("Samantha Smith");
   await sheet.getByLabel("Plays as").selectOption("Female");
@@ -31,7 +31,7 @@ test("a first sign-in asks for a name; name and gender are edited in Profiles, a
   await expect(page.getByTestId("acting-player")).toHaveText("Samantha Smith");
   await expect(page.getByRole("dialog")).toHaveCount(0);
 
-  // The line under the name: the gender, and no level yet.
+  // The line under the name: the gender. A level is said beside each club (#340).
   const details = page.getByRole("paragraph").filter({ hasText: /^Female$/ });
   await expect(details).toBeVisible();
 

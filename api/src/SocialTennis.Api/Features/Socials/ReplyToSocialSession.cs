@@ -51,7 +51,8 @@ public static class ReplyToSocialSession
                 && m.ClubId == schedule.Social.ClubId
                 && m.Status == ClubMembershipStatus.Active
                 && m.Player.UserId == userId)
-            .Select(m => new { m.Player.Level, m.Player.Gender })
+            // The Level in the Social's Club: each Club gives its own (#340).
+            .Select(m => new { m.Level, m.Player.Gender })
             .SingleOrDefaultAsync(cancellationToken);
         if (player is null || schedule.Weeks.Week(date, now) is not { } week)
         {

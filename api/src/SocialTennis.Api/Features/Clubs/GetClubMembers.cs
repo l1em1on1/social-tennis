@@ -40,7 +40,8 @@ public static class GetClubMembers
                 m.Player.User!.LastSignedInAt != null || db.SessionTokens.Any(s => s.UserId == m.Player.UserId),
                 m.Status == ClubMembershipStatus.Active,
                 m.Player.Gender,
-                m.Player.Level,
+                // The Club's own Level for them (#340).
+                m.Level,
                 m.Player.Rating,
                 m.RequestedAt))
             .ToListAsync(cancellationToken);

@@ -69,6 +69,12 @@ public static class ClubsEndpoints
             .RequireAuthorization(Policies.ClubManager)
             .WithName(nameof(RemoveClubMember));
 
+        // A Player's Level in this Club (#340): each Club gives its own, to a member or someone asking to join.
+        group.MapPut("/{clubId:guid}/members/{playerId:guid}/level", SetClubMemberLevel.HandleAsync)
+            .RequireAuthorization(Policies.ClubManager)
+            .ValidatesBody<SetClubMemberLevelRequest, SetClubMemberLevelRequest.Validator>()
+            .WithName(nameof(SetClubMemberLevel));
+
         group.MapPost("/{clubId:guid}/players", AddClubPlayer.HandleAsync)
             .RequireAuthorization(Policies.ClubManager)
             .ValidatesBody<AddClubPlayerRequest, AddClubPlayerRequest.Validator>()

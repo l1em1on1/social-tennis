@@ -19,11 +19,12 @@ namespace SocialTennis.Api.Accounts;
 /// </summary>
 /// <remarks>
 /// <list type="bullet">
-/// <item><b>Their Players become Former players:</b> named "Former player", Gender and Level cleared,
-/// held by nobody. Places on ladders, Teams, Games, Scores and their history stay, so nobody else's
+/// <item><b>Their Players become Former players:</b> named "Former player", Gender cleared, held by
+/// nobody. Places on ladders, Teams, Games, Scores and their history stay, so nobody else's
 /// results change.</item>
-/// <item><b>Memberships and requests go:</b> the Players leave their Clubs, and their League join
-/// requests go, with waiting requests that name one of them as partner.</item>
+/// <item><b>Memberships and requests go:</b> the Players leave their Clubs, with the Level each Club gave
+/// them (#340), and their League join requests go, with waiting requests that name one of them as
+/// partner.</item>
 /// <item><b>Substitutes (#11):</b> one of their Players named to stand in a Game not yet played is taken
 /// off it, so its regular plays again; who played a Game already scored stays recorded.</item>
 /// <item><b>Replies to Socials (#15):</b> their Players' replies to the weeks still to start go, so the next one
@@ -149,7 +150,6 @@ public static class AccountDeletion
                 set => set
                     .SetProperty(p => p.Name, Player.FormerPlayerName)
                     .SetProperty(p => p.Gender, (PlayerGender?)null)
-                    .SetProperty(p => p.Level, (int?)null)
                     .SetProperty(p => p.UserId, (Guid?)null),
                 cancellationToken);
         await db.ClubMemberships.Where(m => players.Contains(m.PlayerId)).ExecuteDeleteAsync(cancellationToken);

@@ -18,4 +18,12 @@ public class ClubMembership
 
     /// <summary>When the Player asked to join, or was let in by an invite.</summary>
     public DateTimeOffset RequestedAt { get; set; }
+
+    /// <summary>
+    /// The Player's Level in this Club, <see cref="Player.MinLevel"/> to <see cref="Player.MaxLevel"/> with 5 the
+    /// strongest; none until its managers give one (#340, ADR-0038).
+    /// Each Club sets its own, so a Player in two Clubs may have two. It goes with the membership: a Player who leaves,
+    /// or is removed, and comes back starts without one.
+    /// </summary>
+    public int? Level { get; set; }
 }

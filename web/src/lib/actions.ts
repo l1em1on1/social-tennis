@@ -324,16 +324,19 @@ const MAX_RATING = 10_000;
 
 /**
  * A Club's manager gives a member a Level and a Rating (#15), on Manage. Level
- * says who a Social is for, 1 to 5 with 5 the strongest, or none; Rating evens
- * out games. Each has its own route, so the two go one after the other, the
- * Rating only once the Level is saved.
+ * is that Club's own (#340): it says who its Socials are for, 1 to 5 with 5 the
+ * strongest, or none. Rating is the Player's, and evens out games. Each has its
+ * own route, so the two go one after the other, the Rating only once the Level
+ * is saved.
  */
 export async function setLevelAndRating(formData: FormData) {
+  const clubId = formData.get("clubId");
   const playerId = formData.get("playerId");
   const name = formData.get("name");
   const level = formData.get("level") ?? "";
   const rating = formData.get("rating");
   if (
+    !isId(clubId) ||
     !isId(playerId) ||
     typeof name !== "string" ||
     typeof level !== "string" ||
@@ -346,7 +349,6 @@ export async function setLevelAndRating(formData: FormData) {
   }
 
   const api = await apiWithSession();
-  const params = { params: { path: { playerId } } };
   const saved = async (call: Promise<{ response: Response }>) => {
     const { response } = await call;
     if (response.status === 400) {
@@ -359,8 +361,12 @@ export async function setLevelAndRating(formData: FormData) {
     return response.ok;
   };
   const all =
-    (await saved(api.PUT("/players/{playerId}/level", { ...params, body: { level: level === "" ? null : Number(level) } }))) &&
-    (await saved(api.PUT("/players/{playerId}/rating", { ...params, body: { rating: Number(rating.trim()) } })));
+    (await saved(
+      api.PUT("/clubs/{clubId}/members/{playerId}/level", {
+        params: { path: { clubId, playerId } },
+        body: { level: level === "" ? null : Number(level) },
+      }),
+    )) && (await saved(api.PUT("/players/{playerId}/rating", { params: { path: { playerId } }, body: { rating: Number(rating.trim()) } })));
   revalidatePath("/manage");
   redirect(all ? `/manage?graded=${encodeURIComponent(name)}` : "/manage?error=gone");
 }

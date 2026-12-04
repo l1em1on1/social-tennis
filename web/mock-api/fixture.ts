@@ -111,22 +111,22 @@ const tom = member(6, "Tom Okafor", "tom.okafor@example.com", { approved: false,
 const nia = member(7, "Nia Brooks", "nia.brooks@example.com", { gender: "Female", level: 3 });
 const ella = member(8, "Ella Grant", "ella.grant@example.com", { gender: "Female", level: 2 });
 
-/** Every Player, by id: the Club's members, and Olly, who is in none. */
-export const PLAYERS: Record<
-  string,
-  { id: string; name: string; email: string; gender: Schemas["PlayerGender"] | null; level: number | null }
-> = Object.fromEntries(
-  [
-    ...[alex, sam, jo, chris, priya, tom, nia, ella].map((m) => ({
-      id: m.playerId,
-      name: m.name,
-      email: m.email!,
-      gender: m.gender ?? null,
-      level: m.level === null || m.level === undefined ? null : Number(m.level),
-    })),
-    { id: id("b", 9), name: "Olly Outside", email: FIXTURE_OUTSIDER, gender: null, level: null },
-  ].map((player) => [player.id, player]),
-);
+/**
+ * Every Player, by id: the Club's members, and Olly, who is in none. Each Club gives its own Level (#340), so a
+ * Player's is on their membership, in `fixtureMembers`.
+ */
+export const PLAYERS: Record<string, { id: string; name: string; email: string; gender: Schemas["PlayerGender"] | null }> =
+  Object.fromEntries(
+    [
+      ...[alex, sam, jo, chris, priya, tom, nia, ella].map((m) => ({
+        id: m.playerId,
+        name: m.name,
+        email: m.email!,
+        gender: m.gender ?? null,
+      })),
+      { id: id("b", 9), name: "Olly Outside", email: FIXTURE_OUTSIDER, gender: null },
+    ].map((player) => [player.id, player]),
+  );
 
 /** Riverside has someone in every state; Hillside has no one, so its empty states show. */
 export const fixtureMembers: Record<string, Schemas["GetClubMembersResponse"]> = {
@@ -156,17 +156,17 @@ export const fixtureMembers: Record<string, Schemas["GetClubMembersResponse"]> =
   },
 };
 
-/** Each email's Players, with their Clubs, as GET /players lists them. */
+/** Each email's Players, with their Clubs and each Club's Level for them (#340), as GET /players lists them. */
 export const fixturePlayersOf = (email: string): Schemas["PlayerSummary"][] => {
   const clubs = (playerId: string) =>
     CLUBS.flatMap((club) =>
       (fixtureMembers[club.id]?.members ?? [])
         .filter((m) => m.playerId === playerId)
-        .map((m) => ({ id: club.id, name: club.name, approved: m.approved })),
+        .map((m) => ({ id: club.id, name: club.name, approved: m.approved, level: m.level })),
     );
   return Object.values(PLAYERS)
     .filter((player) => player.email === email)
-    .map((player) => ({ id: player.id, name: player.name, gender: player.gender, level: player.level, clubs: clubs(player.id) }));
+    .map((player) => ({ id: player.id, name: player.name, gender: player.gender, clubs: clubs(player.id) }));
 };
 
 const winterSingles = {

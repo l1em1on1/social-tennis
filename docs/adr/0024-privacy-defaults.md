@@ -42,3 +42,5 @@ Users who signed in before the last sign-in was recorded (part 1) have none on r
 - **Deletion:** a deleted account's replies to weeks still to come go; those to weeks played stay, as "Former player". A week a Social drops when it ends goes with its replies and guests.
 
 **Amended (2026-12-04) — League and Social managers see who else holds their role (#341, ADR-0034's and ADR-0038's amendments).** A League's or a Social's own managers now give it to another of the Club's League or Social managers, so to pick one they see which members hold that role, by name, never an email (`GET /leagues/{leagueId}/addable-managers`, `GET /socials/{socialId}/addable-managers`). They saw every member's name already, to add them. The notice's "Who sees it" says so for both.
+
+**Amended (2026-12-04) — a Level per Club (#340, ADR-0038).** Each Club gives a Player its own Level, kept on the membership. Deleting a User deletes their Players' memberships, and the Levels with them, where `Players.Level` was cleared before. The notice says each player has a level in each club.

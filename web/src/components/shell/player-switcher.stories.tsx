@@ -2,9 +2,9 @@ import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import type { PlayerSummary, Viewer } from "@/lib/viewer";
 import { PlayerSwitcher } from "./player-switcher";
 
-const pat: PlayerSummary = { id: "p1", name: "Pat Parent", gender: "Female", level: 3, clubs: [] };
-const alex: PlayerSummary = { id: "p2", name: "Alex Junior", gender: "Male", level: 1, clubs: [] };
-const sam: PlayerSummary = { id: "p3", name: "Sam Junior", gender: null, level: null, clubs: [] };
+const pat: PlayerSummary = { id: "p1", name: "Pat Parent", gender: "Female", clubs: [] };
+const alex: PlayerSummary = { id: "p2", name: "Alex Junior", gender: "Male", clubs: [] };
+const sam: PlayerSummary = { id: "p3", name: "Sam Junior", gender: null, clubs: [] };
 
 const viewer = (players: PlayerSummary[], acting: PlayerSummary): Viewer => ({
   userId: "u1",

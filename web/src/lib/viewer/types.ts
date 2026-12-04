@@ -4,6 +4,8 @@ export interface PlayerClub {
   name: string;
   /** False while the request waits for a Manager. */
   approved: boolean;
+  /** The Player's Level in this Club, 1 to 5, which its managers give (#340); unset until they do. */
+  level: number | null;
 }
 
 /** What a Player plays as, for men's, women's and mixed leagues. */
@@ -15,8 +17,7 @@ export interface PlayerSummary {
   name: string;
   /** Not asked at first sign-in, so it may be unset. */
   gender: PlayerGender | null;
-  /** The club's informal grouping, 1 to 5; unset until given. */
-  level: number | null;
+  /** Each with its own Level for the Player (#340). */
   clubs: PlayerClub[];
 }
 

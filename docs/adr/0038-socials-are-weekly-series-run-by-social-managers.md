@@ -16,6 +16,14 @@ status: accepted
 
 The V1 spec (#1) and the first #15 and #16 had a Social as a one-off: a date, a court count, first-come-first-served RSVPs and one set of Games. The owner described the club's real socials on 2026-12-02, in a grilling recorded on #15 and #16: they are weekly, the courts are decided as interest comes in, several kinds of draw are played, and someone other than the Club's managers may run them. This records the design agreed then. #15 and #16 hold the full plan and its acceptance criteria.
 
+**Amended (2026-12-04) — a Level per Club (#340).** The owner decided on 2026-12-03, on #120: "One level per club": if Alex is in two Clubs, each sets its own Level for Alex. This reverses the #327 review's choice below, a Level that was the Player's across all their Clubs, which any of those Clubs' managers could change. Rating stays the Player's.
+
+- **Stored on the membership** (`ClubMemberships.Level`, 1 to 5 or none), for a member or someone asking to join. The `LevelPerClub` migration copied each Player's Level to every membership they had, asking to join included, then dropped `Players.Level`. Taken back down, it gives each Player the Level from the Club they asked to join first, of those that gave one.
+- **Set by that Club's managers, or an Admin** (`PUT /clubs/{clubId}/members/{playerId}/level`, `Policies.ClubManager`), which replaces `PUT /players/{playerId}/level`. A Player not in the Club, nor asking, is a 404: there's no Level to give. Rating keeps its own route, for a manager of any Club the Player is in.
+- **Read in the Club.** Manage's members, a Player's Clubs on Profiles (`GET /players`, each Club with its Level), and a Social's limits, its list's details and its draw's strength read the Level in the Social's Club.
+- **It goes with the membership.** A Player who leaves, is removed or is declined, and comes back starts without a Level there, as anyone new does. A Player who left keeps their replies (PR 3, below), with no Level on the list or in the draw, where none is the weakest. Deleting an account deletes the memberships, and the Levels with them (ADR-0024).
+- *Why on the membership, not a table of its own:* a Club's Level for a Player lasts exactly as long as the Player is in the Club or asking, which is the membership's life, and every reader already has the Club.
+
 ## Decision
 
 **Who**
@@ -23,7 +31,7 @@ The V1 spec (#1) and the first #15 and #16 had a Social as a one-off: a date, a 
 - **A person can hold League manager and Social manager at once.** `ClubRoles` holds one row per Club, User and kind. A Club manager holds that one role, which covers both: making someone a Club manager replaces their other rows, and taking it leaves none behind.
 - **Until Socials exist, the role gives nothing:** it is given, taken and listed, and is no standing in the Club (no Manage, no 403 where an outsider gets 404). Since PR 2 it is standing (see the implementation notes).
 - **Level becomes a Club manager's to give, like Rating** (amends ADR-0007). It is the club's grouping, 1 to 5, and 5 is the strongest. It limits who may come to a Social, so a member can't choose their own. Members see it on Profiles. Rating is back on Manage beside it, because Socials pair by it.
-- **Level is the Player's, across all their Clubs, as Rating is** (#327 review). It is stored once on the Player, and a manager of any Club the Player is in, or has asked to join, may set it, as for Rating (`Policies.PlayerManager`). So with two Clubs, one Club's manager can change the Level the other's Socials are limited by. The app runs one Club, and a Player is rarely in two; a Level per Club, on the membership, waits for a second real Club (ADR-0003), and would need a data migration then.
+- **Level is the Player's, across all their Clubs, as Rating is** (#327 review; reversed by the 2026-12-04 amendment above: each Club sets its own). It is stored once on the Player, and a manager of any Club the Player is in, or has asked to join, may set it, as for Rating (`Policies.PlayerManager`). So with two Clubs, one Club's manager can change the Level the other's Socials are limited by. The app runs one Club, and a Player is rarely in two; a Level per Club, on the membership, waits for a second real Club (ADR-0003), and would need a data migration then.
 
 **A series and its sessions**
 - A series has a name, a weekday, start and end times, a round length, a usual number of courts, a draw format, singles (none, allowed, or singles only), limits (a Level range, a gender, or both) and "Keep scores" (off by default). It runs weekly until its manager ends it. A single week can be cancelled, and can change its own times, courts, format, singles and note.

@@ -25,10 +25,4 @@ public static class PlayerRules
         rule.IsInEnum()
             .WithMessage("Choose a gender the form offers.")
             .OverridePropertyName("gender");
-
-    /// <summary>Unset is fine: a Club manager clears a Level by sending none.</summary>
-    public static void PlayerLevel<T>(this IRuleBuilderInitial<T, int?> rule) =>
-        rule.Must(level => level is null or (>= Player.MinLevel and <= Player.MaxLevel))
-            .WithMessage($"A level is between {Player.MinLevel} and {Player.MaxLevel}.")
-            .OverridePropertyName("level");
 }
