@@ -1,0 +1,3 @@
+interface:
+  display_name: "Answer questions"
+  short_description: "Find what's waiting on the user and ask it in the interactive form"

@@ -1,0 +1,60 @@
+---
+name: answer-questions
+description: Outstanding questions and decisions for the user, from this session, memory, and open issues and PRs, put to them in the interactive form (AskUserQuestion). Use when the user asks what's waiting on them, or to answer questions or make decisions.
+---
+
+# Answer questions
+
+Sweep for everything waiting on the user, then put it to them in the interactive form: `AskUserQuestion`, up to four questions a call. Every question carries your recommendation.
+
+## 1. Sweep
+
+Read every source:
+
+- **This session:** questions you raised that haven't been answered, and decisions you've been holding.
+- **Memory:** `MEMORY.md` and the notes it points to, for pending decisions and open questions.
+- **#120, the owner action list:** "To answer or decide", and the "To do" items that ask for answers.
+- **Open issues:** sections such as "Open questions", "Still open" or "To discuss", and the `needs-info` label. A `needs-triage` issue with none of these is one question: which triage role it takes (`docs/agents/triage-labels.md`).
+- **Open PRs:** "Choices to check".
+
+`gh issue list --state open --limit 200 --json number,title,labels,body,comments` and `gh pr list --state open --json number,title,body,comments` read the tracker in two calls.
+
+**Already answered** means an answer in the item's comments, in #120's Done, or in this session. Record it where it's missing (step 4), and leave it out of the form.
+
+Facts are yours: look them up. A question that hangs off another still open waits for a later round.
+
+**Cost each option as things stand now** before recommending it: work already built, PRs stacked on it (`gh pr list --base <its branch>`), decisions it reverses. A missed cost is a wrong premise (step 3).
+
+Done when every source is read, and each question is in a round or already answered. With nothing outstanding, say so in one line.
+
+## 2. Write
+
+Each question stands alone in the dialog:
+
+- It names its source (#n, memory, this session), what it decides, and the context to decide it.
+- Options are mutually exclusive. The recommended one comes first. Each description says what happens if it's picked, its cost included.
+- `multiSelect` is for choices that combine.
+- **A source with more than four questions,** each with a recommendation: first ask whether to take all its recommendations, or go through them.
+
+Done when every question reads true to someone who hasn't seen the chat.
+
+## 3. Ask in rounds
+
+- Open with one line in chat: how many questions, from which sources.
+- Order the rounds by consequence: what blocks work first (a stack's merge, a ticket's start), then the rest. Group a call by source.
+- Send the next call once the answers are back, so a round can hang off the one before.
+- **Wrong premise:** when an answer rests on something you got wrong (a missed cost, a misstated fact), say so in chat and ask that question again before recording anything.
+
+## 4. Record
+
+Write each answer where its question lives, through `gh` as `docs/agents/issue-tracker.md` says:
+
+- **A ticket:** a "Decided (owner, <date>)" section in its body, the question gone from its open list. With none left open, relabel it `ready-for-agent`.
+- **A PR's "Choices to check":** a comment listing each choice and its answer.
+- **#120:** its item updated or ticked, and a dated line under Done.
+- **A memory:** the note updated, or deleted once settled.
+- **This session:** act on it.
+
+Mark the answers you inferred rather than asked, at the source and in your report.
+
+Done when each answer is at its source and #120 matches.
