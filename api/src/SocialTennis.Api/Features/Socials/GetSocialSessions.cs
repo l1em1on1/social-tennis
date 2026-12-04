@@ -7,14 +7,14 @@ using SocialTennis.Api.Features.Socials.Contracts;
 namespace SocialTennis.Api.Features.Socials;
 
 /// <summary>
-/// A Social's weeks, a page at a time (#15, ADR-0012): those to come, soonest first, from the one being played to a
-/// year ahead, cancelled ones among them; or those past, the latest first.
+/// A Social's weeks, a page at a time (#15, ADR-0012): those to come, soonest first, from the one being played to four
+/// weeks ahead (<see cref="Domain.Social.WeeksAhead"/>, #342), cancelled ones among them; or those past, the latest first.
 /// </summary>
 public static class GetSocialSessions
 {
     public const int DefaultLimit = 10;
 
-    /// <summary>A year's weeks.</summary>
+    /// <summary>A year's weeks: past weeks still come a page at a time.</summary>
     public const int MaxLimit = 52;
 
     /// <param name="past">The weeks over, not those to come.</param>

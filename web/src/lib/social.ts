@@ -143,36 +143,38 @@ export const WEEK_STATUS: Record<SocialWeekStatus, { label: string; tone: "neutr
   Cancelled: { label: "Cancelled", tone: "warning" },
 };
 
-/** Weeks a page on a Social's page, as the API pages them by default (ADR-0012). */
+/** Past weeks a page, as the API pages them by default (ADR-0012). */
 export const WEEKS_A_PAGE = 10;
 
-/** An offset into a Social's weeks, from its page's URL: a whole number, or the first page. */
+/**
+ * The most weeks to come a Social has (#342), so they fit one page: four weeks past today, as the API runs them
+ * (`Social.WeeksAhead`), and today's too on its own weekday.
+ */
+export const WEEKS_TO_COME = 5;
+
+/** An offset into a Social's past weeks, from its page's URL: a whole number, or the first page. */
 export const weeksOffset = (value: string | string[] | undefined) =>
   typeof value === "string" && /^\d{1,4}$/.test(value) ? Number(value) : 0;
 
-/**
- * The pager's links for one of a Social's lists of weeks (`?upcoming=` or `?past=`) on its page at `basePath`,
- * keeping the other list where it is.
- */
-export function weeksPager(
-  basePath: string,
-  offsets: { upcoming: number; past: number },
-  key: "upcoming" | "past",
-  total: number,
-): { previousHref?: string; nextHref?: string } {
-  const href = (offset: number) => {
-    const search = new URLSearchParams();
-    const other = key === "upcoming" ? "past" : "upcoming";
-    if (offset > 0) search.set(key, String(offset));
-    if (offsets[other] > 0) search.set(other, String(offsets[other]));
-    const text = search.toString();
-    return `${basePath}${text ? `?${text}` : ""}`;
-  };
-  const offset = offsets[key];
+/** The pager's links for a Social's past weeks (`?past=`) on the page at `basePath`. */
+export function pastWeeksPager(basePath: string, offset: number, total: number): { previousHref?: string; nextHref?: string } {
+  const href = (to: number) => (to > 0 ? `${basePath}?past=${to}` : basePath);
   return {
     previousHref: offset > 0 ? href(Math.max(0, offset - WEEKS_A_PAGE)) : undefined,
     nextHref: offset + WEEKS_A_PAGE < total ? href(offset + WEEKS_A_PAGE) : undefined,
   };
+}
+
+/**
+ * The weeks to come a member sees on a Social's page (#342): the next one played (the open one, or tonight's on the
+ * night) and the one played after it, with the weeks off before and between them, and any later week already open,
+ * which its managers opened early. The rest only say "Not open yet". Without a second week played in range, all of
+ * them, to say the rest are off.
+ */
+export function comingUp<Week extends { status: SocialWeekStatus }>(weeks: Week[]): Week[] {
+  const played = weeks.flatMap((week, index) => (week.status === "Cancelled" ? [] : [index]));
+  const last = played.length < 2 ? weeks.length - 1 : played[1];
+  return weeks.filter((week, index) => index <= last || week.status === "Open");
 }
 
 /** A week's date, as the API names a week in its path: YYYY-MM-DD. */

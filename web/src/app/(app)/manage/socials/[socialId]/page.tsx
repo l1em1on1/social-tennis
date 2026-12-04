@@ -8,15 +8,16 @@ import { ErrorState } from "@/components/ui/states";
 import { apiWithSession } from "@/lib/api/server";
 import { isId } from "@/lib/ids";
 import { formatDate } from "@/lib/league";
-import { WEEKS_A_PAGE, describeWhen, socialRefusal, weeksOffset, weeksPager } from "@/lib/social";
+import { WEEKS_A_PAGE, WEEKS_TO_COME, describeWhen, pastWeeksPager, socialRefusal, weeksOffset } from "@/lib/social";
 import { getViewer } from "@/lib/viewer";
 
 export const metadata: Metadata = { title: "Social" };
 
 /**
- * One Social as its managers run it (#15): its settings, which they change or end it from; its weeks to come and past,
- * a page at a time, each opening the week's own page; and who runs it, which a manager of its Club decides. A member
- * who can see the Social but doesn't run it is answered as for a page that isn't there.
+ * One Social as its managers run it (#15): its settings, which they change or end it from; its weeks to come, four
+ * weeks ahead on one page (#342), and its past weeks, a page at a time, each opening the week's own page; and who runs
+ * it, which a manager of its Club decides. A member who can see the Social but doesn't run it is answered as for a page
+ * that isn't there.
  */
 export default async function SocialPage({ params, searchParams }: PageProps<"/manage/socials/[socialId]">) {
   const [viewer, api, { socialId }, query] = await Promise.all([getViewer(), apiWithSession(), params, searchParams]);
@@ -33,15 +34,12 @@ export default async function SocialPage({ params, searchParams }: PageProps<"/m
     throw new Error(`GET /socials/${socialId} failed with ${response.status}`);
   }
 
-  const upcoming = weeksOffset(query.upcoming);
   const past = weeksOffset(query.past);
-  const weeks = (pastWeeks: boolean, offset: number) =>
-    api.GET("/socials/{socialId}/sessions", {
-      params: { path: { socialId }, query: { past: pastWeeks, offset, limit: WEEKS_A_PAGE } },
-    });
+  const weeks = (pastWeeks: boolean, offset: number, limit: number) =>
+    api.GET("/socials/{socialId}/sessions", { params: { path: { socialId }, query: { past: pastWeeks, offset, limit } } });
   const [{ data: toCome }, { data: played }, { data: members }] = await Promise.all([
-    weeks(false, upcoming),
-    weeks(true, past),
+    weeks(false, 0, WEEKS_TO_COME),
+    weeks(true, past, WEEKS_A_PAGE),
     // Who could be given it: only a manager of its Club sees the Club's roles, and decides (#329).
     social.canAssignManagers ? api.GET("/clubs/{clubId}/members", { params: { path: { clubId: social.clubId } } }) : { data: undefined },
   ]);
@@ -60,7 +58,6 @@ export default async function SocialPage({ params, searchParams }: PageProps<"/m
     }))
     .filter((login) => login.names.length > 0);
 
-  const pager = (key: "upcoming" | "past", total: number) => weeksPager(`/manage/socials/${socialId}`, { upcoming, past }, key, total);
   const ended = social.endedAt !== null;
   const refused = typeof query.refused === "string" ? socialRefusal(query.refused) : undefined;
 
@@ -113,9 +110,7 @@ export default async function SocialPage({ params, searchParams }: PageProps<"/m
             title="Weeks to come"
             weeks={toCome.sessions}
             total={Number(toCome.page.total)}
-            offset={upcoming}
             empty="None: the social has no weeks left."
-            {...pager("upcoming", Number(toCome.page.total))}
           />
         )}
         <SocialWeeks
@@ -125,7 +120,7 @@ export default async function SocialPage({ params, searchParams }: PageProps<"/m
           total={Number(played.page.total)}
           offset={past}
           empty="None yet: its first week is still to come."
-          {...pager("past", Number(played.page.total))}
+          {...pastWeeksPager(`/manage/socials/${social.id}`, past, Number(played.page.total))}
         />
       </div>
 

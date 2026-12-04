@@ -1,6 +1,7 @@
 using System.Globalization;
 using Microsoft.AspNetCore.Http.HttpResults;
 using SocialTennis.Api.Data;
+using SocialTennis.Api.Domain;
 using SocialTennis.Api.Features.Socials.Contracts;
 
 namespace SocialTennis.Api.Features.Socials;
@@ -38,16 +39,19 @@ public static class UpdateSocial
 
         SocialSchedule.Apply(schedule.Social, request);
         // A week to come that kept its own times still lasts a round, as a week's own change must; a cancelled one too,
-        // since it can come back. Nothing is saved if not.
-        if (schedule.Weeks.All(now).FirstOrDefault(w =>
-                w.StartsAt > now && (w.Settings.EndTime - w.Settings.StartTime).TotalMinutes < w.RoundMinutes) is { } tooShort)
+        // since it can come back, and one past the range, which will come into it (#342). Nothing is saved if not.
+        if (schedule.Weeks.ToStart(now).FirstOrDefault(w =>
+                (w.Settings.EndTime - w.Settings.StartTime).TotalMinutes < w.RoundMinutes) is { } tooShort)
         {
+            // One past the range can't be changed yet (#342 review): the message says when it can.
+            var inRange = schedule.Weeks.Week(tooShort.Date, now) is not null;
             return TypedResults.ValidationProblem(new Dictionary<string, string[]>
             {
                 ["roundMinutes"] =
                 [
-                    $"The week of {tooShort.Date.ToString("d MMMM", CultureInfo.GetCultureInfo("en-GB"))} is shorter than a round. " +
-                    "Change that week first, or pick a shorter round.",
+                    $"The week of {DayOf(tooShort.Date)} is shorter than a round. " + (inRange
+                        ? "Change that week first, or pick a shorter round."
+                        : $"It can change from {DayOf(tooShort.Date.AddDays(-7 * Social.WeeksAhead))}, four weeks before: until then, pick a shorter round."),
                 ],
             });
         }
@@ -56,4 +60,7 @@ public static class UpdateSocial
         await transaction.CommitAsync(cancellationToken);
         return TypedResults.NoContent();
     }
+
+    /// <summary>"19 September": a week's date in a message.</summary>
+    private static string DayOf(DateOnly date) => date.ToString("d MMMM", CultureInfo.GetCultureInfo("en-GB"));
 }
