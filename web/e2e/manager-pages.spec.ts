@@ -187,6 +187,11 @@ test("an open week's list, from fixed data", async ({ page }, testInfo) => {
   await expectNoSeriousA11yViolations(page);
   await adding.getByRole("button", { name: "Close" }).click();
   await expect(adding).toBeHidden();
+  // Closed again, so the snapshot shows the page at rest.
+  await page.getByRole("button", { name: "Move or take off Ella Grant" }).click();
+  await expect(page.getByRole("button", { name: "Move Ella Grant up" })).toBeHidden();
+  await page.getByRole("button", { name: "Change" }).click();
+  await expect(page.getByRole("link", { name: "Change this week" })).toBeHidden();
 });
 
 test("an open week, after a move the list changed under, from fixed data", async ({ page }, testInfo) => {
@@ -233,6 +238,8 @@ test("a week under way, as its Social manager, from fixed data", async ({ page }
   await moreFor(page, "Alex Morgan");
   await expect(page.getByRole("button", { name: "Take off Alex Morgan", exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "Move Alex Morgan down" })).toBeVisible();
+  await page.getByRole("button", { name: "Move or take off Alex Morgan" }).click();
+  await expect(page.getByRole("button", { name: "Move Alex Morgan down" })).toBeHidden();
 });
 
 test("a week whose draw has a place empty, from fixed data", async ({ page }, testInfo) => {
@@ -288,6 +295,8 @@ test("a cancelled week, from fixed data", async ({ page }, testInfo) => {
   await page.getByRole("button", { name: "Change" }).click();
   await expect(page.getByRole("button", { name: "Bring it back" })).toBeVisible();
   await expectButtonsApart(page, "a cancelled week's page, with its week open");
+  await page.getByRole("button", { name: "Change" }).click();
+  await expect(page.getByRole("button", { name: "Bring it back" })).toBeHidden();
 });
 
 test("a League's Manager page, from fixed data", async ({ page }, testInfo) => {

@@ -656,7 +656,7 @@ test("its manager names a week's court, and the draw, a member's rounds and Home
   await gil.close();
 });
 
-test("its manager drags a name up the list by its handle, on a page reached by links, and it's saved, with nothing the page's policy blocks (#343)", async ({
+test("its manager drags a name up the list by its handle, by mouse and by finger, on a page reached by links, and it's saved, with nothing the page's policy blocks (#343)", async ({
   page,
 }, testInfo) => {
   test.slow();
@@ -700,4 +700,24 @@ test("its manager drags a name up the list by its handle, on a page reached by l
   await page.reload();
   await expect(listed(page)).toHaveText([names[5], ...names.slice(0, 5)].map((name) => new RegExp(name)));
   await expect(waitingOn(page)).toHaveText([new RegExp(names[3]), new RegExp(names[4])]);
+
+  // By finger, as on a phone: a touch held on Ed's handle a moment, then moved up to second. Playwright's touchscreen
+  // only taps, so the touches go through Chrome's DevTools protocol.
+  await page.getByRole("list", { name: "On the list" }).evaluate((list) => list.scrollIntoView({ block: "center" }));
+  const finger = (await page.locator(`[data-drag-handle="${names[4]}"]`).boundingBox())!;
+  const second = (await page.locator(`[data-drag-handle="${names[0]}"]`).boundingBox())!;
+  const touch = await page.context().newCDPSession(page);
+  const x = finger.x + finger.width / 2;
+  const touchAt = (type: "touchStart" | "touchMove" | "touchEnd", y: number) =>
+    touch.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x, y }] });
+  await touchAt("touchStart", finger.y + finger.height / 2);
+  await page.waitForTimeout(400);
+  for (let step = 1; step <= 20; step++) {
+    await touchAt("touchMove", finger.y + finger.height / 2 + ((second.y + 4 - finger.y - finger.height / 2) * step) / 20);
+  }
+  await touchAt("touchEnd", second.y + 4);
+  await expect(page.getByRole("status").filter({ hasText: `${names[4]} moved up to place 2, playing.` })).toBeAttached();
+  await expect(page.getByRole("list", { name: "On the list" })).not.toHaveAttribute("aria-busy");
+  await page.reload();
+  await expect(listed(page)).toHaveText([names[5], names[4], ...names.slice(0, 4)].map((name) => new RegExp(name)));
 });
