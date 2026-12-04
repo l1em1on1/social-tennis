@@ -103,7 +103,8 @@ export function SocialDrawCard({
 
         {empty > 0 && status !== "Cancelled" && (
           <p className="rounded-md border-2 border-dashed border-warning bg-warning-muted px-3 py-2 text-sm text-fg">
-            {emptyPlaces(empty, open)}
+            {/* Under way, its managers still add to the list (#120), so whoever they add fills it. */}
+            {emptyPlaces(empty, open || (manage && swappable))}
           </p>
         )}
 

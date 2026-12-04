@@ -920,7 +920,8 @@ export const TIME_ZONE = "Europe/London";
  * was given Club Night. Members see each week's list by name and their own Players' replies: on Club Night's open
  * week Alex is playing, Sam is a Maybe and Ella waits first, and its last week played keeps its list; Friday Mornings
  * keeps Jo out by gender, and Sam by having no level. Four weeks have a draw (#16): a full redraw, the river's round 1,
- * one with an empty place, and one out of date with a singles court (`fixtureSocialDraws`).
+ * one with an empty place, and one out of date with a singles court (`fixtureSocialDraws`). Club Night names its courts
+ * (#120), so its draws say "Astro 3"; Friday Mornings' don't, so its draw says "Court 1".
  */
 
 /** Thursday Club Night: an open week whose list has every kind of name, a cancelled week, and past weeks. */
@@ -973,6 +974,8 @@ export const fixtureSocials: Record<string, SocialFacts> = Object.fromEntries(
       endTime: "21:00:00",
       roundMinutes: 30,
       courts: 2,
+      // Its courts by name (#120): court 1, the top court, is Astro 3.
+      courtNames: ["Astro 3", "Astro 4"],
       format: "FullRedraw",
       riverStart: null,
       singles: "Allowed",
@@ -990,6 +993,8 @@ export const fixtureSocials: Record<string, SocialFacts> = Object.fromEntries(
       endTime: "12:00:00",
       roundMinutes: 20,
       courts: 2,
+      // Not named: "Court 1", "Court 2".
+      courtNames: [],
       format: "UpAndDownTheRiver",
       riverStart: "ByLevel",
       singles: "None",
@@ -1007,6 +1012,7 @@ export const fixtureSocials: Record<string, SocialFacts> = Object.fromEntries(
       endTime: "20:30:00",
       roundMinutes: 30,
       courts: 3,
+      courtNames: [],
       format: "NeighbouringCourts",
       riverStart: null,
       singles: "None",

@@ -59,6 +59,7 @@ public static class GetSocial
             social.EndTime,
             social.RoundMinutes,
             social.Courts,
+            CourtNames.Of(social.CourtNames).Names,
             social.Format,
             social.RiverStart,
             social.Singles,

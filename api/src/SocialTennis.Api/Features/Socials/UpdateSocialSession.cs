@@ -6,8 +6,8 @@ using SocialTennis.Api.Features.Socials.Contracts;
 namespace SocialTennis.Api.Features.Socials;
 
 /// <summary>
-/// Its manager changes one week of a Social for that week alone (#15): its times, courts, format, river start, singles
-/// and note, until it starts. What's set to the Social's follows the Social again. It lasts a round at least.
+/// Its manager changes one week of a Social for that week alone (#15): its times, courts and their names (#120), format,
+/// river start, singles and note, until it starts. What's set to the Social's follows the Social again. It lasts a round at least.
 /// </summary>
 public static class UpdateSocialSession
 {
@@ -64,7 +64,14 @@ public static class UpdateSocialSession
         SocialWeeks.SetOwn(
             row,
             schedule.Social,
-            new WeekSettings(request.StartTime, request.EndTime, request.Courts, request.Format, request.RiverStart, request.Singles));
+            new WeekSettings(
+                request.StartTime,
+                request.EndTime,
+                request.Courts,
+                request.Format,
+                request.RiverStart,
+                request.Singles,
+                CourtNames.Of(request.CourtNames)));
         row.Note = string.IsNullOrWhiteSpace(request.Note) ? null : request.Note.Trim();
         await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);

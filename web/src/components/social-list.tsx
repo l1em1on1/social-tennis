@@ -39,7 +39,8 @@ type Places = { playing: number; doublesCourts: number; singlesCourts: number };
  * (the API's follow step), so the line between playing and waiting is the draw's, not the courts' cut. After someone
  * leaves with nobody waiting, the draw keeps its places, and the list says one is empty.
  *
- * While the week is open its managers sort it as the League start sorts its ladder (#7): up and down buttons, easier
+ * While the week is open, and on the night until it ends (#120), its managers sort it as the League start sorts its
+ * ladder (#7): up and down buttons, easier
  * with a thumb or a screen reader than dragging, with focus kept on the button and each move announced. Each move
  * shows at once and is saved at once, the whole order sent (`reorderSocialList`); if the list changed meanwhile, the
  * page reloads with it as it is and says so. Before a draw, the places follow the order as the API cuts them
@@ -72,9 +73,9 @@ export function SocialList({
   cut: Places;
   /** Once there's a draw (#16): its places, empty ones too (`drawPlaces`), and the courts it's on. */
   drawn?: { places: number; doublesCourts: number; singlesCourts: number } | null;
-  /** Whether its managers can change it: an open week. */
+  /** Whether its managers can change it: a week open, or under way (#120). */
   editable: boolean;
-  /** The week is under way or played, so its list stays as it is: nothing is "yet". */
+  /** The week is under way or played, so replies are closed: nothing is "yet". */
   over?: boolean;
   /** The week is off, as members see it: its Ins in order, with no places, since nobody plays (#332 review). */
   off?: boolean;
@@ -277,9 +278,12 @@ export function SocialList({
           {leaving && (
             <>
               <p className="text-fg-muted">
+                {/* Under way, replies are closed (#120): only its managers can put a Player back (#344 review). */}
                 {leaving.guest
                   ? `${leaving.name} comes off this week's list.`
-                  : `${leaving.name} comes off this week's list, with no reply. They can reply again, and go to the end.`}
+                  : over
+                    ? `${leaving.name} comes off this week's list, with no reply. Replies are closed, so only a manager can put them back.`
+                    : `${leaving.name} comes off this week's list, with no reply. They can reply again, and go to the end.`}
               </p>
               <form action={removeFromSocialList}>
                 <input type="hidden" name="socialId" value={socialId} />

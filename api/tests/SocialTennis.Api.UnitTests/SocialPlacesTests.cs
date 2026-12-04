@@ -4,7 +4,8 @@ namespace SocialTennis.Api.UnitTests;
 
 /// <summary>
 /// Places cut from the top of a week's list (#15, #16 "Numbers", ADR-0038): doubles courts first, two a court for
-/// singles only, and a singles court for two left over who both ticked it where singles are allowed.
+/// singles only, and where singles are allowed, a singles court for two left over when at least two of the Ins ticked
+/// it, anywhere on the list (the owner, 2026-12-03, #120).
 /// </summary>
 public class SocialPlacesTests
 {
@@ -18,13 +19,19 @@ public class SocialPlacesTests
     [InlineData(SocialSingles.None, 3, "ddddddddddd", 8, 2, 0)]
     [InlineData(SocialSingles.None, 3, "dddddddddddd", 12, 3, 0)]
     [InlineData(SocialSingles.None, 3, "ddddddddddddss", 12, 3, 0)]
-    // Singles allowed: exactly two over, with a court free, and both of them ticked.
+    // Singles allowed: exactly two over, with a court free, and at least two ticks anywhere on the list.
     [InlineData(SocialSingles.Allowed, 3, "ss", 2, 0, 1)]
     [InlineData(SocialSingles.Allowed, 3, "sd", 0, 0, 0)]
     [InlineData(SocialSingles.Allowed, 3, "ddddss", 6, 1, 1)]
-    [InlineData(SocialSingles.Allowed, 3, "ssssds", 4, 1, 0)]
+    [InlineData(SocialSingles.Allowed, 3, "ssssds", 6, 1, 1)]
+    [InlineData(SocialSingles.Allowed, 3, "ssdddd", 6, 1, 1)]
+    [InlineData(SocialSingles.Allowed, 3, "dsddsd", 6, 1, 1)]
+    [InlineData(SocialSingles.Allowed, 3, "sddddd", 4, 1, 0)]
+    [InlineData(SocialSingles.Allowed, 3, "ddddsd", 4, 1, 0)]
+    [InlineData(SocialSingles.Allowed, 3, "dddddd", 4, 1, 0)]
     [InlineData(SocialSingles.Allowed, 3, "ddddsss", 4, 1, 0)]
     [InlineData(SocialSingles.Allowed, 3, "ddddddddss", 10, 2, 1)]
+    [InlineData(SocialSingles.Allowed, 3, "sdsddddddd", 10, 2, 1)]
     // No court free: every court has four.
     [InlineData(SocialSingles.Allowed, 3, "ssssssssssssss", 12, 3, 0)]
     [InlineData(SocialSingles.Allowed, 1, "ssssss", 4, 1, 0)]

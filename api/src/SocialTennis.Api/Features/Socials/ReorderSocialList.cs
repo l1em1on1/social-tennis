@@ -8,7 +8,7 @@ namespace SocialTennis.Api.Features.Socials;
 
 /// <summary>
 /// Its manager puts a week's list in the order they want (#15): moved up and down on the screen, and sent whole, as
-/// the League start sends its ladder (#7). The places follow the new order. While the week is open, as replies are.
+/// the League start sends its ladder (#7). The places follow the new order. While the week is open, and on the night too, until it ends.
 /// </summary>
 /// <remarks>
 /// The order must name every In on the list, each once, and nothing else: if someone replied or left since the

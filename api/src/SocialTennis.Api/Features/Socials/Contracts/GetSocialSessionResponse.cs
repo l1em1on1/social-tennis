@@ -4,13 +4,17 @@ namespace SocialTennis.Api.Features.Socials.Contracts;
 
 /// <summary>One week of a Social, on its own (#15), with its list and the caller's replies.</summary>
 /// <param name="Date">The week's date, in the Club's time zone (ADR-0016); its times are there too.</param>
+/// <param name="CourtNames">
+/// The names of its courts (#120), court 1's first: the Social's, or its own. An empty one for a court with no name, and
+/// none for no names. The draw's games and the caller's rounds carry each court's name.
+/// </param>
 /// <param name="RiverStart">How round 1 is drawn, for up and down the river; null for the other formats.</param>
 /// <param name="RoundMinutes">Its round: the Social's, or for a week that had started, the one it had then.</param>
 /// <param name="KeepScores">Whether its games take scores: the same.</param>
 /// <param name="Changed">Its settings aren't the Social's as they are now.</param>
 /// <param name="CanManage">
 /// The caller runs the Social, so may change, cancel or open this week until it starts, and change its list while
-/// it's open; and the list gives them each name's Level, gender and Rating.
+/// it's open and on the night, until it ends (#120); and the list gives them each name's Level, gender and Rating.
 /// </param>
 /// <param name="List">Its list, by name, guests included: kept when the week is cancelled.</param>
 /// <param name="Draw">
@@ -28,6 +32,7 @@ public record GetSocialSessionResponse(
     TimeOnly StartTime,
     TimeOnly EndTime,
     int Courts,
+    IReadOnlyList<string> CourtNames,
     SocialFormat Format,
     RiverStart? RiverStart,
     SocialSingles Singles,

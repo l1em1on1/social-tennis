@@ -2,7 +2,7 @@ namespace SocialTennis.Api.Domain;
 
 /// <summary>
 /// One week of a <see cref="Social"/> that has something of its own (#15, ADR-0038): a setting its manager changed
-/// for that week, a note, a cancellation, or its opening. A week with nothing of its own has no row, and follows the
+/// for that week (its court names among them), a note, a cancellation, or its opening. A week with nothing of its own has no row, and follows the
 /// Social (<see cref="SocialWeeks"/>).
 /// </summary>
 /// <remarks>
@@ -27,6 +27,9 @@ public class SocialSession
     public TimeOnly? EndTime { get; set; }
 
     public int? Courts { get; set; }
+
+    /// <summary>Its own names for its courts (<see cref="Domain.CourtNames"/>), where they differ from the Social's.</summary>
+    public List<string>? CourtNames { get; set; }
 
     /// <summary>Its own format, with <see cref="RiverStart"/> when it's up and down the river.</summary>
     public SocialFormat? Format { get; set; }

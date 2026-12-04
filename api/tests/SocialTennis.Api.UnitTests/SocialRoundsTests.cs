@@ -198,15 +198,38 @@ public class SocialRoundsTests
     }
 
     [Theory]
+    [InlineData(SocialFormat.FullRedraw)]
+    [InlineData(SocialFormat.NeighbouringCourts)]
+    public void Those_who_ticked_singles_take_turns_on_it_wherever_they_are_on_the_list_and_the_two_left_over_play_doubles(SocialFormat format)
+    {
+        // Ten on three courts (the owner, 2026-12-03, #120): B, E and H ticked; I and J, the last two, didn't.
+        var rounds = SocialRounds.Draw(Ranked(10, "BEH"), Shape(format, 6, 2, 1));
+
+        var singles = rounds.Select(r => r.Games.Single(g => g.Side1.Count == 1)).ToList();
+        Assert.All(singles, game => Assert.Equal(3, game.Court));
+        var players = singles.SelectMany(g => g.Side1.Concat(g.Side2)).Select(Letter).ToList();
+        // Two turns in three rounds each, and nobody who didn't tick plays it: I and J play doubles every round.
+        Assert.Equal([("B", 4), ("E", 4), ("H", 4)], players.GroupBy(p => p).OrderBy(g => g.Key).Select(g => (g.Key, g.Count())));
+    }
+
+    [Theory]
     [InlineData(RiverStart.ByLevel)]
     [InlineData(RiverStart.AtRandom)]
-    public void In_the_river_the_two_left_over_keep_a_court_of_their_own_outside_it(RiverStart start)
+    public void In_the_river_two_who_ticked_singles_have_a_court_of_their_own_outside_it(RiverStart start)
     {
-        var rounds = SocialRounds.Draw(Ranked(6, "EF"), Shape(SocialFormat.UpAndDownTheRiver, 6, 1, 1, start));
+        var lastTwo = SocialRounds.Draw(Ranked(6, "EF"), Shape(SocialFormat.UpAndDownTheRiver, 6, 1, 1, start));
+        var upTheList = SocialRounds.Draw(Ranked(10, "CF"), Shape(SocialFormat.UpAndDownTheRiver, 6, 2, 1, start));
 
         // Round 1 only: scores make the rest.
-        var round = Assert.Single(rounds);
-        Assert.Equal("AD-BC | E-F", Show(round));
+        Assert.Equal("AD-BC | E-F", Show(Assert.Single(lastTwo)));
+        var round = Assert.Single(upTheList);
+        var singles = round.Games[^1];
+        Assert.Equal((3, "C", "F"), (singles.Court, Letter(Assert.Single(singles.Side1)), Letter(Assert.Single(singles.Side2))));
+        if (start == RiverStart.ByLevel)
+        {
+            // C and F out of it, the river is the other eight by level.
+            Assert.Equal("AE-BD | GJ-HI | C-F", Show(round));
+        }
     }
 
     [Fact]
@@ -237,12 +260,14 @@ public class SocialRoundsTests
     {
         { SocialFormat.FullRedraw, null, 6, 3, 0, "" },
         { SocialFormat.FullRedraw, null, 6, 2, 1, "BEIJ" },
+        { SocialFormat.FullRedraw, null, 6, 2, 1, "AC" },
         { SocialFormat.FullRedraw, null, 5, 0, 4, "" },
         { SocialFormat.NeighbouringCourts, null, 6, 5, 0, "" },
         { SocialFormat.NeighbouringCourts, null, 6, 4, 1, "ACQR" },
         { SocialFormat.NeighbouringCourts, null, 4, 0, 5, "" },
         { SocialFormat.UpAndDownTheRiver, RiverStart.ByLevel, 6, 3, 1, "MN" },
         { SocialFormat.UpAndDownTheRiver, RiverStart.AtRandom, 6, 4, 0, "" },
+        { SocialFormat.UpAndDownTheRiver, RiverStart.AtRandom, 6, 2, 1, "BDH" },
         { SocialFormat.UpAndDownTheRiver, RiverStart.AtRandom, 6, 0, 3, "" },
     };
 

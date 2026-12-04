@@ -38,9 +38,10 @@ public sealed record DrawnRound(int Round, IReadOnlyList<DrawnGame> Games);
 /// places in the strength order no more than five apart (three on a court of two), names as strong as each other
 /// taking the places nearest the rest of the court, one each. So players shift between neighbouring courts.</item>
 /// <item><b>Up and down the river</b> draws round 1 only; scores make the rest (#16, PR 7).</item>
-/// <item><b>A singles court</b> beside doubles goes in turns to those who ticked "Happy to play singles", the fewest
-/// turns first, then someone new, then the closest in strength. In the river, the two left over keep it all
-/// session, outside the river. A week of singles only is all courts of two, by the format's rule.</item>
+/// <item><b>A singles court</b> beside doubles goes in turns to everyone placed who ticked "Happy to play singles",
+/// wherever they are on the list, the fewest turns first, then someone new, then the closest in strength; when it isn't
+/// their turn they play doubles (the owner, 2026-12-03, #120). In the river, round 1's goes to two who ticked by the
+/// same rule, outside the river. A week of singles only is all courts of two, by the format's rule.</item>
 /// </list>
 /// </remarks>
 public static class SocialRounds
@@ -179,12 +180,13 @@ public static class SocialRounds
         }
 
         /// <summary>
-        /// The river's round 1: by level, best on court 1, or shuffled. Two left over on a week of doubles are the last
-        /// two on the list, who ticked singles: they play on a court of their own, outside the river.
+        /// The river's round 1: by level, best on court 1, or shuffled. A singles court beside doubles goes to two who
+        /// ticked it, as a first turn does in the other formats: they play on a court of their own, outside the river.
+        /// Who takes it in the rounds after comes with those rounds, from scores (PR 7).
         /// </summary>
         private List<DrawnGame> River()
         {
-            var aside = !AllSingles && shape.SinglesCourts == 1 ? new[] { count - 2, count - 1 } : [];
+            var aside = !AllSingles && shape.SinglesCourts == 1 ? SinglesTurn() : [];
             var river = Enumerable.Range(0, count).Where(i => !aside.Contains(i)).ToList();
             List<DrawnGame> games;
             if (shape.RiverStart == RiverStart.AtRandom)

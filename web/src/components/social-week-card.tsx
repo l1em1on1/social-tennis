@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import type { components } from "@/lib/api/schema";
-import { WEEK_STATUS, describeFormat, describeSingles, roundsIn } from "@/lib/social";
+import { WEEK_STATUS, describeCourts, describeFormat, describeSingles, roundsIn } from "@/lib/social";
 import { hhmm } from "@/lib/times";
 
 /**
@@ -14,7 +14,8 @@ export function SocialWeekCard({
   week,
   actions,
 }: {
-  week: components["schemas"]["SocialSessionSummary"];
+  /** The week, with its courts' names where the page has them (#120). */
+  week: components["schemas"]["SocialSessionSummary"] & { courtNames?: string[] };
   /** What its managers can do with the week now (`SocialWeekActions`). */
   actions?: ReactNode;
 }) {
@@ -28,7 +29,7 @@ export function SocialWeekCard({
           {hhmm(week.startTime)}–{hhmm(week.endTime)}, {rounds} {rounds === 1 ? "round" : "rounds"} of {Number(week.roundMinutes)} minutes
         </dd>
         <dt className="text-fg-muted">Courts</dt>
-        <dd>{Number(week.courts)}</dd>
+        <dd>{describeCourts(week.courts, week.courtNames)}</dd>
         <dt className="text-fg-muted">Draw</dt>
         <dd>{describeFormat(week.format, week.riverStart)}</dd>
         <dt className="text-fg-muted">Singles</dt>

@@ -52,12 +52,16 @@ internal static class SocialDrawing
 
         IReadOnlyList<SocialGamePlace> Side(int first, int? second) => second is { } partner ? [PlaceOf(first), PlaceOf(partner)] : [PlaceOf(first)];
 
+        // Each court by the name the week gives it now (#120): names aren't kept with the draw, so renaming a court needs
+        // no new draw.
+        var names = week.Settings.CourtNames;
         var rounds = stored.Games
             .GroupBy(g => g.Round)
             .Select(round => new SocialDrawRound(
                 round.Key,
                 week.Settings.StartTime.AddMinutes((round.Key - 1) * week.RoundMinutes),
-                [.. round.Select(g => new SocialDrawGame(g.Court, g.Singles, Side(g.Side1First, g.Side1Second), Side(g.Side2First, g.Side2Second)))]))
+                [.. round.Select(g => new SocialDrawGame(
+                    g.Court, names.Of(g.Court), g.Singles, Side(g.Side1First, g.Side1Second), Side(g.Side2First, g.Side2Second)))]))
             .ToList();
         var draw = stored.Draw;
         var outOfDate = draw.OutOfDate(
@@ -92,7 +96,13 @@ internal static class SocialDrawing
                     if (side.FirstOrDefault(p => p.PlayerId == playerId) is { } own)
                     {
                         rounds.Add(new SocialPlayerRound(
-                            round.Round, round.StartTime, game.Court, game.Singles, side.FirstOrDefault(p => p.Place != own.Place), other));
+                            round.Round,
+                            round.StartTime,
+                            game.Court,
+                            game.CourtName,
+                            game.Singles,
+                            side.FirstOrDefault(p => p.Place != own.Place),
+                            other));
                     }
                 }
             }
@@ -223,7 +233,7 @@ internal static class SocialDrawing
         }
     }
 
-    /// <summary>Why the draw can't be made now: as for its list, only while the week is open, before it starts.</summary>
+    /// <summary>Why the draw can't be made now: as for replies, only while the week is open, before it starts.</summary>
     public static ProblemHttpResult? MakeClosed(SocialSchedule schedule, SocialWeek week) =>
         schedule.Social.EndedAt is not null ? SocialSchedule.Ended() : week.Status switch
         {

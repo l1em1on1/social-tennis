@@ -6,7 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { giveSocialDrawPlace, swapInSocialDraw } from "@/lib/actions";
 import type { components } from "@/lib/api/schema";
 import { cx } from "@/lib/cx";
-import type { DrawPlace } from "@/lib/social";
+import { courtLabel, type DrawPlace } from "@/lib/social";
 import { hhmm } from "@/lib/times";
 
 type Schemas = components["schemas"];
@@ -207,8 +207,8 @@ export function SocialDraw({
     if (event.key === "Escape" && picked) unpick();
   }
 
-  /** One place in a game: a toggle its managers tap, or the name alone. */
-  function place(round: number, court: number, spot: DrawPlace) {
+  /** One place in a game: a toggle its managers tap, or the name alone. `court` is as a screen reader hears it. */
+  function place(round: number, court: string, spot: DrawPlace) {
     if (!swappable) {
       return (
         <span className={cx("min-w-0 py-1", spot.empty && emptyClasses)}>
@@ -221,7 +221,7 @@ export function SocialDraw({
       <button
         type="button"
         id={placeId(round, n)}
-        aria-label={`${spoken(spot.name, spot.guest, spot.empty)}, round ${round}, court ${court}`}
+        aria-label={`${spoken(spot.name, spot.guest, spot.empty)}, round ${round}, ${court}`}
         aria-pressed={picked?.kind === "place" && picked.round === round && picked.place === n}
         onClick={() => tapPlace(round, spot)}
         className={toggleClasses(spot.empty)}
@@ -235,7 +235,7 @@ export function SocialDraw({
    * A side of a game, on a row: one name, or two partners side by side, so no two names its managers tap are closer
    * than 16px one above the other (#255). Each keeps its spot, so a swap changes the name in it, not the button.
    */
-  function side(round: number, court: number, places: DrawPlace[]) {
+  function side(round: number, court: string, places: DrawPlace[]) {
     return (
       <div className={cx("grid gap-2", places.length > 1 && "grid-cols-2")}>
         {places.map((spot, index) => (
@@ -269,18 +269,20 @@ export function SocialDraw({
               <ol aria-label={`Round ${n}'s courts`} className="divide-y divide-border">
                 {round.games.map((game) => {
                   const court = Number(game.court);
+                  // By the name its managers gave it for the week, or "court 2" (#120).
+                  const heard = game.courtName || `court ${court}`;
                   return (
                     <li key={court} className="flex flex-col gap-1 py-2">
-                      <p className="text-sm font-semibold text-fg-muted">
-                        Court {court}
+                      <p className="text-sm font-semibold break-words text-fg-muted">
+                        {courtLabel(game)}
                         {game.singles && " · singles"}
                       </p>
-                      {side(n, court, game.side1)}
+                      {side(n, heard, game.side1)}
                       <p className="text-center text-sm font-semibold text-fg-muted">
                         <span aria-hidden="true">v</span>
                         <span className="sr-only">against</span>
                       </p>
-                      {side(n, court, game.side2)}
+                      {side(n, heard, game.side2)}
                     </li>
                   );
                 })}

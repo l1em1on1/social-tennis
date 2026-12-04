@@ -29,8 +29,8 @@ const FORM_REFUSALS: Record<string, { title: string; description: string }> = {
  * One week of a Social, as its managers run it (#15): its settings and note, which they change for this week alone;
  * opening it early, cancelling it or bringing it back; its draw (#16), which they make, make again or take away while
  * it's open and swap names in until it ends; and its list, which they sort, add a member or a guest to, and take
- * anyone off, while it's open. A member who can see the Social but doesn't run it is answered as for a page that isn't
- * there.
+ * anyone off, while it's open and on the night, until it ends (#120). A member who can see the Social but doesn't run
+ * it is answered as for a page that isn't there.
  */
 export default async function SocialWeekPage({ params, searchParams }: PageProps<"/manage/socials/[socialId]/weeks/[date]">) {
   const [viewer, api, { socialId, date }, query] = await Promise.all([getViewer(), apiWithSession(), params, searchParams]);
@@ -50,9 +50,10 @@ export default async function SocialWeekPage({ params, searchParams }: PageProps
   if (!week || !social) {
     throw new Error(`GET /socials/${socialId}/sessions/${date} failed with ${response.status}`);
   }
-  const open = week.status === "Open" && social.endedAt === null;
-  const { data: addableList } = open ? await api.GET("/socials/{socialId}/sessions/{date}/addable-players", path) : { data: undefined };
-  if (open && !addableList) {
+  // Its managers change the list while the week is open, and on the night too, until it ends (the owner, 2026-12-03, #120).
+  const listOpen = (week.status === "Open" || week.status === "Started") && social.endedAt === null;
+  const { data: addableList } = listOpen ? await api.GET("/socials/{socialId}/sessions/{date}/addable-players", path) : { data: undefined };
+  if (listOpen && !addableList) {
     throw new Error(`GET /socials/${socialId}/sessions/${date}/addable-players failed`);
   }
 
@@ -149,13 +150,13 @@ export default async function SocialWeekPage({ params, searchParams }: PageProps
                   singlesCourts: Number(draw.singlesCourts),
                 }
               }
-              editable={open}
+              editable={listOpen}
               over={isOver(week.status)}
             />
           </Card>
         </div>
 
-        {open && addableList && (
+        {listOpen && addableList && (
           <SocialListAdd socialId={socialId} date={week.date} clubName={social.clubName} addable={addableList.players} />
         )}
       </div>

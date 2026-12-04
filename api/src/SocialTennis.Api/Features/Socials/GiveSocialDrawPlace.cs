@@ -15,8 +15,8 @@ namespace SocialTennis.Api.Features.Socials;
 /// <list type="bullet">
 /// <item><b>Every round, not one:</b> nobody sits out a round (ADR-0038), so someone waiting plays all of a place's
 /// games or none. To change one round, the manager swaps two places in it.</item>
-/// <item><b>Until the week ends, on the night too,</b> as swaps are: once a week has started its list is the draw's to
-/// change (ADR-0038, PR 3's notes). A cancelled week is a 409 <c>session-off</c>, one played <c>session-ended</c>, an
+/// <item><b>Until the week ends, on the night too,</b> as swaps are, and as its managers change the list (the owner,
+/// 2026-12-03, #120). A cancelled week is a 409 <c>session-off</c>, one played <c>session-ended</c>, an
 /// ended Social <c>social-ended</c>, and a week with no draw <c>no-draw</c>.</item>
 /// <item>A place the draw hasn't is a 404. A name that isn't waiting (it has a place, is a Maybe, or isn't on the list)
 /// is a 409 <c>not-waiting</c>.</item>

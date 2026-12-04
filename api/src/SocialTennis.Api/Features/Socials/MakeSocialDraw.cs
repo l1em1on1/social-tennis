@@ -10,7 +10,7 @@ namespace SocialTennis.Api.Features.Socials;
 /// same list always gives the same draw.
 /// </summary>
 /// <remarks>
-/// As for its list, only while the week is open, until it starts: a week not open yet is a 409 <c>session-not-open</c>,
+/// As for replies, only while the week is open, until it starts: a week not open yet is a 409 <c>session-not-open</c>,
 /// a cancelled one <c>session-off</c>, one started <c>session-started</c>, and an ended Social <c>social-ended</c>. With
 /// nobody placed yet (fewer than a court's worth In), a 409 <c>too-few-to-draw</c>.
 /// </remarks>

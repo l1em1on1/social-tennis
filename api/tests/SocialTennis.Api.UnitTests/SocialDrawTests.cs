@@ -48,7 +48,7 @@ public class SocialDrawTests
     };
 
     private static WeekSettings Week(int courts, SocialSingles singles = SocialSingles.None, SocialFormat format = SocialFormat.FullRedraw, RiverStart? river = null) =>
-        new(new TimeOnly(19, 0), new TimeOnly(21, 0), courts, format, river, singles);
+        new(new TimeOnly(19, 0), new TimeOnly(21, 0), courts, format, river, singles, CourtNames.None);
 
     [Fact]
     public void A_draw_is_out_of_date_when_one_made_now_would_differ()

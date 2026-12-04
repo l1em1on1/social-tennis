@@ -5,15 +5,15 @@ import { SocialForm } from "@/components/social-form";
 import { ButtonLink } from "@/components/ui/button";
 import { apiWithSession } from "@/lib/api/server";
 import { isId } from "@/lib/ids";
-import { courtCount, describeFormat, describeSingles, formatWeekDate, isWeekDate } from "@/lib/social";
+import { courtCount, describeFormat, describeSingles, formatWeekDate, isWeekDate, namedCourts } from "@/lib/social";
 import { hhmm } from "@/lib/times";
 import { getViewer } from "@/lib/viewer";
 
 export const metadata: Metadata = { title: "Change a week" };
 
 /**
- * Its manager changes one week of a Social, for that week alone (#15): its times, courts, format, singles and a note,
- * until it starts. The Social's own settings are beside it, to set anything back to.
+ * Its manager changes one week of a Social, for that week alone (#15): its times, courts and their names (#120),
+ * format, singles and a note, until it starts. The Social's own settings are beside it, to set anything back to.
  */
 export default async function EditSocialWeekPage({ params }: PageProps<"/manage/socials/[socialId]/weeks/[date]/edit">) {
   const [viewer, api, { socialId, date }] = await Promise.all([getViewer(), apiWithSession(), params]);
@@ -33,6 +33,7 @@ export default async function EditSocialWeekPage({ params }: PageProps<"/manage/
   if (!week || !social) {
     throw new Error(`GET /socials/${socialId}/sessions/${date} failed with ${response.status}`);
   }
+  const usualNames = namedCourts(social.courts, social.courtNames);
 
   return (
     <PageColumn>
@@ -40,9 +41,10 @@ export default async function EditSocialWeekPage({ params }: PageProps<"/manage/
         <h1 className="text-4xl leading-none font-black break-words">Change {formatWeekDate(week.date)}</h1>
         <p className="text-fg-muted">{week.socialName}</p>
       </div>
-      <p className="text-sm">
+      <p className="text-sm break-words">
         <span className="font-semibold">The social&apos;s usual:</span> {hhmm(social.startTime)}–{hhmm(social.endTime)},{" "}
-        {courtCount(social.courts)}, {describeFormat(social.format, social.riverStart).toLowerCase()},{" "}
+        {courtCount(social.courts)}
+        {usualNames && ` (${usualNames.join(", ")})`}, {describeFormat(social.format, social.riverStart).toLowerCase()},{" "}
         {describeSingles(social.singles).toLowerCase()}.
       </p>
       <SocialForm
@@ -53,6 +55,7 @@ export default async function EditSocialWeekPage({ params }: PageProps<"/manage/
           startTime: week.startTime,
           endTime: week.endTime,
           courts: week.courts,
+          courtNames: week.courtNames,
           format: week.format,
           riverStart: week.riverStart,
           singles: week.singles,

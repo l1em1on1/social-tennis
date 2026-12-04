@@ -244,6 +244,44 @@ public partial class SocialsTests
     }
 
     [Fact]
+    public async Task Those_who_ticked_singles_anywhere_on_the_list_take_turns_on_it_and_the_two_left_over_play_doubles()
+    {
+        // Ten on three courts (the owner, 2026-12-03, #120): B and E ticked; I and J, the two left over, didn't.
+        var (_, manager, socialId, people) = await DrawingAsync("ABCDEFGHIJ", "BE", ("singles", "Allowed"));
+
+        await MadeDrawAsync(manager, socialId, Today);
+        var draw = await DrawAsync(manager, socialId, Today);
+        Assert.Equal((2, 1), (draw.DoublesCourts, draw.SinglesCourts));
+        var singles = draw.Rounds.Select(r => Assert.Single(r.Games, g => g.Singles)).ToList();
+        Assert.All(singles, game => Assert.Equal((3, "B-E"), (game.Court, Initial(game.Side1[0]) + "-" + Initial(game.Side2[0]))));
+        foreach (var last in "IJ")
+        {
+            var rounds = (await YourAsync(people[last], socialId, Today)).Rounds;
+            Assert.Equal(6, rounds.Count);
+            Assert.All(rounds, round => Assert.Equal((false, 2), (round.Singles, round.Opponents.Count)));
+        }
+    }
+
+    [Fact]
+    public async Task On_the_night_the_managers_changes_to_the_list_reach_the_draw()
+    {
+        // Eight drawn on two courts, and I waiting.
+        var (_, manager, socialId, _) = await DrawingAsync("ABCDEFGHI");
+        await MadeDrawAsync(manager, socialId, Today);
+
+        // Under way (the owner, 2026-12-03, #120): C can't stay, so the manager takes them off, and I takes C's place in
+        // every round. A guest who turns up late waits, and takes D's place when D goes.
+        factory.Clock.Now = London(Today, 19, 30);
+        Assert.Equal(HttpStatusCode.NoContent, (await TakeOffAsync(manager, socialId, Today, await EntryOfAsync(manager, socialId, Today, "C"))).StatusCode);
+        var rounds = await RoundsAsync(manager, socialId, Today);
+        Assert.All(rounds, round => Assert.Equal("ABDEFGHI", string.Concat(round.Where(char.IsLetter).Order())));
+        Assert.Equal(HttpStatusCode.Created, (await AddGuestAsync(manager, socialId, Today, new { name = "Lou Guest" })).StatusCode);
+        Assert.Equal(rounds, await RoundsAsync(manager, socialId, Today));
+        Assert.Equal(HttpStatusCode.NoContent, (await TakeOffAsync(manager, socialId, Today, await EntryOfAsync(manager, socialId, Today, "D"))).StatusCode);
+        Assert.All(await RoundsAsync(manager, socialId, Today), round => Assert.Equal("ABEFGHIL", string.Concat(round.Where(char.IsLetter).Order())));
+    }
+
+    [Fact]
     public async Task Making_the_draw_again_keeps_the_lists_order_and_the_managers_moves_and_loses_only_the_swaps()
     {
         var (_, manager, socialId, _) = await DrawingAsync("ABCDEFGHIJKLMN");

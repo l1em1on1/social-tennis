@@ -7,7 +7,7 @@ namespace SocialTennis.Api.Features.Socials;
 
 /// <summary>
 /// Its manager adds a guest to a week's list (#15, CONTEXT.md Guest): someone with no account, by name, with a Rating
-/// for the draw (1 if none is given), In at the end. While the week is open, as replies are. The name is kept with the
+/// for the draw (1 if none is given), In at the end. While the week is open, and on the night too, until it ends. The name is kept with the
 /// week for 24 months, then forgotten (<see cref="Jobs.PurgeInactiveAccountsJob"/>, ADR-0024).
 /// </summary>
 public static class AddGuestToSocialList

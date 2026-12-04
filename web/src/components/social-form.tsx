@@ -29,6 +29,8 @@ export interface SocialWeekSettings {
   startTime: string;
   endTime: string;
   courts: number | string;
+  /** The courts' names (#120), court 1's first: an empty one for a court with no name. */
+  courtNames?: string[];
   format: SocialFormat;
   riverStart: RiverStart | null;
   singles: SocialSingles;
@@ -94,6 +96,8 @@ export function SocialForm(props: SocialFormProps) {
   const [endTime, setEndTime] = useState(hhmm(start.endTime));
   const [roundMinutes, setRoundMinutes] = useState(String(Number(start.roundMinutes)));
   const [courts, setCourts] = useState(String(Number(start.courts)));
+  // Kept for every court typed, so fewer courts and then more again gives the names back.
+  const [courtNames, setCourtNames] = useState<string[]>(start.courtNames ?? []);
   const [format, setFormat] = useState<SocialFormat>(start.format);
   const [riverStart, setRiverStart] = useState<RiverStart>(start.riverStart ?? "ByLevel");
   const [singles, setSingles] = useState<SocialSingles>(start.singles);
@@ -112,6 +116,10 @@ export function SocialForm(props: SocialFormProps) {
   const round = Number(roundMinutes);
   const rounds = roundsIn(startTime, endTime, round);
   const places = Number(courts) * (singles === "Only" ? 2 : 4);
+  // A name for each court there is, as many as the API takes: none while the number isn't one yet.
+  const named = Number.isInteger(Number(courts)) ? Math.min(Math.max(Number(courts), 0), SOCIAL_LIMITS.courts.max) : 0;
+  const nameCourt = (index: number, name: string) =>
+    setCourtNames((names) => Array.from({ length: Math.max(names.length, index + 1) }, (_, i) => (i === index ? name : (names[i] ?? ""))));
 
   return (
     <form action={formAction} className="flex flex-col gap-5">
@@ -227,6 +235,40 @@ export function SocialForm(props: SocialFormProps) {
           )}
         </Field>
       </div>
+
+      {named > 0 && (
+        <fieldset className="flex flex-col gap-3" aria-describedby={`${prefix}-court-names-hint`}>
+          <legend className="mb-1.5 text-sm font-medium">Court names (optional)</legend>
+          <p id={`${prefix}-court-names-hint`} className="-mt-1.5 text-sm text-fg-muted">
+            {social
+              ? "Members see them in the draw. Court 1 is the top court, and a singles court comes after the doubles. You can change any week's."
+              : "Members see them in this week's draw. Court 1 is the top court, and a singles court comes after the doubles."}
+          </p>
+          <div className="grid gap-3 sm:grid-cols-2">
+            {Array.from({ length: named }, (_, index) => (
+              <Field key={index} id={`${prefix}-court-name-${index + 1}`} label={`Court ${index + 1}`}>
+                {(control) => (
+                  <Input
+                    {...control}
+                    name="courtNames"
+                    maxLength={SOCIAL_LIMITS.courtName}
+                    autoComplete="off"
+                    aria-invalid={error("courtNames") ? true : undefined}
+                    aria-describedby={error("courtNames") ? `${prefix}-court-names-error` : undefined}
+                    value={courtNames[index] ?? ""}
+                    onChange={(event) => nameCourt(index, event.target.value)}
+                  />
+                )}
+              </Field>
+            ))}
+          </div>
+          {error("courtNames") && (
+            <p id={`${prefix}-court-names-error`} className="text-sm font-medium text-danger">
+              {error("courtNames")}
+            </p>
+          )}
+        </fieldset>
+      )}
 
       <Field
         id={`${prefix}-format`}

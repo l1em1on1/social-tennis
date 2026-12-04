@@ -43,6 +43,12 @@ public class Social
     /// <summary>The usual number of courts. Places are cut from the top of a week's list by its courts.</summary>
     public int Courts { get; set; }
 
+    /// <summary>
+    /// The usual names of its courts, court 1's first, an unnamed one empty (<see cref="Domain.CourtNames"/>): none
+    /// until its manager names them. A week can change them for itself, as it changes its courts.
+    /// </summary>
+    public List<string> CourtNames { get; set; } = [];
+
     public SocialFormat Format { get; set; }
 
     /// <summary>Set for up and down the river, and only for it.</summary>

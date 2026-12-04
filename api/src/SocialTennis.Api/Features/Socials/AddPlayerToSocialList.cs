@@ -7,8 +7,9 @@ namespace SocialTennis.Api.Features.Socials;
 
 /// <summary>
 /// Its manager adds a member's Player to a week's list (#15), skipping the Social's limits: In, at the end, as if they
-/// had replied then. One In already keeps their place; a Maybe or an Out is In now. While the week is open, as replies
-/// are. A Player who isn't a member of the Social's Club is a 404.
+/// had replied then. One In already keeps their place; a Maybe or an Out is In now. While the week is open, and on the
+/// night too, until it ends (<see cref="SocialSchedule.ListClosed"/>). A Player who isn't a member of the Social's Club
+/// is a 404.
 /// </summary>
 public static class AddPlayerToSocialList
 {

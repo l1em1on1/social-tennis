@@ -9,6 +9,8 @@ import {
   EMPTY_PLACE_LIST,
   FRIDAY_ID,
   FRIDAY_WEEK,
+  NAMED_COURTS_DRAW,
+  NAMED_COURTS_LIST,
   PLAYERS,
   RIVER_DRAW,
   RIVER_LIST,
@@ -212,6 +214,24 @@ export const DrawnAfterADropOut: Story = {
     await expect(ella.queryByText(/Waiting/)).toBeNull();
     const rounds = within(ella.getByRole("list", { name: "Ella Grant's rounds" })).getAllByRole("listitem");
     await expect(rounds[0]).toHaveTextContent("Round 1 · 19:00 · Court 2With Chris Lee, against Alex Morgan and an empty place");
+  },
+};
+
+/**
+ * Courts its managers named for the week (#120): each round says its court by name. Ella, who ticked singles, takes
+ * her turn on Astro 4.
+ */
+export const DrawnOnNamedCourts: Story = {
+  args: {
+    courts: 2,
+    list: NAMED_COURTS_LIST,
+    draw: NAMED_COURTS_DRAW,
+    players: [{ ...yours(PLAYERS.ella, "In", { singles: true }), rounds: roundsIn(NAMED_COURTS_DRAW, PLAYERS.ella.id) }],
+  },
+  play: async ({ canvas }) => {
+    const rounds = within(reply(canvas, "Ella Grant").getByRole("list", { name: "Ella Grant's rounds" })).getAllByRole("listitem");
+    await expect(rounds[0]).toHaveTextContent("Round 1 · 19:00 · Astro 4 · singlesAgainst Chris Lee");
+    await expect(rounds[1]).toHaveTextContent("Round 2 · 19:30 · Astro 4 · singlesAgainst Nia Brooks");
   },
 };
 

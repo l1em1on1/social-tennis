@@ -9,7 +9,7 @@ import type { SocialWeekStatus } from "@/lib/social";
 const WHAT_NOW: Record<SocialWeekStatus, string> = {
   Upcoming: "It opens for replies when the week before it ends. Open it early to take replies and add to its list now.",
   Open: "It's taking replies until it starts. Sort the list, add to it or take anyone off below.",
-  Started: "It's under way, so it stays as it is now.",
+  Started: "It's under way, so replies are closed. You can still sort the list, add to it or take anyone off below.",
   Ended: "It's been played.",
   Cancelled: "It's off. Its list stays as it was, and comes back with it.",
 };
@@ -31,11 +31,13 @@ export function SocialWeekActions({
   status: SocialWeekStatus;
   /** The Social has ended: nothing changes. */
   ended: boolean;
-  /** It has a draw (#16): under way, its names can still be swapped. */
+  /** It has a draw (#16): under way, its names can still be swapped, as the list can still change (#120). */
   drawn?: boolean;
 }) {
   const now =
-    status === "Started" && drawn ? "It's under way, so its list stays as it is. You can still swap names in the draw." : WHAT_NOW[status];
+    status === "Started" && drawn
+      ? "It's under way, so replies are closed. You can still swap names in the draw, and change the list below."
+      : WHAT_NOW[status];
   const changeable = !ended && (status === "Upcoming" || status === "Open" || status === "Cancelled");
   const week = (
     <>

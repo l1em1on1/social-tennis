@@ -120,6 +120,7 @@ function drawOf(
   fixed: FixtureDraw | undefined,
   week: Schemas["SocialSessionSummary"],
   list: Schemas["SocialSessionList"],
+  courtNames: string[],
 ): Schemas["SocialSessionDraw"] | null {
   if (!fixed) return null;
   const ins = new Map([...list.playing, ...list.waiting].map((entry) => [entry.id, entry]));
@@ -147,6 +148,8 @@ function drawOf(
       startTime: startOf(index + 1),
       games: games.map((game) => ({
         court: game.court,
+        // By the week's names now, as the API names them (#120): none for a court with no name.
+        courtName: courtNames[game.court - 1] || null,
         singles: game.singles ?? false,
         side1: game.side1.map(placeOf),
         side2: game.side2.map(placeOf),
@@ -169,7 +172,17 @@ function roundsOf(draw: Schemas["SocialSessionDraw"] | null, playerId: string): 
         const own = side.find((place) => place.playerId === playerId);
         if (!own) return [];
         const partner = side.find((place) => place.place !== own.place) ?? null;
-        return [{ round: round.round, startTime: round.startTime, court: game.court, singles: game.singles, partner, opponents: other }];
+        return [
+          {
+            round: round.round,
+            startTime: round.startTime,
+            court: game.court,
+            courtName: game.courtName,
+            singles: game.singles,
+            partner,
+            opponents: other,
+          },
+        ];
       }),
     ),
   );
@@ -623,9 +636,11 @@ export const handlers = [
         : list.maybes.some((entry) => entry.playerId === playerId)
           ? ("Maybe" as const)
           : null;
-    const draw = drawOf(fixtureSocialDraws[social.id]?.[week.date], week, list);
+    // No week names its courts for itself here: each follows its Social's (#120).
+    const draw = drawOf(fixtureSocialDraws[social.id]?.[week.date], week, list, social.courtNames);
     return response(200).json({
       ...week,
+      courtNames: social.courtNames,
       socialId: social.id,
       socialName: social.name,
       clubId: social.clubId,

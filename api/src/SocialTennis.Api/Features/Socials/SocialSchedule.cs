@@ -100,6 +100,7 @@ internal sealed record SocialSchedule(Social Social, SocialWeeks Weeks)
         social.EndTime = settings.EndTime;
         social.RoundMinutes = settings.RoundMinutes;
         social.Courts = settings.Courts;
+        social.CourtNames = [.. CourtNames.Of(settings.CourtNames).Names];
         social.Format = settings.Format;
         social.RiverStart = settings.Format == SocialFormat.UpAndDownTheRiver ? settings.RiverStart : null;
         social.Singles = settings.Singles;
@@ -131,20 +132,42 @@ internal sealed record SocialSchedule(Social Social, SocialWeeks Weeks)
             title: "This week is cancelled. Bring it back first, then open it.");
 
     /// <summary>
-    /// Why a week's list can't change now, by a reply or by its manager: none while the week is open. Replies close
-    /// at the start, and a cancelled week keeps its list as it was.
+    /// Why a member can't reply to a week now: none while the week is open. Replies close at the start, and a cancelled
+    /// week keeps its list as it was.
+    /// </summary>
+    public ProblemHttpResult? RepliesClosed(SocialWeek week) => Social.EndedAt is not null ? Ended() : week.Status switch
+    {
+        SocialSessionStatus.Open => null,
+        SocialSessionStatus.Upcoming => NotOpen(),
+        SocialSessionStatus.Cancelled => Off(),
+        _ => Started(),
+    };
+
+    /// <summary>
+    /// Why its managers can't change a week's list now: none while it's open, and on the night too, until the week ends
+    /// (the owner, 2026-12-03, #120), for a late arrival or someone who can't stay. A week not open yet is opened first,
+    /// and a cancelled week keeps its list as it was.
     /// </summary>
     public ProblemHttpResult? ListClosed(SocialWeek week) => Social.EndedAt is not null ? Ended() : week.Status switch
     {
-        SocialSessionStatus.Open => null,
-        SocialSessionStatus.Upcoming => TypedResults.Problem(
+        SocialSessionStatus.Open or SocialSessionStatus.Started => null,
+        SocialSessionStatus.Upcoming => NotOpen(),
+        SocialSessionStatus.Cancelled => Off(),
+        _ => TypedResults.Problem(
+            statusCode: StatusCodes.Status409Conflict,
+            type: "session-ended",
+            title: "This week's been played, so its list stays as it was."),
+    };
+
+    private static ProblemHttpResult NotOpen() =>
+        TypedResults.Problem(
             statusCode: StatusCodes.Status409Conflict,
             type: "session-not-open",
-            title: "This week isn't open for replies yet."),
-        SocialSessionStatus.Cancelled => TypedResults.Problem(
+            title: "This week isn't open for replies yet.");
+
+    private static ProblemHttpResult Off() =>
+        TypedResults.Problem(
             statusCode: StatusCodes.Status409Conflict,
             type: "session-off",
-            title: "This week's social is off, so its list can't change."),
-        _ => Started(),
-    };
+            title: "This week's social is off, so its list can't change.");
 }
