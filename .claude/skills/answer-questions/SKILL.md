@@ -19,7 +19,7 @@ Read every source:
 
 `gh issue list --state open --limit 200 --json number,title,labels,body,comments,author` and `gh pr list --state open --limit 200 --json number,title,body,comments,reviews` read the tracker in two calls. A PR's line comments come apart: `gh api repos/{owner}/{repo}/pulls/<n>/comments`.
 
-**Already answered** means an answer in the item's comments, a PR's reviews or line comments, #120's Done, or this session. Record it where it's missing (step 4), and leave it out of the form.
+**Already answered** means an answer in the item's comments, a PR's reviews or line comments, #120's Done, or this session. A chase is answered once a comment asks the reporter. Record it where it's missing (step 4), and leave it out of the form.
 
 Facts are yours: look them up. A question that hangs off another still open waits for a later round.
 
@@ -50,6 +50,7 @@ Done when every question reads true to someone who hasn't seen the chat.
 Write each answer where its question lives, through `gh` as `docs/agents/issue-tracker.md` says:
 
 - **A ticket:** a "Decided (owner, <date>)" section in its body, the question gone from its open list. Its label moves as `/triage` moves it (`.claude/skills/triage/SKILL.md`, "Apply the outcome"): to the role the owner picked, when that was the question; an answered `needs-info` back to `needs-triage`; into `ready-for-agent` with its agent brief, or once the owner has said whether to write one.
+- **A chase:** the reporter's open questions in a comment that @-mentions them, as `/triage`'s needs-info notes are. The issue keeps `needs-info`.
 - **A PR's "Choices to check":** a comment listing each choice and its answer.
 - **#120:** its item updated or ticked, and a dated line under Done.
 - **A memory:** the note updated, or deleted once settled.
