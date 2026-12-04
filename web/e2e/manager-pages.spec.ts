@@ -87,13 +87,14 @@ test("a Social's page, from fixed data", async ({ page }, testInfo) => {
   await page.goto(`/manage/socials/${FIXTURE_SOCIAL_ID}`);
 
   await expect(page.getByRole("heading", { name: "Thursday Club Night", level: 1 })).toBeVisible();
-  // A year of weeks ahead, ten a page: the open one first, then a cancelled one.
+  // Four weeks ahead, on one page (#342): the open one first, then a cancelled one.
   const toCome = page.getByRole("list", { name: "Weeks to come" }).getByRole("link");
-  await expect(toCome).toHaveCount(10);
+  await expect(toCome).toHaveCount(4);
   await expect(toCome.first()).toContainText("Thu 26 Nov 2026");
   await expect(toCome.first()).toContainText("Open");
   await expect(toCome.nth(1)).toContainText("Cancelled");
-  await expect(page.getByRole("navigation", { name: "Pages of weeks to come" })).toBeVisible();
+  await expect(toCome.last()).toContainText("Thu 17 Dec 2026");
+  await expect(page.getByRole("navigation", { name: "Pages of weeks to come" })).toHaveCount(0);
   await expect(page.getByRole("list", { name: "Past weeks" }).getByRole("link").first()).toContainText("Thu 19 Nov 2026");
   // Jo runs it; a Club's manager could give it to Nia, the other Social manager.
   await expect(page.getByRole("list", { name: "Managers of Thursday Club Night" })).toContainText("Jo Bennett");
@@ -101,6 +102,20 @@ test("a Social's page, from fixed data", async ({ page }, testInfo) => {
   await expectButtonsApart(page, "a Social's page");
   await expectPhoneWidth(page, "a Social's page");
   await expectNoSeriousA11yViolations(page);
+});
+
+test("a Social's weeks to come on its own day, from fixed data", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== "mock", "the fixed data is the mock's");
+  await logIn(page, testInfo, FIXTURE_MANAGER);
+  await page.goto(`/manage/socials/${FIXTURE_FRIDAY_SOCIAL_ID}`);
+
+  // Today's week, under way, and four more (#342): five, on one page.
+  const toCome = page.getByRole("list", { name: "Weeks to come" }).getByRole("link");
+  await expect(toCome).toHaveCount(5);
+  await expect(toCome.first()).toContainText("Fri 20 Nov 2026");
+  await expect(toCome.first()).toContainText("Under way");
+  await expect(toCome.last()).toContainText("Fri 18 Dec 2026");
+  await expect(page.getByRole("heading", { name: "Weeks to come (5)" })).toBeVisible();
 });
 
 /** The open week's list, as its managers see it (#15): one court this week, so four play, two wait, with a Maybe. */

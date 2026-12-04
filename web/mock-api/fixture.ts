@@ -1049,14 +1049,14 @@ const ownWeeks: Record<string, Record<string, Partial<Schemas["SocialSessionSumm
 const addDays = (date: string, days: number) => new Date(Date.parse(`${date}T00:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
 
 /**
- * Every week of a Social on FIXTURE_TODAY, at mid-morning: from its first date to a year ahead, or to its end. Fixed,
- * not worked out by the API's rules: today's week is under way, the first week after the last one played is open,
- * and what `ownWeeks` gives a week stands.
+ * Every week of a Social on FIXTURE_TODAY, at mid-morning: from its first date to four weeks ahead (`Social.WeeksAhead`,
+ * #342), or to its end. Fixed, not worked out by the API's rules: today's week is under way, the first week after the
+ * last one played is open, and what `ownWeeks` gives a week stands.
  */
 export function fixtureSocialWeeks(socialId: string): Schemas["SocialSessionSummary"][] {
   const social = fixtureSocials[socialId];
   if (!social) return [];
-  const last = social.endedAt ? social.endedAt.slice(0, 10) : addDays(FIXTURE_TODAY, 7 * 52);
+  const last = social.endedAt ? social.endedAt.slice(0, 10) : addDays(FIXTURE_TODAY, 7 * 4);
   const weeks: Schemas["SocialSessionSummary"][] = [];
   for (let date = social.firstDate; date <= last; date = addDays(date, 7)) {
     const own = ownWeeks[socialId]?.[date] ?? {};

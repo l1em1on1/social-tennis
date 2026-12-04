@@ -180,12 +180,12 @@ public static class AccountDeletion
             .ExecuteDeleteAsync(cancellationToken);
 
         // A Former player won't come to a Social: their replies to the weeks still to start go, so the next one waiting
-        // moves up. Those to weeks started stay, as Former player's.
+        // moves up, those past the range too (#342). Those to weeks started stay, as Former player's.
         foreach (var socialId in socials)
         {
             // Untracked: the retention job deletes one account after another in one context, and the Social may change between.
             var schedule = (await SocialSchedule.ReadAsync(db, socialId, cancellationToken))!;
-            var toCome = schedule.Weeks.All(now).Where(w => w.StartsAt > now).Select(w => w.Date).ToList();
+            var toCome = schedule.Weeks.ToStart(now).Select(w => w.Date).ToList();
             await db.SocialReplies
                 .Where(r => r.SocialId == socialId && toCome.Contains(r.Date) && r.PlayerId != null && players.Contains(r.PlayerId.Value))
                 .ExecuteDeleteAsync(cancellationToken);

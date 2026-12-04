@@ -5,17 +5,18 @@ import { SocialWeeks } from "@/components/social-weeks";
 import { ButtonLink } from "@/components/ui/button";
 import { apiWithSession } from "@/lib/api/server";
 import { isId } from "@/lib/ids";
-import { WEEKS_A_PAGE, describeWhen, weeksOffset, weeksPager } from "@/lib/social";
+import { WEEKS_TO_COME, comingUp, describeWhen } from "@/lib/social";
 
 export const metadata: Metadata = { title: "Social" };
 
 /**
- * One Social as its members see it (#15): how it runs and who it's for, and its weeks to come and past, a page at a
- * time, each opening the week's page with its list. The past weeks' draws and scores come with #16. Anyone who sees
- * the Social sees this; whoever runs it also has the way to its managers' page.
+ * One Social as its members see it (#15): how it runs and who it's for, and the weeks coming up (#342): the next one
+ * played (the open one, or tonight's on the night) and the one after it, with any week off before them and any opened
+ * early after (`comingUp`), each opening the week's page with its list. Its past weeks are a tap away, on a page of their
+ * own. Anyone who sees the Social sees this; whoever runs it also has the way to its managers' page.
  */
-export default async function MemberSocialPage({ params, searchParams }: PageProps<"/socials/[socialId]">) {
-  const [api, { socialId }, query] = await Promise.all([apiWithSession(), params, searchParams]);
+export default async function MemberSocialPage({ params }: PageProps<"/socials/[socialId]">) {
+  const [api, { socialId }] = await Promise.all([apiWithSession(), params]);
   if (!isId(socialId)) {
     notFound();
   }
@@ -28,10 +29,10 @@ export default async function MemberSocialPage({ params, searchParams }: PagePro
     throw new Error(`GET /socials/${socialId} failed with ${response.status}`);
   }
 
-  const offsets = { upcoming: weeksOffset(query.upcoming), past: weeksOffset(query.past) };
-  const weeks = (past: boolean, offset: number) =>
-    api.GET("/socials/{socialId}/sessions", { params: { path: { socialId }, query: { past, offset, limit: WEEKS_A_PAGE } } });
-  const [{ data: toCome }, { data: played }] = await Promise.all([weeks(false, offsets.upcoming), weeks(true, offsets.past)]);
+  // Every week to come, to pick those coming up from; and one past week, to say whether there are any.
+  const weeks = (past: boolean, limit: number) =>
+    api.GET("/socials/{socialId}/sessions", { params: { path: { socialId }, query: { past, limit } } });
+  const [{ data: toCome }, { data: played }] = await Promise.all([weeks(false, WEEKS_TO_COME), weeks(true, 1)]);
   if (!toCome || !played) {
     throw new Error(`GET /socials/${socialId}/sessions failed`);
   }
@@ -54,25 +55,18 @@ export default async function MemberSocialPage({ params, searchParams }: PagePro
         {!ended && (
           <SocialWeeks
             basePath={basePath}
-            title="Weeks to come"
-            weeks={toCome.sessions}
-            total={Number(toCome.page.total)}
-            offset={offsets.upcoming}
+            title="Coming up"
+            weeks={comingUp(toCome.sessions)}
             empty="None: the social has no weeks left."
-            {...weeksPager(basePath, offsets, "upcoming", Number(toCome.page.total))}
           />
         )}
-        <SocialWeeks
-          basePath={basePath}
-          title="Past weeks"
-          weeks={played.sessions}
-          total={Number(played.page.total)}
-          offset={offsets.past}
-          empty="None yet: its first week is still to come."
-          {...weeksPager(basePath, offsets, "past", Number(played.page.total))}
-        />
       </div>
 
+      {Number(played.page.total) > 0 && (
+        <ButtonLink href={`${basePath}/past-weeks`} variant="secondary" className="md:self-start">
+          Past weeks
+        </ButtonLink>
+      )}
       {social.canManage && (
         <ButtonLink href={`/manage/socials/${socialId}`} variant="secondary" className="md:self-start">
           Run it on Manage

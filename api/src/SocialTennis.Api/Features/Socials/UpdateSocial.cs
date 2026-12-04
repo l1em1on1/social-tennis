@@ -38,9 +38,9 @@ public static class UpdateSocial
 
         SocialSchedule.Apply(schedule.Social, request);
         // A week to come that kept its own times still lasts a round, as a week's own change must; a cancelled one too,
-        // since it can come back. Nothing is saved if not.
-        if (schedule.Weeks.All(now).FirstOrDefault(w =>
-                w.StartsAt > now && (w.Settings.EndTime - w.Settings.StartTime).TotalMinutes < w.RoundMinutes) is { } tooShort)
+        // since it can come back, and one past the range, which will come into it (#342). Nothing is saved if not.
+        if (schedule.Weeks.ToStart(now).FirstOrDefault(w =>
+                (w.Settings.EndTime - w.Settings.StartTime).TotalMinutes < w.RoundMinutes) is { } tooShort)
         {
             return TypedResults.ValidationProblem(new Dictionary<string, string[]>
             {

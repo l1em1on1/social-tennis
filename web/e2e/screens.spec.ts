@@ -8,6 +8,7 @@ import {
   FIXTURE_PAST_CANCELLED_WEEK,
   FIXTURE_CHILD_PLAYER_ID,
   FIXTURE_EMPTY_PLACE_WEEK,
+  FIXTURE_ENDED_SOCIAL_ID,
   FIXTURE_FOURSOMES_GAME_IDS,
   FIXTURE_FOURSOMES_LEAGUE_ID,
   FIXTURE_FRIDAY_OPEN_WEEK,
@@ -394,13 +395,44 @@ test.describe("a member, with a child on the same login", () => {
   test("a Social's page, as a member", async ({ page }, testInfo) => {
     await as(page, testInfo, FIXTURE_MEMBER, `/socials/${FIXTURE_SOCIAL_ID}`);
     await expect(page.getByRole("heading", { name: "How it runs" })).toBeVisible();
-    // Past weeks are there to open, with their lists; the draws and scores come later (#16).
+    // Coming up (#342): the open week and the one after it, which is off, then the two its managers opened early.
+    await expect(page.getByRole("list", { name: "Coming up" }).getByRole("link")).toHaveText([
+      /Thu 26 Nov 2026.*Open/,
+      /Thu 3 Dec 2026.*Cancelled/,
+      /Thu 10 Dec 2026.*Open/,
+      /Thu 17 Dec 2026.*Open/,
+    ]);
+    await expect(page.getByRole("list", { name: "Past weeks" })).toHaveCount(0);
+    await expect(page.getByRole("link", { name: "Run it on Manage" })).toHaveCount(0);
+    await expectNoSeriousA11yViolations(page);
+
+    // Past weeks are a tap away, with their lists and draws.
+    await page.getByRole("link", { name: "Past weeks" }).click();
+    await expect(page.getByRole("heading", { name: "Thursday Club Night", level: 1 })).toBeVisible();
     await expect(page.getByRole("list", { name: "Past weeks" }).getByRole("link").first()).toHaveAttribute(
       "href",
       `/socials/${FIXTURE_SOCIAL_ID}/weeks/2026-11-19`,
     );
-    await expect(page.getByRole("link", { name: "Run it on Manage" })).toHaveCount(0);
+    await expect(page.getByRole("link", { name: "Back to Thursday Club Night" })).toHaveAttribute("href", `/socials/${FIXTURE_SOCIAL_ID}`);
     await expectNoSeriousA11yViolations(page);
+  });
+
+  test("a Social's page on the night, as a member", async ({ page }, testInfo) => {
+    await as(page, testInfo, FIXTURE_MEMBER, `/socials/${FIXTURE_FRIDAY_SOCIAL_ID}`);
+    // Today's week, under way, and the next, opened early: not the three after, which aren't open yet (#342).
+    await expect(page.getByRole("list", { name: "Coming up" }).getByRole("link")).toHaveText([
+      /Fri 20 Nov 2026.*Under way/,
+      /Fri 27 Nov 2026.*Open/,
+    ]);
+    await expect(page.getByRole("heading", { name: "Coming up", exact: true })).toBeVisible();
+  });
+
+  test("an ended Social's page, as a member", async ({ page }, testInfo) => {
+    await as(page, testInfo, FIXTURE_MEMBER, `/socials/${FIXTURE_ENDED_SOCIAL_ID}`);
+    // Nothing coming up: only the way to the weeks it played (#342).
+    await expect(page.getByText("It's ended.")).toBeVisible();
+    await expect(page.getByRole("list", { name: "Coming up" })).toHaveCount(0);
+    await expect(page.getByRole("link", { name: "Past weeks" })).toHaveAttribute("href", `/socials/${FIXTURE_ENDED_SOCIAL_ID}/past-weeks`);
   });
 
   test("Manage, which a Player can't open", async ({ page }, testInfo) => {

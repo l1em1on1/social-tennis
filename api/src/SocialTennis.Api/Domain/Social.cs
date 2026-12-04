@@ -18,8 +18,12 @@ public class Social
 
     public const int MaxRoundMinutes = 180;
 
-    /// <summary>How far ahead its weeks run: a week further off than this isn't one yet.</summary>
-    public const int WeeksAhead = 52;
+    /// <summary>
+    /// How far ahead its weeks run, in weeks past today: a week further off isn't one yet, so it can't be opened early,
+    /// cancelled or changed until it comes into range (the owner, 2026-12-04, #342). On its own weekday, today's week
+    /// and four more are listed.
+    /// </summary>
+    public const int WeeksAhead = 4;
 
     public Guid Id { get; set; }
 

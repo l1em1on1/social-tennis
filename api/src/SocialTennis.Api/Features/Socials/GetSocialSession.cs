@@ -12,7 +12,7 @@ namespace SocialTennis.Api.Features.Socials;
 /// <summary>
 /// One week of a Social (#15): its settings, its note and where it is, its list, its draw (#16), and the caller's
 /// Players' replies and rounds. A
-/// date that isn't one of its weeks (another weekday, before its first, more than a year ahead, or after it ended) is a
+/// date that isn't one of its weeks (another weekday, before its first, more than four weeks ahead (#342), or after it ended) is a
 /// 404.
 /// </summary>
 /// <remarks>

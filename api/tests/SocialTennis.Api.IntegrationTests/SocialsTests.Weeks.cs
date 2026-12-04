@@ -344,10 +344,19 @@ public partial class SocialsTests
         Assert.Equal((4, 0, (int?)2), (past.Page.Total, past.Page.Offset, past.Page.Limit));
         Assert.Equal([Week(1), Week(0)], (await SessionsAsync(manager, created.Id, "?past=true&limit=2&offset=2")).Sessions.Select(s => s.Date));
 
-        // To come: a year's weeks from today, ten to a page unless asked.
+        // To come: four weeks from today, which fit a page (#342).
         var upcoming = await SessionsAsync(manager, created.Id);
-        Assert.Equal(Enumerable.Range(4, 10).Select(Week), upcoming.Sessions.Select(s => s.Date));
+        Assert.Equal(Enumerable.Range(4, Social.WeeksAhead).Select(Week), upcoming.Sessions.Select(s => s.Date));
         Assert.Equal((Social.WeeksAhead, (int?)10), (upcoming.Page.Total, upcoming.Page.Limit));
+
+        // Past weeks come ten to a page unless asked, the latest first: one started eleven weeks ago has twelve played
+        // tonight. Made back then, as a session lasts 30 days from now.
+        factory.Clock.Now = London(Week(-11), 9, 0);
+        var older = await CreatedAsync(manager, clubId, Settings("Older Social"));
+        factory.Clock.Now = London(Week(0), 22, 0);
+        var played = await SessionsAsync(manager, older.Id, "?past=true");
+        Assert.Equal(Enumerable.Range(-9, 10).Select(Week).Reverse(), played.Sessions.Select(s => s.Date));
+        Assert.Equal((12, (int?)10), (played.Page.Total, played.Page.Limit));
 
         foreach (var query in new[] { "?limit=0", "?limit=53", "?offset=-1" })
         {
@@ -356,7 +365,7 @@ public partial class SocialsTests
     }
 
     [Fact]
-    public async Task Only_a_date_on_its_weekday_from_its_first_to_a_year_ahead_is_one_of_its_weeks()
+    public async Task Only_a_date_on_its_weekday_from_its_first_to_four_weeks_ahead_is_one_of_its_weeks()
     {
         var (clubId, manager) = await ClubAsync();
         var created = await CreatedAsync(manager, clubId);
@@ -368,4 +377,86 @@ public partial class SocialsTests
             Assert.Equal(HttpStatusCode.NotFound, (await CancelAsync(manager, created.Id, date)).StatusCode);
         }
     }
+
+    [Fact]
+    public async Task A_week_more_than_four_weeks_ahead_isnt_listed_opened_cancelled_or_changed_until_it_comes_into_range()
+    {
+        var (clubId, manager) = await ClubAsync();
+        var created = await CreatedAsync(manager, clubId);
+        var later = Week(Social.WeeksAhead + 1);
+
+        // On its own weekday, today's week and four more (#342).
+        Assert.Equal(
+            Enumerable.Range(0, Social.WeeksAhead + 1).Select(Week),
+            (await SessionsAsync(manager, created.Id)).Sessions.Select(s => s.Date));
+        Assert.Equal(HttpStatusCode.NotFound, (await OpenAsync(manager, created.Id, later)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await CancelAsync(manager, created.Id, later)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await UncancelAsync(manager, created.Id, later)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await EditWeekAsync(manager, created.Id, later, With(WeekSettings(), ("courts", 2)))).StatusCode);
+        Assert.Equal(0, await InDatabaseAsync(db => db.SocialSessions.CountAsync(r => r.SocialId == created.Id && r.Date == later)));
+
+        // Still not in the last hour of the day before it's four weeks off.
+        factory.Clock.Now = London(Week(1).AddDays(-1), 23, 0);
+        Assert.Equal(HttpStatusCode.NotFound, (await manager.GetAsync($"/socials/{created.Id}/sessions/{Iso(later)}")).StatusCode);
+
+        // From that day it is, the last of the weeks to come, and it can be opened early.
+        factory.Clock.Now = London(Week(1), 9, 0);
+        Assert.Equal(later, (await SessionsAsync(manager, created.Id)).Sessions[^1].Date);
+        Assert.Equal(HttpStatusCode.NoContent, (await OpenAsync(manager, created.Id, later)).StatusCode);
+        Assert.Equal(SocialSessionStatus.Open, await StatusAsync(manager, created.Id, later));
+    }
+
+    [Fact]
+    public async Task A_weeks_row_saved_past_the_range_is_kept_and_shows_again_once_in_range()
+    {
+        var (clubId, manager) = await ClubAsync();
+        var created = await CreatedAsync(manager, clubId);
+        // Cancelled when the weeks ran a year ahead (#342), a week past the range.
+        var saved = Week(Social.WeeksAhead + 1);
+        await SavedAsync(new SocialSession { SocialId = created.Id, Date = saved, CancelledAt = start, Note = "Off for the county finals." });
+
+        Assert.DoesNotContain(saved, (await SessionsAsync(manager, created.Id)).Sessions.Select(s => s.Date));
+        Assert.Equal(HttpStatusCode.NotFound, (await manager.GetAsync($"/socials/{created.Id}/sessions/{Iso(saved)}")).StatusCode);
+
+        // A week on, it's four weeks off: still cancelled, its note kept.
+        factory.Clock.Now = London(Week(1), 9, 0);
+        var week = await SessionAsync(manager, created.Id, saved);
+        Assert.Equal((SocialSessionStatus.Cancelled, "Off for the county finals."), (week.Status, week.Note));
+    }
+
+    [Fact]
+    public async Task A_longer_round_cant_leave_a_week_saved_past_the_range_shorter_than_one()
+    {
+        var (clubId, manager) = await ClubAsync();
+        var created = await CreatedAsync(manager, clubId);
+        // Changed for itself when the weeks ran a year ahead (#342), ten weeks off: 19:00 to 19:45.
+        await SavedAsync(new SocialSession { SocialId = created.Id, Date = Week(10), StartTime = new(19, 0), EndTime = new(19, 45) });
+        Assert.Equal(HttpStatusCode.NotFound, (await manager.GetAsync($"/socials/{created.Id}/sessions/{Iso(Week(10))}")).StatusCode);
+
+        var refused = await UpdateAsync(manager, created.Id, With(Settings(), ("roundMinutes", 60)));
+        Assert.Equal(["roundMinutes"], await ErrorKeysAsync(refused));
+        Assert.Equal(20, (await SocialAsync(manager, created.Id)).RoundMinutes);
+    }
+
+    [Fact]
+    public async Task Ending_a_Social_deletes_a_weeks_row_saved_past_the_range()
+    {
+        var (clubId, manager) = await ClubAsync();
+        var created = await CreatedAsync(manager, clubId);
+        // Cancelled when the weeks ran a year ahead (#342), a week past the range: still to start, so it goes.
+        var saved = Week(Social.WeeksAhead + 1);
+        await SavedAsync(new SocialSession { SocialId = created.Id, Date = saved, CancelledAt = start });
+
+        (await manager.PostAsync($"/socials/{created.Id}/end", null)).EnsureSuccessStatusCode();
+
+        Assert.Equal(0, await InDatabaseAsync(db => db.SocialSessions.CountAsync(r => r.SocialId == created.Id && r.Date == saved)));
+    }
+
+    /// <summary>Rows written straight to the database, as a week was saved before its range was cut to four weeks.</summary>
+    private Task<int> SavedAsync(params object[] rows) =>
+        InDatabaseAsync(db =>
+        {
+            db.AddRange(rows);
+            return db.SaveChangesAsync();
+        });
 }

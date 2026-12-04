@@ -34,7 +34,8 @@ public sealed record SocialWeek(
 /// <remarks>
 /// <list type="bullet">
 /// <item><b>Its weeks</b> are the dates on its weekday from <see cref="Social.FirstDate"/>, as far as
-/// <see cref="Social.WeeksAhead"/> weeks past today. Once it has ended, only those that had started by then.</item>
+/// <see cref="Social.WeeksAhead"/> weeks past today. Once it has ended, only those that had started by then. A row
+/// further off than that, saved when they ran a year ahead (#342), is kept, and is a week again once in range.</item>
 /// <item><b>A week opens for replies when the one before it ends</b>, at that week's end time in the Club's time
 /// zone. A cancelled week counts as ended, so the week after it opens when the last one played ends. The first
 /// week, with none before it, is open from the start. A manager can open any week early, and a week once open
@@ -56,9 +57,23 @@ public sealed class SocialWeeks
     }
 
     /// <summary>Every week there is now, first first.</summary>
-    public IReadOnlyList<SocialWeek> All(DateTimeOffset now)
+    public IReadOnlyList<SocialWeek> All(DateTimeOffset now) => Through(LastIn(now), now);
+
+    /// <summary>
+    /// The weeks still to start, soonest first, and those past the range up to the furthest with a row of its own
+    /// (#342): one saved when the weeks ran a year ahead isn't a week yet, but will be, so a change to every week to
+    /// come must reach it too.
+    /// </summary>
+    public IReadOnlyList<SocialWeek> ToStart(DateTimeOffset now) =>
+        [.. Through(rows.Keys.Append(LastIn(now)).Max(), now).Where(w => w.StartsAt > now)];
+
+    /// <summary>The last date in range: <see cref="Social.WeeksAhead"/> weeks past today, where the Club is.</summary>
+    private DateOnly LastIn(DateTimeOffset now) =>
+        DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(now, zone).DateTime).AddDays(7 * Social.WeeksAhead);
+
+    /// <summary>Its weeks as far as <paramref name="last"/>, as they stand at <paramref name="now"/>.</summary>
+    private List<SocialWeek> Through(DateOnly last, DateTimeOffset now)
     {
-        var last = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(now, zone).DateTime).AddDays(7 * Social.WeeksAhead);
         var weeks = new List<SocialWeek>();
         // When the last week played before this one ends: none before the first, so it's open from the start.
         DateTimeOffset? before = null;
@@ -100,7 +115,9 @@ public sealed class SocialWeeks
     /// <summary>The weeks over, the latest first: played or cancelled.</summary>
     public IReadOnlyList<SocialWeek> Past(DateTimeOffset now) => [.. All(now).Where(w => w.EndsAt <= now).Reverse()];
 
-    /// <summary>The next week to be played, or being played: none once it has ended.</summary>
+    /// <summary>
+    /// The next week to be played, or being played: none once it has ended, nor while every week in range is cancelled.
+    /// </summary>
     public SocialWeek? Next(DateTimeOffset now) =>
         All(now).FirstOrDefault(w => w.EndsAt > now && w.Status != SocialSessionStatus.Cancelled);
 

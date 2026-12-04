@@ -121,6 +121,35 @@ public partial class SocialsTests
     }
 
     [Fact]
+    public async Task Deleting_an_account_takes_its_reply_to_a_week_saved_past_the_range()
+    {
+        var (clubId, manager) = await ClubAsync();
+        var created = await CreatedAsync(manager, clubId);
+        var ann = await MemberAsync(manager, clubId, "Ann");
+        // Opened early and replied to when the weeks ran a year ahead (#342), a week past the range.
+        var saved = Week(Social.WeeksAhead + 1);
+        await SavedAsync(
+            new SocialSession { SocialId = created.Id, Date = saved, OpenedAt = start },
+            new SocialReply
+            {
+                Id = Guid.NewGuid(),
+                SocialId = created.Id,
+                Date = saved,
+                PlayerId = ann.PlayerId,
+                Answer = SocialAnswer.In,
+                Position = 1,
+                RepliedAt = start,
+            });
+
+        Assert.Equal(HttpStatusCode.NoContent, (await (await factory.AdminClientAsync()).DeleteAsync($"/users/{ann.UserId}")).StatusCode);
+
+        // A week on, it's in range, with no Former player on its list.
+        factory.Clock.Now = London(Week(1), 9, 0);
+        Assert.Empty(await InNamesAsync(manager, created.Id, saved));
+        Assert.Equal(0, await InDatabaseAsync(db => db.SocialReplies.CountAsync(r => r.SocialId == created.Id && r.Date == saved)));
+    }
+
+    [Fact]
     public async Task Deleting_accounts_one_after_another_reads_each_Socials_weeks_as_they_are_then()
     {
         var (clubId, manager) = await ClubAsync();
