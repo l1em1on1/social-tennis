@@ -2,10 +2,11 @@
 
 import { Fragment, useEffect, useOptimistic, useRef, useState, useTransition, type KeyboardEvent } from "react";
 import { useRouter } from "next/navigation";
+import { SocialScoreSheet } from "@/components/social-score-sheet";
 import { giveSocialDrawPlace, swapInSocialDraw } from "@/lib/actions";
 import type { components } from "@/lib/api/schema";
 import { cx } from "@/lib/cx";
-import { courtLabel, type DrawPlace } from "@/lib/social";
+import { courtLabel, inTheRiver, scoreText, type DrawPlace, type SocialDraw as Draw } from "@/lib/social";
 import { hhmm } from "@/lib/times";
 
 type Schemas = components["schemas"];
@@ -18,12 +19,13 @@ type Picked = { kind: "place"; round: number; place: number; name: string | null
 /** A change to the draw: two places swapped in one round, or someone waiting given a place in every round. */
 type Change = { kind: "swap"; round: number; first: number; second: number } | { kind: "give"; place: number; entry: Entry };
 
-type Shown = { rounds: Round[]; waiting: Entry[] };
+type Shown = { rounds: Round[]; waiting: Entry[]; places: DrawPlace[] };
 
 /**
  * The draw with a change made, as it shows until the page comes back with it saved (react.dev, "useOptimistic"): a
- * swap trades two places' spots in that round's games; a place given is held by the one waiting in every round, and
- * whoever held it takes their spot in the line, as the list's two positions swap (#333).
+ * swap trades two places' spots in that round's games; a place given is held by the one waiting in every round still
+ * to score (a round with a score keeps who played it, PR 7), and whoever held it takes their spot in the line, as the
+ * list's two positions swap (#333).
  */
 function changed(shown: Shown, change: Change): Shown {
   if (change.kind === "swap") {
@@ -41,9 +43,7 @@ function changed(shown: Shown, change: Change): Shown {
     };
   }
   const { entry } = change;
-  const held = shown.rounds[0]?.games
-    .flatMap((game) => [...game.side1, ...game.side2])
-    .find((place) => Number(place.place) === change.place);
+  const held = shown.places.find((place) => Number(place.place) === change.place);
   const holder: Entry | null =
     held && !held.empty && held.entryId && held.name
       ? { id: held.entryId, playerId: held.playerId, name: held.name, guest: held.guest, happyToPlaySingles: false, details: null }
@@ -53,11 +53,13 @@ function changed(shown: Shown, change: Change): Shown {
       ? { ...place, entryId: entry.id, playerId: entry.playerId, name: entry.name, guest: entry.guest, empty: false }
       : place;
   return {
-    rounds: shown.rounds.map((round) => ({
-      ...round,
-      games: round.games.map((game) => ({ ...game, side1: game.side1.map(take), side2: game.side2.map(take) })),
-    })),
+    rounds: shown.rounds.map((round) =>
+      round.scored
+        ? round
+        : { ...round, games: round.games.map((game) => ({ ...game, side1: game.side1.map(take), side2: game.side2.map(take) })) },
+    ),
     waiting: shown.waiting.flatMap((waiting) => (waiting.id !== entry.id ? [waiting] : holder ? [holder] : [])),
+    places: shown.places.map(take),
   };
 }
 
@@ -140,23 +142,29 @@ const waitingToggleClasses = cx(
  * list's moves are; if it's refused (the draw changed meanwhile, say), the line takes back its "Done!", and the page
  * shows the draw as it is and says why. Each name keeps its spot on the page, so focus stays on the one tapped while
  * its name changes.
+ *
+ * Where the week keeps scores (PR 7), each court's card has its score between the sides, and while its managers can
+ * put it in, a button of its own under the names, apart from them (16px, #255). A round with a score says it stays as
+ * it was played: a change to the list doesn't reach it, though a swap in it still does.
  */
 export function SocialDraw({
   socialId,
   date,
-  rounds,
+  draw,
   waiting,
   swappable,
 }: {
   socialId: string;
   date: string;
-  rounds: Round[];
+  draw: Pick<Draw, "format" | "doublesCourts" | "singlesCourts" | "rounds" | "places">;
   /** The Ins with no place in the draw, in list order: who can take one. */
   waiting: Entry[];
   /** Its managers can change it now: until the week ends, on the night too. */
   swappable: boolean;
 }) {
-  const [shown, change] = useOptimistic<Shown, Change>({ rounds, waiting }, changed);
+  const [shown, change] = useOptimistic<Shown, Change>({ rounds: draw.rounds, waiting, places: draw.places }, changed);
+  // A place given goes to every round still to score once one has a score (PR 7).
+  const every = shown.rounds.some((round) => round.scored) ? "in every round without a score" : "in every round";
   const [picked, setPicked] = useState<Picked | null>(null);
   const [announcement, setAnnouncement] = useState("");
   const [saving, startTransition] = useTransition();
@@ -213,7 +221,7 @@ export function SocialDraw({
     } else if (picked?.kind === "waiting") {
       refocus.current = placeId(round, n);
       const place = name ? `${name}'s place` : "the empty place";
-      save({ kind: "give", place: n, entry: picked.entry }, `Done! ${picked.entry.name} takes ${place}, in every round.`);
+      save({ kind: "give", place: n, entry: picked.entry }, `Done! ${picked.entry.name} takes ${place}, ${every}.`);
     } else {
       setPicked({ kind: "place", round, place: n, name });
       const others = shown.waiting.length > 0 ? ", or someone not in the draw" : "";
@@ -227,10 +235,10 @@ export function SocialDraw({
     } else if (picked?.kind === "place") {
       refocus.current = placeId(Number(shown.rounds[0]?.round ?? 1), picked.place);
       const place = picked.name ? `${picked.name}'s place` : "the empty place";
-      save({ kind: "give", place: picked.place, entry }, `Done! ${entry.name} takes ${place}, in every round.`);
+      save({ kind: "give", place: picked.place, entry }, `Done! ${entry.name} takes ${place}, ${every}.`);
     } else {
       setPicked({ kind: "waiting", entry });
-      setAnnouncement(`${entry.name} picked. Now tap a name in the draw, and ${entry.name} takes that place in every round.`);
+      setAnnouncement(`${entry.name} picked. Now tap a name in the draw, and ${entry.name} takes that place ${every}.`);
     }
   }
 
@@ -313,6 +321,9 @@ export function SocialDraw({
                   {hhmm(round.startTime)}
                 </span>
               </h3>
+              {round.scored && swappable && (
+                <p className="text-sm text-fg-muted">It has a score, so changes to the list leave it as it was played.</p>
+              )}
               {/* Each court at least 9rem, so two abreast on a phone and three on a wide screen; growing, they fill the
                   row they're on (the owner's review of #347). */}
               <ol aria-label={`Round ${n}'s courts`} className="flex flex-wrap gap-2">
@@ -331,10 +342,36 @@ export function SocialDraw({
                       </p>
                       {side(n, heard, game.side1)}
                       <p className={cx(MATCH_SIDE, "self-center text-center text-xs leading-4 font-bold text-court-muted")}>
-                        <span aria-hidden="true">v</span>
-                        <span className="sr-only">against</span>
+                        {game.score ? (
+                          // Its score, side 1's games first: "against, 6–4" to a screen reader.
+                          <>
+                            <span className="sr-only">against, </span>
+                            <span className="font-mono text-base leading-4 text-court-fg">{scoreText(game.score)}</span>
+                          </>
+                        ) : (
+                          <>
+                            <span aria-hidden="true">v</span>
+                            <span className="sr-only">against</span>
+                          </>
+                        )}
                       </p>
                       {side(n, heard, game.side2)}
+                      {game.canScore && (
+                        // Apart from the names to tap: 16px above it, as #255 asks of buttons one above another.
+                        <div className={cx(WHOLE_ROW, "mt-2")}>
+                          <SocialScoreSheet
+                            socialId={socialId}
+                            date={date}
+                            manage
+                            round={n}
+                            court={courtLabel(game)}
+                            game={game}
+                            river={inTheRiver(draw, court)}
+                            short
+                            triggerClassName="w-full px-2"
+                          />
+                        </div>
+                      )}
                     </li>
                   );
                 })}

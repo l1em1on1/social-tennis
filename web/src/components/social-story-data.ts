@@ -99,18 +99,22 @@ export const FRIDAY_WEEK = weekOf({
   yourPlayers: [yours(PLAYERS.alex, null), yours(PLAYERS.sam, null, { keptOutBy: "NoLevel" })],
 });
 
-/** A round's games, as places: each court, its name if it has one (#120), and each side's places (one in singles, two in doubles). */
-type Games = { court: number; courtName?: string; singles?: boolean; side1: number[]; side2: number[] }[];
+/**
+ * A round's games, as places: each court, its name if it has one (#120), each side's places (one in singles, two in
+ * doubles), and the games each side won, where the week keeps scores (PR 7).
+ */
+type Games = { court: number; courtName?: string; singles?: boolean; side1: number[]; side2: number[]; score?: [number, number] }[];
 
 /**
  * A week's draw as the API answers it (#16): `holders` are its places' names, place 1 first (null for an empty one),
- * and each round's games name places. Each round starts a round's length after the one before.
+ * and each round's games name places. Each round starts a round's length after the one before. With `canScore`, the
+ * caller may put in every game's score (PR 7).
  */
 export function drawOf(
   holders: (Schemas["SocialListEntry"] | null)[],
   rounds: Games[],
   own: Partial<Schemas["SocialSessionDraw"]> = {},
-  { startTime = "19:00", roundMinutes = 30 } = {},
+  { startTime = "19:00", roundMinutes = 30, canScore = false } = {},
 ): Schemas["SocialSessionDraw"] {
   const placeOf = (n: number): Schemas["SocialGamePlace"] => {
     const holder = holders[n - 1];
@@ -131,20 +135,26 @@ export function drawOf(
     doublesCourts,
     singlesCourts: rounds[0].length - doublesCourts,
     madeAt: "2026-11-25T18:00:00Z",
+    places: holders.map((_, index) => placeOf(index + 1)),
     rounds: rounds.map((games, index) => ({
       round: index + 1,
       startTime: startOf(index + 1),
       games: games.map((game) => ({
+        id: id("90", (index + 1) * 100 + game.court),
         court: game.court,
         courtName: game.courtName ?? null,
         singles: game.singles ?? false,
         side1: game.side1.map(placeOf),
         side2: game.side2.map(placeOf),
+        score: game.score ? { side1: game.score[0], side2: game.score[1], version: 1 } : null,
+        canScore,
       })),
+      scored: games.some((game) => game.score),
     })),
     outOfDate: false,
     nowIn: [],
     nowOut: [],
+    canAddGames: false,
     ...own,
   };
 }
@@ -156,19 +166,23 @@ export function roundsIn(draw: Schemas["SocialSessionDraw"], playerId: string): 
       [
         [game.side1, game.side2],
         [game.side2, game.side1],
-      ].flatMap(([side, other]) => {
+      ].flatMap(([side, other], index) => {
         const own = side.find((place) => place.playerId === playerId);
         if (!own) return [];
         const partner = side.find((place) => place.place !== own.place) ?? null;
         return [
           {
             round: round.round,
+            gameId: game.id,
             startTime: round.startTime,
             court: game.court,
             courtName: game.courtName,
             singles: game.singles,
+            side: index + 1,
             partner,
             opponents: other,
+            score: game.score,
+            canScore: game.canScore,
           },
         ];
       }),
@@ -280,6 +294,57 @@ export const RIVER_DRAW = drawOf(
   { format: "UpAndDownTheRiver", riverStart: "ByLevel", roundCount: 6 },
   { startTime: "10:00", roundMinutes: 20 },
 );
+
+/**
+ * Friday Mornings under way, its scores going in (#16, PR 7): round 1's is in, Alex and Sam won 6–4, and round 2 came
+ * from it, the pairs split. Whoever sees it here may put in each score, and add a game.
+ */
+export const RIVER_SCORED_DRAW = drawOf(
+  RIVER_LIST.playing,
+  [[{ court: 1, side1: [1, 4], side2: [2, 3], score: [6, 4] }], [{ court: 1, side1: [1, 3], side2: [2, 4] }]],
+  { format: "UpAndDownTheRiver", riverStart: "ByLevel", roundCount: 6, canAddGames: true },
+  { startTime: "10:00", roundMinutes: 20, canScore: true },
+);
+
+/** Friday Mornings' last week, played, every score in (#16, PR 7): six rounds of the river on one court. */
+export const RIVER_PLAYED_DRAW = drawOf(
+  RIVER_LIST.playing,
+  [
+    [{ court: 1, side1: [1, 4], side2: [2, 3], score: [6, 4] }],
+    [{ court: 1, side1: [1, 3], side2: [2, 4], score: [3, 6] }],
+    [{ court: 1, side1: [1, 2], side2: [3, 4], score: [6, 2] }],
+    [{ court: 1, side1: [1, 4], side2: [2, 3], score: [6, 3] }],
+    [{ court: 1, side1: [1, 3], side2: [2, 4], score: [5, 6] }],
+    [{ court: 1, side1: [1, 2], side2: [3, 4], score: [6, 4] }],
+  ],
+  { format: "UpAndDownTheRiver", riverStart: "ByLevel", roundCount: 6 },
+  { startTime: "10:00", roundMinutes: 20 },
+);
+
+/**
+ * Club Night under way with round 1's score in (#16, PR 7), then Pat, the guest, couldn't stay: Ella, first waiting,
+ * took Pat's place in the rounds still to score, and round 1 keeps Pat, as it was played.
+ */
+const ELLA = CLUB_NIGHT_LIST.waiting[0];
+const keptNow = drawOf(
+  [JO, NIA, ALEX, ELLA],
+  [[{ court: 1, side1: [4, 3], side2: [1, 2], score: [6, 3] }], [{ court: 1, side1: [4, 2], side2: [1, 3] }]],
+  {},
+  { canScore: true },
+);
+const [keptFirst] = keptNow.rounds;
+export const KEPT_ROUND_DRAW: Schemas["SocialSessionDraw"] = {
+  ...keptNow,
+  // Round 1 as it was played: Pat, who has no place now, in place 4.
+  rounds: [{ ...keptFirst, games: [{ ...keptFirst.games[0], side1: CLUB_NIGHT_DRAW.rounds[0].games[0].side1 }] }, keptNow.rounds[1]],
+};
+export const KEPT_ROUND_LIST: Schemas["SocialSessionList"] = {
+  playing: [JO, NIA, ALEX, ELLA],
+  waiting: [CLUB_NIGHT_LIST.waiting[1]],
+  maybes: [named(7, PLAYERS.sam)],
+  doublesCourts: 1,
+  singlesCourts: 0,
+};
 
 const socialOf = (week: Schemas["GetSocialSessionResponse"], own: Partial<Schemas["ClubSocial"]>): Schemas["ClubSocial"] => ({
   id: week.socialId,

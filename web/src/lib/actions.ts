@@ -2099,3 +2099,84 @@ export async function giveSocialDrawPlace(socialId: string, date: string, place:
   });
   return savedInDraw(path, response, error);
 }
+
+/** Games a side won, from a form's number box: a whole number from 0 to 99, or null. */
+function gamesOf(value: FormDataEntryValue | null): number | null {
+  return typeof value === "string" && /^\d{1,2}$/.test(value.trim()) ? Number(value.trim()) : null;
+}
+
+/** The week's page a score came from (#16, PR 7): its managers', or its members'. */
+const scorePage = (formData: FormData, path: { socialId: string; date: string }) =>
+  formData.get("from") === "manage" ? weekPage(path) : memberWeekPage(path);
+
+/**
+ * Back to the week's page after a score, or a game added (#16, PR 7): what went in, or why not, by the API's type; a
+ * 400 is a level score in the river or games out of range (`level`, `games`), or for a game added, a round, court or
+ * side that doesn't fit (`game`). A game the draw no longer has (a 404) is things having moved.
+ */
+function backFromScore(page: string, response: Response, error: unknown, refused400: string, done: string, what: string): never {
+  if (response.status === 400 || response.status === 403 || response.status === 404 || response.status === 409) {
+    const type = response.status === 400 ? refused400 : response.status === 404 ? "gone" : (problemType(error) ?? "");
+    revalidatePath("/", "layout");
+    redirect(`${page}?refused=${encodeURIComponent(type)}&${what}`);
+  }
+  if (!response.ok) {
+    throw new Error(`A score on ${page} failed with ${response.status}`);
+  }
+  revalidatePath("/", "layout");
+  redirect(`${page}?${done}`);
+}
+
+/**
+ * Someone in a game, or whoever runs the Social, puts its score in (#16, PR 7): the games each side won, during or after
+ * the session, where the week keeps scores. It's final at once; correcting it sends the version it was read with
+ * (ADR-0018), so two at once can't overwrite each other unseen.
+ */
+export async function scoreSocialGame(formData: FormData) {
+  const path = socialAndWeek(formData);
+  const gameId = formData.get("gameId");
+  if (!path || !isId(gameId)) return;
+  const page = scorePage(formData, path);
+  const side1 = gamesOf(formData.get("side1"));
+  const side2 = gamesOf(formData.get("side2"));
+  if (side1 === null || side2 === null) {
+    redirect(`${page}?refused=games&score=${gameId}`);
+  }
+  const version = formData.get("version");
+
+  const api = await apiWithSession();
+  const { error, response } = await api.PUT("/socials/{socialId}/sessions/{date}/games/{gameId}/score", {
+    params: { path: { ...path, gameId } },
+    body: { side1, side2, version: typeof version === "string" && /^\d+$/.test(version) ? Number(version) : null },
+  });
+  backFromScore(page, response, error, side1 === side2 ? "level" : "games", `scored=${gameId}`, `score=${gameId}`);
+}
+
+/**
+ * In the river, someone adds a game they played, with its score, by picking its players from the draw (#16, PR 7):
+ * for scores put in after the night. Its managers add any game.
+ */
+export async function addSocialGame(formData: FormData) {
+  const path = socialAndWeek(formData);
+  if (!path) return;
+  const page = scorePage(formData, path);
+  const round = wholeOrBlank(formData.get("round"));
+  const court = wholeOrBlank(formData.get("court"));
+  const side = (name: string) => formData.getAll(name).filter((value): value is string => isId(value));
+  const side1Games = gamesOf(formData.get("side1Games"));
+  const side2Games = gamesOf(formData.get("side2Games"));
+  if (!round || !court || Number.isNaN(round) || Number.isNaN(court) || side1Games === null || side2Games === null) {
+    redirect(`${page}?refused=${side1Games === null || side2Games === null ? "games" : "game"}&game=added`);
+  }
+
+  const api = await apiWithSession();
+  const { error, response } = await api.POST("/socials/{socialId}/sessions/{date}/games", {
+    params: { path },
+    body: { round, court, side1: side("side1"), side2: side("side2"), side1Games, side2Games },
+  });
+  const refused = side1Games === side2Games && inTheRiverForm(formData, court) ? "level" : "game";
+  backFromScore(page, response, error, refused, "added=game", "game=added");
+}
+
+/** Whether a game added is on a court of the river, by the form's count of its courts. */
+const inTheRiverForm = (formData: FormData, court: number) => court <= Number(formData.get("riverCourts") ?? 0);

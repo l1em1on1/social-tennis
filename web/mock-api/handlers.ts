@@ -126,18 +126,27 @@ const isMember = (playerId: string, clubId: string) =>
 const nextWeekOf = (socialId: string) =>
   fixtureSocialWeeks(socialId).find((week) => week.status !== "Ended" && week.status !== "Cancelled") ?? null;
 
+/** A fixed game's id, from its week, round and court: the same every time the mock answers. */
+const gameIdOf = (date: string, round: number, court: number) =>
+  `00000000-0000-4000-8000-${date.replaceAll("-", "")}${String(round).padStart(2, "0")}${String(court).padStart(2, "0")}`;
+
 /**
  * A week's draw as the API answers it (#16, `SocialDrawing.View`): each place by the name on the list holding it, or
  * empty; each round's start, a round's length after the one before; and, when it's out of date, who the list places
- * with no place in it (`nowIn`) and who it places that the list now leaves waiting (`nowOut`).
+ * with no place in it (`nowIn`) and who it places that the list now leaves waiting (`nowOut`). Each game's score where
+ * the week keeps them (PR 7), and whether the caller may put it in: the week under way or played, and the caller runs
+ * the Social or plays in it; in the river, whether they may add a game.
  */
 function drawOf(
   fixed: FixtureDraw | undefined,
   week: Schemas["SocialSessionSummary"],
   list: Schemas["SocialSessionList"],
   courtNames: string[],
+  caller: { runs: boolean; players: ReadonlySet<string> },
 ): Schemas["SocialSessionDraw"] | null {
   if (!fixed) return null;
+  const scoring = week.keepScores && (week.status === "Started" || week.status === "Ended");
+  const yours = (places: Schemas["SocialGamePlace"][]) => places.some((place) => place.playerId && caller.players.has(place.playerId));
   const ins = new Map([...list.playing, ...list.waiting].map((entry) => [entry.id, entry]));
   const placeOf = (n: number): Schemas["SocialGamePlace"] => {
     const holder = ins.get(fixed.holders[n - 1] ?? "");
@@ -151,6 +160,7 @@ function drawOf(
     return `${String(Math.floor(at / 60)).padStart(2, "0")}:${String(at % 60).padStart(2, "0")}:00`;
   };
   const held = new Set(fixed.holders.filter((holder): holder is string => holder !== null));
+  const places = fixed.holders.map((_, index) => placeOf(index + 1));
   return {
     format: fixed.format,
     riverStart: fixed.riverStart,
@@ -158,21 +168,30 @@ function drawOf(
     doublesCourts: fixed.doublesCourts,
     singlesCourts: fixed.singlesCourts,
     madeAt: fixed.madeAt,
+    places,
     rounds: fixed.rounds.map((games, index) => ({
       round: index + 1,
       startTime: startOf(index + 1),
-      games: games.map((game) => ({
-        court: game.court,
-        // By the week's names now, as the API names them (#120): none for a court with no name.
-        courtName: courtNames[game.court - 1] || null,
-        singles: game.singles ?? false,
-        side1: game.side1.map(placeOf),
-        side2: game.side2.map(placeOf),
-      })),
+      games: games.map((game) => {
+        const [side1, side2] = [game.side1.map(placeOf), game.side2.map(placeOf)];
+        return {
+          id: gameIdOf(week.date, index + 1, game.court),
+          court: game.court,
+          // By the week's names now, as the API names them (#120): none for a court with no name.
+          courtName: courtNames[game.court - 1] || null,
+          singles: game.singles ?? false,
+          side1,
+          side2,
+          score: game.score ? { side1: game.score[0], side2: game.score[1], version: 1 } : null,
+          canScore: scoring && (caller.runs || yours([...side1, ...side2])),
+        };
+      }),
+      scored: games.some((game) => game.score),
     })),
     outOfDate: fixed.outOfDate,
     nowIn: fixed.outOfDate ? list.playing.filter((entry) => !held.has(entry.id)) : [],
     nowOut: fixed.outOfDate ? list.waiting.filter((entry) => held.has(entry.id)) : [],
+    canAddGames: fixed.format === "UpAndDownTheRiver" && scoring && (caller.runs || yours(places)),
   };
 }
 
@@ -183,19 +202,23 @@ function roundsOf(draw: Schemas["SocialSessionDraw"] | null, playerId: string): 
       [
         [game.side1, game.side2],
         [game.side2, game.side1],
-      ].flatMap(([side, other]) => {
+      ].flatMap(([side, other], index) => {
         const own = side.find((place) => place.playerId === playerId);
         if (!own) return [];
         const partner = side.find((place) => place.place !== own.place) ?? null;
         return [
           {
             round: round.round,
+            gameId: game.id,
             startTime: round.startTime,
             court: game.court,
             courtName: game.courtName,
             singles: game.singles,
+            side: index + 1,
             partner,
             opponents: other,
+            score: game.score,
+            canScore: game.canScore,
           },
         ];
       }),
@@ -667,7 +690,12 @@ export const handlers = [
           ? ("Maybe" as const)
           : null;
     // No week names its courts for itself here: each follows its Social's (#120).
-    const draw = drawOf(fixtureSocialDraws[social.id]?.[week.date], week, list, social.courtNames);
+    const yours = new Set(
+      playersOf(email)
+        .filter((player) => isMember(player.id, social.clubId))
+        .map((player) => player.id),
+    );
+    const draw = drawOf(fixtureSocialDraws[social.id]?.[week.date], week, list, social.courtNames, { runs, players: yours });
     return response(200).json({
       ...week,
       courtNames: social.courtNames,

@@ -226,10 +226,16 @@ test("a week under way, as its Social manager, from fixed data", async ({ page }
   await expect(listed(page).nth(3)).toContainText("Gender not set");
   // Its managers change the list on the night too, until the week ends (#120): a late arrival, or someone who can't stay.
   await expect(page.getByRole("button", { name: "Add a member or a guest" })).toBeVisible();
-  // The river's round 1, by level (#16): its names swap on the night, but it isn't made again.
-  await expect(page.getByText("Up and down the river, by level · round 1 of 6 · 1 doubles court")).toBeVisible();
+  // The river by level (#16): its names swap on the night, but it isn't made again. Round 1's score is in, on its
+  // court's card, so round 2 came from it (PR 7); each card takes its score, and a game can be added.
+  await expect(page.getByText("Up and down the river, by level · round 2 of 6 · 1 doubles court")).toBeVisible();
+  await expect(page.getByText("Put each score in as the game ends: the next round comes once every court's in.")).toBeVisible();
   await expect(page.getByRole("button", { name: "Alex Morgan, round 1, court 1" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: /^Round 2/ })).toHaveCount(0);
+  await expect(page.getByRole("list", { name: "Round 1's courts" })).toContainText("6–4");
+  await expect(page.getByText("It has a score, so changes to the list leave it as it was played.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Change, round 1, Court 1" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Score, round 2, Court 1" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Add a game", exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "Make the draw again" })).toHaveCount(0);
   await expectButtonsApart(page, "a week under way, with its draw");
   await expectPhoneWidth(page, "a week under way, with its draw");

@@ -19,18 +19,31 @@ const byName = new Intl.Collator("en-GB").compare;
 const NAMES = "sticky left-1 z-10 bg-[#123a2a] shadow-[-0.5rem_0_0_#123a2a,0.25rem_0_0_#123a2a]";
 
 /**
- * The board's rows (#343): one per place in the draw, with its court in each round, by name, an empty place last. A
- * place is held by the same name in every round, so its first sighting names the row.
+ * Who a row is: a Player, or a guest by their name on the list, or an empty place. A round with a score keeps who
+ * played it (#16, PR 7), so a place's holder can differ from one round to the next: the row follows the person.
+ */
+const rowKey = (place: DrawPlace) =>
+  place.empty
+    ? `empty:${Number(place.place)}`
+    : place.playerId
+      ? `player:${place.playerId}`
+      : place.entryId
+        ? `entry:${place.entryId}`
+        : `guest:${place.name}:${Number(place.place)}`;
+
+/**
+ * The board's rows (#343): one per name in the draw, with their court in each round, by name, an empty place last. Its
+ * first sighting names the row.
  */
 export function boardOf(draw: SocialDraw): Row[] {
-  const rows = new Map<number, Row>();
+  const rows = new Map<string, Row>();
   draw.rounds.forEach((round, r) => {
     for (const game of round.games) {
       for (const place of [...game.side1, ...game.side2]) {
-        const n = Number(place.place);
-        const row = rows.get(n) ?? { place, cells: draw.rounds.map(() => null) };
+        const key = rowKey(place);
+        const row = rows.get(key) ?? { place, cells: draw.rounds.map(() => null) };
         row.cells[r] = { court: Number(game.court), courtName: game.courtName, singles: game.singles };
-        rows.set(n, row);
+        rows.set(key, row);
       }
     }
   });
@@ -108,7 +121,7 @@ export function SocialBoard({
             {rows.map(({ place, cells }) => {
               const own = !place.empty && place.playerId !== null && yours.has(place.playerId);
               return (
-                <tr key={Number(place.place)}>
+                <tr key={rowKey(place)}>
                   <th
                     scope="row"
                     className={cx(

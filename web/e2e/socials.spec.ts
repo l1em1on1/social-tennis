@@ -649,6 +649,108 @@ test("a week of eight is drawn, one drops out with nobody waiting, and the other
   for (const member of [quin, rae]) await member.close();
 });
 
+/** The time where the Club is, now: its weekday, and minutes into the day. */
+function londonNow(): { weekday: string; minutes: number } {
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Europe/London",
+    weekday: "long",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).formatToParts(new Date());
+  const part = (type: string) => parts.find((each) => each.type === type)!.value;
+  return { weekday: part("weekday"), minutes: Number(part("hour")) * 60 + Number(part("minute")) };
+}
+
+const hhmmOf = (minutes: number) => `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
+
+test("with Keep scores, a member puts a game's score in once the week starts, the river's next round follows, and its manager corrects it (#16 PR 7)", async ({
+  page,
+  browser,
+}, testInfo) => {
+  // Scores go in during or after the session, and the real API runs on the real clock: so a river Social whose first
+  // week starts two minutes from now, today, in rounds of five minutes. The xUnit tests cover the rest on a set clock.
+  const now = londonNow();
+  test.skip(now.minutes > 23 * 60 + 30, "too close to midnight for a week starting today");
+  test.setTimeout(300_000);
+  const start = now.minutes + 2;
+  const { id: socialId, firstDate: date } = (await (
+    await asAdmin(`/clubs/${club()}/socials`, "POST", {
+      name: uniqueName(testInfo, "Score Night"),
+      weekday: now.weekday,
+      startTime: hhmmOf(start),
+      endTime: hhmmOf(start + 10),
+      roundMinutes: 5,
+      courts: 1,
+      format: "UpAndDownTheRiver",
+      riverStart: "ByLevel",
+      singles: "None",
+      minLevel: null,
+      maxLevel: null,
+      gender: null,
+      keepScores: true,
+    })
+  ).json()) as { id: string; firstDate: string };
+
+  // Four on its one court, Kim among them; its Admin makes the draw before the start.
+  const kim = await memberSignedIn(browser, testInfo, "Kim Scores", 3);
+  const others = [];
+  for (const base of ["Lee Two", "Mo Three", "Ned Four"]) others.push(await memberOf(testInfo, base));
+  for (const player of [kim, ...others]) {
+    await asAdmin(`/socials/${socialId}/sessions/${date}/list/players/${player.playerId}`, "PUT");
+  }
+  await asAdmin(`/socials/${socialId}/sessions/${date}/draw`, "PUT");
+
+  // Before the start there's nothing to score.
+  await kim.page.goto(`/socials/${socialId}/weeks/${date}`);
+  const night = kim.page.getByRole("list", { name: `${kim.name}'s night` }).getByRole("listitem");
+  await expect(night).toHaveCount(1);
+  await expect(kim.page.getByRole("button", { name: /^Put the score in/ })).toHaveCount(0);
+  await expect
+    .poll(async () => ((await (await asAdmin(`/socials/${socialId}/sessions/${date}`)).json()) as { status: string }).status, {
+      timeout: 200_000,
+      intervals: [5_000],
+    })
+    .toBe("Started");
+
+  // Under way: Kim puts round 1's score in from her card. It's in at once, and round 2 follows from it.
+  await kim.page.reload();
+  await kim.page.getByRole("button", { name: "Put the score in, round 1, Court 1" }).click();
+  const sheet = kim.page.getByRole("dialog", { name: "Round 1 · Court 1" });
+  await expect(sheet).toContainText("A river game can't end level: settle it on court first.");
+  await expectNoSeriousA11yViolations(kim.page);
+  await sheet.getByRole("spinbutton").nth(0).fill("6");
+  await sheet.getByRole("spinbutton").nth(1).fill("3");
+  await sheet.getByRole("button", { name: "Save the score" }).click();
+  await expect(kim.page.getByRole("status").filter({ hasText: /^Got it! Round 1's score is in: .+ 6–3 .+\.$/ })).toBeVisible();
+  await expect(night).toHaveCount(2);
+  await expect(night.first()).toContainText(/(Won 6–3|Lost 3–6)/);
+  await expect(kim.page.getByRole("region", { name: "Scores" })).toContainText("6–3");
+  await expectPhoneWidth(kim.page, "a week's page with its scores, as a member");
+
+  // Its manager corrects it: a level score is refused in the river, then the tie broken on court goes in.
+  await logIn(page, testInfo, personaEmail(testInfo, "manager"));
+  await page.goto(`/manage/socials/${socialId}/weeks/${date}`);
+  await expect(page.getByRole("list", { name: "Round 1's courts" })).toContainText("6–3");
+  await expect(page.getByRole("button", { name: "Add a game" })).toBeVisible();
+  await page.getByRole("button", { name: "Change, round 1, Court 1" }).click();
+  const change = page.getByRole("dialog", { name: "Round 1 · Court 1" });
+  await change.getByRole("spinbutton").nth(0).fill("5");
+  await change.getByRole("spinbutton").nth(1).fill("5");
+  await change.getByRole("button", { name: "Save the score" }).click();
+  await expect(
+    page.getByRole("alert").filter({ hasText: "A river game can't end level: settle it on court, then put in the winning score." }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Change, round 1, Court 1" }).click();
+  await change.getByRole("spinbutton").nth(0).fill("5");
+  await change.getByRole("spinbutton").nth(1).fill("6");
+  await change.getByRole("button", { name: "Save the score" }).click();
+  await expect(page.getByRole("status").filter({ hasText: /^Got it! Round 1's score is in: .+ 5–6 .+\.$/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /^Round 2/ })).toBeVisible();
+  await expectNoSeriousA11yViolations(page);
+  await kim.close();
+});
+
 test("its manager names a week's court, and the draw, a member's rounds and Home say it by name (#120)", async ({
   page,
   browser,

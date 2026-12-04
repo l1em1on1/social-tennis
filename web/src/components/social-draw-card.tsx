@@ -1,6 +1,8 @@
+import { SocialAddGame } from "@/components/social-add-game";
 import { SocialBoard } from "@/components/social-board";
 import { SocialDraw } from "@/components/social-draw";
 import { SocialNight } from "@/components/social-night";
+import { SocialScores } from "@/components/social-scores";
 import { Badge } from "@/components/ui/badge";
 import { ButtonStack } from "@/components/ui/button-stack";
 import { Card } from "@/components/ui/card";
@@ -9,6 +11,7 @@ import { SubmitButton } from "@/components/ui/submit-button";
 import { makeSocialDraw, removeSocialDraw } from "@/lib/actions";
 import type { components } from "@/lib/api/schema";
 import {
+  RIVER_SCORES,
   SOCIAL_FORMATS,
   describeCourtsFilled,
   describeFormat,
@@ -20,7 +23,18 @@ import {
 
 type Week = Pick<
   components["schemas"]["GetSocialSessionResponse"],
-  "date" | "status" | "format" | "riverStart" | "startTime" | "endTime" | "roundMinutes" | "list" | "draw" | "yourPlayers"
+  | "date"
+  | "status"
+  | "format"
+  | "riverStart"
+  | "startTime"
+  | "endTime"
+  | "roundMinutes"
+  | "keepScores"
+  | "courtNames"
+  | "list"
+  | "draw"
+  | "yourPlayers"
 >;
 
 /** "A place is empty in every round: nobody's waiting to take it." With replies still open, who fills it. */
@@ -37,6 +51,10 @@ function emptyPlaces(empty: number, open: boolean): string {
  * it, it says why, who a draw made again would bring in or leave waiting, and offers to make it again. Members see it
  * from the time it's made (#343, design 2): their own Players' rounds as cards (`SocialNight`), then the board of
  * everyone's court each round (`SocialBoard`). A week that's off shows them none, though it's kept for its coming back.
+ *
+ * Where the week keeps scores (PR 7), each game takes its score once the week has started: on its court's card for its
+ * managers, on a member's own cards, with every game's score under the board (`SocialScores`). In the river the rounds
+ * after the first come from the scores, and a game can be added by picking its players (`SocialAddGame`).
  */
 export function SocialDrawCard({
   socialId,
@@ -85,7 +103,11 @@ export function SocialDrawCard({
 
   const river = draw.format === "UpAndDownTheRiver";
   const rounds = Number(draw.roundCount);
+  // The river's rounds come one at a time, from the scores: the latest so far.
+  const latest = Number(draw.rounds.at(-1)?.round ?? 1);
   const { empty } = drawPlaces(draw);
+  const scoring = { socialId, date, draw };
+  const yours = new Set(week.yourPlayers.map((player) => player.playerId));
   // Its managers swap names until the week ends, on the night too; they make it again, or take it away, until it starts.
   const swappable = manage && !ended && (status === "Open" || status === "Started");
   const outOfDate = manage && draw.outOfDate && swappable;
@@ -97,10 +119,11 @@ export function SocialDrawCard({
         <div className="flex flex-col gap-1 text-sm">
           <p className="text-fg-muted">
             {describeFormat(draw.format, draw.riverStart)} ·{" "}
-            {river ? `round 1 of ${rounds}` : `${rounds} ${rounds === 1 ? "round" : "rounds"}`} ·{" "}
+            {river ? `round ${latest} of ${rounds}` : `${rounds} ${rounds === 1 ? "round" : "rounds"}`} ·{" "}
             {describeCourtsFilled({ doublesCourts: Number(draw.doublesCourts), singlesCourts: Number(draw.singlesCourts) })}
           </p>
           {river && <p>{SOCIAL_FORMATS.find((format) => format.value === "UpAndDownTheRiver")?.rule}</p>}
+          {river && week.keepScores && status !== "Cancelled" && <p>{RIVER_SCORES}</p>}
           {manage && status === "Cancelled" && <p>It&apos;s off, so its draw stays as it is, and comes back with the week.</p>}
         </div>
 
@@ -125,7 +148,7 @@ export function SocialDrawCard({
         {swappable && (
           <p className="text-sm">
             Tap two names in a round to swap them, for that round only. Tap a name and someone not in the draw to give them that place, in
-            every round.
+            every round{draw.rounds.some((round) => round.scored) ? " without a score" : ""}.
           </p>
         )}
 
@@ -133,16 +156,21 @@ export function SocialDrawCard({
           <SocialDraw
             socialId={socialId}
             date={date}
-            rounds={draw.rounds}
+            draw={draw}
             waiting={swappable ? waitingForDraw(list, draw) : []}
             swappable={swappable}
           />
         ) : (
-          // Members (#343, design 2): their own night first, then everyone's court each round.
+          // Members (#343, design 2): their own night first, then everyone's court each round, then every game's score.
           <>
-            <SocialNight players={week.yourPlayers} />
-            <SocialBoard date={date} draw={draw} yours={new Set(week.yourPlayers.map((player) => player.playerId))} />
+            <SocialNight players={week.yourPlayers} scoring={scoring} />
+            <SocialBoard date={date} draw={draw} yours={yours} />
+            <SocialScores date={date} draw={draw} />
           </>
+        )}
+
+        {draw.canAddGames && (
+          <SocialAddGame socialId={socialId} date={date} manage={manage} draw={draw} courtNames={week.courtNames} yours={yours} />
         )}
 
         {manage && open && (

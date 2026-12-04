@@ -303,21 +303,87 @@ export type SocialDraw = Schemas["SocialSessionDraw"];
 export type DrawPlace = Schemas["SocialGamePlace"];
 export type PlayerRound = Schemas["SocialPlayerRound"];
 
-/** The names holding a place in a week's draw (#16): the entries its places name, in any round. An empty place holds none. */
+export type DrawGame = Schemas["SocialDrawGame"];
+export type GameScore = Schemas["SocialGameScore"];
+
+/**
+ * The names holding a place in a week's draw now (#16): its places' holders, who play the rounds still to score. A
+ * round with a score keeps who played it (PR 7), so someone who left after it is in that round but holds no place.
+ */
 export function drawHolders(draw: SocialDraw): Set<string> {
-  const held = new Set<string>();
-  for (const round of draw.rounds) {
-    for (const game of round.games) {
-      for (const place of [...game.side1, ...game.side2]) if (place.entryId) held.add(place.entryId);
-    }
-  }
-  return held;
+  return new Set(draw.places.flatMap((place) => (place.entryId ? [place.entryId] : [])));
 }
 
-/** A draw's places, and how many are empty (#16): from its first round, which has every place, since nobody sits out a round. */
+/** A draw's places, and how many are empty now (#16). */
 export function drawPlaces(draw: SocialDraw): { places: number; empty: number } {
-  const first = (draw.rounds[0]?.games ?? []).flatMap((game) => [...game.side1, ...game.side2]);
-  return { places: first.length, empty: first.filter((place) => place.empty).length };
+  return { places: draw.places.length, empty: draw.places.filter((place) => place.empty).length };
+}
+
+/** "6–4": a game's score, side 1's games first (#16, PR 7). */
+export const scoreText = (score: Pick<GameScore, "side1" | "side2">) => `${Number(score.side1)}–${Number(score.side2)}`;
+
+/** A side by its names, as a score says it: "Jo Bennett & Nia Brooks", "an empty place". */
+export const sideNames = (side: readonly DrawPlace[]) => side.map(nameInDraw).join(" & ");
+
+/**
+ * A game's score from one side (#16, PR 7), their games first: "Won 6–4", "Lost 3–6", "Drew 5–5". `side` is theirs, 1
+ * or 2.
+ */
+export function resultFor(score: Pick<GameScore, "side1" | "side2">, side: number | string): string {
+  const [own, theirs] = Number(side) === 1 ? [Number(score.side1), Number(score.side2)] : [Number(score.side2), Number(score.side1)];
+  return `${own > theirs ? "Won" : own < theirs ? "Lost" : "Drew"} ${own}–${theirs}`;
+}
+
+/** Whether a game is on a court of the river (#16, PR 7), not the singles court beside it: there it can't end level. */
+export const inTheRiver = (draw: Pick<SocialDraw, "format" | "doublesCourts" | "singlesCourts">, court: number | string) =>
+  draw.format === "UpAndDownTheRiver" &&
+  Number(court) <= (Number(draw.doublesCourts) > 0 ? Number(draw.doublesCourts) : Number(draw.singlesCourts));
+
+/** What the river's scores do, said above its draw where the week keeps scores (PR 7). */
+export const RIVER_SCORES = "Put each score in as the game ends: the next round comes once every court's in.";
+
+/**
+ * Why a score, or a game added, didn't save (#16, PR 7), by the API's type, in the club-mate voice. `level` and `games`
+ * are the page's own, for a 400: a level score in the river, and games out of range.
+ */
+const SCORE_REFUSALS: Record<string, string> = {
+  level: "A river game can't end level: settle it on court, then put in the winning score.",
+  games: "Put in each side's games, from 0 to 99.",
+  game: "Pick the round and court it was played on, and who played, two a side on a doubles court.",
+  "score-changed": "Someone put a score in for this game while you were looking. Have a look at it, and change it if it's wrong.",
+  "no-scores": "This week doesn't keep scores.",
+  "session-not-started": "This week hasn't started yet, so there's nothing to score.",
+  "session-off": "This week's social is off, so there's nothing to score.",
+  "not-in-game": "Only someone in this game, or whoever runs the social, can put its score in.",
+  "not-in-the-draw": "Someone you picked isn't in the draw. Pick from the names in it.",
+  "game-scored": "One of these players' games in that round has a score already. Change that one instead.",
+  "not-the-river": "Games are added in the river only: every round of this draw is drawn already.",
+  "no-draw": "There's no draw for this week any more.",
+};
+
+/**
+ * What a score just put in says (#16, PR 7), from the draw as it is now: "Got it! Round 2's score is in: Jo Bennett &
+ * Nia Brooks 6–4 Pat Visitor & Alex Morgan." None if the game, or its score, isn't there any more.
+ */
+export function scoredMessage(draw: SocialDraw | null, gameId: unknown): string | null {
+  for (const round of draw?.rounds ?? []) {
+    const game = round.games.find((each) => each.id === gameId);
+    if (game?.score) {
+      return `Got it! Round ${Number(round.round)}'s score is in: ${sideNames(game.side1)} ${scoreText(game.score)} ${sideNames(game.side2)}.`;
+    }
+  }
+  return null;
+}
+
+/** What a game added says (#16, PR 7): it's in, and the board and the scores have it. */
+export const GAME_ADDED = "Got it! Your game's in, score and all.";
+
+/** A refusal of a score or a game added, in words; the page's own for one it doesn't know, such as a game that's gone. */
+export function scoreRefusal(type: unknown, added = false): { title: string; description: string } {
+  const title = added ? "That game wasn't added" : "That score didn't save";
+  return typeof type === "string" && Object.hasOwn(SCORE_REFUSALS, type)
+    ? { title, description: SCORE_REFUSALS[type] }
+    : { title, description: "Things moved while you were looking at the draw. Have a look and try again." };
 }
 
 /**

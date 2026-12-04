@@ -919,9 +919,10 @@ export const TIME_ZONE = "Europe/London";
  * for the Social managers' screens and the members' (#15 PR 4b). Nia runs Friday Mornings, as a Social manager; Jo
  * was given Club Night. Members see each week's list by name and their own Players' replies: on Club Night's open
  * week Alex is playing, Sam is a Maybe and Ella waits first, and its last week played keeps its list; Friday Mornings
- * keeps Jo out by gender, and Sam by having no level. Four weeks have a draw (#16): a full redraw, the river's round 1,
- * one with an empty place, and one out of date with a singles court (`fixtureSocialDraws`). Club Night names its courts
- * (#120), so its draws say "Astro 3"; Friday Mornings' don't, so its draw says "Court 1".
+ * keeps Jo out by gender, and Sam by having no level. Five weeks have a draw (#16): a full redraw, the river under way
+ * with round 1's score in and round 2 from it, the river played last week with every score in (PR 7), one with an empty
+ * place, and one out of date with a singles court (`fixtureSocialDraws`). Club Night names its courts (#120), so its
+ * draws say "Astro 3"; Friday Mornings' don't, so its draw says "Court 1". Friday Mornings keeps scores.
  */
 
 /** Thursday Club Night: an open week whose list has every kind of name, a cancelled week, and past weeks. */
@@ -938,8 +939,10 @@ export const FIXTURE_PLAYED_WEEK = "2026-11-19";
 export const FIXTURE_PAST_CANCELLED_WEEK = "2026-11-12";
 /** Club Night's cancelled week, still to come. */
 export const FIXTURE_CANCELLED_WEEK = "2026-12-03";
-/** Friday Mornings' week under way. */
+/** Friday Mornings' week under way: the river, round 1's score in and round 2 worked out from it (#16, PR 7). */
 export const FIXTURE_STARTED_WEEK = FIXTURE_TODAY;
+/** Friday Mornings' last week played, every round's score in (#16, PR 7): members see past weeks with their scores. */
+export const FIXTURE_FRIDAY_PLAYED_WEEK = "2026-11-13";
 /** Friday Mornings' next week, opened early by Nia: Jo's kept out of it by gender, and Sam by having no level (#15). */
 export const FIXTURE_FRIDAY_OPEN_WEEK = "2026-11-27";
 /**
@@ -1168,6 +1171,14 @@ export const fixtureSocialLists: Record<string, Record<string, Schemas["SocialSe
       doublesCourts: 1,
       singlesCourts: 0,
     },
+    // Last week's, played: the same four, every score in (#16, PR 7).
+    [FIXTURE_FRIDAY_PLAYED_WEEK]: {
+      playing: [entry(61, alex), entry(62, nia), entry(63, ella), entry(64, sam, false, true)],
+      waiting: [],
+      maybes: [],
+      doublesCourts: 1,
+      singlesCourts: 0,
+    },
     // Opened early: two in so far, too few for a court, so both wait. Alex hasn't replied.
     [FIXTURE_FRIDAY_OPEN_WEEK]: {
       playing: [],
@@ -1192,8 +1203,11 @@ export interface FixtureDraw {
   madeAt: string;
   /** Each place's holder, place 1 first. */
   holders: (string | null)[];
-  /** Each round's games: court, and each side's places; the river has round 1 only. */
-  rounds: { court: number; singles?: boolean; side1: number[]; side2: number[] }[][];
+  /**
+   * Each round's games: court, each side's places, and the games each side won where the week keeps scores (PR 7). The
+   * river has a round for each one whose scores are all in, and the one after it.
+   */
+  rounds: { court: number; singles?: boolean; side1: number[]; side2: number[]; score?: [number, number] }[][];
   outOfDate: boolean;
 }
 
@@ -1282,7 +1296,8 @@ export const fixtureSocialDraws: Record<string, Record<string, FixtureDraw>> = {
     },
   },
   [FIXTURE_FRIDAY_SOCIAL_ID]: {
-    // The river by level: Alex and Nia (Level 3), Ella (2), Sam (none). Round 1 only; the rest follow the scores.
+    // The river by level: Alex and Nia (Level 3), Ella (2), Sam (none). Round 1's score is in (PR 7): Alex and Sam won,
+    // so on one court they stay, and so do Nia and Ella, the pairs split; round 2 waits for its score.
     [FIXTURE_STARTED_WEEK]: {
       format: "UpAndDownTheRiver",
       riverStart: "ByLevel",
@@ -1291,7 +1306,26 @@ export const fixtureSocialDraws: Record<string, Record<string, FixtureDraw>> = {
       singlesCourts: 0,
       madeAt: "2026-11-19T12:00:00Z",
       holders: [id("6", 11), id("6", 12), id("6", 13), id("6", 14)],
-      rounds: [[{ court: 1, side1: [1, 4], side2: [2, 3] }]],
+      rounds: [[{ court: 1, side1: [1, 4], side2: [2, 3], score: [6, 4] }], [{ court: 1, side1: [1, 3], side2: [2, 4] }]],
+      outOfDate: false,
+    },
+    // Last week, played with every score in (PR 7): six rounds of the river on one court, each from the one before.
+    [FIXTURE_FRIDAY_PLAYED_WEEK]: {
+      format: "UpAndDownTheRiver",
+      riverStart: "ByLevel",
+      roundCount: 6,
+      doublesCourts: 1,
+      singlesCourts: 0,
+      madeAt: "2026-11-12T12:00:00Z",
+      holders: [id("6", 61), id("6", 62), id("6", 63), id("6", 64)],
+      rounds: [
+        [{ court: 1, side1: [1, 4], side2: [2, 3], score: [6, 4] }],
+        [{ court: 1, side1: [1, 3], side2: [2, 4], score: [3, 6] }],
+        [{ court: 1, side1: [1, 2], side2: [3, 4], score: [6, 2] }],
+        [{ court: 1, side1: [1, 4], side2: [2, 3], score: [6, 3] }],
+        [{ court: 1, side1: [1, 3], side2: [2, 4], score: [5, 6] }],
+        [{ court: 1, side1: [1, 2], side2: [3, 4], score: [6, 4] }],
+      ],
       outOfDate: false,
     },
   },

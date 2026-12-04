@@ -1,7 +1,16 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, waitFor, within } from "storybook/test";
 import { SocialBoard } from "./social-board";
-import { CLUB_NIGHT_DRAW, CLUB_NIGHT_LIST, EMPTY_PLACE_DRAW, NAMED_COURTS_DRAW, PLAYERS, drawOf, named } from "./social-story-data";
+import {
+  CLUB_NIGHT_DRAW,
+  CLUB_NIGHT_LIST,
+  EMPTY_PLACE_DRAW,
+  KEPT_ROUND_DRAW,
+  NAMED_COURTS_DRAW,
+  PLAYERS,
+  drawOf,
+  named,
+} from "./social-story-data";
 
 const meta = {
   title: "Socials/SocialBoard",
@@ -82,6 +91,23 @@ export const AnEmptyPlace: Story = {
     await expect(names).toHaveLength(8);
     await expect(names[7]).toHaveTextContent("Empty place");
     await expect(rows(canvas)[7]).toBe("Empty place | Court 2 | Court 2");
+  },
+};
+
+/**
+ * A round with a score keeps who played it (#16, PR 7): Pat, a guest, left after round 1, and Ella took Pat's place in
+ * round 2. A row is a person, so Pat's has round 1 only, and Ella's round 2 only.
+ */
+export const AfterSomeoneLeft: Story = {
+  args: { draw: KEPT_ROUND_DRAW, yours: new Set([PLAYERS.alex.id]) },
+  play: async ({ canvas }) => {
+    await expect(rows(canvas)).toEqual([
+      "Alex Morgan (yours) | Court 1 | Court 1",
+      "Ella Grant | Not playing | Court 1",
+      "Jo Bennett | Court 1 | Court 1",
+      "Nia Brooks | Court 1 | Court 1",
+      "Pat Visitor | Court 1 | Not playing",
+    ]);
   },
 };
 
