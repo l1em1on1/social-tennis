@@ -6,4 +6,8 @@ namespace SocialTennis.Api.Features.Socials.Contracts;
 /// A game in it has a score (PR 7), so it was played: its names stay as they played it, whatever changes on the list
 /// after. A round without one follows the list.
 /// </param>
-public record SocialDrawRound(int Round, TimeOnly StartTime, IReadOnlyList<SocialDrawGame> Games, bool Scored);
+/// <param name="Places">
+/// For a round with a score: who held each of the draw's places in it, place 1 first, as it was played, those in no game
+/// of it too, for a game added to it. None for a round without one: its places are the draw's now.
+/// </param>
+public record SocialDrawRound(int Round, TimeOnly StartTime, IReadOnlyList<SocialDrawGame> Games, bool Scored, IReadOnlyList<SocialGamePlace> Places);

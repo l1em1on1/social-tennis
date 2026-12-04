@@ -150,6 +150,7 @@ export function drawOf(
         canScore,
       })),
       scored: games.some((game) => game.score),
+      places: games.some((game) => game.score) ? holders.map((_, place) => placeOf(place + 1)) : [],
     })),
     outOfDate: false,
     nowIn: [],
@@ -333,10 +334,18 @@ const keptNow = drawOf(
   { canScore: true },
 );
 const [keptFirst] = keptNow.rounds;
+const [patPlayed] = CLUB_NIGHT_DRAW.rounds[0].games[0].side1;
 export const KEPT_ROUND_DRAW: Schemas["SocialSessionDraw"] = {
   ...keptNow,
   // Round 1 as it was played: Pat, who has no place now, in place 4.
-  rounds: [{ ...keptFirst, games: [{ ...keptFirst.games[0], side1: CLUB_NIGHT_DRAW.rounds[0].games[0].side1 }] }, keptNow.rounds[1]],
+  rounds: [
+    {
+      ...keptFirst,
+      games: [{ ...keptFirst.games[0], side1: CLUB_NIGHT_DRAW.rounds[0].games[0].side1 }],
+      places: keptFirst.places.map((place) => (Number(place.place) === 4 ? patPlayed : place)),
+    },
+    keptNow.rounds[1],
+  ],
 };
 export const KEPT_ROUND_LIST: Schemas["SocialSessionList"] = {
   playing: [JO, NIA, ALEX, ELLA],

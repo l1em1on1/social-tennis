@@ -1382,8 +1382,8 @@ export interface components {
             round: number | string;
             /** Format: int32 */
             court: number | string;
-            side1: string[];
-            side2: string[];
+            side1: (number | string)[];
+            side2: (number | string)[];
             /** Format: int32 */
             side1Games: number | string;
             /** Format: int32 */
@@ -2493,6 +2493,7 @@ export interface components {
             startTime: string;
             games: components["schemas"]["SocialDrawGame"][];
             scored: boolean;
+            places: components["schemas"]["SocialGamePlace"][];
         };
         /** @enum {unknown} */
         SocialFormat: "FullRedraw" | "NeighbouringCourts" | "UpAndDownTheRiver";

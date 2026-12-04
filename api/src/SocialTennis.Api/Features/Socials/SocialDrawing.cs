@@ -87,17 +87,23 @@ internal static class SocialDrawing
         var names = week.Settings.CourtNames;
         var rounds = stored.Games
             .GroupBy(g => g.Round)
-            .Select(round => new SocialDrawRound(
-                round.Key,
-                week.Settings.StartTime.AddMinutes((round.Key - 1) * week.RoundMinutes),
-                [.. round.Select(g =>
-                {
-                    var (side1, side2) = (Side(g.Round, g.Side1First, g.Side1Second), Side(g.Round, g.Side2First, g.Side2Second));
-                    var theirs = side1.Concat(side2).Any(p => p.PlayerId is { } id && caller.PlayerIds.Contains(id));
-                    return new SocialDrawGame(
-                        g.Id, g.Court, names.Of(g.Court), g.Singles, side1, side2, ScoreOf(g), scoring && (caller.Runs || theirs));
-                })],
-                kept.ContainsKey(round.Key) || round.Any(g => g.Scored)))
+            .Select(round =>
+            {
+                var scored = kept.ContainsKey(round.Key) || round.Any(g => g.Scored);
+                return new SocialDrawRound(
+                    round.Key,
+                    week.Settings.StartTime.AddMinutes((round.Key - 1) * week.RoundMinutes),
+                    [.. round.Select(g =>
+                    {
+                        var (side1, side2) = (Side(g.Round, g.Side1First, g.Side1Second), Side(g.Round, g.Side2First, g.Side2Second));
+                        var theirs = side1.Concat(side2).Any(p => p.PlayerId is { } id && caller.PlayerIds.Contains(id));
+                        return new SocialDrawGame(
+                            g.Id, g.Court, names.Of(g.Court), g.Singles, side1, side2, ScoreOf(g), scoring && (caller.Runs || theirs));
+                    })],
+                    scored,
+                    // Who played each place, for a game added to it: someone who has left since is still there.
+                    scored ? [.. stored.Places.Select(p => PlaceOf(round.Key, p.Place))] : []);
+            })
             .ToList();
         var places = stored.Places.Select(p => Now(p.Place)).ToList();
         var draw = stored.Draw;
@@ -483,6 +489,16 @@ internal static class SocialDrawing
         };
 
     public static ProblemHttpResult NoDraw() => Refused("no-draw", "There's no draw yet. Make it first.");
+
+    /// <summary>A level score on a court of the river (PR 7): the winners go up a court, so a tie is settled on court.</summary>
+    public const string LevelInTheRiver = "A river game can't end level: settle it on court, then put in the winning score.";
+
+    /// <summary>Someone who sees the Social, but neither plays in the game nor runs it (PR 7).</summary>
+    public static ProblemHttpResult NotInGame() =>
+        TypedResults.Problem(
+            statusCode: StatusCodes.Status403Forbidden,
+            type: "not-in-game",
+            title: "Only someone in this game, or whoever runs the social, can put its score in.");
 
     private static ProblemHttpResult Refused(string type, string title) =>
         TypedResults.Problem(statusCode: StatusCodes.Status409Conflict, type: type, title: title);

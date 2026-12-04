@@ -31,8 +31,6 @@ namespace SocialTennis.Api.Features.Socials;
 /// </remarks>
 public static class ScoreSocialGame
 {
-    public const string LevelInTheRiver = "A river game can't end level: settle it on court, then put in the winning score.";
-
     public static async Task<Results<NoContent, NotFound, ProblemHttpResult, ValidationProblem>> HandleAsync(
         Guid socialId,
         DateOnly date,
@@ -65,7 +63,7 @@ public static class ScoreSocialGame
             var holders = await SocialDrawing.HoldersAsync(db, socialId, date, game.Round, cancellationToken);
             if (!game.Places().Any(p => holders.TryGetValue(p, out var holder) && holder.PlayerId is { } id && yours.Contains(id)))
             {
-                return NotInGame();
+                return SocialDrawing.NotInGame();
             }
         }
 
@@ -78,7 +76,7 @@ public static class ScoreSocialGame
         var river = SocialDrawing.InTheRiver(draw, game.Court);
         if (river && request.Side1 == request.Side2)
         {
-            return TypedResults.ValidationProblem(new Dictionary<string, string[]> { ["side2"] = [LevelInTheRiver] });
+            return TypedResults.ValidationProblem(new Dictionary<string, string[]> { ["side2"] = [SocialDrawing.LevelInTheRiver] });
         }
 
         if (game.Scored)
@@ -110,13 +108,7 @@ public static class ScoreSocialGame
         return TypedResults.NoContent();
     }
 
-    public static ProblemHttpResult NotInGame() =>
-        TypedResults.Problem(
-            statusCode: StatusCodes.Status403Forbidden,
-            type: "not-in-game",
-            title: "Only someone in this game, or whoever runs the social, can put its score in.");
-
-    public static ProblemHttpResult ScoreChanged() =>
+    private static ProblemHttpResult ScoreChanged() =>
         TypedResults.Problem(
             statusCode: StatusCodes.Status409Conflict,
             type: "score-changed",

@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, within } from "storybook/test";
 import { SocialAddGame } from "./social-add-game";
-import { FRIDAY_ID, NAMED_COURTS, NAMED_COURTS_DRAW, PLAYERS, RIVER_SCORED_DRAW } from "./social-story-data";
+import { FRIDAY_ID, KEPT_ROUND_DRAW, NAMED_COURTS, NAMED_COURTS_DRAW, PLAYERS, RIVER_SCORED_DRAW } from "./social-story-data";
 
 const meta = {
   title: "Socials/SocialAddGame",
@@ -54,6 +54,27 @@ export const AsAManager: Story = {
   play: async ({ canvas, canvasElement, userEvent }) => {
     await userEvent.click(canvas.getByRole("button", { name: "Add a game" }));
     await expect(within(sheetOf(canvasElement).getByRole("group", { name: "One side" })).getByLabelText("First player")).toHaveValue("");
+  },
+};
+
+/**
+ * A round with a score keeps who played it (#349 review): Pat played round 1 and has left since, and Ella has Pat's
+ * place now. Picking round 1 offers Pat, as round 1 was played; round 2, Ella.
+ */
+export const AKeptRound: Story = {
+  args: { manage: true, draw: KEPT_ROUND_DRAW, yours: new Set() },
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Add a game" }));
+    const sheet = sheetOf(canvasElement);
+    const options = () =>
+      [...(within(sheet.getByRole("group", { name: "One side" })).getByLabelText("First player") as HTMLSelectElement).options].map(
+        (option) => option.textContent,
+      );
+    await expect(sheet.getByLabelText("Round")).toHaveValue("2");
+    await expect(options()).toContain("Ella Grant");
+    await userEvent.selectOptions(sheet.getByLabelText("Round"), "Round 1");
+    await expect(options()).toContain("Pat Visitor (guest)");
+    await expect(options()).not.toContain("Ella Grant");
   },
 };
 

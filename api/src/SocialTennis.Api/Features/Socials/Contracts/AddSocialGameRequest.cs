@@ -9,11 +9,14 @@ namespace SocialTennis.Api.Features.Socials.Contracts;
 /// </summary>
 /// <param name="Round">The round it was played in, from 1.</param>
 /// <param name="Court">The draw's number for the court it was played on, from 1.</param>
-/// <param name="Side1">One side, by their ids on the week's list: two on a doubles court, one on a singles court.</param>
+/// <param name="Side1">
+/// One side, by the draw's places as their holders held them in that round: two on a doubles court, one on a singles
+/// court. A round with a score has its own holders (<see cref="SocialDrawRound.Places"/>); another, the draw's now.
+/// </param>
 /// <param name="Side2">The other side, as many.</param>
 /// <param name="Side1Games">The games side 1 won.</param>
 /// <param name="Side2Games">The games side 2 won.</param>
-public record AddSocialGameRequest(int Round, int Court, IReadOnlyList<Guid> Side1, IReadOnlyList<Guid> Side2, int Side1Games, int Side2Games)
+public record AddSocialGameRequest(int Round, int Court, IReadOnlyList<int> Side1, IReadOnlyList<int> Side2, int Side1Games, int Side2Games)
 {
     public sealed class Validator : AbstractValidator<AddSocialGameRequest>
     {
@@ -31,14 +34,14 @@ public record AddSocialGameRequest(int Round, int Court, IReadOnlyList<Guid> Sid
                 .Cascade(CascadeMode.Stop)
                 .NotNull()
                 .WithMessage("Pick who played on this side.")
-                .Must(side => side.Count is 1 or 2 && side.All(id => id != Guid.Empty))
+                .Must(side => side.Count is 1 or 2 && side.All(place => place > 0))
                 .WithMessage("Pick one or two players for this side.")
                 .OverridePropertyName("side1");
             RuleFor(request => request.Side2)
                 .Cascade(CascadeMode.Stop)
                 .NotNull()
                 .WithMessage("Pick who played on this side.")
-                .Must((request, side) => side.Count == request.Side1?.Count && side.All(id => id != Guid.Empty))
+                .Must((request, side) => side.Count == request.Side1?.Count && side.All(place => place > 0))
                 .WithMessage("Pick as many on this side as on the other.")
                 .Must((request, side) => side.Concat(request.Side1 ?? []).Distinct().Count() == side.Count + (request.Side1?.Count ?? 0))
                 .WithMessage("Pick each player once.")

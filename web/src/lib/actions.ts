@@ -2154,7 +2154,8 @@ export async function scoreSocialGame(formData: FormData) {
 
 /**
  * In the river, someone adds a game they played, with its score, by picking its players from the draw (#16, PR 7):
- * for scores put in after the night. Its managers add any game.
+ * for scores put in after the night. Its managers add any game. The players are the draw's places, as their holders
+ * held them in that round.
  */
 export async function addSocialGame(formData: FormData) {
   const path = socialAndWeek(formData);
@@ -2162,7 +2163,11 @@ export async function addSocialGame(formData: FormData) {
   const page = scorePage(formData, path);
   const round = wholeOrBlank(formData.get("round"));
   const court = wholeOrBlank(formData.get("court"));
-  const side = (name: string) => formData.getAll(name).filter((value): value is string => isId(value));
+  const side = (name: string) =>
+    formData
+      .getAll(name)
+      .map((value) => wholeOrBlank(value))
+      .filter((place): place is number => isPlace(place));
   const side1Games = gamesOf(formData.get("side1Games"));
   const side2Games = gamesOf(formData.get("side2Games"));
   if (!round || !court || Number.isNaN(round) || Number.isNaN(court) || side1Games === null || side2Games === null) {

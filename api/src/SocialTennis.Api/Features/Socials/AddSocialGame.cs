@@ -17,9 +17,9 @@ namespace SocialTennis.Api.Features.Socials;
 /// </summary>
 /// <remarks>
 /// <list type="bullet">
-/// <item><b>Its players</b> are names in the draw, as they held its places in that round: those who played a round with a
-/// score, or who hold the places now. Its sides are the places they hold, so it's one of the round's games like any
-/// other, and the river carries on from it.</item>
+/// <item><b>Its players</b> are the draw's places, as their holders held them in that round: those who played a round with
+/// a score (<see cref="Contracts.SocialDrawRound.Places"/>), someone who has left since included, or who hold the places
+/// now. So it's one of the round's games like any other, and the river carries on from it.</item>
 /// <item><b>It takes the place</b> of any game in that round on its court or with one of its players, as long as none of
 /// those has a score (409 <c>game-scored</c>): what the app worked out wasn't played that way.</item>
 /// <item>Refused with 409: a format other than the river (<c>not-the-river</c>), whose rounds are all drawn; a week with
@@ -81,7 +81,7 @@ public static class AddSocialGame
         }
         else if (request.Court <= river && request.Side1Games == request.Side2Games)
         {
-            errors["side2Games"] = [ScoreSocialGame.LevelInTheRiver];
+            errors["side2Games"] = [SocialDrawing.LevelInTheRiver];
         }
 
         if (errors.Count > 0)
@@ -89,23 +89,22 @@ public static class AddSocialGame
             return TypedResults.ValidationProblem(errors);
         }
 
-        // Each name to the place they held in that round.
+        // Each place by who held it in that round: those who played it, someone who has left since included, once it has
+        // a score; who holds it now otherwise. An empty place, or one the draw hasn't, played nobody.
         var holders = await SocialDrawing.HoldersAsync(db, socialId, date, request.Round, cancellationToken);
-        var placeOf = holders.Where(h => h.Value.EntryId is not null).ToDictionary(h => h.Value.EntryId!.Value, h => h.Key);
-        if (request.Side1.Concat(request.Side2).Any(id => !placeOf.ContainsKey(id)))
+        var (side1, side2) = (request.Side1, request.Side2);
+        var places = side1.Concat(side2).ToHashSet();
+        if (places.Any(place => !holders.ContainsKey(place)))
         {
-            return Refused("not-in-the-draw", "Pick players from the draw: someone you picked isn't in it.");
+            return Refused("not-in-the-draw", "Pick players from the draw for that round: someone you picked wasn't in it.");
         }
 
-        var side1 = request.Side1.Select(id => placeOf[id]).ToList();
-        var side2 = request.Side2.Select(id => placeOf[id]).ToList();
-        var places = side1.Concat(side2).ToHashSet();
         if (!runs)
         {
             var yours = await SocialDrawing.PlayersOfAsync(db, schedule.Social.ClubId, user.UserId(), cancellationToken);
             if (!places.Any(p => holders[p].PlayerId is { } id && yours.Contains(id)))
             {
-                return ScoreSocialGame.NotInGame();
+                return SocialDrawing.NotInGame();
             }
         }
 

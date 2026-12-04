@@ -21,7 +21,7 @@ public partial class SocialsTests
         Assert.Equal(HttpStatusCode.NoContent, (await ScoreAsync(client, socialId, date, gameId, side1, side2, version)).StatusCode);
 
     private static Task<HttpResponseMessage> AddGameAsync(
-        HttpClient client, Guid socialId, DateOnly date, int round, int court, Guid[] side1, Guid[] side2, int side1Games, int side2Games) =>
+        HttpClient client, Guid socialId, DateOnly date, int round, int court, int[] side1, int[] side2, int side1Games, int side2Games) =>
         client.PostAsJsonAsync($"/socials/{socialId}/sessions/{Iso(date)}/games", new { round, court, side1, side2, side1Games, side2Games });
 
     private static async Task<SocialDrawGame> GameAsync(HttpClient client, Guid socialId, DateOnly date, int round, int court) =>
@@ -217,11 +217,11 @@ public partial class SocialsTests
         var (clubId, manager, socialId, people) = await DrawingAsync(
             "ABCDEFGHI", "", ("keepScores", true), ("format", "UpAndDownTheRiver"), ("riverStart", "ByLevel"));
         await MadeDrawAsync(manager, socialId, Today);
-        var entries = (await InsAsync(manager, socialId, Today)).ToDictionary(e => e.Name[0], e => e.Id);
-        Guid[] Side(string letters) => [.. letters.Select(letter => entries[letter])];
+        // A side by its players' places in the draw: A to H hold places 1 to 8, in list order; Ivy, waiting, holds none.
+        static int[] Side(string letters) => [.. letters.Select(letter => letter - 'A' + 1)];
 
-        // The next morning, A puts in court 1's score: court 2's isn't in, so there's no round 2 to score.
-        factory.Clock.Now = London(Today.AddDays(1), 9);
+        // Late in the night, A puts in court 1's score: court 2's isn't in, so there's no round 2 to score.
+        factory.Clock.Now = London(Today, 20, 40);
         await ScoredAsync(people['A'].Client, socialId, Today, await GameIdAsync(manager, socialId, Today, 1, 1), 6, 4);
         Assert.Single((await DrawAsync(manager, socialId, Today)).Rounds);
         Assert.True((await DrawAsync(manager, socialId, Today)).CanAddGames);
@@ -242,20 +242,35 @@ public partial class SocialsTests
         Assert.Equal(["AD-BC | EH-FG", "AH-DE"], await RoundsAsync(manager, socialId, Today));
         Assert.Equal(((int, int)?)(6, 3), Of((await GameAsync(people['H'].Client, socialId, Today, 2, 1)).Score));
 
-        // Court 2's round 1 score goes in: round 2 has a score already, so nothing is worked out over it. F adds theirs.
+        // C has to go before the last round, so its manager takes C off: I, who was waiting, has C's place now.
+        (await TakeOffAsync(manager, socialId, Today, await EntryOfAsync(manager, socialId, Today, "C"))).EnsureSuccessStatusCode();
+
+        // The next morning, court 2's round 1 score goes in: round 2 has a score already, so nothing is worked out over it.
+        factory.Clock.Now = London(Today.AddDays(1), 9);
         await ScoredAsync(people['E'].Client, socialId, Today, await GameIdAsync(manager, socialId, Today, 1, 2), 6, 5);
         Assert.Equal(["AD-BC | EH-FG", "AH-DE"], await RoundsAsync(manager, socialId, Today));
         await AssertRefusedAsync(await AddGameAsync(people['D'].Client, socialId, Today, 2, 1, Side("AD"), Side("EH"), 6, 3), "game-scored");
+
+        // Round 2 has a score, so it keeps who held its places, C among them, and says so; F adds the game they played
+        // with C in it, by the places as they were in that round (#349 review).
+        var draw = await DrawAsync(people['F'].Client, socialId, Today);
+        Assert.Equal(("C", "I"), (draw.Rounds[1].Places[2].Name, draw.Places[2].Name));
         Assert.Equal(HttpStatusCode.Created, (await AddGameAsync(people['F'].Client, socialId, Today, 2, 2, Side("BG"), Side("CF"), 2, 6)).StatusCode);
+        Assert.Equal("AH-DE | BG-CF", (await RoundsAsync(manager, socialId, Today))[1]);
 
-        // Round 2 is whole, so round 3 is worked out from it: C and F won court 2, and go up.
-        var third = (await RoundsAsync(manager, socialId, Today))[2];
+        // Round 2 is whole, so round 3 is worked out from it: C's place won court 2 and goes up, and I holds it now. A
+        // round without a score has no places of its own: they're the draw's.
+        draw = await DrawAsync(manager, socialId, Today);
+        var third = Show(draw.Rounds[2]);
         Assert.Equal(2, third.Split(" | ").Length);
-        Assert.Contains("C", third.Split(" | ")[0], StringComparison.Ordinal);
+        Assert.Contains("I", third.Split(" | ")[0], StringComparison.Ordinal);
+        Assert.DoesNotContain("C", third, StringComparison.Ordinal);
+        Assert.Empty(draw.Rounds[2].Places);
 
-        // What was worked out isn't what was played: a game added in its place replaces the games it clashes with.
+        // What was worked out isn't what was played: a game added in its place replaces the games it clashes with. Round 3
+        // has no score yet, so its places are their holders now: I in C's.
         Assert.Equal(HttpStatusCode.Created, (await AddGameAsync(manager, socialId, Today, 3, 1, Side("AB"), Side("CD"), 6, 2)).StatusCode);
-        Assert.Equal("AB-CD", (await RoundsAsync(manager, socialId, Today))[2]);
+        Assert.Equal("AB-ID", (await RoundsAsync(manager, socialId, Today))[2]);
 
         // Only in the river: every round of the other formats is drawn.
         var redraw = await CreatedAsync(manager, clubId, With(Settings("Redraw", Weekdays.Of(Today.AddDays(1))), ("keepScores", true)));
@@ -267,10 +282,7 @@ public partial class SocialsTests
         await MadeDrawAsync(manager, redraw.Id, Today.AddDays(1));
         factory.Clock.Now = London(Today.AddDays(1), 19, 30);
         Assert.False((await DrawAsync(manager, redraw.Id, Today.AddDays(1))).CanAddGames);
-        var four = await InsAsync(manager, redraw.Id, Today.AddDays(1));
-        await AssertRefusedAsync(
-            await AddGameAsync(manager, redraw.Id, Today.AddDays(1), 2, 1, [four[0].Id, four[1].Id], [four[2].Id, four[3].Id], 6, 2),
-            "not-the-river");
+        await AssertRefusedAsync(await AddGameAsync(manager, redraw.Id, Today.AddDays(1), 2, 1, [1, 2], [3, 4], 6, 2), "not-the-river");
     }
 
     [Fact]

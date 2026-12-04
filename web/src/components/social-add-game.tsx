@@ -11,9 +11,10 @@ import { courtLabel, type SocialDraw } from "@/lib/social";
 /**
  * In the river, a game added with its score by picking its players (#16, PR 7): for scores put in after the night,
  * when the next round isn't there yet because a score before it is missing, or isn't what was played. Its round and
- * court, two a side on a doubles court and one on a singles court, from the names in the draw, then the games each side
- * won. A member's own Player starts on the first side; the API asks that they're in it, and that a game it replaces has
- * no score. Behind a sheet, under the draw.
+ * court, two a side on a doubles court and one on a singles court, then the games each side won. The players are the
+ * draw's places, each by who held it in the round picked: a round with a score keeps who played it, someone who left
+ * since included (#349 review), and any other round has the draw's holders now. A member's own Player starts on the
+ * first side; the API asks that they're in it, and that a game it replaces has no score. Behind a sheet, under the draw.
  */
 export function SocialAddGame({
   socialId,
@@ -36,16 +37,17 @@ export function SocialAddGame({
   const doubles = Number(draw.doublesCourts);
   const courts = doubles + Number(draw.singlesCourts);
   const riverCourts = doubles > 0 ? doubles : courts;
+  const rounds = Number(draw.roundCount);
+  const [round, setRound] = useState(Math.min(draw.rounds.length + 1, rounds));
   const [court, setCourt] = useState(1);
   const pairs = doubles > 0 && court <= riverCourts;
-  const names = [...draw.places.filter((place) => !place.empty && place.entryId)].sort((a, b) =>
-    (a.name ?? "").localeCompare(b.name ?? "", "en-GB"),
-  );
-  const own = names.find((place) => place.playerId && yours.has(place.playerId))?.entryId ?? "";
-  const rounds = Number(draw.roundCount);
+  // Who held each place in the round picked: its own, once it has a score; the draw's now, otherwise.
+  const held = draw.rounds.find((each) => Number(each.round) === round && each.scored)?.places ?? draw.places;
+  const names = [...held.filter((place) => !place.empty)].sort((a, b) => (a.name ?? "").localeCompare(b.name ?? "", "en-GB"));
+  const own = names.find((place) => place.playerId && yours.has(place.playerId));
   const id = (part: string) => `add-game-${date}-${part}`;
 
-  /** One player's box: a name from the draw. */
+  /** One player's box: a place in the draw, by who held it in that round. */
   const pick = (side: 1 | 2, seat: 1 | 2, label: string, start = "") => (
     <Field id={id(`side${side}-${seat}`)} label={label}>
       {(control) => (
@@ -54,7 +56,7 @@ export function SocialAddGame({
             Pick a player…
           </option>
           {names.map((place) => (
-            <option key={place.entryId} value={place.entryId!}>
+            <option key={Number(place.place)} value={Number(place.place)}>
               {place.guest ? `${place.name} (guest)` : place.name}
             </option>
           ))}
@@ -77,7 +79,7 @@ export function SocialAddGame({
         <div className="grid grid-cols-2 gap-3">
           <Field id={id("round")} label="Round">
             {(control) => (
-              <Select {...control} name="round" defaultValue={String(Math.min(draw.rounds.length + 1, rounds))}>
+              <Select {...control} name="round" value={round} onChange={(event) => setRound(Number(event.target.value))}>
                 {Array.from({ length: rounds }, (_, index) => (
                   <option key={index} value={index + 1}>
                     Round {index + 1}
@@ -99,16 +101,17 @@ export function SocialAddGame({
             )}
           </Field>
         </div>
-        {/* Keyed by doubles or singles, so a court of the other kind starts its boxes afresh. */}
-        <fieldset key={String(pairs)} className="flex flex-col gap-3">
+        {/* Keyed by the round and by doubles or singles, so another round's names, or a court of the other kind, start
+            the boxes afresh. */}
+        <fieldset key={`one-${round}-${String(pairs)}`} className="flex flex-col gap-3">
           <legend className="mb-2 font-semibold">One side</legend>
-          {pick(1, 1, pairs ? "First player" : "Player", manage ? "" : own)}
+          {pick(1, 1, pairs ? "First player" : "Player", manage || !own ? "" : String(Number(own.place)))}
           {pairs && pick(1, 2, "Partner")}
           <Field id={id("side1Games")} label="Games won">
             {(control) => <Input {...control} name="side1Games" type="number" inputMode="numeric" min={0} max={99} required />}
           </Field>
         </fieldset>
-        <fieldset key={`other-${String(pairs)}`} className="flex flex-col gap-3">
+        <fieldset key={`other-${round}-${String(pairs)}`} className="flex flex-col gap-3">
           <legend className="mb-2 font-semibold">The other side</legend>
           {pick(2, 1, pairs ? "First player" : "Player")}
           {pairs && pick(2, 2, "Partner")}
