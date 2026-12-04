@@ -11,9 +11,10 @@ export const metadata: Metadata = { title: "Social" };
 
 /**
  * One Social as its members see it (#15): how it runs and who it's for, and the weeks coming up (#342): the next one
- * played (the open one, or tonight's on the night) and the one after it, with any week off before them and any opened
- * early after (`comingUp`), each opening the week's page with its list. Its past weeks are a tap away, on a page of their
- * own. Anyone who sees the Social sees this; whoever runs it also has the way to its managers' page.
+ * played (the open one, or tonight's on the night) and the one played after it, with the weeks off before and between
+ * them and any opened early after (`comingUp`), each opening the week's page with its list. Its past weeks are a tap
+ * away, on a page of their own. Anyone who sees the Social sees this; whoever runs it also has the way to its managers'
+ * page.
  */
 export default async function MemberSocialPage({ params }: PageProps<"/socials/[socialId]">) {
   const [api, { socialId }] = await Promise.all([apiWithSession(), params]);

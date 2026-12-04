@@ -167,12 +167,14 @@ export function pastWeeksPager(basePath: string, offset: number, total: number):
 
 /**
  * The weeks to come a member sees on a Social's page (#342): the next one played (the open one, or tonight's on the
- * night) and the one after it, with any week off before them, and any later week already open, which its managers
- * opened early. The rest only say "Not open yet". With every week to come off, all of them, to say so.
+ * night) and the one played after it, with the weeks off before and between them, and any later week already open,
+ * which its managers opened early. The rest only say "Not open yet". Without a second week played in range, all of
+ * them, to say the rest are off.
  */
 export function comingUp<Week extends { status: SocialWeekStatus }>(weeks: Week[]): Week[] {
-  const next = weeks.findIndex((week) => week.status !== "Cancelled");
-  return next === -1 ? weeks : weeks.filter((week, index) => index <= next + 1 || week.status === "Open");
+  const played = weeks.flatMap((week, index) => (week.status === "Cancelled" ? [] : [index]));
+  const last = played.length < 2 ? weeks.length - 1 : played[1];
+  return weeks.filter((week, index) => index <= last || week.status === "Open");
 }
 
 /** A week's date, as the API names a week in its path: YYYY-MM-DD. */

@@ -79,8 +79,8 @@ export const Past: Story = {
 };
 
 /**
- * Coming up, as a member sees it (#342): the open week and the one after it, with the weeks off before them. Each opens
- * the page where they reply. The weeks further off, not open yet, aren't there, nor is a count.
+ * Coming up, as a member sees it (#342): the open week and the one played after it, with the weeks off before them.
+ * Each opens the page where they reply. The weeks further off, not open yet, aren't there, nor is a count.
  */
 export const ComingUp: Story = {
   args: {
@@ -102,6 +102,28 @@ export const ComingUp: Story = {
       ["2026-12-17", "2026-12-24", "2026-12-31", "2027-01-07"].map((date) => `/socials/${SOCIAL_ID}/weeks/${date}`),
     );
     await expect(rows[2]).toHaveTextContent("Open");
+  },
+};
+
+/** A week off after the open one: the week played after it shows too, so members see their next game (#346 review). */
+export const ComingUpAWeekOffBetween: Story = {
+  args: {
+    basePath: `/socials/${SOCIAL_ID}`,
+    title: "Coming up",
+    weeks: comingUp([
+      week("2026-11-26", "Open"),
+      week("2026-12-03", "Cancelled", { note: "Off for the club's Christmas party." }),
+      week("2026-12-10", "Upcoming"),
+      week("2026-12-17", "Upcoming"),
+    ]),
+    total: undefined,
+  },
+  play: async ({ canvas }) => {
+    const rows = within(canvas.getByRole("list", { name: "Coming up" })).getAllByRole("link");
+    await expect(rows).toHaveLength(3);
+    await expect(rows[1]).toHaveTextContent("Cancelled");
+    await expect(rows[2]).toHaveTextContent("Thu 10 Dec 2026");
+    await expect(rows[2]).toHaveTextContent("Not open yet");
   },
 };
 

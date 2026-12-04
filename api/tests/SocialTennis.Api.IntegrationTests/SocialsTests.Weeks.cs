@@ -1,5 +1,7 @@
+using System.Globalization;
 using System.Net;
 using System.Net.Http.Json;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using SocialTennis.Api.Data;
@@ -429,14 +431,27 @@ public partial class SocialsTests
     {
         var (clubId, manager) = await ClubAsync();
         var created = await CreatedAsync(manager, clubId);
-        // Changed for itself when the weeks ran a year ahead (#342), ten weeks off: 19:00 to 19:45.
-        await SavedAsync(new SocialSession { SocialId = created.Id, Date = Week(10), StartTime = new(19, 0), EndTime = new(19, 45) });
-        Assert.Equal(HttpStatusCode.NotFound, (await manager.GetAsync($"/socials/{created.Id}/sessions/{Iso(Week(10))}")).StatusCode);
+        // Changed for itself when the weeks ran a year ahead (#342), a week past the range: 19:00 to 19:45.
+        var saved = Week(Social.WeeksAhead + 1);
+        await SavedAsync(new SocialSession { SocialId = created.Id, Date = saved, StartTime = new(19, 0), EndTime = new(19, 45) });
 
+        // It can't change yet, so the refusal says when it can (#346 review).
+        Assert.Equal(HttpStatusCode.NotFound, (await EditWeekAsync(manager, created.Id, saved, WeekSettings())).StatusCode);
         var refused = await UpdateAsync(manager, created.Id, With(Settings(), ("roundMinutes", 60)));
-        Assert.Equal(["roundMinutes"], await ErrorKeysAsync(refused));
+        Assert.Equal(HttpStatusCode.BadRequest, refused.StatusCode);
+        Assert.Equal(
+            [$"The week of {DayOf(saved)} is shorter than a round. It can change from {DayOf(Week(1))}, four weeks before: until then, pick a shorter round."],
+            (await refused.Content.ReadFromJsonAsync<ValidationProblemDetails>())!.Errors["roundMinutes"]);
         Assert.Equal(20, (await SocialAsync(manager, created.Id)).RoundMinutes);
+
+        // From that day its managers change it, then the round.
+        factory.Clock.Now = London(Week(1), 9, 0);
+        (await EditWeekAsync(manager, created.Id, saved, WeekSettings())).EnsureSuccessStatusCode();
+        Assert.Equal(HttpStatusCode.NoContent, (await UpdateAsync(manager, created.Id, With(Settings(), ("roundMinutes", 60)))).StatusCode);
     }
+
+    /// <summary>"19 September", as the API's messages say a week.</summary>
+    private static string DayOf(DateOnly date) => date.ToString("d MMMM", CultureInfo.GetCultureInfo("en-GB"));
 
     [Fact]
     public async Task Ending_a_Social_deletes_a_weeks_row_saved_past_the_range()
