@@ -72,12 +72,15 @@ public class SocialDraw
     }
 
     /// <summary>
-    /// A version of who holds each place now (#349 review): the same holders give the same number, so a game added by
-    /// places from a screen read before the list changed can be refused (ADR-0018's way), rather than saved under
-    /// whoever holds the places since. FNV-1a over each holder's id, place 1 first, an empty place as no bytes and a
-    /// separator.
+    /// A version of who holds each place in a round (#349 review): the draw's holders now, or a round's kept ones once it
+    /// has a score. The same holders give the same number, so a game added by places from a screen read before they
+    /// changed can be refused (ADR-0018's way), rather than saved under whoever holds the places since. FNV-1a over each
+    /// holder's id, place 1 first, an empty place as no bytes and a separator.
     /// </summary>
-    /// <param name="holders">Each place's holder now, place 1 first: a name's id on the list, or none.</param>
+    /// <param name="holders">
+    /// Each place's holder, place 1 first, as <c>SocialDrawing.HolderKey</c> gives it (a Player, or a guest's name's id
+    /// on the list), or none for an empty place.
+    /// </param>
     public static int PlacesVersion(IEnumerable<Guid?> holders)
     {
         const uint offset = 2_166_136_261;
