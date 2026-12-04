@@ -416,15 +416,16 @@ test.describe("a member, with a child on the same login", () => {
     await expect(night).toHaveCount(2);
     await expect(night.first()).toContainText("Won 6–4");
     await expect(night.nth(1).getByRole("button", { name: "Put the score in, round 2, Court 1" })).toBeVisible();
-    await expect(page.getByRole("region", { name: "Scores" }).getByRole("listitem").first()).toContainText(
+    await expect(page.getByRole("region", { name: "Scores", exact: true }).getByRole("listitem").first()).toContainText(
       "Alex Morgan & Sam Morgan 6–4 Nia Brooks & Ella Grant",
     );
     await expect(page.getByRole("button", { name: "Add a game you played" })).toBeVisible();
     await expectPhoneWidth(page, "a week's page keeping scores, as a member");
     await expectNoSeriousA11yViolations(page);
 
-    // The score's sheet: a box for each side's games, by its names, and the river's rule.
-    await page.getByRole("button", { name: "Put the score in, round 2, Court 1" }).click();
+    // The score's sheet: a box for each side's games, by its names, and the river's rule. Sam, on the same login, is in
+    // the same game, so Sam's card has the same button.
+    await night.nth(1).getByRole("button", { name: "Put the score in, round 2, Court 1" }).click();
     const sheet = page.getByRole("dialog", { name: "Round 2 · Court 1" });
     await expect(sheet.getByLabel("Alex Morgan & Ella Grant")).toBeVisible();
     await expect(sheet).toContainText("A river game can't end level: settle it on court first.");
@@ -451,7 +452,7 @@ test.describe("a member, with a child on the same login", () => {
     const night = page.getByRole("list", { name: "Alex Morgan's night" }).getByRole("listitem");
     await expect(night).toHaveCount(6);
     await expect(night.nth(1)).toContainText("Lost 3–6");
-    const scores = page.getByRole("region", { name: "Scores" });
+    const scores = page.getByRole("region", { name: "Scores", exact: true });
     await expect(scores.getByRole("heading", { level: 4 })).toHaveCount(6);
     await expect(scores.getByRole("list", { name: "Round 6 · 11:40" })).toContainText(
       "Alex Morgan & Nia Brooks 6–4 Ella Grant & Sam Morgan",

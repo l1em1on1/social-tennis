@@ -725,7 +725,7 @@ test("with Keep scores, a member puts a game's score in once the week starts, th
   await expect(kim.page.getByRole("status").filter({ hasText: /^Got it! Round 1's score is in: .+ 6–3 .+\.$/ })).toBeVisible();
   await expect(night).toHaveCount(2);
   await expect(night.first()).toContainText(/(Won 6–3|Lost 3–6)/);
-  await expect(kim.page.getByRole("region", { name: "Scores" })).toContainText("6–3");
+  await expect(kim.page.getByRole("region", { name: "Scores", exact: true })).toContainText("6–3");
   await expectPhoneWidth(kim.page, "a week's page with its scores, as a member");
 
   // Its manager corrects it: a level score is refused in the river, then the tie broken on court goes in.
