@@ -1,5 +1,6 @@
 import type { components } from "@/lib/api/schema";
 import { courtLabel, nameInDraw, type PlayerRound } from "@/lib/social";
+import { NightRow } from "./social-night-row";
 import { hhmm } from "@/lib/times";
 
 type YourPlayer = components["schemas"]["SocialSessionPlayer"];
@@ -15,11 +16,13 @@ function CourtMark() {
 
 /**
  * One round on a card (#343): its time in large type and the round, the court by its name (#120) with "singles" when
- * it is, then who with and who against. "v" is heard as "against".
+ * it is, then who with and who against. "v" is heard as "against". It grows to share the row with the others while
+ * they all fit (owner's review of #347): about 72% of a phone, so the next card shows at its edge, and two to a row
+ * beside the list on a wide screen.
  */
 function RoundCard({ round }: { round: PlayerRound }) {
   return (
-    <li className="flex w-[72%] max-w-64 shrink-0 snap-start flex-col gap-2 rounded-md border-l-8 border-ball bg-court p-4 text-court-fg shadow-card">
+    <li className="flex shrink-0 grow basis-[min(72%,14.5rem)] snap-start flex-col gap-2 rounded-md border-l-8 border-ball bg-court p-4 text-court-fg shadow-card">
       <p className="flex flex-wrap items-baseline justify-between gap-x-2">
         <span className="text-3xl leading-none font-black">{hhmm(round.startTime)}</span>{" "}
         <span className="text-xs font-semibold tracking-wider text-court-muted uppercase">Round {Number(round.round)}</span>
@@ -44,30 +47,17 @@ function RoundCard({ round }: { round: PlayerRound }) {
 }
 
 /**
- * Your night (#343, design 2): for each of the member's Players in the draw, their rounds as cards to swipe, from the
- * first. It answers "where am I next?" before the board does. The row of cards scrolls on its own, so it takes focus
- * to scroll by keyboard too (axe, scrollable-region-focusable).
+ * Your night (#343, design 2): for each of the member's Players in the draw, their rounds as cards, from the first, in
+ * a row that scrolls when they don't all fit (`NightRow`). It answers "where am I next?" before the board does.
  */
 export function SocialNight({ players }: { players: YourPlayer[] }) {
   return players
     .filter((player) => player.rounds.length > 0)
-    .map((player) => {
-      const heading = `night-${player.playerId}`;
-      return (
-        <section key={player.playerId} className="flex flex-col gap-2">
-          <h3 id={heading} className="text-xl font-black break-words">
-            {player.name}&apos;s night
-          </h3>
-          <ol
-            aria-labelledby={heading}
-            tabIndex={0}
-            className="relative -mx-4 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4 pt-1 pb-3"
-          >
-            {player.rounds.map((round) => (
-              <RoundCard key={Number(round.round)} round={round} />
-            ))}
-          </ol>
-        </section>
-      );
-    });
+    .map((player) => (
+      <NightRow key={player.playerId} id={`night-${player.playerId}`} name={player.name}>
+        {player.rounds.map((round) => (
+          <RoundCard key={Number(round.round)} round={round} />
+        ))}
+      </NightRow>
+    ));
 }

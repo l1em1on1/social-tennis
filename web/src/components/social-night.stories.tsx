@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect, within } from "storybook/test";
+import { expect, waitFor, within } from "storybook/test";
 import { SocialNight } from "./social-night";
 import { CLUB_NIGHT_DRAW, EMPTY_PLACE_DRAW, NAMED_COURTS_DRAW, PLAYERS, RIVER_DRAW, roundsIn, yours } from "./social-story-data";
 
@@ -29,12 +29,17 @@ const cards = (canvas: Canvas, name: string) =>
     .getAllByRole("listitem")
     .map((card) => [...card.querySelectorAll("p")].map((line) => (line.textContent ?? "").replace(/\s+/g, " ").trim()).join(" / "));
 
+/** The row of a Player's cards: it scrolls sideways when they don't all fit. */
+const row = (canvas: Canvas, name: string) => canvas.getByRole("list", { name: `${name}'s night` });
+
 /**
  * Your night (#343, design 2): each round a card, its time large, the round, the court, "with" a partner and "v" the
  * other side, the guest by name. Sam, a Maybe, has no night; the row of cards takes focus to scroll by keyboard.
+ * Four cards don't fit a phone, so ‹ and › beside the heading move them a card at a time, earlier unavailable at the
+ * first (owner's review of #347).
  */
 export const YourNight: Story = {
-  play: async ({ canvas }) => {
+  play: async ({ canvas, userEvent }) => {
     await expect(canvas.getByRole("heading", { name: "Alex Morgan's night" })).toBeVisible();
     await expect(cards(canvas, "Alex Morgan")).toEqual([
       "19:00 Round 1 / Court 1 / with Pat Visitor / vagainst Jo Bennett & Nia Brooks",
@@ -43,7 +48,13 @@ export const YourNight: Story = {
       "20:30 Round 4 / Court 1 / with Jo Bennett / vagainst Pat Visitor & Nia Brooks",
     ]);
     await expect(canvas.queryByRole("heading", { name: "Sam Morgan's night" })).toBeNull();
-    await expect(canvas.getByRole("list", { name: "Alex Morgan's night" })).toHaveAttribute("tabindex", "0");
+    await expect(row(canvas, "Alex Morgan")).toHaveAttribute("tabindex", "0");
+
+    const earlier = await canvas.findByRole("button", { name: "Alex Morgan's earlier rounds" });
+    await expect(earlier).toHaveAttribute("aria-disabled", "true");
+    await userEvent.click(canvas.getByRole("button", { name: "Alex Morgan's later rounds" }));
+    await waitFor(() => expect(row(canvas, "Alex Morgan").scrollLeft).toBeGreaterThan(0));
+    await waitFor(() => expect(earlier).toHaveAttribute("aria-disabled", "false"));
   },
 };
 
@@ -78,11 +89,18 @@ export const AgainstAnEmptyPlace: Story = {
   },
 };
 
-/** The river, round 1 only (#16): one card; the draw's card says how the rest of the night goes. */
+/**
+ * The river, round 1 only (#16): one card; the draw's card says how the rest of the night goes. It fills the row,
+ * with nothing to scroll and no arrows (owner's review of #347).
+ */
 export const River: Story = {
   args: { players: [{ ...yours(PLAYERS.alex, "In"), rounds: roundsIn(RIVER_DRAW, PLAYERS.alex.id) }] },
   play: async ({ canvas }) => {
     await expect(cards(canvas, "Alex Morgan")).toEqual(["10:00 Round 1 / Court 1 / with Sam Morgan / vagainst Nia Brooks & Ella Grant"]);
+    const list = row(canvas, "Alex Morgan");
+    const padding = Number.parseFloat(getComputedStyle(list).paddingLeft) + Number.parseFloat(getComputedStyle(list).paddingRight);
+    await expect(within(list).getByRole("listitem").getBoundingClientRect().width).toBeCloseTo(list.clientWidth - padding, 0);
+    await expect(canvas.queryByRole("button", { name: /rounds$/ })).toBeNull();
   },
 };
 

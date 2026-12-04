@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect, within } from "storybook/test";
+import { expect, waitFor, within } from "storybook/test";
 import { SocialBoard } from "./social-board";
 import { CLUB_NIGHT_DRAW, CLUB_NIGHT_LIST, EMPTY_PLACE_DRAW, NAMED_COURTS_DRAW, PLAYERS, drawOf, named } from "./social-story-data";
 
@@ -87,7 +87,8 @@ export const AnEmptyPlace: Story = {
 
 /**
  * A long night, eight rounds, with long names: the names wrap, and the board scrolls sideways on its own, so the page
- * doesn't, and it takes focus to scroll by keyboard.
+ * doesn't, and it takes focus to scroll by keyboard. Scrolled to its last round, the names are where they were
+ * (owner's review of #347).
  */
 export const ManyRoundsAndLongNames: Story = {
   args: {
@@ -101,5 +102,12 @@ export const ManyRoundsAndLongNames: Story = {
     await expect(canvas.getByRole("rowheader", { name: "Bartholomew Featherstonehaugh-Cholmondeley" })).toBeVisible();
     const page = canvasElement.ownerDocument.documentElement;
     await expect(page.scrollWidth).toBeLessThanOrEqual(page.clientWidth);
+
+    const name = canvas.getByRole("rowheader", { name: "Bartholomew Featherstonehaugh-Cholmondeley" });
+    const left = name.getBoundingClientRect().left;
+    const region = canvas.getByRole("region", { name: /^The board/ });
+    region.scrollLeft = region.scrollWidth;
+    await waitFor(() => expect(region.scrollLeft).toBeGreaterThan(0));
+    await expect(name.getBoundingClientRect().left).toBeCloseTo(left, 0);
   },
 };

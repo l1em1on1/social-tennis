@@ -1,4 +1,5 @@
 import { BallMark } from "@/components/shell/ball-mark";
+import { ScrollRegion } from "@/components/ui/scroll-edges";
 import { andList, courtLabel, type DrawPlace, type SocialDraw } from "@/lib/social";
 import { cx } from "@/lib/cx";
 import { hhmm } from "@/lib/times";
@@ -10,6 +11,12 @@ type Cell = { court: number; courtName: string | null; singles: boolean };
 type Row = { place: DrawPlace; cells: (Cell | null)[] };
 
 const byName = new Intl.Collator("en-GB").compare;
+
+/**
+ * The names column: it stays at the left while the rounds scroll, on the board's green. It sticks where it starts,
+ * past the region's padding (left-1), so it doesn't jump, and covers that padding and the spacing beside it.
+ */
+const NAMES = "sticky left-1 z-10 bg-[#123a2a] shadow-[-0.5rem_0_0_#123a2a,0.25rem_0_0_#123a2a]";
 
 /**
  * The board's rows (#343): one per place in the draw, with its court in each round, by name, an empty place last. A
@@ -56,7 +63,9 @@ export function boardKey(draw: SocialDraw): string {
  * by the courts shows it. A court is its number in a blue square, or a ball-yellow outline with "S" for a singles
  * court; the member's own rows are in the ball's yellow, with a ball beside the name, so colour isn't the only sign;
  * an empty place is a muted, italic row. A screen reader hears each cell as the court's name ("Astro 4, singles"),
- * with its row's name and round. A night of many rounds scrolls sideways on its own, and takes focus to.
+ * with its row's name and round. A night of many rounds scrolls sideways on its own, and takes focus to: the names
+ * stay where they are while the rounds pass under them, and the right edge fades while there are more (owner's
+ * review of #347). A name's cell is the board's green, with the spacing either side of it, so nothing shows through.
  */
 export function SocialBoard({
   date,
@@ -73,16 +82,18 @@ export function SocialBoard({
   const rows = boardOf(draw);
   return (
     <div className="flex flex-col gap-3 rounded-md bg-[#123a2a] p-4 text-[#fff] shadow-card [&_:focus-visible]:outline-ball">
-      <div role="region" aria-labelledby={caption} tabIndex={0} className="relative -mx-1 overflow-x-auto px-1">
+      {/* Seen as the board's title, above what scrolls so it stays put; heard as the caption, in one piece. */}
+      <p aria-hidden="true" className="-mb-1 text-sm font-bold tracking-[0.3em] text-ball uppercase">
+        The board
+      </p>
+      <ScrollRegion labelledBy={caption} className="relative -mx-1 overflow-x-auto px-1">
         <table className="w-full border-separate border-spacing-x-1 border-spacing-y-1 text-sm">
-          <caption id={caption} className="pb-2 text-left text-sm font-bold tracking-[0.3em] text-ball uppercase">
-            {/* Seen as the board's title; heard with what it holds, in one piece. */}
-            <span aria-hidden="true">The board</span>
-            <span className="sr-only">The board: everyone&apos;s court, round by round</span>
+          <caption id={caption} className="sr-only">
+            The board: everyone&apos;s court, round by round
           </caption>
           <thead>
             <tr>
-              <th scope="col" className="text-left text-xs font-semibold text-[#fff]/70">
+              <th scope="col" className={cx(NAMES, "text-left text-xs font-semibold text-[#fff]/70")}>
                 Name
               </th>
               {draw.rounds.map((round) => (
@@ -101,6 +112,7 @@ export function SocialBoard({
                   <th
                     scope="row"
                     className={cx(
+                      NAMES,
                       "min-w-24 pr-2 text-left break-words",
                       place.empty ? "font-normal text-[#fff]/60 italic" : own ? "font-bold text-ball" : "font-semibold",
                     )}
@@ -148,7 +160,7 @@ export function SocialBoard({
             })}
           </tbody>
         </table>
-      </div>
+      </ScrollRegion>
       <p className="text-xs text-[#fff]/70">{boardKey(draw)}</p>
     </div>
   );
