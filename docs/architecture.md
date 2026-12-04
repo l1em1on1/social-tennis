@@ -590,7 +590,7 @@ flowchart LR
 flowchart LR
     SB["storybook (profile storybook)<br/>own node_modules volume<br/>npm run build-storybook (--stats-json)"] --> ST[/"web/storybook-static<br/>+ preview-stats.json"/]
     ST --> AX["storybook<br/>npm run test-storybook<br/>axe on every story, light + dark"]
-    ST --> C2["chromatic (profiles e2e, storybook)<br/>npx chromatic --ci --storybook-build-dir --only-changed"] --> CH2(["Chromatic Storybook project<br/>light + dark at 360px"])
+    ST --> C2["chromatic (profiles e2e, storybook)<br/>npx chromatic --storybook-build-dir --only-changed"] --> CH2(["Chromatic Storybook project<br/>light + dark at 360px"])
 ```
 
 - **What has stories.** Every primitive in `components/ui`, the result-status badges, the score history (#38) and the bottom nav: `*.stories.tsx` beside each component. Components bound to a server action (`PlayerSwitcher`, the Club, Player and League forms, the Team pairing form, #6, the League start form, #7, and the score entry form, #38) have stories too (#189): `preview.tsx` registers `sb.mock("../src/lib/actions.ts")`, so stories import `src/lib/__mocks__/actions.ts` instead and the real module, which needs the request and the API, never loads. Its actions never settle, so a pressed button stays pending, and a Social's list keeps the order its moves showed; `createLeague`, `createSocial` and `updateSocialWeek` return a refusal, so their forms show their errors. The Social screens' parts have stories (`SocialForm`, `SocialList`, `SocialListAdd`, `SocialWeeks`, `SocialWeekActions`, `SocialManagers`, Manage's `ClubSocials`). Manager and Admin pages are snapshotted from the E2E suite instead (#187).
