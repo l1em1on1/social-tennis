@@ -41,8 +41,11 @@ export function SocialAddGame({
   const [round, setRound] = useState(Math.min(draw.rounds.length + 1, rounds));
   const [court, setCourt] = useState(1);
   const pairs = doubles > 0 && court <= riverCourts;
-  // Who held each place in the round picked: its own, once it has a score; the draw's now, otherwise.
-  const held = draw.rounds.find((each) => Number(each.round) === round && each.scored)?.places ?? draw.places;
+  // Who held each place in the round picked: its own, once it has a score; the draw's now, otherwise. Its version goes
+  // with the game, so a round whose holders change before it's sent is refused, not saved under someone else's name.
+  const picked = draw.rounds.find((each) => Number(each.round) === round);
+  const held = picked?.scored ? picked.places : draw.places;
+  const version = Number(picked?.placesVersion ?? draw.placesVersion);
   const names = [...held.filter((place) => !place.empty)].sort((a, b) => (a.name ?? "").localeCompare(b.name ?? "", "en-GB"));
   const own = names.find((place) => place.playerId && yours.has(place.playerId));
   const id = (part: string) => `add-game-${date}-${part}`;
@@ -73,7 +76,7 @@ export function SocialAddGame({
         <input type="hidden" name="from" value={manage ? "manage" : "member"} />
         <input type="hidden" name="riverCourts" value={riverCourts} />
         {/* Who held the places as they were picked: a list changed since is refused, not saved under someone else. */}
-        <input type="hidden" name="placesVersion" value={Number(draw.placesVersion)} />
+        <input type="hidden" name="placesVersion" value={version} />
         <p className="text-fg-muted">
           For a game that isn&apos;t in the draw as you played it. It takes the place of what we worked out for that round, unless that has
           a score.

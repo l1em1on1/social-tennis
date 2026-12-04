@@ -189,6 +189,7 @@ function drawOf(
       scored: games.some((game) => game.score),
       // Nobody in the fixed data left after a round with a score, so each kept its holders as they are.
       places: games.some((game) => game.score) ? places : [],
+      placesVersion: 1,
     })),
     outOfDate: fixed.outOfDate,
     nowIn: fixed.outOfDate ? list.playing.filter((entry) => !held.has(entry.id)) : [],

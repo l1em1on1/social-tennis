@@ -151,6 +151,7 @@ export function drawOf(
       })),
       scored: games.some((game) => game.score),
       places: games.some((game) => game.score) ? holders.map((_, place) => placeOf(place + 1)) : [],
+      placesVersion: 1,
     })),
     outOfDate: false,
     nowIn: [],

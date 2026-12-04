@@ -20,11 +20,15 @@ public partial class SocialsTests
     private static async Task ScoredAsync(HttpClient client, Guid socialId, DateOnly date, Guid gameId, int side1, int side2, uint? version = null) =>
         Assert.Equal(HttpStatusCode.NoContent, (await ScoreAsync(client, socialId, date, gameId, side1, side2, version)).StatusCode);
 
-    /// <summary>A game added by places, with the draw's places' version as the caller reads it now, unless given one read before.</summary>
+    /// <summary>
+    /// A game added by places, with the round's places' version as the caller reads it now (the draw's, for a round it
+    /// hasn't yet), unless given one read before.
+    /// </summary>
     private static async Task<HttpResponseMessage> AddGameAsync(
         HttpClient client, Guid socialId, DateOnly date, int round, int court, int[] side1, int[] side2, int side1Games, int side2Games, int? version = null)
     {
-        var placesVersion = version ?? (await DrawAsync(client, socialId, date)).PlacesVersion;
+        var draw = await DrawAsync(client, socialId, date);
+        var placesVersion = version ?? draw.Rounds.FirstOrDefault(r => r.Round == round)?.PlacesVersion ?? draw.PlacesVersion;
         return await client.PostAsJsonAsync(
             $"/socials/{socialId}/sessions/{Iso(date)}/games", new { round, court, side1, side2, side1Games, side2Games, placesVersion });
     }
@@ -213,6 +217,34 @@ public partial class SocialsTests
         // C and F, who ticked and haven't had a turn, go on it; I and J come off it into the places they'd have had in
         // the river: I up to court 1 for F, J on court 2 for C.
         Assert.Equal("AI-DG | BH-EJ | C-F", (await RoundsAsync(manager, socialId, Today))[1]);
+    }
+
+    [Fact]
+    public async Task A_game_picked_before_the_list_changed_is_refused_even_once_its_round_has_a_score()
+    {
+        // Eight in the river on two courts, and I waiting. Round 1's scores are in, so round 2 is worked out:
+        // A and H against D and E, then B and G against C and F.
+        var (_, manager, socialId, people) = await DrawingAsync(
+            "ABCDEFGHI", "", ("keepScores", true), ("format", "UpAndDownTheRiver"), ("riverStart", "ByLevel"));
+        await MadeDrawAsync(manager, socialId, Today);
+        factory.Clock.Now = London(Today, 19, 25);
+        await ScoredAsync(people['A'].Client, socialId, Today, await GameIdAsync(manager, socialId, Today, 1, 1), 6, 4);
+        await ScoredAsync(people['E'].Client, socialId, Today, await GameIdAsync(manager, socialId, Today, 1, 2), 6, 5);
+        Assert.Equal("AH-DE | BG-CF", (await RoundsAsync(manager, socialId, Today))[1]);
+
+        // B opens "Add a game" for round 2, with C in place 3. Then C is taken off, so I has place 3, and round 2's first
+        // score keeps it that way (#349 review, round 3).
+        var read = (await DrawAsync(people['B'].Client, socialId, Today)).Rounds[1].PlacesVersion;
+        (await TakeOffAsync(manager, socialId, Today, await EntryOfAsync(manager, socialId, Today, "C"))).EnsureSuccessStatusCode();
+        await ScoredAsync(people['A'].Client, socialId, Today, await GameIdAsync(manager, socialId, Today, 2, 1), 6, 2);
+
+        // B's game with C, from that read, isn't saved under I's name.
+        await AssertRefusedAsync(await AddGameAsync(people['B'].Client, socialId, Today, 2, 2, [2, 7], [3, 6], 2, 6, read), "draw-changed");
+        Assert.Equal("AH-DE | BG-IF", (await RoundsAsync(manager, socialId, Today))[1]);
+
+        // Read again, round 2 has I in place 3, and the game goes in as B sees it.
+        Assert.Equal(HttpStatusCode.Created, (await AddGameAsync(people['B'].Client, socialId, Today, 2, 2, [2, 7], [3, 6], 2, 6)).StatusCode);
+        Assert.Equal(((int, int)?)(2, 6), Of((await GameAsync(manager, socialId, Today, 2, 2)).Score));
     }
 
     [Fact]

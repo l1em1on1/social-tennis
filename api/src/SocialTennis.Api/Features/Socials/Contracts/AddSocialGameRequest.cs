@@ -17,9 +17,10 @@ namespace SocialTennis.Api.Features.Socials.Contracts;
 /// <param name="Side1Games">The games side 1 won.</param>
 /// <param name="Side2Games">The games side 2 won.</param>
 /// <param name="PlacesVersion">
-/// The draw's <see cref="SocialSessionDraw.PlacesVersion"/> as the players were picked: in a round without a score, the
-/// places go to whoever holds them, so a list changed since is a 409 <c>draw-changed</c> rather than a game saved under
-/// someone else's name (#349 review).
+/// The round's <see cref="SocialDrawRound.PlacesVersion"/> as the players were picked, or the draw's
+/// (<see cref="SocialSessionDraw.PlacesVersion"/>) for a round it hasn't yet. A round's holders changed since, by the list
+/// or by its first score keeping new ones, are a 409 <c>draw-changed</c> rather than a game saved under someone else's
+/// name (#349 review).
 /// </param>
 public record AddSocialGameRequest(
     int Round, int Court, IReadOnlyList<int> Side1, IReadOnlyList<int> Side2, int Side1Games, int Side2Games, int PlacesVersion)

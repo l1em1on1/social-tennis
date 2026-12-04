@@ -23,9 +23,9 @@ namespace SocialTennis.Api.Features.Socials;
 /// <item><b>It takes the place</b> of any game in that round on its court or with one of its players, as long as none of
 /// those has a score (409 <c>game-scored</c>): what the app worked out wasn't played that way.</item>
 /// <item>Refused with 409: a format other than the river (<c>not-the-river</c>), whose rounds are all drawn; a week with
-/// no draw (<c>no-draw</c>); a place nobody held in that round (<c>not-in-the-draw</c>); in a round without a score, a
-/// draw whose holders changed since the players were picked (<c>draw-changed</c>, by its places' version, #349 review);
-/// and what refuses a score. A round or court
+/// no draw (<c>no-draw</c>); a place nobody held in that round (<c>not-in-the-draw</c>); a round whose holders changed
+/// since the players were picked (<c>draw-changed</c>, by its places' version, #349 review), by the list or by its first
+/// score keeping new ones; and what refuses a score. A round or court
 /// the draw hasn't, the wrong number a side, or a level score on a court of the river, is a 400.</item>
 /// </list>
 /// </remarks>
@@ -94,19 +94,14 @@ public static class AddSocialGame
         // Each place by who held it in that round: those who played it, someone who has left since included, once it has
         // a score; who holds it now otherwise. An empty place, or one the draw hasn't, played nobody.
         var holders = await SocialDrawing.HoldersAsync(db, socialId, date, request.Round, cancellationToken);
-        // A round without a score has its holders now: if the list changed them since the players were picked, they
-        // may not be who was picked (#349 review). A round with one keeps its own, which nothing changes.
-        if (!await db.SocialRoundPlaces.AnyAsync(k => k.SocialId == socialId && k.Date == date && k.Round == request.Round, cancellationToken))
+        // The round's holders now, against those the players were picked from (#349 review): the list may have changed
+        // them since, and the round may have got its first score since, keeping the new ones.
+        var count = await db.SocialDrawPlaces.CountAsync(p => p.SocialId == socialId && p.Date == date, cancellationToken);
+        var version = SocialDraw.PlacesVersion(Enumerable.Range(1, count)
+            .Select(place => holders.TryGetValue(place, out var holder) ? SocialDrawing.HolderKey(holder.EntryId, holder.PlayerId) : null));
+        if (version != request.PlacesVersion)
         {
-            var heldNow = await db.SocialDrawPlaces.AsNoTracking()
-                .Where(p => p.SocialId == socialId && p.Date == date)
-                .OrderBy(p => p.Place)
-                .Select(p => p.EntryId)
-                .ToListAsync(cancellationToken);
-            if (SocialDraw.PlacesVersion(heldNow) != request.PlacesVersion)
-            {
-                return Refused("draw-changed", "The draw changed while you were picking. Have a look and pick again.");
-            }
+            return Refused("draw-changed", "The draw changed while you were picking. Have a look and pick again.");
         }
 
         var (side1, side2) = (request.Side1, request.Side2);

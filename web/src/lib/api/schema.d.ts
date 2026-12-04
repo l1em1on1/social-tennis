@@ -2496,6 +2496,8 @@ export interface components {
             games: components["schemas"]["SocialDrawGame"][];
             scored: boolean;
             places: components["schemas"]["SocialGamePlace"][];
+            /** Format: int32 */
+            placesVersion: number | string;
         };
         /** @enum {unknown} */
         SocialFormat: "FullRedraw" | "NeighbouringCourts" | "UpAndDownTheRiver";

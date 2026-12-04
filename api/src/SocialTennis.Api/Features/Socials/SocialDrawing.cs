@@ -80,6 +80,12 @@ internal static class SocialDrawing
         IReadOnlyList<SocialGamePlace> Side(int round, int first, int? second) =>
             second is { } partner ? [PlaceOf(round, first), PlaceOf(round, partner)] : [PlaceOf(round, first)];
 
+        // Who held a place in a round, for its version: as HoldersAsync gives them, kept or now.
+        Guid? KeyOf(int round, SocialDrawPlace place) =>
+            !kept.TryGetValue(round, out var played) ? place.EntryId
+            : played.TryGetValue(place.Place, out var held) ? HolderKey(held.EntryId, held.PlayerId)
+            : null;
+
         var scoring = ScoringClosed(week) is null;
 
         // Each court by the name the week gives it now (#120): names aren't kept with the draw, so renaming a court needs
@@ -102,7 +108,8 @@ internal static class SocialDrawing
                     })],
                     scored,
                     // Who played each place, for a game added to it: someone who has left since is still there.
-                    scored ? [.. stored.Places.Select(p => PlaceOf(round.Key, p.Place))] : []);
+                    scored ? [.. stored.Places.Select(p => PlaceOf(round.Key, p.Place))] : [],
+                    SocialDraw.PlacesVersion(stored.Places.Select(p => KeyOf(round.Key, p))));
             })
             .ToList();
         var places = stored.Places.Select(p => Now(p.Place)).ToList();
@@ -307,6 +314,12 @@ internal static class SocialDrawing
             }
         }
     }
+
+    /// <summary>
+    /// Who a place's holder is, for a version of a round's places (<see cref="SocialDraw.PlacesVersion"/>): the name's id
+    /// on the list, or once they've been taken off after the round was kept, their Player.
+    /// </summary>
+    public static Guid? HolderKey(Guid? entryId, Guid? playerId) => entryId ?? playerId;
 
     /// <summary>
     /// Who holds each place in a round, by place: those who played it once it has a score, or who hold the places now.
