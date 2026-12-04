@@ -24,6 +24,7 @@ export function SocialScoreSheet({
   river,
   short = false,
   triggerClassName,
+  whose,
 }: {
   socialId: string;
   date: string;
@@ -38,9 +39,14 @@ export function SocialScoreSheet({
   /** A word on the button, for a court's narrow card: "Score", "Change". */
   short?: boolean;
   triggerClassName?: string;
+  /**
+   * Whose card it's on, where the same game can be on two: two Players on one login in one game each have a night, so
+   * each sheet's boxes need ids of their own.
+   */
+  whose?: string;
 }) {
   const label = game.score ? (short ? "Change" : "Change the score") : short ? "Score" : "Put the score in";
-  const box = (side: 1 | 2) => `score-${game.id}-${side}`;
+  const box = (side: 1 | 2) => `score-${whose ? `${whose}-` : ""}${game.id}-${side}`;
   return (
     <Sheet
       title={`Round ${round} · ${court}`}

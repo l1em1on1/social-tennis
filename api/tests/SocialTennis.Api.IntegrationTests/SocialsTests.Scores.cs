@@ -189,6 +189,28 @@ public partial class SocialsTests
     }
 
     [Fact]
+    public async Task In_the_river_the_singles_court_is_outside_it_takes_a_level_score_and_passes_in_turns()
+    {
+        // Ten on three courts: two of the river, by level, and a singles court beside it for I and J, who ticked, as C and
+        // F did.
+        var (_, manager, socialId, people) = await DrawingAsync(
+            "ABCDEFGHIJ", "CFIJ", ("keepScores", true), ("singles", "Allowed"), ("format", "UpAndDownTheRiver"), ("riverStart", "ByLevel"));
+        await MadeDrawAsync(manager, socialId, Today);
+        Assert.Equal(["AD-BC | EH-FG | I-J"], await RoundsAsync(manager, socialId, Today));
+        factory.Clock.Now = London(Today, 19, 15);
+
+        // The singles court is outside the river: a level score is fine there, and it holds nothing up.
+        await ScoredAsync(people['I'].Client, socialId, Today, await GameIdAsync(manager, socialId, Today, 1, 3), 4, 4);
+        await ScoredAsync(people['A'].Client, socialId, Today, await GameIdAsync(manager, socialId, Today, 1, 1), 6, 4);
+        Assert.Single(await RoundsAsync(manager, socialId, Today));
+        await ScoredAsync(people['F'].Client, socialId, Today, await GameIdAsync(manager, socialId, Today, 1, 2), 3, 6);
+
+        // C and F, who ticked and haven't had a turn, go on it; I and J come off it into the places they'd have had in
+        // the river: I up to court 1 for F, J on court 2 for C.
+        Assert.Equal("AI-DG | BH-EJ | C-F", (await RoundsAsync(manager, socialId, Today))[1]);
+    }
+
+    [Fact]
     public async Task In_the_river_a_game_is_added_by_picking_its_players_when_the_scores_go_in_later()
     {
         // Eight drawn on two courts, and Ivy waiting.

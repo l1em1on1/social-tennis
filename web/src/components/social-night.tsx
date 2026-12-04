@@ -63,6 +63,7 @@ function RoundCard({ player, round, scoring }: { player: YourPlayer; round: Play
             game={{ id: round.gameId, side1: mine ? ours : round.opponents, side2: mine ? round.opponents : ours, score: round.score }}
             river={inTheRiver(scoring.draw, round.court)}
             triggerClassName="w-full"
+            whose={player.playerId}
           />
         </div>
       )}

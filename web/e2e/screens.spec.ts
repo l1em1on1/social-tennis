@@ -430,6 +430,15 @@ test.describe("a member, with a child on the same login", () => {
     await expect(sheet.getByLabel("Alex Morgan & Ella Grant")).toBeVisible();
     await expect(sheet).toContainText("A river game can't end level: settle it on court first.");
     await expectNoSeriousA11yViolations(page);
+    // Sam's sheet for the same game has boxes of its own, each by its side's names, Sam's side said from Sam's card.
+    await sheet.getByRole("button", { name: "Close" }).click();
+    const sams = page.getByRole("list", { name: "Sam Morgan's night" }).getByRole("listitem").nth(1);
+    await sams.getByRole("button", { name: "Put the score in, round 2, Court 1" }).click();
+    const samsSheet = page.getByRole("dialog", { name: "Round 2 · Court 1" });
+    await expect(samsSheet.getByLabel("Alex Morgan & Ella Grant")).toBeVisible();
+    await samsSheet.getByLabel("Sam Morgan & Nia Brooks").fill("6");
+    await expect(samsSheet.getByLabel("Sam Morgan & Nia Brooks")).toHaveValue("6");
+    await expectNoSeriousA11yViolations(page);
   });
 
   test("a week's page after a score went in, and after one was refused (#16 PR 7)", async ({ page }, testInfo) => {

@@ -670,9 +670,14 @@ test("with Keep scores, a member puts a game's score in once the week starts, th
 }, testInfo) => {
   // Scores go in during or after the session, and the real API runs on the real clock: so a river Social whose first
   // week starts two minutes from now, today, in rounds of five minutes. The xUnit tests cover the rest on a set clock.
-  const now = londonNow();
-  test.skip(now.minutes > 23 * 60 + 30, "too close to midnight for a week starting today");
+  test.skip(londonNow().minutes > 23 * 60 + 30, "too close to midnight for a week starting today");
   test.setTimeout(300_000);
+
+  // Four for its one court, Kim among them, signed in first: the clock is read once they're ready.
+  const kim = await memberSignedIn(browser, testInfo, "Kim Scores", 3);
+  const others = [];
+  for (const base of ["Lee Two", "Mo Three", "Ned Four"]) others.push(await memberOf(testInfo, base));
+  const now = londonNow();
   const start = now.minutes + 2;
   const { id: socialId, firstDate: date } = (await (
     await asAdmin(`/clubs/${club()}/socials`, "POST", {
@@ -692,14 +697,11 @@ test("with Keep scores, a member puts a game's score in once the week starts, th
     })
   ).json()) as { id: string; firstDate: string };
 
-  // Four on its one court, Kim among them; its Admin makes the draw before the start.
-  const kim = await memberSignedIn(browser, testInfo, "Kim Scores", 3);
-  const others = [];
-  for (const base of ["Lee Two", "Mo Three", "Ned Four"]) others.push(await memberOf(testInfo, base));
+  // On its list, and its Admin makes the draw, before the start.
   for (const player of [kim, ...others]) {
     await asAdmin(`/socials/${socialId}/sessions/${date}/list/players/${player.playerId}`, "PUT");
   }
-  await asAdmin(`/socials/${socialId}/sessions/${date}/draw`, "PUT");
+  expect((await asAdmin(`/socials/${socialId}/sessions/${date}/draw`, "PUT")).status, "the draw, made before the start").toBe(204);
 
   // Before the start there's nothing to score.
   await kim.page.goto(`/socials/${socialId}/weeks/${date}`);
