@@ -13,9 +13,12 @@ import {
   NAMED_COURTS_LIST,
   OUT_OF_DATE_DRAW,
   OUT_OF_DATE_LIST,
+  PLAYERS,
   RIVER_DRAW,
   RIVER_LIST,
+  roundsIn,
   weekOf,
+  yours,
 } from "./social-story-data";
 
 const meta = {
@@ -60,17 +63,61 @@ export const TooFewToDraw: Story = {
   },
 };
 
-/** As members see it (#16): every round's time, court and sides, by name, guests too, and nothing to tap. */
+/**
+ * As members see it (#343, design 2): Alex's night as cards, then the board of everyone's court each round, by name,
+ * the guest too, and nothing to tap. Sam, a Maybe on the same login, has no night.
+ */
 export const ForMembers: Story = {
-  args: { manage: false },
+  args: {
+    manage: false,
+    week: weekOf({
+      draw: CLUB_NIGHT_DRAW,
+      yourPlayers: [{ ...yours(PLAYERS.alex, "In"), rounds: roundsIn(CLUB_NIGHT_DRAW, PLAYERS.alex.id) }, yours(PLAYERS.sam, "Maybe")],
+    }),
+  },
   play: async ({ canvas }) => {
     await expect(canvas.getByText("Full redraw · 4 rounds · 1 doubles court")).toBeVisible();
-    await expect(canvas.getByRole("heading", { name: "Round 1 · 19:00" })).toBeVisible();
-    await expect(canvas.getByRole("heading", { name: "Round 4 · 20:30" })).toBeVisible();
-    await expect(game(canvas, 1)).toBe("Pat Visitor Guest & Alex Morgan v Jo Bennett & Nia Brooks");
-    await expect(game(canvas, 2)).toBe("Pat Visitor Guest & Nia Brooks v Jo Bennett & Alex Morgan");
+    await expect(within(canvas.getByRole("list", { name: "Alex Morgan's night" })).getAllByRole("listitem")).toHaveLength(4);
+    await expect(canvas.queryByRole("heading", { name: "Sam Morgan's night" })).toBeNull();
+    const board = canvas.getByRole("table", { name: /^The board/ });
+    await expect(
+      within(board)
+        .getAllByRole("rowheader")
+        .map((name) => name.textContent),
+    ).toEqual(["Alex Morgan (yours)", "Jo Bennett", "Nia Brooks", "Pat Visitor"]);
+    await expect(canvas.queryByRole("heading", { name: /^Round 1/ })).toBeNull();
     await expect(canvas.queryAllByRole("button")).toEqual([]);
     await expect(canvas.queryByText(/Tap two names/)).toBeNull();
+  },
+};
+
+/** For a member who isn't in the draw: no night of their own, only the board. */
+export const ForMembersNotInIt: Story = {
+  args: { manage: false, week: weekOf({ draw: CLUB_NIGHT_DRAW, yourPlayers: [yours(PLAYERS.ella, "In", { singles: true })] }) },
+  play: async ({ canvas }) => {
+    await expect(canvas.queryByRole("heading", { name: /night$/ })).toBeNull();
+    await expect(canvas.getByRole("table", { name: /^The board/ })).toBeVisible();
+  },
+};
+
+/** The river for members, round 1 drawn (#16): one card, a board of one round, and how the rest of the night goes. */
+export const RiverForMembers: Story = {
+  args: {
+    manage: false,
+    socialId: FRIDAY_ID,
+    week: {
+      ...FRIDAY_WEEK,
+      date: "2026-11-20",
+      status: "Started",
+      list: RIVER_LIST,
+      draw: RIVER_DRAW,
+      yourPlayers: [{ ...yours(PLAYERS.alex, "In"), rounds: roundsIn(RIVER_DRAW, PLAYERS.alex.id) }],
+    },
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText("We draw round 1. Then winners go up a court, losers go down, and pairs split.")).toBeVisible();
+    await expect(within(canvas.getByRole("list", { name: "Alex Morgan's night" })).getAllByRole("listitem")).toHaveLength(1);
+    await expect(within(canvas.getByRole("table", { name: /^The board/ })).getAllByRole("columnheader")).toHaveLength(2);
   },
 };
 
@@ -103,6 +150,40 @@ export const SwapInARound: Story = {
     await expect(jo2).toHaveFocus();
     await expect(jo2).toHaveAccessibleName("Pat Visitor Guest, round 2, court 1");
     await expect(canvas.queryAllByRole("button", { pressed: true })).toEqual([]);
+  },
+};
+
+/**
+ * While a name is picked (#343): a bar pinned above the nav says what a second tap does, with Cancel, which unpicks it
+ * and puts focus back on the name. The bar goes with the pick.
+ */
+export const PickedBar: Story = {
+  play: async ({ canvas, userEvent }) => {
+    const jo = canvas.getByRole("button", { name: "Jo Bennett, round 2, court 1" });
+    await userEvent.click(jo);
+    const cancel = canvas.getByRole("button", { name: "Cancel" });
+    await expect(cancel).toBeVisible();
+    await expect(cancel).toHaveAccessibleDescription(
+      "Jo Bennett picked, in round 2. Now tap who to swap with in round 2, or someone not in the draw.",
+    );
+    await expect(getComputedStyle(cancel.parentElement!.parentElement!).position).toBe("fixed");
+    await userEvent.click(cancel);
+    await expect(jo).toHaveAttribute("aria-pressed", "false");
+    await expect(jo).toHaveFocus();
+    await expect(canvas.queryByRole("button", { name: "Cancel" })).toBeNull();
+    await expect(canvas.getByRole("status")).toHaveTextContent("Nothing picked.");
+  },
+};
+
+/** Picked, then Escape on the bar's Cancel: the same as tapping it. */
+export const PickedBarEscape: Story = {
+  play: async ({ canvas, userEvent }) => {
+    const ella = canvas.getByRole("button", { name: "Ella Grant, not in the draw" });
+    await userEvent.click(ella);
+    canvas.getByRole("button", { name: "Cancel" }).focus();
+    await userEvent.keyboard("{Escape}");
+    await expect(ella).toHaveAttribute("aria-pressed", "false");
+    await expect(ella).toHaveFocus();
   },
 };
 
@@ -171,12 +252,12 @@ export const EmptyPlace: Story = {
   },
 };
 
-/** An empty place as members see it: marked in the game, with the same words above. */
+/** An empty place as members see it: a muted row of the board, with the same words above. */
 export const EmptyPlaceForMembers: Story = {
   args: { ...EmptyPlace.args, manage: false },
   play: async ({ canvas }) => {
     await expect(canvas.getByText(/A place is empty in every round: nobody's waiting to take it/)).toBeVisible();
-    await expect(canvas.getAllByText("Empty place")).toHaveLength(2);
+    await expect(canvas.getByRole("rowheader", { name: "Empty place" })).toBeVisible();
     await expect(canvas.queryAllByRole("button")).toEqual([]);
   },
 };

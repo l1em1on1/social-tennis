@@ -19,9 +19,10 @@ const REPLIED = { In: "is in", Maybe: "is a maybe", Out: "is out" } as const;
 
 /**
  * One week of a Social as its members see it (#15): when it is, the courts and the note, and where it stands; each of
- * the member's Players' replies, In, Maybe or Out, while it's open, until it starts; its draw once it's made (#16), and
- * each of their Players' rounds in it; and its list by name, playing, waiting in order and the Maybes, guests
- * included. Once there's a draw, it says who plays. Whoever runs it also has the way to its managers' page.
+ * the member's Players' replies, In, Maybe or Out, while it's open, until it starts; its draw once it's made (#16),
+ * with their Players' nights as cards and the board of everyone's court each round (#343, design 2); and its list by
+ * name, playing, waiting in order and the Maybes, guests included. Once there's a draw, it says who plays. Whoever runs
+ * it also has the way to its managers' page.
  */
 export default async function MemberWeekPage({ params, searchParams }: PageProps<"/socials/[socialId]/weeks/[date]">) {
   const [api, { socialId, date }, query] = await Promise.all([apiWithSession(), params, searchParams]);
@@ -65,7 +66,8 @@ export default async function MemberWeekPage({ params, searchParams }: PageProps
       )}
       {refused && <ErrorState title={refused.title} description={refused.description} />}
 
-      {/* From md, the replies and the week beside the list (#225). */}
+      {/* From md, the replies and the draw beside the week and the list (#225). The draw comes straight after the
+          replies, so a phone answers "where am I next?" before the week's settings (#343). */}
       <div className="flex flex-col gap-4 md:grid md:grid-cols-2 md:items-start">
         <div className="flex flex-col gap-4">
           {week.yourPlayers.length > 0 && (
@@ -82,15 +84,14 @@ export default async function MemberWeekPage({ params, searchParams }: PageProps
               players={week.yourPlayers}
             />
           )}
-          <SocialWeekCard week={week} />
+          <SocialDrawCard socialId={socialId} week={week} manage={false} ended={social.endedAt !== null} />
         </div>
 
         <div className="flex flex-col gap-4">
-          <SocialDrawCard socialId={socialId} week={week} manage={false} ended={social.endedAt !== null} />
+          <SocialWeekCard week={week} />
 
           <Card title={`The list (${ins.length})`}>
             <SocialList
-              socialId={socialId}
               date={week.date}
               courts={Number(week.courts)}
               singles={week.singles}
@@ -108,7 +109,6 @@ export default async function MemberWeekPage({ params, searchParams }: PageProps
                   singlesCourts: Number(draw.singlesCourts),
                 }
               }
-              editable={false}
               over={isOver(week.status)}
               off={week.status === "Cancelled"}
             />

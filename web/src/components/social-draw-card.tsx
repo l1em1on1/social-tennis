@@ -1,4 +1,6 @@
+import { SocialBoard } from "@/components/social-board";
 import { SocialDraw } from "@/components/social-draw";
+import { SocialNight } from "@/components/social-night";
 import { Badge } from "@/components/ui/badge";
 import { ButtonStack } from "@/components/ui/button-stack";
 import { Card } from "@/components/ui/card";
@@ -18,7 +20,7 @@ import {
 
 type Week = Pick<
   components["schemas"]["GetSocialSessionResponse"],
-  "date" | "status" | "format" | "riverStart" | "startTime" | "endTime" | "roundMinutes" | "list" | "draw"
+  "date" | "status" | "format" | "riverStart" | "startTime" | "endTime" | "roundMinutes" | "list" | "draw" | "yourPlayers"
 >;
 
 /** "A place is empty in every round: nobody's waiting to take it." With replies still open, who fills it. */
@@ -30,10 +32,11 @@ function emptyPlaces(empty: number, open: boolean): string {
 
 /**
  * A week's draw on its page (#16): who plays with and against whom in each round. Its managers make it from the top of
- * the list while the week is open, make it again or take it away until it starts, and swap names in it until it ends
- * (`SocialDraw`). When the week has changed under it, it says why, who a draw made again would bring in or leave
- * waiting, and offers to make it again. Members see it by name, from the time it's made; a week that's off shows them
- * none, though it's kept for its coming back.
+ * the list while the week is open, make it again or take it away until it starts, and swap names in it until it ends,
+ * on each round's courts (`SocialDraw`, #343's planner); those buttons sit beside it. When the week has changed under
+ * it, it says why, who a draw made again would bring in or leave waiting, and offers to make it again. Members see it
+ * from the time it's made (#343, design 2): their own Players' rounds as cards (`SocialNight`), then the board of
+ * everyone's court each round (`SocialBoard`). A week that's off shows them none, though it's kept for its coming back.
  */
 export function SocialDrawCard({
   socialId,
@@ -126,13 +129,21 @@ export function SocialDrawCard({
           </p>
         )}
 
-        <SocialDraw
-          socialId={socialId}
-          date={date}
-          rounds={draw.rounds}
-          waiting={swappable ? waitingForDraw(list, draw) : []}
-          swappable={swappable}
-        />
+        {manage ? (
+          <SocialDraw
+            socialId={socialId}
+            date={date}
+            rounds={draw.rounds}
+            waiting={swappable ? waitingForDraw(list, draw) : []}
+            swappable={swappable}
+          />
+        ) : (
+          // Members (#343, design 2): their own night first, then everyone's court each round.
+          <>
+            <SocialNight players={week.yourPlayers} />
+            <SocialBoard date={date} draw={draw} yours={new Set(week.yourPlayers.map((player) => player.playerId))} />
+          </>
+        )}
 
         {manage && open && (
           <ButtonStack>

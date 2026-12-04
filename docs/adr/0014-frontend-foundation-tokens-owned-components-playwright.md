@@ -60,3 +60,11 @@ Tap targets stay 44px at every width. A left sidebar was the other option; a top
 - **Shape.** A card's title sits on a band of court blue ruled with a white line, as the header is. Corners are squared off; badges and round icon buttons stay round. Primary buttons are yellow with a shadow under their edge; secondary ones are outlined in blue.
 - **On the court.** The header's own parts (the switcher, the tabs from `md`) take the court's colours through an `on-court` utility that redefines the tokens, so the shared components need nothing of their own.
 
+**Amended (2026-12-04): drag to sort, from a library (#343).** The owner picked a Social week's planner (M3 on #16) whose list sorts by dragging a handle. The wireframes chose up and down buttons over dragging for the League start's ladder: easier with a thumb and a screen reader (`docs/ui/README.md`). That still holds, so dragging is added beside them, not instead.
+
+- **Dragging is for the pointer alone.** The buttons stay the keyboard's and screen reader's way (WCAG 2.1.1, and 2.5.7's single-pointer alternative). The handle is `aria-hidden` and takes no focus.
+- **A library underneath, as this ADR allows where it's hard:** `@dnd-kit/react`, the line dnd kit's docs maintain (`@dnd-kit/core` is their legacy one). It handles pointer, touch and pen, a finger after a short hold, scrolling while dragging, and the drop's animation. Its keyboard sensor and Accessibility plugin are left out: they'd make each handle a second tab stop, with English words of their own.
+  - *Considered:* `@dnd-kit/core`, stable but no longer developed; `@hello-pangea/dnd`, whose drag handles are keyboard controls as it comes; and dragging written here on pointer events, without scrolling while dragging.
+  - *The cost:* the library is before 1.0, so it's pinned exactly. It injects its styles as `<style>` elements, which the CSP allows only with the nonce. The nonce is the document's, read in the browser: one from `headers()` would be stale after a move to another page in the app.
+- **One owned component wraps it** (`SocialListPlanner`), so a screen never uses the library directly.
+

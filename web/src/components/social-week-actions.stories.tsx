@@ -43,25 +43,11 @@ export const Cancelled: Story = {
   },
 };
 
-/** Under way: its settings stay, and replies are closed, but its managers still change the list, on the night (#120). */
+/** Under way: its settings stay (#120), so there's nothing here; the week's line says what can still change. */
 export const UnderWay: Story = {
   args: { status: "Started" },
   play: async ({ canvas }) => {
-    await expect(
-      canvas.getByText("It's under way, so replies are closed. You can still sort the list, add to it or take anyone off below."),
-    ).toBeVisible();
     await expect(canvas.queryByRole("button")).toBeNull();
     await expect(canvas.queryByRole("link")).toBeNull();
-  },
-};
-
-/** Under way with a draw (#16): names in the draw can still be swapped on the night, and the list changed (#120). */
-export const UnderWayWithADraw: Story = {
-  args: { status: "Started", drawn: true },
-  play: async ({ canvas }) => {
-    await expect(
-      canvas.getByText("It's under way, so replies are closed. You can still swap names in the draw, and change the list below."),
-    ).toBeVisible();
-    await expect(canvas.queryByRole("button")).toBeNull();
   },
 };

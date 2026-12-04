@@ -15,6 +15,8 @@
     "api:generate": "openapi-typescript http://api:8080/openapi/v1.json -o src/lib/api/schema.d.ts"
   },
   "dependencies": {
+    "@dnd-kit/dom": "0.5.3",
+    "@dnd-kit/react": "0.5.3",
     "next": "16.4.6",
     "openapi-fetch": "^0.17.0",
     "react": "19.3.1",

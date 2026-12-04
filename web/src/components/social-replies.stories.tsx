@@ -9,8 +9,6 @@ import {
   EMPTY_PLACE_LIST,
   FRIDAY_ID,
   FRIDAY_WEEK,
-  NAMED_COURTS_DRAW,
-  NAMED_COURTS_LIST,
   PLAYERS,
   RIVER_DRAW,
   RIVER_LIST,
@@ -174,8 +172,8 @@ export const Cancelled: Story = {
 };
 
 /**
- * The draw's made (#16): Alex plays, and reads each round's time and court, and who with and against, the guest by
- * name. Ella, not in the draw, waits first.
+ * The draw's made (#16): Alex plays, by the draw. Their rounds are their night's cards in the draw now (#343), so the
+ * reply card says where they stand, and no more. Ella, not in the draw, waits first.
  */
 export const Drawn: Story = {
   args: {
@@ -188,18 +186,15 @@ export const Drawn: Story = {
   play: async ({ canvas }) => {
     const alex = reply(canvas, "Alex Morgan");
     await expect(alex.getByText("You're playing")).toBeVisible();
-    const rounds = within(alex.getByRole("list", { name: "Alex Morgan's rounds" })).getAllByRole("listitem");
-    await expect(rounds).toHaveLength(4);
-    await expect(rounds[0]).toHaveTextContent("Round 1 · 19:00 · Court 1With Pat Visitor, against Jo Bennett and Nia Brooks");
-    await expect(rounds[1]).toHaveTextContent("Round 2 · 19:30 · Court 1With Jo Bennett, against Pat Visitor and Nia Brooks");
+    await expect(alex.queryByRole("list")).toBeNull();
+    await expect(alex.queryByText(/Round 1/)).toBeNull();
     await expect(reply(canvas, "Ella Grant").getByText("Waiting: 1st")).toBeVisible();
-    await expect(reply(canvas, "Ella Grant").queryByRole("list")).toBeNull();
   },
 };
 
 /**
  * After someone left with nobody waiting, the draw keeps its places (#16): Ella holds one, though the list's cut by
- * the courts leaves her waiting, so she's playing, by the draw. An empty place is said as one.
+ * the courts leaves her waiting, so she's playing, by the draw.
  */
 export const DrawnAfterADropOut: Story = {
   args: {
@@ -212,30 +207,10 @@ export const DrawnAfterADropOut: Story = {
     const ella = reply(canvas, "Ella Grant");
     await expect(ella.getByText("You're playing")).toBeVisible();
     await expect(ella.queryByText(/Waiting/)).toBeNull();
-    const rounds = within(ella.getByRole("list", { name: "Ella Grant's rounds" })).getAllByRole("listitem");
-    await expect(rounds[0]).toHaveTextContent("Round 1 · 19:00 · Court 2With Chris Lee, against Alex Morgan and an empty place");
   },
 };
 
-/**
- * Courts its managers named for the week (#120): each round says its court by name. Ella, who ticked singles, takes
- * her turn on Astro 4.
- */
-export const DrawnOnNamedCourts: Story = {
-  args: {
-    courts: 2,
-    list: NAMED_COURTS_LIST,
-    draw: NAMED_COURTS_DRAW,
-    players: [{ ...yours(PLAYERS.ella, "In", { singles: true }), rounds: roundsIn(NAMED_COURTS_DRAW, PLAYERS.ella.id) }],
-  },
-  play: async ({ canvas }) => {
-    const rounds = within(reply(canvas, "Ella Grant").getByRole("list", { name: "Ella Grant's rounds" })).getAllByRole("listitem");
-    await expect(rounds[0]).toHaveTextContent("Round 1 · 19:00 · Astro 4 · singlesAgainst Chris Lee");
-    await expect(rounds[1]).toHaveTextContent("Round 2 · 19:30 · Astro 4 · singlesAgainst Nia Brooks");
-  },
-};
-
-/** The river, round 1 only (#16): the rest of the night follows the scores, as it says. */
+/** The river under way, round 1 drawn (#16): Alex plays, and the reply is closed. */
 export const DrawnInTheRiver: Story = {
   args: {
     ...NotEnoughYet.args,
@@ -246,10 +221,8 @@ export const DrawnInTheRiver: Story = {
   },
   play: async ({ canvas }) => {
     const alex = reply(canvas, "Alex Morgan");
-    const rounds = within(alex.getByRole("list", { name: "Alex Morgan's rounds" })).getAllByRole("listitem");
-    await expect(rounds).toHaveLength(1);
-    await expect(rounds[0]).toHaveTextContent("Round 1 · 10:00 · Court 1With Sam Morgan, against Nia Brooks and Ella Grant");
-    await expect(alex.getByText("We draw round 1. Then winners go up a court, losers go down, and pairs split.")).toBeVisible();
+    await expect(alex.getByText("You're playing")).toBeVisible();
+    await expect(alex.queryByRole("button")).toBeNull();
   },
 };
 

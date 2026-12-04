@@ -1,0 +1,105 @@
+import type { Meta, StoryObj } from "@storybook/nextjs-vite";
+import { expect, within } from "storybook/test";
+import { SocialBoard } from "./social-board";
+import { CLUB_NIGHT_DRAW, CLUB_NIGHT_LIST, EMPTY_PLACE_DRAW, NAMED_COURTS_DRAW, PLAYERS, drawOf, named } from "./social-story-data";
+
+const meta = {
+  title: "Socials/SocialBoard",
+  component: SocialBoard,
+  // Club Night's open week, drawn on its one court, as Alex sees it.
+  args: { date: "2026-11-26", draw: CLUB_NIGHT_DRAW, yours: new Set([PLAYERS.alex.id]) },
+  // On a card's surface, as the draw's card puts it.
+  decorators: [
+    (Story) => (
+      <div className="rounded-md bg-surface p-4 shadow-card">
+        <Story />
+      </div>
+    ),
+  ],
+} satisfies Meta<typeof SocialBoard>;
+export default meta;
+type Story = StoryObj<typeof meta>;
+type Canvas = Parameters<NonNullable<Story["play"]>>[0]["canvas"];
+
+/** The board's rows as a screen reader reads them: each row's name, then each cell's court, by its words. */
+const rows = (canvas: Canvas) =>
+  within(canvas.getByRole("table"))
+    .getAllByRole("row")
+    .slice(1)
+    .map((row) =>
+      [...row.querySelectorAll("th, td")]
+        .map((cell) => (cell.tagName === "TH" ? cell.textContent : cell.querySelector(".sr-only")?.textContent)?.trim() ?? "")
+        .join(" | "),
+    );
+
+/**
+ * The board (#343, design 2): a table with a caption, a row per name by name, a column per round by its start, and
+ * each cell the court. Alex's row is marked, in the ball's yellow and with a ball, and heard as Alex's.
+ */
+export const OneCourt: Story = {
+  play: async ({ canvas }) => {
+    const table = canvas.getByRole("table", { name: "The board: everyone's court, round by round" });
+    await expect(
+      within(table)
+        .getAllByRole("columnheader")
+        .map((header) => header.textContent),
+    ).toEqual(["Name", "Round 1, 19:00", "Round 2, 19:30", "Round 3, 20:00", "Round 4, 20:30"]);
+    await expect(
+      within(table)
+        .getAllByRole("rowheader")
+        .map((header) => header.textContent),
+    ).toEqual(["Alex Morgan (yours)", "Jo Bennett", "Nia Brooks", "Pat Visitor"]);
+    await expect(rows(canvas)[1]).toBe("Jo Bennett | Court 1 | Court 1 | Court 1 | Court 1");
+    await expect(canvas.getByText("Numbers are courts.")).toBeVisible();
+    await expect(canvas.getByRole("region", { name: "The board: everyone's court, round by round" })).toHaveAttribute("tabindex", "0");
+  },
+};
+
+/**
+ * Courts its managers named (#120), the second for singles: a cell shows the court's number, S for singles, and is
+ * heard by the name; the key under the board says which number is which name.
+ */
+export const NamedCourtsAndSingles: Story = {
+  args: { draw: NAMED_COURTS_DRAW, yours: new Set([PLAYERS.ella.id]) },
+  play: async ({ canvas }) => {
+    await expect(rows(canvas)).toEqual([
+      "Alex Morgan | Astro 3 | Astro 3",
+      "Chris Lee | Astro 4, singles | Astro 3",
+      "Ella Grant (yours) | Astro 4, singles | Astro 4, singles",
+      "Jo Bennett | Astro 3 | Astro 3",
+      "Nia Brooks | Astro 3 | Astro 4, singles",
+      "Pat Visitor | Astro 3 | Astro 3",
+    ]);
+    await expect(canvas.getByText("Numbers are courts: 1 is Astro 3 and 2 is Astro 4. S is a singles court.")).toBeVisible();
+  },
+};
+
+/** After someone left with nobody waiting (#16): the empty place is the last row, muted and in italics. */
+export const AnEmptyPlace: Story = {
+  args: { draw: EMPTY_PLACE_DRAW, yours: new Set([PLAYERS.ella.id]) },
+  play: async ({ canvas }) => {
+    const names = within(canvas.getByRole("table")).getAllByRole("rowheader");
+    await expect(names).toHaveLength(8);
+    await expect(names[7]).toHaveTextContent("Empty place");
+    await expect(rows(canvas)[7]).toBe("Empty place | Court 2 | Court 2");
+  },
+};
+
+/**
+ * A long night, eight rounds, with long names: the names wrap, and the board scrolls sideways on its own, so the page
+ * doesn't, and it takes focus to scroll by keyboard.
+ */
+export const ManyRoundsAndLongNames: Story = {
+  args: {
+    draw: drawOf(
+      [...CLUB_NIGHT_LIST.playing.slice(0, 3), named(9, { guest: "Bartholomew Featherstonehaugh-Cholmondeley" })],
+      Array.from({ length: 8 }, (_, round) => [{ court: 1, side1: [4, round % 2 ? 2 : 3], side2: [1, round % 2 ? 3 : 2] }]),
+    ),
+  },
+  play: async ({ canvas, canvasElement }) => {
+    await expect(within(canvas.getByRole("table")).getAllByRole("columnheader")).toHaveLength(9);
+    await expect(canvas.getByRole("rowheader", { name: "Bartholomew Featherstonehaugh-Cholmondeley" })).toBeVisible();
+    const page = canvasElement.ownerDocument.documentElement;
+    await expect(page.scrollWidth).toBeLessThanOrEqual(page.clientWidth);
+  },
+};

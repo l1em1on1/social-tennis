@@ -20,6 +20,8 @@ const paths = {
   unlink: "M10 14l-2 2a3.5 3.5 0 0 1-5-5l3-3M14 10l2-2a3.5 3.5 0 0 1 5 5l-3 3M9 3v3M3 8h3M15 21v-3M21 16h-3",
   // Two arrows passing: a partner swapped (#21 part 4).
   swap: "M7 4 3 8l4 4M3 8h14M17 12l4 4-4 4M21 16H7",
+  // Three bars: a handle to drag a row by (#343).
+  grip: "M5 8h14M5 12h14M5 16h14",
 } as const;
 
 export type IconName = keyof typeof paths;

@@ -49,6 +49,12 @@ test.beforeEach(({}, testInfo) => {
 
 const h1 = (page: Page, name: string | RegExp) => page.getByRole("heading", { name, level: 1 });
 
+/** No sideways scroll at the 360px phone width (#225): a row of cards or a wide board scrolls on its own (#343). */
+async function expectPhoneWidth(page: Page, where: string) {
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  expect(overflow, `sideways scroll on ${where} at 360px`).toBeLessThanOrEqual(0);
+}
+
 async function as(page: Page, testInfo: TestInfo, email: string, path: string) {
   await logIn(page, testInfo, email);
   if (path !== "/") await page.goto(path);
@@ -331,13 +337,21 @@ test.describe("a member, with a child on the same login", () => {
     ]);
     await expect(page.getByRole("list", { name: "Waiting" }).getByRole("listitem")).toHaveText([/^1\.\s*Ella Grant/, /^2\.\s*Chris Lee/]);
     await expect(page.getByText(/Rating \d/)).toHaveCount(0);
-    // The draw's made (#16): Alex's rounds, then the whole draw by name, the guest's too, with nothing to tap.
-    const rounds = alex.getByRole("list", { name: "Alex Morgan's rounds" }).getByRole("listitem");
-    await expect(rounds).toHaveCount(4);
-    await expect(rounds.first()).toHaveText(/^Round 1 · 19:00 · Astro 3\s*With Pat Visitor, against Jo Bennett and Nia Brooks$/);
-    await expect(page.getByRole("heading", { name: "Round 4 · 20:30" })).toBeVisible();
-    await expect(page.getByRole("list", { name: "Round 1's courts" })).toContainText("Pat Visitor");
-    await expect(page.getByRole("list", { name: "Round 1's courts" }).getByRole("button")).toHaveCount(0);
+    // The draw's made (#16): Alex's night as cards, then the board of everyone's court, the guest's too, with nothing
+    // to tap (#343, design 2).
+    const night = page.getByRole("list", { name: "Alex Morgan's night" }).getByRole("listitem");
+    await expect(night).toHaveCount(4);
+    for (const words of ["19:00", "Round 1", "Astro 3", "with Pat Visitor", "Jo Bennett & Nia Brooks"]) {
+      await expect(night.first()).toContainText(words);
+    }
+    const board = page.getByRole("table", { name: /^The board/ });
+    await expect(board.getByRole("columnheader", { name: "Round 4, 20:30" })).toBeVisible();
+    await expect(board.getByRole("rowheader", { name: "Alex Morgan (yours)" })).toBeVisible();
+    await expect(board.getByRole("rowheader", { name: "Pat Visitor" })).toBeVisible();
+    await expect(page.getByText("Numbers are courts: 1 is Astro 3.")).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Sam Morgan's night" })).toHaveCount(0);
+    await expect(page.getByRole("main").getByRole("button", { name: /round \d/ })).toHaveCount(0);
+    await expectPhoneWidth(page, "a week's page with its draw, as a member");
     await expectNoSeriousA11yViolations(page);
   });
 
@@ -458,11 +472,13 @@ test.describe("other members, on Socials (#15)", () => {
     const ella = page.getByRole("region", { name: "Ella Grant" });
     await expect(ella.getByText("You're playing")).toBeVisible();
     await expect(ella).not.toContainText("Waiting");
-    await expect(ella.getByRole("list", { name: "Ella Grant's rounds" }).getByRole("listitem").first()).toHaveText(
-      /^Round 1 · 19:00 · Astro 4\s*With Chris Lee, against Alex Morgan and an empty place$/,
-    );
+    const first = page.getByRole("list", { name: "Ella Grant's night" }).getByRole("listitem").first();
+    for (const words of ["19:00", "Astro 4", "with Chris Lee", "Alex Morgan & an empty place"]) {
+      await expect(first).toContainText(words);
+    }
     await expect(page.getByText("A place is empty in every round: nobody's waiting to take it. Whoever's in next fills it.")).toBeVisible();
-    await expect(page.getByText("Empty place", { exact: true })).toHaveCount(4);
+    // The board's last row is the empty place, muted.
+    await expect(page.getByRole("table", { name: /^The board/ }).getByRole("rowheader").last()).toHaveText("Empty place");
     // The list says the same: seven playing, by the draw, and nobody waiting.
     await expect(page.getByRole("heading", { name: /^Playing \(7\)/ })).toContainText("a place empty");
     await expect(page.getByRole("list", { name: "Waiting" })).toHaveCount(0);
