@@ -54,7 +54,7 @@ export function SocialNight({ players }: { players: YourPlayer[] }) {
     .map((player) => {
       const heading = `night-${player.playerId}`;
       return (
-        <section key={player.playerId} aria-labelledby={heading} className="flex flex-col gap-2">
+        <section key={player.playerId} className="flex flex-col gap-2">
           <h3 id={heading} className="text-xl font-black break-words">
             {player.name}&apos;s night
           </h3>

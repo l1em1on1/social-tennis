@@ -109,7 +109,8 @@ export default async function SocialWeekPage({ params, searchParams }: PageProps
 
       {/* The planner, all on one page (#343, the owner's M3): the week on a line, with its pills, then the draw and
           the list, side by side from md (#225). */}
-      <SocialWeekSummary socialId={socialId} week={week} ended={social.endedAt !== null} />
+      {/* Keyed by its status, so "Change ⋯" closes once an action under it has changed the week. */}
+      <SocialWeekSummary key={week.status} socialId={socialId} week={week} ended={social.endedAt !== null} />
 
       <div className="flex flex-col gap-4 md:grid md:grid-cols-[3fr_2fr] md:items-start">
         <SocialDrawCard socialId={socialId} week={week} manage ended={social.endedAt !== null} />

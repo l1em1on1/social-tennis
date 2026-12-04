@@ -174,7 +174,7 @@ test("an open week's list, from fixed data", async ({ page }, testInfo) => {
   // A name's ⋯ shows its moves and "Take off".
   await moreFor(page, "Ella Grant");
   await expect(page.getByRole("button", { name: "Move Ella Grant up" })).toBeEnabled();
-  await expect(page.getByRole("button", { name: "Take off Ella Grant" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Take off Ella Grant", exact: true })).toBeVisible();
   await expectButtonsApart(page, "an open week's page, with its week and a name open");
   await expectNoSeriousA11yViolations(page);
 
@@ -231,7 +231,7 @@ test("a week under way, as its Social manager, from fixed data", async ({ page }
   await expectNoSeriousA11yViolations(page);
 
   await moreFor(page, "Alex Morgan");
-  await expect(page.getByRole("button", { name: "Take off Alex Morgan" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Take off Alex Morgan", exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "Move Alex Morgan down" })).toBeVisible();
 });
 

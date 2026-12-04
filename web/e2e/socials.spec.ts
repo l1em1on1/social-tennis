@@ -243,7 +243,7 @@ test("a Club's manager makes someone a Social manager, who creates a Social, cha
 
   // They take the guest off, from their ⋯: the next one waiting takes the place.
   await moreFor(page, guest);
-  await page.getByRole("button", { name: `Take off ${guest}` }).click();
+  await page.getByRole("button", { name: `Take off ${guest}`, exact: true }).click();
   await page
     .getByRole("dialog", { name: `Take ${guest} off the list?` })
     .getByRole("button", { name: "Take off the list" })
@@ -680,11 +680,16 @@ test("its manager drags a name up the list by its handle, on a page reached by l
   await expect(listed(page)).toHaveCount(6);
   await expect(waitingOn(page)).toHaveText([new RegExp(names[4]), new RegExp(names[5])]);
 
-  // Flo, sixth and waiting, dragged by her handle to the top: she plays, and Di waits.
+  // Flo, sixth and waiting, dragged by her handle to the top: she plays, and Di waits. The mouse works on what's on
+  // the screen, so the list is brought to its middle first, clear of the nav fixed to its foot.
+  await page.getByRole("list", { name: "On the list" }).evaluate((list) => list.scrollIntoView({ block: "center" }));
   const from = (await page.locator(`[data-drag-handle="${names[5]}"]`).boundingBox())!;
   const to = (await page.locator(`[data-drag-handle="${names[0]}"]`).boundingBox())!;
   await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
   await page.mouse.down();
+  // While it's dragged, the row is lifted by the library's own styles, which went in with the document's nonce.
+  await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2 - 10, { steps: 5 });
+  await expect(page.locator("li[data-dnd-dragging]")).toContainText(names[5]);
   await page.mouse.move(from.x + from.width / 2, to.y + 4, { steps: 20 });
   await page.mouse.up();
   await expect(listed(page).first()).toContainText(names[5]);
