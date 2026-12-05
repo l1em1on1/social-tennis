@@ -6,7 +6,7 @@ import {
   CLUB_NIGHT_LIST,
   EMPTY_PLACE_DRAW,
   KEPT_ROUND_DRAW,
-  NAMED_COURTS_DRAW,
+  CLUB_NIGHT_COURTS_DRAW,
   PLAYERS,
   drawOf,
   named,
@@ -58,28 +58,28 @@ export const OneCourt: Story = {
         .getAllByRole("rowheader")
         .map((header) => header.textContent),
     ).toEqual(["Alex Morgan (yours)", "Jo Bennett", "Nia Brooks", "Pat Visitor"]);
-    await expect(rows(canvas)[1]).toBe("Jo Bennett | Court 1 | Court 1 | Court 1 | Court 1");
+    await expect(rows(canvas)[1]).toBe("Jo Bennett | Court 3 | Court 3 | Court 3 | Court 3");
     await expect(canvas.getByText("Numbers are courts.")).toBeVisible();
     await expect(canvas.getByRole("region", { name: "The board: everyone's court, round by round" })).toHaveAttribute("tabindex", "0");
   },
 };
 
 /**
- * Courts its managers named (#120), the second for singles: a cell shows the court's number, S for singles, and is
- * heard by the name; the key under the board says which number is which name.
+ * Club Night on its courts 3 and 4 (#352), the second for singles: a cell shows the court's number at the club, S for
+ * singles, and is heard as "Court 4, singles"; the key under the board says what the numbers and S are.
  */
-export const NamedCourtsAndSingles: Story = {
-  args: { draw: NAMED_COURTS_DRAW, yours: new Set([PLAYERS.ella.id]) },
+export const ClubCourtsAndSingles: Story = {
+  args: { draw: CLUB_NIGHT_COURTS_DRAW, yours: new Set([PLAYERS.ella.id]) },
   play: async ({ canvas }) => {
     await expect(rows(canvas)).toEqual([
-      "Alex Morgan | Astro 3 | Astro 3",
-      "Chris Lee | Astro 4, singles | Astro 3",
-      "Ella Grant (yours) | Astro 4, singles | Astro 4, singles",
-      "Jo Bennett | Astro 3 | Astro 3",
-      "Nia Brooks | Astro 3 | Astro 4, singles",
-      "Pat Visitor | Astro 3 | Astro 3",
+      "Alex Morgan | Court 3 | Court 3",
+      "Chris Lee | Court 4, singles | Court 3",
+      "Ella Grant (yours) | Court 4, singles | Court 4, singles",
+      "Jo Bennett | Court 3 | Court 3",
+      "Nia Brooks | Court 3 | Court 4, singles",
+      "Pat Visitor | Court 3 | Court 3",
     ]);
-    await expect(canvas.getByText("Numbers are courts: 1 is Astro 3 and 2 is Astro 4. S is a singles court.")).toBeVisible();
+    await expect(canvas.getByText("Numbers are courts. S is a singles court.")).toBeVisible();
   },
 };
 
@@ -90,7 +90,7 @@ export const AnEmptyPlace: Story = {
     const names = within(canvas.getByRole("table")).getAllByRole("rowheader");
     await expect(names).toHaveLength(8);
     await expect(names[7]).toHaveTextContent("Empty place");
-    await expect(rows(canvas)[7]).toBe("Empty place | Court 2 | Court 2");
+    await expect(rows(canvas)[7]).toBe("Empty place | Court 4 | Court 4");
   },
 };
 

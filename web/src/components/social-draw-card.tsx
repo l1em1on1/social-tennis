@@ -31,7 +31,7 @@ type Week = Pick<
   | "endTime"
   | "roundMinutes"
   | "keepScores"
-  | "courtNames"
+  | "courts"
   | "list"
   | "draw"
   | "yourPlayers"
@@ -170,7 +170,7 @@ export function SocialDrawCard({
         )}
 
         {draw.canAddGames && (
-          <SocialAddGame socialId={socialId} date={date} manage={manage} draw={draw} courtNames={week.courtNames} yours={yours} />
+          <SocialAddGame socialId={socialId} date={date} manage={manage} draw={draw} courts={week.courts} yours={yours} />
         )}
 
         {manage && open && (

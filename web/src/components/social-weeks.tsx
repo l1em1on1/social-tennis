@@ -3,7 +3,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { Pager, pageRange } from "@/components/ui/pager";
 import type { components } from "@/lib/api/schema";
-import { WEEK_STATUS, courtCount, formatWeekShort } from "@/lib/social";
+import { WEEK_STATUS, courtCount, formatWeekShort, playingCourts } from "@/lib/social";
 import { hhmm } from "@/lib/times";
 
 type Week = components["schemas"]["SocialSessionSummary"];
@@ -50,7 +50,7 @@ export function SocialWeeks({
                   <span className="min-w-0">
                     <span className="block font-medium text-accent underline">{formatWeekShort(week.date)}</span>
                     <span className="block text-sm text-fg-muted">
-                      {hhmm(week.startTime)}–{hhmm(week.endTime)} · {courtCount(week.courts)}
+                      {hhmm(week.startTime)}–{hhmm(week.endTime)} · {courtCount(playingCourts(week.courts).length)}
                       {week.changed && " · changed"}
                       {week.note && " · a note"}
                     </span>

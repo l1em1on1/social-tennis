@@ -3,7 +3,7 @@ import { Badge } from "@/components/ui/badge";
 import { ButtonLink } from "@/components/ui/button";
 import type { components } from "@/lib/api/schema";
 import { formatDate } from "@/lib/league";
-import { WEEK_STATUS, courtCount, describeWhen, describeWhoFor } from "@/lib/social";
+import { WEEK_STATUS, courtCount, describeWhen, describeWhoFor, playingCourts } from "@/lib/social";
 
 type ClubSocial = components["schemas"]["ClubSocial"];
 
@@ -42,7 +42,7 @@ export function ClubSocials({ club }: { club: { id: string; canManage: boolean; 
                 </p>
                 {!social.endedAt && next && (
                   <p className="text-sm text-fg-muted">
-                    Next: {formatDate(next.date)} · {courtCount(next.courts)}
+                    Next: {formatDate(next.date)} · {courtCount(playingCourts(next.courts).length)}
                   </p>
                 )}
               </li>

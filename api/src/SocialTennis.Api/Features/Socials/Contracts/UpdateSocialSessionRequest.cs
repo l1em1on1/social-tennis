@@ -8,20 +8,19 @@ namespace SocialTennis.Api.Features.Socials.Contracts;
 /// Social's follows the Social again: a later change to the Social reaches it.
 /// </summary>
 /// <param name="Note">The manager's note for that week, on more than one line if need be; none to clear it.</param>
-/// <param name="CourtNames">
-/// The names of its courts for that week, court 1's first, each up to 50 characters: a blank one for a court with no
-/// name. The same as the Social's, for the courts the week has, it follows the Social's again. Left out, the week's
-/// courts have no names.
+/// <param name="CourtIds">
+/// Its courts for that week (#352), the top court first: at least one, at most 30, each once, from the Club's enabled
+/// courts. One disabled that the week or the Social picks already may stay. The Social's, in its order, follow the
+/// Social's again.
 /// </param>
 public record UpdateSocialSessionRequest(
     TimeOnly StartTime,
     TimeOnly EndTime,
-    int Courts,
+    IReadOnlyList<Guid> CourtIds,
     SocialFormat Format,
     RiverStart? RiverStart,
     SocialSingles Singles,
-    string? Note = null,
-    IReadOnlyList<string?>? CourtNames = null) : IWeekSettings
+    string? Note = null) : IWeekSettings
 {
     public sealed class Validator : AbstractValidator<UpdateSocialSessionRequest>
     {

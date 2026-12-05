@@ -5,7 +5,7 @@ import {
   CLUB_NIGHT_DRAW,
   EMPTY_PLACE_DRAW,
   FRIDAY_ID,
-  NAMED_COURTS_DRAW,
+  CLUB_NIGHT_COURTS_DRAW,
   PLAYERS,
   RIVER_DRAW,
   RIVER_SCORED_DRAW,
@@ -55,10 +55,10 @@ export const YourNight: Story = {
   play: async ({ canvas, userEvent }) => {
     await expect(canvas.getByRole("heading", { name: "Alex Morgan's night" })).toBeVisible();
     await expect(cards(canvas, "Alex Morgan")).toEqual([
-      "19:00 Round 1 / Court 1 / with Pat Visitor / vagainst Jo Bennett & Nia Brooks",
-      "19:30 Round 2 / Court 1 / with Jo Bennett / vagainst Pat Visitor & Nia Brooks",
-      "20:00 Round 3 / Court 1 / with Pat Visitor / vagainst Jo Bennett & Nia Brooks",
-      "20:30 Round 4 / Court 1 / with Jo Bennett / vagainst Pat Visitor & Nia Brooks",
+      "19:00 Round 1 / Court 3 / with Pat Visitor / vagainst Jo Bennett & Nia Brooks",
+      "19:30 Round 2 / Court 3 / with Jo Bennett / vagainst Pat Visitor & Nia Brooks",
+      "20:00 Round 3 / Court 3 / with Pat Visitor / vagainst Jo Bennett & Nia Brooks",
+      "20:30 Round 4 / Court 3 / with Jo Bennett / vagainst Pat Visitor & Nia Brooks",
     ]);
     await expect(canvas.queryByRole("heading", { name: "Sam Morgan's night" })).toBeNull();
     await expect(row(canvas, "Alex Morgan")).toHaveAttribute("tabindex", "0");
@@ -81,24 +81,24 @@ export const YourNight: Story = {
 };
 
 /**
- * Two Players on one login, both in the draw, on courts its managers named (#120): a night each, by the court's name.
- * A singles turn says "singles", and has nobody "with" them.
+ * Two Players on one login, both in the draw, on Club Night's courts 3 and 4 (#352): a night each, each court by its
+ * number at the club. A singles turn says "singles", and has nobody "with" them.
  */
-export const TwoPlayersOnNamedCourts: Story = {
+export const TwoPlayersOnTwoCourts: Story = {
   args: {
     players: [
-      { ...yours(PLAYERS.ella, "In", { singles: true }), rounds: roundsIn(NAMED_COURTS_DRAW, PLAYERS.ella.id) },
-      { ...yours(PLAYERS.chris, "In", { singles: true }), rounds: roundsIn(NAMED_COURTS_DRAW, PLAYERS.chris.id) },
+      { ...yours(PLAYERS.ella, "In", { singles: true }), rounds: roundsIn(CLUB_NIGHT_COURTS_DRAW, PLAYERS.ella.id) },
+      { ...yours(PLAYERS.chris, "In", { singles: true }), rounds: roundsIn(CLUB_NIGHT_COURTS_DRAW, PLAYERS.chris.id) },
     ],
   },
   play: async ({ canvas }) => {
     await expect(cards(canvas, "Ella Grant")).toEqual([
-      "19:00 Round 1 / Astro 4 singles / vagainst Chris Lee",
-      "19:30 Round 2 / Astro 4 singles / vagainst Nia Brooks",
+      "19:00 Round 1 / Court 4 singles / vagainst Chris Lee",
+      "19:30 Round 2 / Court 4 singles / vagainst Nia Brooks",
     ]);
     await expect(cards(canvas, "Chris Lee")).toEqual([
-      "19:00 Round 1 / Astro 4 singles / vagainst Ella Grant",
-      "19:30 Round 2 / Astro 3 / with Pat Visitor / vagainst Jo Bennett & Alex Morgan",
+      "19:00 Round 1 / Court 4 singles / vagainst Ella Grant",
+      "19:30 Round 2 / Court 3 / with Pat Visitor / vagainst Jo Bennett & Alex Morgan",
     ]);
   },
 };
@@ -107,7 +107,7 @@ export const TwoPlayersOnNamedCourts: Story = {
 export const AgainstAnEmptyPlace: Story = {
   args: { players: [{ ...yours(PLAYERS.ella, "In", { singles: true }), rounds: roundsIn(EMPTY_PLACE_DRAW, PLAYERS.ella.id) }] },
   play: async ({ canvas }) => {
-    await expect(cards(canvas, "Ella Grant")[0]).toBe("19:00 Round 1 / Court 2 / with Chris Lee / vagainst Alex Morgan & an empty place");
+    await expect(cards(canvas, "Ella Grant")[0]).toBe("19:00 Round 1 / Court 4 / with Chris Lee / vagainst Alex Morgan & an empty place");
   },
 };
 
@@ -155,7 +155,7 @@ export const ScoreFromTheOtherSide: Story = {
   },
 };
 
-/** A court with a long name, and a long name across the net: they wrap on the card, and nothing runs off a phone. */
+/** A long name across the net: it wraps on the card, and nothing runs off a phone. */
 export const LongNames: Story = {
   args: {
     players: [
@@ -163,14 +163,13 @@ export const LongNames: Story = {
         ...yours(PLAYERS.alex, "In"),
         rounds: roundsIn(CLUB_NIGHT_DRAW, PLAYERS.alex.id).map((round) => ({
           ...round,
-          courtName: "The Clubhouse Court by the Car Park",
           opponents: round.opponents.map((place) => ({ ...place, name: `${place.name} Featherstonehaugh-Cholmondeley` })),
         })),
       },
     ],
   },
   play: async ({ canvas, canvasElement }) => {
-    await expect(cards(canvas, "Alex Morgan")[0]).toContain("The Clubhouse Court by the Car Park");
+    await expect(cards(canvas, "Alex Morgan")[0]).toContain("Featherstonehaugh-Cholmondeley");
     const page = canvasElement.ownerDocument.documentElement;
     await expect(page.scrollWidth).toBeLessThanOrEqual(page.clientWidth);
   },

@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, within } from "storybook/test";
 import { SocialScores } from "./social-scores";
-import { CLUB_NIGHT_DRAW, NAMED_COURTS_DRAW, RIVER_PLAYED_DRAW, RIVER_SCORED_DRAW } from "./social-story-data";
+import { CLUB_NIGHT_DRAW, CLUB_NIGHT_COURTS_DRAW, RIVER_PLAYED_DRAW, RIVER_SCORED_DRAW } from "./social-story-data";
 
 const meta = {
   title: "Socials/SocialScores",
@@ -81,19 +81,19 @@ export const SomeStillToCome: Story = {
   },
 };
 
-/** Courts by name, and a singles court, said as the draw says them (#120). */
-export const NamedCourts: Story = {
+/** Courts by their numbers at the club, and a singles court, said as the draw says them (#352). */
+export const ClubCourts: Story = {
   args: {
     draw: {
-      ...NAMED_COURTS_DRAW,
-      rounds: NAMED_COURTS_DRAW.rounds.map((round) => ({
+      ...CLUB_NIGHT_COURTS_DRAW,
+      rounds: CLUB_NIGHT_COURTS_DRAW.rounds.map((round) => ({
         ...round,
         games: round.games.map((game, index) => ({ ...game, score: { side1: 6, side2: index + 2, version: 1 } })),
       })),
     },
   },
   play: async ({ canvas }) => {
-    await expectBoard(canvas.getByRole("table", { name: "Round 1, Astro 4 · singles" }), "Round 1, Astro 4 · singles", [
+    await expectBoard(canvas.getByRole("table", { name: "Round 1, Court 4 · singles" }), "Round 1, Court 4 · singles", [
       ["Ella Grant won", "6"],
       ["Chris Lee", "3"],
     ]);

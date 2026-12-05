@@ -7,9 +7,9 @@ import {
   EMPTY_PLACE_DRAW,
   EMPTY_PLACE_LIST,
   FRIDAY_WEEK,
-  NAMED_COURTS,
-  NAMED_COURTS_DRAW,
-  NAMED_COURTS_LIST,
+  CLUB_NIGHT_COURTS,
+  CLUB_NIGHT_COURTS_DRAW,
+  CLUB_NIGHT_COURTS_LIST,
   PLAYERS,
   roundsIn,
   weekOf,
@@ -81,24 +81,23 @@ export const WithACourt: Story = {
   },
   play: async ({ canvas }) => {
     await expect(canvas.getByText("You're playing")).toBeVisible();
-    await expect(canvas.getByText("First up: court 1 at 19:00.")).toBeVisible();
+    await expect(canvas.getByText("First up: Court 3 at 19:00.")).toBeVisible();
   },
 };
 
-/** A court its managers named for the week (#120): the card says it by name. Ella starts on the singles court. */
-export const WithANamedCourt: Story = {
+/** Club Night on its courts 3 and 4 (#352): the card says the court by its number. Ella starts on the singles court. */
+export const OnTheSinglesCourt: Story = {
   args: {
     week: weekOf({
-      courts: 2,
-      courtNames: NAMED_COURTS,
-      list: NAMED_COURTS_LIST,
-      draw: NAMED_COURTS_DRAW,
-      yourPlayers: [{ ...yours(PLAYERS.ella, "In", { singles: true }), rounds: roundsIn(NAMED_COURTS_DRAW, PLAYERS.ella.id) }],
+      courts: CLUB_NIGHT_COURTS,
+      list: CLUB_NIGHT_COURTS_LIST,
+      draw: CLUB_NIGHT_COURTS_DRAW,
+      yourPlayers: [{ ...yours(PLAYERS.ella, "In", { singles: true }), rounds: roundsIn(CLUB_NIGHT_COURTS_DRAW, PLAYERS.ella.id) }],
     }),
     playerId: PLAYERS.ella.id,
   },
   play: async ({ canvas }) => {
-    await expect(canvas.getByText("First up: Astro 4 at 19:00.")).toBeVisible();
+    await expect(canvas.getByText("First up: Court 4 at 19:00.")).toBeVisible();
   },
 };
 
@@ -109,7 +108,7 @@ export const WithANamedCourt: Story = {
 export const InTheDrawPastTheCut: Story = {
   args: {
     week: weekOf({
-      courts: 2,
+      courts: CLUB_NIGHT_COURTS,
       list: EMPTY_PLACE_LIST,
       draw: EMPTY_PLACE_DRAW,
       yourPlayers: [{ ...yours(PLAYERS.ella, "In", { singles: true }), rounds: roundsIn(EMPTY_PLACE_DRAW, PLAYERS.ella.id) }],
@@ -119,6 +118,6 @@ export const InTheDrawPastTheCut: Story = {
   play: async ({ canvas }) => {
     await expect(canvas.getByText("You're playing")).toBeVisible();
     await expect(canvas.queryByText(/Waiting/)).toBeNull();
-    await expect(canvas.getByText("First up: court 2 at 19:00.")).toBeVisible();
+    await expect(canvas.getByText("First up: Court 4 at 19:00.")).toBeVisible();
   },
 };

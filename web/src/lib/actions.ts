@@ -10,7 +10,7 @@ import { isJoinCode, joinPath, type NameFormPage } from "@/lib/join";
 import { ACTING_PLAYER_COOKIE, cookieOptions, sessionCookie } from "@/lib/session";
 import { getViewer } from "@/lib/viewer";
 import { LEAGUE_TYPES, type LeagueStructure, type LeagueType, type StageLengthUnit } from "@/lib/league";
-import { SOCIAL_FORMATS, SOCIAL_SINGLES, isWeekDate, socialRefusal, type DrawAction } from "@/lib/social";
+import { COURT_NUMBERS, COURT_SURFACES, SOCIAL_FORMATS, SOCIAL_SINGLES, isWeekDate, socialRefusal, type DrawAction } from "@/lib/social";
 import { WEEKDAYS, hhmm, isTime } from "@/lib/times";
 
 /**
@@ -369,6 +369,73 @@ export async function setLevelAndRating(formData: FormData) {
     )) && (await saved(api.PUT("/players/{playerId}/rating", { params: { path: { playerId } }, body: { rating: Number(rating.trim()) } })));
   revalidatePath("/manage");
   redirect(all ? `/manage?graded=${encodeURIComponent(name)}` : "/manage?error=gone");
+}
+
+/** A court from its form on Manage (#352): its number, surface and lights, and whether it's closed. Null if one isn't as the form offers. */
+function courtFromForm(formData: FormData) {
+  const clubId = formData.get("clubId");
+  const number = formData.get("number");
+  const surface = formData.get("surface");
+  if (
+    !isId(clubId) ||
+    typeof number !== "string" ||
+    !/^\d{1,2}$/.test(number.trim()) ||
+    Number(number) < COURT_NUMBERS.min ||
+    Number(number) > COURT_NUMBERS.max ||
+    !COURT_SURFACES.some((offered) => offered === surface)
+  ) {
+    return null;
+  }
+  return {
+    clubId,
+    // Unticked boxes send nothing.
+    court: { number: Number(number), surface: surface as (typeof COURT_SURFACES)[number], lights: formData.get("lights") === "on" },
+    disabled: formData.get("disabled") === "on",
+  };
+}
+
+/** Back to Manage from a court's form (#352): saved, its number taken, or refused. */
+function backFromCourt(response: Response, number: number): never {
+  if (response.status === 409) {
+    redirect("/manage?error=court-taken");
+  }
+  if (response.status === 400) {
+    redirect("/manage?error=court");
+  }
+  if (!response.ok) {
+    throw new Error(`Saving a court failed with ${response.status}`);
+  }
+  revalidatePath("/manage");
+  redirect(`/manage?court=${number}`);
+}
+
+/** A Club's manager adds one of its courts (#352): its Socials can pick it from then on. */
+export async function addClubCourt(formData: FormData) {
+  const form = courtFromForm(formData);
+  if (!form) {
+    redirect("/manage?error=court");
+  }
+  const api = await apiWithSession();
+  const { response } = await api.POST("/clubs/{clubId}/courts", { params: { path: { clubId: form.clubId } }, body: form.court });
+  backFromCourt(response, form.court.number);
+}
+
+/**
+ * A Club's manager changes one of its courts (#352), or closes it while it can't be played on, or opens it again.
+ * Closed, its Socials' weeks still to start play without it.
+ */
+export async function updateClubCourt(formData: FormData) {
+  const form = courtFromForm(formData);
+  const courtId = formData.get("courtId");
+  if (!form || !isId(courtId)) {
+    redirect("/manage?error=court");
+  }
+  const api = await apiWithSession();
+  const { response } = await api.PUT("/clubs/{clubId}/courts/{courtId}", {
+    params: { path: { clubId: form.clubId, courtId } },
+    body: { ...form.court, disabled: form.disabled },
+  });
+  backFromCourt(response, form.court.number);
 }
 
 /** The League and User a form names, for who runs a League (#220). */
@@ -1615,7 +1682,7 @@ const wholeOrBlank = (value: FormDataEntryValue | null) =>
 
 /**
  * A number the API needs, from a form field: one that's blank or isn't whole goes as 0, which the API refuses with its
- * own words beside the field ("A social uses from 1 to 30 courts."). JSON has no NaN, and a null it can't bind says
+ * own words beside the field ("A round lasts from 5 to 180 minutes."). JSON has no NaN, and a null it can't bind says
  * nothing about which field.
  */
 const wholeForApi = (value: FormDataEntryValue | null) => {
@@ -1630,7 +1697,7 @@ const levelForApi = (value: FormDataEntryValue | null) => {
 };
 
 /**
- * What a week can set for itself (#15), from a Social's or a week's form: its times, courts and their names (#120),
+ * What a week can set for itself (#15), from a Social's or a week's form: its times, courts (#352),
  * format with the river's round-1 start (only for the river), and singles. Null if a value isn't one the form offers.
  */
 function weekSettingsFromForm(formData: FormData) {
@@ -1649,9 +1716,8 @@ function weekSettingsFromForm(formData: FormData) {
   return {
     startTime: hhmm(startTime),
     endTime: hhmm(endTime),
-    courts: wholeForApi(formData.get("courts")),
-    // One box a court, court 1's first; a blank one is a court with no name, which the API keeps as such.
-    courtNames: formData.getAll("courtNames").map((name) => (typeof name === "string" ? name : "")),
+    // The courts picked (#352), in the form's order, the top court first. The API refuses none, or one that isn't the Club's.
+    courtIds: formData.getAll("courtIds").filter(isId),
     format,
     // Only the river draws round 1 on its own: a start left from a format picked before is dropped.
     riverStart: river ? (riverStart as "ByLevel" | "AtRandom") : null,

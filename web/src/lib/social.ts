@@ -8,19 +8,53 @@ export type RiverStart = NonNullable<Schemas["RiverStart"]>;
 export type SocialSingles = Schemas["SocialSingles"];
 export type SocialGender = NonNullable<Schemas["PlayerGender"]>;
 export type SocialWeekStatus = Schemas["SocialSessionStatus"];
+export type CourtSurface = Schemas["CourtSurface"];
+/** A court a Social or a week picks (#352), the top court first: closed, for a Social, while it's disabled, and for a week, if it plays without it. */
+export type SocialCourt = Schemas["SocialCourt"];
+/** One of a Club's courts (#352), as its managers list them. */
+export type ClubCourt = Schemas["ClubCourt"];
 
-/** The API's limits (Social.NameMaxLength, MinCourts, MaxCourts, MinRoundMinutes, MaxRoundMinutes, SocialSession.NoteMaxLength). */
+/** The API's limits (Social.NameMaxLength, MaxCourts, MinRoundMinutes, MaxRoundMinutes, SocialSession.NoteMaxLength). */
 export const SOCIAL_LIMITS = {
   name: 200,
+  /** How many courts a Social, or a week, picks. */
   courts: { min: 1, max: 30 },
   roundMinutes: { min: 5, max: 180 },
   note: 500,
   /** A guest's name: Player.NameMaxLength. */
   guestName: 100,
   rating: { min: 1, max: 10_000 },
-  /** A court's name (#120): CourtNames.MaxLength, as long as a League Game's court. */
-  courtName: 50,
 } as const;
+
+/** A court's number at its Club (#352): Court.MinNumber to Court.MaxNumber. */
+export const COURT_NUMBERS = { min: 1, max: 99 } as const;
+
+/** What a court's surface can be (#352): a fixed list. */
+export const COURT_SURFACES: CourtSurface[] = ["Astro", "Acrylic"];
+
+/** "Court 6": a court by its number at the Club, as members say it (#352). */
+export const courtName = (number: number | string) => `Court ${Number(number)}`;
+
+/** "Court 6 · Astro · Lights": a court, with its surface and its lights if it has them (#352). */
+export const describeCourt = (court: { number: number | string; surface: CourtSurface; lights: boolean }) =>
+  [courtName(court.number), court.surface, ...(court.lights ? ["Lights"] : [])].join(" · ");
+
+/** The courts a week plays on (#352): those it picks that aren't closed, the top court first. */
+export const playingCourts = <Court extends { closed: boolean }>(courts: readonly Court[]) => courts.filter((court) => !court.closed);
+
+/** "Courts 6, 2 and 5", or "Court 6": the courts a week plays on, or a Social's usual ones, the top court first. */
+export function describeCourts(courts: readonly SocialCourt[]): string {
+  const numbers = playingCourts(courts).map((court) => String(Number(court.number)));
+  if (numbers.length === 0) return "No courts";
+  return numbers.length === 1 ? courtName(numbers[0]) : `Courts ${andList(numbers)}`;
+}
+
+/** "Court 6 is closed", or "Courts 6 and 2 are closed": a week's picks it plays without (#352), or null for none. */
+export function describeClosed(courts: readonly SocialCourt[]): string | null {
+  const numbers = courts.filter((court) => court.closed).map((court) => String(Number(court.number)));
+  if (numbers.length === 0) return null;
+  return numbers.length === 1 ? `${courtName(numbers[0])} is closed` : `Courts ${andList(numbers)} are closed`;
+}
 
 /** How the games are drawn (#16), with what each means, in the club-mate voice. */
 export const SOCIAL_FORMATS: { value: SocialFormat; label: string; rule: string }[] = [
@@ -97,29 +131,15 @@ export function roundsIn(startTime: string, endTime: string, roundMinutes: numbe
 
 export const courtCount = (courts: number | string) => `${Number(courts)} ${Number(courts) === 1 ? "court" : "courts"}`;
 
-/**
- * A court in the draw, as members read it (#120): the name its managers gave it for the week, or "Court 2" by its
- * number, which is by strength, court 1 the strongest, a singles court after the doubles.
- */
-export const courtLabel = (game: { court: number | string; courtName?: string | null }) => game.courtName || `Court ${Number(game.court)}`;
+/** A game whose week has fewer courts now than when it was drawn (#352) has none: its managers draw again. */
+export const NO_COURT = "No court now";
 
 /**
- * A week's or a Social's courts by name (#120), court 1's first, "Court 2" for one with no name: null when none has
- * one, so the courts are said as a number alone.
+ * A game's court, or a round's, as members read it (#352): "Court 6", by its number at the Club. The draw's court 1,
+ * the top court, is the week's first pick, and a singles court comes after the doubles.
  */
-export function namedCourts(courts: number | string, names: readonly string[] | undefined): string[] | null {
-  const count = Number(courts);
-  const shown = (names ?? []).slice(0, count);
-  return shown.some((name) => name.trim() !== "")
-    ? Array.from({ length: count }, (_, index) => courtLabel({ court: index + 1, courtName: shown[index] }))
-    : null;
-}
-
-/** "3", or "3: Astro 3, Court 2 and Clubhouse": a week's or a Social's courts, with their names if they have any. */
-export function describeCourts(courts: number | string, names: readonly string[] | undefined): string {
-  const named = namedCourts(courts, names);
-  return named ? `${Number(courts)}: ${andList(named)}` : String(Number(courts));
-}
+export const courtLabel = (game: { courtNumber?: number | string | null }) =>
+  game.courtNumber === null || game.courtNumber === undefined ? NO_COURT : courtName(game.courtNumber);
 
 /** A date in two parts, so the weekday has no comma after it, as the app writes days ("Friday 20 November"). */
 function sayDay(date: string, length: "long" | "short"): string {
@@ -454,6 +474,7 @@ const DRAW_REFUSED_TITLES: Record<DrawAction, string> = {
 const DRAW_REFUSALS: Record<DrawAction, Record<string, string>> = {
   make: {
     "too-few-to-draw": "There aren't enough in for a court yet, so there's nothing to draw.",
+    "no-courts": "This week has no court to play on, so there's nothing to draw. Pick one for it first.",
     "session-not-open": "This week isn't open yet, so there's nobody to draw.",
     "session-off": "This week's social is off, so there's no draw to make.",
     "session-started": "This week's social has started, so the draw can't be made again. You can still swap names.",
@@ -507,7 +528,7 @@ export type SocialPlace =
  * waiting the draw keeps a name the list's cut would leave waiting. Before it, the list's cut by the courts says it.
  */
 export function placeOf(
-  week: { list: SessionList; courts: number | string; draw: SocialDraw | null },
+  week: { list: SessionList; courts: readonly SocialCourt[]; draw: SocialDraw | null },
   player: { playerId: string; answer: SocialAnswer | null; rounds: readonly PlayerRound[] },
 ): SocialPlace {
   if (player.answer === "Maybe") return { kind: "maybe" };
@@ -520,7 +541,7 @@ export function placeOf(
     return line >= 0 ? { kind: "waiting", line: line + 1 } : { kind: "filling" };
   }
   if (list.playing.some((entry) => entry.playerId === player.playerId)) return { kind: "playing" };
-  const full = Number(list.doublesCourts) + Number(list.singlesCourts) >= Number(week.courts);
+  const full = Number(list.doublesCourts) + Number(list.singlesCourts) >= playingCourts(week.courts).length;
   const line = list.waiting.findIndex((entry) => entry.playerId === player.playerId);
   return full && line >= 0 ? { kind: "waiting", line: line + 1 } : { kind: "filling" };
 }

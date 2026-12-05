@@ -330,8 +330,8 @@ export function SocialDraw({
               <ol aria-label={`Round ${n}'s courts`} className="flex flex-wrap gap-2">
                 {round.games.map((game) => {
                   const court = Number(game.court);
-                  // By the name its managers gave it for the week, or "court 2" (#120).
-                  const heard = game.courtName || `court ${court}`;
+                  // By its number at the Club, "Court 6" (#352).
+                  const heard = courtLabel(game);
                   return (
                     <li
                       key={court}

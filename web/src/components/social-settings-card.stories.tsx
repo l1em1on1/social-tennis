@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, within } from "storybook/test";
 import { SocialSettingsCard } from "./social-settings-card";
+import { courtsOf } from "./social-story-data";
 
 const SOCIAL = {
   id: "00000000-0000-4000-8000-000000000052",
@@ -9,7 +10,7 @@ const SOCIAL = {
   startTime: "10:00:00",
   endTime: "12:00:00",
   roundMinutes: 20,
-  courts: 2,
+  courts: courtsOf(1, 2),
   format: "UpAndDownTheRiver" as const,
   riverStart: "ByLevel" as const,
   singles: "None" as const,

@@ -14,8 +14,8 @@ internal static class SocialList
 {
     /// <summary>
     /// The week's list as the caller sees it: by name, guests included, and with each name's Level, gender and Rating
-    /// for those who run the Social (<paramref name="details"/>). The places follow the week's courts and singles as
-    /// they are now.
+    /// for those who run the Social (<paramref name="details"/>). The places follow the courts the week plays on and its
+    /// singles as they are now.
     /// </summary>
     public static async Task<SocialSessionList> ReadAsync(
         TennisDbContext db, Social social, SocialWeek week, bool details, CancellationToken cancellationToken)
@@ -67,7 +67,7 @@ internal static class SocialList
         }
 
         var ins = Enumerable.Range(0, names.Count).Where(i => names[i].Answer == SocialAnswer.In).ToList();
-        var places = SocialPlaces.Of(week.Settings.Singles, week.Settings.Courts, [.. ins.Select(i => names[i].HappyToPlaySingles)]);
+        var places = SocialPlaces.Of(week.Settings.Singles, week.Courts.Count, [.. ins.Select(i => names[i].HappyToPlaySingles)]);
         return new SocialSessionList(
             [.. ins.Take(places.Playing).Select(Entry)],
             [.. ins.Skip(places.Playing).Select(Entry)],

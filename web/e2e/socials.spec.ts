@@ -4,6 +4,7 @@ import { expect, test } from "./support/chromatic";
 import type { Browser, Page, TestInfo } from "@playwright/test";
 import { asAdmin, logIn, personaEmail, uniqueName, userIdOf } from "./support/auth";
 import { expectNoSeriousA11yViolations } from "./support/axe";
+import { courtIdsOf, courtLabel } from "./support/courts";
 import { cspViolations, recordCspViolations } from "./support/csp";
 import { addClubPlayer } from "./support/league";
 
@@ -35,8 +36,15 @@ async function memberOf(testInfo: TestInfo, base: string): Promise<{ playerId: s
   return { playerId: added.playerId, name: added.name };
 }
 
-/** From Manage: creates a Social in the first Club, and lands on its page. Returns its id and its first week's date. */
-async function createSocial(page: Page, name: string): Promise<{ socialId: string; date: string }> {
+/**
+ * From Manage: creates a Social in the first Club, on its courts 1 and 2 or the `courts` named, as the form says them
+ * (#352), and lands on its page. Returns its id and its first week's date.
+ */
+async function createSocial(
+  page: Page,
+  name: string,
+  courts = [courtLabel(1), courtLabel(2)],
+): Promise<{ socialId: string; date: string }> {
   await mainNav(page).getByRole("link", { name: "Manage" }).click();
   await page.getByRole("link", { name: "New social" }).first().click();
   await expect(page.getByRole("heading", { name: "New social", level: 1 })).toBeVisible();
@@ -46,7 +54,7 @@ async function createSocial(page: Page, name: string): Promise<{ socialId: strin
   await page.getByLabel("Starts", { exact: true }).fill("19:00");
   await page.getByLabel("Ends", { exact: true }).fill("21:00");
   await page.getByLabel("Round (minutes)", { exact: true }).fill("30");
-  await page.getByLabel("Courts", { exact: true }).fill("2");
+  for (const court of courts) await page.getByRole("checkbox", { name: court, exact: true }).check();
   await page.getByRole("group", { name: "Singles" }).getByText("Allowed").click();
   await page.getByRole("button", { name: "Create social" }).click();
   await expect(page.getByRole("heading", { name, level: 1 })).toBeVisible();
@@ -111,10 +119,12 @@ async function adding(page: Page) {
 }
 
 /**
- * A Social of doubles only, full redraw, 19:00 to 21:00 in rounds of 30 minutes (four rounds), on `courts` courts,
- * created through the API by the suite's Admin, who runs every Social. Its first week is open from the start.
+ * A Social of doubles only, full redraw, 19:00 to 21:00 in rounds of 30 minutes (four rounds), on the suite's Club's
+ * first `courts` courts (#352), created through the API by the suite's Admin, who runs every Social. Its first week is
+ * open from the start.
  */
 async function socialOf(name: string, courts: number): Promise<{ socialId: string; date: string }> {
+  const courtIds = await courtIdsOf(...Array.from({ length: courts }, (_, index) => index + 1));
   const { id, firstDate } = (await (
     await asAdmin(`/clubs/${club()}/socials`, "POST", {
       name,
@@ -122,7 +132,7 @@ async function socialOf(name: string, courts: number): Promise<{ socialId: strin
       startTime: "19:00",
       endTime: "21:00",
       roundMinutes: 30,
-      courts,
+      courtIds,
       format: "FullRedraw",
       riverStart: null,
       singles: "None",
@@ -143,7 +153,7 @@ const namesInRound = (page: Page, round: number) =>
   page
     .getByRole("list", { name: `Round ${round}'s courts` })
     .getByRole("button")
-    .evaluateAll((buttons) => buttons.map((button) => (button.getAttribute("aria-label") ?? "").replace(/, round \d+, court \d+$/, "")));
+    .evaluateAll((buttons) => buttons.map((button) => (button.getAttribute("aria-label") ?? "").replace(/, round \d+, Court \d+$/, "")));
 
 test("a Club's manager makes someone a Social manager, who creates a Social, changes a week, and sorts its list of players and a guest (#15)", async ({
   page,
@@ -179,19 +189,20 @@ test("a Club's manager makes someone a Social manager, who creates a Social, cha
     await asAdmin(`/socials/${socialId}/sessions/${date}/list/players/${player.playerId}`, "PUT");
   }
 
-  // They change that week: one court, and a note.
+  // They change that week: one court, court 1, and a note.
   await page.getByRole("list", { name: "Weeks to come" }).getByRole("link").first().click();
   await expect(listed(page)).toHaveCount(3);
   await expect(page.getByText("Not enough in for a court yet: four make one.")).toBeVisible();
   await changeTheWeek(page);
   await page.getByRole("link", { name: "Change this week" }).click();
   await expect(page.getByRole("heading", { name: /^Change /, level: 1 })).toBeVisible();
-  // Exact: the week page's "Playing" section is named by a heading that says "courts" too.
-  await page.getByLabel("Courts", { exact: true }).fill("1");
-  await page.getByLabel("Note for this week (optional)").fill("Court 5 only this week.");
+  await expect(page.getByRole("checkbox", { name: courtLabel(1), exact: true })).toBeChecked();
+  await page.getByRole("checkbox", { name: courtLabel(2), exact: true }).uncheck();
+  await page.getByLabel("Note for this week (optional)").fill("Court 1 only this week.");
   await page.getByRole("button", { name: "Save this week" }).click();
   await expect(page.getByRole("status").filter({ hasText: "This week's changes are saved" })).toBeVisible();
-  await expect(page.getByText("Court 5 only this week.")).toBeVisible();
+  await expect(page.getByText("Court 1 only this week.")).toBeVisible();
+  await expect(page.getByText("Open · Court 1 · Full redraw")).toBeVisible();
 
   // They add a guest, then themselves, at the end, each from the sheet: one court takes four, so they wait.
   let sheet = await adding(page);
@@ -277,11 +288,11 @@ test("a Club's manager changes a Social, gives it to a Social manager who opens 
   await logIn(manager, testInfo, personaEmail(testInfo, "manager"));
   await createSocial(manager, social);
   await expect(manager.getByText("Run by the club's managers.")).toBeVisible();
-  // They change its settings: every week to come follows.
+  // They change its settings, a third court (#352): every week to come follows.
   await manager.getByRole("link", { name: "Change the settings" }).click();
   await expect(manager.getByRole("heading", { name: `Change ${social}`, level: 1 })).toBeVisible();
   await expect(manager.getByLabel("Day", { exact: true })).toHaveCount(0);
-  await manager.getByLabel("Courts", { exact: true }).fill("3");
+  await manager.getByRole("checkbox", { name: courtLabel(3), exact: true }).check();
   await manager.getByRole("button", { name: "Save the settings" }).click();
   await expect(manager.getByRole("status").filter({ hasText: "The weeks still to come follow the new settings" })).toBeVisible();
   await expect(manager.getByRole("list", { name: "Weeks to come" }).getByRole("link").first()).toContainText("3 courts");
@@ -385,8 +396,10 @@ test("members reply to a week: an In takes a place, a reply a limit refuses says
   test.slow();
   const social = uniqueName(testInfo, "Members Night");
 
-  // Through the API, as the suite's Admin, who runs every Social: one court of doubles, for levels 2 to 5. Its first
-  // week is open from the start. Three members are on its list already, as its manager would put them.
+  // Through the API, as the suite's Admin, who runs every Social: one court of doubles, the Club's court 1 (#352), for
+  // levels 2 to 5. Its first week is open from the start. Three members are on its list already, as its manager would
+  // put them.
+  const courtIds = await courtIdsOf(1);
   const { id: socialId, firstDate: date } = (await (
     await asAdmin(`/clubs/${club()}/socials`, "POST", {
       name: social,
@@ -394,7 +407,7 @@ test("members reply to a week: an In takes a place, a reply a limit refuses says
       startTime: "19:00",
       endTime: "21:00",
       roundMinutes: 30,
-      courts: 1,
+      courtIds,
       format: "FullRedraw",
       riverStart: null,
       singles: "None",
@@ -541,7 +554,7 @@ test("a Social manager makes the draw, swaps two names in a round, gives someone
   // Eve, waiting, takes a place for every round: tap her, then a name in the draw who isn't Ben. Whoever held it waits.
   const leaving = round1.find((name) => name !== ben.name)!;
   await page.getByRole("button", { name: `${eve.name}, not in the draw` }).click();
-  await page.getByRole("button", { name: `${leaving}, round 3, court 1` }).click();
+  await page.getByRole("button", { name: `${leaving}, round 3, Court 1` }).click();
   await expect(page.getByRole("status").filter({ hasText: `Done! ${eve.name} takes ${leaving}'s place, in every round.` })).toBeVisible();
   await expect(page.locator("[aria-busy=true]")).toHaveCount(0);
   await page.reload();
@@ -559,7 +572,7 @@ test("a Social manager makes the draw, swaps two names in a round, gives someone
   const fayEntry = week.list.waiting.find((entry) => entry.playerId === fay.playerId)!.id;
   await asAdmin(`/socials/${socialId}/sessions/${date}/list/${fayEntry}`, "DELETE");
   await page.getByRole("button", { name: `${fay.name}, not in the draw` }).click();
-  await page.getByRole("button", { name: `${given[0]}, round 1, court 1` }).click();
+  await page.getByRole("button", { name: `${given[0]}, round 1, Court 1` }).click();
   await expect(
     page
       .getByRole("alert")
@@ -589,7 +602,7 @@ test("a Social manager makes the draw, swaps two names in a round, gives someone
   await expectPhoneWidth(ben.page, "a week's page with its draw, as a member");
   // Home says where and when he starts.
   await mainNav(ben.page).getByRole("link", { name: "Home" }).click();
-  await expect(ben.page.getByRole("region", { name: "Your next social" })).toContainText("First up: court 1 at 19:00.");
+  await expect(ben.page.getByRole("region", { name: "Your next social" })).toContainText("First up: Court 1 at 19:00.");
   await ben.close();
 });
 
@@ -636,12 +649,12 @@ test("a week of eight is drawn, one drops out with nobody waiting, and the other
   await mainNav(rae.page).getByRole("link", { name: "Home" }).click();
   const next = rae.page.getByRole("region", { name: "Your next social" });
   await expect(next).toContainText("You're playing");
-  await expect(next).toContainText(/First up: court [12] at 19:00\./);
+  await expect(next).toContainText(/First up: Court [12] at 19:00\./);
 
   // Its manager sees the empty place highlighted in round 1, to swap if they like.
   await logIn(page, testInfo, personaEmail(testInfo, "manager"));
   await page.goto(`/manage/socials/${socialId}/weeks/${date}`);
-  await expect(page.getByRole("button", { name: /^Empty place: nobody's waiting, round 1, court [12]$/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Empty place: nobody's waiting, round 1, Court [12]$/ })).toBeVisible();
   await expect(page.getByText("7 playing")).toBeVisible();
   await expect(page.getByText("· in the draw, on 2 doubles courts, a place empty")).toBeVisible();
   await expect(page.getByRole("list", { name: "This week at a glance" })).toContainText("1 empty");
@@ -678,6 +691,7 @@ test("with Keep scores, a member puts a game's score in once the week starts, th
   const kim = await memberSignedIn(browser, testInfo, "Kim Scores", 3);
   const others = [];
   for (const base of ["Lee Two", "Mo Three", "Ned Four"]) others.push(await memberOf(testInfo, base));
+  const courtIds = await courtIdsOf(1);
   const now = londonNow();
   const start = now.minutes + 2;
   const { id: socialId, firstDate: date } = (await (
@@ -687,7 +701,7 @@ test("with Keep scores, a member puts a game's score in once the week starts, th
       startTime: hhmmOf(start),
       endTime: hhmmOf(start + 10),
       roundMinutes: 5,
-      courts: 1,
+      courtIds,
       format: "UpAndDownTheRiver",
       riverStart: "ByLevel",
       singles: "None",
@@ -759,12 +773,12 @@ test("with Keep scores, a member puts a game's score in once the week starts, th
   await kim.close();
 });
 
-test("its manager names a week's court, and the draw, a member's rounds and Home say it by name (#120)", async ({
+test("its manager picks a week's courts in its own order, and the draw, a member's rounds and Home say its top court by number (#352)", async ({
   page,
   browser,
 }, testInfo) => {
   test.slow();
-  const { socialId, date } = await socialOf(uniqueName(testInfo, "Named Night"), 1);
+  const { socialId, date } = await socialOf(uniqueName(testInfo, "Court Night"), 1);
   const gil = await memberSignedIn(browser, testInfo, "Gil Plays", 3);
   const others = [];
   for (const base of ["Hal Two", "Ivy Three", "Jon Four"]) others.push(await memberOf(testInfo, base));
@@ -772,35 +786,116 @@ test("its manager names a week's court, and the draw, a member's rounds and Home
     await asAdmin(`/socials/${socialId}/sessions/${date}/list/players/${player.playerId}`, "PUT");
   }
 
-  // The Club's manager names the week's one court on its form, for that week alone.
+  // The Club's manager picks the week's courts on its form, for that week alone: courts 3 and 7, which go in number
+  // order, then court 7 moved up to be the top court. Four play, so on court 7 alone.
   await logIn(page, testInfo, personaEmail(testInfo, "manager"));
   await page.goto(`/manage/socials/${socialId}/weeks/${date}/edit`);
-  await expect(page.getByRole("group", { name: "Court names (optional)" })).toBeVisible();
-  await page.getByLabel("Court 1", { exact: true }).fill("Astro 3");
+  const courts = page.getByRole("group", { name: "Courts", exact: true });
+  await courts.getByRole("checkbox", { name: courtLabel(1), exact: true }).uncheck();
+  await courts.getByRole("checkbox", { name: courtLabel(3), exact: true }).check();
+  await courts.getByRole("checkbox", { name: courtLabel(7), exact: true }).check();
+  // Each by its name alone: its up and down buttons are named, not worded.
+  const picked = courts.getByRole("list", { name: "Picked, the top court first" }).getByRole("listitem");
+  await expect(picked).toHaveText([courtLabel(3), courtLabel(7)]);
+  await courts.getByRole("button", { name: "Move Court 7 up" }).click();
+  await expect(picked).toHaveText([courtLabel(7), courtLabel(3)]);
+  await expect(courts.getByRole("button", { name: "Move Court 7 down" })).toBeFocused();
   await expectNoSeriousA11yViolations(page);
   await page.getByRole("button", { name: "Save this week" }).click();
   await expect(page.getByRole("status").filter({ hasText: "This week's changes are saved." })).toBeVisible();
-  // The week's settings, under "Change ⋯", say its courts by name.
+  // The week's line says its courts in order, and its settings, under "Change ⋯", each one.
+  await expect(page.getByText("Open · Courts 7 and 3 · Full redraw")).toBeVisible();
   await changeTheWeek(page);
-  await expect(page.getByText("1: Astro 3", { exact: true })).toBeVisible();
+  await expect(page.getByText(courtLabel(7), { exact: true })).toBeVisible();
 
-  // Drawn, its court has the name, on the managers' page and to a screen reader.
+  // Drawn, its court 1 is the top court, court 7, on the managers' page and to a screen reader.
   await page.getByRole("button", { name: "Make the draw" }).click();
-  await expect(page.getByRole("list", { name: "Round 1's courts" }).getByText("Astro 3", { exact: true })).toBeVisible();
-  await expect(page.getByRole("button", { name: `${gil.name}, round 1, Astro 3`, exact: true })).toBeVisible();
+  await expect(page.getByRole("list", { name: "Round 1's courts" }).getByText("Court 7", { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: `${gil.name}, round 1, Court 7`, exact: true })).toBeVisible();
 
-  // Gil reads it on his night's cards, the board's key, and on Home.
+  // Gil reads it on his night's cards, the board, and on Home.
   await gil.page.goto(`/socials/${socialId}/weeks/${date}`);
   await expect(
     gil.page
       .getByRole("list", { name: `${gil.name}'s night` })
       .getByRole("listitem")
       .first(),
-  ).toContainText("Astro 3");
-  await expect(gil.page.getByText("Numbers are courts: 1 is Astro 3.")).toBeVisible();
+  ).toContainText("Court 7");
+  await expect(
+    gil.page
+      .getByRole("table", { name: /^The board/ })
+      .getByRole("cell", { name: "Court 7" })
+      .first(),
+  ).toBeVisible();
+  await expect(gil.page.getByText("Numbers are courts.", { exact: true })).toBeVisible();
   await mainNav(gil.page).getByRole("link", { name: "Home" }).click();
-  await expect(gil.page.getByRole("region", { name: "Your next social" })).toContainText("First up: Astro 3 at 19:00.");
+  await expect(gil.page.getByRole("region", { name: "Your next social" })).toContainText("First up: Court 7 at 19:00.");
   await gil.close();
+});
+
+test("a Club's manager adds its courts on Manage, a Social picks them, and a court closed is played without, its week's managers told (#352)", async ({
+  page,
+}, testInfo) => {
+  test.slow();
+  // A Club of its own, so closing its court touches no other test's: "Zz", so the suite's Club stays the first listed.
+  const clubName = uniqueName(testInfo, "Zz Courtside Tennis Club");
+  const { id: clubId } = (await (await asAdmin("/clubs", "POST", { name: clubName })).json()) as { id: string };
+  const email = personaEmail(testInfo, "court-keeper");
+  await logIn(page, testInfo, email);
+  await asAdmin(`/clubs/${clubId}/managers/${await userIdOf(email)}`, "PUT");
+
+  // No courts yet: a new social's form says where they come from.
+  await page.goto("/manage");
+  await expect(page.getByRole("heading", { name: "Courts (0)", exact: true })).toBeVisible();
+  await page.getByRole("link", { name: "New social" }).first().click();
+  await expect(
+    page.getByText("This club has no courts yet. Its managers add them on Manage, and then you can pick them here."),
+  ).toBeVisible();
+
+  // They add court 4 on Manage. A second court 4 is refused: each has its own number.
+  await mainNav(page).getByRole("link", { name: "Manage" }).click();
+  await page.getByRole("button", { name: `Add a court to ${clubName}` }).click();
+  const adding = page.getByRole("dialog", { name: "Add a court", exact: true });
+  await adding.getByLabel("Number").fill("4");
+  await adding.getByLabel("Surface").selectOption("Acrylic");
+  await adding.getByRole("checkbox", { name: /^Lights/ }).check();
+  await expectNoSeriousA11yViolations(page);
+  await adding.getByRole("button", { name: "Add the court" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Got it! Court 4 is saved." })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Courts (1)", exact: true })).toContainText("Court 4 · Acrylic · Lights");
+  await page.getByRole("button", { name: `Add a court to ${clubName}` }).click();
+  await adding.getByLabel("Number").fill("4");
+  await adding.getByRole("button", { name: "Add the court" }).click();
+  await expect(page.getByText("The club has a court with that number already. Give it another.")).toBeVisible();
+  // Court 5 through the API, as its Admin would add it.
+  await asAdmin(`/clubs/${clubId}/courts`, "POST", { number: 5, surface: "Astro", lights: false });
+
+  // A Social picks both.
+  const { socialId, date } = await createSocial(page, uniqueName(testInfo, "Courtside Night"), [
+    "Court 4 · Acrylic · Lights",
+    "Court 5 · Astro",
+  ]);
+  await expect(page.getByText("Court 4 · Acrylic · Lights", { exact: true })).toBeVisible();
+
+  // Court 4 closes. It stays the Social's, and its week still to start plays without it: its managers are told, with
+  // the way to pick another.
+  await mainNav(page).getByRole("link", { name: "Manage" }).click();
+  await page.getByRole("button", { name: "Change Court 4" }).click();
+  const four = page.getByRole("dialog", { name: "Court 4", exact: true });
+  await expect(four.getByLabel("Number")).toHaveValue("4");
+  await four.getByRole("checkbox", { name: /^Closed/ }).check();
+  await four.getByRole("button", { name: "Save Court 4" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Got it! Court 4 is saved." })).toBeVisible();
+  // Marked closed: each court's form is in its sheet, so the one "Closed" seen is the badge.
+  const courts = page.getByRole("region", { name: "Courts (2)", exact: true });
+  await expect(courts.getByText("Closed", { exact: true }).filter({ visible: true })).toHaveCount(1);
+  await page.goto(`/manage/socials/${socialId}/weeks/${date}`);
+  await expect(page.getByText(/^Open · Court 5 · /)).toBeVisible();
+  await expect(page.getByRole("main")).toContainText("Court 4 is closed, so this week plays without it.");
+  await page.getByRole("link", { name: "Pick another court" }).click();
+  await expect(page.getByRole("checkbox", { name: /^Court 4 · Acrylic · Lights/ })).toBeChecked();
+  await expect(page.getByText(/^This week plays without a closed court/)).toBeVisible();
+  await expectNoSeriousA11yViolations(page);
 });
 
 test("its manager drags a name up the list by the name, by mouse and by finger, a swipe still scrolls, on a page reached by links, and it's saved, with nothing the page's policy blocks (#343, #347)", async ({

@@ -32,6 +32,12 @@ public static class UpdateSocial
             return SocialSchedule.Ended();
         }
 
+        // A court disabled since the Social picked it stays (#352), so it comes back when it's enabled.
+        if (SocialSchedule.CourtsRefused(request.CourtIds, schedule.Courts, schedule.Social.CourtIds) is { } refused)
+        {
+            return refused;
+        }
+
         // Both from the settings as they were: which weeks are open, and what those it can't reach had.
         var now = clock.GetUtcNow();
         schedule.KeepOpen(db, now);

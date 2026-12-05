@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useState } from "react";
+import { CourtPicker } from "@/components/court-picker";
 import { ChoiceGroup } from "@/components/ui/choice-group";
 import { Field, Input, controlClasses } from "@/components/ui/field";
 import { Select } from "@/components/ui/select";
@@ -15,6 +16,7 @@ import {
   SOCIAL_LIMITS,
   SOCIAL_SINGLES,
   roundsIn,
+  type ClubCourt,
   type RiverStart,
   type SocialFormat,
   type SocialGender,
@@ -28,9 +30,8 @@ const LEVELS = [1, 2, 3, 4, 5];
 export interface SocialWeekSettings {
   startTime: string;
   endTime: string;
-  courts: number | string;
-  /** The courts' names (#120), court 1's first: an empty one for a court with no name. */
-  courtNames?: string[];
+  /** The courts it picks (#352), the top court first. */
+  courts: readonly { id: string }[];
   format: SocialFormat;
   riverStart: RiverStart | null;
   singles: SocialSingles;
@@ -47,13 +48,18 @@ export interface SocialSettings extends SocialWeekSettings {
   keepScores: boolean;
 }
 
-type SocialFormProps =
+type SocialFormProps = {
+  /** The Club's courts (#352), in number order, to pick from. */
+  clubCourts: readonly ClubCourt[];
+} &
   /** A new Social for the Club. */
-  | { mode: "create"; clubId: string }
-  /** A Social's settings, changed for every week still to come. */
-  | { mode: "edit"; socialId: string; social: SocialSettings }
-  /** One week, changed for that week alone, with a note; `roundMinutes` is how long it must last at least. */
-  | { mode: "week"; socialId: string; date: string; week: SocialWeekSettings & { note: string | null }; roundMinutes: number };
+  (
+    | { mode: "create"; clubId: string }
+    /** A Social's settings, changed for every week still to come. */
+    | { mode: "edit"; socialId: string; social: SocialSettings }
+    /** One week, changed for that week alone, with a note; `roundMinutes` is how long it must last at least. */
+    | { mode: "week"; socialId: string; date: string; week: SocialWeekSettings & { note: string | null }; roundMinutes: number }
+  );
 
 const initialState: SocialFormState = { errors: {} };
 
@@ -64,7 +70,8 @@ const NEW_SOCIAL: SocialSettings = {
   startTime: "19:00",
   endTime: "21:00",
   roundMinutes: 30,
-  courts: 2,
+  // Picked by the manager from the Club's (#352).
+  courts: [],
   format: "FullRedraw",
   riverStart: null,
   singles: "None",
@@ -95,9 +102,7 @@ export function SocialForm(props: SocialFormProps) {
   const [startTime, setStartTime] = useState(hhmm(start.startTime));
   const [endTime, setEndTime] = useState(hhmm(start.endTime));
   const [roundMinutes, setRoundMinutes] = useState(String(Number(start.roundMinutes)));
-  const [courts, setCourts] = useState(String(Number(start.courts)));
-  // Kept for every court typed, so fewer courts and then more again gives the names back.
-  const [courtNames, setCourtNames] = useState<string[]>(start.courtNames ?? []);
+  const [courtIds, setCourtIds] = useState<string[]>(start.courts.map((court) => court.id));
   const [format, setFormat] = useState<SocialFormat>(start.format);
   const [riverStart, setRiverStart] = useState<RiverStart>(start.riverStart ?? "ByLevel");
   const [singles, setSingles] = useState<SocialSingles>(start.singles);
@@ -112,14 +117,12 @@ export function SocialForm(props: SocialFormProps) {
   const social = props.mode !== "week";
   const prefix = props.mode === "week" ? "week" : "social";
 
-  // What a week makes (#16): rounds are its length over the round's, and places courts × 4, or × 2 for singles only.
+  // What a week makes (#16): rounds are its length over the round's, and places the courts played on × 4, or × 2 for
+  // singles only: a closed court picked is played without (#352).
   const round = Number(roundMinutes);
   const rounds = roundsIn(startTime, endTime, round);
-  const places = Number(courts) * (singles === "Only" ? 2 : 4);
-  // A name for each court there is, as many as the API takes: none while the number isn't one yet.
-  const named = Number.isInteger(Number(courts)) ? Math.min(Math.max(Number(courts), 0), SOCIAL_LIMITS.courts.max) : 0;
-  const nameCourt = (index: number, name: string) =>
-    setCourtNames((names) => Array.from({ length: Math.max(names.length, index + 1) }, (_, i) => (i === index ? name : (names[i] ?? ""))));
+  const courts = courtIds.filter((courtId) => props.clubCourts.some((court) => court.id === courtId && !court.disabled)).length;
+  const places = courts * (singles === "Only" ? 2 : 4);
 
   return (
     <form action={formAction} className="flex flex-col gap-5">
@@ -192,83 +195,43 @@ export function SocialForm(props: SocialFormProps) {
         </Field>
       </div>
 
-      <div className="flex flex-col gap-4 sm:flex-row">
-        {social && (
-          <Field id="social-round" label="Round (minutes)" hint="How long each round of the draw lasts." error={error("roundMinutes")}>
-            {(control) => (
-              <Input
-                {...control}
-                name="roundMinutes"
-                type="number"
-                inputMode="numeric"
-                min={SOCIAL_LIMITS.roundMinutes.min}
-                max={SOCIAL_LIMITS.roundMinutes.max}
-                step={1}
-                required
-                value={roundMinutes}
-                onChange={(event) => setRoundMinutes(event.target.value)}
-                className="w-24"
-              />
-            )}
-          </Field>
-        )}
-        <Field
-          id={`${prefix}-courts`}
-          label="Courts"
-          hint={social ? "The usual number. You can change any week's, up to its start." : undefined}
-          error={error("courts")}
-        >
+      {social && (
+        <Field id="social-round" label="Round (minutes)" hint="How long each round of the draw lasts." error={error("roundMinutes")}>
           {(control) => (
             <Input
               {...control}
-              name="courts"
+              name="roundMinutes"
               type="number"
               inputMode="numeric"
-              min={SOCIAL_LIMITS.courts.min}
-              max={SOCIAL_LIMITS.courts.max}
+              min={SOCIAL_LIMITS.roundMinutes.min}
+              max={SOCIAL_LIMITS.roundMinutes.max}
               step={1}
               required
-              value={courts}
-              onChange={(event) => setCourts(event.target.value)}
+              value={roundMinutes}
+              onChange={(event) => setRoundMinutes(event.target.value)}
               className="w-24"
             />
           )}
         </Field>
-      </div>
-
-      {named > 0 && (
-        <fieldset className="flex flex-col gap-3" aria-describedby={`${prefix}-court-names-hint`}>
-          <legend className="mb-1.5 text-sm font-medium">Court names (optional)</legend>
-          <p id={`${prefix}-court-names-hint`} className="-mt-1.5 text-sm text-fg-muted">
-            {social
-              ? "Members see them in the draw. Court 1 is the top court, and a singles court comes after the doubles. You can change any week's."
-              : "Members see them in this week's draw. Court 1 is the top court, and a singles court comes after the doubles."}
-          </p>
-          <div className="grid gap-3 sm:grid-cols-2">
-            {Array.from({ length: named }, (_, index) => (
-              <Field key={index} id={`${prefix}-court-name-${index + 1}`} label={`Court ${index + 1}`}>
-                {(control) => (
-                  <Input
-                    {...control}
-                    name="courtNames"
-                    maxLength={SOCIAL_LIMITS.courtName}
-                    autoComplete="off"
-                    aria-invalid={error("courtNames") ? true : undefined}
-                    aria-describedby={error("courtNames") ? `${prefix}-court-names-error` : undefined}
-                    value={courtNames[index] ?? ""}
-                    onChange={(event) => nameCourt(index, event.target.value)}
-                  />
-                )}
-              </Field>
-            ))}
-          </div>
-          {error("courtNames") && (
-            <p id={`${prefix}-court-names-error`} className="text-sm font-medium text-danger">
-              {error("courtNames")}
-            </p>
-          )}
-        </fieldset>
       )}
+
+      <CourtPicker
+        id={`${prefix}-courts`}
+        courts={props.clubCourts}
+        picked={courtIds}
+        onChange={setCourtIds}
+        hint={
+          social
+            ? "Played in this order: the first is the top court, and a singles court comes after the doubles. You can change any week's, up to its start."
+            : "Played in this order: the first is the top court, and a singles court comes after the doubles."
+        }
+        closedNote={
+          social
+            ? "A closed court stays picked, and weeks still to start play without it until it's open again."
+            : "This week plays without a closed court, unless it's open again before the week starts. You can pick another."
+        }
+        error={error("courtIds")}
+      />
 
       <Field
         id={`${prefix}-format`}
@@ -398,10 +361,10 @@ export function SocialForm(props: SocialFormProps) {
         </div>
       )}
 
-      {rounds > 0 && Number(courts) > 0 && (
+      {rounds > 0 && courts > 0 && (
         <p className="rounded-md border border-border bg-surface-muted px-4 py-3 text-sm">
           <strong>{props.mode === "week" ? "This week:" : "Each week:"}</strong> {rounds} {rounds === 1 ? "round" : "rounds"} of {round}{" "}
-          minutes, on {Number(courts)} {Number(courts) === 1 ? "court" : "courts"}, for up to {places} players.
+          minutes, on {courts} {courts === 1 ? "court" : "courts"}, for up to {places} players.
         </p>
       )}
 

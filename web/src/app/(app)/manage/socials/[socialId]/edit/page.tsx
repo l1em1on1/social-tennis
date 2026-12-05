@@ -26,6 +26,11 @@ export default async function EditSocialPage({ params }: PageProps<"/manage/soci
   if (!social) {
     throw new Error(`GET /socials/${socialId} failed with ${response.status}`);
   }
+  // The Club's courts, to pick the Social's from (#352).
+  const { data: courtList } = await api.GET("/clubs/{clubId}/courts", { params: { path: { clubId: social.clubId } } });
+  if (!courtList) {
+    throw new Error(`GET /clubs/${social.clubId}/courts failed`);
+  }
 
   return (
     <PageColumn>
@@ -38,6 +43,7 @@ export default async function EditSocialPage({ params }: PageProps<"/manage/soci
       {/* Its settings only: the page's other facts (who runs it, its weeks) aren't the form's to send to the browser. */}
       <SocialForm
         mode="edit"
+        clubCourts={courtList.courts}
         socialId={social.id}
         social={{
           name: social.name,
@@ -46,7 +52,6 @@ export default async function EditSocialPage({ params }: PageProps<"/manage/soci
           endTime: social.endTime,
           roundMinutes: social.roundMinutes,
           courts: social.courts,
-          courtNames: social.courtNames,
           format: social.format,
           riverStart: social.riverStart,
           singles: social.singles,

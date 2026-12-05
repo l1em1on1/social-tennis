@@ -4,8 +4,9 @@ namespace SocialTennis.Api.Features.Socials.Contracts;
 
 /// <summary>One Social and its settings (#15): what its members see, and its manager changes.</summary>
 /// <param name="StartTime">A time of day in the Club's time zone (ADR-0016), as is <paramref name="EndTime"/>.</param>
-/// <param name="CourtNames">
-/// The usual names of its courts (#120), court 1's first: an empty one for a court with no name, and none for no names.
+/// <param name="Courts">
+/// Its usual courts (#352), the top court first: the draw's court 1. One disabled stays among them, closed, and its weeks
+/// still to start play without it until it's enabled again.
 /// </param>
 /// <param name="RiverStart">How round 1 is drawn, for up and down the river; null for the other formats.</param>
 /// <param name="MinLevel">Who it's for: the Level range, both ends or neither.</param>
@@ -28,8 +29,7 @@ public record GetSocialResponse(
     TimeOnly StartTime,
     TimeOnly EndTime,
     int RoundMinutes,
-    int Courts,
-    IReadOnlyList<string> CourtNames,
+    IReadOnlyList<SocialCourt> Courts,
     SocialFormat Format,
     RiverStart? RiverStart,
     SocialSingles Singles,

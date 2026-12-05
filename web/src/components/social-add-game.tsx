@@ -6,7 +6,7 @@ import { Select } from "@/components/ui/select";
 import { Sheet } from "@/components/ui/sheet";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { addSocialGame } from "@/lib/actions";
-import { courtLabel, type SocialDraw } from "@/lib/social";
+import { courtLabel, playingCourts, type SocialCourt, type SocialDraw } from "@/lib/social";
 
 /**
  * In the river, a game added with its score by picking its players (#16, PR 7): for scores put in after the night,
@@ -21,7 +21,7 @@ export function SocialAddGame({
   date,
   manage,
   draw,
-  courtNames,
+  courts: weekCourts,
   yours,
 }: {
   socialId: string;
@@ -29,8 +29,8 @@ export function SocialAddGame({
   /** From its managers' page: they add any game. */
   manage: boolean;
   draw: Pick<SocialDraw, "roundCount" | "doublesCourts" | "singlesCourts" | "places" | "rounds" | "placesVersion">;
-  /** The week's names for its courts (#120), court 1's first. */
-  courtNames: readonly string[];
+  /** The week's courts (#352), the top court first: the draw's court 1 is the first it plays on. */
+  courts: readonly SocialCourt[];
   /** The member's own Players, by id: the first in the draw starts on the first side. */
   yours: ReadonlySet<string>;
 }) {
@@ -40,6 +40,7 @@ export function SocialAddGame({
   const rounds = Number(draw.roundCount);
   const [round, setRound] = useState(Math.min(draw.rounds.length + 1, rounds));
   const [court, setCourt] = useState(1);
+  const playing = playingCourts(weekCourts);
   const pairs = doubles > 0 && court <= riverCourts;
   // Who held each place in the round picked: its own, once it has a score; the draw's now, otherwise. Its version goes
   // with the game, so a round whose holders change before it's sent is refused, not saved under someone else's name.
@@ -98,7 +99,7 @@ export function SocialAddGame({
               <Select {...control} name="court" value={court} onChange={(event) => setCourt(Number(event.target.value))}>
                 {Array.from({ length: courts }, (_, index) => (
                   <option key={index} value={index + 1}>
-                    {courtLabel({ court: index + 1, courtName: courtNames[index] })}
+                    {courtLabel({ courtNumber: playing[index]?.number ?? null })}
                     {index + 1 > riverCourts || doubles === 0 ? " · singles" : ""}
                   </option>
                 ))}

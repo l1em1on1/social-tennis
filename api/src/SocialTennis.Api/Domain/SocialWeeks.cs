@@ -1,20 +1,28 @@
 namespace SocialTennis.Api.Domain;
 
 /// <summary>A week's settings: the Social's, with whatever that week changed for itself.</summary>
-/// <param name="CourtNames">The names of its courts (#120): a value, so two settings compare by them.</param>
+/// <param name="Courts">The courts it picks (#352), the top court first: a value, so two settings compare by them.</param>
 public sealed record WeekSettings(
     TimeOnly StartTime,
     TimeOnly EndTime,
-    int Courts,
+    CourtPicks Courts,
     SocialFormat Format,
     RiverStart? RiverStart,
-    SocialSingles Singles,
-    CourtNames CourtNames);
+    SocialSingles Singles);
 
 /// <summary>One week of a Social, as it stands at a moment.</summary>
 /// <param name="RoundMinutes">The Social's round, or the one the week had when it started, if the Social has changed since.</param>
 /// <param name="KeepScores">The same, for whether its games take scores.</param>
 /// <param name="Changed">Its settings aren't the Social's as they are now.</param>
+/// <param name="Picks">
+/// The courts it picks (#352), the top court first, as its settings do, less any it was played without that have
+/// opened since (<see cref="SocialSession.PlayedWithout"/>).
+/// </param>
+/// <param name="Courts">
+/// The courts it's played on, the top court first: those it picks, less any disabled before it started. Its places and
+/// draw are cut by how many.
+/// </param>
+/// <param name="Closed">Those it picks that it plays without: disabled before it started, and still disabled.</param>
 public sealed record SocialWeek(
     DateOnly Date,
     WeekSettings Settings,
@@ -24,7 +32,10 @@ public sealed record SocialWeek(
     DateTimeOffset StartsAt,
     DateTimeOffset EndsAt,
     SocialSessionStatus Status,
-    bool Changed);
+    bool Changed,
+    IReadOnlyList<Guid> Picks,
+    IReadOnlyList<Guid> Courts,
+    IReadOnlyList<Guid> Closed);
 
 /// <summary>
 /// The weeks of one Social (#15, ADR-0038), worked out on read from its settings, the rows of the weeks with
@@ -41,6 +52,11 @@ public sealed record SocialWeek(
 /// week, with none before it, is open from the start. A manager can open any week early, and a week once open
 /// stays open until it starts (<see cref="KeepOpen"/>).</item>
 /// <item><b>A week's settings</b> are the Social's, except those it changed for itself.</item>
+/// <item><b>A week plays on the courts it picks</b>, less any disabled before it started (#352): one disabled while
+/// it's under way, or after it was played, stays. Enabling a court again brings it back to the weeks still to start;
+/// those that started while it was disabled are still played without it (<see cref="KeepCourts"/>). An id that
+/// isn't one of the Club's courts is left out here, the one place, so a week's courts, their count and its draw's
+/// numbers agree.</item>
 /// </list>
 /// </remarks>
 public sealed class SocialWeeks
@@ -48,12 +64,15 @@ public sealed class SocialWeeks
     private readonly Social social;
     private readonly Dictionary<DateOnly, SocialSession> rows;
     private readonly TimeZoneInfo zone;
+    private readonly IReadOnlyDictionary<Guid, Court> courts;
 
-    public SocialWeeks(Social social, IEnumerable<SocialSession> rows, string timeZone)
+    /// <param name="courts">The Club's courts by id, disabled ones among them.</param>
+    public SocialWeeks(Social social, IEnumerable<SocialSession> rows, string timeZone, IReadOnlyDictionary<Guid, Court> courts)
     {
         this.social = social;
         this.rows = rows.ToDictionary(r => r.Date);
         zone = TimeZoneInfo.FindSystemTimeZoneById(timeZone);
+        this.courts = courts;
     }
 
     /// <summary>Every week there is now, first first.</summary>
@@ -96,7 +115,10 @@ public sealed class SocialWeeks
             var round = row?.RoundMinutes ?? social.RoundMinutes;
             var scores = row?.KeepScores ?? social.KeepScores;
             var changed = settings != Own || round != social.RoundMinutes || scores != social.KeepScores;
-            weeks.Add(new SocialWeek(date, settings, round, scores, row?.Note, startsAt, endsAt, status, changed));
+            var picks = settings.Courts.Ids.Where(id => row?.PlayedWithout?.Contains(id) != true).ToList();
+            var closed = picks.Where(id => courts[id].DisabledAt < startsAt).ToList();
+            var playing = picks.Where(id => !closed.Contains(id)).ToList();
+            weeks.Add(new SocialWeek(date, settings, round, scores, row?.Note, startsAt, endsAt, status, changed, picks, playing, closed));
             if (status != SocialSessionStatus.Cancelled)
             {
                 before = endsAt;
@@ -160,8 +182,7 @@ public sealed class SocialWeeks
             var settings = week.Settings;
             row.StartTime = settings.StartTime;
             row.EndTime = settings.EndTime;
-            row.Courts = settings.Courts;
-            row.CourtNames = [.. settings.CourtNames.Names];
+            row.CourtIds = [.. settings.Courts.Ids];
             row.Format = settings.Format;
             row.RiverStart = settings.RiverStart;
             row.Singles = settings.Singles;
@@ -177,9 +198,28 @@ public sealed class SocialWeeks
     }
 
     /// <summary>
+    /// Before a disabled court is enabled again (#352): every week that started while it was disabled, and so was played
+    /// without it, is still played without it (<see cref="SocialSession.PlayedWithout"/>), so enabling it brings it back
+    /// only to the weeks still to start. Nothing else of the week changes: its picks, the other courts closed for it, and
+    /// whether it's a week of its own stay as they were.
+    /// </summary>
+    /// <returns>The rows this adds; those it changes are already tracked.</returns>
+    public IReadOnlyList<SocialSession> KeepCourts(DateTimeOffset now, Guid courtId)
+    {
+        var added = new List<SocialSession>();
+        foreach (var week in All(now).Where(w => w.StartsAt <= now && w.Closed.Contains(courtId)).ToList())
+        {
+            var row = RowFor(week.Date, added);
+            row.PlayedWithout = [.. row.PlayedWithout ?? [], courtId];
+        }
+
+        return added;
+    }
+
+    /// <summary>
     /// A week's own settings: only what differs from the Social's is kept, so what it's set back to follows the
-    /// Social again. The times go as a pair, and so do the format and its river start. Its court names are its own
-    /// when they differ from the Social's for the courts it has: names past them are none of its business.
+    /// Social again. The times go as a pair, and so do the format and its river start. Its courts are its own when
+    /// it picks others, or the same in another order.
     /// </summary>
     public static void SetOwn(SocialSession row, Social social, WeekSettings wanted)
     {
@@ -187,8 +227,7 @@ public sealed class SocialWeeks
         var ownTimes = (wanted.StartTime, wanted.EndTime) != (social.StartTime, social.EndTime);
         row.StartTime = ownTimes ? wanted.StartTime : null;
         row.EndTime = ownTimes ? wanted.EndTime : null;
-        row.Courts = wanted.Courts != social.Courts ? wanted.Courts : null;
-        row.CourtNames = wanted.CourtNames.SameFor(CourtNames.Of(social.CourtNames), wanted.Courts) ? null : [.. wanted.CourtNames.Names];
+        row.CourtIds = wanted.Courts != CourtPicks.Of(social.CourtIds) ? [.. wanted.Courts.Ids] : null;
         var ownDraw = (wanted.Format, river) != (social.Format, social.RiverStart);
         row.Format = ownDraw ? wanted.Format : null;
         row.RiverStart = ownDraw ? river : null;
@@ -197,7 +236,10 @@ public sealed class SocialWeeks
 
     /// <summary>The Social's own settings, which a week with nothing of its own has.</summary>
     private WeekSettings Own =>
-        new(social.StartTime, social.EndTime, social.Courts, social.Format, social.RiverStart, social.Singles, CourtNames.Of(social.CourtNames));
+        new(social.StartTime, social.EndTime, Known(social.CourtIds), social.Format, social.RiverStart, social.Singles);
+
+    /// <summary>These picks, less any id that isn't one of the Club's courts.</summary>
+    private CourtPicks Known(IEnumerable<Guid> ids) => CourtPicks.Of(ids.Where(courts.ContainsKey));
 
     private WeekSettings SettingsOf(SocialSession? row)
     {
@@ -210,11 +252,10 @@ public sealed class SocialWeeks
         return new WeekSettings(
             start,
             end,
-            row?.Courts ?? social.Courts,
+            Known(row?.CourtIds ?? social.CourtIds),
             format,
             river,
-            row?.Singles ?? social.Singles,
-            CourtNames.Of(row?.CourtNames ?? social.CourtNames));
+            row?.Singles ?? social.Singles);
     }
 
     private SocialSession RowFor(DateOnly date, List<SocialSession> added)

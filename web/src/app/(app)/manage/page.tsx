@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Link from "next/link";
+import { ClubCourts } from "@/components/club-courts";
 import { ClubSocials } from "@/components/club-socials";
 import { CopyField } from "@/components/copy-field";
 import { LevelRatingButton, LevelRatingSheet } from "@/components/level-rating-sheet";
@@ -50,6 +51,9 @@ const errors: Record<string, { title: string; description: string }> = {
     title: "That didn't save",
     description: "They're not in the club any more, so there's no level or rating to give them.",
   },
+  // A court's form (#352).
+  court: { title: "That court didn't save", description: "Give it a number from 1 to 99, and pick its surface from the list." },
+  "court-taken": { title: "That court didn't save", description: "The club has a court with that number already. Give it another." },
 };
 
 type ClubRole = components["schemas"]["ClubRoleSummary"];
@@ -186,7 +190,7 @@ function ClubManagers({ club }: { club: { id: string; roles: ClubRole[] } }) {
  * be typed. The API is the real gate: it refuses each call by role.
  */
 export default async function ManagePage({ searchParams }: PageProps<"/manage">) {
-  const [viewer, api, { error, invited, added, graded }] = await Promise.all([getViewer(), apiWithSession(), searchParams]);
+  const [viewer, api, { error, invited, added, graded, court }] = await Promise.all([getViewer(), apiWithSession(), searchParams]);
   const problem = typeof error === "string" ? errors[error] : undefined;
   if (!viewer.manages) {
     notFound();
@@ -214,18 +218,35 @@ export default async function ManagePage({ searchParams }: PageProps<"/manage">)
         if (!leagueList) {
           throw new Error(`GET /clubs/${club.id}/leagues failed`);
         }
-        return { ...club, leagues: leagueList.leagues, socials: socialList, members: [], invites: [], roles: [], joinCode: null };
+        return {
+          ...club,
+          leagues: leagueList.leagues,
+          socials: socialList,
+          members: [],
+          invites: [],
+          roles: [],
+          joinCode: null,
+          courts: [],
+        };
       }
-      const [{ data }, { data: leagueList }, { data: joinLink }, socialList] = await Promise.all([
+      const [{ data }, { data: leagueList }, { data: joinLink }, { data: courtList }, socialList] = await Promise.all([
         api.GET("/clubs/{clubId}/members", params),
         api.GET("/clubs/{clubId}/leagues", params),
         api.GET("/clubs/{clubId}/join-link", params),
+        api.GET("/clubs/{clubId}/courts", params),
         socials(),
       ]);
-      if (!data || !leagueList || !joinLink) {
-        throw new Error(`GET /clubs/${club.id}/members, /leagues or /join-link failed`);
+      if (!data || !leagueList || !joinLink || !courtList) {
+        throw new Error(`GET /clubs/${club.id}/members, /leagues, /join-link or /courts failed`);
       }
-      return { ...club, ...data, leagues: leagueList.leagues, socials: socialList, joinCode: joinLink.code ?? null };
+      return {
+        ...club,
+        ...data,
+        leagues: leagueList.leagues,
+        socials: socialList,
+        joinCode: joinLink.code ?? null,
+        courts: courtList.courts,
+      };
     }),
   );
 
@@ -242,6 +263,11 @@ export default async function ManagePage({ searchParams }: PageProps<"/manage">)
       {typeof graded === "string" && (
         <p role="status" className="rounded-md border border-border bg-surface-muted px-4 py-3 text-sm">
           Got it! <strong>{graded}</strong>&apos;s level and rating are saved.
+        </p>
+      )}
+      {typeof court === "string" && /^\d{1,2}$/.test(court) && (
+        <p role="status" className="rounded-md border border-border bg-surface-muted px-4 py-3 text-sm">
+          Got it! <strong>Court {Number(court)}</strong> is saved.
         </p>
       )}
       {typeof invited === "string" && (
@@ -278,6 +304,7 @@ export default async function ManagePage({ searchParams }: PageProps<"/manage">)
               <div className="flex flex-col gap-5">
                 <ClubLeagues club={club} />
                 <ClubSocials club={club} />
+                <ClubCourts club={club} />
 
                 {/* One shared link per Club (#222, ADR-0032): opening it lets someone ask to join, approved below. */}
                 <section aria-labelledby={`join-link-${club.id}`} className="flex flex-col gap-2">

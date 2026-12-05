@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { SocialWeekActions, weekChangeable, weekNow } from "@/components/social-week-actions";
 import { WeekDetails, WeekNote } from "@/components/social-week-card";
@@ -8,7 +9,17 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Icon } from "@/components/ui/icons";
 import type { components } from "@/lib/api/schema";
-import { WEEK_STATUS, courtCount, describeFormat, drawPlaces, roundsIn, waitingForDraw } from "@/lib/social";
+import {
+  WEEK_STATUS,
+  courtCount,
+  describeClosed,
+  describeCourts,
+  describeFormat,
+  drawPlaces,
+  playingCourts,
+  roundsIn,
+  waitingForDraw,
+} from "@/lib/social";
 
 type Week = components["schemas"]["GetSocialSessionResponse"];
 type Pill = { key: string; label: string; tone: BadgeTone; dashed?: boolean };
@@ -22,7 +33,11 @@ function pillsOf(week: Week): Pill[] {
   const rounds = roundsIn(week.startTime, week.endTime, Number(week.roundMinutes));
   const pills: Pill[] = [
     { key: "status", label: WEEK_STATUS[status].label, tone: WEEK_STATUS[status].tone },
-    { key: "courts", label: `${courtCount(week.courts)} · ${rounds} ${rounds === 1 ? "round" : "rounds"}`, tone: "court" },
+    {
+      key: "courts",
+      label: `${courtCount(playingCourts(week.courts).length)} · ${rounds} ${rounds === 1 ? "round" : "rounds"}`,
+      tone: "court",
+    },
   ];
   if (status === "Cancelled") {
     return [...pills, { key: "listed", label: `${list.playing.length + list.waiting.length} on the list`, tone: "neutral" }];
@@ -59,6 +74,8 @@ export function SocialWeekSummary({
   const heading = `week-${week.date}`;
   const panel = `week-change-${week.date}`;
   const changeable = weekChangeable(week.status, ended);
+  // A court closed before the week started (#352): its managers can pick another until it starts.
+  const closed = describeClosed(week.courts);
 
   return (
     <section aria-labelledby={heading} className="flex flex-col gap-3">
@@ -70,7 +87,7 @@ export function SocialWeekSummary({
                 This week
               </h2>
               <p className="font-semibold break-words">
-                {WEEK_STATUS[week.status].label} · {courtCount(week.courts)} · {describeFormat(week.format, week.riverStart)}
+                {WEEK_STATUS[week.status].label} · {describeCourts(week.courts)} · {describeFormat(week.format, week.riverStart)}
               </p>
             </div>
             <Button variant="secondary" aria-expanded={open} aria-controls={panel} onClick={() => setOpen(!open)} className="shrink-0 px-3">
@@ -79,6 +96,17 @@ export function SocialWeekSummary({
             </Button>
           </div>
           <p className="text-sm text-fg-muted">{weekNow(week.status, ended, week.draw !== null)}</p>
+          {closed && (
+            <p className="rounded-md border border-warning bg-warning-muted px-3 py-2 text-sm text-fg">
+              <strong>{closed}</strong>, so this week {week.status === "Ended" ? "was played" : "plays"} without{" "}
+              {week.courts.filter((court) => court.closed).length === 1 ? "it" : "them"}.{" "}
+              {changeable && (
+                <Link href={`/manage/socials/${socialId}/weeks/${week.date}/edit`} className="font-semibold underline">
+                  Pick another court
+                </Link>
+              )}
+            </p>
+          )}
           <div id={panel} hidden={!open} className="border-t border-border pt-4">
             <div className="flex flex-col gap-4">
               <WeekDetails week={week} />

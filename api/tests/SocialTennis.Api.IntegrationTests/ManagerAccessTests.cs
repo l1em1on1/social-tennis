@@ -61,6 +61,10 @@ public partial class ManagerAccessTests(ManagerAccessTests.Factory factory) : IC
         ["PUT /clubs/{clubId}/join-link"] = Policies.ClubManager,
         ["POST /clubs/{clubId}/join-link/reset"] = Policies.ClubManager,
         ["DELETE /clubs/{clubId}/join-link"] = Policies.ClubManager,
+        // Its courts (#352): its managers' to list and change, and seen by whoever sees its Socials, to pick a Social's.
+        ["GET /clubs/{clubId}/courts"] = Policies.SocialViewer,
+        ["POST /clubs/{clubId}/courts"] = Policies.ClubManager,
+        ["PUT /clubs/{clubId}/courts/{courtId}"] = Policies.ClubManager,
         ["GET /join-links/{code}"] = SignedIn,
         ["PUT /join-links/{code}/members/{playerId}"] = SignedIn,
 
@@ -276,6 +280,20 @@ public partial class ManagerAccessTests(ManagerAccessTests.Factory factory) : IC
 
     private static readonly int[] OneDivisionOfTwo = [2];
 
+    /// <summary>The Club's court 1, for a Social to pick: the factory's Club is every test's here, so the first adds it.</summary>
+    private static async Task<Guid> CourtOneAsync(HttpClient manager, Guid clubId)
+    {
+        var added = await manager.PostAsJsonAsync($"/clubs/{clubId}/courts", new { number = 1, surface = "Astro", lights = false });
+        if (added.StatusCode != HttpStatusCode.Conflict)
+        {
+            added.EnsureSuccessStatusCode();
+            return (await added.Content.ReadFromJsonAsync<AddClubCourtResponse>())!.Id;
+        }
+
+        var courts = await manager.GetFromJsonAsync<GetClubCourtsResponse>($"/clubs/{clubId}/courts");
+        return courts!.Courts.Single(c => c.Number == 1).Id;
+    }
+
     private sealed record World(Dictionary<string, HttpClient> Callers, Dictionary<string, string> Ids);
 
     /// <summary>A Club with a started League of two, and a caller of each kind.</summary>
@@ -284,6 +302,7 @@ public partial class ManagerAccessTests(ManagerAccessTests.Factory factory) : IC
         var admin = await factory.AdminClientAsync();
         var clubId = await factory.AClubIdAsync();
         var manager = await factory.CreateManagerClientAsync(clubId);
+        var courtId = await CourtOneAsync(manager, clubId);
         var elsewhere = await admin.PostAsJsonAsync("/clubs", new { name = $"Elsewhere {Guid.NewGuid():N}" });
         var elsewhereId = (await elsewhere.Content.ReadFromJsonAsync<CreateClubResponse>())!.Id;
         var (player, playerId) = await MemberAsync(manager, clubId, "Access One");
@@ -340,8 +359,8 @@ public partial class ManagerAccessTests(ManagerAccessTests.Factory factory) : IC
         var roleHolder = await LeftTheClubAsync(manager, clubId, "Role Holder", id => manager.PutAsync($"/clubs/{clubId}/league-managers/{id}", null));
         var socialRoleHolder = await LeftTheClubAsync(
             manager, clubId, "Social Holder", id => manager.PutAsync($"/clubs/{clubId}/social-managers/{id}", null));
-        var (socialsManager, socialId, firstDate) = await SocialManagerWhoLeftAsync(manager, clubId, "Social Boss");
-        var (othersSocialManager, _, _) = await SocialManagerWhoLeftAsync(manager, clubId, "Other Social Boss");
+        var (socialsManager, socialId, firstDate) = await SocialManagerWhoLeftAsync(manager, clubId, courtId, "Social Boss");
+        var (othersSocialManager, _, _) = await SocialManagerWhoLeftAsync(manager, clubId, courtId, "Other Social Boss");
 
         return new World(
             new Dictionary<string, HttpClient>
@@ -364,6 +383,7 @@ public partial class ManagerAccessTests(ManagerAccessTests.Factory factory) : IC
             new Dictionary<string, string>
             {
                 ["clubId"] = clubId.ToString(),
+                ["courtId"] = courtId.ToString(),
                 ["leagueId"] = leagueId.ToString(),
                 ["gameId"] = ladder.Divisions.Single().Games.Single().Id.ToString(),
                 ["playerId"] = playerId.ToString(),
@@ -376,7 +396,8 @@ public partial class ManagerAccessTests(ManagerAccessTests.Factory factory) : IC
     }
 
     /// <summary>A member made a Social manager, who creates a Social and then leaves the Club: the role still runs it (#15).</summary>
-    private async Task<(HttpClient Client, Guid SocialId, DateOnly FirstDate)> SocialManagerWhoLeftAsync(HttpClient manager, Guid clubId, string name)
+    private async Task<(HttpClient Client, Guid SocialId, DateOnly FirstDate)> SocialManagerWhoLeftAsync(
+        HttpClient manager, Guid clubId, Guid courtId, string name)
     {
         var (client, playerId) = await MemberAsync(manager, clubId, name);
         var me = (await client.GetFromJsonAsync<GetCurrentUserResponse>("/auth/me"))!;
@@ -388,7 +409,7 @@ public partial class ManagerAccessTests(ManagerAccessTests.Factory factory) : IC
             startTime = "19:00",
             endTime = "21:00",
             roundMinutes = 20,
-            courts = 3,
+            courtIds = new[] { courtId },
             format = "FullRedraw",
             singles = "None",
         });

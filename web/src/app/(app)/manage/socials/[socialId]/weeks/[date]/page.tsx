@@ -18,6 +18,7 @@ import {
   isDrawAction,
   isOver,
   isWeekDate,
+  playingCourts,
   scoreRefusal,
   scoredMessage,
   socialRefusal,
@@ -155,7 +156,7 @@ export default async function SocialWeekPage({ params, searchParams }: PageProps
                 .join()}
               socialId={socialId}
               date={week.date}
-              courts={Number(week.courts)}
+              courts={playingCourts(week.courts).length}
               singles={week.singles}
               ins={ins}
               maybes={list.maybes}

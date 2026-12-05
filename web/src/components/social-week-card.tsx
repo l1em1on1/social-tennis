@@ -1,11 +1,12 @@
+import { CourtList } from "@/components/court-list";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import type { components } from "@/lib/api/schema";
-import { WEEK_STATUS, describeCourts, describeFormat, describeSingles, roundsIn } from "@/lib/social";
+import { WEEK_STATUS, describeFormat, describeSingles, roundsIn } from "@/lib/social";
 import { hhmm } from "@/lib/times";
 
-/** A week, with its courts' names where the page has them (#120). */
-type Week = components["schemas"]["SocialSessionSummary"] & { courtNames?: string[] };
+/** A week, its courts each closed if it plays without it (#352). */
+type Week = components["schemas"]["SocialSessionSummary"];
 
 /**
  * A week's settings (#15): its times and rounds, courts, draw, singles and scores, and whether it changed any of the
@@ -21,7 +22,9 @@ export function WeekDetails({ week }: { week: Week }) {
           {hhmm(week.startTime)}–{hhmm(week.endTime)}, {rounds} {rounds === 1 ? "round" : "rounds"} of {Number(week.roundMinutes)} minutes
         </dd>
         <dt className="text-fg-muted">Courts</dt>
-        <dd>{describeCourts(week.courts, week.courtNames)}</dd>
+        <dd>
+          <CourtList courts={week.courts} />
+        </dd>
         <dt className="text-fg-muted">Draw</dt>
         <dd>{describeFormat(week.format, week.riverStart)}</dd>
         <dt className="text-fg-muted">Singles</dt>

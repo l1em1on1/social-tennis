@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect } from "storybook/test";
 import { SocialWeekCard } from "./social-week-card";
+import { courtsOf } from "./social-story-data";
 
 const meta = {
   title: "Socials/SocialWeekCard",
@@ -10,7 +11,7 @@ const meta = {
       date: "2026-11-26",
       startTime: "19:00:00",
       endTime: "21:00:00",
-      courts: 1,
+      courts: courtsOf(3),
       format: "FullRedraw",
       riverStart: null,
       singles: "Allowed",

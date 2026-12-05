@@ -16,7 +16,7 @@ namespace SocialTennis.Api.Features.Socials;
 /// </summary>
 public static class CreateSocial
 {
-    public static async Task<Results<Created<CreateSocialResponse>, NotFound>> HandleAsync(
+    public static async Task<Results<Created<CreateSocialResponse>, NotFound, ValidationProblem>> HandleAsync(
         Guid clubId,
         CreateSocialRequest request,
         ClaimsPrincipal user,
@@ -29,6 +29,12 @@ public static class CreateSocial
         if (timeZone is null)
         {
             return TypedResults.NotFound();
+        }
+
+        // Its courts are the Club's, and enabled (#352).
+        if (SocialSchedule.CourtsRefused(request.CourtIds, await SocialSchedule.CourtsAsync(db, clubId, cancellationToken), []) is { } refused)
+        {
+            return refused;
         }
 
         var now = clock.GetUtcNow();

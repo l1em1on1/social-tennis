@@ -157,6 +157,38 @@ namespace SocialTennis.Api.Migrations
                     b.ToTable("ClubRoles");
                 });
 
+            modelBuilder.Entity("SocialTennis.Api.Domain.Court", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ClubId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset?>("DisabledAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("Lights")
+                        .HasColumnType("boolean");
+
+                    b.Property<int>("Number")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Surface")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ClubId", "Number")
+                        .IsUnique();
+
+                    b.ToTable("Courts", t =>
+                        {
+                            t.HasCheckConstraint("CK_Courts_Number", "\"Number\" BETWEEN 1 AND 99");
+                        });
+                });
+
             modelBuilder.Entity("SocialTennis.Api.Domain.DefaultTime", b =>
                 {
                     b.Property<Guid>("PlayerId")
@@ -792,12 +824,9 @@ namespace SocialTennis.Api.Migrations
                     b.Property<Guid>("ClubId")
                         .HasColumnType("uuid");
 
-                    b.PrimitiveCollection<List<string>>("CourtNames")
+                    b.PrimitiveCollection<List<Guid>>("CourtIds")
                         .IsRequired()
-                        .HasColumnType("text[]");
-
-                    b.Property<int>("Courts")
-                        .HasColumnType("integer");
+                        .HasColumnType("uuid[]");
 
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
@@ -1090,11 +1119,8 @@ namespace SocialTennis.Api.Migrations
                     b.Property<DateTimeOffset?>("CancelledAt")
                         .HasColumnType("timestamp with time zone");
 
-                    b.PrimitiveCollection<List<string>>("CourtNames")
-                        .HasColumnType("text[]");
-
-                    b.Property<int?>("Courts")
-                        .HasColumnType("integer");
+                    b.PrimitiveCollection<List<Guid>>("CourtIds")
+                        .HasColumnType("uuid[]");
 
                     b.Property<TimeOnly?>("EndTime")
                         .HasColumnType("time without time zone");
@@ -1111,6 +1137,9 @@ namespace SocialTennis.Api.Migrations
 
                     b.Property<DateTimeOffset?>("OpenedAt")
                         .HasColumnType("timestamp with time zone");
+
+                    b.PrimitiveCollection<List<Guid>>("PlayedWithout")
+                        .HasColumnType("uuid[]");
 
                     b.Property<int?>("RiverStart")
                         .HasColumnType("integer");
@@ -1357,6 +1386,17 @@ namespace SocialTennis.Api.Migrations
                     b.Navigation("Club");
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("SocialTennis.Api.Domain.Court", b =>
+                {
+                    b.HasOne("SocialTennis.Api.Domain.Club", "Club")
+                        .WithMany()
+                        .HasForeignKey("ClubId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Club");
                 });
 
             modelBuilder.Entity("SocialTennis.Api.Domain.DefaultTime", b =>

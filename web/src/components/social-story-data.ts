@@ -10,6 +10,22 @@ type Schemas = components["schemas"];
 const id = (kind: string, n: number) => `00000000-0000-4000-8000-000000${kind}${String(n).padStart(4, "0")}`;
 
 export const CLUB_NIGHT_ID = id("51", 1);
+
+/** Riverside's courts (#352), as the mock API has them: court 6 is closed while it's resurfaced. */
+export const CLUB_COURTS: Schemas["ClubCourt"][] = [
+  { id: id("c7", 1), number: 1, surface: "Acrylic", lights: true, disabled: false },
+  { id: id("c7", 2), number: 2, surface: "Acrylic", lights: true, disabled: false },
+  { id: id("c7", 3), number: 3, surface: "Astro", lights: true, disabled: false },
+  { id: id("c7", 4), number: 4, surface: "Astro", lights: true, disabled: false },
+  { id: id("c7", 5), number: 5, surface: "Astro", lights: false, disabled: false },
+  { id: id("c7", 6), number: 6, surface: "Astro", lights: false, disabled: true },
+];
+
+/** Courts a Social or a week picks (#352), by their numbers, the top court first: each closed while it's disabled. */
+export const courtsOf = (...numbers: number[]): Schemas["SocialCourt"][] =>
+  numbers
+    .flatMap((n) => CLUB_COURTS.filter((court) => court.number === n))
+    .map(({ disabled, ...court }) => ({ ...court, closed: disabled }));
 export const FRIDAY_ID = id("51", 2);
 
 export const PLAYERS = {
@@ -61,9 +77,8 @@ export function weekOf(own: Partial<Schemas["GetSocialSessionResponse"]> = {}): 
     date: "2026-11-26",
     startTime: "19:00:00",
     endTime: "21:00:00",
-    courts: 1,
-    // No names unless a story gives them (#120): its courts are "Court 1", "Court 2".
-    courtNames: [],
+    // Club Night's courts are 3 and 4 (#352), and this week plays on court 3 alone.
+    courts: courtsOf(3),
     format: "FullRedraw",
     riverStart: null,
     singles: "Allowed",
@@ -87,7 +102,7 @@ export const FRIDAY_WEEK = weekOf({
   date: "2026-11-27",
   startTime: "10:00:00",
   endTime: "12:00:00",
-  courts: 2,
+  courts: courtsOf(1, 2),
   format: "UpAndDownTheRiver",
   riverStart: "ByLevel",
   singles: "None",
@@ -100,21 +115,27 @@ export const FRIDAY_WEEK = weekOf({
 });
 
 /**
- * A round's games, as places: each court, its name if it has one (#120), each side's places (one in singles, two in
- * doubles), and the games each side won, where the week keeps scores (PR 7).
+ * A round's games, as places: each court of the draw, each side's places (one in singles, two in doubles), and the
+ * games each side won, where the week keeps scores (PR 7).
  */
-type Games = { court: number; courtName?: string; singles?: boolean; side1: number[]; side2: number[]; score?: [number, number] }[];
+type Games = { court: number; singles?: boolean; side1: number[]; side2: number[]; score?: [number, number] }[];
 
 /**
  * A week's draw as the API answers it (#16): `holders` are its places' names, place 1 first (null for an empty one),
  * and each round's games name places. Each round starts a round's length after the one before. With `canScore`, the
- * caller may put in every game's score (PR 7).
+ * caller may put in every game's score (PR 7). `courts` are the numbers of the courts the week plays on (#352), the
+ * draw's court 1 first: a court of the draw past them has none now. Without them, a court's number is the draw's.
  */
 export function drawOf(
   holders: (Schemas["SocialListEntry"] | null)[],
   rounds: Games[],
   own: Partial<Schemas["SocialSessionDraw"]> = {},
-  { startTime = "19:00", roundMinutes = 30, canScore = false } = {},
+  {
+    startTime = "19:00",
+    roundMinutes = 30,
+    canScore = false,
+    courts,
+  }: { startTime?: string; roundMinutes?: number; canScore?: boolean; courts?: number[] } = {},
 ): Schemas["SocialSessionDraw"] {
   const placeOf = (n: number): Schemas["SocialGamePlace"] => {
     const holder = holders[n - 1];
@@ -142,7 +163,7 @@ export function drawOf(
       games: games.map((game) => ({
         id: id("90", (index + 1) * 100 + game.court),
         court: game.court,
-        courtName: game.courtName ?? null,
+        courtNumber: courts ? (courts[game.court - 1] ?? null) : game.court,
         singles: game.singles ?? false,
         side1: game.side1.map(placeOf),
         side2: game.side2.map(placeOf),
@@ -179,7 +200,7 @@ export function roundsIn(draw: Schemas["SocialSessionDraw"], playerId: string): 
             gameId: game.id,
             startTime: round.startTime,
             court: game.court,
-            courtName: game.courtName,
+            courtNumber: game.courtNumber,
             singles: game.singles,
             side: index + 1,
             partner,
@@ -207,6 +228,8 @@ export const CLUB_NIGHT_DRAW = drawOf(
     [{ court: 1, side1: [4, 3], side2: [1, 2] }],
     [{ court: 1, side1: [4, 2], side2: [1, 3] }],
   ],
+  {},
+  { courts: [3] },
 );
 
 /**
@@ -232,11 +255,14 @@ export const EMPTY_PLACE_DRAW = drawOf(
       { court: 2, side1: [7, 5], side2: [2, 8] },
     ],
   ],
+  {},
+  { courts: [3, 4] },
 );
 
 /**
- * A week drawn on two courts, four doubles and a singles court in turns among those who ticked it, then cut to one
- * court (#16): out of date, with Ella and Chris, on the singles court, waiting by the list now.
+ * A week drawn on its two courts, 3 and 6, four doubles and a singles court in turns among those who ticked it, then
+ * court 6 closed (#16, #352): out of date, the singles court with no court now, and Ella and Chris, on it, waiting by
+ * the list now.
  */
 export const OUT_OF_DATE_LIST: Schemas["SocialSessionList"] = {
   playing: [named(51, PLAYERS.jo), named(52, PLAYERS.nia, true), named(53, PLAYERS.alex), named(54, { guest: "Pat Visitor" })],
@@ -258,30 +284,39 @@ export const OUT_OF_DATE_DRAW = drawOf(
     ],
   ],
   { outOfDate: true, nowOut: OUT_OF_DATE_LIST.waiting },
+  { courts: [3] },
 );
 
+/** The out-of-date week's courts (#352): court 3, and court 6, closed since the draw was made. */
+export const OUT_OF_DATE_COURTS = courtsOf(3, 6);
+
 /**
- * Club Night on its two courts, which its managers named (#120): Astro 3, the top court, and Astro 4 for singles. Six
- * in, and Nia, Ella and Chris ticked singles, so Astro 4 is a singles court they take turns on.
+ * Club Night on its two courts (#352): court 3, the top court, and court 4 for singles. Six in, and Nia, Ella and
+ * Chris ticked singles, so court 4 is a singles court they take turns on.
  */
-export const NAMED_COURTS_LIST: Schemas["SocialSessionList"] = {
+export const CLUB_NIGHT_COURTS_LIST: Schemas["SocialSessionList"] = {
   playing: [...OUT_OF_DATE_LIST.playing, ...OUT_OF_DATE_LIST.waiting],
   waiting: [],
   maybes: [],
   doublesCourts: 1,
   singlesCourts: 1,
 };
-export const NAMED_COURTS = ["Astro 3", "Astro 4"];
-export const NAMED_COURTS_DRAW = drawOf(NAMED_COURTS_LIST.playing, [
+export const CLUB_NIGHT_COURTS = courtsOf(3, 4);
+export const CLUB_NIGHT_COURTS_DRAW = drawOf(
+  CLUB_NIGHT_COURTS_LIST.playing,
   [
-    { court: 1, courtName: "Astro 3", side1: [4, 3], side2: [1, 2] },
-    { court: 2, courtName: "Astro 4", singles: true, side1: [5], side2: [6] },
+    [
+      { court: 1, side1: [4, 3], side2: [1, 2] },
+      { court: 2, singles: true, side1: [5], side2: [6] },
+    ],
+    [
+      { court: 1, side1: [4, 6], side2: [1, 3] },
+      { court: 2, singles: true, side1: [2], side2: [5] },
+    ],
   ],
-  [
-    { court: 1, courtName: "Astro 3", side1: [4, 6], side2: [1, 3] },
-    { court: 2, courtName: "Astro 4", singles: true, side1: [2], side2: [5] },
-  ],
-]);
+  {},
+  { courts: [3, 4] },
+);
 
 /** Friday Mornings under way: the river by level, round 1 only of six, the rest from the scores (#16). */
 export const RIVER_LIST: Schemas["SocialSessionList"] = {
@@ -363,7 +398,7 @@ const socialOf = (week: Schemas["GetSocialSessionResponse"], own: Partial<Schema
   weekday: "Thursday",
   startTime: week.startTime,
   endTime: week.endTime,
-  courts: 2,
+  courts: courtsOf(3, 4),
   format: week.format,
   riverStart: week.riverStart,
   singles: week.singles,

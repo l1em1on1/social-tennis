@@ -25,12 +25,60 @@ public partial class SocialsTests(ClockedTestFactory factory) : IClassFixture<Cl
 
     private sealed record Person(HttpClient Client, Guid UserId, Guid PlayerId);
 
+    /// <summary>How many courts each Club here has (#352): 1 to 8, Astro and Acrylic by turns, the even ones with lights.</summary>
+    private const int ClubCourts = 8;
+
+    /// <summary>A Club with its courts, and a manager of it.</summary>
     private async Task<(Guid ClubId, HttpClient Manager)> ClubAsync()
     {
         var admin = await factory.AdminClientAsync();
         var created = await admin.PostAsJsonAsync("/clubs", new { name = $"Socials Club {Guid.NewGuid():N}" });
         var clubId = (await created.Content.ReadFromJsonAsync<CreateClubResponse>())!.Id;
-        return (clubId, await factory.CreateManagerClientAsync(clubId));
+        var manager = await factory.CreateManagerClientAsync(clubId);
+        for (var number = 1; number <= ClubCourts; number++)
+        {
+            var court = new { number, surface = number % 2 == 1 ? "Astro" : "Acrylic", lights = number % 2 == 0 };
+            (await manager.PostAsJsonAsync($"/clubs/{clubId}/courts", court)).EnsureSuccessStatusCode();
+        }
+
+        return (clubId, manager);
+    }
+
+    /// <summary>The Club's courts by number, as the caller sees them: none if they can't.</summary>
+    private static async Task<IReadOnlyList<ClubCourt>> CourtsOfAsync(HttpClient client, Guid clubId)
+    {
+        var response = await client.GetAsync($"/clubs/{clubId}/courts");
+        return response.IsSuccessStatusCode ? (await response.Content.ReadFromJsonAsync<GetClubCourtsResponse>())!.Courts : [];
+    }
+
+    /// <summary>The ids of the Club's courts with these numbers, in this order.</summary>
+    private static async Task<List<Guid>> CourtIdsAsync(HttpClient client, Guid clubId, params int[] numbers)
+    {
+        var courts = await CourtsOfAsync(client, clubId);
+        return [.. numbers.Select(n => courts.Single(c => c.Number == n).Id)];
+    }
+
+    /// <summary>
+    /// Settings as these tests write them, with a number of courts (<c>courts</c>), as the API takes them (#352): the ids
+    /// of the Club's first courts by number, as many as that. Settings with <c>courtIds</c> of their own go as they are.
+    /// </summary>
+    private static async Task<Dictionary<string, object?>> WithCourtIdsAsync(HttpClient client, Guid? clubId, Dictionary<string, object?> settings)
+    {
+        var body = new Dictionary<string, object?>(settings);
+        if (body.Remove("courts", out var courts) && courts is int count && !body.ContainsKey("courtIds"))
+        {
+            var club = clubId is { } id ? await CourtsOfAsync(client, id) : [];
+            body["courtIds"] = club.Take(count).Select(c => c.Id).ToList();
+        }
+
+        return body;
+    }
+
+    /// <summary>The Social's Club, as the caller sees it: none if they can't see the Social.</summary>
+    private static async Task<Guid?> ClubOfAsync(HttpClient client, Guid socialId)
+    {
+        var response = await client.GetAsync($"/socials/{socialId}");
+        return response.IsSuccessStatusCode ? (await response.Content.ReadFromJsonAsync<GetSocialResponse>())!.ClubId : null;
     }
 
     /// <summary>A member with a Player of that name, its gender as they give it, and the Level a Club manager gives it.</summary>
@@ -93,8 +141,8 @@ public partial class SocialsTests(ClockedTestFactory factory) : IClassFixture<Cl
         return changed;
     }
 
-    private static Task<HttpResponseMessage> CreateAsync(HttpClient client, Guid clubId, Dictionary<string, object?> settings) =>
-        client.PostAsJsonAsync($"/clubs/{clubId}/socials", settings);
+    private static async Task<HttpResponseMessage> CreateAsync(HttpClient client, Guid clubId, Dictionary<string, object?> settings) =>
+        await client.PostAsJsonAsync($"/clubs/{clubId}/socials", await WithCourtIdsAsync(client, clubId, settings));
 
     private static async Task<CreateSocialResponse> CreatedAsync(HttpClient client, Guid clubId, Dictionary<string, object?>? settings = null)
     {
@@ -106,11 +154,11 @@ public partial class SocialsTests(ClockedTestFactory factory) : IClassFixture<Cl
     private static async Task<GetSocialResponse> SocialAsync(HttpClient client, Guid socialId) =>
         (await client.GetFromJsonAsync<GetSocialResponse>($"/socials/{socialId}"))!;
 
-    private static Task<HttpResponseMessage> UpdateAsync(HttpClient client, Guid socialId, Dictionary<string, object?> settings)
+    private static async Task<HttpResponseMessage> UpdateAsync(HttpClient client, Guid socialId, Dictionary<string, object?> settings)
     {
-        var body = new Dictionary<string, object?>(settings);
+        var body = await WithCourtIdsAsync(client, await ClubOfAsync(client, socialId), settings);
         body.Remove("weekday");
-        return client.PutAsJsonAsync($"/socials/{socialId}", body);
+        return await client.PutAsJsonAsync($"/socials/{socialId}", body);
     }
 
     private static async Task<string?> ProblemTypeAsync(HttpResponseMessage response) =>
@@ -139,7 +187,7 @@ public partial class SocialsTests(ClockedTestFactory factory) : IClassFixture<Cl
         var social = await SocialAsync(manager, created.Id);
         Assert.Equal(
             ("Summer Social", Weekdays.Of(Today), new TimeOnly(19, 0), new TimeOnly(21, 0), 20, 3),
-            (social.Name, social.Weekday, social.StartTime, social.EndTime, social.RoundMinutes, social.Courts));
+            (social.Name, social.Weekday, social.StartTime, social.EndTime, social.RoundMinutes, social.Courts.Count));
         Assert.Equal((SocialFormat.FullRedraw, (RiverStart?)null, SocialSingles.None), (social.Format, social.RiverStart, social.Singles));
         Assert.Equal(((int?)null, (int?)null, (PlayerGender?)null, false), (social.MinLevel, social.MaxLevel, social.Gender, social.KeepScores));
         Assert.Null(social.EndedAt);
@@ -171,8 +219,7 @@ public partial class SocialsTests(ClockedTestFactory factory) : IClassFixture<Cl
         Assert.Equal(["startTime"], await ErrorKeysAsync(await CreateAsync(manager, clubId, With(Settings(), ("startTime", "19:00:30")))));
         Assert.Equal(["roundMinutes"], await ErrorKeysAsync(await CreateAsync(manager, clubId, With(Settings(), ("roundMinutes", 121)))));
         Assert.Equal(["roundMinutes"], await ErrorKeysAsync(await CreateAsync(manager, clubId, With(Settings(), ("roundMinutes", 4)))));
-        Assert.Equal(["courts"], await ErrorKeysAsync(await CreateAsync(manager, clubId, With(Settings(), ("courts", 0)))));
-        Assert.Equal(["courts"], await ErrorKeysAsync(await CreateAsync(manager, clubId, With(Settings(), ("courts", 31)))));
+        Assert.Equal(["courtIds"], await ErrorKeysAsync(await CreateAsync(manager, clubId, With(Settings(), ("courts", 0)))));
         Assert.Equal(["riverStart"], await ErrorKeysAsync(await CreateAsync(manager, clubId, With(Settings(), ("format", "UpAndDownTheRiver")))));
         Assert.Equal(["riverStart"], await ErrorKeysAsync(await CreateAsync(manager, clubId, With(Settings(), ("riverStart", "ByLevel")))));
         Assert.Equal(["minLevel"], await ErrorKeysAsync(await CreateAsync(manager, clubId, With(Settings(), ("minLevel", 3)))));

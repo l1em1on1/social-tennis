@@ -4,6 +4,7 @@ namespace SocialTennis.Api.Features.Socials.Contracts;
 
 /// <summary>One of a Club's Socials, in its list (#15): what it is, who it's for, and its next week.</summary>
 /// <param name="StartTime">A time of day in the Club's time zone (ADR-0016), as is <paramref name="EndTime"/>.</param>
+/// <param name="Courts">Its usual courts (#352), the top court first, each closed while it's disabled.</param>
 /// <param name="RiverStart">How round 1 is drawn, for up and down the river; null for the other formats.</param>
 /// <param name="MinLevel">Who it's for: the Level range, both ends or neither.</param>
 /// <param name="Gender">Who it's for: one gender, or null for anyone.</param>
@@ -16,7 +17,7 @@ public record ClubSocial(
     Weekday Weekday,
     TimeOnly StartTime,
     TimeOnly EndTime,
-    int Courts,
+    IReadOnlyList<SocialCourt> Courts,
     SocialFormat Format,
     RiverStart? RiverStart,
     SocialSingles Singles,

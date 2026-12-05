@@ -63,7 +63,7 @@ public static class GetSocialSession
         var list = await SocialList.ReadAsync(db, social, week, runs, cancellationToken);
         var caller = new SocialDrawing.Caller(runs, yours.Select(p => p.PlayerId).ToHashSet());
         var draw = await SocialDrawing.ReadAsync(db, socialId, week.Date, cancellationToken) is { } stored
-            ? SocialDrawing.View(stored, week, list, caller)
+            ? SocialDrawing.View(stored, week, schedule.Courts, list, caller)
             : null;
 
         return TypedResults.Ok(new GetSocialSessionResponse(
@@ -73,8 +73,7 @@ public static class GetSocialSession
             week.Date,
             settings.StartTime,
             settings.EndTime,
-            settings.Courts,
-            settings.CourtNames.Names,
+            SocialCourt.OfWeek(week, schedule.Courts),
             settings.Format,
             settings.RiverStart,
             settings.Singles,

@@ -1,4 +1,5 @@
 import { takeNewestMagicLink } from "./auth";
+import { SUITE_COURTS } from "./courts";
 
 /**
  * Compose already holds the runner back until both web builds and the api
@@ -58,21 +59,45 @@ async function ensureAClub() {
   const listed = await fetch(`${api}/clubs`, { headers: authorized });
   const { clubs } = (await listed.json()) as { clubs: { id: string }[] };
   process.env.E2E_ADMIN_SESSION = session.token;
-  if (clubs.length > 0) {
-    // The first Club listed: what a manager persona manages (see join.ts).
-    process.env.E2E_CLUB_ID = clubs[0].id;
-    return;
+  // The first Club listed: what a manager persona manages (see join.ts).
+  let clubId = clubs[0]?.id;
+  if (!clubId) {
+    const created = await fetch(`${api}/clubs`, {
+      method: "POST",
+      headers: authorized,
+      body: JSON.stringify({ name: "Riverside Tennis Club" }),
+    });
+    if (!created.ok) {
+      throw new Error(`Creating the suite's Club failed: HTTP ${created.status}. Is ${email} in the api's Auth__AdminEmails?`);
+    }
+    clubId = ((await created.json()) as { id: string }).id;
   }
+  process.env.E2E_CLUB_ID = clubId;
+  await ensureCourts(api, authorized, clubId);
+}
 
-  const created = await fetch(`${api}/clubs`, {
-    method: "POST",
-    headers: authorized,
-    body: JSON.stringify({ name: "Riverside Tennis Club" }),
-  });
-  if (!created.ok) {
-    throw new Error(`Creating the suite's Club failed: HTTP ${created.status}. Is ${email} in the api's Auth__AdminEmails?`);
+/**
+ * The suite's Club's courts (#352), for its Socials to pick: any missing is added, and any not as `SUITE_COURTS` says
+ * (closed, say, by a run stopped part way) is put back, since the database outlives a run.
+ */
+async function ensureCourts(api: string, headers: Record<string, string>, clubId: string) {
+  const listed = await fetch(`${api}/clubs/${clubId}/courts`, { headers });
+  if (!listed.ok) throw new Error(`Listing the suite's Club's courts failed: HTTP ${listed.status}`);
+  const { courts } = (await listed.json()) as {
+    courts: { id: string; number: number | string; surface: string; lights: boolean; disabled: boolean }[];
+  };
+  for (const court of SUITE_COURTS) {
+    const there = courts.find((each) => Number(each.number) === court.number);
+    if (there && there.surface === court.surface && there.lights === court.lights && !there.disabled) continue;
+    const saved = there
+      ? await fetch(`${api}/clubs/${clubId}/courts/${there.id}`, {
+          method: "PUT",
+          headers,
+          body: JSON.stringify({ ...court, disabled: false }),
+        })
+      : await fetch(`${api}/clubs/${clubId}/courts`, { method: "POST", headers, body: JSON.stringify(court) });
+    if (!saved.ok) throw new Error(`Giving the suite's Club its court ${court.number} failed: HTTP ${saved.status}`);
   }
-  process.env.E2E_CLUB_ID = ((await created.json()) as { id: string }).id;
 }
 
 export default async function globalSetup() {

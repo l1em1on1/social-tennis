@@ -1,3 +1,4 @@
+import { CourtList } from "@/components/court-list";
 import { Badge } from "@/components/ui/badge";
 import { ButtonLink } from "@/components/ui/button";
 import { ButtonRow } from "@/components/ui/button-stack";
@@ -7,7 +8,7 @@ import { SubmitButton } from "@/components/ui/submit-button";
 import { endSocial } from "@/lib/actions";
 import { formatDate } from "@/lib/league";
 import {
-  describeCourts,
+  type SocialCourt,
   describeFormat,
   describeSingles,
   describeWhen,
@@ -37,9 +38,8 @@ export function SocialSettingsCard({
     startTime: string;
     endTime: string;
     roundMinutes: number | string;
-    courts: number | string;
-    /** Their usual names (#120), court 1's first: an empty one for a court with no name. */
-    courtNames?: string[];
+    /** Its usual courts (#352), the top court first. */
+    courts: readonly SocialCourt[];
     format: SocialFormat;
     riverStart: RiverStart | null;
     singles: SocialSingles;
@@ -60,7 +60,9 @@ export function SocialSettingsCard({
         <dt className="text-fg-muted">Rounds</dt>
         <dd>{Number(social.roundMinutes)} minutes each</dd>
         <dt className="text-fg-muted">Courts</dt>
-        <dd>{describeCourts(social.courts, social.courtNames)}</dd>
+        <dd>
+          <CourtList courts={social.courts} />
+        </dd>
         <dt className="text-fg-muted">Draw</dt>
         <dd>{describeFormat(social.format, social.riverStart)}</dd>
         <dt className="text-fg-muted">Singles</dt>

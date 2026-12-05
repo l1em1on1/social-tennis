@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, within } from "storybook/test";
 import type { components } from "@/lib/api/schema";
 import { comingUp } from "@/lib/social";
+import { courtsOf } from "./social-story-data";
 import { SocialWeeks } from "./social-weeks";
 
 type Week = components["schemas"]["SocialSessionSummary"];
@@ -12,7 +13,7 @@ const week = (date: string, status: Week["status"], own: Partial<Week> = {}): We
   date,
   startTime: "19:00:00",
   endTime: "21:00:00",
-  courts: 2,
+  courts: courtsOf(3, 4),
   format: "FullRedraw",
   riverStart: null,
   singles: "Allowed",
@@ -31,7 +32,7 @@ const meta = {
     basePath: `/manage/socials/${SOCIAL_ID}`,
     title: "Weeks to come",
     weeks: [
-      week("2026-11-26", "Open", { courts: 1, changed: true, note: "Just court 3 this week." }),
+      week("2026-11-26", "Open", { courts: courtsOf(3), changed: true, note: "Just court 3 this week." }),
       week("2026-12-03", "Cancelled", { note: "Off for the club's Christmas party." }),
       week("2026-12-10", "Upcoming"),
       week("2026-12-17", "Upcoming"),

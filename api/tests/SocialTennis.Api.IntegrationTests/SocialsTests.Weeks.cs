@@ -32,8 +32,9 @@ public partial class SocialsTests
     private static async Task<GetSocialSessionsResponse> SessionsAsync(HttpClient client, Guid socialId, string query = "") =>
         (await client.GetFromJsonAsync<GetSocialSessionsResponse>($"/socials/{socialId}/sessions{query}"))!;
 
-    private static Task<HttpResponseMessage> EditWeekAsync(HttpClient client, Guid socialId, DateOnly date, Dictionary<string, object?> settings) =>
-        client.PutAsJsonAsync($"/socials/{socialId}/sessions/{Iso(date)}", settings);
+    private static async Task<HttpResponseMessage> EditWeekAsync(HttpClient client, Guid socialId, DateOnly date, Dictionary<string, object?> settings) =>
+        await client.PutAsJsonAsync(
+            $"/socials/{socialId}/sessions/{Iso(date)}", await WithCourtIdsAsync(client, await ClubOfAsync(client, socialId), settings));
 
     private static Task<HttpResponseMessage> CancelAsync(HttpClient client, Guid socialId, DateOnly date) =>
         client.PutAsync($"/socials/{socialId}/sessions/{Iso(date)}/cancelled", null);
@@ -166,12 +167,12 @@ public partial class SocialsTests
         var week = await SessionAsync(manager, created.Id, Week(1));
         Assert.Equal(
             (new TimeOnly(18, 30), new TimeOnly(20, 30), 5, SocialFormat.UpAndDownTheRiver, (RiverStart?)RiverStart.AtRandom, SocialSingles.Allowed),
-            (week.StartTime, week.EndTime, week.Courts, week.Format, week.RiverStart, week.Singles));
+            (week.StartTime, week.EndTime, week.Courts.Count, week.Format, week.RiverStart, week.Singles));
         Assert.Equal("Courts 5 to 9 tonight.\nBring a torch.", week.Note);
         Assert.True(week.Changed);
         Assert.True(week.CanManage);
         var next = await SessionAsync(manager, created.Id, Week(2));
-        Assert.Equal((new TimeOnly(19, 0), 3, false, (string?)null), (next.StartTime, next.Courts, next.Changed, next.Note));
+        Assert.Equal((new TimeOnly(19, 0), 3, false, (string?)null), (next.StartTime, next.Courts.Count, next.Changed, next.Note));
 
         // Set back to the Social's: it follows the Social again.
         (await EditWeekAsync(manager, created.Id, Week(1), WeekSettings())).EnsureSuccessStatusCode();
@@ -180,7 +181,7 @@ public partial class SocialsTests
 
         Assert.Equal(["endTime"], await ErrorKeysAsync(await EditWeekAsync(manager, created.Id, Week(1), With(WeekSettings(), ("endTime", "18:00")))));
         Assert.Equal(["riverStart"], await ErrorKeysAsync(await EditWeekAsync(manager, created.Id, Week(1), With(WeekSettings(), ("format", "UpAndDownTheRiver")))));
-        Assert.Equal(["courts"], await ErrorKeysAsync(await EditWeekAsync(manager, created.Id, Week(1), With(WeekSettings(), ("courts", 0)))));
+        Assert.Equal(["courtIds"], await ErrorKeysAsync(await EditWeekAsync(manager, created.Id, Week(1), With(WeekSettings(), ("courts", 0)))));
         Assert.Equal(["note"], await ErrorKeysAsync(await EditWeekAsync(manager, created.Id, Week(1), With(WeekSettings(), ("note", new string('x', 501))))));
         // At least one round of the Social's 20 minutes.
         Assert.Equal(["endTime"], await ErrorKeysAsync(await EditWeekAsync(manager, created.Id, Week(1), With(WeekSettings(), ("endTime", "19:15")))));
@@ -199,17 +200,17 @@ public partial class SocialsTests
         Assert.Equal(HttpStatusCode.NoContent, (await UpdateAsync(manager, created.Id, changed)).StatusCode);
 
         var social = await SocialAsync(manager, created.Id);
-        Assert.Equal(("Late Social", new TimeOnly(19, 30), 4), (social.Name, social.StartTime, social.Courts));
+        Assert.Equal(("Late Social", new TimeOnly(19, 30), 4), (social.Name, social.StartTime, social.Courts.Count));
         // Played before the change: as it was.
         var played = await SessionAsync(manager, created.Id, Week(0));
-        Assert.Equal((new TimeOnly(19, 0), new TimeOnly(21, 0), 3, true), (played.StartTime, played.EndTime, played.Courts, played.Changed));
+        Assert.Equal((new TimeOnly(19, 0), new TimeOnly(21, 0), 3, true), (played.StartTime, played.EndTime, played.Courts.Count, played.Changed));
         // Open, with nothing of its own: it follows.
         var open = await SessionAsync(manager, created.Id, Week(1));
-        Assert.Equal((new TimeOnly(19, 30), 4, false, SocialSessionStatus.Open), (open.StartTime, open.Courts, open.Changed, open.Status));
+        Assert.Equal((new TimeOnly(19, 30), 4, false, SocialSessionStatus.Open), (open.StartTime, open.Courts.Count, open.Changed, open.Status));
         // Its own courts stay, and the rest follows.
         var own = await SessionAsync(manager, created.Id, Week(2));
-        Assert.Equal((new TimeOnly(19, 30), new TimeOnly(21, 30), 5, true), (own.StartTime, own.EndTime, own.Courts, own.Changed));
-        Assert.Equal((new TimeOnly(19, 30), 4), ((await SessionAsync(manager, created.Id, Week(3))).StartTime, (await SessionAsync(manager, created.Id, Week(3))).Courts));
+        Assert.Equal((new TimeOnly(19, 30), new TimeOnly(21, 30), 5, true), (own.StartTime, own.EndTime, own.Courts.Count, own.Changed));
+        Assert.Equal((new TimeOnly(19, 30), 4), ((await SessionAsync(manager, created.Id, Week(3))).StartTime, (await SessionAsync(manager, created.Id, Week(3))).Courts.Count));
     }
 
     [Fact]
@@ -262,8 +263,8 @@ public partial class SocialsTests
 
         // A change to the Social leaves it as it started.
         (await UpdateAsync(manager, created.Id, With(Settings(), ("courts", 4)))).EnsureSuccessStatusCode();
-        Assert.Equal(3, (await SessionAsync(manager, created.Id, Week(0))).Courts);
-        Assert.Equal(4, (await SessionAsync(manager, created.Id, Week(1))).Courts);
+        Assert.Equal(3, (await SessionAsync(manager, created.Id, Week(0))).Courts.Count);
+        Assert.Equal(4, (await SessionAsync(manager, created.Id, Week(1))).Courts.Count);
     }
 
     [Fact]
