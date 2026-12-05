@@ -221,8 +221,10 @@ export function SocialListPlanner({
   const [picked, setPicked] = useState<string | null>(null);
   // The name to keep focus on once the list re-renders: one moved by a tap.
   const refocus = useRef<string | null>(null);
-  // A drag under way, so a click its pointerup may also send isn't taken for a second tap.
+  // A drag under way, or just dropped, so a click its pointerup may also send isn't taken for a second tap.
   const dragging = useRef(false);
+  // Drags so far: a drop's settling lets go only if no other drag has started since.
+  const drags = useRef(0);
   // How far the drag under way has taken its pointer from where it started, at most.
   const travel = useRef(0);
   const cancelButton = useRef<HTMLButtonElement>(null);
@@ -377,6 +379,7 @@ export function SocialListPlanner({
           sensors={SENSORS}
           plugins={plugins}
           onDragStart={() => {
+            drags.current += 1;
             dragging.current = true;
             travel.current = 0;
           }}
@@ -393,10 +396,17 @@ export function SocialListPlanner({
           // there (#349 review). A drag that moves someone lets a pick go; one given up, its name put back where it
           // started, does nothing, and a pick stays.
           onDragEnd={(event) => {
-            // Once any click its pointerup sends has gone by.
-            setTimeout(() => {
-              dragging.current = false;
-            });
+            // A click its pointerup sends comes before the drop, or after it: Chrome sends a held touch's some 20ms
+            // after, when a timeout of 0 has long run, and it would unpick what the slow tap picked. So a drag lasts
+            // until the next click's handlers have run, or 300ms if no click comes.
+            const drag = drags.current;
+            const settle = () => {
+              window.removeEventListener("click", afterClick, true);
+              if (drags.current === drag) dragging.current = false;
+            };
+            const afterClick = () => setTimeout(settle);
+            window.addEventListener("click", afterClick, true);
+            setTimeout(settle, 300);
             if (event.canceled) return;
             const { source } = event.operation;
             if (!isSortable(source)) return;
