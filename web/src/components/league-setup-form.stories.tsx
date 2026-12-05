@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect } from "storybook/test";
+import { scriptApi } from "@/lib/api/__mocks__/scripted";
 import { LeagueSetupForm } from "./league-setup-form";
 
 const meta = {
@@ -15,6 +16,18 @@ export const Empty: Story = {};
 
 /** The API refused it: the messages sit next to the fields they name, with a summary on top. */
 export const Refused: Story = {
+  beforeEach: () =>
+    scriptApi({
+      "POST /clubs/{clubId}/leagues": {
+        status: 400,
+        body: {
+          errors: {
+            name: ["A League in this Club already has that name."],
+            endDate: ["The League must end after it starts."],
+          },
+        },
+      },
+    }),
   play: async ({ canvas, userEvent }) => {
     await userEvent.type(canvas.getByLabelText("Name"), "Winter Ladder");
     // The browser's own check needs every required field before the action runs.
