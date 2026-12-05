@@ -1028,6 +1028,9 @@ test("a Manager moves a Team to another Division mid-Stage, not a withdrawn one,
     settled: { notPlayed: 1 },
   });
   const [al, bea, cy, di, em] = moving.players;
+  // The one marked not played must be Di v Em: on any other, the #219 check below would pass and prove nothing.
+  const voided = moving.games.filter((game) => game.settled === "not played");
+  expect(voided.map((game) => game.sides.map((side) => side[0].players[0].name))).toEqual([[di.name, em.name]]);
   const leaguePage = moving.managePage;
 
   // Em moves up: the bottom of Division 1, playing Al and Bea.
