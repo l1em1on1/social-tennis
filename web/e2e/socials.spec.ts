@@ -2,7 +2,9 @@
 // from the fixed data (manager-pages.spec.ts, #234). `test` is e2e/support/chromatic.ts's all the same.
 import { expect, test } from "./support/chromatic";
 import type { Browser, Page, TestInfo } from "@playwright/test";
-import { asAdmin, logIn, personaEmail, uniqueName, userIdOf } from "./support/auth";
+import type { components } from "../src/lib/api/schema";
+import { asAdmin } from "./support/api";
+import { logIn, personaEmail, uniqueName, userIdOf } from "./support/auth";
 import { expectNoSeriousA11yViolations } from "./support/axe";
 import { courtIdsOf, courtLabel } from "./support/courts";
 import { cspViolations, recordCspViolations } from "./support/csp";
@@ -13,6 +15,8 @@ test.use({ disableAutoSnapshot: true });
 
 const mainNav = (page: Page) => page.getByRole("navigation", { name: "Main" });
 const club = () => process.env.E2E_CLUB_ID!;
+/** The suite's Club, as a route's path parameters. */
+const inTheClub = () => ({ path: { clubId: club() } });
 
 /** No sideways scroll at the 360px phone width (#225). Soft, so one run names every page that is too wide. */
 async function expectPhoneWidth(page: Page, where: string) {
@@ -25,14 +29,17 @@ async function expectPhoneWidth(page: Page, where: string) {
  * starts long after the test has finished, so no change to it is refused for a start gone by.
  */
 const weekdayAhead = () =>
-  new Date(Date.now() + 3 * 86_400_000).toLocaleDateString("en-GB", { weekday: "long", timeZone: "Europe/London" });
+  new Date(Date.now() + 3 * 86_400_000).toLocaleDateString("en-GB", { weekday: "long", timeZone: "Europe/London" }) as Weekday;
+
+/** A day of the week as the API names it, and as en-GB writes it in full: "Monday". */
+type Weekday = components["schemas"]["Weekday"];
 
 /** A member added to the suite's Club through the API, as its Admin would: their Player's id. */
 async function memberOf(testInfo: TestInfo, base: string): Promise<{ playerId: string; name: string }> {
   const name = uniqueName(testInfo, base);
-  const added = (await (
-    await asAdmin(`/clubs/${club()}/players`, "POST", { name, email: personaEmail(testInfo, "social-player") })
-  ).json()) as { playerId: string; name: string };
+  const added = (
+    await asAdmin().POST("/clubs/{clubId}/players", { params: inTheClub(), body: { name, email: personaEmail(testInfo, "social-player") } })
+  ).data!;
   return { playerId: added.playerId, name: added.name };
 }
 
@@ -79,8 +86,9 @@ async function memberSignedIn(
 ): Promise<{ page: Page; name: string; playerId: string; close: () => Promise<void> }> {
   const email = personaEmail(testInfo, "social-member");
   const name = uniqueName(testInfo, base);
-  const { playerId } = (await (await asAdmin(`/clubs/${club()}/players`, "POST", { name, email })).json()) as { playerId: string };
-  if (level !== null) await asAdmin(`/clubs/${club()}/members/${playerId}/level`, "PUT", { level });
+  const { playerId } = (await asAdmin().POST("/clubs/{clubId}/players", { params: inTheClub(), body: { name, email } })).data!;
+  if (level !== null)
+    await asAdmin().PUT("/clubs/{clubId}/members/{playerId}/level", { params: { path: { clubId: club(), playerId } }, body: { level } });
   const context = await browser.newContext();
   const page = await context.newPage();
   await logIn(page, testInfo, email);
@@ -125,23 +133,26 @@ async function adding(page: Page) {
  */
 async function socialOf(name: string, courts: number): Promise<{ socialId: string; date: string }> {
   const courtIds = await courtIdsOf(...Array.from({ length: courts }, (_, index) => index + 1));
-  const { id, firstDate } = (await (
-    await asAdmin(`/clubs/${club()}/socials`, "POST", {
-      name,
-      weekday: weekdayAhead(),
-      startTime: "19:00",
-      endTime: "21:00",
-      roundMinutes: 30,
-      courtIds,
-      format: "FullRedraw",
-      riverStart: null,
-      singles: "None",
-      minLevel: null,
-      maxLevel: null,
-      gender: null,
-      keepScores: false,
+  const { id, firstDate } = (
+    await asAdmin().POST("/clubs/{clubId}/socials", {
+      params: inTheClub(),
+      body: {
+        name,
+        weekday: weekdayAhead(),
+        startTime: "19:00",
+        endTime: "21:00",
+        roundMinutes: 30,
+        courtIds,
+        format: "FullRedraw",
+        riverStart: null,
+        singles: "None",
+        minLevel: null,
+        maxLevel: null,
+        gender: null,
+        keepScores: false,
+      },
     })
-  ).json()) as { id: string; firstDate: string };
+  ).data!;
   return { socialId: id, date: firstDate };
 }
 
@@ -186,7 +197,9 @@ test("a Club's manager makes someone a Social manager, who creates a Social, cha
   // Three members reply In, put on the list through the API as the League specs put Players in Leagues.
   const players = [await memberOf(testInfo, "Ann Early"), await memberOf(testInfo, "Ben Middle"), await memberOf(testInfo, "Cat Late")];
   for (const player of players) {
-    await asAdmin(`/socials/${socialId}/sessions/${date}/list/players/${player.playerId}`, "PUT");
+    await asAdmin().PUT("/socials/{socialId}/sessions/{date}/list/players/{playerId}", {
+      params: { path: { socialId, date, playerId: player.playerId } },
+    });
   }
 
   // They change that week: one court, court 1, and a note.
@@ -236,7 +249,9 @@ test("a Club's manager makes someone a Social manager, who creates a Social, cha
   await expect(waitingOn(page)).toHaveText([new RegExp(guest)]);
 
   // A list changed under them: the move isn't saved, and the page says so with the list as it is.
-  await asAdmin(`/socials/${socialId}/sessions/${date}/list/players/${(await memberOf(testInfo, "Dee Sudden")).playerId}`, "PUT");
+  await asAdmin().PUT("/socials/{socialId}/sessions/{date}/list/players/{playerId}", {
+    params: { path: { socialId, date, playerId: (await memberOf(testInfo, "Dee Sudden")).playerId } },
+  });
   await tapToMove(page, guest, runner);
   // Not the router's own announcer, which is an alert too.
   await expect(
@@ -278,9 +293,9 @@ test("a Club's manager changes a Social, gives it to a Social manager who opens 
   const email = personaEmail(testInfo, "socials-given");
   const runner = uniqueName(testInfo, "Gil Given");
   const social = uniqueName(testInfo, "Sunday Social");
-  await asAdmin(`/clubs/${club()}/players`, "POST", { name: runner, email });
+  await asAdmin().POST("/clubs/{clubId}/players", { params: inTheClub(), body: { name: runner, email } });
   await logIn(page, testInfo, email);
-  await asAdmin(`/clubs/${club()}/social-managers/${await userIdOf(email)}`, "PUT");
+  await asAdmin().PUT("/clubs/{clubId}/social-managers/{userId}", { params: { path: { clubId: club(), userId: await userIdOf(email) } } });
 
   // The Club's manager creates a Social, which only the Club's managers run, then gives it to them.
   const managerContext = await browser.newContext();
@@ -298,14 +313,14 @@ test("a Club's manager changes a Social, gives it to a Social manager who opens 
   await expect(manager.getByRole("list", { name: "Weeks to come" }).getByRole("link").first()).toContainText("3 courts");
 
   // Their role is taken meanwhile: giving it to them is refused, and the page says why.
-  const runnerId = await userIdOf(email);
-  await asAdmin(`/clubs/${club()}/social-managers/${runnerId}`, "DELETE");
+  const runnerRole = { params: { path: { clubId: club(), userId: await userIdOf(email) } } };
+  await asAdmin().DELETE("/clubs/{clubId}/social-managers/{userId}", runnerRole);
   await manager.getByLabel("Give this social to").selectOption({ label: `${runner} (${email})` });
   await manager.getByRole("button", { name: "Give them the social" }).click();
   const refused = manager.getByRole("alert").filter({ hasText: "They aren't a social manager here any more" });
   await expect(refused).toBeVisible();
   // Once they have it again, giving it works, and the refusal no longer shows (#331 review round 1).
-  await asAdmin(`/clubs/${club()}/social-managers/${runnerId}`, "PUT");
+  await asAdmin().PUT("/clubs/{clubId}/social-managers/{userId}", runnerRole);
   await manager.reload();
   await manager.getByLabel("Give this social to").selectOption({ label: `${runner} (${email})` });
   await manager.getByRole("button", { name: "Give them the social" }).click();
@@ -363,12 +378,19 @@ test("a Social's manager gives it to another Social manager to run beside them, 
   const helper = uniqueName(testInfo, "Hugo Helper");
   const member = uniqueName(testInfo, "Mae Member");
   const social = uniqueName(testInfo, "Shared Social");
-  await asAdmin(`/clubs/${club()}/players`, "POST", { name: owner, email: ownerEmail });
-  await asAdmin(`/clubs/${club()}/players`, "POST", { name: helper, email: helperEmail });
-  await asAdmin(`/clubs/${club()}/players`, "POST", { name: member, email: personaEmail(testInfo, "social-member") });
+  await asAdmin().POST("/clubs/{clubId}/players", { params: inTheClub(), body: { name: owner, email: ownerEmail } });
+  await asAdmin().POST("/clubs/{clubId}/players", { params: inTheClub(), body: { name: helper, email: helperEmail } });
+  await asAdmin().POST("/clubs/{clubId}/players", {
+    params: inTheClub(),
+    body: { name: member, email: personaEmail(testInfo, "social-member") },
+  });
   await logIn(page, testInfo, ownerEmail);
-  await asAdmin(`/clubs/${club()}/social-managers/${await userIdOf(ownerEmail)}`, "PUT");
-  await asAdmin(`/clubs/${club()}/social-managers/${await userIdOf(helperEmail)}`, "PUT");
+  await asAdmin().PUT("/clubs/{clubId}/social-managers/{userId}", {
+    params: { path: { clubId: club(), userId: await userIdOf(ownerEmail) } },
+  });
+  await asAdmin().PUT("/clubs/{clubId}/social-managers/{userId}", {
+    params: { path: { clubId: club(), userId: await userIdOf(helperEmail) } },
+  });
   await page.reload();
 
   // Its own manager offers the club's social managers alone, by name, and has no cross on their own row.
@@ -400,25 +422,30 @@ test("members reply to a week: an In takes a place, a reply a limit refuses says
   // levels 2 to 5. Its first week is open from the start. Three members are on its list already, as its manager would
   // put them.
   const courtIds = await courtIdsOf(1);
-  const { id: socialId, firstDate: date } = (await (
-    await asAdmin(`/clubs/${club()}/socials`, "POST", {
-      name: social,
-      weekday: weekdayAhead(),
-      startTime: "19:00",
-      endTime: "21:00",
-      roundMinutes: 30,
-      courtIds,
-      format: "FullRedraw",
-      riverStart: null,
-      singles: "None",
-      minLevel: 2,
-      maxLevel: 5,
-      gender: null,
-      keepScores: false,
+  const { id: socialId, firstDate: date } = (
+    await asAdmin().POST("/clubs/{clubId}/socials", {
+      params: inTheClub(),
+      body: {
+        name: social,
+        weekday: weekdayAhead(),
+        startTime: "19:00",
+        endTime: "21:00",
+        roundMinutes: 30,
+        courtIds,
+        format: "FullRedraw",
+        riverStart: null,
+        singles: "None",
+        minLevel: 2,
+        maxLevel: 5,
+        gender: null,
+        keepScores: false,
+      },
     })
-  ).json()) as { id: string; firstDate: string };
+  ).data!;
   for (const base of ["Ann Early", "Ben Middle", "Cat Late"]) {
-    await asAdmin(`/socials/${socialId}/sessions/${date}/list/players/${(await memberOf(testInfo, base)).playerId}`, "PUT");
+    await asAdmin().PUT("/socials/{socialId}/sessions/{date}/list/players/{playerId}", {
+      params: { path: { socialId, date, playerId: (await memberOf(testInfo, base)).playerId } },
+    });
   }
   const weekPath = `/socials/${socialId}/weeks/${date}`;
   const reply = (member: { page: Page; name: string }) => member.page.getByRole("region", { name: member.name });
@@ -443,7 +470,10 @@ test("members reply to a week: an In takes a place, a reply a limit refuses says
   // whose reply didn't save and who the Social is for, with nothing to tap.
   const eve = await memberSignedIn(browser, testInfo, "Eve Unsure", 3);
   await eve.page.goto(weekPath);
-  await asAdmin(`/clubs/${club()}/members/${eve.playerId}/level`, "PUT", { level: 1 });
+  await asAdmin().PUT("/clubs/{clubId}/members/{playerId}/level", {
+    params: { path: { clubId: club(), playerId: eve.playerId } },
+    body: { level: 1 },
+  });
   await reply(eve).getByRole("button", { name: "Maybe", exact: true }).click();
   const refused = eve.page.getByRole("alert").filter({ hasText: `${eve.name}'s reply didn't save` });
   await expect(refused).toContainText("This social is for other levels.");
@@ -452,7 +482,10 @@ test("members reply to a week: an In takes a place, a reply a limit refuses says
   await expectNoSeriousA11yViolations(eve.page);
 
   // Given her level back, she's a Maybe: shown, never given a place, and the refusal goes.
-  await asAdmin(`/clubs/${club()}/members/${eve.playerId}/level`, "PUT", { level: 3 });
+  await asAdmin().PUT("/clubs/{clubId}/members/{playerId}/level", {
+    params: { path: { clubId: club(), playerId: eve.playerId } },
+    body: { level: 3 },
+  });
   await eve.page.reload();
   await reply(eve).getByRole("button", { name: "Maybe", exact: true }).click();
   await expect(eve.page.getByRole("status").filter({ hasText: `Got it! ${eve.name} is a maybe.` })).toBeVisible();
@@ -503,11 +536,11 @@ test("a Social manager makes the draw, swaps two names in a round, gives someone
 
   // A Social manager runs it, given the role and the Social by the suite's Admin.
   const email = personaEmail(testInfo, "socials-drawer");
-  await asAdmin(`/clubs/${club()}/players`, "POST", { name: uniqueName(testInfo, "Dot Drawer"), email });
+  await asAdmin().POST("/clubs/{clubId}/players", { params: inTheClub(), body: { name: uniqueName(testInfo, "Dot Drawer"), email } });
   await logIn(page, testInfo, email);
   const runnerId = await userIdOf(email);
-  await asAdmin(`/clubs/${club()}/social-managers/${runnerId}`, "PUT");
-  await asAdmin(`/socials/${socialId}/managers/${runnerId}`, "PUT");
+  await asAdmin().PUT("/clubs/{clubId}/social-managers/{userId}", { params: { path: { clubId: club(), userId: runnerId } } });
+  await asAdmin().PUT("/socials/{socialId}/managers/{userId}", { params: { path: { socialId, userId: runnerId } } });
 
   // Six on the list, as its manager would put them: four play on its one court, and Eve and Fay wait. Ben, second,
   // reads his rounds.
@@ -523,7 +556,9 @@ test("a Social manager makes the draw, swaps two names in a round, gives someone
     fay,
   ];
   for (const player of onTheList) {
-    await asAdmin(`/socials/${socialId}/sessions/${date}/list/players/${player.playerId}`, "PUT");
+    await asAdmin().PUT("/socials/{socialId}/sessions/{date}/list/players/{playerId}", {
+      params: { path: { socialId, date, playerId: player.playerId } },
+    });
   }
 
   // They make the draw, from the top of the list: four rounds on the one court, each name a toggle.
@@ -566,11 +601,9 @@ test("a Social manager makes the draw, swaps two names in a round, gives someone
   await expect(waitingOn(page)).toHaveText([new RegExp(leaving), new RegExp(fay.name)]);
 
   // Things move while they're looking: Fay is taken off, so giving her a place is refused, and the page says why.
-  const week = (await (await asAdmin(`/socials/${socialId}/sessions/${date}`)).json()) as {
-    list: { waiting: { id: string; playerId: string | null }[] };
-  };
+  const week = (await asAdmin().GET("/socials/{socialId}/sessions/{date}", { params: { path: { socialId, date } } })).data!;
   const fayEntry = week.list.waiting.find((entry) => entry.playerId === fay.playerId)!.id;
-  await asAdmin(`/socials/${socialId}/sessions/${date}/list/${fayEntry}`, "DELETE");
+  await asAdmin().DELETE("/socials/{socialId}/sessions/{date}/list/{entryId}", { params: { path: { socialId, date, entryId: fayEntry } } });
   await page.getByRole("button", { name: `${fay.name}, not in the draw` }).click();
   await page.getByRole("button", { name: `${given[0]}, round 1, Court 1` }).click();
   await expect(
@@ -622,9 +655,11 @@ test("a week of eight is drawn, one drops out with nobody waiting, and the other
   for (const base of ["Abe One", "Bea Three", "Cy Four", "Di Five", "Ed Seven", "Flo Eight"]) others.push(await memberOf(testInfo, base));
   const onTheList = [others[0], quin, others[1], others[2], others[3], rae, others[4], others[5]];
   for (const player of onTheList) {
-    await asAdmin(`/socials/${socialId}/sessions/${date}/list/players/${player.playerId}`, "PUT");
+    await asAdmin().PUT("/socials/{socialId}/sessions/{date}/list/players/{playerId}", {
+      params: { path: { socialId, date, playerId: player.playerId } },
+    });
   }
-  await asAdmin(`/socials/${socialId}/sessions/${date}/draw`, "PUT");
+  await asAdmin().PUT("/socials/{socialId}/sessions/{date}/draw", { params: { path: { socialId, date } } });
 
   // Quin drops out, with nobody waiting to take the place.
   await quin.page.goto(weekPath);
@@ -664,7 +699,7 @@ test("a week of eight is drawn, one drops out with nobody waiting, and the other
 });
 
 /** The time where the Club is, now: its weekday, and minutes into the day. */
-function londonNow(): { weekday: string; minutes: number } {
+function londonNow(): { weekday: Weekday; minutes: number } {
   const parts = new Intl.DateTimeFormat("en-GB", {
     timeZone: "Europe/London",
     weekday: "long",
@@ -673,7 +708,7 @@ function londonNow(): { weekday: string; minutes: number } {
     hourCycle: "h23",
   }).formatToParts(new Date());
   const part = (type: string) => parts.find((each) => each.type === type)!.value;
-  return { weekday: part("weekday"), minutes: Number(part("hour")) * 60 + Number(part("minute")) };
+  return { weekday: part("weekday") as Weekday, minutes: Number(part("hour")) * 60 + Number(part("minute")) };
 }
 
 const hhmmOf = (minutes: number) => `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
@@ -694,29 +729,35 @@ test("with Keep scores, a member puts a game's score in once the week starts, th
   const courtIds = await courtIdsOf(1);
   const now = londonNow();
   const start = now.minutes + 2;
-  const { id: socialId, firstDate: date } = (await (
-    await asAdmin(`/clubs/${club()}/socials`, "POST", {
-      name: uniqueName(testInfo, "Score Night"),
-      weekday: now.weekday,
-      startTime: hhmmOf(start),
-      endTime: hhmmOf(start + 10),
-      roundMinutes: 5,
-      courtIds,
-      format: "UpAndDownTheRiver",
-      riverStart: "ByLevel",
-      singles: "None",
-      minLevel: null,
-      maxLevel: null,
-      gender: null,
-      keepScores: true,
+  const { id: socialId, firstDate: date } = (
+    await asAdmin().POST("/clubs/{clubId}/socials", {
+      params: inTheClub(),
+      body: {
+        name: uniqueName(testInfo, "Score Night"),
+        weekday: now.weekday,
+        startTime: hhmmOf(start),
+        endTime: hhmmOf(start + 10),
+        roundMinutes: 5,
+        courtIds,
+        format: "UpAndDownTheRiver",
+        riverStart: "ByLevel",
+        singles: "None",
+        minLevel: null,
+        maxLevel: null,
+        gender: null,
+        keepScores: true,
+      },
     })
-  ).json()) as { id: string; firstDate: string };
+  ).data!;
 
   // On its list, and its Admin makes the draw, before the start.
   for (const player of [kim, ...others]) {
-    await asAdmin(`/socials/${socialId}/sessions/${date}/list/players/${player.playerId}`, "PUT");
+    await asAdmin().PUT("/socials/{socialId}/sessions/{date}/list/players/{playerId}", {
+      params: { path: { socialId, date, playerId: player.playerId } },
+    });
   }
-  expect((await asAdmin(`/socials/${socialId}/sessions/${date}/draw`, "PUT")).status, "the draw, made before the start").toBe(204);
+  const { response: drawn } = await asAdmin().PUT("/socials/{socialId}/sessions/{date}/draw", { params: { path: { socialId, date } } });
+  expect(drawn.status, "the draw, made before the start").toBe(204);
 
   // Before the start there's nothing to score.
   await kim.page.goto(`/socials/${socialId}/weeks/${date}`);
@@ -724,7 +765,7 @@ test("with Keep scores, a member puts a game's score in once the week starts, th
   await expect(night).toHaveCount(1);
   await expect(kim.page.getByRole("button", { name: /^Put the score in/ })).toHaveCount(0);
   await expect
-    .poll(async () => ((await (await asAdmin(`/socials/${socialId}/sessions/${date}`)).json()) as { status: string }).status, {
+    .poll(async () => (await asAdmin().GET("/socials/{socialId}/sessions/{date}", { params: { path: { socialId, date } } })).data!.status, {
       timeout: 200_000,
       intervals: [5_000],
     })
@@ -783,7 +824,9 @@ test("its manager picks a week's courts in its own order, and the draw, a member
   const others = [];
   for (const base of ["Hal Two", "Ivy Three", "Jon Four"]) others.push(await memberOf(testInfo, base));
   for (const player of [gil, ...others]) {
-    await asAdmin(`/socials/${socialId}/sessions/${date}/list/players/${player.playerId}`, "PUT");
+    await asAdmin().PUT("/socials/{socialId}/sessions/{date}/list/players/{playerId}", {
+      params: { path: { socialId, date, playerId: player.playerId } },
+    });
   }
 
   // The Club's manager picks the week's courts on its form, for that week alone: courts 3 and 7, which go in number
@@ -839,10 +882,10 @@ test("a Club's manager adds its courts on Manage, a Social picks them, and a cou
   test.slow();
   // A Club of its own, so closing its court touches no other test's: "Zz", so the suite's Club stays the first listed.
   const clubName = uniqueName(testInfo, "Zz Courtside Tennis Club");
-  const { id: clubId } = (await (await asAdmin("/clubs", "POST", { name: clubName })).json()) as { id: string };
+  const { id: clubId } = (await asAdmin().POST("/clubs", { body: { name: clubName } })).data!;
   const email = personaEmail(testInfo, "court-keeper");
   await logIn(page, testInfo, email);
-  await asAdmin(`/clubs/${clubId}/managers/${await userIdOf(email)}`, "PUT");
+  await asAdmin().PUT("/clubs/{clubId}/managers/{userId}", { params: { path: { clubId, userId: await userIdOf(email) } } });
 
   // No courts yet: a new social's form says where they come from.
   await page.goto("/manage");
@@ -868,7 +911,7 @@ test("a Club's manager adds its courts on Manage, a Social picks them, and a cou
   await adding.getByRole("button", { name: "Add the court" }).click();
   await expect(page.getByText("The club has a court with that number already. Give it another.")).toBeVisible();
   // Court 5 through the API, as its Admin would add it.
-  await asAdmin(`/clubs/${clubId}/courts`, "POST", { number: 5, surface: "Astro", lights: false });
+  await asAdmin().POST("/clubs/{clubId}/courts", { params: { path: { clubId } }, body: { number: 5, surface: "Astro", lights: false } });
 
   // A Social picks both.
   const { socialId, date } = await createSocial(page, uniqueName(testInfo, "Courtside Night"), [
@@ -908,7 +951,9 @@ test("its manager drags a name up the list by the name, by mouse and by finger, 
   for (const base of ["Ann One", "Bob Two", "Cy Three", "Di Four", "Ed Five", "Flo Six"]) {
     const member = await memberOf(testInfo, base);
     names.push(member.name);
-    await asAdmin(`/socials/${socialId}/sessions/${date}/list/players/${member.playerId}`, "PUT");
+    await asAdmin().PUT("/socials/{socialId}/sessions/{date}/list/players/{playerId}", {
+      params: { path: { socialId, date, playerId: member.playerId } },
+    });
   }
 
   // By links, as a manager gets there: the document, and its policy's nonce, are the first page's (#53). Dragging
