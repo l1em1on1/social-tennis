@@ -68,3 +68,5 @@ Tap targets stay 44px at every width. A left sidebar was the other option; a top
   - *The cost:* the library is before 1.0, so it's pinned exactly. It injects its styles as `<style>` elements, which the CSP allows only with the nonce. The nonce is the document's, read in the browser: one from `headers()` would be stale after a move to another page in the app.
 - **One owned component wraps it** (`SocialListPlanner`), so a screen never uses the library directly.
 
+**Changed (2026-12-04): the whole name, and tap to move (the owner's review of #347).** The handle was too small to find with a thumb, and ⋯ with its up and down buttons was a step the owner didn't want. A name is now one toggle: dragged by pointer (a mouse once it moves 5px, a finger after a 250ms hold, so a swipe still scrolls the page), or tapped, then tapped where it goes, as the draw swaps two names (ADR-0038). The tap is the single-pointer alternative WCAG 2.5.7 asks for, and the keyboard's and screen reader's way (2.1.1), so the handle, and the buttons, are gone. The League start's ladder is to sort the same way (a follow-up).
+

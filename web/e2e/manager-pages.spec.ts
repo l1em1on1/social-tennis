@@ -121,12 +121,9 @@ test("a Social's weeks to come on its own day, from fixed data", async ({ page }
 /** The names on a week's list, as its managers plan it (#343): one list, in order, each marked "waiting" when it is. */
 const listed = (page: Page) => page.getByRole("list", { name: "On the list" }).getByRole("listitem");
 
-/** Opens a name's ⋯ on a week's list, which shows its up, down and "Take off" (#343). */
-async function moreFor(page: Page, name: string) {
-  const more = page.getByRole("button", { name: `Move or take off ${name}` });
-  await more.click();
-  await expect(more).toHaveAttribute("aria-expanded", "true");
-}
+/** A name's toggle on a week's list, to drag or tap (the owner's review of #347): heard as the name, then its place. */
+const onTheList = (page: Page, name: string) =>
+  page.getByRole("list", { name: "On the list" }).getByRole("button", { name: new RegExp(`^${name}, place \\d`) });
 
 /** The open week's list, as its managers see it (#15): one court this week, so four play, two wait, with a Maybe. */
 async function expectOpenWeek(page: Page) {
@@ -163,7 +160,7 @@ test("an open week's list, from fixed data", async ({ page }, testInfo) => {
   await expect(page.getByText(/^The draw follows the list/)).toBeVisible();
   await expectButtonsApart(page, "an open week's page");
   // Names have the row's space beside its buttons: no word is broken (#255).
-  await expectWordsWhole(listed(page).locator("p"));
+  await expectWordsWhole(listed(page).locator("span.block"));
   await expectPhoneWidth(page, "an open week's page");
   await expectNoSeriousA11yViolations(page);
 
@@ -171,11 +168,12 @@ test("an open week's list, from fixed data", async ({ page }, testInfo) => {
   await page.getByRole("button", { name: "Change" }).click();
   await expect(page.getByRole("link", { name: "Change this week" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Cancel this week" })).toBeVisible();
-  // A name's ⋯ shows its moves and "Take off".
-  await moreFor(page, "Ella Grant");
-  await expect(page.getByRole("button", { name: "Move Ella Grant up" })).toBeEnabled();
+  // Each name has its own Take off; a name tapped is picked, and the bar pinned above the nav says where to tap next.
   await expect(page.getByRole("button", { name: "Take off Ella Grant", exact: true })).toBeVisible();
-  await expectButtonsApart(page, "an open week's page, with its week and a name open");
+  await onTheList(page, "Ella Grant").click();
+  await expect(onTheList(page, "Ella Grant")).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("button", { name: "Cancel", exact: true })).toBeVisible();
+  await expectButtonsApart(page, "an open week's page, with its week open and a name picked");
   await expectNoSeriousA11yViolations(page);
 
   // One button adds a member not In yet, or a guest, in a sheet.
@@ -187,9 +185,9 @@ test("an open week's list, from fixed data", async ({ page }, testInfo) => {
   await expectNoSeriousA11yViolations(page);
   await adding.getByRole("button", { name: "Close" }).click();
   await expect(adding).toBeHidden();
-  // Closed again, so the snapshot shows the page at rest.
-  await page.getByRole("button", { name: "Move or take off Ella Grant" }).click();
-  await expect(page.getByRole("button", { name: "Move Ella Grant up" })).toBeHidden();
+  // Let go and closed again, so the snapshot shows the page at rest.
+  await page.getByRole("button", { name: "Cancel", exact: true }).click();
+  await expect(onTheList(page, "Ella Grant")).toHaveAttribute("aria-pressed", "false");
   await page.getByRole("button", { name: "Change" }).click();
   await expect(page.getByRole("link", { name: "Change this week" })).toBeHidden();
 });
@@ -241,11 +239,9 @@ test("a week under way, as its Social manager, from fixed data", async ({ page }
   await expectPhoneWidth(page, "a week under way, with its draw");
   await expectNoSeriousA11yViolations(page);
 
-  await moreFor(page, "Alex Morgan");
+  // On the night, its managers still sort the list and take anyone off (#120).
+  await expect(onTheList(page, "Alex Morgan")).toBeVisible();
   await expect(page.getByRole("button", { name: "Take off Alex Morgan", exact: true })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Move Alex Morgan down" })).toBeVisible();
-  await page.getByRole("button", { name: "Move or take off Alex Morgan" }).click();
-  await expect(page.getByRole("button", { name: "Move Alex Morgan down" })).toBeHidden();
 });
 
 test("a week whose draw has a place empty, from fixed data", async ({ page }, testInfo) => {

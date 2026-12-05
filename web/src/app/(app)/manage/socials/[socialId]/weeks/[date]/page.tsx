@@ -139,9 +139,9 @@ export default async function SocialWeekPage({ params, searchParams }: PageProps
           title={`The list (${ins.length})`}
           aside={
             listOpen && ins.length > 1 ? (
-              // For the pointer: a screen reader's way to sort is ⋯, on each name.
-              <span aria-hidden="true" className="flex shrink-0 items-center gap-1 text-xs font-semibold text-court-muted">
-                Drag <Icon name="grip" className="size-4" /> to sort
+              // Heard too: tapping a name, then where it goes, is a screen reader's way as well as a thumb's.
+              <span className="flex shrink-0 items-center gap-1 text-xs font-semibold text-court-muted">
+                <Icon name="grip" className="size-4" /> Drag or tap to sort
               </span>
             ) : undefined
           }
