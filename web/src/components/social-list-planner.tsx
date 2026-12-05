@@ -1,22 +1,12 @@
 "use client";
 
-import {
-  type KeyboardEvent,
-  type RefObject,
-  useEffect,
-  useMemo,
-  useOptimistic,
-  useRef,
-  useState,
-  useSyncExternalStore,
-  useTransition,
-} from "react";
+import { type KeyboardEvent, useEffect, useOptimistic, useRef, useState, useTransition } from "react";
 import { flushSync } from "react-dom";
 import { useRouter } from "next/navigation";
-import { Accessibility, PointerActivationConstraints, PointerSensor, StyleInjector, defaultPreset } from "@dnd-kit/dom";
-import { type DragDropManager, DragDropProvider, type DragEndEvent, type DragMoveEvent, useDragDropMonitor } from "@dnd-kit/react";
+import { DragDropProvider } from "@dnd-kit/react";
 import { isSortable, useSortable } from "@dnd-kit/react/sortable";
 import { Badge } from "@/components/ui/badge";
+import { DRAG_SENSORS, SortToggle, useDragSort } from "@/components/ui/drag-sort";
 import { IconButton } from "@/components/ui/icon-button";
 import { Icon } from "@/components/ui/icons";
 import { PickBar } from "@/components/ui/pick-bar";
@@ -56,64 +46,8 @@ export function detailsOf(entry: Entry): { shown: string[]; said: string[] } {
   return { shown, said };
 }
 
-/** Nothing to subscribe to: the page's nonce is fixed for as long as the document is loaded. */
-const noChange = () => () => {};
-
-/**
- * The page's CSP nonce, as the document has it (#53): the one its first load was given, which Next's own scripts
- * carry. A nonce read on the server goes stale after a move to another page in the app, since the document, and its
- * policy, stay those of the first load. A script can still read a nonce the browser hides from the page's markup.
- */
-const documentNonce = () => document.querySelector<HTMLScriptElement>("script[nonce]")?.nonce || undefined;
-
-/**
- * Drag to sort (#343) is by pointer, by the whole name (the owner's review of #347: a handle was too small to find). A
- * mouse drags once it's moved 5px, so a click still picks; a finger after a 250ms hold, so a swipe still scrolls the
- * page, the drag then stopping it (dndkit.com, "Pointer sensor"). A name's Take off button never starts one: dnd kit
- * leaves alone a press on a control that isn't the handle. Tapping a name, then where it goes, is the keyboard's and
- * screen reader's way, and a thumb's that would rather not hold, so the keyboard sensor and the Accessibility plugin,
- * whose words would be about dragging, are left out.
- */
-const SENSORS = [
-  PointerSensor.configure({
-    activationConstraints: (event) =>
-      event.pointerType === "touch"
-        ? [new PointerActivationConstraints.Delay({ value: 250, tolerance: 5 })]
-        : [new PointerActivationConstraints.Distance({ value: 5 })],
-  }),
-];
-
-/**
- * How far a drag's pointer may go, at most, and still be a slow tap: a finger held still moves under the hold's 5px
- * before the drag starts, and a little after. A drag that went further and came back was given up.
- */
-const SLOW_TAP = 10;
-
 /** A name's toggle, by its entry: the list's ids are by it. */
 const toggleId = (entryId: string) => `list-${entryId}`;
-
-/**
- * How far a drag's pointer has got from where it started, at most, so a drag dropped where it started is told apart
- * (#349 review). Read from the live drag: the event's snapshot copies only fields, leaving out the position's getters
- * (`initial`, `current`), and the live position takes this move only after the handler runs, so `event.to` is the newest
- * point. Followed through the monitor (dndkit.com, "useDragDropMonitor"), not the provider's `onDragMove`, which dnd kit
- * runs in a transition and whose render the list's sorting waits for: while a save is still going, React holds that
- * render back, and the names stopped moving under the pointer.
- */
-function FollowPointer({ travelRef }: { travelRef: RefObject<number> }) {
-  const handlers = useMemo(
-    () => ({
-      onDragMove(event: DragMoveEvent, manager: DragDropManager) {
-        const { position } = manager.dragOperation;
-        const to = event.to ?? position.current;
-        travelRef.current = Math.max(travelRef.current, Math.hypot(to.x - position.initial.x, to.y - position.initial.y));
-      },
-    }),
-    [travelRef],
-  );
-  useDragDropMonitor(handlers);
-  return null;
-}
 
 /**
  * One name on the list (#343; the owner's review of #347): its place, the name and its details on a line, and
@@ -176,16 +110,9 @@ function Row({
     <li ref={ref} className={cx("flex items-center gap-1 py-1", isDragging && "rounded-md bg-surface shadow-card")}>
       {editable ? (
         <>
-          <button
-            ref={handleRef}
-            type="button"
-            id={toggleId(entry.id)}
-            aria-pressed={picked}
-            onClick={onTap}
-            className="group flex min-h-11 min-w-0 flex-1 cursor-grab items-center gap-1 rounded-md py-1 pr-1 text-left transition-colors select-none hover:bg-surface-muted active:cursor-grabbing aria-pressed:bg-ball aria-pressed:text-ball-fg aria-pressed:hover:bg-ball-hover"
-          >
+          <SortToggle id={toggleId(entry.id)} handleRef={handleRef} picked={picked} onTap={onTap}>
             {content}
-          </button>
+          </SortToggle>
           <IconButton icon="personMinus" tone="danger" label={`Take off ${entry.name}`} aria-haspopup="dialog" onClick={onTakeOff} />
         </>
       ) : (
@@ -254,25 +181,12 @@ export function SocialListPlanner({
   const [picked, setPicked] = useState<string | null>(null);
   // The name to keep focus on once the list re-renders: one moved by a tap.
   const refocus = useRef<string | null>(null);
-  // A drag under way, or just dropped, so a click its pointerup may also send isn't taken for a second tap.
-  const dragging = useRef(false);
-  // Drags so far: a drop's settling lets go only if no other drag has started since.
-  const drags = useRef(0);
-  // How far the drag under way has taken its pointer from where it started, at most.
-  const travel = useRef(0);
+  const drag = useDragSort();
   const cancelButton = useRef<HTMLButtonElement>(null);
-  // Drops so far: each is rendered at once (see `onDragEnd`).
-  const [, setDrops] = useState(0);
   const statusId = `list-status-${date}`;
   const sheet = useRef<HTMLDialogElement>(null);
   const [leaving, setLeaving] = useState<Entry | null>(null);
   const router = useRouter();
-  // The styles dragging needs go in with the page's nonce (dndkit.com, "StyleInjector"), or its policy blocks them.
-  const nonce = useSyncExternalStore(noChange, documentNonce, () => undefined);
-  const plugins = useMemo(
-    () => [...defaultPreset.plugins.filter((plugin) => plugin !== Accessibility), StyleInjector.configure({ nonce })],
-    [nonce],
-  );
 
   const byId = new Map(ins.map((entry) => [entry.id, entry]));
   // A name the page no longer has (taken off in another tab) drops out until the order saved comes back.
@@ -368,42 +282,6 @@ export function SocialListPlanner({
     else unpick();
   }
 
-  /**
-   * A drop (see the provider's `onDragEnd`). A finger held still for the drag's 250ms, then lifted, is a tap: it picks
-   * the name or moves the one picked there (#349 review). A drag that moves someone lets a pick go; one given up, its
-   * name put back where it started, does nothing, and a pick stays.
-   */
-  function onDrop(event: DragEndEvent) {
-    const slowTap = travel.current < SLOW_TAP;
-    const drag = drags.current;
-    const settle = () => {
-      window.removeEventListener("click", afterClick, true);
-      if (drags.current === drag) dragging.current = false;
-    };
-    const afterClick = () => setTimeout(settle);
-    // Only a touch held still, then lifted, sends a click: a mouse drag's is stopped by dnd kit before the page
-    // sees it, and a touch that moved sends none. That click comes before the drop, or some 20ms after it,
-    // when a timeout of 0 has long run, and it would unpick what the slow tap picked. So after a slow touch
-    // the drag lasts until the next click's handlers have run, or 300ms if none comes; after any other, until
-    // a timeout of 0, as a click then is a real one.
-    const { activatorEvent } = event.operation;
-    if (slowTap && activatorEvent instanceof PointerEvent && activatorEvent.pointerType === "touch") {
-      window.addEventListener("click", afterClick, true);
-      setTimeout(settle, 300);
-    } else {
-      setTimeout(settle);
-    }
-    if (event.canceled) return;
-    const { source } = event.operation;
-    if (!isSortable(source)) return;
-    if (source.initialIndex !== source.index) {
-      setPicked(null);
-      moveTo(source.initialIndex, source.index);
-    } else if (slowTap) {
-      tap(source.index);
-    }
-  }
-
   function takeOff(entry: Entry) {
     // The sheet shows the chosen name before it opens, not the one before (react.dev, "flushSync").
     flushSync(() => setLeaving(entry));
@@ -447,26 +325,26 @@ export function SocialListPlanner({
 
       {ordered.length > 0 && (
         <DragDropProvider
-          sensors={SENSORS}
-          plugins={plugins}
-          onDragStart={() => {
-            drags.current += 1;
-            dragging.current = true;
-            travel.current = 0;
+          sensors={DRAG_SENSORS}
+          plugins={drag.plugins}
+          onDragStart={drag.start}
+          onDragMove={drag.move}
+          // A finger held still for the drag's 250ms, then lifted, is a tap: it picks the name or moves the one picked
+          // there (#349 review). A drag that moves someone lets a pick go; one given up, its name put back where it
+          // started, does nothing, and a pick stays.
+          onDragEnd={(event) => {
+            const slowTap = drag.end();
+            if (event.canceled) return;
+            const { source } = event.operation;
+            if (!isSortable(source)) return;
+            if (source.initialIndex !== source.index) {
+              setPicked(null);
+              moveTo(source.initialIndex, source.index);
+            } else if (slowTap) {
+              tap(source.index);
+            }
           }}
-          // dnd kit runs this in a transition, and ends the drop only once that has rendered. A save still going is a
-          // transition too, and React holds back every transition until all are done (react.dev, "useTransition"), so a
-          // drop made while the last move saved hung until it had (in Storybook, whose save never ends, for good). So
-          // the drop is rendered at once, outside the transition (react.dev, "flushSync"), each time: a drop that
-          // changes nothing too.
-          onDragEnd={(event) =>
-            flushSync(() => {
-              setDrops((count) => count + 1);
-              onDrop(event);
-            })
-          }
         >
-          <FollowPointer travelRef={travel} />
           <ol aria-label="On the list" aria-busy={saving || undefined} className="divide-y divide-border">
             {ordered.map((entry, index) => (
               <Row
@@ -476,7 +354,7 @@ export function SocialListPlanner({
                 waiting={!off && index >= places.playing}
                 editable={editable}
                 picked={index === pickedAt}
-                onTap={() => !dragging.current && tap(index)}
+                onTap={() => !drag.dragging() && tap(index)}
                 onTakeOff={() => takeOff(entry)}
               />
             ))}

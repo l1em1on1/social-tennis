@@ -74,7 +74,7 @@ Rules as wireframed (to confirm with the club, then enforced by the server in #3
 
 - **The "Ladder" tab becomes "Leagues".** A Player can be in several Leagues, so the tab opens a list (mine, then joinable), and each League opens its ladder. This changes one nav entry from #40's shell when #5 lands.
 - **"Stage held up" is a banner**, on Home and on the ladder, that names what is blocking the close. Players see the same to-do items the Manager does, read-only.
-- **Reordering the starting ladder uses up and down buttons**, not drag-and-drop: easier with a thumb and with a screen reader.
+- **Reordering the starting ladder uses up and down buttons**, not drag-and-drop: easier with a thumb and with a screen reader. *Changed 2026-12-05 (#357):* Teams are dragged, or tapped and then tapped where they go, as a Social week's list is; the tap keeps it easy with a thumb and a screen reader (ADR-0014).
 - **Month close is reached from the to-do list**, because it is blocked until that list is empty.
 - **The last Admin can't remove their own Admin role.**
 

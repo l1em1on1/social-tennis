@@ -6,6 +6,7 @@ import type { Page } from "@playwright/test";
 import { addAnotherPlayer, logIn, personaEmail, uniqueName } from "./support/auth";
 import { expectNoSeriousA11yViolations } from "./support/axe";
 import { expectButtonsApart } from "./support/spacing";
+import { cspViolations, recordCspViolations } from "./support/csp";
 import { addClubPlayer, createLeague } from "./support/league";
 
 test("a Manager creates a League; a Player asks to join and is in once approved", async ({ page, browser }, testInfo) => {
@@ -491,6 +492,8 @@ test("a Manager starts a League, reordering and leaving one out; each Player see
 
   // Proposed in the order they joined, one Division of 4 (the League's size);
   // Xan moves above Wes, and Wes is left out: a Division of 3, no Bye (ADR-0031).
+  // Reached by a link: dragging puts in styles of its own, with the first page's nonce (#53).
+  await recordCspViolations(manager);
   await manager.getByRole("link", { name: "Start the league" }).click();
   await expect(manager.getByRole("heading", { name: `Start ${league}`, level: 1 })).toBeVisible();
   const division = manager.getByRole("list", { name: "Division 1" });
@@ -511,8 +514,74 @@ test("a Manager starts a League, reordering and leaving one out; each Player see
   });
   // Polled: a button's colours, its focus ring's too, change over 150ms.
   await expect.poll(() => manager.evaluate(() => getComputedStyle(document.activeElement!).outlineColor)).toBe(ball);
-  await manager.getByRole("button", { name: `Move ${xan.name} up` }).click();
-  await expect(manager.getByRole("button", { name: `Move ${xan.name} up` })).toBeFocused();
+
+  // Sorted as a Social week's list is (#357): two Divisions of 2, and Xan, last, dragged by mouse to the top, across
+  // the line: the Divisions keep their sizes, so Vic goes down to Division 2. The mouse works on what's on the screen,
+  // so the ladder is brought to its middle first, clear of the nav fixed to its foot.
+  await manager.getByRole("button", { name: "More Divisions" }).click();
+  const divisionTwo = manager.getByRole("list", { name: "Division 2" });
+  await expect(divisionTwo.getByRole("listitem")).toHaveText([wes, xan].map(({ name }) => new RegExp(name)));
+  const ladderRow = (name: string) => manager.getByRole("button", { name: new RegExp(`^${name}, place \\d`) });
+  await division.evaluate((list) => list.scrollIntoView({ block: "center" }));
+  const from = (await ladderRow(xan.name).boundingBox())!;
+  const top = (await ladderRow(una.name).boundingBox())!;
+  await manager.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+  await manager.mouse.down();
+  await manager.mouse.move(from.x + from.width / 2, from.y + from.height / 2 - 10, { steps: 5 });
+  await expect(manager.locator("li[data-dnd-dragging]")).toContainText(xan.name);
+  await manager.mouse.move(from.x + from.width / 2, top.y + 4, { steps: 30 });
+  await manager.mouse.up();
+  await expect(division.getByRole("listitem")).toHaveText([xan, una].map(({ name }) => new RegExp(name)));
+  await expect(divisionTwo.getByRole("listitem")).toHaveText([vic, wes].map(({ name }) => new RegExp(name)));
+  await expect(manager.getByRole("status").filter({ hasText: `${xan.name} moved up to place 1, Division 1.` })).toBeAttached();
+  // A drag isn't a tap: nothing's picked once it's dropped.
+  await expect(ladderRow(xan.name)).toHaveAttribute("aria-pressed", "false");
+  await expect(manager.getByRole("button", { name: "Cancel", exact: true })).toHaveCount(0);
+  expect(await cspViolations(manager), "the page's policy blocked nothing").toEqual([]);
+
+  // By finger, as on a phone: a touch held on Xan's name a moment, then moved down to the bottom, back across the
+  // line. Playwright's touchscreen only taps, so the touches go through Chrome's DevTools protocol.
+  const touch = await managerContext.newCDPSession(manager);
+  const touchAt = (type: "touchStart" | "touchMove" | "touchEnd", x: number, y: number) =>
+    touch.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x, y }] });
+  await division.evaluate((list) => list.scrollIntoView({ block: "center" }));
+  const finger = (await ladderRow(xan.name).boundingBox())!;
+  const bottom = (await ladderRow(wes.name).boundingBox())!;
+  const x = finger.x + finger.width / 2;
+  const fingerAt = finger.y + finger.height / 2;
+  await touchAt("touchStart", x, fingerAt);
+  await manager.waitForTimeout(400);
+  for (let step = 1; step <= 30; step++) {
+    await touchAt("touchMove", x, fingerAt + ((bottom.y + bottom.height - 4 - fingerAt) * step) / 30);
+  }
+  await touchAt("touchEnd", x, bottom.y + bottom.height - 4);
+  await expect(division.getByRole("listitem")).toHaveText([una, vic].map(({ name }) => new RegExp(name)));
+  await expect(divisionTwo.getByRole("listitem")).toHaveText([wes, xan].map(({ name }) => new RegExp(name)));
+  await expect(manager.getByRole("status").filter({ hasText: `${xan.name} moved down to place 4, Division 2.` })).toBeAttached();
+
+  // A swipe that starts on a name, with no hold, scrolls the page and moves nobody. The screen is made short, so the
+  // page has room to scroll back up with Vic in its middle.
+  await manager.setViewportSize({ width: 360, height: 400 });
+  await ladderRow(vic.name).evaluate((row) => row.scrollIntoView({ block: "center" }));
+  const swiped = (await ladderRow(vic.name).boundingBox())!;
+  const scrolled = await manager.evaluate(() => window.scrollY);
+  expect(scrolled, "the page has room to scroll up").toBeGreaterThan(0);
+  await touchAt("touchStart", x, swiped.y + swiped.height / 2);
+  for (let step = 1; step <= 10; step++) await touchAt("touchMove", x, swiped.y + swiped.height / 2 + step * 15);
+  await touchAt("touchEnd", x, swiped.y + swiped.height / 2 + 150);
+  await expect.poll(() => manager.evaluate(() => window.scrollY)).toBeLessThan(scrolled);
+  await expect(manager.locator("li[data-dnd-dragging]")).toHaveCount(0);
+  await expect(division.getByRole("listitem")).toHaveText([una, vic].map(({ name }) => new RegExp(name)));
+  await manager.setViewportSize({ width: 360, height: 780 });
+
+  // Back to one Division; then Xan tapped, and Wes tapped, as a keyboard or a screen reader would: Xan takes Wes's
+  // place, and focus follows Xan.
+  await manager.getByRole("button", { name: "Fewer Divisions" }).click();
+  await ladderRow(xan.name).click();
+  await expect(manager.getByRole("button", { name: "Cancel", exact: true })).toBeVisible();
+  await ladderRow(wes.name).click();
+  await expect(division.getByRole("listitem")).toHaveText([una, vic, xan, wes].map(({ name }) => new RegExp(name)));
+  await expect(ladderRow(xan.name)).toBeFocused();
   await manager.getByRole("button", { name: `Leave out ${wes.name}` }).click();
   await expect(division.getByRole("listitem")).toHaveText([una, vic, xan].map(({ name }) => new RegExp(name)));
   await expect(manager.getByRole("heading", { name: /Division 1 · 3 Teams · 3 Games/ })).toBeVisible();
