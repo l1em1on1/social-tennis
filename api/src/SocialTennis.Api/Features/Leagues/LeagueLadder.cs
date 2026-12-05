@@ -85,6 +85,14 @@ internal static class LeagueLadder
             title: "This Team isn't on the ladder this Stage.",
             detail: "The Manager adds it when the Stage closes.");
 
+    /// <summary>A mid-Stage move (#10) of a Team that has withdrawn (#21): it stays in its place until the close.</summary>
+    public static ProblemHttpResult TeamWithdrawn() =>
+        TypedResults.Problem(
+            statusCode: StatusCodes.Status409Conflict,
+            type: "team-withdrawn",
+            title: "This Team has withdrawn, so it can't move.",
+            detail: "A withdrawn Team stays in its place until the Stage closes, then leaves the ladder or a replacement takes its place.");
+
     /// <summary>A mid-Stage move (#10) of a Team with a Score this Stage: results stay where they were played.</summary>
     public static ProblemHttpResult HasResults() =>
         TypedResults.Problem(

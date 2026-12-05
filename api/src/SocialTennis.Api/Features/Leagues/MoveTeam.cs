@@ -21,14 +21,18 @@ namespace SocialTennis.Api.Features.Leagues;
 /// behind are ranked alike, whether or not they had played it. It moves at
 /// the close instead. Its Games marked not played count for nothing, and go.
 /// </para>
+/// <para>Refusals, in the order they're checked:</para>
 /// <list type="bullet">
 /// <item>Managers only, by the routing table's policy. No League, no Stage, or no such Team in it: 404.</item>
-/// <item>The League has ended: 409 <c>stage-closed</c>. A Team off the ladder: 409 <c>not-on-the-ladder</c>.</item>
+/// <item>The League has ended: 409 <c>stage-closed</c>.</item>
 /// <item>A Foursomes League (#14): 409 <c>foursomes-fixed</c>. Its Divisions are always 4, and a Player's
 /// Games are a rotation of the four, so one Player can't move alone.</item>
+/// <item>A withdrawn Team (#21): 409 <c>team-withdrawn</c>. It stays whole and in its place until the close
+/// (CONTEXT.md, Withdrawal; owner, 2026-12-05), then leaves the ladder or is replaced.</item>
+/// <item>A Team off the ladder: 409 <c>not-on-the-ladder</c>.</item>
+/// <item>A Division the ladder hasn't got, or the one it's in: 400 under <c>toDivision</c>.</item>
 /// <item>A Score this Stage: 409 <c>team-has-results</c>. Leaving a Division of two: 409 <c>division-too-small</c>,
 /// since a Division keeps at least two Teams.</item>
-/// <item>A Division the ladder hasn't got, or the one it's in: 400 under <c>toDivision</c>.</item>
 /// </list>
 /// It holds the League's entry and results locks, as closing does, so no Score
 /// or close lands in the middle of it.
@@ -48,7 +52,11 @@ public static class MoveTeam
             .OrderByDescending(s => s.Number)
             .Select(s => new { s.Id, Closed = s.ClosedAt != null })
             .FirstOrDefaultAsync(cancellationToken);
-        if (stage is null || !await db.Teams.AnyAsync(t => t.LeagueId == leagueId && t.Id == request.TeamId, cancellationToken))
+        var team = await db.Teams
+            .Where(t => t.LeagueId == leagueId && t.Id == request.TeamId)
+            .Select(t => new { Withdrawn = t.WithdrawnAt != null })
+            .SingleOrDefaultAsync(cancellationToken);
+        if (stage is null || team is null)
         {
             return TypedResults.NotFound();
         }
@@ -65,6 +73,13 @@ public static class MoveTeam
                 type: "foursomes-fixed",
                 title: "A Foursomes Player can't move Division mid-Stage.",
                 detail: "A Foursomes Division is always 4 Players, who play their 3 Games together. Players move at the close.");
+        }
+
+        // Ahead of not-on-the-ladder: a withdrawn Team is on the ladder until the close and off it for good after, so
+        // that refusal's "add it at the close" would be wrong for it.
+        if (team.Withdrawn)
+        {
+            return LeagueLadder.TeamWithdrawn();
         }
 
         var places = await db.LadderPlaces

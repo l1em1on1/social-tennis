@@ -1201,6 +1201,25 @@ public partial class ScoreTests(ClockedTestFactory factory) : IClassFixture<Cloc
     }
 
     [Fact]
+    public async Task A_withdrawn_Team_stays_in_its_place_until_the_close()
+    {
+        // Cal could move otherwise: no result this Stage, and two left behind in Division 2.
+        var (manager, leagueId, _, teams) = await FiveAsync();
+        (await manager.PutAsync($"/leagues/{leagueId}/teams/{teams[2]}/withdrawal", null)).EnsureSuccessStatusCode();
+        var before = await LadderOfAsync(manager, leagueId);
+
+        Assert.Equal("team-withdrawn", await ProblemTypeAsync(await MoveAsync(manager, leagueId, teams[2], 1), HttpStatusCode.Conflict));
+
+        // Nothing moved, and Cal's Games are still there to be marked not played.
+        var after = await LadderOfAsync(manager, leagueId);
+        Assert.Equal(
+            before.Divisions.Select(d => d.Competitors.Select(c => (c.TeamId, (int)c.Position)).ToArray()),
+            after.Divisions.Select(d => d.Competitors.Select(c => (c.TeamId, (int)c.Position)).ToArray()));
+        Assert.Equal(Pairs(before.Divisions[1]), Pairs(after.Divisions[1]));
+        Assert.Equal(Pairs(before.Divisions[0]), Pairs(after.Divisions[0]));
+    }
+
+    [Fact]
     public async Task After_a_move_the_Stage_closes_as_usual_and_a_close_screen_from_before_it_is_refused()
     {
         var (manager, leagueId, players, teams) = await FiveAsync();

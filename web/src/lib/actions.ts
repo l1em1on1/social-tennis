@@ -1390,7 +1390,7 @@ export async function closeStage(_previous: CloseStageState, formData: FormData)
 }
 
 /** The move refusals the Manager's League page explains (#10), by the API's type. */
-const MOVE_REFUSALS = ["team-has-results", "division-too-small", "not-on-the-ladder", "stage-closed"] as const;
+const MOVE_REFUSALS = ["team-has-results", "division-too-small", "not-on-the-ladder", "team-withdrawn", "stage-closed"] as const;
 
 /**
  * A Manager moves a Team on the ladder to another Division mid-Stage (#10).
