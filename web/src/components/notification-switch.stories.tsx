@@ -39,5 +39,7 @@ export const TappedTwice: Story = {
     await userEvent.click(toggle);
     await expect(toggle).toBeChecked();
     await expect(toggle).toHaveAttribute("aria-busy", "true");
+    // Nothing is said until the last tap's save answers.
+    await expect(canvas.getByRole("status")).toBeEmptyDOMElement();
   },
 };

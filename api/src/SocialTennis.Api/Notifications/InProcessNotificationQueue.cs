@@ -15,8 +15,10 @@ namespace SocialTennis.Api.Notifications;
 /// in a scheduled job (a job starts no hosted service, and no job raises a notification yet).
 /// </para>
 /// <para>
-/// On a graceful stop (a deploy, or scaling in) it delivers what is still queued, within the host's shutdown
-/// timeout, before it stops.
+/// On a graceful stop (a deploy, or scaling in) the background service stops reading and finishes the one it is
+/// delivering; <see cref="StopAsync"/> then delivers what is still queued. All of it within the host's shutdown
+/// timeout: at the timeout the one under way is cut off (and logged: it may have reached some of its Users), and
+/// how many were left is logged.
 /// </para>
 /// </remarks>
 [SuppressMessage("Naming", "CA1711", Justification = "It is a queue, in the sense the issue and #360 use: not a collection type.")]
@@ -32,6 +34,9 @@ public sealed class InProcessNotificationQueue(IServiceScopeFactory scopes, ILog
     private readonly Channel<QueuedNotification> queue = Channel.CreateBounded<QueuedNotification>(
         new BoundedChannelOptions(Capacity) { SingleReader = true, FullMode = BoundedChannelFullMode.Wait });
 
+    /// <summary>Cancelled when a stop runs out of time: it cuts off the delivery the background service has under way.</summary>
+    private readonly CancellationTokenSource stopDeadline = new();
+
     public void Enqueue(QueuedNotification notification)
     {
         // TryWrite never waits: on a full queue it says no, rather than holding up the action.
@@ -45,14 +50,16 @@ public sealed class InProcessNotificationQueue(IServiceScopeFactory scopes, ILog
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
+        // Until the app is asked to stop, and not a notification after: StopAsync delivers what's left, within the
+        // shutdown timeout. Reading on here would deliver past it, into a service provider already disposed.
         try
         {
-            while (await queue.Reader.WaitToReadAsync(stoppingToken))
+            while (!stoppingToken.IsCancellationRequested && await queue.Reader.WaitToReadAsync(stoppingToken))
             {
-                while (queue.Reader.TryRead(out var notification))
+                while (!stoppingToken.IsCancellationRequested && queue.Reader.TryRead(out var notification))
                 {
-                    // Not stoppingToken: one under way when the app is asked to stop is finished, not cut off.
-                    await DeliverAsync(notification, CancellationToken.None);
+                    // Not stoppingToken: one under way when the stop comes is finished, unless the stop runs out of time.
+                    await DeliverAsync(notification, stopDeadline.Token);
                 }
             }
         }
@@ -64,9 +71,16 @@ public sealed class InProcessNotificationQueue(IServiceScopeFactory scopes, ILog
 
     public override async Task StopAsync(CancellationToken cancellationToken)
     {
+        // Stops ExecuteAsync reading, and waits for the one it's delivering, or for the token: the shutdown timeout.
         await base.StopAsync(cancellationToken);
 
-        // Hosted services' guidance: the token says the stop is no longer graceful, so whatever is left then is dropped.
+        // Hosted services' guidance: once the token is cancelled, abort what's under way and return promptly. So out of
+        // time, the delivery ExecuteAsync still has under way is cut off, and nothing more is delivered.
+        if (cancellationToken.IsCancellationRequested)
+        {
+            await stopDeadline.CancelAsync();
+        }
+
         while (!cancellationToken.IsCancellationRequested && queue.Reader.TryRead(out var notification))
         {
             await DeliverAsync(notification, cancellationToken);
@@ -78,6 +92,13 @@ public sealed class InProcessNotificationQueue(IServiceScopeFactory scopes, ILog
         }
     }
 
+    public override void Dispose()
+    {
+        // The base first: it stops ExecuteAsync reading, so nothing asks for the deadline's token once it's gone.
+        base.Dispose();
+        stopDeadline.Dispose();
+    }
+
     private async Task DeliverAsync(QueuedNotification notification, CancellationToken cancellationToken)
     {
         try
@@ -85,7 +106,13 @@ public sealed class InProcessNotificationQueue(IServiceScopeFactory scopes, ILog
             await using var scope = scopes.CreateAsyncScope();
             await scope.ServiceProvider.GetRequiredService<NotificationDispatcher>().DispatchAsync(notification, cancellationToken);
         }
-        // Anything at all: the next notification still goes, and the action that raised this one is long done.
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            logger.LogWarning(
+                "The API stopped while a {Notification} notification was being delivered; it may not have reached everyone",
+                notification.Notification.GetType().Name);
+        }
+        // Anything else at all: the next notification still goes, and the action that raised this one is long done.
         catch (Exception exception)
         {
             logger.LogError(exception, "Couldn't deliver a {Notification} notification", notification.Notification.GetType().Name);

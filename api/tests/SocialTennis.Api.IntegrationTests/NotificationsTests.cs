@@ -62,6 +62,38 @@ public class NotificationsTests
             throw new InvalidOperationException("The provider is down.");
     }
 
+    /// <summary>
+    /// A channel whose first delivery stays under way until the test finishes it, or its token cuts it off, as a slow
+    /// provider's would. It records each it delivers with the token it came with.
+    /// </summary>
+    private sealed class SlowChannel : INotificationChannel
+    {
+        private readonly TaskCompletionSource started = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        private readonly TaskCompletionSource finish = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        private int calls;
+
+        public ConcurrentQueue<(Notification Notification, CancellationToken Token)> Deliveries { get; } = new();
+
+        /// <summary>The first delivery's token.</summary>
+        public CancellationToken First { get; private set; }
+
+        public Task FirstStarted => started.Task;
+
+        public void FinishFirst() => finish.SetResult();
+
+        public async Task DeliverAsync(Notification notification, IReadOnlyList<NotificationRecipient> recipients, CancellationToken cancellationToken)
+        {
+            if (Interlocked.Increment(ref calls) == 1)
+            {
+                First = cancellationToken;
+                started.SetResult();
+                await finish.Task.WaitAsync(cancellationToken);
+            }
+
+            Deliveries.Enqueue((notification, cancellationToken));
+        }
+    }
+
     /// <summary>Every error logged, as category and message.</summary>
     private sealed class ErrorLog : ILoggerProvider
     {
@@ -117,7 +149,7 @@ public class NotificationsTests
 
     private sealed record Member(HttpClient Client, Guid PlayerId, Guid UserId, string Email);
 
-    private sealed record Arranged(HttpClient Manager, Guid LeagueId, Guid GameId, IReadOnlyList<Member> Members);
+    private sealed record Arranged(HttpClient Manager, Guid ClubId, Guid LeagueId, Guid GameId, IReadOnlyList<Member> Members);
 
     /// <summary>A Player for this User (a fresh one unless given), in the Club.</summary>
     private static async Task<Member> MemberAsync(Factory factory, HttpClient manager, Guid clubId, string name, Member? holder = null)
@@ -204,7 +236,23 @@ public class NotificationsTests
             .EnsureSuccessStatusCode();
         var gameId = (await members[0].Client.GetFromJsonAsync<GetLeagueLadderResponse>($"/leagues/{leagueId}/ladder"))!
             .Divisions.Single().Games.Single().Id;
-        return new Arranged(manager, leagueId, gameId, members);
+        return new Arranged(manager, clubId, leagueId, gameId, members);
+    }
+
+    /// <summary>A queue of its own on the test app's services, which the test starts and stops itself.</summary>
+    private static InProcessNotificationQueue QueueOf(Factory factory) =>
+        new(factory.Services.GetRequiredService<IServiceScopeFactory>(), factory.Services.GetRequiredService<ILogger<InProcessNotificationQueue>>());
+
+    /// <summary>Three Dates agreed by Una, for Vic, one a day from 20 July.</summary>
+    private static QueuedNotification[] ThreeFor(Arranged game)
+    {
+        var (una, vic) = (game.Members[0], game.Members[1]);
+        return
+        [
+            .. Enumerable.Range(20, 3).Select(day => new QueuedNotification(
+                new GameDateAgreed(game.GameId, una.PlayerId, new DateOnly(Year, 7, day), null, null),
+                NotificationAudience.HoldersOf([vic.PlayerId], una.UserId))),
+        ];
     }
 
     private static Task<HttpResponseMessage> ArrangeAsync(Member player, Guid gameId, string? date, string? startTime = "18:30", string? court = null) =>
@@ -357,5 +405,87 @@ public class NotificationsTests
             factory.Log.Errors,
             line => line.StartsWith(typeof(NotificationDispatcher).FullName!, StringComparison.Ordinal)
                 && line.Contains("FailingChannel couldn't deliver a GameDateAgreed notification", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task A_Substitute_hears_of_it_in_place_of_the_Player_they_stand_in_for_and_not_when_they_set_it()
+    {
+        var channel = new RecordingChannel();
+        await using var factory = new Factory(true, channel);
+        var game = await GameAsync(factory);
+        var (una, vic) = (game.Members[0], game.Members[1]);
+        // Sam, in the Club but not the League, stands in for Vic (#11).
+        var sam = await MemberAsync(factory, game.Manager, game.ClubId, "Sam");
+        (await vic.Client.PutAsJsonAsync($"/games/{game.GameId}/substitutes/{vic.PlayerId}", new { playerId = vic.PlayerId, substituteId = sam.PlayerId }))
+            .EnsureSuccessStatusCode();
+
+        // Una sets it: Sam, who plays it, and not Vic, who doesn't.
+        (await ArrangeAsync(una, game.GameId, Day(7, 20))).EnsureSuccessStatusCode();
+        // Sam moves the time: Una, not Sam who moved it, and still not Vic.
+        (await ArrangeAsync(sam, game.GameId, Day(7, 20), startTime: "19:00")).EnsureSuccessStatusCode();
+        await factory.DisposeAsync();
+
+        Assert.Collection(
+            channel.Deliveries,
+            set => Assert.Equal(Users(sam), UsersOf(set.Recipients)),
+            moved =>
+            {
+                Assert.Equal(new GameDateAgreed(game.GameId, sam.PlayerId, new DateOnly(Year, 7, 20), new TimeOnly(19, 0), null), moved.Notification);
+                Assert.Equal(Users(una), UsersOf(moved.Recipients));
+            });
+    }
+
+    [Fact]
+    public async Task Stopping_finishes_the_one_under_way_and_delivers_the_rest_in_the_stop_not_the_background_service()
+    {
+        var channel = new SlowChannel();
+        await using var factory = new Factory(true, channel);
+        var game = await GameAsync(factory);
+        using var queue = QueueOf(factory);
+        await queue.StartAsync(CancellationToken.None);
+        var raised = ThreeFor(game);
+        foreach (var notification in raised)
+        {
+            queue.Enqueue(notification);
+        }
+
+        await channel.FirstStarted.WaitAsync(TimeSpan.FromSeconds(30));
+        using var shutdown = new CancellationTokenSource();
+        var stopping = queue.StopAsync(shutdown.Token);
+        // Asked to stop, it doesn't cut off the one under way.
+        Assert.False(channel.First.IsCancellationRequested);
+        channel.FinishFirst();
+        await stopping.WaitAsync(TimeSpan.FromSeconds(30));
+
+        // All three went: the first from the background service, then the other two from StopAsync, with the
+        // shutdown's token, since the background service stops reading once it's asked to stop.
+        Assert.Equal(raised.Select(r => r.Notification), channel.Deliveries.Select(d => d.Notification));
+        Assert.Equal([false, true, true], channel.Deliveries.Select(d => d.Token == shutdown.Token));
+        Assert.DoesNotContain(factory.Log.Errors, line => line.Contains("still queued", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task A_stop_that_runs_out_of_time_cuts_off_the_one_under_way_and_logs_how_many_were_left()
+    {
+        var channel = new SlowChannel();
+        await using var factory = new Factory(true, channel);
+        var game = await GameAsync(factory);
+        using var queue = QueueOf(factory);
+        await queue.StartAsync(CancellationToken.None);
+        foreach (var notification in ThreeFor(game))
+        {
+            queue.Enqueue(notification);
+        }
+
+        await channel.FirstStarted.WaitAsync(TimeSpan.FromSeconds(30));
+        // The shutdown timeout, short: the first is never finished.
+        using var shutdown = new CancellationTokenSource(TimeSpan.FromMilliseconds(200));
+        await queue.StopAsync(shutdown.Token).WaitAsync(TimeSpan.FromSeconds(30));
+
+        Assert.True(channel.First.IsCancellationRequested);
+        Assert.Empty(channel.Deliveries);
+        Assert.Contains(
+            factory.Log.Errors,
+            line => line.Contains("The API stopped with 2 notifications still queued", StringComparison.Ordinal));
     }
 }
