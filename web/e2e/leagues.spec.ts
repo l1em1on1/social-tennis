@@ -1186,7 +1186,7 @@ test("a Manager moves a Team to another Division mid-Stage, and can't leave a Di
 
   // Division 2 has two left: Di can't leave it.
   await moveTo(di.name, 2, 1);
-  await expect(move.getByRole("alert")).toContainText("That would leave its Division with one Team.");
+  await expect(move.getByRole("alert")).toContainText("That would leave its Division with one Team still playing.");
 
   // Em goes back: a new Game against Di, waiting for a score, not the one marked not played (#219 review).
   await moveTo(em.name, 1, 2);

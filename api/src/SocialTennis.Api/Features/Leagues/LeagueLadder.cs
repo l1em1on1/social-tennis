@@ -101,11 +101,14 @@ internal static class LeagueLadder
             title: "This Team has a result this Stage, so it can't move now.",
             detail: "Results stay where they were played: it moves at the close instead.");
 
-    /// <summary>A mid-Stage move (#10) out of a Division of two, which would leave it one Team.</summary>
+    /// <summary>
+    /// A mid-Stage move (#10) out of a Division with two Teams still playing, which would leave it one: a withdrawn
+    /// Team (#21) doesn't count, since it leaves at the close.
+    /// </summary>
     public static ProblemHttpResult DivisionTooSmall(int division) =>
         TypedResults.Problem(
             statusCode: StatusCodes.Status409Conflict,
             type: "division-too-small",
-            title: $"Division {division} would be left with one Team.",
-            detail: "A Division keeps at least two Teams.");
+            title: $"Division {division} would be left with one Team still playing.",
+            detail: "A Division keeps at least two Teams that haven't withdrawn.");
 }

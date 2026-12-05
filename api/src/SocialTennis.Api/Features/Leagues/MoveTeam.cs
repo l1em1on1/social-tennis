@@ -31,8 +31,8 @@ namespace SocialTennis.Api.Features.Leagues;
 /// (CONTEXT.md, Withdrawal; owner, 2026-12-05), then leaves the ladder or is replaced.</item>
 /// <item>A Team off the ladder: 409 <c>not-on-the-ladder</c>.</item>
 /// <item>A Division the ladder hasn't got, or the one it's in: 400 under <c>toDivision</c>.</item>
-/// <item>A Score this Stage: 409 <c>team-has-results</c>. Leaving a Division of two: 409 <c>division-too-small</c>,
-/// since a Division keeps at least two Teams.</item>
+/// <item>A Score this Stage: 409 <c>team-has-results</c>. Leaving a Division with two Teams still playing: 409
+/// <c>division-too-small</c>, since a Division keeps at least two. A withdrawn Team doesn't count: it leaves at the close.</item>
 /// </list>
 /// It holds the League's entry and results locks, as closing does, so no Score
 /// or close lands in the middle of it.
@@ -85,7 +85,7 @@ public static class MoveTeam
         var places = await db.LadderPlaces
             .Where(p => p.StageId == stage.Id)
             .OrderBy(p => p.Position)
-            .Select(p => new { p.TeamId, p.Division })
+            .Select(p => new { p.TeamId, p.Division, Withdrawn = p.Team.WithdrawnAt != null })
             .ToListAsync(cancellationToken);
         if (places.SingleOrDefault(p => p.TeamId == request.TeamId) is not { } place)
         {
@@ -109,7 +109,9 @@ public static class MoveTeam
             return LeagueLadder.HasResults();
         }
 
-        if (places.Count(p => p.Division == place.Division) <= League.MinDivisionSize)
+        // Only Teams still playing count toward the two a Division keeps: a withdrawn one leaves at the close, as the
+        // close's own floor counts it (#292). The Team moving hasn't withdrawn, so it's one of them.
+        if (places.Count(p => p.Division == place.Division && !p.Withdrawn) <= League.MinDivisionSize)
         {
             return LeagueLadder.DivisionTooSmall(place.Division);
         }

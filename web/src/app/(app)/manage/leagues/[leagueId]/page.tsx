@@ -725,7 +725,7 @@ function ToDo({ ladder, partnersLeaving }: { ladder: components["schemas"]["GetL
 const MOVE_REFUSED: Record<string, string> = {
   "team-has-results":
     "That Team has a result this Stage, so it can't move now: results stay where they were played. It moves at the close instead.",
-  "division-too-small": "That would leave its Division with one Team. A Division keeps at least two.",
+  "division-too-small": "That would leave its Division with one Team still playing. A Division keeps at least two.",
   "not-on-the-ladder": "That Team isn't on the ladder this Stage: add it when you close the Stage.",
   "team-withdrawn": "That Team has withdrawn, so it stays where it is until the Stage closes.",
   "stage-closed": "The league's over, so nobody moves.",
