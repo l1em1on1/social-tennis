@@ -560,7 +560,9 @@ pause
 # ── 9 ─────────────────────────────────────────────────────────────────────
 stage "Check the release"
 # check_release — ask the app, the API's revisions and the database, print each check, and set
-# CHECKS_PASSED, HISTORY and TABLES. It changes nothing, so it can run again.
+# CHECKS_PASSED, HISTORY, TABLES and READ_FAILED. It changes nothing, so it can run again. A read that
+# fails (Azure or Neon not answering) is a failed check, never an exit: under set -e it would end the
+# script before the way back is on screen.
 check_release() {
   note "Asking the app, the API's revisions and the database (a minute)…"
   WEB_HEALTH="000"
@@ -569,11 +571,23 @@ check_release() {
     [[ "$WEB_HEALTH" == 200 ]] && break
     sleep 5
   done
-  REVISIONS=$(toolbox "az rest --method get --url '$ARM$APP/revisions?$API_VERSION' --query 'value[?properties.active].[name, properties.runningState]' -o tsv" | tr '\t\n' ': ')
-  HISTORY=$(migrations 2>/dev/null || true)
-  TABLES=$(public_tables)
+  READ_FAILED=""
+  REVISIONS_READ=true
+  REVISIONS=$(toolbox "az rest --method get --url '$ARM$APP/revisions?$API_VERSION' --query 'value[?properties.active].[name, properties.runningState]' -o tsv" | tr '\t\n' ': ') \
+    || { REVISIONS=""; REVISIONS_READ=false; READ_FAILED+=" the API's revisions (Azure);"; }
+  # The tables first: they answer on an empty database too, so a failure here means Neon didn't answer.
+  # The history's own query fails on an empty database (no history table), which isn't a failed read.
+  DATABASE_READ=true
+  if TABLES=$(public_tables); then
+    HISTORY=$(migrations 2>/dev/null || true)
+  else
+    TABLES="?"; HISTORY=""; DATABASE_READ=false; READ_FAILED+=" the database (Neon);"
+  fi
   CHECKS_PASSED=true
-  if [[ "$HISTORY" == "$CODE_MIGRATIONS" ]]; then
+  if ! $DATABASE_READ; then
+    CHECKS_PASSED=false
+    warn "The database didn't answer, so what it holds isn't known."
+  elif [[ "$HISTORY" == "$CODE_MIGRATIONS" ]]; then
     say "✓ The API migrated the empty database: $HISTORY, and nothing else ($TABLES tables)."
   elif [[ "$HISTORY" == *"$OLD_FIRST"* ]]; then
     CHECKS_PASSED=false
@@ -583,12 +597,16 @@ check_release() {
     CHECKS_PASSED=false
     warn "The database's migrations: '${HISTORY:-none}', not $CODE_MIGRATIONS. The API hasn't migrated it."
   fi
-  if [[ -n "${REVISIONS// /}" ]]; then say "✓ The API's active revision: $REVISIONS"; else
+  if ! $REVISIONS_READ; then
+    CHECKS_PASSED=false
+    warn "Azure didn't answer, so the API's revisions aren't known."
+  elif [[ -n "${REVISIONS// /}" ]]; then say "✓ The API's active revision: $REVISIONS"; else
     CHECKS_PASSED=false
     warn "No revision of the API is active: the deploy made no new one."
     # Only read here: once the database is empty, this script starts no revision. It can't tell from here
     # whether the latest is the old API, which would build the old schema on the empty database.
-    LATEST=$(toolbox "az rest --method get --url '$ARM$APP?$API_VERSION' --query '[properties.latestRevisionName, properties.template.containers[0].image]' -o tsv" | tr '\t\n' '  ')
+    LATEST=$(toolbox "az rest --method get --url '$ARM$APP?$API_VERSION' --query '[properties.latestRevisionName, properties.template.containers[0].image]' -o tsv" | tr '\t\n' '  ') \
+      || LATEST="(Azure didn't answer)"
     note "The latest revision: $LATEST"
     note "Don't start it by hand: it may be the old API."
   fi
@@ -600,16 +618,30 @@ check_release() {
 while true; do
   check_release
   $CHECKS_PASSED && break
+  # A read that failed tells nothing about the release, and looking again changes nothing.
+  if [[ -n "$READ_FAILED" ]] && confirm "Couldn't read${READ_FAILED%;}. Look again?"; then
+    printf '\n'
+    continue
+  fi
   # Migrated in full, so the API started and the data is right: what failed is the app answering, and a
   # cold or slow start is the likely cause. Looking again changes nothing.
-  if [[ "$HISTORY" == "$CODE_MIGRATIONS" ]] && confirm "The database is migrated; only the app's checks failed. Look again?"; then
+  if [[ -z "$READ_FAILED" && "$HISTORY" == "$CODE_MIGRATIONS" ]] \
+    && confirm "The database is migrated; only the app's checks failed. Look again?"; then
     printf '\n'
     continue
   fi
   # Not released: what's needed to go back stays on screen, and the script ends here, clearing nothing.
   printf '\n'
   warn "Not released. Send Claude this screen first. The deploy: ${RUN_URL:-GitHub → Actions → deploy, the newest run}."
-  if [[ "${HISTORY%% *}" == "$INITIAL" ]]; then
+  if ! $DATABASE_READ; then
+    note "What the database holds couldn't be read, and the way back depends on it. In Neon's SQL editor"
+    note "(production branch): SELECT \"MigrationId\" FROM \"__EFMigrationsHistory\" ORDER BY 1;"
+    note "  - It lists $INITIAL: the new schema. Restore $BACKUP"
+    note "    into a new branch and make it production (docs/runbooks/restore-database.md, section B, then"
+    note "    \"Switch the app over\"); that section's deploy is of ${ROLLBACK_SHA:-<the newest published commit before #354>}, with skip_backup ticked."
+    note "  - Anything else, or no such table: deploy ${ROLLBACK_SHA:-<the newest published commit before #354>} (Actions → deploy, image_tag),"
+    note "    with skip_backup ticked, then restore $BACKUP (section B)."
+  elif [[ "${HISTORY%% *}" == "$INITIAL" ]]; then
     note "The database holds the new schema: the API migrated it, in part or in full. The commit before #354"
     note "can't run on it (its first migration would find the tables there), so the way back starts with the data:"
     note "  1. Restore $BACKUP"
