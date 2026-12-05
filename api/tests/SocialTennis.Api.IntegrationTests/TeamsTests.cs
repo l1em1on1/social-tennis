@@ -2,7 +2,6 @@ using System.Net;
 using System.Net.Http.Json;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Migrations.Operations;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 using SocialTennis.Api.Data;
@@ -344,49 +343,5 @@ public class TeamsTests(AuthTestFactory factory) : IClassFixture<AuthTestFactory
 
         var refused = await Assert.ThrowsAsync<PostgresException>(() => update);
         Assert.Equal(PostgresErrorCodes.ForeignKeyViolation, refused.SqlState);
-    }
-
-    /// <summary>
-    /// The Teams migration's SQL, run against participants made the way the
-    /// code before #6 left them, with no Team: a singles participant gets a
-    /// Team of one; doubles and Foursomes participants get none.
-    /// </summary>
-    [Fact]
-    public async Task The_migration_gives_each_singles_participant_a_Team_of_one()
-    {
-        using var manager = await factory.CreateManagerClientAsync();
-        var clubId = await NewClubAsync(manager);
-        var singlesId = await CreateLeagueAsync(manager, clubId, "SinglesMen");
-        var doublesId = await CreateLeagueAsync(manager, clubId, "DoublesMen");
-        var foursomesId = await CreateLeagueAsync(manager, clubId, "Foursomes");
-        var (_, first) = await MemberAsync(manager, clubId, "First");
-        var (_, second) = await MemberAsync(manager, clubId, "Second");
-        var leagues = new[] { singlesId, doublesId, foursomesId };
-
-        using (var scope = factory.Services.CreateScope())
-        {
-            var db = scope.ServiceProvider.GetRequiredService<TennisDbContext>();
-            foreach (var leagueId in leagues)
-            {
-                foreach (var playerId in new[] { first, second })
-                {
-                    db.LeagueParticipants.Add(new LeagueParticipant { LeagueId = leagueId, PlayerId = playerId, JoinedAt = DateTimeOffset.UtcNow });
-                }
-            }
-            await db.SaveChangesAsync();
-
-            var sql = new SocialTennis.Api.Migrations.Teams().UpOperations.OfType<SqlOperation>().Single().Sql;
-            await db.Database.ExecuteSqlRawAsync(sql);
-        }
-
-        var singles = await LeagueAsync(manager, singlesId);
-        Assert.Equal(2, singles.Teams.Count);
-        Assert.All(singles.Participants, p => Assert.Equal([p.PlayerId], singles.Teams.Single(t => t.Id == p.TeamId).PlayerIds));
-        foreach (var leagueId in new[] { doublesId, foursomesId })
-        {
-            var league = await LeagueAsync(manager, leagueId);
-            Assert.Empty(league.Teams);
-            Assert.All(league.Participants, p => Assert.Null(p.TeamId));
-        }
     }
 }

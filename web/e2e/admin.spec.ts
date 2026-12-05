@@ -48,8 +48,8 @@ async function addUsers(emails: string[]) {
   await client.connect();
   try {
     await client.query(
-      `INSERT INTO "Users" ("Id", "Email", "CreatedAt", "Roles")
-       SELECT gen_random_uuid(), email, now() - make_interval(secs => n), 0
+      `INSERT INTO "Users" ("Id", "Email", "CreatedAt", "Roles", "NotificationsOff")
+       SELECT gen_random_uuid(), email, now() - make_interval(secs => n), 0, false
        FROM unnest($1::text[]) WITH ORDINALITY AS added(email, n)`,
       [emails],
     );

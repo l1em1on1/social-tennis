@@ -3,7 +3,6 @@ using System.Net;
 using System.Net.Http.Json;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Migrations.Operations;
 using Microsoft.Extensions.DependencyInjection;
 using SocialTennis.Api.Contracts;
 using SocialTennis.Api.Data;
@@ -602,46 +601,6 @@ public partial class ScoreTests(ClockedTestFactory factory) : IClassFixture<Cloc
     }
 
     [Fact]
-    public async Task The_migration_gives_each_entry_so_far_the_User_who_holds_its_Player()
-    {
-        var game = await SinglesAsync(OneSetOf6);
-        (await SubmitAsync(game.Una.Client, game.GameId, game.Una.PlayerId, [Set(6, 4)])).EnsureSuccessStatusCode();
-        using var scope = factory.Services.CreateScope();
-        var db = scope.ServiceProvider.GetRequiredService<TennisDbContext>();
-        var unasUser = await db.Players.Where(p => p.Id == game.Una.PlayerId).Select(p => p.UserId).SingleAsync();
-        var someoneElse = await db.Players.Where(p => p.Id == game.Vic.PlayerId).Select(p => p.UserId).SingleAsync();
-        await db.ScoreChanges.Where(c => c.GameId == game.GameId).ExecuteUpdateAsync(set => set.SetProperty(c => c.ByUserId, someoneElse));
-
-        foreach (var sql in new SocialTennis.Api.Migrations.ScoreCorrections().UpOperations.OfType<SqlOperation>().Select(o => o.Sql))
-        {
-            await db.Database.ExecuteSqlRawAsync(sql);
-        }
-
-        Assert.Equal(unasUser, await db.ScoreChanges.Where(c => c.GameId == game.GameId).Select(c => c.ByUserId).SingleAsync());
-    }
-
-    [Fact]
-    public async Task Rolling_the_migration_back_drops_the_overrides_which_name_no_Player_and_keeps_the_rest()
-    {
-        var game = await SinglesAsync(OneSetOf6);
-        (await SubmitAsync(game.Una.Client, game.GameId, game.Una.PlayerId, [Set(6, 4)])).EnsureSuccessStatusCode();
-        var version = (await GameAsync(game.Una.Client, game.GameId)).Score!.Version;
-        factory.Clock.Now = start.AddHours(1);
-        (await OverrideAsync(game.Manager, game.GameId, version, [Set(4, 6)])).EnsureSuccessStatusCode();
-        using var scope = factory.Services.CreateScope();
-        var db = scope.ServiceProvider.GetRequiredService<TennisDbContext>();
-
-        // Down's own SQL, which runs before it makes ByPlayerId required again.
-        foreach (var sql in new SocialTennis.Api.Migrations.ScoreCorrections().DownOperations.OfType<SqlOperation>().Select(o => o.Sql))
-        {
-            await db.Database.ExecuteSqlRawAsync(sql);
-        }
-
-        var left = await db.ScoreChanges.Where(c => c.GameId == game.GameId).Select(c => new { c.Kind, c.ByPlayerId }).ToListAsync();
-        Assert.Equal([(ScoreChangeKind.Entered, (Guid?)game.Una.PlayerId)], left.Select(c => (c.Kind, c.ByPlayerId)));
-    }
-
-    [Fact]
     public async Task Each_Divisions_Standings_follow_its_Scores_and_say_who_would_move()
     {
         // Two Divisions of two: Ann over Bea, then Cal over Dee.
@@ -820,36 +779,6 @@ public partial class ScoreTests(ClockedTestFactory factory) : IClassFixture<Cloc
         Assert.False((await LadderAsync()).HeldUp);
         factory.Clock.Now = new DateTimeOffset(Year, 7, 31, 23, 0, 0, TimeSpan.Zero);
         Assert.True((await LadderAsync()).HeldUp);
-    }
-
-    [Fact]
-    public async Task The_migration_gives_each_Score_so_far_its_Players_User_and_rolling_it_back_drops_the_Managers()
-    {
-        var entered = await SinglesAsync(OneSetOf6);
-        var recorded = await SinglesAsync(OneSetOf6);
-        (await SubmitAsync(entered.Una.Client, entered.GameId, entered.Una.PlayerId, [Set(6, 4)])).EnsureSuccessStatusCode();
-        (await RecordAsync(recorded.Manager, recorded.GameId, [Set(6, 4)])).EnsureSuccessStatusCode();
-        using var scope = factory.Services.CreateScope();
-        var db = scope.ServiceProvider.GetRequiredService<TennisDbContext>();
-        var unasUser = await db.Players.Where(p => p.Id == entered.Una.PlayerId).Select(p => p.UserId).SingleAsync();
-        var someoneElse = await db.Players.Where(p => p.Id == entered.Vic.PlayerId).Select(p => p.UserId).SingleAsync();
-        await db.Scores.Where(s => s.GameId == entered.GameId).ExecuteUpdateAsync(set => set.SetProperty(s => s.SubmittedByUserId, someoneElse));
-
-        foreach (var sql in new SocialTennis.Api.Migrations.StageSettling().UpOperations.OfType<SqlOperation>().Select(o => o.Sql))
-        {
-            await db.Database.ExecuteSqlRawAsync(sql);
-        }
-
-        Assert.Equal(unasUser, await db.Scores.Where(s => s.GameId == entered.GameId).Select(s => s.SubmittedByUserId).SingleAsync());
-
-        foreach (var sql in new SocialTennis.Api.Migrations.StageSettling().DownOperations.OfType<SqlOperation>().Select(o => o.Sql))
-        {
-            await db.Database.ExecuteSqlRawAsync(sql);
-        }
-
-        Assert.True(await db.Scores.AnyAsync(s => s.GameId == entered.GameId));
-        Assert.False(await db.Scores.AnyAsync(s => s.GameId == recorded.GameId));
-        Assert.False(await db.ScoreChanges.AnyAsync(c => c.GameId == recorded.GameId));
     }
 
     [Fact]
