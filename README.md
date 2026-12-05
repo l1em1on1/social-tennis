@@ -126,6 +126,8 @@ The restore comes first: `dotnet-ef` reads the project before building it, and t
 docker compose down -v   # removes the pgdata volume; next start recreates and re-migrates
 ```
 
+**Once, after the migrations were reset to one `InitialCreate` (#354, ADR-0041):** a database migrated before then holds the old migrations' history, and the API fails to start on it, because its tables exist already. Run `docker compose down -v` in each checkout and worktree that has a database: each has its own compose project, and so its own `pgdata` volume.
+
 ## Run a scheduled job
 
 Scheduled jobs are commands in the API image that run once and exit; in production a Container Apps Job runs each on a cron schedule. Run one by hand against the local database (start the stack first, so migrations are applied):
@@ -183,6 +185,12 @@ docker compose -f infra/compose.yml run --rm infra sh -c \
 ```
 
 Releases normally go through GitHub: a merge to `main` that changes `web/` or `api/` publishes images, and **Actions → deploy → Run workflow** plans, waits for approval, applies, and checks the site. It deploys the newest published images unless you give it a commit SHA; to roll back, give it an earlier published one.
+
+**Once, to release the migrations' reset (#354, ADR-0041):** production's data goes, and the release starts from an empty database. Merge the reset, wait for its images to publish, then run this instead of the usual deploy. It backs the database up, stops the API, empties the database, has you run the deploy, and checks the result:
+
+```sh
+bash scripts/release-fresh-database.sh
+```
 
 By hand, `terraform apply` with the same arguments deploys that image tag. `-var always_on=true` keeps one replica of each app running, which removes cold starts and leaves the free grant. `-var long_cooldown=true` is the cheaper half-step: the apps stay up for 30 minutes after the last request instead of 5. Both are tick boxes on the deploy workflow, and both apply to that deploy only: the next deploy without them puts the default back.
 

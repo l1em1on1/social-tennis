@@ -2,7 +2,6 @@ using System.Net;
 using System.Net.Http.Json;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Migrations.Operations;
 using Microsoft.Extensions.DependencyInjection;
 using SocialTennis.Api.Data;
 using SocialTennis.Api.Domain;
@@ -549,43 +548,6 @@ public class LeagueStartTests(AuthTestFactory factory) : IClassFixture<AuthTestF
         Assert.Equal(["First", "Second"], thirdSees.Place!.Opponents.Select(o => Assert.Single(o.Names)));
         var listed = (await manager.GetFromJsonAsync<GetClubLeaguesResponse>($"/clubs/{clubId}/leagues"))!.Leagues.Single();
         Assert.Equal(1, listed.Stage!.Number);
-    }
-
-    /// <summary>
-    /// The DivisionSize migration's SQL on rows made the old way: a League
-    /// with no Division size, and a Stage whose places have no Division.
-    /// </summary>
-    [Fact]
-    public async Task The_migration_gives_old_Leagues_a_Division_size_and_old_places_their_Divisions()
-    {
-        using var manager = await factory.CreateManagerClientAsync();
-        var clubId = await NewClubAsync(manager);
-        var leagueId = await CreateLeagueAsync(manager, clubId);
-        var knockoutId = await CreateLeagueAsync(manager, clubId, structure: "Knockout");
-        foreach (var name in new[] { "One", "Two", "Three", "Four", "Five" })
-        {
-            await ParticipantAsync(manager, clubId, leagueId, name);
-        }
-        var ladder = (await ProposalAsync(manager, leagueId)).Competitors.Select(c => c.TeamId).ToList();
-        (await StartAsync(manager, leagueId, ladder)).EnsureSuccessStatusCode();
-
-        using (var scope = factory.Services.CreateScope())
-        {
-            var db = scope.ServiceProvider.GetRequiredService<TennisDbContext>();
-            await db.Leagues.Where(l => l.Id == leagueId).ExecuteUpdateAsync(set => set.SetProperty(l => l.DivisionSize, (int?)null));
-            await db.LadderPlaces.Where(p => p.LeagueId == leagueId).ExecuteUpdateAsync(set => set.SetProperty(p => p.Division, 0));
-
-            foreach (var sql in new SocialTennis.Api.Migrations.DivisionSize().UpOperations.OfType<SqlOperation>().Select(o => o.Sql))
-            {
-                await db.Database.ExecuteSqlRawAsync(sql);
-            }
-        }
-
-        var league = await LeagueAsync(manager, leagueId);
-        Assert.Equal(4, league.DivisionSize);
-        // Divisions of 2 read from positions, and the old Bye, fifth, joins the Division above it.
-        Assert.Equal([1, 1, 2, 2, 2], ladder.Select(teamId => league.Teams.Single(t => t.Id == teamId).Division!.Value));
-        Assert.Null((await LeagueAsync(manager, knockoutId)).DivisionSize);
     }
 
     private static Task<HttpResponseMessage> LadderAsync(HttpClient client, Guid leagueId) =>

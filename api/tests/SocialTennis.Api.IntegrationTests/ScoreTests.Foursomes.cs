@@ -1,7 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Migrations.Operations;
 using Microsoft.Extensions.DependencyInjection;
 using SocialTennis.Api.Data;
 using SocialTennis.Api.Domain;
@@ -211,28 +210,6 @@ public partial class ScoreTests
         var moved = await manager.PostAsJsonAsync($"/leagues/{leagueId}/moves", new { teamId = teams[0], toDivision = 2 });
 
         Assert.Equal("foursomes-fixed", await ProblemTypeAsync(moved, HttpStatusCode.Conflict));
-    }
-
-    [Fact]
-    public async Task The_migration_gives_each_Foursomes_participant_a_Team_of_one()
-    {
-        var (manager, leagueId, players, _) = await FoursomesAsync(Eight[..3]);
-        using (var scope = factory.Services.CreateScope())
-        {
-            // As before #14: Foursomes participants had no Team.
-            var db = scope.ServiceProvider.GetRequiredService<TennisDbContext>();
-            await db.LeagueParticipants.Where(p => p.LeagueId == leagueId).ExecuteUpdateAsync(set => set.SetProperty(p => p.TeamId, (Guid?)null));
-            await db.Teams.Where(t => t.LeagueId == leagueId).ExecuteDeleteAsync();
-
-            foreach (var sql in new SocialTennis.Api.Migrations.FoursomesSides().UpOperations.OfType<SqlOperation>().Select(o => o.Sql))
-            {
-                await db.Database.ExecuteSqlRawAsync(sql);
-            }
-        }
-
-        var league = await ManagedAsync(manager, leagueId);
-        Assert.Equal(3, league.Teams.Count);
-        Assert.All(players, p => Assert.Single(league.Teams, t => t.PlayerIds.SequenceEqual([p.PlayerId])));
     }
 
     private static Task<HttpResponseMessage> MarkAsync((HttpClient Client, Guid PlayerId) player, Guid leagueId, int division, string place, Guid teamId) =>
