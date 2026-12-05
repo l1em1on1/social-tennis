@@ -51,8 +51,11 @@ export interface Team {
 export interface Game {
   id: string;
   division: number;
-  /** The Game's first and second Team, as the ladder and the Match screen name them: "first v second". */
-  teams: [Team, Team];
+  /**
+   * Its two Sides, first then second, as the ladder and the Match screen name them ("first v second"): a Side is one
+   * Team, or in Foursomes two Teams of one, the higher Player first.
+   */
+  sides: [Team[], Team[]];
   /** How the Manager settled it: a 6–0 win for the first Team, or not played. */
   settled: "recorded" | "not played" | null;
 }
@@ -155,7 +158,14 @@ export async function startedLeague(knobs: Started): Promise<StartedLeague> {
   const order = (playerId: string) => made.players.findIndex((player) => player.playerId === playerId);
   const teams = proposal.competitors.map((competitor) => competitor.teamId);
   teams.sort((one, two) => order(firstPlayerOf(proposal, one)) - order(firstPlayerOf(proposal, two)));
-  const leftOut = teams.splice(teams.length - (knobs.leftOut ?? 0));
+  // Counted before the start, so a League that isn't the one asked for is never made: a count above the Teams
+  // would make a negative start for splice and slice below, which count back from the end.
+  const { leftOut: leaving = 0, withdrawn = 0 } = knobs;
+  if (leaving > teams.length) throw new Error(`startedLeague: ${leaving} Teams to leave out, but ${teams.length} made`);
+  if (withdrawn > teams.length - leaving) {
+    throw new Error(`startedLeague: ${withdrawn} Teams to withdraw, but ${teams.length - leaving} placed`);
+  }
+  const leftOut = teams.splice(teams.length - leaving);
   await made.as.POST("/leagues/{leagueId}/start", {
     ...path,
     body: {
@@ -183,7 +193,7 @@ export async function startedLeague(knobs: Started): Promise<StartedLeague> {
     await made.as.PUT("/games/{gameId}/not-played", { params: { path: { gameId } } });
   }
 
-  for (const teamId of teams.slice(teams.length - (knobs.withdrawn ?? 0))) {
+  for (const teamId of teams.slice(teams.length - withdrawn)) {
     await made.as.PUT("/leagues/{leagueId}/teams/{teamId}/withdrawal", { params: { path: { leagueId, teamId } } });
   }
 
@@ -198,7 +208,10 @@ export async function startedLeague(knobs: Started): Promise<StartedLeague> {
       division.games.map((game) => ({
         id: game.id,
         division: Number(division.number),
-        teams: [teamOf(game.firstTeamId), teamOf(game.secondTeamId)] as [Team, Team],
+        sides: [
+          [game.firstTeamId, game.firstPartnerTeamId],
+          [game.secondTeamId, game.secondPartnerTeamId],
+        ].map((side) => side.flatMap((id) => (id ? [teamOf(id)] : []))) as [Team[], Team[]],
         settled: recordedIds.includes(game.id) ? ("recorded" as const) : game.notPlayed ? ("not played" as const) : null,
       })),
     ),
