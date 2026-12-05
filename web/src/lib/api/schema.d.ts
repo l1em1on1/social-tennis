@@ -7035,7 +7035,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Conflict */
+            /** @description Conflict: not-played, already-scored, side-withdrawn, stage-closed */
             409: {
                 headers: {
                     [name: string]: unknown;

@@ -1,7 +1,6 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
-using Npgsql;
 using SocialTennis.Api.Access;
 using SocialTennis.Api.Authentication;
 using SocialTennis.Api.Data;
@@ -22,9 +21,9 @@ namespace SocialTennis.Api.Features.Games;
 /// <item>A Game the User can't see (<see cref="GameAccess"/>: none of their Players is in its League or plays it, and they aren't a Manager): 404, as for its Match screen.</item>
 /// <item>The User's Player, in the League or a Manager, but not playing this Game: 403 <c>not-in-game</c>. Who plays is its
 /// <see cref="Domain.GameLineup"/>: a Substitute enters it, not the Player they stand in for (#11). A Manager changes a Score only by overriding one (<see cref="OverrideScore"/>).</item>
-/// <item>A Game that has a Score: 409 <c>already-scored</c>, also when two are entered at once.</item>
-/// <item>A Game whose Stage has closed (#10): 409 <c>stage-closed</c>. What's missing then is the Manager's to resolve.</item>
-/// <item>A Game a Manager marked not played (#10): 409 <c>not-played</c>.</item>
+/// <item>Otherwise <see cref="GameRules"/>: a Game marked not played (#10), one with a Score (also when two are entered at
+/// once), or one whose Stage has closed (#10, what's missing then is the Manager's to resolve): 409 <c>not-played</c>,
+/// <c>already-scored</c> or <c>stage-closed</c>, in that order. A Game with a withdrawn Side still takes one.</item>
 /// <item>Sets the League's format doesn't allow (<see cref="ScoreRules"/>), or a Date played before the
 /// Stage started or after today in the Club's time zone: 400, with the problem under its wire name
 /// (ADR-0017), so the form shows it where it belongs.</item>
@@ -47,26 +46,7 @@ public static class SubmitScore
             return TypedResults.NotFound();
         }
 
-        if (await GameScores.LeagueOfAsync(db, gameId, cancellationToken) is not { } leagueId)
-        {
-            return TypedResults.NotFound();
-        }
-
-        await using var transaction = await GameScores.LockResultsAsync(db, leagueId, cancellationToken);
-        var game = await db.Games
-            .Where(g => g.Id == gameId)
-            .Select(g => new
-            {
-                g.LeagueId,
-                g.Stage.Number,
-                g.Stage.StartDate,
-                Closed = g.Stage.ClosedAt != null,
-                g.Stage.League.Club.TimeZone,
-                g.Stage.League.ScoreFormat,
-                Scored = g.Score != null,
-                Voided = g.VoidedAt != null,
-            })
-            .SingleOrDefaultAsync(cancellationToken);
+        await using var game = await GameScores.LockAsync(db, gameId, cancellationToken);
         if (game is null)
         {
             return TypedResults.NotFound();
@@ -78,68 +58,23 @@ public static class SubmitScore
             return TypedResults.NotFound();
         }
 
-        if (!lineup.PlaysIn(request.PlayerId))
+        var answer = GameRules.For(GameOperation.EnterScore, game.State, GameCaller.Player(lineup.PlaysIn(request.PlayerId)));
+        if (answer.Verdict is not GameVerdict.Permitted)
         {
-            return GameScores.NotInGame();
-        }
-
-        if (game.Scored)
-        {
-            return GameScores.AlreadyScored();
-        }
-
-        if (game.Closed)
-        {
-            return GameScores.StageClosed();
-        }
-
-        if (game.Voided)
-        {
-            return GameScores.NotPlayed();
+            return GameScores.Refused(answer);
         }
 
         var today = ClubCalendar.Today(game.TimeZone, clock);
-        var (winner, errors) = GameScores.Check(game.ScoreFormat, game.Number, game.StartDate, today, request);
+        var (winner, errors) = GameScores.Check(game.ScoreFormat, game.StageNumber, game.StageStart, today, request);
         if (errors.Count > 0)
         {
             return TypedResults.ValidationProblem(errors);
         }
 
-        var now = clock.GetUtcNow();
-        var score = new Score
+        if (await GameScores.CreateAsync(
+                db, game, lineup, request, winner, ScoreChangeKind.Entered, clock.GetUtcNow(), userId, request.PlayerId, cancellationToken) is { } refused)
         {
-            GameId = gameId,
-            LeagueId = game.LeagueId,
-            PlayedOn = request.PlayedOn,
-            Sets = [.. request.Sets],
-            Winner = winner,
-            Retired = request.RetirementWinner is not null,
-            SubmittedById = request.PlayerId,
-            SubmittedByUserId = userId,
-            SubmittedAt = now,
-        };
-        db.Scores.Add(score);
-        db.ScoreChanges.Add(new ScoreChange
-        {
-            Id = Guid.NewGuid(),
-            LeagueId = game.LeagueId,
-            GameId = gameId,
-            Kind = ScoreChangeKind.Entered,
-            At = now,
-            ByUserId = userId,
-            ByPlayerId = request.PlayerId,
-            After = ScoreValue.Of(score),
-        });
-        GameLineups.Record(db, game.LeagueId, gameId, lineup);
-        try
-        {
-            await db.SaveChangesAsync(cancellationToken);
-            await transaction.CommitAsync(cancellationToken);
-        }
-        catch (DbUpdateException exception) when (exception.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
-        {
-            // Another Player entered it between the check above and this save: the Score is keyed by its Game.
-            return GameScores.AlreadyScored();
+            return refused;
         }
 
         return TypedResults.NoContent();

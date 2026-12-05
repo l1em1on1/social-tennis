@@ -1,5 +1,7 @@
 using SocialTennis.Api.Authentication;
+using SocialTennis.Api.Domain;
 using SocialTennis.Api.Features.Games.Contracts;
+using SocialTennis.Api.OpenApi;
 using SocialTennis.Api.Validation;
 
 namespace SocialTennis.Api.Features.Games;
@@ -39,11 +41,17 @@ public static class GamesEndpoints
             .ProducesProblem(StatusCodes.Status409Conflict)
             .WithName(nameof(OverrideScore));
 
-        // Arranging it (#9): a Player in the Game sets the agreed Date and notes the Court.
+        // Arranging it (#9): a Player in the Game sets the agreed Date and notes the Court. Not once a Side has
+        // withdrawn (#289): a refusal no other route gives, so its types are named in the contract.
         game.MapPut("/date", ArrangeGame.HandleAsync)
             .ValidatesBody<ArrangeGameRequest, ArrangeGameRequest.Validator>()
             .ProducesProblem(StatusCodes.Status403Forbidden)
-            .ProducesProblem(StatusCodes.Status409Conflict)
+            .ProducesProblemTypes(
+                StatusCodes.Status409Conflict,
+                GameRefusal.NotPlayed,
+                GameRefusal.AlreadyScored,
+                GameRefusal.SideWithdrawn,
+                GameRefusal.StageClosed)
             .WithName(nameof(ArrangeGame));
 
         // Substitutes (#11): a regular on the Side, or a manager of the League (no playerId), names, changes or

@@ -39,3 +39,17 @@ Integration tests sign in before calling anything but the anonymous routes. Rule
 - **Considered:** endpoint filters on the route groups. They run after model binding, and outside the place where the API already denies by default.
 
 **Amended (2026-11-25, with ADR-0034): a manager policy's refusal is a 403 or a 404 by what the caller can see.** A member of the Club, a participant in the League, or anyone with a role there gets 403; anyone else gets 404, as for a thing they may not know exists. `Access/HidingAuthorizationResultHandler` turns the refusal into the status, and both statuses reach the contract from the policies. `Policies.Manager` is gone: every manager policy is now about what the route names.
+
+**Amended (2026-12-05): one order when a Game's write is refused for more than one reason (#289).** The seven writes to a League Game's result or arrangement (enter, correct, record and override its Score, mark it not played and undo that, arrange it) each read the Game once under the League's results lock (`GameScores.LockAsync`) and ask one rule, `Domain/GameRules.cs`, before they write. Before, each handler checked in its own order, so one state got different answers. When several refusals apply, the Game's own state comes before its Stage's, most specific first:
+
+1. Not theirs to do: 403 `not-in-game` on a Player's route; on a Manager's route the policy answers before the handler runs.
+2. `not-played`.
+3. `already-scored` or `not-scored`.
+4. `side-withdrawn`: arranging only.
+5. `stage-closed`.
+
+- **Three answers changed.** Arranging a scored Game in a closed Stage is `already-scored`, and entering, recording or arranging a not-played Game in a closed Stage is `not-played` (both were `stage-closed`). Correcting or overriding a not-played Game is `not-played` (was `not-scored`).
+- **One is new.** Arranging a Game with a withdrawn Side (#21) is a 409 `side-withdrawn`. Its Score still goes in: a Game played before the Withdrawal was accepted may still need it.
+- **Already so comes after every refusal.** Marking a Game not played again, or undoing it on one that isn't marked, changes nothing and answers 204, as before.
+- **A route that gives a `type` no other route does names its types in the contract.** `.ProducesProblemTypes(409, …)` (`OpenApi/ProblemTypesExtensions`) declares the response as `ProducesProblem` does and lists the types in its description: arranging, for `side-withdrawn`.
+- `GameRulesTests` checks the rule cell by cell. Each endpoint keeps one HTTP refusal test, and the race and version tests stay.
