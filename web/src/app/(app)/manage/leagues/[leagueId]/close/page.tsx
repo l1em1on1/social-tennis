@@ -12,6 +12,7 @@ import { isId } from "@/lib/ids";
 import { formatDate, formatDates, gameLabel } from "@/lib/league";
 import { getViewer } from "@/lib/viewer";
 import { PageColumn } from "@/components/shell/page-column";
+import { closeNotices } from "./notices";
 
 export const metadata: Metadata = { title: "Close the Stage" };
 
@@ -25,12 +26,10 @@ const typed = (value: string | string[] | undefined) => (typeof value === "strin
  * dates, and confirms.
  */
 export default async function CloseStagePage({ params, searchParams }: PageProps<"/manage/leagues/[leagueId]/close">) {
-  const [viewer, api, { leagueId }, { error, start, end, partner, partnerRefused }] = await Promise.all([
-    getViewer(),
-    apiWithSession(),
-    params,
-    searchParams,
-  ]);
+  const [viewer, api, { leagueId }, query] = await Promise.all([getViewer(), apiWithSession(), params, searchParams]);
+  const { start, end, partner, partnerRefused } = query;
+  // Why the close was refused, if it was (#288).
+  const notice = closeNotices.read(query);
   if (!viewer.manages || !isId(leagueId)) {
     notFound();
   }
@@ -94,19 +93,7 @@ export default async function CloseStagePage({ params, searchParams }: PageProps
         </p>
       </div>
 
-      {error === "changed" && (
-        <ErrorState
-          title="The Stage didn't close"
-          description="Things moved while you were looking: a score was entered or changed, or a Team waiting for a place went. Here's how it stands now. Check it and close again."
-        />
-      )}
-      {error === "queue" && <ErrorState title="A game still has no score" description="Settle it below, then close the Stage." />}
-      {error === "partner-leaving" && (
-        <ErrorState
-          title="The Stage didn't close"
-          description="A team's partner leaves at this close. Name the new partner below, or take it back."
-        />
-      )}
+      {notice && <ErrorState {...notice.words} />}
       <PartnerMessages partner={partner} refused={partnerRefused} />
       {swap && (
         <Card title="Name the new partners first" aria-label="Partners leaving">
