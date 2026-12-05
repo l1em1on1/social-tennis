@@ -241,6 +241,10 @@ export const SOCIAL_REFUSALS: Record<string, { title: string; description: strin
     title: "That didn't save",
     description: "They aren't a social manager here any more. Make them one again on Manage, then give them the social.",
   },
+  "self-removal": {
+    title: "That didn't save",
+    description: "You can't take yourself off a social you run. A manager of the club can.",
+  },
   "outside-levels": { title: "That reply didn't save", description: "This social is for other levels." },
   "no-level": {
     title: "That reply didn't save",
@@ -254,6 +258,18 @@ export const socialRefusal = (type: unknown) =>
   typeof type === "string" && type in SOCIAL_REFUSALS
     ? SOCIAL_REFUSALS[type]
     : { title: "That didn't save", description: "Things moved while you were looking. Have a look and try again." };
+
+/**
+ * A refusal on a Social's page, worded for who's reading it (#341): one of its own managers can't make anyone a Social
+ * manager, so isn't sent to Manage to do it.
+ */
+export const socialPageRefusal = (type: unknown, runsClub: boolean) =>
+  type === "not-a-social-manager" && !runsClub
+    ? {
+        title: "That didn't save",
+        description: "They aren't a social manager here any more. Only a manager of the club can make them one again.",
+      }
+    : socialRefusal(type);
 
 /**
  * Why a member's reply didn't save (#15), by the API's 409 type: the week's state as a member sees it, since only its

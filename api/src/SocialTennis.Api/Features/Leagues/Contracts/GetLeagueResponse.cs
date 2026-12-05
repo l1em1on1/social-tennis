@@ -11,8 +11,13 @@ namespace SocialTennis.Api.Features.Leagues.Contracts;
 /// <param name="StandingsMode">How its Standings rank (#214), for a Divisional League of Teams; null otherwise.</param>
 /// <param name="SubstitutesAllowed">A Player may stand in for a Team's regular Player in one of its Games (#11).</param>
 /// <param name="Stage">The current Stage; null until the League starts (#7).</param>
-/// <param name="Managers">Who it was assigned to (#220); none if its Club's managers run it.</param>
-/// <param name="CanAssignManagers">The caller runs its Club, so says who runs it.</param>
+/// <param name="Managers">
+/// Who it was given to (#220) and runs it, holding the role (#341); none if its Club's managers run it.
+/// </param>
+/// <param name="RunsClub">
+/// The caller runs its Club: gives the League to anyone with a Player there, making them a League manager, and takes
+/// it from anyone, themselves too. Its own managers add only League managers, and take it from the others (#341).
+/// </param>
 /// <param name="WithdrawalRequests">Withdrawal requests waiting on the Manager (#21), oldest first.</param>
 public record GetLeagueResponse(
     Guid Id,
@@ -34,5 +39,5 @@ public record GetLeagueResponse(
     IReadOnlyList<LeagueTeamSummary> Teams,
     LeagueStageSummary? Stage,
     IReadOnlyList<LeagueManagerSummary> Managers,
-    bool CanAssignManagers,
+    bool RunsClub,
     IReadOnlyList<LeagueWithdrawalSummary> WithdrawalRequests);

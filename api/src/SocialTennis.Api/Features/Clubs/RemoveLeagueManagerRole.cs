@@ -7,9 +7,10 @@ using SocialTennis.Api.Roles;
 namespace SocialTennis.Api.Features.Clubs;
 
 /// <summary>
-/// A Club's manager takes the League manager role (#220). Leagues they run stay
-/// theirs, and are removed on each League. One who isn't a League manager
-/// changes nothing, and neither does one of the Club's managers.
+/// A Club's manager takes the League manager role (#220), and with it every
+/// League they run in the Club (#341): those are kept, and theirs again if the
+/// role is given back. One who isn't a League manager changes nothing, and
+/// neither does one of the Club's managers.
 /// </summary>
 public static class RemoveLeagueManagerRole
 {

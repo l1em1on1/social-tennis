@@ -147,7 +147,7 @@ public partial class SocialsTests(ClockedTestFactory factory) : IClassFixture<Cl
         // A Club's manager runs it already, so isn't listed as given it.
         Assert.Empty(social.Managers);
         Assert.True(social.CanManage);
-        Assert.True(social.CanAssignManagers);
+        Assert.True(social.RunsClub);
     }
 
     [Fact]
@@ -221,7 +221,7 @@ public partial class SocialsTests(ClockedTestFactory factory) : IClassFixture<Cl
         var seen = await SocialAsync(kim.Client, sams.Id);
         Assert.Equal([(sam.UserId, "Sam Social", (string?)null)], seen.Managers.Select(m => (m.UserId, m.Name, m.Email)));
         Assert.False(seen.CanManage);
-        Assert.False(seen.CanAssignManagers);
+        Assert.False(seen.RunsClub);
         var managed = await SocialAsync(manager, sams.Id);
         Assert.NotNull(Assert.Single(managed.Managers).Email);
     }
@@ -240,8 +240,6 @@ public partial class SocialsTests(ClockedTestFactory factory) : IClassFixture<Cl
         // Again: nothing changes.
         Assert.Equal(HttpStatusCode.NoContent, (await manager.PutAsync($"/socials/{created.Id}/managers/{kim.UserId}", null)).StatusCode);
         Assert.Equal([kim.UserId], (await SocialAsync(manager, created.Id)).Managers.Select(m => m.UserId));
-        // A Social manager doesn't give Socials, even their own.
-        Assert.Equal(HttpStatusCode.Forbidden, (await kim.Client.PutAsync($"/socials/{created.Id}/managers/{mo.UserId}", null)).StatusCode);
 
         Assert.Equal(HttpStatusCode.NoContent, (await manager.DeleteAsync($"/socials/{created.Id}/managers/{kim.UserId}")).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await UpdateAsync(kim.Client, created.Id, Settings())).StatusCode);
@@ -259,6 +257,80 @@ public partial class SocialsTests(ClockedTestFactory factory) : IClassFixture<Cl
         var otherId = (await other.GetFromJsonAsync<GetCurrentUserResponse>("/auth/me"))!.UserId;
         Assert.Equal(HttpStatusCode.NoContent, (await manager.PutAsync($"/socials/{created.Id}/managers/{otherId}", null)).StatusCode);
         Assert.Empty((await SocialAsync(manager, created.Id)).Managers);
+    }
+
+    [Fact]
+    public async Task A_Socials_manager_gives_it_to_another_Social_manager_and_is_refused_anyone_else()
+    {
+        var (clubId, manager) = await ClubAsync();
+        var sam = await SocialManagerAsync(manager, clubId, "Sam Social");
+        var kim = await SocialManagerAsync(manager, clubId, "Kim Social");
+        var mo = await MemberAsync(manager, clubId, "Mo Member");
+        var created = await CreatedAsync(sam.Client, clubId);
+
+        // A member without the role: refused, and not made a Social manager by it (#341).
+        var refused = await sam.Client.PutAsync($"/socials/{created.Id}/managers/{mo.UserId}", null);
+        Assert.Equal(HttpStatusCode.Conflict, refused.StatusCode);
+        Assert.Equal("not-a-social-manager", await ProblemTypeAsync(refused));
+        var roles = (await manager.GetFromJsonAsync<GetClubMembersResponse>($"/clubs/{clubId}/members"))!.Roles;
+        Assert.DoesNotContain(roles, r => r.UserId == mo.UserId);
+        Assert.False((await SocialAsync(mo.Client, created.Id)).CanManage);
+        // Nor given the Social to wait for the role: made a Social manager later, they still don't run it.
+        (await manager.PutAsync($"/clubs/{clubId}/social-managers/{mo.UserId}", null)).EnsureSuccessStatusCode();
+        Assert.False((await SocialAsync(mo.Client, created.Id)).CanManage);
+
+        // Another Social manager: they run it beside Sam, for when Sam's away.
+        Assert.Equal(HttpStatusCode.NoContent, (await sam.Client.PutAsync($"/socials/{created.Id}/managers/{kim.UserId}", null)).StatusCode);
+        Assert.Equal(new[] { sam.UserId, kim.UserId }.Order(), (await SocialAsync(manager, created.Id)).Managers.Select(m => m.UserId).Order());
+        Assert.Equal(HttpStatusCode.NoContent, (await UpdateAsync(kim.Client, created.Id, Settings("Kim's Night"))).StatusCode);
+        // They see who runs it by name, never an email, and don't run the Club.
+        var seen = await SocialAsync(kim.Client, created.Id);
+        Assert.Equal((true, false), (seen.CanManage, seen.RunsClub));
+        Assert.All(seen.Managers, m => Assert.Null(m.Email));
+    }
+
+    [Fact]
+    public async Task A_Socials_manager_takes_it_from_another_of_its_managers_and_not_from_themselves()
+    {
+        var (clubId, manager) = await ClubAsync();
+        var sam = await SocialManagerAsync(manager, clubId, "Sam Social");
+        var kim = await SocialManagerAsync(manager, clubId, "Kim Social");
+        var created = await CreatedAsync(sam.Client, clubId);
+        (await sam.Client.PutAsync($"/socials/{created.Id}/managers/{kim.UserId}", null)).EnsureSuccessStatusCode();
+
+        var own = await kim.Client.DeleteAsync($"/socials/{created.Id}/managers/{kim.UserId}");
+        Assert.Equal(HttpStatusCode.Conflict, own.StatusCode);
+        Assert.Equal("self-removal", await ProblemTypeAsync(own));
+        Assert.Equal(new[] { sam.UserId, kim.UserId }.Order(), (await SocialAsync(manager, created.Id)).Managers.Select(m => m.UserId).Order());
+
+        Assert.Equal(HttpStatusCode.NoContent, (await kim.Client.DeleteAsync($"/socials/{created.Id}/managers/{sam.UserId}")).StatusCode);
+        Assert.Equal([kim.UserId], (await SocialAsync(manager, created.Id)).Managers.Select(m => m.UserId));
+        Assert.Equal(HttpStatusCode.Forbidden, (await UpdateAsync(sam.Client, created.Id, Settings())).StatusCode);
+
+        // A Club manager takes it from anyone.
+        Assert.Equal(HttpStatusCode.NoContent, (await manager.DeleteAsync($"/socials/{created.Id}/managers/{kim.UserId}")).StatusCode);
+        Assert.Empty((await SocialAsync(manager, created.Id)).Managers);
+    }
+
+    [Fact]
+    public async Task Who_could_run_a_Social_is_its_Clubs_Social_managers_who_dont_yet_with_emails_for_a_Club_manager()
+    {
+        var (clubId, manager) = await ClubAsync();
+        var sam = await SocialManagerAsync(manager, clubId, "Sam Social");
+        var kim = await SocialManagerAsync(manager, clubId, "Kim Social");
+        await MemberAsync(manager, clubId, "Mo Member");
+        // A Social manager who has left the Club has no Player to be named by, so isn't offered.
+        var gone = await SocialManagerAsync(manager, clubId, "Gone Social");
+        (await gone.Client.DeleteAsync($"/players/{gone.PlayerId}/clubs/{clubId}")).EnsureSuccessStatusCode();
+        var created = await CreatedAsync(sam.Client, clubId);
+
+        var byClubManager = (await manager.GetFromJsonAsync<GetSocialAddableManagersResponse>($"/socials/{created.Id}/addable-managers"))!;
+        var bySam = (await sam.Client.GetFromJsonAsync<GetSocialAddableManagersResponse>($"/socials/{created.Id}/addable-managers"))!;
+
+        Assert.Equal([(kim.UserId, "Kim Social")], byClubManager.Managers.Select(m => (m.UserId, string.Join(", ", m.Names))));
+        Assert.NotNull(Assert.Single(byClubManager.Managers).Email);
+        Assert.Equal(1, byClubManager.Page.Total);
+        Assert.Equal([(kim.UserId, "Kim Social", (string?)null)], bySam.Managers.Select(m => (m.UserId, string.Join(", ", m.Names), m.Email)));
     }
 
     [Fact]
@@ -331,7 +403,7 @@ public partial class SocialsTests(ClockedTestFactory factory) : IClassFixture<Cl
 
         var social = await SocialAsync(mo.Client, ladies.Id);
         Assert.False(social.CanManage);
-        Assert.False(social.CanAssignManagers);
+        Assert.False(social.RunsClub);
         Assert.Equal(HttpStatusCode.OK, (await mo.Client.GetAsync($"/socials/{ladies.Id}/sessions?past=true")).StatusCode);
         Assert.False((await mo.Client.GetFromJsonAsync<GetSocialSessionResponse>($"/socials/{ladies.Id}/sessions/{Iso(Today)}"))!.CanManage);
 

@@ -341,6 +341,43 @@ test("a Club's manager changes a Social, gives it to a Social manager who opens 
   await managerContext.close();
 });
 
+test("a Social's manager gives it to another Social manager to run beside them, and takes it back, never from themselves (#341)", async ({
+  page,
+}, testInfo) => {
+  test.slow();
+  const ownerEmail = personaEmail(testInfo, "social-owner");
+  const owner = uniqueName(testInfo, "Oona Owner");
+  const helperEmail = personaEmail(testInfo, "social-helper");
+  const helper = uniqueName(testInfo, "Hugo Helper");
+  const member = uniqueName(testInfo, "Mae Member");
+  const social = uniqueName(testInfo, "Shared Social");
+  await asAdmin(`/clubs/${club()}/players`, "POST", { name: owner, email: ownerEmail });
+  await asAdmin(`/clubs/${club()}/players`, "POST", { name: helper, email: helperEmail });
+  await asAdmin(`/clubs/${club()}/players`, "POST", { name: member, email: personaEmail(testInfo, "social-member") });
+  await logIn(page, testInfo, ownerEmail);
+  await asAdmin(`/clubs/${club()}/social-managers/${await userIdOf(ownerEmail)}`, "PUT");
+  await asAdmin(`/clubs/${club()}/social-managers/${await userIdOf(helperEmail)}`, "PUT");
+  await page.reload();
+
+  // Its own manager offers the club's social managers alone, by name, and has no cross on their own row.
+  await createSocial(page, social);
+  const managers = page.getByRole("list", { name: `Managers of ${social}` });
+  await expect(managers).toContainText(owner);
+  await expect(page.getByRole("button", { name: `Take ${social} back from ${owner}` })).toHaveCount(0);
+  const giveTo = page.getByLabel("Give this social to");
+  await expect(giveTo.getByRole("option", { name: member })).toHaveCount(0);
+  await giveTo.selectOption({ label: helper });
+  await page.getByRole("button", { name: "Give them the social" }).click();
+  await expect(managers).toContainText(helper);
+  await expect(managers).not.toContainText("@");
+  await expectNoSeriousA11yViolations(page);
+
+  // And takes it back from them.
+  await page.getByRole("button", { name: `Take ${social} back from ${helper}` }).click();
+  await expect(managers).not.toContainText(helper);
+  await expect(managers).toContainText(owner);
+});
+
 test("members reply to a week: an In takes a place, a reply a limit refuses says so, a Maybe gets none, one more waits and moves up when someone drops out, and a limit keeps someone out (#15 PR 4b)", async ({
   browser,
 }, testInfo) => {

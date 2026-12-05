@@ -351,7 +351,7 @@ export const fixtureLeaguePages: Record<string, Schemas["GetLeagueResponse"]> = 
     teams: [team(1, [alex]), team(2, [jo])],
     stage: null,
     managers: [],
-    canAssignManagers: true,
+    runsClub: true,
     withdrawalRequests: [],
   },
   /**
@@ -372,7 +372,7 @@ export const fixtureLeaguePages: Record<string, Schemas["GetLeagueResponse"]> = 
     teams: [team(3, [alex, jo])],
     stage: null,
     managers: [],
-    canAssignManagers: true,
+    runsClub: true,
     withdrawalRequests: [],
   },
   /**
@@ -393,7 +393,7 @@ export const fixtureLeaguePages: Record<string, Schemas["GetLeagueResponse"]> = 
     teams: [team(5, [alex], 2, 1), team(4, [jo], 1, 1), team(6, [chris], 3, 1), team(7, [sam])],
     stage: autumnStage,
     managers: [{ userId: FIXTURE_USER_IDS[jo.email!], name: jo.name, email: jo.email }],
-    canAssignManagers: true,
+    runsClub: true,
     withdrawalRequests: [],
   },
   /** Summer Ladder: Jo, Nia and Ella in Division 1; Chris, Sam and Alex in Division 2. Jo runs it. */
@@ -419,7 +419,7 @@ export const fixtureLeaguePages: Record<string, Schemas["GetLeagueResponse"]> = 
     ],
     stage: summerStage,
     managers: [{ userId: FIXTURE_USER_IDS[jo.email!], name: jo.name, email: jo.email }],
-    canAssignManagers: true,
+    runsClub: true,
     withdrawalRequests: [],
   },
   /** Spring Ladder: Jo and Chris in Division 1, Ella and Nia in Division 2, and Sam waiting for a place. */
@@ -437,7 +437,7 @@ export const fixtureLeaguePages: Record<string, Schemas["GetLeagueResponse"]> = 
     teams: [team(20, [jo], 1, 1), team(21, [chris], 2, 1), team(22, [ella], 3, 2), team(23, [nia], 4, 2), team(24, [sam])],
     stage: springStage,
     managers: [],
-    canAssignManagers: true,
+    runsClub: true,
     withdrawalRequests: [],
   },
   /** Thursday Foursomes: Jo, Nia, Ella and Alex, each a Team of one (ADR-0036), in one Division. */
@@ -454,7 +454,7 @@ export const fixtureLeaguePages: Record<string, Schemas["GetLeagueResponse"]> = 
     teams: [team(40, [jo], 1, 1), team(41, [nia], 2, 1), team(42, [ella], 3, 1), team(43, [alex], 4, 1)],
     stage: foursomesStage,
     managers: [],
-    canAssignManagers: true,
+    runsClub: true,
     withdrawalRequests: [],
   },
   /** Summer Doubles: Jo and Nia are a Team, and Ella waits for a partner. */
@@ -470,7 +470,7 @@ export const fixtureLeaguePages: Record<string, Schemas["GetLeagueResponse"]> = 
     teams: [team(30, [jo, nia])],
     stage: null,
     managers: [],
-    canAssignManagers: true,
+    runsClub: true,
     withdrawalRequests: [],
   },
 };
@@ -955,7 +955,7 @@ export const FIXTURE_OUT_OF_DATE_WEEK = "2026-12-17";
 /** Nia Brooks: a Social manager of Riverside and nothing else (#15). Runs Friday Mornings. */
 export const FIXTURE_SOCIAL_MANAGER = nia.email!;
 
-type SocialFacts = Omit<Schemas["GetSocialResponse"], "managers" | "canManage" | "canAssignManagers" | "nextSession">;
+type SocialFacts = Omit<Schemas["GetSocialResponse"], "managers" | "canManage" | "runsClub" | "nextSession">;
 
 const socialOf = (n: number, facts: Omit<SocialFacts, "id" | "clubId" | "clubName">): SocialFacts => ({
   id: id("5", n),

@@ -278,7 +278,7 @@ export async function grantLeagueManagerRole(formData: FormData) {
   revalidatePath("/", "layout");
 }
 
-/** A Club's manager takes the League manager role (#220). Leagues they run stay theirs. */
+/** A Club's manager takes the League manager role (#220), and with it the Leagues they run, until it's given back (#341). */
 export async function removeLeagueManagerRole(formData: FormData) {
   const path = clubAndUser(formData);
   if (!path) return;
@@ -372,33 +372,50 @@ function leagueAndUser(formData: FormData) {
   return isId(leagueId) && isId(userId) ? { leagueId, userId } : null;
 }
 
-/** A manager of the League's Club gives someone in the Club this League to run (#220). */
+/**
+ * Someone who runs a League gives it to another to run beside them (#220, #341): a manager of its Club to anyone with a
+ * player there, making them a League manager; its own managers to a League manager. A refusal goes back to the page by
+ * its type: no player in the Club any more (`no-player-in-club`), or not a League manager (`not-a-league-manager`).
+ * Otherwise back to the page without any message from before, as for a Social (#331 review).
+ */
 export async function assignLeagueManager(formData: FormData) {
   const path = leagueAndUser(formData);
   if (!path) return;
 
   const api = await apiWithSession();
-  const { response } = await api.PUT("/leagues/{leagueId}/managers/{userId}", { params: { path } });
+  const { error, response } = await api.PUT("/leagues/{leagueId}/managers/{userId}", { params: { path } });
   if (response.status === 409) {
-    redirect(`/manage/leagues/${path.leagueId}?error=not-in-club`);
+    redirect(
+      `/manage/leagues/${path.leagueId}?error=${problemType(error) === "not-a-league-manager" ? "not-a-league-manager" : "not-in-club"}`,
+    );
   }
-  if (!response.ok && response.status !== 404) {
+  // 403: they don't run it any more themselves, so the page they're sent back to says it isn't there.
+  if (!response.ok && response.status !== 404 && response.status !== 403) {
     throw new Error(`Assigning a League failed with ${response.status}`);
   }
   revalidatePath("/", "layout");
+  redirect(`/manage/leagues/${path.leagueId}`);
 }
 
-/** A manager of the League's Club takes a League back from someone who runs it (#220). */
+/**
+ * Someone who runs a League takes it from another who does (#220, #341). Its own managers can't take it from
+ * themselves, and aren't offered it; a refusal (`self-removal`) says so all the same. Otherwise back to the page
+ * without any message from before.
+ */
 export async function unassignLeagueManager(formData: FormData) {
   const path = leagueAndUser(formData);
   if (!path) return;
 
   const api = await apiWithSession();
   const { response } = await api.DELETE("/leagues/{leagueId}/managers/{userId}", { params: { path } });
-  if (!response.ok && response.status !== 404) {
+  if (response.status === 409) {
+    redirect(`/manage/leagues/${path.leagueId}?error=self-removal`);
+  }
+  if (!response.ok && response.status !== 404 && response.status !== 403) {
     throw new Error(`Taking a League back failed with ${response.status}`);
   }
   revalidatePath("/", "layout");
+  redirect(`/manage/leagues/${path.leagueId}`);
 }
 
 /** A Manager takes back an invite. Players it already let in stay members. */
@@ -1778,9 +1795,9 @@ function socialAndUser(formData: FormData) {
 }
 
 /**
- * A manager of the Social's Club gives it to a Social manager there (#15), who runs it beside the Club's managers. One
- * who isn't a Social manager any more is refused (`not-a-social-manager`), and the page says so; once one is given,
- * back to the page without that message (#331 review).
+ * Someone who runs a Social gives it to a Social manager of its Club (#15, #341), who runs it beside them: a manager of
+ * the Club, or one of its own managers. One who isn't a Social manager any more is refused (`not-a-social-manager`),
+ * and the page says so; once one is given, back to the page without that message (#331 review).
  */
 export async function assignSocialManager(formData: FormData) {
   const path = socialAndUser(formData);
@@ -1791,7 +1808,8 @@ export async function assignSocialManager(formData: FormData) {
   if (response.status === 409) {
     redirect(`/manage/socials/${path.socialId}?refused=${encodeURIComponent(problemType(error) ?? "")}`);
   }
-  if (!response.ok && response.status !== 404) {
+  // 403: they don't run it any more themselves, so the page they're sent back to says it isn't there.
+  if (!response.ok && response.status !== 404 && response.status !== 403) {
     throw new Error(`Giving social ${path.socialId} to a manager failed with ${response.status}`);
   }
   revalidatePath("/", "layout");
@@ -1799,16 +1817,20 @@ export async function assignSocialManager(formData: FormData) {
 }
 
 /**
- * A manager of the Social's Club takes it back from a Social manager (#15). The Club's managers still run it. Back to
- * the page without any message from before (#331 review).
+ * Someone who runs a Social takes it from another who does (#15, #341). The Club's managers still run it. Its own
+ * managers can't take it from themselves, and aren't offered it; a refusal (`self-removal`) says so all the same.
+ * Otherwise back to the page without any message from before (#331 review).
  */
 export async function unassignSocialManager(formData: FormData) {
   const path = socialAndUser(formData);
   if (!path) return;
 
   const api = await apiWithSession();
-  const { response } = await api.DELETE("/socials/{socialId}/managers/{userId}", { params: { path } });
-  if (!response.ok && response.status !== 404) {
+  const { error, response } = await api.DELETE("/socials/{socialId}/managers/{userId}", { params: { path } });
+  if (response.status === 409) {
+    redirect(`/manage/socials/${path.socialId}?refused=${encodeURIComponent(problemType(error) ?? "")}`);
+  }
+  if (!response.ok && response.status !== 404 && response.status !== 403) {
     throw new Error(`Taking social ${path.socialId} back failed with ${response.status}`);
   }
   revalidatePath("/", "layout");

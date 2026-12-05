@@ -1,27 +1,41 @@
+using System.Security.Claims;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
+using SocialTennis.Api.Access;
+using SocialTennis.Api.Authentication;
 using SocialTennis.Api.Data;
 using SocialTennis.Api.Roles;
 
 namespace SocialTennis.Api.Features.Socials;
 
 /// <summary>
-/// A manager of the Social's Club takes it from a Social manager who runs it (#15). Their role stays, with the other
-/// Socials they run. One who doesn't run it changes nothing.
+/// Takes the Social from a Social manager who runs it (#15): a manager of its Club, an Admin, or another of its own
+/// Social managers (#341). Their role stays, with the other Socials they run. A Social's own manager can't take it from
+/// themselves (409 <c>self-removal</c>): a manager of the Club does that. One who doesn't run it changes nothing.
 /// </summary>
 public static class UnassignSocialManager
 {
-    public static async Task<Results<NoContent, NotFound>> HandleAsync(
+    public static async Task<Results<NoContent, NotFound, ProblemHttpResult>> HandleAsync(
         Guid socialId,
         Guid userId,
+        ClaimsPrincipal user,
         TennisDbContext db,
+        ManagerAccess access,
         CancellationToken cancellationToken)
     {
         await using var transaction = await AdminRoleRules.LockRolesAsync(db, cancellationToken);
-        if (!await db.Socials.AnyAsync(s => s.Id == socialId, cancellationToken)
-            || !await db.Users.AnyAsync(u => u.Id == userId, cancellationToken))
+        var clubId = await db.Socials.Where(s => s.Id == socialId).Select(s => (Guid?)s.ClubId).SingleOrDefaultAsync(cancellationToken);
+        if (clubId is null || !await db.Users.AnyAsync(u => u.Id == userId, cancellationToken))
         {
             return TypedResults.NotFound();
+        }
+
+        if (userId == user.UserId() && !await access.RunsClubAsync(user, clubId.Value, cancellationToken))
+        {
+            return TypedResults.Problem(
+                statusCode: StatusCodes.Status409Conflict,
+                type: "self-removal",
+                title: "You can't take yourself off it. A manager of the club can.");
         }
 
         await db.SocialManagers

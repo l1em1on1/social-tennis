@@ -98,12 +98,13 @@ export default async function PrivacyPage() {
             addresses.
           </li>
           <li>
-            League managers: the names of the club&apos;s members, to add them to a league, and the email address, gender and rating of
-            players in their leagues or asking to join one.
+            League managers: the names of the club&apos;s members, to add them to a league, and which of them are league managers too, to
+            run a league with them; and the email address, gender and rating of players in their leagues or asking to join one.
           </li>
           <li>
-            Social managers: the names of the club&apos;s members, to add them to a social, and the level, gender and rating of the players
-            on the lists of the socials they run. Never an email address.
+            Social managers: the names of the club&apos;s members, to add them to a social, and which of them are social managers too, to
+            run a social with them; and the level, gender and rating of the players on the lists of the socials they run. Never an email
+            address.
           </li>
           <li>
             Other members: players&apos; names in clubs and leagues, and their games and scores. A league says who runs it, by name. A

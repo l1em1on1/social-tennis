@@ -548,6 +548,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/leagues/{leagueId}/addable-managers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GetLeagueAddableManagers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/leagues/{leagueId}/addable-players": {
         parameters: {
             query?: never;
@@ -1071,6 +1087,22 @@ export interface paths {
         put: operations["AssignSocialManager"];
         post?: never;
         delete: operations["UnassignSocialManager"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/socials/{socialId}/addable-managers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GetSocialAddableManagers"];
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -1691,6 +1723,10 @@ export interface components {
             clubId: string;
             clubName: string;
         };
+        GetLeagueAddableManagersResponse: {
+            managers: components["schemas"]["LeagueAddableManager"][];
+            page: components["schemas"]["PageInfo"];
+        };
         GetLeagueLadderResponse: {
             /** Format: uuid */
             id: string;
@@ -1735,7 +1771,7 @@ export interface components {
             teams: components["schemas"]["LeagueTeamSummary"][];
             stage: null | components["schemas"]["LeagueStageSummary"];
             managers: components["schemas"]["LeagueManagerSummary"][];
-            canAssignManagers: boolean;
+            runsClub: boolean;
             withdrawalRequests: components["schemas"]["LeagueWithdrawalSummary"][];
         };
         GetLeagueStartResponse: {
@@ -1759,6 +1795,10 @@ export interface components {
         };
         GetPlayersResponse: {
             players: components["schemas"]["PlayerSummary"][];
+            page: components["schemas"]["PageInfo"];
+        };
+        GetSocialAddableManagersResponse: {
+            managers: components["schemas"]["SocialAddableManager"][];
             page: components["schemas"]["PageInfo"];
         };
         GetSocialAddablePlayersResponse: {
@@ -1798,7 +1838,7 @@ export interface components {
             nextSession: null | components["schemas"]["SocialSessionSummary"];
             managers: components["schemas"]["SocialManagerSummary"][];
             canManage: boolean;
-            canAssignManagers: boolean;
+            runsClub: boolean;
         };
         GetSocialSessionResponse: {
             /** Format: uuid */
@@ -1959,6 +1999,12 @@ export interface components {
             markedBy: null | string;
             /** Format: date-time */
             markedAt: string;
+        };
+        LeagueAddableManager: {
+            /** Format: uuid */
+            userId: string;
+            names: string[];
+            email: null | string;
         };
         LeagueJoinRequestPartner: {
             /** Format: uuid */
@@ -2357,6 +2403,12 @@ export interface components {
             from: null | string;
             /** Format: time */
             to: null | string;
+        };
+        SocialAddableManager: {
+            /** Format: uuid */
+            userId: string;
+            names: string[];
+            email: null | string;
         };
         SocialAddablePlayer: {
             /** Format: uuid */
@@ -4790,6 +4842,62 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    GetLeagueAddableManagers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                leagueId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GetLeagueAddableManagersResponse"];
+                };
             };
             /** @description Unauthorized */
             401: {
@@ -7281,6 +7389,62 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    GetSocialAddableManagers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                socialId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GetSocialAddableManagersResponse"];
+                };
             };
             /** @description Unauthorized */
             401: {

@@ -13,8 +13,8 @@ namespace SocialTennis.Api.IntegrationTests;
 
 /// <summary>
 /// League managers (#220, ADR-0034): a role that creates Leagues, and Leagues
-/// assigned to run. Who may call which route is <see cref="ManagerAccessTests"/>';
-/// this is what each gets.
+/// given to run, which count only with it (#341). Who may call which route is
+/// <see cref="ManagerAccessTests"/>'; this is what each gets.
 /// </summary>
 public class LeagueManagersTests(AuthTestFactory factory) : IClassFixture<AuthTestFactory>
 {
@@ -88,6 +88,20 @@ public class LeagueManagersTests(AuthTestFactory factory) : IClassFixture<AuthTe
         return (await response.Content.ReadFromJsonAsync<ProblemDetails>())!.Type;
     }
 
+    /// <summary>The roles the User holds in the Club, as its managers see them.</summary>
+    private static async Task<ClubRoleKind[]> RolesAsync(HttpClient manager, Guid clubId, Guid userId) =>
+        (await manager.GetFromJsonAsync<GetClubMembersResponse>($"/clubs/{clubId}/members"))!.Roles
+            .Where(r => r.UserId == userId)
+            .Select(r => r.Role)
+            .Order()
+            .ToArray();
+
+    private static async Task<IEnumerable<Guid>> ManagerIdsAsync(HttpClient client, Guid leagueId) =>
+        (await LeagueSeenAsync(client, leagueId)).Managers.Select(m => m.UserId);
+
+    private static async Task<GetLeagueAddableManagersResponse> AddableManagersAsync(HttpClient client, Guid leagueId) =>
+        (await client.GetFromJsonAsync<GetLeagueAddableManagersResponse>($"/leagues/{leagueId}/addable-managers"))!;
+
     [Fact]
     public async Task A_League_manager_creates_a_League_runs_it_and_sees_no_other()
     {
@@ -130,31 +144,150 @@ public class LeagueManagersTests(AuthTestFactory factory) : IClassFixture<AuthTe
     }
 
     [Fact]
-    public async Task Someone_assigned_to_a_League_runs_that_one_alone_and_gives_nobody_else_a_hand()
+    public async Task Giving_a_member_a_League_makes_them_a_League_manager_who_runs_that_one_of_the_Clubs()
     {
         var (clubId, manager) = await ClubAsync();
         var (theirs, others) = (await LeagueAsync(manager, clubId, "Theirs"), await LeagueAsync(manager, clubId, "Others"));
         var ada = await MemberAsync(manager, clubId, "Ada");
-        var bo = await MemberAsync(manager, clubId, "Bo");
         Assert.False(await ManagesAsync(ada.Client));
+        Assert.Empty(await RolesAsync(manager, clubId, ada.UserId));
 
         await AssignAsync(manager, theirs, ada.UserId);
 
+        // A League counts only with the role (#341), so giving one gives it.
+        Assert.Equal([ClubRoleKind.LeagueManager], await RolesAsync(manager, clubId, ada.UserId));
         Assert.True(await ManagesAsync(ada.Client));
         Assert.Equal([theirs], await LeagueIdsAsync(ada.Client, clubId));
         Assert.Equal(HttpStatusCode.OK, (await ada.Client.GetAsync($"/leagues/{theirs}")).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await ada.Client.GetAsync($"/leagues/{others}")).StatusCode);
-        Assert.Equal(HttpStatusCode.Forbidden, (await CreateAsync(ada.Client, clubId)).StatusCode);
-        Assert.Equal(HttpStatusCode.Forbidden, (await ada.Client.PutAsync($"/leagues/{theirs}/managers/{bo.UserId}", null)).StatusCode);
-        Assert.Equal(HttpStatusCode.Forbidden, (await ada.Client.DeleteAsync($"/leagues/{theirs}/managers/{ada.UserId}")).StatusCode);
-        Assert.False((await LeagueSeenAsync(ada.Client, theirs)).CanAssignManagers);
+        Assert.False((await LeagueSeenAsync(ada.Client, theirs)).RunsClub);
+        Assert.True((await LeagueSeenAsync(manager, theirs)).RunsClub);
         var club = (await ada.Client.GetFromJsonAsync<GetClubsResponse>("/clubs"))!.Clubs.Single();
-        Assert.Equal((false, false), (club.CanManage, club.CanCreateLeagues));
+        Assert.Equal((false, true), (club.CanManage, club.CanCreateLeagues));
+        Assert.Equal(HttpStatusCode.Created, (await CreateAsync(ada.Client, clubId)).StatusCode);
 
+        // Taken back, the role stays.
         (await manager.DeleteAsync($"/leagues/{theirs}/managers/{ada.UserId}")).EnsureSuccessStatusCode();
 
-        Assert.False(await ManagesAsync(ada.Client));
         Assert.Equal(HttpStatusCode.Forbidden, (await ada.Client.GetAsync($"/leagues/{theirs}")).StatusCode);
+        Assert.Equal([ClubRoleKind.LeagueManager], await RolesAsync(manager, clubId, ada.UserId));
+    }
+
+    [Fact]
+    public async Task An_Admin_giving_a_League_gives_the_role_too_and_a_Club_manager_needs_none()
+    {
+        var (clubId, manager) = await ClubAsync();
+        var admin = await factory.AdminClientAsync();
+        var leagueId = await LeagueAsync(manager, clubId);
+        var ada = await MemberAsync(manager, clubId, "Ada");
+        var boss = await MemberAsync(manager, clubId, "Boss");
+        (await admin.PutAsync($"/clubs/{clubId}/managers/{boss.UserId}", null)).EnsureSuccessStatusCode();
+
+        await AssignAsync(admin, leagueId, ada.UserId);
+        await AssignAsync(manager, leagueId, boss.UserId);
+
+        Assert.Equal([ClubRoleKind.LeagueManager], await RolesAsync(manager, clubId, ada.UserId));
+        // A Club manager's role covers a League manager's, and is the one they hold.
+        Assert.Equal([ClubRoleKind.Manager], await RolesAsync(manager, clubId, boss.UserId));
+        Assert.Equal([ada.UserId, boss.UserId], await ManagerIdsAsync(manager, leagueId));
+    }
+
+    [Fact]
+    public async Task A_Leagues_manager_adds_a_League_manager_to_run_it_with_them_and_is_refused_anyone_else()
+    {
+        var (clubId, manager) = await ClubAsync();
+        var leagueId = await LeagueAsync(manager, clubId);
+        var ada = await MemberAsync(manager, clubId, "Ada");
+        await AssignAsync(manager, leagueId, ada.UserId);
+        var lee = await MemberAsync(manager, clubId, "Lee");
+        await RoleAsync(manager, clubId, lee.UserId);
+        var mo = await MemberAsync(manager, clubId, "Mo");
+        var stranger = (await (await factory.CreateSignedInClientAsync()).GetFromJsonAsync<GetCurrentUserResponse>("/auth/me"))!.UserId;
+
+        // A member without the role: refused, and not made a League manager by it.
+        Assert.Equal(
+            "not-a-league-manager",
+            await ProblemTypeAsync(await ada.Client.PutAsync($"/leagues/{leagueId}/managers/{mo.UserId}", null), HttpStatusCode.Conflict));
+        Assert.Empty(await RolesAsync(manager, clubId, mo.UserId));
+        Assert.Equal(HttpStatusCode.Forbidden, (await mo.Client.GetAsync($"/leagues/{leagueId}")).StatusCode);
+        // Nor given the League to wait for the role: made a League manager later, they still don't run it.
+        await RoleAsync(manager, clubId, mo.UserId);
+        Assert.Equal(HttpStatusCode.Forbidden, (await mo.Client.GetAsync($"/leagues/{leagueId}")).StatusCode);
+        Assert.Equal(
+            "no-player-in-club",
+            await ProblemTypeAsync(await ada.Client.PutAsync($"/leagues/{leagueId}/managers/{stranger}", null), HttpStatusCode.Conflict));
+
+        // A League manager: they run it beside Ada, for when she's away.
+        Assert.Equal(HttpStatusCode.NoContent, (await ada.Client.PutAsync($"/leagues/{leagueId}/managers/{lee.UserId}", null)).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await ada.Client.PutAsync($"/leagues/{leagueId}/managers/{lee.UserId}", null)).StatusCode);
+        Assert.Equal([ada.UserId, lee.UserId], await ManagerIdsAsync(manager, leagueId));
+        Assert.Equal(HttpStatusCode.OK, (await lee.Client.GetAsync($"/leagues/{leagueId}")).StatusCode);
+        Assert.Equal([ClubRoleKind.LeagueManager], await RolesAsync(manager, clubId, lee.UserId));
+    }
+
+    [Fact]
+    public async Task A_Leagues_manager_takes_it_from_another_of_its_managers_and_not_from_themselves()
+    {
+        var (clubId, manager) = await ClubAsync();
+        var leagueId = await LeagueAsync(manager, clubId);
+        var ada = await MemberAsync(manager, clubId, "Ada");
+        var lee = await MemberAsync(manager, clubId, "Lee");
+        await AssignAsync(manager, leagueId, ada.UserId);
+        await AssignAsync(manager, leagueId, lee.UserId);
+
+        Assert.Equal(
+            "self-removal",
+            await ProblemTypeAsync(await ada.Client.DeleteAsync($"/leagues/{leagueId}/managers/{ada.UserId}"), HttpStatusCode.Conflict));
+        Assert.Equal([ada.UserId, lee.UserId], await ManagerIdsAsync(manager, leagueId));
+
+        Assert.Equal(HttpStatusCode.NoContent, (await ada.Client.DeleteAsync($"/leagues/{leagueId}/managers/{lee.UserId}")).StatusCode);
+        Assert.Equal([ada.UserId], await ManagerIdsAsync(manager, leagueId));
+        Assert.Equal(HttpStatusCode.Forbidden, (await lee.Client.GetAsync($"/leagues/{leagueId}")).StatusCode);
+        // Their role stays: it's a Club manager's to take.
+        Assert.Equal([ClubRoleKind.LeagueManager], await RolesAsync(manager, clubId, lee.UserId));
+
+        // A Club manager takes it from anyone, themselves too.
+        var boss = await MemberAsync(manager, clubId, "Boss");
+        (await (await factory.AdminClientAsync()).PutAsync($"/clubs/{clubId}/managers/{boss.UserId}", null)).EnsureSuccessStatusCode();
+        await AssignAsync(boss.Client, leagueId, boss.UserId);
+        Assert.Equal(HttpStatusCode.NoContent, (await boss.Client.DeleteAsync($"/leagues/{leagueId}/managers/{boss.UserId}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await manager.DeleteAsync($"/leagues/{leagueId}/managers/{ada.UserId}")).StatusCode);
+        Assert.Empty(await ManagerIdsAsync(manager, leagueId));
+    }
+
+    [Fact]
+    public async Task Who_could_run_a_League_is_any_member_for_a_Club_manager_and_its_League_managers_for_its_own()
+    {
+        var (clubId, manager) = await ClubAsync();
+        var leagueId = await LeagueAsync(manager, clubId);
+        var ada = await MemberAsync(manager, clubId, "Ada");
+        await AssignAsync(manager, leagueId, ada.UserId);
+        var lee = await MemberAsync(manager, clubId, "Lee");
+        await RoleAsync(manager, clubId, lee.UserId);
+        // Lee holds a second Player in the Club: one login, two names.
+        var second = (await (await lee.Client.PostAsJsonAsync("/players", new { name = "Junior" })).Content.ReadFromJsonAsync<CreatePlayerResponse>())!.Id;
+        (await factory.AskToJoinAsync(lee.Client, clubId, second)).EnsureSuccessStatusCode();
+        (await manager.PutAsync($"/clubs/{clubId}/members/{second}/approval", null)).EnsureSuccessStatusCode();
+        var mo = await MemberAsync(manager, clubId, "Mo");
+        await MemberAsync(manager, clubId, "Waiting", approved: false);
+        // A League manager who has left the Club has no Player to be named by, so isn't offered.
+        var gone = await MemberAsync(manager, clubId, "Gone");
+        await RoleAsync(manager, clubId, gone.UserId);
+        (await gone.Client.DeleteAsync($"/players/{gone.PlayerId}/clubs/{clubId}")).EnsureSuccessStatusCode();
+
+        var byClubManager = await AddableManagersAsync(manager, leagueId);
+        var byLeaguesManager = await AddableManagersAsync(ada.Client, leagueId);
+
+        // Anyone with a Player in the Club, but who runs it already, with emails: giving it makes them a League manager.
+        Assert.Equal(
+            [(lee.UserId, "Junior, Lee"), (mo.UserId, "Mo")],
+            byClubManager.Managers.Select(m => (m.UserId, string.Join(", ", m.Names))));
+        Assert.All(byClubManager.Managers, m => Assert.NotNull(m.Email));
+        Assert.Equal(2, byClubManager.Page.Total);
+        // Its own manager adds only League managers, by name.
+        Assert.Equal(
+            [(lee.UserId, "Junior, Lee", (string?)null)],
+            byLeaguesManager.Managers.Select(m => (m.UserId, string.Join(", ", m.Names), m.Email)));
     }
 
     [Fact]
@@ -177,23 +310,56 @@ public class LeagueManagersTests(AuthTestFactory factory) : IClassFixture<AuthTe
     }
 
     [Fact]
-    public async Task Losing_the_role_keeps_the_Leagues_and_losing_a_League_keeps_the_role()
+    public async Task Taking_the_role_takes_their_Leagues_and_giving_it_back_gives_them_back()
     {
         var (clubId, manager) = await ClubAsync();
         var lee = await MemberAsync(manager, clubId, "Lee");
         await RoleAsync(manager, clubId, lee.UserId);
-        var own = await LeagueAsync(lee.Client, clubId);
+        var own = await LeagueAsync(lee.Client, clubId, "Lee's");
+        var given = await LeagueAsync(manager, clubId, "Given");
+        await AssignAsync(manager, given, lee.UserId);
+        var pia = await MemberAsync(manager, clubId, "Pia");
+        (await manager.PutAsync($"/leagues/{given}/participants/{pia.PlayerId}", null)).EnsureSuccessStatusCode();
 
         (await manager.DeleteAsync($"/clubs/{clubId}/league-managers/{lee.UserId}")).EnsureSuccessStatusCode();
 
-        Assert.Equal(HttpStatusCode.OK, (await lee.Client.GetAsync($"/leagues/{own}")).StatusCode);
+        // A member again (#341): they see their Leagues are there, and don't run them, nor are named as running them.
+        Assert.False(await ManagesAsync(lee.Client));
+        Assert.Equal(HttpStatusCode.Forbidden, (await lee.Client.GetAsync($"/leagues/{own}")).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await lee.Client.GetAsync($"/leagues/{given}")).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await CreateAsync(lee.Client, clubId)).StatusCode);
+        Assert.Empty(await ManagerIdsAsync(manager, own));
+        Assert.Empty((await pia.Client.GetFromJsonAsync<GetLeagueLadderResponse>($"/leagues/{given}/ladder"))!.Managers);
 
         await RoleAsync(manager, clubId, lee.UserId);
+
+        Assert.Equal(new[] { own, given }.Order(), await LeagueIdsAsync(lee.Client, clubId));
+        Assert.Equal([lee.UserId], await ManagerIdsAsync(manager, own));
+        Assert.Equal(["Lee"], (await pia.Client.GetFromJsonAsync<GetLeagueLadderResponse>($"/leagues/{given}/ladder"))!.Managers.Select(m => m.Name));
+
+        // Losing a League keeps the role.
         (await manager.DeleteAsync($"/leagues/{own}/managers/{lee.UserId}")).EnsureSuccessStatusCode();
 
-        Assert.Empty(await LeagueIdsAsync(lee.Client, clubId));
+        Assert.Equal([given], await LeagueIdsAsync(lee.Client, clubId));
         Assert.Equal(HttpStatusCode.Created, (await CreateAsync(lee.Client, clubId)).StatusCode);
+    }
+
+    [Fact]
+    public async Task Someone_who_left_the_Club_whose_role_is_taken_is_told_nothing_of_their_League()
+    {
+        var (clubId, manager) = await ClubAsync();
+        var leagueId = await LeagueAsync(manager, clubId);
+        var lee = await MemberAsync(manager, clubId, "Lee");
+        await AssignAsync(manager, leagueId, lee.UserId);
+        (await lee.Client.DeleteAsync($"/players/{lee.PlayerId}/clubs/{clubId}")).EnsureSuccessStatusCode();
+        // The role stays when their Player leaves, and so does the League.
+        Assert.Equal(HttpStatusCode.OK, (await lee.Client.GetAsync($"/leagues/{leagueId}")).StatusCode);
+
+        (await manager.DeleteAsync($"/clubs/{clubId}/league-managers/{lee.UserId}")).EnsureSuccessStatusCode();
+
+        // The League given to them is no standing in the Club without the role (#341): an outsider's answer.
+        Assert.Equal(HttpStatusCode.NotFound, (await lee.Client.GetAsync($"/leagues/{leagueId}")).StatusCode);
+        Assert.False(await ManagesAsync(lee.Client));
     }
 
     [Fact]

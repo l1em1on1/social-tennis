@@ -8,7 +8,7 @@ import { ErrorState } from "@/components/ui/states";
 import { apiWithSession } from "@/lib/api/server";
 import { isId } from "@/lib/ids";
 import { formatDate } from "@/lib/league";
-import { WEEKS_A_PAGE, WEEKS_TO_COME, describeWhen, pastWeeksPager, socialRefusal, weeksOffset } from "@/lib/social";
+import { WEEKS_A_PAGE, WEEKS_TO_COME, describeWhen, pastWeeksPager, socialPageRefusal, weeksOffset } from "@/lib/social";
 import { getViewer } from "@/lib/viewer";
 
 export const metadata: Metadata = { title: "Social" };
@@ -16,8 +16,8 @@ export const metadata: Metadata = { title: "Social" };
 /**
  * One Social as its managers run it (#15): its settings, which they change or end it from; its weeks to come, four
  * weeks ahead on one page (#342), and its past weeks, a page at a time, each opening the week's own page; and who runs
- * it, which a manager of its Club decides. A member who can see the Social but doesn't run it is answered as for a page
- * that isn't there.
+ * it, which a manager of its Club and its own managers decide (#341). A member who can see the Social but doesn't run
+ * it is answered as for a page that isn't there.
  */
 export default async function SocialPage({ params, searchParams }: PageProps<"/manage/socials/[socialId]">) {
   const [viewer, api, { socialId }, query] = await Promise.all([getViewer(), apiWithSession(), params, searchParams]);
@@ -37,29 +37,18 @@ export default async function SocialPage({ params, searchParams }: PageProps<"/m
   const past = weeksOffset(query.past);
   const weeks = (pastWeeks: boolean, offset: number, limit: number) =>
     api.GET("/socials/{socialId}/sessions", { params: { path: { socialId }, query: { past: pastWeeks, offset, limit } } });
-  const [{ data: toCome }, { data: played }, { data: members }] = await Promise.all([
+  const [{ data: toCome }, { data: played }, { data: addable }] = await Promise.all([
     weeks(false, 0, WEEKS_TO_COME),
     weeks(true, past, WEEKS_A_PAGE),
-    // Who could be given it: only a manager of its Club sees the Club's roles, and decides (#329).
-    social.canAssignManagers ? api.GET("/clubs/{clubId}/members", { params: { path: { clubId: social.clubId } } }) : { data: undefined },
+    // Who could be given it (#341): the Club's Social managers who don't run it yet, as the API says, emails for its managers.
+    api.GET("/socials/{socialId}/addable-managers", { params: { path: { socialId } } }),
   ]);
-  if (!toCome || !played || (social.canAssignManagers && !members)) {
-    throw new Error(`GET /socials/${socialId}/sessions or /clubs/${social.clubId}/members failed`);
+  if (!toCome || !played || !addable) {
+    throw new Error(`GET /socials/${socialId}/sessions or /addable-managers failed`);
   }
 
-  // The Club's Social managers who don't run it yet, one per login, named by their Players there.
-  const running = new Set(social.managers.map((manager) => manager.userId));
-  const couldRun = (members?.roles ?? [])
-    .filter((role) => role.role === "SocialManager" && !running.has(role.userId))
-    .map((role) => ({
-      userId: role.userId,
-      email: role.email,
-      names: (members?.members ?? []).filter((member) => member.userId === role.userId && member.approved).map((member) => member.name),
-    }))
-    .filter((login) => login.names.length > 0);
-
   const ended = social.endedAt !== null;
-  const refused = typeof query.refused === "string" ? socialRefusal(query.refused) : undefined;
+  const refused = typeof query.refused === "string" ? socialPageRefusal(query.refused, social.runsClub) : undefined;
 
   return (
     <>
@@ -99,9 +88,10 @@ export default async function SocialPage({ params, searchParams }: PageProps<"/m
             clubName: social.clubName,
             ended,
             managers: social.managers,
-            canAssignManagers: social.canAssignManagers,
+            runsClub: social.runsClub,
           }}
-          couldRun={couldRun}
+          couldRun={addable.managers}
+          viewerId={viewer.userId}
         />
 
         {!ended && (
