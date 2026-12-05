@@ -914,15 +914,13 @@ export const handlers = [
       managers: league.managers.map(({ name }) => ({ name })),
       timeZone: TIME_ZONE,
       today: FIXTURE_TODAY,
-      // Arranging it (#9): the days that suit everyone reach only its own Players, while it has no score.
+      // Arranging it (#9): the days that suit everyone reach only its own Players, while its Stage is open, as the API's
+      // GetGame sends them, scored or not played too (#292); the Match screen offers arranging only while it's still to play.
       date: game.date ?? null,
       startTime: game.startTime ?? null,
       court: game.court ?? null,
       dateSetBy: fixtureDateSetBy[game.id] ?? null,
-      availability:
-        yourPlayerIds.length > 0 && !game.score && !game.notPlayed && !closed
-          ? (fixtureGameAvailability[game.id] ?? { shared: [], notGiven: [] })
-          : null,
+      availability: yourPlayerIds.length > 0 && !closed ? (fixtureGameAvailability[game.id] ?? { shared: [], notGiven: [] }) : null,
     });
   }),
 
