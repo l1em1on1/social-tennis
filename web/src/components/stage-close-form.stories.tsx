@@ -301,6 +301,40 @@ export const GameUnscored: Story = {
   },
 };
 
+/**
+ * The Teams waiting for a place changed since the screen loaded: back to it, keeping the dates, as for a changed Score.
+ * Each type a rule names has a story, so one dropped from its list falls through to the lost race and fails here.
+ */
+export const LeagueChanged: Story = {
+  args: SENT,
+  parameters: noSnapshot,
+  beforeEach: () => scriptApi({ [CLOSE]: { status: 409, body: { type: "league-changed" } } }),
+  play: async ({ canvas, userEvent }) => {
+    await closeIt(canvas, userEvent);
+    const landed = `/manage/leagues/${LEAGUE}/close?start=2026-12-01&end=2026-12-31&notice=close.league-changed`;
+    await waitFor(() => expect(redirect).toHaveBeenCalledWith(landed));
+    await expect(revalidatePath).not.toHaveBeenCalled();
+    await expect(closeNotices.read(queryOf(landed))?.words.title).toBe("The Stage didn't close");
+  },
+};
+
+/** A doubles Team's partner leaves at this close (#21 part 4): back to the screen, without the dates, saying what to do. */
+export const PartnerLeaving: Story = {
+  args: SENT,
+  parameters: noSnapshot,
+  beforeEach: () => scriptApi({ [CLOSE]: { status: 409, body: { type: "partner-leaving" } } }),
+  play: async ({ canvas, userEvent }) => {
+    await closeIt(canvas, userEvent);
+    const landed = `/manage/leagues/${LEAGUE}/close?notice=close.partner-leaving`;
+    await waitFor(() => expect(redirect).toHaveBeenCalledWith(landed));
+    await expect(revalidatePath).not.toHaveBeenCalled();
+    await expect(closeNotices.read(queryOf(landed))?.words).toEqual({
+      title: "The Stage didn't close",
+      description: "A team's partner leaves at this close. Name the new partner below, or take it back.",
+    });
+  },
+};
+
 /** Someone got there first (another 409: the League has ended): the League's page, refreshed, without "closed". */
 export const ClosedAlready: Story = {
   args: SENT,
