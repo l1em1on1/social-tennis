@@ -34,6 +34,7 @@ This supersedes ADR-0006's "no Court entity" for Socials only, and amends ADR-00
 - A week whose courts are all closed has nobody to draw: making its draw is a 409 `no-courts`.
 
 **The draw keeps places, not courts.** As before, it numbers a week's courts from 1, by strength. Its court N is the week's Nth court it plays on, said by the court's number at the Club ("Court 6"). Swapping a court for another changes no game. One court fewer makes the draw out of date, as a lower count did.
+A court that closes or opens again ahead of the drawn courts moves the games behind it along by one, as a manager's move would, and the draw stays in date: the top court is still court 1, so the river's order holds. Members read their court as it is now, on their cards and Home (#359 review).
 
 ## Considered options
 
@@ -41,6 +42,7 @@ This supersedes ADR-0006's "no Court entity" for Socials only, and amends ADR-00
 - **Join tables for the picks** (`SocialCourts`, `SocialSessionCourts`: Social or week, court, position). Rejected: the picks are one ordered value, read and replaced whole, as a week's other settings are. An array keeps "follows the Social" as a null column, and keeps "differs from the Social's" a comparison of two values. It also follows #344's `text[]` of names, which it replaces. *The cost:* the database can't hold the ids to the `Courts` table, so the handlers check them on write. Reads skip an id that isn't one of the Club's courts. Since courts are never deleted, none should be.
 - **Separate disable and enable routes.** Not taken: the court's edit sheet sends its number, surface, lights and disabled together, so one `PUT` saves it. Enabling has its own step (below), which the handler takes when `disabled` goes from true to false.
 - **Deleting a court.** Rejected by the owner: past weeks must still say where they were played.
+- **Courts kept with the draw**, so a game keeps the court it was drawn on, or a draw marked out of date when its courts change (#359 review). Not taken: a court closing ahead of the drawn ones would leave the top court's game with no court while the games behind it stay put, and a draw out of date asks for a new draw, which moves the players too, for what is only a change of courts.
 - **A disabled flag, not a time.** Rejected: a week needs to know whether the court closed before it started or after, so the time is stored.
 
 ## Consequences
