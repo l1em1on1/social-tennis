@@ -237,6 +237,12 @@ STOPPED=""
 RUN_URL=""
 
 MIGRATIONS_DIR="api/src/SocialTennis.Api/Migrations"
+# migrations_at COMMIT — that commit's migrations, in order on one line, as the history lists them once
+# migrated. Read from git, not this checkout, so they're the deployed images' own.
+migrations_at() {
+  git ls-tree --name-only "$1" "$MIGRATIONS_DIR/" |
+    sed -n '/\.Designer\.cs$/d; s|^.*/\(2[^/]*\)\.cs$|\1|p' | sort | tr '\n' ' ' | sed 's/ $//'
+}
 OLD_FIRST="20260808230201_InitialCreate" # the first of the 41 migrations before the reset
 RELEASE_DATE="$(date -u '+%Y-%m-%d %H:%M UTC')"
 
@@ -255,17 +261,6 @@ if ! command -v gh >/dev/null 2>&1 || ! gh auth status >/dev/null 2>&1; then
   warn "The GitHub CLI isn't installed or signed in (gh auth login): it finds the images and runs the deploy."
   exit 1
 fi
-# The code's migrations, in order on one line, as the database's history will list them once migrated:
-# the reset's InitialCreate, and any added since.
-CODE_MIGRATIONS=$(find "$MIGRATIONS_DIR" -name '2*.cs' ! -name '*.Designer.cs' -exec basename {} .cs \; | sort | tr '\n' ' ')
-CODE_MIGRATIONS="${CODE_MIGRATIONS% }"
-INITIAL="${CODE_MIGRATIONS%% *}"
-if [[ "$INITIAL" != *_InitialCreate || "$INITIAL" == "$OLD_FIRST" ]]; then
-  warn "This checkout's migrations start at ${INITIAL:-nothing}, not the reset's InitialCreate."
-  warn "Check out main and pull, then run this again."
-  exit 1
-fi
-say "The code's migrations: $CODE_MIGRATIONS"
 # What runs on a timer while the API is stopped: a job fails on the empty database, and the nightly backup
 # would dump it; the uptime check would open an issue. None of it harms, but it's better avoided.
 SOON=()
@@ -310,10 +305,16 @@ pause
 
 # ── 3 ─────────────────────────────────────────────────────────────────────
 stage "Check the new images are published"
-say "The deploy takes the newest images published from main. They must hold the reset."
+say "The deploy runs the newest images published from main. They must hold the reset."
 git fetch -q origin main
+# Main's first migration: the reset's InitialCreate once #354 has merged.
+INITIAL=$(migrations_at origin/main)
+INITIAL="${INITIAL%% *}"
+if [[ "$INITIAL" != *_InitialCreate || "$INITIAL" == "$OLD_FIRST" ]]; then
+  warn "main's migrations start at ${INITIAL:-nothing}, not the reset's InitialCreate: merge #354 first."
+  exit 1
+fi
 RESET_SHA=$(git log -1 --format=%H origin/main -- "$MIGRATIONS_DIR/$INITIAL.cs")
-[[ -n "$RESET_SHA" ]] || { warn "main doesn't have $INITIAL yet: merge #354 first."; exit 1; }
 say "The reset on main: $(git log -1 --format='%h %s' "$RESET_SHA")"
 while true; do
   read -r PUBLISHED STATUS CONCLUSION < <(gh run list --workflow deploy.yml --branch main --event push --limit 1 \
@@ -329,6 +330,24 @@ while true; do
   pause "Wait a few minutes, then press Enter to look again"
 done
 say "Published: ${PUBLISHED:0:7} ($(git log -1 --format=%s "$PUBLISHED")), which holds the reset."
+# What the deploy (stage 8, for exactly this commit) will run, and so what stage 9 expects in the history.
+CODE_MIGRATIONS=$(migrations_at "$PUBLISHED")
+say "Its migrations: $CODE_MIGRATIONS"
+# The way back if the release fails: the newest commit before the reset that has images.
+SUCCEEDED=$(gh run list --workflow deploy.yml --branch main --event push --limit 100 \
+  --json headSha,conclusion -q '.[] | select(.conclusion == "success") | .headSha')
+ROLLBACK_SHA=""
+for sha in $(git rev-list -n 100 "$RESET_SHA^"); do
+  if grep -qx "$sha" <<<"$SUCCEEDED"; then
+    ROLLBACK_SHA="$sha"
+    break
+  fi
+done
+if [[ -n "$ROLLBACK_SHA" ]]; then
+  note "The way back, if it comes to it: ${ROLLBACK_SHA:0:7}, the newest published commit before the reset."
+else
+  warn "No published commit before the reset in main's last 100: a rollback would need one found by hand."
+fi
 pause
 
 # ── 4 ─────────────────────────────────────────────────────────────────────
@@ -387,7 +406,8 @@ pause
 
 # ── 5 ─────────────────────────────────────────────────────────────────────
 stage "Back up the database"
-BACKUP="none"
+# The dump that holds production's data, named for the rollback text in stage 9 and the record.
+BACKUP="the newest dump from before an earlier run emptied the database (its stage 5)"
 if ((TABLES == 0)); then
   say "Skipped: the database is empty, and a dump of nothing would be the newest one,"
   say "the one a restore picks first. The dump from the earlier run holds the data."
@@ -396,6 +416,8 @@ else
   say "Its dump is kept 14 days. Keep it until stage 9 has checked the release."
   note "Neon's point-in-time history also reaches back 6 hours (docs/runbooks/restore-database.md)."
   confirm "Back up now?" || { warn "Stopped before changing anything."; exit 1; }
+  # The job names its dump dumps/<UTC time>.dump when it uploads (infra/modules/backup), so between these.
+  BACKUP_FROM=$(date -u +%Y-%m-%dT%H%MZ)
   EXECUTION=$(toolbox "az rest --method post --url '$ARM$JOB/start?$API_VERSION' --query name -o tsv")
   if [[ -z "$EXECUTION" ]]; then
     EXECUTION=$(toolbox "az rest --method get --url '$ARM$JOB/executions?$API_VERSION' --query 'sort_by(value, &properties.startTime)[-1].name' -o tsv")
@@ -414,9 +436,13 @@ else
     note "Its logs: Azure portal → Container Apps → job-backup-database → Execution history."
     exit 1
   fi
-  BACKUP="$EXECUTION, finished $(date -u '+%H:%M UTC')"
-  say "Backed up: $BACKUP."
-  note "The dump is in the backup storage under dumps/, named by its UTC time."
+  BACKUP_TO=$(date -u +%Y-%m-%dT%H%MZ)
+  if [[ "$BACKUP_FROM" == "$BACKUP_TO" ]]; then
+    BACKUP="dumps/$BACKUP_FROM.dump (backup run $EXECUTION)"
+  else
+    BACKUP="dumps/<time>.dump, its time from $BACKUP_FROM to $BACKUP_TO (backup run $EXECUTION)"
+  fi
+  say "Backed up: $BACKUP, in the backup storage."
 fi
 pause
 
@@ -486,11 +512,11 @@ pause
 
 # ── 8 ─────────────────────────────────────────────────────────────────────
 stage "Deploy"
-say "Now the deploy workflow, with skip_backup ticked: a backup now would dump the empty"
-say "database, and that dump would be the newest, the one a restore picks first."
+say "Now the deploy workflow, for ${PUBLISHED:0:7}'s images, with skip_backup ticked: a backup"
+say "now would dump the empty database, and that dump would be the newest, the one a restore picks first."
 BEFORE_RUN=$(gh run list --workflow deploy.yml --event workflow_dispatch --limit 1 --json databaseId -q '.[0].databaseId // empty')
 confirm "Start the deploy on main?" || { warn "Not deployed. The API is stopped and the database empty: run this again."; exit 1; }
-gh workflow run deploy.yml --ref main -f skip_backup=true
+gh workflow run deploy.yml --ref main -f image_tag="$PUBLISHED" -f skip_backup=true
 RUN_ID=""
 for _ in $(seq 1 30); do
   RUN_ID=$(gh run list --workflow deploy.yml --event workflow_dispatch --limit 1 --json databaseId -q '.[0].databaseId // empty')
@@ -507,7 +533,7 @@ else
   RUN_URL=$(gh run view "$RUN_ID" --json url -q .url)
   open_url "$RUN_URL"
   step "Wait for 'plan', then read its log: only the images should change (web, api, the jobs)."
-  step "The run's summary names the images' commit: ${PUBLISHED:0:7}, or newer."
+  step "The run's summary names the images' commit: ${PUBLISHED:0:7}."
   step "Then Review deployments → production → Approve and deploy."
   note "This window follows the run, and goes on when it ends."
   if gh run watch "$RUN_ID" --exit-status --interval 15; then DEPLOYED="succeeded"; else DEPLOYED="failed"; fi
@@ -541,12 +567,12 @@ else
 fi
 if [[ -n "${REVISIONS// /}" ]]; then say "✓ The API's active revision: $REVISIONS"; else
   CHECKS_PASSED=false
-  warn "No revision of the API is active: the deploy made no new one (were its images deployed already?)."
-  LATEST=$(toolbox "az rest --method get --url '$ARM$APP?$API_VERSION' --query properties.latestRevisionName -o tsv")
-  if [[ -n "$LATEST" && " ${STOPPED:-} " != *" $LATEST "* ]] && confirm "Start the latest revision, $LATEST?"; then
-    activate "$LATEST"
-    say "Started $LATEST. Run this script again to check: it stops at stage 4 once the release is done."
-  fi
+  warn "No revision of the API is active: the deploy made no new one."
+  # Only read here: once the database is empty, this script starts no revision. It can't tell from here
+  # whether the latest is the old API, which would build the old schema on the empty database.
+  LATEST=$(toolbox "az rest --method get --url '$ARM$APP?$API_VERSION' --query '[properties.latestRevisionName, properties.template.containers[0].image]' -o tsv" | tr '\t\n' '  ')
+  note "The latest revision: $LATEST"
+  note "Don't start it by hand: it may be the old API."
 fi
 if [[ "$WEB_HEALTH" == 200 ]]; then say "✓ $APP_URL/health answers 200: web reaches the API."; else
   CHECKS_PASSED=false
@@ -555,9 +581,12 @@ fi
 note "The API's /health/ready answers only inside Azure (internal ingress). Its checks are the ones"
 note "above: the API is up (it listens only once it has migrated), migrated, and Postgres answers."
 if ! $CHECKS_PASSED; then
-  warn "Not released yet. The backup: $BACKUP. Rolling back is a deploy of the commit before #354,"
-  warn "whose API builds the old schema on the empty database, then a restore of the backup"
-  warn "(docs/runbooks/restore-database.md). Send Claude this screen first."
+  warn "Not released yet. Send Claude this screen first. The way back, after that:"
+  note "  1. Actions → deploy → Run workflow, image_tag ${ROLLBACK_SHA:-<the newest published commit before #354>},"
+  note "     with skip_backup ticked: a backup of the emptied database would be the newest dump."
+  note "     Its API builds the old schema on the empty database."
+  note "  2. Restore $BACKUP"
+  note "     (docs/runbooks/restore-database.md, section B)."
   pause "Press Enter to finish"
   finish
   exit 1
