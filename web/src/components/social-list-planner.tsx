@@ -396,24 +396,32 @@ export function SocialListPlanner({
           // there (#349 review). A drag that moves someone lets a pick go; one given up, its name put back where it
           // started, does nothing, and a pick stays.
           onDragEnd={(event) => {
-            // A click its pointerup sends comes before the drop, or after it: Chrome sends a held touch's some 20ms
-            // after, when a timeout of 0 has long run, and it would unpick what the slow tap picked. So a drag lasts
-            // until the next click's handlers have run, or 300ms if no click comes.
+            const slowTap = travel.current < SLOW_TAP;
             const drag = drags.current;
             const settle = () => {
               window.removeEventListener("click", afterClick, true);
               if (drags.current === drag) dragging.current = false;
             };
             const afterClick = () => setTimeout(settle);
-            window.addEventListener("click", afterClick, true);
-            setTimeout(settle, 300);
+            // Only a touch held still, then lifted, sends a click: a mouse drag's is stopped by dnd kit before the page
+            // sees it, and a touch that moved sends none. That click comes before the drop, or some 20ms after it,
+            // when a timeout of 0 has long run, and it would unpick what the slow tap picked. So after a slow touch
+            // the drag lasts until the next click's handlers have run, or 300ms if none comes; after any other, until
+            // a timeout of 0, as a click then is a real one.
+            const { activatorEvent } = event.operation;
+            if (slowTap && activatorEvent instanceof PointerEvent && activatorEvent.pointerType === "touch") {
+              window.addEventListener("click", afterClick, true);
+              setTimeout(settle, 300);
+            } else {
+              setTimeout(settle);
+            }
             if (event.canceled) return;
             const { source } = event.operation;
             if (!isSortable(source)) return;
             if (source.initialIndex !== source.index) {
               setPicked(null);
               moveTo(source.initialIndex, source.index);
-            } else if (travel.current < SLOW_TAP) {
+            } else if (slowTap) {
               tap(source.index);
             }
           }}
