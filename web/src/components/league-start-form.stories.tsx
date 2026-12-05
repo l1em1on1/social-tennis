@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect, within } from "storybook/test";
+import { expect, waitFor, within } from "storybook/test";
 import { LeagueStartForm } from "./league-start-form";
 
 const id = (n: number) => `00000000-0000-4000-8000-0000000000${String(n).padStart(2, "0")}`;
@@ -22,8 +22,16 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-const division = (canvas: Parameters<NonNullable<Story["play"]>>[0]["canvas"], n: number) =>
-  within(canvas.getByRole("list", { name: `Division ${n}` })).getAllByRole("listitem");
+type Canvas = Parameters<NonNullable<Story["play"]>>[0]["canvas"];
+
+const division = (canvas: Canvas, n: number) => within(canvas.getByRole("list", { name: `Division ${n}` })).getAllByRole("listitem");
+
+/** A Division's Teams, by name, in order. */
+const namesIn = (canvas: Canvas, n: number) =>
+  division(canvas, n).map((row) => row.querySelector(".sr-only")?.textContent?.replace(/, place \d+$/, ""));
+
+/** A Team's toggle, to drag or to tap (#357): heard as its name, then its place. */
+const toggle = (canvas: Canvas, name: string) => canvas.getByRole("button", { name: new RegExp(`^${name}, place \\d`) });
 
 /** Ten in Divisions of about 4: no Bye, the bigger Division at the bottom, and each Division's Games. */
 export const Proposed: Story = {
@@ -46,15 +54,95 @@ export const LineMoved: Story = {
   },
 };
 
-/** Fewer Divisions re-splits the ladder evenly; a Team moved up crosses into the Division above. */
+/**
+ * Fewer Divisions re-splits the ladder evenly. A Team tapped, then the one above it tapped, crosses into the Division
+ * above (#357): the Divisions keep their sizes, so the one it passed goes down.
+ */
 export const Reordered: Story = {
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole("button", { name: "Fewer Divisions" }));
     await expect([1, 2].map((n) => division(canvas, n).length)).toEqual([5, 5]);
-    await userEvent.click(canvas.getByRole("button", { name: "Move Dev Shah up" }));
-    await expect(canvas.getByRole("button", { name: "Move Dev Shah up" })).toHaveFocus();
-    await expect(division(canvas, 1).map((row) => row.textContent)).toContainEqual(expect.stringContaining("Dev Shah"));
+    await userEvent.click(toggle(canvas, "Dev Shah"));
+    await userEvent.click(toggle(canvas, "Gus Ward"));
+    await waitFor(() => expect(namesIn(canvas, 1)).toEqual(["Tom Reid", "Omar Ali", "Josh Lee", "Ravi Rao", "Dev Shah"]));
+    await expect(namesIn(canvas, 2)[0]).toBe("Gus Ward");
+    await expect(toggle(canvas, "Dev Shah")).toHaveFocus();
     await expect(canvas.getByRole("status")).toHaveTextContent("Dev Shah moved up to place 5, Division 1.");
+  },
+};
+
+/**
+ * The whole row is the Team's toggle, to drag or to tap, as on a Social week's list (#357): no arrows, nothing dnd kit
+ * would make it into, and a swipe on it still scrolls the page. Leave out is its own button beside it.
+ */
+export const DragTheWholeRow: Story = {
+  play: async ({ canvas }) => {
+    await expect(canvas.queryByRole("button", { name: /^Move Tom Reid/ })).toBeNull();
+    await expect(canvas.getByText("Drag or tap to sort")).toBeVisible();
+    const tom = toggle(canvas, "Tom Reid");
+    await expect(tom).toHaveAttribute("aria-pressed", "false");
+    await waitFor(() =>
+      expect([tom.getAttribute("role"), tom.getAttribute("tabindex"), tom.getAttribute("aria-roledescription")]).toEqual([
+        null,
+        null,
+        null,
+      ]),
+    );
+    await expect(getComputedStyle(tom).touchAction).toBe("auto");
+    await expect(canvas.getByRole("button", { name: "Leave out Tom Reid" })).toBeVisible();
+  },
+};
+
+/**
+ * Tap a Team, then where it goes (#357): the first tap picks it, in the ball's yellow, and the bar pinned above the
+ * nav says so; the second moves it to the place tapped, everyone between shifting by one, here down across a line.
+ */
+export const TapToMove: Story = {
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(toggle(canvas, "Omar Ali"));
+    await expect(toggle(canvas, "Omar Ali")).toHaveAttribute("aria-pressed", "true");
+    await expect(canvas.getByRole("status")).toHaveTextContent("Omar Ali picked, at place 2. Now tap where they go.");
+    await expect(canvas.getByRole("button", { name: "Cancel" })).toBeVisible();
+    await userEvent.click(toggle(canvas, "Gus Ward"));
+    await waitFor(() => expect(namesIn(canvas, 2)).toEqual(["Gus Ward", "Omar Ali", "Dev Shah"]));
+    await expect(namesIn(canvas, 1)).toEqual(["Tom Reid", "Josh Lee", "Ravi Rao"]);
+    await expect(toggle(canvas, "Omar Ali")).toHaveFocus();
+    await expect(toggle(canvas, "Omar Ali")).toHaveAttribute("aria-pressed", "false");
+    await expect(canvas.getByRole("status")).toHaveTextContent("Omar Ali moved down to place 5, Division 2.");
+    await expect(canvas.queryByRole("button", { name: "Cancel" })).toBeNull();
+  },
+};
+
+/** A pick is let go by a second tap on it, by Escape, or by the bar's Cancel, which puts focus back on the Team. */
+export const Unpicked: Story = {
+  play: async ({ canvas, userEvent }) => {
+    const tom = toggle(canvas, "Tom Reid");
+    await userEvent.click(tom);
+    await userEvent.click(tom);
+    await expect(tom).toHaveAttribute("aria-pressed", "false");
+    await expect(canvas.getByRole("status")).toHaveTextContent("Nothing picked.");
+    await userEvent.click(tom);
+    await userEvent.keyboard("{Escape}");
+    await expect(tom).toHaveAttribute("aria-pressed", "false");
+    await userEvent.click(tom);
+    await userEvent.click(canvas.getByRole("button", { name: "Cancel" }));
+    await expect(tom).toHaveAttribute("aria-pressed", "false");
+    await expect(tom).toHaveFocus();
+    await expect(namesIn(canvas, 1)[0]).toBe("Tom Reid");
+  },
+};
+
+/** A Team picked, then left out, is let go: put back, it's at the bottom and not picked. */
+export const LeaveOutPicked: Story = {
+  args: { competitors: singles(6), divisions: [3, 3] },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(toggle(canvas, "Omar Ali"));
+    await userEvent.click(canvas.getByRole("button", { name: "Leave out Omar Ali" }));
+    await expect(canvas.queryByRole("button", { name: "Cancel" })).toBeNull();
+    await userEvent.click(canvas.getByRole("button", { name: "Put back Omar Ali" }));
+    await expect(toggle(canvas, "Omar Ali")).toHaveAttribute("aria-pressed", "false");
+    await expect(toggle(canvas, "Omar Ali")).toHaveFocus();
+    await expect(namesIn(canvas, 2).at(-1)).toBe("Omar Ali");
   },
 };
 
@@ -68,7 +156,7 @@ export const LeftOut: Story = {
     // Its row left the ladder; focus follows it to Put back, and back again.
     await expect(canvas.getByRole("button", { name: "Put back Tom Reid" })).toHaveFocus();
     await userEvent.click(canvas.getByRole("button", { name: "Put back Tom Reid" }));
-    await expect(canvas.getByRole("button", { name: "Move Tom Reid up" })).toHaveFocus();
+    await expect(toggle(canvas, "Tom Reid")).toHaveFocus();
   },
 };
 
@@ -117,14 +205,16 @@ export const Foursomes: Story = {
     await expect(canvas.getByRole("heading", { name: /Division 1 · 4 Players · 3 Games/ })).toBeVisible();
     await expect(canvas.queryByRole("button", { name: "More Divisions" })).toBeNull();
     await expect(canvas.queryByRole("button", { name: /Move the line/ })).toBeNull();
+    await expect(canvas.queryByRole("button", { name: /^Move / })).toBeNull();
     await expect(canvas.getByRole("heading", { name: /Not in a Division · leave out 2, or add 2 more/ })).toBeVisible();
     await expect(within(canvas.getByRole("list", { name: "Not in a Division" })).getAllByRole("listitem")).toHaveLength(2);
     const confirm = canvas.getByRole("button", { name: "Confirm and start" });
     await expect(confirm).toBeDisabled();
 
-    // Moving the ninth Player up swaps them into Division 2; leaving out the last two lets it start.
-    await userEvent.click(canvas.getByRole("button", { name: "Move Ben Hart up" }));
-    await expect(division(canvas, 2).map((row) => row.textContent)).toContainEqual(expect.stringContaining("Ben Hart"));
+    // Moving the ninth Player up a place swaps them into Division 2; leaving out the last two lets it start.
+    await userEvent.click(toggle(canvas, "Ben Hart"));
+    await userEvent.click(toggle(canvas, "Nate Cole"));
+    await waitFor(() => expect(namesIn(canvas, 2)).toContain("Ben Hart"));
     await userEvent.click(canvas.getByRole("button", { name: "Leave out Nate Cole" }));
     await expect(canvas.getByRole("heading", { name: /Not in a Division · leave out 1, or add 3 more/ })).toBeVisible();
     await userEvent.click(canvas.getByRole("button", { name: "Leave out Kit Moore" }));
