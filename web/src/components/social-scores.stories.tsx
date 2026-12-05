@@ -21,8 +21,23 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 /**
- * Every game's score, round by round (#16, PR 7): each game its court, then each side by name with the score between
- * them. No table: nothing ranks a Social.
+ * A game's scoreboard, as heard: the table by its round and court, then each side's names (the winner's with "won")
+ * and its games.
+ */
+async function expectBoard(table: HTMLElement, name: string, sides: [string, string][]) {
+  await expect(table).toHaveAccessibleName(name);
+  const heard = within(table).getAllByRole("rowheader");
+  const games = within(table).getAllByRole("cell");
+  await expect(heard).toHaveLength(sides.length);
+  for (const [index, [side, won]] of sides.entries()) {
+    await expect(heard[index]).toHaveAccessibleName(side);
+    await expect(games[index]).toHaveTextContent(won);
+  }
+}
+
+/**
+ * Every game's score, round by round (#16, PR 7): each game a scoreboard, as a League's Game is (the owner's review of
+ * #349), a side a row, partners one above the other, and the winner's side bold, with a tick.
  */
 export const EveryScore: Story = {
   play: async ({ canvas }) => {
@@ -32,18 +47,37 @@ export const EveryScore: Story = {
         .getAllByRole("heading", { level: 4 })
         .map((heading) => heading.textContent),
     ).toEqual(["Round 1 · 10:00", "Round 2 · 10:20", "Round 3 · 10:40", "Round 4 · 11:00", "Round 5 · 11:20", "Round 6 · 11:40"]);
-    await expect(within(section).getByRole("list", { name: "Round 2 · 10:20" })).toHaveTextContent(
-      "Court 1Alex Morgan & Ella Grant 3–6 Nia Brooks & Sam Morgan",
+    await expectBoard(within(section).getByRole("table", { name: "Round 2, Court 1" }), "Round 2, Court 1", [
+      ["Alex Morgan and Ella Grant", "3"],
+      ["Nia Brooks and Sam Morgan won", "6"],
+    ]);
+    const [lost, won] = within(canvas.getByRole("table", { name: "Round 2, Court 1" }))
+      .getAllByRole("row")
+      .slice(1);
+    await expect(won).toHaveClass("font-bold");
+    await expect(lost).toHaveClass("text-fg-muted");
+    // Partners one above the other: no name shares a line with another.
+    await expect(within(won).getByText("Sam Morgan").getBoundingClientRect().top).toBeGreaterThan(
+      within(won).getByText("Nia Brooks").getBoundingClientRect().top,
     );
-    await expect(canvas.queryByRole("table")).toBeNull();
   },
 };
 
-/** Under way: a game without its score yet says so. */
+/** Under way: a game without its score yet has a dash for each side, heard as "no score yet", and nobody's bold. */
 export const SomeStillToCome: Story = {
   args: { date: "2026-11-20", draw: RIVER_SCORED_DRAW },
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole("list", { name: "Round 2 · 10:20" })).toHaveTextContent("· no score yet");
+    const table = canvas.getByRole("table", { name: "Round 2, Court 1" });
+    await expect(
+      within(table)
+        .getAllByRole("cell")
+        .map((cell) => cell.textContent),
+    ).toEqual(["–no score yet", "–no score yet"]);
+    await expect(
+      within(table)
+        .getAllByRole("row")
+        .filter((row) => row.matches(".font-bold, .text-fg-muted")),
+    ).toEqual([]);
   },
 };
 
@@ -59,8 +93,10 @@ export const NamedCourts: Story = {
     },
   },
   play: async ({ canvas }) => {
-    const first = within(canvas.getByRole("list", { name: "Round 1 · 19:00" })).getAllByRole("listitem");
-    await expect(first[1]).toHaveTextContent("Astro 4 · singlesElla Grant 6–3 Chris Lee");
+    await expectBoard(canvas.getByRole("table", { name: "Round 1, Astro 4 · singles" }), "Round 1, Astro 4 · singles", [
+      ["Ella Grant won", "6"],
+      ["Chris Lee", "3"],
+    ]);
   },
 };
 

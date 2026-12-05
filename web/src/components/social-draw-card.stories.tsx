@@ -405,8 +405,8 @@ export const ScoresForManagers: Story = {
     await userEvent.click(canvas.getByRole("button", { name: "Score, round 2, Court 1" }));
     const sheet = within(canvasElement.ownerDocument.body).getByRole("dialog", { name: "Round 2 · Court 1" });
     await expect(sheet).toHaveTextContent("A river game can't end level: settle it on court first.");
-    await expect(within(sheet).getByLabelText("Alex Morgan & Ella Grant")).toHaveValue(null);
-    await expect(within(sheet).getByLabelText("Nia Brooks & Sam Morgan")).toBeVisible();
+    await expect(within(sheet).getByRole("spinbutton", { name: "Alex Morgan and Ella Grant" })).toHaveValue(null);
+    await expect(within(sheet).getByRole("spinbutton", { name: "Nia Brooks and Sam Morgan" })).toBeVisible();
     await expect(within(sheet).getByRole("button", { name: "Save the score" })).toBeVisible();
   },
 };
@@ -417,8 +417,8 @@ export const ChangeAScore: Story = {
   play: async ({ canvas, canvasElement, userEvent }) => {
     await userEvent.click(canvas.getByRole("button", { name: "Change, round 1, Court 1" }));
     const sheet = within(canvasElement.ownerDocument.body).getByRole("dialog", { name: "Round 1 · Court 1" });
-    await expect(within(sheet).getByLabelText("Alex Morgan & Sam Morgan")).toHaveValue(6);
-    await expect(within(sheet).getByLabelText("Nia Brooks & Ella Grant")).toHaveValue(4);
+    await expect(within(sheet).getByRole("spinbutton", { name: "Alex Morgan and Sam Morgan" })).toHaveValue(6);
+    await expect(within(sheet).getByRole("spinbutton", { name: "Nia Brooks and Ella Grant" })).toHaveValue(4);
   },
 };
 
@@ -440,9 +440,13 @@ export const ScoresForMembers: Story = {
     await expect(night.getByText("Won 6–4")).toBeVisible();
     await expect(night.getByRole("button", { name: "Change the score, round 1, Court 1" })).toBeVisible();
     await expect(night.getByRole("button", { name: "Put the score in, round 2, Court 1" })).toBeVisible();
-    const scores = within(canvas.getByRole("region", { name: "Scores" })).getAllByRole("listitem");
-    await expect(scores[0]).toHaveTextContent("Court 1Alex Morgan & Sam Morgan 6–4 Nia Brooks & Ella Grant");
-    await expect(scores[1]).toHaveTextContent("Alex Morgan & Ella Grant vagainst Nia Brooks & Sam Morgan · no score yet");
+    const scores = within(canvas.getByRole("region", { name: "Scores" }));
+    const first = within(scores.getByRole("table", { name: "Round 1, Court 1" }));
+    await expect(first.getByRole("rowheader", { name: "Alex Morgan and Sam Morgan won" })).toBeVisible();
+    await expect(first.getAllByRole("cell").map((cell) => cell.textContent)).toEqual(["6", "4"]);
+    const second = within(scores.getByRole("table", { name: "Round 2, Court 1" }));
+    await expect(second.getByRole("rowheader", { name: "Nia Brooks and Sam Morgan" })).toBeVisible();
+    await expect(second.getAllByRole("cell").map((cell) => cell.textContent)).toEqual(["–no score yet", "–no score yet"]);
     await expect(canvas.getByRole("button", { name: "Add a game you played" })).toBeVisible();
   },
 };

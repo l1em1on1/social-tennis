@@ -416,9 +416,10 @@ test.describe("a member, with a child on the same login", () => {
     await expect(night).toHaveCount(2);
     await expect(night.first()).toContainText("Won 6–4");
     await expect(night.nth(1).getByRole("button", { name: "Put the score in, round 2, Court 1" })).toBeVisible();
-    await expect(page.getByRole("region", { name: "Scores", exact: true }).getByRole("listitem").first()).toContainText(
-      "Alex Morgan & Sam Morgan 6–4 Nia Brooks & Ella Grant",
-    );
+    // Each game a scoreboard: a row a side, its games large on the right, the winner's "won" (#349 review).
+    const firstGame = page.getByRole("region", { name: "Scores", exact: true }).getByRole("table", { name: "Round 1, Court 1" });
+    await expect(firstGame.getByRole("row", { name: "Alex Morgan and Sam Morgan won 6" })).toBeVisible();
+    await expect(firstGame.getByRole("row", { name: "Nia Brooks and Ella Grant 4" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Add a game you played" })).toBeVisible();
     await expectPhoneWidth(page, "a week's page keeping scores, as a member");
     await expectNoSeriousA11yViolations(page);
@@ -427,7 +428,7 @@ test.describe("a member, with a child on the same login", () => {
     // the same game, so Sam's card has the same button.
     await night.nth(1).getByRole("button", { name: "Put the score in, round 2, Court 1" }).click();
     const sheet = page.getByRole("dialog", { name: "Round 2 · Court 1" });
-    await expect(sheet.getByLabel("Alex Morgan & Ella Grant")).toBeVisible();
+    await expect(sheet.getByRole("spinbutton", { name: "Alex Morgan and Ella Grant" })).toBeVisible();
     await expect(sheet).toContainText("A river game can't end level: settle it on court first.");
     await expectNoSeriousA11yViolations(page);
     // Sam's sheet for the same game has boxes of its own, each by its side's names, Sam's side said from Sam's card.
@@ -435,9 +436,9 @@ test.describe("a member, with a child on the same login", () => {
     const sams = page.getByRole("list", { name: "Sam Morgan's night" }).getByRole("listitem").nth(1);
     await sams.getByRole("button", { name: "Put the score in, round 2, Court 1" }).click();
     const samsSheet = page.getByRole("dialog", { name: "Round 2 · Court 1" });
-    await expect(samsSheet.getByLabel("Alex Morgan & Ella Grant")).toBeVisible();
-    await samsSheet.getByLabel("Sam Morgan & Nia Brooks").fill("6");
-    await expect(samsSheet.getByLabel("Sam Morgan & Nia Brooks")).toHaveValue("6");
+    await expect(samsSheet.getByRole("spinbutton", { name: "Alex Morgan and Ella Grant" })).toBeVisible();
+    await samsSheet.getByRole("spinbutton", { name: "Sam Morgan and Nia Brooks" }).fill("6");
+    await expect(samsSheet.getByRole("spinbutton", { name: "Sam Morgan and Nia Brooks" })).toHaveValue("6");
     await expectNoSeriousA11yViolations(page);
   });
 
@@ -463,9 +464,9 @@ test.describe("a member, with a child on the same login", () => {
     await expect(night.nth(1)).toContainText("Lost 3–6");
     const scores = page.getByRole("region", { name: "Scores", exact: true });
     await expect(scores.getByRole("heading", { level: 4 })).toHaveCount(6);
-    await expect(scores.getByRole("list", { name: "Round 6 · 11:40" })).toContainText(
-      "Alex Morgan & Nia Brooks 6–4 Ella Grant & Sam Morgan",
-    );
+    const lastGame = scores.getByRole("list", { name: "Round 6 · 11:40" }).getByRole("table", { name: "Round 6, Court 1" });
+    await expect(lastGame.getByRole("row", { name: "Alex Morgan and Nia Brooks won 6" })).toBeVisible();
+    await expect(lastGame.getByRole("row", { name: "Ella Grant and Sam Morgan 4" })).toBeVisible();
     await expectPhoneWidth(page, "a week's page played, with its scores, as a member");
     await expectNoSeriousA11yViolations(page);
   });

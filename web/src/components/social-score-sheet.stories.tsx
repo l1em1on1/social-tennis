@@ -32,10 +32,14 @@ export const PutItIn: Story = {
     const sheet = within(canvasElement.ownerDocument.body).getByRole("dialog", { name: "Round 1 · Court 1" });
     await expect(sheet).toHaveTextContent("How many games did each side win?");
     await expect(sheet).not.toHaveTextContent("level");
-    await expect(within(sheet).getByLabelText("Pat Visitor & Alex Morgan")).toBeVisible();
-    await userEvent.type(within(sheet).getByLabelText("Pat Visitor & Alex Morgan"), "6");
-    await userEvent.type(within(sheet).getByLabelText("Jo Bennett & Nia Brooks"), "4");
-    await expect(within(sheet).getByLabelText("Jo Bennett & Nia Brooks")).toHaveValue(4);
+    const [pats, jos] = [
+      within(sheet).getByRole("spinbutton", { name: "Pat Visitor and Alex Morgan" }),
+      within(sheet).getByRole("spinbutton", { name: "Jo Bennett and Nia Brooks" }),
+    ];
+    await expect(pats).toBeVisible();
+    await userEvent.type(pats, "6");
+    await userEvent.type(jos, "4");
+    await expect(jos).toHaveValue(4);
     // Saving closes the sheet, as any sheet's form does, and the page comes back with the score.
     await userEvent.click(within(sheet).getByRole("button", { name: "Save the score" }));
     await expect(sheet).not.toHaveAttribute("open");
@@ -54,8 +58,8 @@ export const ChangeInTheRiver: Story = {
     await userEvent.click(canvas.getByRole("button", { name: "Change the score, round 1, Court 1" }));
     const sheet = within(canvasElement.ownerDocument.body).getByRole("dialog", { name: "Round 1 · Court 1" });
     await expect(sheet).toHaveTextContent("A river game can't end level: settle it on court first.");
-    await expect(within(sheet).getByLabelText("Alex Morgan & Sam Morgan")).toHaveValue(6);
-    await expect(within(sheet).getByLabelText("Nia Brooks & Ella Grant")).toHaveValue(4);
+    await expect(within(sheet).getByRole("spinbutton", { name: "Alex Morgan and Sam Morgan" })).toHaveValue(6);
+    await expect(within(sheet).getByRole("spinbutton", { name: "Nia Brooks and Ella Grant" })).toHaveValue(4);
   },
 };
 
@@ -64,5 +68,30 @@ export const Short: Story = {
   args: { manage: true, short: true },
   play: async ({ canvas }) => {
     await expect(canvas.getByRole("button", { name: "Score, round 1, Court 1" })).toBeVisible();
+  },
+};
+
+/**
+ * A partner to a line, and the boxes in line (the owner's review of #349): a long name takes more lines on its side,
+ * and both boxes still start at the same height, under their labels.
+ */
+export const LongNamesLineUp: Story = {
+  args: {
+    game: {
+      ...clubNightGame,
+      side1: [
+        { ...clubNightGame.side1[0], name: "Bartholomew Featherstonehaugh-Cholmondeley" },
+        { ...clubNightGame.side1[1], name: "Wilhelmina Fotheringay-Phipps" },
+      ],
+    },
+  },
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Put the score in, round 1, Court 1" }));
+    const sheet = within(within(canvasElement.ownerDocument.body).getByRole("dialog", { name: "Round 1 · Court 1" }));
+    const [long, short] = sheet.getAllByRole("spinbutton");
+    await expect(long).toHaveAccessibleName("Bartholomew Featherstonehaugh-Cholmondeley and Wilhelmina Fotheringay-Phipps");
+    await expect(long.getBoundingClientRect().top).toBe(short.getBoundingClientRect().top);
+    const [jo, nia] = [sheet.getByText("Jo Bennett"), sheet.getByText("Nia Brooks")];
+    await expect(nia.getBoundingClientRect().top).toBeGreaterThan(jo.getBoundingClientRect().top);
   },
 };
