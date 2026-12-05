@@ -1137,7 +1137,9 @@ test("a Manager closes a Stage: the top goes up, the bottom down, a tie they ord
   await expect(page.getByRole("list", { name: "Division 2 Games" }).getByRole("listitem")).toHaveCount(3);
 });
 
-test("a Manager moves a Team to another Division mid-Stage, and can't leave a Division with one", async ({ page }, testInfo) => {
+test("a Manager moves a Team to another Division mid-Stage, not a withdrawn one, and can't leave a Division with one playing", async ({
+  page,
+}, testInfo) => {
   test.slow();
   const league = uniqueName(testInfo, "Moving Ladder");
   const players = ["Al Moves", "Bea Moves", "Cy Moves", "Di Moves", "Em Moves"].map((name) => ({
@@ -1200,6 +1202,27 @@ test("a Manager moves a Team to another Division mid-Stage, and can't leave a Di
     new RegExp(`${cy.name} v ${em.name}.*Score needed`),
     new RegExp(`${di.name} v ${em.name}.*Score needed`),
   ]);
+
+  // A withdrawn Team stays in its place until the close (#292). Em withdraws in another tab while this one has her
+  // picked: the move is refused in words of its own, and then she isn't offered.
+  await page.goto(leaguePage);
+  await move.getByLabel("Team").selectOption({ label: `${em.name} · Division 2` });
+  await move.getByLabel("To Division").selectOption({ label: "Division 1" });
+  const otherTab = await page.context().newPage();
+  await otherTab.goto(leaguePage);
+  const emRow = otherTab.getByRole("list", { name: "Players in the league" }).getByRole("listitem").filter({ hasText: em.name });
+  await emRow.getByRole("button", { name: `Withdraw ${em.name}` }).click();
+  await otherTab.getByRole("button", { name: "Withdraw from the league" }).click();
+  await expect(emRow).toContainText("Withdrawn");
+  await otherTab.close();
+  await move.getByRole("button", { name: "Move" }).click();
+  await expect(move.getByRole("alert")).toContainText("That Team has withdrawn, so it stays where it is until the Stage closes.");
+  await expect(move.getByLabel("Team").locator("option", { hasText: em.name })).toHaveCount(0);
+  await expect(move.getByLabel("Team").locator("option", { hasText: di.name })).toHaveCount(1);
+
+  // Em doesn't count toward the two a Division keeps: Di can't leave Cy the only one still playing (#292).
+  await moveTo(di.name, 2, 1);
+  await expect(move.getByRole("alert")).toContainText("That would leave its Division with one Team still playing.");
 });
 
 test("a Player can't open a Manager's League pages", async ({ page }, testInfo) => {
