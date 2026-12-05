@@ -216,7 +216,9 @@ test("the guides' screenshots", async ({ browser }) => {
     const token = await session(emailOf(name));
     const [held] = (await call<{ players: { id: string }[] }>(token, "/players")).players;
     const gender = ["Female", "Male", "Female", "Female", "Male"][index];
-    await call(token, `/players/${held.id}`, "PUT", { name, gender, level: [3, 4, 2, 3, 2][index] });
+    await call(token, `/players/${held.id}`, "PUT", { name, gender });
+    // A level is the club's to give, each club its own (#15, #340).
+    await call(admin, `/clubs/${club.id}/members/${held.id}/level`, "PUT", { level: [3, 4, 2, 3, 2][index] });
   }
   const jo = await newPage(browser);
   await signIn(jo, people.jo.email);
@@ -245,10 +247,9 @@ test("the guides' screenshots", async ({ browser }) => {
   await alex.getByRole("button", { name: `Edit ${people.alex.name}` }).click();
   const edit = alex.getByRole("dialog", { name: `Edit ${people.alex.name}` });
   await edit.getByLabel("Plays as").selectOption("Female");
-  await edit.getByLabel("Level").selectOption("3");
   await shot(alex, "member-07-profile", { ring: edit.getByRole("button", { name: "Save" }) });
   await edit.getByRole("button", { name: "Save" }).click();
-  await expect(alex.getByText("Female · Level 3")).toBeVisible();
+  await expect(alex.getByText("Female", { exact: true })).toBeVisible();
 
   // ---- League manager: a league of their own.
   await jo.goto("/manage");

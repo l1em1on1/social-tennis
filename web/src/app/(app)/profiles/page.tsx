@@ -42,14 +42,11 @@ export default async function ProfilesPage({ searchParams }: PageProps<"/profile
               const acting = player.id === viewer.actingPlayer?.id;
               return (
                 // Keyed by what the sheet edits: saving remounts the row, so its sheet starts closed with the new values.
-                <li key={`${player.id}:${player.name}:${player.gender}:${player.level}`} className="flex flex-col gap-2 py-3">
+                <li key={`${player.id}:${player.name}:${player.gender}`} className="flex flex-col gap-2 py-3">
                   <div className="flex min-h-11 items-center justify-between gap-3">
                     <div className="min-w-0">
                       <p className="font-medium break-words">{player.name}</p>
-                      <p className="text-sm text-fg-muted">
-                        {[player.gender, player.level === null ? null : `Level ${player.level}`].filter(Boolean).join(" · ") ||
-                          "No level or gender yet"}
-                      </p>
+                      <p className="text-sm text-fg-muted">{player.gender ?? "No gender yet"}</p>
                     </div>
                     <div className="flex shrink-0 items-center gap-2">
                       {acting && <Badge tone="accent">Playing as</Badge>}
@@ -73,8 +70,14 @@ export default async function ProfilesPage({ searchParams }: PageProps<"/profile
                     <ul aria-label={`${player.name}'s clubs`} className="flex flex-col gap-2">
                       {player.clubs.map((club) => (
                         <li key={club.id} className="flex min-h-11 items-center justify-between gap-3">
+                          {/* Each club gives its own level (#340), so it's said beside the club. */}
                           <span className="min-w-0 text-sm break-words text-fg-muted">
-                            {club.approved ? `Member of ${club.name}` : `Waiting to join ${club.name}`}
+                            {[
+                              club.approved ? `Member of ${club.name}` : `Waiting to join ${club.name}`,
+                              club.level === null ? null : `Level ${club.level}`,
+                            ]
+                              .filter(Boolean)
+                              .join(" · ")}
                           </span>
                           {club.approved ? (
                             // Behind a sheet: coming back means asking a Manager again.

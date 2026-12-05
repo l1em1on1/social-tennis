@@ -164,6 +164,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/clubs/{clubId}/members/{playerId}/level": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["SetClubMemberLevel"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/clubs/{clubId}/players": {
         parameters: {
             query?: never;
@@ -397,22 +413,6 @@ export interface paths {
         };
         get?: never;
         put: operations["SetPlayerRating"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/players/{playerId}/level": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put: operations["SetPlayerLevel"];
         post?: never;
         delete?: never;
         options?: never;
@@ -2175,6 +2175,8 @@ export interface components {
             id: string;
             name: string;
             approved: boolean;
+            /** Format: int32 */
+            level: null | number | string;
         };
         PlayerGame: {
             /** Format: uuid */
@@ -2290,8 +2292,6 @@ export interface components {
             id: string;
             name: string;
             gender: null | components["schemas"]["PlayerGender"];
-            /** Format: int32 */
-            level: null | number | string;
             clubs: components["schemas"]["PlayerClub"][];
         };
         ProblemDetails: {
@@ -2371,12 +2371,12 @@ export interface components {
         SetAvailabilityRequest: {
             days: components["schemas"]["AvailabilityDaySetting"][];
         };
-        SetDefaultTimesRequest: {
-            days: components["schemas"]["WeekdayTimes"][];
-        };
-        SetPlayerLevelRequest: {
+        SetClubMemberLevelRequest: {
             /** Format: int32 */
             level: null | number | string;
+        };
+        SetDefaultTimesRequest: {
+            days: components["schemas"]["WeekdayTimes"][];
         };
         SetPlayerRatingRequest: {
             /** Format: int32 */
@@ -3349,6 +3349,65 @@ export interface operations {
             };
         };
     };
+    SetClubMemberLevel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                clubId: string;
+                playerId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetClubMemberLevelRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     AddClubPlayer: {
         parameters: {
             query?: never;
@@ -4151,64 +4210,6 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["SetPlayerRatingRequest"];
-            };
-        };
-        responses: {
-            /** @description No Content */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Bad Request */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
-                };
-            };
-            /** @description Unauthorized */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Forbidden */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Not Found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    SetPlayerLevel: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                playerId: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["SetPlayerLevelRequest"];
             };
         };
         responses: {

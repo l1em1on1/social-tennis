@@ -25,10 +25,9 @@ public static class GetPlayers
                 p.Id,
                 p.Name,
                 p.Gender,
-                p.Level,
                 p.Memberships
                     .OrderBy(m => m.Club.Name)
-                    .Select(m => new PlayerClub(m.ClubId, m.Club.Name, m.Status == ClubMembershipStatus.Active))
+                    .Select(m => new PlayerClub(m.ClubId, m.Club.Name, m.Status == ClubMembershipStatus.Active, m.Level))
                     .ToList()))
             .ToListAsync(cancellationToken);
 

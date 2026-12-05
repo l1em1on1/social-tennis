@@ -120,6 +120,9 @@ namespace SocialTennis.Api.Migrations
                     b.Property<Guid>("ClubId")
                         .HasColumnType("uuid");
 
+                    b.Property<int?>("Level")
+                        .HasColumnType("integer");
+
                     b.Property<DateTimeOffset>("RequestedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -575,9 +578,6 @@ namespace SocialTennis.Api.Migrations
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<int?>("Gender")
-                        .HasColumnType("integer");
-
-                    b.Property<int?>("Level")
                         .HasColumnType("integer");
 
                     b.Property<string>("Name")

@@ -39,13 +39,14 @@ test("a Club's manager gives a member a level and a rating, which the member see
   await manager.getByRole("button", { name: `Level and rating for ${name}` }).click();
   await expect(manager.getByRole("dialog", { name: `${name}'s level and rating` }).getByLabel("Rating")).toHaveValue("37");
 
-  // The member sees their level on Profiles, and has no way to change it.
+  // The member sees their level on Profiles, beside the club that gave it (#340), and has no way to change it.
   await logIn(page, testInfo, email);
   await mainNav(page).getByRole("link", { name: "Profiles" }).click();
-  await expect(page.getByText("Level 4")).toBeVisible();
+  await expect(page.getByText(/^Member of .+ · Level 4$/)).toBeVisible();
   await page.getByRole("button", { name: `Edit ${name}` }).click();
   const edit = page.getByRole("dialog", { name: `Edit ${name}` });
-  await expect(edit.getByText(/Your club sets it/)).toBeVisible();
+  await expect(edit.getByText(/^.+: 4$/)).toBeVisible();
+  await expect(edit.getByText(/Each club sets its own/)).toBeVisible();
   await expect(edit.getByRole("combobox", { name: "Level" })).toHaveCount(0);
   await expect(edit.getByText("Rating")).toHaveCount(0);
 });

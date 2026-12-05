@@ -22,7 +22,10 @@ export const AddWithDetails: Story = {
   },
 };
 
-/** Editing: the name and gender change here, and the Level a Club manager gave is shown, not changed (#15). */
+/**
+ * Editing: the name and gender change here, and the Level each Club gave is shown, not changed (#15). Each Club gives
+ * its own (#340): this one's a 2 at one, and hasn't one yet at the other.
+ */
 export const Edit: Story = {
   args: {
     id: "edit-player",
@@ -30,21 +33,30 @@ export const Edit: Story = {
     submitLabel: "Save",
     from: "/profiles",
     details: true,
-    player: { id: "p1", name: "Alex Junior", gender: "Male", level: 2 },
+    player: {
+      id: "p1",
+      name: "Alex Junior",
+      gender: "Male",
+      clubs: [
+        { id: "c1", name: "Riverside Tennis Club", level: 2 },
+        { id: "c2", name: "Hillside Social Tennis", level: null },
+      ],
+    },
   },
   play: async ({ canvas }) => {
     await expect(canvas.getByText("Level")).toBeVisible();
-    await expect(canvas.getByText("2")).toBeVisible();
-    await expect(canvas.getByText(/Your club sets it/)).toBeVisible();
+    await expect(canvas.getByText("Riverside Tennis Club: 2")).toBeVisible();
+    await expect(canvas.getByText("Hillside Social Tennis: Not set yet")).toBeVisible();
+    await expect(canvas.getByText(/Each club sets its own/)).toBeVisible();
     await expect(canvas.queryByRole("combobox", { name: "Level" })).toBeNull();
   },
 };
 
-/** A Player the club hasn't given a Level yet. */
+/** A Player in no club yet, so with no Level. */
 export const EditWithNoLevel: Story = {
   args: {
     ...Edit.args,
-    player: { id: "p2", name: "Sam Lee", gender: null, level: null },
+    player: { id: "p2", name: "Sam Lee", gender: null, clubs: [] },
   },
   play: async ({ canvas }) => {
     await expect(canvas.getByText("Not set yet")).toBeVisible();

@@ -17,18 +17,23 @@ interface PlayerFormProps {
   /** The page the form is on, where a refused value is reported. */
   from: NameFormPage;
   /**
-   * Also ask for Gender, and show an edited Player's Level. The first sign-in
-   * doesn't: one question, and the rest can wait for Profiles.
+   * Also ask for Gender, and show an edited Player's Level in each Club. The
+   * first sign-in doesn't: one question, and the rest can wait for Profiles.
    */
   details?: boolean;
   /** Edits this Player; without it the form adds a new one. */
-  player?: { id: string; name: string; gender: PlayerGender | null; level: number | null };
+  player?: {
+    id: string;
+    name: string;
+    gender: PlayerGender | null;
+    clubs: { id: string; name: string; level: number | null }[];
+  };
 }
 
 /**
  * A Player's own fields: adds one, or edits the one given. Level and Rating
- * aren't the holder's: a Club manager gives them on Manage (#15), so an edited
- * Player's Level is shown, and its Rating isn't.
+ * aren't the holder's: a Club manager gives them on Manage (#15), each Club its
+ * own Level (#340), so an edited Player's Levels are shown, and its Rating isn't.
  */
 export function PlayerForm({ id, label, hint, submitLabel, from, details = false, player }: PlayerFormProps) {
   return (
@@ -61,8 +66,16 @@ export function PlayerForm({ id, label, hint, submitLabel, from, details = false
           {player && (
             <dl className="flex flex-col gap-1">
               <dt className="text-sm font-medium">Level</dt>
-              <dd>{player.level === null ? "Not set yet" : player.level}</dd>
-              <dd className="text-sm text-fg-muted">Your club sets it, from 1 to 5.</dd>
+              {player.clubs.length === 0 ? (
+                <dd>Not set yet</dd>
+              ) : (
+                player.clubs.map((club) => (
+                  <dd key={club.id} className="break-words">
+                    {`${club.name}: ${club.level ?? "Not set yet"}`}
+                  </dd>
+                ))
+              )}
+              <dd className="text-sm text-fg-muted">Each club sets its own, from 1 to 5.</dd>
             </dl>
           )}
         </>

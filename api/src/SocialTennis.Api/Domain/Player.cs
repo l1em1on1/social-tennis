@@ -14,6 +14,10 @@ public class Player
 {
     public const int NameMaxLength = 100;
 
+    /// <summary>
+    /// A Level's range, 5 the strongest. Level isn't the Player's: each Club gives its own, on the membership
+    /// (<see cref="ClubMembership.Level"/>, #340).
+    /// </summary>
     public const int MinLevel = 1;
 
     public const int MaxLevel = 5;
@@ -38,12 +42,6 @@ public class Player
 
     /// <summary>Not asked at first sign-in, so it may be unset.</summary>
     public PlayerGender? Gender { get; set; }
-
-    /// <summary>
-    /// The club's informal grouping, 1 to 5. Informational only: nothing
-    /// computes from it, and it does not seed Rating (ADR-0007).
-    /// </summary>
-    public int? Level { get; set; }
 
     /// <summary>
     /// Player Rating: set by hand by a Manager, never by the holder, and never

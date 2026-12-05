@@ -125,8 +125,19 @@ internal static class SocialDrawing
             .OrderBy(r => r.Position)
             .ThenBy(r => r.RepliedAt)
             .ThenBy(r => r.Id)
-            // A guest has no Player: their own Rating, and no Level.
-            .Select(r => new { r.Id, r.HappyToPlaySingles, r.GuestRating, Rating = (int?)r.Player!.Rating, r.Player.Level })
+            // A guest has no Player: their own Rating, and no Level. A Player's Level is the one in the Social's Club (#340),
+            // none if they've left it since.
+            .Select(r => new
+            {
+                r.Id,
+                r.HappyToPlaySingles,
+                r.GuestRating,
+                Rating = (int?)r.Player!.Rating,
+                Level = db.ClubMemberships
+                    .Where(m => m.PlayerId == r.PlayerId && m.ClubId == social.ClubId)
+                    .Select(m => m.Level)
+                    .FirstOrDefault(),
+            })
             .ToListAsync(cancellationToken);
         var settings = week.Settings;
         var places = SocialPlaces.Of(settings.Singles, settings.Courts, [.. ins.Select(i => i.HappyToPlaySingles)]);

@@ -48,7 +48,9 @@ export default async function PrivacyPage() {
             Your email address, which is how you sign in, when you last signed in, which clubs and leagues you manage, and whether
             you&apos;re an Admin.
           </li>
-          <li>For each of your players: name, gender, level and rating. Your club&apos;s managers set the level and rating.</li>
+          <li>
+            For each of your players: name, gender, rating, and a level in each club. Your club&apos;s managers set the level and rating.
+          </li>
           <li>
             Which clubs and leagues each player is in or has asked to join or leave, the answers, and their games and scores: the days they
             pick as free to play with their times, their usual week, and the date, start time and court note agreed for a game.

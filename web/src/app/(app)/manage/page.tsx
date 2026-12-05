@@ -179,8 +179,8 @@ function ClubManagers({ club }: { club: { id: string; roles: ClubRole[] } }) {
  * only the Leagues they run, and a Social manager the Socials they run. The Club's join link is shared, reset and turned off here (#222),
  * and the requests it brings approved or declined; someone is added by email,
  * with a name to add their Player now or without one to pre-approve the email
- * (#224), members removed, and a pre-approval taken back. A Club manager gives each member a Level and a Rating
- * here (#15, ADR-0007), and makes them a League or Social manager.
+ * (#224), members removed, and a pre-approval taken back. A Club manager gives each member the Club's Level for
+ * them and a Rating here (#15, #340, ADR-0007), and makes them a League or Social manager.
  *
  * Hidden from the nav for non-Managers, and refused here too, since a URL can
  * be typed. The API is the real gate: it refuses each call by role.
@@ -440,7 +440,13 @@ export default async function ManagePage({ searchParams }: PageProps<"/manage">)
                                       </span>
                                     </p>
                                     <LevelRatingButton
-                                      member={{ playerId: member.playerId, name: member.name, level: member.level, rating: member.rating }}
+                                      member={{
+                                        clubId: club.id,
+                                        playerId: member.playerId,
+                                        name: member.name,
+                                        level: member.level,
+                                        rating: member.rating,
+                                      }}
                                     />
                                     {/* Behind a sheet: removing is one tap away from a name in a list. */}
                                     <Sheet

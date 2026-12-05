@@ -2,8 +2,9 @@ import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, within } from "storybook/test";
 import { LevelRatingButton, LevelRatingSheet } from "./level-rating-sheet";
 
-const ALEX = { playerId: "00000000-0000-4000-8000-0000000000c1", name: "Alex Morgan", level: 3, rating: 12 };
-const SAM = { playerId: "00000000-0000-4000-8000-0000000000c2", name: "Sam Lee", level: null, rating: 1 };
+const CLUB = "00000000-0000-4000-8000-0000000000a1";
+const ALEX = { clubId: CLUB, playerId: "00000000-0000-4000-8000-0000000000c1", name: "Alex Morgan", level: 3, rating: 12 };
+const SAM = { clubId: CLUB, playerId: "00000000-0000-4000-8000-0000000000c2", name: "Sam Lee", level: null, rating: 1 };
 
 const meta = {
   title: "Forms/LevelRatingSheet",

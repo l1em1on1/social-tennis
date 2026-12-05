@@ -12,21 +12,23 @@ const MAX_RATING = 10_000;
 
 /**
  * A Club manager's form for a member's Level and Rating, on Manage (#15). Level
- * says who a Social is for; Rating evens out games. Rating was hidden from every
- * screen in #161 until something used it: Socials pair by it.
+ * is the Club's own for them (#340), and says who its Socials are for; Rating
+ * evens out games. Rating was hidden from every screen in #161 until something
+ * used it: Socials pair by it.
  */
 export function LevelRatingForm({
   member,
 }: {
   // Numbers as the client types them: the API's document says `number | string` (#292, candidate 6).
-  member: { playerId: string; name: string; level: number | string | null; rating: number | string };
+  member: { clubId: string; playerId: string; name: string; level: number | string | null; rating: number | string };
 }) {
   const id = `grading-${member.playerId}`;
   return (
     <form action={setLevelAndRating} className="flex flex-col gap-4">
+      <input type="hidden" name="clubId" value={member.clubId} />
       <input type="hidden" name="playerId" value={member.playerId} />
       <input type="hidden" name="name" value={member.name} />
-      <Field id={`${id}-level`} label="Level" hint="Who a social is for: 1 to 5, and 5 is the strongest.">
+      <Field id={`${id}-level`} label="Level" hint="Who this club's socials are for: 1 to 5, and 5 is the strongest.">
         {(control) => (
           <Select {...control} name="level" defaultValue={member.level === null ? "" : Number(member.level)}>
             <option value="">Not set</option>

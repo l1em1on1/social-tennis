@@ -50,7 +50,8 @@ public static class GetSocialSession
             {
                 m.PlayerId,
                 m.Player.Name,
-                m.Player.Level,
+                // The Level in the Social's Club (#340).
+                m.Level,
                 m.Player.Gender,
                 Reply = db.SocialReplies
                     .Where(r => r.SocialId == socialId && r.Date == week.Date && r.PlayerId == m.PlayerId)

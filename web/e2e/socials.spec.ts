@@ -60,7 +60,7 @@ async function createSocial(page: Page, name: string): Promise<{ socialId: strin
 }
 
 /**
- * A member of the suite's Club, added through the API with the Level a Club's manager gave them (or none), signed in
+ * A member of the suite's Club, added through the API with the Level its manager gave them there (or none, #340), signed in
  * in a browser of their own as the Player they hold.
  */
 async function memberSignedIn(
@@ -72,7 +72,7 @@ async function memberSignedIn(
   const email = personaEmail(testInfo, "social-member");
   const name = uniqueName(testInfo, base);
   const { playerId } = (await (await asAdmin(`/clubs/${club()}/players`, "POST", { name, email })).json()) as { playerId: string };
-  if (level !== null) await asAdmin(`/players/${playerId}/level`, "PUT", { level });
+  if (level !== null) await asAdmin(`/clubs/${club()}/members/${playerId}/level`, "PUT", { level });
   const context = await browser.newContext();
   const page = await context.newPage();
   await logIn(page, testInfo, email);
@@ -429,7 +429,7 @@ test("members reply to a week: an In takes a place, a reply a limit refuses says
   // whose reply didn't save and who the Social is for, with nothing to tap.
   const eve = await memberSignedIn(browser, testInfo, "Eve Unsure", 3);
   await eve.page.goto(weekPath);
-  await asAdmin(`/players/${eve.playerId}/level`, "PUT", { level: 1 });
+  await asAdmin(`/clubs/${club()}/members/${eve.playerId}/level`, "PUT", { level: 1 });
   await reply(eve).getByRole("button", { name: "Maybe", exact: true }).click();
   const refused = eve.page.getByRole("alert").filter({ hasText: `${eve.name}'s reply didn't save` });
   await expect(refused).toContainText("This social is for other levels.");
@@ -438,7 +438,7 @@ test("members reply to a week: an In takes a place, a reply a limit refuses says
   await expectNoSeriousA11yViolations(eve.page);
 
   // Given her level back, she's a Maybe: shown, never given a place, and the refusal goes.
-  await asAdmin(`/players/${eve.playerId}/level`, "PUT", { level: 3 });
+  await asAdmin(`/clubs/${club()}/members/${eve.playerId}/level`, "PUT", { level: 3 });
   await eve.page.reload();
   await reply(eve).getByRole("button", { name: "Maybe", exact: true }).click();
   await expect(eve.page.getByRole("status").filter({ hasText: `Got it! ${eve.name} is a maybe.` })).toBeVisible();

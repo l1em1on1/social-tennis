@@ -43,7 +43,7 @@ public partial class SocialsTests(ClockedTestFactory factory) : IClassFixture<Cl
         (await manager.PutAsync($"/clubs/{clubId}/members/{playerId}/approval", null)).EnsureSuccessStatusCode();
         if (level is not null)
         {
-            (await manager.PutAsJsonAsync($"/players/{playerId}/level", new { level })).EnsureSuccessStatusCode();
+            (await manager.PutAsJsonAsync($"/clubs/{clubId}/members/{playerId}/level", new { level })).EnsureSuccessStatusCode();
         }
 
         var me = (await client.GetFromJsonAsync<GetCurrentUserResponse>("/auth/me"))!;
