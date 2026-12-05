@@ -899,6 +899,17 @@ test("its manager drags a name up the list by the name, by mouse and by finger, 
   await holdOn(names[3]);
   await expect(onTheList(page, names[3])).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByRole("button", { name: "Cancel", exact: true })).toBeVisible();
+  // A drag given up, Bob taken down a place and put back, moves nobody and keeps the pick (#349 review).
+  const bob = (await onTheList(page, names[1]).boundingBox())!;
+  const bobAt = bob.y + bob.height / 2;
+  await touchAt("touchStart", x, bobAt);
+  await page.waitForTimeout(400);
+  for (let step = 1; step <= 10; step++) await touchAt("touchMove", x, bobAt + step * 8);
+  for (let step = 9; step >= 0; step--) await touchAt("touchMove", x, bobAt + step * 8);
+  await touchAt("touchEnd", x, bobAt);
+  await expect(page.locator("li[data-dnd-dragging]")).toHaveCount(0);
+  await expect(listed(page)).toHaveText(sorted);
+  await expect(onTheList(page, names[3])).toHaveAttribute("aria-pressed", "true");
   await holdOn(names[0]);
   await expect(page.getByRole("status").filter({ hasText: `${names[3]} moved up to place 3, playing.` })).toBeAttached();
   await expect(onTheList(page, names[3])).toHaveAttribute("aria-pressed", "false");

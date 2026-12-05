@@ -73,6 +73,12 @@ const SENSORS = [
   }),
 ];
 
+/**
+ * How far a drag's pointer may go, at most, and still be a slow tap: a finger held still moves under the hold's 5px
+ * before the drag starts, and a little after. A drag that went further and came back was given up.
+ */
+const SLOW_TAP = 10;
+
 /** A name's toggle, by its entry: the list's ids are by it. */
 const toggleId = (entryId: string) => `list-${entryId}`;
 
@@ -217,6 +223,8 @@ export function SocialListPlanner({
   const refocus = useRef<string | null>(null);
   // A drag under way, so a click its pointerup may also send isn't taken for a second tap.
   const dragging = useRef(false);
+  // How far the drag under way has taken its pointer from where it started, at most.
+  const travel = useRef(0);
   const cancelButton = useRef<HTMLButtonElement>(null);
   const statusId = `list-status-${date}`;
   const sheet = useRef<HTMLDialogElement>(null);
@@ -370,9 +378,20 @@ export function SocialListPlanner({
           plugins={plugins}
           onDragStart={() => {
             dragging.current = true;
+            travel.current = 0;
           }}
-          // A finger held still for the drag's 250ms, then lifted, dropped the name where it was: that's a tap, so it
-          // picks it or moves the one picked there (#349 review), and only a drag that moves someone lets a pick go.
+          // How far the pointer has got from where it started, read from the live drag: the event's snapshot copies
+          // only fields, leaving out the position's getters (`initial`, `current`), and the live position takes this
+          // move only after the handler runs, so `event.to` is the newest point.
+          onDragMove={(event, manager) => {
+            const { position } = manager.dragOperation;
+            const to = event.to ?? position.current;
+            const travelled = Math.hypot(to.x - position.initial.x, to.y - position.initial.y);
+            travel.current = Math.max(travel.current, travelled);
+          }}
+          // A finger held still for the drag's 250ms, then lifted, is a tap: it picks the name or moves the one picked
+          // there (#349 review). A drag that moves someone lets a pick go; one given up, its name put back where it
+          // started, does nothing, and a pick stays.
           onDragEnd={(event) => {
             // Once any click its pointerup sends has gone by.
             setTimeout(() => {
@@ -381,11 +400,11 @@ export function SocialListPlanner({
             if (event.canceled) return;
             const { source } = event.operation;
             if (!isSortable(source)) return;
-            if (source.initialIndex === source.index) {
-              tap(source.index);
-            } else {
+            if (source.initialIndex !== source.index) {
               setPicked(null);
               moveTo(source.initialIndex, source.index);
+            } else if (travel.current < SLOW_TAP) {
+              tap(source.index);
             }
           }}
         >
