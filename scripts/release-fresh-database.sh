@@ -576,17 +576,21 @@ check_release() {
   REVISIONS=$(toolbox "az rest --method get --url '$ARM$APP/revisions?$API_VERSION' --query 'value[?properties.active].[name, properties.runningState]' -o tsv" | tr '\t\n' ': ') \
     || { REVISIONS=""; REVISIONS_READ=false; READ_FAILED+=" the API's revisions (Azure);"; }
   # The tables first: they answer on an empty database too, so a failure here means Neon didn't answer.
-  # The history's own query fails on an empty database (no history table), which isn't a failed read.
+  # The history's own query fails on an empty database (no history table), which isn't a failed read; with
+  # tables there, the history table is there too (EF Core makes it first), so a failure is one.
   DATABASE_READ=true
   if TABLES=$(public_tables); then
-    HISTORY=$(migrations 2>/dev/null || true)
+    if ! HISTORY=$(migrations 2>/dev/null); then
+      HISTORY=""
+      [[ "$TABLES" == 0 ]] || { DATABASE_READ=false; READ_FAILED+=" the database's migrations (Neon);"; }
+    fi
   else
     TABLES="?"; HISTORY=""; DATABASE_READ=false; READ_FAILED+=" the database (Neon);"
   fi
   CHECKS_PASSED=true
   if ! $DATABASE_READ; then
     CHECKS_PASSED=false
-    warn "The database didn't answer, so what it holds isn't known."
+    warn "The database's migrations couldn't be read, so what it holds isn't known."
   elif [[ "$HISTORY" == "$CODE_MIGRATIONS" ]]; then
     say "✓ The API migrated the empty database: $HISTORY, and nothing else ($TABLES tables)."
   elif [[ "$HISTORY" == *"$OLD_FIRST"* ]]; then
