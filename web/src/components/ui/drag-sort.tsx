@@ -1,7 +1,8 @@
 // For client components alone, which hand it their handlers: so not an entry of its own ("use client").
-import { type ReactNode, type Ref, useMemo, useRef, useSyncExternalStore } from "react";
+import { type ReactNode, type Ref, type RefObject, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { flushSync } from "react-dom";
 import { Accessibility, Feedback, PointerActivationConstraints, PointerSensor, StyleInjector, defaultPreset } from "@dnd-kit/dom";
-import type { DragDropManager, DragEndEvent, DragMoveEvent } from "@dnd-kit/react";
+import { type DragDropManager, type DragEndEvent, type DragMoveEvent, useDragDropMonitor } from "@dnd-kit/react";
 
 /**
  * Drag to sort (#343) is by pointer, by a whole row (the owner's review of #347: a handle was too small to find). A
@@ -37,10 +38,33 @@ const noChange = () => () => {};
 const documentNonce = () => document.querySelector<HTMLScriptElement>("script[nonce]")?.nonce || undefined;
 
 /**
- * A list sorted by drag and by tap (the owner's reviews of #347 and #349): the plugins its `DragDropProvider` takes, and
- * the drag's pointer followed, so a drag that ends where it started is told apart. A finger held past the drag's 250ms,
- * then lifted, is a slow tap, to pick the row or move the one picked there; a drag taken away and brought back is given
- * up, and does nothing.
+ * How far a drag's pointer has got from where it started, at most, so a drag dropped where it started is told apart
+ * (#349 review). Read from the live drag: the event's snapshot copies only fields, leaving out the position's getters
+ * (`initial`, `current`), and the live position takes this move only after the handler runs, so `event.to` is the newest
+ * point. Followed through the monitor (dndkit.com, "useDragDropMonitor"), not the provider's `onDragMove`, which dnd kit
+ * runs in a transition and whose render the list's sorting waits for: while a save is still going, React holds that
+ * render back, and the names stopped moving under the pointer.
+ */
+function FollowPointer({ travelRef }: { travelRef: RefObject<number> }) {
+  const handlers = useMemo(
+    () => ({
+      onDragMove(event: DragMoveEvent, manager: DragDropManager) {
+        const { position } = manager.dragOperation;
+        const to = event.to ?? position.current;
+        travelRef.current = Math.max(travelRef.current, Math.hypot(to.x - position.initial.x, to.y - position.initial.y));
+      },
+    }),
+    [travelRef],
+  );
+  useDragDropMonitor(handlers);
+  return null;
+}
+
+/**
+ * A list sorted by drag and by tap (the owner's reviews of #347 and #349): the plugins its `DragDropProvider` takes, its
+ * drops, each rendered at once, and the drag's pointer followed (`followPointer`, inside the provider), so a drag that
+ * ends where it started is told apart. A finger held past the drag's 250ms, then lifted, is a slow tap, to pick the row
+ * or move the one picked there; a drag taken away and brought back is given up, and does nothing.
  *
  * `remountsOnDrop`: the list puts its rows back new on each drop, so the row dnd kit would glide into place is gone.
  * Its drop animation is then never seen, and until it ends dnd kit starts no other drag: a finger on the next row
@@ -63,8 +87,14 @@ export function useDragSort({ remountsOnDrop = false }: { remountsOnDrop?: boole
   const drags = useRef(0);
   // How far the drag under way has taken its pointer from where it started, at most.
   const travel = useRef(0);
+  // Drops so far: each is rendered at once (see `drop`).
+  const [drops, setDrops] = useState(0);
   return {
     plugins,
+    /** Drops so far, each rendered as it comes: a list put back new on each drop takes it as its key. */
+    drops,
+    /** Goes inside the `DragDropProvider`: follows the drag's pointer. */
+    followPointer: <FollowPointer travelRef={travel} />,
     /** For `onDragStart`. */
     start() {
       drags.current += 1;
@@ -72,17 +102,14 @@ export function useDragSort({ remountsOnDrop = false }: { remountsOnDrop?: boole
       travel.current = 0;
     },
     /**
-     * For `onDragMove`: how far the pointer has got, read from the live drag. The event's snapshot copies only fields,
-     * leaving out the position's getters (`initial`, `current`), and the live position takes this move only after the
-     * handler runs, so `event.to` is the newest point.
+     * For `onDragEnd`: the drop, rendered at once, `onDrop` told whether the pointer stayed within a tap's reach, so a
+     * drop where it started is a slow tap. dnd kit runs `onDragEnd` in a transition, and ends the drop only once that
+     * has rendered. A save still going is a transition too, and React holds back every transition until all are done
+     * (react.dev, "useTransition"), so a drop made while the last move saved hung until it had (in Storybook, whose
+     * save never ends, for good: the owner's review of #349). So the drop is rendered outside the transition
+     * (react.dev, "flushSync"), each time: a drop that changes nothing too.
      */
-    move(event: DragMoveEvent, manager: DragDropManager) {
-      const { position } = manager.dragOperation;
-      const to = event.to ?? position.current;
-      travel.current = Math.max(travel.current, Math.hypot(to.x - position.initial.x, to.y - position.initial.y));
-    },
-    /** For `onDragEnd`: whether the pointer stayed within a tap's reach, so a drop where it started is a slow tap. */
-    end(event: DragEndEvent) {
+    drop(event: DragEndEvent, onDrop: (slowTap: boolean) => void) {
       const slowTap = travel.current < SLOW_TAP;
       const drag = drags.current;
       const settle = () => {
@@ -102,7 +129,10 @@ export function useDragSort({ remountsOnDrop = false }: { remountsOnDrop?: boole
       } else {
         setTimeout(settle);
       }
-      return slowTap;
+      flushSync(() => {
+        setDrops((count) => count + 1);
+        onDrop(slowTap);
+      });
     },
     /** Whether a click is a drag's own, sent as it's dropped, and not a tap. */
     dragging: () => dragging.current,

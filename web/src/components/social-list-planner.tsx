@@ -328,23 +328,24 @@ export function SocialListPlanner({
           sensors={DRAG_SENSORS}
           plugins={drag.plugins}
           onDragStart={drag.start}
-          onDragMove={drag.move}
           // A finger held still for the drag's 250ms, then lifted, is a tap: it picks the name or moves the one picked
           // there (#349 review). A drag that moves someone lets a pick go; one given up, its name put back where it
           // started, does nothing, and a pick stays.
-          onDragEnd={(event) => {
-            const slowTap = drag.end(event);
-            if (event.canceled) return;
-            const { source } = event.operation;
-            if (!isSortable(source)) return;
-            if (source.initialIndex !== source.index) {
-              setPicked(null);
-              moveTo(source.initialIndex, source.index);
-            } else if (slowTap) {
-              tap(source.index);
-            }
-          }}
+          onDragEnd={(event) =>
+            drag.drop(event, (slowTap) => {
+              if (event.canceled) return;
+              const { source } = event.operation;
+              if (!isSortable(source)) return;
+              if (source.initialIndex !== source.index) {
+                setPicked(null);
+                moveTo(source.initialIndex, source.index);
+              } else if (slowTap) {
+                tap(source.index);
+              }
+            })
+          }
         >
+          {drag.followPointer}
           <ol aria-label="On the list" aria-busy={saving || undefined} className="divide-y divide-border">
             {ordered.map((entry, index) => (
               <Row

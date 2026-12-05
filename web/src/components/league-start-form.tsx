@@ -141,9 +141,8 @@ export function LeagueStartForm({
   const [picked, setPicked] = useState<string | null>(null);
   // The control to keep focus on once the list re-renders, and its partner for when it can't go further.
   const refocus = useRef<{ id: string; fallback: string } | null>(null);
+  // Its drops start the Divisions' lists afresh (see `onDragEnd`).
   const drag = useDragSort({ remountsOnDrop: true });
-  // Drops so far: each starts the Divisions' lists afresh (see `onDragEnd`).
-  const [drops, setDrops] = useState(0);
   const cancelButton = useRef<HTMLButtonElement>(null);
 
   const nameOf = (teamId: string) => competitors.find((competitor) => competitor.teamId === teamId)?.names.join(" & ") ?? "";
@@ -165,7 +164,7 @@ export function LeagueStartForm({
     refocus.current = null;
     const control = document.getElementById(id) as HTMLButtonElement | null;
     (control && !control.disabled ? control : document.getElementById(fallback))?.focus();
-  }, [ladder, sizes, leftOut, drops]);
+  }, [ladder, sizes, leftOut, drag.drops]);
 
   /** Says where a Team went: its place, and its Division, which the Divisions' sizes, unchanged by a move, decide. */
   function announceMove(teamId: string, from: number, to: number) {
@@ -321,35 +320,36 @@ export function LeagueStartForm({
           sensors={DRAG_SENSORS}
           plugins={drag.plugins}
           onDragStart={drag.start}
-          onDragMove={drag.move}
           // Each Division is a list of its own, and dnd kit moves a row between them as it's dragged (dndkit.com,
           // "Multiple sortable lists"). Dropped, the lists as seen are the ladder's order, which the Divisions cut by
           // their sizes, unchanged: so a Team taken into the Division above sends that Division's last one down. A drag
           // that moves a Team lets a pick go, and says where it went. One that ends where it started is a slow tap if
           // the pointer stayed put, and otherwise was given up (#349 review).
-          onDragEnd={(event) => {
-            const slowTap = drag.end(event);
-            // The lists start afresh, so React never meets a row dnd kit moved, or dnd kit a place it counted before.
-            setDrops((count) => count + 1);
-            const { source } = event.operation;
-            if (event.canceled || !isSortable(source)) return;
-            const teamId = String(source.id);
-            const from = ladder.indexOf(teamId);
-            // Focus stays on the Team, in its list started afresh.
-            refocus.current = { id: toggleId(teamId), fallback: toggleId(teamId) };
-            if (source.initialGroup === source.group && source.initialIndex === source.index) {
-              if (slowTap) tap(from);
-              return;
-            }
-            const lists = [...sizes.map((size, division) => ladder.slice(starts[division], starts[division] + size)), spare];
-            lists[Number(source.initialGroup)].splice(source.initialIndex, 1);
-            lists[Number(source.group)].splice(source.index, 0, teamId);
-            const next = lists.flat();
-            setPicked(null);
-            setLadder(next);
-            announceMove(teamId, from, next.indexOf(teamId));
-          }}
+          // Each drop starts the lists afresh (`drag.drops`, their key), so React never meets a row dnd kit moved, or
+          // dnd kit a place it counted before.
+          onDragEnd={(event) =>
+            drag.drop(event, (slowTap) => {
+              const { source } = event.operation;
+              if (event.canceled || !isSortable(source)) return;
+              const teamId = String(source.id);
+              const from = ladder.indexOf(teamId);
+              // Focus stays on the Team, in its list started afresh.
+              refocus.current = { id: toggleId(teamId), fallback: toggleId(teamId) };
+              if (source.initialGroup === source.group && source.initialIndex === source.index) {
+                if (slowTap) tap(from);
+                return;
+              }
+              const lists = [...sizes.map((size, division) => ladder.slice(starts[division], starts[division] + size)), spare];
+              lists[Number(source.initialGroup)].splice(source.initialIndex, 1);
+              lists[Number(source.group)].splice(source.index, 0, teamId);
+              const next = lists.flat();
+              setPicked(null);
+              setLadder(next);
+              announceMove(teamId, from, next.indexOf(teamId));
+            })
+          }
         >
+          {drag.followPointer}
           <div className="flex flex-col gap-3">
             {ladder.length > 1 && sizes.length > 0 && (
               <p className="flex items-center gap-1 text-sm text-fg-muted">
@@ -366,7 +366,7 @@ export function LeagueStartForm({
                       : `· ${size} ${size === 1 ? "Team" : "Teams"} · ${gamesIn(size)} ${gamesIn(size) === 1 ? "Game" : "Games"}`}
                   </span>
                 </h3>
-                <ol key={drops} aria-label={`Division ${division + 1}`} className="divide-y divide-border">
+                <ol key={drag.drops} aria-label={`Division ${division + 1}`} className="divide-y divide-border">
                   {ladder
                     .slice(starts[division], starts[division] + size)
                     .map((teamId, offset) => row(teamId, starts[division] + offset, division, offset))}
@@ -405,7 +405,7 @@ export function LeagueStartForm({
                     · {ladder.length >= 4 ? `leave out ${spare.length}, or add ${4 - spare.length} more` : `add ${4 - spare.length} more`}
                   </span>
                 </h3>
-                <ol key={drops} aria-label="Not in a Division" className="divide-y divide-border">
+                <ol key={drag.drops} aria-label="Not in a Division" className="divide-y divide-border">
                   {spare.map((teamId, offset) => row(teamId, placed + offset, sizes.length, offset))}
                 </ol>
               </section>
