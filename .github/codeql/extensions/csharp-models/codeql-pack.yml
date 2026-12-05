@@ -1,0 +1,9 @@
+# CodeQL model pack for the API (C#). Default setup reads every pack under
+# .github/codeql/extensions/ on its own: no workflow or setting names it.
+name: l1em1on1/social-tennis-csharp-models
+version: 0.0.1
+library: true
+extensionTargets:
+  codeql/csharp-all: "*"
+dataExtensions:
+  - models/**/*.yml

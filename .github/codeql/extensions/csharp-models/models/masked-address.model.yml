@@ -1,0 +1,9 @@
+# LoggingEmailSender.MaskAddress returns an address's first character and its domain, a***@example.com
+# (CodeQL alerts #3 and #4): no longer the address, so cs/exposure-of-sensitive-information stops there.
+# That query's barriers are the barrierModel rows of kind "file-content-store" (ExternalLocationSink.qll).
+extensions:
+  - addsTo:
+      pack: codeql/csharp-all
+      extensible: barrierModel
+    data:
+      - ["SocialTennis.Api.Email", "LoggingEmailSender", false, "MaskAddress", "(System.String)", "", "ReturnValue", "file-content-store", "manual"]
