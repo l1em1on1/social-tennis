@@ -481,6 +481,9 @@ test("a Manager starts a League, reordering and leaving one out; each Player see
 
   const managerContext = await browser.newContext();
   const manager = await managerContext.newPage();
+  // From the first page: the Start page is reached by links, so its document, and its policy's nonce, are that page's,
+  // and dragging puts in styles of its own with that nonce (#53). The recorder goes in as each document loads.
+  await recordCspViolations(manager);
   await logIn(manager, testInfo, personaEmail(testInfo, "manager"));
   for (const { name, email } of players) await addClubPlayer(manager, name, email);
   await createLeague(manager, league, undefined, { starts: "2030-12-01", ends: "2031-03-31" });
@@ -492,8 +495,6 @@ test("a Manager starts a League, reordering and leaving one out; each Player see
 
   // Proposed in the order they joined, one Division of 4 (the League's size);
   // Xan moves above Wes, and Wes is left out: a Division of 3, no Bye (ADR-0031).
-  // Reached by a link: dragging puts in styles of its own, with the first page's nonce (#53).
-  await recordCspViolations(manager);
   await manager.getByRole("link", { name: "Start the league" }).click();
   await expect(manager.getByRole("heading", { name: `Start ${league}`, level: 1 })).toBeVisible();
   const division = manager.getByRole("list", { name: "Division 1" });
