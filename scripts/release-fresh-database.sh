@@ -601,7 +601,11 @@ check_release() {
     CHECKS_PASSED=false
     warn "The database's migrations: '${HISTORY:-none}', not $CODE_MIGRATIONS. The API hasn't migrated it."
   fi
-  if ! $REVISIONS_READ; then
+  if ! $REVISIONS_READ && $DATABASE_READ && [[ "$HISTORY" == "$CODE_MIGRATIONS" && "$WEB_HEALTH" == 200 ]]; then
+    # The revisions only confirm what the other two show: the new API migrated, and web reaches it. A failed read
+    # here mustn't turn a release that worked into one to undo.
+    warn "Azure didn't answer, so the API's revisions weren't read. The migrations and web's /health show it up."
+  elif ! $REVISIONS_READ; then
     CHECKS_PASSED=false
     warn "Azure didn't answer, so the API's revisions aren't known."
   elif [[ -n "${REVISIONS// /}" ]]; then say "✓ The API's active revision: $REVISIONS"; else
@@ -634,33 +638,45 @@ while true; do
     printf '\n'
     continue
   fi
-  # Not released: what's needed to go back stays on screen, and the script ends here, clearing nothing.
+  # Not released, or not known: what's needed to go back stays on screen, and the script ends here, clearing nothing.
   printf '\n'
-  warn "Not released. Send Claude this screen first. The deploy: ${RUN_URL:-GitHub → Actions → deploy, the newest run}."
+  DEPLOY_RUN="${RUN_URL:-GitHub → Actions → deploy, the newest run}"
+  ROLLBACK="${ROLLBACK_SHA:-<the newest published commit before #354>}"
   if ! $DATABASE_READ; then
-    note "What the database holds couldn't be read, and the way back depends on it. In Neon's SQL editor"
+    warn "Not known whether it's released. Send Claude this screen first. The deploy: $DEPLOY_RUN."
+    note "What the database holds couldn't be read, and what to do depends on it. In Neon's SQL editor"
     note "(production branch): SELECT \"MigrationId\" FROM \"__EFMigrationsHistory\" ORDER BY 1;"
-    note "  - It lists $INITIAL: the new schema. Restore $BACKUP"
+    OTHERWISE=""
+    if [[ "$WEB_HEALTH" == 200 ]]; then
+      note "  - It lists $CODE_MIGRATIONS and nothing else: released, as web's /health answered 200. Don't"
+      note "    undo it. Do stage 10 by hand: sign in with an address in ADMIN_EMAILS, create the Club and its courts,"
+      note "    then send Claude this screen and the Club's name for #354's record."
+      OTHERWISE=" otherwise"
+    fi
+    note "  - It lists $INITIAL$OTHERWISE: the new schema. Restore $BACKUP"
     note "    into a new branch and make it production (docs/runbooks/restore-database.md, section B, then"
-    note "    \"Switch the app over\"); that section's deploy is of ${ROLLBACK_SHA:-<the newest published commit before #354>}, with skip_backup ticked."
-    note "  - Anything else, or no such table: deploy ${ROLLBACK_SHA:-<the newest published commit before #354>} (Actions → deploy, image_tag),"
+    note "    \"Switch the app over\"); that section's deploy is of $ROLLBACK, with skip_backup ticked."
+    note "  - Anything else, or no such table: deploy $ROLLBACK (Actions → deploy, image_tag),"
     note "    with skip_backup ticked, then restore $BACKUP (section B)."
-  elif [[ "${HISTORY%% *}" == "$INITIAL" ]]; then
-    note "The database holds the new schema: the API migrated it, in part or in full. The commit before #354"
-    note "can't run on it (its first migration would find the tables there), so the way back starts with the data:"
-    note "  1. Restore $BACKUP"
-    note "     into a new Neon branch, and make that branch production (docs/runbooks/restore-database.md,"
-    note "     section B, then \"Switch the app over\")."
-    note "  2. That section's deploy is of ${ROLLBACK_SHA:-<the newest published commit before #354>} (image_tag),"
-    note "     with skip_backup ticked: its backup would dump the database without data, as the newest dump."
-    note "     Its API finds its own schema on the restored branch."
   else
-    note "The way back, after that:"
-    note "  1. Actions → deploy → Run workflow, image_tag ${ROLLBACK_SHA:-<the newest published commit before #354>},"
-    note "     with skip_backup ticked: a backup of the emptied database would be the newest dump."
-    note "     Its API builds the old schema on the empty database, or finds it there."
-    note "  2. Restore $BACKUP"
-    note "     (docs/runbooks/restore-database.md, section B)."
+    warn "Not released. Send Claude this screen first. The deploy: $DEPLOY_RUN."
+    if [[ "${HISTORY%% *}" == "$INITIAL" ]]; then
+      note "The database holds the new schema: the API migrated it, in part or in full. The commit before #354"
+      note "can't run on it (its first migration would find the tables there), so the way back starts with the data:"
+      note "  1. Restore $BACKUP"
+      note "     into a new Neon branch, and make that branch production (docs/runbooks/restore-database.md,"
+      note "     section B, then \"Switch the app over\")."
+      note "  2. That section's deploy is of $ROLLBACK (image_tag),"
+      note "     with skip_backup ticked: its backup would dump the database without data, as the newest dump."
+      note "     Its API finds its own schema on the restored branch."
+    else
+      note "The way back, after that:"
+      note "  1. Actions → deploy → Run workflow, image_tag $ROLLBACK,"
+      note "     with skip_backup ticked: a backup of the emptied database would be the newest dump."
+      note "     Its API builds the old schema on the empty database, or finds it there."
+      note "  2. Restore $BACKUP"
+      note "     (docs/runbooks/restore-database.md, section B)."
+    fi
   fi
   exit 1
 done
