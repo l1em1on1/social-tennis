@@ -231,18 +231,52 @@ jobs:
       # whole session. They go in the job summary and, as a footer, on the
       # summary comment Claude posted in this run, if it posted one. This runs
       # before the failure step, so that step's comment is never the one
-      # edited. (#176)
+      # edited. (#176) A review that succeeded with no summary says so on the
+      # PR, with the usage: a passed check alone looked like a clean review
+      # (#361).
       - name: Report usage
         if: ${{ !cancelled() && steps.token.outputs.set == 'true' }}
         # A report that fails must not turn the PR red: the review is advice.
         continue-on-error: true
         env:
           STARTED: ${{ steps.take.outputs.at }}
+          REVIEW_OUTCOME: ${{ steps.review.outcome }}
         run: |
+          # The last comment the workflow's bot created since the run started is
+          # Claude's summary: inline findings are review comments, not listed here.
+          summary_id() {
+            gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$PR_NUMBER/comments?since=$STARTED&per_page=100" \
+              --jq ".[] | select(.user.login == \"github-actions[bot]\" and .created_at >= \"$STARTED\") | .id" | tail -n 1
+          }
+          # A review that succeeded but posted no summary says so on the PR, with
+          # the usage ($1) when there is any: a passed check alone looked like a
+          # clean review (#361). A failed review has its own comment, below.
+          say_no_summary() {
+            local lines said body
+            lines="$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER/comments?since=$STARTED&per_page=100" \
+              --jq ".[] | select(.user.login == \"github-actions[bot]\" and .created_at >= \"$STARTED\") | .id" | grep -c . || true)"
+            if [ "$lines" -eq 1 ]; then
+              said="The code review finished without a summary. Its findings are in the line comment it left on the diff."
+            elif [ "$lines" -gt 1 ]; then
+              said="The code review finished without a summary. Its findings are in the $lines line comments it left on the diff."
+            else
+              said="The code review finished without posting anything: no summary and no line comments, so it can't be read as a clean review."
+            fi
+            echo "::warning title=Code review posted no summary::$said"
+            body="$said"$'\n\n'"Add the \`claude-review\` label again for a full review. [Run log]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID)."
+            if [ -n "$1" ]; then
+              body="$body"$'\n\n---\n'"$1"
+            fi
+            gh pr comment "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --body "$body"
+          }
+
           file="$RUNNER_TEMP/claude-execution-output.json"
           result="$(jq -c '[.[] | select(.type == "result")] | last // empty' "$file" 2>/dev/null || true)"
           if [ -z "$result" ] || [ "$(jq '.modelUsage // {} | length' <<<"$result")" = 0 ]; then
             printf '### Review usage\n\nClaude Code recorded no usage for this run.\n' >> "$GITHUB_STEP_SUMMARY"
+            if [ -n "$STARTED" ] && [ "$REVIEW_OUTCOME" = "success" ] && [ -z "$(summary_id)" ]; then
+              say_no_summary ""
+            fi
             exit 0
           fi
 
@@ -274,13 +308,14 @@ jobs:
           ' <<<"$result")"
           printf '%s\n' "$summary" >> "$GITHUB_STEP_SUMMARY"
 
-          # The last comment the workflow's bot created since the run started is
-          # Claude's summary: inline findings are review comments, not listed here.
           [ -n "$STARTED" ] || exit 0
-          id="$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$PR_NUMBER/comments?since=$STARTED&per_page=100" \
-            --jq ".[] | select(.user.login == \"github-actions[bot]\" and .created_at >= \"$STARTED\") | .id" | tail -n 1)"
+          id="$(summary_id)"
           if [ -z "$id" ]; then
-            echo "Claude posted no summary in this run, so the usage is in the job summary only."
+            if [ "$REVIEW_OUTCOME" = "success" ]; then
+              say_no_summary "$footer"
+            else
+              echo "Claude posted no summary in this run, so the usage is in the job summary only."
+            fi
             exit 0
           fi
           gh api "repos/$GITHUB_REPOSITORY/issues/comments/$id" > "$RUNNER_TEMP/summary-comment.json"
