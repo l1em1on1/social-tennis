@@ -1,6 +1,6 @@
 // For client components alone, which hand it their handlers: so not an entry of its own ("use client").
 import { type ReactNode, type Ref, useMemo, useRef, useSyncExternalStore } from "react";
-import { Accessibility, PointerActivationConstraints, PointerSensor, StyleInjector, defaultPreset } from "@dnd-kit/dom";
+import { Accessibility, Feedback, PointerActivationConstraints, PointerSensor, StyleInjector, defaultPreset } from "@dnd-kit/dom";
 import type { DragDropManager, DragEndEvent, DragMoveEvent } from "@dnd-kit/react";
 
 /**
@@ -41,13 +41,21 @@ const documentNonce = () => document.querySelector<HTMLScriptElement>("script[no
  * the drag's pointer followed, so a drag that ends where it started is told apart. A finger held past the drag's 250ms,
  * then lifted, is a slow tap, to pick the row or move the one picked there; a drag taken away and brought back is given
  * up, and does nothing.
+ *
+ * `remountsOnDrop`: the list puts its rows back new on each drop, so the row dnd kit would glide into place is gone.
+ * Its drop animation is then never seen, and until it ends dnd kit starts no other drag: a finger on the next row
+ * within 250ms of a drop did nothing (#358's e2e). So it's turned off (dndkit.com, "Feedback": `dropAnimation: null`).
  */
-export function useDragSort() {
+export function useDragSort({ remountsOnDrop = false }: { remountsOnDrop?: boolean } = {}) {
   // The styles dragging needs go in with the page's nonce (dndkit.com, "StyleInjector"), or its policy blocks them.
   const nonce = useSyncExternalStore(noChange, documentNonce, () => undefined);
   const plugins = useMemo(
-    () => [...defaultPreset.plugins.filter((plugin) => plugin !== Accessibility), StyleInjector.configure({ nonce })],
-    [nonce],
+    () => [
+      ...defaultPreset.plugins.filter((plugin) => plugin !== Accessibility),
+      StyleInjector.configure({ nonce }),
+      ...(remountsOnDrop ? [Feedback.configure({ dropAnimation: null })] : []),
+    ],
+    [nonce, remountsOnDrop],
   );
   // A drag under way, or just dropped, so a click its pointerup may also send isn't taken for a tap.
   const dragging = useRef(false);

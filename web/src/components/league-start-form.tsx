@@ -141,7 +141,7 @@ export function LeagueStartForm({
   const [picked, setPicked] = useState<string | null>(null);
   // The control to keep focus on once the list re-renders, and its partner for when it can't go further.
   const refocus = useRef<{ id: string; fallback: string } | null>(null);
-  const drag = useDragSort();
+  const drag = useDragSort({ remountsOnDrop: true });
   // Drops so far: each starts the Divisions' lists afresh (see `onDragEnd`).
   const [drops, setDrops] = useState(0);
   const cancelButton = useRef<HTMLButtonElement>(null);
