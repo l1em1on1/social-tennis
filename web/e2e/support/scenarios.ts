@@ -104,7 +104,10 @@ export interface Started extends Common {
   divisions?: number[];
   /** How many Teams, from the last to join, are left out at the start. */
   leftOut?: number;
-  /** How many Games the Manager settles, in `games`' order: first those recorded, then those marked not played. */
+  /**
+   * How many Games the Manager settles, in `games`' order: first those recorded, then those marked not played. A Score
+   * is dated today, so recording needs a Stage under way; marking not played has no date.
+   */
   settled?: { recorded?: number; notPlayed?: number };
   /** How many Teams, from the bottom of the ladder, the Manager withdraws. */
   withdrawn?: number;
@@ -135,6 +138,10 @@ export async function unstartedLeague(knobs: Unstarted): Promise<League> {
 
 /** A started League: every Club Player in, as a Team of their own (singles, Foursomes) or paired in order (doubles). */
 export async function startedLeague(knobs: Started): Promise<StartedLeague> {
+  // The API refuses a Score dated before its Stage's first day (GameScores.Check): say so before anything is made.
+  if (knobs.stage === "to come" && (knobs.settled?.recorded ?? 0) > 0) {
+    throw new Error('startedLeague: a Score is dated today, before a Stage "to come" starts. Record Games in a Stage "under way".');
+  }
   const made = await arrange(knobs, knobs.stage ?? "under way");
   const leagueId = made.id;
   const path = { params: { path: { leagueId } } };
