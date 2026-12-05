@@ -38,5 +38,6 @@ The owner decided on 2026-12-04, on #354: "Reset the EF Core schema to the curre
 
 - **Every database migrated before the reset** holds the old history, and the new API fails to start on it. In development: `docker compose down -v`, once, in each checkout and worktree (README, "Reset the database").
 - **A branch with a migration of its own,** made before the reset, has a designer file and snapshot that follow the old history. Remove its migration, rebase, and add it again.
-- **The dumps taken before the release** hold the old schema. The new code can't start on one: restoring it means deploying a commit from before the reset too (`docs/runbooks/restore-database.md`). They are deleted after 14 days.
+- **The dumps taken before the release** hold the old schema. The new code can't start on one: restoring it means deploying a commit from before the reset too (`docs/runbooks/restore-database.md`), with `skip_backup` while production is empty, so an empty dump doesn't become the newest. They are deleted after 14 days.
+- **The wizard starts no revision once the database is empty.** It can't tell from its own state whether the latest revision is the old API, so after a deploy that made no new revision it shows the latest and stops.
 - **This is done once,** before the first release with data worth keeping. From here on a schema change keeps the data, as a migration of its own.
