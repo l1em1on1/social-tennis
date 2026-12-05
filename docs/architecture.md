@@ -319,7 +319,7 @@ Statuses that come from middleware rather than a handler are put into the docume
 │   ├── agents/                 agent workflow docs (issue tracker, triage, domain, endpoints)
 │   ├── architecture.md         this file
 │   ├── phase-1-score-collection.md  non-technical overview of Phase 1: screens, features, user flows
-│   └── ui/                     how-to guides for members, League managers and Club managers (#251), and the Phase 1 clickable wireframes; static files, published to GitHub Pages
+│   └── ui/                     how-to guides for members, League, Social and Club managers (#251), and the Phase 1 clickable wireframes; static files, published to GitHub Pages
 ├── docker-compose.yml          base stack: postgres + api + web (+ api-tests, e2e, storybook profiles)
 ├── docker-compose.dev.yml      dev overlay: bind mounts, dotnet watch, next dev
 ├── infra/                      Terraform for the PoC hosting (ADR-0019): toolbox image, root config, modules/

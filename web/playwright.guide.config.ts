@@ -18,6 +18,9 @@ export default defineConfig({
   expect: { timeout: 10_000 },
   use: {
     baseURL: process.env.E2E_REAL_URL ?? "http://web-e2e:3000",
+    // A step that can't happen fails in seconds, not at the story's own long timeout.
+    actionTimeout: 15_000,
+    navigationTimeout: 30_000,
     viewport: { width: 390, height: 780 },
     // Sharp on a phone, and on a projector.
     deviceScaleFactor: 2,
