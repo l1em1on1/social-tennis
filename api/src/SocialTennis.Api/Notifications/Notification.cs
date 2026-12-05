@@ -3,11 +3,12 @@ namespace SocialTennis.Api.Notifications;
 /// <summary>
 /// Something that happened that Users should hear about (CONTEXT.md, Notification; ADR-0040): one record per kind,
 /// such as <see cref="GameDateAgreed"/>, holding the facts of the event. Feature code raises it through
-/// <see cref="INotifier"/>; each <see cref="INotificationChannel"/> turns it into its own message.
+/// <see cref="INotifier"/>; its composer (<see cref="INotificationComposer"/>) writes what it says, and each
+/// <see cref="INotificationChannel"/> renders that.
 /// </summary>
 /// <remarks>
-/// It says what happened, never how to say it: no wording, no address, no channel. A new kind is a record here and a
-/// case in each channel that carries it.
+/// It says what happened, never how to say it: no wording, no address, no channel. A new kind is a record here, a
+/// <see cref="NotificationComposer{T}"/> for it, and its line in <c>AddNotifications</c>; no channel changes.
 /// </remarks>
 public abstract record Notification;
 

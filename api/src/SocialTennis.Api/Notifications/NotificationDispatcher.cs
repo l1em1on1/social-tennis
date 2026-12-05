@@ -5,15 +5,18 @@ using SocialTennis.Api.Data;
 namespace SocialTennis.Api.Notifications;
 
 /// <summary>
-/// Delivers one queued notification (ADR-0040): the one place that decides who hears of it, and the only part that
-/// knows the channels. In order: the global switch, then the Users holding the audience's Players (each once, not
-/// the one who raised it, and none who turned notifications off), then every channel in turn.
+/// Delivers one queued notification (ADR-0040): the one place that decides who hears of it and what it says, and
+/// the only part that knows the channels. In order: the global switch, then the Users holding the audience's Players
+/// (each once, not the one who raised it, and none who turned notifications off), then the message, written once by
+/// the composer for the notification's kind, then every channel in turn.
 /// </summary>
 /// <remarks>
-/// One channel failing is logged and the others still go. The queue calls this; nothing in a request does.
+/// One channel failing is logged and the others still go. A kind with no composer is an error, logged, and sends
+/// nothing. The queue calls this; nothing in a request does.
 /// </remarks>
 public sealed class NotificationDispatcher(
     TennisDbContext db,
+    IEnumerable<INotificationComposer> composers,
     IEnumerable<INotificationChannel> channels,
     IOptions<NotificationOptions> options,
     ILogger<NotificationDispatcher> logger)
@@ -35,11 +38,24 @@ public sealed class NotificationDispatcher(
             return;
         }
 
+        // By the notification's own type: a new kind is a record and its composer, never a case here.
+        if (composers.FirstOrDefault(c => c.Kind == notification.GetType()) is not { } composer)
+        {
+            logger.LogError("No composer writes {Notification} notifications, so one wasn't sent", kind);
+            return;
+        }
+
+        if (await composer.ComposeAsync(notification, cancellationToken) is not { } message)
+        {
+            logger.LogInformation("A {Notification} notification had nothing to say any more, so it wasn't sent", kind);
+            return;
+        }
+
         foreach (var channel in channels)
         {
             try
             {
-                await channel.DeliverAsync(notification, recipients, cancellationToken);
+                await channel.DeliverAsync(message, recipients, cancellationToken);
             }
             catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
             {

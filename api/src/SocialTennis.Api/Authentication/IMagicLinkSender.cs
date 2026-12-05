@@ -1,4 +1,3 @@
-using System.Net;
 using Microsoft.Extensions.Options;
 using SocialTennis.Api.Email;
 
@@ -16,49 +15,28 @@ public interface IMagicLinkSender
 }
 
 /// <summary>
-/// Writes the sign-in email and hands it to <see cref="IEmailSender"/>, which
+/// Writes the sign-in email with <see cref="EmailTemplate"/> and hands it to <see cref="IEmailSender"/>, which
 /// is the log in dev and a mail provider in production. It links to the
 /// privacy notice on the same site (#51): a Manager may have added the person
-/// before they ever signed in.
+/// before they ever signed in. It isn't a notification, so it has no link to turn emails off.
 /// </summary>
 public class EmailMagicLinkSender(IEmailSender emailSender, IOptions<AuthOptions> authOptions) : IMagicLinkSender
 {
     public Task SendAsync(string email, string link, CancellationToken cancellationToken)
     {
         var minutes = authOptions.Value.MagicLinkLifetimeMinutes;
-        var htmlLink = WebUtility.HtmlEncode(link);
-        var privacy = new Uri(new Uri(link), "/privacy").ToString();
-        var htmlPrivacy = WebUtility.HtmlEncode(privacy);
 
-        // The link sits on a line of its own: mail clients turn it into a
-        // link, and the dev log and the tests read it from there.
-        var plainText = $"""
-            Tap the link below to sign in to Hits & Giggles:
-
-            {link}
-
-            It works once, for the next {minutes} minutes. Didn't ask for it? You can ignore this email.
-
-            How we use your data: {privacy}
-            """;
-
-        var html = $"""
-            <!doctype html>
-            <html lang="en">
-              <body style="font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; line-height: 1.5;">
-                <h1 style="font-size: 20px;">Here's your sign-in link</h1>
-                <p>
-                  <a href="{htmlLink}" style="display: inline-block; padding: 12px 20px; border-radius: 8px; background: #166534; color: #ffffff; font-weight: 600; text-decoration: none;">Sign in</a>
-                </p>
-                <p>Button not working? Copy this address into your browser:<br><a href="{htmlLink}">{htmlLink}</a></p>
-                <p>It works once, for the next {minutes} minutes. Didn't ask for it? You can ignore this email.</p>
-                <p style="font-size: 14px; color: #555555;"><a href="{htmlPrivacy}">How we use your data</a></p>
-              </body>
-            </html>
-            """;
+        // The link is the button's, so in plain text it's the first address, on a line of its own: the dev log and
+        // the tests read it from there. As sent, never re-escaped through Uri.
+        var body = EmailTemplate.Write(
+            new Uri(new Uri(link), "/"),
+            "Here's your sign-in link",
+            [$"It works once, for the next {minutes} minutes. Didn't ask for it? You can ignore this email."],
+            new EmailButton("Sign in", link),
+            canTurnOff: false);
 
         return emailSender.SendAsync(
-            new OutgoingEmail(email, "Your sign-in link for Hits & Giggles", plainText, html),
+            new OutgoingEmail(email, "Your sign-in link for Hits & Giggles", body.PlainText, body.Html),
             cancellationToken);
     }
 }

@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Globalization;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text;
@@ -35,11 +36,11 @@ public class NotificationsTests
     /// <summary>A channel that records what it's given, in place of email.</summary>
     private sealed class RecordingChannel : INotificationChannel
     {
-        public ConcurrentQueue<(Notification Notification, IReadOnlyList<NotificationRecipient> Recipients)> Deliveries { get; } = new();
+        public ConcurrentQueue<(NotificationMessage Message, IReadOnlyList<NotificationRecipient> Recipients)> Deliveries { get; } = new();
 
-        public Task DeliverAsync(Notification notification, IReadOnlyList<NotificationRecipient> recipients, CancellationToken cancellationToken)
+        public Task DeliverAsync(NotificationMessage message, IReadOnlyList<NotificationRecipient> recipients, CancellationToken cancellationToken)
         {
-            Deliveries.Enqueue((notification, recipients));
+            Deliveries.Enqueue((message, recipients));
             return Task.CompletedTask;
         }
 
@@ -58,7 +59,7 @@ public class NotificationsTests
     /// <summary>A channel whose provider is down: every delivery throws.</summary>
     private sealed class FailingChannel : INotificationChannel
     {
-        public Task DeliverAsync(Notification notification, IReadOnlyList<NotificationRecipient> recipients, CancellationToken cancellationToken) =>
+        public Task DeliverAsync(NotificationMessage message, IReadOnlyList<NotificationRecipient> recipients, CancellationToken cancellationToken) =>
             throw new InvalidOperationException("The provider is down.");
     }
 
@@ -72,7 +73,7 @@ public class NotificationsTests
         private readonly TaskCompletionSource finish = new(TaskCreationOptions.RunContinuationsAsynchronously);
         private int calls;
 
-        public ConcurrentQueue<(Notification Notification, CancellationToken Token)> Deliveries { get; } = new();
+        public ConcurrentQueue<(NotificationMessage Message, CancellationToken Token)> Deliveries { get; } = new();
 
         /// <summary>The first delivery's token.</summary>
         public CancellationToken First { get; private set; }
@@ -81,7 +82,7 @@ public class NotificationsTests
 
         public void FinishFirst() => finish.SetResult();
 
-        public async Task DeliverAsync(Notification notification, IReadOnlyList<NotificationRecipient> recipients, CancellationToken cancellationToken)
+        public async Task DeliverAsync(NotificationMessage message, IReadOnlyList<NotificationRecipient> recipients, CancellationToken cancellationToken)
         {
             if (Interlocked.Increment(ref calls) == 1)
             {
@@ -90,7 +91,7 @@ public class NotificationsTests
                 await finish.Task.WaitAsync(cancellationToken);
             }
 
-            Deliveries.Enqueue((notification, cancellationToken));
+            Deliveries.Enqueue((message, cancellationToken));
         }
     }
 
@@ -262,6 +263,16 @@ public class NotificationsTests
     private static async Task<GetGameResponse> GameOfAsync(Member player, Guid gameId) =>
         (await player.Client.GetFromJsonAsync<GetGameResponse>($"/games/{gameId}"))!;
 
+    /// <summary>A day in July or so as the Game says it once agreed: "Sat 20 Jul, 18:30".</summary>
+    private static string When(int month, int day, string? time = null)
+    {
+        var date = new DateOnly(Year, month, day).ToString("ddd d MMM", CultureInfo.InvariantCulture);
+        return time is null ? date : $"{date}, {time}";
+    }
+
+    /// <summary>A Game's Date agreed, as its message's title says it.</summary>
+    private static string Title(int month, int day, string? time = null) => $"Your game's on: {When(month, day, time)}";
+
     private static Guid[] UsersOf(IEnumerable<NotificationRecipient> recipients) => [.. recipients.Select(r => r.UserId).Order()];
 
     private static Guid[] Users(params Member[] members) => [.. members.Select(m => m.UserId).Distinct().Order()];
@@ -281,14 +292,37 @@ public class NotificationsTests
         // Una set it, so only Vic is told: each signed in once, and Vic has one email more.
         Assert.Equal((1, 2), (factory.Sender.SentTo(una.Email), factory.Sender.SentTo(vic.Email)));
         var email = factory.Sender.LastTo(vic.Email);
-        var when = $"{new DateOnly(Year, 7, 20):ddd d MMM}, 18:30";
-        Assert.Equal($"Your game's on: {when}", email.Subject);
-        Assert.Contains("Una set the date for your game:", email.PlainText, StringComparison.Ordinal);
-        Assert.Contains($"Una v Vic\n{when} · 6 - astro\nSummer Ladder, ", email.PlainText.ReplaceLineEndings("\n"), StringComparison.Ordinal);
-        Assert.Contains($"\nhttp://localhost:3000/games/{game.GameId}\n", email.PlainText.ReplaceLineEndings("\n"), StringComparison.Ordinal);
-        Assert.Contains("\nhttp://localhost:3000/profiles\n", email.PlainText.ReplaceLineEndings("\n"), StringComparison.Ordinal);
-        Assert.Contains("http://localhost:3000/privacy", email.PlainText, StringComparison.Ordinal);
-        Assert.Contains("Turn them off on Profiles", email.Html, StringComparison.Ordinal);
+        var title = Title(7, 20, "18:30");
+        Assert.Equal(title, email.Subject);
+        // The email template, with the composer's lines and link, and the notifications' footer.
+        Assert.Equal(
+            $"""
+            {title}
+
+            Una set the date for your game.
+
+            Una v Vic
+
+            {When(7, 20, "18:30")} · 6 - astro
+
+            Summer Ladder, {seen.ClubName}
+
+            See the game:
+            http://localhost:3000/games/{game.GameId}
+
+            Turn these emails off on Profiles:
+            http://localhost:3000/profiles
+
+            How we use your data:
+            http://localhost:3000/privacy
+
+            """,
+            email.PlainText.ReplaceLineEndings("\n"));
+        Assert.Contains($"<h1>{WebUtility.HtmlEncode(title)}</h1>", email.Html, StringComparison.Ordinal);
+        Assert.Contains($"href=\"http://localhost:3000/games/{game.GameId}\"", email.Html, StringComparison.Ordinal);
+        Assert.Contains(">See the game</a>", email.Html, StringComparison.Ordinal);
+        Assert.Contains("<a href=\"http://localhost:3000/profiles\">Turn these emails off on Profiles</a>", email.Html, StringComparison.Ordinal);
+        Assert.Contains("<a href=\"http://localhost:3000/privacy\">How we use your data</a>", email.Html, StringComparison.Ordinal);
 
         // The file the Game's "Add to calendar" makes from the same Game (the web's route, from GET /games/{id}).
         var file = Assert.Single(email.Attachments!);
@@ -324,6 +358,8 @@ public class NotificationsTests
         (await ArrangeAsync(bob, game.GameId, Day(7, 20), court: "6 - astro")).EnsureSuccessStatusCode();
         // Cat moves the time: Ann and Bob, not the parent who moved it, though they hold Dan too.
         (await ArrangeAsync(cat, game.GameId, Day(7, 20), startTime: "19:00", court: "6 - astro")).EnsureSuccessStatusCode();
+        // The match as the Match screen names it.
+        var match = string.Join(" v ", (await GameOfAsync(ann, game.GameId)).Sides.Select(side => string.Join(" & ", side.Players.Select(p => p.Name))));
         // Cleared: nothing agreed, nothing to tell.
         (await ArrangeAsync(dan, game.GameId, null)).EnsureSuccessStatusCode();
         await factory.DisposeAsync();
@@ -332,13 +368,19 @@ public class NotificationsTests
             channel.Deliveries,
             set =>
             {
-                Assert.Equal(new GameDateAgreed(game.GameId, ann.PlayerId, new DateOnly(Year, 7, 20), new TimeOnly(18, 30), null), set.Notification);
+                // What the composer wrote, the same for every channel: no HTML, no addresses.
+                Assert.Equal(Title(7, 20, "18:30"), set.Message.Title);
+                Assert.Equal(["Ann set the date for your game.", match, When(7, 20, "18:30")], set.Message.Lines.Take(3));
+                Assert.StartsWith("Summer Ladder, Notify Club ", set.Message.Lines[3], StringComparison.Ordinal);
+                Assert.Equal(new NotificationLink("See the game", $"/games/{game.GameId}"), set.Message.Link);
+                Assert.Equal($"game-{Year}-07-20.ics", Assert.Single(set.Message.Attachments).Name);
                 Assert.Equal(Users(bob, cat), UsersOf(set.Recipients));
                 Assert.Equal([.. new[] { bob.Email, cat.Email }.Order(StringComparer.Ordinal)], set.Recipients.Select(r => r.Email));
             },
             moved =>
             {
-                Assert.Equal(new GameDateAgreed(game.GameId, cat.PlayerId, new DateOnly(Year, 7, 20), new TimeOnly(19, 0), "6 - astro"), moved.Notification);
+                Assert.Equal(Title(7, 20, "19:00"), moved.Message.Title);
+                Assert.Equal(["Cat set the date for your game.", match, $"{When(7, 20, "19:00")} · 6 - astro"], moved.Message.Lines.Take(3));
                 Assert.Equal(Users(ann, bob), UsersOf(moved.Recipients));
             });
     }
@@ -430,9 +472,32 @@ public class NotificationsTests
             set => Assert.Equal(Users(sam), UsersOf(set.Recipients)),
             moved =>
             {
-                Assert.Equal(new GameDateAgreed(game.GameId, sam.PlayerId, new DateOnly(Year, 7, 20), new TimeOnly(19, 0), null), moved.Notification);
+                Assert.Equal(Title(7, 20, "19:00"), moved.Message.Title);
+                Assert.Equal(["Sam set the date for your game.", "Una v Sam"], moved.Message.Lines.Take(2));
                 Assert.Equal(Users(una), UsersOf(moved.Recipients));
             });
+    }
+
+    /// <summary>A kind of notification no composer writes: only a test can raise one (see NotificationComposersTests).</summary>
+    private sealed record Unwritten : Notification;
+
+    [Fact]
+    public async Task A_kind_no_composer_writes_is_logged_and_nothing_is_sent()
+    {
+        var channel = new RecordingChannel();
+        await using var factory = new Factory(true, channel);
+        var game = await GameAsync(factory);
+        var (una, vic) = (game.Members[0], game.Members[1]);
+        using var queue = QueueOf(factory);
+        await queue.StartAsync(CancellationToken.None);
+
+        queue.Enqueue(new QueuedNotification(new Unwritten(), NotificationAudience.HoldersOf([vic.PlayerId], una.UserId)));
+        await queue.StopAsync(CancellationToken.None).WaitAsync(TimeSpan.FromSeconds(30));
+
+        Assert.Empty(channel.Deliveries);
+        Assert.Contains(
+            factory.Log.Errors,
+            line => line.Contains("No composer writes Unwritten notifications, so one wasn't sent", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -460,7 +525,7 @@ public class NotificationsTests
 
         // All three went: the first from the background service, then the other two from the stop, with the
         // shutdown's token, since the background service stops reading once it's asked to stop.
-        Assert.Equal(raised.Select(r => r.Notification), channel.Deliveries.Select(d => d.Notification));
+        Assert.Equal([Title(7, 20), Title(7, 21), Title(7, 22)], channel.Deliveries.Select(d => d.Message.Title));
         Assert.Equal([false, true, true], channel.Deliveries.Select(d => d.Token == shutdown.Token));
         Assert.DoesNotContain(factory.Log.Errors, line => line.Contains("still queued", StringComparison.Ordinal));
     }
