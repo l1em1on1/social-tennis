@@ -8,6 +8,7 @@ import { expectNoSeriousA11yViolations } from "./support/axe";
 import { expectButtonsApart } from "./support/spacing";
 import { cspViolations, recordCspViolations } from "./support/csp";
 import { addClubPlayer, createLeague } from "./support/league";
+import { shortDate, startedLeague, unstartedLeague } from "./support/scenarios";
 
 test("a Manager creates a League; a Player asks to join and is in once approved", async ({ page, browser }, testInfo) => {
   // Three sign-ins and several round trips: over the default timeout on a busy real-API run.
@@ -648,41 +649,21 @@ test("a Manager starts a League, reordering and leaving one out; each Player see
   await xanContext.close();
 });
 
-test("a Player enters a Game's score set by set, and the League sees it on the Game and the ladder", async ({
-  page,
-  browser,
-}, testInfo) => {
-  // Three sign-ins and many round trips: over the default timeout on a busy real-API run.
+test("a Player enters a Game's score set by set, and the League sees it on the Game and the ladder", async ({ page, browser }) => {
+  // Three browsers and many round trips: over the default timeout on a busy real-API run.
   test.slow();
-  const league = uniqueName(testInfo, "Scoring Ladder");
-  const [una, vic] = ["Una Scores", "Vic Scores"].map((name) => ({
-    name: uniqueName(testInfo, name),
-    email: personaEmail(testInfo, `scores-${name.slice(0, 3).toLowerCase()}`),
-  }));
-
-  // A League that started on 1 November 2026, so its Games can have been played by now.
-  const managerContext = await browser.newContext();
-  const manager = await managerContext.newPage();
-  await logIn(manager, testInfo, personaEmail(testInfo, "manager"));
-  for (const { name, email } of [una, vic]) await addClubPlayer(manager, name, email);
-  // Its Stage runs a year, so its deadline is far off (see createLeague).
-  await createLeague(manager, league, undefined, { starts: "2026-11-01", ends: "2030-12-31", stageMonths: 12 });
-  for (const { name, email } of [una, vic]) {
-    await manager.getByLabel("Player", { exact: true }).selectOption({ label: `${name} (${email})` });
-    await manager.getByRole("button", { name: "Add to league" }).click();
-    await expect(manager.getByRole("list", { name: "Players in the league" })).toContainText(name);
-  }
-  await manager.getByRole("link", { name: "Start the league" }).click();
-  await manager.getByRole("button", { name: "Confirm and start" }).click();
-  await expect(manager.getByRole("status").filter({ hasText: "has started" })).toBeVisible();
-  await managerContext.close();
+  // Started last month, so its Game can have been played by now; Una above Vic. Starting it is test 10's.
+  const scoring = await startedLeague({ name: "Scoring Ladder", players: ["Una Scores", "Vic Scores"] });
+  const league = scoring.name;
+  const [una, vic] = scoring.players;
 
   // Una lands on Home (#42): her Game, owing a score, and the deadline.
-  await logIn(page, testInfo, una.email);
+  await una.signIn(page);
+  await page.goto("/");
   const home = page.getByRole("region", { name: league, exact: true });
   const homeGames = home.getByRole("list", { name: `Your games in ${league}` });
   await expect(homeGames.getByRole("listitem")).toHaveText([new RegExp(`v ${vic.name}.*Score needed`)]);
-  await expect(home).toContainText("Stage 1 · play by 31 Oct 2027");
+  await expect(home).toContainText(`Stage 1 · play by ${shortDate(scoring.stage.ends)}`);
   await expect(page.getByText("1 score needed")).toBeVisible();
   await expectNoSeriousA11yViolations(page);
 
@@ -732,7 +713,8 @@ test("a Player enters a Game's score set by set, and the League sees it on the G
   const ladderUrl = page.url();
   const vicContext = await browser.newContext();
   const vicPage = await vicContext.newPage();
-  await logIn(vicPage, testInfo, vic.email);
+  await vic.signIn(vicPage);
+  await vicPage.goto("/");
   // On Vic's Home it's from his side: a loss, his games first.
   await expect(
     vicPage
@@ -783,11 +765,10 @@ test("a Player enters a Game's score set by set, and the League sees it on the G
   await expect(games.getByRole("listitem")).toHaveText([new RegExp(`${una.name} v ${vic.name}.*6–4.*Played`)]);
 
   // The Manager closes Stage 1 (#10): Vic can't change its score any more, the Manager can still override it.
-  const leagueId = new URL(ladderUrl).pathname.split("/").pop();
   const managerAgain = await browser.newContext();
   const managerPage = await managerAgain.newPage();
-  await logIn(managerPage, testInfo, personaEmail(testInfo, "manager"));
-  await managerPage.goto(`/manage/leagues/${leagueId}`);
+  await scoring.manager.signIn(managerPage);
+  await managerPage.goto(scoring.managePage);
   await managerPage.getByRole("link", { name: "Close Stage 1" }).click();
   await expect(managerPage.getByRole("heading", { name: "Close Stage 1", level: 1 })).toBeVisible();
   await managerPage.getByRole("button", { name: "Close Stage 1 and open Stage 2" }).click();
@@ -830,40 +811,38 @@ test.describe("with a Player whose name is one long word", () => {
     expect.soft(overflow, `sideways scroll on ${where} at 360px`).toBeLessThanOrEqual(0);
   }
 
-  test("Home, the ladder, score entry, the Match screen, Profiles and a League's Manager pages keep to a phone's width", async ({
-    page,
-    browser,
-  }, testInfo) => {
-    test.slow();
-    const league = uniqueName(testInfo, "Narrow Ladder");
-    const una = { name: uniqueName(testInfo, "Una Narrow"), email: personaEmail(testInfo, "narrow-una") };
-    const long = {
-      name: uniqueName(testInfo, "OpponentWithAnUnusuallyLongUnbrokenName"),
-      email: personaEmail(testInfo, "narrow-long"),
-    };
+  test("a League's Manager pages keep to a phone's width, before its start and after", async ({ page }) => {
+    const players = ["Una Narrow", "OpponentWithAnUnusuallyLongUnbrokenName"];
+    const [before, after] = await Promise.all([
+      unstartedLeague({ name: "Narrow Ladder", players }),
+      startedLeague({ name: "Narrow Ladder", players }),
+    ]);
 
-    const managerContext = await browser.newContext();
-    const manager = await managerContext.newPage();
-    await logIn(manager, testInfo, personaEmail(testInfo, "manager"));
-    for (const { name, email } of [una, long]) await addClubPlayer(manager, name, email);
-    // Its Stage runs a year, so its deadline is far off (see createLeague).
-    await createLeague(manager, league, undefined, { starts: "2026-11-01", ends: "2030-12-31", stageMonths: 12 });
-    for (const { name, email } of [una, long]) {
-      await manager.getByLabel("Player", { exact: true }).selectOption({ label: `${name} (${email})` });
-      await manager.getByRole("button", { name: "Add to league" }).click();
-      await expect(manager.getByRole("list", { name: "Players in the league" })).toContainText(name);
-    }
-    await expectNoSidewaysScroll(manager, "a League's Manager page");
-    await manager.getByRole("link", { name: "Start the league" }).click();
-    await expect(manager.getByRole("button", { name: `Leave out ${long.name}` })).toBeVisible();
-    await expectNoSidewaysScroll(manager, "the Start page");
-    await manager.getByRole("button", { name: "Confirm and start" }).click();
-    await expect(manager.getByRole("status").filter({ hasText: "has started" })).toBeVisible();
-    await expectNoSidewaysScroll(manager, "a started League's Manager page");
-    await managerContext.close();
+    await before.manager.signIn(page);
+    await page.goto(before.managePage);
+    await expect(page.getByRole("list", { name: "Players in the league" })).toContainText(before.players[1].name);
+    await expectNoSidewaysScroll(page, "a League's Manager page");
+    await page.goto(before.startPage);
+    await expect(page.getByRole("button", { name: `Leave out ${before.players[1].name}` })).toBeVisible();
+    await expectNoSidewaysScroll(page, "the Start page");
+
+    // Another League, started, so another Manager.
+    await after.manager.signIn(page);
+    await page.goto(after.managePage);
+    const long = page.getByRole("list", { name: "Players in the league" }).getByRole("listitem").filter({ hasText: after.players[1].name });
+    await expect(long).toContainText("Division 1");
+    await expectNoSidewaysScroll(page, "a started League's Manager page");
+  });
+
+  test("Home, the ladder, score entry, the Match screen and Profiles keep to a phone's width", async ({ page, browser }) => {
+    test.slow();
+    const narrow = await startedLeague({ name: "Narrow Ladder", players: ["Una Narrow", "OpponentWithAnUnusuallyLongUnbrokenName"] });
+    const league = narrow.name;
+    const [una, long] = narrow.players;
 
     // Home: her Game's opponent wraps inside the card, so nothing is wider than the screen.
-    await logIn(page, testInfo, una.email);
+    await una.signIn(page);
+    await page.goto("/");
     const home = page.getByRole("region", { name: league, exact: true });
     await expect(home).toContainText(long.name);
     await expectNoSidewaysScroll(page, "Home");
@@ -889,7 +868,7 @@ test.describe("with a Player whose name is one long word", () => {
     // The Match screen, before a score and after the long name's own: it entered and won.
     const longContext = await browser.newContext();
     const longPage = await longContext.newPage();
-    await logIn(longPage, testInfo, long.email);
+    await long.signIn(longPage);
     await longPage.goto(ladderUrl);
     await longPage.getByRole("list", { name: "Division 1 Games" }).getByRole("link").click();
     await expect(longPage.getByRole("region", { name: "No score yet" })).toBeVisible();
@@ -948,28 +927,14 @@ test.describe("with a Player whose name is one long word", () => {
   });
 });
 
-test("a Manager settles Games nobody scored from the to-do list: records one, marks one not played", async ({ page }, testInfo) => {
+test("a Manager settles Games nobody scored from the to-do list: records one, marks one not played", async ({ page }) => {
   test.slow();
-  const league = uniqueName(testInfo, "Settling Ladder");
-  const players = ["Ada Settles", "Ben Settles", "Cy Settles"].map((name) => ({
-    name: uniqueName(testInfo, name),
-    email: personaEmail(testInfo, `settles-${name.split(" ")[0].toLowerCase()}`),
-  }));
-  const [ada, ben, cy] = players;
+  const settling = await startedLeague({ name: "Settling Ladder", players: ["Ada Settles", "Ben Settles", "Cy Settles"] });
+  const [ada, ben, cy] = settling.players;
+  const leaguePage = settling.managePage;
 
-  await logIn(page, testInfo, personaEmail(testInfo, "manager"));
-  for (const { name, email } of players) await addClubPlayer(page, name, email);
-  // Its Stage runs a year, so its deadline is far off (see createLeague).
-  await createLeague(page, league, undefined, { starts: "2026-11-01", ends: "2030-12-31", stageMonths: 12 });
-  for (const { name, email } of players) {
-    await page.getByLabel("Player", { exact: true }).selectOption({ label: `${name} (${email})` });
-    await page.getByRole("button", { name: "Add to league" }).click();
-    await expect(page.getByRole("list", { name: "Players in the league" })).toContainText(name);
-  }
-  await page.getByRole("link", { name: "Start the league" }).click();
-  await page.getByRole("button", { name: "Confirm and start" }).click();
-  await expect(page.getByRole("status").filter({ hasText: "has started" })).toBeVisible();
-  const leaguePage = page.url();
+  await settling.manager.signIn(page);
+  await page.goto(leaguePage);
 
   // Three Games, none scored: all on the to-do list.
   const toDo = page.getByRole("region", { name: "To do" }).getByRole("list", { name: "Games with no score" });
@@ -1406,27 +1371,24 @@ test("Foursomes Players level for last say who goes down, and the close screen k
 test("two Players say when they're free, see the time that suits both, and agree the Date, start time and court", async ({
   page,
   browser,
-}, testInfo) => {
+}) => {
   test.slow();
-  const league = uniqueName(testInfo, "Arranging");
-  const [una, vic] = ["Una Arr", "Vic Arr"].map((name) => ({
-    name: uniqueName(testInfo, name),
-    email: personaEmail(testInfo, `arrange-${name.split(" ")[0].toLowerCase()}`),
-  }));
+  // Its one Stage is the next December wholly ahead: every day of it is still to come, whenever this runs, and on
+  // Greenwich time, so 19:00 there is 19:00 UTC in a calendar file.
+  const arranging = await startedLeague({ name: "Arranging", players: ["Una Arr", "Vic Arr"], stage: "to come" });
+  const league = arranging.name;
+  const [una, vic] = arranging.players;
+  const ladder = arranging.ladderPage;
 
-  // Its one Stage is December 2030: every day of it is still to come, whenever this runs.
-  await logIn(page, testInfo, personaEmail(testInfo, "manager"));
-  for (const { name, email } of [una, vic]) await addClubPlayer(page, name, email);
-  await createLeague(page, league, undefined, { starts: "2030-12-01", ends: "2030-12-31" });
-  for (const { name, email } of [una, vic]) {
-    await page.getByLabel("Player", { exact: true }).selectOption({ label: `${name} (${email})` });
-    await page.getByRole("button", { name: "Add to league" }).click();
-    await expect(page.getByRole("list", { name: "Players in the league" })).toContainText(name);
-  }
-  await page.getByRole("link", { name: "Start the league" }).click();
-  await page.getByRole("button", { name: "Confirm and start" }).click();
-  await expect(page.getByRole("status").filter({ hasText: "has started" })).toBeVisible();
-  const ladder = new URL(page.url()).pathname.replace("/manage/leagues/", "/leagues/");
+  // The days they pick: the Stage's first Tuesday, and the four after it, all in December.
+  const first = new Date(`${arranging.stage.starts}T00:00:00Z`);
+  const dayAfter = (days: number) => new Date(first.getTime() + (((2 - first.getUTCDay() + 7) % 7) + days) * 86_400_000);
+  const [tue, wed, thu, fri, sat] = [0, 1, 2, 3, 4].map(dayAfter);
+  /** As the calendar labels a day's box: "Thursday 12 December". */
+  const named = (day: Date) => day.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
+  /** As the list of days and the Game say it: "Thu 12 Dec". */
+  const short = (day: Date) => day.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
+  const isoThu = thu.toISOString().slice(0, 10);
 
   // The day's box is visually hidden: a person taps the day it labels.
   const tick = (who: Page, day: string) => who.getByRole("checkbox", { name: day }).locator("xpath=..").click();
@@ -1452,7 +1414,7 @@ test("two Players say when they're free, see the time that suits both, and agree
   // Una's default times, on her profile: Thursday evenings. They don't make any day free.
   const unaContext = await browser.newContext();
   const unaPage = await unaContext.newPage();
-  await logIn(unaPage, testInfo, una.email);
+  await una.signIn(unaPage);
   await unaPage.goto("/profiles");
   await unaPage.getByRole("link", { name: "Your usual week" }).click();
   await expect(unaPage.getByRole("heading", { name: "Your usual week", level: 1 })).toBeVisible();
@@ -1463,52 +1425,54 @@ test("two Players say when they're free, see the time that suits both, and agree
   await expect(unaPage.getByRole("status").filter({ hasText: "All set!" })).toBeVisible();
   await expectNoSeriousA11yViolations(unaPage);
 
-  // She picks Tuesday the 10th and Thursday the 12th: each takes its default.
+  // She picks the Tuesday and the Thursday: each takes its default.
   await unaPage.goto(`${ladder}/availability`);
   await expect(unaPage.getByRole("heading", { name: "Your availability", level: 1 })).toBeVisible();
   await expect(unaPage.getByText("Mon–Wed any time · Thu 18:00–22:00 · Fri–Sun any time")).toBeVisible();
   await expect(days(unaPage)).toHaveCount(0);
-  await tick(unaPage, "Tuesday 10 December");
-  await tick(unaPage, "Thursday 12 December");
-  await expect(days(unaPage)).toHaveText([/^Tue 10 Dec · any time usual/, /^Thu 12 Dec · 18:00–22:00 usual/]);
+  await tick(unaPage, named(tue));
+  await tick(unaPage, named(thu));
+  await expect(days(unaPage)).toHaveText([new RegExp(`^${short(tue)} · any time usual`), new RegExp(`^${short(thu)} · 18:00–22:00 usual`)]);
   await save(unaPage);
   // Saved, the page starts afresh from what was saved; a second save there keeps it, and a day's own time
   // survives its row being folded away.
-  await tick(unaPage, "Wednesday 11 December");
-  await ownTime(unaPage, "Wednesday 11 December", "09:00", "11:00");
-  await unaPage.getByRole("button", { name: "Done with Wednesday 11 December" }).click();
+  await tick(unaPage, named(wed));
+  await ownTime(unaPage, named(wed), "09:00", "11:00");
+  await unaPage.getByRole("button", { name: `Done with ${named(wed)}` }).click();
   await save(unaPage);
   await unaPage.reload();
   await expect(days(unaPage)).toHaveText([
-    /^Tue 10 Dec · any time usual/,
-    /^Wed 11 Dec · 09:00–11:00 changed/,
-    /^Thu 12 Dec · 18:00–22:00 usual/,
+    new RegExp(`^${short(tue)} · any time usual`),
+    new RegExp(`^${short(wed)} · 09:00–11:00 changed`),
+    new RegExp(`^${short(thu)} · 18:00–22:00 usual`),
   ]);
   await expectNoSeriousA11yViolations(unaPage);
 
   // Vic: a window that ends before it starts saves nothing, and says so.
   const vicContext = await browser.newContext();
   const vicPage = await vicContext.newPage();
-  await logIn(vicPage, testInfo, vic.email);
+  await vic.signIn(vicPage);
   await vicPage.goto(`${ladder}/availability`);
-  await tick(vicPage, "Saturday 14 December");
-  await ownTime(vicPage, "Saturday 14 December", "20:00", "18:00");
+  await tick(vicPage, named(sat));
+  await ownTime(vicPage, named(sat), "20:00", "18:00");
   await vicPage.getByRole("button", { name: "Save my days" }).click();
   await expect(vicPage.getByRole("alert").filter({ hasText: "That didn't save" })).toContainText("ends before it starts");
   await vicPage.reload();
-  await expect(vicPage.getByRole("checkbox", { name: "Saturday 14 December" })).not.toBeChecked();
-  // He picks the 12th from 19:00 to 23:00, and the 13th at his default, any time.
-  await tick(vicPage, "Thursday 12 December");
-  await ownTime(vicPage, "Thursday 12 December", "19:00", "23:00");
-  await tick(vicPage, "Friday 13 December");
+  await expect(vicPage.getByRole("checkbox", { name: named(sat) })).not.toBeChecked();
+  // He picks the Thursday from 19:00 to 23:00, and the Friday at his default, any time.
+  await tick(vicPage, named(thu));
+  await ownTime(vicPage, named(thu), "19:00", "23:00");
+  await tick(vicPage, named(fri));
   await save(vicPage);
 
-  // Vic opens their Game: the 12th suits both from 19:00 to 22:00, and the form starts there.
+  // Vic opens their Game: the Thursday suits both from 19:00 to 22:00, and the form starts there.
   await vicPage.goto(ladder);
   await vicPage.getByRole("list", { name: "Division 1 Games" }).getByRole("link").click();
   const when = vicPage.getByRole("region", { name: "When to play" });
-  await expect(when.getByRole("list", { name: "Days that suit everyone" }).getByRole("listitem")).toHaveText(["Thu 12 Dec, 19:00–22:00"]);
-  await expect(when.getByLabel("Agreed date")).toHaveValue("2030-12-12");
+  await expect(when.getByRole("list", { name: "Days that suit everyone" }).getByRole("listitem")).toHaveText([
+    `${short(thu)}, 19:00–22:00`,
+  ]);
+  await expect(when.getByLabel("Agreed date")).toHaveValue(isoThu);
   await expect(when.getByLabel("Start time")).toHaveValue("19:00");
   // A date needs a start time.
   await when.getByLabel("Start time").fill("");
@@ -1519,16 +1483,17 @@ test("two Players say when they're free, see the time that suits both, and agree
   await vicPage.getByRole("region", { name: "When to play" }).getByRole("button", { name: "Save" }).click();
   await expect(vicPage.getByRole("status").filter({ hasText: "Everyone in the game can see when it's on" })).toBeVisible();
   await expect(vicPage.getByRole("region", { name: "When to play" }).getByRole("note")).toHaveText(
-    `Agreed for Thu 12 Dec, 19:00 · 6; astro, back, set by ${vic.name}`,
+    `Agreed for ${short(thu)}, 19:00 · 6; astro, back, set by ${vic.name}`,
   );
   await expectNoSeriousA11yViolations(vicPage);
   const vicGame = vicPage.url();
 
-  // "Add to calendar" (#9 part 3, #276): an hour from 19:00 on the 12th (GMT, so the same in UTC), named for both, at the court.
+  // "Add to calendar" (#9 part 3, #276): an hour from 19:00 on the Thursday (GMT, so the same in UTC), named for both, at the court.
   const [download] = await Promise.all([vicPage.waitForEvent("download"), vicPage.getByRole("link", { name: "Add to calendar" }).click()]);
   const calendar = readFileSync((await download.path())!, "utf8");
-  expect(download.suggestedFilename()).toBe("game-2030-12-12.ics");
-  expect(calendar).toContain("DTSTART:20301212T190000Z\r\nDTEND:20301212T200000Z\r\n");
+  expect(download.suggestedFilename()).toBe(`game-${isoThu}.ics`);
+  const thuInUtc = isoThu.replaceAll("-", "");
+  expect(calendar).toContain(`DTSTART:${thuInUtc}T190000Z\r\nDTEND:${thuInUtc}T200000Z\r\n`);
   expect(calendar).toContain(`SUMMARY:Tennis: ${una.name} v ${vic.name}\r\n`);
   expect(calendar).toContain("LOCATION:6\\; astro\\, back\r\n");
   // Every line within 75 octets; the description, folded, reads whole once unfolded.
@@ -1538,10 +1503,10 @@ test("two Players say when they're free, see the time that suits both, and agree
   // Una sees it on Home and on the ladder.
   await unaPage.goto("/");
   await expect(unaPage.getByRole("list", { name: `Your games in ${league}` })).toContainText(
-    "Agreed for Thu 12 Dec, 19:00 · 6; astro, back",
+    `Agreed for ${short(thu)}, 19:00 · 6; astro, back`,
   );
   await unaPage.goto(ladder);
-  await expect(unaPage.getByRole("list", { name: "Division 1 Games" })).toContainText("Agreed for Thu 12 Dec, 19:00 · 6; astro, back");
+  await expect(unaPage.getByRole("list", { name: "Division 1 Games" })).toContainText(`Agreed for ${short(thu)}, 19:00 · 6; astro, back`);
   await unaContext.close();
 
   // Vic clears the date: nothing is agreed now, and the message says so (#318 review).
@@ -1552,6 +1517,7 @@ test("two Players say when they're free, see the time that suits both, and agree
   await expect(vicPage.getByRole("region", { name: "When to play" }).getByRole("link", { name: "Add to calendar" })).toHaveCount(0);
 
   // While Vic still has the form open, the Manager marks the Game not played: Vic's change is refused, in words about arranging.
+  await arranging.manager.signIn(page);
   await page.goto(vicGame);
   await page.getByRole("button", { name: "Mark not played (manager)" }).click();
   await expect(page.getByRole("region", { name: "Not played" })).toBeVisible();
@@ -1565,32 +1531,17 @@ test("two Players say when they're free, see the time that suits both, and agree
 test("a Player asks to leave and takes it back, a Manager declines one and accepts another, withdraws a Team directly, and the close takes both off the ladder", async ({
   page,
   browser,
-}, testInfo) => {
+}) => {
   test.slow();
-  const league = uniqueName(testInfo, "Leaving Ladder");
-  const players = ["Una Leaves", "Vic Leaves", "Wes Leaves", "Xan Leaves"].map((name) => ({
-    name: uniqueName(testInfo, name),
-    email: personaEmail(testInfo, `leaves-${name.split(" ")[0].toLowerCase()}`),
-  }));
-  const [una, vic, wes, xan] = players;
-
-  await logIn(page, testInfo, personaEmail(testInfo, "manager"));
-  for (const { name, email } of players) await addClubPlayer(page, name, email);
-  await createLeague(page, league, undefined, { starts: "2026-11-01", ends: "2030-12-31", stageMonths: 12 });
-  for (const { name, email } of players) {
-    await page.getByLabel("Player", { exact: true }).selectOption({ label: `${name} (${email})` });
-    await page.getByRole("button", { name: "Add to league" }).click();
-    await expect(page.getByRole("list", { name: "Players in the league" })).toContainText(name);
-  }
-  await page.getByRole("link", { name: "Start the league" }).click();
-  await page.getByRole("button", { name: "Confirm and start" }).click();
-  await expect(page.getByRole("status").filter({ hasText: "has started" })).toBeVisible();
-  const leaguePage = page.url();
+  const leaving = await startedLeague({ name: "Leaving Ladder", players: ["Una Leaves", "Vic Leaves", "Wes Leaves", "Xan Leaves"] });
+  const league = leaving.name;
+  const [una, vic, wes, xan] = leaving.players;
+  const leaguePage = leaving.managePage;
 
   // Vic asks to leave from his card on Leagues, takes it back, and asks again.
   const vicContext = await browser.newContext();
   const vicPage = await vicContext.newPage();
-  await logIn(vicPage, testInfo, vic.email);
+  await vic.signIn(vicPage);
   await vicPage.goto("/leagues");
   const vicCard = vicPage.getByRole("region", { name: league });
   const ask = async () => {
@@ -1608,13 +1559,14 @@ test("a Player asks to leave and takes it back, a Manager declines one and accep
   // Wes asks too; the Manager declines his, and Wes sees it.
   const wesContext = await browser.newContext();
   const wesPage = await wesContext.newPage();
-  await logIn(wesPage, testInfo, wes.email);
+  await wes.signIn(wesPage);
   await wesPage.goto("/leagues");
   const wesCard = wesPage.getByRole("region", { name: league });
   await wesCard.getByRole("button", { name: "Ask to leave" }).click();
   await wesPage.getByRole("button", { name: `Ask to leave ${league}` }).click();
   await expect(wesCard.getByText("Asked to leave")).toBeVisible();
 
+  await leaving.manager.signIn(page);
   await page.goto(leaguePage);
   const requests = page.getByRole("list", { name: "Requests to leave" }).getByRole("listitem");
   await expect(requests).toHaveText([new RegExp(vic.name), new RegExp(wes.name)]);

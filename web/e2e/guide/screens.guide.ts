@@ -1,6 +1,8 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { expect, test, type Browser, type Locator, type Page } from "@playwright/test";
-import { takeNewestMagicLink } from "../support/auth";
+import type { components } from "../../src/lib/api/schema";
+import { api, type Api } from "../support/api";
+import { signInThroughApi, takeNewestMagicLink } from "../support/auth";
 
 /**
  * The screenshots of the how-to guides (#251), in the order they are taken:
@@ -16,7 +18,6 @@ import { takeNewestMagicLink } from "../support/auth";
  */
 
 const OUT = process.env.GUIDE_OUT ?? "/guide";
-const API = process.env.E2E_API_URL ?? "http://api:8080";
 /** What the guides show in place of the test stack's own address. */
 const SHOWN_ADDRESS = "https://your-club.example";
 
@@ -49,7 +50,7 @@ const socialPlayers = [
 /** Someone with no account, whom Club Night's manager puts on its list. */
 const GUEST = "Lou Fisher";
 /** The club's courts (#352), added before the socials; its manager adds a fourth on Manage. */
-const courts = [
+const courts: { number: number; surface: components["schemas"]["CourtSurface"]; lights: boolean }[] = [
   { number: 1, surface: "Astro", lights: false },
   { number: 2, surface: "Astro", lights: true },
   { number: 3, surface: "Acrylic", lights: true },
@@ -59,7 +60,7 @@ const courtLabel = ({ number, surface, lights }: { number: number; surface: stri
   [`Court ${number}`, surface, ...(lights ? ["Lights"] : [])].join(" · ");
 
 /** The time where the club is, now: its weekday, and minutes into the day. */
-function londonNow(): { weekday: string; minutes: number } {
+function londonNow(): { weekday: components["schemas"]["Weekday"]; minutes: number } {
   const parts = new Intl.DateTimeFormat("en-GB", {
     timeZone: "Europe/London",
     weekday: "long",
@@ -68,7 +69,7 @@ function londonNow(): { weekday: string; minutes: number } {
     hourCycle: "h23",
   }).formatToParts(new Date());
   const part = (type: string) => parts.find((each) => each.type === type)!.value;
-  return { weekday: part("weekday"), minutes: Number(part("hour")) * 60 + Number(part("minute")) };
+  return { weekday: part("weekday") as components["schemas"]["Weekday"], minutes: Number(part("hour")) * 60 + Number(part("minute")) };
 }
 const hhmmOf = (minutes: number) => `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
 
@@ -85,25 +86,8 @@ const ahead = (n: number) => iso(new Date(today.getTime() + n * 86_400_000));
 const longDay = (day: string) =>
   new Date(`${day}T00:00:00Z`).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
 
-/** Calls the API as whoever the token belongs to. */
-async function call<T = unknown>(token: string, path: string, method = "GET", body?: object): Promise<T> {
-  const response = await fetch(`${API}${path}`, {
-    method,
-    headers: { Authorization: `Bearer ${token}`, ...(body ? { "Content-Type": "application/json" } : {}) },
-    body: body ? JSON.stringify(body) : undefined,
-  });
-  if (!response.ok) throw new Error(`${method} ${path}: HTTP ${response.status} ${await response.text()}`);
-  return (response.status === 204 ? undefined : await response.json()) as T;
-}
-
-/** A session of the API's own, for setting up what no guide shows. */
-async function session(email: string): Promise<string> {
-  const json = { "Content-Type": "application/json" };
-  await fetch(`${API}/auth/magic-link`, { method: "POST", headers: json, body: JSON.stringify({ email }) });
-  const token = await takeNewestMagicLink(email);
-  const redeemed = await fetch(`${API}/auth/sessions`, { method: "POST", headers: json, body: JSON.stringify({ token }) });
-  return ((await redeemed.json()) as { token: string }).token;
-}
+/** The API as `email`, with a session of its own, for setting up what no guide shows. */
+const signedIn = async (email: string): Promise<Api> => api((await signInThroughApi(email)).token);
 
 async function newPage(browser: Browser): Promise<Page> {
   return await (await browser.newContext()).newPage();
@@ -193,18 +177,19 @@ test("the guides' screenshots", async ({ browser }) => {
   converter = await newPage(browser);
 
   // Nothing the guides show: an Admin makes the club and its manager, who signs in and takes a name.
-  const admin = await session("admin@example.com");
-  const club = await call<{ id: string }>(admin, "/clubs", "POST", { name: CLUB });
+  const admin = await signedIn("admin@example.com");
+  const club = (await admin.POST("/clubs", { body: { name: CLUB } })).data!;
+  const clubPath = { path: { clubId: club.id } };
   const morgan = await newPage(browser);
   await signIn(morgan, people.morgan.email);
   await morgan.getByLabel("Your name").fill(people.morgan.name);
   await morgan.getByRole("button", { name: "Save my name" }).click();
   await expect(morgan.getByTestId("acting-player")).toHaveText(people.morgan.name);
   const userId = async (email: string) =>
-    (await call<{ users: { id: string; email: string }[] }>(admin, `/users?q=${encodeURIComponent(email)}`)).users.find(
-      (user) => user.email === email,
-    )!.id;
-  await call(admin, `/clubs/${club.id}/managers/${await userId(people.morgan.email)}`, "PUT");
+    (await admin.GET("/users", { params: { query: { q: email } } })).data!.users.find((user) => user.email === email)!.id;
+  await admin.PUT("/clubs/{clubId}/managers/{userId}", {
+    params: { path: { clubId: club.id, userId: await userId(people.morgan.email) } },
+  });
 
   // ---- Club manager: the club, and its join link.
   await morgan.goto("/manage");
@@ -256,21 +241,21 @@ test("the guides' screenshots", async ({ browser }) => {
   await expect(morgan.getByRole("status")).toContainText(`${people.jo.name} is in the club`);
   await shot(morgan, "club-06-added", { ring: morgan.getByRole("status") });
   for (const name of players) {
-    await call(admin, `/clubs/${club.id}/players`, "POST", {
-      name,
-      email: emailOf(name),
-    });
+    await admin.POST("/clubs/{clubId}/players", { params: clubPath, body: { name, email: emailOf(name) } });
   }
   // Someone let in ahead of time, with no player yet.
-  await call(admin, `/clubs/${club.id}/invites`, "POST", { email: people.dana.email });
+  await admin.POST("/clubs/{clubId}/invites", { params: clubPath, body: { email: people.dana.email } });
   // Most have signed in and said a little about themselves; the rest show "Not signed in yet".
   for (const [index, name] of players.slice(0, 5).entries()) {
-    const token = await session(emailOf(name));
-    const [held] = (await call<{ players: { id: string }[] }>(token, "/players")).players;
-    const gender = ["Female", "Male", "Female", "Female", "Male"][index];
-    await call(token, `/players/${held.id}`, "PUT", { name, gender });
+    const them = await signedIn(emailOf(name));
+    const [held] = (await them.GET("/players")).data!.players;
+    const gender = (["Female", "Male", "Female", "Female", "Male"] as const)[index];
+    await them.PUT("/players/{playerId}", { params: { path: { playerId: held.id } }, body: { name, gender } });
     // A level is the club's to give, each club its own (#15, #340).
-    await call(admin, `/clubs/${club.id}/members/${held.id}/level`, "PUT", { level: [3, 4, 2, 3, 2][index] });
+    await admin.PUT("/clubs/{clubId}/members/{playerId}/level", {
+      params: { path: { clubId: club.id, playerId: held.id } },
+      body: { level: [3, 4, 2, 3, 2][index] },
+    });
   }
   const jo = await newPage(browser);
   await signIn(jo, people.jo.email);
@@ -333,9 +318,10 @@ test("the guides' screenshots", async ({ browser }) => {
   await shot(jo, "league-06-add", { top: card(jo, "Add a club member"), ring: jo.getByRole("button", { name: "Add to league" }) });
   await jo.getByRole("button", { name: "Add to league" }).click();
   await expect(jo.getByRole("list", { name: "Players in the league" })).toContainText(players[0]);
-  const addable = await call<{ players: { playerId: string; name: string }[] }>(admin, `/leagues/${leagueId}/addable-players`);
+  const addable = (await admin.GET("/leagues/{leagueId}/addable-players", { params: { path: { leagueId } } })).data!;
   for (const name of players.slice(1)) {
-    await call(admin, `/leagues/${leagueId}/participants/${addable.players.find((player) => player.name === name)!.playerId}`, "PUT");
+    const playerId = addable.players.find((player) => player.name === name)!.playerId;
+    await admin.PUT("/leagues/{leagueId}/participants/{playerId}", { params: { path: { leagueId, playerId } } });
   }
 
   // ---- Member: asking to join it.
@@ -373,13 +359,7 @@ test("the guides' screenshots", async ({ browser }) => {
   await alex.goto(`/leagues/${leagueId}`);
   await expect(alex.getByText(/^You're in/)).toBeVisible();
   await shot(alex, "member-11-ladder");
-  interface Ladder {
-    divisions: {
-      games: { id: string; firstTeamId: string; secondTeamId: string }[];
-      competitors: { teamId: string; players: { playerId: string; name: string }[] }[];
-    }[];
-  }
-  const ladder = await call<Ladder>(admin, `/leagues/${leagueId}/ladder`);
+  const ladder = (await admin.GET("/leagues/{leagueId}/ladder", { params: { path: { leagueId } } })).data!;
   const games = ladder.divisions.flatMap((division) =>
     division.games.map((game) => ({
       id: game.id,
@@ -433,18 +413,18 @@ test("the guides' screenshots", async ({ browser }) => {
   // agrees the first. Her evening on ahead(3) meets Alex's usual time on any weekday, and any time at the weekend, so
   // two days suit both whichever day the story runs.
   const mayaGame = gameOf(people.alex.name, maya);
-  await call(
-    await session(emailOf(maya)),
-    `/leagues/${leagueId}/players/${mayaGame.sides.find((side) => side.name === maya)!.playerId}/availability`,
-    "PUT",
-    {
+  await (
+    await signedIn(emailOf(maya))
+  ).PUT("/leagues/{leagueId}/players/{playerId}/availability", {
+    params: { path: { leagueId, playerId: mayaGame.sides.find((side) => side.name === maya)!.playerId } },
+    body: {
       days: [
         { date: ahead(3), times: "Window", from: "18:30", to: "21:00" },
         { date: ahead(8), times: "AnyTime", from: null, to: null },
         { date: ahead(9), times: "AnyTime", from: null, to: null },
       ],
     },
-  );
+  });
   await alex.goto(`/games/${mayaGame.id}`);
   const when = card(alex, "When to play");
   await expect(when.getByRole("list", { name: "Days that suit everyone" }).getByRole("listitem")).toHaveCount(2);
@@ -490,18 +470,23 @@ test("the guides' screenshots", async ({ browser }) => {
     const game = gameOf(winner, loser);
     const email = sub?.email ?? (winner === people.alex.name ? people.alex.email : emailOf(winner));
     const first = game.sides[0].name === winner;
-    await call(await session(email), `/games/${game.id}/score`, "POST", {
-      playerId: sub?.playerId ?? game.sides.find((side) => side.name === winner)!.playerId,
-      playedOn: day(n),
-      sets: [
-        {
-          first: first ? won : lost,
-          second: first ? lost : won,
-          firstTiebreak: tiebreak ? (first ? tiebreak[0] : tiebreak[1]) : null,
-          secondTiebreak: tiebreak ? (first ? tiebreak[1] : tiebreak[0]) : null,
-        },
-      ],
-      retirementWinner: null,
+    await (
+      await signedIn(email)
+    ).POST("/games/{gameId}/score", {
+      params: { path: { gameId: game.id } },
+      body: {
+        playerId: sub?.playerId ?? game.sides.find((side) => side.name === winner)!.playerId,
+        playedOn: day(n),
+        sets: [
+          {
+            first: first ? won : lost,
+            second: first ? lost : won,
+            firstTiebreak: tiebreak ? (first ? tiebreak[0] : tiebreak[1]) : null,
+            secondTiebreak: tiebreak ? (first ? tiebreak[1] : tiebreak[0]) : null,
+          },
+        ],
+        retirementWinner: null,
+      },
     });
   };
   await submit(people.alex.name, maya, 6, 4, 9);
@@ -542,8 +527,7 @@ test("the guides' screenshots", async ({ browser }) => {
     ring: [joSubs.getByRole("button", { name: /^Take out/ }), joSubs.getByRole("button", { name: "Save the sub" })],
   });
   // Dana plays it and enters the score; the win is Alex's.
-  const danaToken = await session(people.dana.email);
-  const [danaPlayer] = (await call<{ players: { id: string }[] }>(danaToken, "/players")).players;
+  const [danaPlayer] = (await (await signedIn(people.dana.email)).GET("/players")).data!.players;
   await submit(people.alex.name, ben, 6, 2, 16, undefined, { email: people.dana.email, playerId: danaPlayer.id });
   await submit(chris, maya, 6, 5, 12, [7, 4]);
   await submit(chris, ben, 6, 1, 14);
@@ -604,39 +588,46 @@ test("the guides' screenshots", async ({ browser }) => {
   await shot(morgan, "club-14-give", { top: card(morgan, /^Managers/), ring: give });
 
   // Everyone from here on replies, asks and signs in through the API as themselves, each with a session of their own.
-  const sessions = new Map<string, Promise<string>>();
-  const tokenOf = (name: string) => {
+  const sessions = new Map<string, Promise<Api>>();
+  const apiOf = (name: string) => {
     const email = emailFor(name);
-    if (!sessions.has(email)) sessions.set(email, session(email));
+    if (!sessions.has(email)) sessions.set(email, signedIn(email));
     return sessions.get(email)!;
   };
   const playerOf = async (name: string) =>
-    (await call<{ players: { id: string; name: string }[] }>(await tokenOf(name), "/players")).players.find(
-      (player) => player.name === name,
-    )!.id;
+    (await (await apiOf(name)).GET("/players")).data!.players.find((player) => player.name === name)!.id;
 
   // More members, for the doubles league and the socials: the club's manager adds them, with a level each (#340).
   for (const { name, level } of socialPlayers) {
-    const added = await call<{ playerId: string }>(admin, `/clubs/${club.id}/players`, "POST", { name, email: emailOf(name) });
-    await call(admin, `/clubs/${club.id}/members/${added.playerId}/level`, "PUT", { level });
+    const added = (await admin.POST("/clubs/{clubId}/players", { params: clubPath, body: { name, email: emailOf(name) } })).data!;
+    await admin.PUT("/clubs/{clubId}/members/{playerId}/level", {
+      params: { path: { clubId: club.id, playerId: added.playerId } },
+      body: { level },
+    });
   }
   const [hana, leo, ruth, sid, zoe] = socialPlayers.map((player) => player.name);
 
   // ---- League manager: a doubles league, and people leaving it (#21, #323). Jo sets it up as on Winter Singles, which
   // no guide shows twice: four teams in one Division, started.
-  const joToken = await tokenOf(people.jo.name);
-  const doubles = await call<{ id: string }>(joToken, `/clubs/${club.id}/leagues`, "POST", {
-    name: DOUBLES,
-    type: "DoublesMix",
-    structure: "Divisional",
-    startDate: starts,
-    endDate: ends,
-    stageLength: { count: 1, unit: "Months" },
-    stageRoll: "Manual",
-    scoreFormat: { gamesPerSet: 6, setsPerGame: 1, matchTiebreakDecider: false },
-    standingsMode: "Standard",
-    substitutesAllowed: true,
-  });
+  const joApi = await apiOf(people.jo.name);
+  const doubles = (
+    await joApi.POST("/clubs/{clubId}/leagues", {
+      params: clubPath,
+      body: {
+        name: DOUBLES,
+        type: "DoublesMix",
+        structure: "Divisional",
+        startDate: starts,
+        endDate: ends,
+        stageLength: { count: 1, unit: "Months" },
+        stageRoll: "Manual",
+        scoreFormat: { gamesPerSet: 6, setsPerGame: 1, matchTiebreakDecider: false },
+        standingsMode: "Standard",
+        substitutesAllowed: true,
+      },
+    })
+  ).data!;
+  const doublesId = { path: { leagueId: doubles.id } };
   const doublesPath = `/manage/leagues/${doubles.id}`;
   const teams = [
     [people.alex.name, tom],
@@ -644,19 +635,26 @@ test("the guides' screenshots", async ({ browser }) => {
     [nia, ben],
     [ella, maya],
   ];
-  for (const name of teams.flat()) await call(joToken, `/leagues/${doubles.id}/participants/${await playerOf(name)}`, "PUT");
-  for (const [first, second] of teams) {
-    await call(joToken, `/leagues/${doubles.id}/teams`, "POST", {
-      firstPlayerId: await playerOf(first),
-      secondPlayerId: await playerOf(second),
+  for (const name of teams.flat()) {
+    await joApi.PUT("/leagues/{leagueId}/participants/{playerId}", {
+      params: { path: { leagueId: doubles.id, playerId: await playerOf(name) } },
     });
   }
-  const proposal = await call<{ competitors: { teamId: string }[] }>(joToken, `/leagues/${doubles.id}/start`);
-  await call(joToken, `/leagues/${doubles.id}/start`, "POST", {
-    ladder: proposal.competitors.map((competitor) => competitor.teamId),
-    divisions: [proposal.competitors.length],
-    leftOut: [],
-    removed: [],
+  for (const [first, second] of teams) {
+    await joApi.POST("/leagues/{leagueId}/teams", {
+      params: doublesId,
+      body: { firstPlayerId: await playerOf(first), secondPlayerId: await playerOf(second) },
+    });
+  }
+  const proposal = (await joApi.GET("/leagues/{leagueId}/start", { params: doublesId })).data!;
+  await joApi.POST("/leagues/{leagueId}/start", {
+    params: doublesId,
+    body: {
+      ladder: proposal.competitors.map((competitor) => competitor.teamId),
+      divisions: [proposal.competitors.length],
+      leftOut: [],
+      removed: [],
+    },
   });
   /** A team as the app names it, either way round: "Nia Brooks & Ben Whitfield". */
   const teamOf = (name: string) => {
@@ -679,7 +677,7 @@ test("the guides' screenshots", async ({ browser }) => {
 
   // Chris and Ben ask to leave it too, which no guide shows twice.
   for (const name of [chris, ben]) {
-    await call(await tokenOf(name), `/leagues/${doubles.id}/withdrawals`, "POST", { playerId: await playerOf(name) });
+    await (await apiOf(name)).POST("/leagues/{leagueId}/withdrawals", { params: doublesId, body: { playerId: await playerOf(name) } });
   }
 
   // ---- League manager: who asks to leave, a team kept with a new partner, and a team withdrawn.
@@ -750,7 +748,7 @@ test("the guides' screenshots", async ({ browser }) => {
   await expect(jo.getByRole("status").filter({ hasText: "Done! The new partner's in" })).toBeVisible();
 
   // ---- Club manager: the club's courts (#352). Three are listed already, added the same way.
-  for (const court of courts) await call(admin, `/clubs/${club.id}/courts`, "POST", court);
+  for (const court of courts) await admin.POST("/clubs/{clubId}/courts", { params: clubPath, body: court });
   await morgan.goto("/manage");
   await morgan.getByRole("button", { name: `Add a court to ${CLUB}` }).click();
   const addingCourt = morgan.getByRole("dialog", { name: "Add a court", exact: true });
@@ -779,7 +777,9 @@ test("the guides' screenshots", async ({ browser }) => {
   await saveLevel.click();
   await expect(morgan.getByRole("status").filter({ hasText: `${people.alex.name}'s level and rating are saved` })).toBeVisible();
   // Jo runs socials too, which no guide shows twice.
-  await call(admin, `/clubs/${club.id}/social-managers/${await userId(people.jo.email)}`, "PUT");
+  await admin.PUT("/clubs/{clubId}/social-managers/{userId}", {
+    params: { path: { clubId: club.id, userId: await userId(people.jo.email) } },
+  });
 
   // ---- Social manager: Nia creates Club Night, three days from now, on courts 1 to 3.
   const niaPage = await newPage(browser);
@@ -824,33 +824,43 @@ test("the guides' screenshots", async ({ browser }) => {
   // River Night, played today on courts 1 and 2: up and down the river, by level, keeping scores, in three rounds of 20
   // minutes. The club's manager creates it, which no guide shows, and gives it to Nia. Its list replies and is drawn
   // before it starts, a few minutes from now; its scores come later in the story.
-  const clubCourts = (await call<{ courts: { id: string; number: number }[] }>(admin, `/clubs/${club.id}/courts`)).courts;
+  const clubCourts = (await admin.GET("/clubs/{clubId}/courts", { params: clubPath })).data!.courts;
   const courtId = (number: number) => clubCourts.find((court) => Number(court.number) === number)!.id;
   const now = londonNow();
   const riverStarts = Math.ceil((now.minutes + 6) / 5) * 5;
-  const river = await call<{ id: string; firstDate: string }>(admin, `/clubs/${club.id}/socials`, "POST", {
-    name: RIVER_NIGHT,
-    weekday: now.weekday,
-    startTime: hhmmOf(riverStarts),
-    endTime: hhmmOf(riverStarts + 60),
-    roundMinutes: 20,
-    courtIds: [courtId(1), courtId(2)],
-    format: "UpAndDownTheRiver",
-    riverStart: "ByLevel",
-    singles: "None",
-    minLevel: null,
-    maxLevel: null,
-    gender: null,
-    keepScores: true,
-  });
+  const river = (
+    await admin.POST("/clubs/{clubId}/socials", {
+      params: clubPath,
+      body: {
+        name: RIVER_NIGHT,
+        weekday: now.weekday,
+        startTime: hhmmOf(riverStarts),
+        endTime: hhmmOf(riverStarts + 60),
+        roundMinutes: 20,
+        courtIds: [courtId(1), courtId(2)],
+        format: "UpAndDownTheRiver",
+        riverStart: "ByLevel",
+        singles: "None",
+        minLevel: null,
+        maxLevel: null,
+        gender: null,
+        keepScores: true,
+      },
+    })
+  ).data!;
+  const riverWeekPath = { path: { socialId: river.id, date: river.firstDate } };
   const reply = async (socialId: string, date: string, name: string, answer: "In" | "Maybe" | "Out", singles = false) =>
-    await call(await tokenOf(name), `/socials/${socialId}/sessions/${date}/replies/${await playerOf(name)}`, "PUT", {
-      answer,
-      happyToPlaySingles: singles,
+    await (
+      await apiOf(name)
+    ).PUT("/socials/{socialId}/sessions/{date}/replies/{playerId}", {
+      params: { path: { socialId, date, playerId: await playerOf(name) } },
+      body: { answer, happyToPlaySingles: singles },
     });
   for (const name of [people.alex.name, priya, tom, ella, chris, hana, leo, zoe]) await reply(river.id, river.firstDate, name, "In");
-  await call(admin, `/socials/${river.id}/sessions/${river.firstDate}/draw`, "PUT");
-  await call(admin, `/socials/${river.id}/managers/${await userId(emailOf(nia))}`, "PUT");
+  await admin.PUT("/socials/{socialId}/sessions/{date}/draw", { params: riverWeekPath });
+  await admin.PUT("/socials/{socialId}/managers/{userId}", {
+    params: { path: { socialId: river.id, userId: await userId(emailOf(nia)) } },
+  });
 
   // ---- Member: Club Night's replies. Three are in already; Alex is fourth, which makes a court, and happy to play singles.
   for (const name of [priya, tom, ella]) await reply(clubNightId, night, name, "In");
@@ -1000,10 +1010,8 @@ test("the guides' screenshots", async ({ browser }) => {
   await shot(alex, "member-36-board", { top: alex.getByRole("table", { name: /^The board/ }) });
 
   // ---- River Night: once it's under way, scores go in, and round 2 follows from round 1's.
-  const riverWeek = `/socials/${river.id}/sessions/${river.firstDate}`;
-  await expect
-    .poll(async () => (await call<{ status: string }>(admin, riverWeek)).status, { timeout: 1_200_000, intervals: [5_000] })
-    .toBe("Started");
+  const riverWeek = async () => (await admin.GET("/socials/{socialId}/sessions/{date}", { params: riverWeekPath })).data!;
+  await expect.poll(async () => (await riverWeek()).status, { timeout: 1_200_000, intervals: [5_000] }).toBe("Started");
   await alex.goto(`/socials/${river.id}/weeks/${river.firstDate}`);
   const putIn = alex.getByRole("button", { name: /^Put the score in, round 1, / });
   await putIn.click();
@@ -1014,18 +1022,15 @@ test("the guides' screenshots", async ({ browser }) => {
   await scoring.getByRole("button", { name: "Save the score" }).click();
   await expect(alex.getByRole("status").filter({ hasText: /^Got it! Round 1's score is in/ })).toBeVisible();
   // The other court's score, from one of its players.
-  interface RiverWeek {
-    draw: {
-      rounds: {
-        round: number;
-        games: { id: string; side1: { name: string | null }[]; side2: { name: string | null }[]; score: object | null }[];
-      }[];
-    };
-  }
-  const roundOne = (await call<RiverWeek>(admin, riverWeek)).draw.rounds[0];
+  const roundOne = (await riverWeek()).draw!.rounds[0];
   const other = roundOne.games.find((game) => game.score === null)!;
   const scorer = other.side1[0].name!;
-  await call(await tokenOf(scorer), `${riverWeek}/games/${other.id}/score`, "PUT", { side1: 6, side2: 2 });
+  await (
+    await apiOf(scorer)
+  ).PUT("/socials/{socialId}/sessions/{date}/games/{gameId}/score", {
+    params: { path: { ...riverWeekPath.path, gameId: other.id } },
+    body: { side1: 6, side2: 2 },
+  });
   await alex.reload();
   await expect(alex.getByRole("list", { name: `${people.alex.name}'s night` }).getByRole("listitem")).toHaveCount(2);
   await shot(alex, "member-38-social-scored", { top: card(alex, "The draw") });

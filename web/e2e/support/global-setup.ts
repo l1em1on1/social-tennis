@@ -1,4 +1,5 @@
-import { takeNewestMagicLink } from "./auth";
+import { asAdmin, type Api } from "./api";
+import { signInThroughApi } from "./auth";
 import { SUITE_COURTS } from "./courts";
 
 /**
@@ -44,59 +45,39 @@ async function waitFor(url: string, timeoutMs = 180_000) {
 async function ensureAClub() {
   if (!process.env.DATABASE_URL) return;
 
-  const api = process.env.E2E_API_URL ?? "http://api:8080";
   const email = process.env.E2E_ADMIN_EMAIL ?? "admin@example.com";
-  const json = { "Content-Type": "application/json" };
+  process.env.E2E_ADMIN_SESSION = (await signInThroughApi(email)).token;
+  const admin = asAdmin();
 
-  const requested = await fetch(`${api}/auth/magic-link`, { method: "POST", headers: json, body: JSON.stringify({ email }) });
-  if (!requested.ok) throw new Error(`Requesting the Admin's sign-in link failed: HTTP ${requested.status}`);
-  const token = await takeNewestMagicLink(email);
-  const redeemed = await fetch(`${api}/auth/sessions`, { method: "POST", headers: json, body: JSON.stringify({ token }) });
-  if (!redeemed.ok) throw new Error(`Signing in as the Admin failed: HTTP ${redeemed.status}`);
-  const session = (await redeemed.json()) as { token: string };
-  const authorized = { ...json, Authorization: `Bearer ${session.token}` };
-
-  const listed = await fetch(`${api}/clubs`, { headers: authorized });
-  const { clubs } = (await listed.json()) as { clubs: { id: string }[] };
-  process.env.E2E_ADMIN_SESSION = session.token;
   // The first Club listed: what a manager persona manages (see join.ts).
-  let clubId = clubs[0]?.id;
+  let clubId = (await admin.GET("/clubs")).data!.clubs[0]?.id;
   if (!clubId) {
-    const created = await fetch(`${api}/clubs`, {
-      method: "POST",
-      headers: authorized,
-      body: JSON.stringify({ name: "Riverside Tennis Club" }),
+    const created = await admin.POST("/clubs", { body: { name: "Riverside Tennis Club" } }).catch((refused: Error) => {
+      throw new Error(`Creating the suite's Club failed (${refused.message}). Is ${email} in the api's Auth__AdminEmails?`);
     });
-    if (!created.ok) {
-      throw new Error(`Creating the suite's Club failed: HTTP ${created.status}. Is ${email} in the api's Auth__AdminEmails?`);
-    }
-    clubId = ((await created.json()) as { id: string }).id;
+    clubId = created.data!.id;
   }
   process.env.E2E_CLUB_ID = clubId;
-  await ensureCourts(api, authorized, clubId);
+  await ensureCourts(admin, clubId);
 }
 
 /**
  * The suite's Club's courts (#352), for its Socials to pick: any missing is added, and any not as `SUITE_COURTS` says
  * (closed, say, by a run stopped part way) is put back, since the database outlives a run.
  */
-async function ensureCourts(api: string, headers: Record<string, string>, clubId: string) {
-  const listed = await fetch(`${api}/clubs/${clubId}/courts`, { headers });
-  if (!listed.ok) throw new Error(`Listing the suite's Club's courts failed: HTTP ${listed.status}`);
-  const { courts } = (await listed.json()) as {
-    courts: { id: string; number: number | string; surface: string; lights: boolean; disabled: boolean }[];
-  };
+async function ensureCourts(admin: Api, clubId: string) {
+  const { courts } = (await admin.GET("/clubs/{clubId}/courts", { params: { path: { clubId } } })).data!;
   for (const court of SUITE_COURTS) {
     const there = courts.find((each) => Number(each.number) === court.number);
     if (there && there.surface === court.surface && there.lights === court.lights && !there.disabled) continue;
-    const saved = there
-      ? await fetch(`${api}/clubs/${clubId}/courts/${there.id}`, {
-          method: "PUT",
-          headers,
-          body: JSON.stringify({ ...court, disabled: false }),
-        })
-      : await fetch(`${api}/clubs/${clubId}/courts`, { method: "POST", headers, body: JSON.stringify(court) });
-    if (!saved.ok) throw new Error(`Giving the suite's Club its court ${court.number} failed: HTTP ${saved.status}`);
+    if (there) {
+      await admin.PUT("/clubs/{clubId}/courts/{courtId}", {
+        params: { path: { clubId, courtId: there.id } },
+        body: { ...court, disabled: false },
+      });
+    } else {
+      await admin.POST("/clubs/{clubId}/courts", { params: { path: { clubId } }, body: court });
+    }
   }
 }
 

@@ -2,7 +2,8 @@
 // from the fixed data (screens.spec.ts, #234). `test` is e2e/support/chromatic.ts's all the same.
 import { expect, test } from "./support/chromatic";
 import type { Page } from "@playwright/test";
-import { asAdmin, logIn, personaEmail, uniqueName } from "./support/auth";
+import { asAdmin } from "./support/api";
+import { logIn, personaEmail, uniqueName } from "./support/auth";
 import { expectNoSeriousA11yViolations } from "./support/axe";
 import { addClubPlayer } from "./support/league";
 
@@ -65,13 +66,12 @@ test("a level and rating for someone who left the club while the sheet was open 
   const sheet = manager.getByRole("dialog", { name: `${name}'s level and rating` });
 
   // Meanwhile another manager removes them from the club.
-  const { clubs } = (await (await asAdmin("/clubs")).json()) as { clubs: { id: string }[] };
-  for (const club of clubs) {
-    const { members } = (await (await asAdmin(`/clubs/${club.id}/members`)).json()) as {
-      members: { playerId: string; name: string }[];
-    };
-    const leaver = members.find((member) => member.name === name);
-    if (leaver) await asAdmin(`/clubs/${club.id}/members/${leaver.playerId}`, "DELETE");
+  for (const club of (await asAdmin().GET("/clubs")).data!.clubs) {
+    const path = { clubId: club.id };
+    const leaver = (await asAdmin().GET("/clubs/{clubId}/members", { params: { path } })).data!.members.find(
+      (member) => member.name === name,
+    );
+    if (leaver) await asAdmin().DELETE("/clubs/{clubId}/members/{playerId}", { params: { path: { ...path, playerId: leaver.playerId } } });
   }
 
   await sheet.getByLabel("Level").selectOption("2");

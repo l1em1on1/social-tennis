@@ -1,6 +1,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import { expect, type Page, type TestInfo } from "@playwright/test";
 import { Client } from "pg";
+import { api, asAdmin } from "./api";
 
 /**
  * The email a test logs in with. The local part picks the roles: "manager" is
@@ -101,29 +102,21 @@ export async function takeNewestMagicLink(email: string): Promise<string> {
 }
 
 /**
- * Calls the real API as the suite's Admin, whose session global-setup.ts made,
- * and returns its answer. Anything but a success throws, since a test uses it
- * to set up or check what the pages then show.
+ * Signs in through the API, as the login form and the verify page do, with the link taken in place of the email
+ * (`takeNewestMagicLink`), and returns the session: the token the API takes, which `st_session` holds in a browser.
+ * Counts toward the sign-in ceiling as the form does (`Auth:MagicLinkRequestsPerMinute`).
  */
-export async function asAdmin(path: string, method = "GET", body?: object): Promise<Response> {
-  const response = await fetch(`${process.env.E2E_API_URL ?? "http://api:8080"}${path}`, {
-    method,
-    headers: {
-      Authorization: `Bearer ${process.env.E2E_ADMIN_SESSION}`,
-      ...(body ? { "Content-Type": "application/json" } : {}),
-    },
-    body: body ? JSON.stringify(body) : undefined,
-  });
-  if (!response.ok) throw new Error(`${method} ${path} as the suite's Admin failed: HTTP ${response.status}`);
-  return response;
+export async function signInThroughApi(email: string): Promise<{ token: string; expiresAt: string }> {
+  const anybody = api();
+  await anybody.POST("/auth/magic-link", { body: { email } });
+  const { data } = await anybody.POST("/auth/sessions", { body: { token: await takeNewestMagicLink(email) } });
+  return data!;
 }
 
 /** The id of the User who signed in as `email`. Redeeming a link makes the User, so they exist by then. */
 export async function userIdOf(email: string): Promise<string> {
-  const found = (await (await asAdmin(`/users?q=${encodeURIComponent(email)}`)).json()) as {
-    users: { id: string; email: string }[];
-  };
-  const user = found.users.find((candidate) => candidate.email === email.toLowerCase());
+  const { data } = await asAdmin().GET("/users", { params: { query: { q: email } } });
+  const user = data!.users.find((candidate) => candidate.email === email.toLowerCase());
   if (!user) throw new Error(`No User for ${email}: did they sign in?`);
   return user.id;
 }
@@ -141,8 +134,8 @@ async function grantRolesNamedInEmail(email: string): Promise<boolean> {
   if (!manager && !admin) return false;
 
   const userId = await userIdOf(email);
-  if (manager) await asAdmin(`/clubs/${process.env.E2E_CLUB_ID}/managers/${userId}`, "PUT");
-  if (admin) await asAdmin(`/users/${userId}/roles/Admin`, "PUT");
+  if (manager) await asAdmin().PUT("/clubs/{clubId}/managers/{userId}", { params: { path: { clubId: process.env.E2E_CLUB_ID!, userId } } });
+  if (admin) await asAdmin().PUT("/users/{userId}/roles/{role}", { params: { path: { userId, role: "Admin" } } });
   return true;
 }
 
