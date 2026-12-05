@@ -328,7 +328,7 @@ export function LeagueStartForm({
           // that moves a Team lets a pick go, and says where it went. One that ends where it started is a slow tap if
           // the pointer stayed put, and otherwise was given up (#349 review).
           onDragEnd={(event) => {
-            const slowTap = drag.end();
+            const slowTap = drag.end(event);
             // The lists start afresh, so React never meets a row dnd kit moved, or dnd kit a place it counted before.
             setDrops((count) => count + 1);
             const { source } = event.operation;

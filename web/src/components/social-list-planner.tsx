@@ -333,7 +333,7 @@ export function SocialListPlanner({
           // there (#349 review). A drag that moves someone lets a pick go; one given up, its name put back where it
           // started, does nothing, and a pick stays.
           onDragEnd={(event) => {
-            const slowTap = drag.end();
+            const slowTap = drag.end(event);
             if (event.canceled) return;
             const { source } = event.operation;
             if (!isSortable(source)) return;

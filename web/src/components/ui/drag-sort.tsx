@@ -1,7 +1,7 @@
 // For client components alone, which hand it their handlers: so not an entry of its own ("use client").
 import { type ReactNode, type Ref, useMemo, useRef, useSyncExternalStore } from "react";
 import { Accessibility, PointerActivationConstraints, PointerSensor, StyleInjector, defaultPreset } from "@dnd-kit/dom";
-import type { DragDropManager, DragMoveEvent } from "@dnd-kit/react";
+import type { DragDropManager, DragEndEvent, DragMoveEvent } from "@dnd-kit/react";
 
 /**
  * Drag to sort (#343) is by pointer, by a whole row (the owner's review of #347: a handle was too small to find). A
@@ -74,19 +74,27 @@ export function useDragSort() {
       travel.current = Math.max(travel.current, Math.hypot(to.x - position.initial.x, to.y - position.initial.y));
     },
     /** For `onDragEnd`: whether the pointer stayed within a tap's reach, so a drop where it started is a slow tap. */
-    end() {
-      // A click its pointerup sends comes before the drop, or after it: Chrome sends a held touch's some 20ms after,
-      // when a timeout of 0 has long run (#357). So a drag lasts until the next click's handlers have run, or 300ms
-      // if no click comes.
+    end(event: DragEndEvent) {
+      const slowTap = travel.current < SLOW_TAP;
       const drag = drags.current;
       const settle = () => {
         window.removeEventListener("click", afterClick, true);
         if (drags.current === drag) dragging.current = false;
       };
       const afterClick = () => setTimeout(settle);
-      window.addEventListener("click", afterClick, true);
-      setTimeout(settle, 300);
-      return travel.current < SLOW_TAP;
+      // Only a touch held still, then lifted, sends a click: a mouse drag's is stopped by dnd kit before the page sees
+      // it, and a touch that moved sends none. That click comes before the drop, or some 20ms after it, when a timeout
+      // of 0 has long run (#349 review). So after a slow touch the drag lasts until the next click's handlers have run,
+      // or 300ms if none comes; after any other, until a timeout of 0, as a click then is a real one.
+      const { activatorEvent } = event.operation;
+      const touch = activatorEvent instanceof PointerEvent && activatorEvent.pointerType === "touch";
+      if (slowTap && touch) {
+        window.addEventListener("click", afterClick, true);
+        setTimeout(settle, 300);
+      } else {
+        setTimeout(settle);
+      }
+      return slowTap;
     },
     /** Whether a click is a drag's own, sent as it's dropped, and not a tap. */
     dragging: () => dragging.current,
