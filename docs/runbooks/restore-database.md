@@ -81,6 +81,8 @@ SELECT (SELECT count(*) FROM "Users") AS users,
 
 The counts should be what you expect for the dump's time. The latest migration must not be newer than the one in the code you'll run. If it is, deploy that code first.
 
+**A dump from before the migrations' reset** (#354, ADR-0041) holds the old migrations' history, the latest `20261205144852_NotificationsOff`, and no `InitialCreate` of the new code's. The code from #354 on can't start on it: it would create its tables again, and fail. To switch to such a dump, deploy a commit from before #354 too. If production holds no data then (a release on the empty database that failed, `scripts/release-fresh-database.sh` stage 9), tick **skip_backup** on that deploy: its backup would dump that database, and that dump would be the newest, the one this runbook picks first. To keep only its rows, copy them into the new schema instead ("Copy rows back", below). The dumps are kept for 14 days, so the last of them is gone two weeks after the release.
+
 ## Switch the app over
 
 The app's connection string comes from Terraform (`modules/database`), which always points at the `production` branch. Two ways to switch:

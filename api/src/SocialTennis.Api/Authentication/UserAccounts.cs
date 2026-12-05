@@ -19,10 +19,12 @@ public static class UserAccounts
         TennisDbContext db, string normalizedEmail, DateTimeOffset now, CancellationToken cancellationToken)
     {
         var id = Guid.NewGuid();
+        // Every NOT NULL column by name: the schema holds the model's defaults
+        // and no others (ADR-0041), so a column left out here fails the insert.
         await db.Database.ExecuteSqlAsync(
             $"""
-            INSERT INTO "Users" ("Id", "Email", "CreatedAt", "Roles")
-            VALUES ({id}, {normalizedEmail}, {now}, 0)
+            INSERT INTO "Users" ("Id", "Email", "CreatedAt", "Roles", "NotificationsOff")
+            VALUES ({id}, {normalizedEmail}, {now}, 0, false)
             ON CONFLICT ("Email") DO NOTHING
             """,
             cancellationToken);

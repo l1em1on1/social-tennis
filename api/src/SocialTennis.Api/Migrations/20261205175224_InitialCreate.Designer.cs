@@ -13,8 +13,8 @@ using SocialTennis.Api.Data;
 namespace SocialTennis.Api.Migrations
 {
     [DbContext(typeof(TennisDbContext))]
-    [Migration("20261205112034_ClubCourts")]
-    partial class ClubCourts
+    [Migration("20261205175224_InitialCreate")]
+    partial class InitialCreate
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -1141,6 +1141,9 @@ namespace SocialTennis.Api.Migrations
                     b.Property<DateTimeOffset?>("OpenedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.PrimitiveCollection<List<Guid>>("PlayedWithout")
+                        .HasColumnType("uuid[]");
+
                     b.Property<int?>("RiverStart")
                         .HasColumnType("integer");
 
@@ -1266,6 +1269,9 @@ namespace SocialTennis.Api.Migrations
 
                     b.Property<DateTimeOffset?>("LastSignedInAt")
                         .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("NotificationsOff")
+                        .HasColumnType("boolean");
 
                     b.Property<int>("Roles")
                         .HasColumnType("integer");
