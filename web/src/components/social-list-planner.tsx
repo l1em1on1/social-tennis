@@ -215,6 +215,8 @@ export function SocialListPlanner({
   const [picked, setPicked] = useState<string | null>(null);
   // The name to keep focus on once the list re-renders: one moved by a tap.
   const refocus = useRef<string | null>(null);
+  // A drag under way, so a click its pointerup may also send isn't taken for a second tap.
+  const dragging = useRef(false);
   const cancelButton = useRef<HTMLButtonElement>(null);
   const statusId = `list-status-${date}`;
   const sheet = useRef<HTMLDialogElement>(null);
@@ -366,12 +368,25 @@ export function SocialListPlanner({
         <DragDropProvider
           sensors={SENSORS}
           plugins={plugins}
-          // A drag is a move of its own: whatever was picked is let go.
-          onDragStart={() => setPicked(null)}
+          onDragStart={() => {
+            dragging.current = true;
+          }}
+          // A finger held still for the drag's 250ms, then lifted, dropped the name where it was: that's a tap, so it
+          // picks it or moves the one picked there (#349 review), and only a drag that moves someone lets a pick go.
           onDragEnd={(event) => {
+            // Once any click its pointerup sends has gone by.
+            setTimeout(() => {
+              dragging.current = false;
+            });
             if (event.canceled) return;
             const { source } = event.operation;
-            if (isSortable(source) && source.initialIndex !== source.index) moveTo(source.initialIndex, source.index);
+            if (!isSortable(source)) return;
+            if (source.initialIndex === source.index) {
+              tap(source.index);
+            } else {
+              setPicked(null);
+              moveTo(source.initialIndex, source.index);
+            }
           }}
         >
           <ol aria-label="On the list" aria-busy={saving || undefined} className="divide-y divide-border">
@@ -383,7 +398,7 @@ export function SocialListPlanner({
                 waiting={!off && index >= places.playing}
                 editable={editable}
                 picked={index === pickedAt}
-                onTap={() => tap(index)}
+                onTap={() => !dragging.current && tap(index)}
                 onTakeOff={() => takeOff(entry)}
               />
             ))}

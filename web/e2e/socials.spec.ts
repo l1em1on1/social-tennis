@@ -886,4 +886,21 @@ test("its manager drags a name up the list by the name, by mouse and by finger, 
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBeLessThan(scrolled);
   await expect(listed(page)).toHaveText(sorted);
   await expect(page.locator("li[data-dnd-dragging]")).toHaveCount(0);
+
+  // A slow tap, a touch held past the drag's 250ms without moving, is still a tap: it picks the name, and the next
+  // one moves it there (#349 review). Nothing is half-dragged, and the bar says what's picked.
+  const holdOn = async (name: string) => {
+    const held = (await onTheList(page, name).boundingBox())!;
+    await touchAt("touchStart", x, held.y + held.height / 2);
+    await page.waitForTimeout(400);
+    await touchAt("touchEnd", x, held.y + held.height / 2);
+  };
+  await page.getByRole("list", { name: "On the list" }).evaluate((list) => list.scrollIntoView({ block: "center" }));
+  await holdOn(names[3]);
+  await expect(onTheList(page, names[3])).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("button", { name: "Cancel", exact: true })).toBeVisible();
+  await holdOn(names[0]);
+  await expect(page.getByRole("status").filter({ hasText: `${names[3]} moved up to place 3, playing.` })).toBeAttached();
+  await expect(onTheList(page, names[3])).toHaveAttribute("aria-pressed", "false");
+  await expect(page.getByRole("button", { name: "Cancel", exact: true })).toHaveCount(0);
 });
