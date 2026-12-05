@@ -58,8 +58,7 @@ public static class GetSocial
             social.StartTime,
             social.EndTime,
             social.RoundMinutes,
-            social.Courts,
-            CourtNames.Of(social.CourtNames).Names,
+            SocialCourt.OfSocial(social, schedule.Courts),
             social.Format,
             social.RiverStart,
             social.Singles,
@@ -69,7 +68,7 @@ public static class GetSocial
             social.KeepScores,
             social.FirstDate,
             social.EndedAt,
-            next is null ? null : SocialSessionSummary.Of(next),
+            next is null ? null : SocialSessionSummary.Of(next, schedule.Courts),
             managers,
             await access.RunsSocialAsync(user, socialId, cancellationToken),
             runsClub));

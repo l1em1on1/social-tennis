@@ -19,7 +19,7 @@ function CourtMark() {
 }
 
 /**
- * One round on a card (#343): its time in large type and the round, the court by its name (#120) with "singles" when
+ * One round on a card (#343): its time in large type and the round, the court by its number (#352) with "singles" when
  * it is, then who with and who against. "v" is heard as "against". Where the week keeps scores (PR 7), the score from
  * the Player's side ("Won 6–4"), and while they can, a button to put it in or change it. It grows to share the row
  * with the others while they all fit (owner's review of #347): about 72% of a phone, so the next card shows at its

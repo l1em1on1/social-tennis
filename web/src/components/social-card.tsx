@@ -2,7 +2,17 @@ import { Badge } from "@/components/ui/badge";
 import { ButtonLink } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import type { components } from "@/lib/api/schema";
-import { WEEK_STATUS, courtCount, describePlace, describeWhen, describeWhoFor, formatWeekDate, keptOutLabel, placeOf } from "@/lib/social";
+import {
+  WEEK_STATUS,
+  courtCount,
+  describePlace,
+  describeWhen,
+  describeWhoFor,
+  formatWeekDate,
+  keptOutLabel,
+  placeOf,
+  playingCourts,
+} from "@/lib/social";
 import { hhmm } from "@/lib/times";
 
 type Schemas = components["schemas"];
@@ -26,7 +36,7 @@ export function SocialCard({ social, week }: { social: Schemas["ClubSocial"]; we
             <div className="text-sm">
               <p className="font-semibold">{formatWeekDate(week.date)}</p>
               <p className="text-fg-muted">
-                {hhmm(week.startTime)}–{hhmm(week.endTime)} · {courtCount(week.courts)}
+                {hhmm(week.startTime)}–{hhmm(week.endTime)} · {courtCount(playingCourts(week.courts).length)}
               </p>
               {week.note && <p className="mt-1 break-words whitespace-pre-line">{week.note}</p>}
             </div>

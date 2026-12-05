@@ -53,6 +53,8 @@ export const removeLeagueManagerRole = pending;
 export const grantSocialManagerRole = pending;
 export const removeSocialManagerRole = pending;
 export const setLevelAndRating = pending;
+export const addClubCourt = pending;
+export const updateClubCourt = pending;
 export const assignLeagueManager = pending;
 export const unassignLeagueManager = pending;
 export const makeClubManager = pending;
@@ -102,6 +104,7 @@ export async function createSocial(): Promise<SocialFormState> {
   return {
     errors: {
       roundMinutes: ["A round can't be longer than the social."],
+      courtIds: ["Pick a court at least."],
       maxLevel: ["The top of the level range can't be below its bottom."],
     },
   };

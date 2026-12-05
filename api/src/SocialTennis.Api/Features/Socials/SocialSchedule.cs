@@ -8,8 +8,8 @@ using SocialTennis.Api.Membership;
 
 namespace SocialTennis.Api.Features.Socials;
 
-/// <summary>A Social with its weeks, as one request reads or changes them (#15).</summary>
-internal sealed record SocialSchedule(Social Social, SocialWeeks Weeks)
+/// <summary>A Social with its weeks, as one request reads or changes them (#15), and its Club's courts by id (#352).</summary>
+internal sealed record SocialSchedule(Social Social, SocialWeeks Weeks, IReadOnlyDictionary<Guid, Court> Courts)
 {
     /// <summary>Advisory-lock class for a Social's changes, apart from 1160001 to 1160006.</summary>
     private const int LockClass = 1_160_007;
@@ -76,7 +76,29 @@ internal sealed record SocialSchedule(Social Social, SocialWeeks Weeks)
 
         var sessions = tracked ? db.SocialSessions : db.SocialSessions.AsNoTracking();
         var rows = await sessions.Where(r => r.SocialId == socialId).ToListAsync(cancellationToken);
-        return new SocialSchedule(social, new SocialWeeks(social, rows, social.Club.TimeZone));
+        var courts = await CourtsAsync(db, social.ClubId, cancellationToken);
+        return new SocialSchedule(social, new SocialWeeks(social, rows, social.Club.TimeZone, SocialWeeks.DisabledAt(courts.Values)), courts);
+    }
+
+    /// <summary>A Club's courts by id (#352), untracked: what its Socials pick from, and show.</summary>
+    public static async Task<IReadOnlyDictionary<Guid, Court>> CourtsAsync(TennisDbContext db, Guid clubId, CancellationToken cancellationToken) =>
+        await db.Courts.AsNoTracking().Where(c => c.ClubId == clubId).ToDictionaryAsync(c => c.Id, cancellationToken);
+
+    /// <summary>
+    /// Why these courts can't be picked (#352), for the request's <c>courtIds</c>: one isn't the Club's, or is disabled
+    /// and wasn't picked already. A disabled court stays where it was picked (<paramref name="picked"/>), so it comes
+    /// back when it's enabled, but can't be picked anew. None if they can.
+    /// </summary>
+    public static ValidationProblem? CourtsRefused(
+        IReadOnlyList<Guid> wanted, IReadOnlyDictionary<Guid, Court> courts, IEnumerable<Guid> picked)
+    {
+        var already = picked.ToHashSet();
+        string? why = wanted.Any(id => !courts.ContainsKey(id))
+            ? "Pick from this club's courts."
+            : wanted.Select(id => courts[id]).FirstOrDefault(c => c.DisabledAt is not null && !already.Contains(c.Id)) is { } closed
+                ? $"Court {closed.Number} is closed, so it can't be picked. Pick another."
+                : null;
+        return why is null ? null : TypedResults.ValidationProblem(new Dictionary<string, string[]> { ["courtIds"] = [why] });
     }
 
     /// <summary>The row of a week, made if it has none yet.</summary>
@@ -99,8 +121,7 @@ internal sealed record SocialSchedule(Social Social, SocialWeeks Weeks)
         social.StartTime = settings.StartTime;
         social.EndTime = settings.EndTime;
         social.RoundMinutes = settings.RoundMinutes;
-        social.Courts = settings.Courts;
-        social.CourtNames = [.. CourtNames.Of(settings.CourtNames).Names];
+        social.CourtIds = [.. settings.CourtIds];
         social.Format = settings.Format;
         social.RiverStart = settings.Format == SocialFormat.UpAndDownTheRiver ? settings.RiverStart : null;
         social.Singles = settings.Singles;

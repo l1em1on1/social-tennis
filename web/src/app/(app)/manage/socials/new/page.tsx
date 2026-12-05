@@ -23,6 +23,11 @@ export default async function NewSocialPage({ searchParams }: PageProps<"/manage
   if (!club?.canCreateSocials) {
     notFound();
   }
+  // The Club's courts, to pick the Social's from (#352).
+  const { data: courtList } = await api.GET("/clubs/{clubId}/courts", { params: { path: { clubId: club.id } } });
+  if (!courtList) {
+    throw new Error(`GET /clubs/${club.id}/courts failed`);
+  }
 
   return (
     <PageColumn>
@@ -33,7 +38,7 @@ export default async function NewSocialPage({ searchParams }: PageProps<"/manage
       <p className="text-sm">
         A social runs every week on its day, until you end it. Its first week is open for replies as soon as it&apos;s created.
       </p>
-      <SocialForm mode="create" clubId={club.id} />
+      <SocialForm mode="create" clubId={club.id} clubCourts={courtList.courts} />
     </PageColumn>
   );
 }

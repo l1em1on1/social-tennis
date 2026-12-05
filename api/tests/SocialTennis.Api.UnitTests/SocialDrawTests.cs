@@ -47,8 +47,8 @@ public class SocialDrawTests
         SinglesCourts = singlesCourts,
     };
 
-    private static WeekSettings Week(int courts, SocialSingles singles = SocialSingles.None, SocialFormat format = SocialFormat.FullRedraw, RiverStart? river = null) =>
-        new(new TimeOnly(19, 0), new TimeOnly(21, 0), courts, format, river, singles, CourtNames.None);
+    private static WeekSettings Week(SocialSingles singles = SocialSingles.None, SocialFormat format = SocialFormat.FullRedraw, RiverStart? river = null) =>
+        new(new TimeOnly(19, 0), new TimeOnly(21, 0), CourtPicks.None, format, river, singles);
 
     [Fact]
     public void A_draw_is_out_of_date_when_one_made_now_would_differ()
@@ -56,18 +56,18 @@ public class SocialDrawTests
         // Made with 12 on 3 courts.
         var draw = Made(3, SocialSingles.None, 3, 0);
 
-        Assert.False(draw.OutOfDate(Week(3), 6, new SocialPlaces(12, 3, 0), 14));
+        Assert.False(draw.OutOfDate(Week(), 3, 6, new SocialPlaces(12, 3, 0), 14));
         // Down to 2 courts: 4 of them are out.
-        Assert.True(draw.OutOfDate(Week(2), 6, new SocialPlaces(8, 2, 0), 14));
+        Assert.True(draw.OutOfDate(Week(), 2, 6, new SocialPlaces(8, 2, 0), 14));
         // Up to 4 courts, with 16 in: 4 more are in.
-        Assert.True(draw.OutOfDate(Week(4), 6, new SocialPlaces(16, 4, 0), 16));
+        Assert.True(draw.OutOfDate(Week(), 4, 6, new SocialPlaces(16, 4, 0), 16));
         // Up to 4 courts with only 14 in: a new draw would be the same.
-        Assert.False(draw.OutOfDate(Week(4), 6, new SocialPlaces(12, 3, 0), 14));
+        Assert.False(draw.OutOfDate(Week(), 4, 6, new SocialPlaces(12, 3, 0), 14));
         // Another format, or another number of rounds.
-        Assert.True(draw.OutOfDate(Week(3, format: SocialFormat.NeighbouringCourts), 6, new SocialPlaces(12, 3, 0), 12));
-        Assert.True(draw.OutOfDate(Week(3), 5, new SocialPlaces(12, 3, 0), 12));
+        Assert.True(draw.OutOfDate(Week(format: SocialFormat.NeighbouringCourts), 3, 6, new SocialPlaces(12, 3, 0), 12));
+        Assert.True(draw.OutOfDate(Week(), 3, 5, new SocialPlaces(12, 3, 0), 12));
         // Two left over who both ticked singles now have a court.
-        Assert.True(draw.OutOfDate(Week(4, SocialSingles.Allowed), 6, new SocialPlaces(14, 3, 1), 14));
+        Assert.True(draw.OutOfDate(Week(SocialSingles.Allowed), 4, 6, new SocialPlaces(14, 3, 1), 14));
     }
 
     [Fact]
@@ -76,9 +76,9 @@ public class SocialDrawTests
         // Made with 12 on 3 courts; one left with nobody waiting, so 11 would fill only 2 courts now.
         var draw = Made(3, SocialSingles.None, 3, 0);
 
-        Assert.False(draw.OutOfDate(Week(3), 6, new SocialPlaces(8, 2, 0), 11));
+        Assert.False(draw.OutOfDate(Week(), 3, 6, new SocialPlaces(8, 2, 0), 11));
         // The manager took a court away as well.
-        Assert.True(draw.OutOfDate(Week(2), 6, new SocialPlaces(8, 2, 0), 11));
+        Assert.True(draw.OutOfDate(Week(), 2, 6, new SocialPlaces(8, 2, 0), 11));
     }
 
     [Fact]

@@ -7,6 +7,8 @@ public class TennisDbContext(DbContextOptions<TennisDbContext> options) : DbCont
 {
     public DbSet<Club> Clubs => Set<Club>();
 
+    public DbSet<Court> Courts => Set<Court>();
+
     public DbSet<User> Users => Set<User>();
 
     public DbSet<ExternalLogin> ExternalLogins => Set<ExternalLogin>();
@@ -202,6 +204,16 @@ public class TennisDbContext(DbContextOptions<TennisDbContext> options) : DbCont
             // A link names one Club. Postgres lets any number of Clubs have none.
             club.Property(c => c.JoinCode).HasMaxLength(Club.JoinCodeLength);
             club.HasIndex(c => c.JoinCode).IsUnique();
+        });
+
+        // A Club's courts (#352): never deleted, so past weeks still show them, but gone with the Club. Two can't share a
+        // number. A Social's picks are ids in an array of its own (Social.CourtIds), checked against the Club's on write.
+        modelBuilder.Entity<Court>(court =>
+        {
+            court.HasOne(c => c.Club).WithMany().OnDelete(DeleteBehavior.Cascade);
+            court.HasIndex(c => new { c.ClubId, c.Number }).IsUnique();
+            court.ToTable(table => table.HasCheckConstraint(
+                "CK_Courts_Number", $"\"Number\" BETWEEN {Court.MinNumber} AND {Court.MaxNumber}"));
         });
 
         modelBuilder.Entity<User>(user =>

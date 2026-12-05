@@ -6,7 +6,7 @@ using SocialTennis.Api.Features.Socials.Contracts;
 namespace SocialTennis.Api.Features.Socials;
 
 /// <summary>
-/// Its manager changes one week of a Social for that week alone (#15): its times, courts and their names (#120), format,
+/// Its manager changes one week of a Social for that week alone (#15): its times, courts (#352), format,
 /// river start, singles and note, until it starts. What's set to the Social's follows the Social again. It lasts a round at least.
 /// </summary>
 public static class UpdateSocialSession
@@ -59,6 +59,12 @@ public static class UpdateSocialSession
             return TypedResults.ValidationProblem(errors);
         }
 
+        // A court disabled that the week or the Social picks already stays (#352), so a week set back to the Social's follows it.
+        if (SocialSchedule.CourtsRefused(request.CourtIds, schedule.Courts, week.Settings.Courts.Ids.Concat(schedule.Social.CourtIds)) is { } refused)
+        {
+            return refused;
+        }
+
         schedule.KeepOpen(db, now);
         var row = await SocialSchedule.RowAsync(db, socialId, date, cancellationToken);
         SocialWeeks.SetOwn(
@@ -67,11 +73,10 @@ public static class UpdateSocialSession
             new WeekSettings(
                 request.StartTime,
                 request.EndTime,
-                request.Courts,
+                CourtPicks.Of(request.CourtIds),
                 request.Format,
                 request.RiverStart,
-                request.Singles,
-                CourtNames.Of(request.CourtNames)));
+                request.Singles));
         row.Note = string.IsNullOrWhiteSpace(request.Note) ? null : request.Note.Trim();
         await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);

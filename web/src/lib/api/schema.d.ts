@@ -260,6 +260,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/clubs/{clubId}/courts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GetClubCourts"];
+        put?: never;
+        post: operations["AddClubCourt"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/clubs/{clubId}/courts/{courtId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["UpdateClubCourt"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/join-links/{code}": {
         parameters: {
             query?: never;
@@ -1359,6 +1391,16 @@ export interface components {
             email: null | string;
             gender?: null | components["schemas"]["PlayerGender"];
         };
+        AddClubCourtRequest: {
+            /** Format: int32 */
+            number: number | string;
+            surface: components["schemas"]["CourtSurface"];
+            lights: boolean;
+        };
+        AddClubCourtResponse: {
+            /** Format: uuid */
+            id: string;
+        };
         AddClubPlayerRequest: {
             name: string;
             email: string;
@@ -1458,6 +1500,15 @@ export interface components {
             teamId: string;
             players: components["schemas"]["LadderPlayer"][];
         };
+        ClubCourt: {
+            /** Format: uuid */
+            id: string;
+            /** Format: int32 */
+            number: number | string;
+            surface: components["schemas"]["CourtSurface"];
+            lights: boolean;
+            disabled: boolean;
+        };
         ClubInviteSummary: {
             /** Format: uuid */
             id: string;
@@ -1524,8 +1575,7 @@ export interface components {
             startTime: string;
             /** Format: time */
             endTime: string;
-            /** Format: int32 */
-            courts: number | string;
+            courts: components["schemas"]["SocialCourt"][];
             format: components["schemas"]["SocialFormat"];
             riverStart: null | components["schemas"]["RiverStart"];
             singles: components["schemas"]["SocialSingles"];
@@ -1561,6 +1611,8 @@ export interface components {
             /** Format: uint32 */
             version: number | string;
         };
+        /** @enum {unknown} */
+        CourtSurface: "Astro" | "Acrylic";
         CreateClubRequest: {
             name: string;
         };
@@ -1608,8 +1660,7 @@ export interface components {
             endTime: string;
             /** Format: int32 */
             roundMinutes: number | string;
-            /** Format: int32 */
-            courts: number | string;
+            courtIds: string[];
             format: components["schemas"]["SocialFormat"];
             riverStart: null | components["schemas"]["RiverStart"];
             singles: components["schemas"]["SocialSingles"];
@@ -1620,7 +1671,6 @@ export interface components {
             gender?: null | components["schemas"]["PlayerGender"];
             /** @default false */
             keepScores: boolean;
-            courtNames?: null | string[];
         };
         CreateSocialResponse: {
             /** Format: uuid */
@@ -1706,6 +1756,10 @@ export interface components {
             lastDay: string;
             /** Format: date */
             today: string;
+        };
+        GetClubCourtsResponse: {
+            courts: components["schemas"]["ClubCourt"][];
+            page: components["schemas"]["PageInfo"];
         };
         GetClubLeaguesResponse: {
             leagues: components["schemas"]["ClubLeague"][];
@@ -1869,9 +1923,7 @@ export interface components {
             endTime: string;
             /** Format: int32 */
             roundMinutes: number | string;
-            /** Format: int32 */
-            courts: number | string;
-            courtNames: string[];
+            courts: components["schemas"]["SocialCourt"][];
             format: components["schemas"]["SocialFormat"];
             riverStart: null | components["schemas"]["RiverStart"];
             singles: components["schemas"]["SocialSingles"];
@@ -1902,9 +1954,7 @@ export interface components {
             startTime: string;
             /** Format: time */
             endTime: string;
-            /** Format: int32 */
-            courts: number | string;
-            courtNames: string[];
+            courts: components["schemas"]["SocialCourt"][];
             format: components["schemas"]["SocialFormat"];
             riverStart: null | components["schemas"]["RiverStart"];
             singles: components["schemas"]["SocialSingles"];
@@ -2476,12 +2526,22 @@ export interface components {
         };
         /** @enum {unknown} */
         SocialAnswer: "In" | "Maybe" | "Out" | null;
+        SocialCourt: {
+            /** Format: uuid */
+            id: string;
+            /** Format: int32 */
+            number: number | string;
+            surface: components["schemas"]["CourtSurface"];
+            lights: boolean;
+            closed: boolean;
+        };
         SocialDrawGame: {
             /** Format: uuid */
             id: string;
             /** Format: int32 */
             court: number | string;
-            courtName: null | string;
+            /** Format: int32 */
+            courtNumber: null | number | string;
             singles: boolean;
             side1: components["schemas"]["SocialGamePlace"][];
             side2: components["schemas"]["SocialGamePlace"][];
@@ -2555,7 +2615,8 @@ export interface components {
             startTime: string;
             /** Format: int32 */
             court: number | string;
-            courtName: null | string;
+            /** Format: int32 */
+            courtNumber: null | number | string;
             singles: boolean;
             /** Format: int32 */
             side: number | string;
@@ -2611,8 +2672,7 @@ export interface components {
             startTime: string;
             /** Format: time */
             endTime: string;
-            /** Format: int32 */
-            courts: number | string;
+            courts: components["schemas"]["SocialCourt"][];
             format: components["schemas"]["SocialFormat"];
             riverStart: null | components["schemas"]["RiverStart"];
             singles: components["schemas"]["SocialSingles"];
@@ -2695,6 +2755,13 @@ export interface components {
         };
         /** @enum {unknown} */
         TieMarkPlace: "Up" | "Down";
+        UpdateClubCourtRequest: {
+            /** Format: int32 */
+            number: number | string;
+            surface: components["schemas"]["CourtSurface"];
+            lights: boolean;
+            disabled: boolean;
+        };
         UpdatePlayerRequest: {
             name: string;
             gender?: null | components["schemas"]["PlayerGender"];
@@ -2707,8 +2774,7 @@ export interface components {
             endTime: string;
             /** Format: int32 */
             roundMinutes: number | string;
-            /** Format: int32 */
-            courts: number | string;
+            courtIds: string[];
             format: components["schemas"]["SocialFormat"];
             riverStart: null | components["schemas"]["RiverStart"];
             singles: components["schemas"]["SocialSingles"];
@@ -2719,20 +2785,17 @@ export interface components {
             gender?: null | components["schemas"]["PlayerGender"];
             /** @default false */
             keepScores: boolean;
-            courtNames?: null | string[];
         };
         UpdateSocialSessionRequest: {
             /** Format: time */
             startTime: string;
             /** Format: time */
             endTime: string;
-            /** Format: int32 */
-            courts: number | string;
+            courtIds: string[];
             format: components["schemas"]["SocialFormat"];
             riverStart: null | components["schemas"]["RiverStart"];
             singles: components["schemas"]["SocialSingles"];
             note?: null | string;
-            courtNames?: null | string[];
         };
         UserClubRole: {
             /** Format: uuid */
@@ -3850,6 +3913,190 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    GetClubCourts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                clubId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GetClubCourtsResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AddClubCourt: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                clubId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddClubCourtRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AddClubCourtResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    UpdateClubCourt: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                clubId: string;
+                courtId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateClubCourtRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
             };
         };
     };

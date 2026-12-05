@@ -921,8 +921,9 @@ export const TIME_ZONE = "Europe/London";
  * week Alex is playing, Sam is a Maybe and Ella waits first, and its last week played keeps its list; Friday Mornings
  * keeps Jo out by gender, and Sam by having no level. Five weeks have a draw (#16): a full redraw, the river under way
  * with round 1's score in and round 2 from it, the river played last week with every score in (PR 7), one with an empty
- * place, and one out of date with a singles court (`fixtureSocialDraws`). Club Night names its courts (#120), so its
- * draws say "Astro 3"; Friday Mornings' don't, so its draw says "Court 1". Friday Mornings keeps scores.
+ * place, and one out of date with a singles court (`fixtureSocialDraws`). Club Night plays on courts 3 and 4 (#352), so
+ * its draws say "Court 3", and its out-of-date week picked court 6, closed now; Friday Mornings plays on courts 1 and 2,
+ * and keeps scores.
  */
 
 /** Thursday Club Night: an open week whose list has every kind of name, a cancelled week, and past weeks. */
@@ -951,12 +952,45 @@ export const FIXTURE_FRIDAY_OPEN_WEEK = "2026-11-27";
  */
 export const FIXTURE_EMPTY_PLACE_WEEK = "2026-12-10";
 /**
- * Club Night's week opened early, drawn with a singles court beside the doubles, then cut to one court for itself
- * (#16): the draw's out of date, and Ella and Chris, on its singles court, would wait if it's made again.
+ * Club Night's week opened early, drawn with a singles court beside the doubles on its courts 3 and 6, then court 6 closed
+ * (#16, #352): the draw's out of date, and Ella and Chris, on its singles court, would wait if it's made again.
  */
 export const FIXTURE_OUT_OF_DATE_WEEK = "2026-12-17";
 /** Nia Brooks: a Social manager of Riverside and nothing else (#15). Runs Friday Mornings. */
 export const FIXTURE_SOCIAL_MANAGER = nia.email!;
+
+const clubCourt = (n: number, surface: Schemas["CourtSurface"], lights: boolean, disabled = false): Schemas["ClubCourt"] => ({
+  id: id("7", n),
+  number: n,
+  surface,
+  lights,
+  disabled,
+});
+
+/**
+ * Each Club's courts (#352), by number: Riverside's six, court 6 closed while it's resurfaced; Hillside hasn't added
+ * any yet.
+ */
+export const fixtureCourts: Record<string, Schemas["ClubCourt"][]> = {
+  [RIVERSIDE.id]: [
+    clubCourt(1, "Acrylic", true),
+    clubCourt(2, "Acrylic", true),
+    clubCourt(3, "Astro", true),
+    clubCourt(4, "Astro", true),
+    clubCourt(5, "Astro", false),
+    clubCourt(6, "Astro", false, true),
+  ],
+  [HILLSIDE.id]: [],
+};
+
+/**
+ * Courts a Social or a week picks, by their numbers at Riverside, the top court first: each closed while it's disabled,
+ * as for a week still to start (#352). No week played here picked court 6.
+ */
+const riversideCourts = (...numbers: number[]): Schemas["SocialCourt"][] =>
+  numbers
+    .flatMap((n) => fixtureCourts[RIVERSIDE.id].filter((court) => court.number === n))
+    .map(({ disabled, ...court }) => ({ ...court, closed: disabled }));
 
 type SocialFacts = Omit<Schemas["GetSocialResponse"], "managers" | "canManage" | "runsClub" | "nextSession">;
 
@@ -976,9 +1010,8 @@ export const fixtureSocials: Record<string, SocialFacts> = Object.fromEntries(
       startTime: "19:00:00",
       endTime: "21:00:00",
       roundMinutes: 30,
-      courts: 2,
-      // Its courts by name (#120): court 1, the top court, is Astro 3.
-      courtNames: ["Astro 3", "Astro 4"],
+      // Its courts (#352): the top court, the draw's court 1, is court 3.
+      courts: riversideCourts(3, 4),
       format: "FullRedraw",
       riverStart: null,
       singles: "Allowed",
@@ -995,9 +1028,7 @@ export const fixtureSocials: Record<string, SocialFacts> = Object.fromEntries(
       startTime: "10:00:00",
       endTime: "12:00:00",
       roundMinutes: 20,
-      courts: 2,
-      // Not named: "Court 1", "Court 2".
-      courtNames: [],
+      courts: riversideCourts(1, 2),
       format: "UpAndDownTheRiver",
       riverStart: "ByLevel",
       singles: "None",
@@ -1014,8 +1045,7 @@ export const fixtureSocials: Record<string, SocialFacts> = Object.fromEntries(
       startTime: "18:30:00",
       endTime: "20:30:00",
       roundMinutes: 30,
-      courts: 3,
-      courtNames: [],
+      courts: riversideCourts(1, 2, 5),
       format: "NeighbouringCourts",
       riverStart: null,
       singles: "None",
@@ -1039,10 +1069,16 @@ export const SOCIAL_RUNNERS: Record<string, string[]> = {
 const ownWeeks: Record<string, Record<string, Partial<Schemas["SocialSessionSummary"]>>> = {
   [FIXTURE_SOCIAL_ID]: {
     [FIXTURE_PAST_CANCELLED_WEEK]: { status: "Cancelled" },
-    [FIXTURE_OPEN_WEEK]: { courts: 1, note: "Just court 3 this week: the juniors have the rest.", changed: true },
+    [FIXTURE_OPEN_WEEK]: { courts: riversideCourts(3), note: "Just court 3 this week: the juniors have the rest.", changed: true },
     [FIXTURE_CANCELLED_WEEK]: { status: "Cancelled", note: "Off for the club's Christmas party." },
     [FIXTURE_EMPTY_PLACE_WEEK]: { status: "Open" },
-    [FIXTURE_OUT_OF_DATE_WEEK]: { status: "Open", courts: 1, note: "Court 3 only: court 4's being resurfaced.", changed: true },
+    // Picked court 6 before it closed (#352): the week plays without it, on court 3 alone.
+    [FIXTURE_OUT_OF_DATE_WEEK]: {
+      status: "Open",
+      courts: riversideCourts(3, 6),
+      note: "Bring a towel: court 3's still wet.",
+      changed: true,
+    },
   },
   [FIXTURE_FRIDAY_SOCIAL_ID]: {
     [FIXTURE_FRIDAY_OPEN_WEEK]: { status: "Open" },

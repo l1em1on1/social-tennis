@@ -129,12 +129,12 @@ test.describe("a member, with a child on the same login", () => {
   test("Home with games to score", async ({ page }, testInfo) => {
     await as(page, testInfo, FIXTURE_MEMBER, "/");
     await expect(page.getByRole("list", { name: "Your games in Summer Ladder" })).toBeVisible();
-    // Alex's next social (#15): Friday Mornings, under way today, where Alex plays, and starts on court 1 (#16).
+    // Alex's next social (#15): Friday Mornings, under way today, where Alex plays, and starts on court 1 (#16, #352).
     const social = page.getByRole("region", { name: "Your next social" });
     await expect(social).toContainText("Friday Mornings");
     await expect(social).toContainText("Friday 20 November 2026, 10:00–12:00");
     await expect(social).toContainText("You're playing");
-    await expect(social).toContainText("First up: court 1 at 10:00.");
+    await expect(social).toContainText("First up: Court 1 at 10:00.");
     await expect(social.getByRole("link", { name: "See the week" })).toHaveAttribute(
       "href",
       `/socials/${FIXTURE_FRIDAY_SOCIAL_ID}/weeks/${FIXTURE_STARTED_WEEK}`,
@@ -342,14 +342,18 @@ test.describe("a member, with a child on the same login", () => {
     // to tap (#343, design 2).
     const night = page.getByRole("list", { name: "Alex Morgan's night" }).getByRole("listitem");
     await expect(night).toHaveCount(4);
-    for (const words of ["19:00", "Round 1", "Astro 3", "with Pat Visitor", "Jo Bennett & Nia Brooks"]) {
+    // On court 3, the one the week picked (#352), by its number at the Club.
+    for (const words of ["19:00", "Round 1", "Court 3", "with Pat Visitor", "Jo Bennett & Nia Brooks"]) {
       await expect(night.first()).toContainText(words);
     }
     const board = page.getByRole("table", { name: /^The board/ });
     await expect(board.getByRole("columnheader", { name: "Round 4, 20:30" })).toBeVisible();
     await expect(board.getByRole("rowheader", { name: "Alex Morgan (yours)" })).toBeVisible();
     await expect(board.getByRole("rowheader", { name: "Pat Visitor" })).toBeVisible();
-    await expect(page.getByText("Numbers are courts: 1 is Astro 3.")).toBeVisible();
+    await expect(board.getByRole("cell", { name: "Court 3" }).first()).toBeVisible();
+    await expect(page.getByText("Numbers are courts.", { exact: true })).toBeVisible();
+    // The week's settings say its court, its surface and its lights.
+    await expect(page.getByText("Court 3 · Astro · Lights", { exact: true })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Sam Morgan's night" })).toHaveCount(0);
     await expect(page.getByRole("main").getByRole("button", { name: /round \d/ })).toHaveCount(0);
     await expectPhoneWidth(page, "a week's page with its draw, as a member");
@@ -538,7 +542,7 @@ test.describe("other members, on Socials (#15)", () => {
     await expect(ella.getByText("You're playing")).toBeVisible();
     await expect(ella).not.toContainText("Waiting");
     const first = page.getByRole("list", { name: "Ella Grant's night" }).getByRole("listitem").first();
-    for (const words of ["19:00", "Astro 4", "with Chris Lee", "Alex Morgan & an empty place"]) {
+    for (const words of ["19:00", "Court 4", "with Chris Lee", "Alex Morgan & an empty place"]) {
       await expect(first).toContainText(words);
     }
     await expect(page.getByText("A place is empty in every round: nobody's waiting to take it. Whoever's in next fills it.")).toBeVisible();

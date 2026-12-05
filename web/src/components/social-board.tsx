@@ -1,11 +1,20 @@
 import { BallMark } from "@/components/shell/ball-mark";
 import { ScrollRegion } from "@/components/ui/scroll-edges";
-import { andList, courtLabel, type DrawPlace, type SocialDraw } from "@/lib/social";
+import { courtLabel, type DrawPlace, type SocialDraw } from "@/lib/social";
 import { cx } from "@/lib/cx";
 import { hhmm } from "@/lib/times";
 
-/** Where a place plays in one round: its court, by number and name (#120), and whether it's a singles court. */
-type Cell = { court: number; courtName: string | null; singles: boolean };
+/**
+ * Where a place plays in one round: its court, by its number at the Club (#352), or none now, and whether it's a
+ * singles court.
+ */
+type Cell = { courtNumber: number | null; singles: boolean };
+
+/** A game's court as a cell has it: none when the week has fewer courts now than when it was drawn. */
+const cellOf = (game: SocialDraw["rounds"][number]["games"][number]): Cell => ({
+  courtNumber: game.courtNumber === null || game.courtNumber === undefined ? null : Number(game.courtNumber),
+  singles: game.singles,
+});
 
 /** One row of the board: a place in the draw, who holds it, and its court each round. */
 type Row = { place: DrawPlace; cells: (Cell | null)[] };
@@ -42,7 +51,7 @@ export function boardOf(draw: SocialDraw): Row[] {
       for (const place of [...game.side1, ...game.side2]) {
         const key = rowKey(place);
         const row = rows.get(key) ?? { place, cells: draw.rounds.map(() => null) };
-        row.cells[r] = { court: Number(game.court), courtName: game.courtName, singles: game.singles };
+        row.cells[r] = cellOf(game);
         rows.set(key, row);
       }
     }
@@ -55,27 +64,21 @@ export function boardOf(draw: SocialDraw): Row[] {
 }
 
 /**
- * The key under the board (#343): numbers are courts, the named ones by name, and S a singles court, when there's one.
- * "Numbers are courts: 1 is Astro 3 and 2 is Astro 4. S is a singles court."
+ * The key under the board (#343): numbers are courts, by their numbers at the Club (#352), S a singles court, when
+ * there's one, and ? a game with no court now. "Numbers are courts. S is a singles court."
  */
 export function boardKey(draw: SocialDraw): string {
-  const courts = new Map<number, Cell>();
-  for (const game of draw.rounds.flatMap((round) => round.games)) {
-    courts.set(Number(game.court), { court: Number(game.court), courtName: game.courtName, singles: game.singles });
-  }
-  const named = [...courts.values()]
-    .filter((court) => court.courtName)
-    .sort((a, b) => a.court - b.court)
-    .map((court) => `${court.court} is ${court.courtName}`);
-  const singles = [...courts.values()].some((court) => court.singles) ? " S is a singles court." : "";
-  return `Numbers are courts${named.length > 0 ? `: ${andList(named)}` : ""}.${singles}`;
+  const cells = draw.rounds.flatMap((round) => round.games).map(cellOf);
+  const singles = cells.some((cell) => cell.singles) ? " S is a singles court." : "";
+  const none = cells.some((cell) => cell.courtNumber === null) ? " ? has no court now." : "";
+  return `Numbers are courts.${singles}${none}`;
 }
 
 /**
  * The board (#343, design 2): everyone in the draw, one row each, and their court in each round, as a club's board
  * by the courts shows it. A court is its number in a blue square, or a ball-yellow outline with "S" for a singles
  * court; the member's own rows are in the ball's yellow, with a ball beside the name, so colour isn't the only sign;
- * an empty place is a muted, italic row. A screen reader hears each cell as the court's name ("Astro 4, singles"),
+ * an empty place is a muted, italic row. A screen reader hears each cell as its court ("Court 4, singles"),
  * with its row's name and round. A night of many rounds scrolls sideways on its own, and takes focus to: the names
  * stay where they are while the rounds pass under them, and the right edge fades while there are more (owner's
  * review of #347). A name's cell is the board's green, with the spacing either side of it, so nothing shows through.
@@ -152,7 +155,7 @@ export function SocialBoard({
                           )}
                         >
                           <span aria-hidden="true">
-                            {cell.court}
+                            {cell.courtNumber ?? "?"}
                             {cell.singles && <span className="text-[0.625rem]">S</span>}
                           </span>
                           <span className="sr-only">

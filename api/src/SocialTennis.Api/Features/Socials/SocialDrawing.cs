@@ -59,7 +59,8 @@ internal static class SocialDrawing
     /// round with a score, which keeps who played it; each game's score, and whether the caller may enter it; and
     /// against the list's places now, whether it's out of date, and who's now in or out.
     /// </summary>
-    public static SocialSessionDraw View(Stored stored, SocialWeek week, SocialSessionList list, Caller caller)
+    public static SocialSessionDraw View(
+        Stored stored, SocialWeek week, IReadOnlyDictionary<Guid, Court> courts, SocialSessionList list, Caller caller)
     {
         var ins = list.Playing.Concat(list.Waiting).ToDictionary(e => e.Id);
         var holders = stored.Places.ToDictionary(p => p.Place, p => p.EntryId);
@@ -91,9 +92,9 @@ internal static class SocialDrawing
 
         var scoring = ScoringClosed(week) is null;
 
-        // Each court by the name the week gives it now (#120): names aren't kept with the draw, so renaming a court needs
-        // no new draw.
-        var names = week.Settings.CourtNames;
+        // Each court by the Club's number for the week's court in that place now (#352): the draw keeps places, not
+        // courts, so a week that picks other courts, as many, needs no new draw.
+        int? NumberOf(int court) => court >= 1 && court <= week.Courts.Count ? courts[week.Courts[court - 1]].Number : null;
         var rounds = stored.Games
             .GroupBy(g => g.Round)
             .Select(round =>
@@ -107,7 +108,7 @@ internal static class SocialDrawing
                         var (side1, side2) = (Side(g.Round, g.Side1First, g.Side1Second), Side(g.Round, g.Side2First, g.Side2Second));
                         var theirs = side1.Concat(side2).Any(p => p.PlayerId is { } id && caller.PlayerIds.Contains(id));
                         return new SocialDrawGame(
-                            g.Id, g.Court, names.Of(g.Court), g.Singles, side1, side2, ScoreOf(g), scoring && (caller.Runs || theirs));
+                            g.Id, g.Court, NumberOf(g.Court), g.Singles, side1, side2, ScoreOf(g), scoring && (caller.Runs || theirs));
                     })],
                     scored,
                     // Who played each place, for a game added to it: someone who has left since is still there.
@@ -119,6 +120,7 @@ internal static class SocialDrawing
         var draw = stored.Draw;
         var outOfDate = draw.OutOfDate(
             week.Settings,
+            week.Courts.Count,
             SocialDraw.RoundsOf(week.Settings.StartTime, week.Settings.EndTime, week.RoundMinutes),
             new SocialPlaces(list.Playing.Count, list.DoublesCourts, list.SinglesCourts),
             ins.Count);
@@ -160,7 +162,7 @@ internal static class SocialDrawing
                             game.Id,
                             round.StartTime,
                             game.Court,
-                            game.CourtName,
+                            game.CourtNumber,
                             game.Singles,
                             number,
                             side.FirstOrDefault(p => p.Place != own.Place),
@@ -223,7 +225,15 @@ internal static class SocialDrawing
             .Select(r => new { r.Id, r.HappyToPlaySingles })
             .ToListAsync(cancellationToken);
         var settings = week.Settings;
-        var places = SocialPlaces.Of(settings.Singles, settings.Courts, [.. ins.Select(i => i.HappyToPlaySingles)]);
+        if (week.Courts.Count == 0)
+        {
+            return TypedResults.Problem(
+                statusCode: StatusCodes.Status409Conflict,
+                type: "no-courts",
+                title: "This week has no court to play on, so there's nothing to draw. Pick one for it first.");
+        }
+
+        var places = SocialPlaces.Of(settings.Singles, week.Courts.Count, [.. ins.Select(i => i.HappyToPlaySingles)]);
         if (places.Playing == 0)
         {
             return TypedResults.Problem(
@@ -256,7 +266,7 @@ internal static class SocialDrawing
         draw.Format = shape.Format;
         draw.RiverStart = shape.RiverStart;
         draw.Rounds = shape.Rounds;
-        draw.Courts = settings.Courts;
+        draw.Courts = week.Courts.Count;
         draw.Singles = settings.Singles;
         draw.DoublesCourts = shape.DoublesCourts;
         draw.SinglesCourts = shape.SinglesCourts;

@@ -10,8 +10,7 @@ public class Social
 {
     public const int NameMaxLength = 200;
 
-    public const int MinCourts = 1;
-
+    /// <summary>The most courts a Social, or a week, picks.</summary>
     public const int MaxCourts = 30;
 
     public const int MinRoundMinutes = 5;
@@ -44,14 +43,13 @@ public class Social
     /// <summary>How long a round of its draw lasts: the session's length divided by it is its rounds.</summary>
     public int RoundMinutes { get; set; }
 
-    /// <summary>The usual number of courts. Places are cut from the top of a week's list by its courts.</summary>
-    public int Courts { get; set; }
-
     /// <summary>
-    /// The usual names of its courts, court 1's first, an unnamed one empty (<see cref="Domain.CourtNames"/>): none
-    /// until its manager names them. A week can change them for itself, as it changes its courts.
+    /// Its usual courts (#352), picked from the Club's (<see cref="Court"/>), the top court first
+    /// (<see cref="CourtPicks"/>). A week can change them for itself. Places are cut from the top of a week's list by
+    /// how many it plays on: those picked, less any disabled before it started. A disabled court stays picked, so it
+    /// comes back when it's enabled.
     /// </summary>
-    public List<string> CourtNames { get; set; } = [];
+    public List<Guid> CourtIds { get; set; } = [];
 
     public SocialFormat Format { get; set; }
 

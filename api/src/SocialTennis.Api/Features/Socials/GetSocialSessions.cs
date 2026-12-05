@@ -54,7 +54,7 @@ public static class GetSocialSessions
         var now = clock.GetUtcNow();
         var weeks = past ? schedule.Weeks.Past(now) : schedule.Weeks.Upcoming(now);
         return TypedResults.Ok(new GetSocialSessionsResponse(
-            [.. weeks.Skip(offset).Take(limit).Select(SocialSessionSummary.Of)],
+            [.. weeks.Skip(offset).Take(limit).Select(week => SocialSessionSummary.Of(week, schedule.Courts))],
             new PageInfo(weeks.Count, offset, limit)));
     }
 }

@@ -5,14 +5,14 @@ import { SocialForm } from "@/components/social-form";
 import { ButtonLink } from "@/components/ui/button";
 import { apiWithSession } from "@/lib/api/server";
 import { isId } from "@/lib/ids";
-import { courtCount, describeFormat, describeSingles, formatWeekDate, isWeekDate, namedCourts } from "@/lib/social";
+import { describeCourts, describeFormat, describeSingles, formatWeekDate, isWeekDate } from "@/lib/social";
 import { hhmm } from "@/lib/times";
 import { getViewer } from "@/lib/viewer";
 
 export const metadata: Metadata = { title: "Change a week" };
 
 /**
- * Its manager changes one week of a Social, for that week alone (#15): its times, courts and their names (#120),
+ * Its manager changes one week of a Social, for that week alone (#15): its times, courts (#352),
  * format, singles and a note, until it starts. The Social's own settings are beside it, to set anything back to.
  */
 export default async function EditSocialWeekPage({ params }: PageProps<"/manage/socials/[socialId]/weeks/[date]/edit">) {
@@ -33,7 +33,11 @@ export default async function EditSocialWeekPage({ params }: PageProps<"/manage/
   if (!week || !social) {
     throw new Error(`GET /socials/${socialId}/sessions/${date} failed with ${response.status}`);
   }
-  const usualNames = namedCourts(social.courts, social.courtNames);
+  // The Club's courts, to pick the week's from (#352).
+  const { data: courtList } = await api.GET("/clubs/{clubId}/courts", { params: { path: { clubId: social.clubId } } });
+  if (!courtList) {
+    throw new Error(`GET /clubs/${social.clubId}/courts failed`);
+  }
 
   return (
     <PageColumn>
@@ -43,19 +47,18 @@ export default async function EditSocialWeekPage({ params }: PageProps<"/manage/
       </div>
       <p className="text-sm break-words">
         <span className="font-semibold">The social&apos;s usual:</span> {hhmm(social.startTime)}–{hhmm(social.endTime)},{" "}
-        {courtCount(social.courts)}
-        {usualNames && ` (${usualNames.join(", ")})`}, {describeFormat(social.format, social.riverStart).toLowerCase()},{" "}
+        {describeCourts(social.courts).toLowerCase()}, {describeFormat(social.format, social.riverStart).toLowerCase()},{" "}
         {describeSingles(social.singles).toLowerCase()}.
       </p>
       <SocialForm
         mode="week"
+        clubCourts={courtList.courts}
         socialId={socialId}
         date={week.date}
         week={{
           startTime: week.startTime,
           endTime: week.endTime,
           courts: week.courts,
-          courtNames: week.courtNames,
           format: week.format,
           riverStart: week.riverStart,
           singles: week.singles,

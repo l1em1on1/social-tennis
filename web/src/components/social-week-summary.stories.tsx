@@ -8,7 +8,7 @@ import {
   EMPTY_PLACE_LIST,
   FRIDAY_ID,
   FRIDAY_WEEK,
-  NAMED_COURTS,
+  CLUB_NIGHT_COURTS,
   RIVER_DRAW,
   RIVER_LIST,
   weekOf,
@@ -35,7 +35,7 @@ const pills = (canvas: Canvas) =>
  */
 export const OpenAndDrawn: Story = {
   play: async ({ canvas, canvasElement, userEvent }) => {
-    await expect(canvas.getByText("Open · 1 court · Full redraw")).toBeVisible();
+    await expect(canvas.getByText("Open · Court 3 · Full redraw")).toBeVisible();
     await expect(canvas.getByText("It's taking replies until it starts. Sort the list, add to it or take anyone off below.")).toBeVisible();
     await expect(canvas.getByText("Just court 3 this week: the juniors have the rest.")).toBeVisible();
     await expect(pills(canvas)).toEqual(["Open", "1 court · 4 rounds", "4 in the draw", "2 waiting"]);
@@ -61,20 +61,19 @@ export const OpenAndDrawn: Story = {
 export const NotOpenYet: Story = {
   args: { week: weekOf({ canManage: true, status: "Upcoming", note: null, changed: false }) },
   play: async ({ canvas, userEvent }) => {
-    await expect(canvas.getByText("Not open yet · 1 court · Full redraw")).toBeVisible();
+    await expect(canvas.getByText("Not open yet · Court 3 · Full redraw")).toBeVisible();
     await expect(pills(canvas)).toEqual(["Not open yet", "1 court · 4 rounds", "4 playing", "2 waiting"]);
     await userEvent.click(canvas.getByRole("button", { name: "Change" }));
     await expect(canvas.getByRole("button", { name: "Open it early" })).toBeVisible();
   },
 };
 
-/** After someone left with nobody waiting (#16): the empty place is a dashed amber pill. Courts by their names. */
+/** After someone left with nobody waiting (#16): the empty place is a dashed amber pill. Its courts under Change. */
 export const AnEmptyPlace: Story = {
   args: {
     week: weekOf({
       canManage: true,
-      courts: 2,
-      courtNames: NAMED_COURTS,
+      courts: CLUB_NIGHT_COURTS,
       endTime: "20:00:00",
       list: EMPTY_PLACE_LIST,
       draw: EMPTY_PLACE_DRAW,
@@ -83,7 +82,7 @@ export const AnEmptyPlace: Story = {
   play: async ({ canvas, userEvent }) => {
     await expect(pills(canvas)).toEqual(["Open", "2 courts · 2 rounds", "7 in the draw", "1 empty", "0 waiting"]);
     await userEvent.click(canvas.getByRole("button", { name: "Change" }));
-    await expect(canvas.getByText("2: Astro 3 and Astro 4")).toBeVisible();
+    await expect(canvas.getByText("Court 3 · Astro · Lights")).toBeVisible();
   },
 };
 
@@ -108,7 +107,7 @@ export const UnderWay: Story = {
     week: { ...FRIDAY_WEEK, canManage: true, date: "2026-11-20", status: "Started", list: RIVER_LIST, draw: RIVER_DRAW },
   },
   play: async ({ canvas, userEvent }) => {
-    await expect(canvas.getByText("Under way · 2 courts · Up and down the river, by level")).toBeVisible();
+    await expect(canvas.getByText("Under way · Courts 1 and 2 · Up and down the river, by level")).toBeVisible();
     await expect(
       canvas.getByText("It's under way, so replies are closed. You can still swap names in the draw, and change the list below."),
     ).toBeVisible();

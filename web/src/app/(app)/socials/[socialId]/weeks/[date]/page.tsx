@@ -9,7 +9,17 @@ import { Card } from "@/components/ui/card";
 import { ErrorState } from "@/components/ui/states";
 import { apiWithSession } from "@/lib/api/server";
 import { isId } from "@/lib/ids";
-import { GAME_ADDED, drawPlaces, formatWeekDate, isOver, isWeekDate, replyRefusal, scoreRefusal, scoredMessage } from "@/lib/social";
+import {
+  GAME_ADDED,
+  drawPlaces,
+  formatWeekDate,
+  isOver,
+  isWeekDate,
+  playingCourts,
+  replyRefusal,
+  scoreRefusal,
+  scoredMessage,
+} from "@/lib/social";
 import { hhmm } from "@/lib/times";
 
 export const metadata: Metadata = { title: "A week of a social" };
@@ -105,7 +115,7 @@ export default async function MemberWeekPage({ params, searchParams }: PageProps
           <Card title={`The list (${ins.length})`}>
             <SocialList
               date={week.date}
-              courts={Number(week.courts)}
+              courts={playingCourts(week.courts).length}
               singles={week.singles}
               ins={ins}
               maybes={list.maybes}

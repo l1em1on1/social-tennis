@@ -2,10 +2,11 @@ import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, within } from "storybook/test";
 import type { components } from "@/lib/api/schema";
 import { ClubSocials } from "./club-socials";
+import { courtsOf } from "./social-story-data";
 
 type ClubSocial = components["schemas"]["ClubSocial"];
 
-const week = (date: string, status: components["schemas"]["SocialSessionStatus"], courts = 2) => ({
+const week = (date: string, status: components["schemas"]["SocialSessionStatus"], courts = courtsOf(3, 4)) => ({
   date,
   startTime: "19:00:00",
   endTime: "21:00:00",
@@ -26,7 +27,7 @@ const social = (n: number, facts: Partial<ClubSocial>): ClubSocial => ({
   weekday: "Thursday",
   startTime: "19:00:00",
   endTime: "21:00:00",
-  courts: 2,
+  courts: courtsOf(3, 4),
   format: "FullRedraw",
   riverStart: null,
   singles: "Allowed",
@@ -35,7 +36,7 @@ const social = (n: number, facts: Partial<ClubSocial>): ClubSocial => ({
   gender: null,
   keepScores: false,
   endedAt: null,
-  nextSession: week("2026-11-26", "Open", 1),
+  nextSession: week("2026-11-26", "Open", courtsOf(3)),
   canManage: true,
   ...facts,
 });

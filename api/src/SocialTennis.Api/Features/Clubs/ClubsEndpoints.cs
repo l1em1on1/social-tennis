@@ -106,6 +106,23 @@ public static class ClubsEndpoints
             .RequireAuthorization(Policies.ClubManager)
             .WithName(nameof(TurnOffJoinLink));
 
+        // Its courts (#352): its managers list and change them; whoever sees its Socials sees them, to pick a Social's.
+        group.MapGet("/{clubId:guid}/courts", GetClubCourts.HandleAsync)
+            .RequireAuthorization(Policies.SocialViewer)
+            .WithName(nameof(GetClubCourts));
+
+        group.MapPost("/{clubId:guid}/courts", AddClubCourt.HandleAsync)
+            .RequireAuthorization(Policies.ClubManager)
+            .ValidatesBody<AddClubCourtRequest, AddClubCourtRequest.Validator>()
+            .ProducesProblem(StatusCodes.Status409Conflict)
+            .WithName(nameof(AddClubCourt));
+
+        group.MapPut("/{clubId:guid}/courts/{courtId:guid}", UpdateClubCourt.HandleAsync)
+            .RequireAuthorization(Policies.ClubManager)
+            .ValidatesBody<UpdateClubCourtRequest, UpdateClubCourtRequest.Validator>()
+            .ProducesProblem(StatusCodes.Status409Conflict)
+            .WithName(nameof(UpdateClubCourt));
+
         // A Player's side: the link names its Club, and asking through it waits for a Manager.
         var links = app.MapGroup("/join-links");
 

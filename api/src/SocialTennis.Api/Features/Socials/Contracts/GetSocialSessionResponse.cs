@@ -4,9 +4,10 @@ namespace SocialTennis.Api.Features.Socials.Contracts;
 
 /// <summary>One week of a Social, on its own (#15), with its list and the caller's replies.</summary>
 /// <param name="Date">The week's date, in the Club's time zone (ADR-0016); its times are there too.</param>
-/// <param name="CourtNames">
-/// The names of its courts (#120), court 1's first: the Social's, or its own. An empty one for a court with no name, and
-/// none for no names. The draw's games and the caller's rounds carry each court's name.
+/// <param name="Courts">
+/// The courts it picks (#352), the Social's or its own, the top court first. It plays on those not closed, in this
+/// order: the first is the draw's court 1. One closed was disabled before it started; its managers can pick another.
+/// The draw's games and the caller's rounds carry each court's number.
 /// </param>
 /// <param name="RiverStart">How round 1 is drawn, for up and down the river; null for the other formats.</param>
 /// <param name="RoundMinutes">Its round: the Social's, or for a week that had started, the one it had then.</param>
@@ -31,8 +32,7 @@ public record GetSocialSessionResponse(
     DateOnly Date,
     TimeOnly StartTime,
     TimeOnly EndTime,
-    int Courts,
-    IReadOnlyList<string> CourtNames,
+    IReadOnlyList<SocialCourt> Courts,
     SocialFormat Format,
     RiverStart? RiverStart,
     SocialSingles Singles,

@@ -12,6 +12,7 @@ import {
   PLAYERS,
   RIVER_DRAW,
   RIVER_LIST,
+  courtsOf,
   roundsIn,
   yours,
 } from "./social-story-data";
@@ -29,7 +30,7 @@ const meta = {
     status: "Open",
     ended: false,
     singles: "Allowed",
-    courts: 1,
+    courts: courtsOf(3),
     list: CLUB_NIGHT_LIST,
     draw: null,
     limits: ANYONE,
@@ -80,7 +81,7 @@ export const NotEnoughYet: Story = {
     socialId: FRIDAY_ID,
     date: FRIDAY_WEEK.date,
     singles: "None",
-    courts: 2,
+    courts: courtsOf(1, 2),
     list: FRIDAY_WEEK.list,
     limits: WOMEN_2_TO_4,
     players: [yours(PLAYERS.nia, "In")],
@@ -198,7 +199,7 @@ export const Drawn: Story = {
  */
 export const DrawnAfterADropOut: Story = {
   args: {
-    courts: 2,
+    courts: courtsOf(1, 2),
     list: EMPTY_PLACE_LIST,
     draw: EMPTY_PLACE_DRAW,
     players: [{ ...yours(PLAYERS.ella, "In", { singles: true }), rounds: roundsIn(EMPTY_PLACE_DRAW, PLAYERS.ella.id) }],

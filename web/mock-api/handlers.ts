@@ -15,6 +15,7 @@ import {
   STAGE_CLOSED,
   TIME_ZONE,
   fixtureCloses,
+  fixtureCourts,
   fixtureGameScores,
   fixtureLadders,
   fixtureLeaguePages,
@@ -141,10 +142,11 @@ function drawOf(
   fixed: FixtureDraw | undefined,
   week: Schemas["SocialSessionSummary"],
   list: Schemas["SocialSessionList"],
-  courtNames: string[],
   caller: { runs: boolean; players: ReadonlySet<string> },
 ): Schemas["SocialSessionDraw"] | null {
   if (!fixed) return null;
+  // The courts the week plays on now (#352): the draw's court 1 is the first, and one past them has none.
+  const playing = week.courts.filter((court) => !court.closed);
   const scoring = week.keepScores && (week.status === "Started" || week.status === "Ended");
   const yours = (places: Schemas["SocialGamePlace"][]) => places.some((place) => place.playerId && caller.players.has(place.playerId));
   const ins = new Map([...list.playing, ...list.waiting].map((entry) => [entry.id, entry]));
@@ -177,8 +179,8 @@ function drawOf(
         return {
           id: gameIdOf(week.date, index + 1, game.court),
           court: game.court,
-          // By the week's names now, as the API names them (#120): none for a court with no name.
-          courtName: courtNames[game.court - 1] || null,
+          // By the week's courts now, as the API numbers them (#352).
+          courtNumber: playing[game.court - 1]?.number ?? null,
           singles: game.singles ?? false,
           side1,
           side2,
@@ -217,7 +219,7 @@ function roundsOf(draw: Schemas["SocialSessionDraw"] | null, playerId: string): 
             gameId: game.id,
             startTime: round.startTime,
             court: game.court,
-            courtName: game.courtName,
+            courtNumber: game.courtNumber,
             singles: game.singles,
             side: index + 1,
             partner,
@@ -565,6 +567,17 @@ export const handlers = [
       : response(403).json(forbidden, problemJson),
   ),
 
+  // A Club's courts (#352): for whoever sees its Socials, to pick a Social's, and its managers on Manage.
+  http.get("/clubs/{clubId}/courts", ({ request, params, response }) => {
+    const courts = fixtureCourts[params.clubId];
+    if (!courts) return response(404).empty();
+    const roles = rolesOf(emailOf(request) ?? "");
+    if (!roles.seesSocials(params.clubId)) {
+      return roles.standingIn(params.clubId) ? response(403).json(forbidden, problemJson) : response(404).empty();
+    }
+    return response(200).json({ courts, page: wholeList(courts.length) });
+  }),
+
   // A Club's Leagues: all of them for its managers, the ones they run for a League manager (#220).
   http.get("/clubs/{clubId}/leagues", ({ request, params, response }) => {
     const roles = rolesOf(emailOf(request) ?? "");
@@ -694,16 +707,14 @@ export const handlers = [
         : list.maybes.some((entry) => entry.playerId === playerId)
           ? ("Maybe" as const)
           : null;
-    // No week names its courts for itself here: each follows its Social's (#120).
     const yours = new Set(
       playersOf(email)
         .filter((player) => isMember(player.id, social.clubId))
         .map((player) => player.id),
     );
-    const draw = drawOf(fixtureSocialDraws[social.id]?.[week.date], week, list, social.courtNames, { runs, players: yours });
+    const draw = drawOf(fixtureSocialDraws[social.id]?.[week.date], week, list, { runs, players: yours });
     return response(200).json({
       ...week,
-      courtNames: social.courtNames,
       socialId: social.id,
       socialName: social.name,
       clubId: social.clubId,

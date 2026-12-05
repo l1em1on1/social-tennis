@@ -16,6 +16,7 @@ import {
   notEnoughIn,
   placeOf,
   type SocialAnswer,
+  type SocialCourt,
   type SocialDraw,
   type SocialGender,
   type SocialSingles,
@@ -74,7 +75,8 @@ function PlayerReply({
   open: boolean;
   status: SocialWeekStatus;
   singles: SocialSingles;
-  courts: number | string;
+  /** The week's courts (#352): the list's places count those it plays on. */
+  courts: readonly SocialCourt[];
   list: Schemas["SocialSessionList"];
   draw: SocialDraw | null;
   limits: { minLevel: number | string | null; maxLevel: number | string | null; gender: SocialGender | null };
@@ -166,7 +168,8 @@ export function SocialReplies({
   /** The Social has ended: nothing about its weeks changes. */
   ended: boolean;
   singles: SocialSingles;
-  courts: number | string;
+  /** The week's courts (#352): the list's places count those it plays on. */
+  courts: readonly SocialCourt[];
   list: Schemas["SocialSessionList"];
   /** The week's draw, once it's made (#16): it says who plays, and each Player's rounds. */
   draw: SocialDraw | null;

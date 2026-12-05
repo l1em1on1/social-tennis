@@ -11,16 +11,14 @@ public interface IWeekSettings
 
     TimeOnly EndTime { get; }
 
-    int Courts { get; }
+    /// <summary>The courts picked (#352), the top court first.</summary>
+    IReadOnlyList<Guid> CourtIds { get; }
 
     SocialFormat Format { get; }
 
     RiverStart? RiverStart { get; }
 
     SocialSingles Singles { get; }
-
-    /// <summary>The courts' names, court 1's first; a blank one for a court with no name, and none for no names.</summary>
-    IReadOnlyList<string?>? CourtNames { get; }
 }
 
 /// <summary>What a Social sets, beyond its weeks' settings.</summary>
@@ -57,10 +55,16 @@ internal static class SocialRules
             .WithMessage("A social ends after it starts, on the same day.")
             .OverridePropertyName("endTime");
 
-        validator.RuleFor(request => request.Courts)
-            .InclusiveBetween(Social.MinCourts, Social.MaxCourts)
-            .WithMessage($"A social uses from {Social.MinCourts} to {Social.MaxCourts} courts.")
-            .OverridePropertyName("courts");
+        // Which courts there are, and which are disabled, is the Club's: the handler asks (SocialSchedule.CourtsRefused).
+        validator.RuleFor(request => request.CourtIds)
+            .Cascade(CascadeMode.Stop)
+            .Must(ids => ids is { Count: > 0 })
+            .WithMessage("Pick a court at least.")
+            .Must(ids => ids.Count <= Social.MaxCourts)
+            .WithMessage($"Pick {Social.MaxCourts} courts at most.")
+            .Must(ids => ids.Distinct().Count() == ids.Count)
+            .WithMessage("Pick each court once.")
+            .OverridePropertyName("courtIds");
 
         validator.RuleFor(request => request.Format).IsInEnum()
             .WithMessage("Pick how the games are drawn.")
@@ -84,16 +88,6 @@ internal static class SocialRules
         validator.RuleFor(request => request.Singles).IsInEnum()
             .WithMessage("Pick whether there's singles: none, allowed, or singles only.")
             .OverridePropertyName("singles");
-
-        validator.RuleFor(request => request.CourtNames)
-            .Cascade(CascadeMode.Stop)
-            .Must(names => names is null || names.Count <= Social.MaxCourts)
-            .WithMessage($"Name {Social.MaxCourts} courts at most, one name each.")
-            .Must(names => names is null || names.All(name => name is null || name.Trim().Length <= CourtNames.MaxLength))
-            .WithMessage($"A court's name can be at most {CourtNames.MaxLength} characters.")
-            .Must(names => names is null || names.All(name => name is null || TextRules.HasNoControlCharacters(name)))
-            .WithMessage(TextRules.ControlCharacterMessage)
-            .OverridePropertyName("courtNames");
     }
 
     public static void SocialSettings<T>(AbstractValidator<T> validator)

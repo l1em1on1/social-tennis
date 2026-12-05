@@ -31,7 +31,10 @@ public class SocialDraw
     /// <summary>The week's rounds when it was made: its length divided by its round. The river draws only round 1.</summary>
     public int Rounds { get; set; }
 
-    /// <summary>The week's courts when it was made, as its manager set them.</summary>
+    /// <summary>
+    /// How many courts the week played on when it was made (#352): those picked, less any disabled. Its games' court
+    /// numbers are places in the week's courts, court 1 the first picked.
+    /// </summary>
     public int Courts { get; set; }
 
     /// <summary>The week's singles when it was made.</summary>
@@ -136,17 +139,18 @@ public class SocialDraw
     /// nobody waiting to take their places: those show empty instead, for someone new to fill.
     /// </summary>
     /// <param name="week">The week's settings now.</param>
+    /// <param name="courts">How many courts the week plays on now.</param>
     /// <param name="rounds">The week's rounds now.</param>
     /// <param name="places">The list's places now, as a draw made now would have them.</param>
     /// <param name="ins">How many are In now.</param>
-    public bool OutOfDate(WeekSettings week, int rounds, SocialPlaces places, int ins)
+    public bool OutOfDate(WeekSettings week, int courts, int rounds, SocialPlaces places, int ins)
     {
         if ((week.Format, week.RiverStart, rounds) != (Format, RiverStart, Rounds))
         {
             return true;
         }
 
-        var fewerOnlyBecauseNamesLeft = (week.Courts, week.Singles) == (Courts, Singles) && ins < Places;
+        var fewerOnlyBecauseNamesLeft = (courts, week.Singles) == (Courts, Singles) && ins < Places;
         return (places.DoublesCourts, places.SinglesCourts) != (DoublesCourts, SinglesCourts) && !fewerOnlyBecauseNamesLeft;
     }
 }

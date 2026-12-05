@@ -1,10 +1,11 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect } from "storybook/test";
+import { expect, within } from "storybook/test";
 import { SocialForm, type SocialSettings } from "./social-form";
+import { CLUB_COURTS, OUT_OF_DATE_COURTS, courtsOf } from "./social-story-data";
 
 const SOCIAL_ID = "00000000-0000-4000-8000-000000000051";
 /** A new Social's: each story names its own, since the form's props differ by mode. */
-const CREATE = { mode: "create", clubId: "00000000-0000-4000-8000-000000000001" } as const;
+const CREATE = { mode: "create", clubId: "00000000-0000-4000-8000-000000000001", clubCourts: CLUB_COURTS } as const;
 
 const meta = {
   title: "Forms/SocialForm",
@@ -14,16 +15,35 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** A new social (#15): every setting #15 lists, with what a week makes. */
+/** The courts the form sends (#352), by number, in order: the hidden `courtIds`. */
+const sent = (form: HTMLElement) =>
+  [...form.querySelectorAll<HTMLInputElement>('input[name="courtIds"]')].map(
+    (input) => CLUB_COURTS.find((court) => court.id === input.value)?.number,
+  );
+
+/** The picked courts, top court first, as the list shows them. */
+const picked = (canvas: HTMLElement) =>
+  within(within(canvas).getByRole("list", { name: "Picked, the top court first" }))
+    .getAllByRole("listitem")
+    .map((item) => item.textContent);
+
+/** A new social (#15): every setting #15 lists, and the club's courts to pick from (#352), with what a week makes. */
 export const New: Story = {
   args: CREATE,
-  play: async ({ canvas }) => {
+  play: async ({ canvas, canvasElement, userEvent }) => {
     await expect(canvas.getByLabelText("Day")).toHaveValue("");
     await expect(canvas.getByRole("radio", { name: "No singles" })).toBeChecked();
     await expect(canvas.getByRole("radio", { name: "Anyone" })).toBeChecked();
     await expect(canvas.getByRole("checkbox", { name: /Keep scores/ })).not.toBeChecked();
     // Round 1's start is only for the river.
     await expect(canvas.queryByRole("group", { name: "Round 1" })).toBeNull();
+    // No court picked yet; a closed one can't be.
+    await expect(canvas.queryByRole("list", { name: "Picked, the top court first" })).toBeNull();
+    await expect(canvas.getByRole("checkbox", { name: /^Court 6 · Astro/ })).toBeDisabled();
+    // Picked, they go in number order.
+    await userEvent.click(canvas.getByRole("checkbox", { name: "Court 4 · Astro · Lights" }));
+    await userEvent.click(canvas.getByRole("checkbox", { name: "Court 3 · Astro · Lights" }));
+    await expect(sent(canvasElement)).toEqual([3, 4]);
     await expect(canvas.getByText(/4 rounds of 30 minutes, on 2 courts, for up to 8 players/)).toBeVisible();
   },
 };
@@ -32,6 +52,8 @@ export const New: Story = {
 export const River: Story = {
   args: CREATE,
   play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole("checkbox", { name: "Court 1 · Acrylic · Lights" }));
+    await userEvent.click(canvas.getByRole("checkbox", { name: "Court 2 · Acrylic · Lights" }));
     await userEvent.selectOptions(canvas.getByLabelText("How the games are drawn"), "UpAndDownTheRiver");
     await expect(canvas.getByLabelText("How the games are drawn")).toHaveAccessibleDescription(/winners go up a court/);
     await expect(canvas.getByRole("radio", { name: "By level" })).toBeChecked();
@@ -53,8 +75,18 @@ export const Refused: Story = {
     await userEvent.click(canvas.getByRole("button", { name: "Create social" }));
     await canvas.findByText("That social wasn't created");
     await expect(canvas.getByLabelText("Round (minutes)")).toHaveAccessibleDescription(/A round can't be longer than the social./);
+    await expect(canvas.getByRole("group", { name: "Courts" })).toHaveAccessibleDescription(/Pick a court at least./);
     // Nothing typed is lost.
     await expect(canvas.getByLabelText("Name")).toHaveValue("Thursday Club Night");
+  },
+};
+
+/** A club with no courts yet (#352): the form says its managers add them on Manage. */
+export const NoCourts: Story = {
+  args: { ...CREATE, clubCourts: [] },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText(/This club has no courts yet. Its managers add them on Manage/)).toBeVisible();
+    await expect(canvas.queryByRole("checkbox", { name: /^Court/ })).toBeNull();
   },
 };
 
@@ -65,7 +97,7 @@ const FRIDAY_MORNINGS: SocialSettings = {
   startTime: "10:00:00",
   endTime: "12:00:00",
   roundMinutes: 20,
-  courts: 2,
+  courts: courtsOf(1, 2),
   format: "UpAndDownTheRiver",
   riverStart: "ByLevel",
   singles: "None",
@@ -77,7 +109,7 @@ const FRIDAY_MORNINGS: SocialSettings = {
 
 /** Changing a social: its settings as they are, and no day to pick, since it stays. */
 export const Settings: Story = {
-  args: { mode: "edit", socialId: SOCIAL_ID, social: FRIDAY_MORNINGS },
+  args: { mode: "edit", clubCourts: CLUB_COURTS, socialId: SOCIAL_ID, social: FRIDAY_MORNINGS },
   play: async ({ canvas }) => {
     await expect(canvas.queryByLabelText("Day")).toBeNull();
     await expect(canvas.getByLabelText("From level")).toHaveValue("2");
@@ -89,26 +121,43 @@ export const Settings: Story = {
 };
 
 /**
- * Court names (#120): a box for each court, as many as the Courts field says, court 1 the top court. Fewer courts and
- * then more again gives a name back.
+ * The usual courts in order (#352): the first is the top court. Moved, they keep the order they're given, and a court
+ * picked after that goes last; focus stays on the button moved, or its other one at the top.
  */
-export const CourtNames: Story = {
-  args: { mode: "edit", socialId: SOCIAL_ID, social: { ...FRIDAY_MORNINGS, courtNames: ["Astro 3", "Astro 4"] } },
-  play: async ({ canvas, userEvent }) => {
-    await expect(canvas.getByRole("group", { name: "Court names (optional)" })).toHaveAccessibleDescription(
-      "Members see them in the draw. Court 1 is the top court, and a singles court comes after the doubles. You can change any week's.",
+export const CourtOrder: Story = {
+  args: { mode: "edit", clubCourts: CLUB_COURTS, socialId: SOCIAL_ID, social: FRIDAY_MORNINGS },
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    await expect(canvas.getByRole("group", { name: "Courts" })).toHaveAccessibleDescription(
+      /^Played in this order: the first is the top court/,
     );
-    await expect(canvas.getByLabelText("Court 1")).toHaveValue("Astro 3");
-    await expect(canvas.getByLabelText("Court 2")).toHaveValue("Astro 4");
-    await userEvent.clear(canvas.getByLabelText("Courts"));
-    await userEvent.type(canvas.getByLabelText("Courts"), "3");
-    await expect(canvas.getByLabelText("Court 3")).toHaveValue("");
-    await userEvent.clear(canvas.getByLabelText("Courts"));
-    await userEvent.type(canvas.getByLabelText("Courts"), "1");
-    await expect(canvas.queryByLabelText("Court 2")).toBeNull();
-    await userEvent.clear(canvas.getByLabelText("Courts"));
-    await userEvent.type(canvas.getByLabelText("Courts"), "2");
-    await expect(canvas.getByLabelText("Court 2")).toHaveValue("Astro 4");
+    await expect(picked(canvasElement)).toEqual(["Court 1 · Acrylic · Lights", "Court 2 · Acrylic · Lights"]);
+    await expect(canvas.getByRole("button", { name: "Move Court 1 up" })).toBeDisabled();
+    await userEvent.click(canvas.getByRole("button", { name: "Move Court 2 up" }));
+    await expect(picked(canvasElement)).toEqual(["Court 2 · Acrylic · Lights", "Court 1 · Acrylic · Lights"]);
+    await expect(canvas.getByRole("button", { name: "Move Court 2 down" })).toHaveFocus();
+    await userEvent.click(canvas.getByRole("checkbox", { name: "Court 5 · Astro" }));
+    await expect(sent(canvasElement)).toEqual([2, 1, 5]);
+    await userEvent.click(canvas.getByRole("checkbox", { name: "Court 1 · Acrylic · Lights" }));
+    await expect(sent(canvasElement)).toEqual([2, 5]);
+    await expect(canvas.getByText(/on 2 courts, for up to 8 players/)).toBeVisible();
+  },
+};
+
+/**
+ * A usual court closed since it was picked (#352): it stays, marked closed, and the weeks still to start play without
+ * it, so the summary counts the rest.
+ */
+export const ClosedCourt: Story = {
+  args: { mode: "edit", clubCourts: CLUB_COURTS, socialId: SOCIAL_ID, social: { ...FRIDAY_MORNINGS, courts: courtsOf(3, 6) } },
+  play: async ({ canvas, canvasElement }) => {
+    await expect(picked(canvasElement)).toEqual([
+      "Court 3 · Astro · Lights",
+      "Court 6 · AstroClosed. A closed court stays picked, and weeks still to start play without it until it's open again.",
+    ]);
+    await expect(canvas.getByRole("checkbox", { name: /^Court 6 · Astro/ })).toBeChecked();
+    await expect(canvas.getByRole("checkbox", { name: /^Court 6 · Astro/ })).toBeEnabled();
+    await expect(sent(canvasElement)).toEqual([3, 6]);
+    await expect(canvas.getByText(/on 1 court, for up to 4 players/)).toBeVisible();
   },
 };
 
@@ -116,12 +165,13 @@ export const CourtNames: Story = {
 export const Week: Story = {
   args: {
     mode: "week",
+    clubCourts: CLUB_COURTS,
     socialId: SOCIAL_ID,
     date: "2026-11-26",
     week: {
       startTime: "19:00:00",
       endTime: "21:00:00",
-      courts: 1,
+      courts: courtsOf(3),
       format: "FullRedraw",
       riverStart: null,
       singles: "Allowed",
@@ -136,5 +186,31 @@ export const Week: Story = {
     await userEvent.click(canvas.getByRole("button", { name: "Save this week" }));
     await canvas.findByText("That didn't save");
     await expect(canvas.getByLabelText("Starts")).toHaveAccessibleDescription("That time has gone already. Pick one still to come.");
+  },
+};
+
+/** A week with a court closed before it started (#352): it plays without it, and its manager can pick another. */
+export const WeekWithAClosedCourt: Story = {
+  args: {
+    mode: "week",
+    clubCourts: CLUB_COURTS,
+    socialId: SOCIAL_ID,
+    date: "2026-12-17",
+    week: {
+      startTime: "19:00:00",
+      endTime: "20:00:00",
+      courts: OUT_OF_DATE_COURTS,
+      format: "FullRedraw",
+      riverStart: null,
+      singles: "Allowed",
+      note: null,
+    },
+    roundMinutes: 30,
+  },
+  play: async ({ canvas, userEvent }) => {
+    await expect(canvas.getByText(/^This week plays without a closed court/)).toBeVisible();
+    await expect(canvas.getByText(/on 1 court, for up to 4 players/)).toBeVisible();
+    await userEvent.click(canvas.getByRole("checkbox", { name: "Court 4 · Astro · Lights" }));
+    await expect(canvas.getByText(/on 2 courts, for up to 8 players/)).toBeVisible();
   },
 };
