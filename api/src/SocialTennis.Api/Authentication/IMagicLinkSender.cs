@@ -31,7 +31,9 @@ public class EmailMagicLinkSender(IEmailSender emailSender, IOptions<AuthOptions
         var body = EmailTemplate.Write(
             new Uri(new Uri(link), "/"),
             "Here's your sign-in link",
-            [$"It works once, for the next {minutes} minutes. Didn't ask for it? You can ignore this email."],
+            // The owner's words for this email (docs/tone-of-voice.md, #299), ending in a full stop here: the link is a
+            // paragraph further on, under the template's button.
+            [$"Tap the link below to sign in to Hits & Giggles. It works once, for the next {minutes} minutes.", "Didn't ask for it? You can ignore this email."],
             new EmailButton("Sign in", link),
             canTurnOff: false);
 
