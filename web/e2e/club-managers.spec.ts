@@ -1,7 +1,8 @@
 // Runs in the real project only (playwright.config.ts), which takes no snapshots: those come
 // from the fixed data (screens.spec.ts, #234). `test` is e2e/support/chromatic.ts's all the same.
 import { expect, test } from "./support/chromatic";
-import { asAdmin, logIn, personaEmail, uniqueName, userIdOf } from "./support/auth";
+import { asAdmin } from "./support/api";
+import { logIn, personaEmail, uniqueName, userIdOf } from "./support/auth";
 
 // What these pages show is a refusal, the same for any Club, so there is nothing to review.
 test.use({ disableAutoSnapshot: true });
@@ -14,20 +15,23 @@ test("a manager of one Club can't open another Club's League, whether or not the
 
   // A Club of their own to manage, and a League in the suite's Club.
   const own = uniqueName(testInfo, "Zz Elsewhere Tennis Club");
-  const club = (await (await asAdmin("/clubs", "POST", { name: own })).json()) as { id: string };
-  await asAdmin(`/clubs/${club.id}/managers/${await userIdOf(email)}`, "PUT");
-  const league = (await (
-    await asAdmin(`/clubs/${process.env.E2E_CLUB_ID}/leagues`, "POST", {
-      name: uniqueName(testInfo, "Other Club's League"),
-      type: "SinglesMen",
-      structure: "Divisional",
-      startDate: "2030-12-01",
-      endDate: "2031-03-31",
-      stageLength: { count: 1, unit: "Months" },
-      stageRoll: "Manual",
-      scoreFormat: { gamesPerSet: 6, setsPerGame: 1, matchTiebreakDecider: false },
+  const club = (await asAdmin().POST("/clubs", { body: { name: own } })).data!;
+  await asAdmin().PUT("/clubs/{clubId}/managers/{userId}", { params: { path: { clubId: club.id, userId: await userIdOf(email) } } });
+  const league = (
+    await asAdmin().POST("/clubs/{clubId}/leagues", {
+      params: { path: { clubId: process.env.E2E_CLUB_ID! } },
+      body: {
+        name: uniqueName(testInfo, "Other Club's League"),
+        type: "SinglesMen",
+        structure: "Divisional",
+        startDate: "2030-12-01",
+        endDate: "2031-03-31",
+        stageLength: { count: 1, unit: "Months" },
+        stageRoll: "Manual",
+        scoreFormat: { gamesPerSet: 6, setsPerGame: 1, matchTiebreakDecider: false },
+      },
     })
-  ).json()) as { id: string };
+  ).data!;
 
   // Manage is theirs, with their Club alone.
   await page.goto("/manage");
@@ -39,9 +43,9 @@ test("a manager of one Club can't open another Club's League, whether or not the
   await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible();
 
   // In that Club as a Player, they can see it but not run it (403): the page says the same.
-  await asAdmin(`/clubs/${process.env.E2E_CLUB_ID}/players`, "POST", {
-    name: uniqueName(testInfo, "Elsie Where"),
-    email,
+  await asAdmin().POST("/clubs/{clubId}/players", {
+    params: { path: { clubId: process.env.E2E_CLUB_ID! } },
+    body: { name: uniqueName(testInfo, "Elsie Where"), email },
   });
   for (const path of ["", "/start", "/close"]) {
     await page.goto(`/manage/leagues/${league.id}${path}`);

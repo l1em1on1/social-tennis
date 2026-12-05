@@ -2,7 +2,8 @@
 // from the fixed data (screens.spec.ts, #234). `test` is e2e/support/chromatic.ts's all the same.
 import { expect, test } from "./support/chromatic";
 import type { Page } from "@playwright/test";
-import { asAdmin, logIn, personaEmail, uniqueName, userIdOf } from "./support/auth";
+import { asAdmin } from "./support/api";
+import { logIn, personaEmail, uniqueName, userIdOf } from "./support/auth";
 import { expectNoSeriousA11yViolations } from "./support/axe";
 import { addClubPlayer, createLeague } from "./support/league";
 
@@ -143,7 +144,7 @@ test("a League's manager gives it to another League manager to run beside them, 
   const helperEmail = personaEmail(testInfo, "hal");
   const member = uniqueName(testInfo, "Meg Member");
   const memberEmail = personaEmail(testInfo, "meg");
-  const club = process.env.E2E_CLUB_ID;
+  const clubId = process.env.E2E_CLUB_ID!;
 
   const manager = await (await browser.newContext()).newPage();
   await logIn(manager, testInfo, personaEmail(testInfo, "manager"));
@@ -155,8 +156,8 @@ test("a League's manager gives it to another League manager to run beside them, 
   await manager.getByLabel("Give this league to").selectOption({ label: `${runner} (${runnerEmail})` });
   await manager.getByRole("button", { name: "Make league manager" }).click();
   await expect(manager.getByRole("list", { name: "Managers of this league" })).toContainText(runner);
-  const helperId = await userIdOf(helperEmail);
-  await asAdmin(`/clubs/${club}/league-managers/${helperId}`, "PUT");
+  const helperRole = { params: { path: { clubId, userId: await userIdOf(helperEmail) } } };
+  await asAdmin().PUT("/clubs/{clubId}/league-managers/{userId}", helperRole);
 
   // The runner offers the club's league managers alone, by name: a member who isn't one isn't there.
   await logIn(page, testInfo, runnerEmail);
@@ -169,13 +170,13 @@ test("a League's manager gives it to another League manager to run beside them, 
 
   // Their role is taken meanwhile: giving it to them is refused, and the page says why.
   await giveTo.selectOption({ label: helper });
-  await asAdmin(`/clubs/${club}/league-managers/${helperId}`, "DELETE");
+  await asAdmin().DELETE("/clubs/{clubId}/league-managers/{userId}", helperRole);
   await page.getByRole("button", { name: "Give them the league" }).click();
   const refused = page.getByRole("alert").filter({ hasText: "They aren't a league manager here any more" });
   await expect(refused).toBeVisible();
 
   // With the role back, they run it beside the runner, and the refusal no longer shows; then the runner takes it back.
-  await asAdmin(`/clubs/${club}/league-managers/${helperId}`, "PUT");
+  await asAdmin().PUT("/clubs/{clubId}/league-managers/{userId}", helperRole);
   await page.reload();
   await page.getByLabel("Give this league to").selectOption({ label: helper });
   await page.getByRole("button", { name: "Give them the league" }).click();
@@ -247,12 +248,15 @@ test("a League manager who isn't in the Club is told how to get in, not to pre-a
   // The API gives the role to someone with a Player in the Club, who then leaves.
   const email = personaEmail(testInfo, "league-manager");
   await logIn(page, testInfo, email);
-  const club = process.env.E2E_CLUB_ID;
-  const added = (await (await asAdmin(`/clubs/${club}/players`, "POST", { name: uniqueName(testInfo, "Lee Outside"), email })).json()) as {
-    playerId: string;
-  };
-  await asAdmin(`/clubs/${club}/league-managers/${await userIdOf(email)}`, "PUT");
-  await asAdmin(`/clubs/${club}/members/${added.playerId}`, "DELETE");
+  const clubId = process.env.E2E_CLUB_ID!;
+  const added = (
+    await asAdmin().POST("/clubs/{clubId}/players", {
+      params: { path: { clubId } },
+      body: { name: uniqueName(testInfo, "Lee Outside"), email },
+    })
+  ).data!;
+  await asAdmin().PUT("/clubs/{clubId}/league-managers/{userId}", { params: { path: { clubId, userId: await userIdOf(email) } } });
+  await asAdmin().DELETE("/clubs/{clubId}/members/{playerId}", { params: { path: { clubId, playerId: added.playerId } } });
   await page.reload();
 
   // They manage something, so Manage is there; but they can't let anyone into a Club, themselves included.
