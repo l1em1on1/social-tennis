@@ -8,6 +8,8 @@
  * so their forms show their errors. `reorderSocialList` never finishes either,
  * so a Social's list keeps the order its moves showed, and `swapInSocialDraw`
  * and `giveSocialDrawPlace` likewise keep a draw's names as a tap changed them.
+ * `setNotifications` never finishes too, so the Profiles switch stays as the
+ * taps left it, still saving.
  */
 import type {
   CloseStageState,
@@ -46,6 +48,7 @@ export const removeClubMember = pending;
 export const addToClub = pending;
 export const withdrawClubInvite = pending;
 export const leaveClub = pending;
+export const setNotifications = pending;
 export const createClub = pending;
 export const renameClub = pending;
 export const grantLeagueManagerRole = pending;

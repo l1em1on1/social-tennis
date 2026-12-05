@@ -28,6 +28,13 @@ public class User
     public UserRoles Roles { get; set; }
 
     /// <summary>
+    /// The User turned their notifications off (#22, ADR-0040): nothing is sent to them, on any channel. Off is
+    /// what's stored, so every User, those from before it included, has them on until they say otherwise. Sign-in
+    /// links aren't notifications, and still come.
+    /// </summary>
+    public bool NotificationsOff { get; set; }
+
+    /// <summary>
     /// External OAuth/OIDC identities (ADR-0004). Empty in v1 — the table
     /// exists so adding a provider later is additive, not a restructuring.
     /// </summary>

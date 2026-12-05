@@ -286,6 +286,8 @@ test.describe("a member, with a child on the same login", () => {
   test("Profiles with two Players on one login", async ({ page }, testInfo) => {
     await as(page, testInfo, FIXTURE_MEMBER, "/profiles");
     await expect(page.getByRole("button", { name: "Edit Sam Morgan" })).toBeVisible();
+    // One switch for the login, under its Players (#22).
+    await expect(page.getByRole("switch", { name: "Email me about my games" })).toBeChecked();
     await expectNoSeriousA11yViolations(page);
   });
 

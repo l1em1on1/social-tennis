@@ -527,6 +527,20 @@ export async function leaveClub(formData: FormData) {
   revalidatePath("/", "layout");
 }
 
+/**
+ * The signed-in User turns their notifications on or off, on Profiles (#22). Answers whether it saved, for the switch
+ * to say so; Profiles comes back with the switch as saved.
+ */
+export async function setNotifications(on: boolean): Promise<"saved" | "failed"> {
+  if (typeof on !== "boolean") return "failed";
+
+  const api = await apiWithSession();
+  const { response } = await api.PUT("/notifications/preference", { body: { on } });
+  if (!response.ok) return "failed";
+  revalidatePath("/profiles");
+  return "saved";
+}
+
 /** An Admin creates a Club. */
 export async function createClub(formData: FormData) {
   const name = formData.get("name");

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { NotificationSwitch } from "@/components/notification-switch";
 import { PlayerForm } from "@/components/player-form";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
@@ -7,14 +8,26 @@ import { Sheet } from "@/components/ui/sheet";
 import { EmptyState, ErrorState } from "@/components/ui/states";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { leaveClub, logout, switchActingPlayer } from "@/lib/actions";
+import { apiWithSession } from "@/lib/api/server";
 import { getViewer } from "@/lib/viewer";
 import { PageColumn } from "@/components/shell/page-column";
 
 export const metadata: Metadata = { title: "Profiles" };
 
-/** The Players on this login: add one, edit one, choose who to play as, leave a Club. And sign-out. */
+/** The signed-in User's notification switch (#22); null if the API didn't answer, which the page reports. */
+async function notificationsOn(): Promise<boolean | null> {
+  const api = await apiWithSession();
+  const { data } = await api.GET("/notifications/preference");
+  return data?.on ?? null;
+}
+
+/** The Players on this login: add one, edit one, choose who to play as, leave a Club. Notifications, and sign-out. */
 export default async function ProfilesPage({ searchParams }: PageProps<"/profiles">) {
-  const [viewer, { error }] = await Promise.all([getViewer(), searchParams]);
+  // The switch's read never throws, so a session the API no longer honours still reaches getViewer's redirect to /login.
+  const [viewer, { error }, notifications] = await Promise.all([getViewer(), searchParams, notificationsOn()]);
+  if (notifications === null) {
+    throw new Error("GET /notifications/preference failed");
+  }
 
   return (
     <PageColumn>
@@ -139,6 +152,11 @@ export default async function ProfilesPage({ searchParams }: PageProps<"/profile
             />
           </Sheet>
         </div>
+      </Card>
+
+      {/* The login's, not a Player's: one switch for every Player it holds. */}
+      <Card title="Notifications">
+        <NotificationSwitch on={notifications} />
       </Card>
 
       <Card title="Account">

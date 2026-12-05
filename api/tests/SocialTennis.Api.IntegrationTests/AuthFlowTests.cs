@@ -296,6 +296,9 @@ public class AuthFlowTests(AuthTestFactory factory) : IClassFixture<AuthTestFact
         var link = factory.Sender.LinkFor(email);
         Assert.Equal("http://localhost:3000/auth/verify", link.GetLeftPart(UriPartial.Path));
         Assert.Contains(System.Net.WebUtility.HtmlEncode(link.OriginalString), sent.Html, StringComparison.Ordinal);
+        // What the link is for, in the owner's words (docs/tone-of-voice.md, #299), in both bodies.
+        Assert.Contains("Tap the link below to sign in to Hits & Giggles.", sent.PlainText, StringComparison.Ordinal);
+        Assert.Contains("Tap the link below to sign in to Hits &amp; Giggles.", sent.Html, StringComparison.Ordinal);
         Assert.Contains("for the next 15 minutes", sent.PlainText, StringComparison.Ordinal);
         // The privacy notice, on the same site as the link (#51).
         Assert.Contains("http://localhost:3000/privacy", sent.PlainText, StringComparison.Ordinal);

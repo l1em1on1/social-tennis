@@ -6,6 +6,7 @@ using SocialTennis.Api.Access;
 using SocialTennis.Api.Authentication;
 using SocialTennis.Api.Data;
 using SocialTennis.Api.Features.Games.Contracts;
+using SocialTennis.Api.Notifications;
 
 namespace SocialTennis.Api.Features.Games;
 
@@ -26,7 +27,9 @@ namespace SocialTennis.Api.Features.Games;
 /// its deadline is still open, so a Date after the Stage's end is fine.</item>
 /// </list>
 /// It holds the League's results lock, as entering a Score does, so it can't land on a Game a close or a
-/// Manager's move is taking away.
+/// Manager's move is taking away. Once saved, a Date set or moved (a new Date or start time) is a
+/// <see cref="GameDateAgreed"/> notification for the Game's other Players (#22); clearing it, saving it unchanged
+/// or changing only the Court is none.
 /// </remarks>
 public static class ArrangeGame
 {
@@ -36,6 +39,7 @@ public static class ArrangeGame
         ClaimsPrincipal user,
         TennisDbContext db,
         ManagerAccess access,
+        INotifier notifier,
         CancellationToken cancellationToken)
     {
         var userId = user.UserId();
@@ -60,6 +64,8 @@ public static class ArrangeGame
                 Closed = g.Stage.ClosedAt != null,
                 Scored = g.Score != null,
                 Voided = g.VoidedAt != null,
+                g.Date,
+                g.StartTime,
             })
             .SingleOrDefaultAsync(cancellationToken);
         if (game is null)
@@ -103,16 +109,27 @@ public static class ArrangeGame
         }
 
         var court = request.Court?.Trim();
+        var startTime = request.Date is null ? null : request.StartTime;
         await db.Games
             .Where(g => g.Id == gameId)
             .ExecuteUpdateAsync(
                 set => set
                     .SetProperty(g => g.Date, request.Date)
-                    .SetProperty(g => g.StartTime, request.Date is null ? null : request.StartTime)
+                    .SetProperty(g => g.StartTime, startTime)
                     .SetProperty(g => g.Court, string.IsNullOrEmpty(court) ? null : court)
                     .SetProperty(g => g.DateSetById, request.Date is null ? (Guid?)null : request.PlayerId),
                 cancellationToken);
         await transaction.CommitAsync(cancellationToken);
+
+        // Saved, so its other Players hear of it: who plays it (#11), not the Player who set it, nor any other the
+        // signed-in User holds. Whether, how and when they're told is the notifications' business (ADR-0040).
+        if (request.Date is { } agreed && (agreed != game.Date || startTime != game.StartTime))
+        {
+            notifier.Raise(
+                new GameDateAgreed(gameId, request.PlayerId, agreed, startTime, string.IsNullOrEmpty(court) ? null : court),
+                NotificationAudience.HoldersOf(lineup.Plays.Select(e => e.PlayerId).Where(id => id != request.PlayerId), userId));
+        }
+
         return TypedResults.NoContent();
     }
 

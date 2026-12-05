@@ -348,6 +348,11 @@ export const handlers = [
     });
   }),
 
+  // Everyone's notifications are on (#22), as a new User's are.
+  http.get("/notifications/preference", ({ request, response }) =>
+    emailOf(request) ? response(200).json({ on: true }) : response(401).json({ title: "Unauthorized", status: 401 }, problemJson),
+  ),
+
   http.get("/players", ({ request, response }) => {
     const players = playersOf(emailOf(request) ?? "");
     return response(200).json({ players, page: wholeList(players.length) });

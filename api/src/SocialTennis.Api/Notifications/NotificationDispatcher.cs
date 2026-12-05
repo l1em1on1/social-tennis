@@ -1,0 +1,85 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
+using SocialTennis.Api.Data;
+
+namespace SocialTennis.Api.Notifications;
+
+/// <summary>
+/// Delivers one queued notification (ADR-0040): the one place that decides who hears of it and what it says, and
+/// the only part that knows the channels. In order: the global switch, then the Users holding the audience's Players
+/// (each once, not the one who raised it, and none who turned notifications off), then the message, written once by
+/// the composer for the notification's kind, then every channel in turn.
+/// </summary>
+/// <remarks>
+/// One channel failing is logged and the others still go. A kind with no composer is an error, logged, and sends
+/// nothing. The queue calls this; nothing in a request does.
+/// </remarks>
+public sealed class NotificationDispatcher(
+    TennisDbContext db,
+    IEnumerable<INotificationComposer> composers,
+    IEnumerable<INotificationChannel> channels,
+    IOptions<NotificationOptions> options,
+    ILogger<NotificationDispatcher> logger)
+{
+    public async Task DispatchAsync(QueuedNotification queued, CancellationToken cancellationToken)
+    {
+        var (notification, audience) = queued;
+        var kind = notification.GetType().Name;
+        if (!options.Value.Enabled)
+        {
+            logger.LogInformation("Notifications are off (Notifications:Enabled), so a {Notification} notification wasn't sent", kind);
+            return;
+        }
+
+        var recipients = await RecipientsAsync(audience, cancellationToken);
+        if (recipients.Count == 0)
+        {
+            logger.LogInformation("A {Notification} notification had nobody to go to", kind);
+            return;
+        }
+
+        // By the notification's own type: a new kind is a record and its composer, never a case here.
+        if (composers.FirstOrDefault(c => c.Kind == notification.GetType()) is not { } composer)
+        {
+            logger.LogError("No composer writes {Notification} notifications, so one wasn't sent", kind);
+            return;
+        }
+
+        if (await composer.ComposeAsync(notification, cancellationToken) is not { } message)
+        {
+            logger.LogInformation("A {Notification} notification had nothing to say any more, so it wasn't sent", kind);
+            return;
+        }
+
+        foreach (var channel in channels)
+        {
+            try
+            {
+                await channel.DeliverAsync(message, recipients, cancellationToken);
+            }
+            catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
+            {
+                logger.LogError(exception, "{Channel} couldn't deliver a {Notification} notification", channel.GetType().Name, kind);
+            }
+        }
+
+        logger.LogInformation("A {Notification} notification went to {Count} Users", kind, recipients.Count);
+    }
+
+    /// <summary>
+    /// The Users holding the audience's Players, each once: a User holding two of them (a parent and a child in one
+    /// Game) is told once. Not a Former player's (held by nobody), not the User who raised it, and not a User who
+    /// turned notifications off.
+    /// </summary>
+    private async Task<IReadOnlyList<NotificationRecipient>> RecipientsAsync(NotificationAudience audience, CancellationToken cancellationToken)
+    {
+        var playerIds = audience.PlayerIds;
+        var raisedBy = audience.RaisedBy;
+        var users = await db.Players
+            .Where(p => playerIds.Contains(p.Id) && p.User != null && !p.User.NotificationsOff && p.UserId != raisedBy)
+            .Select(p => new { p.User!.Id, p.User.Email })
+            .Distinct()
+            .ToListAsync(cancellationToken);
+        return [.. users.OrderBy(u => u.Email, StringComparer.Ordinal).Select(u => new NotificationRecipient(u.Id, u.Email))];
+    }
+}

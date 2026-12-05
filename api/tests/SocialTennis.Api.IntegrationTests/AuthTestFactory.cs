@@ -76,6 +76,9 @@ public class AuthTestFactory : WebApplicationFactory<Program>
         // themselves.
         builder.UseSetting("Auth:MagicLinkRequestsPerClientPerMinute", "100000");
         builder.UseSetting("Auth:MagicLinkRequestsPerMinute", "100000");
+        // Off (#22): a notification email arriving after a test's sign-in would be the "last email" TokenFor reads.
+        // NotificationsTests turns them on, on hosts of its own.
+        builder.UseSetting("Notifications:Enabled", "false");
     }
 
     /// <summary>

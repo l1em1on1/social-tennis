@@ -1,0 +1,557 @@
+using System.Collections.Concurrent;
+using System.Globalization;
+using System.Net;
+using System.Net.Http.Json;
+using System.Text;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Logging;
+using SocialTennis.Api.Features.Auth.Contracts;
+using SocialTennis.Api.Features.Clubs.Contracts;
+using SocialTennis.Api.Features.Games.Contracts;
+using SocialTennis.Api.Features.Leagues.Contracts;
+using SocialTennis.Api.Features.Notifications.Contracts;
+using SocialTennis.Api.Features.Players.Contracts;
+using SocialTennis.Api.Notifications;
+
+namespace SocialTennis.Api.IntegrationTests;
+
+/// <summary>
+/// Notifications (#22, ADR-0040), through their one event so far: a Game's Date agreed. Who hears of it, the two
+/// switches, the email with its calendar file, and a failure that leaves the action as it was.
+/// </summary>
+/// <remarks>
+/// Each test has a host of its own and stops it before it looks at what was delivered: delivery happens after the
+/// request has answered, and stopping delivers whatever is still queued, so by then everything raised has gone.
+/// Most tests replace the channels with <see cref="RecordingChannel"/>, through DI alone: swapping the channel touches
+/// nothing but the dispatch layer's registrations. The clock is <see cref="ClockedTestFactory"/>'s, in July.
+/// </remarks>
+public class NotificationsTests
+{
+    private static readonly int Year = ClockedTestFactory.Start.Year;
+
+    private static string Day(int month, int day) => $"{Year}-{month:D2}-{day:D2}";
+
+    /// <summary>A channel that records what it's given, in place of email.</summary>
+    private sealed class RecordingChannel : INotificationChannel
+    {
+        public ConcurrentQueue<(NotificationMessage Message, IReadOnlyList<NotificationRecipient> Recipients)> Deliveries { get; } = new();
+
+        public Task DeliverAsync(NotificationMessage message, IReadOnlyList<NotificationRecipient> recipients, CancellationToken cancellationToken)
+        {
+            Deliveries.Enqueue((message, recipients));
+            return Task.CompletedTask;
+        }
+
+        /// <summary>Waits until it has this many, for a test that changes what decides the next one.</summary>
+        public async Task WaitForAsync(int count)
+        {
+            var until = DateTimeOffset.UtcNow.AddSeconds(30);
+            while (Deliveries.Count < count)
+            {
+                Assert.True(DateTimeOffset.UtcNow < until, $"Only {Deliveries.Count} of {count} delivered.");
+                await Task.Delay(TimeSpan.FromMilliseconds(20));
+            }
+        }
+    }
+
+    /// <summary>A channel whose provider is down: every delivery throws.</summary>
+    private sealed class FailingChannel : INotificationChannel
+    {
+        public Task DeliverAsync(NotificationMessage message, IReadOnlyList<NotificationRecipient> recipients, CancellationToken cancellationToken) =>
+            throw new InvalidOperationException("The provider is down.");
+    }
+
+    /// <summary>
+    /// A channel whose first delivery stays under way until the test finishes it, or its token cuts it off, as a slow
+    /// provider's would. It records each it delivers with the token it came with.
+    /// </summary>
+    private sealed class SlowChannel : INotificationChannel
+    {
+        private readonly TaskCompletionSource started = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        private readonly TaskCompletionSource finish = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        private int calls;
+
+        public ConcurrentQueue<(NotificationMessage Message, CancellationToken Token)> Deliveries { get; } = new();
+
+        /// <summary>The first delivery's token.</summary>
+        public CancellationToken First { get; private set; }
+
+        public Task FirstStarted => started.Task;
+
+        public void FinishFirst() => finish.SetResult();
+
+        public async Task DeliverAsync(NotificationMessage message, IReadOnlyList<NotificationRecipient> recipients, CancellationToken cancellationToken)
+        {
+            if (Interlocked.Increment(ref calls) == 1)
+            {
+                First = cancellationToken;
+                started.SetResult();
+                await finish.Task.WaitAsync(cancellationToken);
+            }
+
+            Deliveries.Enqueue((message, cancellationToken));
+        }
+    }
+
+    /// <summary>Every error logged, as category and message.</summary>
+    private sealed class ErrorLog : ILoggerProvider
+    {
+        public ConcurrentQueue<string> Errors { get; } = new();
+
+        public ILogger CreateLogger(string categoryName) => new Logger(this, categoryName);
+
+        public void Dispose()
+        {
+        }
+
+        private sealed class Logger(ErrorLog log, string category) : ILogger
+        {
+            public IDisposable? BeginScope<TState>(TState state)
+                where TState : notnull => null;
+
+            public bool IsEnabled(LogLevel logLevel) => logLevel >= LogLevel.Error;
+
+            public void Log<TState>(
+                LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
+            {
+                if (IsEnabled(logLevel))
+                {
+                    log.Errors.Enqueue($"{category}: {formatter(state, exception)}");
+                }
+            }
+        }
+    }
+
+    /// <summary>The test app with notifications on (unless <paramref name="enabled"/> says not), and these channels in place of email, if any.</summary>
+    private sealed class Factory(bool enabled = true, params INotificationChannel[] channels) : ClockedTestFactory
+    {
+        public ErrorLog Log { get; } = new();
+
+        protected override void ConfigureWebHost(IWebHostBuilder builder)
+        {
+            base.ConfigureWebHost(builder);
+            builder.UseSetting("Notifications:Enabled", enabled ? "true" : "false");
+            builder.ConfigureLogging(logging => logging.AddProvider(Log));
+            if (channels.Length > 0)
+            {
+                builder.ConfigureServices(services =>
+                {
+                    services.RemoveAll<INotificationChannel>();
+                    foreach (var channel in channels)
+                    {
+                        services.AddSingleton(channel);
+                    }
+                });
+            }
+        }
+    }
+
+    private sealed record Member(HttpClient Client, Guid PlayerId, Guid UserId, string Email);
+
+    private sealed record Arranged(HttpClient Manager, Guid ClubId, Guid LeagueId, Guid GameId, IReadOnlyList<Member> Members);
+
+    /// <summary>A Player for this User (a fresh one unless given), in the Club.</summary>
+    private static async Task<Member> MemberAsync(Factory factory, HttpClient manager, Guid clubId, string name, Member? holder = null)
+    {
+        var email = holder?.Email ?? $"{name.ToLowerInvariant()}-{Guid.NewGuid():N}@example.test";
+        var client = holder?.Client ?? await factory.CreateSignedInClientAsync(email);
+        var created = await client.PostAsJsonAsync("/players", new { name });
+        created.EnsureSuccessStatusCode();
+        var playerId = (await created.Content.ReadFromJsonAsync<CreatePlayerResponse>())!.Id;
+        (await factory.AskToJoinAsync(client, clubId, playerId)).EnsureSuccessStatusCode();
+        // A User in the Club already has a second Player let in at once, with nothing to approve.
+        if (holder is null)
+        {
+            (await manager.PutAsync($"/clubs/{clubId}/members/{playerId}/approval", null)).EnsureSuccessStatusCode();
+        }
+
+        var me = (await client.GetFromJsonAsync<GetCurrentUserResponse>("/auth/me"))!;
+        return new Member(client, playerId, me.UserId, email);
+    }
+
+    /// <summary>
+    /// A started League of one Game, its Players in Side order: Una v Vic in singles, or with <paramref name="doubles"/>
+    /// Ann &amp; Bob v Cat &amp; Dan, Cat and Dan held by one User (a parent and a child).
+    /// </summary>
+    private static async Task<Arranged> GameAsync(Factory factory, bool doubles = false)
+    {
+        var admin = await factory.AdminClientAsync();
+        var created = await admin.PostAsJsonAsync("/clubs", new { name = $"Notify Club {Guid.NewGuid():N}" });
+        created.EnsureSuccessStatusCode();
+        var clubId = (await created.Content.ReadFromJsonAsync<CreateClubResponse>())!.Id;
+        var manager = await factory.CreateManagerClientAsync(clubId);
+
+        var league = await manager.PostAsJsonAsync($"/clubs/{clubId}/leagues", new
+        {
+            name = "Summer Ladder",
+            type = doubles ? "DoublesMix" : "SinglesMixed",
+            structure = "Divisional",
+            startDate = Day(7, 1),
+            endDate = Day(9, 30),
+            stageLength = new { count = 1, unit = "Months" },
+            stageRoll = "Manual",
+            scoreFormat = new { gamesPerSet = 6, setsPerGame = 3, matchTiebreakDecider = true },
+        });
+        Assert.Equal(HttpStatusCode.Created, league.StatusCode);
+        var leagueId = (await league.Content.ReadFromJsonAsync<CreateLeagueResponse>())!.Id;
+
+        var members = new List<Member>();
+        foreach (var name in doubles ? new[] { "Ann", "Bob", "Cat" } : ["Una", "Vic"])
+        {
+            members.Add(await MemberAsync(factory, manager, clubId, name));
+        }
+        if (doubles)
+        {
+            members.Add(await MemberAsync(factory, manager, clubId, "Dan", holder: members[2]));
+        }
+
+        foreach (var member in members)
+        {
+            (await manager.PutAsync($"/leagues/{leagueId}/participants/{member.PlayerId}", null)).EnsureSuccessStatusCode();
+        }
+
+        Guid[] ladder;
+        if (doubles)
+        {
+            var pairs = new List<Guid>();
+            foreach (var (first, second) in new[] { (members[0], members[1]), (members[2], members[3]) })
+            {
+                var paired = await manager.PostAsJsonAsync(
+                    $"/leagues/{leagueId}/teams", new { firstPlayerId = first.PlayerId, secondPlayerId = second.PlayerId });
+                paired.EnsureSuccessStatusCode();
+                pairs.Add((await paired.Content.ReadFromJsonAsync<PairTeamResponse>())!.Id);
+            }
+            ladder = [.. pairs];
+        }
+        else
+        {
+            var teams = (await manager.GetFromJsonAsync<GetLeagueResponse>($"/leagues/{leagueId}"))!.Teams;
+            ladder = [.. members.Select(m => teams.Single(t => t.PlayerIds.Contains(m.PlayerId)).Id)];
+        }
+
+        (await manager.PostAsJsonAsync(
+            $"/leagues/{leagueId}/start",
+            new { ladder, divisions = new[] { ladder.Length }, leftOut = Array.Empty<Guid>(), removed = Array.Empty<Guid>() }))
+            .EnsureSuccessStatusCode();
+        var gameId = (await members[0].Client.GetFromJsonAsync<GetLeagueLadderResponse>($"/leagues/{leagueId}/ladder"))!
+            .Divisions.Single().Games.Single().Id;
+        return new Arranged(manager, clubId, leagueId, gameId, members);
+    }
+
+    /// <summary>A queue of its own on the test app's services, which the test starts and stops itself.</summary>
+    private static InProcessNotificationQueue QueueOf(Factory factory) =>
+        new(factory.Services.GetRequiredService<IServiceScopeFactory>(), factory.Services.GetRequiredService<ILogger<InProcessNotificationQueue>>());
+
+    /// <summary>Three Dates agreed by Una, for Vic, one a day from 20 July.</summary>
+    private static QueuedNotification[] ThreeFor(Arranged game)
+    {
+        var (una, vic) = (game.Members[0], game.Members[1]);
+        return
+        [
+            .. Enumerable.Range(20, 3).Select(day => new QueuedNotification(
+                new GameDateAgreed(game.GameId, una.PlayerId, new DateOnly(Year, 7, day), null, null),
+                NotificationAudience.HoldersOf([vic.PlayerId], una.UserId))),
+        ];
+    }
+
+    private static Task<HttpResponseMessage> ArrangeAsync(Member player, Guid gameId, string? date, string? startTime = "18:30", string? court = null) =>
+        player.Client.PutAsJsonAsync(
+            $"/games/{gameId}/date", new { playerId = player.PlayerId, date, startTime = date is null ? null : startTime, court });
+
+    private static async Task<GetGameResponse> GameOfAsync(Member player, Guid gameId) =>
+        (await player.Client.GetFromJsonAsync<GetGameResponse>($"/games/{gameId}"))!;
+
+    /// <summary>A day in July or so as the Game says it once agreed: "Sat 20 Jul, 18:30".</summary>
+    private static string When(int month, int day, string? time = null)
+    {
+        var date = new DateOnly(Year, month, day).ToString("ddd d MMM", CultureInfo.InvariantCulture);
+        return time is null ? date : $"{date}, {time}";
+    }
+
+    /// <summary>A Game's Date agreed, as its message's title says it.</summary>
+    private static string Title(int month, int day, string? time = null) => $"Your game's on: {When(month, day, time)}";
+
+    private static Guid[] UsersOf(IEnumerable<NotificationRecipient> recipients) => [.. recipients.Select(r => r.UserId).Order()];
+
+    private static Guid[] Users(params Member[] members) => [.. members.Select(m => m.UserId).Distinct().Order()];
+
+    [Fact]
+    public async Task Agreeing_a_Date_emails_the_Games_other_Player_with_the_calendar_file_the_web_gives()
+    {
+        // The real channel: email, through the capturing sender.
+        await using var factory = new Factory();
+        var game = await GameAsync(factory);
+        var (una, vic) = (game.Members[0], game.Members[1]);
+
+        Assert.Equal(HttpStatusCode.NoContent, (await ArrangeAsync(una, game.GameId, Day(7, 20), court: "6 - astro")).StatusCode);
+        var seen = await GameOfAsync(vic, game.GameId);
+        await factory.DisposeAsync();
+
+        // Una set it, so only Vic is told: each signed in once, and Vic has one email more.
+        Assert.Equal((1, 2), (factory.Sender.SentTo(una.Email), factory.Sender.SentTo(vic.Email)));
+        var email = factory.Sender.LastTo(vic.Email);
+        var title = Title(7, 20, "18:30");
+        Assert.Equal(title, email.Subject);
+        // The email template, with the composer's lines and link, and the notifications' footer.
+        Assert.Equal(
+            $"""
+            {title}
+
+            Una set the date for your game.
+
+            Una v Vic
+
+            {When(7, 20, "18:30")} · 6 - astro
+
+            Summer Ladder, {seen.ClubName}
+
+            See the game:
+            http://localhost:3000/games/{game.GameId}
+
+            Turn these emails off on Profiles:
+            http://localhost:3000/profiles
+
+            How we use your data:
+            http://localhost:3000/privacy
+
+            """,
+            email.PlainText.ReplaceLineEndings("\n"));
+        Assert.Contains($"<h1>{WebUtility.HtmlEncode(title)}</h1>", email.Html, StringComparison.Ordinal);
+        Assert.Contains($"href=\"http://localhost:3000/games/{game.GameId}\"", email.Html, StringComparison.Ordinal);
+        Assert.Contains(">See the game</a>", email.Html, StringComparison.Ordinal);
+        Assert.Contains("<a href=\"http://localhost:3000/profiles\">Turn these emails off on Profiles</a>", email.Html, StringComparison.Ordinal);
+        Assert.Contains("<a href=\"http://localhost:3000/privacy\">How we use your data</a>", email.Html, StringComparison.Ordinal);
+
+        // The file the Game's "Add to calendar" makes from the same Game (the web's route, from GET /games/{id}).
+        var file = Assert.Single(email.Attachments!);
+        Assert.Equal(($"game-{Year}-07-20.ics", "text/calendar"), (file.Name, file.ContentType));
+        var sides = seen.Sides.Select(side => string.Join(" & ", side.Players.Select(p => p.Name)));
+        var expected = GameCalendarFile.Write(
+            new GameCalendarEvent(
+                seen.Id,
+                seen.Date!.Value,
+                seen.StartTime,
+                seen.TimeZone,
+                seen.ScoreFormat.SetsPerGame,
+                $"Tennis: {string.Join(" v ", sides)}",
+                $"{seen.LeagueName}, {seen.ClubName}. Division {seen.Division}, Stage {seen.Stage.Number}.",
+                seen.Court),
+            ClockedTestFactory.Start);
+        Assert.Equal(expected, Encoding.UTF8.GetString(file.Content));
+        // Best of three, so two hours from 18:30 summer time.
+        Assert.Contains($"DTSTART:{Year}0720T173000Z\r\nDTEND:{Year}0720T193000Z", expected, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task It_goes_to_each_User_holding_the_other_Players_once_and_only_when_the_Date_or_time_moves()
+    {
+        var channel = new RecordingChannel();
+        await using var factory = new Factory(true, channel);
+        var game = await GameAsync(factory, doubles: true);
+        var (ann, bob, cat, dan) = (game.Members[0], game.Members[1], game.Members[2], game.Members[3]);
+
+        // Ann sets it: Bob, and the parent holding Cat and Dan, once.
+        (await ArrangeAsync(ann, game.GameId, Day(7, 20))).EnsureSuccessStatusCode();
+        // The same Date and time again, with a Court noted: nothing new to tell.
+        (await ArrangeAsync(bob, game.GameId, Day(7, 20), court: "6 - astro")).EnsureSuccessStatusCode();
+        // Cat moves the time: Ann and Bob, not the parent who moved it, though they hold Dan too.
+        (await ArrangeAsync(cat, game.GameId, Day(7, 20), startTime: "19:00", court: "6 - astro")).EnsureSuccessStatusCode();
+        // The match as the Match screen names it.
+        var match = string.Join(" v ", (await GameOfAsync(ann, game.GameId)).Sides.Select(side => string.Join(" & ", side.Players.Select(p => p.Name))));
+        // Cleared: nothing agreed, nothing to tell.
+        (await ArrangeAsync(dan, game.GameId, null)).EnsureSuccessStatusCode();
+        await factory.DisposeAsync();
+
+        Assert.Collection(
+            channel.Deliveries,
+            set =>
+            {
+                // What the composer wrote, the same for every channel: no HTML, no addresses.
+                Assert.Equal(Title(7, 20, "18:30"), set.Message.Title);
+                Assert.Equal(["Ann set the date for your game.", match, When(7, 20, "18:30")], set.Message.Lines.Take(3));
+                Assert.StartsWith("Summer Ladder, Notify Club ", set.Message.Lines[3], StringComparison.Ordinal);
+                Assert.Equal(new NotificationLink("See the game", $"/games/{game.GameId}"), set.Message.Link);
+                Assert.Equal($"game-{Year}-07-20.ics", Assert.Single(set.Message.Attachments).Name);
+                Assert.Equal(Users(bob, cat), UsersOf(set.Recipients));
+                Assert.Equal([.. new[] { bob.Email, cat.Email }.Order(StringComparer.Ordinal)], set.Recipients.Select(r => r.Email));
+            },
+            moved =>
+            {
+                Assert.Equal(Title(7, 20, "19:00"), moved.Message.Title);
+                Assert.Equal(["Cat set the date for your game.", match, $"{When(7, 20, "19:00")} · 6 - astro"], moved.Message.Lines.Take(3));
+                Assert.Equal(Users(ann, bob), UsersOf(moved.Recipients));
+            });
+    }
+
+    [Fact]
+    public async Task Turned_off_in_configuration_nothing_is_sent_and_the_Date_still_saves()
+    {
+        var channel = new RecordingChannel();
+        await using var factory = new Factory(false, channel);
+        var game = await GameAsync(factory);
+
+        Assert.Equal(HttpStatusCode.NoContent, (await ArrangeAsync(game.Members[0], game.GameId, Day(7, 20))).StatusCode);
+        Assert.Equal(new DateOnly(Year, 7, 20), (await GameOfAsync(game.Members[1], game.GameId)).Date);
+        await factory.DisposeAsync();
+
+        Assert.Empty(channel.Deliveries);
+    }
+
+    [Fact]
+    public async Task A_User_who_turns_them_off_on_Profiles_hears_nothing_and_the_others_still_do()
+    {
+        var channel = new RecordingChannel();
+        await using var factory = new Factory(true, channel);
+        var game = await GameAsync(factory, doubles: true);
+        var (ann, bob, cat) = (game.Members[0], game.Members[1], game.Members[2]);
+
+        // On to start with; a switch left out is refused, not read as off.
+        Assert.True((await bob.Client.GetFromJsonAsync<GetNotificationPreferenceResponse>("/notifications/preference"))!.On);
+        Assert.Equal(HttpStatusCode.BadRequest, (await bob.Client.PutAsJsonAsync("/notifications/preference", new { })).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await bob.Client.PutAsJsonAsync("/notifications/preference", new { on = false })).StatusCode);
+        Assert.False((await bob.Client.GetFromJsonAsync<GetNotificationPreferenceResponse>("/notifications/preference"))!.On);
+        // Bob's switch is his own: the parent's is still on.
+        Assert.True((await cat.Client.GetFromJsonAsync<GetNotificationPreferenceResponse>("/notifications/preference"))!.On);
+
+        (await ArrangeAsync(ann, game.GameId, Day(7, 20))).EnsureSuccessStatusCode();
+        // The switch is read as each is delivered: this one goes before he turns them on again.
+        await channel.WaitForAsync(1);
+        // On again, he hears of the next change.
+        (await bob.Client.PutAsJsonAsync("/notifications/preference", new { on = true })).EnsureSuccessStatusCode();
+        Assert.True((await bob.Client.GetFromJsonAsync<GetNotificationPreferenceResponse>("/notifications/preference"))!.On);
+        (await ArrangeAsync(ann, game.GameId, Day(7, 21))).EnsureSuccessStatusCode();
+        await factory.DisposeAsync();
+
+        Assert.Equal(
+            [Users(cat), Users(bob, cat)],
+            channel.Deliveries.Select(delivery => UsersOf(delivery.Recipients)));
+    }
+
+    [Fact]
+    public async Task A_channel_that_fails_leaves_the_Date_saved_is_logged_and_the_other_channels_still_go()
+    {
+        var channel = new RecordingChannel();
+        await using var factory = new Factory(true, new FailingChannel(), channel);
+        var game = await GameAsync(factory);
+        var (una, vic) = (game.Members[0], game.Members[1]);
+
+        Assert.Equal(HttpStatusCode.NoContent, (await ArrangeAsync(una, game.GameId, Day(7, 20))).StatusCode);
+        var saved = await GameOfAsync(vic, game.GameId);
+        Assert.Equal((new DateOnly(Year, 7, 20), new TimeOnly(18, 30), "Una"), (saved.Date, saved.StartTime, saved.DateSetBy));
+        await factory.DisposeAsync();
+
+        Assert.Equal(Users(vic), UsersOf(Assert.Single(channel.Deliveries).Recipients));
+        Assert.Contains(
+            factory.Log.Errors,
+            line => line.StartsWith(typeof(NotificationDispatcher).FullName!, StringComparison.Ordinal)
+                && line.Contains("FailingChannel couldn't deliver a GameDateAgreed notification", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task A_Substitute_hears_of_it_in_place_of_the_Player_they_stand_in_for_and_not_when_they_set_it()
+    {
+        var channel = new RecordingChannel();
+        await using var factory = new Factory(true, channel);
+        var game = await GameAsync(factory);
+        var (una, vic) = (game.Members[0], game.Members[1]);
+        // Sam, in the Club but not the League, stands in for Vic (#11).
+        var sam = await MemberAsync(factory, game.Manager, game.ClubId, "Sam");
+        (await vic.Client.PutAsJsonAsync($"/games/{game.GameId}/substitutes/{vic.PlayerId}", new { playerId = vic.PlayerId, substituteId = sam.PlayerId }))
+            .EnsureSuccessStatusCode();
+
+        // Una sets it: Sam, who plays it, and not Vic, who doesn't.
+        (await ArrangeAsync(una, game.GameId, Day(7, 20))).EnsureSuccessStatusCode();
+        // Sam moves the time: Una, not Sam who moved it, and still not Vic.
+        (await ArrangeAsync(sam, game.GameId, Day(7, 20), startTime: "19:00")).EnsureSuccessStatusCode();
+        await factory.DisposeAsync();
+
+        Assert.Collection(
+            channel.Deliveries,
+            set => Assert.Equal(Users(sam), UsersOf(set.Recipients)),
+            moved =>
+            {
+                Assert.Equal(Title(7, 20, "19:00"), moved.Message.Title);
+                Assert.Equal(["Sam set the date for your game.", "Una v Sam"], moved.Message.Lines.Take(2));
+                Assert.Equal(Users(una), UsersOf(moved.Recipients));
+            });
+    }
+
+    /// <summary>A kind of notification no composer writes: only a test can raise one (see NotificationComposersTests).</summary>
+    private sealed record Unwritten : Notification;
+
+    [Fact]
+    public async Task A_kind_no_composer_writes_is_logged_and_nothing_is_sent()
+    {
+        var channel = new RecordingChannel();
+        await using var factory = new Factory(true, channel);
+        var game = await GameAsync(factory);
+        var (una, vic) = (game.Members[0], game.Members[1]);
+        using var queue = QueueOf(factory);
+        await queue.StartAsync(CancellationToken.None);
+
+        queue.Enqueue(new QueuedNotification(new Unwritten(), NotificationAudience.HoldersOf([vic.PlayerId], una.UserId)));
+        await queue.StopAsync(CancellationToken.None).WaitAsync(TimeSpan.FromSeconds(30));
+
+        Assert.Empty(channel.Deliveries);
+        Assert.Contains(
+            factory.Log.Errors,
+            line => line.Contains("No composer writes Unwritten notifications, so one wasn't sent", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task Stopping_finishes_the_one_under_way_and_delivers_the_rest_in_the_stop_not_the_background_service()
+    {
+        var channel = new SlowChannel();
+        await using var factory = new Factory(true, channel);
+        var game = await GameAsync(factory);
+        using var queue = QueueOf(factory);
+        await queue.StartAsync(CancellationToken.None);
+        var raised = ThreeFor(game);
+        foreach (var notification in raised)
+        {
+            queue.Enqueue(notification);
+        }
+
+        await channel.FirstStarted.WaitAsync(TimeSpan.FromSeconds(30));
+        using var shutdown = new CancellationTokenSource();
+        // Asked twice at once, as the test host asks: one stop, on the first's token, which both wait for.
+        var stopping = Task.WhenAll(queue.StopAsync(shutdown.Token), queue.StopAsync(CancellationToken.None));
+        // Asked to stop, it doesn't cut off the one under way.
+        Assert.False(channel.First.IsCancellationRequested);
+        channel.FinishFirst();
+        await stopping.WaitAsync(TimeSpan.FromSeconds(30));
+
+        // All three went: the first from the background service, then the other two from the stop, with the
+        // shutdown's token, since the background service stops reading once it's asked to stop.
+        Assert.Equal([Title(7, 20), Title(7, 21), Title(7, 22)], channel.Deliveries.Select(d => d.Message.Title));
+        Assert.Equal([false, true, true], channel.Deliveries.Select(d => d.Token == shutdown.Token));
+        Assert.DoesNotContain(factory.Log.Errors, line => line.Contains("still queued", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task A_stop_that_runs_out_of_time_cuts_off_the_one_under_way_and_logs_how_many_were_left()
+    {
+        var channel = new SlowChannel();
+        await using var factory = new Factory(true, channel);
+        var game = await GameAsync(factory);
+        using var queue = QueueOf(factory);
+        await queue.StartAsync(CancellationToken.None);
+        foreach (var notification in ThreeFor(game))
+        {
+            queue.Enqueue(notification);
+        }
+
+        await channel.FirstStarted.WaitAsync(TimeSpan.FromSeconds(30));
+        // The shutdown timeout, short: the first is never finished.
+        using var shutdown = new CancellationTokenSource(TimeSpan.FromMilliseconds(200));
+        await queue.StopAsync(shutdown.Token).WaitAsync(TimeSpan.FromSeconds(30));
+
+        Assert.True(channel.First.IsCancellationRequested);
+        Assert.Empty(channel.Deliveries);
+        Assert.Contains(
+            factory.Log.Errors,
+            line => line.Contains("The API stopped with 2 notifications still queued", StringComparison.Ordinal));
+    }
+}
