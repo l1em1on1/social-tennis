@@ -6,8 +6,13 @@ import { takeNewestMagicLink } from "../support/auth";
  * The screenshots of the how-to guides (#251), in the order they are taken:
  * a club is set up, a member joins it, a league is created and started, its
  * players say when they can play and bring in a sub (#296), and it's scored and
- * closed. Everyone in it is made up. Needs an empty database, and ten days
- * left in the month: the days picked are in this month's Stage.
+ * closed. Then a doubles league, where players leave and a partner is swapped
+ * (#323); the club's courts, a Social manager and a level; and two socials
+ * (#15, #16): Club Night, with its list and draw, and River Night, played
+ * today, up and down the river with scores. Everyone in it is made up. Needs
+ * an empty database, ten days left in the month (the days picked are in this
+ * month's Stage), and to start by 21:00 in London: River Night starts a few
+ * minutes after the story reaches it, and runs an hour.
  */
 
 const OUT = process.env.GUIDE_OUT ?? "/guide";
@@ -27,6 +32,45 @@ const people = {
 const players = ["Priya Shah", "Tom Okafor", "Nia Brooks", "Ella Grant", "Chris Lee", "Maya Ross", "Ben Whitfield"];
 /** The email address of a player the story adds by name. */
 const emailOf = (name: string) => `${name.toLowerCase().replace(" ", ".")}@example.com`;
+/** The email address anyone in the story signs in with. */
+const emailFor = (name: string) => Object.values(people).find((person) => person.name === name)?.email ?? emailOf(name);
+
+const DOUBLES = "Winter Doubles";
+const CLUB_NIGHT = "Club Night";
+const RIVER_NIGHT = "River Night";
+/** Members who come along to the socials, added once the leagues are under way, each with the level the club gave them. */
+const socialPlayers = [
+  { name: "Hana Mori", level: 4 },
+  { name: "Leo Hart", level: 3 },
+  { name: "Ruth Adams", level: 2 },
+  { name: "Sid Khan", level: 3 },
+  { name: "Zoe Quinn", level: 4 },
+];
+/** Someone with no account, whom Club Night's manager puts on its list. */
+const GUEST = "Lou Fisher";
+/** The club's courts (#352), added before the socials; its manager adds a fourth on Manage. */
+const courts = [
+  { number: 1, surface: "Astro", lights: false },
+  { number: 2, surface: "Astro", lights: true },
+  { number: 3, surface: "Acrylic", lights: true },
+];
+/** A court as the forms say it: "Court 2 · Astro · Lights". */
+const courtLabel = ({ number, surface, lights }: { number: number; surface: string; lights: boolean }) =>
+  [`Court ${number}`, surface, ...(lights ? ["Lights"] : [])].join(" · ");
+
+/** The time where the club is, now: its weekday, and minutes into the day. */
+function londonNow(): { weekday: string; minutes: number } {
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Europe/London",
+    weekday: "long",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).formatToParts(new Date());
+  const part = (type: string) => parts.find((each) => each.type === type)!.value;
+  return { weekday: part("weekday"), minutes: Number(part("hour")) * 60 + Number(part("minute")) };
+}
+const hhmmOf = (minutes: number) => `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
 
 const iso = (date: Date) => date.toISOString().slice(0, 10);
 const today = new Date();
@@ -111,6 +155,10 @@ async function shot(page: Page, name: string, { top, ring }: { top?: Locator; ri
   } else {
     await page.evaluate(() => window.scrollTo(0, 0));
   }
+  // A sheet scrolls on its own: what's ringed in it is brought into view.
+  for (const target of rings) {
+    if (await target.evaluate((element) => element.closest("dialog") !== null)) await target.scrollIntoViewIfNeeded();
+  }
   for (const target of rings) {
     await target.evaluate((element: HTMLElement) => {
       element.dataset.guideRing = element.style.boxShadow;
@@ -135,8 +183,12 @@ const card = (page: Page, title: string | RegExp) =>
     .first();
 
 test("the guides' screenshots", async ({ browser }) => {
+  // Over the config's timeout: River Night's scores wait for it to start, which can be ten minutes off.
+  test.setTimeout(1_800_000);
   // Before any picture is written over: Maya's last day, ahead(9), is the furthest anyone picks.
   if (ahead(9) > stageOneEnds) throw new Error(`Take the pictures with ten days left in the month: Stage 1 ends ${stageOneEnds}`);
+  // River Night is played this evening, and ends before midnight.
+  if (londonNow().minutes > 21 * 60) throw new Error("Take the pictures before 21:00 in London: River Night is played the same evening");
   mkdirSync(OUT, { recursive: true });
   converter = await newPage(browser);
 
@@ -249,7 +301,7 @@ test("the guides' screenshots", async ({ browser }) => {
   await edit.getByLabel("Plays as").selectOption("Female");
   await shot(alex, "member-07-profile", { ring: edit.getByRole("button", { name: "Save" }) });
   await edit.getByRole("button", { name: "Save" }).click();
-  await expect(alex.getByText("Female", { exact: true })).toBeVisible();
+  await expect(alex.getByText("No gender yet")).toBeHidden();
 
   // ---- League manager: a league of their own.
   await jo.goto("/manage");
@@ -544,7 +596,458 @@ test("the guides' screenshots", async ({ browser }) => {
   await alex.goto(`/games/${gameOf(people.alex.name, chris).id}`);
   await shot(alex, "member-26-locked");
 
-  // ---- Member: a child on the same login.
+  // ---- Club manager: every league, and who runs each.
+  await morgan.goto("/manage");
+  await shot(morgan, "club-13-leagues", { ring: morgan.getByRole("link", { name: LEAGUE }) });
+  await morgan.goto(leaguePath);
+  const give = morgan.getByLabel("Give this league to");
+  await shot(morgan, "club-14-give", { top: card(morgan, /^Managers/), ring: give });
+
+  // Everyone from here on replies, asks and signs in through the API as themselves, each with a session of their own.
+  const sessions = new Map<string, Promise<string>>();
+  const tokenOf = (name: string) => {
+    const email = emailFor(name);
+    if (!sessions.has(email)) sessions.set(email, session(email));
+    return sessions.get(email)!;
+  };
+  const playerOf = async (name: string) =>
+    (await call<{ players: { id: string; name: string }[] }>(await tokenOf(name), "/players")).players.find(
+      (player) => player.name === name,
+    )!.id;
+
+  // More members, for the doubles league and the socials: the club's manager adds them, with a level each (#340).
+  for (const { name, level } of socialPlayers) {
+    const added = await call<{ playerId: string }>(admin, `/clubs/${club.id}/players`, "POST", { name, email: emailOf(name) });
+    await call(admin, `/clubs/${club.id}/members/${added.playerId}/level`, "PUT", { level });
+  }
+  const [hana, leo, ruth, sid, zoe] = socialPlayers.map((player) => player.name);
+
+  // ---- League manager: a doubles league, and people leaving it (#21, #323). Jo sets it up as on Winter Singles, which
+  // no guide shows twice: four teams in one Division, started.
+  const joToken = await tokenOf(people.jo.name);
+  const doubles = await call<{ id: string }>(joToken, `/clubs/${club.id}/leagues`, "POST", {
+    name: DOUBLES,
+    type: "DoublesMix",
+    structure: "Divisional",
+    startDate: starts,
+    endDate: ends,
+    stageLength: { count: 1, unit: "Months" },
+    stageRoll: "Manual",
+    scoreFormat: { gamesPerSet: 6, setsPerGame: 1, matchTiebreakDecider: false },
+    standingsMode: "Standard",
+    substitutesAllowed: true,
+  });
+  const doublesPath = `/manage/leagues/${doubles.id}`;
+  const teams = [
+    [people.alex.name, tom],
+    [priya, chris],
+    [nia, ben],
+    [ella, maya],
+  ];
+  for (const name of teams.flat()) await call(joToken, `/leagues/${doubles.id}/participants/${await playerOf(name)}`, "PUT");
+  for (const [first, second] of teams) {
+    await call(joToken, `/leagues/${doubles.id}/teams`, "POST", {
+      firstPlayerId: await playerOf(first),
+      secondPlayerId: await playerOf(second),
+    });
+  }
+  const proposal = await call<{ competitors: { teamId: string }[] }>(joToken, `/leagues/${doubles.id}/start`);
+  await call(joToken, `/leagues/${doubles.id}/start`, "POST", {
+    ladder: proposal.competitors.map((competitor) => competitor.teamId),
+    divisions: [proposal.competitors.length],
+    leftOut: [],
+    removed: [],
+  });
+  /** A team as the app names it, either way round: "Nia Brooks & Ben Whitfield". */
+  const teamOf = (name: string) => {
+    const pair = teams.find((team) => team.includes(name))!;
+    return `(${pair[0]} & ${pair[1]}|${pair[1]} & ${pair[0]})`;
+  };
+
+  // ---- Member: asking to leave a league, and taking it back (#21).
+  await alex.goto("/leagues");
+  const alexDoubles = alex.getByRole("region", { name: DOUBLES });
+  await alexDoubles.getByRole("button", { name: "Ask to leave", exact: true }).click();
+  const leaving = alex.getByRole("dialog", { name: `Leave ${DOUBLES}?` });
+  await shot(alex, "member-29-ask-to-leave", { ring: leaving.getByRole("button", { name: `Ask to leave ${DOUBLES}` }) });
+  await leaving.getByRole("button", { name: `Ask to leave ${DOUBLES}` }).click();
+  const takeBack = alexDoubles.getByRole("button", { name: `Take back the request to leave ${DOUBLES}` });
+  await expect(takeBack).toBeVisible();
+  await shot(alex, "member-30-asked-to-leave", { top: alexDoubles, ring: takeBack });
+  await takeBack.click();
+  await expect(alexDoubles.getByRole("button", { name: "Ask to leave", exact: true })).toBeVisible();
+
+  // Chris and Ben ask to leave it too, which no guide shows twice.
+  for (const name of [chris, ben]) {
+    await call(await tokenOf(name), `/leagues/${doubles.id}/withdrawals`, "POST", { playerId: await playerOf(name) });
+  }
+
+  // ---- League manager: who asks to leave, a team kept with a new partner, and a team withdrawn.
+  await jo.goto(doublesPath);
+  const asking = card(jo, "Asking to leave");
+  const requests = jo.getByRole("list", { name: "Requests to leave" }).getByRole("listitem");
+  await expect(requests).toHaveCount(2);
+  await shot(jo, "league-23-asking-to-leave", {
+    top: asking,
+    ring: [
+      requests.first().getByRole("button", { name: /^Accept / }),
+      requests.first().getByRole("button", { name: /^Decline/ }),
+      requests.first().getByRole("button", { name: "Keep the team, new partner" }),
+    ],
+  });
+  // Ben's team leaves: Nia and Ben keep their place until the close.
+  await requests
+    .filter({ hasText: ben })
+    .getByRole("button", { name: /^Accept / })
+    .click();
+  const accepting = jo.getByRole("dialog", { name: new RegExp(`^${teamOf(ben)} leaving\\?$`) });
+  await shot(jo, "league-24-accept", { ring: accepting.getByRole("button", { name: /^Accept: / }) });
+  await accepting.getByRole("button", { name: /^Accept: / }).click();
+  await expect(requests).toHaveCount(1);
+  // Chris's team stays, with Dana as Priya's new partner.
+  await requests.filter({ hasText: chris }).getByRole("button", { name: "Keep the team, new partner" }).click();
+  const keeping = jo.getByRole("dialog", { name: new RegExp(`^Change ${teamOf(chris)}'s partner\\?$`) });
+  await keeping.getByLabel("New partner", { exact: true }).selectOption({ label: people.dana.name });
+  await shot(jo, "league-25-keep-the-team", { ring: keeping.getByRole("button", { name: "Swap in the new partner" }) });
+  await keeping.getByRole("button", { name: "Swap in the new partner" }).click();
+  await expect(jo.getByRole("status").filter({ hasText: "Done! The new partner's in" })).toBeVisible();
+  // Withdrawing a team straight away, without being asked: Ella and Maya's, which Jo doesn't do in the end.
+  await jo
+    .getByRole("button", { name: new RegExp(`^Withdraw ${teamOf(ella)}$`) })
+    .first()
+    .click();
+  const withdrawing = jo.getByRole("dialog", { name: new RegExp(`^Withdraw ${teamOf(ella)}\\?$`) });
+  await shot(jo, "league-26-withdraw", { ring: withdrawing.getByRole("button", { name: "Withdraw from the league" }) });
+  await jo.keyboard.press("Escape");
+
+  // ---- League manager: Tom leaves at the close; Alex plays on until then, with subs when needed.
+  await jo.getByRole("button", { name: new RegExp(`^Partner: change ${teamOf(tom)}'s partner$`) }).click();
+  const partner = jo.getByRole("dialog", { name: new RegExp(`^Change ${teamOf(tom)}'s partner\\?$`) });
+  await partner.getByRole("radio", { name: tom }).check();
+  await partner.getByRole("radio", { name: /At the close/ }).check();
+  const atClose = partner.getByRole("button", { name: `Save: ${tom} leaves at the close` });
+  await shot(jo, "league-27-partner", { ring: atClose });
+  await atClose.click();
+  await expect(jo.getByRole("status").filter({ hasText: "They play on, with subs when they need them" })).toBeVisible();
+
+  // ---- Member: what Alex sees of it.
+  await alex.goto("/leagues");
+  await expect(alexDoubles).toContainText("Leaving at the close");
+  await shot(alex, "member-31-partner-leaving", { top: alexDoubles });
+
+  // ---- League manager: naming Alex's new partner, from To do.
+  await jo.goto(doublesPath);
+  const partnersLeaving = jo.getByRole("list", { name: "Partners leaving at the close" });
+  await shot(jo, "league-28-name-partner", {
+    top: card(jo, "To do before the Stage closes"),
+    ring: partnersLeaving.getByRole("button", { name: "Name the new partner" }),
+  });
+  await partnersLeaving.getByRole("button", { name: "Name the new partner" }).click();
+  const naming = jo.getByRole("dialog", { name: `Who takes ${tom}'s place?` });
+  await naming.getByLabel("New partner", { exact: true }).selectOption({ label: hana });
+  await shot(jo, "league-29-new-partner", { ring: naming.getByRole("button", { name: "Swap in the new partner" }) });
+  await naming.getByRole("button", { name: "Swap in the new partner" }).click();
+  await expect(jo.getByRole("status").filter({ hasText: "Done! The new partner's in" })).toBeVisible();
+
+  // ---- Club manager: the club's courts (#352). Three are listed already, added the same way.
+  for (const court of courts) await call(admin, `/clubs/${club.id}/courts`, "POST", court);
+  await morgan.goto("/manage");
+  await morgan.getByRole("button", { name: `Add a court to ${CLUB}` }).click();
+  const addingCourt = morgan.getByRole("dialog", { name: "Add a court", exact: true });
+  await addingCourt.getByLabel("Number").fill("4");
+  await addingCourt.getByLabel("Surface").selectOption("Acrylic");
+  await addingCourt.getByRole("checkbox", { name: /^Lights/ }).check();
+  await shot(morgan, "club-15-add-court", { ring: addingCourt.getByRole("button", { name: "Add the court" }) });
+  await addingCourt.getByRole("button", { name: "Add the court" }).click();
+  await expect(morgan.getByRole("status").filter({ hasText: "Got it! Court 4 is saved." })).toBeVisible();
+  const fourCourts = morgan.getByRole("region", { name: "Courts (4)", exact: true });
+  await shot(morgan, "club-16-courts", { top: fourCourts, ring: fourCourts.getByRole("button", { name: "Change Court 3" }) });
+
+  // ---- Club manager: a Social manager, and a member's level (#15, #340). Afresh, without the court's "Got it!".
+  await morgan.goto("/manage");
+  const niaRole = morgan.getByRole("button", { name: `Role for ${emailOf(nia)}` });
+  await niaRole.click();
+  const makeSocial = morgan.getByRole("dialog", { name: `Role for ${nia}` }).getByRole("button", { name: /^Make social manager/ });
+  await shot(morgan, "club-17-social-manager", { ring: makeSocial });
+  await makeSocial.click();
+  await expect(morgan.getByRole("list", { name: `Roles of ${emailOf(nia)}` })).toContainText("Social manager");
+  await morgan.getByRole("button", { name: `Level and rating for ${people.alex.name}` }).click();
+  const grading = morgan.getByRole("dialog", { name: `${people.alex.name}'s level and rating` });
+  await grading.getByLabel("Level").selectOption("3");
+  const saveLevel = grading.getByRole("button", { name: `Save ${people.alex.name}'s level and rating` });
+  await shot(morgan, "club-18-level", { ring: saveLevel });
+  await saveLevel.click();
+  await expect(morgan.getByRole("status").filter({ hasText: `${people.alex.name}'s level and rating are saved` })).toBeVisible();
+  // Jo runs socials too, which no guide shows twice.
+  await call(admin, `/clubs/${club.id}/social-managers/${await userId(people.jo.email)}`, "PUT");
+
+  // ---- Social manager: Nia creates Club Night, three days from now, on courts 1 to 3.
+  const niaPage = await newPage(browser);
+  await signIn(niaPage, emailOf(nia));
+  await niaPage.goto("/manage");
+  const newSocial = niaPage.getByRole("link", { name: "New social" }).first();
+  await shot(niaPage, "social-01-manage", { ring: newSocial });
+  await newSocial.click();
+  await expect(niaPage.getByRole("heading", { name: "New social", level: 1 })).toBeVisible();
+  await niaPage.getByLabel("Name", { exact: true }).fill(CLUB_NIGHT);
+  const clubNightDay = new Date(Date.now() + 3 * 86_400_000).toLocaleDateString("en-GB", { weekday: "long", timeZone: "Europe/London" });
+  await niaPage.getByLabel("Day", { exact: true }).selectOption(clubNightDay);
+  await niaPage.getByLabel("Starts", { exact: true }).fill("19:00");
+  await niaPage.getByLabel("Ends", { exact: true }).fill("21:00");
+  await niaPage.getByLabel("Round (minutes)", { exact: true }).fill("30");
+  await shot(niaPage, "social-02-new");
+  for (const court of courts) await niaPage.getByRole("checkbox", { name: courtLabel(court), exact: true }).check();
+  const picked = niaPage.getByRole("list", { name: "Picked, the top court first" });
+  await expect(picked.getByRole("listitem")).toHaveCount(courts.length);
+  await shot(niaPage, "social-03-courts", { top: niaPage.getByRole("group", { name: "Courts", exact: true }), ring: picked });
+  await niaPage.getByRole("group", { name: "Singles" }).getByText("Allowed", { exact: true }).click();
+  const createSocial = niaPage.getByRole("button", { name: "Create social" });
+  await shot(niaPage, "social-04-format", { top: niaPage.getByText("Who it's for", { exact: true }).first(), ring: createSocial });
+  await createSocial.click();
+  await expect(niaPage.getByRole("heading", { name: CLUB_NIGHT, level: 1 })).toBeVisible();
+  await expect(niaPage.getByRole("status").filter({ hasText: "is open for replies now" })).toBeVisible();
+  const clubNightId = /\/manage\/socials\/([0-9a-f-]+)/.exec(niaPage.url())![1];
+  const clubNightPath = `/manage/socials/${clubNightId}`;
+  const weekLinks = niaPage.getByRole("list", { name: "Weeks to come" }).getByRole("link");
+  const dateOf = async (link: Locator) => /\/weeks\/(\d{4}-\d{2}-\d{2})$/.exec((await link.getAttribute("href"))!)![1];
+  const night = await dateOf(weekLinks.first());
+  const nextWeek = await dateOf(weekLinks.nth(1));
+  await shot(niaPage, "social-05-created");
+  // She gives it to Jo too, to run beside her.
+  const giveSocial = niaPage.getByLabel("Give this social to");
+  await giveSocial.selectOption({ label: people.jo.name });
+  const giveThem = niaPage.getByRole("button", { name: "Give them the social" });
+  await shot(niaPage, "social-22-give", { top: card(niaPage, /^Managers/), ring: [giveSocial, giveThem] });
+  await giveThem.click();
+  await expect(niaPage.getByRole("list", { name: `Managers of ${CLUB_NIGHT}` })).toContainText(people.jo.name);
+
+  // River Night, played today on courts 1 and 2: up and down the river, by level, keeping scores, in three rounds of 20
+  // minutes. The club's manager creates it, which no guide shows, and gives it to Nia. Its list replies and is drawn
+  // before it starts, a few minutes from now; its scores come later in the story.
+  const clubCourts = (await call<{ courts: { id: string; number: number }[] }>(admin, `/clubs/${club.id}/courts`)).courts;
+  const courtId = (number: number) => clubCourts.find((court) => Number(court.number) === number)!.id;
+  const now = londonNow();
+  const riverStarts = Math.ceil((now.minutes + 6) / 5) * 5;
+  const river = await call<{ id: string; firstDate: string }>(admin, `/clubs/${club.id}/socials`, "POST", {
+    name: RIVER_NIGHT,
+    weekday: now.weekday,
+    startTime: hhmmOf(riverStarts),
+    endTime: hhmmOf(riverStarts + 60),
+    roundMinutes: 20,
+    courtIds: [courtId(1), courtId(2)],
+    format: "UpAndDownTheRiver",
+    riverStart: "ByLevel",
+    singles: "None",
+    minLevel: null,
+    maxLevel: null,
+    gender: null,
+    keepScores: true,
+  });
+  const reply = async (socialId: string, date: string, name: string, answer: "In" | "Maybe" | "Out", singles = false) =>
+    await call(await tokenOf(name), `/socials/${socialId}/sessions/${date}/replies/${await playerOf(name)}`, "PUT", {
+      answer,
+      happyToPlaySingles: singles,
+    });
+  for (const name of [people.alex.name, priya, tom, ella, chris, hana, leo, zoe]) await reply(river.id, river.firstDate, name, "In");
+  await call(admin, `/socials/${river.id}/sessions/${river.firstDate}/draw`, "PUT");
+  await call(admin, `/socials/${river.id}/managers/${await userId(emailOf(nia))}`, "PUT");
+
+  // ---- Member: Club Night's replies. Three are in already; Alex is fourth, which makes a court, and happy to play singles.
+  for (const name of [priya, tom, ella]) await reply(clubNightId, night, name, "In");
+  await alex.goto("/socials");
+  const clubNightCard = alex.getByRole("region", { name: CLUB_NIGHT });
+  const replyLink = clubNightCard.getByRole("link", { name: /^Reply: / });
+  await shot(alex, "member-32-socials", { top: clubNightCard, ring: replyLink });
+  await replyLink.click();
+  const alexReply = alex.getByRole("region", { name: people.alex.name });
+  await alexReply.getByText("Happy to play singles", { exact: true }).click();
+  await expect(alexReply.getByRole("checkbox")).toBeChecked();
+  const replyIn = alexReply.getByRole("button", { name: "In", exact: true });
+  await shot(alex, "member-33-reply", { top: card(alex, "Your reply"), ring: replyIn });
+  await replyIn.click();
+  await expect(alex.getByRole("status").filter({ hasText: `Got it! ${people.alex.name} is in.` })).toBeVisible();
+  await expect(alexReply).toContainText("You're playing");
+  await shot(alex, "member-34-in", { ring: alexReply.getByText("You're playing").first() });
+  // The rest reply: thirteen in for twelve places, so Dana waits; Sid's happy to play singles, and Maya's a maybe.
+  for (const name of [chris, hana, leo, ruth, sid, zoe, ben, people.jo.name, people.dana.name])
+    await reply(clubNightId, night, name, "In", name === sid);
+  await reply(clubNightId, night, maya, "Maybe");
+
+  // ---- Social manager: the week's page, and its list.
+  const onTheList = (name: string) =>
+    niaPage.getByRole("list", { name: "On the list" }).getByRole("button", { name: new RegExp(`^${name}, place \\d`) });
+  const listed = niaPage.getByRole("list", { name: "On the list" }).getByRole("listitem");
+  await niaPage.goto(`${clubNightPath}/weeks/${night}`);
+  await expect(listed).toHaveCount(13);
+  await shot(niaPage, "social-07-week", { ring: niaPage.getByRole("button", { name: "Change", exact: true }) });
+  // A guest comes along: on the list, at the end.
+  await niaPage.getByRole("button", { name: "Add a member or a guest" }).click();
+  const addToList = niaPage.getByRole("dialog", { name: "Add to the list" });
+  await addToList.getByLabel("A guest's name").fill(GUEST);
+  await addToList.getByLabel("Their rating (optional)").fill("3");
+  await shot(niaPage, "social-08-add", { ring: addToList.getByRole("button", { name: "Add the guest" }) });
+  await addToList.getByRole("button", { name: "Add the guest" }).click();
+  await expect(niaPage.getByRole("status").filter({ hasText: `${GUEST} is on the list, at the end` })).toBeVisible();
+  await expect(listed).toHaveCount(14);
+  // She moves the guest up to Jo's place, twelfth, by tapping one then the other: Lou plays, and Jo waits.
+  await onTheList(GUEST).click();
+  await expect(onTheList(GUEST)).toHaveAttribute("aria-pressed", "true");
+  await shot(niaPage, "social-09-sort", { top: onTheList(people.alex.name), ring: [onTheList(GUEST), onTheList(people.jo.name)] });
+  await onTheList(people.jo.name).click();
+  await expect(listed.nth(11)).toContainText(GUEST);
+  await expect(niaPage.getByRole("list", { name: "On the list" })).not.toHaveAttribute("aria-busy");
+  // Taking someone off: Nia looks, and leaves Dana on.
+  await niaPage.getByRole("button", { name: `Take off ${people.dana.name}`, exact: true }).click();
+  const takingOff = niaPage.getByRole("dialog", { name: `Take ${people.dana.name} off the list?` });
+  await shot(niaPage, "social-10-take-off", { ring: takingOff.getByRole("button", { name: "Take off the list" }) });
+  await niaPage.keyboard.press("Escape");
+
+  // ---- Social manager: the week after, opened early and changed for itself.
+  await niaPage.goto(`${clubNightPath}/weeks/${nextWeek}`);
+  await niaPage.getByRole("button", { name: "Change", exact: true }).click();
+  const openEarly = niaPage.getByRole("button", { name: "Open it early" });
+  await shot(niaPage, "social-11-change", { ring: openEarly });
+  await openEarly.click();
+  await expect(niaPage.getByRole("status").filter({ hasText: "This week is open for replies now" })).toBeVisible();
+  await niaPage.getByRole("button", { name: "Change", exact: true }).click();
+  await niaPage.getByRole("link", { name: "Change this week" }).click();
+  await expect(niaPage.getByRole("heading", { name: /^Change /, level: 1 })).toBeVisible();
+  await niaPage.getByLabel("How the games are drawn").selectOption("NeighbouringCourts");
+  await niaPage.getByLabel("Note for this week (optional)").fill("Neighbouring courts this week, for a change.");
+  const saveWeek = niaPage.getByRole("button", { name: "Save this week" });
+  await shot(niaPage, "social-12-this-week", { top: niaPage.getByLabel("How the games are drawn"), ring: saveWeek });
+  await saveWeek.click();
+  await expect(niaPage.getByRole("status").filter({ hasText: "This week's changes are saved" })).toBeVisible();
+
+  // ---- Social manager: Club Night's draw, a swap, and a place given to someone waiting.
+  await niaPage.goto(`${clubNightPath}/weeks/${night}`);
+  const makeDraw = niaPage.getByRole("button", { name: "Make the draw" });
+  await shot(niaPage, "social-13-make-draw", { top: card(niaPage, "The draw"), ring: makeDraw });
+  await makeDraw.click();
+  await expect(niaPage.getByRole("status").filter({ hasText: "The draw's made, and members can see their rounds now." })).toBeVisible();
+  await shot(niaPage, "social-14-draw", { top: card(niaPage, "The draw") });
+  const roundTwo = niaPage.getByRole("list", { name: "Round 2's courts" }).getByRole("button");
+  await roundTwo.nth(0).click();
+  await expect(roundTwo.nth(0)).toHaveAttribute("aria-pressed", "true");
+  await shot(niaPage, "social-15-swap", {
+    top: niaPage.getByRole("list", { name: "Round 2's courts" }),
+    ring: [roundTwo.nth(0), roundTwo.nth(2)],
+  });
+  await roundTwo.nth(2).click();
+  await expect(niaPage.getByRole("status").filter({ hasText: /swapped, in round 2\.$/ })).toBeVisible();
+  await expect(niaPage.locator("[aria-busy=true]")).toHaveCount(0);
+  // Jo, waiting, takes Zoe's place for the evening: tap Jo, then Zoe in any round.
+  const waitingJo = niaPage.getByRole("button", { name: `${people.jo.name}, not in the draw` });
+  await waitingJo.click();
+  const zoeInRound4 = niaPage.getByRole("button", { name: new RegExp(`^${zoe}, round 4, `) });
+  await shot(niaPage, "social-16-give-place", {
+    top: niaPage.getByRole("list", { name: "Round 4's courts" }),
+    ring: [waitingJo, zoeInRound4],
+  });
+  await zoeInRound4.click();
+  await expect(
+    niaPage.getByRole("status").filter({ hasText: `Done! ${people.jo.name} takes ${zoe}'s place, in every round.` }),
+  ).toBeVisible();
+  await expect(niaPage.locator("[aria-busy=true]")).toHaveCount(0);
+  // Tom can't come after all: the next one waiting, Zoe, takes his place in every round.
+  await reply(clubNightId, night, tom, "Out");
+
+  // ---- Club manager: court 3 closes for its lights to be fixed. Club Night plays without it, and its draw's out of date.
+  await morgan.goto("/manage");
+  await morgan.getByRole("button", { name: "Change Court 3" }).click();
+  const courtThree = morgan.getByRole("dialog", { name: "Court 3", exact: true });
+  await courtThree.getByRole("checkbox", { name: /^Closed/ }).check();
+  await shot(morgan, "club-19-close-court", { ring: courtThree.getByRole("button", { name: "Save Court 3" }) });
+  await courtThree.getByRole("button", { name: "Save Court 3" }).click();
+  await expect(morgan.getByRole("status").filter({ hasText: "Got it! Court 3 is saved." })).toBeVisible();
+  await shot(morgan, "club-20-closed", {
+    top: morgan.getByRole("region", { name: "Courts (4)", exact: true }),
+    ring: morgan.getByRole("button", { name: "Change Court 3" }),
+  });
+
+  // ---- Social manager: the week tells her, and she picks court 4 in its place.
+  await niaPage.goto(`${clubNightPath}/weeks/${night}`);
+  await expect(niaPage.getByRole("main")).toContainText("Court 3 is closed, so this week plays without it.");
+  await shot(niaPage, "social-17-court-closed", { ring: niaPage.getByRole("link", { name: "Pick another court" }) });
+  await shot(niaPage, "social-18-out-of-date", { top: card(niaPage, "The draw") });
+  await niaPage.getByRole("link", { name: "Pick another court" }).click();
+  const weekCourts = niaPage.getByRole("group", { name: "Courts", exact: true });
+  await weekCourts.getByRole("checkbox", { name: new RegExp(`^${courtLabel(courts[2])}`) }).uncheck();
+  await weekCourts.getByRole("checkbox", { name: "Court 4 · Acrylic · Lights", exact: true }).check();
+  await shot(niaPage, "social-19-pick-court", {
+    top: weekCourts,
+    ring: weekCourts.getByRole("list", { name: "Picked, the top court first" }),
+  });
+  await niaPage.getByRole("button", { name: "Save this week" }).click();
+  await expect(niaPage.getByRole("status").filter({ hasText: "This week's changes are saved" })).toBeVisible();
+  // Out of date still, the draw's made again from the list as it is now.
+  if (await niaPage.getByText("The draw's out of date").isVisible()) {
+    await niaPage.getByRole("button", { name: "Make the draw again" }).click();
+    await niaPage.getByRole("dialog", { name: "Make the draw again?" }).getByRole("button", { name: "Make it again" }).click();
+    await expect(niaPage.getByText("The draw's out of date")).toHaveCount(0);
+  }
+
+  // ---- Club manager: court 3 is open again.
+  await morgan.getByRole("button", { name: "Change Court 3" }).click();
+  await courtThree.getByRole("checkbox", { name: /^Closed/ }).uncheck();
+  await courtThree.getByRole("button", { name: "Save Court 3" }).click();
+  await expect(morgan.getByRole("status").filter({ hasText: "Got it! Court 3 is saved." })).toBeVisible();
+
+  // ---- Member: Alex's evening at Club Night, and the board.
+  await alex.goto(`/socials/${clubNightId}/weeks/${night}`);
+  await expect(alex.getByRole("list", { name: `${people.alex.name}'s night` }).getByRole("listitem")).toHaveCount(4);
+  await shot(alex, "member-35-night", { top: card(alex, "The draw") });
+  await shot(alex, "member-36-board", { top: alex.getByRole("table", { name: /^The board/ }) });
+
+  // ---- River Night: once it's under way, scores go in, and round 2 follows from round 1's.
+  const riverWeek = `/socials/${river.id}/sessions/${river.firstDate}`;
+  await expect
+    .poll(async () => (await call<{ status: string }>(admin, riverWeek)).status, { timeout: 1_200_000, intervals: [5_000] })
+    .toBe("Started");
+  await alex.goto(`/socials/${river.id}/weeks/${river.firstDate}`);
+  const putIn = alex.getByRole("button", { name: /^Put the score in, round 1, / });
+  await putIn.click();
+  const scoring = alex.getByRole("dialog", { name: /^Round 1 · / });
+  await scoring.getByRole("spinbutton").nth(0).fill("6");
+  await scoring.getByRole("spinbutton").nth(1).fill("4");
+  await shot(alex, "member-37-social-score", { ring: scoring.getByRole("button", { name: "Save the score" }) });
+  await scoring.getByRole("button", { name: "Save the score" }).click();
+  await expect(alex.getByRole("status").filter({ hasText: /^Got it! Round 1's score is in/ })).toBeVisible();
+  // The other court's score, from one of its players.
+  interface RiverWeek {
+    draw: {
+      rounds: {
+        round: number;
+        games: { id: string; side1: { name: string | null }[]; side2: { name: string | null }[]; score: object | null }[];
+      }[];
+    };
+  }
+  const roundOne = (await call<RiverWeek>(admin, riverWeek)).draw.rounds[0];
+  const other = roundOne.games.find((game) => game.score === null)!;
+  const scorer = other.side1[0].name!;
+  await call(await tokenOf(scorer), `${riverWeek}/games/${other.id}/score`, "PUT", { side1: 6, side2: 2 });
+  await alex.reload();
+  await expect(alex.getByRole("list", { name: `${people.alex.name}'s night` }).getByRole("listitem")).toHaveCount(2);
+  await shot(alex, "member-38-social-scored", { top: card(alex, "The draw") });
+
+  // ---- Social manager: the river, its scores, and adding a game played otherwise.
+  await niaPage.goto(`/manage/socials/${river.id}/weeks/${river.firstDate}`);
+  await expect(niaPage.getByRole("heading", { name: /^Round 2/ })).toBeVisible();
+  await shot(niaPage, "social-20-river", { top: card(niaPage, "The draw") });
+  await niaPage.getByRole("button", { name: "Add a game" }).click();
+  const addGame = niaPage.getByRole("dialog", { name: "Add a game" });
+  const oneSide = addGame.getByRole("group", { name: "One side" });
+  const otherSide = addGame.getByRole("group", { name: "The other side" });
+  await oneSide.getByLabel("First player").selectOption({ label: people.alex.name });
+  await oneSide.getByLabel("Partner").selectOption({ label: priya });
+  await oneSide.getByLabel("Games won").fill("6");
+  await otherSide.getByLabel("First player").selectOption({ label: hana });
+  await otherSide.getByLabel("Partner").selectOption({ label: leo });
+  await otherSide.getByLabel("Games won").fill("3");
+  await shot(niaPage, "social-21-add-game", { ring: addGame.getByRole("button", { name: "Add the game" }) });
+  await niaPage.keyboard.press("Escape");
+
+  // ---- Member: a child on the same login. Last, so the socials' pages answer for Alex alone.
   await alex.goto("/profiles");
   await alex.getByRole("button", { name: "Add another player" }).click();
   const child = alex.getByRole("dialog", { name: "Add a player" });
@@ -554,11 +1057,4 @@ test("the guides' screenshots", async ({ browser }) => {
   await expect(alex.getByRole("button", { name: "Edit Sam Carter" })).toBeVisible();
   await alex.getByRole("button", { name: /switch player/ }).click();
   await shot(alex, "member-28-switch", { ring: alex.getByRole("dialog", { name: "Play as" }).getByRole("button", { name: "Sam Carter" }) });
-
-  // ---- Club manager: every league, and who runs each.
-  await morgan.goto("/manage");
-  await shot(morgan, "club-13-leagues", { ring: morgan.getByRole("link", { name: LEAGUE }) });
-  await morgan.goto(leaguePath);
-  const give = morgan.getByLabel("Give this league to");
-  await shot(morgan, "club-14-give", { top: card(morgan, /^Managers/), ring: give });
 });

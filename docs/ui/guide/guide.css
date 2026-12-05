@@ -94,13 +94,15 @@ b { font-weight: 600; }
 .know dt { font-weight: 600; }
 .know dd { margin: 2px 0 0; color: var(--fg-muted); max-width: 70ch; }
 .cards { display: grid; gap: 18px; padding: 0; margin: 0; list-style: none; }
-@media (min-width: 820px) { .cards { grid-template-columns: repeat(3, 1fr); } }
+/* Four guides: two by two, then a row of four. */
+@media (min-width: 620px) { .cards { grid-template-columns: repeat(2, 1fr); } }
+@media (min-width: 1000px) { .cards { grid-template-columns: repeat(4, 1fr); } }
 .card { display: flex; flex-direction: column; gap: 12px; background: var(--surface); border: 1px solid var(--border); border-radius: 22px; padding: 20px; overflow: hidden; }
 .card h2 { font-size: 24px; }
 .card .peek { height: 250px; overflow: hidden; border-radius: 22px 22px 0 0; margin: auto auto -22px; width: min(250px, 100%); flex: none; border: 8px solid #1b1d19; border-bottom: 0; order: 9; }
 .card .peek img { display: block; width: 100%; height: auto; }
 .table-scroll { overflow-x: auto; }
-table { border-collapse: collapse; width: 100%; min-width: 560px; background: var(--surface); border: 1px solid var(--border); font-size: 16px; }
+table { border-collapse: collapse; width: 100%; min-width: 680px; background: var(--surface); border: 1px solid var(--border); font-size: 16px; }
 caption { text-align: left; font: 900 28px/1.1 var(--display); padding: 8px 0 14px; }
 th, td { text-align: left; padding: 11px 14px; border-bottom: 1px solid var(--border); vertical-align: top; }
 thead th { background: var(--surface-muted); }
