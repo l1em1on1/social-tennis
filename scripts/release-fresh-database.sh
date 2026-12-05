@@ -306,7 +306,13 @@ pause
 # ── 3 ─────────────────────────────────────────────────────────────────────
 stage "Check the new images are published"
 say "The deploy runs the newest images published from main. They must hold the reset."
-git fetch -q origin main
+# fetch_main — bring origin/main up to date, saying so when it can't.
+fetch_main() {
+  git fetch -q origin main && return 0
+  warn "Couldn't fetch main from origin: git's message is above."
+  return 1
+}
+fetch_main || exit 1
 # Main's first migration: the reset's InitialCreate once #354 has merged.
 INITIAL=$(migrations_at origin/main)
 INITIAL="${INITIAL%% *}"
@@ -317,14 +323,23 @@ fi
 RESET_SHA=$(git log -1 --format=%H origin/main -- "$MIGRATIONS_DIR/$INITIAL.cs")
 say "The reset on main: $(git log -1 --format='%h %s' "$RESET_SHA")"
 while true; do
+  # Each time round, so a commit merged since the last look is known here too.
+  if ! fetch_main; then
+    pause "Press Enter to try again"
+    continue
+  fi
   read -r PUBLISHED STATUS CONCLUSION < <(gh run list --workflow deploy.yml --branch main --event push --limit 1 \
     --json headSha,status,conclusion -q '.[0] | "\(.headSha) \(.status) \(.conclusion)"') || true
-  if [[ "${STATUS:-}" == completed && "${CONCLUSION:-}" == success ]] && git merge-base --is-ancestor "$RESET_SHA" "${PUBLISHED:-none}" 2>/dev/null; then
-    break
-  fi
   if [[ "${STATUS:-}" == completed && "${CONCLUSION:-}" != success ]]; then
     warn "The newest publish run, for ${PUBLISHED:0:7}, ended ${CONCLUSION:-unknown}: fix it before releasing."
     exit 1
+  fi
+  if [[ "${STATUS:-}" == completed ]]; then
+    if ! git cat-file -e "${PUBLISHED:-none}^{commit}" 2>/dev/null; then
+      warn "The newest publish run is for ${PUBLISHED:-no commit}, which main, just fetched, doesn't have: stopping."
+      exit 1
+    fi
+    git merge-base --is-ancestor "$RESET_SHA" "$PUBLISHED" && break
   fi
   say "The images for the reset aren't published yet (newest run: ${PUBLISHED:0:7}, ${STATUS:-none})."
   pause "Wait a few minutes, then press Enter to look again"
@@ -544,53 +559,77 @@ pause
 
 # ── 9 ─────────────────────────────────────────────────────────────────────
 stage "Check the release"
-note "Asking the app, the API's revisions and the database (a minute)…"
-WEB_HEALTH="000"
-for _ in $(seq 1 6); do
-  WEB_HEALTH=$(curl --silent --output /dev/null --write-out '%{http_code}' --max-time 30 "$APP_URL/health" || true)
-  [[ "$WEB_HEALTH" == 200 ]] && break
-  sleep 5
+# check_release — ask the app, the API's revisions and the database, print each check, and set
+# CHECKS_PASSED, HISTORY and TABLES. It changes nothing, so it can run again.
+check_release() {
+  note "Asking the app, the API's revisions and the database (a minute)…"
+  WEB_HEALTH="000"
+  for _ in $(seq 1 6); do
+    WEB_HEALTH=$(curl --silent --output /dev/null --write-out '%{http_code}' --max-time 30 "$APP_URL/health" || true)
+    [[ "$WEB_HEALTH" == 200 ]] && break
+    sleep 5
+  done
+  REVISIONS=$(toolbox "az rest --method get --url '$ARM$APP/revisions?$API_VERSION' --query 'value[?properties.active].[name, properties.runningState]' -o tsv" | tr '\t\n' ': ')
+  HISTORY=$(migrations 2>/dev/null || true)
+  TABLES=$(public_tables)
+  CHECKS_PASSED=true
+  if [[ "$HISTORY" == "$CODE_MIGRATIONS" ]]; then
+    say "✓ The API migrated the empty database: $HISTORY, and nothing else ($TABLES tables)."
+  elif [[ "$HISTORY" == *"$OLD_FIRST"* ]]; then
+    CHECKS_PASSED=false
+    warn "The database holds the OLD migrations: an old API started on it after it was emptied."
+    note "Don't sign in."
+  else
+    CHECKS_PASSED=false
+    warn "The database's migrations: '${HISTORY:-none}', not $CODE_MIGRATIONS. The API hasn't migrated it."
+  fi
+  if [[ -n "${REVISIONS// /}" ]]; then say "✓ The API's active revision: $REVISIONS"; else
+    CHECKS_PASSED=false
+    warn "No revision of the API is active: the deploy made no new one."
+    # Only read here: once the database is empty, this script starts no revision. It can't tell from here
+    # whether the latest is the old API, which would build the old schema on the empty database.
+    LATEST=$(toolbox "az rest --method get --url '$ARM$APP?$API_VERSION' --query '[properties.latestRevisionName, properties.template.containers[0].image]' -o tsv" | tr '\t\n' '  ')
+    note "The latest revision: $LATEST"
+    note "Don't start it by hand: it may be the old API."
+  fi
+  if [[ "$WEB_HEALTH" == 200 ]]; then say "✓ $APP_URL/health answers 200: web reaches the API."; else
+    CHECKS_PASSED=false
+    warn "$APP_URL/health answers $WEB_HEALTH, not 200."
+  fi
+}
+while true; do
+  check_release
+  $CHECKS_PASSED && break
+  # Migrated in full, so the API started and the data is right: what failed is the app answering, and a
+  # cold or slow start is the likely cause. Looking again changes nothing.
+  if [[ "$HISTORY" == "$CODE_MIGRATIONS" ]] && confirm "The database is migrated; only the app's checks failed. Look again?"; then
+    printf '\n'
+    continue
+  fi
+  # Not released: what's needed to go back stays on screen, and the script ends here, clearing nothing.
+  printf '\n'
+  warn "Not released. Send Claude this screen first. The deploy: ${RUN_URL:-GitHub → Actions → deploy, the newest run}."
+  if [[ "${HISTORY%% *}" == "$INITIAL" ]]; then
+    note "The database holds the new schema: the API migrated it, in part or in full. The commit before #354"
+    note "can't run on it (its first migration would find the tables there), so the way back starts with the data:"
+    note "  1. Restore $BACKUP"
+    note "     into a new Neon branch, and make that branch production (docs/runbooks/restore-database.md,"
+    note "     section B, then \"Switch the app over\")."
+    note "  2. That section's deploy is of ${ROLLBACK_SHA:-<the newest published commit before #354>} (image_tag),"
+    note "     with skip_backup ticked: its backup would dump the database without data, as the newest dump."
+    note "     Its API finds its own schema on the restored branch."
+  else
+    note "The way back, after that:"
+    note "  1. Actions → deploy → Run workflow, image_tag ${ROLLBACK_SHA:-<the newest published commit before #354>},"
+    note "     with skip_backup ticked: a backup of the emptied database would be the newest dump."
+    note "     Its API builds the old schema on the empty database, or finds it there."
+    note "  2. Restore $BACKUP"
+    note "     (docs/runbooks/restore-database.md, section B)."
+  fi
+  exit 1
 done
-REVISIONS=$(toolbox "az rest --method get --url '$ARM$APP/revisions?$API_VERSION' --query 'value[?properties.active].[name, properties.runningState]' -o tsv" | tr '\t\n' ': ')
-HISTORY=$(migrations 2>/dev/null || true)
-TABLES=$(public_tables)
-CHECKS_PASSED=true
-if [[ "$HISTORY" == "$CODE_MIGRATIONS" ]]; then
-  say "✓ The API migrated the empty database: $HISTORY, and nothing else ($TABLES tables)."
-elif [[ "$HISTORY" == *"$OLD_FIRST"* ]]; then
-  CHECKS_PASSED=false
-  warn "The database holds the OLD migrations: an old API started on it after it was emptied."
-  note "Don't sign in. Send Claude this screen."
-else
-  CHECKS_PASSED=false
-  warn "The database's migrations: '${HISTORY:-none}', not $CODE_MIGRATIONS. The API hasn't migrated it."
-fi
-if [[ -n "${REVISIONS// /}" ]]; then say "✓ The API's active revision: $REVISIONS"; else
-  CHECKS_PASSED=false
-  warn "No revision of the API is active: the deploy made no new one."
-  # Only read here: once the database is empty, this script starts no revision. It can't tell from here
-  # whether the latest is the old API, which would build the old schema on the empty database.
-  LATEST=$(toolbox "az rest --method get --url '$ARM$APP?$API_VERSION' --query '[properties.latestRevisionName, properties.template.containers[0].image]' -o tsv" | tr '\t\n' '  ')
-  note "The latest revision: $LATEST"
-  note "Don't start it by hand: it may be the old API."
-fi
-if [[ "$WEB_HEALTH" == 200 ]]; then say "✓ $APP_URL/health answers 200: web reaches the API."; else
-  CHECKS_PASSED=false
-  warn "$APP_URL/health answers $WEB_HEALTH, not 200."
-fi
 note "The API's /health/ready answers only inside Azure (internal ingress). Its checks are the ones"
 note "above: the API is up (it listens only once it has migrated), migrated, and Postgres answers."
-if ! $CHECKS_PASSED; then
-  warn "Not released yet. Send Claude this screen first. The way back, after that:"
-  note "  1. Actions → deploy → Run workflow, image_tag ${ROLLBACK_SHA:-<the newest published commit before #354>},"
-  note "     with skip_backup ticked: a backup of the emptied database would be the newest dump."
-  note "     Its API builds the old schema on the empty database."
-  note "  2. Restore $BACKUP"
-  note "     (docs/runbooks/restore-database.md, section B)."
-  pause "Press Enter to finish"
-  finish
-  exit 1
-fi
 pause
 
 # ── 10 ────────────────────────────────────────────────────────────────────
@@ -603,13 +642,13 @@ step "Manage → create the Club, then its courts."
 step "Turn on the Club's join link (Manage) when you're ready to invite members."
 pause "Press Enter once the Club exists"
 read -r USERS CLUBS < <(sql 'SELECT (SELECT count(*) FROM "Users"), (SELECT count(*) FROM "Clubs")')
-say "Production now: $USERS Users, $CLUBS Clubs."
 RECORD="Released #354 on an empty database, $RELEASE_DATE: backup $BACKUP; API stopped (${STOPPED:-already}); emptied at ${EMPTIED_AT}; deploy $DEPLOYED${RUN_URL:+ ($RUN_URL)}; migrations: $CODE_MIGRATIONS; $TABLES tables; web /health 200; then $USERS Users, $CLUBS Clubs."
+# ──────────────────────────────────────────────────────────────────────────
+
+# finish clears the screen, so the record comes after it and stays on screen to copy.
+finish
+say "Production now: $USERS Users, $CLUBS Clubs."
 say "The record, for #354:"
 printf '\n  %s\n\n' "$RECORD"
 note "Paste it in #354, or send it to Claude. In development: docker compose down -v, once, in"
 note "each checkout and worktree (README, \"Reset the database\"). This script's work is done."
-pause "Press Enter to finish"
-# ──────────────────────────────────────────────────────────────────────────
-
-finish
