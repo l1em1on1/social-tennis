@@ -45,8 +45,8 @@ export default async function PrivacyPage() {
       <Section title="What we hold">
         <ul className="list-disc pl-5">
           <li>
-            Your email address, which is how you sign in, when you last signed in, which clubs and leagues you manage, and whether
-            you&apos;re an Admin.
+            Your email address, which is how you sign in, when you last signed in, which clubs and leagues you manage, whether you&apos;re
+            an Admin, and whether you&apos;ve turned off emails about your games.
           </li>
           <li>
             For each of your players: name, gender, rating, and a level in each club. Your club&apos;s managers set the level and rating.
@@ -64,13 +64,13 @@ export default async function PrivacyPage() {
           <li>An email address a Manager pre-approves for a club, before that person has signed in.</li>
           <li>Each sign-in link, with the address it went to, until the nightly clean-up after it&apos;s used or expires.</li>
         </ul>
-        <p>A Manager may add a member by name and email before they have signed in. The sign-in email links to this notice.</p>
+        <p>A Manager may add a member by name and email before they have signed in. Every email we send links to this notice.</p>
       </Section>
 
       <Section title="Why">
         <p>
-          To run the leagues and socials you take part in. That is our legitimate interest, so we don&apos;t ask for consent, and we send
-          nothing but sign-in emails.
+          To run the leagues and socials you take part in. That is our legitimate interest, so we don&apos;t ask for consent. We send
+          sign-in emails, and emails about your games, such as when someone sets a game&apos;s date. You can turn those off in Profiles.
         </p>
       </Section>
 

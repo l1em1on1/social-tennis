@@ -167,6 +167,10 @@ public partial class ManagerAccessTests(ManagerAccessTests.Factory factory) : IC
         // Scores (#16, PR 7): whoever sees the Social, and the handler asks who's in the game, or runs it; a 403 otherwise.
         ["PUT /socials/{socialId}/sessions/{date}/games/{gameId}/score"] = Policies.SocialViewer,
         ["POST /socials/{socialId}/sessions/{date}/games"] = Policies.SocialViewer,
+
+        // Notifications (#22): the signed-in User's own switch, with no User in the path to be anyone else's.
+        ["GET /notifications/preference"] = SignedIn,
+        ["PUT /notifications/preference"] = SignedIn,
     };
 
     [Fact]

@@ -108,6 +108,40 @@ Mechanics worth knowing:
 - **Logs are JSON outside Development** (#115): one object per line from the built-in JSON console formatter, with scopes, so each line carries its `RequestPath` and `TraceId`. In Azure they land in Log Analytics (`ContainerAppConsoleLogs_CL`, the line in `Log_s`, 30-day retention), where the saved query "API errors" (`azurerm_log_analytics_saved_search.api_errors`) lists errors and crashes from the API and its jobs, with the request path and trace id read from the scopes when there are any. Rows without scopes (startup, jobs) and the runtime's plain-text "Unhandled exception" crash output are kept. `LoggingTests` signs in, uses the session and signs out with every category at Trace, and fails if the link's token or the session token appears in any line. The `Log` email provider writes the link on purpose and is never the production setting (#107).
 - **One clock.** `TimeProvider` is registered once and injected into handlers and the session scheme; nothing calls `DateTimeOffset.UtcNow` (ADR-0016). Tests can replace it to stand either side of a deadline.
 
+## Notifications
+
+Feature code tells Users what happened through one seam, and knows nothing of channels, providers, switches or delivery (#22, ADR-0040). Everything is in `api/src/SocialTennis.Api/Notifications/`, registered by `AddNotifications`; #360 plans the channels and the queue service beyond it.
+
+```mermaid
+sequenceDiagram
+    participant H as Handler (ArrangeGame)
+    participant N as INotifier
+    participant Q as INotificationQueue<br/>(InProcessNotificationQueue)
+    participant D as NotificationDispatcher<br/>(own scope, background)
+    participant P as Postgres
+    participant C as INotificationChannel<br/>(EmailChannel)
+    participant E as IEmailSender
+
+    H->>P: save the action, commit
+    H->>N: Raise(GameDateAgreed, audience: Players, raised by User)
+    N->>Q: Enqueue (returns at once, never throws)
+    H-->>H: 204 to the caller
+    Q->>D: one at a time, after the request
+    D->>D: Notifications:Enabled? (off: stop)
+    D->>P: Players → their Users, each once, not the one who raised it, none switched off
+    D->>C: DeliverAsync(notification, recipients), each channel in turn
+    C->>P: the Game's details (GameDateAgreedEmail)
+    C->>E: one email per User, with the calendar file attached
+    Note over D,C: a failure is logged; the other channels and Users still go
+```
+
+- **Raising.** A handler raises a typed record (`Notification`; the first is `GameDateAgreed`) with a `NotificationAudience`: the Players it concerns and the User who acted, after its transaction commits. `Notifier.Raise` hands it to the queue and returns; a queue that throws is logged, never the action's failure.
+- **The queue.** `InProcessNotificationQueue` is a bounded `Channel<T>` (1000) read by a `BackgroundService`, which resolves `NotificationDispatcher` in a new scope per notification. A full queue drops and logs. On a graceful stop it delivers what is left, within the host's shutdown timeout; a crash loses it. A scheduled job starts no hosted service, so jobs raise nothing yet. #360's queue replaces the two registrations.
+- **The dispatcher** is the one place that decides who hears: the global switch `Notifications:Enabled` (on in `appsettings.json`; `Notifications__Enabled=false` turns everything off), then the audience's Players' Users, each once, without the one who raised it, a Former player's (no User), or a User with `Users.NotificationsOff`. Both switches are read at delivery, so they stop what is queued too. Each channel's failure is logged and the rest go on.
+- **The email channel** (`EmailChannel`) writes each kind it carries and sends one email per User through `IEmailSender`, so the provider is the Email section's, as for sign-in links. Links go to the site of `Auth:VerifyUrlBase` (`/games/{id}`, `/profiles`, `/privacy`). An address the provider refuses is logged and the rest still go. `OutgoingEmail` carries attachments (`OutgoingAttachment`: name, media type, bytes): the Azure provider adds each as an `EmailAttachment`, and the `Log` provider names each with its type and size.
+- **A Game's Date agreed** (#22 event 4). `PUT /games/{gameId}/date` raises `GameDateAgreed` when a Date is set or moved (a new Date or start time), for the Game's other Players by the lineup (Substitutes in their regular's place, #11), not the Player who set it. Clearing it, re-saving it or changing only the Court raises nothing. `GameDateAgreedEmail` says who set it, the Sides as the Match screen names them, "Sat 12 Dec, 18:30 · 6 - astro", the League and Club, links to the Game and to Profiles, and attaches `game-YYYY-MM-DD.ics` (`text/calendar`). The file is `GameCalendarFile`, a port of the web's `lib/calendar.ts` with the route's summary and description, so a member who has both gets one event; `GameCalendarFileTests` holds whole files the web's function printed.
+- **Each User's switch** is `GET`/`PUT /notifications/preference` (`Features/Notifications/`, any signed-in User, about themselves: `{ on }`), stored as `Users.NotificationsOff` (false by default, so everyone is on). Profiles shows it as the Notifications card (`components/notification-switch.tsx`): a `role="switch"` button that flips at once (`useOptimistic`), saves through `setNotifications` in a transition with a Spinner while it goes, and says "Got it!" or "That didn't save". Two taps send two saves, one after the other (Next.js dispatches Server Actions one at a time per client).
+
 ## Web app shell
 
 The web UI is built on one foundation (ADR-0014), so feature tickets add screens, not plumbing.
@@ -188,7 +222,7 @@ The web UI is built on one foundation (ADR-0014), so feature tickets add screens
     - the days that suit everyone with their shared time ("Tue 24 Nov, 18:30–22:00", "Fri 27 Nov, any time"), or who hasn't said;
     - a form for the Date and start time, starting on the first shared day and its window's start, and the Court. A Date without a time is refused (`?refused=arrange-time`).
 
-    Everyone else reads "Agreed for Sat 12 Dec, 18:30 · 6 - astro" on the Game, the ladder and Home (`describeArrangement`; no time for a Game arranged before). Times show as `HH:mm` (`lib/times.ts`). Entering the score starts "Date played" at the agreed Date once it has come. **"Add to calendar"** (#9 part 3) is a route handler, `GET /games/{id}/calendar` (`app/(app)/games/[gameId]/calendar/route.ts`). For the Game's own Players and only once a Date is agreed (404 otherwise, uncached), it returns a calendar file (`lib/calendar.ts`, RFC 5545): one event at the start time (#276), an hour for one set and two for best of three, given in UTC from the Club's clock and `timeZone`, so no time zone has to be described; or, for a Game arranged before start times, an all-day event on the Date. It's named for the Sides, with the Court as its location. `e2e/calendar.spec.ts` checks the times as plain logic: GMT, summer time, another zone, best of three and all-day. The mock gives Alex default times and November's picked days, written out, in Summer Ladder (`GET /players/{id}/default-times` too), and Chris v Alex an agreed Date and start time with two shared days.
+    Everyone else reads "Agreed for Sat 12 Dec, 18:30 · 6 - astro" on the Game, the ladder and Home (`describeArrangement`; no time for a Game arranged before). Times show as `HH:mm` (`lib/times.ts`). Entering the score starts "Date played" at the agreed Date once it has come. **"Add to calendar"** (#9 part 3) is a route handler, `GET /games/{id}/calendar` (`app/(app)/games/[gameId]/calendar/route.ts`). For the Game's own Players and only once a Date is agreed (404 otherwise, uncached), it returns a calendar file (`lib/calendar.ts`, RFC 5545): one event at the start time (#276), an hour for one set and two for best of three, given in UTC from the Club's clock and `timeZone`, so no time zone has to be described; or, for a Game arranged before start times, an all-day event on the Date. It's named for the Sides, with the Court as its location. `e2e/calendar.spec.ts` checks the times as plain logic: GMT, summer time, another zone, best of three and all-day. The API makes the same file for the email its other Players get when the Date is agreed (`Notifications/GameCalendarFile.cs`, #22, below under Notifications): change one, change the other. The mock gives Alex default times and November's picked days, written out, in Summer Ladder (`GET /players/{id}/default-times` too), and Chris v Alex an agreed Date and start time with two shared days.
   - **Corrections and overrides** (#38 part 2, ADR-0018). A Player who played the Game corrects its Score while the Stage is open (`PUT /games/{gameId}/score`); a Manager overrides it, open or closed (`PUT /games/{gameId}/score/override`, the `LeagueManager` policy in the routing table). A Manager who plays in the Game corrects it as their Player while the Stage is open. Both send the `version` they started from: the Score's Postgres `xmin` (`IsRowVersion`, no column), and the UPDATE is conditioned on it, so an edit made from an older version is a 409 `score-changed` and nothing changes; the web app reopens the form with the Score as it is now. An edit that says what the Score already does changes and records nothing. Correcting or overriding a Game with no Score is a 409 `not-scored`: a Manager records one instead (`POST /games/{gameId}/score/record`, below).
   - **Settling** (#10 part 2). A Manager settles a Game nobody scored: records its Score (`POST /games/{gameId}/score/record`, the `LeagueManager` policy), which names no Player (`Scores.SubmittedById` empty, `SubmittedByUserId` the Manager; history kind `Recorded`), or marks it not played (`PUT /games/{gameId}/not-played`, `Games.VoidedAt`), which counts for nothing and takes no Score (409 `not-played`). Marking is undone with `DELETE` while the Stage is open. Every write to a Game's Score or played state takes the League's results lock (`GameScores.LockResultsAsync`, advisory class 1160005) and reads the Game after it, so closing the Stage (part 3) can serialise with them.
   - **What holds up the close.** The ladder carries `awaiting`: the Games with no Score that aren't marked not played, and the ties that decide who moves (`Standings.OpenTies`: first place below the top Division, last above the bottom; a Division where nothing was played is a tie of all its Teams). `heldUp` is the current Stage past its deadline and still open (`StageDates.DeadlinePassed`, ADR-0016). The ladder shows a "held up" banner naming what waits, for Players and Managers alike; the Manager's League page has a "To do" card with the same list (`components/games-to-settle.tsx`, also on the Close page: each Game's row opens its Match screen), and Home a banner above its cards (below).
@@ -317,7 +351,8 @@ Statuses that come from middleware rather than a handler are put into the docume
 │   │   │   ├── Users/          Users and the Admin role
 │   │   │   ├── Leagues/        League setup, Join Requests, participants, a Player's Leagues, starting, the ladder
 │   │   │   ├── Socials/        Social series and their weeks, replies, each week's list and its guests (#15)
-│   │   │   └── Games/          a League Game, entering its Score (#38), arranging it (#9) and its Substitutes (#11)
+│   │   │   ├── Games/          a League Game, entering its Score (#38), arranging it (#9) and its Substitutes (#11)
+│   │   │   └── Notifications/  the signed-in User's own notification switch (#22)
 │   │   │       └── Contracts/  one file per request/response record (each feature has one)
 │   │   ├── Contracts/          cross-feature contracts — PageInfo (ADR-0012), SetScore (a Score's Set on the Match screen and the ladder)
 │   │   ├── Validation/         FluentValidation filter + ValidatesBody<,>() (ADR-0011)
@@ -325,7 +360,8 @@ Statuses that come from middleware rather than a handler are put into the docume
 │   │   ├── Membership/         ClubAdmission: who is in a Club without asking, and its per-email lock
 │   │   ├── Roles/              AdminRoleRules: when Admin may be removed, and the role-change lock
 │   │   ├── Accounts/           AccountDeletion: deleting a User, for the Admin endpoint and the retention job (#116, #117)
-│   │   ├── Email/              IEmailSender seam, its providers (log, Azure Communication Services), options
+│   │   ├── Email/              IEmailSender seam (attachments too), its providers (log, Azure Communication Services), options
+│   │   ├── Notifications/      INotifier for features, the queue and its background service, the dispatcher, channels (email), GameDateAgreed and its email and calendar file (ADR-0040)
 │   │   ├── Access/             ManagerAccess, the rule for what a manager may do, and the policies that ask it; a refusal as 403 or 404 (#110); who runs a League (#220)
 │   │   ├── OpenApi/            document transformers (401 on non-anonymous operations, 403 and 404 on those with a policy)
 │   │   └── Migrations/         EF Core migrations
@@ -456,7 +492,7 @@ flowchart LR
     K -->|"managed identity"| S
     G -.->|"image pull"| W & A & J
     W & A & J -.->|"logs"| L
-    A -->|"sign-in emails"| M
+    A -->|"sign-in and notification emails"| M
     M -.->|"verified against"| C
 ```
 
@@ -555,6 +591,8 @@ New migrations are generated in-container — see the [README](../README.md) for
 The default seam, per the spec's Testing Decisions (issue #1): integration tests drive the API **over its HTTP boundary against a real Postgres** — no mocked repositories, no in-memory provider. Anything touching the database is tested this way.
 
 ADR-0010 adds one narrow exception rather than a second general seam. Because endpoint handlers and request validators are directly callable, pure logic **with no `DbContext`** may be unit-tested in `SocialTennis.Api.UnitTests`. That project references no test host, so the boundary is structural: if a test needs the database, it cannot live there. For validators the boundary is stronger still — ADR-0011's `new()` constraint means a validator cannot take a `DbContext` even in principle.
+
+Notifications are off on every test host (`AuthTestFactory` sets `Notifications:Enabled=false`), so no notification email lands among the sign-in emails the tests read. `NotificationsTests` turns them on, each test on a host of its own: it acts over HTTP, then stops the host, which delivers whatever is still queued (ADR-0040), and only then looks at what was delivered. Most of its tests put a recording or failing `INotificationChannel` in place of email through DI alone; one keeps the real email channel and reads the email, and its calendar file, from the capturing sender.
 
 A migration that changes data is tested on a database of its own, taken to the migration before it and back up (`MigrationDatabase`, used by `ClubRolesMigrationTests`, `StandingsModeMigrationTests`, `SubstitutesMigrationTests` and `LeagueManagerRolesMigrationTests`): the shared test database is only ever at the latest. Test classes run in parallel on it, so SQL that updates every matching row there changes other tests' data mid-run: the `StandingsMode` migration's, replayed there, made Bonus points Leagues Standard (#284).
 

@@ -41,6 +41,26 @@ test("a first sign-in asks for a name; name and gender are edited in Profiles, a
   await expect(details).toBeVisible();
 });
 
+test("emails about your games are on until you turn them off on Profiles, and stay as you leave them (#22)", async ({ page }, testInfo) => {
+  await logIn(page, testInfo, personaEmail(testInfo, "player"));
+  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Profiles" }).click();
+  const emails = page.getByRole("switch", { name: "Email me about my games" });
+  await expect(emails).toBeChecked();
+
+  await emails.click();
+  await expect(page.getByText("Got it! No more emails about your games.")).toBeVisible();
+  await expect(emails).not.toBeChecked();
+  await expect(emails).toHaveAccessibleDescription("We won't email you about your games. Sign-in links still come.");
+  await expectNoSeriousA11yViolations(page);
+  await page.reload();
+  await expect(emails).not.toBeChecked();
+
+  await emails.click();
+  await expect(page.getByText("Got it! We'll email you about your games.")).toBeVisible();
+  await page.reload();
+  await expect(emails).toBeChecked();
+});
+
 test("a name of only spaces is refused with a message", async ({ page }, testInfo) => {
   await logIn(page, testInfo, personaEmail(testInfo, "player"));
   await page.getByLabel("Your name").fill("   ");

@@ -1,0 +1,25 @@
+namespace SocialTennis.Api.Notifications;
+
+/// <summary>
+/// Something that happened that Users should hear about (CONTEXT.md, Notification; ADR-0040): one record per kind,
+/// such as <see cref="GameDateAgreed"/>, holding the facts of the event. Feature code raises it through
+/// <see cref="INotifier"/>; each <see cref="INotificationChannel"/> turns it into its own message.
+/// </summary>
+/// <remarks>
+/// It says what happened, never how to say it: no wording, no address, no channel. A new kind is a record here and a
+/// case in each channel that carries it.
+/// </remarks>
+public abstract record Notification;
+
+/// <summary>
+/// Who a <see cref="Notification"/> is for: the Users holding these Players (CONTEXT.md, User and Player), each
+/// once, however many of the Players they hold. A Former player, held by nobody, is told nothing.
+/// </summary>
+/// <param name="PlayerIds">The Players it concerns.</param>
+/// <param name="RaisedBy">The User whose action raised it, who is never told: they know already.</param>
+public sealed record NotificationAudience(IReadOnlyList<Guid> PlayerIds, Guid? RaisedBy)
+{
+    /// <summary>The Users holding these Players, but the one who raised it.</summary>
+    public static NotificationAudience HoldersOf(IEnumerable<Guid> playerIds, Guid? raisedBy) =>
+        new([.. playerIds.Distinct()], raisedBy);
+}

@@ -14,10 +14,12 @@ using SocialTennis.Api.Features.Auth;
 using SocialTennis.Api.Features.Clubs;
 using SocialTennis.Api.Features.Games;
 using SocialTennis.Api.Features.Leagues;
+using SocialTennis.Api.Features.Notifications;
 using SocialTennis.Api.Features.Players;
 using SocialTennis.Api.Features.Socials;
 using SocialTennis.Api.Features.Users;
 using SocialTennis.Api.Jobs;
+using SocialTennis.Api.Notifications;
 using SocialTennis.Api.OpenApi;
 
 // `healthcheck`: probe the running API and exit, for compose's HEALTHCHECK in
@@ -75,6 +77,9 @@ builder.Services.Configure<AuthOptions>(builder.Configuration.GetSection(AuthOpt
 // dev, a mail provider in production) is decided by the Email section alone.
 builder.Services.AddEmail(builder.Configuration);
 builder.Services.AddScoped<IMagicLinkSender, EmailMagicLinkSender>();
+// Notifications (#22, ADR-0040): features raise them, a queue carries them, and
+// channels (email, through the same IEmailSender) deliver them after the action.
+builder.Services.AddNotifications(builder.Configuration);
 builder.Services
     .AddAuthentication(SessionTokenAuthenticationHandler.SchemeName)
     .AddScheme<AuthenticationSchemeOptions, SessionTokenAuthenticationHandler>(
@@ -197,6 +202,7 @@ app.MapUsersEndpoints();
 app.MapLeaguesEndpoints();
 app.MapGamesEndpoints();
 app.MapSocialsEndpoints();
+app.MapNotificationsEndpoints();
 
 await app.RunAsync();
 return 0;

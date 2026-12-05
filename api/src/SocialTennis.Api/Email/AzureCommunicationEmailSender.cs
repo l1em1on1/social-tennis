@@ -17,6 +17,13 @@ public class AzureCommunicationEmailSender(
             recipientAddress: email.To,
             content: new EmailContent(email.Subject) { PlainText = email.PlainText, Html = email.Html });
 
+        // Each file goes as an EmailAttachment: its name, media type and bytes (the SDK's
+        // "Send email with attachment" sample). Azure refuses a type it doesn't take.
+        foreach (var attachment in email.Attachments ?? [])
+        {
+            message.Attachments.Add(new EmailAttachment(attachment.Name, attachment.ContentType, new BinaryData(attachment.Content)));
+        }
+
         try
         {
             // Started, not Completed: return once the service has accepted the
