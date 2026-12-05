@@ -35,7 +35,6 @@ public static class GetClubSocials
             .ToLookup(r => r.SocialId);
         var runs = (await access.SocialsRunIn(user, clubId).Select(s => s.Id).ToListAsync(cancellationToken)).ToHashSet();
         var courts = await SocialSchedule.CourtsAsync(db, clubId, cancellationToken);
-        var disabledAt = SocialWeeks.DisabledAt(courts.Values);
         var now = clock.GetUtcNow();
 
         var list = socials
@@ -47,7 +46,7 @@ public static class GetClubSocials
             .ThenBy(s => s.Id)
             .Select(s =>
             {
-                var next = new SocialWeeks(s, rows[s.Id], timeZone, disabledAt).Next(now);
+                var next = new SocialWeeks(s, rows[s.Id], timeZone, courts).Next(now);
                 return new ClubSocial(
                     s.Id,
                     s.Name,

@@ -29,6 +29,13 @@ public class SocialSession
     /// <summary>Its own courts, picked from the Club's, the top court first (#352), where they differ from the Social's.</summary>
     public List<Guid>? CourtIds { get; set; }
 
+    /// <summary>
+    /// Courts it picks that it was played without (#352): closed before it started, and opened again since. Opening a
+    /// court changes nothing about a week under way or played, so it still plays without them; its picks stay as they
+    /// were, so it isn't made a week of its own (<see cref="SocialWeeks.KeepCourts"/>).
+    /// </summary>
+    public List<Guid>? PlayedWithout { get; set; }
+
     /// <summary>Its own format, with <see cref="RiverStart"/> when it's up and down the river.</summary>
     public SocialFormat? Format { get; set; }
 

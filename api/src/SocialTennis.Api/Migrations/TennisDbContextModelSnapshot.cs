@@ -1138,6 +1138,9 @@ namespace SocialTennis.Api.Migrations
                     b.Property<DateTimeOffset?>("OpenedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.PrimitiveCollection<List<Guid>>("PlayedWithout")
+                        .HasColumnType("uuid[]");
+
                     b.Property<int?>("RiverStart")
                         .HasColumnType("integer");
 

@@ -17,7 +17,8 @@ namespace SocialTennis.Api.Features.Clubs;
 /// <item><b>Disabled,</b> it can't be picked, and Socials' weeks still to start play without it; those that picked it keep
 /// it, so it comes back. A week under way or played keeps it (<see cref="SocialWeeks"/>).</item>
 /// <item><b>Enabled again,</b> it comes back to the weeks still to start. Those that started while it was disabled are
-/// given the courts they were played on first (<see cref="SocialWeeks.KeepCourts"/>), under each Social's lock.</item>
+/// still played without it (<see cref="SocialWeeks.KeepCourts"/>).</item>
+/// <item>Either way, under the lock of each Social that picks it, and at the time once they're all held.</item>
 /// </list>
 /// </remarks>
 public static class UpdateClubCourt
@@ -48,10 +49,19 @@ public static class UpdateClubCourt
             return AddClubCourt.NumberTaken(request.Number);
         }
 
+        var enabling = court.DisabledAt is not null && !request.Disabled;
+        var socialIds = enabling || (court.DisabledAt is null && request.Disabled)
+            ? await LockSocialsAsync(db, clubId, courtId, cancellationToken)
+            : [];
+        // Read once every lock is held, so a week that started while this waited is one that has started.
         var now = clock.GetUtcNow();
-        if (court.DisabledAt is not null && !request.Disabled)
+        if (enabling)
         {
-            await KeepCourtsAsync(db, clubId, courtId, now, cancellationToken);
+            foreach (var socialId in socialIds)
+            {
+                var schedule = (await SocialSchedule.LoadAsync(db, socialId, cancellationToken))!;
+                db.SocialSessions.AddRange(schedule.Weeks.KeepCourts(now, courtId));
+            }
         }
 
         court.Number = request.Number;
@@ -73,11 +83,12 @@ public static class UpdateClubCourt
     }
 
     /// <summary>
-    /// Before a court is enabled again: each Social that picks it, or has a week that does, keeps the courts its weeks
-    /// started while it was disabled were played on. Each Social's lock is taken in id order, so two of these can't
-    /// wait on each other.
+    /// Before a court is disabled, or enabled again: the lock of each Social that picks it, or has a week that does, as
+    /// any change to its weeks takes it, so a draw or a change made meanwhile waits and then sees the court as it is now.
+    /// Taken in id order, so two of these can't wait on each other.
     /// </summary>
-    private static async Task KeepCourtsAsync(TennisDbContext db, Guid clubId, Guid courtId, DateTimeOffset now, CancellationToken cancellationToken)
+    /// <returns>Those Socials' ids.</returns>
+    private static async Task<List<Guid>> LockSocialsAsync(TennisDbContext db, Guid clubId, Guid courtId, CancellationToken cancellationToken)
     {
         var socialIds = await db.Socials
             .Where(s => s.ClubId == clubId
@@ -89,8 +100,8 @@ public static class UpdateClubCourt
         foreach (var socialId in socialIds)
         {
             await SocialSchedule.TakeLockAsync(db, socialId, cancellationToken);
-            var schedule = (await SocialSchedule.LoadAsync(db, socialId, cancellationToken))!;
-            db.SocialSessions.AddRange(schedule.Weeks.KeepCourts(now, courtId));
         }
+
+        return socialIds;
     }
 }

@@ -22,5 +22,5 @@ public record SocialCourt(Guid Id, int Number, CourtSurface Surface, bool Lights
 
     /// <summary>A week's courts, as it picks them, each closed if the week plays without it.</summary>
     internal static IReadOnlyList<SocialCourt> OfWeek(SocialWeek week, IReadOnlyDictionary<Guid, Court> courts) =>
-        Of(week.Settings.Courts.Ids, courts, c => week.Closed.Contains(c.Id));
+        Of(week.Picks, courts, c => week.Closed.Contains(c.Id));
 }

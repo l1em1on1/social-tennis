@@ -1,5 +1,8 @@
 using System.Net;
 using System.Net.Http.Json;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using SocialTennis.Api.Data;
 using SocialTennis.Api.Domain;
 using SocialTennis.Api.Features.Clubs.Contracts;
 using SocialTennis.Api.Features.Socials.Contracts;
@@ -40,6 +43,38 @@ public partial class SocialsTests
     {
         var week = await SessionAsync(client, socialId, date);
         return $"{string.Join(' ', PlayedOn(week))} | {string.Join(' ', ClosedIn(week))}";
+    }
+
+    /// <summary>A week's courts, as <see cref="CourtsOfWeekAsync"/> says them, and whether it's a week of its own.</summary>
+    private static async Task<(string Courts, bool Changed)> CourtsAndChangedAsync(HttpClient client, Guid socialId, DateOnly date) =>
+        (await CourtsOfWeekAsync(client, socialId, date), (await SessionAsync(client, socialId, date)).Changed);
+
+    /// <summary>
+    /// A court's change made while something else holds the Social's lock, as a draw or a change to its weeks does (#352
+    /// review): the change waits for it, and <paramref name="meanwhile"/> happens before it's let go.
+    /// </summary>
+    private async Task<HttpResponseMessage> WhileSocialLockedAsync(Guid socialId, Func<Task<HttpResponseMessage>> change, Action meanwhile)
+    {
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<TennisDbContext>();
+        await using var holding = await db.Database.BeginTransactionAsync();
+        await db.Database.ExecuteSqlAsync($"SELECT pg_advisory_xact_lock(1160007, hashtext({socialId.ToString()}))");
+        var changing = change();
+        await Task.Delay(500);
+        Assert.False(changing.IsCompleted, "The court's change didn't wait for the Social's lock.");
+        meanwhile();
+        await holding.CommitAsync();
+        return await changing;
+    }
+
+    private async Task<HttpResponseMessage> SetDisabledWhileSocialLockedAsync(
+        HttpClient manager, Guid clubId, Guid socialId, int number, bool disabled, Action meanwhile)
+    {
+        var court = (await CourtsOfAsync(manager, clubId)).Single(c => c.Number == number);
+        return await WhileSocialLockedAsync(
+            socialId,
+            () => ChangeCourtAsync(manager, clubId, court.Id, court.Number, court.Surface.ToString(), court.Lights, disabled),
+            meanwhile);
     }
 
     [Fact]
@@ -249,6 +284,83 @@ public partial class SocialsTests
         Assert.Equal("1 3 | ", await CourtsOfWeekAsync(manager, socialId, Today));
         Assert.Equal("1 2 | ", await CourtsOfWeekAsync(manager, socialId, Week(1)));
         Assert.Equal("1 2 3 | ", await CourtsOfWeekAsync(manager, socialId, Week(2)));
+    }
+
+    [Fact]
+    public async Task Enabling_a_court_again_changes_nothing_else_about_a_week_played_without_it()
+    {
+        // Courts 2 and 3 close before tonight, which is played on court 1 alone.
+        var (clubId, manager, socialId, _) = await DrawingAsync("ABCD");
+        factory.Clock.Now = London(Today, 18, 0);
+        await SetDisabledAsync(manager, clubId, 2, disabled: true);
+        await SetDisabledAsync(manager, clubId, 3, disabled: true);
+        factory.Clock.Now = London(Today, 21, 30);
+        Assert.Equal("1 | 2 3", await CourtsOfWeekAsync(manager, socialId, Today));
+
+        // Court 2 opens again: tonight was played without it, and court 3 is still closed for it. Nobody changed tonight.
+        await SetDisabledAsync(manager, clubId, 2, disabled: false);
+        Assert.Equal(("1 | 3", false), await CourtsAndChangedAsync(manager, socialId, Today));
+        await SetDisabledAsync(manager, clubId, 3, disabled: false);
+        Assert.Equal(("1 | ", false), await CourtsAndChangedAsync(manager, socialId, Today));
+        Assert.Equal("1 2 3 | ", await CourtsOfWeekAsync(manager, socialId, Week(1)));
+
+        // A change to the Social since leaves it as it was played.
+        (await UpdateAsync(manager, socialId, With(Settings(), ("courts", 2)))).EnsureSuccessStatusCode();
+        Assert.Equal("1 | ", await CourtsOfWeekAsync(manager, socialId, Today));
+        Assert.Equal("1 2 | ", await CourtsOfWeekAsync(manager, socialId, Week(1)));
+    }
+
+    [Fact]
+    public async Task A_week_that_starts_while_its_court_waits_to_be_enabled_is_played_without_it()
+    {
+        var (clubId, manager, socialId, _) = await DrawingAsync("ABCD");
+        factory.Clock.Now = London(Today, 18, 0);
+        await SetDisabledAsync(manager, clubId, 2, disabled: true);
+
+        // Enabled at 18:59, while a change to the Social holds its lock until tonight has started.
+        factory.Clock.Now = London(Today, 18, 59);
+        var enabled = await SetDisabledWhileSocialLockedAsync(manager, clubId, socialId, 2, disabled: false, () => factory.Clock.Now = London(Today, 19, 0));
+
+        Assert.Equal(HttpStatusCode.NoContent, enabled.StatusCode);
+        Assert.Equal("1 3 | ", await CourtsOfWeekAsync(manager, socialId, Today));
+        Assert.Equal("1 2 3 | ", await CourtsOfWeekAsync(manager, socialId, Week(1)));
+    }
+
+    [Fact]
+    public async Task Disabling_a_court_waits_for_a_change_to_a_Social_that_picks_it()
+    {
+        // Twelve on courts 1, 2 and 3: a draw made while court 3 closes is made on the courts as they are once it has.
+        var (clubId, manager, socialId, _) = await DrawingAsync("ABCDEFGHIJKL");
+        var disabled = await SetDisabledWhileSocialLockedAsync(manager, clubId, socialId, 3, disabled: true, () => { });
+        Assert.Equal(HttpStatusCode.NoContent, disabled.StatusCode);
+
+        await MadeDrawAsync(manager, socialId, Today);
+        var tonight = await SessionAsync(manager, socialId, Today);
+        Assert.Equal("1 2 | 3", await CourtsOfWeekAsync(manager, socialId, Today));
+        Assert.Equal((false, 2), (tonight.Draw!.OutOfDate, tonight.Draw.DoublesCourts));
+    }
+
+    [Fact]
+    public async Task A_picked_id_that_isnt_one_of_the_Clubs_courts_is_left_out_of_the_week_and_its_draw()
+    {
+        // Eight on courts 1 and 2, and an id first among the Social's picks that is none of the Club's courts, as no
+        // request could pick: a court the week doesn't count, nor draw on.
+        var (_, manager, socialId, _) = await DrawingAsync("ABCDEFGH", "", ("courts", 2));
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<TennisDbContext>();
+            await db.Database.ExecuteSqlAsync(
+                $"""UPDATE "Socials" SET "CourtIds" = array_prepend({Guid.NewGuid()}, "CourtIds") WHERE "Id" = {socialId}""");
+        }
+
+        await MadeDrawAsync(manager, socialId, Today);
+        var week = await SessionAsync(manager, socialId, Today);
+        Assert.Equal("1 2 | ", await CourtsOfWeekAsync(manager, socialId, Today));
+        Assert.Equal((8, 2), (week.List.Playing.Count, week.List.DoublesCourts));
+        Assert.Equal([1, 2], week.Draw!.Rounds[0].Games.Select(g => g.CourtNumber!.Value));
+        Assert.False(week.Draw.OutOfDate);
+        var social = await SocialAsync(manager, socialId);
+        Assert.Equal([1, 2], Numbers(social.Courts));
     }
 
     [Fact]

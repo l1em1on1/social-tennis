@@ -77,7 +77,7 @@ internal sealed record SocialSchedule(Social Social, SocialWeeks Weeks, IReadOnl
         var sessions = tracked ? db.SocialSessions : db.SocialSessions.AsNoTracking();
         var rows = await sessions.Where(r => r.SocialId == socialId).ToListAsync(cancellationToken);
         var courts = await CourtsAsync(db, social.ClubId, cancellationToken);
-        return new SocialSchedule(social, new SocialWeeks(social, rows, social.Club.TimeZone, SocialWeeks.DisabledAt(courts.Values)), courts);
+        return new SocialSchedule(social, new SocialWeeks(social, rows, social.Club.TimeZone, courts), courts);
     }
 
     /// <summary>A Club's courts by id (#352), untracked: what its Socials pick from, and show.</summary>
