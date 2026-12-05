@@ -77,3 +77,15 @@ Tap targets stay 44px at every width. A left sidebar was the other option; a top
 - **The line between two Divisions keeps its arrows.** It's a Division's size, not a Team, so sorting doesn't move it. *Considered:* a line dragged as a row of its own (rules of its own: it can't pass another line or leave a Division under 2, and what a tap on it means), and letting a Team dropped across a line change the sizes (swapping two Teams across a line would then take two moves and a fix to the line).
 - **Closing a Stage keeps its ▲ ▼** (`StageCloseForm`). They order the Teams of a tie, usually two, and nothing there drags: one tap swaps a pair, where tap to move takes two.
 
+
+**Amended (2026-12-05): e2e arranges through the API, as the persona who would have (#291).** Fifteen of `leagues.spec.ts`'s 21 tests built their starting League by clicking through Manage, Start and Score entry, the screens other tests are about, so a label changed on one screen rewrote tests of another. The owner agreed (2026-11-29) that a test's preconditions are arranged through the real API, as the persona who would have arranged them, and that each screen is clicked by its own tests.
+
+- **States, by name.** `e2e/support/scenarios.ts` makes a League not yet started, or a started one, with a few knobs, and returns it with its Manager and Players as personas, its Teams, its Games and its dates. A test then clicks only through the behaviour it asserts.
+- **As the League's own Manager.** A new User, signed in through the API and made a manager of the suite's Club by the suite's Admin, creates and runs the League, so who created it, who runs it and "recorded by a manager" are what the clicks would have made. The Admin only grants the role.
+- **Becoming a persona** plants the session cookie (`st_session`, holding an API session) in the test's browser, and only for someone the test asks to be. Signing in through the login screen stays for the tests about signing in.
+- **One helper still knows the sign-in table:** the API sign-in takes its link from `takeNewestMagicLink`, as the login form's does (2026-11-20, above).
+- **One typed client.** Everything e2e sends the API goes through `openapi-fetch` on the generated `paths`, as the app's own calls do, so a route or a body the API no longer has fails `tsc` (run in the e2e CI job). It replaced three hand-written, untyped callers.
+- **Dates from today,** returned to the test: a started League began before today, so a Score can be dated, and its Stage ends well after.
+- **Kept clicking:** creating and setting up a League, the Start screen, and one golden path from a Player's first Score, through a correction, to the close.
+
+*Considered:* a seeding endpoint for tests, which the app doesn't have and, being the same app in every environment (ADR-0033), mustn't; and writing the rows to the database, which skips the API's rules and ties the tests to its tables. *Not done:* sharing scenarios with the API's integration tests (the two suites use the same names for the same states), and a test clock.

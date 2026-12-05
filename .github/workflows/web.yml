@@ -5,7 +5,8 @@
 #           holds no mock code (ADR-0033), and a scan that fails on a fixable
 #           critical vulnerability (#114).
 #   e2e   — Playwright: what the app does against the real stack, and each
-#           screen against the mock's fixed data (ADR-0014, #234). It keeps the
+#           screen against the mock's fixed data (ADR-0014, #234), after
+#           `tsc` over the specs and their typed API client (#291). It keeps the
 #           screens' DOM snapshots for the publish job.
 #
 #   lint  — ESLint, then Prettier's check of the layout (ADR-0037). `next
@@ -151,6 +152,11 @@ jobs:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      # Playwright runs the specs without checking their types, and `next build` doesn't see e2e/. The specs reach the
+      # real API through a client typed by its contract (#291), so a route or body the API no longer has fails here,
+      # before the stack is built. The storybook job's `tsc` covers e2e/ too, but its failure reads as the stories'.
+      - name: Type-check the specs and their API client
+        run: docker compose --profile e2e run --rm --no-deps e2e sh -c "npx next typegen && npx tsc --noEmit"
       - name: Build the e2e stack (web-e2e, web-mock, mock-api, api)
         run: docker compose --profile e2e build
       - name: Run Playwright in its compose service

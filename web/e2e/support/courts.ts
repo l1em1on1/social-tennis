@@ -1,4 +1,4 @@
-import { asAdmin } from "./auth";
+import { asAdmin } from "./api";
 
 type Surface = "Astro" | "Acrylic";
 
@@ -22,9 +22,7 @@ export function courtLabel(number: number): string {
 
 /** The ids of the suite's Club's courts, by number, in the order given: what a Social or a week sends as `courtIds`. */
 export async function courtIdsOf(...numbers: number[]): Promise<string[]> {
-  const { courts } = (await (await asAdmin(`/clubs/${process.env.E2E_CLUB_ID}/courts`)).json()) as {
-    courts: { id: string; number: number | string }[];
-  };
+  const { courts } = (await asAdmin().GET("/clubs/{clubId}/courts", { params: { path: { clubId: process.env.E2E_CLUB_ID! } } })).data!;
   return numbers.map((number) => {
     const court = courts.find((each) => Number(each.number) === number);
     if (!court) throw new Error(`The suite's Club has no court ${number}: global-setup.ts adds them`);
