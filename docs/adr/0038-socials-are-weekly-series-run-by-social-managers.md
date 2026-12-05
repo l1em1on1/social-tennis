@@ -152,3 +152,10 @@ The V1 spec (#1) and the first #15 and #16 had a Social as a one-off: a date, a 
 - **Partners stand one above the other, 16px apart,** on a court's card. Two abreast leaves about 130px a card on a phone, too narrow for partners side by side. This replaces "partners side by side" (PR 6, above), and keeps #255's spacing and 44px targets. The cards are taller than the prototype's.
 - **Both ⋯ are disclosures, not menus or sheets.** A disclosure keeps focus and the list's live region on the page, so repeated moves work as the buttons did. A sheet would be modal, and would hide the status line from a screen reader.
 - **Drag to sort is added beside the buttons, not instead** (ADR-0014's amendment of this date). Drag and the buttons share one path, a move from one place to another. A move hands on at most one place in the draw, so it says who takes whose.
+
+**The list sorts as the draw changes (the owner's review of #347, 2026-12-04).** The owner found the handle too small to drag by, and didn't want ⋯: "do we need arrows if we have drag and drop sorting?"
+
+- **A name is one toggle, to drag or to tap.** The whole name drags, a finger after a short hold so a swipe still scrolls the page. A tap picks it, and a second tap on another name moves it there, everyone between shifting by one; the pinned bar, Cancel and Escape are the draw's. *Why tap rather than up and down buttons:* it's the draw's way already, so the page has one way to change things; it moves a name any distance in two taps; and as a toggle it works by keyboard and screen reader, the single-pointer alternative to dragging (WCAG 2.5.7). *Considered:* keeping up and down buttons beside each name, which the owner turned down.
+- **Take off is its own button on each name,** opening the same sheet. The list's ⋯ is gone; the week's "Change ⋯" stays.
+- **One pick at a time on the page.** The draw's and the list's bars are pinned to the same spot, so picking in one lets go of the other.
+- **The League start's ladder is to sort the same way,** in a follow-up, so lists sort alike across the app.

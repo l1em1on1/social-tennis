@@ -2,6 +2,7 @@
 
 import { Fragment, useEffect, useOptimistic, useRef, useState, useTransition, type KeyboardEvent } from "react";
 import { useRouter } from "next/navigation";
+import { PickBar } from "@/components/ui/pick-bar";
 import { giveSocialDrawPlace, swapInSocialDraw } from "@/lib/actions";
 import type { components } from "@/lib/api/schema";
 import { cx } from "@/lib/cx";
@@ -370,26 +371,9 @@ export function SocialDraw({
       </div>
 
       {swappable && picked && (
-        <>
-          {/* Room for the bar below the last round, so it never sits over a name that's left to tap. */}
-          <div aria-hidden="true" className="h-16" />
-          {/* Pinned above the nav on a phone, and to the foot of the screen from md, where the nav is in the header. */}
-          <div className="fixed inset-x-0 bottom-[calc(3.5rem+1px+env(safe-area-inset-bottom)+0.5rem)] z-20 px-4 md:bottom-4">
-            <div className="mx-auto flex max-w-md items-center justify-between gap-3 rounded-md border border-[#fff]/20 bg-[#0b1f3a] px-4 py-2 text-sm text-[#fff] shadow-card md:max-w-xl [&_:focus-visible]:outline-ball">
-              {/* Said by the status line already: this is how it's seen. */}
-              <p aria-hidden="true">{announcement}</p>
-              <button
-                ref={cancelButton}
-                type="button"
-                aria-describedby={statusId}
-                onClick={cancel}
-                className="min-h-11 shrink-0 rounded-md border border-[#fff]/60 px-3 font-semibold transition-colors hover:bg-[#fff]/10"
-              >
-                Cancel
-              </button>
-            </div>
-          </div>
-        </>
+        <PickBar statusId={statusId} cancelRef={cancelButton} onCancel={cancel} onOtherPick={() => setPicked(null)}>
+          {announcement}
+        </PickBar>
       )}
     </div>
   );
