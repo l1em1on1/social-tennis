@@ -108,7 +108,8 @@ export interface Started extends Common {
   /** How many Teams, from the last to join, are left out at the start. */
   leftOut?: number;
   /**
-   * How many Games the Manager settles, in `games`' order: first those recorded, then those marked not played. A Score
+   * How many Games the Manager settles, in `games`' order: those recorded from the first, those marked not played from
+   * the last, so the bottom Division's last Game can be one nobody will play while the top's wait for a score. A Score
    * is dated today, so recording needs a Stage under way; marking not played has no date.
    */
   settled?: { recorded?: number; notPlayed?: number };
@@ -176,7 +177,7 @@ export async function startedLeague(knobs: Started): Promise<StartedLeague> {
     },
   });
 
-  // The Games to settle, Division 1's first: first recorded, then marked not played.
+  // The Games to settle, Division 1's first: recorded from the first, marked not played from the last.
   const { recorded = 0, notPlayed = 0 } = knobs.settled ?? {};
   const ladder = (await made.as.GET("/leagues/{leagueId}/ladder", path)).data!;
   const toSettle = ladder.divisions.flatMap((division) => division.games.map((game) => game.id));
@@ -189,7 +190,7 @@ export async function startedLeague(knobs: Started): Promise<StartedLeague> {
       body: { playedOn: today(), sets: [{ first: 6, second: 0, firstTiebreak: null, secondTiebreak: null }], retirementWinner: null },
     });
   }
-  for (const gameId of toSettle.slice(recorded, recorded + notPlayed)) {
+  for (const gameId of toSettle.slice(toSettle.length - notPlayed)) {
     await made.as.PUT("/games/{gameId}/not-played", { params: { path: { gameId } } });
   }
 

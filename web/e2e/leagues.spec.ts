@@ -8,7 +8,7 @@ import { expectNoSeriousA11yViolations } from "./support/axe";
 import { expectButtonsApart } from "./support/spacing";
 import { cspViolations, recordCspViolations } from "./support/csp";
 import { addClubPlayer, createLeague } from "./support/league";
-import { shortDate, startedLeague, unstartedLeague } from "./support/scenarios";
+import { shortDate, startedLeague, unstartedLeague, type Player } from "./support/scenarios";
 
 test("a Manager creates a League; a Player asks to join and is in once approved", async ({ page, browser }, testInfo) => {
   // Three sign-ins and several round trips: over the default timeout on a busy real-API run.
@@ -73,50 +73,44 @@ test("a Manager picks Bonus points for a League's Standings; a Foursomes League 
   await expect(page.getByRole("group", { name: "Standings" })).toHaveCount(0);
 });
 
-test("a rejected Player sees the outcome; a Manager adds a club member straight in", async ({ page, browser }, testInfo) => {
-  // Three sign-ins and several round trips: over the default timeout on a busy real-API run.
+test("a rejected Player sees the outcome; a Manager adds a club member straight in", async ({ page, browser }) => {
+  // Two browsers and several round trips: over the default timeout on a busy real-API run.
   test.slow();
-  const league = uniqueName(testInfo, "Summer Ladder");
-  const dana = uniqueName(testInfo, "Dana League");
-  const ed = uniqueName(testInfo, "Ed League");
-  const danaEmail = personaEmail(testInfo, "rejected");
-  const edEmail = personaEmail(testInfo, "added");
+  // Both in the Club, neither in the League yet.
+  const summer = await unstartedLeague({ name: "Summer Ladder", players: ["Dana League", "Ed League"], in: 0 });
+  const league = summer.name;
+  const [dana, ed] = summer.players;
 
-  const managerContext = await browser.newContext();
-  const manager = await managerContext.newPage();
-  await logIn(manager, testInfo, personaEmail(testInfo, "manager"));
-  await addClubPlayer(manager, dana, danaEmail);
-  await addClubPlayer(manager, ed, edEmail);
-  await createLeague(manager, league);
-  const leagueUrl = manager.url();
-
-  await logIn(page, testInfo, danaEmail);
+  await dana.signIn(page);
   await page.goto("/leagues");
   await page.getByRole("button", { name: `Ask to join ${league}` }).click();
   await expect(page.getByRole("region", { name: league })).toContainText("Request sent");
 
-  await manager.goto(leagueUrl);
-  await manager.getByRole("button", { name: `Reject ${dana}` }).click();
-  await expect(manager.getByRole("list", { name: "Rejected requests" })).toContainText(dana);
+  const managerContext = await browser.newContext();
+  const manager = await managerContext.newPage();
+  await summer.manager.signIn(manager);
+  await manager.goto(summer.managePage);
+  await manager.getByRole("button", { name: `Reject ${dana.name}` }).click();
+  await expect(manager.getByRole("list", { name: "Rejected requests" })).toContainText(dana.name);
 
   // Ed never asked: the Manager puts him in.
-  await manager.getByLabel("Player", { exact: true }).selectOption({ label: `${ed} (${edEmail})` });
+  await manager.getByLabel("Player", { exact: true }).selectOption({ label: `${ed.name} (${ed.email})` });
   await manager.getByRole("button", { name: "Add to league" }).click();
   const players = manager.getByRole("list", { name: "Players in the league" });
-  await expect(players).toContainText(ed);
-  await expect(players).not.toContainText(dana);
+  await expect(players).toContainText(ed.name);
+  await expect(players).not.toContainText(dana.name);
 
   // Dana, turned down, is added and then removed. Her rejection stays, so the
   // sheet doesn't promise she can ask again (#168's review), and the end of
   // this test shows she can't.
-  await manager.getByLabel("Player", { exact: true }).selectOption({ label: `${dana} (${danaEmail})` });
+  await manager.getByLabel("Player", { exact: true }).selectOption({ label: `${dana.name} (${dana.email})` });
   await manager.getByRole("button", { name: "Add to league" }).click();
-  await expect(players).toContainText(dana);
-  await manager.getByRole("button", { name: `Remove ${dana}` }).click();
-  const sheet = manager.getByRole("dialog", { name: `Remove ${dana}?` });
+  await expect(players).toContainText(dana.name);
+  await manager.getByRole("button", { name: `Remove ${dana.name}` }).click();
+  const sheet = manager.getByRole("dialog", { name: `Remove ${dana.name}?` });
   await expect(sheet).toContainText("they can't ask again, but you can add them back");
   await sheet.getByRole("button", { name: "Remove from league" }).click();
-  await expect(players).not.toContainText(dana);
+  await expect(players).not.toContainText(dana.name);
   await expectNoSeriousA11yViolations(manager);
   await managerContext.close();
 
@@ -174,19 +168,16 @@ test("the League setup form keeps to the rules the API enforces", async ({ page 
 test("a Manager renames a League, and its Player sees the new name", async ({ page, browser }, testInfo) => {
   // Two sign-ins and several round trips: over the default timeout on a busy real-API run.
   test.slow();
-  const league = uniqueName(testInfo, "Autumn Ladder");
+  const autumn = await unstartedLeague({ name: "Autumn Ladder", players: ["Kim League"] });
+  const league = autumn.name;
   const renamed = uniqueName(testInfo, "Spring Ladder");
-  const kim = uniqueName(testInfo, "Kim League");
-  const email = personaEmail(testInfo, "renamed");
+  const [kim] = autumn.players;
 
   const managerContext = await browser.newContext();
   const manager = await managerContext.newPage();
-  await logIn(manager, testInfo, personaEmail(testInfo, "manager"));
-  await addClubPlayer(manager, kim, email);
-  await createLeague(manager, league);
-  await manager.getByLabel("Player", { exact: true }).selectOption({ label: `${kim} (${email})` });
-  await manager.getByRole("button", { name: "Add to league" }).click();
-  await expect(manager.getByRole("list", { name: "Players in the league" })).toContainText(kim);
+  await autumn.manager.signIn(manager);
+  await manager.goto(autumn.managePage);
+  await expect(manager.getByRole("list", { name: "Players in the league" })).toContainText(kim.name);
 
   // A blank name is refused, and the League keeps its name.
   await manager.getByRole("button", { name: `Rename ${league}` }).click();
@@ -199,86 +190,70 @@ test("a Manager renames a League, and its Player sees the new name", async ({ pa
   await manager.getByLabel("League name").fill(renamed);
   await manager.getByRole("button", { name: "Save name" }).click();
   await expect(manager.getByRole("heading", { name: renamed, level: 1 })).toBeVisible();
-  await expect(manager.getByRole("list", { name: "Players in the league" })).toContainText(kim);
+  await expect(manager.getByRole("list", { name: "Players in the league" })).toContainText(kim.name);
   await expectNoSeriousA11yViolations(manager);
   await managerContext.close();
 
-  await logIn(page, testInfo, email);
+  await kim.signIn(page);
   await page.goto("/leagues");
-  const mine = page.getByRole("region", { name: `${kim}'s leagues` });
+  const mine = page.getByRole("region", { name: `${kim.name}'s leagues` });
   await expect(mine.getByRole("region", { name: renamed })).toContainText("Joined");
   await expect(page.getByRole("region", { name: league })).toHaveCount(0);
 });
 
-test("a Manager removes a Player from a League, and they can ask to join again", async ({ page, browser }, testInfo) => {
+test("a Manager removes a Player from a League, and they can ask to join again", async ({ page, browser }) => {
   // Two sign-ins and several round trips: over the default timeout on a busy real-API run.
   test.slow();
-  const league = uniqueName(testInfo, "Removal Ladder");
-  const lee = uniqueName(testInfo, "Lee League");
-  const email = personaEmail(testInfo, "removed");
+  const removal = await unstartedLeague({ name: "Removal Ladder", players: ["Lee League"] });
+  const league = removal.name;
+  const [lee] = removal.players;
 
   const managerContext = await browser.newContext();
   const manager = await managerContext.newPage();
-  await logIn(manager, testInfo, personaEmail(testInfo, "manager"));
-  await addClubPlayer(manager, lee, email);
-  await createLeague(manager, league);
-  await manager.getByLabel("Player", { exact: true }).selectOption({ label: `${lee} (${email})` });
-  await manager.getByRole("button", { name: "Add to league" }).click();
+  await removal.manager.signIn(manager);
+  await manager.goto(removal.managePage);
   const players = manager.getByRole("list", { name: "Players in the league" });
-  await expect(players).toContainText(lee);
+  await expect(players).toContainText(lee.name);
 
-  await manager.getByRole("button", { name: `Remove ${lee}` }).click();
-  const sheet = manager.getByRole("dialog", { name: `Remove ${lee}?` });
+  await manager.getByRole("button", { name: `Remove ${lee.name}` }).click();
+  const sheet = manager.getByRole("dialog", { name: `Remove ${lee.name}?` });
   await expect(sheet).toContainText("They can ask to join again");
   await expectNoSeriousA11yViolations(manager);
   await sheet.getByRole("button", { name: "Remove from league" }).click();
   await expect(manager.getByText("No players yet")).toBeVisible();
   await managerContext.close();
 
-  await logIn(page, testInfo, email);
+  await lee.signIn(page);
   await page.goto("/leagues");
   const joinable = page.getByRole("region", { name: "You can join" });
   await expect(joinable.getByRole("button", { name: `Ask to join ${league}` })).toBeVisible();
-  await expect(page.getByRole("region", { name: `${lee}'s leagues` }).getByRole("region", { name: league })).toHaveCount(0);
+  await expect(page.getByRole("region", { name: `${lee.name}'s leagues` }).getByRole("region", { name: league })).toHaveCount(0);
 });
 
-test("a Manager pairs two Players of a doubles League into a team, and each sees their partner", async ({ page, browser }, testInfo) => {
+test("a Manager pairs two Players of a doubles League into a team, and each sees their partner", async ({ page, browser }) => {
   // Two sign-ins and several round trips: over the default timeout on a busy real-API run.
   test.slow();
-  const league = uniqueName(testInfo, "Pairs Ladder");
-  const ana = uniqueName(testInfo, "Ana Pair");
-  const ben = uniqueName(testInfo, "Ben Pair");
-  const cal = uniqueName(testInfo, "Cal Pair");
-  const dee = uniqueName(testInfo, "Dee Pair");
-  const anaEmail = personaEmail(testInfo, "pair-ana");
-  const benEmail = personaEmail(testInfo, "pair-ben");
-  const calEmail = personaEmail(testInfo, "pair-cal");
-  const deeEmail = personaEmail(testInfo, "pair-dee");
+  // All four in, none paired yet.
+  const pairs = await unstartedLeague({
+    name: "Pairs Ladder",
+    type: "DoublesMix",
+    players: ["Ana Pair", "Ben Pair", "Cal Pair", "Dee Pair"],
+  });
+  const league = pairs.name;
+  const [ana, ben, cal, dee] = pairs.players;
 
   const managerContext = await browser.newContext();
   const manager = await managerContext.newPage();
-  await logIn(manager, testInfo, personaEmail(testInfo, "manager"));
-  const players = [
-    [ana, anaEmail],
-    [ben, benEmail],
-    [cal, calEmail],
-    [dee, deeEmail],
-  ];
-  for (const [name, email] of players) await addClubPlayer(manager, name, email);
-  await createLeague(manager, league, "DoublesMix");
-  for (const [name, email] of players) {
-    await manager.getByLabel("Player", { exact: true }).selectOption({ label: `${name} (${email})` });
-    await manager.getByRole("button", { name: "Add to league" }).click();
-    await expect(manager.getByRole("list", { name: "Players in the league" })).toContainText(name);
-  }
+  await pairs.manager.signIn(manager);
+  await manager.goto(pairs.managePage);
   const unpaired = manager.getByRole("list", { name: "Players without a partner" });
   await expect(unpaired.getByRole("listitem")).toHaveCount(4);
 
-  const pair = async (first: string, second: string) => {
-    await manager.getByLabel("First player").selectOption({ label: first });
-    await manager.getByLabel("Second player").selectOption({ label: second });
+  const pair = async (first: Player, second: Player) => {
+    await manager.getByLabel("First player").selectOption({ label: first.name });
+    await manager.getByLabel("Second player").selectOption({ label: second.name });
     await manager.getByRole("button", { name: "Pair as a team" }).click();
-    await expect(manager.getByRole("list", { name: "Teams in the league" })).toContainText(`${first} & ${second}`);
+    await expect(manager.getByRole("list", { name: "Teams in the league" })).toContainText(`${first.name} & ${second.name}`);
   };
   await pair(ana, ben);
   // Two are still without a partner, and the form starts again empty for them.
@@ -290,51 +265,39 @@ test("a Manager pairs two Players of a doubles League into a team, and each sees
   await expectNoSeriousA11yViolations(manager);
 
   // Unpairing puts both back without a partner; then they are paired again.
-  await manager.getByRole("button", { name: `Unpair ${ana} & ${ben}` }).click();
+  await manager.getByRole("button", { name: `Unpair ${ana.name} & ${ben.name}` }).click();
   await expect(unpaired.getByRole("listitem")).toHaveCount(2);
   await pair(ana, ben);
   await managerContext.close();
 
-  await logIn(page, testInfo, anaEmail);
+  await ana.signIn(page);
   await page.goto("/leagues");
-  const mine = page.getByRole("region", { name: `${ana}'s leagues` });
-  await expect(mine.getByRole("region", { name: league })).toContainText(`Partner: ${ben}`);
+  const mine = page.getByRole("region", { name: `${ana.name}'s leagues` });
+  await expect(mine.getByRole("region", { name: league })).toContainText(`Partner: ${ben.name}`);
 });
 
-test("a Player asks to join a doubles League with a partner, who can take it back; approved, they're a team", async ({
-  page,
-  browser,
-}, testInfo) => {
+test("a Player asks to join a doubles League with a partner, who can take it back; approved, they're a team", async ({ page, browser }) => {
   // Three sign-ins and several round trips: over the default timeout on a busy real-API run.
   test.slow();
-  const league = uniqueName(testInfo, "Partners Ladder");
-  const eve = uniqueName(testInfo, "Eve Asks");
-  const fin = uniqueName(testInfo, "Fin Named");
-  const eveEmail = personaEmail(testInfo, "asks-eve");
-  const finEmail = personaEmail(testInfo, "named-fin");
-
-  const managerContext = await browser.newContext();
-  const manager = await managerContext.newPage();
-  await logIn(manager, testInfo, personaEmail(testInfo, "manager"));
-  await addClubPlayer(manager, eve, eveEmail);
-  await addClubPlayer(manager, fin, finEmail);
-  await createLeague(manager, league, "DoublesMix");
-  const leaguePage = manager.url();
+  // Both in the Club, neither in the League yet.
+  const partners = await unstartedLeague({ name: "Partners Ladder", type: "DoublesMix", players: ["Eve Asks", "Fin Named"], in: 0 });
+  const league = partners.name;
+  const [eve, fin] = partners.players;
 
   // Eve picks Fin by name: typing part of it, then choosing from the list.
-  await logIn(page, testInfo, eveEmail);
+  await eve.signIn(page);
   await page.goto("/leagues");
   const evesCard = page.getByRole("region", { name: "You can join" }).getByRole("region", { name: league });
   const partner = evesCard.getByRole("combobox", { name: "Partner (optional)" });
   const askWithFin = async () => {
-    await partner.pressSequentially(fin.slice(0, 9));
+    await partner.pressSequentially(fin.name.slice(0, 9));
     await expect(partner).toHaveAttribute("aria-expanded", "true");
-    await evesCard.getByRole("option", { name: fin }).click();
-    await expect(partner).toHaveValue(fin);
+    await evesCard.getByRole("option", { name: fin.name }).click();
+    await expect(partner).toHaveValue(fin.name);
     await evesCard.getByRole("button", { name: `Ask to join ${league}` }).click();
-    await expect(evesCard).toContainText(`You asked with ${fin}`);
+    await expect(evesCard).toContainText(`You asked with ${fin.name}`);
   };
-  await partner.pressSequentially(fin.slice(0, 9));
+  await partner.pressSequentially(fin.name.slice(0, 9));
   await expectNoSeriousA11yViolations(page);
   await partner.clear();
   await askWithFin();
@@ -342,121 +305,101 @@ test("a Player asks to join a doubles League with a partner, who can take it bac
   // Fin sees it, and takes it back: they hadn't agreed after all.
   const finContext = await browser.newContext();
   const finPage = await finContext.newPage();
-  await logIn(finPage, testInfo, finEmail);
+  await fin.signIn(finPage);
   await finPage.goto("/leagues");
   const finsCard = finPage.getByRole("region", { name: "You can join" }).getByRole("region", { name: league });
-  await expect(finsCard).toContainText(`${eve} asked to join with you`);
+  await expect(finsCard).toContainText(`${eve.name} asked to join with you`);
   await expectNoSeriousA11yViolations(finPage);
-  await finsCard.getByRole("button", { name: `Take back ${eve}'s request to join ${league} with you` }).click();
+  await finsCard.getByRole("button", { name: `Take back ${eve.name}'s request to join ${league} with you` }).click();
   await expect(finsCard.getByRole("button", { name: `Ask to join ${league}` })).toBeVisible();
 
   // Eve may ask again; this time they have agreed, and the Manager approves the pair.
   await page.reload();
   await askWithFin();
-  await manager.goto(leaguePage);
-  await manager.getByRole("button", { name: `Approve ${eve} with ${fin}` }).click();
+  const managerContext = await browser.newContext();
+  const manager = await managerContext.newPage();
+  await partners.manager.signIn(manager);
+  await manager.goto(partners.managePage);
+  await manager.getByRole("button", { name: `Approve ${eve.name} with ${fin.name}` }).click();
   // Both joined at the request time, so either may be listed first.
-  await expect(manager.getByRole("list", { name: "Teams in the league" })).toContainText(new RegExp(`${eve} & ${fin}|${fin} & ${eve}`));
+  await expect(manager.getByRole("list", { name: "Teams in the league" })).toContainText(
+    new RegExp(`${eve.name} & ${fin.name}|${fin.name} & ${eve.name}`),
+  );
   await managerContext.close();
 
   await finPage.reload();
-  await expect(finPage.getByRole("region", { name: `${fin}'s leagues` }).getByRole("region", { name: league })).toContainText(
-    `Partner: ${eve}`,
+  await expect(finPage.getByRole("region", { name: `${fin.name}'s leagues` }).getByRole("region", { name: league })).toContainText(
+    `Partner: ${eve.name}`,
   );
   await finContext.close();
   await page.reload();
-  await expect(page.getByRole("region", { name: `${eve}'s leagues` }).getByRole("region", { name: league })).toContainText(
-    `Partner: ${fin}`,
+  await expect(page.getByRole("region", { name: `${eve.name}'s leagues` }).getByRole("region", { name: league })).toContainText(
+    `Partner: ${fin.name}`,
   );
 });
 
 test("a named partner sees the request wherever they are, and the Manager is told when the partner is the problem", async ({
   page,
   browser,
-}, testInfo) => {
+}) => {
   // Four sign-ins and many round trips: over the default timeout on a busy real-API run.
   test.slow();
-  const league = uniqueName(testInfo, "Partner Cases");
-  const hal = uniqueName(testInfo, "Hal Asks");
-  const gus = uniqueName(testInfo, "Gus Already In");
-  const kai = uniqueName(testInfo, "Kai Already In");
-  const ivy = uniqueName(testInfo, "Ivy Turned Down");
-  const halEmail = personaEmail(testInfo, "cases-hal");
-  const gusEmail = personaEmail(testInfo, "cases-gus");
-  const ivyEmail = personaEmail(testInfo, "cases-ivy");
-  const kaiEmail = personaEmail(testInfo, "cases-kai");
-
-  const managerContext = await browser.newContext();
-  const manager = await managerContext.newPage();
-  await logIn(manager, testInfo, personaEmail(testInfo, "manager"));
-  for (const [name, email] of [
-    [hal, halEmail],
-    [gus, gusEmail],
-    [kai, kaiEmail],
-    [ivy, ivyEmail],
-  ])
-    await addClubPlayer(manager, name, email);
-  await createLeague(manager, league, "DoublesMix");
-  const leaguePage = manager.url();
-  for (const [name, email] of [
-    [gus, gusEmail],
-    [kai, kaiEmail],
-  ]) {
-    await manager.getByLabel("Player", { exact: true }).selectOption({ label: `${name} (${email})` });
-    await manager.getByRole("button", { name: "Add to league" }).click();
-    await expect(manager.getByRole("list", { name: "Players in the league" })).toContainText(name);
-  }
-
-  // Ivy asks alone and is turned down.
-  const ivyContext = await browser.newContext();
-  const ivyPage = await ivyContext.newPage();
-  await logIn(ivyPage, testInfo, ivyEmail);
-  await ivyPage.goto("/leagues");
-  const ivysCard = ivyPage.getByRole("region", { name: "You can join" }).getByRole("region", { name: league });
-  await ivysCard.getByRole("button", { name: `Ask to join ${league}` }).click();
-  await expect(ivysCard).toContainText("Request sent");
-  await manager.goto(leaguePage);
-  await manager.getByRole("button", { name: `Reject ${ivy}` }).click();
-  await expect(manager.getByRole("list", { name: "Rejected requests" })).toContainText(ivy);
+  // Gus and Kai in without a partner; Ivy asked alone and was turned down; Hal in the Club only.
+  const cases = await unstartedLeague({
+    name: "Partner Cases",
+    type: "DoublesMix",
+    players: ["Gus Already In", "Kai Already In", "Ivy Turned Down", "Hal Asks"],
+    in: 2,
+    rejected: 1,
+  });
+  const league = cases.name;
+  const [gus, kai, ivy, hal] = cases.players;
 
   // Hal asks with Gus, who is already in the League without a partner.
-  await logIn(page, testInfo, halEmail);
+  await hal.signIn(page);
   await page.goto("/leagues");
   const halsCard = page.getByRole("region", { name: "You can join" }).getByRole("region", { name: league });
-  const askWith = async (partner: string) => {
-    await halsCard.getByRole("combobox", { name: "Partner (optional)" }).pressSequentially(partner.slice(0, 9));
-    await halsCard.getByRole("option", { name: partner }).click();
+  const askWith = async (partner: Player) => {
+    await halsCard.getByRole("combobox", { name: "Partner (optional)" }).pressSequentially(partner.name.slice(0, 9));
+    await halsCard.getByRole("option", { name: partner.name }).click();
     await halsCard.getByRole("button", { name: `Ask to join ${league}` }).click();
-    await expect(halsCard).toContainText(`You asked with ${partner}`);
+    await expect(halsCard).toContainText(`You asked with ${partner.name}`);
   };
   await askWith(gus);
 
   // Gus sees it on his own League card, and can take it back.
   const gusContext = await browser.newContext();
   const gusPage = await gusContext.newPage();
-  await logIn(gusPage, testInfo, gusEmail);
+  await gus.signIn(gusPage);
   await gusPage.goto("/leagues");
-  const gusCard = gusPage.getByRole("region", { name: `${gus}'s leagues` }).getByRole("region", { name: league });
-  await expect.soft(gusCard).toContainText(`${hal} asked to join with you`);
-  await expect.soft(gusCard.getByRole("button", { name: `Take back ${hal}'s request to join ${league} with you` })).toBeVisible();
+  const gusCard = gusPage.getByRole("region", { name: `${gus.name}'s leagues` }).getByRole("region", { name: league });
+  await expect.soft(gusCard).toContainText(`${hal.name} asked to join with you`);
+  await expect.soft(gusCard.getByRole("button", { name: `Take back ${hal.name}'s request to join ${league} with you` })).toBeVisible();
   await gusContext.close();
 
   // Gus is paired with Kai meanwhile: approving Hal's request says the partner is why.
-  await manager.goto(leaguePage);
-  await manager.getByLabel("First player").selectOption({ label: gus });
-  await manager.getByLabel("Second player").selectOption({ label: kai });
+  const managerContext = await browser.newContext();
+  const manager = await managerContext.newPage();
+  await cases.manager.signIn(manager);
+  await manager.goto(cases.managePage);
+  await manager.getByLabel("First player").selectOption({ label: gus.name });
+  await manager.getByLabel("Second player").selectOption({ label: kai.name });
   await manager.getByRole("button", { name: "Pair as a team" }).click();
-  await expect(manager.getByRole("list", { name: "Teams in the league" })).toContainText(gus);
-  await manager.getByRole("button", { name: `Approve ${hal} with ${gus}` }).click();
+  await expect(manager.getByRole("list", { name: "Teams in the league" })).toContainText(gus.name);
+  await manager.getByRole("button", { name: `Approve ${hal.name} with ${gus.name}` }).click();
   await expect.soft(manager.getByText("One of them already has a partner in this league.")).toBeVisible();
   await managerContext.close();
 
   // Hal takes it back and asks with Ivy, whose own request was turned down: she sees it too.
   await page.getByRole("button", { name: `Take back the request to join ${league}` }).click();
   await askWith(ivy);
-  await ivyPage.reload();
+  const ivyContext = await browser.newContext();
+  const ivyPage = await ivyContext.newPage();
+  await ivy.signIn(ivyPage);
+  await ivyPage.goto("/leagues");
+  const ivysCard = ivyPage.getByRole("region", { name: "You can join" }).getByRole("region", { name: league });
   await expect(ivysCard).toContainText("Not accepted");
-  await expect.soft(ivysCard).toContainText(`${hal} asked to join with you`);
+  await expect.soft(ivysCard).toContainText(`${hal.name} asked to join with you`);
   await ivyContext.close();
   // Taken back again, so the snapshot of this page carries no ask date.
   await page.getByRole("button", { name: `Take back the request to join ${league}` }).click();
@@ -983,57 +926,27 @@ test("a Manager settles Games nobody scored from the to-do list: records one, ma
 
 test("a Manager closes a Stage: the top goes up, the bottom down, a tie they order, a Team waiting joins, and Stage 2 opens; a score changed meanwhile is caught", async ({
   page,
-}, testInfo) => {
+}) => {
   test.slow();
-  const league = uniqueName(testInfo, "Closing Ladder");
-  const players = ["Abe Closes", "Bo Closes", "Cat Closes", "Di Closes", "Ed Closes"].map((name) => ({
-    name: uniqueName(testInfo, name),
-    email: personaEmail(testInfo, `closes-${name.split(" ")[0].toLowerCase()}`),
-  }));
-  const [abe, bo, cat, di, ed] = players;
+  // Ed waits off the ladder; the rest play in two Divisions of two. Abe beat Bo 6–0; Cat v Di wasn't played, so who
+  // goes up from Division 2 is the Manager's to order. Its Stages run a year, so Stage 1's deadline is far off.
+  const closing = await startedLeague({
+    name: "Closing Ladder",
+    players: ["Abe Closes", "Bo Closes", "Cat Closes", "Di Closes", "Ed Closes"],
+    divisions: [2, 2],
+    leftOut: 1,
+    settled: { recorded: 1, notPlayed: 1 },
+  });
+  const [abe, bo, cat, di, ed] = closing.players;
+  const leaguePage = closing.managePage;
+  // Stage 2's dates, worked out from Stage 1's: a week later than proposed (the day after Stage 1 ends), about a year.
+  const daysAfter = (day: string, days: number) => new Date(Date.parse(`${day}T00:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
+  const nextStarts = daysAfter(closing.stage.ends, 8);
+  const nextEnds = daysAfter(nextStarts, 365);
 
-  await logIn(page, testInfo, personaEmail(testInfo, "manager"));
-  for (const { name, email } of players) await addClubPlayer(page, name, email);
-  // Its Stages run a year, so Stage 1's deadline is far off (see createLeague).
-  await createLeague(page, league, undefined, { starts: "2026-11-01", ends: "2030-12-31", stageMonths: 12 });
-  for (const { name, email } of players) {
-    await page.getByLabel("Player", { exact: true }).selectOption({ label: `${name} (${email})` });
-    await page.getByRole("button", { name: "Add to league" }).click();
-    await expect(page.getByRole("list", { name: "Players in the league" })).toContainText(name);
-  }
-  // Ed waits off the ladder; the rest play in two Divisions of two.
-  await page.getByRole("link", { name: "Start the league" }).click();
-  await page.getByRole("button", { name: `Leave out ${ed.name}` }).click();
-  await page.getByRole("button", { name: "More Divisions" }).click();
-  await expect(page.getByRole("list", { name: "Division 2" }).getByRole("listitem")).toHaveText([
-    new RegExp(cat.name),
-    new RegExp(di.name),
-  ]);
-  await page.getByRole("button", { name: "Confirm and start" }).click();
-  await expect(page.getByRole("status").filter({ hasText: "has started" })).toBeVisible();
-  const leaguePage = page.url();
-
-  // Abe beats Bo; Cat v Di isn't played, so who goes up from Division 2 is the Manager's to order.
+  await closing.manager.signIn(page);
+  await page.goto(leaguePage);
   const toDo = page.getByRole("region", { name: "To do" });
-  await toDo
-    .getByRole("listitem")
-    .filter({ hasText: `${abe.name} v ${bo.name}` })
-    .getByRole("link", { name: "Settle" })
-    .click();
-  await page.getByRole("link", { name: "Record the score (manager)" }).click();
-  const more = page.getByRole("group", { name: `Set, ${abe.name}` }).getByRole("button", { name: "One more" });
-  for (let i = 0; i < 6; i++) await more.click();
-  await page.getByRole("button", { name: "Save score" }).click();
-  await expect(page.getByRole("status").filter({ hasText: "The score's in. The players" })).toBeVisible();
-  await page.goto(leaguePage);
-  await toDo
-    .getByRole("listitem")
-    .filter({ hasText: `${cat.name} v ${di.name}` })
-    .getByRole("link", { name: "Settle" })
-    .click();
-  await page.getByRole("button", { name: "Mark not played (manager)" }).click();
-  await expect(page.getByRole("region", { name: "Not played" })).toBeVisible();
-  await page.goto(leaguePage);
   await expect(toDo.getByRole("list", { name: "Ties that decide who moves" })).toContainText(`Division 2: ${cat.name}, ${di.name}`);
 
   // The close screen: Abe stays, Bo goes down; the Manager puts Di above Cat, and ticks Ed.
@@ -1049,8 +962,8 @@ test("a Manager closes a Stage: the top goes up, the bottom down, a tie they ord
   };
   await orderAndTick();
   // Stage 2 a week later than proposed.
-  await page.getByLabel("Starts").fill("2027-11-08");
-  await page.getByLabel("Ends").fill("2028-11-07");
+  await page.getByLabel("Starts").fill(nextStarts);
+  await page.getByLabel("Ends").fill(nextEnds);
   await expectNoSeriousA11yViolations(page);
 
   // Meanwhile Abe v Bo is overridden, in another tab: Bo won it after all.
@@ -1074,20 +987,20 @@ test("a Manager closes a Stage: the top goes up, the bottom down, a tie they ord
   await expect(divisionOne).toHaveText([new RegExp(`${bo.name}.*stays`), new RegExp(`${abe.name}.*▼ to Division 2`)]);
   await expect(page.getByRole("checkbox", { name: ed.name })).not.toBeChecked();
   // The dates don't depend on the scores: they stay as typed (#217 review).
-  await expect(page.getByLabel("Starts")).toHaveValue("2027-11-08");
-  await expect(page.getByLabel("Ends")).toHaveValue("2028-11-07");
+  await expect(page.getByLabel("Starts")).toHaveValue(nextStarts);
+  await expect(page.getByLabel("Ends")).toHaveValue(nextEnds);
   await orderAndTick();
-  // The Manager moves Stage 2's start back into Stage 1 by mistake: the API refuses it, and both dates keep
-  // what they typed.
-  await page.getByLabel("Starts").fill("2027-10-31");
+  // The Manager moves Stage 2's start back into Stage 1, its last day, by mistake: the API refuses it, and both
+  // dates keep what they typed.
+  await page.getByLabel("Starts").fill(closing.stage.ends);
   await page.getByRole("button", { name: "Close Stage 1 and open Stage 2" }).click();
   await expect(page.getByText(/The next Stage starts after this one ends/)).toBeVisible();
-  await expect(page.getByLabel("Starts")).toHaveValue("2027-10-31");
-  await expect(page.getByLabel("Ends")).toHaveValue("2028-11-07");
-  await page.getByLabel("Starts").fill("2027-11-08");
+  await expect(page.getByLabel("Starts")).toHaveValue(closing.stage.ends);
+  await expect(page.getByLabel("Ends")).toHaveValue(nextEnds);
+  await page.getByLabel("Starts").fill(nextStarts);
   await page.getByRole("button", { name: "Close Stage 1 and open Stage 2" }).click();
   await expect(page.getByRole("status").filter({ hasText: "Stage 1 is closed" })).toContainText(
-    "Stage 1 is closed, and Stage 2 runs 8 Nov 2027 – 7 Nov 2028.",
+    `Stage 1 is closed, and Stage 2 runs ${shortDate(nextStarts)} – ${shortDate(nextEnds)}.`,
   );
 
   // Stage 2's ladder: Bo and Di; then Abe, Cat and Ed, each pair with a Game to play.
@@ -1104,42 +1017,21 @@ test("a Manager closes a Stage: the top goes up, the bottom down, a tie they ord
 
 test("a Manager moves a Team to another Division mid-Stage, not a withdrawn one, and can't leave a Division with one playing", async ({
   page,
-}, testInfo) => {
+}) => {
   test.slow();
-  const league = uniqueName(testInfo, "Moving Ladder");
-  const players = ["Al Moves", "Bea Moves", "Cy Moves", "Di Moves", "Em Moves"].map((name) => ({
-    name: uniqueName(testInfo, name),
-    email: personaEmail(testInfo, `moves-${name.split(" ")[0].toLowerCase()}`),
-  }));
-  const [al, bea, cy, di, em] = players;
-
-  await logIn(page, testInfo, personaEmail(testInfo, "manager"));
-  for (const { name, email } of players) await addClubPlayer(page, name, email);
-  // Its Stage runs a year, so its deadline is far off (see createLeague).
-  await createLeague(page, league, undefined, { starts: "2026-11-01", ends: "2030-12-31", stageMonths: 12 });
-  for (const { name, email } of players) {
-    await page.getByLabel("Player", { exact: true }).selectOption({ label: `${name} (${email})` });
-    await page.getByRole("button", { name: "Add to league" }).click();
-    await expect(page.getByRole("list", { name: "Players in the league" })).toContainText(name);
-  }
-  // Two Divisions: Al and Bea, then Cy, Di and Em.
-  await page.getByRole("link", { name: "Start the league" }).click();
-  await page.getByRole("button", { name: "More Divisions" }).click();
-  await expect(page.getByRole("list", { name: "Division 1" }).getByRole("listitem")).toHaveCount(2);
-  await page.getByRole("button", { name: "Confirm and start" }).click();
-  await expect(page.getByRole("status").filter({ hasText: "has started" })).toBeVisible();
-  const leaguePage = page.url();
-
-  // Di v Em isn't going to be played.
-  await page.getByRole("link", { name: "See the ladder" }).click();
-  await page
-    .getByRole("list", { name: "Division 2 Games" })
-    .getByRole("link", { name: new RegExp(`${di.name} v ${em.name}`) })
-    .click();
-  await page.getByRole("button", { name: "Mark not played (manager)" }).click();
-  await expect(page.getByRole("region", { name: "Not played" })).toBeVisible();
+  // Two Divisions: Al and Bea, then Cy, Di and Em. Di v Em, the last Game, isn't going to be played. Its Stage runs a
+  // year, so its deadline is far off.
+  const moving = await startedLeague({
+    name: "Moving Ladder",
+    players: ["Al Moves", "Bea Moves", "Cy Moves", "Di Moves", "Em Moves"],
+    divisions: [2, 3],
+    settled: { notPlayed: 1 },
+  });
+  const [al, bea, cy, di, em] = moving.players;
+  const leaguePage = moving.managePage;
 
   // Em moves up: the bottom of Division 1, playing Al and Bea.
+  await moving.manager.signIn(page);
   await page.goto(leaguePage);
   const move = page.getByRole("region", { name: "Move a Team" });
   const moveTo = async (team: string, from: number, to: number) => {
@@ -1294,59 +1186,24 @@ test("a Manager starts a Foursomes League in Divisions of 4, and each Player ban
   await expectNoSeriousA11yViolations(page);
 });
 
-test("Foursomes Players level for last say who goes down, and the close screen keeps it", async ({ page, browser }, testInfo) => {
+test("Foursomes Players level for last say who goes down, and the close screen keeps it", async ({ page, browser }) => {
   test.slow();
-  const league = uniqueName(testInfo, "Foursomes Ties");
-  const players = ["Ann Tie", "Bob Tie", "Cat Tie", "Dan Tie", "Eve Tie", "Fay Tie", "Gus Tie", "Hal Tie"].map((name) => ({
-    name: uniqueName(testInfo, name),
-    email: personaEmail(testInfo, `tie-${name.split(" ")[0].toLowerCase()}`),
-  }));
-  const [ann, bob, cat, dan, eve, fay, gus, hal] = players;
-
-  await logIn(page, testInfo, personaEmail(testInfo, "manager"));
-  for (const { name, email } of players) await addClubPlayer(page, name, email);
-  await createLeague(page, league, "Foursomes", { starts: "2026-11-01", ends: "2030-12-31", stageMonths: 12 });
-  for (const { name, email } of players) {
-    await page.getByLabel("Player", { exact: true }).selectOption({ label: `${name} (${email})` });
-    await page.getByRole("button", { name: "Add to league" }).click();
-    await expect(page.getByRole("list", { name: "Players in the league" })).toContainText(name);
-  }
-  await page.getByRole("link", { name: "Start the league" }).click();
-  await page.getByRole("button", { name: "Confirm and start" }).click();
-  await expect(page.getByRole("status").filter({ hasText: "has started" })).toBeVisible();
-  const leaguePage = page.url();
-
-  // The first place's pair wins every Game 6–0: Ann and Eve 18; Bob, Cat and Dan level for last on 6, which sends one down.
-  const pairs = [
-    [ann, bob, cat, dan],
-    [ann, cat, bob, dan],
-    [ann, dan, bob, cat],
-    [eve, fay, gus, hal],
-    [eve, gus, fay, hal],
-    [eve, hal, fay, gus],
-  ];
-  for (const [a, b, c, d] of pairs) {
-    const winners = `${a.name} & ${b.name}`;
-    await page
-      .getByRole("region", { name: "To do" })
-      .getByRole("list", { name: "Games with no score" })
-      .getByRole("listitem")
-      .filter({ hasText: `${winners} v ${c.name} & ${d.name}` })
-      .getByRole("link", { name: "Settle" })
-      .click();
-    await page.getByRole("link", { name: "Record the score (manager)" }).click();
-    const more = page.getByRole("group", { name: `Set, ${winners}` }).getByRole("button", { name: "One more" });
-    for (let i = 0; i < 6; i++) await more.click();
-    await page.getByRole("button", { name: "Save score" }).click();
-    await expect(page.getByRole("status").filter({ hasText: "The score's in. The players" })).toBeVisible();
-    await page.goto(leaguePage);
-  }
+  // Two Divisions of 4, every Game recorded by the Manager: the first place's pair wins each 6–0. Ann and Eve 18; Bob,
+  // Cat and Dan level for last on 6, which sends one down.
+  const ties = await startedLeague({
+    name: "Foursomes Ties",
+    type: "Foursomes",
+    players: ["Ann Tie", "Bob Tie", "Cat Tie", "Dan Tie", "Eve Tie", "Fay Tie", "Gus Tie", "Hal Tie"],
+    divisions: [4, 4],
+    settled: { recorded: 6 },
+  });
+  const [, bob, cat, dan] = ties.players;
 
   // Cat, one of the three, says Bob goes down, though ladder order would send Dan.
   const catContext = await browser.newContext();
   const catPage = await catContext.newPage();
-  await logIn(catPage, testInfo, cat.email);
-  await catPage.goto(leaguePage.replace("/manage/leagues/", "/leagues/"));
+  await cat.signIn(catPage);
+  await catPage.goto(ties.ladderPage);
   const ask = catPage.getByRole("group", { name: "Who goes down from Division 1?" });
   await expect(ask).toContainText(`${bob.name}, ${cat.name} and ${dan.name} are level on games.`);
   await expectNoSeriousA11yViolations(catPage);
@@ -1361,7 +1218,8 @@ test("Foursomes Players level for last say who goes down, and the close screen k
   await catContext.close();
 
   // The Manager's close screen keeps their order, Bob last, and says so; nothing holds the Stage now.
-  await page.goto(leaguePage);
+  await ties.manager.signIn(page);
+  await page.goto(ties.managePage);
   await page.getByRole("region", { name: "To do" }).getByRole("link", { name: "Close Stage 1" }).click();
   await expect(page.getByRole("list", { name: "Division 1 order" }).getByRole("listitem").last()).toHaveText(
     new RegExp(`${bob.name}.*6 games · the players say down`),
@@ -1636,48 +1494,22 @@ test("a Player asks to leave and takes it back, a Manager declines one and accep
   await vicContext.close();
 });
 
-test("at the close, a Player waiting for a place takes a withdrawn Team's place, not a joiner's too", async ({ page }, testInfo) => {
+test("at the close, a Player waiting for a place takes a withdrawn Team's place, not a joiner's too", async ({ page }) => {
   test.slow();
-  const league = uniqueName(testInfo, "Replacing Ladder");
-  const players = ["Abe Replaced", "Bo Replaced", "Cy Replaced", "Dee Replaced"].map((name) => ({
-    name: uniqueName(testInfo, name),
-    email: personaEmail(testInfo, `replaced-${name.split(" ")[0].toLowerCase()}`),
-  }));
-  const [abe, bo, cy, dee] = players;
-
-  await logIn(page, testInfo, personaEmail(testInfo, "manager"));
-  for (const { name, email } of players) await addClubPlayer(page, name, email);
-  await createLeague(page, league, undefined, { starts: "2026-11-01", ends: "2030-12-31", stageMonths: 12 });
-  for (const { name, email } of players) {
-    await page.getByLabel("Player", { exact: true }).selectOption({ label: `${name} (${email})` });
-    await page.getByRole("button", { name: "Add to league" }).click();
-    await expect(page.getByRole("list", { name: "Players in the league" })).toContainText(name);
-  }
-  // Dee waits off the ladder; Abe, Bo and Cy play in one Division.
-  await page.getByRole("link", { name: "Start the league" }).click();
-  await page.getByRole("button", { name: `Leave out ${dee.name}` }).click();
-  await page.getByRole("button", { name: "Confirm and start" }).click();
-  await expect(page.getByRole("status").filter({ hasText: "has started" })).toBeVisible();
-  const leaguePage = page.url();
-
-  // Cy withdraws, and every Game is marked not played.
-  const playerRow = (name: string) =>
-    page.getByRole("list", { name: "Players in the league" }).getByRole("listitem").filter({ hasText: name });
-  await playerRow(cy.name)
-    .getByRole("button", { name: `Withdraw ${cy.name}` })
-    .click();
-  await page.getByRole("button", { name: "Withdraw from the league" }).click();
-  await expect(playerRow(cy.name)).toContainText("Withdrawn");
-  const toDo = page.getByRole("region", { name: "To do" });
-  for (let left = 3; left > 0; left--) {
-    await toDo.getByRole("link", { name: "Settle" }).first().click();
-    await page.getByRole("button", { name: "Mark not played (manager)" }).click();
-    await expect(page.getByRole("region", { name: "Not played" })).toBeVisible();
-    await page.goto(leaguePage);
-  }
+  // Dee waits off the ladder; Abe, Bo and Cy play in one Division. Cy, at its bottom, has withdrawn, and every Game is
+  // marked not played.
+  const replacing = await startedLeague({
+    name: "Replacing Ladder",
+    players: ["Abe Replaced", "Bo Replaced", "Cy Replaced", "Dee Replaced"],
+    leftOut: 1,
+    withdrawn: 1,
+    settled: { notPlayed: 3 },
+  });
+  const [abe, bo, cy, dee] = replacing.players;
 
   // On the close screen, Dee can join at the bottom or take Cy's place, not both.
-  await toDo.getByRole("link", { name: "Close Stage 1" }).click();
+  await replacing.manager.signIn(page);
+  await page.goto(replacing.closePage);
   const place = page.getByLabel(`${cy.name}'s place`);
   await expect(place).toHaveValue("");
   await page.getByRole("checkbox", { name: dee.name }).check();
