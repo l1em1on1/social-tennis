@@ -85,6 +85,14 @@ internal static class LeagueLadder
             title: "This Team isn't on the ladder this Stage.",
             detail: "The Manager adds it when the Stage closes.");
 
+    /// <summary>A mid-Stage move (#10) of a Team that has withdrawn (#21): it stays in its place until the close.</summary>
+    public static ProblemHttpResult TeamWithdrawn() =>
+        TypedResults.Problem(
+            statusCode: StatusCodes.Status409Conflict,
+            type: "team-withdrawn",
+            title: "This Team has withdrawn, so it can't move.",
+            detail: "A withdrawn Team stays in its place until the Stage closes, then leaves the ladder or a replacement takes its place.");
+
     /// <summary>A mid-Stage move (#10) of a Team with a Score this Stage: results stay where they were played.</summary>
     public static ProblemHttpResult HasResults() =>
         TypedResults.Problem(
@@ -93,11 +101,14 @@ internal static class LeagueLadder
             title: "This Team has a result this Stage, so it can't move now.",
             detail: "Results stay where they were played: it moves at the close instead.");
 
-    /// <summary>A mid-Stage move (#10) out of a Division of two, which would leave it one Team.</summary>
+    /// <summary>
+    /// A mid-Stage move (#10) out of a Division with two Teams still playing, which would leave it one: a withdrawn
+    /// Team (#21) doesn't count, since it leaves at the close.
+    /// </summary>
     public static ProblemHttpResult DivisionTooSmall(int division) =>
         TypedResults.Problem(
             statusCode: StatusCodes.Status409Conflict,
             type: "division-too-small",
-            title: $"Division {division} would be left with one Team.",
-            detail: "A Division keeps at least two Teams.");
+            title: $"Division {division} would be left with one Team still playing.",
+            detail: "A Division keeps at least two Teams that haven't withdrawn.");
 }

@@ -198,23 +198,12 @@ public static class StageClose
             return new CloseResult(CloseRefusal.InvalidDates, errors);
         }
 
-        var now = clock.GetUtcNow();
-        stage.ClosedAt = now;
-        if (nextStartDate is { } opensOn && nextEndDate is { } endsOn)
+        // The next Stage's ladder, if there's one to open. Who moves is worked out with the withdrawn Teams still in
+        // place, so their leaving moves nobody else; then each one's landing place goes to its replacement, or goes (#21).
+        List<IReadOnlyList<Guid>>? placed = null;
+        if (nextStartDate is not null && nextEndDate is not null)
         {
-            var opened = new Stage
-            {
-                Id = Guid.NewGuid(),
-                LeagueId = leagueId,
-                Number = stage.Number + 1,
-                StartDate = opensOn,
-                EndDate = endsOn,
-                OpenedAt = now,
-            };
-            db.Stages.Add(opened);
-            // Who moves is worked out with the withdrawn Teams still in place, so their leaving moves nobody
-            // else; then each one's landing place goes to its replacement, or goes (#21).
-            var placed = Relegation.Next(order, joining)
+            placed = Relegation.Next(order, joining)
                 .Select(division => (IReadOnlyList<Guid>)[
                     .. division
                         .Where(team => !withdrawn.Contains(team) || replacing.ContainsKey(team))
@@ -234,7 +223,24 @@ public static class StageClose
                             : $"Division {small.index + 1} would be left with one Team: name a replacement for a Team that has withdrawn."],
                 });
             }
+        }
 
+        // Every refusal is behind us: only now does anything change, so a refused close leaves the context as it found
+        // it, whatever else is saved on it next (#292).
+        var now = clock.GetUtcNow();
+        stage.ClosedAt = now;
+        if (placed is not null && nextStartDate is { } opensOn && nextEndDate is { } endsOn)
+        {
+            var opened = new Stage
+            {
+                Id = Guid.NewGuid(),
+                LeagueId = leagueId,
+                Number = stage.Number + 1,
+                StartDate = opensOn,
+                EndDate = endsOn,
+                OpenedAt = now,
+            };
+            db.Stages.Add(opened);
             StageLadder.Place(opened, leagueId, league.Type, placed);
         }
         else

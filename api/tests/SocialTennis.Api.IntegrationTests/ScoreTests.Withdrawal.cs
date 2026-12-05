@@ -1,6 +1,9 @@
 using System.Net;
 using System.Net.Http.Json;
+using Microsoft.Extensions.DependencyInjection;
+using SocialTennis.Api.Data;
 using SocialTennis.Api.Domain;
+using SocialTennis.Api.Features.Leagues;
 using SocialTennis.Api.Features.Leagues.Contracts;
 
 namespace SocialTennis.Api.IntegrationTests;
@@ -134,6 +137,30 @@ public partial class ScoreTests
 
         var empty = await CloseAsync(game.Manager, game.LeagueId, Order([una, vic]), start: $"{Year}-08-01", end: $"{Year}-08-31");
         Assert.Equal(["Division 1 would be left with no Teams: name replacements for the Teams that have withdrawn."], (await ErrorsAsync(empty))["replacements"]);
+    }
+
+    [Fact]
+    public async Task A_close_refused_over_replacements_has_changed_nothing_for_the_next_save()
+    {
+        // Vic has withdrawn and nobody takes his place: Una would be alone in Division 1.
+        var game = await SinglesAsync(OneSetOf6);
+        var league = await ManagedAsync(game.Manager, game.LeagueId);
+        var (una, vic) = (TeamOf(league, game.Una.PlayerId), TeamOf(league, game.Vic.PlayerId));
+        (await game.Manager.PutAsync($"/leagues/{game.LeagueId}/teams/{vic}/withdrawal", null)).EnsureSuccessStatusCode();
+        (await VoidAsync(game.Manager, game.GameId)).EnsureSuccessStatusCode();
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<TennisDbContext>();
+
+        var result = await StageClose.CloseAsync(
+            db, game.LeagueId, [[una, vic]], [], new DateOnly(Year, 8, 1), new DateOnly(Year, 8, 31), factory.Clock, CancellationToken.None);
+
+        // Refused before the Stage was touched (#292): whatever saves on this context next, as the auto-roll job's
+        // next League would if it didn't clear the tracker, can't close the Stage or open the next.
+        Assert.Equal(CloseRefusal.InvalidReplacements, result.Refusal);
+        Assert.False(db.ChangeTracker.HasChanges());
+        await db.SaveChangesAsync();
+        Assert.Equal(1, (int)(await LadderOfAsync(game.Manager, game.LeagueId)).Stage!.Number);
+        Assert.False((await GameAsync(game.Una.Client, game.GameId)).Stage.Closed);
     }
 
     private static Task<HttpResponseMessage> CloseWithAsync(HttpClient manager, Guid leagueId, Guid[][] divisions, CloseReplacement[] replacements, Guid[]? joining = null) =>

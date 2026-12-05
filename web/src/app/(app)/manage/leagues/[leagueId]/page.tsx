@@ -725,8 +725,9 @@ function ToDo({ ladder, partnersLeaving }: { ladder: components["schemas"]["GetL
 const MOVE_REFUSED: Record<string, string> = {
   "team-has-results":
     "That Team has a result this Stage, so it can't move now: results stay where they were played. It moves at the close instead.",
-  "division-too-small": "That would leave its Division with one Team. A Division keeps at least two.",
+  "division-too-small": "That would leave its Division with one Team still playing. A Division keeps at least two.",
   "not-on-the-ladder": "That Team isn't on the ladder this Stage: add it when you close the Stage.",
+  "team-withdrawn": "That Team has withdrawn, so it stays where it is until the Stage closes.",
   "stage-closed": "The league's over, so nobody moves.",
   invalid: "Pick a Team and a different Division.",
   changed: "Things moved while you were picking. Have a look and try again.",
@@ -752,9 +753,12 @@ function MoveTeamCard({
       teamId: competitor.teamId,
       division: Number(division.number),
       name: competitor.players.map((player) => player.name).join(" & "),
+      withdrawn: competitor.withdrawn,
     })),
   );
   const movedTeam = teams.find((team) => team.teamId === moved);
+  // A withdrawn Team stays in its place until the close (#21), so it isn't offered; the API refuses it too.
+  const movable = teams.filter((team) => !team.withdrawn);
   return (
     <Card title="Move a Team" aria-label="Move a Team">
       <div className="flex flex-col gap-3">
@@ -776,7 +780,7 @@ function MoveTeamCard({
                 <option value="" disabled>
                   Pick a Team
                 </option>
-                {teams.map((team) => (
+                {movable.map((team) => (
                   <option key={team.teamId} value={team.teamId}>
                     {team.name} · Division {team.division}
                   </option>
