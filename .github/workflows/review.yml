@@ -242,6 +242,13 @@ jobs:
           STARTED: ${{ steps.take.outputs.at }}
           REVIEW_OUTCOME: ${{ steps.review.outcome }}
         run: |
+          # A lookup that fails must stop the step, not read as "nothing posted":
+          # that would say on the PR that a review which did post found nothing.
+          set -o pipefail
+          couldnt_look() {
+            echo "::warning title=Code review usage::Couldn't list the PR's comments, so the step stopped without saying anything on the PR."
+            exit 0
+          }
           # The last comment the workflow's bot created since the run started is
           # Claude's summary: inline findings are review comments, not listed here.
           summary_id() {
@@ -252,9 +259,10 @@ jobs:
           # the usage ($1) when there is any: a passed check alone looked like a
           # clean review (#361). A failed review has its own comment, below.
           say_no_summary() {
-            local lines said body
-            lines="$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER/comments?since=$STARTED&per_page=100" \
-              --jq ".[] | select(.user.login == \"github-actions[bot]\" and .created_at >= \"$STARTED\") | .id" | grep -c . || true)"
+            local ids lines said body
+            ids="$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER/comments?since=$STARTED&per_page=100" \
+              --jq ".[] | select(.user.login == \"github-actions[bot]\" and .created_at >= \"$STARTED\") | .id")" || couldnt_look
+            lines="$(grep -c . <<<"$ids" || true)"
             if [ "$lines" -eq 1 ]; then
               said="The code review finished without a summary. Its findings are in the line comment it left on the diff."
             elif [ "$lines" -gt 1 ]; then
@@ -274,8 +282,9 @@ jobs:
           result="$(jq -c '[.[] | select(.type == "result")] | last // empty' "$file" 2>/dev/null || true)"
           if [ -z "$result" ] || [ "$(jq '.modelUsage // {} | length' <<<"$result")" = 0 ]; then
             printf '### Review usage\n\nClaude Code recorded no usage for this run.\n' >> "$GITHUB_STEP_SUMMARY"
-            if [ -n "$STARTED" ] && [ "$REVIEW_OUTCOME" = "success" ] && [ -z "$(summary_id)" ]; then
-              say_no_summary ""
+            if [ -n "$STARTED" ] && [ "$REVIEW_OUTCOME" = "success" ]; then
+              id="$(summary_id)" || couldnt_look
+              [ -n "$id" ] || say_no_summary ""
             fi
             exit 0
           fi
@@ -309,7 +318,7 @@ jobs:
           printf '%s\n' "$summary" >> "$GITHUB_STEP_SUMMARY"
 
           [ -n "$STARTED" ] || exit 0
-          id="$(summary_id)"
+          id="$(summary_id)" || couldnt_look
           if [ -z "$id" ]; then
             if [ "$REVIEW_OUTCOME" = "success" ]; then
               say_no_summary "$footer"
