@@ -1,7 +1,17 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, waitFor, within } from "storybook/test";
 import { SocialNight } from "./social-night";
-import { CLUB_NIGHT_DRAW, EMPTY_PLACE_DRAW, NAMED_COURTS_DRAW, PLAYERS, RIVER_DRAW, roundsIn, yours } from "./social-story-data";
+import {
+  CLUB_NIGHT_DRAW,
+  EMPTY_PLACE_DRAW,
+  FRIDAY_ID,
+  NAMED_COURTS_DRAW,
+  PLAYERS,
+  RIVER_DRAW,
+  RIVER_SCORED_DRAW,
+  roundsIn,
+  yours,
+} from "./social-story-data";
 
 const meta = {
   title: "Socials/SocialNight",
@@ -27,7 +37,10 @@ type Canvas = Parameters<NonNullable<Story["play"]>>[0]["canvas"];
 const cards = (canvas: Canvas, name: string) =>
   within(canvas.getByRole("list", { name: `${name}'s night` }))
     .getAllByRole("listitem")
-    .map((card) => [...card.querySelectorAll("p")].map((line) => (line.textContent ?? "").replace(/\s+/g, " ").trim()).join(" / "));
+    .map((card) =>
+      // The card's own lines: not the words in its score's sheet.
+      [...card.querySelectorAll(":scope > p")].map((line) => (line.textContent ?? "").replace(/\s+/g, " ").trim()).join(" / "),
+    );
 
 /** The row of a Player's cards: it scrolls sideways when they don't all fit. */
 const row = (canvas: Canvas, name: string) => canvas.getByRole("list", { name: `${name}'s night` });
@@ -110,6 +123,35 @@ export const River: Story = {
     const padding = Number.parseFloat(getComputedStyle(list).paddingLeft) + Number.parseFloat(getComputedStyle(list).paddingRight);
     await expect(within(list).getByRole("listitem").getBoundingClientRect().width).toBeCloseTo(list.clientWidth - padding, 0);
     await expect(canvas.queryByRole("button", { name: /rounds$/ })).toBeNull();
+  },
+};
+
+/**
+ * Scores in the river (#16, PR 7): round 1's from Alex's side, "Won 6–4", and a button to change it; round 2's to put
+ * in. Each button says which round and court, for a screen reader among several.
+ */
+export const WithScores: Story = {
+  args: {
+    players: [{ ...yours(PLAYERS.alex, "In"), rounds: roundsIn(RIVER_SCORED_DRAW, PLAYERS.alex.id) }],
+    scoring: { socialId: FRIDAY_ID, date: "2026-11-20", draw: RIVER_SCORED_DRAW },
+  },
+  play: async ({ canvas }) => {
+    await expect(cards(canvas, "Alex Morgan")).toEqual([
+      "10:00 Round 1 / Court 1 / with Sam Morgan / vagainst Nia Brooks & Ella Grant / Won 6–4",
+      "10:20 Round 2 / Court 1 / with Ella Grant / vagainst Nia Brooks & Sam Morgan",
+    ]);
+    await expect(canvas.getByRole("button", { name: "Change the score, round 1, Court 1" })).toBeVisible();
+    await expect(canvas.getByRole("button", { name: "Put the score in, round 2, Court 1" })).toBeVisible();
+  },
+};
+
+/** Nia's side lost: the same score, from the other side, is "Lost 4–6". */
+export const ScoreFromTheOtherSide: Story = {
+  args: { players: [{ ...yours(PLAYERS.nia, "In"), rounds: roundsIn(RIVER_SCORED_DRAW, PLAYERS.nia.id) }] },
+  play: async ({ canvas }) => {
+    await expect(cards(canvas, "Nia Brooks")[0]).toContain("Lost 4–6");
+    // With nowhere to send a score, the cards show it, and nothing to tap.
+    await expect(canvas.queryAllByRole("button")).toEqual([]);
   },
 };
 

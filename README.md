@@ -63,7 +63,7 @@ Component stories (Storybook, #46) run in their own compose service. The dev ser
 docker compose --profile storybook up storybook
 ```
 
-Build them and check every story's accessibility, in light and dark:
+Build them and check every story's accessibility, in light and dark, and drags on the Social list's story:
 
 ```sh
 docker compose --profile storybook run --rm --no-deps storybook sh -c "npm run build-storybook && npm run test-storybook"

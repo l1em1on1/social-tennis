@@ -1,14 +1,25 @@
 "use client";
 
-import { useEffect, useMemo, useOptimistic, useRef, useState, useSyncExternalStore, useTransition } from "react";
+import {
+  type KeyboardEvent,
+  type RefObject,
+  useEffect,
+  useMemo,
+  useOptimistic,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  useTransition,
+} from "react";
 import { flushSync } from "react-dom";
 import { useRouter } from "next/navigation";
-import { Accessibility, PointerSensor, StyleInjector, defaultPreset } from "@dnd-kit/dom";
-import { DragDropProvider } from "@dnd-kit/react";
+import { Accessibility, PointerActivationConstraints, PointerSensor, StyleInjector, defaultPreset } from "@dnd-kit/dom";
+import { type DragDropManager, DragDropProvider, type DragEndEvent, type DragMoveEvent, useDragDropMonitor } from "@dnd-kit/react";
 import { isSortable, useSortable } from "@dnd-kit/react/sortable";
 import { Badge } from "@/components/ui/badge";
 import { IconButton } from "@/components/ui/icon-button";
 import { Icon } from "@/components/ui/icons";
+import { PickBar } from "@/components/ui/pick-bar";
 import { SheetDialog } from "@/components/ui/sheet";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { removeFromSocialList, reorderSocialList } from "@/lib/actions";
@@ -56,104 +67,129 @@ const noChange = () => () => {};
 const documentNonce = () => document.querySelector<HTMLScriptElement>("script[nonce]")?.nonce || undefined;
 
 /**
- * Drag to sort (#343) is by pointer, from the handle: mouse, finger or pen (dndkit.com, "Sensors": a finger after a
- * short hold). Moving up and down, under ⋯, stays the keyboard's and screen reader's way, so the keyboard sensor and the
- * Accessibility plugin, which would make each handle a second, wordless tab stop, are left out.
+ * Drag to sort (#343) is by pointer, by the whole name (the owner's review of #347: a handle was too small to find). A
+ * mouse drags once it's moved 5px, so a click still picks; a finger after a 250ms hold, so a swipe still scrolls the
+ * page, the drag then stopping it (dndkit.com, "Pointer sensor"). A name's Take off button never starts one: dnd kit
+ * leaves alone a press on a control that isn't the handle. Tapping a name, then where it goes, is the keyboard's and
+ * screen reader's way, and a thumb's that would rather not hold, so the keyboard sensor and the Accessibility plugin,
+ * whose words would be about dragging, are left out.
  */
-const SENSORS = [PointerSensor];
+const SENSORS = [
+  PointerSensor.configure({
+    activationConstraints: (event) =>
+      event.pointerType === "touch"
+        ? [new PointerActivationConstraints.Delay({ value: 250, tolerance: 5 })]
+        : [new PointerActivationConstraints.Distance({ value: 5 })],
+  }),
+];
 
 /**
- * One name on the list (#343): its place, a handle to drag it by, the name and its details on a line, and "waiting"
- * when it is; ⋯ shows up, down and "Take off" under it, as a disclosure, so focus stays in the list.
+ * How far a drag's pointer may go, at most, and still be a slow tap: a finger held still moves under the hold's 5px
+ * before the drag starts, and a little after. A drag that went further and came back was given up.
+ */
+const SLOW_TAP = 10;
+
+/** A name's toggle, by its entry: the list's ids are by it. */
+const toggleId = (entryId: string) => `list-${entryId}`;
+
+/**
+ * How far a drag's pointer has got from where it started, at most, so a drag dropped where it started is told apart
+ * (#349 review). Read from the live drag: the event's snapshot copies only fields, leaving out the position's getters
+ * (`initial`, `current`), and the live position takes this move only after the handler runs, so `event.to` is the newest
+ * point. Followed through the monitor (dndkit.com, "useDragDropMonitor"), not the provider's `onDragMove`, which dnd kit
+ * runs in a transition and whose render the list's sorting waits for: while a save is still going, React holds that
+ * render back, and the names stopped moving under the pointer.
+ */
+function FollowPointer({ travelRef }: { travelRef: RefObject<number> }) {
+  const handlers = useMemo(
+    () => ({
+      onDragMove(event: DragMoveEvent, manager: DragDropManager) {
+        const { position } = manager.dragOperation;
+        const to = event.to ?? position.current;
+        travelRef.current = Math.max(travelRef.current, Math.hypot(to.x - position.initial.x, to.y - position.initial.y));
+      },
+    }),
+    [travelRef],
+  );
+  useDragDropMonitor(handlers);
+  return null;
+}
+
+/**
+ * One name on the list (#343; the owner's review of #347): its place, the name and its details on a line, and
+ * "waiting" when it is. While its managers can sort it, all of that is one toggle, to drag or to tap, in the ball's
+ * yellow while it's picked, with a grip to say it moves; Take off is its own button beside it. Heard as the name first,
+ * then its place, so a speech command that says the name finds it.
  */
 function Row({
   entry,
   index,
-  last,
   waiting,
   editable,
-  open,
-  onOpen,
-  onMove,
+  picked,
+  onTap,
   onTakeOff,
 }: {
   entry: Entry;
   index: number;
-  last: boolean;
   waiting: boolean;
   editable: boolean;
-  open: boolean;
-  onOpen: () => void;
-  onMove: (direction: "up" | "down") => void;
+  picked: boolean;
+  onTap: () => void;
   onTakeOff: () => void;
 }) {
   const { ref, handleRef, isDragging } = useSortable({ id: entry.id, index, disabled: !editable });
   const { shown, said } = detailsOf(entry);
-  const panel = `list-actions-${entry.id}`;
-  return (
-    <li ref={ref} className={cx("py-1.5", isDragging && "rounded-md bg-surface shadow-card")}>
-      <div className="flex items-center gap-1">
-        <span className="w-6 shrink-0 text-right text-sm text-fg-muted tabular-nums">{index + 1}</span>
-        {editable && (
-          // For the pointer alone: up and down under ⋯ do the same by keyboard and screen reader.
-          <span
-            ref={handleRef}
-            aria-hidden="true"
-            data-drag-handle={entry.name}
-            className="flex size-11 shrink-0 cursor-grab touch-none items-center justify-center text-fg-muted active:cursor-grabbing"
-          >
-            <Icon name="grip" />
+  const content = (
+    <>
+      <span aria-hidden="true" className="w-6 shrink-0 text-right text-sm text-fg-muted tabular-nums group-aria-pressed:text-ball-fg">
+        {index + 1}
+      </span>
+      {editable && <Icon name="grip" className="size-4 text-fg-muted group-aria-pressed:text-ball-fg" />}
+      <span className="min-w-0 flex-1 pl-1">
+        <span className="block font-semibold break-words">
+          {/* Heard in one piece: a name and a hidden ", place 3" beside it would be heard with a gap between. */}
+          <span aria-hidden="true">{entry.name}</span>
+          <span className="sr-only">
+            {entry.name}, place {index + 1}
+          </span>{" "}
+          {entry.details?.genderUnset && <Badge tone="warning">Gender not set</Badge>}
+        </span>
+        {(shown.length > 0 || waiting) && (
+          <span className="block text-sm break-words text-fg-muted group-aria-pressed:text-ball-fg">
+            <span aria-hidden="true">
+              {shown.join(" · ")}
+              {waiting && (
+                <>
+                  {shown.length > 0 && " · "}
+                  <span className="font-semibold text-fg group-aria-pressed:text-ball-fg">waiting</span>
+                </>
+              )}
+            </span>
+            <span className="sr-only">{[...said, ...(waiting ? ["waiting"] : [])].join(", ")}</span>
           </span>
         )}
-        <div className={cx("min-w-0 flex-1", !editable && "pl-2")}>
-          <p className="font-semibold break-words">
-            {entry.name} {entry.details?.genderUnset && <Badge tone="warning">Gender not set</Badge>}
-          </p>
-          {(shown.length > 0 || waiting) && (
-            <p className="text-sm break-words text-fg-muted">
-              <span aria-hidden="true">
-                {shown.join(" · ")}
-                {waiting && (
-                  <>
-                    {shown.length > 0 && " · "}
-                    <span className="font-semibold text-fg">waiting</span>
-                  </>
-                )}
-              </span>
-              <span className="sr-only">{[...said, ...(waiting ? ["waiting"] : [])].join(", ")}</span>
-            </p>
-          )}
-        </div>
-        {editable && (
-          <IconButton icon="more" label={`Move or take off ${entry.name}`} aria-expanded={open} aria-controls={panel} onClick={onOpen} />
-        )}
-      </div>
-      {editable && (
-        <div id={panel} hidden={!open} className="flex justify-end gap-1">
-          <IconButton
-            id={`move-up-${entry.id}`}
-            icon="up"
-            label={`Move ${entry.name} up`}
-            disabled={index === 0}
-            onClick={() => onMove("up")}
-          />
-          <IconButton
-            id={`move-down-${entry.id}`}
-            icon="down"
-            label={`Move ${entry.name} down`}
-            disabled={last}
-            onClick={() => onMove("down")}
-          />
-          <IconButton
-            icon="personMinus"
-            word="Take off"
-            className="w-16"
-            tone="danger"
-            label={`Take off ${entry.name}`}
-            aria-haspopup="dialog"
-            onClick={onTakeOff}
-          />
-        </div>
+      </span>
+    </>
+  );
+  return (
+    <li ref={ref} className={cx("flex items-center gap-1 py-1", isDragging && "rounded-md bg-surface shadow-card")}>
+      {editable ? (
+        <>
+          <button
+            ref={handleRef}
+            type="button"
+            id={toggleId(entry.id)}
+            aria-pressed={picked}
+            onClick={onTap}
+            className="group flex min-h-11 min-w-0 flex-1 cursor-grab items-center gap-1 rounded-md py-1 pr-1 text-left transition-colors select-none hover:bg-surface-muted active:cursor-grabbing aria-pressed:bg-ball aria-pressed:text-ball-fg aria-pressed:hover:bg-ball-hover"
+          >
+            {content}
+          </button>
+          <IconButton icon="personMinus" tone="danger" label={`Take off ${entry.name}`} aria-haspopup="dialog" onClick={onTakeOff} />
+        </>
+      ) : (
+        <div className="flex min-w-0 flex-1 items-center gap-1 py-1">{content}</div>
       )}
     </li>
   );
@@ -167,14 +203,15 @@ function Row({
  * (the API's follow step), so the line between playing and waiting is the draw's, not the courts' cut. Before one, it's
  * the courts' cut as the API makes it, worked out again only while its managers sort it (`placesOf`).
  *
- * While the week is open, and on the night until it ends (#120), its managers sort it two ways. By pointer, they drag a
- * name by its handle (`@dnd-kit/react`). By keyboard and screen reader, or a thumb that would rather not, ⋯ shows up
- * and down buttons under the name, as the League start sorts its ladder (#7): focus stays on the button, or its partner
- * at either end, and each move is announced. Either way a move shows at once and is saved at once, the whole order sent
- * (`reorderSocialList`); if the list changed meanwhile, the page reloads with it as it is and says so. With a draw, a
- * move across its line hands that place on in every round, which the list says before and as it happens. ⋯ also takes
- * anyone off, behind one sheet; each Maybe has its own button for it. On a week that's off, nobody plays or waits: the
- * list is in order, kept for its coming back (`off`).
+ * While the week is open, and on the night until it ends (#120), its managers sort it two ways (the owner's review of
+ * #347). They drag a name (`@dnd-kit/react`), or tap it, then tap where it goes, as the draw swaps two names: a
+ * name is a toggle, so tapping works by keyboard and screen reader as by thumb. While one is picked, a bar pinned above
+ * the nav says so, with Cancel (`PickBar`); a second tap on it, or Escape, unpicks it. Either way a move shows at once
+ * and is saved at once, the whole order sent (`reorderSocialList`), focus following the name moved; if the list changed
+ * meanwhile, the page reloads with it as it is and says so. Each step is announced. With a draw, a move across its line
+ * hands that place on in every round, which the list says before and as it happens. Each name has its own Take off,
+ * the Maybes too, behind one sheet. On a week that's off, nobody plays or waits: the list is in order, kept for its
+ * coming back (`off`).
  */
 export function SocialListPlanner({
   socialId,
@@ -213,10 +250,20 @@ export function SocialListPlanner({
   const [order, setOrder] = useOptimistic(saved);
   const [saving, startTransition] = useTransition();
   const [announcement, setAnnouncement] = useState("");
-  // Whose ⋯ is open: one at a time.
-  const [opened, setOpened] = useState<string | null>(null);
-  // The control to keep focus on once the list re-renders, and its partner for when it can't go further.
-  const refocus = useRef<{ id: string; fallback: string } | null>(null);
+  // The name tapped first, by its entry, waiting for where it goes.
+  const [picked, setPicked] = useState<string | null>(null);
+  // The name to keep focus on once the list re-renders: one moved by a tap.
+  const refocus = useRef<string | null>(null);
+  // A drag under way, or just dropped, so a click its pointerup may also send isn't taken for a second tap.
+  const dragging = useRef(false);
+  // Drags so far: a drop's settling lets go only if no other drag has started since.
+  const drags = useRef(0);
+  // How far the drag under way has taken its pointer from where it started, at most.
+  const travel = useRef(0);
+  const cancelButton = useRef<HTMLButtonElement>(null);
+  // Drops so far: each is rendered at once (see `onDragEnd`).
+  const [, setDrops] = useState(0);
+  const statusId = `list-status-${date}`;
   const sheet = useRef<HTMLDialogElement>(null);
   const [leaving, setLeaving] = useState<Entry | null>(null);
   const router = useRouter();
@@ -242,16 +289,18 @@ export function SocialListPlanner({
   const empty = drawn ? Math.max(0, drawn.places - ordered.length) : 0;
   const playing = ordered.slice(0, places.playing);
 
+  // A name the page no longer has can't be moved: as if nothing were picked.
+  const pickedAt = ordered.findIndex((entry) => entry.id === picked);
+
   useEffect(() => {
     if (!refocus.current) return;
-    const { id, fallback } = refocus.current;
+    const id = refocus.current;
     refocus.current = null;
-    const control = document.getElementById(id) as HTMLButtonElement | null;
-    (control && !control.disabled ? control : document.getElementById(fallback))?.focus();
+    document.getElementById(id)?.focus();
   }, [order]);
 
   /**
-   * Moves a name from one place to another, by a button or a drag, and says where it went: across the draw's line, who
+   * Moves a name from one place to another, by a tap or a drag, and says where it went: across the draw's line, who
    * takes whose place. A move hands on at most one place, since everyone between shifts by one.
    */
   function moveTo(from: number, to: number) {
@@ -283,10 +332,76 @@ export function SocialListPlanner({
     });
   }
 
-  function move(index: number, direction: "up" | "down") {
-    const id = ordered[index].id;
-    refocus.current = { id: `move-${direction}-${id}`, fallback: `move-${direction === "up" ? "down" : "up"}-${id}` };
-    moveTo(index, direction === "up" ? index - 1 : index + 1);
+  function unpick() {
+    setPicked(null);
+    setAnnouncement("Nothing picked.");
+  }
+
+  /**
+   * A tap on a name: picks it, or, with one picked, moves that one to the place tapped, everyone between shifting by
+   * one; the picked one again unpicks it. Focus follows the name moved, which React may have moved out from under it.
+   */
+  function tap(index: number) {
+    const entry = ordered[index];
+    if (pickedAt === index) {
+      unpick();
+    } else if (pickedAt >= 0) {
+      setPicked(null);
+      refocus.current = toggleId(ordered[pickedAt].id);
+      moveTo(pickedAt, index);
+    } else {
+      setPicked(entry.id);
+      setAnnouncement(`${entry.name} picked, at place ${index + 1}. Now tap where they go.`);
+    }
+  }
+
+  /** The bar's Cancel: unpicks, and puts focus back on the name that was picked, since the bar, and its button, go. */
+  function cancel() {
+    const id = pickedAt >= 0 ? toggleId(ordered[pickedAt].id) : null;
+    unpick();
+    if (id) document.getElementById(id)?.focus();
+  }
+
+  function escape(event: KeyboardEvent) {
+    if (event.key !== "Escape" || pickedAt < 0) return;
+    if (event.target === cancelButton.current) cancel();
+    else unpick();
+  }
+
+  /**
+   * A drop (see the provider's `onDragEnd`). A finger held still for the drag's 250ms, then lifted, is a tap: it picks
+   * the name or moves the one picked there (#349 review). A drag that moves someone lets a pick go; one given up, its
+   * name put back where it started, does nothing, and a pick stays.
+   */
+  function onDrop(event: DragEndEvent) {
+    const slowTap = travel.current < SLOW_TAP;
+    const drag = drags.current;
+    const settle = () => {
+      window.removeEventListener("click", afterClick, true);
+      if (drags.current === drag) dragging.current = false;
+    };
+    const afterClick = () => setTimeout(settle);
+    // Only a touch held still, then lifted, sends a click: a mouse drag's is stopped by dnd kit before the page
+    // sees it, and a touch that moved sends none. That click comes before the drop, or some 20ms after it,
+    // when a timeout of 0 has long run, and it would unpick what the slow tap picked. So after a slow touch
+    // the drag lasts until the next click's handlers have run, or 300ms if none comes; after any other, until
+    // a timeout of 0, as a click then is a real one.
+    const { activatorEvent } = event.operation;
+    if (slowTap && activatorEvent instanceof PointerEvent && activatorEvent.pointerType === "touch") {
+      window.addEventListener("click", afterClick, true);
+      setTimeout(settle, 300);
+    } else {
+      setTimeout(settle);
+    }
+    if (event.canceled) return;
+    const { source } = event.operation;
+    if (!isSortable(source)) return;
+    if (source.initialIndex !== source.index) {
+      setPicked(null);
+      moveTo(source.initialIndex, source.index);
+    } else if (slowTap) {
+      tap(source.index);
+    }
   }
 
   function takeOff(entry: Entry) {
@@ -296,7 +411,8 @@ export function SocialListPlanner({
   }
 
   return (
-    <div className="flex flex-col gap-3">
+    // Escape unpicks, wherever focus is in the list, the pinned bar's Cancel too.
+    <div className="flex flex-col gap-3" onKeyDown={editable ? escape : undefined}>
       <p className="text-sm">
         {ordered.length === 0 ? (
           over ? (
@@ -333,24 +449,34 @@ export function SocialListPlanner({
         <DragDropProvider
           sensors={SENSORS}
           plugins={plugins}
-          onDragEnd={(event) => {
-            if (event.canceled) return;
-            const { source } = event.operation;
-            if (isSortable(source) && source.initialIndex !== source.index) moveTo(source.initialIndex, source.index);
+          onDragStart={() => {
+            drags.current += 1;
+            dragging.current = true;
+            travel.current = 0;
           }}
+          // dnd kit runs this in a transition, and ends the drop only once that has rendered. A save still going is a
+          // transition too, and React holds back every transition until all are done (react.dev, "useTransition"), so a
+          // drop made while the last move saved hung until it had (in Storybook, whose save never ends, for good). So
+          // the drop is rendered at once, outside the transition (react.dev, "flushSync"), each time: a drop that
+          // changes nothing too.
+          onDragEnd={(event) =>
+            flushSync(() => {
+              setDrops((count) => count + 1);
+              onDrop(event);
+            })
+          }
         >
+          <FollowPointer travelRef={travel} />
           <ol aria-label="On the list" aria-busy={saving || undefined} className="divide-y divide-border">
             {ordered.map((entry, index) => (
               <Row
                 key={entry.id}
                 entry={entry}
                 index={index}
-                last={index === ordered.length - 1}
                 waiting={!off && index >= places.playing}
                 editable={editable}
-                open={opened === entry.id}
-                onOpen={() => setOpened(opened === entry.id ? null : entry.id)}
-                onMove={(direction) => move(index, direction)}
+                picked={index === pickedAt}
+                onTap={() => !dragging.current && tap(index)}
                 onTakeOff={() => takeOff(entry)}
               />
             ))}
@@ -387,9 +513,14 @@ export function SocialListPlanner({
         </div>
       )}
 
-      <p role="status" className="sr-only">
+      <p id={statusId} role="status" className="sr-only">
         {announcement}
       </p>
+      {editable && pickedAt >= 0 && (
+        <PickBar statusId={statusId} cancelRef={cancelButton} onCancel={cancel} onOtherPick={() => setPicked(null)}>
+          {announcement}
+        </PickBar>
+      )}
 
       {editable && (
         <SheetDialog dialogRef={sheet} title={leaving ? `Take ${leaving.name} off the list?` : "Take them off the list?"}>

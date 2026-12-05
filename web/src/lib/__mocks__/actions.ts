@@ -125,3 +125,5 @@ export const makeSocialDraw = pending;
 export const removeSocialDraw = pending;
 export const swapInSocialDraw = pending;
 export const giveSocialDrawPlace = pending;
+export const scoreSocialGame = pending;
+export const addSocialGame = pending;

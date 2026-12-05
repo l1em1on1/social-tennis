@@ -12,6 +12,7 @@ import {
   FIXTURE_FOURSOMES_GAME_IDS,
   FIXTURE_FOURSOMES_LEAGUE_ID,
   FIXTURE_FRIDAY_OPEN_WEEK,
+  FIXTURE_FRIDAY_PLAYED_WEEK,
   FIXTURE_FRIDAY_SOCIAL_ID,
   FIXTURE_GAME_IDS,
   FIXTURE_HELD_UP_LEAGUE_ID,
@@ -406,6 +407,70 @@ test.describe("a member, with a child on the same login", () => {
     await expectNoSeriousA11yViolations(page);
   });
 
+  test("a week's page under way, keeping scores, as a member (#16 PR 7)", async ({ page }, testInfo) => {
+    // Friday Mornings, the river: round 1's score is in, and round 2 came from it. Alex's cards say how it went, from
+    // Alex's side, and round 2's takes its score; every game's score is under the board; and Alex can add a game.
+    await as(page, testInfo, FIXTURE_MEMBER, `/socials/${FIXTURE_FRIDAY_SOCIAL_ID}/weeks/${FIXTURE_STARTED_WEEK}`);
+    await expect(page.getByText("Up and down the river, by level · round 2 of 6 · 1 doubles court")).toBeVisible();
+    const night = page.getByRole("list", { name: "Alex Morgan's night" }).getByRole("listitem");
+    await expect(night).toHaveCount(2);
+    await expect(night.first()).toContainText("Won 6–4");
+    await expect(night.nth(1).getByRole("button", { name: "Put the score in, round 2, Court 1" })).toBeVisible();
+    // Each game a scoreboard: a row a side, its games large on the right, the winner's "won" (#349 review).
+    const firstGame = page.getByRole("region", { name: "Scores", exact: true }).getByRole("table", { name: "Round 1, Court 1" });
+    await expect(firstGame.getByRole("row", { name: "Alex Morgan and Sam Morgan won 6" })).toBeVisible();
+    await expect(firstGame.getByRole("row", { name: "Nia Brooks and Ella Grant 4" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Add a game you played" })).toBeVisible();
+    await expectPhoneWidth(page, "a week's page keeping scores, as a member");
+    await expectNoSeriousA11yViolations(page);
+
+    // The score's sheet: a box for each side's games, by its names, and the river's rule. Sam, on the same login, is in
+    // the same game, so Sam's card has the same button.
+    await night.nth(1).getByRole("button", { name: "Put the score in, round 2, Court 1" }).click();
+    const sheet = page.getByRole("dialog", { name: "Round 2 · Court 1" });
+    await expect(sheet.getByRole("spinbutton", { name: "Alex Morgan and Ella Grant" })).toBeVisible();
+    await expect(sheet).toContainText("A river game can't end level: settle it on court first.");
+    await expectNoSeriousA11yViolations(page);
+    // Sam's sheet for the same game has boxes of its own, each by its side's names, Sam's side said from Sam's card.
+    await sheet.getByRole("button", { name: "Close" }).click();
+    const sams = page.getByRole("list", { name: "Sam Morgan's night" }).getByRole("listitem").nth(1);
+    await sams.getByRole("button", { name: "Put the score in, round 2, Court 1" }).click();
+    const samsSheet = page.getByRole("dialog", { name: "Round 2 · Court 1" });
+    await expect(samsSheet.getByRole("spinbutton", { name: "Alex Morgan and Ella Grant" })).toBeVisible();
+    await samsSheet.getByRole("spinbutton", { name: "Sam Morgan and Nia Brooks" }).fill("6");
+    await expect(samsSheet.getByRole("spinbutton", { name: "Sam Morgan and Nia Brooks" })).toHaveValue("6");
+    await expectNoSeriousA11yViolations(page);
+  });
+
+  test("a week's page after a score went in, and after one was refused (#16 PR 7)", async ({ page }, testInfo) => {
+    const week = `/socials/${FIXTURE_FRIDAY_SOCIAL_ID}/weeks/${FIXTURE_STARTED_WEEK}`;
+    const first = "00000000-0000-4000-8000-202611200101";
+    await as(page, testInfo, FIXTURE_MEMBER, `${week}?scored=${first}`);
+    await expect(
+      page.getByRole("status").filter({ hasText: "Got it! Round 1's score is in: Alex Morgan & Sam Morgan 6–4 Nia Brooks & Ella Grant." }),
+    ).toBeVisible();
+    await page.goto(`${week}?refused=score-changed&score=${first}`);
+    await expect(page.getByRole("alert").filter({ hasText: "That score didn't save" })).toContainText(
+      "Someone put a score in for this game while you were looking. Have a look at it, and change it if it's wrong.",
+    );
+  });
+
+  test("a week's page once it's been played, with every score, as a member (#16 PR 7)", async ({ page }, testInfo) => {
+    // Friday Mornings' last week: six rounds of the river, each from the one before, every score in.
+    await as(page, testInfo, FIXTURE_MEMBER, `/socials/${FIXTURE_FRIDAY_SOCIAL_ID}/weeks/${FIXTURE_FRIDAY_PLAYED_WEEK}`);
+    await expect(page.getByText("It's been played.")).toBeVisible();
+    const night = page.getByRole("list", { name: "Alex Morgan's night" }).getByRole("listitem");
+    await expect(night).toHaveCount(6);
+    await expect(night.nth(1)).toContainText("Lost 3–6");
+    const scores = page.getByRole("region", { name: "Scores", exact: true });
+    await expect(scores.getByRole("heading", { level: 4 })).toHaveCount(6);
+    const lastGame = scores.getByRole("list", { name: "Round 6 · 11:40" }).getByRole("table", { name: "Round 6, Court 1" });
+    await expect(lastGame.getByRole("row", { name: "Alex Morgan and Nia Brooks won 6" })).toBeVisible();
+    await expect(lastGame.getByRole("row", { name: "Ella Grant and Sam Morgan 4" })).toBeVisible();
+    await expectPhoneWidth(page, "a week's page played, with its scores, as a member");
+    await expectNoSeriousA11yViolations(page);
+  });
+
   test("a Social's page, as a member", async ({ page }, testInfo) => {
     await as(page, testInfo, FIXTURE_MEMBER, `/socials/${FIXTURE_SOCIAL_ID}`);
     await expect(page.getByRole("heading", { name: "How it runs" })).toBeVisible();
@@ -420,7 +485,7 @@ test.describe("a member, with a child on the same login", () => {
     await expect(page.getByRole("link", { name: "Run it on Manage" })).toHaveCount(0);
     await expectNoSeriousA11yViolations(page);
 
-    // Past weeks are a tap away, with their lists and draws.
+    // Past weeks are a tap away, with their lists, and their draws and scores (#16).
     await page.getByRole("link", { name: "Past weeks" }).click();
     await expect(page.getByRole("heading", { name: "Thursday Club Night", level: 1 })).toBeVisible();
     await expect(page.getByRole("list", { name: "Past weeks" }).getByRole("link").first()).toHaveAttribute(

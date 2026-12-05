@@ -80,4 +80,17 @@ public class SocialDrawTests
         // The manager took a court away as well.
         Assert.True(draw.OutOfDate(Week(2), 6, new SocialPlaces(8, 2, 0), 11));
     }
+
+    [Fact]
+    public void The_places_version_changes_with_any_holder_and_with_a_place_emptied_or_moved()
+    {
+        var (a, b) = (Guid.NewGuid(), Guid.NewGuid());
+        Guid?[] holders = [a, b, null];
+
+        Assert.Equal(SocialDraw.PlacesVersion(holders), SocialDraw.PlacesVersion([a, b, null]));
+        Assert.NotEqual(SocialDraw.PlacesVersion(holders), SocialDraw.PlacesVersion([b, a, null]));
+        Assert.NotEqual(SocialDraw.PlacesVersion(holders), SocialDraw.PlacesVersion([a, null, b]));
+        Assert.NotEqual(SocialDraw.PlacesVersion(holders), SocialDraw.PlacesVersion([a, Guid.NewGuid(), null]));
+        Assert.NotEqual(SocialDraw.PlacesVersion(holders), SocialDraw.PlacesVersion([a, b]));
+    }
 }

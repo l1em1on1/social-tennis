@@ -56,8 +56,9 @@ export default async function PrivacyPage() {
             pick as free to play with their times, their usual week, and the date, start time and court note agreed for a game.
           </li>
           <li>
-            Each player&apos;s replies to a social&apos;s weeks (in, maybe or out, and whether they&apos;re happy to play singles), and each
-            week&apos;s list, in order.
+            Each player&apos;s replies to a social&apos;s weeks (in, maybe or out, and whether they&apos;re happy to play singles), each
+            week&apos;s list, in order, and its draw: who plays with and against whom. Where a social keeps scores, each game&apos;s score,
+            and who played it.
           </li>
           <li>The name and rating of a guest a social&apos;s manager adds to a week, for someone without an account.</li>
           <li>An email address a Manager pre-approves for a club, before that person has signed in.</li>
@@ -110,8 +111,8 @@ export default async function PrivacyPage() {
           </li>
           <li>
             Other members: players&apos; names in clubs and leagues, and their games and scores. A league says who runs it, by name. A
-            game&apos;s agreed date, start time and court note are seen by its league. Each week of a social shows its list by name, guests
-            included, to the club.
+            game&apos;s agreed date, start time and court note are seen by its league. Each week of a social shows its list, its draw and
+            its scores by name, guests included, to the club.
           </li>
           <li>
             The other players in a game: the days and times that suit everyone in it, which shows them where your free times overlap with

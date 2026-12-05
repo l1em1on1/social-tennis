@@ -13,8 +13,8 @@
 #           job keeps its name: branch protection requires "lint (eslint)".
 #
 #   storybook — builds and type-checks the component stories, checks each
-#           one's accessibility in light and dark (#232), and keeps the build
-#           for the publish job.
+#           one's accessibility in light and dark (#232) and drags on the
+#           Social list's story, and keeps the build for the publish job.
 #
 #   chromatic — sends the screens and the stories to Chromatic for visual
 #           review (ADR-0015, #46). On a PR it waits for the owner's approval
@@ -207,7 +207,7 @@ jobs:
           sh -c "npx next typegen && npx tsc --noEmit"
       # Before the upload, so that a failure blocks the merge: the required
       # "UI Tests: social-tennis_storybook" check is then never reported.
-      - name: Check every story's accessibility, in light and dark
+      - name: Check every story's accessibility, in light and dark, and the Social list's drags
         run: docker compose --profile storybook run --rm --no-deps storybook npm run test-storybook
       # The built stories, with TurboSnap's stats file: the chromatic job publishes them.
       - name: Keep the built stories for Chromatic

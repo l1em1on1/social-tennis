@@ -63,32 +63,32 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 type Canvas = Parameters<NonNullable<Story["play"]>>[0]["canvas"];
 
+/** What an element shows, without what only a screen reader hears. */
+const seen = (element: Element | undefined) => {
+  const copy = element?.cloneNode(true) as Element | undefined;
+  copy?.querySelectorAll(".sr-only").forEach((heard) => heard.remove());
+  return (copy?.textContent ?? "").replace(/\s+/g, " ").trim();
+};
+
 /** Each row as seen: its place, the name, and its details' line, "1 Jo Bennett · L4 · M · R12". */
 const rows = (canvas: Canvas) =>
   within(canvas.getByRole("list", { name: "On the list" }))
     .getAllByRole("listitem")
     .map((row) => {
-      const [place, name, details] = [
-        row.querySelector("span")?.textContent,
-        row.querySelector("p")?.textContent,
-        row.querySelector("p + p > [aria-hidden]")?.textContent,
-      ].map((text) => (text ?? "").replace(/\s+/g, " ").trim());
-      return [`${place} ${name}`, details].filter(Boolean).join(" · ");
+      const [name, details] = row.querySelectorAll(".block");
+      const place = row.querySelector("[aria-hidden]")?.textContent;
+      return [`${place} ${seen(name)}`, seen(details)].filter(Boolean).join(" · ");
     });
 
-/** Opens a name's ⋯, which shows its up, down and "Take off". */
-async function open(canvas: Canvas, userEvent: Parameters<NonNullable<Story["play"]>>[0]["userEvent"], name: string) {
-  const more = canvas.getByRole("button", { name: `Move or take off ${name}` });
-  await userEvent.click(more);
-  await expect(more).toHaveAttribute("aria-expanded", "true");
-}
+/** A name's toggle on the list, heard as the name, then its place. */
+const toggle = (canvas: Canvas, name: string) => canvas.getByRole("button", { name: new RegExp(`^${name}, place \\d`) });
 
 /**
  * An open week, as its managers plan it (#343, the owner's M3): one list, in order, each name's place, its details on
  * one line, in words for a screen reader, and "waiting" past the courts' cut; the Maybes on a line under it.
  */
 export const OpenWeek: Story = {
-  play: async ({ canvas, userEvent }) => {
+  play: async ({ canvas }) => {
     await expect(canvas.getByText("4 playing")).toBeVisible();
     await expect(canvas.getByText("· 1 doubles court, of 1 court")).toBeVisible();
     await expect(rows(canvas)).toEqual([
@@ -102,49 +102,67 @@ export const OpenWeek: Story = {
     await expect(canvas.getByText("Level 4, Male, Rating 12")).toHaveClass("sr-only");
     await expect(canvas.getByText("Level 2, Rating 1, happy to play singles, waiting")).toHaveClass("sr-only");
     await expect(within(canvas.getByRole("list", { name: "Maybes" })).getByRole("listitem")).toHaveTextContent("Sam Morgan");
-    // ⋯ shows a name's moves: the top can't go up, the bottom can't go down.
-    await expect(canvas.queryByRole("button", { name: "Move Jo Bennett up" })).toBeNull();
-    await open(canvas, userEvent, "Jo Bennett");
-    await expect(canvas.getByRole("button", { name: "Move Jo Bennett up" })).toBeDisabled();
-    await expect(canvas.getByRole("button", { name: "Move Jo Bennett down" })).toBeEnabled();
-    await open(canvas, userEvent, "Chris Lee");
-    await expect(canvas.queryByRole("button", { name: "Move Jo Bennett up" })).toBeNull();
-    await expect(canvas.getByRole("button", { name: "Move Chris Lee down" })).toBeDisabled();
+    // Each name is one toggle, to drag or to tap (the owner's review of #347), with its own Take off beside it.
+    await expect(toggle(canvas, "Jo Bennett")).toHaveAttribute("aria-pressed", "false");
+    await expect(toggle(canvas, "Chris Lee")).toHaveAccessibleName("Chris Lee, place 6 Level 2, Rating 1, happy to play singles, waiting");
+    await expect(canvas.getAllByRole("button", { name: /^Take off / })).toHaveLength(7);
+    await expect(canvas.queryByRole("button", { name: /^Move / })).toBeNull();
   },
 };
 
 /**
- * The handle to drag a name by is for the pointer alone (#343): hidden from a screen reader, and no tab stop, since ⋯
- * does the same by keyboard. The drag library adds neither a role nor a tabindex to it.
+ * The whole name is what a pointer drags (the owner's review of #347): its toggle, which still lets a finger's swipe
+ * scroll the page, a drag starting only after a hold. The drag library adds no role, tabindex or words of its own.
  */
-export const HandleForThePointer: Story = {
-  play: async ({ canvasElement }) => {
-    const handles = [...canvasElement.querySelectorAll<HTMLElement>("[data-drag-handle]")];
-    await expect(handles).toHaveLength(6);
+export const DragTheWholeName: Story = {
+  play: async ({ canvas }) => {
+    const jo = toggle(canvas, "Jo Bennett");
     await waitFor(() =>
-      expect(
-        handles.map((handle) => [handle.getAttribute("aria-hidden"), handle.getAttribute("tabindex"), handle.getAttribute("role")]),
-      ).toEqual(handles.map(() => ["true", null, null])),
+      expect([jo.getAttribute("role"), jo.getAttribute("tabindex"), jo.getAttribute("aria-roledescription")]).toEqual([null, null, null]),
     );
-    await expect(getComputedStyle(handles[0]).touchAction).toBe("none");
+    await expect(getComputedStyle(jo).touchAction).toBe("auto");
+    await expect(jo.closest("li")?.querySelectorAll("svg")).toHaveLength(2);
   },
 };
 
 /**
- * Moving someone by ⋯ shows at once, keeps focus on the button, and says where they are: two quick taps take a
- * waiting player into a place, and their ⋯ stays open with them.
+ * Tap a name, then where it goes (the owner's review of #347): the first tap picks it, in the ball's yellow, and the
+ * bar pinned above the nav says so; the second moves it to the place tapped, everyone between shifting by one. It
+ * shows at once, focus follows the name moved, and the list says where they are.
  */
-export const Moved: Story = {
+export const TapToMove: Story = {
   play: async ({ canvas, userEvent }) => {
-    await open(canvas, userEvent, "Ella Grant");
-    await userEvent.click(canvas.getByRole("button", { name: "Move Ella Grant up" }));
-    await waitFor(() => expect(rows(canvas)[3]).toBe("4 Ella Grant · L2 · F · R1 · singles"));
-    await expect(canvas.getByRole("button", { name: "Move Ella Grant up" })).toHaveFocus();
-    await userEvent.click(canvas.getByRole("button", { name: "Move Ella Grant up" }));
+    await userEvent.click(toggle(canvas, "Ella Grant"));
+    await expect(toggle(canvas, "Ella Grant")).toHaveAttribute("aria-pressed", "true");
+    await expect(canvas.getByRole("status")).toHaveTextContent("Ella Grant picked, at place 5. Now tap where they go.");
+    await expect(canvas.getByRole("button", { name: "Cancel" })).toBeVisible();
+    await userEvent.click(toggle(canvas, "Alex Morgan"));
     await waitFor(() => expect(rows(canvas)[2]).toBe("3 Ella Grant · L2 · F · R1 · singles"));
-    await expect(canvas.getByRole("button", { name: "Move Ella Grant up" })).toHaveFocus();
+    await expect(toggle(canvas, "Ella Grant")).toHaveFocus();
+    await expect(toggle(canvas, "Ella Grant")).toHaveAttribute("aria-pressed", "false");
+    await expect(rows(canvas)[3]).toBe("4 Alex Morgan · L3 · F · R1");
     await expect(rows(canvas)[4]).toBe("5 Pat Visitor · Guest · R3 · waiting");
     await expect(canvas.getByRole("status")).toHaveTextContent("Ella Grant moved up to place 3, playing.");
+    await expect(canvas.queryByRole("button", { name: "Cancel" })).toBeNull();
+  },
+};
+
+/** A pick is let go by a second tap on it, by Escape, or by the bar's Cancel, which puts focus back on the name. */
+export const Unpicked: Story = {
+  play: async ({ canvas, userEvent }) => {
+    const jo = toggle(canvas, "Jo Bennett");
+    await userEvent.click(jo);
+    await userEvent.click(jo);
+    await expect(jo).toHaveAttribute("aria-pressed", "false");
+    await expect(canvas.getByRole("status")).toHaveTextContent("Nothing picked.");
+    await userEvent.click(jo);
+    await userEvent.keyboard("{Escape}");
+    await expect(jo).toHaveAttribute("aria-pressed", "false");
+    await userEvent.click(jo);
+    await userEvent.click(canvas.getByRole("button", { name: "Cancel" }));
+    await expect(jo).toHaveAttribute("aria-pressed", "false");
+    await expect(jo).toHaveFocus();
+    await expect(rows(canvas)[0]).toBe("1 Jo Bennett · L4 · M · R12");
   },
 };
 
@@ -158,8 +176,8 @@ export const SinglesCourt: Story = {
     await expect(canvas.getByText("6 playing")).toBeVisible();
     await expect(canvas.getByText("· 1 doubles court and a singles court, of 2 courts")).toBeVisible();
     await expect(canvas.queryByText("waiting")).toBeNull();
-    await open(canvas, userEvent, "Nia Brooks");
-    await userEvent.click(canvas.getByRole("button", { name: "Move Nia Brooks down" }));
+    await userEvent.click(toggle(canvas, "Nia Brooks"));
+    await userEvent.click(toggle(canvas, "Ella Grant"));
     await waitFor(() => expect(rows(canvas)[1]).toBe("2 Nia Brooks · L3 · F · R1 · singles"));
     await expect(canvas.getByRole("status")).toHaveTextContent("Nia Brooks moved down to place 2, playing.");
   },
@@ -174,11 +192,10 @@ export const OneTick: Story = {
   },
 };
 
-/** One sheet takes anyone off, which each name's ⋯ opens with theirs; a guest just comes off. */
+/** One sheet takes anyone off, which each name's own Take off opens with theirs; a guest just comes off. */
 export const TakeOff: Story = {
   play: async ({ canvas, canvasElement, userEvent }) => {
     const page = within(canvasElement.ownerDocument.body);
-    await open(canvas, userEvent, "Pat Visitor");
     await userEvent.click(canvas.getByRole("button", { name: "Take off Pat Visitor" }));
     const pat = page.getByRole("dialog", { name: "Take Pat Visitor off the list?" });
     await expect(pat).toHaveTextContent("Pat Visitor comes off this week's list.");
@@ -202,7 +219,6 @@ export const TakeOffAMaybe: Story = {
 export const TakeOffUnderWay: Story = {
   args: { over: true },
   play: async ({ canvas, canvasElement, userEvent }) => {
-    await open(canvas, userEvent, "Alex Morgan");
     await userEvent.click(canvas.getByRole("button", { name: "Take off Alex Morgan" }));
     const alex = within(canvasElement.ownerDocument.body).getByRole("dialog", { name: "Take Alex Morgan off the list?" });
     await expect(alex).toHaveTextContent(
@@ -224,7 +240,7 @@ export const Played: Story = {
   },
   play: async ({ canvas, canvasElement }) => {
     await expect(canvas.queryAllByRole("button")).toEqual([]);
-    await expect(canvasElement.querySelector("[data-drag-handle]")).toBeNull();
+    await expect(canvasElement.querySelector("li svg")).toBeNull();
     await expect(rows(canvas)[3]).toBe("4 Sam Morgan Gender not set · No level · R1");
   },
 };
@@ -240,15 +256,15 @@ export const WithADraw: Story = {
     await expect(
       canvas.getByText("The draw follows the list: move someone down to waiting, and whoever moves up takes their place in every round."),
     ).toBeVisible();
-    await open(canvas, userEvent, "Pat Visitor");
-    await userEvent.click(canvas.getByRole("button", { name: "Move Pat Visitor down" }));
+    await userEvent.click(toggle(canvas, "Pat Visitor"));
+    await userEvent.click(toggle(canvas, "Ella Grant"));
     await waitFor(() => expect(rows(canvas)[4]).toBe("5 Pat Visitor · Guest · R3 · waiting"));
     await expect(canvas.getByRole("status")).toHaveTextContent(
       "Pat Visitor moved down to place 5, waiting. Ella Grant takes their place in the draw.",
     );
-    await expect(canvas.getByRole("button", { name: "Move Pat Visitor down" })).toHaveFocus();
-    await open(canvas, userEvent, "Chris Lee");
-    await userEvent.click(canvas.getByRole("button", { name: "Move Chris Lee up" }));
+    await expect(toggle(canvas, "Pat Visitor")).toHaveFocus();
+    await userEvent.click(toggle(canvas, "Chris Lee"));
+    await userEvent.click(toggle(canvas, "Pat Visitor"));
     await waitFor(() => expect(rows(canvas)[4]).toBe("5 Chris Lee · L2 · R1 · singles · waiting"));
     await expect(canvas.getByRole("status")).toHaveTextContent("Chris Lee moved up to place 5, waiting.");
   },

@@ -9,7 +9,7 @@ import { Card } from "@/components/ui/card";
 import { ErrorState } from "@/components/ui/states";
 import { apiWithSession } from "@/lib/api/server";
 import { isId } from "@/lib/ids";
-import { drawPlaces, formatWeekDate, isOver, isWeekDate, replyRefusal } from "@/lib/social";
+import { GAME_ADDED, drawPlaces, formatWeekDate, isOver, isWeekDate, replyRefusal, scoreRefusal, scoredMessage } from "@/lib/social";
 import { hhmm } from "@/lib/times";
 
 export const metadata: Metadata = { title: "A week of a social" };
@@ -48,7 +48,14 @@ export default async function MemberWeekPage({ params, searchParams }: PageProps
   // Whose reply was refused, by name: one of the member's Players on this page.
   const refusedFor =
     typeof query.player === "string" ? week.yourPlayers.find((player) => player.playerId === query.player)?.name : undefined;
-  const refused = typeof query.refused === "string" ? replyRefusal(query.refused, refusedFor) : undefined;
+  // A score, or a game added (#16, PR 7), has its own words; a reply's say whose it was.
+  const refused =
+    typeof query.refused !== "string"
+      ? undefined
+      : typeof query.score === "string" || query.game === "added"
+        ? scoreRefusal(query.refused, query.game === "added")
+        : replyRefusal(query.refused, refusedFor);
+  const scored = scoredMessage(draw, query.scored);
 
   return (
     <>
@@ -62,6 +69,11 @@ export default async function MemberWeekPage({ params, searchParams }: PageProps
       {replied?.answer && (
         <p role="status" className="rounded-md border border-border bg-surface-muted px-4 py-3 text-sm">
           Got it! <strong>{replied.name}</strong> {REPLIED[replied.answer]}.
+        </p>
+      )}
+      {(scored || query.added === "game") && (
+        <p role="status" className="rounded-md border border-border bg-surface-muted px-4 py-3 text-sm">
+          {scored ?? GAME_ADDED}
         </p>
       )}
       {refused && <ErrorState title={refused.title} description={refused.description} />}

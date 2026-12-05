@@ -15,6 +15,11 @@ type SheetProps = {
       /** Content of the button that opens the sheet. */
       trigger: ReactNode;
       triggerVariant?: ButtonVariant;
+      /**
+       * The button's name, where its words alone don't say which of several it is: "Score, round 2, Astro 3" for a
+       * button that shows "Score". It starts with the words shown (WCAG 2.5.3).
+       */
+      triggerLabel?: string;
       triggerIcon?: never;
     }
   | {
@@ -55,6 +60,7 @@ export function Sheet(props: SheetProps) {
         <button
           type="button"
           aria-haspopup="dialog"
+          aria-label={props.triggerLabel}
           className={cx(buttonClasses(props.triggerVariant ?? "secondary"), triggerClassName)}
           onClick={open}
         >

@@ -86,11 +86,15 @@ const namesIn = (page: Page, part: "Playing" | "Waiting") => page.getByRole("lis
 const listed = (page: Page) => page.getByRole("list", { name: "On the list" }).getByRole("listitem");
 const waitingOn = (page: Page) => listed(page).filter({ hasText: "waiting" });
 
-/** Opens a name's ⋯ on its managers' list, which shows its up, down and "Take off" (#343), unless it's open. */
-async function moreFor(page: Page, name: string) {
-  const more = page.getByRole("button", { name: `Move or take off ${name}` });
-  if ((await more.getAttribute("aria-expanded")) !== "true") await more.click();
-  await expect(more).toHaveAttribute("aria-expanded", "true");
+/** A name's toggle on its managers' list, to drag or tap (the owner's review of #347): heard as the name, then its place. */
+const onTheList = (page: Page, name: string) =>
+  page.getByRole("list", { name: "On the list" }).getByRole("button", { name: new RegExp(`^${name}, place \\d`) });
+
+/** Moves a name on its managers' list by tapping it, then the name in the place it goes to. */
+async function tapToMove(page: Page, name: string, to: string) {
+  await onTheList(page, name).click();
+  await expect(onTheList(page, name)).toHaveAttribute("aria-pressed", "true");
+  await onTheList(page, to).click();
 }
 
 /** Opens the week's "Change ⋯" on its managers' page (#343): its settings, and what can change. */
@@ -210,11 +214,11 @@ test("a Club's manager makes someone a Social manager, who creates a Social, cha
   await expectNoSeriousA11yViolations(page);
   await expectPhoneWidth(page, "a week's page");
 
-  // They move themselves up into a place, from their ⋯: it shows at once, and is saved.
-  await moreFor(page, runner);
-  await page.getByRole("button", { name: `Move ${runner} up` }).click();
+  // They move themselves up into the guest's place, by tapping: it shows at once, focus goes with them, and it's saved.
+  await tapToMove(page, runner, guest);
   await expect(listed(page).nth(3)).toContainText(runner);
-  await expect(page.getByRole("button", { name: `Move ${runner} up` })).toBeFocused();
+  await expect(onTheList(page, runner)).toBeFocused();
+  await expect(onTheList(page, runner)).toHaveAttribute("aria-pressed", "false");
   await expect(page.getByRole("list", { name: "On the list" })).not.toHaveAttribute("aria-busy");
   await page.reload();
   await expect(listed(page)).toHaveText([/Ann Early/, /Ben Middle/, /Cat Late/, new RegExp(runner), new RegExp(guest)]);
@@ -222,8 +226,7 @@ test("a Club's manager makes someone a Social manager, who creates a Social, cha
 
   // A list changed under them: the move isn't saved, and the page says so with the list as it is.
   await asAdmin(`/socials/${socialId}/sessions/${date}/list/players/${(await memberOf(testInfo, "Dee Sudden")).playerId}`, "PUT");
-  await moreFor(page, guest);
-  await page.getByRole("button", { name: `Move ${guest} up` }).click();
+  await tapToMove(page, guest, runner);
   // Not the router's own announcer, which is an alert too.
   await expect(
     page.getByRole("alert").filter({ hasText: "Things moved while you were sorting the list. Have a look and try again." }),
@@ -231,18 +234,16 @@ test("a Club's manager makes someone a Social manager, who creates a Social, cha
   await expect(waitingOn(page)).toHaveText([new RegExp(guest), /Dee Sudden/]);
 
   // Moving again, with the list as it is now, is saved, and the refusal no longer shows (#15 PR 4a, before review).
-  await moreFor(page, guest);
-  await page.getByRole("button", { name: `Move ${guest} up` }).click();
+  await tapToMove(page, guest, runner);
   await expect(listed(page).nth(3)).toContainText(guest);
-  await expect(page.getByRole("button", { name: `Move ${guest} up` })).toBeFocused();
+  await expect(onTheList(page, guest)).toBeFocused();
   await expect(page.getByRole("alert").filter({ hasText: "Things moved" })).toHaveCount(0);
-  await expect(page.getByRole("button", { name: `Move ${guest} up` })).toBeFocused();
+  await expect(onTheList(page, guest)).toBeFocused();
   await page.reload();
   await expect(listed(page)).toHaveText([/Ann Early/, /Ben Middle/, /Cat Late/, new RegExp(guest), new RegExp(runner), /Dee Sudden/]);
   await expect(waitingOn(page)).toHaveText([new RegExp(runner), /Dee Sudden/]);
 
-  // They take the guest off, from their ⋯: the next one waiting takes the place.
-  await moreFor(page, guest);
+  // They take the guest off, by the guest's own button: the next one waiting takes the place.
   await page.getByRole("button", { name: `Take off ${guest}`, exact: true }).click();
   await page
     .getByRole("dialog", { name: `Take ${guest} off the list?` })
@@ -649,6 +650,115 @@ test("a week of eight is drawn, one drops out with nobody waiting, and the other
   for (const member of [quin, rae]) await member.close();
 });
 
+/** The time where the Club is, now: its weekday, and minutes into the day. */
+function londonNow(): { weekday: string; minutes: number } {
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Europe/London",
+    weekday: "long",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).formatToParts(new Date());
+  const part = (type: string) => parts.find((each) => each.type === type)!.value;
+  return { weekday: part("weekday"), minutes: Number(part("hour")) * 60 + Number(part("minute")) };
+}
+
+const hhmmOf = (minutes: number) => `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
+
+test("with Keep scores, a member puts a game's score in once the week starts, the river's next round follows, and its manager corrects it (#16 PR 7)", async ({
+  page,
+  browser,
+}, testInfo) => {
+  // Scores go in during or after the session, and the real API runs on the real clock: so a river Social whose first
+  // week starts two minutes from now, today, in rounds of five minutes. The xUnit tests cover the rest on a set clock.
+  test.skip(londonNow().minutes > 23 * 60 + 30, "too close to midnight for a week starting today");
+  test.setTimeout(300_000);
+
+  // Four for its one court, Kim among them, signed in first: the clock is read once they're ready.
+  const kim = await memberSignedIn(browser, testInfo, "Kim Scores", 3);
+  const others = [];
+  for (const base of ["Lee Two", "Mo Three", "Ned Four"]) others.push(await memberOf(testInfo, base));
+  const now = londonNow();
+  const start = now.minutes + 2;
+  const { id: socialId, firstDate: date } = (await (
+    await asAdmin(`/clubs/${club()}/socials`, "POST", {
+      name: uniqueName(testInfo, "Score Night"),
+      weekday: now.weekday,
+      startTime: hhmmOf(start),
+      endTime: hhmmOf(start + 10),
+      roundMinutes: 5,
+      courts: 1,
+      format: "UpAndDownTheRiver",
+      riverStart: "ByLevel",
+      singles: "None",
+      minLevel: null,
+      maxLevel: null,
+      gender: null,
+      keepScores: true,
+    })
+  ).json()) as { id: string; firstDate: string };
+
+  // On its list, and its Admin makes the draw, before the start.
+  for (const player of [kim, ...others]) {
+    await asAdmin(`/socials/${socialId}/sessions/${date}/list/players/${player.playerId}`, "PUT");
+  }
+  expect((await asAdmin(`/socials/${socialId}/sessions/${date}/draw`, "PUT")).status, "the draw, made before the start").toBe(204);
+
+  // Before the start there's nothing to score.
+  await kim.page.goto(`/socials/${socialId}/weeks/${date}`);
+  const night = kim.page.getByRole("list", { name: `${kim.name}'s night` }).getByRole("listitem");
+  await expect(night).toHaveCount(1);
+  await expect(kim.page.getByRole("button", { name: /^Put the score in/ })).toHaveCount(0);
+  await expect
+    .poll(async () => ((await (await asAdmin(`/socials/${socialId}/sessions/${date}`)).json()) as { status: string }).status, {
+      timeout: 200_000,
+      intervals: [5_000],
+    })
+    .toBe("Started");
+
+  // Under way: Kim puts round 1's score in from her card. It's in at once, and round 2 follows from it.
+  await kim.page.reload();
+  await kim.page.getByRole("button", { name: "Put the score in, round 1, Court 1" }).click();
+  const sheet = kim.page.getByRole("dialog", { name: "Round 1 · Court 1" });
+  await expect(sheet).toContainText("A river game can't end level: settle it on court first.");
+  await expectNoSeriousA11yViolations(kim.page);
+  await sheet.getByRole("spinbutton").nth(0).fill("6");
+  await sheet.getByRole("spinbutton").nth(1).fill("3");
+  await sheet.getByRole("button", { name: "Save the score" }).click();
+  await expect(kim.page.getByRole("status").filter({ hasText: /^Got it! Round 1's score is in: .+ 6–3 .+\.$/ })).toBeVisible();
+  await expect(night).toHaveCount(2);
+  await expect(night.first()).toContainText(/(Won 6–3|Lost 3–6)/);
+  await expect(
+    kim.page
+      .getByRole("region", { name: "Scores", exact: true })
+      .getByRole("table", { name: /^Round 1, / })
+      .getByRole("cell"),
+  ).toHaveText(["6", "3"]);
+  await expectPhoneWidth(kim.page, "a week's page with its scores, as a member");
+
+  // Its manager corrects it: a level score is refused in the river, then the tie broken on court goes in.
+  await logIn(page, testInfo, personaEmail(testInfo, "manager"));
+  await page.goto(`/manage/socials/${socialId}/weeks/${date}`);
+  await expect(page.getByRole("list", { name: "Round 1's courts" })).toContainText("6–3");
+  await expect(page.getByRole("button", { name: "Add a game" })).toBeVisible();
+  await page.getByRole("button", { name: "Change, round 1, Court 1" }).click();
+  const change = page.getByRole("dialog", { name: "Round 1 · Court 1" });
+  await change.getByRole("spinbutton").nth(0).fill("5");
+  await change.getByRole("spinbutton").nth(1).fill("5");
+  await change.getByRole("button", { name: "Save the score" }).click();
+  await expect(
+    page.getByRole("alert").filter({ hasText: "A river game can't end level: settle it on court, then put in the winning score." }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Change, round 1, Court 1" }).click();
+  await change.getByRole("spinbutton").nth(0).fill("5");
+  await change.getByRole("spinbutton").nth(1).fill("6");
+  await change.getByRole("button", { name: "Save the score" }).click();
+  await expect(page.getByRole("status").filter({ hasText: /^Got it! Round 1's score is in: .+ 5–6 .+\.$/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /^Round 2/ })).toBeVisible();
+  await expectNoSeriousA11yViolations(page);
+  await kim.close();
+});
+
 test("its manager names a week's court, and the draw, a member's rounds and Home say it by name (#120)", async ({
   page,
   browser,
@@ -693,7 +803,7 @@ test("its manager names a week's court, and the draw, a member's rounds and Home
   await gil.close();
 });
 
-test("its manager drags a name up the list by its handle, by mouse and by finger, on a page reached by links, and it's saved, with nothing the page's policy blocks (#343)", async ({
+test("its manager drags a name up the list by the name, by mouse and by finger, a swipe still scrolls, on a page reached by links, and it's saved, with nothing the page's policy blocks (#343, #347)", async ({
   page,
 }, testInfo) => {
   test.slow();
@@ -717,11 +827,12 @@ test("its manager drags a name up the list by its handle, by mouse and by finger
   await expect(listed(page)).toHaveCount(6);
   await expect(waitingOn(page)).toHaveText([new RegExp(names[4]), new RegExp(names[5])]);
 
-  // Flo, sixth and waiting, dragged by her handle to the top: she plays, and Di waits. The mouse works on what's on
-  // the screen, so the list is brought to its middle first, clear of the nav fixed to its foot.
+  // Flo, sixth and waiting, dragged by her name to the top (the owner's review of #347: the whole name, not a handle):
+  // she plays, and Di waits. The mouse works on what's on the screen, so the list is brought to its middle first, clear
+  // of the nav fixed to its foot.
   await page.getByRole("list", { name: "On the list" }).evaluate((list) => list.scrollIntoView({ block: "center" }));
-  const from = (await page.locator(`[data-drag-handle="${names[5]}"]`).boundingBox())!;
-  const to = (await page.locator(`[data-drag-handle="${names[0]}"]`).boundingBox())!;
+  const from = (await onTheList(page, names[5]).boundingBox())!;
+  const to = (await onTheList(page, names[0]).boundingBox())!;
   await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
   await page.mouse.down();
   // While it's dragged, the row is lifted by the library's own styles, which went in with the document's nonce.
@@ -732,29 +843,75 @@ test("its manager drags a name up the list by its handle, by mouse and by finger
   await expect(listed(page).first()).toContainText(names[5]);
   await expect(page.getByRole("status").filter({ hasText: `${names[5]} moved up to place 1, playing.` })).toBeAttached();
   await expect(page.getByRole("list", { name: "On the list" })).not.toHaveAttribute("aria-busy");
+  // A drag isn't a tap: nothing's picked once it's dropped.
+  await expect(onTheList(page, names[5])).toHaveAttribute("aria-pressed", "false");
+  await expect(page.getByRole("button", { name: "Cancel", exact: true })).toHaveCount(0);
   expect(await cspViolations(page), "the page's policy blocked nothing").toEqual([]);
 
   await page.reload();
   await expect(listed(page)).toHaveText([names[5], ...names.slice(0, 5)].map((name) => new RegExp(name)));
   await expect(waitingOn(page)).toHaveText([new RegExp(names[3]), new RegExp(names[4])]);
 
-  // By finger, as on a phone: a touch held on Ed's handle a moment, then moved up to second. Playwright's touchscreen
+  // By finger, as on a phone: a touch held on Ed's name a moment, then moved up to second. Playwright's touchscreen
   // only taps, so the touches go through Chrome's DevTools protocol.
-  await page.getByRole("list", { name: "On the list" }).evaluate((list) => list.scrollIntoView({ block: "center" }));
-  const finger = (await page.locator(`[data-drag-handle="${names[4]}"]`).boundingBox())!;
-  const second = (await page.locator(`[data-drag-handle="${names[0]}"]`).boundingBox())!;
   const touch = await page.context().newCDPSession(page);
-  const x = finger.x + finger.width / 2;
-  const touchAt = (type: "touchStart" | "touchMove" | "touchEnd", y: number) =>
+  const touchAt = (type: "touchStart" | "touchMove" | "touchEnd", x: number, y: number) =>
     touch.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x, y }] });
-  await touchAt("touchStart", finger.y + finger.height / 2);
+  await page.getByRole("list", { name: "On the list" }).evaluate((list) => list.scrollIntoView({ block: "center" }));
+  const finger = (await onTheList(page, names[4]).boundingBox())!;
+  const second = (await onTheList(page, names[0]).boundingBox())!;
+  const x = finger.x + finger.width / 2;
+  await touchAt("touchStart", x, finger.y + finger.height / 2);
   await page.waitForTimeout(400);
   for (let step = 1; step <= 20; step++) {
-    await touchAt("touchMove", finger.y + finger.height / 2 + ((second.y + 4 - finger.y - finger.height / 2) * step) / 20);
+    await touchAt("touchMove", x, finger.y + finger.height / 2 + ((second.y + 4 - finger.y - finger.height / 2) * step) / 20);
   }
-  await touchAt("touchEnd", second.y + 4);
+  await touchAt("touchEnd", x, second.y + 4);
   await expect(page.getByRole("status").filter({ hasText: `${names[4]} moved up to place 2, playing.` })).toBeAttached();
   await expect(page.getByRole("list", { name: "On the list" })).not.toHaveAttribute("aria-busy");
   await page.reload();
-  await expect(listed(page)).toHaveText([names[5], names[4], ...names.slice(0, 4)].map((name) => new RegExp(name)));
+  const sorted = [names[5], names[4], ...names.slice(0, 4)].map((name) => new RegExp(name));
+  await expect(listed(page)).toHaveText(sorted);
+
+  // A swipe that starts on a name, with no hold, scrolls the page and moves nobody: a whole name to drag mustn't
+  // trap a thumb scrolling past the list.
+  await page.getByRole("list", { name: "On the list" }).evaluate((list) => list.scrollIntoView({ block: "center" }));
+  const swiped = (await onTheList(page, names[2]).boundingBox())!;
+  const scrolled = await page.evaluate(() => window.scrollY);
+  await touchAt("touchStart", x, swiped.y + swiped.height / 2);
+  for (let step = 1; step <= 10; step++) {
+    await touchAt("touchMove", x, swiped.y + swiped.height / 2 + step * 15);
+  }
+  await touchAt("touchEnd", x, swiped.y + swiped.height / 2 + 150);
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeLessThan(scrolled);
+  await expect(listed(page)).toHaveText(sorted);
+  await expect(page.locator("li[data-dnd-dragging]")).toHaveCount(0);
+
+  // A slow tap, a touch held past the drag's 250ms without moving, is still a tap: it picks the name, and the next
+  // one moves it there (#349 review). Nothing is half-dragged, and the bar says what's picked.
+  const holdOn = async (name: string) => {
+    const held = (await onTheList(page, name).boundingBox())!;
+    await touchAt("touchStart", x, held.y + held.height / 2);
+    await page.waitForTimeout(400);
+    await touchAt("touchEnd", x, held.y + held.height / 2);
+  };
+  await page.getByRole("list", { name: "On the list" }).evaluate((list) => list.scrollIntoView({ block: "center" }));
+  await holdOn(names[3]);
+  await expect(onTheList(page, names[3])).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("button", { name: "Cancel", exact: true })).toBeVisible();
+  // A drag given up, Bob taken down a place and put back, moves nobody and keeps the pick (#349 review).
+  const bob = (await onTheList(page, names[1]).boundingBox())!;
+  const bobAt = bob.y + bob.height / 2;
+  await touchAt("touchStart", x, bobAt);
+  await page.waitForTimeout(400);
+  for (let step = 1; step <= 10; step++) await touchAt("touchMove", x, bobAt + step * 8);
+  for (let step = 9; step >= 0; step--) await touchAt("touchMove", x, bobAt + step * 8);
+  await touchAt("touchEnd", x, bobAt);
+  await expect(page.locator("li[data-dnd-dragging]")).toHaveCount(0);
+  await expect(listed(page)).toHaveText(sorted);
+  await expect(onTheList(page, names[3])).toHaveAttribute("aria-pressed", "true");
+  await holdOn(names[0]);
+  await expect(page.getByRole("status").filter({ hasText: `${names[3]} moved up to place 3, playing.` })).toBeAttached();
+  await expect(onTheList(page, names[3])).toHaveAttribute("aria-pressed", "false");
+  await expect(page.getByRole("button", { name: "Cancel", exact: true })).toHaveCount(0);
 });

@@ -10,7 +10,18 @@ import { Icon } from "@/components/ui/icons";
 import { ErrorState } from "@/components/ui/states";
 import { apiWithSession } from "@/lib/api/server";
 import { isId } from "@/lib/ids";
-import { drawPlaces, drawRefusal, formatWeekDate, isDrawAction, isOver, isWeekDate, socialRefusal } from "@/lib/social";
+import {
+  GAME_ADDED,
+  drawPlaces,
+  drawRefusal,
+  formatWeekDate,
+  isDrawAction,
+  isOver,
+  isWeekDate,
+  scoreRefusal,
+  scoredMessage,
+  socialRefusal,
+} from "@/lib/social";
 import { hhmm } from "@/lib/times";
 import { getViewer } from "@/lib/viewer";
 
@@ -64,9 +75,13 @@ export default async function SocialWeekPage({ params, searchParams }: PageProps
   const refused =
     typeof query.refused !== "string"
       ? undefined
-      : isDrawAction(query.draw)
-        ? drawRefusal(query.draw, query.refused)
-        : (FORM_REFUSALS[query.refused] ?? socialRefusal(query.refused));
+      : typeof query.score === "string" || query.game === "added"
+        ? scoreRefusal(query.refused, query.game === "added")
+        : isDrawAction(query.draw)
+          ? drawRefusal(query.draw, query.refused)
+          : (FORM_REFUSALS[query.refused] ?? socialRefusal(query.refused));
+  // A score put in, or a game added (#16, PR 7).
+  const scored = scoredMessage(draw, query.scored) ?? (query.added === "game" ? GAME_ADDED : null);
   const done: Record<string, string> = {
     opened: "Done! This week is open for replies now, and you can add to its list.",
     cancelled: "Done! This week is off. Its list stays, in case you bring it back.",
@@ -100,6 +115,11 @@ export default async function SocialWeekPage({ params, searchParams }: PageProps
           Done! <strong>{added ?? query.guest}</strong> is on the list, at the end.
         </p>
       )}
+      {scored && (
+        <p role="status" className="rounded-md border border-border bg-surface-muted px-4 py-3 text-sm">
+          {scored}
+        </p>
+      )}
       {typeof query.removed === "string" && (
         <p role="status" className="rounded-md border border-border bg-surface-muted px-4 py-3 text-sm">
           Done! <strong>{query.removed}</strong> is off the list.
@@ -119,9 +139,9 @@ export default async function SocialWeekPage({ params, searchParams }: PageProps
           title={`The list (${ins.length})`}
           aside={
             listOpen && ins.length > 1 ? (
-              // For the pointer: a screen reader's way to sort is ⋯, on each name.
-              <span aria-hidden="true" className="flex shrink-0 items-center gap-1 text-xs font-semibold text-court-muted">
-                Drag <Icon name="grip" className="size-4" /> to sort
+              // Heard too: tapping a name, then where it goes, is a screen reader's way as well as a thumb's.
+              <span className="flex shrink-0 items-center gap-1 text-xs font-semibold text-court-muted">
+                <Icon name="grip" className="size-4" /> Drag or tap to sort
               </span>
             ) : undefined
           }

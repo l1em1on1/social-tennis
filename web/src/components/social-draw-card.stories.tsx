@@ -8,6 +8,8 @@ import {
   EMPTY_PLACE_LIST,
   FRIDAY_ID,
   FRIDAY_WEEK,
+  KEPT_ROUND_DRAW,
+  KEPT_ROUND_LIST,
   NAMED_COURTS,
   NAMED_COURTS_DRAW,
   NAMED_COURTS_LIST,
@@ -16,6 +18,8 @@ import {
   PLAYERS,
   RIVER_DRAW,
   RIVER_LIST,
+  RIVER_PLAYED_DRAW,
+  RIVER_SCORED_DRAW,
   roundsIn,
   weekOf,
   yours,
@@ -31,10 +35,10 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 type Canvas = Parameters<NonNullable<Story["play"]>>[0]["canvas"];
 
-/** One game's names, side by side: "Pat Visitor Guest & Alex Morgan v Jo Bennett & Nia Brooks". */
+/** One game's names, side by side: "Pat Visitor Guest & Alex Morgan v Jo Bennett & Nia Brooks". Its score's button isn't a side. */
 function game(canvas: Canvas, round: number, court = 1) {
   const courts = within(canvas.getByRole("list", { name: `Round ${round}'s courts` })).getAllByRole("listitem");
-  const sides = [...courts[court - 1].querySelectorAll(":scope > div")].map((side) =>
+  const sides = [...courts[court - 1].querySelectorAll(":scope > div:not(.mt-2)")].map((side) =>
     [...side.children]
       .filter((child) => !child.classList.contains("sr-only"))
       .map((child) => (child.firstElementChild?.textContent ?? child.textContent ?? "").replace(/\s+/g, " ").trim())
@@ -50,7 +54,7 @@ function game(canvas: Canvas, round: number, court = 1) {
 function court(canvas: Canvas, round: number, n = 1) {
   const list = canvas.getByRole("list", { name: `Round ${round}'s courts` });
   const card = within(list).getAllByRole("listitem")[n - 1];
-  const [first, second] = [...card.querySelectorAll(":scope > div")].map((side) => side.getBoundingClientRect());
+  const [first, second] = [...card.querySelectorAll(":scope > div:not(.mt-2)")].map((side) => side.getBoundingClientRect());
   return { row: list.getBoundingClientRect(), card: card.getBoundingClientRect(), abreast: Math.abs(first.top - second.top) < 1 };
 }
 
@@ -371,6 +375,124 @@ export const NamedCourts: Story = {
     await expect(astro3.card.width * 2).toBeGreaterThan(astro3.row.width - 16);
     await expect(astro3.abreast).toBe(false);
     await expect(astro4.abreast).toBe(false);
+  },
+};
+
+/** Friday Mornings under way, keeping scores (#16, PR 7), as its managers' page has it. */
+const RIVER_SCORING_WEEK = {
+  ...FRIDAY_WEEK,
+  date: "2026-11-20",
+  status: "Started" as const,
+  list: RIVER_LIST,
+  draw: RIVER_SCORED_DRAW,
+};
+
+/**
+ * Scores in the river, for its managers (#16, PR 7): round 1's score is on its court's card, between the sides, and
+ * round 2 came from it. Each card has a button of its own under the names, to put its score in or change it; it opens
+ * a sheet with a box for each side's games, which says a river game can't end level. A game can be added too.
+ */
+export const ScoresForManagers: Story = {
+  args: { socialId: FRIDAY_ID, week: RIVER_SCORING_WEEK },
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    await expect(canvas.getByText("Up and down the river, by level · round 2 of 6 · 1 doubles court")).toBeVisible();
+    await expect(canvas.getByText("Put each score in as the game ends: the next round comes once every court's in.")).toBeVisible();
+    await expect(game(canvas, 1)).toBe("Alex Morgan & Sam Morgan v Nia Brooks & Ella Grant");
+    await expect(within(canvas.getByRole("list", { name: "Round 1's courts" })).getByText("6–4")).toBeVisible();
+    await expect(canvas.getByText("It has a score, so changes to the list leave it as it was played.")).toBeVisible();
+    await expect(canvas.getByRole("button", { name: "Change, round 1, Court 1" })).toBeVisible();
+
+    await userEvent.click(canvas.getByRole("button", { name: "Score, round 2, Court 1" }));
+    const sheet = within(canvasElement.ownerDocument.body).getByRole("dialog", { name: "Round 2 · Court 1" });
+    await expect(sheet).toHaveTextContent("A river game can't end level: settle it on court first.");
+    await expect(within(sheet).getByRole("spinbutton", { name: "Alex Morgan and Ella Grant" })).toHaveValue(null);
+    await expect(within(sheet).getByRole("spinbutton", { name: "Nia Brooks and Sam Morgan" })).toBeVisible();
+    await expect(within(sheet).getByRole("button", { name: "Save the score" })).toBeVisible();
+  },
+};
+
+/** Changing a score: the sheet starts from the score as it is. */
+export const ChangeAScore: Story = {
+  args: ScoresForManagers.args,
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Change, round 1, Court 1" }));
+    const sheet = within(canvasElement.ownerDocument.body).getByRole("dialog", { name: "Round 1 · Court 1" });
+    await expect(within(sheet).getByRole("spinbutton", { name: "Alex Morgan and Sam Morgan" })).toHaveValue(6);
+    await expect(within(sheet).getByRole("spinbutton", { name: "Nia Brooks and Ella Grant" })).toHaveValue(4);
+  },
+};
+
+/**
+ * Scores in the river, for members (#16, PR 7): Alex's cards say how round 1 went, from Alex's side, and round 2's
+ * takes its score; under the board, every game's score so far. Alex can add a game they played.
+ */
+export const ScoresForMembers: Story = {
+  args: {
+    manage: false,
+    socialId: FRIDAY_ID,
+    week: {
+      ...RIVER_SCORING_WEEK,
+      yourPlayers: [{ ...yours(PLAYERS.alex, "In"), rounds: roundsIn(RIVER_SCORED_DRAW, PLAYERS.alex.id) }],
+    },
+  },
+  play: async ({ canvas }) => {
+    const night = within(canvas.getByRole("list", { name: "Alex Morgan's night" }));
+    await expect(night.getByText("Won 6–4")).toBeVisible();
+    await expect(night.getByRole("button", { name: "Change the score, round 1, Court 1" })).toBeVisible();
+    await expect(night.getByRole("button", { name: "Put the score in, round 2, Court 1" })).toBeVisible();
+    const scores = within(canvas.getByRole("region", { name: "Scores" }));
+    const first = within(scores.getByRole("table", { name: "Round 1, Court 1" }));
+    await expect(first.getByRole("rowheader", { name: "Alex Morgan and Sam Morgan won" })).toBeVisible();
+    await expect(first.getAllByRole("cell").map((cell) => cell.textContent)).toEqual(["6", "4"]);
+    const second = within(scores.getByRole("table", { name: "Round 2, Court 1" }));
+    await expect(second.getByRole("rowheader", { name: "Nia Brooks and Sam Morgan" })).toBeVisible();
+    await expect(second.getAllByRole("cell").map((cell) => cell.textContent)).toEqual(["–no score yet", "–no score yet"]);
+    await expect(canvas.getByRole("button", { name: "Add a game you played" })).toBeVisible();
+  },
+};
+
+/**
+ * A round with a score keeps who played it (#16, PR 7): Pat left after round 1, and Ella took Pat's place in the rounds
+ * still to score. Its managers read that the list's changes leave it, and that a place given goes to every round
+ * without a score.
+ */
+export const KeptRound: Story = {
+  args: { week: weekOf({ status: "Started", keepScores: true, list: KEPT_ROUND_LIST, draw: KEPT_ROUND_DRAW }) },
+  play: async ({ canvas }) => {
+    await expect(game(canvas, 1)).toBe("Pat Visitor Guest & Alex Morgan v Jo Bennett & Nia Brooks");
+    await expect(game(canvas, 2)).toBe("Ella Grant & Nia Brooks v Jo Bennett & Alex Morgan");
+    await expect(canvas.getByText(/to give them that place, in every round without a score\./)).toBeVisible();
+    await expect(canvas.getAllByText("It has a score, so changes to the list leave it as it was played.")).toHaveLength(1);
+  },
+};
+
+/** Last week's river, for members (#16, PR 7): every round's score, from their side and for everyone. */
+export const PlayedWithScores: Story = {
+  args: {
+    manage: false,
+    socialId: FRIDAY_ID,
+    week: {
+      ...FRIDAY_WEEK,
+      date: "2026-11-13",
+      status: "Ended",
+      list: RIVER_LIST,
+      draw: RIVER_PLAYED_DRAW,
+      yourPlayers: [{ ...yours(PLAYERS.alex, "In"), rounds: roundsIn(RIVER_PLAYED_DRAW, PLAYERS.alex.id) }],
+    },
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText("Up and down the river, by level · round 6 of 6 · 1 doubles court")).toBeVisible();
+    const night = within(canvas.getByRole("list", { name: "Alex Morgan's night" }));
+    await expect(night.getAllByText(/^(Won|Lost) \d–\d$/).map((line) => line.textContent)).toEqual([
+      "Won 6–4",
+      "Lost 3–6",
+      "Won 6–2",
+      "Won 6–3",
+      "Lost 5–6",
+      "Won 6–4",
+    ]);
+    await expect(within(canvas.getByRole("region", { name: "Scores" })).getAllByRole("listitem")).toHaveLength(6);
+    await expect(canvas.queryAllByRole("button")).toEqual([]);
   },
 };
 

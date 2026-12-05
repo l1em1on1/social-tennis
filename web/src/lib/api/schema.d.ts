@@ -1316,6 +1316,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/socials/{socialId}/sessions/{date}/games/{gameId}/score": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["ScoreSocialGame"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/socials/{socialId}/sessions/{date}/games": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["AddSocialGame"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1342,6 +1374,24 @@ export interface components {
             rating?: null | number | string;
         };
         AddGuestToSocialListResponse: {
+            /** Format: uuid */
+            id: string;
+        };
+        AddSocialGameRequest: {
+            /** Format: int32 */
+            round: number | string;
+            /** Format: int32 */
+            court: number | string;
+            side1: (number | string)[];
+            side2: (number | string)[];
+            /** Format: int32 */
+            side1Games: number | string;
+            /** Format: int32 */
+            side2Games: number | string;
+            /** Format: int32 */
+            placesVersion: number | string;
+        };
+        AddSocialGameResponse: {
             /** Format: uuid */
             id: string;
         };
@@ -2368,6 +2418,14 @@ export interface components {
             winner: number | string;
             retired: boolean;
         };
+        ScoreSocialGameRequest: {
+            /** Format: int32 */
+            side1: number | string;
+            /** Format: int32 */
+            side2: number | string;
+            /** Format: uint32 */
+            version?: null | number | string;
+        };
         SetAvailabilityRequest: {
             days: components["schemas"]["AvailabilityDaySetting"][];
         };
@@ -2419,12 +2477,16 @@ export interface components {
         /** @enum {unknown} */
         SocialAnswer: "In" | "Maybe" | "Out" | null;
         SocialDrawGame: {
+            /** Format: uuid */
+            id: string;
             /** Format: int32 */
             court: number | string;
             courtName: null | string;
             singles: boolean;
             side1: components["schemas"]["SocialGamePlace"][];
             side2: components["schemas"]["SocialGamePlace"][];
+            score: null | components["schemas"]["SocialGameScore"];
+            canScore: boolean;
         };
         SocialDrawRound: {
             /** Format: int32 */
@@ -2432,6 +2494,10 @@ export interface components {
             /** Format: time */
             startTime: string;
             games: components["schemas"]["SocialDrawGame"][];
+            scored: boolean;
+            places: components["schemas"]["SocialGamePlace"][];
+            /** Format: int32 */
+            placesVersion: number | string;
         };
         /** @enum {unknown} */
         SocialFormat: "FullRedraw" | "NeighbouringCourts" | "UpAndDownTheRiver";
@@ -2445,6 +2511,14 @@ export interface components {
             name: null | string;
             guest: boolean;
             empty: boolean;
+        };
+        SocialGameScore: {
+            /** Format: int32 */
+            side1: number | string;
+            /** Format: int32 */
+            side2: number | string;
+            /** Format: uint32 */
+            version: number | string;
         };
         /** @enum {unknown} */
         SocialLimit: "Levels" | "NoLevel" | "Gender" | null;
@@ -2475,14 +2549,20 @@ export interface components {
         SocialPlayerRound: {
             /** Format: int32 */
             round: number | string;
+            /** Format: uuid */
+            gameId: string;
             /** Format: time */
             startTime: string;
             /** Format: int32 */
             court: number | string;
             courtName: null | string;
             singles: boolean;
+            /** Format: int32 */
+            side: number | string;
             partner: null | components["schemas"]["SocialGamePlace"];
             opponents: components["schemas"]["SocialGamePlace"][];
+            score: null | components["schemas"]["SocialGameScore"];
+            canScore: boolean;
         };
         SocialSessionDraw: {
             format: components["schemas"]["SocialFormat"];
@@ -2495,10 +2575,14 @@ export interface components {
             singlesCourts: number | string;
             /** Format: date-time */
             madeAt: string;
+            places: components["schemas"]["SocialGamePlace"][];
             rounds: components["schemas"]["SocialDrawRound"][];
             outOfDate: boolean;
             nowIn: components["schemas"]["SocialListEntry"][];
             nowOut: components["schemas"]["SocialListEntry"][];
+            canAddGames: boolean;
+            /** Format: int32 */
+            placesVersion: number | string;
         };
         SocialSessionList: {
             playing: components["schemas"]["SocialListEntry"][];
@@ -8375,6 +8459,145 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    ScoreSocialGame: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                socialId: string;
+                date: string;
+                gameId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ScoreSocialGameRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    AddSocialGame: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                socialId: string;
+                date: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddSocialGameRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AddSocialGameResponse"];
+                };
             };
             /** @description Bad Request */
             400: {
