@@ -18,7 +18,7 @@ namespace SocialTennis.Api.Notifications;
 /// On a graceful stop (a deploy, or scaling in) the background service stops reading and finishes the one it is
 /// delivering; <see cref="StopAsync"/> then delivers what is still queued. All of it within the host's shutdown
 /// timeout: at the timeout the one under way is cut off (and logged: it may have reached some of its Users), and
-/// how many were left is logged.
+/// how many were left is logged. Asked to stop more than once, it stops once, and every caller waits for it.
 /// </para>
 /// </remarks>
 [SuppressMessage("Naming", "CA1711", Justification = "It is a queue, in the sense the issue and #360 use: not a collection type.")]
@@ -36,6 +36,11 @@ public sealed class InProcessNotificationQueue(IServiceScopeFactory scopes, ILog
 
     /// <summary>Cancelled when a stop runs out of time: it cuts off the delivery the background service has under way.</summary>
     private readonly CancellationTokenSource stopDeadline = new();
+
+    private readonly Lock stopGate = new();
+
+    /// <summary>The one stop, once it's asked for.</summary>
+    private Task? stopped;
 
     public void Enqueue(QueuedNotification notification)
     {
@@ -69,7 +74,21 @@ public sealed class InProcessNotificationQueue(IServiceScopeFactory scopes, ILog
         }
     }
 
-    public override async Task StopAsync(CancellationToken cancellationToken)
+    /// <summary>
+    /// Stops once, however often it's asked: every caller waits for that one stop, on the first caller's token. The
+    /// host can ask twice at once (the tests' host does, as the test stops it and the app's own run stops it too),
+    /// and two stops would each drain the queue, one returning while the other still delivers.
+    /// </summary>
+    public override Task StopAsync(CancellationToken cancellationToken)
+    {
+        lock (stopGate)
+        {
+            // Started here, not on another thread: by the time StopAsync returns, ExecuteAsync has been told to stop.
+            return stopped ??= StopOnceAsync(cancellationToken);
+        }
+    }
+
+    private async Task StopOnceAsync(CancellationToken cancellationToken)
     {
         // Stops ExecuteAsync reading, and waits for the one it's delivering, or for the token: the shutdown timeout.
         await base.StopAsync(cancellationToken);

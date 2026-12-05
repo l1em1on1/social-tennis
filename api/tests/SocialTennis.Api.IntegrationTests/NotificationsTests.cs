@@ -451,13 +451,14 @@ public class NotificationsTests
 
         await channel.FirstStarted.WaitAsync(TimeSpan.FromSeconds(30));
         using var shutdown = new CancellationTokenSource();
-        var stopping = queue.StopAsync(shutdown.Token);
+        // Asked twice at once, as the test host asks: one stop, on the first's token, which both wait for.
+        var stopping = Task.WhenAll(queue.StopAsync(shutdown.Token), queue.StopAsync(CancellationToken.None));
         // Asked to stop, it doesn't cut off the one under way.
         Assert.False(channel.First.IsCancellationRequested);
         channel.FinishFirst();
         await stopping.WaitAsync(TimeSpan.FromSeconds(30));
 
-        // All three went: the first from the background service, then the other two from StopAsync, with the
+        // All three went: the first from the background service, then the other two from the stop, with the
         // shutdown's token, since the background service stops reading once it's asked to stop.
         Assert.Equal(raised.Select(r => r.Notification), channel.Deliveries.Select(d => d.Notification));
         Assert.Equal([false, true, true], channel.Deliveries.Select(d => d.Token == shutdown.Token));
