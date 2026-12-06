@@ -7,7 +7,7 @@ The rules for code written and reviewed here, in the API, the web and their test
 ## Names
 
 - A name says what a thing is for, in `CONTEXT.md`'s words as defined (Club manager, Stage, Side, Social…). It's pronounceable and searchable.
-- Types are nouns; methods and functions are verbs (`GameRules`, `LockAsync`, `closeStage`).
+- Types are nouns; methods and functions are verbs (`GameRules`, `LockAsync`, `closeStage`). An endpoint's static class is named for its action (`ArrangeGame`, ADR-0010; it's also the OpenAPI operation id), and a React component for what it shows (`SubstitutesCard`).
 - Name the thing itself: `data`, `info`, `item`, `helper`, `util` and `obj` name nothing.
 - Manager is a domain role (Club manager, League manager, Social manager). A name may carry it for that role (`LeagueManager`, `AssignSocialManager`), but never as a generic suffix for something that handles a thing (`ScoreManager`).
 - A name carries no type or scope (no Hungarian, no `str`, no `m_`). C#'s `I` on interfaces and `_` on private fields are the language's conventions, and stay.
@@ -50,7 +50,7 @@ The rules for code written and reviewed here, in the API, the web and their test
 
 - **One reason to change.** High cohesion, low coupling, composition over inheritance.
 - **Endpoints are static classes with one `HandleAsync`** (ADR-0010, `docs/agents/api-endpoints.md`). An interface earns its place with a second implementation or a test seam (`IEmailSender`, `INotificationChannel`). Dependency injection builds; code uses.
-- **A switch over a closed set is the idiom here:** an enum, a union, `GameAnswer`. Make it exhaustive, so the compiler flags a new case. The smell is the same switch repeated in several places; then the type takes the behaviour.
+- **A switch over a closed set is the idiom here:** an enum, a union. In TypeScript, end it with a `never` check, so the compiler flags a new case. In C#, the build can't (CS8524 asks for a discard arm under `TreatWarningsAsErrors`), so the discard throws `ArgumentOutOfRangeException` naming the value nobody handled. The smell is the same switch repeated in several places; then the type takes the behaviour.
 
 ## Tests
 
