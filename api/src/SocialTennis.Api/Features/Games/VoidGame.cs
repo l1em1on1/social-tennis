@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
 using SocialTennis.Api.Authentication;
 using SocialTennis.Api.Data;
+using SocialTennis.Api.Domain;
 
 namespace SocialTennis.Api.Features.Games;
 
@@ -12,8 +13,8 @@ namespace SocialTennis.Api.Features.Games;
 /// close. Marking it again changes nothing.
 /// </summary>
 /// <remarks>
-/// Managers only, by the routing table's policy (ADR-0017). No such Game: 404.
-/// A Game with a Score: 409 <c>already-scored</c>. A closed Stage: 409 <c>stage-closed</c>.
+/// Managers only, by the routing table's policy (ADR-0017). No such Game: 404. Otherwise <see cref="GameRules"/>: a
+/// Game with a Score, or a closed Stage: 409 <c>already-scored</c> or <c>stage-closed</c>, in that order.
 /// </remarks>
 public static class VoidGame
 {
@@ -24,38 +25,30 @@ public static class VoidGame
         TimeProvider clock,
         CancellationToken cancellationToken)
     {
-        if (await GameScores.LeagueOfAsync(db, gameId, cancellationToken) is not { } leagueId)
-        {
-            return TypedResults.NotFound();
-        }
-
-        await using var transaction = await GameScores.LockResultsAsync(db, leagueId, cancellationToken);
-        var game = await db.Games
-            .Where(g => g.Id == gameId)
-            .Select(g => new { Scored = g.Score != null, Closed = g.Stage.ClosedAt != null })
-            .SingleOrDefaultAsync(cancellationToken);
+        await using var game = await GameScores.LockAsync(db, gameId, cancellationToken);
         if (game is null)
         {
             return TypedResults.NotFound();
         }
 
-        if (game.Scored)
+        var answer = GameRules.For(GameOperation.MarkNotPlayed, game.State, GameCaller.Manager);
+        if (answer.Verdict is GameVerdict.AlreadySo)
         {
-            return GameScores.AlreadyScored();
+            // Marked already: the earlier mark stays as it was.
+            return TypedResults.NoContent();
         }
 
-        if (game.Closed)
+        if (answer.Verdict is not GameVerdict.Permitted)
         {
-            return GameScores.StageClosed();
+            return GameScores.Refused(answer);
         }
 
         var userId = user.UserId();
         var now = clock.GetUtcNow();
-        // Conditional, so an earlier mark stays as it was.
         await db.Games
-            .Where(g => g.Id == gameId && g.VoidedAt == null)
+            .Where(g => g.Id == gameId)
             .ExecuteUpdateAsync(set => set.SetProperty(g => g.VoidedAt, now).SetProperty(g => g.VoidedByUserId, userId), cancellationToken);
-        await transaction.CommitAsync(cancellationToken);
+        await game.CommitAsync(cancellationToken);
         return TypedResults.NoContent();
     }
 }

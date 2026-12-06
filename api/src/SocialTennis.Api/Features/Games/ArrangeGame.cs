@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using SocialTennis.Api.Access;
 using SocialTennis.Api.Authentication;
 using SocialTennis.Api.Data;
+using SocialTennis.Api.Domain;
 using SocialTennis.Api.Features.Games.Contracts;
 using SocialTennis.Api.Notifications;
 
@@ -21,8 +22,9 @@ namespace SocialTennis.Api.Features.Games;
 /// <item>A Player the signed-in User doesn't hold, or a Game they can't see: 404, as for its Match screen.</item>
 /// <item>The User's Player, but not playing this Game (<see cref="Domain.GameLineup"/>: a Substitute arranges it, not the
 /// Player they stand in for, #11): 403 <c>not-in-game</c>.</item>
-/// <item>A Game with a Score (it's been played), one marked not played, or one whose Stage has closed:
-/// 409 <c>already-scored</c>, <c>not-played</c> or <c>stage-closed</c>.</item>
+/// <item>Otherwise <see cref="GameRules"/>: a Game marked not played, one with a Score (it's been played), one
+/// with a Side that has withdrawn from the League (#21: it won't be played), or one whose Stage has closed: 409
+/// <c>not-played</c>, <c>already-scored</c>, <c>side-withdrawn</c> or <c>stage-closed</c>, in that order.</item>
 /// <item>A Date before its Stage starts or after its League ends: 400 under <c>date</c>. A Stage held up past
 /// its deadline is still open, so a Date after the Stage's end is fine.</item>
 /// </list>
@@ -48,26 +50,7 @@ public static class ArrangeGame
             return TypedResults.NotFound();
         }
 
-        if (await GameScores.LeagueOfAsync(db, gameId, cancellationToken) is not { } leagueId)
-        {
-            return TypedResults.NotFound();
-        }
-
-        await using var transaction = await GameScores.LockResultsAsync(db, leagueId, cancellationToken);
-        var game = await db.Games
-            .Where(g => g.Id == gameId)
-            .Select(g => new
-            {
-                g.LeagueId,
-                g.Stage.StartDate,
-                LeagueEndDate = g.Stage.League.EndDate,
-                Closed = g.Stage.ClosedAt != null,
-                Scored = g.Score != null,
-                Voided = g.VoidedAt != null,
-                g.Date,
-                g.StartTime,
-            })
-            .SingleOrDefaultAsync(cancellationToken);
+        await using var game = await GameScores.LockAsync(db, gameId, cancellationToken);
         if (game is null)
         {
             return TypedResults.NotFound();
@@ -79,32 +62,18 @@ public static class ArrangeGame
             return TypedResults.NotFound();
         }
 
-        if (!lineup.PlaysIn(request.PlayerId))
+        var answer = GameRules.For(GameOperation.Arrange, game.State, GameCaller.Player(lineup.PlaysIn(request.PlayerId)));
+        if (answer.Verdict is not GameVerdict.Permitted)
         {
-            return Refused(StatusCodes.Status403Forbidden, "not-in-game", "Only a Player in this game can arrange it.");
+            return Refused(answer);
         }
 
-        if (game.Closed)
-        {
-            return Refused(StatusCodes.Status409Conflict, "stage-closed", "This game's Stage has closed, so it isn't arranged any more.");
-        }
-
-        if (game.Voided)
-        {
-            return Refused(StatusCodes.Status409Conflict, "not-played", "A manager marked this game as not played, so it isn't arranged.");
-        }
-
-        if (game.Scored)
-        {
-            return Refused(StatusCodes.Status409Conflict, "already-scored", "This game has been played: it has a score.");
-        }
-
-        if (request.Date is { } date && (date < game.StartDate || date > game.LeagueEndDate))
+        if (request.Date is { } date && (date < game.StageStart || date > game.LeagueEnd))
         {
             var format = (DateOnly day) => day.ToString("d MMM yyyy", CultureInfo.InvariantCulture);
             return TypedResults.ValidationProblem(new Dictionary<string, string[]>
             {
-                ["date"] = [$"Pick a day from {format(game.StartDate)}, when the Stage starts, to {format(game.LeagueEndDate)}, when the League ends."],
+                ["date"] = [$"Pick a day from {format(game.StageStart)}, when the Stage starts, to {format(game.LeagueEnd)}, when the League ends."],
             });
         }
 
@@ -119,7 +88,7 @@ public static class ArrangeGame
                     .SetProperty(g => g.Court, string.IsNullOrEmpty(court) ? null : court)
                     .SetProperty(g => g.DateSetById, request.Date is null ? (Guid?)null : request.PlayerId),
                 cancellationToken);
-        await transaction.CommitAsync(cancellationToken);
+        await game.CommitAsync(cancellationToken);
 
         // Saved, so its other Players hear of it: who plays it (#11), not the Player who set it, nor any other the
         // signed-in User holds. Whether, how and when they're told is the notifications' business (ADR-0040).
@@ -133,7 +102,22 @@ public static class ArrangeGame
         return TypedResults.NoContent();
     }
 
-    /// <summary>The same problem types as entering a Score, worded for arranging the Game.</summary>
-    private static ProblemHttpResult Refused(int status, string type, string title) =>
+    /// <summary>The same problem types as entering a Score, worded for arranging the Game, and one of its own: a Side that has withdrawn.</summary>
+    private static ProblemHttpResult Refused(GameAnswer answer) => answer switch
+    {
+        { Verdict: GameVerdict.NotYours } => Problem(
+            StatusCodes.Status403Forbidden, "not-in-game", "Only a Player in this game can arrange it."),
+        { Refusal: GameRefusal.NotPlayed } => Problem(
+            StatusCodes.Status409Conflict, GameRefusal.NotPlayed, "A manager marked this game as not played, so it isn't arranged."),
+        { Refusal: GameRefusal.AlreadyScored } => Problem(
+            StatusCodes.Status409Conflict, GameRefusal.AlreadyScored, "This game has been played: it has a score."),
+        { Refusal: GameRefusal.SideWithdrawn } => Problem(
+            StatusCodes.Status409Conflict, GameRefusal.SideWithdrawn, "Someone in this game has left the league, so it won't be played."),
+        { Refusal: GameRefusal.StageClosed } => Problem(
+            StatusCodes.Status409Conflict, GameRefusal.StageClosed, "This game's Stage has closed, so it isn't arranged any more."),
+        _ => throw new ArgumentException($"Not a refusal to arrange a Game: {answer}.", nameof(answer)),
+    };
+
+    private static ProblemHttpResult Problem(int status, string type, string title) =>
         TypedResults.Problem(statusCode: status, type: type, title: title);
 }

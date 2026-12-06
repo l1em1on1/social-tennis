@@ -19,7 +19,8 @@ namespace SocialTennis.Api.Features.Games;
 /// like anyone in it, and overrides it after.
 /// <list type="bullet">
 /// <item>No such Game: 404.</item>
-/// <item>No Score yet: 409 <c>not-scored</c>. A Manager records one with <see cref="RecordScore"/> (#10).</item>
+/// <item>Otherwise <see cref="GameRules"/>: a Game marked not played, or one with no Score yet (a Manager records one
+/// with <see cref="RecordScore"/>, #10): 409 <c>not-played</c> or <c>not-scored</c>, in that order.</item>
 /// <item>An override made from an older version than the Score's: 409 <c>score-changed</c> (ADR-0018).</item>
 /// <item>The format and date rules of entering one: 400 under the wire name.</item>
 /// </list>
@@ -34,48 +35,33 @@ public static class OverrideScore
         TimeProvider clock,
         CancellationToken cancellationToken)
     {
-        if (await GameScores.LeagueOfAsync(db, gameId, cancellationToken) is not { } leagueId)
-        {
-            return TypedResults.NotFound();
-        }
-
-        await using var transaction = await GameScores.LockResultsAsync(db, leagueId, cancellationToken);
-        var game = await db.Games
-            .Where(g => g.Id == gameId)
-            .Select(g => new
-            {
-                g.LeagueId,
-                g.Stage.Number,
-                g.Stage.StartDate,
-                g.Stage.League.Club.TimeZone,
-                g.Stage.League.ScoreFormat,
-            })
-            .SingleOrDefaultAsync(cancellationToken);
+        await using var game = await GameScores.LockAsync(db, gameId, cancellationToken);
         if (game is null)
         {
             return TypedResults.NotFound();
         }
 
-        var score = await db.Scores.SingleOrDefaultAsync(s => s.LeagueId == game.LeagueId && s.GameId == gameId, cancellationToken);
-        if (score is null)
+        var answer = GameRules.For(GameOperation.OverrideScore, game.State, GameCaller.Manager);
+        if (answer.Verdict is not GameVerdict.Permitted)
         {
-            return GameScores.NotScored();
+            return GameScores.Refused(answer);
         }
 
         var today = ClubCalendar.Today(game.TimeZone, clock);
-        var (winner, errors) = GameScores.Check(game.ScoreFormat, game.Number, game.StartDate, today, request);
+        var (winner, errors) = GameScores.Check(game.ScoreFormat, game.StageNumber, game.StageStart, today, request);
         if (errors.Count > 0)
         {
             return TypedResults.ValidationProblem(errors);
         }
 
+        var score = await db.Scores.SingleAsync(s => s.LeagueId == game.LeagueId && s.GameId == gameId, cancellationToken);
         if (await GameScores.ChangeAsync(
                 db, score, request, request.Version, winner, ScoreChangeKind.Overridden, clock.GetUtcNow(), user.UserId(), null, cancellationToken) is { } refused)
         {
             return refused;
         }
 
-        await transaction.CommitAsync(cancellationToken);
+        await game.CommitAsync(cancellationToken);
         return TypedResults.NoContent();
     }
 }

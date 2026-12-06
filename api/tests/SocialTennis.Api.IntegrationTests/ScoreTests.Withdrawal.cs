@@ -99,6 +99,23 @@ public partial class ScoreTests
     }
 
     [Fact]
+    public async Task A_Game_with_a_withdrawn_Side_isnt_arranged_but_a_Score_from_before_still_goes_in()
+    {
+        var game = await SinglesAsync(OneSetOf6);
+        (await ArrangeAsync(game.Una, game.GameId, Day(7, 20))).EnsureSuccessStatusCode();
+        var league = await ManagedAsync(game.Manager, game.LeagueId);
+        (await game.Manager.PutAsync($"/leagues/{game.LeagueId}/teams/{TeamOf(league, game.Vic.PlayerId)}/withdrawal", null)).EnsureSuccessStatusCode();
+
+        // Either Side: the Game won't be played (#289).
+        Assert.Equal("side-withdrawn", await ProblemTypeAsync(await ArrangeAsync(game.Una, game.GameId, Day(7, 21)), HttpStatusCode.Conflict));
+        Assert.Equal("side-withdrawn", await ProblemTypeAsync(await ArrangeAsync(game.Vic, game.GameId, null), HttpStatusCode.Conflict));
+        Assert.Equal(On(7, 20), (await GameAsync(game.Una.Client, game.GameId)).Date);
+
+        // Played before Vic left: its Score still goes in.
+        Assert.Equal(HttpStatusCode.NoContent, (await SubmitAsync(game.Una.Client, game.GameId, game.Una.PlayerId, [Set(6, 2)], $"{Year}-07-10")).StatusCode);
+    }
+
+    [Fact]
     public async Task The_Manager_withdraws_a_Team_directly_and_a_replacement_takes_its_place_at_the_close()
     {
         var game = await SinglesAsync(OneSetOf6);

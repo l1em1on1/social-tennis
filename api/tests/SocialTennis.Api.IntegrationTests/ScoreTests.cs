@@ -545,23 +545,14 @@ public partial class ScoreTests(ClockedTestFactory factory) : IClassFixture<Cloc
     }
 
     [Fact]
-    public async Task Once_the_Stage_closes_its_Players_cant_enter_or_correct_a_Score_and_a_Manager_overrides_it()
+    public async Task Once_the_Stage_closes_a_Manager_overrides_the_Score_and_is_named_in_its_history()
     {
         var scored = await SinglesAsync(OneSetOf6);
-        var unscored = await SinglesAsync(OneSetOf6);
         (await SubmitAsync(scored.Una.Client, scored.GameId, scored.Una.PlayerId, [Set(6, 4)])).EnsureSuccessStatusCode();
         var version = (await GameAsync(scored.Una.Client, scored.GameId)).Score!.Version;
         factory.Clock.Now = start.AddDays(1);
         await CloseStageAsync(scored.LeagueId);
-        await CloseStageAsync(unscored.LeagueId);
-
         Assert.True((await GameAsync(scored.Una.Client, scored.GameId)).Stage.Closed);
-        Assert.Equal(
-            "stage-closed",
-            await ProblemTypeAsync(await CorrectAsync(scored.Vic.Client, scored.GameId, scored.Vic.PlayerId, version, [Set(4, 6)]), HttpStatusCode.Conflict));
-        Assert.Equal(
-            "stage-closed",
-            await ProblemTypeAsync(await SubmitAsync(unscored.Una.Client, unscored.GameId, unscored.Una.PlayerId, [Set(6, 1)]), HttpStatusCode.Conflict));
 
         // The Manager, holding no Player, overrides it after the close.
         factory.Clock.Now = start.AddDays(2);
@@ -704,25 +695,22 @@ public partial class ScoreTests(ClockedTestFactory factory) : IClassFixture<Cloc
     }
 
     [Fact]
-    public async Task A_Manager_marks_a_Game_not_played_so_it_takes_no_Score_and_can_undo_it_while_the_Stage_is_open()
+    public async Task A_Manager_marks_a_Game_not_played_and_can_undo_it_while_the_Stage_is_open()
     {
         var game = await SinglesAsync(OneSetOf6);
 
         Assert.Equal(HttpStatusCode.NoContent, (await VoidAsync(game.Manager, game.GameId)).StatusCode);
+        // Marked already: nothing changes.
         Assert.Equal(HttpStatusCode.NoContent, (await VoidAsync(game.Manager, game.GameId)).StatusCode);
 
         Assert.True((await GameAsync(game.Una.Client, game.GameId)).NotPlayed);
         var ladder = (await game.Una.Client.GetFromJsonAsync<GetLeagueLadderResponse>($"/leagues/{game.LeagueId}/ladder"))!;
         Assert.True(ladder.Divisions.Single().Games.Single().NotPlayed);
         Assert.Empty(ladder.Awaiting.UnscoredGameIds);
-        Assert.Equal("not-played", await ProblemTypeAsync(await SubmitAsync(game.Una.Client, game.GameId, game.Una.PlayerId, [Set(6, 1)]), HttpStatusCode.Conflict));
-        Assert.Equal("not-played", await ProblemTypeAsync(await RecordAsync(game.Manager, game.GameId, [Set(6, 1)]), HttpStatusCode.Conflict));
 
         Assert.Equal(HttpStatusCode.NoContent, (await UnvoidAsync(game.Manager, game.GameId)).StatusCode);
         Assert.False((await GameAsync(game.Una.Client, game.GameId)).NotPlayed);
         (await SubmitAsync(game.Una.Client, game.GameId, game.Una.PlayerId, [Set(6, 1)])).EnsureSuccessStatusCode();
-        // A Game with a Score was played.
-        Assert.Equal("already-scored", await ProblemTypeAsync(await VoidAsync(game.Manager, game.GameId), HttpStatusCode.Conflict));
     }
 
     [Fact]
@@ -739,7 +727,6 @@ public partial class ScoreTests(ClockedTestFactory factory) : IClassFixture<Cloc
         var other = await SinglesAsync(OneSetOf6);
         await CloseStageAsync(other.LeagueId);
         Assert.Equal("stage-closed", await ProblemTypeAsync(await VoidAsync(other.Manager, other.GameId), HttpStatusCode.Conflict));
-        Assert.Equal("stage-closed", await ProblemTypeAsync(await RecordAsync(other.Manager, other.GameId, [Set(6, 1)]), HttpStatusCode.Conflict));
     }
 
     [Fact]

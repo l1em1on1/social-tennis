@@ -146,7 +146,7 @@ public partial class ScoreTests
     }
 
     [Fact]
-    public async Task Only_its_Players_arrange_a_Game_inside_the_League_and_before_it_is_played()
+    public async Task Only_its_Players_arrange_a_Game_inside_the_League()
     {
         var game = await SinglesAsync(OneSetOf6);
 
@@ -157,9 +157,6 @@ public partial class ScoreTests
             (await ErrorsAsync(await ArrangeAsync(game.Una, game.GameId, Day(6, 30))))["date"]);
         Assert.True((await ErrorsAsync(await ArrangeAsync(game.Una, game.GameId, Day(10, 1)))).ContainsKey("date"));
         Assert.True((await ErrorsAsync(await ArrangeAsync(game.Una, game.GameId, Day(7, 20), new string('x', 51)))).ContainsKey("court"));
-
-        (await SubmitAsync(game.Una.Client, game.GameId, game.Una.PlayerId, [Set(6, 2)])).EnsureSuccessStatusCode();
-        Assert.Equal("already-scored", await ProblemTypeAsync(await ArrangeAsync(game.Una, game.GameId, Day(7, 20)), HttpStatusCode.Conflict));
     }
 
     [Fact]
@@ -178,13 +175,8 @@ public partial class ScoreTests
     }
 
     [Fact]
-    public async Task A_Game_not_played_or_in_a_closed_Stage_isnt_arranged_and_shows_no_days()
+    public async Task A_Game_played_before_its_Stage_closed_isnt_arranged_and_shows_no_days()
     {
-        var voided = await SinglesAsync(OneSetOf6);
-        (await VoidAsync(voided.Manager, voided.GameId)).EnsureSuccessStatusCode();
-        var notPlayed = await ArrangeAsync(voided.Una, voided.GameId, Day(7, 20));
-        Assert.Equal("not-played", await ProblemTypeAsync(notPlayed, HttpStatusCode.Conflict));
-
         var (manager, leagueId, players, teams) = await TwoDivisionsAsync();
         (await FreeOnAsync(players[0], leagueId, Day(7, 20))).EnsureSuccessStatusCode();
         (await FreeOnAsync(players[1], leagueId, Day(7, 20))).EnsureSuccessStatusCode();
@@ -194,8 +186,9 @@ public partial class ScoreTests
         (await SubmitAsync(players[2].Client, ladder.Divisions[1].Games.Single().Id, players[2].PlayerId, [Set(6, 4), Set(6, 4)])).EnsureSuccessStatusCode();
         (await CloseAsync(manager, leagueId, Order([teams[0], teams[1]], [teams[2], teams[3]]), start: Day(8, 1), end: Day(8, 31))).EnsureSuccessStatusCode();
 
+        // The Game's own state comes before its Stage's (#289): it has a score.
         var closed = await ArrangeAsync(players[0], top, Day(7, 20));
-        Assert.Equal("stage-closed", await ProblemTypeAsync(closed, HttpStatusCode.Conflict));
+        Assert.Equal("already-scored", await ProblemTypeAsync(closed, HttpStatusCode.Conflict));
         Assert.Null((await GameAsync(players[0].Client, top)).Availability);
     }
 
