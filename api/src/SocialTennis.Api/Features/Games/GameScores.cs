@@ -157,10 +157,13 @@ public static class GameScores
     public static ProblemHttpResult AlreadyScored() =>
         Problem(StatusCodes.Status409Conflict, GameRefusal.AlreadyScored, "This game already has a score.");
 
+    /// <summary>The stable <c>type</c> of <see cref="ScoreChanged"/> (ADR-0017, ADR-0018).</summary>
+    public const string ScoreChangedType = "score-changed";
+
     public static ProblemHttpResult ScoreChanged() =>
         TypedResults.Problem(
             statusCode: StatusCodes.Status409Conflict,
-            type: "score-changed",
+            type: ScoreChangedType,
             title: "The score changed after you opened it.",
             detail: "Open it again to see it as it is now, and make your change again.");
 

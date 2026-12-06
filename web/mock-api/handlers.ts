@@ -310,6 +310,37 @@ function lastDayToPick(stageEnd: string, leagueEnd: string): string {
   return week < leagueEnd ? week : leagueEnd;
 }
 
+type GameAnswer = NonNullable<Schemas["GameOperationAnswer"]>;
+
+/** The first answer that applies, in the order given; permitted if none does. */
+const firstOf = (...answers: (GameAnswer | false)[]): GameAnswer =>
+  answers.find((answer): answer is GameAnswer => answer !== false) ?? "permitted";
+
+/**
+ * What the User may do with a Game (#289), as the API's GameRules answers each write: a Player's operations if one of
+ * theirs plays in it, a Manager's if they run its League, none otherwise. When several refusals apply, the Game's own
+ * state comes before its Stage's (ADR-0017); already so comes after every refusal.
+ */
+function operationsOf(
+  { scored, notPlayed, stageClosed, sideWithdrawn }: { scored: boolean; notPlayed: boolean; stageClosed: boolean; sideWithdrawn: boolean },
+  { playsInIt, runsLeague }: { playsInIt: boolean; runsLeague: boolean },
+): Schemas["GameOperations"] {
+  const player = (answer: GameAnswer) => (playsInIt ? answer : null);
+  const manager = (answer: GameAnswer) => (runsLeague ? answer : null);
+  const enter = firstOf(notPlayed && "not-played", scored && "already-scored", stageClosed && "stage-closed");
+  return {
+    enterScore: player(enter),
+    correctScore: player(firstOf(notPlayed && "not-played", !scored && "not-scored", stageClosed && "stage-closed")),
+    arrange: player(
+      firstOf(notPlayed && "not-played", scored && "already-scored", sideWithdrawn && "side-withdrawn", stageClosed && "stage-closed"),
+    ),
+    recordScore: manager(enter),
+    overrideScore: manager(firstOf(notPlayed && "not-played", !scored && "not-scored")),
+    markNotPlayed: manager(firstOf(scored && "already-scored", stageClosed && "stage-closed", notPlayed && "already-so")),
+    undoNotPlayed: manager(firstOf(stageClosed && "stage-closed", !notPlayed && "already-so")),
+  };
+}
+
 export const handlers = [
   // In place of an email, as the real API's Log provider does: whoever runs the mock opens the link from its log.
   http.post("/auth/magic-link", async ({ request, response }) => {
@@ -878,6 +909,7 @@ export const handlers = [
     // A sub from outside the League sees the Game they play (#11).
     if (!inLeague && !canManage && yourPlayerIds.length === 0) return response(404).empty();
     const recorded = fixtureGameScores[game.id];
+    const score = recorded?.score ?? null;
     const closed = STAGE_CLOSED[league.id] ?? false;
     return response(200).json({
       id: game.id,
@@ -896,12 +928,22 @@ export const handlers = [
         substituteId: sub.substitute.playerId,
         substitute: sub.substitute.name,
       })),
-      score: recorded?.score ?? null,
+      score,
       notPlayed: game.notPlayed,
       history: recorded?.history ?? [],
       yourPlayerIds,
       yourRegularPlayerIds,
       canManage,
+      // As the API's GetGame (#289): about the User, from the state this answer gives.
+      operations: operationsOf(
+        {
+          scored: score !== null,
+          notPlayed: game.notPlayed,
+          stageClosed: closed,
+          sideWithdrawn: sides.some((side) => side.withdrawn),
+        },
+        { playsInIt: yourPlayerIds.length > 0, runsLeague: canManage },
+      ),
       substitutesAllowed: league.substitutesAllowed,
       // As the API: a regular names only for their own Side, and only while someone on it hasn't withdrawn.
       canNameSubstitutes:

@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using Microsoft.Extensions.DependencyInjection;
 using SocialTennis.Api.Data;
 using SocialTennis.Api.Domain;
+using SocialTennis.Api.Features.Games.Contracts;
 using SocialTennis.Api.Features.Leagues;
 using SocialTennis.Api.Features.Leagues.Contracts;
 
@@ -109,7 +110,10 @@ public partial class ScoreTests
         // Either Side: the Game won't be played (#289).
         Assert.Equal("side-withdrawn", await ProblemTypeAsync(await ArrangeAsync(game.Una, game.GameId, Day(7, 21)), HttpStatusCode.Conflict));
         Assert.Equal("side-withdrawn", await ProblemTypeAsync(await ArrangeAsync(game.Vic, game.GameId, null), HttpStatusCode.Conflict));
-        Assert.Equal(On(7, 20), (await GameAsync(game.Una.Client, game.GameId)).Date);
+        var seen = await GameAsync(game.Una.Client, game.GameId);
+        Assert.Equal(On(7, 20), seen.Date);
+        // The Match read says so before anyone tries, and that its Score may still go in.
+        Assert.Equal((GameOperationAnswer.SideWithdrawn, GameOperationAnswer.Permitted), (seen.Operations.Arrange, seen.Operations.EnterScore));
 
         // Played before Vic left: its Score still goes in.
         Assert.Equal(HttpStatusCode.NoContent, (await SubmitAsync(game.Una.Client, game.GameId, game.Una.PlayerId, [Set(6, 2)], $"{Year}-07-10")).StatusCode);

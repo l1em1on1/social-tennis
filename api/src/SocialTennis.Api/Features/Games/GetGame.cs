@@ -13,7 +13,8 @@ namespace SocialTennis.Api.Features.Games;
 /// <summary>
 /// A League Game for its Match screen (#38): both Sides with who plays them
 /// and who stands in for whom (#11), its Score once entered with every change
-/// to it, and which of the signed-in User's Players play in it or are on its Teams. Seen by
+/// to it, which of the signed-in User's Players play in it or are on its Teams, and what
+/// the User may do with it, as <see cref="GameRules"/> answers each write (#289). Seen by
 /// whoever can see its League's ladder (#7), the League's Players and Managers, and
 /// by whoever plays it (<see cref="GameAccess"/>): a Substitute from outside the
 /// League sees this Game alone (#11).
@@ -144,6 +145,16 @@ public static class GetGame
         var history = changes
             .Select(c => new ScoreHistoryEntry(c.Kind, c.By, c.At, c.Before is { } before ? snapshot(before) : null, snapshot(c.After)))
             .ToList();
+
+        // What the User may do with it (#289): the rule each write asks, about the state GameScores.LockAsync reads,
+        // from the same columns. Read without the results lock, as a read: a write that races it answers for itself.
+        var operations = GameOperations.Of(
+            new GameState(
+                Scored: game.Score is not null,
+                NotPlayed: game.NotPlayed,
+                StageClosed: game.Stage.Closed,
+                SideWithdrawn: game.Sides.Any(s => s.Withdrawn)),
+            new GameCaller(PlaysInIt: yours.Count > 0, RunsLeague: manages));
         return TypedResults.Ok(new GetGameResponse(
             game.Id,
             game.LeagueId,
@@ -176,6 +187,7 @@ public static class GetGame
             yours,
             yourRegulars,
             manages,
+            operations,
             game.SubstitutesAllowed,
             // As Substitutions decides who and when, for the screens to offer it: a regular names only for their own Side,
             // and only while someone on it hasn't withdrawn; a Manager names for either Side.
