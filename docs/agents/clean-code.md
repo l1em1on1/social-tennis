@@ -8,7 +8,8 @@ The rules for code written and reviewed here, in the API, the web and their test
 
 - A name says what a thing is for, in `CONTEXT.md`'s words as defined (Club manager, Stage, Side, Social…). It's pronounceable and searchable.
 - Types are nouns; methods and functions are verbs (`GameRules`, `LockAsync`, `closeStage`).
-- Name the thing itself: `data`, `info`, `item`, `helper`, `util` and `obj` name nothing. Manager is a domain role, so it's never a class's suffix.
+- Name the thing itself: `data`, `info`, `item`, `helper`, `util` and `obj` name nothing.
+- Manager is a domain role (Club manager, League manager, Social manager). A name may carry it for that role (`LeagueManager`, `AssignSocialManager`), but never as a generic suffix for something that handles a thing (`ScoreManager`).
 - A name carries no type or scope (no Hungarian, no `str`, no `m_`). C#'s `I` on interfaces and `_` on private fields are the language's conventions, and stay.
 
 ## Functions
