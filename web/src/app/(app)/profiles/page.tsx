@@ -11,6 +11,7 @@ import { leaveClub, logout, switchActingPlayer } from "@/lib/actions";
 import { apiWithSession } from "@/lib/api/server";
 import { getViewer } from "@/lib/viewer";
 import { PageColumn } from "@/components/shell/page-column";
+import { playerNotices } from "./notices";
 
 export const metadata: Metadata = { title: "Profiles" };
 
@@ -24,24 +25,18 @@ async function notificationsOn(): Promise<boolean | null> {
 /** The Players on this login: add one, edit one, choose who to play as, leave a Club. Notifications, and sign-out. */
 export default async function ProfilesPage({ searchParams }: PageProps<"/profiles">) {
   // The switch's read never throws, so a session the API no longer honours still reaches getViewer's redirect to /login.
-  const [viewer, { error }, notifications] = await Promise.all([getViewer(), searchParams, notificationsOn()]);
+  const [viewer, query, notifications] = await Promise.all([getViewer(), searchParams, notificationsOn()]);
   if (notifications === null) {
     throw new Error("GET /notifications/preference failed");
   }
+  // Why a Player didn't save, if one didn't (#288).
+  const notice = playerNotices.read(query);
 
   return (
     <PageColumn>
       <h1 className="text-4xl leading-none font-black">Profiles</h1>
 
-      {error === "name" && (
-        <ErrorState
-          title="That didn't save"
-          description="A name can't be blank, over 100 characters, or have a tab in it. Pick a gender from the list."
-        />
-      )}
-      {error === "limit" && (
-        <ErrorState title="That's as many players as you can add yourself" description="Ask your club's manager to add anyone else." />
-      )}
+      {notice && <ErrorState {...notice.words} />}
 
       <Card title="Your players">
         {viewer.players.length === 0 ? (

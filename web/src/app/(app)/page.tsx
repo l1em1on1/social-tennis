@@ -7,6 +7,7 @@ import { EmptyState, ErrorState } from "@/components/ui/states";
 import { apiWithSession } from "@/lib/api/server";
 import { nextAnswered, readMemberSocials } from "@/lib/member-socials";
 import { getViewer } from "@/lib/viewer";
+import { welcomeNotices } from "./notices";
 
 /**
  * Home (#42, wireframe P2): the Acting Player's Games this Stage in each of
@@ -17,8 +18,10 @@ import { getViewer } from "@/lib/viewer";
  * adds them, so a Player in no Club yet is told how to get in.
  */
 export default async function Home({ searchParams }: PageProps<"/">) {
-  const [viewer, api, { error: formError }] = await Promise.all([getViewer(), apiWithSession(), searchParams]);
+  const [viewer, api, query] = await Promise.all([getViewer(), apiWithSession(), searchParams]);
   const { actingPlayer } = viewer;
+  // Why the name in the welcome card didn't save, if it didn't (#288).
+  const welcome = welcomeNotices.read(query);
 
   const clubs = actingPlayer?.clubs.filter((club) => club.approved) ?? [];
   const inAClub = clubs.length > 0;
@@ -53,9 +56,9 @@ export default async function Home({ searchParams }: PageProps<"/">) {
       {/* First sign-in: nobody to play as yet. Not a gate: a login that only runs leagues can leave it. */}
       {!actingPlayer && (
         <Card title="Welcome! What's your name?">
-          {formError === "name" && (
+          {welcome && (
             <div className="mb-4">
-              <ErrorState title="That name didn't work" description="Type a name of up to 100 characters, without tabs, then try again." />
+              <ErrorState {...welcome.words} />
             </div>
           )}
           <PlayerForm

@@ -3,10 +3,12 @@ import { revalidatePath } from "@storybook/nextjs-vite/cache.mock";
 import { getRouter, redirect } from "@storybook/nextjs-vite/navigation.mock";
 import { expect, mocked, waitFor } from "storybook/test";
 import { teamNotices } from "@/app/(app)/manage/leagues/[leagueId]/notices";
+import { ManageNotice } from "@/app/(app)/manage/notices";
+import { Field, Input } from "@/components/ui/field";
 import { SubmitIconButton } from "@/components/ui/icon-button";
 import { ErrorState } from "@/components/ui/states";
 import { SubmitButton } from "@/components/ui/submit-button";
-import { turnOnJoinLink, unpairTeam } from "@/lib/actions";
+import { addToClub, askToJoinClub, turnOnJoinLink, unpairTeam } from "@/lib/actions";
 import { apiCall, scriptApi } from "@/lib/api/__mocks__/scripted";
 
 /**
@@ -179,5 +181,144 @@ export const UnpairRoundTrip: Story = {
     await expect(alert).toHaveTextContent("They're on the ladder");
     await expect(alert).toHaveTextContent(/^They're on the ladderOnce the league has started, a team on its ladder stays together/);
     await expect(getRouter().push).toHaveBeenCalledWith(`/manage/leagues/${LEAGUE}?notice=teams.on-the-ladder`, {});
+  },
+};
+
+const INVITE = "POST /clubs/{clubId}/invites";
+const ADD_PLAYER = "POST /clubs/{clubId}/players";
+
+/** As on Manage, for a Club: someone added by email, with a name to add their Player now, or without one to let them in. */
+const AddForm = () => (
+  <form action={addToClub} className="flex flex-col gap-3">
+    <input type="hidden" name="clubId" value={CLUB} />
+    <Field id="add-email" label="Their email address">
+      {(control) => <Input {...control} name="email" type="email" required autoComplete="off" />}
+    </Field>
+    <Field id="add-name" label="Name (optional)">
+      {(control) => <Input {...control} name="name" maxLength={100} autoComplete="off" />}
+    </Field>
+    <SubmitButton variant="secondary" pendingLabel="Adding…">
+      Add
+    </SubmitButton>
+  </form>
+);
+
+/** Where an action landed, as Manage shows it: the redirect, pushed to the router, read by Manage's own notice. */
+function ManageLanded() {
+  const landed = mocked(getRouter().push).mock.lastCall?.[0];
+  return typeof landed === "string" ? <ManageNotice query={queryOf(landed)} /> : null;
+}
+
+const AddOnManage = () => (
+  <div className="flex flex-col gap-4">
+    <ManageLanded />
+    <AddForm />
+  </div>
+);
+
+/** Without a name, the address is let in: the whole app refreshes, then Manage says who, and what happens next. */
+export const Invited: Story = {
+  render: () => <AddOnManage />,
+  beforeEach: () => scriptApi({ [INVITE]: { status: 204 } }),
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.type(canvas.getByLabelText("Their email address"), "sam@example.test");
+    await userEvent.click(canvas.getByRole("button", { name: "Add" }));
+    await expect(await canvas.findByRole("status")).toHaveTextContent(
+      /^All set! sam@example\.test is pre-approved\. If they have a player/,
+    );
+    await expect(redirect).toHaveBeenCalledWith("/manage?email=sam%40example.test&notice=add.invited");
+    await expect(apiCall).toHaveBeenCalledWith("POST", "/clubs/{clubId}/invites", {
+      params: { path: { clubId: CLUB } },
+      body: { email: "sam@example.test" },
+    });
+    await expect(revalidatePath).toHaveBeenCalledWith("/", "layout");
+  },
+};
+
+/** The API refused the address: Manage says to check it, and nothing refreshes. */
+export const InviteRefused: Story = {
+  render: () => <AddOnManage />,
+  beforeEach: () => scriptApi({ [INVITE]: { status: 400, body: { errors: { Email: ["That isn't an email address."] } } } }),
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.type(canvas.getByLabelText("Their email address"), "sam@example");
+    await userEvent.click(canvas.getByRole("button", { name: "Add" }));
+    await expect(await canvas.findByRole("alert")).toHaveTextContent(
+      /^That email address didn't workCheck it for typos, then try again\.$/,
+    );
+    await expect(redirect).toHaveBeenCalledWith("/manage?notice=add.email");
+    await expect(revalidatePath).not.toHaveBeenCalled();
+  },
+};
+
+/** With a name, that Player is added: Manage names them as the API holds them, so one the address had keeps its spelling. */
+export const Added: Story = {
+  render: () => <AddOnManage />,
+  beforeEach: () =>
+    scriptApi({ [ADD_PLAYER]: { status: 200, body: { playerId: "00000000-0000-4000-8000-0000000000a1", name: "Sam Morgan" } } }),
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.type(canvas.getByLabelText("Their email address"), "alex@example.test");
+    await userEvent.type(canvas.getByLabelText("Name (optional)"), "sam morgan");
+    await userEvent.click(canvas.getByRole("button", { name: "Add" }));
+    await expect(await canvas.findByRole("status")).toHaveTextContent(/^Done! Sam Morgan is in the club\.$/);
+    await expect(redirect).toHaveBeenCalledWith("/manage?name=Sam%20Morgan&notice=add.added");
+    await expect(apiCall).toHaveBeenCalledWith("POST", "/clubs/{clubId}/players", {
+      params: { path: { clubId: CLUB } },
+      body: { name: "sam morgan", email: "alex@example.test" },
+    });
+    await expect(revalidatePath).toHaveBeenCalledWith("/", "layout");
+  },
+};
+
+/** The API refused the Player: Manage says to check the address and the name, and nothing refreshes. */
+export const AddRefused: Story = {
+  render: () => <AddOnManage />,
+  beforeEach: () => scriptApi({ [ADD_PLAYER]: { status: 400, body: { errors: { Name: ["A name has no tabs."] } } } }),
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.type(canvas.getByLabelText("Their email address"), "alex@example.test");
+    await userEvent.type(canvas.getByLabelText("Name (optional)"), "Sam Morgan");
+    await userEvent.click(canvas.getByRole("button", { name: "Add" }));
+    await expect(await canvas.findByRole("alert")).toHaveTextContent(/^That player wasn't added/);
+    await expect(redirect).toHaveBeenCalledWith("/manage?notice=add.player");
+    await expect(revalidatePath).not.toHaveBeenCalled();
+  },
+};
+
+const JOIN_CODE = "AbCdEfGhIjKlMnOpQrStUv";
+const NOT_HELD = "00000000-0000-4000-8000-0000000000a2";
+
+/** As on a join link's page, with a Player id changed by hand. */
+const AskForm = () => (
+  <form action={askToJoinClub}>
+    <input type="hidden" name="code" value={JOIN_CODE} />
+    <input type="hidden" name="playerId" value={NOT_HELD} />
+    <SubmitButton fullWidth pendingLabel="Asking…">
+      Ask to join Riverside Tennis Club
+    </SubmitButton>
+  </form>
+);
+
+/**
+ * Asking to join through a link for a Player this login doesn't hold (a form changed by hand): `getViewer` says whose
+ * the login's Players are, and nothing is sent.
+ */
+export const AskForAPlayerNotHeld: Story = {
+  render: () => <AskForm />,
+  beforeEach: () =>
+    scriptApi({
+      "GET /auth/me": {
+        status: 200,
+        body: { userId: "u1", email: "alex@example.test", admin: false, manages: false, managesClub: false, managesSocials: false },
+      },
+      "GET /players": {
+        status: 200,
+        body: { players: [{ id: "00000000-0000-4000-8000-0000000000a1", name: "Alex Morgan", gender: null, clubs: [] }] },
+      },
+    }),
+  play: async () => {
+    // Called as the form would, so the play knows when it's done.
+    await askToJoinClub(formOf({ code: JOIN_CODE, playerId: NOT_HELD }));
+    await expect(apiCall).toHaveBeenCalledWith("GET", "/players", expect.anything());
+    await expect(apiCall).not.toHaveBeenCalledWith("PUT", expect.anything(), expect.anything());
+    await expect(revalidatePath).not.toHaveBeenCalled();
   },
 };

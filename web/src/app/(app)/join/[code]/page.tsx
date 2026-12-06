@@ -9,6 +9,7 @@ import { apiWithSession } from "@/lib/api/server";
 import { isJoinCode, joinPath } from "@/lib/join";
 import { getViewer } from "@/lib/viewer";
 import { PageColumn } from "@/components/shell/page-column";
+import { welcomeNotices } from "@/app/(app)/notices";
 
 export const metadata: Metadata = { title: "Join a club" };
 
@@ -21,7 +22,9 @@ export const metadata: Metadata = { title: "Join a club" };
  * code, and the emailed link brings them back here.
  */
 export default async function JoinPage({ params, searchParams }: PageProps<"/join/[code]">) {
-  const [{ code }, { error }, viewer, api] = await Promise.all([params, searchParams, getViewer(), apiWithSession()]);
+  const [{ code }, query, viewer, api] = await Promise.all([params, searchParams, getViewer(), apiWithSession()]);
+  // Why the name in the welcome card didn't save, if it didn't (#288).
+  const welcome = welcomeNotices.read(query);
   const lookup = isJoinCode(code) ? await api.GET("/join-links/{code}", { params: { path: { code } } }) : null;
   if (lookup && !lookup.data && lookup.response.status !== 404) {
     throw new Error(`GET /join-links failed with ${lookup.response.status}`);
@@ -51,9 +54,9 @@ export default async function JoinPage({ params, searchParams }: PageProps<"/joi
       {!actingPlayer ? (
         // A first sign-in: a name to ask as, then the button below.
         <Card title="Welcome! What's your name?">
-          {error === "name" && (
+          {welcome && (
             <div className="mb-4">
-              <ErrorState title="That name didn't work" description="Type a name of up to 100 characters, without tabs, then try again." />
+              <ErrorState {...welcome.words} />
             </div>
           )}
           <PlayerForm
