@@ -50,7 +50,7 @@ The rules for code written and reviewed here, in the API, the web and their test
 
 - **One reason to change.** High cohesion, low coupling, composition over inheritance.
 - **Endpoints are static classes with one `HandleAsync`** (ADR-0010, `docs/agents/api-endpoints.md`). An interface earns its place with a second implementation or a test seam (`IEmailSender`, `INotificationChannel`). Dependency injection builds; code uses.
-- **A switch over a closed set is the idiom here:** an enum, a union. In TypeScript, end it with a `never` check, so the compiler flags a new case. In C#, the build can't (CS8524 asks for a discard arm under `TreatWarningsAsErrors`), so the discard throws `ArgumentOutOfRangeException` naming the value nobody handled. The smell is the same switch repeated in several places; then the type takes the behaviour.
+- **A switch over a closed set is the idiom here:** an enum, a union. In TypeScript, make it exhaustive, so the compiler flags a new case: every case returns under a declared return type, or the switch ends in a `never` check. In C#, the build can't (CS8524 asks for a discard arm under `TreatWarningsAsErrors`), so the discard throws, naming the value nobody handled (`ArgumentOutOfRangeException`, `InvalidOperationException`). The smell is the same switch repeated in several places; then the type takes the behaviour.
 
 ## Tests
 
