@@ -42,6 +42,21 @@ public partial class ScoreTests
     }
 
     [Fact]
+    public async Task A_Game_marked_not_played_says_so_to_its_Players_and_lets_its_Managers_only_undo_it()
+    {
+        var game = await SinglesAsync(OneSetOf6);
+        (await VoidAsync(game.Manager, game.GameId)).EnsureSuccessStatusCode();
+
+        Assert.Equal(
+            new GameOperations(Answer.NotPlayed, Answer.NotPlayed, Answer.NotPlayed, null, null, null, null),
+            (await GameAsync(game.Una.Client, game.GameId)).Operations);
+        // Marking it again changes nothing; undoing it is what's left.
+        Assert.Equal(
+            new GameOperations(null, null, null, Answer.NotPlayed, Answer.NotPlayed, Answer.AlreadySo, Answer.Permitted),
+            (await GameAsync(game.Manager, game.GameId)).Operations);
+    }
+
+    [Fact]
     public async Task A_Game_scored_before_its_Stage_closed_says_why_each_write_would_be_refused_as_the_write_does()
     {
         var game = await SinglesAsync(OneSetOf6);
