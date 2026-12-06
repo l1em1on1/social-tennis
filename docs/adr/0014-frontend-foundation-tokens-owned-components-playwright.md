@@ -89,3 +89,5 @@ Tap targets stay 44px at every width. A left sidebar was the other option; a top
 - **Kept clicking:** creating and setting up a League, the Start screen, and one golden path from a Player's first Score, through a correction, to the close.
 
 *Considered:* a seeding endpoint for tests, which the app doesn't have and, being the same app in every environment (ADR-0033), mustn't; and writing the rows to the database, which skips the API's rules and ties the tests to its tables. *Not done:* sharing scenarios with the API's integration tests (the two suites use the same names for the same states), and a test clock.
+
+**Amended (2026-12-05): server actions run in stories too (#288).** Stories now run the real server actions against a scripted API, so a write's triage is tested without the e2e stack: see ADR-0042.

@@ -45,6 +45,35 @@ sequenceDiagram
     Note over B,A: The browser never talks to the api service
 ```
 
+### Writes: one module sends, triages and lands them (#288, ADR-0042)
+
+A form's write is a server action in `lib/actions.ts` (`"use server"`), and a plain form works without script. The actions moved so far (`turnOnJoinLink`, `unpairTeam` and `closeStage`; the rest follow in #288's later steps) go through `lib/writes/`:
+
+- **Sending.** `write(send, triage)` for a plain form, `writeForm` for a `useActionState` form, which must keep what was typed. `send` makes one call on the session's client, `apiWithSession()`, still the only seam. `ids(formData, "leagueId", "teamId")` checks the ids first (ADR-0027).
+- **The triage, in a fixed order** (`writes/core.ts`, pure, no `@/` alias; `writes/index.ts` runs its steps):
+  1. A 2xx refreshes (`revalidatePath`: the whole app, unless the action names a path, as the join link's `/manage`), then lands with its notice, or returns.
+  2. `writeForm` only: a 400 with `errors` is the form's state, and nothing refreshes.
+  3. The action's refusal rules, in order: the first that matches redirects, without a refresh.
+  4. A status the action tolerates as a lost race (a 404, say) refreshes, then lands without the notice, or returns.
+  5. Anything else throws to the error page, naming the call: `DELETE /leagues/…/teams/… failed with 500`.
+- **The URL.** A notice is one query parameter, `?notice=<slot>.<code>`. A refusal keeps the API's `type` as its code (ADR-0017); a bare status gets a web name (`conflict`). Query a page needs for itself, as the close screen's typed dates, stays beside it.
+- **The page side.** A page declares its slots' notices in a `notices.ts` beside it, words included (`notices("teams", { refused: { "on-the-ladder": … } })`), and the actions land on those declarations, so a code can't be sent that has no words. The page reads them with `read(await searchParams)`: the typed words, or nothing for a code it doesn't declare. The League's Manager page and the close screen read the moved actions' notices this way; every other page keeps its own `?error=` codes until #288's step 3.
+
+```mermaid
+sequenceDiagram
+    participant B as Browser
+    participant S as web: unpairTeam (server action)
+    participant M as lib/writes
+    participant A as api
+    B->>S: POST the form (no script needed)
+    S->>M: write(send, { lostRace: [404], refused: teamNotices…on(409, "conflict") })
+    M->>A: DELETE /leagues/{id}/teams/{id} (apiWithSession)
+    A-->>M: 409 { type: "on-the-ladder" }
+    M-->>B: redirect /manage/leagues/{id}?notice=teams.on-the-ladder
+    B->>S: GET /manage/leagues/{id}?notice=teams.on-the-ladder
+    Note over S: the page: teamNotices.read(query) → "They're on the ladder"
+```
+
 ## Authentication
 
 Passwordless magic-link login (ADR-0004), with the session held as an **opaque, revocable API credential** (ADR-0026); logout is a row update and takes effect immediately.
@@ -390,7 +419,7 @@ A ProblemDetails response says its status, not which `type`s its body may carry.
     └── src/
         ├── proxy.ts            route gate + CSP nonce and HSTS (Next 16 middleware successor)
         ├── app/
-        │   ├── (app)/          signed-in shell: /, /leagues, /socials (+ /socials/[socialId], its /past-weeks and /weeks/[date]), /profiles, /join/[code] (a Club's join link), /manage (+ /manage/leagues/new, /manage/leagues/[leagueId], /manage/socials/new, /manage/socials/[socialId], its /edit, /weeks/[date] and its /edit), /admin
+        │   ├── (app)/          signed-in shell: /, /leagues, /socials (+ /socials/[socialId], its /past-weeks and /weeks/[date]), /profiles, /join/[code] (a Club's join link), /manage (+ /manage/leagues/new, /manage/leagues/[leagueId], /manage/socials/new, /manage/socials/[socialId], its /edit, /weeks/[date] and its /edit), /admin; a page's notices.ts beside it: what writes send it back with, words included (#288)
         │   ├── login/          magic-link request
         │   ├── auth/verify/    magic-link landing page; its "Sign in" button redeems the token
         │   └── health/         route handler: 200 when web reaches the API (the deploy check)
@@ -399,14 +428,14 @@ A ProblemDetails response says its status, not which `type`s its body may carry.
         │   ├── shell/          bottom nav and Player switcher, with stories
         │   └── league-setup-form.tsx   the one client-state form: fields that depend on each other
         └── lib/
-            ├── api/            generated schema.d.ts, client.ts, server.ts (session-aware)
+            ├── api/            generated schema.d.ts, client.ts, server.ts (session-aware); __mocks__/: Storybook's server.ts and the scripted client (#288)
             ├── viewer/         getViewer(): User, roles, Players, acting Player
-            ├── actions.ts      server actions: every form's write, through the API
+            ├── writes/         every write through the BFF (#288, ADR-0042): core.ts (notices, the triage; pure), index.ts (write, writeForm, ids)
+            ├── actions.ts      server actions: every form's write, through the API (moving onto writes/, #288)
             ├── league.ts       League wording: Types, Score format and Stage length in words, calendar dates
             ├── social.ts       Social wording: formats, singles, who it's for, a week's status, refusals, a member's place; placesOf, placeOf (#15)
             ├── member-socials.ts  the Socials tab's and Home's reads: each Club's Socials with their next weeks (#15)
             ├── join.ts         a Club join link's code: its shape, and its page's path
-            ├── __mocks__/      Storybook's stand-ins: actions.ts replaces actions.ts in stories (#189)
             └── session.ts      cookie names, public-origin + Secure-cookie helpers
 ```
 
@@ -617,7 +646,7 @@ flowchart LR
 
 ### Frontend: Playwright E2E (ADR-0014)
 
-The frontend seam is end to end (ADR-0014). Domain rules stay tested at the API seam above; each feature ticket adds its screen's happy path here.
+The frontend seam is end to end (ADR-0014). Domain rules stay tested at the API seam above; each feature ticket adds its screen's happy path here. A server action's write is tested in Storybook too, against a scripted API: its stories reach every way the write can go (ADR-0042, below).
 
 ```mermaid
 flowchart LR
@@ -649,12 +678,12 @@ flowchart LR
     ST --> C2["chromatic (profiles e2e, storybook)<br/>npx chromatic --storybook-build-dir --only-changed"] --> CH2(["Chromatic Storybook project<br/>light + dark at 360px"])
 ```
 
-- **What has stories.** Every primitive in `components/ui`, the result-status badges, the score history (#38) and the bottom nav: `*.stories.tsx` beside each component. Components bound to a server action (`PlayerSwitcher`, the Club, Player and League forms, the Team pairing form, #6, the League start form, #7, and the score entry form, #38) have stories too (#189): `preview.tsx` registers `sb.mock("../src/lib/actions.ts")`, so stories import `src/lib/__mocks__/actions.ts` instead and the real module, which needs the request and the API, never loads. Its actions never settle, so a pressed button stays pending, and a Social's list keeps the order its moves showed; `createLeague`, `createSocial` and `updateSocialWeek` return a refusal, so their forms show their errors. The Social screens' parts have stories (`SocialForm`, `SocialList`, `SocialListPlanner`, `SocialListAdd`, `SocialWeeks`, `SocialWeekSummary`, `SocialWeekActions`, `SocialDrawCard`, `SocialNight`, `SocialBoard`, `SocialScores`, `SocialScoreSheet`, `SocialAddGame`, `SocialManagers`, Manage's `ClubSocials`). Dragging is checked in `socials.spec.ts`, with Playwright's mouse and touches through Chrome's DevTools protocol, a swipe that scrolls past the list too: in a story, user-event's synthetic pointer events didn't finish a drop. Drag after drag while the saves are still going is checked on `SocialListPlanner`'s story, whose saves never end, the same way (below). Manager and Admin pages are snapshotted from the E2E suite instead (#187).
+- **What has stories.** Every primitive in `components/ui`, the result-status badges, the score history (#38) and the bottom nav: `*.stories.tsx` beside each component. Components bound to a server action (`PlayerSwitcher`, the Club, Player and League forms, the Team pairing form, #6, the League start form, #7, and the score entry form, #38) have stories too (#189), and they run the real server actions (#288, ADR-0042): `preview.tsx` registers `sb.mock("../src/lib/api/server.ts")`, so only the seam that attaches the session and calls the API is replaced, by `src/lib/api/__mocks__/server.ts`. Its `apiWithSession()` hands the actions the scripted client in `__mocks__/scripted.ts`: openapi-fetch's own client, answered by a middleware rather than the network. A story scripts its replies in `beforeEach` (`scriptApi({ "PUT /clubs/{clubId}/join-link": { status: 204 } })`, cleared when the story is left) and asserts on what the actions sent (`apiCall`) and did (the framework's `revalidatePath` and `redirect` mocks). A call nothing scripted never answers, so a pressed button stays pending, and a Social's list keeps the order its moves showed; `LeagueSetupForm`, `SocialForm` and `StageCloseForm` script the API's 400, so their forms show its messages. The scripted module isn't the mock file itself: a story importing a mock file by its path gets a second copy, whose script the actions never see. `Writes/Server actions` and `StageCloseForm`'s stories take `turnOnJoinLink`, `unpairTeam` and `closeStage` through every way their writes can go, and one story makes the round trip to the words the League's page reads (below). The Social screens' parts have stories (`SocialForm`, `SocialList`, `SocialListPlanner`, `SocialListAdd`, `SocialWeeks`, `SocialWeekSummary`, `SocialWeekActions`, `SocialDrawCard`, `SocialNight`, `SocialBoard`, `SocialScores`, `SocialScoreSheet`, `SocialAddGame`, `SocialManagers`, Manage's `ClubSocials`). Dragging is checked in `socials.spec.ts`, with Playwright's mouse and touches through Chrome's DevTools protocol, a swipe that scrolls past the list too: in a story, user-event's synthetic pointer events didn't finish a drop. Drag after drag while the saves are still going is checked on `SocialListPlanner`'s story, whose saves never end, the same way (below). Manager and Admin pages are snapshotted from the E2E suite instead (#187).
 - **Setup.** `@storybook/nextjs-vite` with `nextjs.appDirectory` (mocks for `next/link`, `next/form`, `usePathname`). `preview.tsx` imports `globals.css` and sets the font variables the root layout would.
 - **Modes.** Each story is snapshotted twice, `light` and `dark`: Chromatic's `colorScheme` sets `prefers-color-scheme`, which swaps the tokens. What changes from the `md` breakpoint (the navigation, #225) adds a third, `desktop`, at 1280px.
 - **A second Chromatic project.** Chromatic keeps Storybook and Playwright builds in separate projects linked to the same repo, so the upload uses `CHROMATIC_STORYBOOK_PROJECT_TOKEN`, and each project posts its own checks. Until that secret is set, CI builds the stories and skips the upload.
-- **Not in the app.** `.dockerignore` keeps `.storybook/`, the stories and `src/lib/__mocks__/` (and the mock API) out of the production image, so `next build` doesn't type-check them; the CI job's `tsc` covers them.
-- **TurboSnap** (2026-12-01, ADR-0015 amendment). The Storybook upload passes `--only-changed` (with `--storybook-base-dir web`, since the stats file's paths start at `web/`): Chromatic reads `storybook-static/preview-stats.json`, which `build-storybook` writes (`--stats-json`), and snapshots only the stories a change can reach. The others are copied from their baselines at a fifth of a snapshot's cost. A page that no story imports reaches none. A change to `.storybook/preview.tsx` or anything it imports, such as `globals.css`, turns TurboSnap off for that build and tests every story. So does a lockfile change it can't trace, anything in `web/public` (served beside the stories), or a story mock in `__mocks__` (`sb.mock` swaps it in at run time). Neither of those last two is in the import graph, so both are `--externals`. CI fails the job if the stats file is missing, since Chromatic would only warn and snapshot everything. Every call to Chromatic in CI passes `--ci`: the CLI runs in the `chromatic` container, which has no `CI` variable, and Chromatic makes TurboSnap available only once a project has 10 builds from CI; until then it captures every story, saying "TurboSnap not available for your account". The Playwright project has no such graph, so it still snapshots each test. To try a change locally: `npx chromatic trace <file> --storybook-base-dir web --stats-file storybook-static/preview-stats.json` in the `chromatic` service. From a worktree, mount the main repository's `.git` at its own path (`-v <repo>/.git:<repo>/.git`), since the worktree's `.git` file points there.
+- **Not in the app.** `.dockerignore` keeps `.storybook/`, the stories and every `__mocks__/` folder, the scripted client included (and the mock API), out of the production image, so `next build` doesn't type-check them; the CI job's `tsc` covers them. Nothing the app's routes import reaches them either, so `next build` bundles none of them even where they're on disk.
+- **TurboSnap** (2026-12-01, ADR-0015 amendment). The Storybook upload passes `--only-changed` (with `--storybook-base-dir web`, since the stats file's paths start at `web/`): Chromatic reads `storybook-static/preview-stats.json`, which `build-storybook` writes (`--stats-json`), and snapshots only the stories a change can reach. The others are copied from their baselines at a fifth of a snapshot's cost. A page that no story imports reaches none. A change to `.storybook/preview.tsx` or anything it imports, such as `globals.css`, turns TurboSnap off for that build and tests every story. So does a lockfile change it can't trace, anything in `web/public` (served beside the stories), or a story mock in `__mocks__` (`sb.mock` swaps it in at run time; the scripted client beside it answers every story's server actions, so it should test them all too). Neither of those last two is in the import graph, so both are `--externals`. CI fails the job if the stats file is missing, since Chromatic would only warn and snapshot everything. Every call to Chromatic in CI passes `--ci`: the CLI runs in the `chromatic` container, which has no `CI` variable, and Chromatic makes TurboSnap available only once a project has 10 builds from CI; until then it captures every story, saying "TurboSnap not available for your account". The Playwright project has no such graph, so it still snapshots each test. To try a change locally: `npx chromatic trace <file> --storybook-base-dir web --stats-file storybook-static/preview-stats.json` in the `chromatic` service. From a worktree, mount the main repository's `.git` at its own path (`-v <repo>/.git:<repo>/.git`), since the worktree's `.git` file points there.
 - **Accessibility** (#232). `npm run test-storybook` serves `storybook-static` with `vite preview` and opens every story in the index, in light and dark at 360px (`storybook-tests/a11y.spec.ts`, its own `playwright.storybook.config.ts`, no app needed). It waits for Storybook's `storyFinished`, so a play's open sheet or list is checked open, and a play that throws fails. Then the e2e suite's `expectNoSeriousA11yViolations`. `UI/On a card` draws the primitives on a card, the stricter background in dark mode. `storybook-tests/drag.spec.ts`, in the same run, drags names on `SocialListPlanner/Drag The Whole Name` with the mouse, then a finger, each while the last one's save is still going, and checks each drop lands and is announced (the owner's review of #349: the second hung). In CI it runs before the upload to Chromatic: a failure leaves the required `UI Tests: social-tennis_storybook` check unreported, so the PR can't merge, and the job that reports that check on Dependabot PRs waits for this one to pass.
 
 The test host runs the real `Program.cs` — including startup migration — against a separate `tennis_test` database on the same Postgres service, so tests are isolated from dev data but identical in behaviour.

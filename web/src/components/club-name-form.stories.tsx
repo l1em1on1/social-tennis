@@ -12,10 +12,11 @@ type Story = StoryObj<typeof meta>;
 export const Create: Story = {};
 
 export const Rename: Story = {
-  args: { submitLabel: "Save name", club: { id: "c1", name: "Riverside Tennis Club" } },
+  // An id the API could have issued: the real `renameClub` sends nothing for one that isn't (#288).
+  args: { submitLabel: "Save name", club: { id: "00000000-0000-4000-8000-000000000001", name: "Riverside Tennis Club" } },
 };
 
-/** From the press until the server answers. */
+/** From the press until the server answers, which here it never does: nothing is scripted. */
 export const Saving: Story = {
   args: Rename.args,
   play: async ({ canvas, userEvent }) => {

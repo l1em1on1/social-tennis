@@ -1,0 +1,209 @@
+/**
+ * The pure core of every write through the BFF (#288, ADR-0042): the notices a
+ * page can be sent back with, and the triage of the API's reply, from the reply
+ * to an outcome to the steps that land it. `./index.ts` runs those steps.
+ *
+ * Nothing here touches a request, imports `next/*` or uses the `@/` alias, so
+ * it reads the same from a page, a server action, or a story.
+ */
+
+/** The one query parameter a write lands with: `?notice=<slot>.<code>`. */
+export const NOTICE = "notice";
+
+/** What a page is sent back with: why a write was refused, or what it did. */
+type Kind = "refused" | "done";
+const KINDS = ["refused", "done"] as const satisfies readonly Kind[];
+
+/** The words of every code a slot shows, by kind. A code is sent only if it has words here. */
+export type Words = { readonly [K in Kind]?: Readonly<Record<string, unknown>> };
+
+type Table<W, K extends Kind> = W extends { readonly [k in K]: infer T } ? T : Record<never, never>;
+type Code<W, K extends Kind> = Extract<keyof Table<W, K>, string>;
+
+/** A notice as a page reads it: its kind, its code, and the words declared for it. */
+export type Notice<W> = {
+  [K in Kind]: { [C in Code<W, K>]: { readonly kind: K; readonly code: C; readonly words: Table<W, K>[C] } }[Code<W, K>];
+}[Kind];
+
+/** A page's query, as Next.js hands it to the page (`await searchParams`). */
+export type Query = Readonly<Record<string, string | string[] | undefined>>;
+
+/**
+ * A refusal rule: a reply with this status lands on `to`, with its notice. The code is the API's `type` when it's one
+ * of `types` (ADR-0017), or else `fallback`, a web name for a refusal with no words of its own; with neither, the rule
+ * doesn't match.
+ */
+export interface Refusal {
+  readonly status: number;
+  readonly to: string;
+  readonly slot: string;
+  readonly types: readonly string[];
+  readonly fallback?: string;
+}
+
+/** Where a write that went through lands, and what it says there. A lost race lands there too, saying nothing. */
+export interface Land {
+  readonly to: string;
+  readonly slot: string;
+  readonly code: string;
+}
+
+/** A slot's notices on one page: the rules that send a page there (`on`, `done`). */
+export interface Landing<W> {
+  /** Refused with `status`: the API's `type` when the slot has words for it, or else `fallback`. */
+  on(status: number, fallback?: Code<W, "refused">): Refusal;
+  /** Refused with `status`, and only for these of the API's `type`s. */
+  on(status: number, only: readonly Code<W, "refused">[]): Refusal;
+  /** Went through: this page says so. */
+  done(code: Code<W, "done">): Land;
+}
+
+/** The notices of one slot: a place on a page that says what became of a write. */
+export interface Notices<S extends string, W extends Words> {
+  readonly slot: S;
+  readonly words: W;
+  /** The page a write lands on: its path, with any query of its own. */
+  at(to: string): Landing<W>;
+  /** The notice the page was sent back with, if it's this slot's and one it declares; else nothing. */
+  read(query: Query): Notice<W> | undefined;
+}
+
+/**
+ * Declares a slot's notices, words included, beside the page or form that shows them, so a code can't be sent that
+ * has no words. A slot is lower-case words joined by hyphens: the URL's `.` comes after it.
+ */
+export function notices<const S extends string, const W extends Words>(slot: S, words: W): Notices<S, W> {
+  if (!/^[a-z]+(-[a-z]+)*$/.test(slot)) {
+    throw new Error(`A notice slot is lower-case words joined by hyphens, not "${slot}"`);
+  }
+  const declared = (kind: Kind) => Object.keys(words[kind] ?? {});
+  return {
+    slot,
+    words,
+    at: (to) => ({
+      on: (status: number, codes?: string | readonly string[]): Refusal =>
+        typeof codes === "string" || codes === undefined
+          ? { status, to, slot, types: declared("refused"), fallback: codes }
+          : { status, to, slot, types: codes },
+      done: (code) => ({ to, slot, code }),
+    }),
+    read(query) {
+      const value = query[NOTICE];
+      if (typeof value !== "string" || !value.startsWith(`${slot}.`)) return undefined;
+      const code = value.slice(slot.length + 1);
+      for (const kind of KINDS) {
+        const table: Readonly<Record<string, unknown>> | undefined = words[kind];
+        // Own keys only: `in` would also match "toString" and the like.
+        if (table && Object.hasOwn(table, code)) return { kind, code, words: table[code] } as Notice<W>;
+      }
+      return undefined;
+    },
+  };
+}
+
+/** `to`, with the notice: `/manage/leagues/…?notice=teams.on-the-ladder`. */
+export const withNotice = (to: string, slot: string, code: string) =>
+  `${to}${to.includes("?") ? "&" : "?"}${NOTICE}=${encodeURIComponent(`${slot}.${code}`)}`;
+
+/** What a server action declares about its write: where it lands, and what it tolerates. */
+export interface Triage {
+  /** What it refreshes when it went through or lost a race (`revalidatePath`): the whole app, unless it says. */
+  readonly refresh?: string | readonly [path: string, type: "layout" | "page"];
+  /** Statuses that mean someone got there first: refresh, then land without the notice, or return. */
+  readonly lostRace?: readonly number[];
+  /** Refusal rules, tried in order; the first that matches lands, without a refresh. */
+  readonly refused?: Refusal | readonly Refusal[];
+  /** Where it lands when it went through. Without it, the action returns. */
+  readonly land?: Land;
+}
+
+/** A `useActionState` form's state: the API's messages by field (ADR-0011), and "form" for the form's own. */
+export interface FormState {
+  errors: Record<string, string[]>;
+}
+
+/** The API's reply, as the triage reads it. */
+export interface Reply {
+  readonly status: number;
+  /** The ProblemDetails `type` (ADR-0017), when it has one. */
+  readonly type?: string;
+  /** A validation problem's messages by field, when it has them (`errors` null is none). */
+  readonly errors?: Readonly<Record<string, string[]>>;
+}
+
+/** The reply from what any openapi-fetch method answers: `{ data, error, response }`. */
+export function replyOf({ error, response }: { readonly error?: unknown; readonly response: { readonly status: number } }): Reply {
+  const problem: Readonly<Record<string, unknown>> = typeof error === "object" && error !== null ? (error as Record<string, unknown>) : {};
+  return {
+    status: response.status,
+    type: typeof problem.type === "string" ? problem.type : undefined,
+    errors: "errors" in problem ? ((problem.errors ?? {}) as Record<string, string[]>) : undefined,
+  };
+}
+
+/** What became of a write. */
+export type Outcome =
+  | { readonly kind: "done" }
+  | { readonly kind: "invalid"; readonly errors: Readonly<Record<string, string[]>> }
+  | { readonly kind: "refused"; readonly rule: Refusal; readonly code: string }
+  | { readonly kind: "lost-race" }
+  | { readonly kind: "failed"; readonly status: number };
+
+/**
+ * The triage, in a fixed order (#288):
+ *
+ * 1. A 2xx went through.
+ * 2. A `useActionState` form only: a 400 carrying `errors` is the form's to show.
+ * 3. The action's refusal rules, in order: the first that matches.
+ * 4. A status the action tolerates as a lost race.
+ * 5. Anything else failed.
+ *
+ * #288's policy commits put "a 409 the action declared already so" between 2 and 3.
+ */
+export function outcomeOf(reply: Reply, triage: Triage, form: boolean): Outcome {
+  if (reply.status >= 200 && reply.status < 300) return { kind: "done" };
+  if (form && reply.status === 400 && reply.errors) return { kind: "invalid", errors: reply.errors };
+  for (const rule of [triage.refused ?? []].flat()) {
+    if (rule.status !== reply.status) continue;
+    const code = reply.type !== undefined && rule.types.includes(reply.type) ? reply.type : rule.fallback;
+    if (code !== undefined) return { kind: "refused", rule, code };
+  }
+  if (triage.lostRace?.includes(reply.status)) return { kind: "lost-race" };
+  return { kind: "failed", status: reply.status };
+}
+
+/** One thing the runner does, in order. A redirect ends the action: nothing after it runs. */
+export type Step =
+  | { readonly refresh: readonly [path: string, type?: "layout" | "page"] }
+  | { readonly redirect: string }
+  | { readonly state: FormState }
+  | { readonly fail: string };
+
+/**
+ * How an outcome lands. `call` names the API call for the error a failure throws: `DELETE /leagues/…/teams/…`.
+ * A refusal redirects without a refresh: nothing changed.
+ */
+export function stepsOf(outcome: Outcome, triage: Triage, call: string): Step[] {
+  const refresh: Step = { refresh: typeof triage.refresh === "string" ? [triage.refresh] : (triage.refresh ?? ["/", "layout"]) };
+  const { land } = triage;
+  switch (outcome.kind) {
+    case "done":
+      return land ? [refresh, { redirect: withNotice(land.to, land.slot, land.code) }] : [refresh];
+    case "invalid":
+      return [{ state: { errors: { ...outcome.errors } } }];
+    case "refused":
+      return [{ redirect: withNotice(outcome.rule.to, outcome.rule.slot, outcome.code) }];
+    case "lost-race":
+      return land ? [refresh, { redirect: land.to }] : [refresh];
+    case "failed":
+      return [{ fail: `${call} failed with ${outcome.status}` }];
+  }
+}
+
+/** A call as the error names it: the method, and the path with its ids in place (`PUT /clubs/…/join-link`). */
+export function callOf(method: string, path: string, params?: Readonly<Record<string, unknown>>) {
+  const filled = path.replace(/\{([^}]+)\}/g, (whole, name: string) =>
+    params && Object.hasOwn(params, name) ? String(params[name]) : whole,
+  );
+  return `${method} ${filled}`;
+}
