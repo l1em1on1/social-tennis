@@ -29,7 +29,8 @@ The rules for code written and reviewed here, in the API, the web and their test
   - A bug, a lost connection or a broken invariant throws.
 - **A thrown message names what failed:** the call, the id and the status ("PUT /clubs/<id>/join-link failed with 404").
 - **Catch only what you handle where you catch it.** Let the rest reach the framework: the API's ProblemDetails, or Next.js's error page.
-- **Collections are empty, never null.** One thing that may be absent is a nullable type, checked where it's read: `T?` in C# (nullable references are on), `T | null` in TypeScript (`strict` is on). A caller passes a value, or calls an overload; never a null meaning "the default".
+- **Collections are empty, never null.** One thing that may be absent is a nullable type, checked where it's read: `T?` in C# (nullable references are on), `T | null` in TypeScript (`strict` is on).
+- **In code, a caller passes a value or calls an overload,** never a null meaning "the default". A request contract's optional field is the exception: a JSON body leaves it out, and it binds to null (`uint? Version = null` for a first score, ADR-0018; `Guid? PartnerId = null` to ask alone).
 
 ## Comments
 
