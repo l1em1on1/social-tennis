@@ -35,6 +35,7 @@ import { apiWithSession } from "@/lib/api/server";
 import { isId } from "@/lib/ids";
 import { describeScoreFormat, describeStructure, formatDate, formatDates, gameLabel, typeLabel } from "@/lib/league";
 import { getViewer } from "@/lib/viewer";
+import { stageNotices, teamNotices } from "./notices";
 
 export const metadata: Metadata = { title: "League" };
 
@@ -51,12 +52,11 @@ const NAME_MAX_LENGTH = 200;
  * managers, from the Club's League managers (#341).
  */
 export default async function LeaguePage({ params, searchParams }: PageProps<"/manage/leagues/[leagueId]">) {
-  const [
-    viewer,
-    api,
-    { leagueId },
-    { created, error, started: justStarted, closed: justClosed, moved, moveRefused, subs, partner, partnerRefused },
-  ] = await Promise.all([getViewer(), apiWithSession(), params, searchParams]);
+  const [viewer, api, { leagueId }, query] = await Promise.all([getViewer(), apiWithSession(), params, searchParams]);
+  const { created, error, started: justStarted, moved, moveRefused, subs, partner, partnerRefused } = query;
+  // What a write sent the page back with (#288): moving onto these from `error` and the rest, a write at a time.
+  const teamNotice = teamNotices.read(query);
+  const stageNotice = stageNotices.read(query);
   if (!viewer.manages || !isId(leagueId)) {
     notFound();
   }
@@ -205,11 +205,9 @@ export default async function LeaguePage({ params, searchParams }: PageProps<"/m
           </div>
         )
       )}
-      {justClosed === "1" && ladder?.stage && (
+      {stageNotice && ladder?.stage && (
         <p role="status" className="rounded-md border border-success bg-success-muted px-4 py-3 text-sm">
-          {ladder.ended
-            ? "That's a wrap! The last Stage is closed, so the league's over."
-            : `Done! Stage ${Number(ladder.stage.number) - 1} is closed, and Stage ${Number(ladder.stage.number)} runs ${formatDates(ladder.stage.startDate, ladder.stage.endDate)}.`}
+          {stageNotice.words({ ended: ladder.ended, stage: ladder.stage })}
         </p>
       )}
       {justStarted === "1" && stage && (
@@ -241,12 +239,8 @@ export default async function LeaguePage({ params, searchParams }: PageProps<"/m
           description="The partner they named isn't a member of the club any more. The player who asked can take the request back and ask with someone else. Rejecting it stops them asking again, though you can still add them."
         />
       )}
-      {error === "on-the-ladder" && (
-        <ErrorState
-          title="They're on the ladder"
-          description="Once the league has started, a team on its ladder stays together and in the league. To take it out, withdraw it: it leaves the ladder at the close, or someone you name takes its place (always, in Foursomes). If one of a doubles pair is leaving, tap Partner to swap in a new one instead."
-        />
-      )}
+      {/* The same words for the writes still sent back with `error`, until they move onto the notices (#288). */}
+      {error === "on-the-ladder" && <ErrorState {...teamNotices.words.refused["on-the-ladder"]} />}
       {error === "not-in-club" && (
         <ErrorState
           title="That didn't save"
@@ -274,12 +268,8 @@ export default async function LeaguePage({ params, searchParams }: PageProps<"/m
           description="It isn't on the ladder of an open Stage any more: the Stage has closed, or the league has ended."
         />
       )}
-      {error === "conflict" && (
-        <ErrorState
-          title="That didn't go through"
-          description="Someone else may have decided it first, or the player is no longer a member of the club. The lists below are up to date."
-        />
-      )}
+      {error === "conflict" && <ErrorState {...teamNotices.words.refused.conflict} />}
+      {teamNotice && <ErrorState {...teamNotice.words} />}
 
       {/* From md, the cards sit two by two (#225). */}
       <div className="flex flex-col gap-4 md:grid md:grid-cols-2 md:items-start">

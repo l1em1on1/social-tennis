@@ -4,9 +4,10 @@ import { sb } from "storybook/test";
 import "../src/app/globals.css";
 import { allModes } from "./modes";
 
-// The server actions need a request and the API: stories get src/lib/__mocks__/actions.ts
-// instead, and the real module is never loaded (Storybook docs, "Mock files"). #189
-sb.mock("../src/lib/actions.ts");
+// Stories run the real server actions (#288, ADR-0042). Only the seam that attaches the
+// session and calls the API is replaced, by src/lib/api/__mocks__/server.ts (Storybook docs,
+// "Mock files"), which answers as each story scripts it (__mocks__/scripted.ts).
+sb.mock("../src/lib/api/server.ts");
 
 // As in the root layout, which stories don't render: the font variables
 // globals.css reads, on an element that also sets the page's font and colours.

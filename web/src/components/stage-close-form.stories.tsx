@@ -1,5 +1,11 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect, within } from "storybook/test";
+import { revalidatePath } from "@storybook/nextjs-vite/cache.mock";
+import { redirect } from "@storybook/nextjs-vite/navigation.mock";
+import { expect, mocked, waitFor, within } from "storybook/test";
+import { closeNotices } from "@/app/(app)/manage/leagues/[leagueId]/close/notices";
+import { stageNotices } from "@/app/(app)/manage/leagues/[leagueId]/notices";
+import { apiCall, scriptApi } from "@/lib/api/__mocks__/scripted";
+import { closeStage } from "@/lib/actions";
 import { StageCloseForm } from "./stage-close-form";
 
 const team = (teamId: string, name: string, rank: number, record: string, withdrawn = false) => ({ teamId, name, rank, record, withdrawn });
@@ -184,5 +190,174 @@ export const DivisionTooSmallJoinerTicked: Story = {
     await userEvent.click(canvas.getByRole("checkbox", { name: "Dev Shah" }));
     await expect(canvas.getByText(/untick a joining Team, or change a pick, to name it here/)).toBeVisible();
     await expect(canvas.getByRole("button", { name: "Close Stage 1 and open Stage 2" })).toBeDisabled();
+  },
+};
+
+/*
+ * The real `closeStage` (#288, ADR-0042), through each way its write can go, with the API's reply scripted. Its Teams
+ * have ids the API could have issued, or the action wouldn't send the close. A redirect mounts the form again as it
+ * was, and the page it lands on isn't here, so only the refusal the form itself shows takes a snapshot.
+ */
+const LEAGUE = "00000000-0000-4000-8000-000000000001";
+const teamId = (n: number) => `00000000-0000-4000-8000-0000000000${n}`;
+const SENT = {
+  divisions: [
+    { number: 1, teams: [team(teamId(11), "Josh Lee", 1, "1–0, +4"), team(teamId(12), "Ravi Rao", 2, "0–1, -4")], ties: [] },
+    { number: 2, teams: [team(teamId(21), "Omar Ali", 1, "1–0, +2"), team(teamId(22), "Tom Reid", 2, "0–1, -2")], ties: [] },
+  ],
+  waiting: [],
+  replaceable: [],
+};
+const CLOSE = "POST /leagues/{leagueId}/close";
+const noSnapshot = { chromatic: { disableSnapshot: true } };
+
+const closeIt = (canvas: Canvas, userEvent: Parameters<NonNullable<Story["play"]>>[0]["userEvent"]) =>
+  userEvent.click(canvas.getByRole("button", { name: "Close Stage 1 and open Stage 2" }));
+
+/** A page's query, as Next.js hands it to the page it redirected to. */
+const queryOf = (url: string) => Object.fromEntries(new URL(url, "http://localhost").searchParams);
+
+/** It closed: the whole app refreshes, then the League's page says so. */
+export const Closed: Story = {
+  args: SENT,
+  parameters: noSnapshot,
+  beforeEach: () => scriptApi({ [CLOSE]: { status: 204 } }),
+  play: async ({ canvas, userEvent }) => {
+    await closeIt(canvas, userEvent);
+    const landed = `/manage/leagues/${LEAGUE}?notice=stage.closed`;
+    await waitFor(() => expect(redirect).toHaveBeenCalledWith(landed));
+    await expect(apiCall).toHaveBeenCalledWith("POST", "/leagues/{leagueId}/close", {
+      params: { path: { leagueId: LEAGUE } },
+      body: {
+        divisions: [
+          [teamId(11), teamId(12)],
+          [teamId(21), teamId(22)],
+        ],
+        joining: [],
+        nextStartDate: "2026-12-01",
+        nextEndDate: "2026-12-31",
+        replacements: [],
+      },
+    });
+    await expect(revalidatePath).toHaveBeenCalledOnce();
+    await expect(revalidatePath).toHaveBeenCalledWith("/", "layout");
+    // Refreshed first, so the page it lands on reads the League as closed.
+    await expect(mocked(revalidatePath).mock.invocationCallOrder[0]).toBeLessThan(mocked(redirect).mock.invocationCallOrder[0]);
+    const notice = stageNotices.read(queryOf(landed));
+    await expect(notice?.words({ ended: false, stage: { number: 2, startDate: "2026-12-01", endDate: "2026-12-31" } })).toBe(
+      "Done! Stage 1 is closed, and Stage 2 runs 1 Dec 2026 – 31 Dec 2026.",
+    );
+  },
+};
+
+/** The API refused the dates: its words sit by the field they name, what was typed stays, and nothing refreshes. */
+export const DatesRefused: Story = {
+  args: { ...SENT, nextStage: { startDate: "2026-11-30", endDate: "2026-12-31" } },
+  beforeEach: () =>
+    scriptApi({
+      [CLOSE]: { status: 400, body: { errors: { nextStartDate: ["The next Stage starts after this one ends: on 1 Dec 2026 or later."] } } },
+    }),
+  play: async ({ canvas, userEvent }) => {
+    await closeIt(canvas, userEvent);
+    await waitFor(() =>
+      expect(canvas.getByLabelText("Starts")).toHaveAccessibleDescription(
+        /The next Stage starts after this one ends: on 1 Dec 2026 or later\./,
+      ),
+    );
+    await expect(canvas.getByLabelText("Starts")).toHaveValue("2026-11-30");
+    await expect(revalidatePath).not.toHaveBeenCalled();
+    await expect(redirect).not.toHaveBeenCalled();
+  },
+};
+
+/** A Score or a waiting Team changed since the screen loaded: back to it, keeping the dates, saying so. Nothing refreshes. */
+export const ThingsChanged: Story = {
+  args: SENT,
+  parameters: noSnapshot,
+  beforeEach: () => scriptApi({ [CLOSE]: { status: 409, body: { type: "standings-changed" } } }),
+  play: async ({ canvas, userEvent }) => {
+    await closeIt(canvas, userEvent);
+    const landed = `/manage/leagues/${LEAGUE}/close?start=2026-12-01&end=2026-12-31&notice=close.standings-changed`;
+    await waitFor(() => expect(redirect).toHaveBeenCalledWith(landed));
+    await expect(revalidatePath).not.toHaveBeenCalled();
+    await expect(closeNotices.read(queryOf(landed))?.words.title).toBe("The Stage didn't close");
+  },
+};
+
+/** A Game has no Score after all: back to the screen, saying so, without the dates. */
+export const GameUnscored: Story = {
+  args: SENT,
+  parameters: noSnapshot,
+  beforeEach: () => scriptApi({ [CLOSE]: { status: 409, body: { type: "stage-queue-not-empty" } } }),
+  play: async ({ canvas, userEvent }) => {
+    await closeIt(canvas, userEvent);
+    const landed = `/manage/leagues/${LEAGUE}/close?notice=close.stage-queue-not-empty`;
+    await waitFor(() => expect(redirect).toHaveBeenCalledWith(landed));
+    await expect(revalidatePath).not.toHaveBeenCalled();
+    await expect(closeNotices.read(queryOf(landed))?.words).toEqual({
+      title: "A game still has no score",
+      description: "Settle it below, then close the Stage.",
+    });
+  },
+};
+
+/**
+ * The Teams waiting for a place changed since the screen loaded: back to it, keeping the dates, as for a changed Score.
+ * Each type a rule names has a story, so one dropped from its list falls through to the lost race and fails here.
+ */
+export const LeagueChanged: Story = {
+  args: SENT,
+  parameters: noSnapshot,
+  beforeEach: () => scriptApi({ [CLOSE]: { status: 409, body: { type: "league-changed" } } }),
+  play: async ({ canvas, userEvent }) => {
+    await closeIt(canvas, userEvent);
+    const landed = `/manage/leagues/${LEAGUE}/close?start=2026-12-01&end=2026-12-31&notice=close.league-changed`;
+    await waitFor(() => expect(redirect).toHaveBeenCalledWith(landed));
+    await expect(revalidatePath).not.toHaveBeenCalled();
+    await expect(closeNotices.read(queryOf(landed))?.words.title).toBe("The Stage didn't close");
+  },
+};
+
+/** A doubles Team's partner leaves at this close (#21 part 4): back to the screen, without the dates, saying what to do. */
+export const PartnerLeaving: Story = {
+  args: SENT,
+  parameters: noSnapshot,
+  beforeEach: () => scriptApi({ [CLOSE]: { status: 409, body: { type: "partner-leaving" } } }),
+  play: async ({ canvas, userEvent }) => {
+    await closeIt(canvas, userEvent);
+    const landed = `/manage/leagues/${LEAGUE}/close?notice=close.partner-leaving`;
+    await waitFor(() => expect(redirect).toHaveBeenCalledWith(landed));
+    await expect(revalidatePath).not.toHaveBeenCalled();
+    await expect(closeNotices.read(queryOf(landed))?.words).toEqual({
+      title: "The Stage didn't close",
+      description: "A team's partner leaves at this close. Name the new partner below, or take it back.",
+    });
+  },
+};
+
+/** Someone got there first (another 409: the League has ended): the League's page, refreshed, without "closed". */
+export const ClosedAlready: Story = {
+  args: SENT,
+  parameters: noSnapshot,
+  beforeEach: () => scriptApi({ [CLOSE]: { status: 409, body: { type: "stage-closed" } } }),
+  play: async ({ canvas, userEvent }) => {
+    await closeIt(canvas, userEvent);
+    await waitFor(() => expect(redirect).toHaveBeenCalledWith(`/manage/leagues/${LEAGUE}`));
+    await expect(revalidatePath).toHaveBeenCalledWith("/", "layout");
+  },
+};
+
+/** Anything else is the error page's: the error names the call. Called here as the form would, since it throws. */
+export const CloseFails: Story = {
+  args: SENT,
+  parameters: noSnapshot,
+  beforeEach: () => scriptApi({ [CLOSE]: { status: 500 } }),
+  play: async () => {
+    const form = new FormData();
+    form.set("leagueId", LEAGUE);
+    form.append("division", `${teamId(11)},${teamId(12)}`);
+    await expect(closeStage({ errors: {} }, form)).rejects.toThrow(`POST /leagues/${LEAGUE}/close failed with 500`);
+    await expect(revalidatePath).not.toHaveBeenCalled();
+    await expect(redirect).not.toHaveBeenCalled();
   },
 };

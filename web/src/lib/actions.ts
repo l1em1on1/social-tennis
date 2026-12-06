@@ -12,6 +12,9 @@ import { getViewer } from "@/lib/viewer";
 import { LEAGUE_TYPES, type LeagueStructure, type LeagueType, type StageLengthUnit } from "@/lib/league";
 import { COURT_NUMBERS, COURT_SURFACES, SOCIAL_FORMATS, SOCIAL_SINGLES, isWeekDate, socialRefusal, type DrawAction } from "@/lib/social";
 import { WEEKDAYS, hhmm, isTime } from "@/lib/times";
+import { ids, write, writeForm } from "@/lib/writes";
+import { closeNotices } from "@/app/(app)/manage/leagues/[leagueId]/close/notices";
+import { stageNotices, teamNotices } from "@/app/(app)/manage/leagues/[leagueId]/notices";
 
 /**
  * Act as another of the User's Players. The id is checked against the Players
@@ -146,15 +149,10 @@ export async function askToJoinClub(formData: FormData) {
 
 /** A Manager turns a Club's join link on (#222). One that's on already stays as it is. */
 export async function turnOnJoinLink(formData: FormData) {
-  const clubId = formData.get("clubId");
-  if (!isId(clubId)) return;
-
-  const api = await apiWithSession();
-  const { response } = await api.PUT("/clubs/{clubId}/join-link", { params: { path: { clubId } } });
-  if (!response.ok) {
-    throw new Error(`Turning on a join link failed with ${response.status}`);
-  }
-  revalidatePath("/manage");
+  const path = ids(formData, "clubId");
+  if (!path) return;
+  // Only Manage shows the link.
+  await write((api) => api.PUT("/clubs/{clubId}/join-link", { params: { path } }), { refresh: "/manage" });
 }
 
 /** A Manager resets a Club's join link: a new link, and the old one stops working (#222). */
@@ -1109,21 +1107,13 @@ export async function pairTeam(formData: FormData) {
 
 /** A Manager breaks up a doubles Team (#6): both Players stay in the League, unpaired. */
 export async function unpairTeam(formData: FormData) {
-  const leagueId = formData.get("leagueId");
-  const teamId = formData.get("teamId");
-  if (!isId(leagueId) || !isId(teamId)) return;
-
-  const api = await apiWithSession();
-  const { error, response } = await api.DELETE("/leagues/{leagueId}/teams/{teamId}", {
-    params: { path: { leagueId, teamId } },
+  const path = ids(formData, "leagueId", "teamId");
+  if (!path) return;
+  // 404: gone already (another Manager, another tab); the refreshed page shows it.
+  await write((api) => api.DELETE("/leagues/{leagueId}/teams/{teamId}", { params: { path } }), {
+    lostRace: [404],
+    refused: teamNotices.at(`/manage/leagues/${path.leagueId}`).on(409, "conflict"),
   });
-  if (response.status === 409) {
-    redirect(`/manage/leagues/${leagueId}?error=${error?.type === "on-the-ladder" ? "on-the-ladder" : "conflict"}`);
-  }
-  if (!response.ok && response.status !== 404) {
-    throw new Error(`DELETE /leagues/${leagueId}/teams/${teamId} failed with ${response.status}`);
-  }
-  revalidatePath("/", "layout");
 }
 
 /**
@@ -1361,32 +1351,26 @@ export async function closeStage(_previous: CloseStageState, formData: FormData)
     return { errors: { form: ["Some of the values weren't ones this form offers. Reload and try again."] } };
   }
 
-  const api = await apiWithSession();
-  const { error, response } = await api.POST("/leagues/{leagueId}/close", {
-    params: { path: { leagueId } },
-    body: { divisions, joining, nextStartDate: date(start), nextEndDate: date(end), replacements },
-  });
-  if (response.status === 400 && error && "errors" in error) {
-    return { errors: (error.errors ?? {}) as Record<string, string[]> };
-  }
-  const refusal = error && "type" in error && typeof error.type === "string" ? error.type : null;
-  if (refusal === "standings-changed" || refusal === "league-changed") {
-    // The dates don't depend on what changed: the reloaded screen keeps the ones typed (#217 review).
-    const dates = [date(start) && `start=${date(start)}`, date(end) && `end=${date(end)}`].filter(Boolean).join("&");
-    redirect(`/manage/leagues/${leagueId}/close?error=changed${dates ? `&${dates}` : ""}`);
-  }
-  if (refusal === "stage-queue-not-empty") {
-    redirect(`/manage/leagues/${leagueId}/close?error=queue`);
-  }
-  // A doubles Team's partner leaves at this close (#21 part 4): the Manager names the new one, takes it back, or withdraws.
-  if (refusal === "partner-leaving") {
-    redirect(`/manage/leagues/${leagueId}/close?error=partner-leaving`);
-  }
-  if (!response.ok && response.status !== 404 && response.status !== 409) {
-    throw new Error(`POST /leagues/${leagueId}/close failed with ${response.status}`);
-  }
-  revalidatePath("/", "layout");
-  redirect(`/manage/leagues/${leagueId}${response.ok ? "?closed=1" : ""}`);
+  const close = `/manage/leagues/${leagueId}/close`;
+  // When things moved, the reloaded screen keeps the dates typed: they don't depend on what changed (#217 review).
+  const dates = [date(start) && `start=${date(start)}`, date(end) && `end=${date(end)}`].filter(Boolean).join("&");
+  return writeForm(
+    (api) =>
+      api.POST("/leagues/{leagueId}/close", {
+        params: { path: { leagueId } },
+        body: { divisions, joining, nextStartDate: date(start), nextEndDate: date(end), replacements },
+      }),
+    {
+      refused: [
+        closeNotices.at(dates ? `${close}?${dates}` : close).on(409, ["standings-changed", "league-changed"]),
+        // A doubles Team's partner leaves at this close (#21 part 4): the Manager names the new one, takes it back, or withdraws.
+        closeNotices.at(close).on(409, ["stage-queue-not-empty", "partner-leaving"]),
+      ],
+      // Any other 409 (the League has ended) or a 404: the League's page shows how it stands, without "closed".
+      lostRace: [404, 409],
+      land: stageNotices.at(`/manage/leagues/${leagueId}`).done("closed"),
+    },
+  );
 }
 
 /** The move refusals the Manager's League page explains (#10), by the API's type. */

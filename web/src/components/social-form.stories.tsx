@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, within } from "storybook/test";
+import { scriptApi } from "@/lib/api/__mocks__/scripted";
 import { SocialForm, type SocialSettings } from "./social-form";
 import { CLUB_COURTS, OUT_OF_DATE_COURTS, courtsOf } from "./social-story-data";
 
@@ -69,6 +70,19 @@ export const River: Story = {
 /** The API refused it: its messages sit beside the fields they name, with a summary on top. */
 export const Refused: Story = {
   args: CREATE,
+  beforeEach: () =>
+    scriptApi({
+      "POST /clubs/{clubId}/socials": {
+        status: 400,
+        body: {
+          errors: {
+            roundMinutes: ["A round can't be longer than the social."],
+            courtIds: ["Pick a court at least."],
+            maxLevel: ["The top of the level range can't be below its bottom."],
+          },
+        },
+      },
+    }),
   play: async ({ canvas, userEvent }) => {
     await userEvent.type(canvas.getByLabelText("Name"), "Thursday Club Night");
     await userEvent.selectOptions(canvas.getByLabelText("Day"), "Thursday");
@@ -179,6 +193,13 @@ export const Week: Story = {
     },
     roundMinutes: 30,
   },
+  beforeEach: () =>
+    scriptApi({
+      "PUT /socials/{socialId}/sessions/{date}": {
+        status: 400,
+        body: { errors: { startTime: ["That time has gone already. Pick one still to come."] } },
+      },
+    }),
   play: async ({ canvas, userEvent }) => {
     await expect(canvas.queryByLabelText("Name")).toBeNull();
     await expect(canvas.getByLabelText("Note for this week (optional)")).toHaveValue("Just court 3 this week: the juniors have the rest.");
