@@ -1,107 +1,145 @@
 # Clean code
 
-The rules for code written and reviewed here, in the API, the web and their tests (#372). They are Clean Code's, as this repo applies them: where an ADR already decided a point, the rule says so and the ADR stands. Code that breaks a rule is a review finding.
+Clean Code's rules for the code written and reviewed here, in the API, the web and their tests (#372, ADR-0043). They are the source's, as written, under "The rules". "Where this repo differs" lists the exceptions the owner chose; where one applies, the exception stands. A rule broken on a line a PR adds or changes is a review finding.
 
-**Leave what you touch cleaner,** within the ticket's scope. A cleanup bigger than the change is its own ticket.
+## The rules
 
-## Names
+These rules guide code generation to produce maintainable, professional-quality code.
 
-- A name says what a thing is for, in `CONTEXT.md`'s words as defined (Club manager, Stage, Side, Social…). It's pronounceable and searchable.
-- Types are nouns; methods and functions are verbs (`GameRules`, `LockAsync`, `closeStage`). An endpoint's static class is named for its action (`ArrangeGame`, ADR-0010; it's also the OpenAPI operation id), and a React component for what it shows (`SubstitutesCard`).
-- Name the thing itself: `data`, `info`, `item`, `helper`, `util` and `obj` name nothing.
-- Manager is a domain role (Club manager, League manager, Social manager). A name may carry it for that role (`LeagueManager`, `AssignSocialManager`), but never as a generic suffix for something that handles a thing (`ScoreManager`).
-- A name carries no type or scope (no Hungarian, no `str`, no `m_`). C#'s `I` on interfaces and `_` on private fields are the language's conventions, and stay.
+## Meaningful Names
+- Use intention-revealing names that explain why something exists
+- Avoid disinformation and meaningless distinctions (e.g., `data`, `info`, `manager`)
+- Use pronounceable, searchable names
+- Class names: nouns (e.g., `UserAccount`, `PaymentProcessor`)
+- Method names: verbs (e.g., `calculateTotal`, `sendEmail`)
+- Avoid mental mapping and encodings (Hungarian notation, prefixes)
 
 ## Functions
-
-- **Small, and doing one thing at one level of abstraction.** Past about 20 lines, look for a second thing hiding inside, and extract it.
-- **Three arguments at most.** More that travel together become a record or an object. Endpoint handlers are the exception: their parameters are what ASP.NET Core binds and injects (ADR-0010).
-- **No flag arguments:** a boolean that picks which of two things a function does. Write two functions, or take a closed set (an enum, a union) that names each case. A boolean that's data (a switch's state, a prop saying what a component shows) is a value, not a flag.
-- **A function changes state or answers a question.** A write may return what it wrote (a 201's body, the saved row).
-- **It does what its name says and nothing else:** no side effect the name hides.
-
-## Errors
-
-- **Expected outcomes are values; exceptions are for the unexpected.** This is the one place the repo departs from "prefer exceptions":
-  - a refusal the API means to give is a ProblemDetails response with its `type` (ADR-0017);
-  - the Game rules answer with a `GameAnswer`;
-  - the BFF's write module turns a refusal into a notice in the URL (ADR-0042).
-  - A bug, a lost connection or a broken invariant throws.
-- **A thrown message names what failed:** the call, the id and the status ("PUT /clubs/<id>/join-link failed with 404").
-- **Catch only what you handle where you catch it.** Let the rest reach the framework: the API's ProblemDetails, or Next.js's error page.
-- **Collections are empty, never null,** where nothing and none mean the same. When they don't (a week's own `CourtIds`, null for the Social's; a read that failed), null is the second state, and the doc comment says what it means.
-- One thing that may be absent is a nullable type, checked where it's read: `T?` in C# (nullable references are on), `T | null` in TypeScript (`strict` is on).
-- **In code, a caller passes a value or calls an overload,** never a null meaning "the default". A request contract's optional field is the exception: a JSON body leaves it out, and it binds to null (`uint? Version = null` for a first score, ADR-0018; `Guid? PartnerId = null` to ask alone).
+- Keep functions small (< 20 lines ideal)
+- Do one thing only - Single Responsibility Principle
+- One level of abstraction per function
+- Limit arguments: 0-2 ideal, 3 maximum, avoid flag arguments
+- No side effects - function should do what its name says
+- Separate commands (change state) from queries (return info)
+- Prefer exceptions over error codes
 
 ## Comments
-
-- **The code says what; a comment says why:** the reason, the rule, the issue or ADR behind it (`#222`, ADR-0018), a warning, or the library doc the code relies on ("Library docs first", `CLAUDE.md`).
-- **A comment that restates the code, or explains code a better name could explain, gives way** to the rename or the extracted function.
-- **Dead code is deleted;** git keeps it. A TODO names its issue.
-- **The public surface has doc comments,** with an example where the use isn't obvious. That means the API's endpoints and contracts (they feed OpenAPI) and a module's exports.
-
-## Objects and data
-
-- **A type is data or an object, not half of each.** Data is a contract record or an EF Core row: properties, little behaviour. An object hides its state behind behaviour.
-- **Talk to what you hold.** A chain through other objects' parts (`a.B.C.Do()`) is a smell. An EF Core query across navigations is a query, and fine.
-- **A value with rules of its own is a type, not a loose primitive:** a score, a date range, a rating.
-
-## Classes and modules
-
-- **One reason to change.** High cohesion, low coupling, composition over inheritance.
-- **Endpoints are static classes with one `HandleAsync`** (ADR-0010, `docs/agents/api-endpoints.md`). An interface earns its place with a second implementation or a test seam (`IEmailSender`, `INotificationChannel`). Dependency injection builds; code uses.
-- **A switch over a closed set is the idiom here:** an enum, a union. In TypeScript, make it exhaustive, so the compiler flags a new case: every case returns under a declared return type, or the switch ends in a `never` check. In C#, the build can't (CS8524 asks for a discard arm under `TreatWarningsAsErrors`), so the discard throws, naming the value nobody handled (`ArgumentOutOfRangeException`, `InvalidOperationException`). The smell is the same switch repeated in several places; then the type takes the behaviour.
-
-## Tests
-
-- **F.I.R.S.T.:** fast, independent, repeatable, self-validating and timely.
-  - Each test arranges its own data: e2e through the scenario module (#291), integration tests with their own rows.
-  - A test's order and timing don't matter.
-- **One concept per test;** several asserts on one result are fine.
-- **Arrange, act, assert,** in that order and visible as such.
-- **The name says the behaviour:** what, when, and the outcome (`Someone_it_isnt_for_is_told_so_before_anything_about_the_Game`).
-- **Test code keeps these rules too.**
-
-## Simplicity
-
-- **DRY:** one meaning lives in one place. Look for an existing helper before writing one.
-- **YAGNI:** build what the ticket asks, with nothing for a future it doesn't name.
-- **KISS:** the plain way first. A pattern only where it removes code.
-
-## Smells
-
-Look for:
-
-- long functions or classes;
-- duplication;
-- dead code (unused variables, parameters, exports);
-- feature envy, and inappropriate intimacy;
-- long parameter lists;
-- primitive obsession;
-- temporary fields;
-- the same switch in several places.
-
-Each is a reason to refactor. Refactor in small steps, with the tests green before and after.
-
-## Concurrency
-
-- **Concurrent writes are settled in the database, not with locks in the process:**
-  - a row version (Postgres's `xmin`, ADR-0018) where two people may change one thing;
-  - a transaction where a change spans rows.
-- **Shared in-process state is immutable or thread-safe.**
-- **Async all the way down:** `await`, with the `CancellationToken` passed on. Never `.Result` or `.Wait()` on a task.
+- Code should be self-explanatory - avoid comments when possible
+- Good comments: legal info, warnings, TODOs, public API documentation
+- Bad comments: redundant, misleading, or explaining bad code
+- Never comment out code - delete it (version control preserves history)
+- If you need a comment, consider refactoring the code instead
 
 ## Formatting
+- Keep files small and focused
+- Vertical formatting: related concepts close together, blank lines separate concepts
+- Horizontal formatting: limit line length (80-120 characters)
+- Use consistent indentation and team style
+- Group related functions together
 
-Layout is decided by Prettier (ADR-0037, 140 columns) and `dotnet format`. Beyond them:
+## Objects and Data Structures
+- Objects: hide data behind abstractions, expose behavior through methods
+- Data structures: expose data, have minimal behavior
+- Law of Demeter: only talk to immediate friends, avoid `a.getB().getC().doSomething()`
+- Don't expose internal structure through getters/setters blindly
 
-- keep files small and focused;
-- keep related code together;
-- put a blank line between ideas.
+## Error Handling
+- Use exceptions, not return codes or error flags
+- Write `try-catch-finally` first when code might fail
+- Provide context in exception messages
+- Don't return `null` - return empty collections or use Optional/Maybe
+- Don't pass `null` as arguments
+
+## Classes
+- Small classes: measured by responsibilities, not lines
+- Single Responsibility Principle: one reason to change
+- High cohesion: class variables used by many methods
+- Low coupling: minimal dependencies between classes
+- Open/Closed Principle: open for extension, closed for modification
+
+## Unit Tests
+- Fast, Independent, Repeatable, Self-validating, Timely (F.I.R.S.T.)
+- One assert per test (or one concept)
+- Test code quality equals production code quality
+- Readable test names that describe what's being tested
+- Arrange-Act-Assert pattern
+
+## Code Quality Principles
+- **DRY (Don't Repeat Yourself)**: No duplication
+- **YAGNI (You Aren't Gonna Need It)**: Don't build for hypothetical futures
+- **KISS (Keep It Simple)**: Avoid unnecessary complexity
+- **Boy Scout Rule**: Leave code cleaner than you found it
+
+## Code Smells to Avoid
+- Long functions or classes
+- Duplicate code
+- Dead code (unused variables, functions, parameters)
+- Feature envy (method more interested in other class)
+- Inappropriate intimacy (classes knowing too much about each other)
+- Long parameter lists
+- Primitive obsession (overusing primitives instead of small objects)
+- Switch/case statements (consider polymorphism)
+- Temporary fields (class variables only used sometimes)
+
+## Concurrency
+- Keep concurrent code separate from other code
+- Limit scope of synchronized/locked data
+- Use thread-safe collections
+- Keep synchronized sections small
+- Know your execution models and primitives
+
+## System Design
+- Separate construction from use (dependency injection)
+- Use factories, builders for complex object creation
+- Program to interfaces, not implementations
+- Favor composition over inheritance
+- Apply design patterns when they simplify, not to show off
+
+## Refactoring
+- Refactor continuously, not in big batches
+- Always have passing tests before and after
+- Small steps: one change at a time
+- Common refactorings: Extract Method, Rename, Move, Inline
+
+## Documentation
+- Self-documenting code > comments > external docs
+- Public APIs need clear documentation
+- Include examples in documentation
+- Keep docs close to code (ideally in code)
+
+---
+
+**Core Philosophy**: Code is read 10x more than written. Optimize for readability and maintainability, not cleverness.
+
+## Where this repo differs
+
+The owner chose these exceptions on 2026-12-07 (#373). Anything not listed applies as written.
+
+1. **Refusals are values; exceptions are for the unexpected** (ADR-0017, ADR-0042). These are results, not exceptions:
+   - a refusal the API means to give, a ProblemDetails response with its `type`;
+   - the Game rules' `GameAnswer`;
+   - the BFF's notice in the URL.
+
+   A bug, a lost connection or a broken invariant still throws, with a message that names what failed: "PUT /clubs/<id>/join-link failed with 404".
+2. **Prettier's 140 columns** (ADR-0037) set the line length, and `dotnet format` sets the C# layout.
+3. **Endpoints are static classes named for their action** (ADR-0010, `docs/agents/api-endpoints.md`), such as `ArrangeGame`. The name is also the OpenAPI operation id. A handler's parameters are what ASP.NET Core binds and injects, so the argument limit doesn't apply to them. An interface earns its place with a second implementation or a test seam (`IEmailSender`, `INotificationChannel`).
+4. **One concept per test,** not one assert. Several asserts on one result are fine.
+5. **React components are named as nouns,** for what they show (`SubstitutesCard`), as React's convention has it.
+6. **One absent thing is a nullable type,** checked by the compiler: `T?` in C# (nullable references are on), `T | null` in TypeScript (`strict` is on). Two cases follow from that:
+   - Collections stay empty, never null, where nothing and none mean the same. Where they don't, null is the second state and the doc comment says what it means: a week's own `CourtIds` (null means it uses the Social's courts), or a read that failed.
+   - A request contract's optional field binds to null when a JSON body leaves it out (`uint? Version = null` for a first score, ADR-0018).
+7. **A boolean that's data is a value, not a flag.** A switch's state or a prop saying what a component shows (`editable`) is fine. A flag argument is a boolean that picks which of two jobs a function does: that one is still split.
+8. **Manager is the glossary's role.** A name may carry it for that role (`LeagueManager`, `AssignSocialManager`, CONTEXT.md). Used as a vague suffix for something that handles a thing (`ScoreManager`), it's still flagged.
+9. **Comments: avoid them, but keep the why.**
+   - A comment that restates the code goes. So does one that a better name or an extracted function can replace: the name comes instead.
+   - A comment that gives a reason with no home in the code stays. That covers why a column is Postgres's `xmin` (ADR-0018), a warning, and the library doc a line relies on ("Library docs first", `CLAUDE.md`).
+   - Commented-out code is deleted, as the source says.
+
+**Applies as written, though older code predates it: switches.** A switch over an enum or a union gives way to polymorphism when its code is next touched: a type per case, carrying the behaviour.
 
 ## Source
 
-Adapted from "Clean Code Rules for AI Code Generation" in [luongnv89/claude-howto](https://github.com/luongnv89/claude-howto/blob/main/clean-code-rules.md), under the MIT License:
+From "Clean Code Rules for AI Code Generation" in [luongnv89/claude-howto](https://github.com/luongnv89/claude-howto/blob/main/clean-code-rules.md), as written, without its trailer of tool versions and model names. It's under the MIT License:
 
 > Copyright (c) 2024 luongnv89
 >

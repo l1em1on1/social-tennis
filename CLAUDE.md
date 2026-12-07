@@ -40,7 +40,7 @@ Report in a few lines: what changed, what was checked (the command and its resul
 - Issues, PRs and their bodies: GitHub through `gh`, in `docs/agents/issue-tracker.md`.
 - Triage labels: `docs/agents/triage-labels.md`.
 - API endpoints, one static class each (ADR-0010): `docs/agents/api-endpoints.md`.
-- Clean code (names, functions, errors, comments, tests), as this repo applies it: `docs/agents/clean-code.md`.
+- Clean code (names, functions, errors, comments, tests): Clean Code's rules and this repo's exceptions, `docs/agents/clean-code.md`.
 - Domain language, `CONTEXT.md` and `docs/adr/`: `docs/agents/domain.md`.
 - Words members read (screens, messages, emails, guides): the club-mate voice, `docs/tone-of-voice.md`.
 
