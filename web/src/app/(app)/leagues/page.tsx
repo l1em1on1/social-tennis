@@ -7,11 +7,12 @@ import { Combobox } from "@/components/ui/combobox";
 import { Field } from "@/components/ui/field";
 import { EmptyState, ErrorState } from "@/components/ui/states";
 import { SubmitButton } from "@/components/ui/submit-button";
-import { askToJoinLeague, takeBackLeagueJoinRequest, type JoinRefusal } from "@/lib/actions";
+import { askToJoinLeague, takeBackLeagueJoinRequest } from "@/lib/actions";
 import { apiWithSession } from "@/lib/api/server";
 import type { components } from "@/lib/api/schema";
 import { describeScoreFormat, describeStructure, formatDate, formatDates, typeLabel } from "@/lib/league";
 import { getViewer } from "@/lib/viewer";
+import { joinNotices } from "./notices";
 
 export const metadata: Metadata = { title: "Leagues" };
 
@@ -19,15 +20,6 @@ type PlayerLeague = components["schemas"]["PlayerLeague"];
 type LeaguePartner = components["schemas"]["LeaguePartner"];
 
 const isDoubles = (league: PlayerLeague) => ["DoublesMen", "DoublesWomen", "DoublesMix"].includes(league.type);
-
-/** Why asking with a partner didn't go through (#6), from `askToJoinLeague`. */
-const REFUSALS: Record<JoinRefusal, string> = {
-  "partner-in-a-team": "That partner's got a partner in this league already. Pick someone else, or ask alone.",
-  "partner-in-a-request":
-    "That partner's in a request to join this league already, their own or someone else's. Once it's decided or taken back, try again.",
-  "named-as-partner": "Someone's already asked to join this league with you. Take that back first if you'd rather ask yourself.",
-  "partner-gone": "That partner isn't a member of the club any more. Pick someone else.",
-};
 
 function LeagueFacts({ league }: { league: PlayerLeague }) {
   return (
@@ -186,7 +178,7 @@ function JoinState({ league, playerId, partners }: { league: PlayerLeague; playe
  * League opens its ladder once #7 starts it.
  */
 export default async function LeaguesPage({ searchParams }: PageProps<"/leagues">) {
-  const [viewer, api, { error }] = await Promise.all([getViewer(), apiWithSession(), searchParams]);
+  const [viewer, api, query] = await Promise.all([getViewer(), apiWithSession(), searchParams]);
   const { actingPlayer } = viewer;
 
   if (!actingPlayer) {
@@ -222,15 +214,15 @@ export default async function LeaguesPage({ searchParams }: PageProps<"/leagues"
     }),
   );
   const partnersOf = new Map(partnerLists);
-  // Own keys only: `in` would also match "toString" and the like.
-  const refusal = typeof error === "string" && Object.hasOwn(REFUSALS, error) ? REFUSALS[error as JoinRefusal] : undefined;
+  // Why asking with a partner didn't go through, if it didn't (#288).
+  const refusal = joinNotices.read(query);
   const inAClub = actingPlayer.clubs.some((club) => club.approved);
 
   return (
     <>
       <h1 className="text-4xl leading-none font-black">Leagues</h1>
 
-      {refusal && <ErrorState title="That request didn't go through" description={refusal} />}
+      {refusal && <ErrorState {...refusal.words} />}
 
       {/* From md, the cards sit two by two (#225). */}
       <section aria-labelledby="mine" className="flex flex-col gap-3 md:grid md:grid-cols-2 md:items-start">

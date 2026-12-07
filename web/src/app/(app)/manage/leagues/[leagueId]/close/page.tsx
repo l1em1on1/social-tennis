@@ -27,7 +27,7 @@ const typed = (value: string | string[] | undefined) => (typeof value === "strin
  */
 export default async function CloseStagePage({ params, searchParams }: PageProps<"/manage/leagues/[leagueId]/close">) {
   const [viewer, api, { leagueId }, query] = await Promise.all([getViewer(), apiWithSession(), params, searchParams]);
-  const { start, end, partner, partnerRefused } = query;
+  const { start, end } = query;
   // Why the close was refused, if it was (#288).
   const notice = closeNotices.read(query);
   if (!viewer.manages || !isId(leagueId)) {
@@ -94,7 +94,7 @@ export default async function CloseStagePage({ params, searchParams }: PageProps
       </div>
 
       {notice && <ErrorState {...notice.words} />}
-      <PartnerMessages partner={partner} refused={partnerRefused} />
+      <PartnerMessages query={query} />
       {swap && (
         <Card title="Name the new partners first" aria-label="Partners leaving">
           <p className="mb-2 text-sm text-fg-muted">

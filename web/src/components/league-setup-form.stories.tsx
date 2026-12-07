@@ -1,5 +1,8 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect } from "storybook/test";
+import { revalidatePath } from "@storybook/nextjs-vite/cache.mock";
+import { getRouter, redirect } from "@storybook/nextjs-vite/navigation.mock";
+import { expect, mocked } from "storybook/test";
+import { leagueNotices } from "@/app/(app)/manage/leagues/[leagueId]/notices";
 import { scriptApi } from "@/lib/api/__mocks__/scripted";
 import { LeagueSetupForm } from "./league-setup-form";
 
@@ -34,6 +37,41 @@ export const Refused: Story = {
     await userEvent.type(canvas.getByLabelText("Ends"), "2027-03-31");
     await userEvent.click(canvas.getByRole("button", { name: "Create League" }));
     await canvas.findByText("That league wasn't created");
+  },
+};
+
+const CREATED = "00000000-0000-4000-8000-000000000002";
+
+/** Where the real `createLeague` landed (#288, ADR-0042): the new League's page, reading the redirect's query. */
+function Landed() {
+  const landed = mocked(getRouter().push).mock.lastCall?.[0];
+  const notice =
+    typeof landed === "string" ? leagueNotices.read(Object.fromEntries(new URL(landed, "http://localhost").searchParams)) : undefined;
+  return notice?.code === "created" ? <p role="status">{notice.words("Winter Ladder")}</p> : null;
+}
+
+/**
+ * Created: the whole app refreshes, then the new League's page, by the id the API gave it, says it's ready. That page is
+ * snapshotted from e2e, so this takes no snapshot.
+ */
+export const Created: Story = {
+  parameters: { chromatic: { disableSnapshot: true } },
+  render: (args) => (
+    <div className="flex flex-col gap-4">
+      <Landed />
+      <LeagueSetupForm {...args} />
+    </div>
+  ),
+  beforeEach: () => scriptApi({ "POST /clubs/{clubId}/leagues": { status: 201, body: { id: CREATED, name: "Winter Ladder" } } }),
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.type(canvas.getByLabelText("Name"), "Winter Ladder");
+    await userEvent.type(canvas.getByLabelText("Ends"), "2027-03-31");
+    await userEvent.click(canvas.getByRole("button", { name: "Create League" }));
+    await expect(await canvas.findByText(/^All set!/)).toHaveTextContent(
+      /^All set! Winter Ladder is ready\. Players at the club can ask to join it now, or you can add them below\.$/,
+    );
+    await expect(redirect).toHaveBeenCalledWith(`/manage/leagues/${CREATED}?notice=league.created`);
+    await expect(revalidatePath).toHaveBeenCalledWith("/", "layout");
   },
 };
 

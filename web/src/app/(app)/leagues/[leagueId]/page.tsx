@@ -6,6 +6,7 @@ import { HeldUpBanner } from "@/components/held-up-banner";
 import { describeArrangement } from "@/components/game-arrangement";
 import { StandingsTable } from "@/components/standings-table";
 import { TieMarkForm, describePlayersTie, markedOtherWay } from "@/components/tie-mark-form";
+import { tieNotices } from "@/components/tie-mark-notices";
 import { Badge } from "@/components/ui/badge";
 import { ButtonLink } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -38,7 +39,9 @@ const names = (competitor: Competitor) => competitor.players.map((player) => pla
  * partner first.
  */
 export default async function LadderPage({ params, searchParams }: PageProps<"/leagues/[leagueId]">) {
-  const [viewer, api, { leagueId }, { tie }] = await Promise.all([getViewer(), apiWithSession(), params, searchParams]);
+  const [viewer, api, { leagueId }, query] = await Promise.all([getViewer(), apiWithSession(), params, searchParams]);
+  // Why saying who goes didn't save, if it didn't (#288).
+  const tieNotice = tieNotices.read(query);
   if (!isId(leagueId)) {
     notFound();
   }
@@ -143,19 +146,7 @@ export default async function LadderPage({ params, searchParams }: PageProps<"/l
         />
       )}
 
-      {tie === "changed" && (
-        <ErrorState
-          title="That didn't save"
-          description="Things moved while you were picking: the tie changed, or the Stage closed. Here's how it stands now."
-        />
-      )}
-      {tie === "pick" && <ErrorState title="That didn't save" description="Pick who goes, then save again." />}
-      {tie === "invalid" && (
-        <ErrorState
-          title="That didn't save"
-          description="Pick one of the players who are level, and not one already going the other way."
-        />
-      )}
+      {tieNotice && <ErrorState {...tieNotice.words} />}
 
       {mine ? (
         <p role="status" className="rounded-md border border-accent bg-accent-muted px-4 py-3 text-sm">

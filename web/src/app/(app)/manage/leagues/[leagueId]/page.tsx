@@ -34,8 +34,9 @@ import type { components } from "@/lib/api/schema";
 import { apiWithSession } from "@/lib/api/server";
 import { isId } from "@/lib/ids";
 import { describeScoreFormat, describeStructure, formatDate, formatDates, gameLabel, typeLabel } from "@/lib/league";
+import type { Notice } from "@/lib/writes/core";
 import { getViewer } from "@/lib/viewer";
-import { stageNotices, teamNotices } from "./notices";
+import { LeagueRefusal, leagueNotices, moveNotices, stageNotices, subsNotices } from "./notices";
 
 export const metadata: Metadata = { title: "League" };
 
@@ -53,10 +54,11 @@ const NAME_MAX_LENGTH = 200;
  */
 export default async function LeaguePage({ params, searchParams }: PageProps<"/manage/leagues/[leagueId]">) {
   const [viewer, api, { leagueId }, query] = await Promise.all([getViewer(), apiWithSession(), params, searchParams]);
-  const { created, error, started: justStarted, moved, moveRefused, subs, partner, partnerRefused } = query;
-  // What a write sent the page back with (#288): moving onto these from `error` and the rest, a write at a time.
-  const teamNotice = teamNotices.read(query);
+  // What a write sent the page back with (#288, ADR-0042). The Subs and Move cards, a partner change's message and a
+  // refusal read their own below.
+  const leagueNotice = leagueNotices.read(query);
   const stageNotice = stageNotices.read(query);
+  const subsNotice = subsNotices.read(query);
   if (!viewer.manages || !isId(leagueId)) {
     notFound();
   }
@@ -192,8 +194,8 @@ export default async function LeaguePage({ params, searchParams }: PageProps<"/m
             {ladder && !ladder.ended && league.type !== "Foursomes" && (
               <MoveTeamCard
                 ladder={ladder}
-                moved={typeof moved === "string" ? moved : undefined}
-                refused={typeof moveRefused === "string" ? moveRefused : undefined}
+                notice={moveNotices.read(query)}
+                moved={typeof query.team === "string" ? query.team : undefined}
               />
             )}
           </div>
@@ -210,66 +212,20 @@ export default async function LeaguePage({ params, searchParams }: PageProps<"/m
           {stageNotice.words({ ended: ladder.ended, stage: ladder.stage })}
         </p>
       )}
-      {justStarted === "1" && stage && (
+      {leagueNotice?.code === "started" && stage && (
         <p role="status" className="rounded-md border border-border bg-surface-muted px-4 py-3 text-sm">
-          All set! <strong>{league.name}</strong> has started. Each Division&apos;s games are to be played by {formatDate(stage.endDate)}.
+          {leagueNotice.words({ name: league.name, endDate: stage.endDate })}
         </p>
       )}
 
-      <PartnerMessages partner={partner} refused={partnerRefused} />
-      {error === "name" && <ErrorState title="That name didn't save" description="Give the league a name, up to 200 characters." />}
+      <PartnerMessages query={query} />
 
-      {created === "1" && (
+      {leagueNotice?.code === "created" && (
         <p role="status" className="rounded-md border border-border bg-surface-muted px-4 py-3 text-sm">
-          All set! <strong>{league.name}</strong> is ready. Players at the club can ask to join it now, or you can add them below.
+          {leagueNotice.words(league.name)}
         </p>
       )}
-      {error === "pair" && (
-        <ErrorState title="That pairing didn't work" description="Pick two different players who don't have a partner yet." />
-      )}
-      {error === "partner-paired" && (
-        <ErrorState
-          title="That pair can't be approved"
-          description="One of them already has a partner in this league. Unpair them first, or the player who asked can take the request back and ask with someone else. Rejecting it stops them asking again, though you can still add them."
-        />
-      )}
-      {error === "partner-gone" && (
-        <ErrorState
-          title="That pair can't be approved"
-          description="The partner they named isn't a member of the club any more. The player who asked can take the request back and ask with someone else. Rejecting it stops them asking again, though you can still add them."
-        />
-      )}
-      {/* The same words for the writes still sent back with `error`, until they move onto the notices (#288). */}
-      {error === "on-the-ladder" && <ErrorState {...teamNotices.words.refused["on-the-ladder"]} />}
-      {error === "not-in-club" && (
-        <ErrorState
-          title="That didn't save"
-          description="Only someone with a player in the club can run one of its leagues, and they may have left it since."
-        />
-      )}
-      {error === "not-a-league-manager" && (
-        <ErrorState
-          title="That didn't save"
-          description="They aren't a league manager here any more. Only a manager of the club can make them one again."
-        />
-      )}
-      {error === "self-removal" && (
-        <ErrorState title="That didn't save" description="You can't take yourself off a league you run. A manager of the club can." />
-      )}
-      {error === "withdrawal-decided" && (
-        <ErrorState
-          title="Someone got there first"
-          description="Another manager accepted or declined it first. The lists below are up to date."
-        />
-      )}
-      {error === "withdrawal-off-ladder" && (
-        <ErrorState
-          title="That team can't withdraw now"
-          description="It isn't on the ladder of an open Stage any more: the Stage has closed, or the league has ended."
-        />
-      )}
-      {error === "conflict" && <ErrorState {...teamNotices.words.refused.conflict} />}
-      {teamNotice && <ErrorState {...teamNotice.words} />}
+      <LeagueRefusal query={query} />
 
       {/* From md, the cards sit two by two (#225). */}
       <div className="flex flex-col gap-4 md:grid md:grid-cols-2 md:items-start">
@@ -291,9 +247,9 @@ export default async function LeaguePage({ params, searchParams }: PageProps<"/m
             aside={<Badge tone={league.substitutesAllowed ? "success" : "neutral"}>{league.substitutesAllowed ? "Allowed" : "Off"}</Badge>}
           >
             <div className="flex flex-col gap-3">
-              {(subs === "on" || subs === "off") && (
+              {subsNotice && (
                 <p role="status" className="rounded-md border border-success bg-success-muted px-3 py-2 text-sm">
-                  {subs === "on" ? "Done! Players can bring in a sub now." : "Done! No new subs from now on."}
+                  {subsNotice.words}
                 </p>
               )}
               <p className="text-sm text-fg-muted">
@@ -711,32 +667,21 @@ function ToDo({ ladder, partnersLeaving }: { ladder: components["schemas"]["GetL
   );
 }
 
-/** Why a move was refused, by the API's type (#10). */
-const MOVE_REFUSED: Record<string, string> = {
-  "team-has-results":
-    "That Team has a result this Stage, so it can't move now: results stay where they were played. It moves at the close instead.",
-  "division-too-small": "That would leave its Division with one Team still playing. A Division keeps at least two.",
-  "not-on-the-ladder": "That Team isn't on the ladder this Stage: add it when you close the Stage.",
-  "team-withdrawn": "That Team has withdrawn, so it stays where it is until the Stage closes.",
-  "stage-closed": "The league's over, so nobody moves.",
-  invalid: "Pick a Team and a different Division.",
-  changed: "Things moved while you were picking. Have a look and try again.",
-};
-
 /**
  * A Manager's mid-Stage move (#10): a Team on the ladder to another
  * Division, the exceptional movement (say to rebalance after a Withdrawal),
  * by its own path, not the close's Relegation. It starts at the bottom there
- * and plays everyone; its Games in the Division it leaves are dropped.
+ * and plays everyone; its Games in the Division it leaves are dropped. A move
+ * sends the page back with its notice, and the Team it moved beside it.
  */
 function MoveTeamCard({
   ladder,
+  notice,
   moved,
-  refused,
 }: {
   ladder: components["schemas"]["GetLeagueLadderResponse"];
+  notice?: Notice<typeof moveNotices.words>;
   moved?: string;
-  refused?: string;
 }) {
   const teams = ladder.divisions.flatMap((division) =>
     division.competitors.map((competitor) => ({
@@ -752,13 +697,12 @@ function MoveTeamCard({
   return (
     <Card title="Move a Team" aria-label="Move a Team">
       <div className="flex flex-col gap-3">
-        {movedTeam && (
+        {notice?.code === "moved" && movedTeam && (
           <p role="status" className="rounded-md border border-success bg-success-muted px-3 py-2 text-sm">
-            Done! {movedTeam.name} is in Division {movedTeam.division} now, at the bottom, with a game against everyone there. Its unplayed
-            games in its old Division are gone.
+            {notice.words(movedTeam)}
           </p>
         )}
-        {refused && MOVE_REFUSED[refused] && <ErrorState title="That move didn't happen" description={MOVE_REFUSED[refused]} />}
+        {notice?.kind === "refused" && <ErrorState {...notice.words} />}
         <p className="text-sm text-fg-muted">
           For the exceptional case, such as rebalancing after someone leaves. A Team with a result this Stage moves at the close instead.
         </p>

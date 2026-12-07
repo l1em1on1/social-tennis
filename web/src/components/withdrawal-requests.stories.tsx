@@ -1,5 +1,9 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect, within } from "storybook/test";
+import { revalidatePath } from "@storybook/nextjs-vite/cache.mock";
+import { getRouter, redirect } from "@storybook/nextjs-vite/navigation.mock";
+import { expect, mocked, within } from "storybook/test";
+import { LeagueRefusal } from "@/app/(app)/manage/leagues/[leagueId]/notices";
+import { apiCall, scriptApi } from "@/lib/api/__mocks__/scripted";
 import { WithdrawalRequests } from "./withdrawal-requests";
 
 const meta = {
@@ -72,3 +76,56 @@ export const NoneWaiting: Story = {
     await expect(canvas.queryByText("Asking to leave")).toBeNull();
   },
 };
+
+/*
+ * The real `decideWithdrawal` (#288, ADR-0042), declining Vic's request with the API's reply scripted. A refusal
+ * lands on the League's Manager page, which is snapshotted from e2e, so these render what it says above its cards,
+ * and take no snapshot.
+ */
+const DECIDE = "PUT /leagues/{leagueId}/withdrawals/{requestId}";
+const PAGE = "/manage/leagues/00000000-0000-4000-8000-000000000001";
+
+/** Where the action landed, as the League's Manager page reads the redirect's query. */
+function Landed() {
+  const landed = mocked(getRouter().push).mock.lastCall?.[0];
+  return typeof landed === "string" ? <LeagueRefusal query={Object.fromEntries(new URL(landed, "http://localhost").searchParams)} /> : null;
+}
+
+/** Declined, and refused: back to the League's page, unrefreshed, saying why. */
+const declineRefused = (type: string, notice: string, says: RegExp): Story => ({
+  parameters: { chromatic: { disableSnapshot: true } },
+  render: (args) => (
+    <div className="flex flex-col gap-4">
+      <Landed />
+      <WithdrawalRequests {...args} />
+    </div>
+  ),
+  beforeEach: () => scriptApi({ [DECIDE]: { status: 409, body: { type } } }),
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Decline Vic Patel's request to leave" }));
+    await expect(await canvas.findByRole("alert")).toHaveTextContent(says);
+    await expect(redirect).toHaveBeenCalledWith(`${PAGE}?notice=withdrawals.${notice}`);
+    await expect(apiCall).toHaveBeenCalledWith("PUT", "/leagues/{leagueId}/withdrawals/{requestId}", {
+      params: { path: { leagueId: "00000000-0000-4000-8000-000000000001", requestId: "00000000-0000-4000-8000-000000000011" } },
+      body: { accept: false },
+    });
+    await expect(revalidatePath).not.toHaveBeenCalled();
+  },
+});
+
+/** Another Manager decided it first. */
+export const DecidedAlready = declineRefused(
+  "already-decided",
+  "already-decided",
+  /^Someone got there firstAnother manager accepted or declined it first\. The lists below are up to date\.$/,
+);
+
+/** The Stage closed, or the League ended, since the page loaded. */
+export const DecideOffTheLadder = declineRefused(
+  "not-on-the-ladder",
+  "not-on-the-ladder",
+  /^That team can't withdraw nowIt isn't on the ladder of an open Stage any more/,
+);
+
+/** A conflict the page has no words of its own for (its last Stage closed): the generic one. */
+export const DecideConflict = declineRefused("stage-closed", "conflict", /^That didn't go throughSomeone else may have decided it first/);

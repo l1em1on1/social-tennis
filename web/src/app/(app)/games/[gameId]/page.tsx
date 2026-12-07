@@ -6,6 +6,7 @@ import { ScoreHistory } from "@/components/score-history";
 import { ScoreTable } from "@/components/score-table";
 import { SubstitutesCard, type NamedSub, type SubPlayer } from "@/components/substitutes-card";
 import { TieMarkForm, markedOtherWay } from "@/components/tie-mark-form";
+import { tieNotices } from "@/components/tie-mark-notices";
 import { Badge } from "@/components/ui/badge";
 import { ButtonLink } from "@/components/ui/button";
 import { ButtonStack } from "@/components/ui/button-stack";
@@ -48,7 +49,10 @@ const SAVED: Record<string, string> = {
  * the League's manager, names or takes one out until it has a score.
  */
 export default async function MatchPage({ params, searchParams }: PageProps<"/games/[gameId]">) {
-  const [viewer, api, { gameId }, { saved, refused, tie }] = await Promise.all([getViewer(), apiWithSession(), params, searchParams]);
+  const [viewer, api, { gameId }, query] = await Promise.all([getViewer(), apiWithSession(), params, searchParams]);
+  const { saved, refused } = query;
+  // Why saying who goes didn't save, if it didn't (#288).
+  const tieNotice = tieNotices.read(query);
   if (!isId(gameId)) {
     notFound();
   }
@@ -194,19 +198,7 @@ export default async function MatchPage({ params, searchParams }: PageProps<"/ga
           {refusal}
         </p>
       )}
-      {tie === "changed" && (
-        <ErrorState
-          title="That didn't save"
-          description="Things moved while you were picking: the tie changed, or the Stage closed. Here's how it stands now."
-        />
-      )}
-      {tie === "pick" && <ErrorState title="That didn't save" description="Pick who goes, then save again." />}
-      {tie === "invalid" && (
-        <ErrorState
-          title="That didn't save"
-          description="Pick one of the players who are level, and not one already going the other way."
-        />
-      )}
+      {tieNotice && <ErrorState {...tieNotice.words} />}
       {acting &&
         division?.playersTies.map((playersTie) => (
           <TieMarkForm

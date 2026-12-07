@@ -14,10 +14,23 @@ import { COURT_NUMBERS, COURT_SURFACES, SOCIAL_FORMATS, SOCIAL_SINGLES, isWeekDa
 import { WEEKDAYS, hhmm, isTime } from "@/lib/times";
 import { ids, refuse, write, writeForm, type Triage } from "@/lib/writes";
 import { welcomeNotices } from "@/app/(app)/notices";
+import { joinNotices } from "@/app/(app)/leagues/notices";
 import { closeNotices } from "@/app/(app)/manage/leagues/[leagueId]/close/notices";
-import { stageNotices, teamNotices } from "@/app/(app)/manage/leagues/[leagueId]/notices";
+import {
+  entryNotices,
+  leagueNotices,
+  managerNotices,
+  moveNotices,
+  stageNotices,
+  subsNotices,
+  teamNotices,
+  withdrawalNotices,
+} from "@/app/(app)/manage/leagues/[leagueId]/notices";
+import { startNotices } from "@/app/(app)/manage/leagues/[leagueId]/start/notices";
 import { addNotices, courtNotices, levelNotices } from "@/app/(app)/manage/notices";
 import { playerNotices } from "@/app/(app)/profiles/notices";
+import { partnerNotices } from "@/components/partner-messages";
+import { tieNotices } from "@/components/tie-mark-notices";
 
 /**
  * Act as another of the User's Players. The id is checked against the Players
@@ -333,36 +346,26 @@ export async function updateClubCourt(formData: FormData) {
   );
 }
 
-/** The League and User a form names, for who runs a League (#220). */
-function leagueAndUser(formData: FormData) {
-  const leagueId = formData.get("leagueId");
-  const userId = formData.get("userId");
-  return isId(leagueId) && isId(userId) ? { leagueId, userId } : null;
-}
+/** The League's Manager page, where its Manager's writes land. */
+const leaguePage = (leagueId: string) => `/manage/leagues/${leagueId}`;
 
 /**
  * Someone who runs a League gives it to another to run beside them (#220, #341): a manager of its Club to anyone with a
  * player there, making them a League manager; its own managers to a League manager. A refusal goes back to the page by
- * its type: no player in the Club any more (`no-player-in-club`), or not a League manager (`not-a-league-manager`).
- * Otherwise back to the page without any message from before, as for a Social (#331 review).
+ * its type: no player in the Club any more (`no-player-in-club`, also for a 409 of another type), or not a League
+ * manager (`not-a-league-manager`). Otherwise back to the page without any message from before, as for a Social (#331
+ * review).
  */
 export async function assignLeagueManager(formData: FormData) {
-  const path = leagueAndUser(formData);
+  const path = ids(formData, "leagueId", "userId");
   if (!path) return;
-
-  const api = await apiWithSession();
-  const { error, response } = await api.PUT("/leagues/{leagueId}/managers/{userId}", { params: { path } });
-  if (response.status === 409) {
-    redirect(
-      `/manage/leagues/${path.leagueId}?error=${problemType(error) === "not-a-league-manager" ? "not-a-league-manager" : "not-in-club"}`,
-    );
-  }
-  // 403: they don't run it any more themselves, so the page they're sent back to says it isn't there.
-  if (!response.ok && response.status !== 404 && response.status !== 403) {
-    throw new Error(`Assigning a League failed with ${response.status}`);
-  }
-  revalidatePath("/", "layout");
-  redirect(`/manage/leagues/${path.leagueId}`);
+  const page = leaguePage(path.leagueId);
+  await write((api) => api.PUT("/leagues/{leagueId}/managers/{userId}", { params: { path } }), {
+    refused: managerNotices.at(page).on(409, "no-player-in-club"),
+    // 403: they don't run it any more themselves, so the page they're sent back to says it isn't there.
+    lostRace: [403, 404],
+    land: page,
+  });
 }
 
 /**
@@ -371,19 +374,14 @@ export async function assignLeagueManager(formData: FormData) {
  * without any message from before.
  */
 export async function unassignLeagueManager(formData: FormData) {
-  const path = leagueAndUser(formData);
+  const path = ids(formData, "leagueId", "userId");
   if (!path) return;
-
-  const api = await apiWithSession();
-  const { response } = await api.DELETE("/leagues/{leagueId}/managers/{userId}", { params: { path } });
-  if (response.status === 409) {
-    redirect(`/manage/leagues/${path.leagueId}?error=self-removal`);
-  }
-  if (!response.ok && response.status !== 404 && response.status !== 403) {
-    throw new Error(`Taking a League back failed with ${response.status}`);
-  }
-  revalidatePath("/", "layout");
-  redirect(`/manage/leagues/${path.leagueId}`);
+  const page = leaguePage(path.leagueId);
+  await write((api) => api.DELETE("/leagues/{leagueId}/managers/{userId}", { params: { path } }), {
+    refused: managerNotices.at(page).on(409, "self-removal"),
+    lostRace: [403, 404],
+    land: page,
+  });
 }
 
 /** A Manager takes back an invite. Players it already let in stay members. */
@@ -626,25 +624,15 @@ function leagueFromForm(formData: FormData) {
  * which the setup page shows next to the fields they name.
  */
 export async function createLeague(_previous: CreateLeagueState, formData: FormData): Promise<CreateLeagueState> {
-  const clubId = formData.get("clubId");
+  const path = ids(formData, "clubId");
   const league = leagueFromForm(formData);
-  if (!isId(clubId) || !league) {
+  if (!path || !league) {
     return { errors: { form: ["Some of the choices weren't ones this form offers. Reload and try again."] } };
   }
-
-  const api = await apiWithSession();
-  const { data, error, response } = await api.POST("/clubs/{clubId}/leagues", {
-    params: { path: { clubId } },
-    body: league,
+  // The whole app refreshes, Manage's list of Leagues with it, then the new League's page says it's ready.
+  return writeForm((api) => api.POST("/clubs/{clubId}/leagues", { params: { path }, body: league }), {
+    land: (created) => leagueNotices.at(leaguePage(created.id)).done("created"),
   });
-  if (response.status === 400 && error && "errors" in error) {
-    return { errors: (error.errors ?? {}) as Record<string, string[]> };
-  }
-  if (!data) {
-    throw new Error(`Creating a league failed with ${response.status}`);
-  }
-  revalidatePath("/", "layout");
-  redirect(`/manage/leagues/${data.id}?created=1`);
 }
 
 /** The setup form's last refusal, by the API's field names ("structure", "scoreFormat.gamesPerSet"…). */
@@ -652,30 +640,17 @@ export interface CreateLeagueState {
   errors: Record<string, string[]>;
 }
 
-function leagueAndPlayer(formData: FormData): { leagueId: string; playerId: string } | null {
-  const leagueId = formData.get("leagueId");
-  const playerId = formData.get("playerId");
-  return isId(leagueId) && isId(playerId) ? { leagueId, playerId } : null;
-}
-
-/**
- * The refusals of asking to join that the Leagues page explains (#6): each
- * concerns the partner named, or the Player being named by someone else.
- * Anything else (asked already, already in) the refreshed page shows.
- */
-const JOIN_REFUSALS = ["partner-in-a-team", "partner-in-a-request", "named-as-partner"] as const;
-export type JoinRefusal = (typeof JOIN_REFUSALS)[number] | "partner-gone";
-
 /**
  * A Player asks to join a League, alone or, in a doubles League, with the
  * partner picked by name (#6). The Player comes from the form and is checked
  * against this login's, as for `askToJoinClub`; the partner is checked by the API.
- * A refusal about the partner goes back to the page as `?error=`.
+ * A refusal about the partner goes back to the Leagues page by its type; anything
+ * else (asked already, already in) the refreshed page shows.
  */
 export async function askToJoinLeague(formData: FormData) {
-  const path = leagueAndPlayer(formData);
+  const path = ids(formData, "leagueId", "playerId");
   const viewer = await getViewer();
-  if (!path || !viewer.players.some((player) => player.id === path.playerId)) {
+  if (!path || !viewer.players.some(({ id }) => id === path.playerId)) {
     return;
   }
   const partner = formData.get("partnerId");
@@ -684,23 +659,22 @@ export async function askToJoinLeague(formData: FormData) {
     return;
   }
 
-  const api = await apiWithSession();
-  const { error, response } = await api.POST("/leagues/{leagueId}/join-requests", {
-    params: { path: { leagueId: path.leagueId } },
-    body: { playerId: path.playerId, partnerId },
-  });
-  const refusal = (JOIN_REFUSALS as readonly string[]).find((type) => type === error?.type);
-  if (refusal) {
-    redirect(`/leagues?error=${refusal}`);
-  }
-  // A partner who has left the Club since the page loaded.
-  if (response.status === 404 && partnerId) {
-    redirect("/leagues?error=partner-gone");
-  }
-  if (!response.ok && response.status !== 409) {
-    throw new Error(`Asking to join league ${path.leagueId} failed with ${response.status}`);
-  }
-  revalidatePath("/", "layout");
+  const leagues = joinNotices.at("/leagues");
+  await write(
+    (api) =>
+      api.POST("/leagues/{leagueId}/join-requests", {
+        params: { path: { leagueId: path.leagueId } },
+        body: { playerId: path.playerId, partnerId },
+      }),
+    {
+      refused: [
+        leagues.on(409, ["partner-in-a-team", "partner-in-a-request", "named-as-partner"]),
+        // A partner who has left the Club since the page loaded.
+        ...(partnerId ? [leagues.on(404, "partner-gone")] : []),
+      ],
+      lostRace: [409],
+    },
+  );
 }
 
 /**
@@ -709,69 +683,53 @@ export async function askToJoinLeague(formData: FormData) {
  * of them. A 404 or 409 means it's gone or decided: the refreshed page shows that.
  */
 export async function takeBackLeagueJoinRequest(formData: FormData) {
-  const path = leagueAndPlayer(formData);
+  const path = ids(formData, "leagueId", "playerId");
   if (!path) return;
-
-  const api = await apiWithSession();
-  const { response } = await api.DELETE("/leagues/{leagueId}/join-requests/{playerId}", { params: { path } });
-  if (!response.ok && response.status !== 404 && response.status !== 409) {
-    throw new Error(`Taking back the request to join league ${path.leagueId} failed with ${response.status}`);
-  }
-  revalidatePath("/", "layout");
+  await write((api) => api.DELETE("/leagues/{leagueId}/join-requests/{playerId}", { params: { path } }), { lostRace: [404, 409] });
 }
 
 /**
- * A Manager decides a Join Request, or adds a Club Player straight in. A 409
- * is a race (another Manager decided first, or the Player left the Club), and
- * goes back to the page as a message; a 404 means it's gone, which the
- * refreshed page shows. A pair that can't be approved because of the partner
- * (#6) gets its own message, so the Manager knows pressing again won't help.
+ * Where a Manager's decision on a Join Request, or a Player added or taken out, lands (#6, #159). A 409 goes back to
+ * the page: a pair the partner keeps from being approved, or a Team on the ladder, by its type; any other is a race
+ * (another Manager decided first, or the Player left the Club). A 404 means it's gone, which the refreshed page shows.
  */
-async function manageLeagueEntry(formData: FormData, kind: "approval" | "rejection" | "add" | "remove") {
-  const path = leagueAndPlayer(formData);
-  if (!path) return;
+const backFromEntry = (leagueId: string): Triage => ({
+  refused: entryNotices.at(leaguePage(leagueId)).on(409, "conflict"),
+  lostRace: [404],
+});
 
-  const api = await apiWithSession();
-  const { error, response } =
-    kind === "add"
-      ? await api.PUT("/leagues/{leagueId}/participants/{playerId}", { params: { path } })
-      : kind === "remove"
-        ? await api.DELETE("/leagues/{leagueId}/participants/{playerId}", { params: { path } })
-        : kind === "approval"
-          ? await api.PUT("/leagues/{leagueId}/join-requests/{playerId}/approval", { params: { path } })
-          : await api.PUT("/leagues/{leagueId}/join-requests/{playerId}/rejection", { params: { path } });
-  if (response.status === 409) {
-    const reason =
-      error?.type === "already-in-a-team"
-        ? "partner-paired"
-        : error?.type === "partner-not-a-club-member"
-          ? "partner-gone"
-          : error?.type === "on-the-ladder"
-            ? "on-the-ladder"
-            : "conflict";
-    redirect(`/manage/leagues/${path.leagueId}?error=${reason}`);
-  }
-  if (!response.ok && response.status !== 404) {
-    throw new Error(`League ${kind} failed with ${response.status}`);
-  }
-  revalidatePath("/", "layout");
-}
-
+/** A Manager approves a Join Request (#6): a pair asking together comes in as a Team. */
 export async function approveLeagueJoinRequest(formData: FormData) {
-  await manageLeagueEntry(formData, "approval");
+  const path = ids(formData, "leagueId", "playerId");
+  if (!path) return;
+  await write(
+    (api) => api.PUT("/leagues/{leagueId}/join-requests/{playerId}/approval", { params: { path } }),
+    backFromEntry(path.leagueId),
+  );
 }
 
+/** A Manager rejects a Join Request (#6): the Player who asked can't ask again, though they can be added. */
 export async function rejectLeagueJoinRequest(formData: FormData) {
-  await manageLeagueEntry(formData, "rejection");
+  const path = ids(formData, "leagueId", "playerId");
+  if (!path) return;
+  await write(
+    (api) => api.PUT("/leagues/{leagueId}/join-requests/{playerId}/rejection", { params: { path } }),
+    backFromEntry(path.leagueId),
+  );
 }
 
+/** A Manager adds a Club Player straight in, with no request to approve (#6). */
 export async function addLeagueParticipant(formData: FormData) {
-  await manageLeagueEntry(formData, "add");
+  const path = ids(formData, "leagueId", "playerId");
+  if (!path) return;
+  await write((api) => api.PUT("/leagues/{leagueId}/participants/{playerId}", { params: { path } }), backFromEntry(path.leagueId));
 }
 
 /** A Manager takes a Player out of a League before they play (#159): before the start, or off its ladder after it (#7). They may ask to join again. */
 export async function removeLeagueParticipant(formData: FormData) {
-  await manageLeagueEntry(formData, "remove");
+  const path = ids(formData, "leagueId", "playerId");
+  if (!path) return;
+  await write((api) => api.DELETE("/leagues/{leagueId}/participants/{playerId}", { params: { path } }), backFromEntry(path.leagueId));
 }
 
 /**
@@ -781,64 +739,36 @@ export async function removeLeagueParticipant(formData: FormData) {
  * where things stand.
  */
 export async function askToWithdraw(formData: FormData) {
-  const path = leagueAndPlayer(formData);
+  const path = ids(formData, "leagueId", "playerId");
   if (!path) return;
-
-  const api = await apiWithSession();
-  const { response } = await api.POST("/leagues/{leagueId}/withdrawals", {
-    params: { path: { leagueId: path.leagueId } },
-    body: { playerId: path.playerId },
-  });
-  if (!response.ok && response.status !== 404 && response.status !== 409) {
-    throw new Error(`Asking to leave league ${path.leagueId} failed with ${response.status}`);
-  }
-  revalidatePath("/", "layout");
+  await write(
+    (api) =>
+      api.POST("/leagues/{leagueId}/withdrawals", { params: { path: { leagueId: path.leagueId } }, body: { playerId: path.playerId } }),
+    { lostRace: [404, 409] },
+  );
 }
 
 /** A Player takes back their waiting request to leave (#21). A 404 means a Manager decided it first, which the refreshed card shows. */
 export async function cancelWithdrawal(formData: FormData) {
-  const path = leagueAndPlayer(formData);
+  const path = ids(formData, "leagueId", "playerId");
   if (!path) return;
-
-  const api = await apiWithSession();
-  const { response } = await api.DELETE("/leagues/{leagueId}/players/{playerId}/withdrawal", { params: { path } });
-  if (!response.ok && response.status !== 404) {
-    throw new Error(`Taking back the request to leave league ${path.leagueId} failed with ${response.status}`);
-  }
-  revalidatePath("/", "layout");
-}
-
-/** Why a withdrawal didn't go through, for the League's Manager page (#21). */
-export type WithdrawalRefusal = "withdrawal-decided" | "withdrawal-off-ladder";
-
-function withdrawalRefusal(type: string | null | undefined): WithdrawalRefusal | null {
-  return type === "already-decided" ? "withdrawal-decided" : type === "not-on-the-ladder" ? "withdrawal-off-ladder" : null;
+  await write((api) => api.DELETE("/leagues/{leagueId}/players/{playerId}/withdrawal", { params: { path } }), { lostRace: [404] });
 }
 
 /**
  * A Manager accepts or declines a request to leave (#21). `accept` must be
  * "true" or "false": a missing or mistyped one is dropped, never read as a
- * decline. A 409 goes back to the page as a message (another Manager decided
+ * decline. A 409 goes back to the page by its type (another Manager decided
  * first, or the Stage has closed since); a 404 means it's gone.
  */
 export async function decideWithdrawal(formData: FormData) {
-  const leagueId = formData.get("leagueId");
-  const requestId = formData.get("requestId");
+  const path = ids(formData, "leagueId", "requestId");
   const decision = formData.get("accept");
-  if (!isId(leagueId) || !isId(requestId) || (decision !== "true" && decision !== "false")) return;
-
-  const api = await apiWithSession();
-  const { error, response } = await api.PUT("/leagues/{leagueId}/withdrawals/{requestId}", {
-    params: { path: { leagueId, requestId } },
-    body: { accept: decision === "true" },
-  });
-  if (response.status === 409) {
-    redirect(`/manage/leagues/${leagueId}?error=${withdrawalRefusal(error?.type) ?? "conflict"}`);
-  }
-  if (!response.ok && response.status !== 404) {
-    throw new Error(`Deciding a request to leave league ${leagueId} failed with ${response.status}`);
-  }
-  revalidatePath("/", "layout");
+  if (!path || (decision !== "true" && decision !== "false")) return;
+  await write(
+    (api) => api.PUT("/leagues/{leagueId}/withdrawals/{requestId}", { params: { path }, body: { accept: decision === "true" } }),
+    { refused: withdrawalNotices.at(leaguePage(path.leagueId)).on(409, "conflict"), lostRace: [404] },
+  );
 }
 
 /**
@@ -847,94 +777,52 @@ export async function decideWithdrawal(formData: FormData) {
  * ladder gets a message.
  */
 export async function withdrawTeam(formData: FormData) {
-  const leagueId = formData.get("leagueId");
-  const teamId = formData.get("teamId");
-  if (!isId(leagueId) || !isId(teamId)) return;
-
-  const api = await apiWithSession();
-  const { error, response } = await api.PUT("/leagues/{leagueId}/teams/{teamId}/withdrawal", { params: { path: { leagueId, teamId } } });
-  if (response.status === 409 && error?.type !== "already-withdrawn") {
-    redirect(`/manage/leagues/${leagueId}?error=${withdrawalRefusal(error?.type) ?? "conflict"}`);
-  }
-  if (!response.ok && response.status !== 404 && response.status !== 409) {
-    throw new Error(`Withdrawing team ${teamId} from league ${leagueId} failed with ${response.status}`);
-  }
-  revalidatePath("/", "layout");
+  const path = ids(formData, "leagueId", "teamId");
+  if (!path) return;
+  await write((api) => api.PUT("/leagues/{leagueId}/teams/{teamId}/withdrawal", { params: { path } }), {
+    refused: withdrawalNotices.at(leaguePage(path.leagueId)).on(409, ["not-on-the-ladder"]),
+    // 409 `already-withdrawn`, or a 404: the refreshed page shows how it stands.
+    lostRace: [404, 409],
+  });
 }
-
-/**
- * Why a partner change didn't go through (#21 part 4): the API's types, kept as they are, and the form's own. Not
- * exported: a "use server" module exports only async functions. `PartnerMessages` words each one.
- */
-const PARTNER_REFUSALS = [
-  "not-doubles",
-  "already-withdrawn",
-  "not-on-the-ladder",
-  "not-a-club-member",
-  "in-a-team",
-  "in-a-request",
-  "already-in-game",
-  "not-the-asker",
-  "already-leaving",
-  "substitutes-off",
-  "last-stage",
-  "pick",
-  "invalid",
-  "changed",
-] as const;
-export type PartnerRefusal = (typeof PARTNER_REFUSALS)[number];
-
-const problemType = (error: unknown) =>
-  error && typeof error === "object" && "type" in error && typeof error.type === "string" ? error.type : undefined;
 
 /** Where a partner form goes back to: the League's Manager page, or its close screen. */
 const partnerBack = (leagueId: string, returnTo: FormDataEntryValue | null) =>
-  returnTo === "close" ? `/manage/leagues/${leagueId}/close` : `/manage/leagues/${leagueId}`;
+  partnerNotices.at(returnTo === "close" ? `${leaguePage(leagueId)}/close` : leaguePage(leagueId));
 
 /**
  * The League's Manager changes a doubles Team's partner (#21 part 4): `when` is "now", with the new partner, who plays
  * the Team's Games still to play, or "close", when the Player leaving goes at the close and the Team plays on with subs
- * until then. A refusal goes back as `partnerRefused`, by the API's type; a 404 (the Team or a Player went) reloads.
+ * until then. A refusal goes back by the API's type, or the form's own; a 404 (the Team or a Player went) reloads.
  */
 export async function changePartner(formData: FormData) {
-  const leagueId = formData.get("leagueId");
-  const teamId = formData.get("teamId");
-  const leavingPlayerId = formData.get("leavingPlayerId");
-  const newPlayerId = formData.get("newPlayerId");
+  const league = ids(formData, "leagueId");
+  if (!league) return;
+  const back = partnerBack(league.leagueId, formData.get("returnTo"));
+  const path = ids(formData, "leagueId", "teamId");
+  const leaving = ids(formData, "leavingPlayerId");
   const when = formData.get("when");
-  if (!isId(leagueId)) return;
-  const back = partnerBack(leagueId, formData.get("returnTo"));
-  if (!isId(teamId) || !isId(leavingPlayerId) || (when !== "now" && when !== "close")) {
-    redirect(`${back}?partnerRefused=invalid`);
-  }
-  if (when === "now" && !isId(newPlayerId)) {
-    redirect(`${back}?partnerRefused=pick`);
-  }
+  const invalid = back.on(400, "invalid");
+  if (!path || !leaving || (when !== "now" && when !== "close")) refuse(invalid);
+  // A 409 by its type, or "changed" for one the page has no words for.
+  const refused = [invalid, back.on(409, "changed")];
 
-  const api = await apiWithSession();
-  const { error, response } =
-    when === "now"
-      ? await api.PUT("/leagues/{leagueId}/teams/{teamId}/partner", {
-          params: { path: { leagueId, teamId } },
-          body: { leavingPlayerId, newPlayerId: newPlayerId as string },
-        })
-      : await api.PUT("/leagues/{leagueId}/teams/{teamId}/leaving", {
-          params: { path: { leagueId, teamId } },
-          body: { playerId: leavingPlayerId },
-        });
-  if (response.status === 400) {
-    redirect(`${back}?partnerRefused=invalid`);
+  if (when === "close") {
+    return write(
+      (api) => api.PUT("/leagues/{leagueId}/teams/{teamId}/leaving", { params: { path }, body: { playerId: leaving.leavingPlayerId } }),
+      { refused, lostRace: [404], land: back.done("leaving") },
+    );
   }
-  if (response.status === 409) {
-    const type = problemType(error);
-    const known = (PARTNER_REFUSALS as readonly string[]).includes(type ?? "") ? type : "changed";
-    redirect(`${back}?partnerRefused=${known}`);
-  }
-  if (!response.ok && response.status !== 404) {
-    throw new Error(`Changing team ${teamId}'s partner in league ${leagueId} failed with ${response.status}`);
-  }
-  revalidatePath("/", "layout");
-  redirect(`${back}${response.ok ? `?partner=${when === "now" ? "swapped" : "leaving"}` : ""}`);
+  const partner = ids(formData, "newPlayerId");
+  if (!partner) refuse(back.on(400, "pick"));
+  await write(
+    (api) =>
+      api.PUT("/leagues/{leagueId}/teams/{teamId}/partner", {
+        params: { path },
+        body: { leavingPlayerId: leaving.leavingPlayerId, newPlayerId: partner.newPlayerId },
+      }),
+    { refused, lostRace: [404], land: back.done("swapped") },
+  );
 }
 
 /**
@@ -942,18 +830,12 @@ export async function changePartner(formData: FormData) {
  * back (a 404: it was settled meanwhile) just reloads.
  */
 export async function takeBackPartnerLeaving(formData: FormData) {
-  const leagueId = formData.get("leagueId");
-  const teamId = formData.get("teamId");
-  if (!isId(leagueId) || !isId(teamId)) return;
-  const back = partnerBack(leagueId, formData.get("returnTo"));
-
-  const api = await apiWithSession();
-  const { response } = await api.DELETE("/leagues/{leagueId}/teams/{teamId}/leaving", { params: { path: { leagueId, teamId } } });
-  if (!response.ok && response.status !== 404) {
-    throw new Error(`Taking back team ${teamId}'s partner leaving in league ${leagueId} failed with ${response.status}`);
-  }
-  revalidatePath("/", "layout");
-  redirect(`${back}${response.ok ? "?partner=stays" : ""}`);
+  const path = ids(formData, "leagueId", "teamId");
+  if (!path) return;
+  await write((api) => api.DELETE("/leagues/{leagueId}/teams/{teamId}/leaving", { params: { path } }), {
+    lostRace: [404],
+    land: partnerBack(path.leagueId, formData.get("returnTo")).done("stays"),
+  });
 }
 
 /**
@@ -962,29 +844,17 @@ export async function takeBackPartnerLeaving(formData: FormData) {
  * the same Player twice, as a bad pairing.
  */
 export async function pairTeam(formData: FormData) {
-  const leagueId = formData.get("leagueId");
-  const firstPlayerId = formData.get("firstPlayerId");
-  const secondPlayerId = formData.get("secondPlayerId");
-  if (!isId(leagueId)) return;
-  if (!isId(firstPlayerId) || !isId(secondPlayerId) || firstPlayerId === secondPlayerId) {
-    redirect(`/manage/leagues/${leagueId}?error=pair`);
-  }
-
-  const api = await apiWithSession();
-  const { response } = await api.POST("/leagues/{leagueId}/teams", {
-    params: { path: { leagueId } },
-    body: { firstPlayerId, secondPlayerId },
+  const league = ids(formData, "leagueId");
+  if (!league) return;
+  const players = ids(formData, "firstPlayerId", "secondPlayerId");
+  const teams = teamNotices.at(leaguePage(league.leagueId));
+  const invalid = teams.on(400, "invalid");
+  if (!players || players.firstPlayerId === players.secondPlayerId) refuse(invalid);
+  // 404: the League went; the refreshed page shows it.
+  await write((api) => api.POST("/leagues/{leagueId}/teams", { params: { path: league }, body: players }), {
+    refused: [teams.on(409, "conflict"), invalid],
+    lostRace: [404],
   });
-  if (response.status === 409) {
-    redirect(`/manage/leagues/${leagueId}?error=conflict`);
-  }
-  if (response.status === 400) {
-    redirect(`/manage/leagues/${leagueId}?error=pair`);
-  }
-  if (!response.ok && response.status !== 404) {
-    throw new Error(`POST /leagues/${leagueId}/teams failed with ${response.status}`);
-  }
-  revalidatePath("/", "layout");
 }
 
 /** A Manager breaks up a doubles Team (#6): both Players stay in the League, unpaired. */
@@ -994,7 +864,7 @@ export async function unpairTeam(formData: FormData) {
   // 404: gone already (another Manager, another tab); the refreshed page shows it.
   await write((api) => api.DELETE("/leagues/{leagueId}/teams/{teamId}", { params: { path } }), {
     lostRace: [404],
-    refused: teamNotices.at(`/manage/leagues/${path.leagueId}`).on(409, "conflict"),
+    refused: teamNotices.at(leaguePage(path.leagueId)).on(409, "conflict"),
   });
 }
 
@@ -1005,54 +875,42 @@ export async function unpairTeam(formData: FormData) {
  * API refuses (`league-changed`) and the screen reloads with the new proposal.
  */
 export async function startLeague(formData: FormData) {
-  const leagueId = formData.get("leagueId");
-  if (!isId(leagueId)) return;
-  const ids = (field: string) => formData.getAll(field).filter(isId);
-
-  const api = await apiWithSession();
-  const { error, response } = await api.POST("/leagues/{leagueId}/start", {
-    params: { path: { leagueId } },
-    body: {
-      ladder: ids("ladder"),
-      divisions: formData.getAll("divisions").map(Number).filter(Number.isInteger),
-      leftOut: ids("leftOut"),
-      removed: ids("removed"),
+  const path = ids(formData, "leagueId");
+  if (!path) return;
+  const listed = (field: string) => formData.getAll(field).filter(isId);
+  const page = leaguePage(path.leagueId);
+  const start = startNotices.at(`${page}/start`);
+  await write(
+    (api) =>
+      api.POST("/leagues/{leagueId}/start", {
+        params: { path },
+        body: {
+          ladder: listed("ladder"),
+          divisions: formData.getAll("divisions").map(Number).filter(Number.isInteger),
+          leftOut: listed("leftOut"),
+          removed: listed("removed"),
+        },
+      }),
+    {
+      refused: [start.on(409, ["league-changed"]), start.on(400, "invalid")],
+      // Already started (another Manager, another tab): the League's page shows it, without "started".
+      lostRace: [404, 409],
+      land: leagueNotices.at(page).done("started"),
     },
-  });
-  if (error?.type === "league-changed") {
-    redirect(`/manage/leagues/${leagueId}/start?error=changed`);
-  }
-  if (response.status === 400) {
-    redirect(`/manage/leagues/${leagueId}/start?error=ladder`);
-  }
-  // Already started (another Manager, another tab): the League's page shows it.
-  if (!response.ok && response.status !== 409 && response.status !== 404) {
-    throw new Error(`POST /leagues/${leagueId}/start failed with ${response.status}`);
-  }
-  revalidatePath("/", "layout");
-  redirect(`/manage/leagues/${leagueId}${response.ok ? "?started=1" : ""}`);
+  );
 }
 
 /** A Manager renames a League (#153). Nothing else about it changes. */
 export async function renameLeague(formData: FormData) {
-  const leagueId = formData.get("leagueId");
+  const path = ids(formData, "leagueId");
   const name = formData.get("name");
-  if (!isId(leagueId)) return;
-  if (typeof name !== "string") {
-    redirect(`/manage/leagues/${leagueId}?error=name`);
-  }
-
-  const api = await apiWithSession();
-  const { response } = await api.PUT("/leagues/{leagueId}", { params: { path: { leagueId } }, body: { name } });
-  if (response.status === 400) {
-    redirect(`/manage/leagues/${leagueId}?error=name`);
-  }
-  if (!response.ok) {
-    throw new Error(`PUT /leagues/${leagueId} failed with ${response.status}`);
-  }
-  // Players' League lists and the Manage page show the name too.
-  revalidatePath("/", "layout");
-  redirect(`/manage/leagues/${leagueId}`);
+  if (!path) return;
+  const page = leaguePage(path.leagueId);
+  const refused = leagueNotices.at(page).on(400, "name");
+  if (typeof name !== "string") refuse(refused);
+  // Players' League lists and the Manage page show the name too: the whole app refreshes, and the page comes back
+  // without a refusal from before.
+  await write((api) => api.PUT("/leagues/{leagueId}", { params: { path }, body: { name } }), { refused, land: page });
 }
 
 /**
@@ -1060,21 +918,13 @@ export async function renameLeague(formData: FormData) {
  * still play. It changes at any time, even after the start.
  */
 export async function setSubstitutesAllowed(formData: FormData) {
-  const leagueId = formData.get("leagueId");
+  const path = ids(formData, "leagueId");
   const allowed = formData.get("allowed");
-  if (!isId(leagueId) || (allowed !== "true" && allowed !== "false")) return;
-
-  const api = await apiWithSession();
-  const { response } = await api.PUT("/leagues/{leagueId}/substitutes", {
-    params: { path: { leagueId } },
-    body: { allowed: allowed === "true" },
+  if (!path || (allowed !== "true" && allowed !== "false")) return;
+  // Its Games' Match screens offer a sub, or stop: the whole app refreshes.
+  await write((api) => api.PUT("/leagues/{leagueId}/substitutes", { params: { path }, body: { allowed: allowed === "true" } }), {
+    land: subsNotices.at(leaguePage(path.leagueId)).done(allowed === "true" ? "on" : "off"),
   });
-  if (!response.ok) {
-    throw new Error(`PUT /leagues/${leagueId}/substitutes failed with ${response.status}`);
-  }
-  // Its Games' Match screens offer a sub, or stop.
-  revalidatePath("/", "layout");
-  redirect(`/manage/leagues/${leagueId}?subs=${allowed === "true" ? "on" : "off"}`);
 }
 
 /** The score form's last refusal, by the API's field names ("playedOn", "sets", "sets[1]"…); "form" is the form's own. */
@@ -1233,7 +1083,7 @@ export async function closeStage(_previous: CloseStageState, formData: FormData)
     return { errors: { form: ["Some of the values weren't ones this form offers. Reload and try again."] } };
   }
 
-  const close = `/manage/leagues/${leagueId}/close`;
+  const close = `${leaguePage(leagueId)}/close`;
   // When things moved, the reloaded screen keeps the dates typed: they don't depend on what changed (#217 review).
   const dates = [date(start) && `start=${date(start)}`, date(end) && `end=${date(end)}`].filter(Boolean).join("&");
   return writeForm(
@@ -1250,45 +1100,31 @@ export async function closeStage(_previous: CloseStageState, formData: FormData)
       ],
       // Any other 409 (the League has ended) or a 404: the League's page shows how it stands, without "closed".
       lostRace: [404, 409],
-      land: stageNotices.at(`/manage/leagues/${leagueId}`).done("closed"),
+      land: stageNotices.at(leaguePage(leagueId)).done("closed"),
     },
   );
 }
-
-/** The move refusals the Manager's League page explains (#10), by the API's type. */
-const MOVE_REFUSALS = ["team-has-results", "division-too-small", "not-on-the-ladder", "team-withdrawn", "stage-closed"] as const;
 
 /**
  * A Manager moves a Team on the ladder to another Division mid-Stage (#10).
  * The League's page says what happened, or why it couldn't.
  */
 export async function moveTeam(formData: FormData) {
-  const leagueId = formData.get("leagueId");
-  const teamId = formData.get("teamId");
+  const league = ids(formData, "leagueId");
+  if (!league) return;
+  const page = leaguePage(league.leagueId);
+  const team = ids(formData, "teamId");
   const toDivision = Number(formData.get("toDivision"));
-  if (!isId(leagueId)) return;
-  if (!isId(teamId) || !Number.isInteger(toDivision) || toDivision < 1) {
-    redirect(`/manage/leagues/${leagueId}?moveRefused=invalid`);
-  }
-
-  const api = await apiWithSession();
-  const { error, response } = await api.POST("/leagues/{leagueId}/moves", {
-    params: { path: { leagueId } },
-    body: { teamId, toDivision },
+  const move = moveNotices.at(page);
+  const invalid = move.on(400, "invalid");
+  if (!team || !Number.isInteger(toDivision) || toDivision < 1) refuse(invalid);
+  await write((api) => api.POST("/leagues/{leagueId}/moves", { params: { path: league }, body: { teamId: team.teamId, toDivision } }), {
+    // A 409 by the API's type, or "changed" for one the card has no words for.
+    refused: [invalid, move.on(409, "changed")],
+    // The Team or the League went: the page shows how it stands, without "moved".
+    lostRace: [404],
+    land: moveNotices.at(`${page}?team=${team.teamId}`).done("moved"),
   });
-  if (response.status === 400) {
-    redirect(`/manage/leagues/${leagueId}?moveRefused=invalid`);
-  }
-  if (response.status === 409) {
-    const type = error && "type" in error && typeof error.type === "string" ? error.type : "";
-    const known = (MOVE_REFUSALS as readonly string[]).includes(type) ? type : "changed";
-    redirect(`/manage/leagues/${leagueId}?moveRefused=${known}`);
-  }
-  if (!response.ok && response.status !== 404) {
-    throw new Error(`POST /leagues/${leagueId}/moves failed with ${response.status}`);
-  }
-  revalidatePath("/", "layout");
-  redirect(`/manage/leagues/${leagueId}${response.ok ? `?moved=${teamId}` : ""}`);
 }
 
 /**
@@ -1298,36 +1134,36 @@ export async function moveTeam(formData: FormData) {
  * are in that Division. Back to where it was said: a Game, or the ladder.
  */
 export async function markTie(formData: FormData) {
-  const leagueId = formData.get("leagueId");
-  const playerId = formData.get("playerId");
-  const gameId = formData.get("gameId");
-  const teamId = formData.get("teamId");
+  const path = ids(formData, "leagueId", "playerId");
   const place = formData.get("place");
   const division = Number(formData.get("division"));
-  if (!isId(leagueId) || !isId(playerId) || (place !== "Up" && place !== "Down") || !Number.isInteger(division)) return;
+  if (!path || (place !== "Up" && place !== "Down") || !Number.isInteger(division)) return;
   const viewer = await getViewer();
-  if (!viewer.players.some((player) => player.id === playerId)) return;
-  const back = isId(gameId) ? `/games/${gameId}` : `/leagues/${leagueId}`;
-  if (!isId(teamId)) redirect(`${back}?tie=pick`);
+  if (!viewer.players.some(({ id }) => id === path.playerId)) return;
+  const game = ids(formData, "gameId");
+  const back = game ? `/games/${game.gameId}` : `/leagues/${path.leagueId}`;
+  const tie = tieNotices.at(back);
+  const team = ids(formData, "teamId");
+  if (!team) refuse(tie.on(400, "pick"));
 
-  const api = await apiWithSession();
-  const { response } = await api.PUT("/leagues/{leagueId}/tie-marks", {
-    params: { path: { leagueId } },
-    body: { playerId, division, place, teamId },
-  });
-  // 400: not one of those level there, or the one already going the other way.
-  if (response.status === 400) {
-    redirect(`${back}?tie=invalid`);
-  }
-  // A Score changed the tie, or the Stage closed, since the page loaded: it shows how things stand now.
-  if (response.status === 403 || response.status === 409) {
-    redirect(`${back}?tie=changed`);
-  }
-  if (!response.ok) {
-    throw new Error(`PUT /leagues/${leagueId}/tie-marks failed with ${response.status}`);
-  }
-  revalidatePath("/", "layout");
-  redirect(`${back}?tie=marked`);
+  await write(
+    (api) =>
+      api.PUT("/leagues/{leagueId}/tie-marks", {
+        params: { path: { leagueId: path.leagueId } },
+        body: { playerId: path.playerId, division, place, teamId: team.teamId },
+      }),
+    {
+      refused: [
+        // Not one of those level there, or the one already going the other way.
+        tie.on(400, "invalid"),
+        // A Score changed the tie, or the Stage closed, since the page loaded: it shows how things stand now.
+        tie.on(403, "changed"),
+        tie.on(409, "changed"),
+      ],
+      // The page shows the tie as marked, and no notice from before.
+      land: back,
+    },
+  );
 }
 
 /** A whole day as the API takes it: YYYY-MM-DD. */
@@ -1555,6 +1391,10 @@ const FORMATS = SOCIAL_FORMATS.map((option) => option.value);
 const SINGLES = SOCIAL_SINGLES.map((option) => option.value);
 const offered = <T extends string>(options: readonly T[], value: unknown): value is T => options.some((option) => option === value);
 const NOT_OFFERED: SocialFormState = { errors: { form: ["Some of the choices weren't ones this form offers. Reload and try again."] } };
+
+/** The ProblemDetails `type` of a refusal (ADR-0017), if it has one. */
+const problemType = (error: unknown) =>
+  error && typeof error === "object" && "type" in error && typeof error.type === "string" ? error.type : undefined;
 
 /** A whole number from a form field, or null when it's blank; NaN when it isn't one. */
 const wholeOrBlank = (value: FormDataEntryValue | null) =>
