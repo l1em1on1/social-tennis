@@ -15,6 +15,7 @@ import { WEEKDAYS, hhmm, isTime } from "@/lib/times";
 import { ids, refuse, write, writeForm, type Triage } from "@/lib/writes";
 import { welcomeNotices } from "@/app/(app)/notices";
 import { joinNotices } from "@/app/(app)/leagues/notices";
+import { clubNotices, removalNotices, roleNotices } from "@/app/(app)/admin/notices";
 import { closeNotices } from "@/app/(app)/manage/leagues/[leagueId]/close/notices";
 import {
   entryNotices,
@@ -419,96 +420,58 @@ export async function setNotifications(on: boolean): Promise<"saved" | "failed">
   return "saved";
 }
 
-/** An Admin creates a Club. */
+/** A Club's name refused, on the Admin page (#18): by the API, or before asking it when the form's values aren't ones it sends. */
+const clubNameRefused = clubNotices.at("/admin").on(400, "name");
+
+/**
+ * An Admin creates a Club. Pages that list Clubs show it: the whole app refreshes, and Admin comes back without a
+ * refusal from before.
+ */
 export async function createClub(formData: FormData) {
   const name = formData.get("name");
-  if (typeof name !== "string") {
-    redirect("/admin?error=name");
-  }
-
-  const api = await apiWithSession();
-  const { response } = await api.POST("/clubs", { body: { name } });
-  if (response.status === 400) {
-    redirect("/admin?error=name");
-  }
-  if (!response.ok) {
-    throw new Error(`POST /clubs failed with ${response.status}`);
-  }
-  revalidatePath("/", "layout");
-  redirect("/admin");
+  if (typeof name !== "string") refuse(clubNameRefused);
+  await write((api) => api.POST("/clubs", { body: { name } }), { refused: clubNameRefused, land: "/admin" });
 }
 
-/** An Admin renames a Club. */
+/** An Admin renames a Club. It lands as `createClub` does. */
 export async function renameClub(formData: FormData) {
-  const clubId = formData.get("clubId");
+  const path = ids(formData, "clubId");
   const name = formData.get("name");
-  if (!isId(clubId) || typeof name !== "string") {
-    redirect("/admin?error=name");
-  }
-
-  const api = await apiWithSession();
-  const { response } = await api.PUT("/clubs/{clubId}", { params: { path: { clubId } }, body: { name } });
-  if (response.status === 400) {
-    redirect("/admin?error=name");
-  }
-  if (!response.ok) {
-    throw new Error(`PUT /clubs/${clubId} failed with ${response.status}`);
-  }
-  revalidatePath("/", "layout");
-  redirect("/admin");
+  if (!path || typeof name !== "string") refuse(clubNameRefused);
+  await write((api) => api.PUT("/clubs/{clubId}", { params: { path }, body: { name } }), { refused: clubNameRefused, land: "/admin" });
 }
 
 /** An Admin makes a User a manager of a Club (#110). It takes effect on that User's next request. */
 export async function makeClubManager(formData: FormData) {
-  const userId = formData.get("userId");
-  const clubId = formData.get("clubId");
-  if (!isId(userId) || !isId(clubId)) return;
-
-  const api = await apiWithSession();
-  const { response } = await api.PUT("/clubs/{clubId}/managers/{userId}", { params: { path: { clubId, userId } } });
-  if (!response.ok) {
-    throw new Error(`Making a Club's manager failed with ${response.status}`);
-  }
-  revalidatePath("/", "layout");
+  const path = ids(formData, "clubId", "userId");
+  if (!path) return;
+  await write((api) => api.PUT("/clubs/{clubId}/managers/{userId}", { params: { path } }));
 }
 
 /** An Admin takes a User's role as manager of a Club (#110). */
 export async function removeClubManager(formData: FormData) {
-  const userId = formData.get("userId");
-  const clubId = formData.get("clubId");
-  if (!isId(userId) || !isId(clubId)) return;
-
-  const api = await apiWithSession();
-  const { response } = await api.DELETE("/clubs/{clubId}/managers/{userId}", { params: { path: { clubId, userId } } });
-  if (!response.ok) {
-    throw new Error(`Removing a Club's manager failed with ${response.status}`);
-  }
-  revalidatePath("/", "layout");
+  const path = ids(formData, "clubId", "userId");
+  if (!path) return;
+  await write((api) => api.DELETE("/clubs/{clubId}/managers/{userId}", { params: { path } }));
 }
 
 /** An Admin makes a User an Admin. It takes effect on that User's next request. */
 export async function grantAdmin(formData: FormData) {
-  const userId = formData.get("userId");
-  if (!isId(userId)) return;
-
-  const api = await apiWithSession();
-  const { response } = await api.PUT("/users/{userId}/roles/{role}", { params: { path: { userId, role: "Admin" } } });
-  if (!response.ok) {
-    throw new Error(`Granting Admin failed with ${response.status}`);
-  }
-  revalidatePath("/", "layout");
+  const path = ids(formData, "userId");
+  if (!path) return;
+  await write((api) => api.PUT("/users/{userId}/roles/{role}", { params: { path: { ...path, role: "Admin" } } }));
 }
 
-/** The search, Club and page of the Users list an Admin's form was on (#134, #245), to come back to with a refusal. */
-function adminView(formData: FormData): { search: string; club: string; offset: number } {
+/** The Admin page at the search, Club and page of the Users list a form was on (#134, #245), to come back to with a refusal. */
+function adminPage(formData: FormData): string {
   const search = formData.get("q");
   const club = formData.get("club");
   const offset = formData.get("offset");
-  return {
+  return adminHref({
     search: typeof search === "string" ? search.trim() : "",
     club: isId(club) ? club : "",
     offset: typeof offset === "string" ? Math.max(0, Number.parseInt(offset, 10) || 0) : 0,
-  };
+  });
 }
 
 /**
@@ -517,24 +480,11 @@ function adminView(formData: FormData): { search: string; club: string; offset: 
  * buttons, so a refusal means the list changed underneath it.
  */
 export async function revokeAdmin(formData: FormData) {
-  const userId = formData.get("userId");
-  if (!isId(userId)) return;
-
-  const api = await apiWithSession();
-  const { response } = await api.DELETE("/users/{userId}/roles/{role}", { params: { path: { userId, role: "Admin" } } });
-  if (response.status === 409) {
-    // Back to the search and page the Admin was on (#134), with the reason.
-    redirect(
-      adminHref({
-        ...adminView(formData),
-        error: "admin-kept",
-      }),
-    );
-  }
-  if (!response.ok) {
-    throw new Error(`Removing Admin failed with ${response.status}`);
-  }
-  revalidatePath("/", "layout");
+  const path = ids(formData, "userId");
+  if (!path) return;
+  await write((api) => api.DELETE("/users/{userId}/roles/{role}", { params: { path: { ...path, role: "Admin" } } }), {
+    refused: roleNotices.at(adminPage(formData)).on(409, "admin-kept"),
+  });
 }
 
 /**
@@ -544,24 +494,14 @@ export async function revokeAdmin(formData: FormData) {
  * offers none of those, so a refusal means the list changed underneath it.
  */
 export async function deleteUser(formData: FormData) {
-  const userId = formData.get("userId");
-  if (!isId(userId)) return;
-
-  const api = await apiWithSession();
-  const { response } = await api.DELETE("/users/{userId}", { params: { path: { userId } } });
-  if (response.status === 409) {
-    redirect(
-      adminHref({
-        ...adminView(formData),
-        error: "user-kept",
-      }),
-    );
-  }
-  // 404: another Admin deleted them first. The refreshed list shows that.
-  if (!response.ok && response.status !== 404) {
-    throw new Error(`Deleting a user failed with ${response.status}`);
-  }
-  revalidatePath("/", "layout");
+  const path = ids(formData, "userId");
+  if (!path) return;
+  await write((api) => api.DELETE("/users/{userId}", { params: { path } }), {
+    // The API's type, or the same words for any other 409.
+    refused: removalNotices.at(adminPage(formData)).on(409, "user-kept"),
+    // 404: another Admin deleted them first. The refreshed list shows that.
+    lostRace: [404],
+  });
 }
 
 /** The setup form's fields, as the API takes them. Null if a value isn't one the form offers. */
