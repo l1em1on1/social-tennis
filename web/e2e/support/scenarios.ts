@@ -8,7 +8,7 @@ import { signInThroughApi } from "./auth";
  * A League in a known state, asked for by name and arranged through the real API (#291, ADR-0014): a test clicks only
  * through the behaviour it asserts. Two states, each with a few knobs:
  *
- * - `unstartedLeague`: its Type, its Club Players, and who of them is in (unpaired, paired, or turned down).
+ * - `unstartedLeague`: its Type, its Club Players, and who of them is in or turned down.
  * - `startedLeague`: Division sizes, who was left out, Games already settled, and Teams withdrawn.
  *
  * Each is arranged as the League's own Manager, a manager of the suite's Club signed in through the API, so who created
@@ -96,8 +96,6 @@ interface Common {
 export interface Unstarted extends Common {
   /** How many of `players`, from the first, are in the League: all unless said. The rest are in the Club only. */
   in?: number;
-  /** A doubles League: how many Teams of two are paired, from the first Player in. */
-  paired?: number;
   /** How many of those not in asked to join, each by themselves, and were turned down. */
   rejected?: number;
 }
@@ -126,12 +124,11 @@ export interface Started extends Common {
 /** A League not yet started, with its Club Players, some or all of them in it. */
 export async function unstartedLeague(knobs: Unstarted): Promise<League> {
   const made = await arrange(knobs, "under way");
-  const { players, paired = 0, rejected = 0 } = knobs;
+  const { players, rejected = 0 } = knobs;
   const joining = knobs.in ?? players.length;
   if (joining + rejected > players.length) throw new Error("unstartedLeague: more Players in or turned down than `players` names");
 
   await addToLeague(made, made.players.slice(0, joining));
-  await pair(made, made.players.slice(0, paired * 2));
   for (const player of made.players.slice(joining, joining + rejected)) {
     const asked = { params: { path: { leagueId: made.id, playerId: player.playerId } } };
     await api((await player.session()).token).POST("/leagues/{leagueId}/join-requests", { ...asked, body: { playerId: player.playerId } });
