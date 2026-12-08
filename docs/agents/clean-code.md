@@ -121,8 +121,10 @@ The owner chose these exceptions on 2026-12-07 (#373). Anything not listed appli
    - the BFF's notice in the URL.
 
    A bug, a lost connection or a broken invariant still throws, with a message that names what failed: "PUT /clubs/<id>/join-link failed with 404".
-2. **Prettier's 140 columns** (ADR-0037) set the line length, and `dotnet format` sets the C# layout.
-3. **Endpoints are static classes named for their action** (ADR-0010, `docs/agents/api-endpoints.md`), such as `ArrangeGame`. The name is also the OpenAPI operation id. A handler's parameters are what ASP.NET Core binds and injects, so the argument limit doesn't apply to them. An interface earns its place with a second implementation or a test seam (`IEmailSender`, `INotificationChannel`).
+2. **Lines are up to 140 columns,** in the web and the API alike. Prettier enforces it for the web (ADR-0037); for C#, which `dotnet format` sets no width for, the review does.
+3. **Endpoints are static classes named for their action** (ADR-0010, `docs/agents/api-endpoints.md`), such as `ArrangeGame`. The name is also the OpenAPI operation id. The argument limit doesn't apply to two things:
+   - a handler's parameters, which are what ASP.NET Core binds and injects;
+   - a request or response contract's fields. A contract is a positional record, as `docs/agents/api-endpoints.md` prescribes. It's a data structure, and its fields aren't arguments.
 4. **One concept per test,** not one assert. Several asserts on one result are fine.
 5. **React components are named as nouns,** for what they show (`SubstitutesCard`), as React's convention has it.
 6. **One absent thing is a nullable type,** checked by the compiler: `T?` in C# (nullable references are on), `T | null` in TypeScript (`strict` is on). Two cases follow from that:

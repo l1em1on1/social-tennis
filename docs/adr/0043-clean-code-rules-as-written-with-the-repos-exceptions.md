@@ -13,11 +13,12 @@ A first draft adapted the rules to the code as it stood. Five review rounds narr
 - **`docs/agents/clean-code.md` holds the source's rules as written,** without the trailer of tool versions and model names, then "Where this repo differs". `CLAUDE.md` points to it.
 - **The exceptions,** each for a decision already made or an idiom of the language:
   - refusals are values (ADR-0017, ADR-0042);
-  - Prettier's 140 columns (ADR-0037);
-  - endpoints are static classes named for their action (ADR-0010);
+  - lines up to 140 columns in the web and the API alike: Prettier enforces it for the web (ADR-0037), and the review for C#;
+  - endpoints are static classes named for their action, and their handlers take what ASP.NET Core binds (ADR-0010);
+  - a contract record's fields aren't arguments (`docs/agents/api-endpoints.md`);
   - one concept per test;
   - React components are named as nouns;
-  - one absent thing is a nullable type, with request contracts' optional fields;
+  - one absent thing is a nullable type, with request contracts' optional fields. A collection is empty rather than null, unless null is a second state its doc comment names (a week's own `CourtIds`, a read that failed);
   - a boolean that's data is a value, not a flag;
   - Manager is the glossary's role (CONTEXT.md);
   - comments that give a reason stay.
