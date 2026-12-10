@@ -1,5 +1,11 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect, waitFor, within } from "storybook/test";
+import { revalidatePath } from "@storybook/nextjs-vite/cache.mock";
+import { getRouter, redirect } from "@storybook/nextjs-vite/navigation.mock";
+import { expect, mocked, waitFor, within } from "storybook/test";
+import { leagueNotices } from "@/app/(app)/manage/leagues/[leagueId]/notices";
+import { startNotices } from "@/app/(app)/manage/leagues/[leagueId]/start/notices";
+import { ErrorState } from "@/components/ui/states";
+import { apiCall, scriptApi } from "@/lib/api/__mocks__/scripted";
 import { LeagueStartForm } from "./league-start-form";
 
 const id = (n: number) => `00000000-0000-4000-8000-0000000000${String(n).padStart(2, "0")}`;
@@ -220,5 +226,102 @@ export const Foursomes: Story = {
     await userEvent.click(canvas.getByRole("button", { name: "Leave out Kit Moore" }));
     await expect(canvas.queryByRole("list", { name: "Not in a Division" })).toBeNull();
     await expect(confirm).toBeEnabled();
+  },
+};
+
+/*
+ * The real `startLeague` (#288, ADR-0042), with the API's reply scripted: four Teams in two Divisions of 2. Where it
+ * lands is the League's page, or the Start screen again, which are snapshotted from e2e, so these take no snapshot.
+ */
+const START = "POST /leagues/{leagueId}/start";
+const LEAGUE_PAGE = "/manage/leagues/00000000-0000-4000-8000-000000000001";
+const four = { competitors: singles(4), divisions: [2, 2] };
+const noSnapshot = { chromatic: { disableSnapshot: true } };
+
+/** Where the action landed, as that page reads the redirect's query: the League's page, or the Start screen. */
+function Landed() {
+  const landed = mocked(getRouter().push).mock.lastCall?.[0];
+  if (typeof landed !== "string") return null;
+  const query = Object.fromEntries(new URL(landed, "http://localhost").searchParams);
+  const refused = startNotices.read(query);
+  const started = leagueNotices.read(query);
+  return (
+    <div role="region" aria-label="Where it landed">
+      {refused && <ErrorState {...refused.words} />}
+      {started?.code === "started" && <p>{started.words({ name: "Winter Ladder", endDate: "2026-12-31" })}</p>}
+    </div>
+  );
+}
+
+const landing: Story["render"] = (args) => (
+  <div className="flex flex-col gap-4">
+    <Landed />
+    <LeagueStartForm {...args} />
+  </div>
+);
+
+/** Started: the whole app refreshes, then the League's page says so, with the first Stage's deadline. */
+export const Started: Story = {
+  args: four,
+  parameters: noSnapshot,
+  render: landing,
+  beforeEach: () => scriptApi({ [START]: { status: 204 } }),
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Confirm and start" }));
+    await expect(await canvas.findByRole("region", { name: "Where it landed" })).toHaveTextContent(
+      /^All set! Winter Ladder has started\. Each Division's games are to be played by 31 Dec 2026\.$/,
+    );
+    await expect(redirect).toHaveBeenCalledWith(`${LEAGUE_PAGE}?notice=league.started`);
+    await expect(apiCall).toHaveBeenCalledWith("POST", "/leagues/{leagueId}/start", {
+      params: { path: { leagueId: "00000000-0000-4000-8000-000000000001" } },
+      body: { ladder: [id(1), id(2), id(3), id(4)], divisions: [2, 2], leftOut: [], removed: [] },
+    });
+    await expect(revalidatePath).toHaveBeenCalledWith("/", "layout");
+  },
+};
+
+/** Started already (another Manager, another tab): the whole app refreshes, and the League's page says nothing. */
+export const StartedAlready: Story = {
+  args: four,
+  parameters: noSnapshot,
+  render: landing,
+  beforeEach: () => scriptApi({ [START]: { status: 409, body: { type: "already-started" } } }),
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Confirm and start" }));
+    await expect(await canvas.findByRole("region", { name: "Where it landed" })).toBeEmptyDOMElement();
+    await expect(redirect).toHaveBeenCalledWith(LEAGUE_PAGE);
+    await expect(revalidatePath).toHaveBeenCalledWith("/", "layout");
+  },
+};
+
+/** Someone was added, paired or removed meanwhile: the Start screen again, unrefreshed, with the new proposal. */
+export const LeagueChanged: Story = {
+  args: four,
+  parameters: noSnapshot,
+  render: landing,
+  beforeEach: () => scriptApi({ [START]: { status: 409, body: { type: "league-changed" } } }),
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Confirm and start" }));
+    await expect(await canvas.findByRole("alert")).toHaveTextContent(
+      /^The league didn't startThings moved while you were looking: someone was added, paired or removed, so nothing started\./,
+    );
+    await expect(redirect).toHaveBeenCalledWith(`${LEAGUE_PAGE}/start?notice=start.league-changed`);
+    await expect(revalidatePath).not.toHaveBeenCalled();
+  },
+};
+
+/** The API refused the ladder (in Foursomes, a Division that isn't 4): the Start screen says what it takes. */
+export const LadderRefused: Story = {
+  args: four,
+  parameters: noSnapshot,
+  render: landing,
+  beforeEach: () => scriptApi({ [START]: { status: 400, body: { errors: { divisions: ["A Foursomes Division is always 4 Players."] } } } }),
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Confirm and start" }));
+    await expect(await canvas.findByRole("alert")).toHaveTextContent(
+      /^That ladder didn't workPut at least two on the ladder, each once\.$/,
+    );
+    await expect(redirect).toHaveBeenCalledWith(`${LEAGUE_PAGE}/start?notice=start.invalid`);
+    await expect(revalidatePath).not.toHaveBeenCalled();
   },
 };

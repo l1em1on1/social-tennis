@@ -8,6 +8,7 @@ import { isId } from "@/lib/ids";
 import { typeLabel } from "@/lib/league";
 import { getViewer } from "@/lib/viewer";
 import { PageColumn } from "@/components/shell/page-column";
+import { startNotices } from "./notices";
 
 export const metadata: Metadata = { title: "Start the league" };
 
@@ -25,7 +26,9 @@ const CANT_START: Record<string, string> = {
  * is Divisions of exactly 4 Players: it starts once the count fits.
  */
 export default async function StartLeaguePage({ params, searchParams }: PageProps<"/manage/leagues/[leagueId]/start">) {
-  const [viewer, api, { leagueId }, { error }] = await Promise.all([getViewer(), apiWithSession(), params, searchParams]);
+  const [viewer, api, { leagueId }, query] = await Promise.all([getViewer(), apiWithSession(), params, searchParams]);
+  // Why the start was refused, if it was (#288).
+  const notice = startNotices.read(query);
   if (!viewer.manages || !isId(leagueId)) {
     notFound();
   }
@@ -79,13 +82,7 @@ export default async function StartLeaguePage({ params, searchParams }: PageProp
           ? ", in Divisions of 4. Move anyone up or down, or leave them out, then confirm."
           : `, in Divisions of about ${String(divisionSize)}. Move anyone up or down, leave them out, or change where the Divisions split, then confirm.`}
       </p>
-      {error === "changed" && (
-        <ErrorState
-          title="The league didn't start"
-          description="Things moved while you were looking: someone was added, paired or removed, so nothing started. Here's the ladder as it is now."
-        />
-      )}
-      {error === "ladder" && <ErrorState title="That ladder didn't work" description="Put at least two on the ladder, each once." />}
+      {notice && <ErrorState {...notice.words} />}
       {competitors.length < 2 ? (
         <ErrorState
           // In doubles the ladder is Teams: with players to pair, it's teams that are missing (#306 review).

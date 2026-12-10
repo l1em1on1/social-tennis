@@ -405,8 +405,8 @@ test("a named partner sees the request wherever they are, and the Manager is tol
   await page.getByRole("button", { name: `Take back the request to join ${league}` }).click();
   await expect(halsCard.getByRole("button", { name: `Ask to join ${league}` })).toBeVisible();
 
-  // A made-up error code shows nothing, rather than breaking the page.
-  await page.goto("/leagues?error=toString");
+  // A made-up notice code shows nothing, rather than breaking the page.
+  await page.goto("/leagues?notice=join.toString");
   await expect.soft(page.getByRole("heading", { name: "Leagues", level: 1 })).toBeVisible();
 });
 
