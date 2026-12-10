@@ -224,7 +224,7 @@ test.describe("a member, with a child on the same login", () => {
 
   test("a Game whose new Date was refused, as a Player in it", async ({ page }, testInfo) => {
     // Where arranging sends a Date that isn't a day, or one the API refuses (#9).
-    await as(page, testInfo, FIXTURE_MEMBER, `/games/${FIXTURE_RUNNING_GAME_IDS.chrisAlex}?refused=arrange-invalid`);
+    await as(page, testInfo, FIXTURE_MEMBER, `/games/${FIXTURE_RUNNING_GAME_IDS.chrisAlex}?notice=arrange.invalid`);
     await expect(page.getByRole("status").filter({ hasText: "Pick a day from the Stage's start to the league's end" })).toBeVisible();
   });
 

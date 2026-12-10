@@ -19,22 +19,9 @@ import { isId } from "@/lib/ids";
 import { describeManagers, describeScoreFormat, formatDate } from "@/lib/league";
 import { getViewer } from "@/lib/viewer";
 import { PageColumn } from "@/components/shell/page-column";
+import { GameNotice } from "./notices";
 
 export const metadata: Metadata = { title: "Match" };
-
-/** What saving said, for the Match screen it lands on. */
-const SAVED: Record<string, string> = {
-  enter: "Got it! The score's in, and everyone in the league can see it.",
-  correct: "Got it! The score's corrected, and its history keeps every change.",
-  override: "Got it! Your override's in, and the score's history keeps every change.",
-  record: "Got it! The score's in. The players in the game can still correct it while the Stage is open.",
-  void: "Done! It's marked not played, so it doesn't count for either side.",
-  unvoid: "Done! It's back on, so it can be played and scored.",
-  arranged: "All set! Everyone in the game can see when it's on.",
-  unarranged: "Done! There's no agreed date now. Any of you can set one.",
-  "sub-named": "All set! The sub plays this game now: they arrange it and enter its score.",
-  "sub-removed": "Done! The sub's out, and the regular player is back in for this game.",
-};
 
 /**
  * One League Game (#38, wireframe P3): both Sides, its Score set by set once
@@ -50,7 +37,6 @@ const SAVED: Record<string, string> = {
  */
 export default async function MatchPage({ params, searchParams }: PageProps<"/games/[gameId]">) {
   const [viewer, api, { gameId }, query] = await Promise.all([getViewer(), apiWithSession(), params, searchParams]);
-  const { saved, refused } = query;
   // Why saying who goes didn't save, if it didn't (#288).
   const tieNotice = tieNotices.read(query);
   if (!isId(gameId)) {
@@ -85,30 +71,6 @@ export default async function MatchPage({ params, searchParams }: PageProps<"/ga
     .filter((names) => names !== "");
   const leaving = !score && !game.notPlayed && game.sides.some((side) => side.withdrawn);
   const stageName = `Stage ${stage.number}`;
-  const refusals: Record<string, string> = {
-    "already-scored": "Someone got there first: here's the score they entered.",
-    "not-in-game": "Only the players in this game can enter its score.",
-    "stage-closed": `${stageName} has closed, so its players can't change this game's score any more.`,
-    "not-scored": "This game has no score to change yet.",
-    "not-played": "A manager has marked this game as not played, so there's no score to enter.",
-    "arrange-invalid": "That didn't save. Pick a day from the Stage's start to the league's end, and check the court note isn't too long.",
-    "arrange-time": "That didn't save. Add a start time to go with the date.",
-    "arrange-stage-closed": `That didn't save. ${stageName} has closed, so there's nothing to arrange now.`,
-    "arrange-not-in-game": "That didn't save. Only the players in this game can arrange it.",
-    "arrange-not-played": "That didn't save. A manager has marked this game as not played.",
-    "arrange-already-scored": "That didn't save. This game has a score now, so it's been played.",
-    "sub-who": "That didn't save. Pick who can't play, then save again.",
-    "sub-pick": "That didn't save. Pick who's playing from the list, then save again.",
-    "sub-not-member": "That didn't save. They're not a member of the club any more. Pick someone else.",
-    "sub-already-in-game": "That didn't save. They're already playing in this game. Pick someone else.",
-    "sub-substitutes-off": "That didn't save. The league's manager has turned subs off.",
-    "sub-team-withdrawn": "That didn't save. That team has left the league, so its games aren't played.",
-    "sub-already-scored": "That didn't save. This game has a score now, so who played it is settled.",
-    "sub-stage-closed": `That didn't save. ${stageName} has closed.`,
-    "sub-not-played": "That didn't save. A manager has marked this game as not played.",
-    "sub-not-on-side": "That didn't save. Only a player on that side, or the league's manager, can pick their sub.",
-  };
-  const savedMessage = typeof saved === "string" ? SAVED[saved] : undefined;
 
   // Foursomes (#14 part 3): the ties this Game's Division leaves its Players to settle, asked here as the score lands.
   const ladder =
@@ -119,7 +81,6 @@ export default async function MatchPage({ params, searchParams }: PageProps<"/ga
   const divisionNames = Object.fromEntries(
     (division?.competitors ?? []).map((competitor) => [competitor.teamId, competitor.players.map((player) => player.name).join(" & ")]),
   );
-  const refusal = typeof refused === "string" ? refusals[refused] : undefined;
 
   // Subs (#11). Each Side's regulars: who plays there and isn't standing in, and whoever a sub plays for.
   const regulars = game.sides.flatMap((side) => [
@@ -188,16 +149,7 @@ export default async function MatchPage({ params, searchParams }: PageProps<"/ga
         )}
       </div>
 
-      {savedMessage && (
-        <p role="status" className="rounded-md border border-success bg-success-muted px-4 py-3 text-sm">
-          {savedMessage}
-        </p>
-      )}
-      {refusal && (
-        <p role="status" className="rounded-md border border-border bg-surface-muted px-4 py-3 text-sm">
-          {refusal}
-        </p>
-      )}
+      <GameNotice query={query} stage={stageName} />
       {tieNotice && <ErrorState {...tieNotice.words} />}
       {acting &&
         division?.playersTies.map((playersTie) => (

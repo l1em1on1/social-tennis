@@ -7,6 +7,7 @@ import { ErrorState } from "@/components/ui/states";
 import { apiWithSession } from "@/lib/api/server";
 import { isId } from "@/lib/ids";
 import { getViewer } from "@/lib/viewer";
+import { weekNotices } from "./notices";
 
 export const metadata: Metadata = { title: "Your usual week" };
 
@@ -17,12 +18,14 @@ export const metadata: Metadata = { title: "Your usual week" };
  * a League id, is where "Back" goes when the Player came from its days.
  */
 export default async function DefaultTimesPage({ params, searchParams }: PageProps<"/profiles/[playerId]/default-times">) {
-  const [viewer, api, { playerId }, { saved, league }] = await Promise.all([getViewer(), apiWithSession(), params, searchParams]);
+  const [viewer, api, { playerId }, query] = await Promise.all([getViewer(), apiWithSession(), params, searchParams]);
   const player = viewer.players.find((p) => p.id === playerId);
   if (!isId(playerId) || !player) {
     notFound();
   }
+  const { league } = query;
   const leagueId = typeof league === "string" && isId(league) ? league : undefined;
+  const notice = weekNotices.read(query);
 
   const { data, response } = await api.GET("/players/{playerId}/default-times", { params: { path: { playerId } } });
   if (response.status === 404) {
@@ -42,14 +45,12 @@ export default async function DefaultTimesPage({ params, searchParams }: PagePro
         When can you usually play? Set your times for each day and we&apos;ll use them whenever you pick days in a league. You can always
         change a single day.
       </p>
-      {saved === "1" && (
+      {notice?.kind === "done" && (
         <p role="status" className="rounded-md border border-success bg-success-muted px-4 py-3 text-sm">
-          All set! Days you&apos;ve picked will use these times, except any you changed.
+          {notice.words}
         </p>
       )}
-      {saved === "invalid" && (
-        <ErrorState title="That didn't save" description="One of your times is missing or ends before it starts. Fix it and try again." />
-      )}
+      {notice?.kind === "refused" && <ErrorState {...notice.words} />}
       <DefaultTimesForm
         key={data.days.map((day) => `${day.weekday}|${day.from}|${day.to}`).join(",")}
         playerId={playerId}

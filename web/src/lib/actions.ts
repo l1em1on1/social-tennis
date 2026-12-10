@@ -14,6 +14,9 @@ import { COURT_NUMBERS, COURT_SURFACES, SOCIAL_FORMATS, SOCIAL_SINGLES, isWeekDa
 import { WEEKDAYS, hhmm, isTime } from "@/lib/times";
 import { ids, refuse, write, writeForm, type Triage } from "@/lib/writes";
 import { welcomeNotices } from "@/app/(app)/notices";
+import { arrangementNotices, scoreNotices, subNotices } from "@/app/(app)/games/[gameId]/notices";
+import { scoreFormNotices } from "@/app/(app)/games/[gameId]/score/notices";
+import { availabilityNotices } from "@/app/(app)/leagues/[leagueId]/availability/notices";
 import { joinNotices } from "@/app/(app)/leagues/notices";
 import { clubNotices, removalNotices, roleNotices } from "@/app/(app)/admin/notices";
 import { closeNotices } from "@/app/(app)/manage/leagues/[leagueId]/close/notices";
@@ -29,6 +32,7 @@ import {
 } from "@/app/(app)/manage/leagues/[leagueId]/notices";
 import { startNotices } from "@/app/(app)/manage/leagues/[leagueId]/start/notices";
 import { addNotices, courtNotices, levelNotices } from "@/app/(app)/manage/notices";
+import { weekNotices } from "@/app/(app)/profiles/[playerId]/default-times/notices";
 import { playerNotices } from "@/app/(app)/profiles/notices";
 import { partnerNotices } from "@/components/partner-messages";
 import { tieNotices } from "@/components/tie-mark-notices";
@@ -877,14 +881,6 @@ function wholeNumber(value: FormDataEntryValue | null | undefined, digits = 3): 
   return typeof value === "string" && new RegExp(`^\\d{1,${digits}}$`).test(value) ? Number(value) : null;
 }
 
-/** Where the Match screen explains a refusal it was sent back with (#38). */
-const SCORE_REFUSALS: Record<string, string> = {
-  "already-scored": "already-scored",
-  "stage-closed": "stage-closed",
-  "not-scored": "not-scored",
-  "not-played": "not-played",
-};
-
 /**
  * A Score from the score form (#38): entered by a Player who played the Game,
  * corrected by one while the Stage is open, overridden by a Manager, or
@@ -933,32 +929,29 @@ export async function submitScore(_previous: SubmitScoreState, formData: FormDat
     })),
     retirementWinner: winner === null ? null : Number(winner),
   };
-  const api = await apiWithSession();
   const path = { params: { path: { gameId } } };
-  const { error, response } =
-    mode === "enter"
-      ? await api.POST("/games/{gameId}/score", { ...path, body: { ...entry, playerId: playerId as string } })
-      : mode === "correct"
-        ? await api.PUT("/games/{gameId}/score", { ...path, body: { ...entry, playerId: playerId as string, version: version! } })
-        : mode === "override"
-          ? await api.PUT("/games/{gameId}/score/override", { ...path, body: { ...entry, version: version! } })
-          : await api.POST("/games/{gameId}/score/record", { ...path, body: entry });
-  if (response.status === 400 && error && "errors" in error) {
-    return { errors: (error.errors ?? {}) as Record<string, string[]> };
-  }
-  const refusal = error && "type" in error && typeof error.type === "string" ? error.type : null;
-  if (refusal === "score-changed") {
-    redirect(`/games/${gameId}/score?changed=1`);
-  }
-  if (response.status === 403 || response.status === 409) {
-    redirect(`/games/${gameId}?refused=${(refusal && SCORE_REFUSALS[refusal]) ?? "not-in-game"}`);
-  }
-  if (!response.ok && response.status !== 404) {
-    throw new Error(`Saving the score of game ${gameId} failed with ${response.status}`);
-  }
-  // The ladder, the Leagues list and the Match screen all show it.
-  revalidatePath("/", "layout");
-  redirect(`/games/${gameId}${response.ok ? `?saved=${mode}` : ""}`);
+  const score = scoreNotices.at(`/games/${gameId}`);
+  return writeForm(
+    async (api) =>
+      mode === "enter"
+        ? api.POST("/games/{gameId}/score", { ...path, body: { ...entry, playerId: playerId as string } })
+        : mode === "correct"
+          ? api.PUT("/games/{gameId}/score", { ...path, body: { ...entry, playerId: playerId as string, version: version! } })
+          : mode === "override"
+            ? api.PUT("/games/{gameId}/score/override", { ...path, body: { ...entry, version: version! } })
+            : api.POST("/games/{gameId}/score/record", { ...path, body: entry }),
+    {
+      refused: [
+        scoreFormNotices.at(`/games/${gameId}/score`).on(409, ["score-changed"]),
+        score.on(403, "not-in-game"),
+        score.on(409, "not-in-game"),
+      ],
+      // The Game went: the Match screen says it isn't there.
+      lostRace: [404],
+      // The ladder, the Leagues list and the Match screen all show it.
+      land: score.done(mode),
+    },
+  );
 }
 
 /**
@@ -967,23 +960,14 @@ export async function submitScore(_previous: SubmitScoreState, formData: FormDat
  * comes back as the refusal it is.
  */
 async function setPlayed(formData: FormData, played: boolean) {
-  const gameId = formData.get("gameId");
-  if (!isId(gameId)) return;
-
-  const api = await apiWithSession();
-  const path = { params: { path: { gameId } } };
-  const { error, response } = played
-    ? await api.DELETE("/games/{gameId}/not-played", path)
-    : await api.PUT("/games/{gameId}/not-played", path);
-  const refusal = error && "type" in error && typeof error.type === "string" ? SCORE_REFUSALS[error.type] : undefined;
-  if (response.status === 409) {
-    redirect(`/games/${gameId}?refused=${refusal ?? "stage-closed"}`);
-  }
-  if (!response.ok && response.status !== 404) {
-    throw new Error(`Marking game ${gameId} ${played ? "played" : "not played"} failed with ${response.status}`);
-  }
-  revalidatePath("/", "layout");
-  redirect(`/games/${gameId}${response.ok ? `?saved=${played ? "unvoid" : "void"}` : ""}`);
+  const path = ids(formData, "gameId");
+  if (!path) return;
+  const score = scoreNotices.at(`/games/${path.gameId}`);
+  await write(
+    (api) =>
+      played ? api.DELETE("/games/{gameId}/not-played", { params: { path } }) : api.PUT("/games/{gameId}/not-played", { params: { path } }),
+    { refused: score.on(409, "stage-closed"), lostRace: [404], land: score.done(played ? "unvoid" : "void") },
+  );
 }
 
 export async function voidGame(formData: FormData) {
@@ -1127,11 +1111,11 @@ function windowOf(formData: FormData, name: string): { from: string; to: string 
  * window without both times, or ending before it starts, saves nothing.
  */
 export async function saveAvailability(formData: FormData) {
-  const leagueId = formData.get("leagueId");
-  const playerId = formData.get("playerId");
-  if (!isId(leagueId) || !isId(playerId)) return;
+  const path = ids(formData, "leagueId", "playerId");
+  if (!path) return;
   const viewer = await getViewer();
-  if (!viewer.players.some((player) => player.id === playerId)) return;
+  if (!viewer.players.some((player) => player.id === path.playerId)) return;
+  const availability = availabilityNotices.at(`/leagues/${path.leagueId}/availability`);
 
   const days = [...new Set(formData.getAll("dates").filter(isDay))].map((date) => {
     const times = formData.get(`times-${date}`);
@@ -1141,24 +1125,20 @@ export async function saveAvailability(formData: FormData) {
     }
     return { date, times: times === "AnyTime" ? ("AnyTime" as const) : ("Default" as const), from: null, to: null };
   });
-  if (days.includes("invalid")) {
-    redirect(`/leagues/${leagueId}/availability?saved=invalid`);
-  }
+  if (days.includes("invalid")) refuse(availability.on(400, "invalid"));
 
-  const api = await apiWithSession();
-  const { response } = await api.PUT("/leagues/{leagueId}/players/{playerId}/availability", {
-    params: { path: { leagueId, playerId } },
-    body: { days: days.flatMap((day) => (day === "invalid" ? [] : [day])) },
-  });
-  // 400: a day the Stage no longer takes; 404/409: the Stage closed meanwhile. The page shows how things stand.
-  if (response.status === 400 || response.status === 404 || response.status === 409) {
-    redirect(`/leagues/${leagueId}/availability?saved=refused`);
-  }
-  if (!response.ok) {
-    throw new Error(`PUT /leagues/${leagueId}/players/${playerId}/availability failed with ${response.status}`);
-  }
-  revalidatePath("/", "layout");
-  redirect(`/leagues/${leagueId}/availability?saved=1`);
+  await write(
+    (api) =>
+      api.PUT("/leagues/{leagueId}/players/{playerId}/availability", {
+        params: { path },
+        body: { days: days.flatMap((day) => (day === "invalid" ? [] : [day])) },
+      }),
+    {
+      // 400: a day the Stage no longer takes; 404/409: the Stage closed meanwhile. The page shows how things stand.
+      refused: [availability.on(400, "changed"), availability.on(404, "changed"), availability.on(409, "changed")],
+      land: availability.done("saved"),
+    },
+  );
 }
 
 /**
@@ -1169,32 +1149,28 @@ export async function saveAvailability(formData: FormData) {
  * League the Player came from, if any.
  */
 export async function saveDefaultTimes(formData: FormData) {
-  const playerId = formData.get("playerId");
-  const leagueId = formData.get("leagueId");
-  if (!isId(playerId)) return;
+  const path = ids(formData, "playerId");
+  if (!path) return;
   const viewer = await getViewer();
-  if (!viewer.players.some((player) => player.id === playerId)) return;
-  const back = `/profiles/${playerId}/default-times${isId(leagueId) ? `?league=${leagueId}&` : "?"}`;
+  if (!viewer.players.some((player) => player.id === path.playerId)) return;
+  const league = ids(formData, "leagueId");
+  const week = weekNotices.at(`/profiles/${path.playerId}/default-times${league ? `?league=${league.leagueId}` : ""}`);
 
   const days = WEEKDAYS.flatMap((weekday) => {
     if (formData.get(`default-${weekday}`) !== "Window") return [];
     const window = windowOf(formData, `default-${weekday}`);
     return [window === "invalid" ? ("invalid" as const) : { weekday, ...window }];
   });
-  if (days.includes("invalid")) {
-    redirect(`${back}saved=invalid`);
-  }
+  if (days.includes("invalid")) refuse(week.on(400, "invalid"));
 
-  const api = await apiWithSession();
-  const { response } = await api.PUT("/players/{playerId}/default-times", {
-    params: { path: { playerId } },
-    body: { days: days.flatMap((day) => (day === "invalid" ? [] : [day])) },
-  });
-  if (!response.ok) {
-    throw new Error(`PUT /players/${playerId}/default-times failed with ${response.status}`);
-  }
-  revalidatePath("/", "layout");
-  redirect(`${back}saved=1`);
+  await write(
+    (api) =>
+      api.PUT("/players/{playerId}/default-times", {
+        params: { path },
+        body: { days: days.flatMap((day) => (day === "invalid" ? [] : [day])) },
+      }),
+    { land: week.done("saved") },
+  );
 }
 
 /**
@@ -1203,46 +1179,39 @@ export async function saveDefaultTimes(formData: FormData) {
  * time. The last change stands. Back to the Game, which says how it went.
  */
 export async function arrangeGame(formData: FormData) {
-  const gameId = formData.get("gameId");
-  const playerId = formData.get("playerId");
+  const ours = ids(formData, "gameId", "playerId");
   const date = formData.get("date");
   const startTime = formData.get("startTime");
   const court = formData.get("court");
-  if (!isId(gameId) || !isId(playerId)) return;
+  if (!ours) return;
+  const { gameId, playerId } = ours;
   const viewer = await getViewer();
   if (!viewer.players.some((player) => player.id === playerId)) return;
+  const arrangement = arrangementNotices.at(`/games/${gameId}`);
+  const invalid = arrangement.on(400, "invalid");
   // Only an empty field clears the Date: anything else that isn't a day is refused, not taken as "none".
-  if (typeof date === "string" && date.trim() !== "" && !isDay(date)) {
-    redirect(`/games/${gameId}?refused=arrange-invalid`);
-  }
-  if (isDay(date) && !isTime(startTime)) {
-    redirect(`/games/${gameId}?refused=arrange-time`);
-  }
+  if (typeof date === "string" && date.trim() !== "" && !isDay(date)) refuse(invalid);
+  if (isDay(date) && !isTime(startTime)) refuse(arrangement.on(400, "time"));
 
-  const api = await apiWithSession();
-  const { error, response } = await api.PUT("/games/{gameId}/date", {
-    params: { path: { gameId } },
-    body: {
-      playerId,
-      date: isDay(date) ? date : null,
-      startTime: isDay(date) && isTime(startTime) ? hhmm(startTime) : null,
-      court: typeof court === "string" && court.trim() ? court : null,
+  await write(
+    (api) =>
+      api.PUT("/games/{gameId}/date", {
+        params: { path: { gameId } },
+        body: {
+          playerId,
+          date: isDay(date) ? date : null,
+          startTime: isDay(date) && isTime(startTime) ? hhmm(startTime) : null,
+          court: typeof court === "string" && court.trim() ? court : null,
+        },
+      }),
+    {
+      refused: [invalid, arrangement.on(403, "not-in-game"), arrangement.on(409, "not-in-game")],
+      // The Game went: the Match screen says it isn't there.
+      lostRace: [404],
+      // Clearing the date has its own message: nothing is agreed then (#318 review).
+      land: arrangement.done(isDay(date) ? "arranged" : "unarranged"),
     },
-  });
-  if (response.status === 400) {
-    redirect(`/games/${gameId}?refused=arrange-invalid`);
-  }
-  if (response.status === 403 || response.status === 409) {
-    const type = error && "type" in error && typeof error.type === "string" ? error.type : "not-in-game";
-    // Its own wording on the Game: the Score's refusals with the same types talk about scores.
-    redirect(`/games/${gameId}?refused=arrange-${encodeURIComponent(type)}`);
-  }
-  if (!response.ok && response.status !== 404) {
-    throw new Error(`PUT /games/${gameId}/date failed with ${response.status}`);
-  }
-  revalidatePath("/", "layout");
-  // Clearing the date has its own message: nothing is agreed then (#318 review).
-  redirect(`/games/${gameId}${response.ok ? `?saved=${isDay(date) ? "arranged" : "unarranged"}` : ""}`);
+  );
 }
 
 /** The Acting Player a sub form acts as (#11): one this login holds, or none when the League's manager acts. */
@@ -1254,71 +1223,51 @@ async function subActor(formData: FormData): Promise<string | null | undefined> 
   return viewer.players.some((player) => player.id === playerId) ? playerId : undefined;
 }
 
-/** Back to the Match screen with what the API refused, under its own `sub-` wording there. */
-function refusedSub(gameId: string, error: unknown): never {
-  const type = error && typeof error === "object" && "type" in error && typeof error.type === "string" ? error.type : "not-on-side";
-  redirect(`/games/${gameId}?refused=sub-${encodeURIComponent(type)}`);
-}
-
 /**
  * A sub plays one Game for a regular Player who can't make it (#11): named,
  * or changed, by a Player on that Side or by the League's manager. It stands
  * at once. A refusal goes back to the Match screen, which says why.
  */
 export async function nameSubstitute(formData: FormData) {
-  const gameId = formData.get("gameId");
-  const replacedPlayerId = formData.get("replacedPlayerId");
-  const substituteId = formData.get("substituteId");
-  if (!isId(gameId)) return;
+  const game = ids(formData, "gameId");
+  if (!game) return;
   const playerId = await subActor(formData);
   if (playerId === undefined) return;
-  if (!isId(replacedPlayerId)) {
-    redirect(`/games/${gameId}?refused=sub-who`);
-  }
-  if (!isId(substituteId)) {
-    redirect(`/games/${gameId}?refused=sub-pick`);
-  }
+  const sub = subNotices.at(`/games/${game.gameId}`);
+  const replaced = ids(formData, "replacedPlayerId");
+  if (!replaced) refuse(sub.on(400, "who"));
+  const substitute = ids(formData, "substituteId");
+  if (!substitute) refuse(sub.on(400, "pick"));
 
-  const api = await apiWithSession();
-  const { error, response } = await api.PUT("/games/{gameId}/substitutes/{replacedPlayerId}", {
-    params: { path: { gameId, replacedPlayerId } },
-    body: { playerId, substituteId },
-  });
-  // 400: not an active member of the Club, by the time it reached the API.
-  if (response.status === 400) {
-    redirect(`/games/${gameId}?refused=sub-not-member`);
-  }
-  if (response.status === 403 || response.status === 409) {
-    refusedSub(gameId, error);
-  }
-  if (!response.ok && response.status !== 404) {
-    throw new Error(`PUT /games/${gameId}/substitutes failed with ${response.status}`);
-  }
-  // Home's games, and the sub's own Home, change too.
-  revalidatePath("/", "layout");
-  redirect(`/games/${gameId}${response.ok ? "?saved=sub-named" : ""}`);
+  await write(
+    (api) =>
+      api.PUT("/games/{gameId}/substitutes/{replacedPlayerId}", {
+        params: { path: { ...game, ...replaced } },
+        body: { playerId, ...substitute },
+      }),
+    {
+      // 400: not an active member of the Club, by the time it reached the API.
+      refused: [sub.on(400, "not-member"), sub.on(403, "not-on-side"), sub.on(409, "not-on-side")],
+      // The Game went: the Match screen says it isn't there.
+      lostRace: [404],
+      // Home's games, and the sub's own Home, change too.
+      land: sub.done("named"),
+    },
+  );
 }
 
 /** The regular Player plays their Game again (#11): their sub is taken out, even with subs turned off. */
 export async function removeSubstitute(formData: FormData) {
-  const gameId = formData.get("gameId");
-  const replacedPlayerId = formData.get("replacedPlayerId");
-  if (!isId(gameId) || !isId(replacedPlayerId)) return;
+  const path = ids(formData, "gameId", "replacedPlayerId");
+  if (!path) return;
   const playerId = await subActor(formData);
   if (playerId === undefined) return;
 
-  const api = await apiWithSession();
-  const { error, response } = await api.DELETE("/games/{gameId}/substitutes/{replacedPlayerId}", {
-    params: { path: { gameId, replacedPlayerId }, query: playerId ? { playerId } : {} },
-  });
-  if (response.status === 403 || response.status === 409) {
-    refusedSub(gameId, error);
-  }
-  if (!response.ok && response.status !== 404) {
-    throw new Error(`DELETE /games/${gameId}/substitutes failed with ${response.status}`);
-  }
-  revalidatePath("/", "layout");
-  redirect(`/games/${gameId}${response.ok ? "?saved=sub-removed" : ""}`);
+  const sub = subNotices.at(`/games/${path.gameId}`);
+  await write(
+    (api) => api.DELETE("/games/{gameId}/substitutes/{replacedPlayerId}", { params: { path, query: playerId ? { playerId } : {} } }),
+    { refused: [sub.on(403, "not-on-side"), sub.on(409, "not-on-side")], lostRace: [404], land: sub.done("removed") },
+  );
 }
 
 /** A Social form's last refusal (#15), by the API's field names ("name", "roundMinutes", "riverStart"…); "form" is the form's own. */

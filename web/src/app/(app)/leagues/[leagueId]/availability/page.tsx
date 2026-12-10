@@ -10,6 +10,7 @@ import { isId } from "@/lib/ids";
 import { firstPickableDay, formatDates } from "@/lib/league";
 import { summariseDefaults } from "@/lib/times";
 import { getViewer } from "@/lib/viewer";
+import { availabilityNotices } from "./notices";
 
 export const metadata: Metadata = { title: "Your availability" };
 
@@ -22,8 +23,9 @@ export const metadata: Metadata = { title: "Your availability" };
  * Player not in the League, or a League not started or ended, gets a 404.
  */
 export default async function AvailabilityPage({ params, searchParams }: PageProps<"/leagues/[leagueId]/availability">) {
-  const [viewer, api, { leagueId }, { saved }] = await Promise.all([getViewer(), apiWithSession(), params, searchParams]);
+  const [viewer, api, { leagueId }, query] = await Promise.all([getViewer(), apiWithSession(), params, searchParams]);
   const acting = viewer.actingPlayer;
+  const notice = availabilityNotices.read(query);
   if (!isId(leagueId) || !acting) {
     notFound();
   }
@@ -71,17 +73,12 @@ export default async function AvailabilityPage({ params, searchParams }: PagePro
         </div>
         <p className="text-fg-muted">{summariseDefaults(week.data.days)}</p>
       </div>
-      {saved === "1" && (
+      {notice?.kind === "done" && (
         <p role="status" className="rounded-md border border-success bg-success-muted px-4 py-3 text-sm">
-          Got it! Your games now show the days that work for everyone.
+          {notice.words}
         </p>
       )}
-      {saved === "invalid" && (
-        <ErrorState title="That didn't save" description="One of your times is missing or ends before it starts. Fix it and try again." />
-      )}
-      {saved === "refused" && (
-        <ErrorState title="That didn't save" description="Things moved while you were picking. Have a look and save again." />
-      )}
+      {notice?.kind === "refused" && <ErrorState {...notice.words} />}
       <AvailabilityForm
         // A save starts it afresh, so its list can't outlive what was saved.
         key={data.days.map((day) => `${day.date}|${day.times}|${day.from}|${day.to}`).join(",")}

@@ -1,12 +1,15 @@
 import type { Metadata } from "next";
-import { notFound, redirect } from "next/navigation";
+import { notFound } from "next/navigation";
 import { ScoreEntryForm, type ScoreEntryMode } from "@/components/score-entry-form";
 import { apiWithSession } from "@/lib/api/server";
 import { isId } from "@/lib/ids";
 import { describeScoreFormat, formatDate } from "@/lib/league";
 import { entryOf, scoreFormat } from "@/lib/score";
 import { getViewer } from "@/lib/viewer";
+import { refuse } from "@/lib/writes";
 import { PageColumn } from "@/components/shell/page-column";
+import { scoreNotices } from "../notices";
+import { scoreFormNotices } from "./notices";
 
 export const metadata: Metadata = { title: "Score" };
 
@@ -27,7 +30,8 @@ const HEADINGS: Record<ScoreEntryMode, string> = {
  * Score changed meanwhile comes back here with the new one (ADR-0018).
  */
 export default async function ScorePage({ params, searchParams }: PageProps<"/games/[gameId]/score">) {
-  const [viewer, api, { gameId }, { changed }] = await Promise.all([getViewer(), apiWithSession(), params, searchParams]);
+  const [viewer, api, { gameId }, query] = await Promise.all([getViewer(), apiWithSession(), params, searchParams]);
+  const changed = scoreFormNotices.read(query);
   if (!isId(gameId)) {
     notFound();
   }
@@ -58,9 +62,9 @@ export default async function ScorePage({ params, searchParams }: PageProps<"/ga
           : null
       : null;
   if (!mode) {
-    redirect(
-      `/games/${gameId}?refused=${game.notPlayed && !score ? "not-played" : stage.closed && (playing || manager) ? "stage-closed" : "not-in-game"}`,
-    );
+    // Nothing was sent, so there's no status: the Match screen says what the API's refusal would.
+    const refusal = game.notPlayed && !score ? "not-played" : stage.closed && (playing || manager) ? "stage-closed" : "not-in-game";
+    refuse(scoreNotices.at(`/games/${gameId}`).on(409, refusal));
   }
 
   const sides = game.sides.map((side) => side.players.map((player) => player.name).join(" & ")) as [string, string];
@@ -93,9 +97,9 @@ export default async function ScorePage({ params, searchParams }: PageProps<"/ga
           </p>
         )}
       </div>
-      {changed === "1" && (
+      {changed && (
         <p role="note" className="rounded-md border border-warning bg-warning-muted px-4 py-3 text-sm">
-          <strong>Someone changed this score while you had it open.</strong> Here it is now: make your change again.
+          {changed.words}
         </p>
       )}
       <ScoreEntryForm
