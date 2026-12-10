@@ -308,9 +308,9 @@ export const NotPlayedButScored = refused({
   says: "Someone got there first: here's the score they entered.",
 });
 
-/** Its Stage closed since: a 409 with no type of its own says so too. */
+/** Its Stage closed since. */
 export const BackOnTooLate = refused({
-  ...undoNotPlayed({ status: 409 }),
+  ...undoNotPlayed({ status: 409, body: { type: "stage-closed" } }),
   landed: `/games/${GAME}?notice=score.stage-closed`,
   says: "Stage 1 has closed, so its players can't change this game's score any more.",
 });

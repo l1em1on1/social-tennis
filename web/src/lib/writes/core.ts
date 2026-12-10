@@ -115,6 +115,17 @@ export const withNotice = (to: string, slot: string, code: string) =>
   `${to}${to.includes("?") ? "&" : "?"}${NOTICE}=${encodeURIComponent(`${slot}.${code}`)}`;
 
 /**
+ * What any page says of a conflict nothing has words for: a 409 whose type the action declares neither as a refusal nor
+ * as already so. Here, rather than beside a page, since no action declares it: the app's layout shows it above whatever
+ * page the write lands on (`components/shell/page-notice.tsx`).
+ */
+export const pageNotices = notices("page", {
+  refused: {
+    conflict: { title: "That didn't go through", description: "Things moved while you were looking. Have a look and try again." },
+  },
+});
+
+/**
  * What a server action declares about its write: where it lands, and what it tolerates. `D` is what the API answers
  * when it went through, for a landing that depends on it.
  */
@@ -123,6 +134,8 @@ export interface Triage<D = unknown> {
   readonly refresh?: string | readonly [path: string, type: "layout" | "page"];
   /** Statuses, besides a 404, that mean someone got there first: refresh, then land without the notice, or return. */
   readonly lostRace?: readonly number[];
+  /** A 409's types (ADR-0017) that mean it's already as they wanted it, or settled: the same as a lost race. */
+  readonly alreadySo?: readonly string[];
   /** Refusal rules, tried in order; the first that matches lands, without a refresh. */
   readonly refused?: Refusal | readonly Refusal[];
   /**
@@ -195,11 +208,12 @@ export type Outcome =
  * 2. A 401: the session has gone, whatever the action declares.
  * 3. A `useActionState` form only: a 400 carrying `errors` is the form's to show, or a refusal the action gives its
  *    own words for (`inForm`).
- * 4. The action's refusal rules, in order: the first that matches.
- * 5. A 404, or a status the action tolerates, as a lost race: what it was about has gone, or someone got there first.
- * 6. Anything else failed.
- *
- * #288's policy commits put "a 409 the action declared already so" between 3 and 4.
+ * 4. A 409 the action declares already so (`alreadySo`): as a lost race.
+ * 5. The action's refusal rules, in order: the first that matches.
+ * 6. A 404, or a status the action tolerates, as a lost race: what it was about has gone, or someone got there first.
+ * 7. Any other 409: the page the write belongs to says it didn't go through (`pageNotices`), or a quiet write, which
+ *    has none, is a lost race.
+ * 8. Anything else failed.
  */
 export function outcomeOf<D>(reply: Reply, triage: Triage<D>, form: boolean): Outcome {
   if (reply.status >= 200 && reply.status < 300) return { kind: "done", data: reply.data };
@@ -208,13 +222,27 @@ export function outcomeOf<D>(reply: Reply, triage: Triage<D>, form: boolean): Ou
     const errors = reply.status === 400 && reply.errors ? reply.errors : triage.inForm?.(reply);
     if (errors) return { kind: "invalid", errors };
   }
+  if (reply.status === 409 && reply.type !== undefined && triage.alreadySo?.includes(reply.type)) return { kind: "lost-race" };
   for (const rule of [triage.refused ?? []].flat()) {
     if (rule.status !== reply.status) continue;
     const code = reply.type !== undefined && rule.types.includes(reply.type) ? reply.type : rule.fallback;
     if (code !== undefined) return { kind: "refused", rule, code };
   }
   if (reply.status === 404 || triage.lostRace?.includes(reply.status)) return { kind: "lost-race" };
+  if (reply.status === 409) {
+    const page = pageOf(triage);
+    if (page !== undefined) return { kind: "refused", rule: pageNotices.at(page).on(409, "conflict"), code: "conflict" };
+    // Quiet. One that lands only where the API's answer says isn't: it fails, rather than seem to have gone through.
+    if (triage.land === undefined) return { kind: "lost-race" };
+  }
   return { kind: "failed", status: reply.status };
+}
+
+/** The page a write belongs to: where it lands, or else where it's refused. A quiet one has none. */
+function pageOf<D>({ land, refused }: Triage<D>): string | undefined {
+  if (typeof land === "string") return land;
+  if (typeof land === "object") return land.to;
+  return [refused ?? []].flat()[0]?.to;
 }
 
 /** One thing the runner does, in order. A redirect ends the action: nothing after it runs. */

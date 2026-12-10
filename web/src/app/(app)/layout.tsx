@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { BallMark } from "@/components/shell/ball-mark";
 import { BottomNav, type NavKey } from "@/components/shell/bottom-nav";
+import { PageNotice } from "@/components/shell/page-notice";
 import { PlayerSwitcher } from "@/components/shell/player-switcher";
 import { getViewer } from "@/lib/viewer";
 
@@ -41,6 +42,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
       </header>
       {/* Below md, bottom padding clears the fixed bar of tabs. */}
       <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-4 px-4 pt-4 pb-24 md:max-w-5xl md:pt-6 md:pb-10">
+        <PageNotice />
         {children}
         <Link href="/privacy" className="mt-auto pt-4 text-center text-sm text-fg-muted underline">
           Privacy notice

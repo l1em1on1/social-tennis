@@ -85,6 +85,17 @@ export const JoinLinkGone: Story = {
   },
 };
 
+/** A conflict, whatever its type: the write is quiet, so it stays so, and what it conflicted with shows. */
+export const JoinLinkConflict: Story = {
+  render: () => <JoinLinkForm />,
+  beforeEach: () => scriptApi({ [JOIN_LINK]: { status: 409, body: { type: "something-new" } } }),
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Turn on the join link" }));
+    await waitFor(() => expect(revalidatePath).toHaveBeenCalledWith("/manage"));
+    await expect(redirect).not.toHaveBeenCalled();
+  },
+};
+
 /** It tolerates nothing else: any other answer is the error page's, and the error names the call. */
 export const JoinLinkFails: Story = {
   render: () => <JoinLinkForm />,

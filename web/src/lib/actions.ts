@@ -111,7 +111,7 @@ export async function createPlayer(formData: FormData) {
   // comes back without a refusal from before.
   await write((api) => api.POST("/players", { body: { name, ...details } }), {
     // The login already holds as many Players as one may add (#109).
-    refused: [refused, back.on(409, "player-limit")],
+    refused: [refused, back.on(409)],
     land: page,
   });
 }
@@ -228,7 +228,7 @@ export async function grantLeagueManagerRole(formData: FormData) {
   const path = ids(formData, "clubId", "userId");
   if (!path) return;
   // 409: their last player left the Club meanwhile. The refreshed list shows that.
-  await write((api) => api.PUT("/clubs/{clubId}/league-managers/{userId}", { params: { path } }), { lostRace: [409] });
+  await write((api) => api.PUT("/clubs/{clubId}/league-managers/{userId}", { params: { path } }));
 }
 
 /** A Club's manager takes the League manager role (#220), and with it the Leagues they run, until it's given back (#341). */
@@ -243,7 +243,7 @@ export async function grantSocialManagerRole(formData: FormData) {
   const path = ids(formData, "clubId", "userId");
   if (!path) return;
   // 409: their last player left the Club meanwhile. The refreshed list shows that.
-  await write((api) => api.PUT("/clubs/{clubId}/social-managers/{userId}", { params: { path } }), { lostRace: [409] });
+  await write((api) => api.PUT("/clubs/{clubId}/social-managers/{userId}", { params: { path } }));
 }
 
 /** A Club's manager takes the Social manager role (#15). A League manager role held beside it stays. */
@@ -327,8 +327,7 @@ const courtRefused = courtNotices.at("/manage").on(400, "invalid");
 /** Back to Manage from a court's form (#352): saved, or its number taken, or refused. */
 const backFromCourt = (number: number): Triage => ({
   refresh: "/manage",
-  // The API's type, or the same words for any other 409.
-  refused: [courtNotices.at("/manage").on(409, "court-number-taken"), courtRefused],
+  refused: [courtNotices.at("/manage").on(409), courtRefused],
   land: courtNotices.at(`/manage?court=${number}`).done("saved"),
 });
 
@@ -366,16 +365,15 @@ const leaguePage = (leagueId: string) => `/manage/leagues/${leagueId}`;
 /**
  * Someone who runs a League gives it to another to run beside them (#220, #341): a manager of its Club to anyone with a
  * player there, making them a League manager; its own managers to a League manager. A refusal goes back to the page by
- * its type: no player in the Club any more (`no-player-in-club`, also for a 409 of another type), or not a League
- * manager (`not-a-league-manager`). Otherwise back to the page without any message from before, as for a Social (#331
- * review).
+ * its type: no player in the Club any more (`no-player-in-club`), or not a League manager (`not-a-league-manager`).
+ * Otherwise back to the page without any message from before, as for a Social (#331 review).
  */
 export async function assignLeagueManager(formData: FormData) {
   const path = ids(formData, "leagueId", "userId");
   if (!path) return;
   const page = leaguePage(path.leagueId);
   await write((api) => api.PUT("/leagues/{leagueId}/managers/{userId}", { params: { path } }), {
-    refused: managerNotices.at(page).on(409, "no-player-in-club"),
+    refused: managerNotices.at(page).on(409),
     // 403: they don't run it any more themselves, so the page they're sent back to says it isn't there.
     lostRace: [403],
     land: page,
@@ -392,7 +390,7 @@ export async function unassignLeagueManager(formData: FormData) {
   if (!path) return;
   const page = leaguePage(path.leagueId);
   await write((api) => api.DELETE("/leagues/{leagueId}/managers/{userId}", { params: { path } }), {
-    refused: managerNotices.at(page).on(409, "self-removal"),
+    refused: managerNotices.at(page).on(409),
     lostRace: [403],
     land: page,
   });
@@ -596,8 +594,8 @@ export interface CreateLeagueState {
  * A Player asks to join a League, alone or, in a doubles League, with the
  * partner picked by name (#6). The Player comes from the form and is checked
  * against this login's, as for `askToJoinClub`; the partner is checked by the API.
- * A refusal about the partner goes back to the Leagues page by its type; anything
- * else (asked already, already in) the refreshed page shows.
+ * A refusal about the partner goes back to the Leagues page by its type; asked
+ * already, or already in, the refreshed page shows.
  */
 export async function askToJoinLeague(formData: FormData) {
   const path = ids(formData, "leagueId", "playerId");
@@ -619,12 +617,12 @@ export async function askToJoinLeague(formData: FormData) {
         body: { playerId: path.playerId, partnerId },
       }),
     {
+      alreadySo: ["already-asked", "already-in-league"],
       refused: [
-        leagues.on(409, ["partner-in-a-team", "partner-in-a-request", "named-as-partner"]),
+        leagues.on(409),
         // A partner who has left the Club since the page loaded.
         ...(partnerId ? [leagues.on(404, "partner-gone")] : []),
       ],
-      lostRace: [409],
     },
   );
 }
@@ -637,7 +635,7 @@ export async function askToJoinLeague(formData: FormData) {
 export async function takeBackLeagueJoinRequest(formData: FormData) {
   const path = ids(formData, "leagueId", "playerId");
   if (!path) return;
-  await write((api) => api.DELETE("/leagues/{leagueId}/join-requests/{playerId}", { params: { path } }), { lostRace: [409] });
+  await write((api) => api.DELETE("/leagues/{leagueId}/join-requests/{playerId}", { params: { path } }));
 }
 
 /**
@@ -692,10 +690,8 @@ export async function removeLeagueParticipant(formData: FormData) {
 export async function askToWithdraw(formData: FormData) {
   const path = ids(formData, "leagueId", "playerId");
   if (!path) return;
-  await write(
-    (api) =>
-      api.POST("/leagues/{leagueId}/withdrawals", { params: { path: { leagueId: path.leagueId } }, body: { playerId: path.playerId } }),
-    { lostRace: [409] },
+  await write((api) =>
+    api.POST("/leagues/{leagueId}/withdrawals", { params: { path: { leagueId: path.leagueId } }, body: { playerId: path.playerId } }),
   );
 }
 
@@ -731,9 +727,8 @@ export async function withdrawTeam(formData: FormData) {
   const path = ids(formData, "leagueId", "teamId");
   if (!path) return;
   await write((api) => api.PUT("/leagues/{leagueId}/teams/{teamId}/withdrawal", { params: { path } }), {
-    refused: withdrawalNotices.at(leaguePage(path.leagueId)).on(409, ["not-on-the-ladder"]),
-    // `already-withdrawn`: the refreshed page shows how it stands.
-    lostRace: [409],
+    alreadySo: ["already-withdrawn"],
+    refused: withdrawalNotices.at(leaguePage(path.leagueId)).on(409),
   });
 }
 
@@ -840,9 +835,9 @@ export async function startLeague(formData: FormData) {
         },
       }),
     {
-      refused: [start.on(409, ["league-changed"]), start.on(400, "invalid")],
-      // Already started (another Manager, another tab): the League's page shows it, without "started".
-      lostRace: [409],
+      // Another Manager started it, or another tab: the League's page shows it, without "started".
+      alreadySo: ["already-started"],
+      refused: [start.on(409), start.on(400, "invalid")],
       land: leagueNotices.at(page).done("started"),
     },
   );
@@ -945,11 +940,7 @@ export async function submitScore(_previous: SubmitScoreState, formData: FormDat
             ? api.PUT("/games/{gameId}/score/override", { ...path, body: { ...entry, version: version! } })
             : api.POST("/games/{gameId}/score/record", { ...path, body: entry }),
     {
-      refused: [
-        scoreFormNotices.at(`/games/${gameId}/score`).on(409, ["score-changed"]),
-        score.on(403, "not-in-game"),
-        score.on(409, "not-in-game"),
-      ],
+      refused: [scoreFormNotices.at(`/games/${gameId}/score`).on(409, ["score-changed"]), score.on(403, "not-in-game"), score.on(409)],
       // The ladder, the Leagues list and the Match screen all show it.
       land: score.done(mode),
     },
@@ -968,7 +959,7 @@ async function setPlayed(formData: FormData, played: boolean) {
   await write(
     (api) =>
       played ? api.DELETE("/games/{gameId}/not-played", { params: { path } }) : api.PUT("/games/{gameId}/not-played", { params: { path } }),
-    { refused: score.on(409, "stage-closed"), land: score.done(played ? "unvoid" : "void") },
+    { refused: score.on(409), land: score.done(played ? "unvoid" : "void") },
   );
 }
 
@@ -1019,13 +1010,13 @@ export async function closeStage(_previous: CloseStageState, formData: FormData)
         body: { divisions, joining, nextStartDate: date(start), nextEndDate: date(end), replacements },
       }),
     {
+      // Its last Stage has closed, so it's over: the League's page shows how it stands, without "closed".
+      alreadySo: ["stage-closed"],
       refused: [
         closeNotices.at(dates ? `${close}?${dates}` : close).on(409, ["standings-changed", "league-changed"]),
         // A doubles Team's partner leaves at this close (#21 part 4): the Manager names the new one, takes it back, or withdraws.
         closeNotices.at(close).on(409, ["stage-queue-not-empty", "partner-leaving"]),
       ],
-      // Any other 409 (the League has ended): the League's page shows how it stands, without "closed".
-      lostRace: [409],
       land: stageNotices.at(leaguePage(leagueId)).done("closed"),
     },
   );
@@ -1205,7 +1196,7 @@ export async function arrangeGame(formData: FormData) {
         },
       }),
     {
-      refused: [invalid, arrangement.on(403, "not-in-game"), arrangement.on(409, "not-in-game")],
+      refused: [invalid, arrangement.on(403, "not-in-game"), arrangement.on(409)],
       // Clearing the date has its own message: nothing is agreed then (#318 review).
       land: arrangement.done(isDay(date) ? "arranged" : "unarranged"),
     },
@@ -1245,7 +1236,7 @@ export async function nameSubstitute(formData: FormData) {
       }),
     {
       // 400: not an active member of the Club, by the time it reached the API.
-      refused: [sub.on(400, "not-member"), sub.on(403, "not-on-side"), sub.on(409, "not-on-side")],
+      refused: [sub.on(400, "not-member"), sub.on(403, "not-on-side"), sub.on(409)],
       // Home's games, and the sub's own Home, change too.
       land: sub.done("named"),
     },
@@ -1262,7 +1253,7 @@ export async function removeSubstitute(formData: FormData) {
   const sub = subNotices.at(`/games/${path.gameId}`);
   await write(
     (api) => api.DELETE("/games/{gameId}/substitutes/{replacedPlayerId}", { params: { path, query: playerId ? { playerId } : {} } }),
-    { refused: [sub.on(403, "not-on-side"), sub.on(409, "not-on-side")], land: sub.done("removed") },
+    { refused: [sub.on(403, "not-on-side"), sub.on(409)], land: sub.done("removed") },
   );
 }
 

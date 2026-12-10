@@ -3,6 +3,7 @@ import { revalidatePath } from "@storybook/nextjs-vite/cache.mock";
 import { getRouter, redirect } from "@storybook/nextjs-vite/navigation.mock";
 import { expect, mocked } from "storybook/test";
 import { leagueNotices } from "@/app/(app)/manage/leagues/[leagueId]/notices";
+import { createLeague } from "@/lib/actions";
 import { scriptApi } from "@/lib/api/__mocks__/scripted";
 import { LeagueSetupForm } from "./league-setup-form";
 
@@ -72,6 +73,33 @@ export const Created: Story = {
     );
     await expect(redirect).toHaveBeenCalledWith(`/manage/leagues/${CREATED}?notice=league.created`);
     await expect(revalidatePath).toHaveBeenCalledWith("/", "layout");
+  },
+};
+
+/**
+ * A conflict, which the API never sends for a new League (#288, ADR-0042): with no page to land on but the one its
+ * answer would name, it's the error page's, rather than a press that seems to do nothing. Called as the form would.
+ */
+export const Conflict: Story = {
+  parameters: { chromatic: { disableSnapshot: true } },
+  beforeEach: () => scriptApi({ "POST /clubs/{clubId}/leagues": { status: 409, body: { type: "something-new" } } }),
+  play: async ({ args }) => {
+    const form = new FormData();
+    const fields = {
+      clubId: args.clubId,
+      name: "Winter Ladder",
+      type: "SinglesMixed",
+      structure: "Divisional",
+      startDate: "2026-12-01",
+      endDate: "2027-03-31",
+      stageCount: "4",
+      stageUnit: "Weeks",
+      gamesPerSet: "6",
+      setsPerGame: "1",
+    };
+    for (const [name, value] of Object.entries(fields)) form.set(name, value);
+    await expect(createLeague({ errors: {} }, form)).rejects.toThrow(`POST /clubs/${args.clubId}/leagues failed with 409`);
+    await expect(revalidatePath).not.toHaveBeenCalled();
   },
 };
 
