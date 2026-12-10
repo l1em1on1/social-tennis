@@ -103,15 +103,28 @@ resource "cloudflare_dns_record" "domain_verification" {
   comment = "Azure Communication Services: domain ownership"
 }
 
-# SPF: Azure's servers may send as this domain. A domain may have only one SPF
-# record: if the zone ever sends mail another way too, merge the two here.
+# SPF: Azure's servers may send as this domain, and so may Cloudflare's, which
+# forward the privacy address's mail (Email Routing, turned on by hand:
+# ADR-0020). A domain may have only one SPF record: a further sender goes in
+# here too. Azure's value ends in -all, and has to: its check fails on ~all,
+# which Cloudflare's own examples use.
+# https://learn.microsoft.com/en-us/azure/communication-services/concepts/email/email-domain-configuration-troubleshooting
 resource "cloudflare_dns_record" "spf" {
   zone_id = data.cloudflare_zone.this.id
   name    = var.domain
   type    = "TXT"
-  content = "\"${local.records.spf[0].value}\""
+  content = "\"${replace(local.records.spf[0].value, " -all", " include:_spf.mx.cloudflare.net -all")}\""
   ttl     = 3600
-  comment = "Azure Communication Services: SPF"
+  comment = "SPF: Azure Communication Services, Cloudflare Email Routing"
+
+  # Without it, a value that ends another way would leave Cloudflare out and
+  # say nothing.
+  lifecycle {
+    precondition {
+      condition     = endswith(local.records.spf[0].value, " -all")
+      error_message = "Azure's SPF value no longer ends in \" -all\", so Cloudflare's include can't be added to it. Change the spf record in infra/modules/email/main.tf (ADR-0020)."
+    }
+  }
 }
 
 # DKIM: Azure signs each email, and these point at the keys that check it.
