@@ -12,9 +12,12 @@ import { getViewer } from "@/lib/viewer";
 import { LEAGUE_TYPES, type LeagueStructure, type LeagueType, type StageLengthUnit } from "@/lib/league";
 import { COURT_NUMBERS, COURT_SURFACES, SOCIAL_FORMATS, SOCIAL_SINGLES, isWeekDate, socialRefusal, type DrawAction } from "@/lib/social";
 import { WEEKDAYS, hhmm, isTime } from "@/lib/times";
-import { ids, write, writeForm } from "@/lib/writes";
+import { ids, refuse, write, writeForm, type Triage } from "@/lib/writes";
+import { welcomeNotices } from "@/app/(app)/notices";
 import { closeNotices } from "@/app/(app)/manage/leagues/[leagueId]/close/notices";
 import { stageNotices, teamNotices } from "@/app/(app)/manage/leagues/[leagueId]/notices";
+import { addNotices, courtNotices, levelNotices } from "@/app/(app)/manage/notices";
+import { playerNotices } from "@/app/(app)/profiles/notices";
 
 /**
  * Act as another of the User's Players. The id is checked against the Players
@@ -70,25 +73,18 @@ export async function createPlayer(formData: FormData) {
   const page = nameFormPage(formData);
   const name = formData.get("name");
   const details = playerDetails(formData);
-  if (typeof name !== "string" || !details) {
-    redirect(`${page}?error=name`);
-  }
+  // Profiles, or the welcome card on Home and a join link's page, each with its own words.
+  const back = page === "/profiles" ? playerNotices.at(page) : welcomeNotices.at(page);
+  const refused = back.on(400, "name");
+  if (typeof name !== "string" || !details) refuse(refused);
 
-  const api = await apiWithSession();
-  const { response } = await api.POST("/players", { body: { name, ...details } });
-  if (response.status === 400) {
-    redirect(`${page}?error=name`);
-  }
-  // The login already holds as many Players as one may add (#109).
-  if (response.status === 409) {
-    redirect(`${page}?error=limit`);
-  }
-  if (!response.ok) {
-    throw new Error(`POST /players failed with ${response.status}`);
-  }
-  // The header's "Playing as" lives in the layout, so every page is stale.
-  revalidatePath("/", "layout");
-  redirect(page);
+  // The header's "Playing as" lives in the layout, so every page is stale: the whole app refreshes, and the page
+  // comes back without a refusal from before.
+  await write((api) => api.POST("/players", { body: { name, ...details } }), {
+    // The login already holds as many Players as one may add (#109).
+    refused: [refused, back.on(409, "player-limit")],
+    land: page,
+  });
 }
 
 /**
@@ -96,26 +92,16 @@ export async function createPlayer(formData: FormData) {
  * both, so the form sends both. Its Level is a Club manager's to give (#15).
  */
 export async function updatePlayer(formData: FormData) {
-  const playerId = formData.get("playerId");
+  const path = ids(formData, "playerId");
   const name = formData.get("name");
   const details = playerDetails(formData);
-  if (!isId(playerId) || typeof name !== "string" || !details) {
-    redirect("/profiles?error=name");
-  }
+  const refused = playerNotices.at("/profiles").on(400, "name");
+  if (!path || typeof name !== "string" || !details) refuse(refused);
 
-  const api = await apiWithSession();
-  const { response } = await api.PUT("/players/{playerId}", {
-    params: { path: { playerId } },
-    body: { name, ...details },
+  await write((api) => api.PUT("/players/{playerId}", { params: { path }, body: { name, ...details } }), {
+    refused,
+    land: "/profiles",
   });
-  if (response.status === 400) {
-    redirect("/profiles?error=name");
-  }
-  if (!response.ok) {
-    throw new Error(`PUT /players/${playerId} failed with ${response.status}`);
-  }
-  revalidatePath("/", "layout");
-  redirect("/profiles");
 }
 
 /**
@@ -132,19 +118,16 @@ export async function updatePlayer(formData: FormData) {
  */
 export async function askToJoinClub(formData: FormData) {
   const code = formData.get("code");
-  const playerId = formData.get("playerId");
+  const player = ids(formData, "playerId");
   const viewer = await getViewer();
-  if (!isJoinCode(code) || !isId(playerId) || !viewer.players.some((player) => player.id === playerId)) {
+  if (!isJoinCode(code) || !player || !viewer.players.some(({ id }) => id === player.playerId)) {
     return;
   }
 
-  const api = await apiWithSession();
-  const { response } = await api.PUT("/join-links/{code}/members/{playerId}", { params: { path: { code, playerId } } });
   // 404: the link was turned off or reset since the page loaded; the page now says so.
-  if (!response.ok && response.status !== 404) {
-    throw new Error(`Asking to join through a link failed with ${response.status}`);
-  }
-  revalidatePath("/", "layout");
+  await write((api) => api.PUT("/join-links/{code}/members/{playerId}", { params: { path: { code, ...player } } }), {
+    lostRace: [404],
+  });
 }
 
 /** A Manager turns a Club's join link on (#222). One that's on already stays as it is. */
@@ -157,61 +140,32 @@ export async function turnOnJoinLink(formData: FormData) {
 
 /** A Manager resets a Club's join link: a new link, and the old one stops working (#222). */
 export async function resetJoinLink(formData: FormData) {
-  const clubId = formData.get("clubId");
-  if (!isId(clubId)) return;
-
-  const api = await apiWithSession();
-  const { response } = await api.POST("/clubs/{clubId}/join-link/reset", { params: { path: { clubId } } });
-  if (!response.ok) {
-    throw new Error(`Resetting a join link failed with ${response.status}`);
-  }
-  revalidatePath("/manage");
+  const path = ids(formData, "clubId");
+  if (!path) return;
+  // Only Manage shows the link.
+  await write((api) => api.POST("/clubs/{clubId}/join-link/reset", { params: { path } }), { refresh: "/manage" });
 }
 
 /** A Manager turns a Club's join link off: nobody can ask to join until it's on again (#222). */
 export async function turnOffJoinLink(formData: FormData) {
-  const clubId = formData.get("clubId");
-  if (!isId(clubId)) return;
-
-  const api = await apiWithSession();
-  const { response } = await api.DELETE("/clubs/{clubId}/join-link", { params: { path: { clubId } } });
-  if (!response.ok) {
-    throw new Error(`Turning off a join link failed with ${response.status}`);
-  }
-  revalidatePath("/manage");
-}
-
-function clubAndPlayer(formData: FormData): { clubId: string; playerId: string } | null {
-  const clubId = formData.get("clubId");
-  const playerId = formData.get("playerId");
-  return isId(clubId) && isId(playerId) ? { clubId, playerId } : null;
+  const path = ids(formData, "clubId");
+  if (!path) return;
+  await write((api) => api.DELETE("/clubs/{clubId}/join-link", { params: { path } }), { refresh: "/manage" });
 }
 
 /** A Manager approves a request to join. The API refuses anyone who isn't one. */
 export async function approveClubMember(formData: FormData) {
-  const path = clubAndPlayer(formData);
+  const path = ids(formData, "clubId", "playerId");
   if (!path) return;
-
-  const api = await apiWithSession();
-  const { response } = await api.PUT("/clubs/{clubId}/members/{playerId}/approval", { params: { path } });
   // 404: another Manager declined it meanwhile. The refreshed list shows that.
-  if (!response.ok && response.status !== 404) {
-    throw new Error(`Approving a club member failed with ${response.status}`);
-  }
-  revalidatePath("/", "layout");
+  await write((api) => api.PUT("/clubs/{clubId}/members/{playerId}/approval", { params: { path } }), { lostRace: [404] });
 }
 
 /** A Manager declines a request to join, or removes a member. */
 export async function removeClubMember(formData: FormData) {
-  const path = clubAndPlayer(formData);
+  const path = ids(formData, "clubId", "playerId");
   if (!path) return;
-
-  const api = await apiWithSession();
-  const { response } = await api.DELETE("/clubs/{clubId}/members/{playerId}", { params: { path } });
-  if (!response.ok) {
-    throw new Error(`Removing a club member failed with ${response.status}`);
-  }
-  revalidatePath("/", "layout");
+  await write((api) => api.DELETE("/clubs/{clubId}/members/{playerId}", { params: { path } }));
 }
 
 /**
@@ -222,98 +176,54 @@ export async function removeClubMember(formData: FormData) {
  * its Players are in now, or once they sign in and save a name.
  */
 export async function addToClub(formData: FormData) {
-  const clubId = formData.get("clubId");
+  const path = ids(formData, "clubId");
   const email = formData.get("email");
   const name = formData.get("name") ?? "";
-  if (!isId(clubId) || typeof email !== "string" || typeof name !== "string") {
-    redirect("/manage?error=email");
-  }
+  const manage = addNotices.at("/manage");
+  const badEmail = manage.on(400, "email");
+  if (!path || typeof email !== "string" || typeof name !== "string") refuse(badEmail);
 
-  const api = await apiWithSession();
-  const params = { params: { path: { clubId } } };
   if (name.trim() === "") {
-    const { response } = await api.POST("/clubs/{clubId}/invites", { ...params, body: { email } });
-    if (response.status === 400) {
-      redirect("/manage?error=email");
-    }
-    if (!response.ok) {
-      throw new Error(`Inviting to club ${clubId} failed with ${response.status}`);
-    }
-    revalidatePath("/", "layout");
-    redirect(`/manage?invited=${encodeURIComponent(email.trim())}`);
+    return write((api) => api.POST("/clubs/{clubId}/invites", { params: { path }, body: { email } }), {
+      refused: badEmail,
+      land: addNotices.at(`/manage?email=${encodeURIComponent(email.trim())}`).done("invited"),
+    });
   }
-
-  const { data, response } = await api.POST("/clubs/{clubId}/players", { ...params, body: { name, email } });
-  if (response.status === 400) {
-    redirect("/manage?error=player");
-  }
-  if (!response.ok || !data) {
-    throw new Error(`Adding a player to club ${clubId} failed with ${response.status}`);
-  }
-  revalidatePath("/", "layout");
-  // The Player's name as held: one the address had already keeps its own spelling.
-  redirect(`/manage?added=${encodeURIComponent(data.name)}`);
-}
-
-/** The Club and User a role form names, for a page that gives and takes League manager roles (#220). */
-function clubAndUser(formData: FormData) {
-  const clubId = formData.get("clubId");
-  const userId = formData.get("userId");
-  return isId(clubId) && isId(userId) ? { clubId, userId } : null;
+  await write((api) => api.POST("/clubs/{clubId}/players", { params: { path }, body: { name, email } }), {
+    refused: manage.on(400, "player"),
+    // The Player's name as held: one the address had already keeps its own spelling.
+    land: (player) => addNotices.at(`/manage?name=${encodeURIComponent(player.name)}`).done("added"),
+  });
 }
 
 /** A Club's manager lets a member of it create Leagues there (#220), and run those they create. */
 export async function grantLeagueManagerRole(formData: FormData) {
-  const path = clubAndUser(formData);
+  const path = ids(formData, "clubId", "userId");
   if (!path) return;
-
-  const api = await apiWithSession();
-  const { response } = await api.PUT("/clubs/{clubId}/league-managers/{userId}", { params: { path } });
   // 409: their last player left the Club meanwhile. The refreshed list shows that.
-  if (!response.ok && response.status !== 409 && response.status !== 404) {
-    throw new Error(`Making a League manager failed with ${response.status}`);
-  }
-  revalidatePath("/", "layout");
+  await write((api) => api.PUT("/clubs/{clubId}/league-managers/{userId}", { params: { path } }), { lostRace: [404, 409] });
 }
 
 /** A Club's manager takes the League manager role (#220), and with it the Leagues they run, until it's given back (#341). */
 export async function removeLeagueManagerRole(formData: FormData) {
-  const path = clubAndUser(formData);
+  const path = ids(formData, "clubId", "userId");
   if (!path) return;
-
-  const api = await apiWithSession();
-  const { response } = await api.DELETE("/clubs/{clubId}/league-managers/{userId}", { params: { path } });
-  if (!response.ok && response.status !== 404) {
-    throw new Error(`Removing a League manager failed with ${response.status}`);
-  }
-  revalidatePath("/", "layout");
+  await write((api) => api.DELETE("/clubs/{clubId}/league-managers/{userId}", { params: { path } }), { lostRace: [404] });
 }
 
 /** A Club's manager makes a member of it a Social manager (#15), who runs the Socials they create or are given. */
 export async function grantSocialManagerRole(formData: FormData) {
-  const path = clubAndUser(formData);
+  const path = ids(formData, "clubId", "userId");
   if (!path) return;
-
-  const api = await apiWithSession();
-  const { response } = await api.PUT("/clubs/{clubId}/social-managers/{userId}", { params: { path } });
   // 409: their last player left the Club meanwhile. The refreshed list shows that.
-  if (!response.ok && response.status !== 409 && response.status !== 404) {
-    throw new Error(`Making a Social manager failed with ${response.status}`);
-  }
-  revalidatePath("/", "layout");
+  await write((api) => api.PUT("/clubs/{clubId}/social-managers/{userId}", { params: { path } }), { lostRace: [404, 409] });
 }
 
 /** A Club's manager takes the Social manager role (#15). A League manager role held beside it stays. */
 export async function removeSocialManagerRole(formData: FormData) {
-  const path = clubAndUser(formData);
+  const path = ids(formData, "clubId", "userId");
   if (!path) return;
-
-  const api = await apiWithSession();
-  const { response } = await api.DELETE("/clubs/{clubId}/social-managers/{userId}", { params: { path } });
-  if (!response.ok && response.status !== 404) {
-    throw new Error(`Removing a Social manager failed with ${response.status}`);
-  }
-  revalidatePath("/", "layout");
+  await write((api) => api.DELETE("/clubs/{clubId}/social-managers/{userId}", { params: { path } }), { lostRace: [404] });
 }
 
 /** The API's range for a Rating (Player.MinRating to MaxRating), as a whole number. */
@@ -328,14 +238,14 @@ const MAX_RATING = 10_000;
  * is saved.
  */
 export async function setLevelAndRating(formData: FormData) {
-  const clubId = formData.get("clubId");
-  const playerId = formData.get("playerId");
+  const path = ids(formData, "clubId", "playerId");
   const name = formData.get("name");
   const level = formData.get("level") ?? "";
   const rating = formData.get("rating");
+  const manage = levelNotices.at("/manage");
+  const invalid = manage.on(400, "invalid");
   if (
-    !isId(clubId) ||
-    !isId(playerId) ||
+    !path ||
     typeof name !== "string" ||
     typeof level !== "string" ||
     (level !== "" && !/^[1-5]$/.test(level)) ||
@@ -343,30 +253,22 @@ export async function setLevelAndRating(formData: FormData) {
     !RATING_PATTERN.test(rating.trim()) ||
     Number(rating) > MAX_RATING
   ) {
-    redirect("/manage?error=grading");
+    refuse(invalid);
   }
 
-  const api = await apiWithSession();
-  const saved = async (call: Promise<{ response: Response }>) => {
-    const { response } = await call;
-    if (response.status === 400) {
-      redirect("/manage?error=grading");
-    }
-    // 404: they left the Club meanwhile. Nothing (more) was saved, and the page says so.
-    if (!response.ok && response.status !== 404) {
-      throw new Error(`Saving a level and rating failed with ${response.status}`);
-    }
-    return response.ok;
-  };
-  const all =
-    (await saved(
-      api.PUT("/clubs/{clubId}/members/{playerId}/level", {
-        params: { path: { clubId, playerId } },
-        body: { level: level === "" ? null : Number(level) },
-      }),
-    )) && (await saved(api.PUT("/players/{playerId}/rating", { params: { path: { playerId } }, body: { rating: Number(rating.trim()) } })));
-  revalidatePath("/manage");
-  redirect(all ? `/manage?graded=${encodeURIComponent(name)}` : "/manage?error=gone");
+  // 404: they left the Club meanwhile. Nothing (more) is saved, and the page says so.
+  const triage = { refresh: "/manage", refused: [invalid, manage.on(404, "gone")] } as const;
+  await write(
+    (api) =>
+      api.PUT("/clubs/{clubId}/members/{playerId}/level", { params: { path }, body: { level: level === "" ? null : Number(level) } }),
+    triage,
+  );
+  // Only once the Level is saved.
+  await write(
+    (api) =>
+      api.PUT("/players/{playerId}/rating", { params: { path: { playerId: path.playerId } }, body: { rating: Number(rating.trim()) } }),
+    { ...triage, land: levelNotices.at(`/manage?name=${encodeURIComponent(name)}`).done("saved") },
+  );
 }
 
 /** A court from its form on Manage (#352): its number, surface and lights, and whether it's closed. Null if one isn't as the form offers. */
@@ -392,30 +294,25 @@ function courtFromForm(formData: FormData) {
   };
 }
 
-/** Back to Manage from a court's form (#352): saved, its number taken, or refused. */
-function backFromCourt(response: Response, number: number): never {
-  if (response.status === 409) {
-    redirect("/manage?error=court-taken");
-  }
-  if (response.status === 400) {
-    redirect("/manage?error=court");
-  }
-  if (!response.ok) {
-    throw new Error(`Saving a court failed with ${response.status}`);
-  }
-  revalidatePath("/manage");
-  redirect(`/manage?court=${number}`);
-}
+/** A court's form refused (#352): its values aren't ones the form offers, or the API's. */
+const courtRefused = courtNotices.at("/manage").on(400, "invalid");
+
+/** Back to Manage from a court's form (#352): saved, or its number taken, or refused. */
+const backFromCourt = (number: number): Triage => ({
+  refresh: "/manage",
+  // The API's type, or the same words for any other 409.
+  refused: [courtNotices.at("/manage").on(409, "court-number-taken"), courtRefused],
+  land: courtNotices.at(`/manage?court=${number}`).done("saved"),
+});
 
 /** A Club's manager adds one of its courts (#352): its Socials can pick it from then on. */
 export async function addClubCourt(formData: FormData) {
   const form = courtFromForm(formData);
-  if (!form) {
-    redirect("/manage?error=court");
-  }
-  const api = await apiWithSession();
-  const { response } = await api.POST("/clubs/{clubId}/courts", { params: { path: { clubId: form.clubId } }, body: form.court });
-  backFromCourt(response, form.court.number);
+  if (!form) refuse(courtRefused);
+  await write(
+    (api) => api.POST("/clubs/{clubId}/courts", { params: { path: { clubId: form.clubId } }, body: form.court }),
+    backFromCourt(form.court.number),
+  );
 }
 
 /**
@@ -424,16 +321,16 @@ export async function addClubCourt(formData: FormData) {
  */
 export async function updateClubCourt(formData: FormData) {
   const form = courtFromForm(formData);
-  const courtId = formData.get("courtId");
-  if (!form || !isId(courtId)) {
-    redirect("/manage?error=court");
-  }
-  const api = await apiWithSession();
-  const { response } = await api.PUT("/clubs/{clubId}/courts/{courtId}", {
-    params: { path: { clubId: form.clubId, courtId } },
-    body: { ...form.court, disabled: form.disabled },
-  });
-  backFromCourt(response, form.court.number);
+  const court = ids(formData, "courtId");
+  if (!form || !court) refuse(courtRefused);
+  await write(
+    (api) =>
+      api.PUT("/clubs/{clubId}/courts/{courtId}", {
+        params: { path: { clubId: form.clubId, ...court } },
+        body: { ...form.court, disabled: form.disabled },
+      }),
+    backFromCourt(form.court.number),
+  );
 }
 
 /** The League and User a form names, for who runs a League (#220). */
@@ -491,18 +388,9 @@ export async function unassignLeagueManager(formData: FormData) {
 
 /** A Manager takes back an invite. Players it already let in stay members. */
 export async function withdrawClubInvite(formData: FormData) {
-  const clubId = formData.get("clubId");
-  const inviteId = formData.get("inviteId");
-  if (!isId(clubId) || !isId(inviteId)) return;
-
-  const api = await apiWithSession();
-  const { response } = await api.DELETE("/clubs/{clubId}/invites/{inviteId}", {
-    params: { path: { clubId, inviteId } },
-  });
-  if (!response.ok) {
-    throw new Error(`Withdrawing a club invite failed with ${response.status}`);
-  }
-  revalidatePath("/", "layout");
+  const path = ids(formData, "clubId", "inviteId");
+  if (!path) return;
+  await write((api) => api.DELETE("/clubs/{clubId}/invites/{inviteId}", { params: { path } }));
 }
 
 /**
@@ -511,18 +399,12 @@ export async function withdrawClubInvite(formData: FormData) {
  * API checks again.
  */
 export async function leaveClub(formData: FormData) {
-  const path = clubAndPlayer(formData);
+  const path = ids(formData, "clubId", "playerId");
   const viewer = await getViewer();
   if (!path || !viewer.players.some((player) => player.id === path.playerId)) {
     return;
   }
-
-  const api = await apiWithSession();
-  const { response } = await api.DELETE("/players/{playerId}/clubs/{clubId}", { params: { path } });
-  if (!response.ok) {
-    throw new Error(`Leaving club ${path.clubId} failed with ${response.status}`);
-  }
-  revalidatePath("/", "layout");
+  await write((api) => api.DELETE("/players/{playerId}/clubs/{clubId}", { params: { path } }));
 }
 
 /**

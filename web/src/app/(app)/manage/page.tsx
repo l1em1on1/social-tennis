@@ -12,7 +12,7 @@ import { Card } from "@/components/ui/card";
 import { Field, Input } from "@/components/ui/field";
 import { SubmitIconButton } from "@/components/ui/icon-button";
 import { Sheet } from "@/components/ui/sheet";
-import { EmptyState, ErrorState } from "@/components/ui/states";
+import { EmptyState } from "@/components/ui/states";
 import { SubmitButton } from "@/components/ui/submit-button";
 import {
   addToClub,
@@ -33,28 +33,9 @@ import { joinPath } from "@/lib/join";
 import { describeStructure, formatDates, typeLabel } from "@/lib/league";
 import { publicUrl } from "@/lib/session";
 import { getViewer } from "@/lib/viewer";
+import { ManageNotice } from "./notices";
 
 export const metadata: Metadata = { title: "Manage" };
-
-const errors: Record<string, { title: string; description: string }> = {
-  email: { title: "That email address didn't work", description: "Check it for typos, then try again." },
-  player: {
-    title: "That player wasn't added",
-    description: "Check the email address, and type a name of up to 100 characters, without tabs.",
-  },
-  grading: {
-    title: "That didn't save",
-    description: "Pick a level from the list, and give a rating that's a whole number from 1 to 10,000.",
-  },
-  // A level or rating for someone who left the club while the sheet was open (#15).
-  gone: {
-    title: "That didn't save",
-    description: "They're not in the club any more, so there's no level or rating to give them.",
-  },
-  // A court's form (#352).
-  court: { title: "That court didn't save", description: "Give it a number from 1 to 99, and pick its surface from the list." },
-  "court-taken": { title: "That court didn't save", description: "The club has a court with that number already. Give it another." },
-};
 
 type ClubRole = components["schemas"]["ClubRoleSummary"];
 
@@ -190,8 +171,7 @@ function ClubManagers({ club }: { club: { id: string; roles: ClubRole[] } }) {
  * be typed. The API is the real gate: it refuses each call by role.
  */
 export default async function ManagePage({ searchParams }: PageProps<"/manage">) {
-  const [viewer, api, { error, invited, added, graded, court }] = await Promise.all([getViewer(), apiWithSession(), searchParams]);
-  const problem = typeof error === "string" ? errors[error] : undefined;
+  const [viewer, api, query] = await Promise.all([getViewer(), apiWithSession(), searchParams]);
   if (!viewer.manages) {
     notFound();
   }
@@ -254,28 +234,8 @@ export default async function ManagePage({ searchParams }: PageProps<"/manage">)
     <>
       <h1 className="text-4xl leading-none font-black">Manage</h1>
 
-      {problem && <ErrorState title={problem.title} description={problem.description} />}
-      {typeof added === "string" && (
-        <p role="status" className="rounded-md border border-border bg-surface-muted px-4 py-3 text-sm">
-          Done! <strong>{added}</strong> is in the club.
-        </p>
-      )}
-      {typeof graded === "string" && (
-        <p role="status" className="rounded-md border border-border bg-surface-muted px-4 py-3 text-sm">
-          Got it! <strong>{graded}</strong>&apos;s level and rating are saved.
-        </p>
-      )}
-      {typeof court === "string" && /^\d{1,2}$/.test(court) && (
-        <p role="status" className="rounded-md border border-border bg-surface-muted px-4 py-3 text-sm">
-          Got it! <strong>Court {Number(court)}</strong> is saved.
-        </p>
-      )}
-      {typeof invited === "string" && (
-        <p role="status" className="rounded-md border border-border bg-surface-muted px-4 py-3 text-sm">
-          All set! <strong>{invited}</strong> is pre-approved. If they have a player already, they&apos;re in the club now. If not,
-          they&apos;re in as soon as they sign in with that address and save their name. We don&apos;t email them, so let them know.
-        </p>
-      )}
+      {/* What a write sent the page back with (#288). */}
+      <ManageNotice query={query} />
 
       {clubs.length === 0 && <EmptyState title="No clubs yet" description="An Admin sets up the club." />}
 

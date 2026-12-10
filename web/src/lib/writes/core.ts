@@ -41,6 +41,14 @@ export interface Refusal {
   readonly fallback?: string;
 }
 
+/**
+ * A refusal rule with a code of its own, for a refusal with no words of the API's. A form whose values the API
+ * wouldn't take lands on it without asking (`refuse`), saying what the API's refusal would.
+ */
+export interface Fallback extends Refusal {
+  readonly fallback: string;
+}
+
 /** Where a write that went through lands, and what it says there. A lost race lands there too, saying nothing. */
 export interface Land {
   readonly to: string;
@@ -51,9 +59,9 @@ export interface Land {
 /** A slot's notices on one page: the rules that send a page there (`on`, `done`). */
 export interface Landing<W> {
   /** Refused with `status`: the API's `type` when the slot has words for it, or else `fallback`. */
-  on(status: number, fallback?: Code<W, "refused">): Refusal;
-  /** Refused with `status`, and only for these of the API's `type`s. */
-  on(status: number, only: readonly Code<W, "refused">[]): Refusal;
+  on(status: number, fallback: Code<W, "refused">): Fallback;
+  /** Refused with `status`, and only for the API's `type`s the slot has words for, or only these of them. */
+  on(status: number, only?: readonly Code<W, "refused">[]): Refusal;
   /** Went through: this page says so. */
   done(code: Code<W, "done">): Land;
 }
@@ -81,10 +89,11 @@ export function notices<const S extends string, const W extends Words>(slot: S, 
     slot,
     words,
     at: (to) => ({
-      on: (status: number, codes?: string | readonly string[]): Refusal =>
+      // One implementation for both overloads: a string `codes` is the fallback, so that rule is a `Fallback`.
+      on: ((status: number, codes?: string | readonly string[]): Refusal =>
         typeof codes === "string" || codes === undefined
           ? { status, to, slot, types: declared("refused"), fallback: codes }
-          : { status, to, slot, types: codes },
+          : { status, to, slot, types: codes }) as Landing<W>["on"],
       done: (code) => ({ to, slot, code }),
     }),
     read(query) {
@@ -105,16 +114,23 @@ export function notices<const S extends string, const W extends Words>(slot: S, 
 export const withNotice = (to: string, slot: string, code: string) =>
   `${to}${to.includes("?") ? "&" : "?"}${NOTICE}=${encodeURIComponent(`${slot}.${code}`)}`;
 
-/** What a server action declares about its write: where it lands, and what it tolerates. */
-export interface Triage {
+/**
+ * What a server action declares about its write: where it lands, and what it tolerates. `D` is what the API answers
+ * when it went through, for a landing that depends on it.
+ */
+export interface Triage<D = unknown> {
   /** What it refreshes when it went through or lost a race (`revalidatePath`): the whole app, unless it says. */
   readonly refresh?: string | readonly [path: string, type: "layout" | "page"];
   /** Statuses that mean someone got there first: refresh, then land without the notice, or return. */
   readonly lostRace?: readonly number[];
   /** Refusal rules, tried in order; the first that matches lands, without a refresh. */
   readonly refused?: Refusal | readonly Refusal[];
-  /** Where it lands when it went through. Without it, the action returns. */
-  readonly land?: Land;
+  /**
+   * Where it lands when it went through. Without it, the action returns. A path alone says nothing there, and clears
+   * a notice the page was sent back with before. A function of what the API answered (a name as the API holds it, a
+   * new id) lands only a write that went through: after a lost race the action returns, with nothing to go on.
+   */
+  readonly land?: Land | string | ((data: D) => Land | string);
 }
 
 /** A `useActionState` form's state: the API's messages by field (ADR-0011), and "form" for the form's own. */
@@ -129,21 +145,32 @@ export interface Reply {
   readonly type?: string;
   /** A validation problem's messages by field, when it has them (`errors` null is none). */
   readonly errors?: Readonly<Record<string, string[]>>;
+  /** A 2xx's body, if it has one. */
+  readonly data?: unknown;
 }
 
 /** The reply from what any openapi-fetch method answers: `{ data, error, response }`. */
-export function replyOf({ error, response }: { readonly error?: unknown; readonly response: { readonly status: number } }): Reply {
+export function replyOf({
+  data,
+  error,
+  response,
+}: {
+  readonly data?: unknown;
+  readonly error?: unknown;
+  readonly response: { readonly status: number };
+}): Reply {
   const problem: Readonly<Record<string, unknown>> = typeof error === "object" && error !== null ? (error as Record<string, unknown>) : {};
   return {
     status: response.status,
     type: typeof problem.type === "string" ? problem.type : undefined,
     errors: "errors" in problem ? ((problem.errors ?? {}) as Record<string, string[]>) : undefined,
+    data,
   };
 }
 
 /** What became of a write. */
 export type Outcome =
-  | { readonly kind: "done" }
+  | { readonly kind: "done"; readonly data?: unknown }
   | { readonly kind: "invalid"; readonly errors: Readonly<Record<string, string[]>> }
   | { readonly kind: "refused"; readonly rule: Refusal; readonly code: string }
   | { readonly kind: "lost-race" }
@@ -160,8 +187,8 @@ export type Outcome =
  *
  * #288's policy commits put "a 409 the action declared already so" between 2 and 3.
  */
-export function outcomeOf(reply: Reply, triage: Triage, form: boolean): Outcome {
-  if (reply.status >= 200 && reply.status < 300) return { kind: "done" };
+export function outcomeOf<D>(reply: Reply, triage: Triage<D>, form: boolean): Outcome {
+  if (reply.status >= 200 && reply.status < 300) return { kind: "done", data: reply.data };
   if (form && reply.status === 400 && reply.errors) return { kind: "invalid", errors: reply.errors };
   for (const rule of [triage.refused ?? []].flat()) {
     if (rule.status !== reply.status) continue;
@@ -183,18 +210,24 @@ export type Step =
  * How an outcome lands. `call` names the API call for the error a failure throws: `DELETE /leagues/…/teams/…`.
  * A refusal redirects without a refresh: nothing changed.
  */
-export function stepsOf(outcome: Outcome, triage: Triage, call: string): Step[] {
+export function stepsOf<D>(outcome: Outcome, triage: Triage<D>, call: string): Step[] {
   const refresh: Step = { refresh: typeof triage.refresh === "string" ? [triage.refresh] : (triage.refresh ?? ["/", "layout"]) };
   const { land } = triage;
   switch (outcome.kind) {
-    case "done":
-      return land ? [refresh, { redirect: withNotice(land.to, land.slot, land.code) }] : [refresh];
+    case "done": {
+      // The body as the call's own types have it: `write` takes `D` from `send`.
+      const to = typeof land === "function" ? land(outcome.data as D) : land;
+      if (to === undefined) return [refresh];
+      return [refresh, { redirect: typeof to === "string" ? to : withNotice(to.to, to.slot, to.code) }];
+    }
     case "invalid":
       return [{ state: { errors: { ...outcome.errors } } }];
     case "refused":
       return [{ redirect: withNotice(outcome.rule.to, outcome.rule.slot, outcome.code) }];
-    case "lost-race":
-      return land ? [refresh, { redirect: land.to }] : [refresh];
+    case "lost-race": {
+      const to = typeof land === "function" ? undefined : typeof land === "string" ? land : land?.to;
+      return to === undefined ? [refresh] : [refresh, { redirect: to }];
+    }
     case "failed":
       return [{ fail: `${call} failed with ${outcome.status}` }];
   }

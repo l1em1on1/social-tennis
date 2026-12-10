@@ -3,7 +3,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { apiWithSession } from "@/lib/api/server";
 import { isId } from "@/lib/ids";
-import { callOf, outcomeOf, replyOf, stepsOf, type FormState, type Triage } from "./core";
+import { callOf, outcomeOf, replyOf, stepsOf, withNotice, type Fallback, type FormState, type Triage } from "./core";
 
 export type { FormState, Triage } from "./core";
 
@@ -20,11 +20,11 @@ export type { FormState, Triage } from "./core";
 
 type Api = Awaited<ReturnType<typeof apiWithSession>>;
 
-/** What any openapi-fetch method answers (its `FetchResponse`): `{ data, error, response }`. */
-type Answer = { readonly error?: unknown; readonly response: Response };
+/** What any openapi-fetch method answers (its `FetchResponse`): `{ data, error, response }`, `data` a 2xx's body. */
+type Answer<D> = { readonly data?: D; readonly error?: unknown; readonly response: Response };
 
 /** The write itself: one call on the session's client, answered as openapi-fetch answers it. */
-type Send = (api: Api) => Promise<Answer>;
+type Send<D> = (api: Api) => Promise<Answer<D>>;
 
 const METHODS = new Set(["GET", "PUT", "POST", "DELETE", "PATCH"]);
 
@@ -42,7 +42,7 @@ function noting(api: Api, note: (call: string) => void): Api {
   });
 }
 
-async function run(send: Send, triage: Triage, form: boolean): Promise<FormState | undefined> {
+async function run<D>(send: Send<D>, triage: Triage<D>, form: boolean): Promise<FormState | undefined> {
   let call = "A write";
   const answer = await send(noting(await apiWithSession(), (made) => (call = made)));
   for (const step of stepsOf(outcomeOf(replyOf(answer), triage, form), triage, call)) {
@@ -59,7 +59,7 @@ async function run(send: Send, triage: Triage, form: boolean): Promise<FormState
  * Sends a plain form's write, and lands it: a form that works without script, its refusal in the URL. It may never
  * return, since `redirect` throws: await it or return it, never inside `try` (Next.js docs, `redirect`).
  */
-export async function write(send: Send, triage: Triage = {}): Promise<void> {
+export async function write<D>(send: Send<D>, triage: Triage<NoInfer<D>> = {}): Promise<void> {
   await run(send, triage, false);
 }
 
@@ -67,8 +67,17 @@ export async function write(send: Send, triage: Triage = {}): Promise<void> {
  * As `write`, for a `useActionState` form, which must keep what was typed: the API's 400 messages come back as its
  * state, with nothing refreshed. Otherwise it lands as `write` does, or returns no errors.
  */
-export async function writeForm(send: Send, triage: Triage = {}): Promise<FormState> {
+export async function writeForm<D>(send: Send<D>, triage: Triage<NoInfer<D>> = {}): Promise<FormState> {
   return (await run(send, triage, true)) ?? { errors: {} };
+}
+
+/**
+ * Lands a refusal without sending anything: the form's values aren't ones the API would take, so the page says what it
+ * says when the API refuses them. Pass the rule the write declares, with its code (`at(page).on(400, "name")`). It
+ * never returns, since `redirect` throws: call it before the write, never inside `try`.
+ */
+export function refuse(rule: Fallback): never {
+  redirect(withNotice(rule.to, rule.slot, rule.fallback));
 }
 
 /**
