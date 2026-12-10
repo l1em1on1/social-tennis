@@ -297,7 +297,8 @@ jobs:
           # their baselines at a fifth of the cost. web/public is served beside the stories, outside their import
           # graph, so a change there re-tests them all. So do the stories' mocks (`sb.mock` in preview.tsx swaps
           # them in at run time, so they aren't in the graph either; #311 review). --untraced: half the stories
-          # import the server actions, which draw nothing, so a change to those alone re-tests none (ADR-0015).
+          # import the server actions, which draw nothing, so a change to those, or to what only they import, re-tests
+          # none (ADR-0015).
           # --storybook-base-dir: the stats file's paths are relative to web/, and git's to the repository root.
           docker compose --profile storybook run --rm --no-deps chromatic \
             npx chromatic --ci --storybook-build-dir storybook-static --exit-zero-on-changes \
