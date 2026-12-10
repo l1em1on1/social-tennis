@@ -154,9 +154,7 @@ export async function askToJoinClub(formData: FormData) {
   }
 
   // 404: the link was turned off or reset since the page loaded; the page now says so.
-  await write((api) => api.PUT("/join-links/{code}/members/{playerId}", { params: { path: { code, ...player } } }), {
-    lostRace: [404],
-  });
+  await write((api) => api.PUT("/join-links/{code}/members/{playerId}", { params: { path: { code, ...player } } }));
 }
 
 /** A Manager turns a Club's join link on (#222). One that's on already stays as it is. */
@@ -187,7 +185,7 @@ export async function approveClubMember(formData: FormData) {
   const path = ids(formData, "clubId", "playerId");
   if (!path) return;
   // 404: another Manager declined it meanwhile. The refreshed list shows that.
-  await write((api) => api.PUT("/clubs/{clubId}/members/{playerId}/approval", { params: { path } }), { lostRace: [404] });
+  await write((api) => api.PUT("/clubs/{clubId}/members/{playerId}/approval", { params: { path } }));
 }
 
 /** A Manager declines a request to join, or removes a member. */
@@ -230,14 +228,14 @@ export async function grantLeagueManagerRole(formData: FormData) {
   const path = ids(formData, "clubId", "userId");
   if (!path) return;
   // 409: their last player left the Club meanwhile. The refreshed list shows that.
-  await write((api) => api.PUT("/clubs/{clubId}/league-managers/{userId}", { params: { path } }), { lostRace: [404, 409] });
+  await write((api) => api.PUT("/clubs/{clubId}/league-managers/{userId}", { params: { path } }), { lostRace: [409] });
 }
 
 /** A Club's manager takes the League manager role (#220), and with it the Leagues they run, until it's given back (#341). */
 export async function removeLeagueManagerRole(formData: FormData) {
   const path = ids(formData, "clubId", "userId");
   if (!path) return;
-  await write((api) => api.DELETE("/clubs/{clubId}/league-managers/{userId}", { params: { path } }), { lostRace: [404] });
+  await write((api) => api.DELETE("/clubs/{clubId}/league-managers/{userId}", { params: { path } }));
 }
 
 /** A Club's manager makes a member of it a Social manager (#15), who runs the Socials they create or are given. */
@@ -245,14 +243,14 @@ export async function grantSocialManagerRole(formData: FormData) {
   const path = ids(formData, "clubId", "userId");
   if (!path) return;
   // 409: their last player left the Club meanwhile. The refreshed list shows that.
-  await write((api) => api.PUT("/clubs/{clubId}/social-managers/{userId}", { params: { path } }), { lostRace: [404, 409] });
+  await write((api) => api.PUT("/clubs/{clubId}/social-managers/{userId}", { params: { path } }), { lostRace: [409] });
 }
 
 /** A Club's manager takes the Social manager role (#15). A League manager role held beside it stays. */
 export async function removeSocialManagerRole(formData: FormData) {
   const path = ids(formData, "clubId", "userId");
   if (!path) return;
-  await write((api) => api.DELETE("/clubs/{clubId}/social-managers/{userId}", { params: { path } }), { lostRace: [404] });
+  await write((api) => api.DELETE("/clubs/{clubId}/social-managers/{userId}", { params: { path } }));
 }
 
 /** The API's range for a Rating (Player.MinRating to MaxRating), as a whole number. */
@@ -379,7 +377,7 @@ export async function assignLeagueManager(formData: FormData) {
   await write((api) => api.PUT("/leagues/{leagueId}/managers/{userId}", { params: { path } }), {
     refused: managerNotices.at(page).on(409, "no-player-in-club"),
     // 403: they don't run it any more themselves, so the page they're sent back to says it isn't there.
-    lostRace: [403, 404],
+    lostRace: [403],
     land: page,
   });
 }
@@ -395,7 +393,7 @@ export async function unassignLeagueManager(formData: FormData) {
   const page = leaguePage(path.leagueId);
   await write((api) => api.DELETE("/leagues/{leagueId}/managers/{userId}", { params: { path } }), {
     refused: managerNotices.at(page).on(409, "self-removal"),
-    lostRace: [403, 404],
+    lostRace: [403],
     land: page,
   });
 }
@@ -506,7 +504,8 @@ export async function revokeAdmin(formData: FormData) {
  * An Admin deletes a User (#116, ADR-0024): their Players show as "Former
  * player" in results, and their sign-in ends. The API refuses (409) the
  * Admin's own account, an Admin by configuration and the last Admin; the page
- * offers none of those, so a refusal means the list changed underneath it.
+ * offers none of those, so a refusal means the list changed underneath it. A
+ * User another Admin deleted first (a 404) is gone from the refreshed list.
  */
 export async function deleteUser(formData: FormData) {
   const path = ids(formData, "userId");
@@ -514,8 +513,6 @@ export async function deleteUser(formData: FormData) {
   await write((api) => api.DELETE("/users/{userId}", { params: { path } }), {
     // The API's type, or the same words for any other 409.
     refused: removalNotices.at(adminPage(formData)).on(409, "user-kept"),
-    // 404: another Admin deleted them first. The refreshed list shows that.
-    lostRace: [404],
   });
 }
 
@@ -635,22 +632,21 @@ export async function askToJoinLeague(formData: FormData) {
 /**
  * The Player who asked to join a League, or the partner they named, takes the
  * request back while it waits (#6). The API checks that this login holds one
- * of them. A 404 or 409 means it's gone or decided: the refreshed page shows that.
+ * of them. A 409 means it's decided: the refreshed page shows that.
  */
 export async function takeBackLeagueJoinRequest(formData: FormData) {
   const path = ids(formData, "leagueId", "playerId");
   if (!path) return;
-  await write((api) => api.DELETE("/leagues/{leagueId}/join-requests/{playerId}", { params: { path } }), { lostRace: [404, 409] });
+  await write((api) => api.DELETE("/leagues/{leagueId}/join-requests/{playerId}", { params: { path } }), { lostRace: [409] });
 }
 
 /**
  * Where a Manager's decision on a Join Request, or a Player added or taken out, lands (#6, #159). A 409 goes back to
  * the page: a pair the partner keeps from being approved, or a Team on the ladder, by its type; any other is a race
- * (another Manager decided first, or the Player left the Club). A 404 means it's gone, which the refreshed page shows.
+ * (another Manager decided first, or the Player left the Club).
  */
 const backFromEntry = (leagueId: string): Triage => ({
   refused: entryNotices.at(leaguePage(leagueId)).on(409, "conflict"),
-  lostRace: [404],
 });
 
 /** A Manager approves a Join Request (#6): a pair asking together comes in as a Team. */
@@ -699,7 +695,7 @@ export async function askToWithdraw(formData: FormData) {
   await write(
     (api) =>
       api.POST("/leagues/{leagueId}/withdrawals", { params: { path: { leagueId: path.leagueId } }, body: { playerId: path.playerId } }),
-    { lostRace: [404, 409] },
+    { lostRace: [409] },
   );
 }
 
@@ -707,14 +703,14 @@ export async function askToWithdraw(formData: FormData) {
 export async function cancelWithdrawal(formData: FormData) {
   const path = ids(formData, "leagueId", "playerId");
   if (!path) return;
-  await write((api) => api.DELETE("/leagues/{leagueId}/players/{playerId}/withdrawal", { params: { path } }), { lostRace: [404] });
+  await write((api) => api.DELETE("/leagues/{leagueId}/players/{playerId}/withdrawal", { params: { path } }));
 }
 
 /**
  * A Manager accepts or declines a request to leave (#21). `accept` must be
  * "true" or "false": a missing or mistyped one is dropped, never read as a
  * decline. A 409 goes back to the page by its type (another Manager decided
- * first, or the Stage has closed since); a 404 means it's gone.
+ * first, or the Stage has closed since).
  */
 export async function decideWithdrawal(formData: FormData) {
   const path = ids(formData, "leagueId", "requestId");
@@ -722,7 +718,7 @@ export async function decideWithdrawal(formData: FormData) {
   if (!path || (decision !== "true" && decision !== "false")) return;
   await write(
     (api) => api.PUT("/leagues/{leagueId}/withdrawals/{requestId}", { params: { path }, body: { accept: decision === "true" } }),
-    { refused: withdrawalNotices.at(leaguePage(path.leagueId)).on(409, "conflict"), lostRace: [404] },
+    { refused: withdrawalNotices.at(leaguePage(path.leagueId)).on(409, "conflict") },
   );
 }
 
@@ -736,8 +732,8 @@ export async function withdrawTeam(formData: FormData) {
   if (!path) return;
   await write((api) => api.PUT("/leagues/{leagueId}/teams/{teamId}/withdrawal", { params: { path } }), {
     refused: withdrawalNotices.at(leaguePage(path.leagueId)).on(409, ["not-on-the-ladder"]),
-    // 409 `already-withdrawn`, or a 404: the refreshed page shows how it stands.
-    lostRace: [404, 409],
+    // `already-withdrawn`: the refreshed page shows how it stands.
+    lostRace: [409],
   });
 }
 
@@ -748,7 +744,7 @@ const partnerBack = (leagueId: string, returnTo: FormDataEntryValue | null) =>
 /**
  * The League's Manager changes a doubles Team's partner (#21 part 4): `when` is "now", with the new partner, who plays
  * the Team's Games still to play, or "close", when the Player leaving goes at the close and the Team plays on with subs
- * until then. A refusal goes back by the API's type, or the form's own; a 404 (the Team or a Player went) reloads.
+ * until then. A refusal goes back by the API's type, or the form's own.
  */
 export async function changePartner(formData: FormData) {
   const league = ids(formData, "leagueId");
@@ -765,7 +761,7 @@ export async function changePartner(formData: FormData) {
   if (when === "close") {
     return write(
       (api) => api.PUT("/leagues/{leagueId}/teams/{teamId}/leaving", { params: { path }, body: { playerId: leaving.leavingPlayerId } }),
-      { refused, lostRace: [404], land: back.done("leaving") },
+      { refused, land: back.done("leaving") },
     );
   }
   const partner = ids(formData, "newPlayerId");
@@ -776,7 +772,7 @@ export async function changePartner(formData: FormData) {
         params: { path },
         body: { leavingPlayerId: leaving.leavingPlayerId, newPlayerId: partner.newPlayerId },
       }),
-    { refused, lostRace: [404], land: back.done("swapped") },
+    { refused, land: back.done("swapped") },
   );
 }
 
@@ -788,7 +784,6 @@ export async function takeBackPartnerLeaving(formData: FormData) {
   const path = ids(formData, "leagueId", "teamId");
   if (!path) return;
   await write((api) => api.DELETE("/leagues/{leagueId}/teams/{teamId}/leaving", { params: { path } }), {
-    lostRace: [404],
     land: partnerBack(path.leagueId, formData.get("returnTo")).done("stays"),
   });
 }
@@ -808,7 +803,6 @@ export async function pairTeam(formData: FormData) {
   // 404: the League went; the refreshed page shows it.
   await write((api) => api.POST("/leagues/{leagueId}/teams", { params: { path: league }, body: players }), {
     refused: [teams.on(409, "conflict"), invalid],
-    lostRace: [404],
   });
 }
 
@@ -818,7 +812,6 @@ export async function unpairTeam(formData: FormData) {
   if (!path) return;
   // 404: gone already (another Manager, another tab); the refreshed page shows it.
   await write((api) => api.DELETE("/leagues/{leagueId}/teams/{teamId}", { params: { path } }), {
-    lostRace: [404],
     refused: teamNotices.at(leaguePage(path.leagueId)).on(409, "conflict"),
   });
 }
@@ -849,7 +842,7 @@ export async function startLeague(formData: FormData) {
     {
       refused: [start.on(409, ["league-changed"]), start.on(400, "invalid")],
       // Already started (another Manager, another tab): the League's page shows it, without "started".
-      lostRace: [404, 409],
+      lostRace: [409],
       land: leagueNotices.at(page).done("started"),
     },
   );
@@ -957,8 +950,6 @@ export async function submitScore(_previous: SubmitScoreState, formData: FormDat
         score.on(403, "not-in-game"),
         score.on(409, "not-in-game"),
       ],
-      // The Game went: the Match screen says it isn't there.
-      lostRace: [404],
       // The ladder, the Leagues list and the Match screen all show it.
       land: score.done(mode),
     },
@@ -977,7 +968,7 @@ async function setPlayed(formData: FormData, played: boolean) {
   await write(
     (api) =>
       played ? api.DELETE("/games/{gameId}/not-played", { params: { path } }) : api.PUT("/games/{gameId}/not-played", { params: { path } }),
-    { refused: score.on(409, "stage-closed"), lostRace: [404], land: score.done(played ? "unvoid" : "void") },
+    { refused: score.on(409, "stage-closed"), land: score.done(played ? "unvoid" : "void") },
   );
 }
 
@@ -1033,8 +1024,8 @@ export async function closeStage(_previous: CloseStageState, formData: FormData)
         // A doubles Team's partner leaves at this close (#21 part 4): the Manager names the new one, takes it back, or withdraws.
         closeNotices.at(close).on(409, ["stage-queue-not-empty", "partner-leaving"]),
       ],
-      // Any other 409 (the League has ended) or a 404: the League's page shows how it stands, without "closed".
-      lostRace: [404, 409],
+      // Any other 409 (the League has ended): the League's page shows how it stands, without "closed".
+      lostRace: [409],
       land: stageNotices.at(leaguePage(leagueId)).done("closed"),
     },
   );
@@ -1056,8 +1047,6 @@ export async function moveTeam(formData: FormData) {
   await write((api) => api.POST("/leagues/{leagueId}/moves", { params: { path: league }, body: { teamId: team.teamId, toDivision } }), {
     // A 409 by the API's type, or "changed" for one the card has no words for.
     refused: [invalid, move.on(409, "changed")],
-    // The Team or the League went: the page shows how it stands, without "moved".
-    lostRace: [404],
     land: moveNotices.at(`${page}?team=${team.teamId}`).done("moved"),
   });
 }
@@ -1217,8 +1206,6 @@ export async function arrangeGame(formData: FormData) {
       }),
     {
       refused: [invalid, arrangement.on(403, "not-in-game"), arrangement.on(409, "not-in-game")],
-      // The Game went: the Match screen says it isn't there.
-      lostRace: [404],
       // Clearing the date has its own message: nothing is agreed then (#318 review).
       land: arrangement.done(isDay(date) ? "arranged" : "unarranged"),
     },
@@ -1259,8 +1246,6 @@ export async function nameSubstitute(formData: FormData) {
     {
       // 400: not an active member of the Club, by the time it reached the API.
       refused: [sub.on(400, "not-member"), sub.on(403, "not-on-side"), sub.on(409, "not-on-side")],
-      // The Game went: the Match screen says it isn't there.
-      lostRace: [404],
       // Home's games, and the sub's own Home, change too.
       land: sub.done("named"),
     },
@@ -1277,7 +1262,7 @@ export async function removeSubstitute(formData: FormData) {
   const sub = subNotices.at(`/games/${path.gameId}`);
   await write(
     (api) => api.DELETE("/games/{gameId}/substitutes/{replacedPlayerId}", { params: { path, query: playerId ? { playerId } : {} } }),
-    { refused: [sub.on(403, "not-on-side"), sub.on(409, "not-on-side")], lostRace: [404], land: sub.done("removed") },
+    { refused: [sub.on(403, "not-on-side"), sub.on(409, "not-on-side")], land: sub.done("removed") },
   );
 }
 
@@ -1417,7 +1402,6 @@ export async function updateSocial(_previous: SocialFormState, formData: FormDat
 
   return writeForm((api) => api.PUT("/socials/{socialId}", { params: { path }, body: settings }), {
     inForm: refusedInForm,
-    lostRace: [404],
     land: socialNotices.at(socialPage(path.socialId)).done("saved"),
   });
 }
@@ -1440,7 +1424,7 @@ export async function updateSocialWeek(_previous: SocialFormState, formData: For
         params: { path },
         body: { ...settings, note: note.trim() === "" ? null : note },
       }),
-    { inForm: refusedInForm, lostRace: [404], land: socialWeekNotices.at(weekPage(path)).done("saved") },
+    { inForm: refusedInForm, land: socialWeekNotices.at(weekPage(path)).done("saved") },
   );
 }
 
@@ -1449,7 +1433,6 @@ export async function endSocial(formData: FormData) {
   const path = ids(formData, "socialId");
   if (!path) return;
   await write((api) => api.POST("/socials/{socialId}/end", { params: { path } }), {
-    lostRace: [404],
     land: socialNotices.at(socialPage(path.socialId)).done("ended"),
   });
 }
@@ -1461,7 +1444,7 @@ export async function endSocial(formData: FormData) {
 const backFromSocialManagers = (socialId: string): Triage => ({
   refused: socialManagerNotices.at(socialPage(socialId)).on(409, "changed"),
   // 403: they don't run it any more themselves, so the page they're sent back to says it isn't there.
-  lostRace: [403, 404],
+  lostRace: [403],
   land: socialPage(socialId),
 });
 
@@ -1491,7 +1474,7 @@ export async function unassignSocialManager(formData: FormData) {
  */
 function backFromWeek(path: SocialWeek, done: "opened" | "cancelled" | "back"): Triage {
   const week = socialWeekNotices.at(weekPage(path));
-  return { refused: week.on(409, "changed"), lostRace: [404], land: week.done(done) };
+  return { refused: week.on(409, "changed"), land: week.done(done) };
 }
 
 /** Its manager opens a week early (#15): it takes replies from now until it starts, and its list can change until it ends (#120). */
@@ -1528,7 +1511,6 @@ export async function reorderSocialList(socialId: string, date: string, order: s
   const became = await writeCall((api) => api.PUT("/socials/{socialId}/sessions/{date}/list", { params: { path }, body: { order } }), {
     // 400: an id twice, from a page out of date: the list changed under it.
     refused: [list.on(400, "list-changed"), list.on(409, "changed")],
-    lostRace: [404],
   });
   if (typeof became === "object") redirect(became.refused);
   return became;
@@ -1537,7 +1519,6 @@ export async function reorderSocialList(socialId: string, date: string, order: s
 /** Back to the week's page after a change to its list (#15): what changed, by name, or why it didn't. */
 const backFromList = (path: SocialWeek, land: Triage["land"]): Triage => ({
   refused: listNotices.at(weekPage(path)).on(409, "changed"),
-  lostRace: [404],
   land,
 });
 
@@ -1567,7 +1548,6 @@ export async function addGuestToSocialList(formData: FormData) {
   if (typeof name !== "string" || Number.isNaN(rating)) refuse(guest);
   await write((api) => api.POST("/socials/{socialId}/sessions/{date}/list/guests", { params: { path }, body: { name, rating } }), {
     refused: [guest, list.on(409, "changed")],
-    lostRace: [404],
     land: listNotices.at(`${page}?name=${encodeURIComponent(name.trim())}`).done("guest-added"),
   });
 }
@@ -1597,7 +1577,7 @@ export async function replyToSocialWeek(formData: FormData) {
         params: { path: { ...path, ...player } },
         body: { answer, happyToPlaySingles: answer !== "Out" && formData.get("happyToPlaySingles") === "on" },
       }),
-    { refused: [reply.on(400, "changed"), reply.on(409, "changed")], lostRace: [404], land: reply.done("saved") },
+    { refused: [reply.on(400, "changed"), reply.on(409, "changed")], land: reply.done("saved") },
   );
 }
 
@@ -1627,7 +1607,6 @@ export async function makeSocialDraw(formData: FormData) {
   const draw = drawNotices.at(weekPage(path));
   await write((api) => api.PUT("/socials/{socialId}/sessions/{date}/draw", { params: { path } }), {
     refused: draw.on(409, "changed"),
-    lostRace: [404],
     land: draw.done(formData.get("again") === "1" ? "redrawn" : "drawn"),
   });
 }
@@ -1639,7 +1618,6 @@ export async function removeSocialDraw(formData: FormData) {
   const removal = drawRemovalNotices.at(weekPage(path));
   await write((api) => api.DELETE("/socials/{socialId}/sessions/{date}/draw", { params: { path } }), {
     refused: removal.on(409, "changed"),
-    lostRace: [404],
     land: removal.done("undrawn"),
   });
 }

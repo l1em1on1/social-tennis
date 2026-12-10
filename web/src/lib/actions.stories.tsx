@@ -74,13 +74,24 @@ export const JoinLinkTurnedOn: Story = {
   },
 };
 
-/** It tolerates nothing: any other answer is the error page's, and the error names the call. */
-export const JoinLinkFails: Story = {
+/** The Club went, or they don't manage it any more (a 404): as any write's, it refreshes, and nothing is said. */
+export const JoinLinkGone: Story = {
   render: () => <JoinLinkForm />,
   beforeEach: () => scriptApi({ [JOIN_LINK]: { status: 404 } }),
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Turn on the join link" }));
+    await waitFor(() => expect(revalidatePath).toHaveBeenCalledWith("/manage"));
+    await expect(redirect).not.toHaveBeenCalled();
+  },
+};
+
+/** It tolerates nothing else: any other answer is the error page's, and the error names the call. */
+export const JoinLinkFails: Story = {
+  render: () => <JoinLinkForm />,
+  beforeEach: () => scriptApi({ [JOIN_LINK]: { status: 403 } }),
   play: async () => {
     // Called as the form would, since it throws.
-    await expect(turnOnJoinLink(formOf({ clubId: CLUB }))).rejects.toThrow(`PUT /clubs/${CLUB}/join-link failed with 404`);
+    await expect(turnOnJoinLink(formOf({ clubId: CLUB }))).rejects.toThrow(`PUT /clubs/${CLUB}/join-link failed with 403`);
     await expect(revalidatePath).not.toHaveBeenCalled();
   },
 };

@@ -121,7 +121,7 @@ export const withNotice = (to: string, slot: string, code: string) =>
 export interface Triage<D = unknown> {
   /** What it refreshes when it went through or lost a race (`revalidatePath`): the whole app, unless it says. */
   readonly refresh?: string | readonly [path: string, type: "layout" | "page"];
-  /** Statuses that mean someone got there first: refresh, then land without the notice, or return. */
+  /** Statuses, besides a 404, that mean someone got there first: refresh, then land without the notice, or return. */
   readonly lostRace?: readonly number[];
   /** Refusal rules, tried in order; the first that matches lands, without a refresh. */
   readonly refused?: Refusal | readonly Refusal[];
@@ -196,7 +196,7 @@ export type Outcome =
  * 3. A `useActionState` form only: a 400 carrying `errors` is the form's to show, or a refusal the action gives its
  *    own words for (`inForm`).
  * 4. The action's refusal rules, in order: the first that matches.
- * 5. A status the action tolerates as a lost race.
+ * 5. A 404, or a status the action tolerates, as a lost race: what it was about has gone, or someone got there first.
  * 6. Anything else failed.
  *
  * #288's policy commits put "a 409 the action declared already so" between 3 and 4.
@@ -213,7 +213,7 @@ export function outcomeOf<D>(reply: Reply, triage: Triage<D>, form: boolean): Ou
     const code = reply.type !== undefined && rule.types.includes(reply.type) ? reply.type : rule.fallback;
     if (code !== undefined) return { kind: "refused", rule, code };
   }
-  if (triage.lostRace?.includes(reply.status)) return { kind: "lost-race" };
+  if (reply.status === 404 || triage.lostRace?.includes(reply.status)) return { kind: "lost-race" };
   return { kind: "failed", status: reply.status };
 }
 
