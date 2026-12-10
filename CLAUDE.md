@@ -31,6 +31,13 @@ Make and remove worktrees through Claude Code (`claude --worktree <name>`, or `"
 
 It documents the system as built: topology, request flow, contract pipeline, repo layout, runtime configuration, testing seam, version pins, and its mermaid diagrams. A change to any of these (a service or endpoint surface, how the client is generated, folders, compose or sandbox behaviour, a pinned version, how tests run) updates it in the same commit.
 
+## Own the code you touch
+
+- **Ownership:** the quality of every file your change touches is yours. Fix there what you'd flag in a review, as far as Boy Scout goes (`docs/agents/clean-code.md`).
+- **Initiative:** a problem outside your change becomes an issue or a line in your report.
+- **Collaboration:** when a rule and the task disagree, say so and ask.
+- **Correct a design that's grown:** go back to what the issue asks for, simplify, separate the concerns, and build only what's needed now.
+
 ## Reports
 
 Report in a few lines: what changed, what was checked (the command and its result), and what the owner needs to do. Leave out routine steps, but always say when a check was skipped or done differently from these rules (grep instead of LSP, say). Reasons belong in an ADR: link it.
@@ -40,6 +47,7 @@ Report in a few lines: what changed, what was checked (the command and its resul
 - Issues, PRs and their bodies: GitHub through `gh`, in `docs/agents/issue-tracker.md`.
 - Triage labels: `docs/agents/triage-labels.md`.
 - API endpoints, one static class each (ADR-0010): `docs/agents/api-endpoints.md`.
+- Clean code, before writing or reviewing code in `api/` or `web/` (ADR-0043): `docs/agents/clean-code.md`.
 - Domain language, `CONTEXT.md` and `docs/adr/`: `docs/agents/domain.md`.
 - Words members read (screens, messages, emails, guides): the club-mate voice, `docs/tone-of-voice.md`.
 
