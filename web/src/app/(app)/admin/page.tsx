@@ -16,21 +16,12 @@ import { deleteUser, grantAdmin, makeClubManager, removeClubManager, revokeAdmin
 import { adminHref } from "@/lib/admin-href";
 import { apiWithSession } from "@/lib/api/server";
 import { getViewer } from "@/lib/viewer";
+import { AdminRefusal } from "./notices";
 
 export const metadata: Metadata = { title: "Admin" };
 
-const errors: Record<string, { title: string; description: string }> = {
-  name: { title: "That club name didn't work", description: "Type a name of up to 200 characters, then try again." },
-  "admin-kept": {
-    title: "The Admin role wasn't removed",
-    description: "That person is the only Admin, or is an Admin in the app's configuration.",
-  },
-  search: { title: "That search didn't work", description: "Search with letters, numbers, spaces and punctuation." },
-  "user-kept": {
-    title: "That user wasn't removed",
-    description: "They're you, the only Admin, or an Admin in the app's configuration.",
-  },
-};
+/** A search the API won't run: the page's own read, not a write. */
+const SEARCH_REFUSED = { title: "That search didn't work", description: "Search with letters, numbers, spaces and punctuation." };
 
 /**
  * One line per Club: make the User its manager, or take that back (#110). An
@@ -101,7 +92,8 @@ const MAX_OFFSET = 2_147_483_647;
  * Club once there are two (#245).
  */
 export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
-  const [viewer, api, { error, q, club, offset }] = await Promise.all([getViewer(), apiWithSession(), searchParams]);
+  const [viewer, api, query] = await Promise.all([getViewer(), apiWithSession(), searchParams]);
+  const { q, club, offset } = query;
   if (!viewer.admin) {
     notFound();
   }
@@ -127,9 +119,8 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
   const total = Number(userList?.page.total ?? 0);
   // Where the last page starts. From past the end (a hand-typed offset), Previous goes there.
   const lastPageStart = Math.max(0, Math.floor((total - 1) / USERS_PER_PAGE) * USERS_PER_PAGE);
-  const problem = searchRefused ? errors.search : typeof error === "string" ? errors[error] : undefined;
   const inClub = chosenClub ? ` in ${chosenClub.name}` : "";
-  // A refused role change redirects with its error; these bring it back to this search, Club and page.
+  // A refused role change or removal comes back to this search, Club and page, with its notice.
   const keepView = (
     <>
       <input type="hidden" name="q" value={search} />
@@ -142,7 +133,8 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
     <>
       <h1 className="text-4xl leading-none font-black">Admin</h1>
 
-      {problem && <ErrorState title={problem.title} description={problem.description} />}
+      {/* Why the search, or a write the page was sent back with (#288), didn't go through. */}
+      {searchRefused ? <ErrorState {...SEARCH_REFUSED} /> : <AdminRefusal query={query} />}
 
       <Card title="Clubs">
         {clubList.clubs.length === 0 ? (
