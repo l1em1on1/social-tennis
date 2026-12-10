@@ -22,3 +22,11 @@ The API sends through one interface, `IEmailSender`, and the provider is picked 
 - **Resend** — free up to 3,000 emails a month and simpler to set up, but a second account and an API key to keep in GitHub, with the domain set up in its dashboard rather than in Terraform.
 - **Postmark** — the best transactional deliverability, but 100 free emails a month and then about $15.
 - **Sending over SMTP**, so any provider works without code — rejected for Azure, where SMTP sign-in needs an Entra application and its client secret, which is more to manage than the SDK's connection string. The `IEmailSender` seam keeps an SMTP provider a small addition if a later provider wants it.
+
+## Amendment, 2026-12-10: the privacy address's mail is forwarded by Cloudflare
+
+Azure only sends. The privacy notice's address (`PRIVACY_CONTACT_EMAIL`, ADR-0024) has to receive, so **Cloudflare Email Routing** forwards it to an inbox the owner already has. It's free, and the domain's DNS is already there. The owner sets it up in Cloudflare's dashboard, which makes its own MX and DKIM records. Terraform manages neither: its DNS token would need more rights, and the inbox's address would have to be kept in configuration.
+
+- **One SPF record, naming both senders.** Forwarded mail leaves Cloudflare's servers in this domain's name, so without Cloudflare in the record it can land in spam. A domain may have only one SPF record, and Terraform owns it, so a change made by hand lasts until the next deploy. The record is Azure's value with `include:_spf.mx.cloudflare.net` added. It keeps Azure's `-all`: [Azure's check fails on `~all`](https://learn.microsoft.com/en-us/azure/communication-services/concepts/email/email-domain-configuration-troubleshooting), which [Cloudflare's examples](https://developers.cloudflare.com/email-service/configuration/domains/) use.
+- **Cloudflare may lock the record.** It [locks the records Email Routing manages](https://developers.cloudflare.com/email-service/configuration/domains/). If a deploy can't change the SPF record, unlock it under Email Routing > Settings.
+- **It only receives.** A reply comes from the owner's own address. Replying as `privacy@` would need a mailbox.
