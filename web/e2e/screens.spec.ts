@@ -297,13 +297,41 @@ test.describe("a member, with a child on the same login", () => {
     await expect(page.getByRole("dialog", { name: "Play as" })).toBeVisible();
   });
 
-  test("the Leagues page for the child, with a request waiting", async ({ page }, testInfo) => {
-    await as(page, testInfo, FIXTURE_MEMBER, "/profiles");
+  /** On Profiles, switches to the child. */
+  async function playAsTheChild(page: Page) {
     await page.getByRole("button", { name: /switch player/ }).click();
     await page.getByRole("dialog", { name: "Play as" }).getByRole("button", { name: "Sam Morgan" }).click();
     await expect(page.getByTestId("acting-player")).toHaveText("Sam Morgan");
+  }
+
+  test("the Leagues page for the child, with a request waiting", async ({ page }, testInfo) => {
+    await as(page, testInfo, FIXTURE_MEMBER, "/profiles");
+    await playAsTheChild(page);
     await page.goto("/leagues");
     await expect(page.getByText("Request sent")).toBeVisible();
+  });
+
+  test.describe("a Game Alex plays, acting as the child", () => {
+    // Another Game without a score is snapshotted above.
+    test.use({ disableAutoSnapshot: true });
+
+    test("offers no score to enter, and no day to arrange (#289)", async ({ page }, testInfo) => {
+      // The API's answer is about the User, who holds Alex too.
+      await as(page, testInfo, FIXTURE_MEMBER, `/games/${FIXTURE_RUNNING_GAME_IDS.chrisAlex}`);
+      await expect(page.getByRole("link", { name: "Enter score" })).toBeVisible();
+      await expect(page.getByRole("region", { name: "When to play" })).toBeVisible();
+
+      await page.goto("/profiles");
+      await playAsTheChild(page);
+      await page.goto(`/games/${FIXTURE_RUNNING_GAME_IDS.chrisAlex}`);
+      await expect(page.getByText("Sam Morgan doesn't play in this game, so can't enter its score.")).toBeVisible();
+      await expect(page.getByRole("link", { name: "Enter score" })).toHaveCount(0);
+      await expect(page.getByRole("region", { name: "When to play" })).toHaveCount(0);
+
+      // Nor by the score form's address.
+      await page.goto(`/games/${FIXTURE_RUNNING_GAME_IDS.chrisAlex}/score`);
+      await expect(page.getByRole("status").filter({ hasText: "Only the players in this game can enter its score." })).toBeVisible();
+    });
   });
 
   test("the Socials page: each Social's next week, with both Players' replies and places", async ({ page }, testInfo) => {
