@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ScoreEntryForm, type ScoreEntryMode } from "@/components/score-entry-form";
 import { apiWithSession } from "@/lib/api/server";
+import { operationsFor, scoreEntryMode } from "@/lib/game";
 import { isId } from "@/lib/ids";
 import { describeScoreFormat, formatDate } from "@/lib/league";
 import { entryOf, scoreFormat } from "@/lib/score";
@@ -21,13 +22,12 @@ const HEADINGS: Record<ScoreEntryMode, string> = {
 };
 
 /**
- * Entering, correcting or overriding a Game's Score (#38, wireframe P4). The
- * Acting Player enters it, or corrects it while the Stage is open, if they
- * play in the Game; otherwise a Manager overrides one it has, open or closed,
- * or records one nobody entered while the Stage is open (#10).
- * Anyone else goes back to the Match screen, which says why. A correction or
- * override starts from the Score as it is, and one refused because the
- * Score changed meanwhile comes back here with the new one (ADR-0018).
+ * Entering, correcting or overriding a Game's Score (#38, wireframe P4), or a
+ * Manager recording one nobody entered (#10): whichever the API permits now
+ * (#289). Anyone it permits none goes back to the Match screen, which says
+ * why. A correction or override starts from the Score as it is, and one
+ * refused because the Score changed meanwhile comes back here with the new
+ * one (ADR-0018).
  */
 export default async function ScorePage({ params, searchParams }: PageProps<"/games/[gameId]/score">) {
   const [viewer, api, { gameId }, query] = await Promise.all([getViewer(), apiWithSession(), params, searchParams]);
@@ -44,27 +44,13 @@ export default async function ScorePage({ params, searchParams }: PageProps<"/ga
     throw new Error(`GET /games/${gameId} failed with ${response.status}`);
   }
   const acting = viewer.actingPlayer;
-  const playing = acting !== null && game.yourPlayerIds.includes(acting.id);
   const { score, stage } = game;
-  const manager = game.canManage;
-  const open = !stage.closed && !game.notPlayed;
-  const mode: ScoreEntryMode | null = score
-    ? playing && !stage.closed
-      ? "correct"
-      : manager
-        ? "override"
-        : null
-    : open
-      ? playing
-        ? "enter"
-        : manager
-          ? "record"
-          : null
-      : null;
+  const may = operationsFor(game, acting?.id);
+  const mode = scoreEntryMode(may);
   if (!mode) {
     // Nothing was sent, so there's no status: the Match screen says what the API's refusal would.
-    const refusal = game.notPlayed && !score ? "not-played" : stage.closed && (playing || manager) ? "stage-closed" : "not-in-game";
-    refuse(scoreNotices.at(`/games/${gameId}`).on(409, refusal));
+    const why = (score ? may.correctScore : may.enterScore) ?? may.recordScore;
+    refuse(scoreNotices.at(`/games/${gameId}`).on(409, why === "not-played" || why === "stage-closed" ? why : "not-in-game"));
   }
 
   const sides = game.sides.map((side) => side.players.map((player) => player.name).join(" & ")) as [string, string];
