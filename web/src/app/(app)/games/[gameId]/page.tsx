@@ -15,6 +15,7 @@ import { Card } from "@/components/ui/card";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { unvoidGame, voidGame } from "@/lib/actions";
 import { apiWithSession } from "@/lib/api/server";
+import { operationsFor, scoreEntryMode } from "@/lib/game";
 import { isId } from "@/lib/ids";
 import { describeManagers, describeScoreFormat, formatDate } from "@/lib/league";
 import { getViewer } from "@/lib/viewer";
@@ -58,7 +59,10 @@ export default async function MatchPage({ params, searchParams }: PageProps<"/ga
   const onTeam = acting ? game.yourRegularPlayerIds.includes(acting.id) : false;
   const manager = game.canManage;
   const { score, stage } = game;
-  // A side that has withdrawn (#21): its Game isn't played, so nobody arranges it. A score from before still goes in.
+  // What they may do with it now, by the API's own rule (#289).
+  const may = operationsFor(game, acting?.id);
+  const entry = scoreEntryMode(may);
+  // A side that has withdrawn (#21): its Game isn't played. A score from before still goes in.
   // It names who left: in Foursomes, one Player of the pair, not their partner for this Game.
   // A sub on a withdrawn side (#11) plays for someone who left: the note names who left.
   const withdrawn = game.sides
@@ -173,7 +177,7 @@ export default async function MatchPage({ params, searchParams }: PageProps<"/ga
       )}
 
       {/* Arranging it (#9): its own Players, while it has no score; everyone else reads the agreed Date. */}
-      {!score && !game.notPlayed && !leaving && acting && playing && game.availability && (
+      {may.arrange === "permitted" && acting && game.availability && (
         <GameArrangement
           gameId={game.id}
           leagueId={game.leagueId}
@@ -203,11 +207,11 @@ export default async function MatchPage({ params, searchParams }: PageProps<"/ga
               : `entered by ${score.submittedBy ?? "a player"}`}
           </p>
           <div className="mt-4 flex flex-col gap-2">
-            {playing && !stage.closed ? (
+            {entry === "correct" ? (
               <ButtonLink href={`/games/${game.id}/score`} variant="secondary" fullWidth>
                 Correct the score
               </ButtonLink>
-            ) : manager ? (
+            ) : entry === "override" ? (
               <>
                 <ButtonLink href={`/games/${game.id}/score`} variant="secondary" fullWidth>
                   Override score (manager)
@@ -217,7 +221,7 @@ export default async function MatchPage({ params, searchParams }: PageProps<"/ga
                 )}
               </>
             ) : (
-              playing && (
+              may.correctScore === "stage-closed" && (
                 <p role="note" className="rounded-md border border-border bg-surface-muted px-3 py-2 text-sm">
                   <strong>🔒 {stageName} is closed.</strong> This score can&apos;t be changed any more. If it&apos;s wrong, ask the manager
                   to fix it.
@@ -230,7 +234,7 @@ export default async function MatchPage({ params, searchParams }: PageProps<"/ga
         <Card title="Not played" aria-label="Not played" aside={<ResultStatusBadge status="void" />}>
           <div className="flex flex-col gap-3">
             <p className="text-sm">A manager marked this game as not played, so it doesn&apos;t count for either side.</p>
-            {manager && !stage.closed && (
+            {may.undoNotPlayed === "permitted" && (
               <form action={unvoidGame}>
                 <input type="hidden" name="gameId" value={game.id} />
                 <SubmitButton variant="secondary" fullWidth pendingLabel="Undoing…">
@@ -250,11 +254,11 @@ export default async function MatchPage({ params, searchParams }: PageProps<"/ga
                 Play it by <strong>{formatDate(stage.endDate)}</strong>. Whoever plays can enter the score.
               </p>
             )}
-            {playing && !stage.closed ? (
+            {entry === "enter" ? (
               <ButtonLink href={`/games/${game.id}/score`} fullWidth>
                 Enter score
               </ButtonLink>
-            ) : manager && !stage.closed ? (
+            ) : entry === "record" ? (
               <ButtonLink href={`/games/${game.id}/score`} variant="secondary" fullWidth>
                 Record the score (manager)
               </ButtonLink>
@@ -271,7 +275,7 @@ export default async function MatchPage({ params, searchParams }: PageProps<"/ga
                 <p className="text-sm text-fg-muted">{acting.name} doesn&apos;t play in this game, so can&apos;t enter its score.</p>
               )
             )}
-            {manager && !stage.closed && (
+            {may.markNotPlayed === "permitted" && (
               <form action={voidGame} className="flex flex-col gap-2">
                 <input type="hidden" name="gameId" value={game.id} />
                 <SubmitButton variant="secondary" fullWidth pendingLabel="Marking…">
