@@ -33,7 +33,7 @@ It documents the system as built: topology, request flow, contract pipeline, rep
 
 ## Own the code you touch
 
-- **Ownership:** the quality of every file your change touches is yours. Fix there what you'd flag in a review.
+- **Ownership:** the quality of every file your change touches is yours. Fix there what you'd flag in a review, as far as Boy Scout goes (`docs/agents/clean-code.md`).
 - **Initiative:** a problem outside your change becomes an issue or a line in your report.
 - **Collaboration:** when a rule and the task disagree, say so and ask.
 - **Correct a design that's grown:** go back to what the issue asks for, simplify, separate the concerns, and build only what's needed now.

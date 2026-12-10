@@ -18,7 +18,7 @@ On 2026-12-10 the owner narrowed the source to a focus list (DRY, YAGNI, KISS, B
   - **Comments keep the why.** Restating comments go, and issue numbers and "owner, date" notes move to the commit, the PR or an ADR.
   - **Function size has no number:** one job a reader can name.
   - **Switches split by language.** In C#, what differs per enum value lives on one type; a status mapped to a message in one place stays a switch. In TypeScript, a switch over a union is fine when it names every case.
-  - **Concurrency rules are the API's only,** with one module for the advisory locks.
+  - **Concurrency rules are the API's only,** with one module for the advisory locks. Until it's built, a new lock sits in its feature's folder, as today's do.
   - **Refusal codes are typed; ids stay `Guid` and `string`.**
   - **Dead code is checked by tools** in both builds.
 - **How an agent works** (ownership, initiative, collaboration, and correcting a design that's grown) is in `CLAUDE.md`, since a review can't check it on a diff.
@@ -33,6 +33,6 @@ On 2026-12-10 the owner narrowed the source to a focus list (DRY, YAGNI, KISS, B
 
 ## Consequences
 
-- Older code doesn't match yet: #372 lists what's known. Until each piece lands, the rules apply to new and changed lines.
+- Older code doesn't match yet: #372 lists what's known. Until each piece lands, its rule applies to new and changed lines, and Boy Scout leaves that work to its own PR.
 - The comment rule removes most issue references from the code (about 1,800 comment lines cite an issue, an ADR or the owner today), so a commit message or PR must carry that history.
 - A rule changes by amending this ADR and the doc together.
