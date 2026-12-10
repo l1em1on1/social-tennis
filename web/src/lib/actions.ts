@@ -10,9 +10,9 @@ import { isJoinCode, joinPath, type NameFormPage } from "@/lib/join";
 import { ACTING_PLAYER_COOKIE, cookieOptions, sessionCookie } from "@/lib/session";
 import { getViewer } from "@/lib/viewer";
 import { LEAGUE_TYPES, type LeagueStructure, type LeagueType, type StageLengthUnit } from "@/lib/league";
-import { COURT_NUMBERS, COURT_SURFACES, SOCIAL_FORMATS, SOCIAL_SINGLES, isWeekDate, socialRefusal, type DrawAction } from "@/lib/social";
+import { COURT_NUMBERS, COURT_SURFACES, SOCIAL_FORMATS, SOCIAL_SINGLES, isWeekDate } from "@/lib/social";
 import { WEEKDAYS, hhmm, isTime } from "@/lib/times";
-import { ids, refuse, write, writeForm, type Triage } from "@/lib/writes";
+import { ids, refuse, write, writeCall, writeForm, type Reply, type Triage, type Written } from "@/lib/writes";
 import { welcomeNotices } from "@/app/(app)/notices";
 import { arrangementNotices, scoreNotices, subNotices } from "@/app/(app)/games/[gameId]/notices";
 import { scoreFormNotices } from "@/app/(app)/games/[gameId]/score/notices";
@@ -32,9 +32,20 @@ import {
 } from "@/app/(app)/manage/leagues/[leagueId]/notices";
 import { startNotices } from "@/app/(app)/manage/leagues/[leagueId]/start/notices";
 import { addNotices, courtNotices, levelNotices } from "@/app/(app)/manage/notices";
+import { socialManagerNotices, socialNotices } from "@/app/(app)/manage/socials/[socialId]/notices";
+import {
+  drawChangeNotices,
+  drawNotices,
+  drawRemovalNotices,
+  listNotices,
+  socialWeekNotices,
+} from "@/app/(app)/manage/socials/[socialId]/weeks/[date]/notices";
 import { weekNotices } from "@/app/(app)/profiles/[playerId]/default-times/notices";
 import { playerNotices } from "@/app/(app)/profiles/notices";
+import { replyNotices } from "@/app/(app)/socials/[socialId]/weeks/[date]/notices";
 import { partnerNotices } from "@/components/partner-messages";
+import { socialFormRefusal } from "@/components/social-form-refusals";
+import { socialGameNotices, socialScoreNotices } from "@/components/social-score-notices";
 import { tieNotices } from "@/components/tie-mark-notices";
 
 /**
@@ -1281,10 +1292,6 @@ const SINGLES = SOCIAL_SINGLES.map((option) => option.value);
 const offered = <T extends string>(options: readonly T[], value: unknown): value is T => options.some((option) => option === value);
 const NOT_OFFERED: SocialFormState = { errors: { form: ["Some of the choices weren't ones this form offers. Reload and try again."] } };
 
-/** The ProblemDetails `type` of a refusal (ADR-0017), if it has one. */
-const problemType = (error: unknown) =>
-  error && typeof error === "object" && "type" in error && typeof error.type === "string" ? error.type : undefined;
-
 /** A whole number from a form field, or null when it's blank; NaN when it isn't one. */
 const wholeOrBlank = (value: FormDataEntryValue | null) =>
   typeof value !== "string" || value.trim() === "" ? null : /^\d{1,5}$/.test(value.trim()) ? Number(value) : Number.NaN;
@@ -1354,12 +1361,29 @@ function socialSettingsFromForm(formData: FormData) {
   };
 }
 
-/** The API's 400 as the form shows it: its messages by field. A number that wasn't one is the API's to word too. */
-function socialFormErrors(error: unknown): SocialFormState | null {
-  return error && typeof error === "object" && "errors" in error && error.errors && typeof error.errors === "object"
-    ? { errors: error.errors as Record<string, string[]> }
-    : null;
+/** A 400 with no messages of the API's own: the form says what it says of a choice it doesn't offer. */
+const badInForm = ({ status }: Reply) => (status === 400 ? NOT_OFFERED.errors : undefined);
+
+/** The same, or why a Social, or a week, can't change now (a 409), on top of the form, which keeps what was typed. */
+const refusedInForm = (reply: Reply) => badInForm(reply) ?? (reply.status === 409 ? { form: [socialFormRefusal(reply.type)] } : undefined);
+
+/** A Social's page for its managers (#15). */
+const socialPage = (socialId: string) => `/manage/socials/${socialId}`;
+
+/** A week of a Social, as a form names it (#15): a week is its date. */
+interface SocialWeek {
+  socialId: string;
+  date: string;
 }
+
+function socialAndWeek(formData: FormData): SocialWeek | null {
+  const path = ids(formData, "socialId");
+  const date = formData.get("date");
+  return path && isWeekDate(date) ? { ...path, date } : null;
+}
+
+/** A week's page for its managers (#15). */
+const weekPage = ({ socialId, date }: SocialWeek) => `${socialPage(socialId)}/weeks/${date}`;
 
 /**
  * A Club's manager, or a Social manager there, creates a Social (#15). It runs weekly from the first date on its
@@ -1367,26 +1391,17 @@ function socialFormErrors(error: unknown): SocialFormState | null {
  * which the form shows beside the fields they name.
  */
 export async function createSocial(_previous: SocialFormState, formData: FormData): Promise<SocialFormState> {
-  const clubId = formData.get("clubId");
+  const path = ids(formData, "clubId");
   const weekday = formData.get("weekday");
   const settings = socialSettingsFromForm(formData);
-  if (!isId(clubId) || !settings || !offered(WEEKDAYS, weekday)) {
+  if (!path || !settings || !offered(WEEKDAYS, weekday)) {
     return NOT_OFFERED;
   }
 
-  const api = await apiWithSession();
-  const { data, error, response } = await api.POST("/clubs/{clubId}/socials", {
-    params: { path: { clubId } },
-    body: { ...settings, weekday },
+  return writeForm((api) => api.POST("/clubs/{clubId}/socials", { params: { path }, body: { ...settings, weekday } }), {
+    inForm: badInForm,
+    land: ({ id }) => socialNotices.at(socialPage(id)).done("created"),
   });
-  if (response.status === 400) {
-    return socialFormErrors(error) ?? NOT_OFFERED;
-  }
-  if (!data) {
-    throw new Error(`Creating a social failed with ${response.status}`);
-  }
-  revalidatePath("/", "layout");
-  redirect(`/manage/socials/${data.id}?created=1`);
 }
 
 /**
@@ -1394,35 +1409,18 @@ export async function createSocial(_previous: SocialFormState, formData: FormDat
  * for itself. Its weekday stays. A refusal comes back beside the fields, or, once it has ended, on top of the form.
  */
 export async function updateSocial(_previous: SocialFormState, formData: FormData): Promise<SocialFormState> {
-  const socialId = formData.get("socialId");
+  const path = ids(formData, "socialId");
   const settings = socialSettingsFromForm(formData);
-  if (!isId(socialId) || !settings) {
+  if (!path || !settings) {
     return NOT_OFFERED;
   }
 
-  const api = await apiWithSession();
-  const { error, response } = await api.PUT("/socials/{socialId}", { params: { path: { socialId } }, body: settings });
-  if (response.status === 400) {
-    return socialFormErrors(error) ?? NOT_OFFERED;
-  }
-  if (response.status === 409) {
-    return { errors: { form: [socialRefusal(problemType(error)).description] } };
-  }
-  if (!response.ok && response.status !== 404) {
-    throw new Error(`PUT /socials/${socialId} failed with ${response.status}`);
-  }
-  revalidatePath("/", "layout");
-  redirect(`/manage/socials/${socialId}${response.ok ? "?saved=1" : ""}`);
+  return writeForm((api) => api.PUT("/socials/{socialId}", { params: { path }, body: settings }), {
+    inForm: refusedInForm,
+    lostRace: [404],
+    land: socialNotices.at(socialPage(path.socialId)).done("saved"),
+  });
 }
-
-/** The Social and week a form names (#15): a week is its date. */
-function socialAndWeek(formData: FormData): { socialId: string; date: string } | null {
-  const socialId = formData.get("socialId");
-  const date = formData.get("date");
-  return isId(socialId) && isWeekDate(date) ? { socialId, date } : null;
-}
-
-const weekPage = ({ socialId, date }: { socialId: string; date: string }) => `/manage/socials/${socialId}/weeks/${date}`;
 
 /**
  * Its manager changes one week of a Social, for that week alone (#15): its times, courts, format, singles and note,
@@ -1436,127 +1434,85 @@ export async function updateSocialWeek(_previous: SocialFormState, formData: For
     return NOT_OFFERED;
   }
 
-  const api = await apiWithSession();
-  const { error, response } = await api.PUT("/socials/{socialId}/sessions/{date}", {
-    params: { path },
-    body: { ...settings, note: note.trim() === "" ? null : note },
-  });
-  if (response.status === 400) {
-    return socialFormErrors(error) ?? NOT_OFFERED;
-  }
-  if (response.status === 409) {
-    return { errors: { form: [socialRefusal(problemType(error)).description] } };
-  }
-  if (!response.ok && response.status !== 404) {
-    throw new Error(`PUT /socials/${path.socialId}/sessions/${path.date} failed with ${response.status}`);
-  }
-  revalidatePath("/", "layout");
-  redirect(`${weekPage(path)}${response.ok ? "?saved=1" : ""}`);
+  return writeForm(
+    (api) =>
+      api.PUT("/socials/{socialId}/sessions/{date}", {
+        params: { path },
+        body: { ...settings, note: note.trim() === "" ? null : note },
+      }),
+    { inForm: refusedInForm, lostRace: [404], land: socialWeekNotices.at(weekPage(path)).done("saved") },
+  );
 }
 
 /** Its manager ends a Social (#15): the weeks not started go, with their lists. There's no undoing it. */
 export async function endSocial(formData: FormData) {
-  const socialId = formData.get("socialId");
-  if (!isId(socialId)) return;
-
-  const api = await apiWithSession();
-  const { response } = await api.POST("/socials/{socialId}/end", { params: { path: { socialId } } });
-  if (!response.ok && response.status !== 404) {
-    throw new Error(`POST /socials/${socialId}/end failed with ${response.status}`);
-  }
-  revalidatePath("/", "layout");
-  redirect(`/manage/socials/${socialId}${response.ok ? "?ended=1" : ""}`);
-}
-
-/** The Social and User a form names, for who runs a Social (#15). */
-function socialAndUser(formData: FormData) {
-  const socialId = formData.get("socialId");
-  const userId = formData.get("userId");
-  return isId(socialId) && isId(userId) ? { socialId, userId } : null;
+  const path = ids(formData, "socialId");
+  if (!path) return;
+  await write((api) => api.POST("/socials/{socialId}/end", { params: { path } }), {
+    lostRace: [404],
+    land: socialNotices.at(socialPage(path.socialId)).done("ended"),
+  });
 }
 
 /**
+ * Back to a Social's page after a change to who runs it (#15, #341): refused by the API's type, which the page says,
+ * or else without any message from before (#331 review).
+ */
+const backFromSocialManagers = (socialId: string): Triage => ({
+  refused: socialManagerNotices.at(socialPage(socialId)).on(409, "changed"),
+  // 403: they don't run it any more themselves, so the page they're sent back to says it isn't there.
+  lostRace: [403, 404],
+  land: socialPage(socialId),
+});
+
+/**
  * Someone who runs a Social gives it to a Social manager of its Club (#15, #341), who runs it beside them: a manager of
- * the Club, or one of its own managers. One who isn't a Social manager any more is refused (`not-a-social-manager`),
- * and the page says so; once one is given, back to the page without that message (#331 review).
+ * the Club, or one of its own managers. One who isn't a Social manager any more is refused (`not-a-social-manager`).
  */
 export async function assignSocialManager(formData: FormData) {
-  const path = socialAndUser(formData);
+  const path = ids(formData, "socialId", "userId");
   if (!path) return;
-
-  const api = await apiWithSession();
-  const { error, response } = await api.PUT("/socials/{socialId}/managers/{userId}", { params: { path } });
-  if (response.status === 409) {
-    redirect(`/manage/socials/${path.socialId}?refused=${encodeURIComponent(problemType(error) ?? "")}`);
-  }
-  // 403: they don't run it any more themselves, so the page they're sent back to says it isn't there.
-  if (!response.ok && response.status !== 404 && response.status !== 403) {
-    throw new Error(`Giving social ${path.socialId} to a manager failed with ${response.status}`);
-  }
-  revalidatePath("/", "layout");
-  redirect(`/manage/socials/${path.socialId}`);
+  await write((api) => api.PUT("/socials/{socialId}/managers/{userId}", { params: { path } }), backFromSocialManagers(path.socialId));
 }
 
 /**
  * Someone who runs a Social takes it from another who does (#15, #341). The Club's managers still run it. Its own
  * managers can't take it from themselves, and aren't offered it; a refusal (`self-removal`) says so all the same.
- * Otherwise back to the page without any message from before (#331 review).
  */
 export async function unassignSocialManager(formData: FormData) {
-  const path = socialAndUser(formData);
+  const path = ids(formData, "socialId", "userId");
   if (!path) return;
-
-  const api = await apiWithSession();
-  const { error, response } = await api.DELETE("/socials/{socialId}/managers/{userId}", { params: { path } });
-  if (response.status === 409) {
-    redirect(`/manage/socials/${path.socialId}?refused=${encodeURIComponent(problemType(error) ?? "")}`);
-  }
-  if (!response.ok && response.status !== 404 && response.status !== 403) {
-    throw new Error(`Taking social ${path.socialId} back failed with ${response.status}`);
-  }
-  revalidatePath("/", "layout");
-  redirect(`/manage/socials/${path.socialId}`);
+  await write((api) => api.DELETE("/socials/{socialId}/managers/{userId}", { params: { path } }), backFromSocialManagers(path.socialId));
 }
 
 /**
- * A week's open, cancel and bring back (#15), until it starts: each back to the week's page, which says what
- * happened, or why not by the API's 409 type.
+ * Back to a week's page after it's opened, cancelled or brought back (#15), until it starts: what happened, or why not
+ * by the API's 409 type.
  */
-async function changeWeek(formData: FormData, change: "opened" | "cancelled" | "back") {
-  const path = socialAndWeek(formData);
-  if (!path) return;
-
-  const api = await apiWithSession();
-  const params = { params: { path } };
-  const { error, response } =
-    change === "opened"
-      ? await api.PUT("/socials/{socialId}/sessions/{date}/open", params)
-      : change === "cancelled"
-        ? await api.PUT("/socials/{socialId}/sessions/{date}/cancelled", params)
-        : await api.DELETE("/socials/{socialId}/sessions/{date}/cancelled", params);
-  if (response.status === 409) {
-    redirect(`${weekPage(path)}?refused=${encodeURIComponent(problemType(error) ?? "")}`);
-  }
-  if (!response.ok && response.status !== 404) {
-    throw new Error(`Changing week ${path.date} of social ${path.socialId} failed with ${response.status}`);
-  }
-  revalidatePath("/", "layout");
-  redirect(`${weekPage(path)}${response.ok ? `?done=${change}` : ""}`);
+function backFromWeek(path: SocialWeek, done: "opened" | "cancelled" | "back"): Triage {
+  const week = socialWeekNotices.at(weekPage(path));
+  return { refused: week.on(409, "changed"), lostRace: [404], land: week.done(done) };
 }
 
 /** Its manager opens a week early (#15): it takes replies from now until it starts, and its list can change until it ends (#120). */
 export async function openSocialWeek(formData: FormData) {
-  await changeWeek(formData, "opened");
+  const path = socialAndWeek(formData);
+  if (!path) return;
+  await write((api) => api.PUT("/socials/{socialId}/sessions/{date}/open", { params: { path } }), backFromWeek(path, "opened"));
 }
 
 /** Its manager cancels a week (#15). It counts as ended, so the week after it opens when the last one played ends. */
 export async function cancelSocialWeek(formData: FormData) {
-  await changeWeek(formData, "cancelled");
+  const path = socialAndWeek(formData);
+  if (!path) return;
+  await write((api) => api.PUT("/socials/{socialId}/sessions/{date}/cancelled", { params: { path } }), backFromWeek(path, "cancelled"));
 }
 
 /** Its manager brings a cancelled week back (#15), list and all, as it was. */
 export async function uncancelSocialWeek(formData: FormData) {
-  await changeWeek(formData, "back");
+  const path = socialAndWeek(formData);
+  if (!path) return;
+  await write((api) => api.DELETE("/socials/{socialId}/sessions/{date}/cancelled", { params: { path } }), backFromWeek(path, "back"));
 }
 
 /**
@@ -1568,47 +1524,35 @@ export async function uncancelSocialWeek(formData: FormData) {
 export async function reorderSocialList(socialId: string, date: string, order: string[]): Promise<"saved" | undefined> {
   if (!isId(socialId) || !isWeekDate(date) || !Array.isArray(order) || !order.every(isId)) return;
   const path = { socialId, date };
-
-  const api = await apiWithSession();
-  const { error, response } = await api.PUT("/socials/{socialId}/sessions/{date}/list", { params: { path }, body: { order } });
-  // 400: an id twice, from a page out of date: the list changed under it.
-  if (response.status === 400 || response.status === 409) {
-    redirect(`${weekPage(path)}?refused=${encodeURIComponent(response.status === 400 ? "list-changed" : (problemType(error) ?? ""))}`);
-  }
-  if (!response.ok && response.status !== 404) {
-    throw new Error(`PUT /socials/${socialId}/sessions/${date}/list failed with ${response.status}`);
-  }
-  revalidatePath("/", "layout");
-  return response.ok ? "saved" : undefined;
+  const list = listNotices.at(weekPage(path));
+  const became = await writeCall((api) => api.PUT("/socials/{socialId}/sessions/{date}/list", { params: { path }, body: { order } }), {
+    // 400: an id twice, from a page out of date: the list changed under it.
+    refused: [list.on(400, "list-changed"), list.on(409, "changed")],
+    lostRace: [404],
+  });
+  if (typeof became === "object") redirect(became.refused);
+  return became;
 }
 
 /** Back to the week's page after a change to its list (#15): what changed, by name, or why it didn't. */
-function backFromList(path: { socialId: string; date: string }, response: Response, error: unknown, done: string): never {
-  if (response.status === 409) {
-    redirect(`${weekPage(path)}?refused=${encodeURIComponent(problemType(error) ?? "")}`);
-  }
-  if (!response.ok && response.status !== 404) {
-    throw new Error(`Changing the list of week ${path.date} of social ${path.socialId} failed with ${response.status}`);
-  }
-  revalidatePath("/", "layout");
-  redirect(`${weekPage(path)}${response.ok ? done : ""}`);
-}
+const backFromList = (path: SocialWeek, land: Triage["land"]): Triage => ({
+  refused: listNotices.at(weekPage(path)).on(409, "changed"),
+  lostRace: [404],
+  land,
+});
 
 /** Its manager adds a member to a week's list (#15), In at the end, whatever the Social's limits. */
 export async function addPlayerToSocialList(formData: FormData) {
   const path = socialAndWeek(formData);
-  const playerId = formData.get("playerId");
   if (!path) return;
-  if (!isId(playerId)) {
-    redirect(`${weekPage(path)}?refused=pick`);
-  }
-
-  const api = await apiWithSession();
-  const { error, response } = await api.PUT("/socials/{socialId}/sessions/{date}/list/players/{playerId}", {
-    params: { path: { ...path, playerId } },
-  });
-  // The page names them from its list: a member's name isn't on the form.
-  backFromList(path, response, error, `?added=${playerId}`);
+  const page = weekPage(path);
+  const player = ids(formData, "playerId");
+  if (!player) refuse(listNotices.at(page).on(400, "pick"));
+  await write(
+    (api) => api.PUT("/socials/{socialId}/sessions/{date}/list/players/{playerId}", { params: { path: { ...path, ...player } } }),
+    // The page names them from its list: a member's name isn't on the form.
+    backFromList(path, listNotices.at(`${page}?player=${player.playerId}`).done("added")),
+  );
 }
 
 /** Its manager adds a guest to a week's list (#15): someone with no account, by name, In at the end, Rating 1 unless given. */
@@ -1617,23 +1561,19 @@ export async function addGuestToSocialList(formData: FormData) {
   const name = formData.get("name");
   const rating = wholeOrBlank(formData.get("rating"));
   if (!path) return;
-  if (typeof name !== "string" || Number.isNaN(rating)) {
-    redirect(`${weekPage(path)}?refused=guest`);
-  }
-
-  const api = await apiWithSession();
-  const { error, response } = await api.POST("/socials/{socialId}/sessions/{date}/list/guests", {
-    params: { path },
-    body: { name, rating },
+  const page = weekPage(path);
+  const list = listNotices.at(page);
+  const guest = list.on(400, "guest");
+  if (typeof name !== "string" || Number.isNaN(rating)) refuse(guest);
+  await write((api) => api.POST("/socials/{socialId}/sessions/{date}/list/guests", { params: { path }, body: { name, rating } }), {
+    refused: [guest, list.on(409, "changed")],
+    lostRace: [404],
+    land: listNotices.at(`${page}?name=${encodeURIComponent(name.trim())}`).done("guest-added"),
   });
-  if (response.status === 400) {
-    redirect(`${weekPage(path)}?refused=guest`);
-  }
-  backFromList(path, response, error, `?guest=${encodeURIComponent(name.trim())}`);
 }
 
 /** A week's page for members (#15), where they reply. */
-const memberWeekPage = ({ socialId, date }: { socialId: string; date: string }) => `/socials/${socialId}/weeks/${date}`;
+const memberWeekPage = ({ socialId, date }: SocialWeek) => `/socials/${socialId}/weeks/${date}`;
 
 /**
  * A member replies to a week of a Social for one of their Players (#15): In, Maybe or Out, with "Happy to play
@@ -1643,26 +1583,22 @@ const memberWeekPage = ({ socialId, date }: { socialId: string; date: string }) 
  */
 export async function replyToSocialWeek(formData: FormData) {
   const path = socialAndWeek(formData);
-  const playerId = formData.get("playerId");
+  const player = ids(formData, "playerId");
   const answer = formData.get("answer");
-  if (!path || !isId(playerId) || (answer !== "In" && answer !== "Maybe" && answer !== "Out")) return;
+  if (!path || !player || (answer !== "In" && answer !== "Maybe" && answer !== "Out")) return;
   const viewer = await getViewer();
-  if (!viewer.players.some((player) => player.id === playerId)) return;
+  if (!viewer.players.some(({ id }) => id === player.playerId)) return;
 
-  const api = await apiWithSession();
-  const { error, response } = await api.PUT("/socials/{socialId}/sessions/{date}/replies/{playerId}", {
-    params: { path: { ...path, playerId } },
-    body: { answer, happyToPlaySingles: answer !== "Out" && formData.get("happyToPlaySingles") === "on" },
-  });
-  if (response.status === 400 || response.status === 409) {
-    const type = response.status === 400 ? "reply" : (problemType(error) ?? "");
-    redirect(`${memberWeekPage(path)}?refused=${encodeURIComponent(type)}&player=${playerId}`);
-  }
-  if (!response.ok && response.status !== 404) {
-    throw new Error(`PUT /socials/${path.socialId}/sessions/${path.date}/replies/${playerId} failed with ${response.status}`);
-  }
-  revalidatePath("/", "layout");
-  redirect(`${memberWeekPage(path)}${response.ok ? `?replied=${playerId}` : ""}`);
+  // The Player travels beside the notice: the page names whose reply it was.
+  const reply = replyNotices.at(`${memberWeekPage(path)}?player=${player.playerId}`);
+  await write(
+    (api) =>
+      api.PUT("/socials/{socialId}/sessions/{date}/replies/{playerId}", {
+        params: { path: { ...path, ...player } },
+        body: { answer, happyToPlaySingles: answer !== "Out" && formData.get("happyToPlaySingles") === "on" },
+      }),
+    { refused: [reply.on(400, "changed"), reply.on(409, "changed")], lostRace: [404], land: reply.done("saved") },
+  );
 }
 
 /**
@@ -1671,36 +1607,14 @@ export async function replyToSocialWeek(formData: FormData) {
  */
 export async function removeFromSocialList(formData: FormData) {
   const path = socialAndWeek(formData);
-  const entryId = formData.get("entryId");
+  const entry = ids(formData, "entryId");
   const name = formData.get("name");
-  if (!path || !isId(entryId)) return;
-
-  const api = await apiWithSession();
-  const { error, response } = await api.DELETE("/socials/{socialId}/sessions/{date}/list/{entryId}", {
-    params: { path: { ...path, entryId } },
-  });
-  backFromList(path, response, error, typeof name === "string" ? `?removed=${encodeURIComponent(name)}` : "");
-}
-
-/**
- * Back to the week's page after its manager made the draw, or took it away (#16): what happened, or why not, by the
- * API's 409 type and what was tried, since a type means a different thing for each (`drawRefusal`).
- */
-function backFromDraw(
-  path: { socialId: string; date: string },
-  response: Response,
-  error: unknown,
-  action: DrawAction,
-  done: string,
-): never {
-  if (response.status === 409) {
-    redirect(`${weekPage(path)}?refused=${encodeURIComponent(problemType(error) ?? "")}&draw=${action}`);
-  }
-  if (!response.ok && response.status !== 404) {
-    throw new Error(`Changing the draw of week ${path.date} of social ${path.socialId} failed with ${response.status}`);
-  }
-  revalidatePath("/", "layout");
-  redirect(`${weekPage(path)}${response.ok ? `?done=${done}` : ""}`);
+  if (!path || !entry) return;
+  const page = weekPage(path);
+  await write(
+    (api) => api.DELETE("/socials/{socialId}/sessions/{date}/list/{entryId}", { params: { path: { ...path, ...entry } } }),
+    backFromList(path, typeof name === "string" ? listNotices.at(`${page}?name=${encodeURIComponent(name)}`).done("removed") : page),
+  );
 }
 
 /**
@@ -1710,69 +1624,68 @@ function backFromDraw(
 export async function makeSocialDraw(formData: FormData) {
   const path = socialAndWeek(formData);
   if (!path) return;
-
-  const api = await apiWithSession();
-  const { error, response } = await api.PUT("/socials/{socialId}/sessions/{date}/draw", { params: { path } });
-  backFromDraw(path, response, error, "make", formData.get("again") === "1" ? "redrawn" : "drawn");
+  const draw = drawNotices.at(weekPage(path));
+  await write((api) => api.PUT("/socials/{socialId}/sessions/{date}/draw", { params: { path } }), {
+    refused: draw.on(409, "changed"),
+    lostRace: [404],
+    land: draw.done(formData.get("again") === "1" ? "redrawn" : "drawn"),
+  });
 }
 
 /** Its manager takes a week's draw away (#16), in the same window as making it. The list stays as it is. */
 export async function removeSocialDraw(formData: FormData) {
   const path = socialAndWeek(formData);
   if (!path) return;
-
-  const api = await apiWithSession();
-  const { error, response } = await api.DELETE("/socials/{socialId}/sessions/{date}/draw", { params: { path } });
-  backFromDraw(path, response, error, "remove", "undrawn");
+  const removal = drawRemovalNotices.at(weekPage(path));
+  await write((api) => api.DELETE("/socials/{socialId}/sessions/{date}/draw", { params: { path } }), {
+    refused: removal.on(409, "changed"),
+    lostRace: [404],
+    land: removal.done("undrawn"),
+  });
 }
-
-/** What a change to the draw from its names comes back as: saved, or refused by this type. */
-export type DrawChanged = "saved" | { refused: string } | undefined;
 
 /**
  * After a change to the draw from its names (#16), called from the tap that makes it, as the list's moves are: the
- * page refreshes with the draw as it is now, and the answer is "saved", or the refusal's type, which the draw shows
- * the page with, having taken back what it said it did. A place or round the draw no longer has (a 400 or 404: made
- * again under the page) is things having moved.
+ * page refreshes with the draw as it is now, and the answer is "saved", or the page saying why not, which the draw
+ * goes to, having taken back what it said it did. A place or round the draw no longer has (a 400 or 404: made again
+ * under the page) is things having moved.
  */
-async function savedInDraw(path: { socialId: string; date: string }, response: Response, error: unknown): Promise<DrawChanged> {
-  if (response.status !== 400 && response.status !== 404 && response.status !== 409 && !response.ok) {
-    throw new Error(`Changing the draw of week ${path.date} of social ${path.socialId} failed with ${response.status}`);
-  }
-  revalidatePath("/", "layout");
-  if (response.ok) return "saved";
-  return { refused: response.status === 409 ? (problemType(error) ?? "") : "draw-changed" };
+function backInDraw(path: SocialWeek): Pick<Triage, "refused" | "refreshRefused"> {
+  const change = drawChangeNotices.at(weekPage(path));
+  return { refused: [400, 404, 409].map((status) => change.on(status, "changed")), refreshRefused: true };
 }
 
 const isPlace = (value: unknown): value is number => typeof value === "number" && Number.isInteger(value) && value >= 1 && value <= 10_000;
 
 /** Its manager swaps two places in one round of a week's draw (#16), until the week ends: on any court, empty or not. */
-export async function swapInSocialDraw(socialId: string, date: string, round: number, first: number, second: number): Promise<DrawChanged> {
+export async function swapInSocialDraw(socialId: string, date: string, round: number, first: number, second: number): Promise<Written> {
   if (!isId(socialId) || !isWeekDate(date) || !isPlace(round) || !isPlace(first) || !isPlace(second) || first === second) return;
   const path = { socialId, date };
-
-  const api = await apiWithSession();
-  const { error, response } = await api.POST("/socials/{socialId}/sessions/{date}/draw/rounds/{round}/swaps", {
-    params: { path: { ...path, round } },
-    body: { first, second },
-  });
-  return savedInDraw(path, response, error);
+  return writeCall(
+    (api) =>
+      api.POST("/socials/{socialId}/sessions/{date}/draw/rounds/{round}/swaps", {
+        params: { path: { ...path, round } },
+        body: { first, second },
+      }),
+    backInDraw(path),
+  );
 }
 
 /**
  * Its manager gives someone waiting a place in a week's draw (#16), for every round, until the week ends. Whoever held
  * it waits instead: the two swap places on the list too.
  */
-export async function giveSocialDrawPlace(socialId: string, date: string, place: number, entryId: string): Promise<DrawChanged> {
+export async function giveSocialDrawPlace(socialId: string, date: string, place: number, entryId: string): Promise<Written> {
   if (!isId(socialId) || !isWeekDate(date) || !isPlace(place) || !isId(entryId)) return;
   const path = { socialId, date };
-
-  const api = await apiWithSession();
-  const { error, response } = await api.PUT("/socials/{socialId}/sessions/{date}/draw/places/{place}", {
-    params: { path: { ...path, place } },
-    body: { entryId },
-  });
-  return savedInDraw(path, response, error);
+  return writeCall(
+    (api) =>
+      api.PUT("/socials/{socialId}/sessions/{date}/draw/places/{place}", {
+        params: { path: { ...path, place } },
+        body: { entryId },
+      }),
+    backInDraw(path),
+  );
 }
 
 /** Games a side won, from a form's number box: a whole number from 0 to 99, or null. */
@@ -1781,61 +1694,51 @@ function gamesOf(value: FormDataEntryValue | null): number | null {
 }
 
 /** The week's page a score came from (#16, PR 7): its managers', or its members'. */
-const scorePage = (formData: FormData, path: { socialId: string; date: string }) =>
-  formData.get("from") === "manage" ? weekPage(path) : memberWeekPage(path);
+const scorePage = (formData: FormData, path: SocialWeek) => (formData.get("from") === "manage" ? weekPage(path) : memberWeekPage(path));
 
-/**
- * Back to the week's page after a score, or a game added (#16, PR 7): what went in, or why not, by the API's type; a
- * 400 is a level score in the river or games out of range (`level`, `games`), or for a game added, a round, court or
- * side that doesn't fit (`game`). A game the draw no longer has (a 404) is things having moved.
- */
-function backFromScore(page: string, response: Response, error: unknown, refused400: string, done: string, what: string): never {
-  if (response.status === 400 || response.status === 403 || response.status === 404 || response.status === 409) {
-    const type = response.status === 400 ? refused400 : response.status === 404 ? "gone" : (problemType(error) ?? "");
-    revalidatePath("/", "layout");
-    redirect(`${page}?refused=${encodeURIComponent(type)}&${what}`);
-  }
-  if (!response.ok) {
-    throw new Error(`A score on ${page} failed with ${response.status}`);
-  }
-  revalidatePath("/", "layout");
-  redirect(`${page}?${done}`);
-}
+/** The statuses of a score, or a game added, that came too late (#16, PR 7): a game the draw no longer has (404), say. */
+const MOVED_IN_DRAW = [403, 404, 409];
 
 /**
  * Someone in a game, or whoever runs the Social, puts its score in (#16, PR 7): the games each side won, during or after
  * the session, where the week keeps scores. It's final at once; correcting it sends the version it was read with
- * (ADR-0018), so two at once can't overwrite each other unseen.
+ * (ADR-0018), so two at once can't overwrite each other unseen. Back to the week's page it came from: what went in, or
+ * why not, by the API's type, with everything refreshed either way.
  */
 export async function scoreSocialGame(formData: FormData) {
   const path = socialAndWeek(formData);
-  const gameId = formData.get("gameId");
-  if (!path || !isId(gameId)) return;
-  const page = scorePage(formData, path);
+  const game = ids(formData, "gameId");
+  if (!path || !game) return;
+  const score = socialScoreNotices.at(`${scorePage(formData, path)}?game=${game.gameId}`);
   const side1 = gamesOf(formData.get("side1"));
   const side2 = gamesOf(formData.get("side2"));
-  if (side1 === null || side2 === null) {
-    redirect(`${page}?refused=games&score=${gameId}`);
-  }
+  if (side1 === null || side2 === null) refuse(score.on(400, "games"));
   const version = formData.get("version");
 
-  const api = await apiWithSession();
-  const { error, response } = await api.PUT("/socials/{socialId}/sessions/{date}/games/{gameId}/score", {
-    params: { path: { ...path, gameId } },
-    body: { side1, side2, version: typeof version === "string" && /^\d+$/.test(version) ? Number(version) : null },
-  });
-  backFromScore(page, response, error, side1 === side2 ? "level" : "games", `scored=${gameId}`, `score=${gameId}`);
+  await write(
+    (api) =>
+      api.PUT("/socials/{socialId}/sessions/{date}/games/{gameId}/score", {
+        params: { path: { ...path, ...game } },
+        body: { side1, side2, version: typeof version === "string" && /^\d+$/.test(version) ? Number(version) : null },
+      }),
+    {
+      // A 400 is a level score in the river, or games out of range.
+      refused: [score.on(400, side1 === side2 ? "level" : "games"), ...MOVED_IN_DRAW.map((status) => score.on(status, "changed"))],
+      refreshRefused: true,
+      land: score.done("saved"),
+    },
+  );
 }
 
 /**
  * In the river, someone adds a game they played, with its score, by picking its players from the draw (#16, PR 7):
  * for scores put in after the night. Its managers add any game. The players are the draw's places, as their holders
- * held them in that round.
+ * held them in that round. Back to the week's page, as a score comes back.
  */
 export async function addSocialGame(formData: FormData) {
   const path = socialAndWeek(formData);
   if (!path) return;
-  const page = scorePage(formData, path);
+  const added = socialGameNotices.at(scorePage(formData, path));
   const round = wholeOrBlank(formData.get("round"));
   const court = wholeOrBlank(formData.get("court"));
   const side = (name: string) =>
@@ -1845,28 +1748,35 @@ export async function addSocialGame(formData: FormData) {
       .filter((place): place is number => isPlace(place));
   const side1Games = gamesOf(formData.get("side1Games"));
   const side2Games = gamesOf(formData.get("side2Games"));
-  if (!round || !court || Number.isNaN(round) || Number.isNaN(court) || side1Games === null || side2Games === null) {
-    redirect(`${page}?refused=${side1Games === null || side2Games === null ? "games" : "game"}&game=added`);
-  }
+  if (side1Games === null || side2Games === null) refuse(added.on(400, "games"));
+  if (!round || !court || Number.isNaN(round) || Number.isNaN(court)) refuse(added.on(400, "game"));
 
   const placesVersion = formData.get("placesVersion");
-
-  const api = await apiWithSession();
-  const { error, response } = await api.POST("/socials/{socialId}/sessions/{date}/games", {
-    params: { path },
-    body: {
-      round,
-      court,
-      side1: side("side1"),
-      side2: side("side2"),
-      side1Games,
-      side2Games,
-      // The draw's places as they were picked (#349 review): a list changed since is a 409 `draw-changed`.
-      placesVersion: typeof placesVersion === "string" && /^\d+$/.test(placesVersion) ? Number(placesVersion) : -1,
+  await write(
+    (api) =>
+      api.POST("/socials/{socialId}/sessions/{date}/games", {
+        params: { path },
+        body: {
+          round,
+          court,
+          side1: side("side1"),
+          side2: side("side2"),
+          side1Games,
+          side2Games,
+          // The draw's places as they were picked (#349 review): a list changed since is a 409 `draw-changed`.
+          placesVersion: typeof placesVersion === "string" && /^\d+$/.test(placesVersion) ? Number(placesVersion) : -1,
+        },
+      }),
+    {
+      // A 400 is a level score in the river, or a round, court or side that doesn't fit.
+      refused: [
+        added.on(400, side1Games === side2Games && inTheRiverForm(formData, court) ? "level" : "game"),
+        ...MOVED_IN_DRAW.map((status) => added.on(status, "changed")),
+      ],
+      refreshRefused: true,
+      land: added.done("added"),
     },
-  });
-  const refused = side1Games === side2Games && inTheRiverForm(formData, court) ? "level" : "game";
-  backFromScore(page, response, error, refused, "added=game", "game=added");
+  );
 }
 
 /** Whether a game added is on a court of the river, by the form's count of its courts. */

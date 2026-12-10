@@ -1,5 +1,9 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect, waitFor, within } from "storybook/test";
+import { revalidatePath } from "@storybook/nextjs-vite/cache.mock";
+import { getRouter, redirect } from "@storybook/nextjs-vite/navigation.mock";
+import { expect, mocked, waitFor, within } from "storybook/test";
+import { WeekNotice, drawChangeNotices } from "@/app/(app)/manage/socials/[socialId]/weeks/[date]/notices";
+import { apiCall, scriptApi, type ApiScript } from "@/lib/api/__mocks__/scripted";
 import { SocialDrawCard } from "./social-draw-card";
 import {
   CLUB_NIGHT_DRAW,
@@ -510,3 +514,215 @@ export const Played: Story = {
     await expect(canvas.queryAllByRole("button")).toEqual([]);
   },
 };
+
+/*
+ * The real `makeSocialDraw`, `removeSocialDraw`, `swapInSocialDraw` and `giveSocialDrawPlace` (#288, ADR-0042), with
+ * the API's reply scripted. They land on the week's page for its managers, which is snapshotted from e2e, so these
+ * render what it says above its cards, and take no snapshot.
+ */
+const PAGE = `/manage/socials/${CLUB_NIGHT_ID}/weeks/2026-11-26`;
+const DRAW = "PUT /socials/{socialId}/sessions/{date}/draw";
+const REMOVE = "DELETE /socials/{socialId}/sessions/{date}/draw";
+const SWAP = "POST /socials/{socialId}/sessions/{date}/draw/rounds/{round}/swaps";
+const GIVE = "PUT /socials/{socialId}/sessions/{date}/draw/places/{place}";
+const noSnapshot = { chromatic: { disableSnapshot: true } };
+
+type Play = Parameters<NonNullable<Story["play"]>>[0];
+
+/** A page's query, as Next.js hands it to the page it redirected to. */
+const queryOf = (url: string) => Object.fromEntries(new URL(url, "http://localhost").searchParams);
+
+/** Where the action landed, as the week's page reads the redirect's query. */
+function Landed() {
+  const landed = mocked(getRouter().push).mock.lastCall?.[0];
+  return typeof landed === "string" ? (
+    <div role="region" aria-label="Where it landed">
+      <WeekNotice query={queryOf(landed)} ins={[]} />
+    </div>
+  ) : null;
+}
+
+const landing: Story["render"] = (args) => (
+  <div className="flex flex-col gap-4">
+    <Landed />
+    <SocialDrawCard {...args} />
+  </div>
+);
+
+/** Opens one of the draw's sheets, and presses the button in it. */
+async function pressInSheet({ canvas, canvasElement, userEvent }: Play, opens: string, title: string, button: string) {
+  await userEvent.click(canvas.getByRole("button", { name: opens }));
+  const sheet = within(canvasElement.ownerDocument.body).getByRole("dialog", { name: title });
+  await userEvent.click(within(sheet).getByRole("button", { name: button }));
+}
+
+type Press = (context: Play) => Promise<void>;
+const makeIt: Press = ({ canvas, userEvent }) => userEvent.click(canvas.getByRole("button", { name: "Make the draw" }));
+const makeItAgain: Press = (context) => pressInSheet(context, "Make the draw again", "Make the draw again?", "Make it again");
+const takeItAway: Press = (context) => pressInSheet(context, "Take the draw away", "Take the draw away?", "Take it away");
+
+/** Done: the whole app refreshes, and the week's page says so. */
+const drawDone = (args: Story["args"], press: Press, script: ApiScript, notice: string, says: RegExp): Story => ({
+  args,
+  parameters: noSnapshot,
+  render: landing,
+  beforeEach: () => scriptApi(script),
+  play: async (context) => {
+    await press(context);
+    await expect(await context.canvas.findByRole("region", { name: "Where it landed" })).toHaveTextContent(says);
+    await expect(redirect).toHaveBeenCalledWith(`${PAGE}?notice=${notice}`);
+    await expect(revalidatePath).toHaveBeenCalledWith("/", "layout");
+  },
+});
+
+/** Made for the first time. */
+export const Made = drawDone(
+  NoDrawYet.args,
+  makeIt,
+  { [DRAW]: { status: 204 } },
+  "draw.drawn",
+  /^All set! The draw's made, and members can see their rounds now\.$/,
+);
+
+/** Made again, from its sheet: the same call, its own words. */
+export const MadeAgain = drawDone(
+  {},
+  makeItAgain,
+  { [DRAW]: { status: 204 } },
+  "draw.redrawn",
+  /^All set! The draw's made again, from the list as it is now\.$/,
+);
+
+/** Taken away, from its sheet. */
+export const TakenAway = drawDone(
+  {},
+  takeItAway,
+  { [REMOVE]: { status: 204 } },
+  "draw-removal.undrawn",
+  /^Done! The draw's gone\. The list stays as it is\.$/,
+);
+
+/** Refused: back to the week's page, unrefreshed, saying why. */
+const drawRefused = (args: Story["args"], press: Press, script: ApiScript, notice: string, says: RegExp): Story => ({
+  args,
+  parameters: noSnapshot,
+  render: landing,
+  beforeEach: () => scriptApi(script),
+  play: async (context) => {
+    await press(context);
+    await expect(await context.canvas.findByRole("alert")).toHaveTextContent(says);
+    await expect(redirect).toHaveBeenCalledWith(`${PAGE}?notice=${notice}`);
+    await expect(revalidatePath).not.toHaveBeenCalled();
+  },
+});
+
+/** The week started meanwhile: no draw to make now, though names can still be swapped. */
+export const MakeRefused = drawRefused(
+  {},
+  makeItAgain,
+  { [DRAW]: { status: 409, body: { type: "session-started" } } },
+  "draw.session-started",
+  /^The draw wasn't madeThis week's social has started, so the draw can't be made again\. You can still swap names\.$/,
+);
+
+/** Refused by a type the page has no words for: things moved. */
+export const MakeChanged = drawRefused(
+  NoDrawYet.args,
+  makeIt,
+  { [DRAW]: { status: 409, body: { type: "something-new" } } },
+  "draw.changed",
+  /^The draw wasn't madeThings moved while you were looking at the draw\. Have a look and try again\.$/,
+);
+
+/** The same type means a different thing for taking it away, in a slot of its own. */
+export const TakeAwayRefused = drawRefused(
+  {},
+  takeItAway,
+  { [REMOVE]: { status: 409, body: { type: "session-started" } } },
+  "draw-removal.session-started",
+  /^The draw wasn't taken awayThis week's social has started, so its draw stays\. You can still swap names\.$/,
+);
+
+/** Taking it away refused by a type the page has no words for. */
+export const TakeAwayChanged = drawRefused(
+  {},
+  takeItAway,
+  { [REMOVE]: { status: 409, body: { type: "something-new" } } },
+  "draw-removal.changed",
+  /^The draw wasn't taken awayThings moved while you were looking at the draw\. Have a look and try again\.$/,
+);
+
+/** Swaps Pat and Jo in round 2. */
+const swapPatAndJo: Press = async ({ canvas, userEvent }) => {
+  await userEvent.click(canvas.getByRole("button", { name: "Pat Visitor Guest, round 2, Court 3" }));
+  await userEvent.click(canvas.getByRole("button", { name: "Jo Bennett, round 2, Court 3" }));
+};
+
+/** Gives Ella, who's waiting, Nia's place. */
+const giveEllaNiasPlace: Press = async ({ canvas, userEvent }) => {
+  await userEvent.click(canvas.getByRole("button", { name: "Ella Grant, not in the draw" }));
+  await userEvent.click(canvas.getByRole("button", { name: "Nia Brooks, round 3, Court 3" }));
+};
+
+/** Swapped: the app refreshes where it is, dropping any message from before, and the line keeps what was done. */
+export const Swapped: Story = {
+  parameters: noSnapshot,
+  beforeEach: () => scriptApi({ [SWAP]: { status: 204 } }),
+  play: async (context) => {
+    await swapPatAndJo(context);
+    await waitFor(() => expect(getRouter().replace).toHaveBeenCalledWith(window.location.pathname, { scroll: false }));
+    await expect(context.canvas.getByRole("status")).toHaveTextContent("Done! Pat Visitor and Jo Bennett swapped, in round 2.");
+    await expect(apiCall).toHaveBeenCalledWith("POST", "/socials/{socialId}/sessions/{date}/draw/rounds/{round}/swaps", {
+      params: { path: { socialId: CLUB_NIGHT_ID, date: "2026-11-26", round: 2 } },
+      body: { first: 4, second: 1 },
+    });
+    await expect(revalidatePath).toHaveBeenCalledWith("/", "layout");
+    await expect(redirect).not.toHaveBeenCalled();
+  },
+};
+
+/**
+ * Refused: it didn't happen, so the names go back, the line takes back its "Done!", and the draw goes to the week's
+ * page, refreshed with the draw as it is now, which says why.
+ */
+const changeRefused = (press: Press, script: ApiScript, notice: string, description: string): Story => ({
+  parameters: noSnapshot,
+  beforeEach: () => scriptApi(script),
+  play: async (context) => {
+    const { canvas } = context;
+    const names = () => [1, 2, 3, 4].map((round) => game(canvas, round));
+    const before = names();
+    await press(context);
+    const landed = `${PAGE}?notice=draw-change.${notice}`;
+    await waitFor(() => expect(getRouter().replace).toHaveBeenCalledWith(landed));
+    await expect(revalidatePath).toHaveBeenCalledWith("/", "layout");
+    await expect(redirect).not.toHaveBeenCalled();
+    await waitFor(() => expect(canvas.getByRole("status")).toBeEmptyDOMElement());
+    await waitFor(() => expect(names()).toEqual(before));
+    await expect(drawChangeNotices.read(queryOf(landed))?.words).toEqual({ title: "That didn't save", description });
+  },
+});
+
+/** A swap too late: the week's been played. */
+export const SwapRefused = changeRefused(
+  swapPatAndJo,
+  { [SWAP]: { status: 409, body: { type: "session-ended" } } },
+  "session-ended",
+  "This week's been played, so its draw stays as it was.",
+);
+
+/** A round the draw no longer has (a 404: made again under the page): things moved. */
+export const SwapChanged = changeRefused(
+  swapPatAndJo,
+  { [SWAP]: { status: 404 } },
+  "changed",
+  "Things moved while you were looking at the draw. Have a look and try again.",
+);
+
+/** A place for someone who isn't waiting any more. */
+export const GiveRefused = changeRefused(
+  giveEllaNiasPlace,
+  { [GIVE]: { status: 409, body: { type: "not-waiting" } } },
+  "not-waiting",
+  "They aren't waiting any more: things moved while you were looking. Have a look and try again.",
+);

@@ -1,5 +1,9 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect } from "storybook/test";
+import { revalidatePath } from "@storybook/nextjs-vite/cache.mock";
+import { getRouter, redirect } from "@storybook/nextjs-vite/navigation.mock";
+import { expect, mocked } from "storybook/test";
+import { SocialNotice } from "@/app/(app)/manage/socials/[socialId]/notices";
+import { apiCall, scriptApi } from "@/lib/api/__mocks__/scripted";
 import { SocialManagers } from "./social-managers";
 
 const JO = { userId: "00000000-0000-4000-8000-0000000000a6", name: "Jo Bennett", email: "jo.bennett@example.com" };
@@ -81,5 +85,122 @@ export const SocialManager: Story = {
     await expect(canvas.getByRole("button", { name: "Take Thursday Club Night back from Sam Okafor" })).toBeVisible();
     await expect(canvas.getByRole("option", { name: "Nia Brooks" })).toBeInTheDocument();
     await expect(canvas.getByRole("button", { name: "Give them the social" })).toBeVisible();
+  },
+};
+
+/*
+ * The real `assignSocialManager` and `unassignSocialManager` (#288, ADR-0042), with the API's reply scripted. They land
+ * on the Social's page, which is snapshotted from e2e, so these render what it says above its cards, for who's reading
+ * it, and take no snapshot.
+ */
+const PAGE = `/manage/socials/${meta.args.social.id}`;
+const GIVE = "PUT /socials/{socialId}/managers/{userId}";
+const TAKE_BACK = "DELETE /socials/{socialId}/managers/{userId}";
+const noSnapshot = { chromatic: { disableSnapshot: true } };
+
+type Play = Parameters<NonNullable<Story["play"]>>[0];
+
+/** Where the action landed, as the Social's page reads the redirect's query. */
+function Landed({ runsClub }: { runsClub: boolean }) {
+  const landed = mocked(getRouter().push).mock.lastCall?.[0];
+  return typeof landed === "string" ? (
+    <div role="region" aria-label="Where it landed">
+      <SocialNotice
+        query={Object.fromEntries(new URL(landed, "http://localhost").searchParams)}
+        social={{ name: "Thursday Club Night", weekday: "Thursday", firstDate: "2026-11-26", endedAt: null, runsClub }}
+      />
+    </div>
+  ) : null;
+}
+
+const landing: Story["render"] = (args) => (
+  <div className="flex flex-col gap-4">
+    <Landed runsClub={args.social.runsClub} />
+    <SocialManagers {...args} />
+  </div>
+);
+
+/** Gives the social to Nia. */
+async function giveNia({ canvas, userEvent }: Play) {
+  await userEvent.selectOptions(canvas.getByLabelText("Give this social to"), NIA.userId);
+  await userEvent.click(canvas.getByRole("button", { name: "Give them the social" }));
+}
+
+/** Given: the whole app refreshes, and the page lists Nia, without any message from before. */
+export const Given: Story = {
+  parameters: noSnapshot,
+  render: landing,
+  beforeEach: () => scriptApi({ [GIVE]: { status: 204 } }),
+  play: async (context) => {
+    await giveNia(context);
+    await expect(await context.canvas.findByRole("region", { name: "Where it landed" })).toBeEmptyDOMElement();
+    await expect(redirect).toHaveBeenCalledWith(PAGE);
+    await expect(apiCall).toHaveBeenCalledWith("PUT", "/socials/{socialId}/managers/{userId}", {
+      params: { path: { socialId: meta.args.social.id, userId: NIA.userId } },
+    });
+    await expect(revalidatePath).toHaveBeenCalledWith("/", "layout");
+  },
+};
+
+/** Whoever gave it doesn't run it any more (a 403): a lost race, as if it went through, and the page isn't theirs now. */
+export const NotTheirsToGive: Story = {
+  args: SocialManager.args,
+  parameters: noSnapshot,
+  render: landing,
+  beforeEach: () => scriptApi({ [GIVE]: { status: 403 } }),
+  play: async (context) => {
+    await giveNia(context);
+    await expect(await context.canvas.findByRole("region", { name: "Where it landed" })).toBeEmptyDOMElement();
+    await expect(redirect).toHaveBeenCalledWith(PAGE);
+    await expect(revalidatePath).toHaveBeenCalledWith("/", "layout");
+  },
+};
+
+/** Refused: back to the Social's page, unrefreshed, saying why. */
+async function refusedOn({ canvas }: Play, notice: string, says: RegExp) {
+  await expect(await canvas.findByRole("alert")).toHaveTextContent(says);
+  await expect(redirect).toHaveBeenCalledWith(`${PAGE}?notice=managers.${notice}`);
+  await expect(revalidatePath).not.toHaveBeenCalled();
+}
+
+/** Nia isn't a Social manager any more: a Club's manager reads where to make her one again. */
+export const NoLongerASocialManager: Story = {
+  parameters: noSnapshot,
+  render: landing,
+  beforeEach: () => scriptApi({ [GIVE]: { status: 409, body: { type: "not-a-social-manager" } } }),
+  play: async (context) => {
+    await giveNia(context);
+    await refusedOn(
+      context,
+      "not-a-social-manager",
+      /^That didn't saveThey aren't a social manager here any more\. Make them one again on Manage, then give them the social\.$/,
+    );
+  },
+};
+
+/** The same to one of its own managers (#341), who can't make anyone one: only a manager of the Club can. */
+export const NoLongerASocialManagerToItsOwn: Story = {
+  args: SocialManager.args,
+  parameters: noSnapshot,
+  render: landing,
+  beforeEach: () => scriptApi({ [GIVE]: { status: 409, body: { type: "not-a-social-manager" } } }),
+  play: async (context) => {
+    await giveNia(context);
+    await refusedOn(
+      context,
+      "not-a-social-manager",
+      /^That didn't saveThey aren't a social manager here any more\. Only a manager of the club can make them one again\.$/,
+    );
+  },
+};
+
+/** Taking it back refused by a type the page has no words for: things moved. */
+export const ManagersChanged: Story = {
+  parameters: noSnapshot,
+  render: landing,
+  beforeEach: () => scriptApi({ [TAKE_BACK]: { status: 409, body: { type: "something-new" } } }),
+  play: async (context) => {
+    await context.userEvent.click(context.canvas.getByRole("button", { name: "Take Thursday Club Night back from Jo Bennett" }));
+    await refusedOn(context, "changed", /^That didn't saveThings moved while you were looking\. Have a look and try again\.$/);
   },
 };

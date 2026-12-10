@@ -234,86 +234,11 @@ export function describeCourtsFilled({ doublesCourts, singlesCourts }: { doubles
   return [doubles, singles].filter(Boolean).join(" and ") || "no courts yet";
 }
 
-/**
- * What a refusal on a Social's screens means, by the API's 409 type (#15, PRs 2 and 3), in the club-mate voice. The
- * limits' three (`outside-levels`, `no-level`, `other-gender`) refuse only a member's own reply, so they're said as
- * the API's titles say them (#330): a manager's add skips the limits. A member's reply has its own words for the rest
- * (`replyRefusal`).
- */
-export const SOCIAL_REFUSALS: Record<string, { title: string; description: string }> = {
-  "social-ended": { title: "That didn't save", description: "This social has ended, so nothing about it changes now." },
-  "session-started": { title: "That didn't save", description: "This week has started, so it stays as it is now." },
-  "session-ended": { title: "That didn't save", description: "This week's been played, so its list stays as it was." },
-  "session-cancelled": { title: "That week didn't open", description: "It's cancelled. Bring it back first, then open it." },
-  "session-not-open": {
-    title: "That didn't save",
-    description: "This week isn't open yet. Open it early first, then add to its list.",
-  },
-  "session-off": {
-    title: "That didn't save",
-    description: "This week's social is off, so its list stays as it is. Bring it back first.",
-  },
-  "list-changed": {
-    title: "That didn't save",
-    description: "Things moved while you were sorting the list. Have a look and try again.",
-  },
-  "not-a-social-manager": {
-    title: "That didn't save",
-    description: "They aren't a social manager here any more. Make them one again on Manage, then give them the social.",
-  },
-  "self-removal": {
-    title: "That didn't save",
-    description: "You can't take yourself off a social you run. A manager of the club can.",
-  },
-  "outside-levels": { title: "That reply didn't save", description: "This social is for other levels." },
-  "no-level": {
-    title: "That reply didn't save",
-    description: "This social is for set levels, and this player hasn't got one yet. A club manager sets levels.",
-  },
-  "other-gender": { title: "That reply didn't save", description: "This social isn't for this player's gender." },
-};
+/** Why nothing about a Social changes any more (#15), wherever a change to it is refused (`social-ended`). */
+export const SOCIAL_ENDED = "This social has ended, so nothing about it changes now.";
 
-/** A refusal's words, by its type, or the page's own for one it doesn't know. */
-export const socialRefusal = (type: unknown) =>
-  typeof type === "string" && type in SOCIAL_REFUSALS
-    ? SOCIAL_REFUSALS[type]
-    : { title: "That didn't save", description: "Things moved while you were looking. Have a look and try again." };
-
-/**
- * A refusal on a Social's page, worded for who's reading it (#341): one of its own managers can't make anyone a Social
- * manager, so isn't sent to Manage to do it.
- */
-export const socialPageRefusal = (type: unknown, runsClub: boolean) =>
-  type === "not-a-social-manager" && !runsClub
-    ? {
-        title: "That didn't save",
-        description: "They aren't a social manager here any more. Only a manager of the club can make them one again.",
-      }
-    : socialRefusal(type);
-
-/**
- * Why a member's reply didn't save (#15), by the API's 409 type: the week's state as a member sees it, since only its
- * managers open a week early or bring one back; and the limits, as `SOCIAL_REFUSALS` words them.
- */
-const REPLY_REFUSALS: Record<string, string> = {
-  "session-not-open": "This week isn't open for replies yet. It opens when the week before it ends.",
-  "session-off": "This week's social is off, so replies are closed.",
-  "session-started": "This week has started, so replies are closed now.",
-  "social-ended": "This social has ended, so replies are closed.",
-};
-
-/**
- * A member's reply refused, in words, or the page's own for a refusal it doesn't know. With two Players on the page,
- * the title names whose reply it was.
- */
-export function replyRefusal(type: unknown, name?: string): { title: string; description: string } {
-  const title = name ? `${name}'s reply didn't save` : "That reply didn't save";
-  if (typeof type === "string" && Object.hasOwn(REPLY_REFUSALS, type)) return { title, description: REPLY_REFUSALS[type] };
-  if (type === "outside-levels" || type === "no-level" || type === "other-gender") {
-    return { title, description: SOCIAL_REFUSALS[type].description };
-  }
-  return { title, description: "Things moved while you were replying. Have a look and try again." };
-}
+/** A change to a Social or one of its weeks refused with no words of its own (#15): the page was out of date. */
+export const THINGS_MOVED = "Things moved while you were looking. Have a look and try again.";
 
 export type SocialAnswer = NonNullable<Schemas["SocialAnswer"]>;
 export type SocialLimit = NonNullable<Schemas["SocialLimit"]>;
@@ -363,51 +288,6 @@ export const inTheRiver = (draw: Pick<SocialDraw, "format" | "doublesCourts" | "
 export const RIVER_SCORES = "Put each score in as the game ends: the next round comes once every court's in.";
 
 /**
- * Why a score, or a game added, didn't save (#16, PR 7), by the API's type, in the club-mate voice. `level` and `games`
- * are the page's own, for a 400: a level score in the river, and games out of range.
- */
-const SCORE_REFUSALS: Record<string, string> = {
-  level: "A river game can't end level: settle it on court, then put in the winning score.",
-  games: "Put in each side's games, from 0 to 99.",
-  game: "Pick the round and court it was played on, and who played, two a side on a doubles court.",
-  "score-changed": "Someone put a score in for this game while you were looking. Have a look at it, and change it if it's wrong.",
-  "no-scores": "This week doesn't keep scores.",
-  "session-not-started": "This week hasn't started yet, so there's nothing to score.",
-  "session-off": "This week's social is off, so there's nothing to score.",
-  "not-in-game": "Only someone in this game, or whoever runs the social, can put its score in.",
-  "not-in-the-draw": "Someone you picked isn't in the draw. Pick from the names in it.",
-  "game-scored": "One of these players' games in that round has a score already. Change that one instead.",
-  "not-the-river": "Games are added in the river only: every round of this draw is drawn already.",
-  "draw-changed": "The draw changed while you were picking. Have a look and pick again.",
-  "no-draw": "There's no draw for this week any more.",
-};
-
-/**
- * What a score just put in says (#16, PR 7), from the draw as it is now: "Got it! Round 2's score is in: Jo Bennett &
- * Nia Brooks 6–4 Pat Visitor & Alex Morgan." None if the game, or its score, isn't there any more.
- */
-export function scoredMessage(draw: SocialDraw | null, gameId: unknown): string | null {
-  for (const round of draw?.rounds ?? []) {
-    const game = round.games.find((each) => each.id === gameId);
-    if (game?.score) {
-      return `Got it! Round ${Number(round.round)}'s score is in: ${sideNames(game.side1)} ${scoreText(game.score)} ${sideNames(game.side2)}.`;
-    }
-  }
-  return null;
-}
-
-/** What a game added says (#16, PR 7): it's in, and the board and the scores have it. */
-export const GAME_ADDED = "Got it! Your game's in, score and all.";
-
-/** A refusal of a score or a game added, in words; the page's own for one it doesn't know, such as a game that's gone. */
-export function scoreRefusal(type: unknown, added = false): { title: string; description: string } {
-  const title = added ? "That game wasn't added" : "That score didn't save";
-  return typeof type === "string" && Object.hasOwn(SCORE_REFUSALS, type)
-    ? { title, description: SCORE_REFUSALS[type] }
-    : { title, description: "Things moved while you were looking at the draw. Have a look and try again." };
-}
-
-/**
  * Who's waiting for a place in a week's draw (#16): the Ins holding none, in list order. Once there's a draw it says
  * who plays, not the list's cut by the courts: after someone leaves with nobody waiting the draw keeps its places, so
  * a name the list cuts can still hold one (#333's notes).
@@ -454,50 +334,6 @@ export function whoMovesIfRedrawn(draw: Pick<SocialDraw, "nowIn" | "nowOut">): s
   const gain = draw.nowIn.length > 0 ? `${andList(draw.nowIn.map((entry) => entry.name))} would get a place` : null;
   const wait = draw.nowOut.length > 0 ? `${andList(draw.nowOut.map((entry) => entry.name))} would wait` : null;
   return gain || wait ? `Made again, ${[gain, wait].filter(Boolean).join(", and ")}.` : null;
-}
-
-/** What its managers did to a week's draw (#16), for a refusal's words: make it (or again), take it away, or change it. */
-export type DrawAction = "make" | "remove" | "change";
-export const isDrawAction = (value: unknown): value is DrawAction => value === "make" || value === "remove" || value === "change";
-
-const DRAW_REFUSED_TITLES: Record<DrawAction, string> = {
-  make: "The draw wasn't made",
-  remove: "The draw wasn't taken away",
-  change: "That didn't save",
-};
-
-/**
- * Why a change to a week's draw was refused (#16), by what it was and the API's 409 type. A type means a different
- * thing for each: a week started can't be drawn again, but its names can still be swapped. The words are the API's
- * titles (#333), except where the page only offers what's allowed, so a refusal means things moved under it.
- */
-const DRAW_REFUSALS: Record<DrawAction, Record<string, string>> = {
-  make: {
-    "too-few-to-draw": "There aren't enough in for a court yet, so there's nothing to draw.",
-    "no-courts": "This week has no court to play on, so there's nothing to draw. Pick one for it first.",
-    "session-not-open": "This week isn't open yet, so there's nobody to draw.",
-    "session-off": "This week's social is off, so there's no draw to make.",
-    "session-started": "This week's social has started, so the draw can't be made again. You can still swap names.",
-  },
-  remove: {
-    "session-not-open": "This week isn't open yet, so it has no draw to take away.",
-    "session-off": "This week's social is off, so its draw stays as it is.",
-    "session-started": "This week's social has started, so its draw stays. You can still swap names.",
-  },
-  change: {
-    "session-off": "This week's social is off, so its draw can't change.",
-    "session-ended": "This week's been played, so its draw stays as it was.",
-    "no-draw": "The draw was taken away while you were looking. Make it again, then swap names.",
-    "not-waiting": "They aren't waiting any more: things moved while you were looking. Have a look and try again.",
-  },
-};
-
-/** A refusal of a change to the draw, in words; the page's own for one it doesn't know, such as a draw made again under it. */
-export function drawRefusal(action: DrawAction, type: unknown): { title: string; description: string } {
-  const title = DRAW_REFUSED_TITLES[action];
-  if (typeof type === "string" && Object.hasOwn(DRAW_REFUSALS[action], type)) return { title, description: DRAW_REFUSALS[action][type] };
-  if (type === "social-ended") return { title, description: SOCIAL_REFUSALS["social-ended"].description };
-  return { title, description: "Things moved while you were looking at the draw. Have a look and try again." };
 }
 
 /** The three replies a member gives (#15, CONTEXT.md's RSVP), in the order the buttons show them. */

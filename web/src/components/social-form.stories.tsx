@@ -1,6 +1,10 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect, within } from "storybook/test";
-import { scriptApi } from "@/lib/api/__mocks__/scripted";
+import { revalidatePath } from "@storybook/nextjs-vite/cache.mock";
+import { getRouter, redirect } from "@storybook/nextjs-vite/navigation.mock";
+import { expect, mocked, within } from "storybook/test";
+import { SocialNotice } from "@/app/(app)/manage/socials/[socialId]/notices";
+import { WeekNotice } from "@/app/(app)/manage/socials/[socialId]/weeks/[date]/notices";
+import { apiCall, scriptApi, type ApiScript } from "@/lib/api/__mocks__/scripted";
 import { SocialForm, type SocialSettings } from "./social-form";
 import { CLUB_COURTS, OUT_OF_DATE_COURTS, courtsOf } from "./social-story-data";
 
@@ -235,3 +239,169 @@ export const WeekWithAClosedCourt: Story = {
     await expect(canvas.getByText(/on 2 courts, for up to 8 players/)).toBeVisible();
   },
 };
+
+/*
+ * The real `createSocial`, `updateSocial` and `updateSocialWeek` (#288, ADR-0042), with the API's reply scripted.
+ * Saved, they land on the Social's page or the week's, which are snapshotted from e2e, so these render what those
+ * pages say, and take no snapshot. Refused, the form says why, and keeps what was typed.
+ */
+const noSnapshot = { chromatic: { disableSnapshot: true } };
+const SAVE_SETTINGS = "PUT /socials/{socialId}";
+const SAVE_WEEK = "PUT /socials/{socialId}/sessions/{date}";
+const SOCIAL_PAGE = `/manage/socials/${SOCIAL_ID}`;
+
+type Play = Parameters<NonNullable<Story["play"]>>[0];
+
+/** Where the action landed, as the Social's page and the week's read the redirect's query. */
+function Landed() {
+  const landed = mocked(getRouter().push).mock.lastCall?.[0];
+  if (typeof landed !== "string") return null;
+  const query = Object.fromEntries(new URL(landed, "http://localhost").searchParams);
+  return (
+    <div role="region" aria-label="Where it landed">
+      <SocialNotice
+        query={query}
+        social={{ name: "Thursday Club Night", weekday: "Thursday", firstDate: "2026-11-26", endedAt: null, runsClub: true }}
+      />
+      <WeekNotice query={query} ins={[]} />
+    </div>
+  );
+}
+
+const landing: Story["render"] = (args) => (
+  <div className="flex flex-col gap-4">
+    <Landed />
+    <SocialForm {...args} />
+  </div>
+);
+
+/** Where it landed says this, and the whole app was refreshed. */
+async function landedOn(canvas: Play["canvas"], url: string, says: RegExp) {
+  await expect(await canvas.findByRole("region", { name: "Where it landed" })).toHaveTextContent(says);
+  await expect(redirect).toHaveBeenCalledWith(url);
+  await expect(revalidatePath).toHaveBeenCalledWith("/", "layout");
+}
+
+/** Created: its page, by the id the API gave it, says when it starts. */
+export const Created: Story = {
+  args: CREATE,
+  parameters: noSnapshot,
+  render: landing,
+  beforeEach: () => scriptApi({ "POST /clubs/{clubId}/socials": { status: 201, body: { id: SOCIAL_ID } } }),
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.type(canvas.getByLabelText("Name"), "Thursday Club Night");
+    await userEvent.selectOptions(canvas.getByLabelText("Day"), "Thursday");
+    await userEvent.click(canvas.getByRole("button", { name: "Create social" }));
+    await landedOn(
+      canvas,
+      `${SOCIAL_PAGE}?notice=social.created`,
+      /^All set! Thursday Club Night runs every Thursday\. Its first week, 26 Nov 2026, is open for replies now\.$/,
+    );
+    await expect(apiCall).toHaveBeenCalledWith("POST", "/clubs/{clubId}/socials", {
+      params: { path: { clubId: CREATE.clubId } },
+      body: expect.objectContaining({ name: "Thursday Club Night", weekday: "Thursday" }),
+    });
+  },
+};
+
+/** Its settings saved: back to its page, which says which weeks follow them. */
+export const SettingsSaved: Story = {
+  args: Settings.args,
+  parameters: noSnapshot,
+  render: landing,
+  beforeEach: () => scriptApi({ [SAVE_SETTINGS]: { status: 204 } }),
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Save the settings" }));
+    await landedOn(
+      canvas,
+      `${SOCIAL_PAGE}?notice=social.saved`,
+      /^Got it! The weeks still to come follow the new settings, except what a week changed for itself\.$/,
+    );
+  },
+};
+
+/** One week saved: back to the week's page, which says so. */
+export const WeekSaved: Story = {
+  args: Week.args,
+  parameters: noSnapshot,
+  render: landing,
+  beforeEach: () => scriptApi({ [SAVE_WEEK]: { status: 204 } }),
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Save this week" }));
+    await landedOn(
+      canvas,
+      `${SOCIAL_PAGE}/weeks/2026-11-26?notice=week.saved`,
+      /^Got it! This week's changes are saved\. The list's places follow its courts\.$/,
+    );
+  },
+};
+
+/** The Social is gone: a lost race, back to its page, refreshed, saying nothing. */
+export const SettingsGone: Story = {
+  args: Settings.args,
+  parameters: noSnapshot,
+  render: landing,
+  beforeEach: () => scriptApi({ [SAVE_SETTINGS]: { status: 404 } }),
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Save the settings" }));
+    await landedOn(canvas, SOCIAL_PAGE, /^$/);
+  },
+};
+
+/** A refusal the form shows on top, with nothing refreshed, and what was typed as it was. */
+const refusedInTheForm = (
+  args: Story["args"],
+  [field, typed]: [label: string, typed: string],
+  press: string,
+  script: ApiScript,
+  says: RegExp,
+): Story => ({
+  args,
+  parameters: noSnapshot,
+  beforeEach: () => scriptApi(script),
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.clear(canvas.getByLabelText(field));
+    await userEvent.type(canvas.getByLabelText(field), typed);
+    await userEvent.click(canvas.getByRole("button", { name: press }));
+    await expect(await canvas.findByRole("alert")).toHaveTextContent(says);
+    await expect(canvas.getByLabelText(field)).toHaveValue(typed);
+    await expect(redirect).not.toHaveBeenCalled();
+    await expect(revalidatePath).not.toHaveBeenCalled();
+  },
+});
+
+/** The Social ended meanwhile: the API's type has words of its own. */
+export const SettingsOfAnEndedSocial = refusedInTheForm(
+  Settings.args,
+  ["Name", "Friday Evenings"],
+  "Save the settings",
+  { [SAVE_SETTINGS]: { status: 409, body: { type: "social-ended" } } },
+  /^That didn't saveThis social has ended, so nothing about it changes now\.$/,
+);
+
+/** The week started meanwhile. */
+export const WeekStarted = refusedInTheForm(
+  Week.args,
+  ["Note for this week (optional)", "Bring a jumper."],
+  "Save this week",
+  { [SAVE_WEEK]: { status: 409, body: { type: "session-started" } } },
+  /^That didn't saveThis week has started, so it stays as it is now\.$/,
+);
+
+/** Refused by a type the form has no words for: things moved. */
+export const WeekChanged = refusedInTheForm(
+  Week.args,
+  ["Note for this week (optional)", "Bring a jumper."],
+  "Save this week",
+  { [SAVE_WEEK]: { status: 409, body: { type: "something-new" } } },
+  /^That didn't saveThings moved while you were looking\. Have a look and try again\.$/,
+);
+
+/** A 400 with no messages of the API's own (a value it couldn't bind): the form says to reload it. */
+export const NotOffered = refusedInTheForm(
+  Settings.args,
+  ["Name", "Friday Evenings"],
+  "Save the settings",
+  { [SAVE_SETTINGS]: { status: 400, body: { title: "Bad Request", status: 400 } } },
+  /^That didn't saveSome of the choices weren't ones this form offers\. Reload and try again\.$/,
+);

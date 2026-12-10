@@ -1,5 +1,9 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect, within } from "storybook/test";
+import { revalidatePath } from "@storybook/nextjs-vite/cache.mock";
+import { getRouter, redirect } from "@storybook/nextjs-vite/navigation.mock";
+import { expect, mocked, within } from "storybook/test";
+import { ReplyNotice } from "@/app/(app)/socials/[socialId]/weeks/[date]/notices";
+import { apiCall, scriptApi, type Reply } from "@/lib/api/__mocks__/scripted";
 import { SocialReplies } from "./social-replies";
 import {
   CLUB_NIGHT_DRAW,
@@ -236,3 +240,98 @@ export const NotOpenYet: Story = {
     await expect(canvas.queryByRole("button")).toBeNull();
   },
 };
+
+/*
+ * The real `replyToSocialWeek` (#288, ADR-0042), with the API's reply scripted, for a login that holds Alex and Sam. It
+ * lands on the week's page for members, which is snapshotted from e2e, so these render what it says above its cards,
+ * and take no snapshot.
+ */
+const REPLY = "PUT /socials/{socialId}/sessions/{date}/replies/{playerId}";
+const PAGE = `/socials/${CLUB_NIGHT_ID}/weeks/2026-11-26`;
+const noSnapshot = { chromatic: { disableSnapshot: true } };
+
+const repliedWith = (answer: Reply) => () =>
+  scriptApi({
+    "GET /auth/me": {
+      status: 200,
+      body: { userId: "u1", email: "alex@example.test", admin: false, manages: false, managesClub: false, managesSocials: false },
+    },
+    "GET /players": {
+      status: 200,
+      body: { players: [PLAYERS.alex, PLAYERS.sam].map((player) => ({ ...player, gender: null, clubs: [] })) },
+    },
+    [REPLY]: answer,
+  });
+
+/** Where the action landed, as the week's page reads the redirect's query: both Players are Maybes there now. */
+function Landed() {
+  const landed = mocked(getRouter().push).mock.lastCall?.[0];
+  return typeof landed === "string" ? (
+    <div role="region" aria-label="Where it landed">
+      <ReplyNotice
+        query={Object.fromEntries(new URL(landed, "http://localhost").searchParams)}
+        players={[yours(PLAYERS.alex, "Maybe"), yours(PLAYERS.sam, "Maybe")]}
+      />
+    </div>
+  ) : null;
+}
+
+const landing: Story["render"] = (args) => (
+  <div className="flex flex-col gap-4">
+    <Landed />
+    <SocialReplies {...args} />
+  </div>
+);
+
+/** Alex says Maybe, and would play singles: the whole app refreshes, and the page says where they stand. */
+export const Replied: Story = {
+  parameters: noSnapshot,
+  render: landing,
+  beforeEach: repliedWith({ status: 204 }),
+  play: async ({ canvas, userEvent }) => {
+    const alex = reply(canvas, "Alex Morgan");
+    await userEvent.click(alex.getByRole("checkbox", { name: /Happy to play singles/ }));
+    await userEvent.click(alex.getByRole("button", { name: "Maybe" }));
+    await expect(await canvas.findByRole("region", { name: "Where it landed" })).toHaveTextContent(/^Got it! Alex Morgan is a maybe\.$/);
+    await expect(redirect).toHaveBeenCalledWith(`${PAGE}?player=${PLAYERS.alex.id}&notice=reply.saved`);
+    await expect(apiCall).toHaveBeenCalledWith("PUT", "/socials/{socialId}/sessions/{date}/replies/{playerId}", {
+      params: { path: { socialId: CLUB_NIGHT_ID, date: "2026-11-26", playerId: PLAYERS.alex.id } },
+      body: { answer: "Maybe", happyToPlaySingles: true },
+    });
+    await expect(revalidatePath).toHaveBeenCalledWith("/", "layout");
+  },
+};
+
+/** Sam's reply refused: back to the week's page, unrefreshed, saying whose it was, and why. */
+const replyRefused = (answer: Reply, notice: string, says: RegExp): Story => ({
+  parameters: noSnapshot,
+  render: landing,
+  beforeEach: repliedWith(answer),
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(reply(canvas, "Sam Morgan").getByRole("button", { name: "In" }));
+    await expect(await canvas.findByRole("alert")).toHaveTextContent(says);
+    await expect(redirect).toHaveBeenCalledWith(`${PAGE}?player=${PLAYERS.sam.id}&notice=reply.${notice}`);
+    await expect(revalidatePath).not.toHaveBeenCalled();
+  },
+});
+
+/** The Social set levels meanwhile, and Sam has none: the API's type has words of its own. */
+export const ReplyRefused = replyRefused(
+  { status: 409, body: { type: "no-level" } },
+  "no-level",
+  /^Sam Morgan's reply didn't saveThis social is for set levels, and this player hasn't got one yet\. A club manager sets levels\.$/,
+);
+
+/** Refused by a type the page has no words for: things moved. */
+export const ReplyChanged = replyRefused(
+  { status: 409, body: { type: "something-new" } },
+  "changed",
+  /^Sam Morgan's reply didn't saveThings moved while you were replying\. Have a look and try again\.$/,
+);
+
+/** The week dropped singles meanwhile (a 400): things moved too. */
+export const ReplyOutOfDate = replyRefused(
+  { status: 400, body: { errors: { happyToPlaySingles: ["This week has no singles."] } } },
+  "changed",
+  /^Sam Morgan's reply didn't saveThings moved while you were replying\. Have a look and try again\.$/,
+);

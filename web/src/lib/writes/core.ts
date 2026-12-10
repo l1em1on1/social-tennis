@@ -126,6 +126,17 @@ export interface Triage<D = unknown> {
   /** Refusal rules, tried in order; the first that matches lands, without a refresh. */
   readonly refused?: Refusal | readonly Refusal[];
   /**
+   * A refusal refreshes too, before it lands: it means things moved under the page (a game its draw no longer has), so
+   * no page keeps showing them as they were. Without it, a refusal refreshes nothing.
+   */
+  readonly refreshRefused?: boolean;
+  /**
+   * `writeForm` only: a refusal the form shows itself, in these words by field ("form" for its own), since landing
+   * anywhere would lose what was typed. Asked of any reply but a 2xx, or a 400 with the API's own messages; nothing
+   * leaves the reply to the rules.
+   */
+  readonly inForm?: (reply: Reply) => FormState["errors"] | undefined;
+  /**
    * Where it lands when it went through. Without it, the action returns. A path alone says nothing there, and clears
    * a notice the page was sent back with before. A function of what the API answered (a name as the API holds it, a
    * new id) lands only a write that went through: after a lost race the action returns, with nothing to go on.
@@ -180,7 +191,8 @@ export type Outcome =
  * The triage, in a fixed order (#288):
  *
  * 1. A 2xx went through.
- * 2. A `useActionState` form only: a 400 carrying `errors` is the form's to show.
+ * 2. A `useActionState` form only: a 400 carrying `errors` is the form's to show, or a refusal the action gives its
+ *    own words for (`inForm`).
  * 3. The action's refusal rules, in order: the first that matches.
  * 4. A status the action tolerates as a lost race.
  * 5. Anything else failed.
@@ -189,7 +201,10 @@ export type Outcome =
  */
 export function outcomeOf<D>(reply: Reply, triage: Triage<D>, form: boolean): Outcome {
   if (reply.status >= 200 && reply.status < 300) return { kind: "done", data: reply.data };
-  if (form && reply.status === 400 && reply.errors) return { kind: "invalid", errors: reply.errors };
+  if (form) {
+    const errors = reply.status === 400 && reply.errors ? reply.errors : triage.inForm?.(reply);
+    if (errors) return { kind: "invalid", errors };
+  }
   for (const rule of [triage.refused ?? []].flat()) {
     if (rule.status !== reply.status) continue;
     const code = reply.type !== undefined && rule.types.includes(reply.type) ? reply.type : rule.fallback;
@@ -208,7 +223,7 @@ export type Step =
 
 /**
  * How an outcome lands. `call` names the API call for the error a failure throws: `DELETE /leagues/…/teams/…`.
- * A refusal redirects without a refresh: nothing changed.
+ * A refusal redirects without a refresh: nothing changed, unless the action says it means things did (`refreshRefused`).
  */
 export function stepsOf<D>(outcome: Outcome, triage: Triage<D>, call: string): Step[] {
   const refresh: Step = { refresh: typeof triage.refresh === "string" ? [triage.refresh] : (triage.refresh ?? ["/", "layout"]) };
@@ -223,7 +238,7 @@ export function stepsOf<D>(outcome: Outcome, triage: Triage<D>, call: string): S
     case "invalid":
       return [{ state: { errors: { ...outcome.errors } } }];
     case "refused":
-      return [{ redirect: withNotice(outcome.rule.to, outcome.rule.slot, outcome.code) }];
+      return [...(triage.refreshRefused ? [refresh] : []), { redirect: withNotice(outcome.rule.to, outcome.rule.slot, outcome.code) }];
     case "lost-race": {
       const to = typeof land === "function" ? undefined : typeof land === "string" ? land : land?.to;
       return to === undefined ? [refresh] : [refresh, { redirect: to }];

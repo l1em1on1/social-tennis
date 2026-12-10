@@ -1,5 +1,9 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect, waitFor, within } from "storybook/test";
+import { revalidatePath } from "@storybook/nextjs-vite/cache.mock";
+import { getRouter, redirect } from "@storybook/nextjs-vite/navigation.mock";
+import { expect, mocked, waitFor, within } from "storybook/test";
+import { WeekNotice } from "@/app/(app)/manage/socials/[socialId]/weeks/[date]/notices";
+import { apiCall, scriptApi, type Reply } from "@/lib/api/__mocks__/scripted";
 import { SocialListPlanner } from "./social-list-planner";
 import type { SocialListEntry } from "./social-list";
 
@@ -316,5 +320,103 @@ export const Empty: Story = {
   args: { ins: [], maybes: [] },
   play: async ({ canvas }) => {
     await expect(canvas.getByText("Nobody's in yet.")).toBeVisible();
+  },
+};
+
+/*
+ * The real `reorderSocialList` and `removeFromSocialList` (#288, ADR-0042), with the API's reply scripted. Refused, or
+ * with someone taken off, they land on the week's page for its managers, which is snapshotted from e2e, so these render
+ * what it says above its cards, and take no snapshot.
+ */
+const { socialId, date } = meta.args;
+const PAGE = `/manage/socials/${socialId}/weeks/${date}`;
+const REORDER = "PUT /socials/{socialId}/sessions/{date}/list";
+const noSnapshot = { chromatic: { disableSnapshot: true } };
+
+/** Where the action landed, as the week's page reads the redirect's query. */
+function Landed() {
+  const landed = mocked(getRouter().push).mock.lastCall?.[0];
+  return typeof landed === "string" ? (
+    <div role="region" aria-label="Where it landed">
+      <WeekNotice query={Object.fromEntries(new URL(landed, "http://localhost").searchParams)} ins={[]} />
+    </div>
+  ) : null;
+}
+
+const landing: Story["render"] = (args) => (
+  <div className="flex flex-col gap-4">
+    <Landed />
+    <SocialListPlanner {...args} />
+  </div>
+);
+
+/** A move saved: the whole order is sent, and the app refreshes where it is, dropping any message from before. */
+export const MoveSaved: Story = {
+  parameters: noSnapshot,
+  render: landing,
+  beforeEach: () => scriptApi({ [REORDER]: { status: 204 } }),
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(toggle(canvas, "Ella Grant"));
+    await userEvent.click(toggle(canvas, "Alex Morgan"));
+    await waitFor(() => expect(getRouter().replace).toHaveBeenCalledWith(window.location.pathname, { scroll: false }));
+    await expect(apiCall).toHaveBeenCalledWith("PUT", "/socials/{socialId}/sessions/{date}/list", {
+      params: { path: { socialId, date } },
+      body: { order: [JO, NIA, ELLA, ALEX, PAT, CHRIS].map((entry) => entry.id) },
+    });
+    await expect(revalidatePath).toHaveBeenCalledWith("/", "layout");
+    await expect(redirect).not.toHaveBeenCalled();
+  },
+};
+
+/** A move refused: the list loads again as it is, saying why, with nothing refreshed. */
+const moveRefused = (reply: Reply, notice: string, says: RegExp): Story => ({
+  parameters: noSnapshot,
+  render: landing,
+  beforeEach: () => scriptApi({ [REORDER]: reply }),
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(toggle(canvas, "Ella Grant"));
+    await userEvent.click(toggle(canvas, "Alex Morgan"));
+    await expect(await canvas.findByRole("alert")).toHaveTextContent(says);
+    await expect(redirect).toHaveBeenCalledWith(`${PAGE}?notice=list.${notice}`);
+    await expect(revalidatePath).not.toHaveBeenCalled();
+  },
+});
+
+/** An id twice, from a page out of date (a 400): the list changed under it. */
+export const ListChanged = moveRefused(
+  { status: 400, body: { errors: { order: ["Each name is on the list once."] } } },
+  "list-changed",
+  /^That didn't saveThings moved while you were sorting the list\. Have a look and try again\.$/,
+);
+
+/** The week has been played meanwhile: the API's type has words of its own. */
+export const MoveRefused = moveRefused(
+  { status: 409, body: { type: "session-ended" } },
+  "session-ended",
+  /^That didn't saveThis week's been played, so its list stays as it was\.$/,
+);
+
+/** Refused by a type the page has no words for: things moved. */
+export const MoveChanged = moveRefused(
+  { status: 409, body: { type: "something-new" } },
+  "changed",
+  /^That didn't saveThings moved while you were looking\. Have a look and try again\.$/,
+);
+
+/** Pat taken off, from the sheet: the whole app refreshes, and the page names who went. */
+export const TakenOff: Story = {
+  parameters: noSnapshot,
+  render: landing,
+  beforeEach: () => scriptApi({ "DELETE /socials/{socialId}/sessions/{date}/list/{entryId}": { status: 204 } }),
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Take off Pat Visitor" }));
+    const sheet = within(canvasElement.ownerDocument.body).getByRole("dialog", { name: "Take Pat Visitor off the list?" });
+    await userEvent.click(within(sheet).getByRole("button", { name: "Take off the list" }));
+    await expect(await canvas.findByRole("region", { name: "Where it landed" })).toHaveTextContent(/^Done! Pat Visitor is off the list\.$/);
+    await expect(redirect).toHaveBeenCalledWith(`${PAGE}?name=Pat%20Visitor&notice=list.removed`);
+    await expect(apiCall).toHaveBeenCalledWith("DELETE", "/socials/{socialId}/sessions/{date}/list/{entryId}", {
+      params: { path: { socialId, date, entryId: PAT.id } },
+    });
+    await expect(revalidatePath).toHaveBeenCalledWith("/", "layout");
   },
 };
