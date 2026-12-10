@@ -29,7 +29,7 @@ The rules the owner chose on 2026-12-10 for the code written and reviewed here (
 
 - **A switch over a union is fine when a new case fails the build.** It names every case, has no `default`, and every case returns under a declared return type (`describePlace` in `lib/social.ts`). A switch that doesn't return ends with a `never` check: `const unhandled: never = value`.
 - **A page reads its data and lays out named section components.** Each section is one job.
-- **A refusal's code is checked by the build.** Today that's the write's words table (`.on(409, "court-number-taken")` in `lib/actions.ts`, ADR-0042): a code with no words doesn't compile. Once the API's contract carries its codes ("Catching up"), they come from the generated client's types.
+- **A refusal's code is checked by the build.** Today that's the write's words table (`.on(409, "admin-kept")` in `lib/actions.ts`, ADR-0042): a code with no words doesn't compile. Once the API's contract carries its codes ("Catching up"), they come from the generated client's types.
 - **Types are structural,** so the interface rule above has no TypeScript counterpart: declare a type where it's used.
 
 ## Catching up
