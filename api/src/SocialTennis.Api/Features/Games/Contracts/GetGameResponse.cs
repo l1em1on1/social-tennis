@@ -20,6 +20,11 @@ namespace SocialTennis.Api.Features.Games.Contracts;
 /// the other way round.
 /// </param>
 /// <param name="CanManage">The signed-in User runs its League, so may record, override or set aside its Score.</param>
+/// <param name="Operations">
+/// What the signed-in User may do with it now (#289), operation by operation, as each write would answer: a Player's
+/// operations if <paramref name="YourPlayerIds"/> has any (about the User, not the Acting Player, who may be none of
+/// them), a Manager's if <paramref name="CanManage"/>, and none of either otherwise.
+/// </param>
 /// <param name="SubstitutesAllowed">Its League allows Substitutes (#11).</param>
 /// <param name="CanNameSubstitutes">
 /// The signed-in User may name, change or remove its Substitutes now (#11): they hold one of its regulars or run its
@@ -52,6 +57,7 @@ public record GetGameResponse(
     IReadOnlyList<Guid> YourPlayerIds,
     IReadOnlyList<Guid> YourRegularPlayerIds,
     bool CanManage,
+    GameOperations Operations,
     bool SubstitutesAllowed,
     bool CanNameSubstitutes,
     IReadOnlyList<LeagueManagerName> Managers,

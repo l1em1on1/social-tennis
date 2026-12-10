@@ -16,7 +16,10 @@ public static class GamesEndpoints
     {
         var game = app.MapGroup("/games/{gameId:guid}");
 
-        // Its Match screen: the League's Players and Managers; anyone else, a 404.
+        // Its Match screen: the League's Players and Managers; anyone else, a 404. It says what the User may do with the
+        // Game (#289): for each of the seven writes below that change its result or arrangement, the answer the write
+        // would give, a refusal as its 409's type. Each of the seven names those types in the contract (ADR-0017), in
+        // GameRules' order, then the version check's.
         game.MapGet("", GetGame.HandleAsync)
             .WithName(nameof(GetGame));
 
@@ -24,25 +27,38 @@ public static class GamesEndpoints
         game.MapPost("/score", SubmitScore.HandleAsync)
             .ValidatesBody<SubmitScoreRequest, SubmitScoreRequest.Validator>()
             .ProducesProblem(StatusCodes.Status403Forbidden)
-            .ProducesProblem(StatusCodes.Status409Conflict)
+            .ProducesProblemTypes(
+                StatusCodes.Status409Conflict,
+                GameRefusal.NotPlayed,
+                GameRefusal.AlreadyScored,
+                GameRefusal.StageClosed)
             .WithName(nameof(SubmitScore));
 
         // Corrected by a Player who played it, while its Stage is open.
         game.MapPut("/score", CorrectScore.HandleAsync)
             .ValidatesBody<CorrectScoreRequest, CorrectScoreRequest.Validator>()
             .ProducesProblem(StatusCodes.Status403Forbidden)
-            .ProducesProblem(StatusCodes.Status409Conflict)
+            .ProducesProblemTypes(
+                StatusCodes.Status409Conflict,
+                GameRefusal.NotPlayed,
+                GameRefusal.NotScored,
+                GameRefusal.StageClosed,
+                GameScores.ScoreChangedType)
             .WithName(nameof(CorrectScore));
 
         // Overridden by a Manager, open Stage or closed.
         game.MapPut("/score/override", OverrideScore.HandleAsync)
             .RequireAuthorization(Policies.LeagueManager)
             .ValidatesBody<OverrideScoreRequest, OverrideScoreRequest.Validator>()
-            .ProducesProblem(StatusCodes.Status409Conflict)
+            .ProducesProblemTypes(
+                StatusCodes.Status409Conflict,
+                GameRefusal.NotPlayed,
+                GameRefusal.NotScored,
+                GameScores.ScoreChangedType)
             .WithName(nameof(OverrideScore));
 
         // Arranging it (#9): a Player in the Game sets the agreed Date and notes the Court. Not once a Side has
-        // withdrawn (#289): a refusal no other route gives, so its types are named in the contract.
+        // withdrawn (#289).
         game.MapPut("/date", ArrangeGame.HandleAsync)
             .ValidatesBody<ArrangeGameRequest, ArrangeGameRequest.Validator>()
             .ProducesProblem(StatusCodes.Status403Forbidden)
@@ -77,17 +93,21 @@ public static class GamesEndpoints
         game.MapPost("/score/record", RecordScore.HandleAsync)
             .RequireAuthorization(Policies.LeagueManager)
             .ValidatesBody<RecordScoreRequest, RecordScoreRequest.Validator>()
-            .ProducesProblem(StatusCodes.Status409Conflict)
+            .ProducesProblemTypes(
+                StatusCodes.Status409Conflict,
+                GameRefusal.NotPlayed,
+                GameRefusal.AlreadyScored,
+                GameRefusal.StageClosed)
             .WithName(nameof(RecordScore));
 
         game.MapPut("/not-played", VoidGame.HandleAsync)
             .RequireAuthorization(Policies.LeagueManager)
-            .ProducesProblem(StatusCodes.Status409Conflict)
+            .ProducesProblemTypes(StatusCodes.Status409Conflict, GameRefusal.AlreadyScored, GameRefusal.StageClosed)
             .WithName(nameof(VoidGame));
 
         game.MapDelete("/not-played", UnvoidGame.HandleAsync)
             .RequireAuthorization(Policies.LeagueManager)
-            .ProducesProblem(StatusCodes.Status409Conflict)
+            .ProducesProblemTypes(StatusCodes.Status409Conflict, GameRefusal.StageClosed)
             .WithName(nameof(UnvoidGame));
 
         return app;

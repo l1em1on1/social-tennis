@@ -1707,6 +1707,17 @@ export interface components {
             shared: components["schemas"]["SharedTime"][];
             notGiven: string[];
         };
+        /** @enum {unknown} */
+        GameOperationAnswer: "permitted" | "already-so" | "not-played" | "already-scored" | "not-scored" | "side-withdrawn" | "stage-closed" | null;
+        GameOperations: {
+            enterScore: null | components["schemas"]["GameOperationAnswer"];
+            correctScore: null | components["schemas"]["GameOperationAnswer"];
+            arrange: null | components["schemas"]["GameOperationAnswer"];
+            recordScore: null | components["schemas"]["GameOperationAnswer"];
+            overrideScore: null | components["schemas"]["GameOperationAnswer"];
+            markNotPlayed: null | components["schemas"]["GameOperationAnswer"];
+            undoNotPlayed: null | components["schemas"]["GameOperationAnswer"];
+        };
         GamePlayer: {
             /** Format: uuid */
             playerId: string;
@@ -1824,6 +1835,7 @@ export interface components {
             yourPlayerIds: string[];
             yourRegularPlayerIds: string[];
             canManage: boolean;
+            operations: components["schemas"]["GameOperations"];
             substitutesAllowed: boolean;
             canNameSubstitutes: boolean;
             managers: components["schemas"]["LeagueManagerName"][];
@@ -6834,7 +6846,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Conflict */
+            /** @description Conflict: not-played, not-scored, stage-closed, score-changed */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -6901,7 +6913,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Conflict */
+            /** @description Conflict: not-played, already-scored, stage-closed */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -6968,7 +6980,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Conflict */
+            /** @description Conflict: not-played, not-scored, score-changed */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -7285,7 +7297,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Conflict */
+            /** @description Conflict: not-played, already-scored, stage-closed */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -7339,7 +7351,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Conflict */
+            /** @description Conflict: already-scored, stage-closed */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -7393,7 +7405,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Conflict */
+            /** @description Conflict: stage-closed */
             409: {
                 headers: {
                     [name: string]: unknown;

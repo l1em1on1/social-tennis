@@ -53,3 +53,8 @@ Integration tests sign in before calling anything but the anonymous routes. Rule
 - **Already so comes after every refusal.** Marking a Game not played again, or undoing it on one that isn't marked, changes nothing and answers 204, as before.
 - **A route that gives a `type` no other route does names its types in the contract.** `.ProducesProblemTypes(409, …)` (`OpenApi/ProblemTypesExtensions`) declares the response as `ProducesProblem` does and lists the types in its description: arranging, for `side-withdrawn`.
 - `GameRulesTests` checks the rule cell by cell. Each endpoint keeps one HTTP refusal test, and the race and version tests stay.
+
+**Amended (2026-12-06): a read says which `type` a write would give (#289).** A League Game's Match read (`GET /games/{gameId}`) carries `operations`: for each of the seven writes above that the User has a role for, `permitted`, `already-so`, or the `type` of the 409 the write would give, from the same rule (`Contracts/GameOperations`). An operation they have no role for is null.
+
+- **A 409's `type` is also a value in a 200 body**, so the web can show why before anyone tries, with the words it shows for the 409. It is as stable there as in the problem.
+- **Each of the seven routes names its 409 types** with `.ProducesProblemTypes`, not only the route with a type of its own: the rule's order, then `score-changed` where a version is checked.
