@@ -74,8 +74,6 @@ test("a Manager picks Bonus points for a League's Standings; a Foursomes League 
 });
 
 test("a rejected Player sees the outcome; a Manager adds a club member straight in", async ({ page, browser }) => {
-  // Two browsers and several round trips: over the default timeout on a busy real-API run.
-  test.slow();
   // Both in the Club, neither in the League yet.
   const summer = await unstartedLeague({ name: "Summer Ladder", players: ["Dana League", "Ed League"], in: 0 });
   const league = summer.name;
@@ -166,8 +164,6 @@ test("the League setup form keeps to the rules the API enforces", async ({ page 
 });
 
 test("a Manager renames a League, and its Player sees the new name", async ({ page, browser }, testInfo) => {
-  // Two sign-ins and several round trips: over the default timeout on a busy real-API run.
-  test.slow();
   const autumn = await unstartedLeague({ name: "Autumn Ladder", players: ["Kim League"] });
   const league = autumn.name;
   const renamed = uniqueName(testInfo, "Spring Ladder");
@@ -202,8 +198,6 @@ test("a Manager renames a League, and its Player sees the new name", async ({ pa
 });
 
 test("a Manager removes a Player from a League, and they can ask to join again", async ({ page, browser }) => {
-  // Two sign-ins and several round trips: over the default timeout on a busy real-API run.
-  test.slow();
   const removal = await unstartedLeague({ name: "Removal Ladder", players: ["Lee League"] });
   const league = removal.name;
   const [lee] = removal.players;
@@ -231,8 +225,6 @@ test("a Manager removes a Player from a League, and they can ask to join again",
 });
 
 test("a Manager pairs two Players of a doubles League into a team, and each sees their partner", async ({ page, browser }) => {
-  // Two sign-ins and several round trips: over the default timeout on a busy real-API run.
-  test.slow();
   // All four in, none paired yet.
   const pairs = await unstartedLeague({
     name: "Pairs Ladder",
@@ -277,8 +269,6 @@ test("a Manager pairs two Players of a doubles League into a team, and each sees
 });
 
 test("a Player asks to join a doubles League with a partner, who can take it back; approved, they're a team", async ({ page, browser }) => {
-  // Three sign-ins and several round trips: over the default timeout on a busy real-API run.
-  test.slow();
   // Both in the Club, neither in the League yet.
   const partners = await unstartedLeague({ name: "Partners Ladder", type: "DoublesMix", players: ["Eve Asks", "Fin Named"], in: 0 });
   const league = partners.name;
@@ -342,8 +332,6 @@ test("a named partner sees the request wherever they are, and the Manager is tol
   page,
   browser,
 }) => {
-  // Four sign-ins and many round trips: over the default timeout on a busy real-API run.
-  test.slow();
   // Gus and Kai in without a partner; Ivy asked alone and was turned down; Hal in the Club only.
   const cases = await unstartedLeague({
     name: "Partner Cases",
@@ -593,8 +581,6 @@ test("a Manager starts a League, reordering and leaving one out; each Player see
 });
 
 test("a Player enters a Game's score set by set, and the League sees it on the Game and the ladder", async ({ page, browser }) => {
-  // Three browsers and many round trips: over the default timeout on a busy real-API run.
-  test.slow();
   // Started last month, so its Game can have been played by now; Una above Vic. Starting it is test 10's.
   const scoring = await startedLeague({ name: "Scoring Ladder", players: ["Una Scores", "Vic Scores"] });
   const league = scoring.name;
@@ -778,7 +764,6 @@ test.describe("with a Player whose name is one long word", () => {
   });
 
   test("Home, the ladder, score entry, the Match screen and Profiles keep to a phone's width", async ({ page, browser }) => {
-    test.slow();
     const narrow = await startedLeague({ name: "Narrow Ladder", players: ["Una Narrow", "OpponentWithAnUnusuallyLongUnbrokenName"] });
     const league = narrow.name;
     const [una, long] = narrow.players;
@@ -871,7 +856,6 @@ test.describe("with a Player whose name is one long word", () => {
 });
 
 test("a Manager settles Games nobody scored from the to-do list: records one, marks one not played", async ({ page }) => {
-  test.slow();
   const settling = await startedLeague({ name: "Settling Ladder", players: ["Ada Settles", "Ben Settles", "Cy Settles"] });
   const [ada, ben, cy] = settling.players;
   const leaguePage = settling.managePage;
@@ -927,7 +911,6 @@ test("a Manager settles Games nobody scored from the to-do list: records one, ma
 test("a Manager closes a Stage: the top goes up, the bottom down, a tie they order, a Team waiting joins, and Stage 2 opens; a score changed meanwhile is caught", async ({
   page,
 }) => {
-  test.slow();
   // Ed waits off the ladder; the rest play in two Divisions of two. Abe beat Bo 6–0; Cat v Di wasn't played, so who
   // goes up from Division 2 is the Manager's to order. Its Stages run a year, so Stage 1's deadline is far off.
   const closing = await startedLeague({
@@ -1018,7 +1001,6 @@ test("a Manager closes a Stage: the top goes up, the bottom down, a tie they ord
 test("a Manager moves a Team to another Division mid-Stage, not a withdrawn one, and can't leave a Division with one playing", async ({
   page,
 }) => {
-  test.slow();
   // Two Divisions: Al and Bea, then Cy, Di and Em. Di v Em, the last Game, isn't going to be played. Its Stage runs a
   // year, so its deadline is far off.
   const moving = await startedLeague({
@@ -1190,7 +1172,6 @@ test("a Manager starts a Foursomes League in Divisions of 4, and each Player ban
 });
 
 test("Foursomes Players level for last say who goes down, and the close screen keeps it", async ({ page, browser }) => {
-  test.slow();
   // Two Divisions of 4, every Game recorded by the Manager: the first place's pair wins each 6–0. Ann and Eve 18; Bob,
   // Cat and Dan level for last on 6, which sends one down.
   const ties = await startedLeague({
@@ -1233,7 +1214,6 @@ test("two Players say when they're free, see the time that suits both, and agree
   page,
   browser,
 }) => {
-  test.slow();
   // Its one Stage is the next December wholly ahead: every day of it is still to come, whenever this runs, and on
   // Greenwich time, so 19:00 there is 19:00 UTC in a calendar file.
   const arranging = await startedLeague({ name: "Arranging", players: ["Una Arr", "Vic Arr"], stage: "to come" });
@@ -1393,7 +1373,6 @@ test("a Player asks to leave and takes it back, a Manager declines one and accep
   page,
   browser,
 }) => {
-  test.slow();
   const leaving = await startedLeague({ name: "Leaving Ladder", players: ["Una Leaves", "Vic Leaves", "Wes Leaves", "Xan Leaves"] });
   const league = leaving.name;
   const [una, vic, wes, xan] = leaving.players;
@@ -1498,7 +1477,6 @@ test("a Player asks to leave and takes it back, a Manager declines one and accep
 });
 
 test("at the close, a Player waiting for a place takes a withdrawn Team's place, not a joiner's too", async ({ page }) => {
-  test.slow();
   // Dee waits off the ladder; Abe, Bo and Cy play in one Division. Cy, at its bottom, has withdrawn, and every Game is
   // marked not played.
   const replacing = await startedLeague({
