@@ -5,14 +5,14 @@ import { apiWithSession } from "@/lib/api/server";
 import { isId } from "@/lib/ids";
 import { callOf, outcomeOf, replyOf, stepsOf, withNotice, type Fallback, type FormState, type Triage } from "./core";
 
-export type { FormState, Triage } from "./core";
+export type { FormState, Reply, Triage } from "./core";
 
 /**
  * Every write through the BFF (#288, ADR-0042): a server action sends it with
- * `write`, or `writeForm` for a `useActionState` form, and declares what it
- * tolerates and where it lands. The pure core (`./core.ts`) triages the reply;
- * this file runs what it decides: `revalidatePath`, `redirect`, the form's
- * state, or the error page.
+ * `write`, `writeForm` for a `useActionState` form, or `writeCall` for a call a
+ * client component makes, and declares what it tolerates and where it lands.
+ * The pure core (`./core.ts`) triages the reply; this file runs what it
+ * decides: `revalidatePath`, `redirect`, the form's state, or the error page.
  *
  * `apiWithSession()` stays the only seam: stories put a scripted client there
  * (`src/lib/api/__mocks__/`), and run the real actions through this.
@@ -42,10 +42,17 @@ function noting(api: Api, note: (call: string) => void): Api {
   });
 }
 
-async function run<D>(send: Send<D>, triage: Triage<D>, form: boolean): Promise<FormState | undefined> {
+/** Sends the write, and triages the reply: what became of it, and the steps that land it. */
+async function attempt<D>(send: Send<D>, triage: Triage<D>, form: boolean) {
   let call = "A write";
   const answer = await send(noting(await apiWithSession(), (made) => (call = made)));
-  for (const step of stepsOf(outcomeOf(replyOf(answer), triage, form), triage, call)) {
+  const outcome = outcomeOf(replyOf(answer), triage, form);
+  return { outcome, steps: stepsOf(outcome, triage, call) };
+}
+
+async function run<D>(send: Send<D>, triage: Triage<D>, form: boolean): Promise<FormState | undefined> {
+  const { steps } = await attempt(send, triage, form);
+  for (const step of steps) {
     if ("refresh" in step) revalidatePath(...step.refresh);
     // Throws (Next.js docs, `redirect`): nothing after it runs, as in an action that calls it.
     else if ("redirect" in step) redirect(step.redirect);
@@ -69,6 +76,27 @@ export async function write<D>(send: Send<D>, triage: Triage<NoInfer<D>> = {}): 
  */
 export async function writeForm<D>(send: Send<D>, triage: Triage<NoInfer<D>> = {}): Promise<FormState> {
   return (await run(send, triage, true)) ?? { errors: {} };
+}
+
+/** What became of a write a client component called: it's saved, refused (the URL that says why), or it lost a race. */
+export type Written = "saved" | { refused: string } | undefined;
+
+/**
+ * As `write`, for a client component that calls its action from a tap or a drop, rather than posting a form: what it
+ * shows meanwhile is its own, so it's told what became of the write. A refusal isn't redirected but handed back, as
+ * the URL with its notice, for the component to go to once it has taken back what it showed, or the action to land.
+ */
+export async function writeCall(
+  send: Send<unknown>,
+  triage: Pick<Triage, "refresh" | "lostRace" | "refused" | "refreshRefused"> = {},
+): Promise<Written> {
+  const { outcome, steps } = await attempt(send, triage, false);
+  for (const step of steps) {
+    if ("refresh" in step) revalidatePath(...step.refresh);
+    else if ("redirect" in step) return { refused: step.redirect };
+    else if ("fail" in step) throw new Error(step.fail);
+  }
+  return outcome.kind === "done" ? "saved" : undefined;
 }
 
 /**

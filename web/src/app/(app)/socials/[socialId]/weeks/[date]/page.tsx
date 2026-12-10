@@ -3,29 +3,17 @@ import { notFound } from "next/navigation";
 import { SocialDrawCard } from "@/components/social-draw-card";
 import { SocialList } from "@/components/social-list";
 import { SocialReplies } from "@/components/social-replies";
+import { SocialScoreNotice } from "@/components/social-score-notices";
 import { SocialWeekCard } from "@/components/social-week-card";
 import { ButtonLink } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { ErrorState } from "@/components/ui/states";
 import { apiWithSession } from "@/lib/api/server";
 import { isId } from "@/lib/ids";
-import {
-  GAME_ADDED,
-  drawPlaces,
-  formatWeekDate,
-  isOver,
-  isWeekDate,
-  playingCourts,
-  replyRefusal,
-  scoreRefusal,
-  scoredMessage,
-} from "@/lib/social";
+import { drawPlaces, formatWeekDate, isOver, isWeekDate, playingCourts } from "@/lib/social";
 import { hhmm } from "@/lib/times";
+import { ReplyNotice } from "./notices";
 
 export const metadata: Metadata = { title: "A week of a social" };
-
-/** What a reply just said, by its answer (#15): where the Player now stands is on their card below. */
-const REPLIED = { In: "is in", Maybe: "is a maybe", Out: "is out" } as const;
 
 /**
  * One week of a Social as its members see it (#15): when it is, the courts and the note, and where it stands; each of
@@ -54,18 +42,6 @@ export default async function MemberWeekPage({ params, searchParams }: PageProps
 
   const { list, draw } = week;
   const ins = [...list.playing, ...list.waiting];
-  const replied = typeof query.replied === "string" ? week.yourPlayers.find((player) => player.playerId === query.replied) : undefined;
-  // Whose reply was refused, by name: one of the member's Players on this page.
-  const refusedFor =
-    typeof query.player === "string" ? week.yourPlayers.find((player) => player.playerId === query.player)?.name : undefined;
-  // A score, or a game added (#16, PR 7), has its own words; a reply's say whose it was.
-  const refused =
-    typeof query.refused !== "string"
-      ? undefined
-      : typeof query.score === "string" || query.game === "added"
-        ? scoreRefusal(query.refused, query.game === "added")
-        : replyRefusal(query.refused, refusedFor);
-  const scored = scoredMessage(draw, query.scored);
 
   return (
     <>
@@ -76,17 +52,8 @@ export default async function MemberWeekPage({ params, searchParams }: PageProps
         </p>
       </div>
 
-      {replied?.answer && (
-        <p role="status" className="rounded-md border border-border bg-surface-muted px-4 py-3 text-sm">
-          Got it! <strong>{replied.name}</strong> {REPLIED[replied.answer]}.
-        </p>
-      )}
-      {(scored || query.added === "game") && (
-        <p role="status" className="rounded-md border border-border bg-surface-muted px-4 py-3 text-sm">
-          {scored ?? GAME_ADDED}
-        </p>
-      )}
-      {refused && <ErrorState title={refused.title} description={refused.description} />}
+      <ReplyNotice query={query} players={week.yourPlayers} />
+      <SocialScoreNotice query={query} draw={draw} />
 
       {/* From md, the replies and the draw beside the week and the list (#225). The draw comes straight after the
           replies, so a phone answers "where am I next?" before the week's settings (#343). */}

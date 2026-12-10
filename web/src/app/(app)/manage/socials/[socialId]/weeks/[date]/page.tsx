@@ -3,39 +3,19 @@ import { notFound } from "next/navigation";
 import { SocialDrawCard } from "@/components/social-draw-card";
 import { SocialListAdd } from "@/components/social-list-add";
 import { SocialListPlanner } from "@/components/social-list-planner";
+import { SocialScoreNotice } from "@/components/social-score-notices";
 import { SocialWeekSummary } from "@/components/social-week-summary";
 import { ButtonLink } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Icon } from "@/components/ui/icons";
-import { ErrorState } from "@/components/ui/states";
 import { apiWithSession } from "@/lib/api/server";
 import { isId } from "@/lib/ids";
-import {
-  GAME_ADDED,
-  drawPlaces,
-  drawRefusal,
-  formatWeekDate,
-  isDrawAction,
-  isOver,
-  isWeekDate,
-  playingCourts,
-  scoreRefusal,
-  scoredMessage,
-  socialRefusal,
-} from "@/lib/social";
+import { drawPlaces, formatWeekDate, isOver, isWeekDate, playingCourts } from "@/lib/social";
 import { hhmm } from "@/lib/times";
 import { getViewer } from "@/lib/viewer";
+import { WeekNotice } from "./notices";
 
 export const metadata: Metadata = { title: "A week of a social" };
-
-/** The week page's own refusals, from its forms rather than the API's types. */
-const FORM_REFUSALS: Record<string, { title: string; description: string }> = {
-  pick: { title: "Nobody was added", description: "Pick a member from the list, then add them." },
-  guest: {
-    title: "That guest wasn't added",
-    description: "Give them a name of up to 100 characters, and a rating from 1 to 10,000, or none.",
-  },
-};
 
 /**
  * One week of a Social, as its managers run it (#15), the planner on one page (#343, the owner's M3): the week on a
@@ -72,25 +52,6 @@ export default async function SocialWeekPage({ params, searchParams }: PageProps
 
   const { list, draw } = week;
   const ins = [...list.playing, ...list.waiting];
-  const added = typeof query.added === "string" ? ins.find((entry) => entry.playerId === query.added)?.name : undefined;
-  const refused =
-    typeof query.refused !== "string"
-      ? undefined
-      : typeof query.score === "string" || query.game === "added"
-        ? scoreRefusal(query.refused, query.game === "added")
-        : isDrawAction(query.draw)
-          ? drawRefusal(query.draw, query.refused)
-          : (FORM_REFUSALS[query.refused] ?? socialRefusal(query.refused));
-  // A score put in, or a game added (#16, PR 7).
-  const scored = scoredMessage(draw, query.scored) ?? (query.added === "game" ? GAME_ADDED : null);
-  const done: Record<string, string> = {
-    opened: "Done! This week is open for replies now, and you can add to its list.",
-    cancelled: "Done! This week is off. Its list stays, in case you bring it back.",
-    back: "All set! This week is back on, list and all.",
-    drawn: "All set! The draw's made, and members can see their rounds now.",
-    redrawn: "All set! The draw's made again, from the list as it is now.",
-    undrawn: "Done! The draw's gone. The list stays as it is.",
-  };
 
   return (
     <>
@@ -101,32 +62,8 @@ export default async function SocialWeekPage({ params, searchParams }: PageProps
         </p>
       </div>
 
-      {typeof query.done === "string" && done[query.done] && (
-        <p role="status" className="rounded-md border border-border bg-surface-muted px-4 py-3 text-sm">
-          {done[query.done]}
-        </p>
-      )}
-      {query.saved === "1" && (
-        <p role="status" className="rounded-md border border-border bg-surface-muted px-4 py-3 text-sm">
-          Got it! This week&apos;s changes are saved. The list&apos;s places follow its courts.
-        </p>
-      )}
-      {(added || typeof query.guest === "string") && (
-        <p role="status" className="rounded-md border border-border bg-surface-muted px-4 py-3 text-sm">
-          Done! <strong>{added ?? query.guest}</strong> is on the list, at the end.
-        </p>
-      )}
-      {scored && (
-        <p role="status" className="rounded-md border border-border bg-surface-muted px-4 py-3 text-sm">
-          {scored}
-        </p>
-      )}
-      {typeof query.removed === "string" && (
-        <p role="status" className="rounded-md border border-border bg-surface-muted px-4 py-3 text-sm">
-          Done! <strong>{query.removed}</strong> is off the list.
-        </p>
-      )}
-      {refused && <ErrorState title={refused.title} description={refused.description} />}
+      <WeekNotice query={query} ins={ins} />
+      <SocialScoreNotice query={query} draw={draw} />
 
       {/* The planner, all on one page (#343, the owner's M3): the week on a line, with its pills, then the draw and
           the list, side by side from md (#225). */}

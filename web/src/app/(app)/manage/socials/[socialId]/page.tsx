@@ -4,12 +4,11 @@ import { SocialManagers } from "@/components/social-managers";
 import { SocialSettingsCard } from "@/components/social-settings-card";
 import { SocialWeeks } from "@/components/social-weeks";
 import { ButtonLink } from "@/components/ui/button";
-import { ErrorState } from "@/components/ui/states";
 import { apiWithSession } from "@/lib/api/server";
 import { isId } from "@/lib/ids";
-import { formatDate } from "@/lib/league";
-import { WEEKS_A_PAGE, WEEKS_TO_COME, describeWhen, pastWeeksPager, socialPageRefusal, weeksOffset } from "@/lib/social";
+import { WEEKS_A_PAGE, WEEKS_TO_COME, describeWhen, pastWeeksPager, weeksOffset } from "@/lib/social";
 import { getViewer } from "@/lib/viewer";
+import { SocialNotice } from "./notices";
 
 export const metadata: Metadata = { title: "Social" };
 
@@ -48,7 +47,6 @@ export default async function SocialPage({ params, searchParams }: PageProps<"/m
   }
 
   const ended = social.endedAt !== null;
-  const refused = typeof query.refused === "string" ? socialPageRefusal(query.refused, social.runsClub) : undefined;
 
   return (
     <>
@@ -59,23 +57,7 @@ export default async function SocialPage({ params, searchParams }: PageProps<"/m
         </p>
       </div>
 
-      {query.created === "1" && (
-        <p role="status" className="rounded-md border border-border bg-surface-muted px-4 py-3 text-sm">
-          All set! <strong>{social.name}</strong> runs every {social.weekday}. Its first week, {formatDate(social.firstDate)}, is open for
-          replies now.
-        </p>
-      )}
-      {query.saved === "1" && (
-        <p role="status" className="rounded-md border border-border bg-surface-muted px-4 py-3 text-sm">
-          Got it! The weeks still to come follow the new settings, except what a week changed for itself.
-        </p>
-      )}
-      {query.ended === "1" && ended && (
-        <p role="status" className="rounded-md border border-border bg-surface-muted px-4 py-3 text-sm">
-          Done! <strong>{social.name}</strong> has ended. Its past weeks stay below.
-        </p>
-      )}
-      {refused && <ErrorState title={refused.title} description={refused.description} />}
+      <SocialNotice query={query} social={social} />
 
       {/* From md, the cards sit two by two (#225). */}
       <div className="flex flex-col gap-4 md:grid md:grid-cols-2 md:items-start">

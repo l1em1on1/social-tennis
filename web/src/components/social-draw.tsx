@@ -201,7 +201,7 @@ export function SocialDraw({
         // Refused: it didn't happen, so the line takes back its "Done!", and the page says why at its top, with the
         // draw as it is now (the action refreshed it).
         setAnnouncement("");
-        router.replace(`${window.location.pathname}?refused=${encodeURIComponent(changed.refused)}&draw=change`);
+        router.replace(changed.refused);
       }
     });
   }

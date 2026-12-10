@@ -210,7 +210,7 @@ test("an open week's list, from fixed data", async ({ page }, testInfo) => {
 test("an open week, after a move the list changed under, from fixed data", async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== "mock", "the fixed data is the mock's");
   await logIn(page, testInfo, FIXTURE_MANAGER);
-  await page.goto(`/manage/socials/${FIXTURE_SOCIAL_ID}/weeks/${FIXTURE_OPEN_WEEK}?refused=list-changed`);
+  await page.goto(`/manage/socials/${FIXTURE_SOCIAL_ID}/weeks/${FIXTURE_OPEN_WEEK}?notice=list.list-changed`);
 
   // Not the router's own announcer, which is an alert too.
   await expect(
@@ -223,7 +223,7 @@ test("a week under way, as its Social manager, from fixed data", async ({ page }
   test.skip(testInfo.project.name !== "mock", "the fixed data is the mock's");
   await logIn(page, testInfo, FIXTURE_SOCIAL_MANAGER);
   // As it comes back when its manager tapped "Make the draw again" on a page from before the start (#16).
-  await page.goto(`/manage/socials/${FIXTURE_FRIDAY_SOCIAL_ID}/weeks/${FIXTURE_STARTED_WEEK}?refused=session-started&draw=make`);
+  await page.goto(`/manage/socials/${FIXTURE_FRIDAY_SOCIAL_ID}/weeks/${FIXTURE_STARTED_WEEK}?notice=draw.session-started`);
 
   await expect(page.getByRole("heading", { name: "Friday 20 November 2026", level: 1 })).toBeVisible();
   // Not the router's own announcer, which is an alert too.

@@ -41,6 +41,11 @@ This amends ADR-0014, which says server actions are exercised honestly only end 
 - **`write` may never return:** `redirect` throws (Next.js docs, `redirect`), so it's awaited or returned, never inside `try`.
 - **No new seam.** `apiWithSession()` stays the only one, with two adapters: the session's client, and the scripted one in Storybook.
 
+**Amended (2026-12-10): what the Socials needed** (#288's second step). Their actions do three things the first areas' didn't, so the module gained one of each:
+- **`writeCall`**, for an action a client component calls from a tap or a drop, rather than a form posting it: a move on a week's list, a swap in its draw. It triages as `write` does, but hands a refusal back as the URL that says why. The component takes back what it showed, then goes there.
+- **`inForm`**, on `writeForm`: the action's own words for a refusal that the form shows itself. A Social's settings refused by a 409 would otherwise redirect, and lose what was typed. `createSocial`, `updateSocial` and `updateSocialWeek` join the three `useActionState` forms above.
+- **`refreshRefused`**: a refusal that refreshes before it lands, as a lost race does. A score or a change to the draw is refused because the draw changed under the page, so the page comes back with it as it is now.
+
 ### After the move, one commit each
 
 - A 401 redirects to `/login`, as `getViewer` already does on a page load.

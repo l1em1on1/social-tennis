@@ -392,7 +392,7 @@ test.describe("a member, with a child on the same login", () => {
       page,
       testInfo,
       FIXTURE_MEMBER,
-      `/socials/${FIXTURE_FRIDAY_SOCIAL_ID}/weeks/${FIXTURE_FRIDAY_OPEN_WEEK}?refused=no-level&player=${FIXTURE_CHILD_PLAYER_ID}`,
+      `/socials/${FIXTURE_FRIDAY_SOCIAL_ID}/weeks/${FIXTURE_FRIDAY_OPEN_WEEK}?player=${FIXTURE_CHILD_PLAYER_ID}&notice=reply.no-level`,
     );
     // Two Players on the page: the refusal says whose reply it was.
     await expect(page.getByRole("alert").filter({ hasText: "Sam Morgan's reply didn't save" })).toContainText(
@@ -451,11 +451,11 @@ test.describe("a member, with a child on the same login", () => {
   test("a week's page after a score went in, and after one was refused (#16 PR 7)", async ({ page }, testInfo) => {
     const week = `/socials/${FIXTURE_FRIDAY_SOCIAL_ID}/weeks/${FIXTURE_STARTED_WEEK}`;
     const first = "00000000-0000-4000-8000-202611200101";
-    await as(page, testInfo, FIXTURE_MEMBER, `${week}?scored=${first}`);
+    await as(page, testInfo, FIXTURE_MEMBER, `${week}?game=${first}&notice=score.saved`);
     await expect(
       page.getByRole("status").filter({ hasText: "Got it! Round 1's score is in: Alex Morgan & Sam Morgan 6–4 Nia Brooks & Ella Grant." }),
     ).toBeVisible();
-    await page.goto(`${week}?refused=score-changed&score=${first}`);
+    await page.goto(`${week}?game=${first}&notice=score.score-changed`);
     await expect(page.getByRole("alert").filter({ hasText: "That score didn't save" })).toContainText(
       "Someone put a score in for this game while you were looking. Have a look at it, and change it if it's wrong.",
     );
