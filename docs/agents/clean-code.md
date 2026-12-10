@@ -14,7 +14,7 @@ The rules the owner chose on 2026-12-10 for the code written and reviewed here (
 
 ## The API (C#)
 
-- **An enum's behaviour lives on one type.** What differs per value (a Team's size, how a League Type ranks or pairs) is answered in one place, as `LeagueTypeTeams.TeamSize` is, and callers ask it by name. A finding is the same `switch` or `== LeagueType.Foursomes` check in a second place. A status mapped to a message in one place stays a switch; its discard arm throws, naming the value.
+- **An enum's behaviour lives on one type.** What differs per value (a Team's size, how a League Type ranks or pairs) is answered in one place, as `LeagueTypeTeams.TeamSize` is, and callers ask it by name. A finding is the same `switch` or `== LeagueType.Foursomes` check in a second place. A status mapped to a message in one place stays a switch. Its discard arm may answer for the statuses left over, as `SocialDrawing.MakeClosed` does; where every value has its own arm, the discard the compiler asks for throws, naming the value (`TeamSize`).
 - **An interface needs a second user:** a second implementation, a test fake, or an ADR naming the planned one (`INotificationQueue`, ADR-0040). Otherwise the class is used directly.
 - **Dependencies arrive as parameters** (`docs/agents/api-endpoints.md`); nothing builds its own. Compose behaviour from small classes before inheriting it. A factory or builder is for construction that takes more than a constructor call, and a design pattern is for when it makes the code shorter to read.
 - **A refusal's code is one typed value,** shared by every place that sends it.
