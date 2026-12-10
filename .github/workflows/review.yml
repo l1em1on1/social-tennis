@@ -178,7 +178,9 @@ jobs:
                and tooling only through Docker; docs/architecture.md and its
                diagrams updated when the system's shape changes; the generated
                API client regenerated when the API surface changes; glossary
-               terms from CONTEXT.md used as defined.
+               terms from CONTEXT.md used as defined; the clean-code rules in
+               docs/agents/clean-code.md, on the lines this PR adds or changes
+               (they are rules here, not style preferences).
             4. Tests: behaviour that changed with no test that would fail
                without the change.
 
