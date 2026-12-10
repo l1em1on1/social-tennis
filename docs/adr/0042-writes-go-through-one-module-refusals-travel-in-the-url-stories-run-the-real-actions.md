@@ -52,7 +52,8 @@ This amends ADR-0014, which says server actions are exercised honestly only end 
 - A 404 on any write refreshes quietly: what it was about has gone, or isn't theirs any more, and the page shows that. It's a lost race no action declares, unless a refusal rule has words for it (a partner who left the Club).
 - A 409 with no words gets a generic notice on actions that already land on a page; quiet actions stay quiet. An action can declare the conflicts that mean "already so" (`alreadySo`), which are lost races.
   - **The notice is the module's own** (`pageNotices`, `?notice=page.conflict`): the app's layout shows it above every page (`PageNotice`), so no page declares it.
-  - **The page is where the write lands,** or else where it's refused. A write that lands only where the API's answer says, as a new League's, has neither when refused, so a 409 nobody expected is still the error page's.
+  - **The page is where the write lands.** Where only the API's answer says which, it's the page the write is refused on. With no such page either, as for a new League's, a 409 nobody expected is still the error page's.
+  - **Quiet is a write that lands nowhere,** even one with refusals of its own (asking to join a League). Going through later wouldn't take the notice out of the URL, and it would read as that later write's failure (#384's review).
   - **An action's own catch-all for a 409 stays where its words are as general** (`conflict`, `changed`), **and goes where they named one cause** (`not-in-game`, "Only the players in this game can enter its score"), which a 409 of another type may not have.
 
 ## Considered options

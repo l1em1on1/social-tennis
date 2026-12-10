@@ -211,8 +211,8 @@ export type Outcome =
  * 4. A 409 the action declares already so (`alreadySo`): as a lost race.
  * 5. The action's refusal rules, in order: the first that matches.
  * 6. A 404, or a status the action tolerates, as a lost race: what it was about has gone, or someone got there first.
- * 7. Any other 409: the page the write belongs to says it didn't go through (`pageNotices`), or a quiet write, which
- *    has none, is a lost race.
+ * 7. Any other 409: the page the write lands on says it didn't go through (`pageNotices`), or a quiet write, which lands
+ *    nowhere, is a lost race.
  * 8. Anything else failed.
  */
 export function outcomeOf<D>(reply: Reply, triage: Triage<D>, form: boolean): Outcome {
@@ -230,15 +230,15 @@ export function outcomeOf<D>(reply: Reply, triage: Triage<D>, form: boolean): Ou
   }
   if (reply.status === 404 || triage.lostRace?.includes(reply.status)) return { kind: "lost-race" };
   if (reply.status === 409) {
+    // Quiet, with refusals of its own or not: going through later lands nowhere, so it wouldn't take the notice away.
+    if (triage.land === undefined) return { kind: "lost-race" };
     const page = pageOf(triage);
     if (page !== undefined) return { kind: "refused", rule: pageNotices.at(page).on(409, "conflict"), code: "conflict" };
-    // Quiet. One that lands only where the API's answer says isn't: it fails, rather than seem to have gone through.
-    if (triage.land === undefined) return { kind: "lost-race" };
   }
   return { kind: "failed", status: reply.status };
 }
 
-/** The page a write belongs to: where it lands, or else where it's refused. A quiet one has none. */
+/** The page a write lands on, or, where only the API's answer says which, the one it's refused on, if any. */
 function pageOf<D>({ land, refused }: Triage<D>): string | undefined {
   if (typeof land === "string") return land;
   if (typeof land === "object") return land.to;

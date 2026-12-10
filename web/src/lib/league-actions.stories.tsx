@@ -485,14 +485,14 @@ export const PartnerGone = askRefused(
   /^That request didn't go throughThat partner isn't a member of the club any more\. Pick someone else\.$/,
 );
 
-/** A conflict the Leagues page has no words for: the layout says it didn't go through, above that page. */
+/** A conflict the Leagues page has no words for. Asking lands nowhere, so it's quiet: the refreshed page says how things are. */
 export const AskConflict: Story = {
   render: () => <AskWithBob />,
   beforeEach: () => scriptApi({ ...ANN_SIGNED_IN, [ASK]: { status: 409, body: { type: "not-a-doubles-league" } } }),
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole("button", { name: "Ask to join Winter Doubles" }));
-    await waitFor(() => expect(redirect).toHaveBeenCalledWith("/leagues?notice=page.conflict"));
-    await expect(revalidatePath).not.toHaveBeenCalled();
+    await waitFor(() => expect(revalidatePath).toHaveBeenCalledWith("/", "layout"));
+    await expect(redirect).not.toHaveBeenCalled();
   },
 };
 
