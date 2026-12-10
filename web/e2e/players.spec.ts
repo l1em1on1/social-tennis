@@ -152,6 +152,16 @@ test("a session that has ended keeps a join link's code on the way to sign in", 
   await expect(page).toHaveURL(`/login?error=invalid-link&join=${code}`);
 });
 
+test("a form sent once the session has ended goes to sign in", async ({ page }, testInfo) => {
+  await logIn(page, testInfo, personaEmail(testInfo, "player"));
+  await page.getByLabel("Your name").fill("Sam Smith");
+  // It ends while the page is open: the API's 401 is the write's, not a page load's (#288).
+  await page.context().addCookies([{ name: "st_session", value: "ended", url: testInfo.project.use.baseURL! }]);
+  await page.getByRole("button", { name: "Save my name" }).click();
+  await expect(page).toHaveURL("/login");
+  await expect(page.getByRole("button", { name: "Email me a sign-in link" })).toBeVisible();
+});
+
 test("a link that's off, reset or unknown doesn't work, and says only that", async ({ page }, testInfo) => {
   await logIn(page, testInfo, personaEmail(testInfo, "player"));
 

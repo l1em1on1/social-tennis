@@ -719,6 +719,21 @@ export const SwapChanged = changeRefused(
   "Things moved while you were looking at the draw. Have a look and try again.",
 );
 
+/** The session gone since the page loaded (a 401): the names go back, and the draw goes to sign in. */
+export const SwapSignedOut: Story = {
+  parameters: noSnapshot,
+  beforeEach: () => scriptApi({ [SWAP]: { status: 401 } }),
+  play: async (context) => {
+    const { canvas } = context;
+    const before = game(canvas, 2);
+    await swapPatAndJo(context);
+    await waitFor(() => expect(getRouter().replace).toHaveBeenCalledWith("/login"));
+    await expect(revalidatePath).not.toHaveBeenCalled();
+    await waitFor(() => expect(canvas.getByRole("status")).toBeEmptyDOMElement());
+    await waitFor(() => expect(game(canvas, 2)).toEqual(before));
+  },
+};
+
 /** A place for someone who isn't waiting any more. */
 export const GiveRefused = changeRefused(
   giveEllaNiasPlace,

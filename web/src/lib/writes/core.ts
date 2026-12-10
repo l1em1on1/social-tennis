@@ -182,6 +182,7 @@ export function replyOf({
 /** What became of a write. */
 export type Outcome =
   | { readonly kind: "done"; readonly data?: unknown }
+  | { readonly kind: "signed-out" }
   | { readonly kind: "invalid"; readonly errors: Readonly<Record<string, string[]>> }
   | { readonly kind: "refused"; readonly rule: Refusal; readonly code: string }
   | { readonly kind: "lost-race" }
@@ -191,16 +192,18 @@ export type Outcome =
  * The triage, in a fixed order (#288):
  *
  * 1. A 2xx went through.
- * 2. A `useActionState` form only: a 400 carrying `errors` is the form's to show, or a refusal the action gives its
+ * 2. A 401: the session has gone, whatever the action declares.
+ * 3. A `useActionState` form only: a 400 carrying `errors` is the form's to show, or a refusal the action gives its
  *    own words for (`inForm`).
- * 3. The action's refusal rules, in order: the first that matches.
- * 4. A status the action tolerates as a lost race.
- * 5. Anything else failed.
+ * 4. The action's refusal rules, in order: the first that matches.
+ * 5. A status the action tolerates as a lost race.
+ * 6. Anything else failed.
  *
- * #288's policy commits put "a 409 the action declared already so" between 2 and 3.
+ * #288's policy commits put "a 409 the action declared already so" between 3 and 4.
  */
 export function outcomeOf<D>(reply: Reply, triage: Triage<D>, form: boolean): Outcome {
   if (reply.status >= 200 && reply.status < 300) return { kind: "done", data: reply.data };
+  if (reply.status === 401) return { kind: "signed-out" };
   if (form) {
     const errors = reply.status === 400 && reply.errors ? reply.errors : triage.inForm?.(reply);
     if (errors) return { kind: "invalid", errors };
@@ -218,6 +221,8 @@ export function outcomeOf<D>(reply: Reply, triage: Triage<D>, form: boolean): Ou
 export type Step =
   | { readonly refresh: readonly [path: string, type?: "layout" | "page"] }
   | { readonly redirect: string }
+  /** A redirect too, to sign in: the runner knows where, from the request. */
+  | { readonly signIn: true }
   | { readonly state: FormState }
   | { readonly fail: string };
 
@@ -235,6 +240,8 @@ export function stepsOf<D>(outcome: Outcome, triage: Triage<D>, call: string): S
       if (to === undefined) return [refresh];
       return [refresh, { redirect: typeof to === "string" ? to : withNotice(to.to, to.slot, to.code) }];
     }
+    case "signed-out":
+      return [{ signIn: true }];
     case "invalid":
       return [{ state: { errors: { ...outcome.errors } } }];
     case "refused":

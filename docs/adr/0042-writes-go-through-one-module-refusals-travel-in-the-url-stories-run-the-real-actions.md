@@ -35,7 +35,7 @@ This amends ADR-0014, which says server actions are exercised honestly only end 
 
 - **`write(send, triage)`** for a plain form, **`writeForm`** for the three `useActionState` forms, and **`ids(formData, …)`** for the id checks (ADR-0027). Actions stay `export async function name(formData)` in the `"use server"` file. That file can export only async functions, so the declarations live under `app/`, beside their pages, and `lib/actions.ts` imports them.
 - **A pure core and a thin runner.** `writes/core.ts` turns the reply into an outcome, and the outcome into steps; it imports nothing from Next.js and doesn't use the `@/` alias. `writes/index.ts` runs the steps.
-- **The triage's order is fixed:** a 2xx refreshes, then lands with its notice, or returns; `writeForm` only, a 400 with `errors` is the form's state; the action's refusal rules, in order, the first that matches redirecting without a refresh; a status the action tolerates as a lost race refreshes, then lands without the notice; anything else throws to the error page. The policy below adds "a 409 the action declared already so" before the refusal rules.
+- **The triage's order is fixed:** a 2xx refreshes, then lands with its notice, or returns; a 401 goes to sign in; `writeForm` only, a 400 with `errors` is the form's state; the action's refusal rules, in order, the first that matches redirecting without a refresh; a status the action tolerates as a lost race refreshes, then lands without the notice; anything else throws to the error page. The policy below adds "a 409 the action declared already so" before the refusal rules.
 - **Each action declares exactly what it tolerates,** as it did before: a landing that differs when a race was lost (`?started=1` only on success), what refreshes (the join link refreshes only `/manage`).
 - **A thrown error names the call** from the call itself, method and path: `DELETE /leagues/…/teams/… failed with 500`. No action writes a description.
 - **`write` may never return:** `redirect` throws (Next.js docs, `redirect`), so it's awaited or returned, never inside `try`.
@@ -48,7 +48,7 @@ This amends ADR-0014, which says server actions are exercised honestly only end 
 
 ### After the move, one commit each
 
-- A 401 redirects to `/login`, as `getViewer` already does on a page load.
+- A 401 redirects to `/login`, as `getViewer` already does on a page load, and with the join link's code if it was on one: both ask `signInPath` (`lib/sign-in.ts`). It's triaged right after a 2xx, so no action declares it.
 - A 404 on any write refreshes quietly.
 - A 409 with no words gets a generic notice on actions that already land on a page; quiet actions stay quiet. An action can declare the conflicts that mean "already so".
 

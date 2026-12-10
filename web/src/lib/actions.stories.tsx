@@ -1,15 +1,18 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { revalidatePath } from "@storybook/nextjs-vite/cache.mock";
+import { headers } from "@storybook/nextjs-vite/headers.mock";
 import { getRouter, redirect } from "@storybook/nextjs-vite/navigation.mock";
 import { expect, mocked, waitFor } from "storybook/test";
 import { teamNotices } from "@/app/(app)/manage/leagues/[leagueId]/notices";
 import { ManageNotice } from "@/app/(app)/manage/notices";
+import { PlayerForm } from "@/components/player-form";
 import { Field, Input } from "@/components/ui/field";
 import { SubmitIconButton } from "@/components/ui/icon-button";
 import { ErrorState } from "@/components/ui/states";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { addToClub, askToJoinClub, turnOnJoinLink, unpairTeam } from "@/lib/actions";
 import { apiCall, scriptApi } from "@/lib/api/__mocks__/scripted";
+import { JOIN_CODE_HEADER } from "@/lib/join";
 
 /**
  * The real server actions (#288, ADR-0042), each through every way its write can go, with the API's reply scripted:
@@ -78,6 +81,17 @@ export const JoinLinkFails: Story = {
   play: async () => {
     // Called as the form would, since it throws.
     await expect(turnOnJoinLink(formOf({ clubId: CLUB }))).rejects.toThrow(`PUT /clubs/${CLUB}/join-link failed with 404`);
+    await expect(revalidatePath).not.toHaveBeenCalled();
+  },
+};
+
+/** The session has gone since the page loaded (a 401): to sign in, as a page load would be, and nothing refreshes. */
+export const SignedOut: Story = {
+  render: () => <JoinLinkForm />,
+  beforeEach: () => scriptApi({ [JOIN_LINK]: { status: 401 } }),
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Turn on the join link" }));
+    await waitFor(() => expect(redirect).toHaveBeenCalledWith("/login"));
     await expect(revalidatePath).not.toHaveBeenCalled();
   },
 };
@@ -285,6 +299,25 @@ export const AddRefused: Story = {
 
 const JOIN_CODE = "AbCdEfGhIjKlMnOpQrStUv";
 const NOT_HELD = "00000000-0000-4000-8000-0000000000a2";
+
+/** The session gone on a join link's page: to sign in with the link's code, which the proxy puts on the request (#222). */
+export const SignedOutOnAJoinLink: Story = {
+  render: () => <PlayerForm id="welcome-name" label="Your name" submitLabel="Save my name" from={`/join/${JOIN_CODE}`} />,
+  beforeEach: () => {
+    const unscript = scriptApi({ "POST /players": { status: 401 } });
+    headers().set(JOIN_CODE_HEADER, JOIN_CODE);
+    return () => {
+      headers().delete(JOIN_CODE_HEADER);
+      unscript();
+    };
+  },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.type(canvas.getByLabelText("Your name"), "Sam Morgan");
+    await userEvent.click(canvas.getByRole("button", { name: "Save my name" }));
+    await waitFor(() => expect(redirect).toHaveBeenCalledWith(`/login?join=${JOIN_CODE}`));
+    await expect(revalidatePath).not.toHaveBeenCalled();
+  },
+};
 
 /** As on a join link's page, with a Player id changed by hand. */
 const AskForm = () => (
