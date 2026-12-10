@@ -183,8 +183,8 @@ jobs:
             web/test-results/
           retention-days: 7
 
-  # Component stories, light and dark at 360px (#46). Built, type-checked and
-  # checked with axe on every web change, so a broken story, a play that throws
+  # Component stories, at 360px (#46). Built, type-checked and checked with axe
+  # in light and dark on every web change, so a broken story, a play that throws
   # or a failing contrast fails here (#232). The chromatic job publishes them to
   # Chromatic's Storybook project, a second project beside the Playwright one
   # (Chromatic docs, "combine stories and E2E").
@@ -296,12 +296,15 @@ jobs:
           # TurboSnap (--only-changed): only the stories a change reaches are snapshotted; the rest are copied from
           # their baselines at a fifth of the cost. web/public is served beside the stories, outside their import
           # graph, so a change there re-tests them all. So do the stories' mocks (`sb.mock` in preview.tsx swaps
-          # them in at run time, so they aren't in the graph either; #311 review). --storybook-base-dir: the stats
-          # file's paths are relative to web/, and git's to the repository root.
+          # them in at run time, so they aren't in the graph either; #311 review). --untraced: half the stories
+          # import the server actions, which draw nothing, so a change to those, or to what only they import, re-tests
+          # none (ADR-0015).
+          # --storybook-base-dir: the stats file's paths are relative to web/, and git's to the repository root.
           docker compose --profile storybook run --rm --no-deps chromatic \
             npx chromatic --ci --storybook-build-dir storybook-static --exit-zero-on-changes \
             --only-changed --storybook-base-dir web \
-            --externals 'web/public/**' --externals 'web/src/**/__mocks__/**' "${accept[@]}"
+            --externals 'web/public/**' --externals 'web/src/**/__mocks__/**' \
+            --untraced 'web/src/lib/actions.ts' "${accept[@]}"
 
   # Chromatic posts its "UI Tests: <project>" checks only when a build is
   # published (or skipped), so a

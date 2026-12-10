@@ -81,3 +81,9 @@ The override is a `<style>` with the page's CSP nonce (ADR-0027). The showcase n
 
 - **Considered: fixing only the two tests**, ending each on `toBeVisible`. The next test to end on a check that matches hidden elements would capture the skeleton again, and nothing would say so.
 - **Consequence:** this relies on React's streaming markup, which isn't a public API. If an upgrade renames the markers, the wait finds nothing to wait for, and a skeleton can come back as a diff in Chromatic.
+
+**Amended (2026-12-10): fewer Storybook snapshots.** TurboSnap runs now, but a PR still cost hundreds of snapshots. The three PRs of 2026-12-10 that moved server actions (#374–#376) each captured 408 stories and copied 239 more, and again once merged, for a change that drew nothing. Two changes (owner: "work on reducing the stories", and not the dark version):
+- **Light only.** Every story was snapshotted in light and in dark, which doubled the count. The `dark` mode is gone; `light` keeps its name, so its baselines carry on.
+  - **What's lost:** a change that only shows in dark. The stories' axe run (#232) still opens every one in dark, so a pairing below the contrast limit still fails CI; a shadow or a border that looks wrong there doesn't.
+- **The server actions aren't traced** (`--untraced web/src/lib/actions.ts`). 37 of the 70 story files import that one file, through the forms, so any change to it re-tested more than half the stories. An action draws nothing: what a form shows after one comes from its own code and the API's reply, which the story scripts.
+  - **What's lost:** a story whose look comes from running an action isn't re-tested when only the action changes, or only a file the stories reach through `actions.ts` alone: the trace stops there, so `lib/writes/index.ts`, which runs every write, is untraced too. Its play still runs in CI, and asserts on the words.

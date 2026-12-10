@@ -20,7 +20,7 @@ const preview: Preview = {
     // Every page is in the app router, so next/link, next/form and usePathname get its mocks.
     nextjs: { appDirectory: true },
     layout: "fullscreen",
-    chromatic: { modes: { light: allModes.light, dark: allModes.dark } },
+    chromatic: { modes: { light: allModes.light } },
   },
   decorators: [
     (Story) => (
