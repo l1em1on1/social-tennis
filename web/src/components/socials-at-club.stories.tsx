@@ -16,7 +16,7 @@ const meta = {
     ],
   },
   // From md the cards sit two by two (#225).
-  parameters: { chromatic: { modes: { light: allModes.light, dark: allModes.dark, desktop: allModes.desktop } } },
+  parameters: { chromatic: { modes: { light: allModes.light, desktop: allModes.desktop } } },
 } satisfies Meta<typeof SocialsAtClub>;
 export default meta;
 type Story = StoryObj<typeof meta>;

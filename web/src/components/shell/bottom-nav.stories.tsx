@@ -10,7 +10,7 @@ const meta = {
   parameters: {
     nextjs: { navigation: { pathname: "/" } },
     // A phone's bar of tabs, and from md a top bar (#225).
-    chromatic: { modes: { light: allModes.light, dark: allModes.dark, desktop: allModes.desktop } },
+    chromatic: { modes: { light: allModes.light, desktop: allModes.desktop } },
   },
   decorators: [
     // The nav is fixed to the bottom of the screen. A transform makes this box

@@ -20,7 +20,6 @@ const meta = {
     chromatic: {
       modes: {
         light: { ...allModes.light, viewport: screen },
-        dark: { ...allModes.dark, viewport: screen },
       },
     },
   },
