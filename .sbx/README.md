@@ -293,7 +293,7 @@ then yours, and GitHub won't let you approve your own PR (ADR-0025). Check with 
 sandbox: it must print `l1em1on1-claude`.
 
 Pair the account with a ruleset on `main` that
-requires a PR with one approval (Repository admin in the bypass list), so the
+requires a PR with a code owner's approval (Repository admin in the bypass list), so the
 agent can open PRs but only you merge them (ADR-0025).
 
 Commits are authored and committed as `l1em1on1-claude`
