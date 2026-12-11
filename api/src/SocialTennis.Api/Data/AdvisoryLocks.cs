@@ -42,13 +42,9 @@ public enum AdvisoryLock
 public static class AdvisoryLocks
 {
     /// <summary>Opens a transaction holding the lock.</summary>
-    public static async Task<IDbContextTransaction> BeginAsync(
-        TennisDbContext db, AdvisoryLock on, string key, CancellationToken cancellationToken)
-    {
-        var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
-        await TakeAsync(db, on, key, cancellationToken);
-        return transaction;
-    }
+    public static Task<IDbContextTransaction> BeginAsync(
+        TennisDbContext db, AdvisoryLock on, string key, CancellationToken cancellationToken) =>
+        BeginAsync(db, () => TakeAsync(db, on, key, cancellationToken), cancellationToken);
 
     /// <inheritdoc cref="BeginAsync(TennisDbContext, AdvisoryLock, string, CancellationToken)"/>
     public static Task<IDbContextTransaction> BeginAsync(
@@ -56,11 +52,15 @@ public static class AdvisoryLocks
         BeginAsync(db, on, id.ToString(), cancellationToken);
 
     /// <summary>Opens a transaction holding a lock there is only one of.</summary>
-    public static async Task<IDbContextTransaction> BeginAsync(
-        TennisDbContext db, AdvisoryLock on, CancellationToken cancellationToken)
+    public static Task<IDbContextTransaction> BeginAsync(
+        TennisDbContext db, AdvisoryLock on, CancellationToken cancellationToken) =>
+        BeginAsync(db, () => TakeAsync(db, on, cancellationToken), cancellationToken);
+
+    private static async Task<IDbContextTransaction> BeginAsync(
+        TennisDbContext db, Func<Task> take, CancellationToken cancellationToken)
     {
         var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
-        await TakeAsync(db, on, cancellationToken);
+        await take();
         return transaction;
     }
 
