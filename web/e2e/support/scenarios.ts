@@ -16,7 +16,7 @@ import { signInThroughApi } from "./auth";
  * grants that role. Every call makes its own League, Manager and Players (`fullyParallel`), and names them with a
  * suffix, since the database outlives a run.
  *
- * Real project only: the mock's world is fixed (#234).
+ * Real project only: the mock's world is fixed.
  */
 
 type LeagueType = components["schemas"]["LeagueType"];

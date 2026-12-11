@@ -58,7 +58,7 @@ export const FIXTURE_JOIN_CODE = "FixedJoinCodeForSnapsh";
 
 export const FIXTURE_LEAGUE_ID = id("e", 1);
 export const FIXTURE_DOUBLES_LEAGUE_ID = id("e", 2);
-/** Autumn Singles: started (#7), with a Division of 3 and someone left out; its one Stage, October, closed, so it has ended (#10). */
+/** Autumn Singles: started, with a Division of 3 and someone left out; its one Stage, October, closed, so it has ended. */
 export const FIXTURE_STARTED_LEAGUE_ID = id("e", 3);
 /** Summer Ladder: two Divisions, its Stage under way, Games still to score. Jo runs it. */
 export const FIXTURE_RUNNING_LEAGUE_ID = id("e", 4);
@@ -67,7 +67,7 @@ export const FIXTURE_HELD_UP_LEAGUE_ID = id("e", 5);
 /** Summer Doubles: not started, with a Team and a Player without a partner. Alex can join it. */
 const FIXTURE_OPEN_DOUBLES_LEAGUE_ID = id("e", 6);
 
-/** Thursday Foursomes (#14): Jo, Nia, Ella and Alex in one Division of 4, two of its 3 Games played. */
+/** Thursday Foursomes: Jo, Nia, Ella and Alex in one Division of 4, two of its 3 Games played. */
 export const FIXTURE_FOURSOMES_LEAGUE_ID = id("e", 7);
 
 /** Autumn Singles' Games: Jo beat Alex on a tiebreak, Chris won when Jo stopped early, and Alex v Chris wasn't played. */
@@ -111,7 +111,7 @@ const nia = member(7, "Nia Brooks", "nia.brooks@example.com", { gender: "Female"
 const ella = member(8, "Ella Grant", "ella.grant@example.com", { gender: "Female", level: 2 });
 
 /**
- * Every Player, by id: the Club's members, and Olly, who is in none. Each Club gives its own Level (#340), so a
+ * Every Player, by id: the Club's members, and Olly, who is in none. Each Club gives its own Level, so a
  * Player's is on their membership, in `fixtureMembers`.
  */
 const PLAYERS: Record<string, { id: string; name: string; email: string; gender: Schemas["PlayerGender"] | null }> = Object.fromEntries(
@@ -918,6 +918,7 @@ function entered(
 /** Whether a League's current Stage has closed: Autumn's October, its last, has; the others' haven't. A latest Stage closes only as the League's last. */
 export const STAGE_CLOSED: Record<string, boolean> = { [autumnSingles.id]: true };
 
+/** The Club's time zone, for the history's times (ADR-0016). */
 export const TIME_ZONE = "Europe/London";
 
 /*
