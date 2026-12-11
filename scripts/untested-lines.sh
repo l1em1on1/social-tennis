@@ -2,22 +2,24 @@
 # Lists the API lines changed since a commit that no test reached, as Markdown
 # for CI's job summary. It's there to read, so it never fails for what it finds.
 #
-#   docker compose run --rm api-tests dotnet test --collect "XPlat Code Coverage" \
-#     --settings coverage.runsettings --results-directory TestResults
+#   docker compose run --rm api-tests sh -c 'rm -rf TestResults && dotnet test --collect "XPlat Code Coverage" \
+#     --settings coverage.runsettings --results-directory TestResults'
 #   scripts/untested-lines.sh origin/main
 set -euo pipefail
 
 base="${1:?usage: scripts/untested-lines.sh <commit>}"
 cd "$(dirname "$0")/.."
 
-mapfile -t reports < <(find api/TestResults -name coverage.info)
-if [ "${#reports[@]}" -eq 0 ]; then
+diff="$(git diff --unified=0 "$base" -- 'api/src/*.cs')"
+reports="$(find api/TestResults -name coverage.info)"
+if [ -z "$reports" ]; then
   echo "No coverage reports in api/TestResults: did the tests run with --collect?" >&2
   exit 1
 fi
 
 # The reports name files as the container sees them: ./api is mounted at /src.
 # Two test projects reach the same code, so a line counts as reached if either did.
+# shellcheck disable=SC2086 # one argument per report: their paths have no spaces
 untested="$(
   awk '
     FNR == NR {
@@ -36,7 +38,7 @@ untested="$(
       if (key in changed) hits[key] += line[2]
     }
     END { for (key in hits) if (hits[key] == 0) print key }
-  ' <(git diff --unified=0 "$base" -- 'api/src/*.cs') "${reports[@]}" | sort -t: -k1,1 -k2,2n
+  ' <(echo "$diff") $reports | sort -t: -k1,1 -k2,2n
 )"
 
 if [ -z "$untested" ]; then
