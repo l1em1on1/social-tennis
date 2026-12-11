@@ -127,7 +127,7 @@ export default async function PrivacyPage() {
         </ul>
         <p>
           Outside the club, nobody: we don&apos;t sell or share it. The app runs on Microsoft Azure, which also sends the emails, with its
-          database at Neon.
+          database at Neon. If you email us about your data, it reaches us through Cloudflare.
         </p>
       </Section>
 
