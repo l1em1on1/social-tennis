@@ -5,9 +5,10 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { adminHref } from "@/lib/admin-href";
 import { apiWithSession } from "@/lib/api/server";
+import { clubHref, membersHref, membersView } from "@/lib/club";
 import { isId } from "@/lib/ids";
 import { isJoinCode, joinPath, type NameFormPage } from "@/lib/join";
-import { ACTING_PLAYER_COOKIE, cookieOptions, sessionCookie } from "@/lib/session";
+import { ACTING_PLAYER_COOKIE, LAST_CLUB_COOKIE, cookieOptions, sessionCookie } from "@/lib/session";
 import { getViewer } from "@/lib/viewer";
 import { LEAGUE_TYPES, type LeagueStructure, type LeagueType, type StageLengthUnit } from "@/lib/league";
 import { COURT_NUMBERS, COURT_SURFACES, SOCIAL_FORMATS, SOCIAL_SINGLES, isWeekDate } from "@/lib/social";
@@ -19,6 +20,8 @@ import { scoreFormNotices } from "@/app/(app)/games/[gameId]/score/notices";
 import { availabilityNotices } from "@/app/(app)/leagues/[leagueId]/availability/notices";
 import { joinNotices } from "@/app/(app)/leagues/notices";
 import { clubNotices, removalNotices, roleNotices } from "@/app/(app)/admin/notices";
+import { levelNotices } from "@/app/(app)/manage/clubs/[clubId]/members/notices";
+import { addNotices, courtNotices } from "@/app/(app)/manage/clubs/[clubId]/notices";
 import { closeNotices } from "@/app/(app)/manage/leagues/[leagueId]/close/notices";
 import {
   entryNotices,
@@ -31,7 +34,6 @@ import {
   withdrawalNotices,
 } from "@/app/(app)/manage/leagues/[leagueId]/notices";
 import { startNotices } from "@/app/(app)/manage/leagues/[leagueId]/start/notices";
-import { addNotices, courtNotices, levelNotices } from "@/app/(app)/manage/notices";
 import { socialManagerNotices, socialNotices } from "@/app/(app)/manage/socials/[socialId]/notices";
 import {
   drawChangeNotices,
@@ -71,6 +73,7 @@ export async function logout() {
   // With the attributes they were set with: see cookieOptions.
   jar.delete({ name: sessionCookie(), ...cookieOptions() });
   jar.delete({ name: ACTING_PLAYER_COOKIE, ...cookieOptions() });
+  jar.delete(LAST_CLUB_COOKIE);
   redirect("/login");
 }
 
@@ -160,23 +163,21 @@ export async function askToJoinClub(formData: FormData) {
 export async function turnOnJoinLink(formData: FormData) {
   const path = ids(formData, "clubId");
   if (!path) return;
-  // Only Manage shows the link.
-  await write((api) => api.PUT("/clubs/{clubId}/join-link", { params: { path } }), { refresh: "/manage" });
+  await write((api) => api.PUT("/clubs/{clubId}/join-link", { params: { path } }), { refresh: clubHref(path.clubId) });
 }
 
 /** A Manager resets a Club's join link: a new link, and the old one stops working (#222). */
 export async function resetJoinLink(formData: FormData) {
   const path = ids(formData, "clubId");
   if (!path) return;
-  // Only Manage shows the link.
-  await write((api) => api.POST("/clubs/{clubId}/join-link/reset", { params: { path } }), { refresh: "/manage" });
+  await write((api) => api.POST("/clubs/{clubId}/join-link/reset", { params: { path } }), { refresh: clubHref(path.clubId) });
 }
 
 /** A Manager turns a Club's join link off: nobody can ask to join until it's on again (#222). */
 export async function turnOffJoinLink(formData: FormData) {
   const path = ids(formData, "clubId");
   if (!path) return;
-  await write((api) => api.DELETE("/clubs/{clubId}/join-link", { params: { path } }), { refresh: "/manage" });
+  await write((api) => api.DELETE("/clubs/{clubId}/join-link", { params: { path } }), { refresh: clubHref(path.clubId) });
 }
 
 /** A Manager approves a request to join. The API refuses anyone who isn't one. */
@@ -194,30 +195,32 @@ export async function removeClubMember(formData: FormData) {
 }
 
 /**
- * A Manager lets someone into a Club by email, on Manage's "Add someone" form
- * (#224). With a name, that Player is added now (`POST …/players`), and the
+ * A Manager lets someone into a Club by email, on its page's "Add someone"
+ * form. With a name, that Player is added now (`POST …/players`), and the
  * address's other Players come in with it; a name the address already holds
  * adds nobody new. Without one, the email is pre-approved (`POST …/invites`):
  * its Players are in now, or once they sign in and save a name.
  */
 export async function addToClub(formData: FormData) {
   const path = ids(formData, "clubId");
+  if (!path) return;
   const email = formData.get("email");
   const name = formData.get("name") ?? "";
-  const manage = addNotices.at("/manage");
-  const badEmail = manage.on(400, "email");
-  if (!path || typeof email !== "string" || typeof name !== "string") refuse(badEmail);
+  const page = clubHref(path.clubId);
+  const add = addNotices.at(page);
+  const badEmail = add.on(400, "email");
+  if (typeof email !== "string" || typeof name !== "string") refuse(badEmail);
 
   if (name.trim() === "") {
     return write((api) => api.POST("/clubs/{clubId}/invites", { params: { path }, body: { email } }), {
       refused: badEmail,
-      land: addNotices.at(`/manage?email=${encodeURIComponent(email.trim())}`).done("invited"),
+      land: addNotices.at(`${page}?email=${encodeURIComponent(email.trim())}`).done("invited"),
     });
   }
   await write((api) => api.POST("/clubs/{clubId}/players", { params: { path }, body: { name, email } }), {
-    refused: manage.on(400, "player"),
+    refused: add.on(400, "player"),
     // The Player's name as held: one the address had already keeps its own spelling.
-    land: (player) => addNotices.at(`/manage?name=${encodeURIComponent(player.name)}`).done("added"),
+    land: (player) => addNotices.at(`${page}?name=${encodeURIComponent(player.name)}`).done("added"),
   });
 }
 
@@ -256,21 +259,23 @@ const RATING_PATTERN = /^[1-9][0-9]{0,4}$/;
 const MAX_RATING = 10_000;
 
 /**
- * A Club's manager gives a member a Level and a Rating (#15), on Manage. Level
- * is that Club's own (#340): it says who its Socials are for, 1 to 5 with 5 the
- * strongest, or none. Rating is the Player's, and evens out games. Each has its
- * own route, so the two go one after the other, the Rating only once the Level
- * is saved.
+ * A Club's manager gives a member a Level and a Rating, on its Members page,
+ * and comes back to the same view of it. Level is that Club's own: it says who
+ * its Socials are for, 1 to 5 with 5 the strongest, or none. Rating is the
+ * Player's, and evens out games. Each has its own route, so the two go one after
+ * the other, the Rating only once the Level is saved.
  */
 export async function setLevelAndRating(formData: FormData) {
   const path = ids(formData, "clubId", "playerId");
+  if (!path) return;
   const name = formData.get("name");
   const level = formData.get("level") ?? "";
   const rating = formData.get("rating");
-  const manage = levelNotices.at("/manage");
-  const invalid = manage.on(400, "invalid");
+  const view = formData.get("view");
+  const page = membersHref(path.clubId, membersView(Object.fromEntries(new URLSearchParams(typeof view === "string" ? view : ""))));
+  const members = levelNotices.at(page);
+  const invalid = members.on(400, "invalid");
   if (
-    !path ||
     typeof name !== "string" ||
     typeof level !== "string" ||
     (level !== "" && !/^[1-5]$/.test(level)) ||
@@ -282,7 +287,7 @@ export async function setLevelAndRating(formData: FormData) {
   }
 
   // 404: they left the Club meanwhile. Nothing (more) is saved, and the page says so.
-  const triage = { refresh: "/manage", refused: [invalid, manage.on(404, "gone")] } as const;
+  const triage = { refresh: membersHref(path.clubId), refused: [invalid, members.on(404, "gone")] } as const;
   await write(
     (api) =>
       api.PUT("/clubs/{clubId}/members/{playerId}/level", { params: { path }, body: { level: level === "" ? null : Number(level) } }),
@@ -292,17 +297,15 @@ export async function setLevelAndRating(formData: FormData) {
   await write(
     (api) =>
       api.PUT("/players/{playerId}/rating", { params: { path: { playerId: path.playerId } }, body: { rating: Number(rating.trim()) } }),
-    { ...triage, land: levelNotices.at(`/manage?name=${encodeURIComponent(name)}`).done("saved") },
+    { ...triage, land: levelNotices.at(`${page}${page.includes("?") ? "&" : "?"}name=${encodeURIComponent(name)}`).done("saved") },
   );
 }
 
-/** A court from its form on Manage (#352): its number, surface and lights, and whether it's closed. Null if one isn't as the form offers. */
+/** A court from its form: its number, surface and lights. Null if one isn't as the form offers. */
 function courtFromForm(formData: FormData) {
-  const clubId = formData.get("clubId");
   const number = formData.get("number");
   const surface = formData.get("surface");
   if (
-    !isId(clubId) ||
     typeof number !== "string" ||
     !/^\d{1,2}$/.test(number.trim()) ||
     Number(number) < COURT_NUMBERS.min ||
@@ -312,49 +315,43 @@ function courtFromForm(formData: FormData) {
     return null;
   }
   return {
-    clubId,
-    // Unticked boxes send nothing.
-    court: { number: Number(number), surface: surface as (typeof COURT_SURFACES)[number], lights: formData.get("lights") === "on" },
-    disabled: formData.get("disabled") === "on",
+    number: Number(number),
+    surface: surface as (typeof COURT_SURFACES)[number],
+    // An unticked box sends nothing.
+    lights: formData.get("lights") === "on",
   };
 }
 
-/** A court's form refused (#352): its values aren't ones the form offers, or the API's. */
-const courtRefused = courtNotices.at("/manage").on(400, "invalid");
+/** A court's form refused: its values aren't ones the form offers, or the API's. */
+const courtRefused = (clubId: string) => courtNotices.at(clubHref(clubId)).on(400, "invalid");
 
-/** Back to Manage from a court's form (#352): saved, or its number taken, or refused. */
-const backFromCourt = (number: number): Triage => ({
-  refresh: "/manage",
-  refused: [courtNotices.at("/manage").on(409), courtRefused],
-  land: courtNotices.at(`/manage?court=${number}`).done("saved"),
+/** Back to its Club's page from a court's form: saved, or its number taken, or refused. */
+const backFromCourt = (clubId: string, number: number): Triage => ({
+  refresh: clubHref(clubId),
+  refused: [courtNotices.at(clubHref(clubId)).on(409), courtRefused(clubId)],
+  land: courtNotices.at(`${clubHref(clubId)}?court=${number}`).done("saved"),
 });
 
-/** A Club's manager adds one of its courts (#352): its Socials can pick it from then on. */
+/** A Club's manager adds one of its courts: its Socials can pick it from then on. */
 export async function addClubCourt(formData: FormData) {
-  const form = courtFromForm(formData);
-  if (!form) refuse(courtRefused);
-  await write(
-    (api) => api.POST("/clubs/{clubId}/courts", { params: { path: { clubId: form.clubId } }, body: form.court }),
-    backFromCourt(form.court.number),
-  );
+  const path = ids(formData, "clubId");
+  if (!path) return;
+  const court = courtFromForm(formData);
+  if (!court) refuse(courtRefused(path.clubId));
+  await write((api) => api.POST("/clubs/{clubId}/courts", { params: { path }, body: court }), backFromCourt(path.clubId, court.number));
 }
 
 /**
- * A Club's manager changes one of its courts (#352), or closes it while it can't be played on, or opens it again.
- * Closed, its Socials' weeks still to start play without it.
+ * A Club's manager changes one of its courts, or closes it while it can't be played on, or opens it again. Closed, its
+ * Socials' weeks still to start play without it.
  */
 export async function updateClubCourt(formData: FormData) {
-  const form = courtFromForm(formData);
-  const court = ids(formData, "courtId");
-  if (!form || !court) refuse(courtRefused);
-  await write(
-    (api) =>
-      api.PUT("/clubs/{clubId}/courts/{courtId}", {
-        params: { path: { clubId: form.clubId, ...court } },
-        body: { ...form.court, disabled: form.disabled },
-      }),
-    backFromCourt(form.court.number),
-  );
+  const path = ids(formData, "clubId", "courtId");
+  if (!path) return;
+  const court = courtFromForm(formData);
+  if (!court) refuse(courtRefused(path.clubId));
+  const body = { ...court, disabled: formData.get("disabled") === "on" };
+  await write((api) => api.PUT("/clubs/{clubId}/courts/{courtId}", { params: { path }, body }), backFromCourt(path.clubId, court.number));
 }
 
 /** The League's Manager page, where its Manager's writes land. */

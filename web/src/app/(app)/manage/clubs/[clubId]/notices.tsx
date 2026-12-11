@@ -1,0 +1,61 @@
+import { DoneState, ErrorState } from "@/components/ui/states";
+import { notices, type Query } from "@/lib/writes/core";
+
+/** Adding someone by email: why it didn't work, or who's in now. */
+export const addNotices = notices("add", {
+  refused: {
+    email: { title: "That email address didn't work", description: "Check it for typos, then try again." },
+    player: {
+      title: "That player wasn't added",
+      description: "Check the email address, and type a name of up to 100 characters, without tabs.",
+    },
+  },
+  done: {
+    added: (name: string) => (
+      <>
+        Done! <strong>{name}</strong> is in the club.
+      </>
+    ),
+    invited: (email: string) => (
+      <>
+        All set! <strong>{email}</strong> is pre-approved. If they have a player already, they&apos;re in the club now. If not, they&apos;re
+        in as soon as they sign in with that address and save their name. We don&apos;t email them, so let them know.
+      </>
+    ),
+  },
+});
+
+/** A court's form. */
+export const courtNotices = notices("courts", {
+  refused: {
+    invalid: { title: "That court didn't save", description: "Give it a number from 1 to 99, and pick its surface from the list." },
+    "court-number-taken": {
+      title: "That court didn't save",
+      description: "The club has a court with that number already. Give it another.",
+    },
+  },
+  done: {
+    saved: (number: number) => (
+      <>
+        Got it! <strong>Court {number}</strong> is saved.
+      </>
+    ),
+  },
+});
+
+/**
+ * The notice a Club's page was sent back with. A confirmation names who or what it's about, which travels beside it in
+ * the URL: `?name=…&notice=add.added`.
+ */
+export function ClubNotice({ query }: { query: Query }) {
+  const add = addNotices.read(query);
+  const courts = courtNotices.read(query);
+  if (add?.kind === "refused") return <ErrorState {...add.words} />;
+  if (courts?.kind === "refused") return <ErrorState {...courts.words} />;
+
+  const { name, email, court } = query;
+  if (add?.code === "added" && typeof name === "string") return <DoneState>{add.words(name)}</DoneState>;
+  if (add?.code === "invited" && typeof email === "string") return <DoneState>{add.words(email)}</DoneState>;
+  if (courts && typeof court === "string" && /^\d{1,2}$/.test(court)) return <DoneState>{courts.words(Number(court))}</DoneState>;
+  return null;
+}

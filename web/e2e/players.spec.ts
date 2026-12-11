@@ -3,6 +3,7 @@
 import { expect, test } from "./support/chromatic";
 import { addFirstPlayer, emailedLinkFor, logIn, personaEmail, uniqueName } from "./support/auth";
 import { sharedJoinLink } from "./support/join";
+import { openMember } from "./support/members";
 import { expectNoSeriousA11yViolations } from "./support/axe";
 
 test("a first sign-in asks for a name; name and gender are edited in Profiles, and the level is the club's", async ({ page }, testInfo) => {
@@ -202,11 +203,11 @@ test("someone a Manager invited by email is in the Club as soon as they save the
   const manager = await managerContext.newPage();
   await logIn(manager, testInfo, personaEmail(testInfo, "manager"));
   await manager.goto("/manage");
-  // The first Club listed: the Admin specs create others, which sort after it.
-  const clubName = (await manager.getByRole("heading", { level: 2 }).first().textContent()) ?? "";
-  await manager.getByLabel("Their email address").first().fill(email);
-  await manager.getByRole("button", { name: "Add", exact: true }).first().click();
+  const clubName = (await manager.getByRole("heading", { level: 2 }).textContent()) ?? "";
+  await manager.getByLabel("Their email address").fill(email);
+  await manager.getByRole("button", { name: "Add", exact: true }).click();
   await expect(manager.getByRole("status")).toContainText(`${email} is pre-approved`);
+  await manager.getByRole("link", { name: "See the members" }).click();
   const invite = manager.getByRole("list", { name: "Pre-approved addresses" }).getByRole("listitem").filter({ hasText: email });
   await expect(invite).toBeVisible();
 
@@ -238,20 +239,26 @@ test("a Manager removes a member, and withdraws an invite", async ({ page, brows
 
   await manager.reload();
   await manager.getByRole("button", { name: `Approve ${mona}` }).click();
+  await expect(manager.getByRole("button", { name: `Approve ${mona}` })).toHaveCount(0);
 
-  // Removing asks first.
+  // Found among the members by name. Removing asks first.
+  await manager.getByRole("link", { name: "See the members" }).click();
+  await manager.getByLabel("Find a member").fill(mona);
+  await manager.getByRole("button", { name: "Search" }).click();
   await manager.getByRole("button", { name: `Remove ${mona}` }).click();
   const sheet = manager.getByRole("dialog", { name: `Remove ${mona}?` });
   await expect(sheet).toBeVisible();
   await expectNoSeriousA11yViolations(manager);
   await sheet.getByRole("button", { name: "Remove from club" }).click();
-  await expect(manager.getByText(mona)).toHaveCount(0);
+  await expect(manager.getByRole("status")).toContainText(`No one matches “${mona}”.`);
 
   // An invite nobody has used can be taken back.
   const email = personaEmail(testInfo, "withdrawn");
-  await manager.getByLabel("Their email address").first().fill(email);
-  await manager.getByRole("button", { name: "Add", exact: true }).first().click();
+  await manager.getByRole("link", { name: "Back to Manage" }).click();
+  await manager.getByLabel("Their email address").fill(email);
+  await manager.getByRole("button", { name: "Add", exact: true }).click();
   await expect(manager.getByRole("status")).toContainText(`${email} is pre-approved`);
+  await manager.getByRole("link", { name: "See the members" }).click();
   await manager.getByRole("button", { name: `Withdraw pre-approval for ${email}` }).click();
   await expect(manager.getByRole("list", { name: "Pre-approved addresses" }).getByText(email)).toHaveCount(0);
   await managerContext.close();
@@ -284,7 +291,7 @@ test("a Player takes back a request, and a member leaves a Club", async ({ page,
   await expect(page.getByRole("heading", { name: "Waiting for approval" })).toBeVisible();
   await manager.reload();
   await manager.getByRole("button", { name: `Approve ${lee}` }).click();
-  await expect(manager.getByRole("button", { name: `Remove ${lee}` })).toBeVisible();
+  await expect(manager.getByRole("button", { name: `Approve ${lee}` })).toHaveCount(0);
   await managerContext.close();
 
   await nav.getByRole("link", { name: "Profiles" }).click();
@@ -304,18 +311,18 @@ test("a Manager adds a Player by name and email, and they hold it on signing in"
   const manager = await managerContext.newPage();
   await logIn(manager, testInfo, personaEmail(testInfo, "manager"));
   await manager.goto("/manage");
-  // The first Club listed: the Admin specs create others, which sort after it.
-  const clubName = (await manager.getByRole("heading", { level: 2 }).first().textContent()) ?? "";
-  await manager.getByLabel("Name (optional)").first().fill(child);
-  await manager.getByLabel("Their email address").first().fill(email);
-  await manager.getByRole("button", { name: "Add", exact: true }).first().click();
+  const clubName = (await manager.getByRole("heading", { level: 2 }).textContent()) ?? "";
+  await manager.getByLabel("Name (optional)").fill(child);
+  await manager.getByLabel("Their email address").fill(email);
+  await manager.getByRole("button", { name: "Add", exact: true }).click();
   await expect(manager.getByRole("status")).toContainText(`${child} is in the club`);
 
   // Listed under the login that will hold it, which nobody has used yet.
-  const held = manager.getByRole("list", { name: `Players of ${email}` }).first();
-  await expect(held.getByText(child, { exact: true }).first()).toBeVisible();
+  await openMember(manager, child);
+  await expect(manager.getByRole("list", { name: `Players of ${email}` })).toContainText(child);
+  await expect(manager.getByText("Not signed in yet")).toBeVisible();
 
-  // A Club manager gives its level and rating, behind the pencil beside it (#15): every Player starts at 1.
+  // A Club manager gives its level and rating, behind the pencil beside it: every Player starts at 1.
   await manager.getByRole("button", { name: `Level and rating for ${child}` }).click();
   await expect(manager.getByRole("dialog", { name: `${child}'s level and rating` }).getByLabel("Rating")).toHaveValue("1");
   await expectNoSeriousA11yViolations(manager);
@@ -336,8 +343,11 @@ test("a Manager adds a Player by name and email, and they hold it on signing in"
   await expect(page.getByRole("dialog", { name: `Edit ${child}` }).getByLabel(/rating/i)).toHaveCount(0);
 });
 
-test("a Player can't open the Manager's members list", async ({ page }, testInfo) => {
+test("a Player can't open the Manager's pages, the members list among them", async ({ page }, testInfo) => {
   await logIn(page, testInfo, personaEmail(testInfo, "player"));
-  await page.goto("/manage");
-  await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible();
+  const club = `/manage/clubs/${process.env.E2E_CLUB_ID}`;
+  for (const path of ["/manage", club, `${club}/members`]) {
+    await page.goto(path);
+    await expect(page.getByRole("heading", { name: "Page not found" }), path).toBeVisible();
+  }
 });

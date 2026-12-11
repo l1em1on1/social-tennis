@@ -18,6 +18,12 @@ export const sessionCookie = () => (secureCookies() ? "__Host-st_session" : "st_
 export const ACTING_PLAYER_COOKIE = "st_player";
 
 /**
+ * Which Club Manage opens: the one opened last, for someone who manages several (`RememberClub`). Only Manage is sent
+ * it, and a Club the caller doesn't manage is ignored, never trusted.
+ */
+export const LAST_CLUB_COOKIE = { name: "st_club", path: "/manage" } as const;
+
+/**
  * Absolute URL for a redirect Location. Inside a container the server's own
  * origin is its bind address (0.0.0.0) — which Next uses to absolutize even
  * relative Locations — so redirects must be built from the configured public

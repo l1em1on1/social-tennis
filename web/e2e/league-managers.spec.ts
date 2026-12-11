@@ -6,8 +6,9 @@ import { asAdmin } from "./support/api";
 import { logIn, personaEmail, uniqueName, userIdOf } from "./support/auth";
 import { expectNoSeriousA11yViolations } from "./support/axe";
 import { addClubPlayer, createLeague } from "./support/league";
+import { openMember } from "./support/members";
 
-// Manage lists the whole suite's members, and these tests end on pages of their own data:
+// The Members page lists the whole suite's, and these tests end on pages of their own data:
 // the fixed world's snapshots (manager-pages.spec.ts) are what's reviewed.
 test.use({ disableAutoSnapshot: true });
 
@@ -35,20 +36,21 @@ test("a Club's manager makes a member a League manager, who creates a League and
   await expect(page.getByTestId("acting-player")).toHaveText(name);
   await expect(mainNav(page).getByRole("link")).toHaveText(["Home", "Leagues", "Socials", "Profiles"]);
 
-  await manager.goto("/manage");
+  await openMember(manager, name);
   await manager.getByRole("button", { name: `Role for ${email}` }).click();
   const sheet = manager.getByRole("dialog", { name: `Role for ${name}` });
   await expect(sheet).toContainText("Neither manages the club or its members.");
   await expectNoSeriousA11yViolations(manager);
   await sheet.getByRole("button", { name: /^Make league manager/ }).click();
-  await expect(manager.getByRole("button", { name: `Remove ${email} as league manager` })).toBeVisible();
+  await expect(manager.getByText("League manager", { exact: true })).toBeVisible();
 
   // Takes effect on their next page: the Club's Leagues they run, and a way to a new one. No members, no join link.
   await page.reload();
   await expect(mainNav(page).getByRole("link")).toHaveText(["Home", "Leagues", "Socials", "Profiles", "Manage"]);
   await mainNav(page).getByRole("link", { name: "Manage" }).click();
   await expect(page.getByText("You don't run a league here yet.")).toBeVisible();
-  await expect(page.getByRole("heading", { name: /^(Members|Join link|Asking to join|Managers)/ })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: /^(Join link|Asking to join|Managers)/ })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "See the members" })).toHaveCount(0);
   await expectNoSeriousA11yViolations(page);
 
   await createLeague(page, own, undefined, dates);
@@ -127,7 +129,7 @@ test("a League given to a member names them to its Players, is theirs to run, an
   // A league counts only with the role, so it came with it (#341): they may create one too.
   await runnerPage.goto("/manage");
   await expect(runnerPage.getByRole("link", { name: league })).toBeVisible();
-  await expect(runnerPage.getByRole("link", { name: "New league" }).first()).toBeVisible();
+  await expect(runnerPage.getByRole("link", { name: "New league" })).toBeVisible();
   await manager.goto("/manage");
   await expect(manager.getByRole("button", { name: `Remove ${runnerEmail} as league manager` })).toBeVisible();
 });
@@ -204,7 +206,7 @@ test("giving a League to someone who has just left the Club says so, and gives n
   const other = await (await browser.newContext()).newPage();
   await logIn(other, testInfo, personaEmail(testInfo, "manager"));
   const takeOut = async (who: string) => {
-    await other.goto("/manage");
+    await openMember(other, who);
     await other.getByRole("button", { name: `Remove ${who}`, exact: true }).click();
     await other
       .getByRole("dialog", { name: `Remove ${who}?` })

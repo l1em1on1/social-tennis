@@ -103,6 +103,12 @@ async function signIn(page: Page, email: string) {
   await expect(page.getByRole("heading", { name: "Home", level: 1 })).toBeVisible();
 }
 
+/** Manage, once it has moved on to its Club's page: a picture can't be taken while the page changes. */
+async function openManage(page: Page) {
+  await page.goto("/manage");
+  await page.waitForURL(/\/manage\/clubs\//);
+}
+
 /** A browser page of our own that turns a screenshot into WebP: less than half the PNG's size. */
 let converter: Page;
 
@@ -192,7 +198,7 @@ test("the guides' screenshots", async ({ browser }) => {
   });
 
   // ---- Club manager: the club, and its join link.
-  await morgan.goto("/manage");
+  await openManage(morgan);
   await expect(morgan.getByRole("heading", { name: CLUB, level: 2 })).toBeVisible();
   await shot(morgan, "club-01-manage", { ring: morgan.getByRole("link", { name: "Manage" }) });
   const turnOn = morgan.getByRole("button", { name: "Turn on the join link" });
@@ -228,11 +234,11 @@ test("the guides' screenshots", async ({ browser }) => {
   await shot(alex, "member-06-waiting");
 
   // ---- Club manager: who is asking, adding someone, and the members.
-  await morgan.goto("/manage");
+  await openManage(morgan);
   const approve = morgan.getByRole("button", { name: `Approve ${people.alex.name}` });
   await shot(morgan, "club-04-asking", { top: morgan.getByRole("heading", { name: /^Asking to join/ }), ring: approve });
   await approve.click();
-  await expect(morgan.getByRole("heading", { name: "Members (1)" })).toBeVisible();
+  await expect(approve).toHaveCount(0);
   const addHeading = morgan.getByRole("heading", { name: "Add someone" });
   await morgan.getByLabel("Their email address").fill(people.jo.email);
   await morgan.getByLabel("Name (optional)").fill(people.jo.name);
@@ -260,12 +266,13 @@ test("the guides' screenshots", async ({ browser }) => {
   const jo = await newPage(browser);
   await signIn(jo, people.jo.email);
 
-  await morgan.goto("/manage");
-  await shot(morgan, "club-07-members", { top: morgan.getByRole("heading", { name: /^Members/ }) });
+  const membersPath = `/manage/clubs/${club.id}/members`;
+  await morgan.goto(membersPath);
+  await shot(morgan, "club-07-members", { top: card(morgan, "In the club") });
   await morgan.getByRole("button", { name: `Remove ${players[6]}` }).click();
   await shot(morgan, "club-08-remove", { ring: morgan.getByRole("button", { name: "Remove from club" }) });
   await morgan.keyboard.press("Escape");
-  await shot(morgan, "club-09-invites", { top: morgan.getByRole("heading", { name: "Add someone" }) });
+  await shot(morgan, "club-09-invites", { top: card(morgan, "Pre-approved, no player yet") });
 
   // ---- Club manager: a League manager.
   const role = morgan.getByRole("button", { name: `Role for ${people.jo.email}` });
@@ -274,7 +281,8 @@ test("the guides' screenshots", async ({ browser }) => {
   const make = morgan.getByRole("button", { name: /^Make league manager/ });
   await shot(morgan, "club-11-make", { ring: make });
   await make.click();
-  await expect(morgan.getByRole("button", { name: `Remove ${people.jo.email} as league manager` })).toBeVisible();
+  await expect(morgan.getByText("League manager", { exact: true })).toBeVisible();
+  await openManage(morgan);
   await shot(morgan, "club-12-managers", { top: morgan.getByRole("heading", { name: /^Managers/ }) });
 
   // ---- Member: in the club.
@@ -289,7 +297,7 @@ test("the guides' screenshots", async ({ browser }) => {
   await expect(alex.getByText("No gender yet")).toBeHidden();
 
   // ---- League manager: a league of their own.
-  await jo.goto("/manage");
+  await openManage(jo);
   await expect(jo.getByText("You don't run a league here yet.")).toBeVisible();
   await shot(jo, "league-01-manage", { ring: jo.getByRole("link", { name: "New league" }) });
   await jo.getByRole("link", { name: "New league" }).click();
@@ -581,7 +589,7 @@ test("the guides' screenshots", async ({ browser }) => {
   await shot(alex, "member-26-locked");
 
   // ---- Club manager: every league, and who runs each.
-  await morgan.goto("/manage");
+  await openManage(morgan);
   await shot(morgan, "club-13-leagues", { ring: morgan.getByRole("link", { name: LEAGUE }) });
   await morgan.goto(leaguePath);
   const give = morgan.getByLabel("Give this league to");
@@ -749,7 +757,7 @@ test("the guides' screenshots", async ({ browser }) => {
 
   // ---- Club manager: the club's courts (#352). Three are listed already, added the same way.
   for (const court of courts) await admin.POST("/clubs/{clubId}/courts", { params: clubPath, body: court });
-  await morgan.goto("/manage");
+  await openManage(morgan);
   await morgan.getByRole("button", { name: `Add a court to ${CLUB}` }).click();
   const addingCourt = morgan.getByRole("dialog", { name: "Add a court", exact: true });
   await addingCourt.getByLabel("Number").fill("4");
@@ -761,14 +769,14 @@ test("the guides' screenshots", async ({ browser }) => {
   const fourCourts = morgan.getByRole("region", { name: "Courts (4)", exact: true });
   await shot(morgan, "club-16-courts", { top: fourCourts, ring: fourCourts.getByRole("button", { name: "Change Court 3" }) });
 
-  // ---- Club manager: a Social manager, and a member's level (#15, #340). Afresh, without the court's "Got it!".
-  await morgan.goto("/manage");
+  // ---- Club manager: a Social manager, and a member's level.
+  await morgan.goto(membersPath);
   const niaRole = morgan.getByRole("button", { name: `Role for ${emailOf(nia)}` });
   await niaRole.click();
   const makeSocial = morgan.getByRole("dialog", { name: `Role for ${nia}` }).getByRole("button", { name: /^Make social manager/ });
   await shot(morgan, "club-17-social-manager", { ring: makeSocial });
   await makeSocial.click();
-  await expect(morgan.getByRole("list", { name: `Roles of ${emailOf(nia)}` })).toContainText("Social manager");
+  await expect(morgan.getByText("Social manager", { exact: true })).toBeVisible();
   await morgan.getByRole("button", { name: `Level and rating for ${people.alex.name}` }).click();
   const grading = morgan.getByRole("dialog", { name: `${people.alex.name}'s level and rating` });
   await grading.getByLabel("Level").selectOption("3");
@@ -784,8 +792,8 @@ test("the guides' screenshots", async ({ browser }) => {
   // ---- Social manager: Nia creates Club Night, three days from now, on courts 1 to 3.
   const niaPage = await newPage(browser);
   await signIn(niaPage, emailOf(nia));
-  await niaPage.goto("/manage");
-  const newSocial = niaPage.getByRole("link", { name: "New social" }).first();
+  await openManage(niaPage);
+  const newSocial = niaPage.getByRole("link", { name: "New social" });
   await shot(niaPage, "social-01-manage", { ring: newSocial });
   await newSocial.click();
   await expect(niaPage.getByRole("heading", { name: "New social", level: 1 })).toBeVisible();
@@ -963,7 +971,7 @@ test("the guides' screenshots", async ({ browser }) => {
   await reply(clubNightId, night, tom, "Out");
 
   // ---- Club manager: court 3 closes for its lights to be fixed. Club Night plays without it, and its draw's out of date.
-  await morgan.goto("/manage");
+  await openManage(morgan);
   await morgan.getByRole("button", { name: "Change Court 3" }).click();
   const courtThree = morgan.getByRole("dialog", { name: "Court 3", exact: true });
   await courtThree.getByRole("checkbox", { name: /^Closed/ }).check();

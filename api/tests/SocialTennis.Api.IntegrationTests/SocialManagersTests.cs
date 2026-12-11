@@ -51,7 +51,7 @@ public class SocialManagersTests(AuthTestFactory factory) : IClassFixture<AuthTe
 
     /// <summary>The roles the User holds in the Club, as its managers see them.</summary>
     private static async Task<ClubRoleKind[]> RolesAsync(HttpClient manager, Guid clubId, Guid userId) =>
-        (await manager.GetFromJsonAsync<GetClubMembersResponse>($"/clubs/{clubId}/members"))!.Roles
+        (await manager.GetClubAsync(clubId)).Roles
             .Where(r => r.UserId == userId)
             .Select(r => r.Role)
             .Order()

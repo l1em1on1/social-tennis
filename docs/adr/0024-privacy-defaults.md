@@ -4,7 +4,7 @@ The app holds members' email addresses and their Players' names, gender, Level a
 
 - **Controller:** Hits & Giggles. The name (`PRIVACY_CONTROLLER`, defaulting to it) and the address for data requests (`PRIVACY_CONTACT_EMAIL`) come from configuration. Production's address is a repository variable the owner sets (not a secret: the notice shows it publicly), and Terraform requires it: the notice must give the controller's contact details.
 - **Lawful basis:** legitimate interests, to run the leagues and socials members take part in. No consent banner, and no email but sign-in links.
-- **Cookies:** the session and acting-Player cookies only, both strictly necessary. No analytics or tracking.
+- **Cookies:** the session and acting-Player cookies, both strictly necessary, and for someone who runs more than one Club, the one they opened last (amendment below). No analytics or tracking.
 - **Children:** a child's Player is held by a parent's login, with no email or login of its own. Children don't sign in.
 - **Players a Manager adds:** a Manager may add a member by name and email before they sign in. The sign-in email links to the notice.
 - **What the notice lists:** the email address, when they last signed in, which Clubs and Leagues they manage and whether they're an Admin; each Player's name, gender, Level and Rating; Club and League memberships, requests to join or leave and their answers (#21), Games and Scores; the days a Player picks as free to play, each with its time, their default times, and a Game's agreed Date, start time and Court note (#9, #276); addresses a Manager pre-approves before the person signs in; and each sign-in link with its address, until the nightly purge (#112).
@@ -44,3 +44,5 @@ Users who signed in before the last sign-in was recorded (part 1) have none on r
 **Amended (2026-12-04) — League and Social managers see who else holds their role (#341, ADR-0034's and ADR-0038's amendments).** A League's or a Social's own managers now give it to another of the Club's League or Social managers, so to pick one they see which members hold that role, by name, never an email (`GET /leagues/{leagueId}/addable-managers`, `GET /socials/{socialId}/addable-managers`). They saw every member's name already, to add them. The notice's "Who sees it" says so for both.
 
 **Amended (2026-12-04) — a Level per Club (#340, ADR-0038).** Each Club gives a Player its own Level, kept on the membership. Deleting a User deletes their Players' memberships, and the Levels with them, where `Players.Level` was cleared before. The notice says each player has a level in each club.
+
+**Amended (2026-12-11) — a cookie for the Club opened last (#336).** Manage shows one Club per page and opens at the one opened last, which the owner chose to keep in a cookie (2026-12-05). Only someone who runs more than one Club gets it. It holds the Club's id for 30 days, is sent to Manage alone, and goes at sign-out. The notice lists it.

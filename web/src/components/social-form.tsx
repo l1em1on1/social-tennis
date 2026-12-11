@@ -22,9 +22,8 @@ import {
   type SocialGender,
   type SocialSingles,
 } from "@/lib/social";
+import { LEVELS } from "@/lib/club";
 import { WEEKDAYS, hhmm, type Weekday } from "@/lib/times";
-
-const LEVELS = [1, 2, 3, 4, 5];
 
 /** What a week sets for itself (#15), as the API gives it: numbers may come as text. */
 export interface SocialWeekSettings {

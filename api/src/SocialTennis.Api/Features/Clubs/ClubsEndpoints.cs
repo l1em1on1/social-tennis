@@ -22,6 +22,10 @@ public static class ClubsEndpoints
             .ValidatesBody<CreateClubRequest, CreateClubRequest.Validator>()
             .WithName(nameof(CreateClub));
 
+        group.MapGet("/{clubId:guid}", GetClub.HandleAsync)
+            .RequireAuthorization(Policies.ClubManager)
+            .WithName(nameof(GetClub));
+
         group.MapPut("/{clubId:guid}", RenameClub.HandleAsync)
             .RequireAuthorization(Policies.Admin)
             .ValidatesBody<RenameClubRequest, RenameClubRequest.Validator>()
@@ -79,6 +83,10 @@ public static class ClubsEndpoints
             .RequireAuthorization(Policies.ClubManager)
             .ValidatesBody<AddClubPlayerRequest, AddClubPlayerRequest.Validator>()
             .WithName(nameof(AddClubPlayer));
+
+        group.MapGet("/{clubId:guid}/invites", GetClubInvites.HandleAsync)
+            .RequireAuthorization(Policies.ClubManager)
+            .WithName(nameof(GetClubInvites));
 
         group.MapPost("/{clubId:guid}/invites", InviteToClub.HandleAsync)
             .RequireAuthorization(Policies.ClubManager)

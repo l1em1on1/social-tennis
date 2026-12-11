@@ -51,9 +51,8 @@ public class JoinLinkTests(AuthTestFactory factory) : IClassFixture<AuthTestFact
     private static Task<HttpResponseMessage> AskAsync(HttpClient client, string code, Guid playerId) =>
         client.PutAsync($"/join-links/{code}/members/{playerId}", null);
 
-    private static async Task<ClubMember?> MemberAsync(HttpClient manager, Guid clubId, Guid playerId) =>
-        (await manager.GetFromJsonAsync<GetClubMembersResponse>($"/clubs/{clubId}/members"))!.Members
-            .SingleOrDefault(m => m.PlayerId == playerId);
+    private static async Task<bool> IsAskingAsync(HttpClient manager, Guid clubId, Guid playerId) =>
+        (await manager.GetClubAsync(clubId)).PendingMembers.Any(p => p.PlayerId == playerId);
 
     [Fact]
     public async Task A_Player_asks_through_the_link_and_waits_for_a_Manager()
@@ -75,9 +74,10 @@ public class JoinLinkTests(AuthTestFactory factory) : IClassFixture<AuthTestFact
         Assert.StartsWith("Linked ", club.ClubName, StringComparison.Ordinal);
 
         Assert.Equal(HttpStatusCode.NoContent, (await AskAsync(client, code, playerId)).StatusCode);
-        Assert.False((await MemberAsync(manager, clubId, playerId))!.Approved);
+        Assert.True(await IsAskingAsync(manager, clubId, playerId));
         (await manager.PutAsync($"/clubs/{clubId}/members/{playerId}/approval", null)).EnsureSuccessStatusCode();
-        Assert.True((await MemberAsync(manager, clubId, playerId))!.Approved);
+        Assert.False(await IsAskingAsync(manager, clubId, playerId));
+        Assert.Contains(await manager.GetClubMembersAsync(clubId), m => m.PlayerId == playerId);
     }
 
     [Fact]
@@ -97,8 +97,8 @@ public class JoinLinkTests(AuthTestFactory factory) : IClassFixture<AuthTestFact
         var late = await PlayerAsync(client, "Asked after");
         Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync($"/join-links/{old}")).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await AskAsync(client, old, late)).StatusCode);
-        Assert.Null(await MemberAsync(manager, clubId, late));
-        Assert.False((await MemberAsync(manager, clubId, asked))!.Approved);
+        Assert.False(await IsAskingAsync(manager, clubId, late));
+        Assert.True(await IsAskingAsync(manager, clubId, asked));
         Assert.Equal(HttpStatusCode.NoContent, (await AskAsync(client, fresh, late)).StatusCode);
     }
 

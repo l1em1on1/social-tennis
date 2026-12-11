@@ -10,6 +10,7 @@ const meta = {
   title: "Forms/LevelRatingSheet",
   component: LevelRatingSheet,
   args: {
+    view: "",
     children: (
       <ul>
         {[ALEX, SAM].map((member) => (
@@ -25,7 +26,7 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** Manage's members (#15): one sheet, which each member's pencil opens with theirs. */
+/** A Club's members: one sheet, which each member's pencil opens with theirs. */
 export const OneSheetForEveryone: Story = {
   play: async ({ canvas, canvasElement, userEvent }) => {
     const page = within(canvasElement.ownerDocument.body);

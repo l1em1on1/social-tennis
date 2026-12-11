@@ -33,7 +33,7 @@ test("a Player names a sub, who scores the Game for them; subs turned off still 
   await logIn(manager, testInfo, personaEmail(testInfo, "manager"));
   for (const { name, email } of [una, vic, sam]) await addClubPlayer(manager, name, email);
   await manager.goto("/manage");
-  await manager.getByRole("link", { name: "New league" }).first().click();
+  await manager.getByRole("link", { name: "New league" }).click();
   await expect(manager.getByRole("checkbox", { name: /Subs allowed/ })).toBeChecked();
   // Its Stage runs a year, so its deadline is far off (see createLeague).
   await createLeague(manager, league, undefined, { starts: "2026-11-01", ends: "2030-12-31", stageMonths: 12 });

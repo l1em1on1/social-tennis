@@ -5,6 +5,7 @@ import { SocialSettingsCard } from "@/components/social-settings-card";
 import { SocialWeeks } from "@/components/social-weeks";
 import { ButtonLink } from "@/components/ui/button";
 import { apiWithSession } from "@/lib/api/server";
+import { clubHref } from "@/lib/club";
 import { isId } from "@/lib/ids";
 import { WEEKS_A_PAGE, WEEKS_TO_COME, describeWhen, pastWeeksPager, weeksOffset } from "@/lib/social";
 import { getViewer } from "@/lib/viewer";
@@ -96,7 +97,7 @@ export default async function SocialPage({ params, searchParams }: PageProps<"/m
         />
       </div>
 
-      <ButtonLink href="/manage" variant="ghost" className="md:self-start">
+      <ButtonLink href={clubHref(social.clubId)} variant="ghost" className="md:self-start">
         Back to Manage
       </ButtonLink>
     </>

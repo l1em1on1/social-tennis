@@ -90,7 +90,7 @@ public class LeagueManagersTests(AuthTestFactory factory) : IClassFixture<AuthTe
 
     /// <summary>The roles the User holds in the Club, as its managers see them.</summary>
     private static async Task<ClubRoleKind[]> RolesAsync(HttpClient manager, Guid clubId, Guid userId) =>
-        (await manager.GetFromJsonAsync<GetClubMembersResponse>($"/clubs/{clubId}/members"))!.Roles
+        (await manager.GetClubAsync(clubId)).Roles
             .Where(r => r.UserId == userId)
             .Select(r => r.Role)
             .Order()
@@ -369,7 +369,7 @@ public class LeagueManagersTests(AuthTestFactory factory) : IClassFixture<AuthTe
         var lee = await MemberAsync(manager, clubId, "Lee");
         var admin = await factory.AdminClientAsync();
         async Task<ClubRoleKind?> KindAsync() =>
-            (await manager.GetFromJsonAsync<GetClubMembersResponse>($"/clubs/{clubId}/members"))!.Roles.SingleOrDefault(r => r.UserId == lee.UserId)?.Role;
+            (await manager.GetClubAsync(clubId)).Roles.SingleOrDefault(r => r.UserId == lee.UserId)?.Role;
 
         await RoleAsync(manager, clubId, lee.UserId);
         Assert.Equal(ClubRoleKind.LeagueManager, await KindAsync());
@@ -471,7 +471,7 @@ public class LeagueManagersTests(AuthTestFactory factory) : IClassFixture<AuthTe
         (await (await factory.AdminClientAsync()).DeleteAsync($"/users/{lee.UserId}")).EnsureSuccessStatusCode();
 
         Assert.Empty((await LeagueSeenAsync(manager, leagueId)).Managers);
-        Assert.DoesNotContain((await manager.GetFromJsonAsync<GetClubMembersResponse>($"/clubs/{clubId}/members"))!.Roles, r => r.UserId == lee.UserId);
+        Assert.DoesNotContain((await manager.GetClubAsync(clubId)).Roles, r => r.UserId == lee.UserId);
     }
 
     [Fact]

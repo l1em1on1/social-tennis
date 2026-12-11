@@ -29,6 +29,15 @@ export function ErrorState({ title, description, action }: StateProps) {
   );
 }
 
+/** Something went through. `role="status"`, so a screen reader says it without breaking in. */
+export function DoneState({ children }: { children: ReactNode }) {
+  return (
+    <p role="status" className="rounded-md border border-border bg-surface-muted px-4 py-3 text-sm">
+      {children}
+    </p>
+  );
+}
+
 /** Placeholder block shaped like the content that's loading. Hidden from assistive tech. */
 export function Skeleton({ className }: { className?: string }) {
   return <div aria-hidden="true" className={cx("animate-pulse rounded-md bg-surface-muted", className)} />;

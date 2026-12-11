@@ -319,7 +319,7 @@ public partial class SocialsTests(ClockedTestFactory factory) : IClassFixture<Cl
         var refused = await sam.Client.PutAsync($"/socials/{created.Id}/managers/{mo.UserId}", null);
         Assert.Equal(HttpStatusCode.Conflict, refused.StatusCode);
         Assert.Equal("not-a-social-manager", await ProblemTypeAsync(refused));
-        var roles = (await manager.GetFromJsonAsync<GetClubMembersResponse>($"/clubs/{clubId}/members"))!.Roles;
+        var roles = (await manager.GetClubAsync(clubId)).Roles;
         Assert.DoesNotContain(roles, r => r.UserId == mo.UserId);
         Assert.False((await SocialAsync(mo.Client, created.Id)).CanManage);
         // Nor given the Social to wait for the role: made a Social manager later, they still don't run it.

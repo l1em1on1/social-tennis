@@ -109,7 +109,7 @@ function rolesOf(email: string) {
  * Who could be given a League or a Social to run (#341), as the API lists them: one per login, named by its Players in
  * the Club in name order, and an email only for the Club's managers.
  */
-function loginsOf(members: Schemas["GetClubMembersResponse"]["members"], emails: boolean) {
+function loginsOf(members: { userId: string; name: string; email: string }[], emails: boolean) {
   const logins = new Map<string, { userId: string; names: string[]; email: string | null }>();
   for (const member of [...members].sort((a, b) => a.name.localeCompare(b.name))) {
     const login = logins.get(member.userId) ?? { userId: member.userId, names: [], email: emails ? member.email : null };
@@ -120,8 +120,7 @@ function loginsOf(members: Schemas["GetClubMembersResponse"]["members"], emails:
 
 const playersOf = (email: string) => fixturePlayersOf(email);
 const playerIdsOf = (email: string) => new Set(playersOf(email).map((player) => player.id));
-const isMember = (playerId: string, clubId: string) =>
-  (fixtureMembers[clubId]?.members ?? []).some((m) => m.playerId === playerId && m.approved);
+const isMember = (playerId: string, clubId: string) => (fixtureMembers[clubId]?.members ?? []).some((m) => m.playerId === playerId);
 
 /** A Social's next week to play, or being played (#15): none once it has ended. */
 const nextWeekOf = (socialId: string) =>
@@ -561,7 +560,7 @@ export const handlers = [
       ...league.joinRequests.filter((r) => r.status === "Pending").flatMap((r) => [r.playerId, r.partner?.playerId ?? ""]),
     ]);
     const partners = fixtureMembers[league.clubId].members
-      .filter((m) => m.approved && m.playerId !== playerId && !busy.has(m.playerId))
+      .filter((m) => m.playerId !== playerId && !busy.has(m.playerId))
       .map(({ playerId: id, name }) => ({ playerId: id, name }))
       .sort((a, b) => a.name.localeCompare(b.name));
     return response(200).json({ partners, page: wholeList(partners.length) });
@@ -588,12 +587,47 @@ export const handlers = [
     return response(200).json({ clubs, page: wholeList(clubs.length) });
   }),
 
-  http.get("/clubs/{clubId}/members", ({ request, params, response }) => {
-    const members = fixtureMembers[params.clubId];
-    if (!members) return response(404).empty();
-    return rolesOf(emailOf(request) ?? "").manages(params.clubId)
-      ? response(200).json(members)
-      : response(403).json(forbidden, problemJson);
+  // A Club as its managers run it: its numbers, who's asking to join, and who holds which role.
+  http.get("/clubs/{clubId}", ({ request, params, response }) => {
+    const club = CLUBS.find(({ id }) => id === params.clubId);
+    if (!club) return response(404).empty();
+    if (!rolesOf(emailOf(request) ?? "").manages(club.id)) return response(403).json(forbidden, problemJson);
+    const { members, asking, invites, roles } = fixtureMembers[club.id];
+    return response(200).json({
+      ...club,
+      memberCount: members.length,
+      inviteCount: invites.length,
+      pendingMembers: asking.map(({ playerId, name, email }) => ({ playerId, name, email })),
+      roles,
+    });
+  }),
+
+  // Its members, by name, searched and filtered, a page at a time.
+  http.get("/clubs/{clubId}/members", ({ request, params, query, response }) => {
+    const club = fixtureMembers[params.clubId];
+    if (!club) return response(404).empty();
+    if (!rolesOf(emailOf(request) ?? "").manages(params.clubId)) return response(403).json(forbidden, problemJson);
+    const search = (query.get("q") ?? "").trim().toLowerCase();
+    const level = query.get("level");
+    const gender = query.get("gender");
+    const offset = Number(query.get("offset") ?? 0);
+    const limit = Number(query.get("limit") ?? 50);
+    const matching = club.members.filter(
+      (member) =>
+        member.name.toLowerCase().includes(search) && (!level || String(member.level) === level) && (!gender || member.gender === gender),
+    );
+    const members = matching.slice(offset, offset + limit).map((member) => ({
+      ...member,
+      roles: club.roles.filter(({ userId }) => userId === member.userId).map(({ role }) => role),
+    }));
+    return response(200).json({ members, page: { total: matching.length, offset, limit } });
+  }),
+
+  http.get("/clubs/{clubId}/invites", ({ request, params, response }) => {
+    const club = fixtureMembers[params.clubId];
+    if (!club) return response(404).empty();
+    if (!rolesOf(emailOf(request) ?? "").manages(params.clubId)) return response(403).json(forbidden, problemJson);
+    return response(200).json({ invites: club.invites, page: wholeList(club.invites.length) });
   }),
 
   // Riverside's link is on, Hillside's off, as the snapshots show.
@@ -690,7 +724,7 @@ export const handlers = [
       nextSession: nextWeekOf(social.id),
       managers: (SOCIAL_RUNNERS[social.id] ?? []).map((runner) => ({
         userId: FIXTURE_USER_IDS[runner],
-        name: fixtureMembers[social.clubId].members.find((member) => member.email === runner && member.approved)?.name ?? null,
+        name: fixtureMembers[social.clubId].members.find((member) => member.email === runner)?.name ?? null,
         email: clubManager ? runner : null,
       })),
       canManage: roles.runsSocial(social),
@@ -707,7 +741,7 @@ export const handlers = [
     const running = new Set((SOCIAL_RUNNERS[social.id] ?? []).map((runner) => FIXTURE_USER_IDS[runner]));
     const socialManagers = new Set(club.roles.filter((role) => role.role === "SocialManager").map((role) => role.userId));
     const managers = loginsOf(
-      club.members.filter((member) => member.approved && socialManagers.has(member.userId) && !running.has(member.userId)),
+      club.members.filter((member) => socialManagers.has(member.userId) && !running.has(member.userId)),
       roles.manages(social.clubId),
     );
     return response(200).json({ managers, page: wholeList(managers.length) });
@@ -781,7 +815,7 @@ export const handlers = [
     const list = fixtureSocialLists[social.id]?.[week.date];
     const ins = new Set([...(list?.playing ?? []), ...(list?.waiting ?? [])].map((entry) => entry.playerId));
     const players = fixtureMembers[social.clubId].members
-      .filter((member) => member.approved && !ins.has(member.playerId))
+      .filter((member) => !ins.has(member.playerId))
       .map(({ playerId, name, email }) => ({ playerId, name, email: roles.manages(social.clubId) ? email : null }))
       .sort((a, b) => a.name.localeCompare(b.name));
     return response(200).json({ players, page: wholeList(players.length) });
@@ -812,7 +846,7 @@ export const handlers = [
     const running = new Set(league.managers.map((manager) => manager.userId));
     const leagueManagers = new Set(club.roles.filter((role) => role.role === "LeagueManager").map((role) => role.userId));
     const managers = loginsOf(
-      club.members.filter((member) => member.approved && !running.has(member.userId) && (clubManager || leagueManagers.has(member.userId))),
+      club.members.filter((member) => !running.has(member.userId) && (clubManager || leagueManagers.has(member.userId))),
       clubManager,
     );
     return response(200).json({ managers, page: wholeList(managers.length) });
@@ -825,7 +859,7 @@ export const handlers = [
     if (!league || !roles.runs(league)) return response(404).empty();
     const inLeague = new Set(league.participants.map((p) => p.playerId));
     const players = fixtureMembers[league.clubId].members
-      .filter((m) => m.approved && !inLeague.has(m.playerId))
+      .filter((m) => !inLeague.has(m.playerId))
       .map(({ playerId, name, email }) => ({ playerId, name, email: roles.manages(league.clubId) ? email : null }))
       .sort((a, b) => a.name.localeCompare(b.name));
     return response(200).json({ players, page: wholeList(players.length) });
@@ -997,7 +1031,7 @@ export const handlers = [
     }
     const inGame = new Set([...regulars.flat(), ...plays.flat()].map((p) => p.playerId));
     const candidates = (fixtureMembers[league.clubId]?.members ?? [])
-      .filter((member) => member.approved && !inGame.has(member.playerId))
+      .filter((member) => !inGame.has(member.playerId))
       .map(({ playerId, name }) => ({ playerId, name }))
       .sort((a, b) => a.name.localeCompare(b.name) || a.playerId.localeCompare(b.playerId));
     return response(200).json({ candidates, page: wholeList(candidates.length) });
@@ -1010,10 +1044,9 @@ export const handlers = [
     const clubId = query.get("clubId");
     const offset = Number(query.get("offset") ?? 0);
     const limit = Number(query.get("limit") ?? 50);
+    const players = clubId ? [...fixtureMembers[clubId].members, ...fixtureMembers[clubId].asking] : [];
     const inClub = (user: Schemas["UserSummary"]) =>
-      !clubId ||
-      user.clubs.some((held) => held.clubId === clubId) ||
-      (fixtureMembers[clubId]?.members ?? []).some((m) => m.email === user.email);
+      !clubId || user.clubs.some((held) => held.clubId === clubId) || players.some((player) => player.email === user.email);
     const matching = fixtureUsers
       .filter((user) => inClub(user))
       .filter((user) => !search || user.email.includes(search) || user.players.some((p) => p.name.toLowerCase().includes(search)))

@@ -18,6 +18,7 @@ import {
   FIXTURE_SOCIAL_MANAGER,
   FIXTURE_STARTED_LEAGUE_ID,
   FIXTURE_STARTED_WEEK,
+  HILLSIDE,
   RIVERSIDE,
 } from "../mock-api/fixture";
 import { logIn } from "./support/auth";
@@ -39,14 +40,17 @@ async function expectPhoneWidth(page: Page, where: string) {
  * the same address.
  */
 
-test("Manage, from fixed data", async ({ page }, testInfo) => {
+test("a Club's page, from fixed data", async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== "mock", "the fixed data is the mock's");
   await logIn(page, testInfo, FIXTURE_MANAGER);
   await page.goto("/manage");
 
   await expect(page.getByRole("heading", { name: "Manage", level: 1 })).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Your other clubs" }).getByRole("link")).toHaveText([HILLSIDE.name]);
+  await expect(page.getByRole("term")).toHaveText(["Members", "Asking to join", "Pre-approved"]);
+  await expect(page.getByRole("definition")).toHaveText(["6", "2", "2"]);
   await expect(page.getByRole("link", { name: "Winter Singles" })).toBeVisible();
-  await expect(page.getByText("Nobody is waiting.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Approve Priya Shah" })).toBeVisible();
   // A Club's manager runs every Social (#15), the ended one too.
   await expect(page.getByRole("heading", { name: "Socials (3)" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Summer Evenings" })).toBeVisible();
@@ -63,6 +67,57 @@ test("Manage, from fixed data", async ({ page }, testInfo) => {
   await expectNoSeriousA11yViolations(page);
 });
 
+test("a Club's members, from fixed data", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== "mock", "the fixed data is the mock's");
+  await logIn(page, testInfo, FIXTURE_MANAGER);
+  await page.goto("/manage");
+  await page.getByRole("link", { name: "See the members" }).click();
+
+  await expect(page.getByRole("heading", { name: "Members", level: 1 })).toBeVisible();
+  // Two at level 3: Alex without Sam, who shares the login.
+  const members = page.getByRole("list", { name: /^Players of / });
+  await page.getByLabel("Level", { exact: true }).selectOption("3");
+  await page.getByRole("button", { name: "Search" }).click();
+  await expect(members).toHaveText([/^Alex Morgan/, /^Nia Brooks/]);
+  await page.getByLabel("Find a member").fill("brooks");
+  await page.getByRole("button", { name: "Search" }).click();
+  await expect(page.getByRole("status")).toHaveText("1–1 of 1 matching “brooks”, level 3, by name. Show everyone");
+  await expect(members).toHaveText([/^Nia Brooks/]);
+  await page.getByRole("link", { name: "Show everyone" }).click();
+  await expect(page.getByRole("status")).toHaveText("1–6 of 6, by name.");
+  await expect(page.getByLabel("Find a member")).toHaveValue("");
+  await expect(page.getByLabel("Level", { exact: true })).toHaveValue("");
+  await expect(page.getByRole("list", { name: "Players of alex.morgan@example.com" }).getByRole("listitem")).toHaveText([
+    /^Alex Morgan · Level 3 · Female/,
+    /^Sam Morgan · No level or gender yet/,
+  ]);
+  await expect(page.getByRole("list", { name: "Pre-approved addresses" }).getByRole("listitem")).toHaveCount(2);
+  await expectButtonsApart(page, "a Club's members");
+  await expectPhoneWidth(page, "a Club's members");
+  await expectNoSeriousA11yViolations(page);
+});
+
+test.describe("more than one Club", () => {
+  // Hillside's page is Riverside's with nothing in it.
+  test.use({ disableAutoSnapshot: true });
+
+  test("Manage opens at the Club opened last", async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== "mock", "the fixed data is the mock's");
+    await logIn(page, testInfo, FIXTURE_MANAGER);
+    await page.goto("/manage");
+    await page.getByRole("link", { name: HILLSIDE.name }).click();
+    await expect(page.getByRole("heading", { name: HILLSIDE.name, level: 2 })).toBeVisible();
+    await expect(page.getByText("Nobody is waiting.")).toBeVisible();
+
+    const mainNav = page.getByRole("navigation", { name: "Main" });
+    await mainNav.getByRole("link", { name: "Home" }).click();
+    await expect(page.getByRole("heading", { name: "Home", level: 1 })).toBeVisible();
+    await mainNav.getByRole("link", { name: "Manage" }).click();
+    await expect(page.getByRole("heading", { name: HILLSIDE.name, level: 2 })).toBeVisible();
+    await expect(page.getByRole("link", { name: RIVERSIDE.name })).toBeVisible();
+  });
+});
+
 test("Manage, as a Social manager, from fixed data", async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== "mock", "the fixed data is the mock's");
   await logIn(page, testInfo, FIXTURE_SOCIAL_MANAGER);
@@ -73,7 +128,7 @@ test("Manage, as a Social manager, from fixed data", async ({ page }, testInfo) 
   await expect(page.getByRole("link", { name: "Friday Mornings" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Thursday Club Night" })).toHaveCount(0);
   await expect(page.getByRole("heading", { name: /^Leagues/ })).toHaveCount(0);
-  await expect(page.getByRole("heading", { name: /^Members/ })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "See the members" })).toHaveCount(0);
   await expect(page.getByRole("heading", { name: /^Courts/ })).toHaveCount(0);
   await expectPhoneWidth(page, "Manage, as a Social manager");
   await expectNoSeriousA11yViolations(page);
@@ -502,13 +557,13 @@ test("Admin, from fixed data", async ({ page }, testInfo) => {
 test.describe("on a desktop screen", () => {
   test.use({ viewport: { width: 1280, height: 800 }, isMobile: false, hasTouch: false });
 
-  test("Manage, from fixed data, on a desktop", async ({ page }, testInfo) => {
+  test("a Club's page, from fixed data, on a desktop", async ({ page }, testInfo) => {
     test.skip(testInfo.project.name !== "mock", "the fixed data is the mock's");
     await logIn(page, testInfo, FIXTURE_MANAGER);
     await page.goto("/manage");
 
     await expect(page.getByRole("heading", { name: "Manage", level: 1 })).toBeVisible();
-    await expect(page.getByRole("list", { name: "Players of alex.morgan@example.com" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Approve Priya Shah" })).toBeVisible();
     await expectNoSeriousA11yViolations(page);
   });
 

@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using SocialTennis.Api.Contracts;
 using SocialTennis.Api.Data;
 using SocialTennis.Api.Features.Socials.Contracts;
+using SocialTennis.Api.Validation;
 
 namespace SocialTennis.Api.Features.Socials;
 
@@ -30,16 +31,7 @@ public static class GetSocialSessions
         CancellationToken cancellationToken = default)
     {
         var errors = new Dictionary<string, string[]>();
-        if (offset < 0)
-        {
-            errors["offset"] = ["The offset can't be negative."];
-        }
-
-        if (limit is < 1 or > MaxLimit)
-        {
-            errors["limit"] = [$"The limit is from 1 to {MaxLimit}."];
-        }
-
+        errors.CheckPage(offset, limit, MaxLimit);
         if (errors.Count > 0)
         {
             return TypedResults.ValidationProblem(errors);
