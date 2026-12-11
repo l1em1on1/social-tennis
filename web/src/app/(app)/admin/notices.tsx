@@ -16,7 +16,7 @@ export const clubNotices = notices("clubs", {
 /** A User's roles sheet: the Admin role stays with the only Admin, or one in the app's configuration. */
 export const roleNotices = notices("roles", {
   refused: {
-    // The API's 409 has no type of its own.
+    // Whichever of the API's codes it was: `admin-by-setting` or `last-admin`.
     "admin-kept": {
       title: "The Admin role wasn't removed",
       description: "That person is the only Admin, or is an Admin in the app's configuration.",
