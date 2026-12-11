@@ -58,7 +58,7 @@ public partial class SocialsTests
         using var scope = factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<TennisDbContext>();
         await using var holding = await db.Database.BeginTransactionAsync();
-        await db.Database.ExecuteSqlAsync($"SELECT pg_advisory_xact_lock(1160007, hashtext({socialId.ToString()}))");
+        await AdvisoryLocks.TakeAsync(db, AdvisoryLock.Social, socialId, CancellationToken.None);
         var changing = change();
         await Task.Delay(500);
         Assert.False(changing.IsCompleted, "The court's change didn't wait for the Social's lock.");

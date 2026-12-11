@@ -19,7 +19,7 @@ The rules the owner chose on 2026-12-10 for the code written and reviewed here (
 - **Dependencies arrive as parameters** (`docs/agents/api-endpoints.md`); nothing builds its own. Compose behaviour from small classes before inheriting it. A factory or builder is for construction that takes more than a constructor call, and a design pattern is for when it makes the code shorter to read.
 - **A refusal's code has one home:** a value of `RefusalCode`, sent through `Refusals` (`Refusals.Conflict(RefusalCode.StageClosed, "…")`), which the contract carries.
 - **Concurrency:**
-  - Locking has its own class per thing locked (`AddressLock`, `DefaultTimesLock`), apart from the feature code that calls it. A new one goes in its feature's folder, as they do, with the next free lock number, added to the advisory-lock classes in `docs/architecture.md`. Once the one module for advisory locks exists ("Catching up"), the number and the SQL come from it.
+  - Locking has its own class per thing locked (`AddressLock`, `DefaultTimesLock`), apart from the feature code that calls it. A new one goes in its feature's folder, as they do. Its number and the SQL are in `Data/AdvisoryLocks.cs`.
   - A lock covers the smallest thing that keeps the rule: one League's results, one email address.
   - Its transaction holds only the reads and writes the lock protects. Anything slow (email, notifications) happens after the commit.
   - State shared in memory uses a thread-safe type (`Channel<T>` in `InProcessNotificationQueue`).

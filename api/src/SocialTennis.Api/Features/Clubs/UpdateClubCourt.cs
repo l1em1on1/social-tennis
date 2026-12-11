@@ -23,9 +23,6 @@ namespace SocialTennis.Api.Features.Clubs;
 /// </remarks>
 public static class UpdateClubCourt
 {
-    /// <summary>Advisory-lock class for a court's changes, apart from 1160001 to 1160007.</summary>
-    private const int LockClass = 1_160_008;
-
     public static async Task<Results<NoContent, NotFound, ProblemHttpResult>> HandleAsync(
         Guid clubId,
         Guid courtId,
@@ -34,10 +31,8 @@ public static class UpdateClubCourt
         TimeProvider clock,
         CancellationToken cancellationToken)
     {
-        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         // Locked, so two changes to one court at once can't both enable it from what they read. Then each Social's.
-        await db.Database.ExecuteSqlAsync(
-            $"SELECT pg_advisory_xact_lock({LockClass}, hashtext({courtId.ToString()}))", cancellationToken);
+        await using var transaction = await AdvisoryLocks.BeginAsync(db, AdvisoryLock.Court, courtId, cancellationToken);
         var court = await db.Courts.SingleOrDefaultAsync(c => c.Id == courtId && c.ClubId == clubId, cancellationToken);
         if (court is null)
         {

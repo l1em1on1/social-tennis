@@ -16,9 +16,6 @@ namespace SocialTennis.Api.Membership;
 /// </summary>
 internal static class ClubAdmission
 {
-    /// <summary>Advisory-lock class for admission, so its keys can't meet another lock's.</summary>
-    private const int LockClass = 1_160_001;
-
     /// <summary>
     /// Opens a transaction holding an advisory lock on this email, released at
     /// commit or rollback. Every write that decides admission for an email
@@ -26,17 +23,9 @@ internal static class ClubAdmission
     /// without it, an invite made while that User adds a Player can miss the
     /// new Player, because neither sees the other's uncommitted row.
     /// </summary>
-    /// <remarks>
-    /// The two-key form of the lock: Postgres keeps it apart from the
-    /// single-key space the startup migration lock uses (Program.cs).
-    /// </remarks>
-    public static async Task<IDbContextTransaction> LockEmailAsync(
-        TennisDbContext db, string normalizedEmail, CancellationToken cancellationToken)
-    {
-        var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
-        await TakeEmailLockAsync(db, normalizedEmail, cancellationToken);
-        return transaction;
-    }
+    public static Task<IDbContextTransaction> LockEmailAsync(
+        TennisDbContext db, string normalizedEmail, CancellationToken cancellationToken) =>
+        AdvisoryLocks.BeginAsync(db, AdvisoryLock.Admission, normalizedEmail, cancellationToken);
 
     /// <summary>
     /// Takes the locks of several emails in the transaction already open, in
@@ -52,9 +41,8 @@ internal static class ClubAdmission
     }
 
     /// <summary>Takes this email's lock in the transaction already open, as deleting a User does (#116).</summary>
-    public static async Task TakeEmailLockAsync(TennisDbContext db, string normalizedEmail, CancellationToken cancellationToken) =>
-        await db.Database.ExecuteSqlAsync(
-            $"SELECT pg_advisory_xact_lock({LockClass}, hashtext({normalizedEmail}))", cancellationToken);
+    public static Task TakeEmailLockAsync(TennisDbContext db, string normalizedEmail, CancellationToken cancellationToken) =>
+        AdvisoryLocks.TakeAsync(db, AdvisoryLock.Admission, normalizedEmail, cancellationToken);
 
     /// <summary>
     /// Lets the Players this email's User holds into a Club: each one not in it

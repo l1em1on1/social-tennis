@@ -135,7 +135,7 @@ public partial class ScoreTests
         using var scope = factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<TennisDbContext>();
         await using var deleting = await db.Database.BeginTransactionAsync();
-        await db.Database.ExecuteSqlAsync($"SELECT pg_advisory_xact_lock(1160001, hashtext({email}))");
+        await AdvisoryLocks.TakeAsync(db, AdvisoryLock.Admission, email, CancellationToken.None);
         var asking = ask();
         await Task.Delay(500);
         await db.Players
