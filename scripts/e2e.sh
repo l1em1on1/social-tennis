@@ -39,4 +39,5 @@ fi
 compose rm --stop --force mock-api
 
 compose up --detach --wait web-e2e web-mock
-compose run --rm e2e npx playwright test "${playwright_args[@]}"
+# The expansion is for macOS's bash 3.2, where `set -u` refuses an empty array.
+compose run --rm e2e npx playwright test ${playwright_args[@]+"${playwright_args[@]}"}
