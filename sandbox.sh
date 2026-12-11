@@ -26,8 +26,9 @@ SECRETS=(github context7)
 usage() {
   local services; services=$(printf ' | %s' "${SECRETS[@]}"); services=${services:3}
   cat <<USAGE
-Usage: ./sandbox.sh [--name NAME] [--debug] [--no-attach] [--no-remote-control]
-                    [--install-service] [--set-secret SERVICE] [--help]
+Usage: ./sandbox.sh [--name NAME] [--any-kits] [--debug] [--no-attach]
+                    [--no-remote-control] [--install-service]
+                    [--set-secret SERVICE] [--help]
 
 Create the "$NAME" Docker Sandbox if it doesn't exist, and start it
 detached, so it keeps running after this terminal closes or you log out.
@@ -38,6 +39,8 @@ Control on. Runs on the host; needs sbx $SBX_MIN_VERSION or later.
 Options:
   --name NAME           use the sandbox NAME instead of "$NAME", e.g. to
                         create a new one beside an existing sandbox
+  --any-kits            create from this checkout's kits even where they aren't
+                        origin/main's, e.g. to try a changed kit
   --debug               create with sbx's debug output (\`sbx -D\`): each kit
                         install hook's output, and the startup log
   --no-attach           start everything, then exit instead of attaching
@@ -76,6 +79,7 @@ secret_label() {
 REMOTE_CONTROL=true
 ATTACH=true
 INSTALL_SERVICE=false
+ANY_KITS=false
 SBX_FLAGS=()
 SET_SECRET=""
 while (($#)); do
@@ -87,6 +91,7 @@ while (($#)); do
       shift ;;
     --no-remote-control) REMOTE_CONTROL=false ;;
     --no-attach) ATTACH=false ;;
+    --any-kits) ANY_KITS=true ;;
     --install-service) INSTALL_SERVICE=true ;;
     --debug) SBX_FLAGS=(-D) ;;
     --set-secret)
@@ -227,6 +232,18 @@ fi
 # sbx builds the local kits itself at creation (the toolchain kit's image takes
 # a few minutes the first time), so there is no template to build here.
 if ! sbx ls 2>/dev/null | awk -v n="$NAME" '$1 == n { found=1 } END { exit !found }'; then
+  # sbx builds the kits from this checkout, whatever branch it is on, and a
+  # sandbox keeps the ones it was created with. An old branch's would leave it
+  # without what main's settings rely on.
+  kits=$(git rev-parse HEAD:.sbx/kits)
+  [[ -z "$(git status --porcelain -- .sbx/kits)" ]] || kits=uncommitted
+  git fetch --quiet origin main ||
+    echo "warning: could not fetch origin/main; comparing the kits with the last one fetched" >&2
+  if ! $ANY_KITS && [[ "$kits" != "$(git rev-parse -q --verify origin/main:.sbx/kits)" ]]; then
+    echo "This checkout's kits aren't origin/main's. Update it (git switch main && git pull), or pass --any-kits to create from it anyway." >&2
+    exit 1
+  fi
+
   # sbx builds the kits that have a Dockerfile (toolchain, rtk) with the host's
   # Docker Buildx, exporting OCI images. Buildx's default `docker` driver can't
   # with Docker's classic image store ("OCI exporter is not supported for the
@@ -244,6 +261,7 @@ if ! sbx ls 2>/dev/null | awk -v n="$NAME" '$1 == n { found=1 } END { exit !foun
   fi
   kit_args=(); for k in "${KITS[@]}"; do kit_args+=(--kit "$k"); done
   sbx ${SBX_FLAGS[@]+"${SBX_FLAGS[@]}"} create --name "$NAME" "${kit_args[@]}" claude .
+  created_from=$kits
 fi
 
 # --- Remote Control: drive the session from claude.ai/code or the phone -----
@@ -267,6 +285,12 @@ fi
 # `run -d` on an existing sandbox switches it to detached mode for good, and
 # `sbx run --name` still attaches to it.
 sbx run -d --name "$NAME" >/dev/null
+
+# For .claude/hooks/sandbox-check.sh, which warns once main's kits move on.
+if [[ -n "${created_from:-}" ]]; then
+  sbx exec "$NAME" sh -c 'printf "%s\n" "$1" > "$HOME/.claude/sandbox-kits"' sh "$created_from" ||
+    echo "warning: could not record the kits in $NAME; it won't say when they're out of date" >&2
+fi
 
 # -it only from a terminal, so --no-attach also works from a script.
 exec_tty=(); [[ -t 0 && -t 1 ]] && exec_tty=(-it)
