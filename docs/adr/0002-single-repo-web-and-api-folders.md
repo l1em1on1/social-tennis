@@ -1,5 +1,5 @@
 ---
-status: accepted
+status: accepted, superseded in part by ADR-0029
 ---
 
 # Single repo, not split repos, for web and api

@@ -1,5 +1,5 @@
 ---
-status: accepted
+status: accepted, superseded in part by ADR-0033
 ---
 
 # Web app can mock API content with MSW (JavaScript mocking service)

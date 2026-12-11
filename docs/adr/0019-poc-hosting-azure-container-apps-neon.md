@@ -1,5 +1,5 @@
 ---
-status: accepted
+status: accepted, superseded in part by ADR-0020 and ADR-0021
 ---
 
 # The PoC is hosted on Azure Container Apps and Neon, scaled to zero

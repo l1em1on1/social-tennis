@@ -107,7 +107,7 @@ A Player standing in for a Team's regular Player in one specific League Game, be
 How a League organizes competition, orthogonal to League Type (who plays): `Divisional` (a ladder of Divisions of about the League's size, per-Stage Relegation — ADR-0013, ADR-0031) or `Knockout` (single-elimination Bracket, no Divisions or Relegation). A League has both a Structure and a Type — e.g. a `DoublesMen` League can be either `Divisional` or `Knockout`.
 
 **Ladder**:
-A `Divisional` League's Competitors in order for one Stage, the strongest at the top, cut into Divisions (ADR-0030). A Competitor without a place on it is in the League but plays no Games that Stage. Relegation and Withdrawals make the next Stage's; a Manager's move changes this one's.
+A `Divisional` League's Competitors in order for one Stage, the strongest at the top, cut into Divisions (ADR-0030). A Competitor without a place on it is in the League but plays no Games that Stage. Relegation, Withdrawals and the Teams a Manager adds at the close make the next Stage's; a Manager's move changes this one's.
 _Avoid_: Standings (a Division's results within a Stage)
 
 **Division**:

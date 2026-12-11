@@ -5,11 +5,11 @@ One line per ADR, by area. All are accepted; a note says where a later one repla
 ## The app and where it lives
 
 - [ADR-0001](0001-split-stack-nextjs-bff-dotnet-api.md): Split stack: Next.js BFF + ASP.NET Core Web API.
-- [ADR-0002](0002-single-repo-web-and-api-folders.md): Single repo, not split repos, for web and api.
+- [ADR-0002](0002-single-repo-web-and-api-folders.md): Single repo, not split repos, for web and api. Replaced for when CI runs by [ADR-0029](0029-ci-checks-that-always-report-and-review-on-request.md).
 - [ADR-0005](0005-local-dev-via-docker-compose.md): Local dev: full suite runnable via Docker.
 - [ADR-0033](0033-one-app-for-every-environment-stand-ins-are-separate-services.md): One app for every environment: stand-ins are separate services, reached by address.
 - [ADR-0041](0041-the-migrations-start-again-from-one-initialcreate.md): The migrations start again from one InitialCreate.
-- [ADR-0019](0019-poc-hosting-azure-container-apps-neon.md): The PoC is hosted on Azure Container Apps and Neon, scaled to zero.
+- [ADR-0019](0019-poc-hosting-azure-container-apps-neon.md): The PoC is hosted on Azure Container Apps and Neon, scaled to zero. Replaced for email and the domain by [ADR-0020](0020-email-azure-communication-services-cloudflare-dns.md) and [ADR-0021](0021-app-served-at-its-own-domain-azure-managed-certificate.md).
 - [ADR-0020](0020-email-azure-communication-services-cloudflare-dns.md): Sign-in emails are sent by Azure Communication Services, from a domain whose DNS is in Cloudflare.
 - [ADR-0021](0021-app-served-at-its-own-domain-azure-managed-certificate.md): The app is served at its own domain, with a certificate Azure manages.
 - [ADR-0028](0028-releases-publish-on-merge-deploy-by-approval-and-digest.md): Releases: images published on merge, deployed by an approved Terraform run, pinned by digest.
@@ -18,7 +18,7 @@ One line per ADR, by area. All are accepted; a note says where a later one repla
 
 - [ADR-0003](0003-multi-club-design-now-build-later.md): Multi-club: design the schema now, build enforcement later.
 - [ADR-0034](0034-managers-belong-to-a-club.md): Managers belong to a Club, and Leagues have their own managers.
-- [ADR-0022](0022-first-admin-from-configuration-roles-on-the-user.md): The first Admin comes from configuration, and roles are flags on the User.
+- [ADR-0022](0022-first-admin-from-configuration-roles-on-the-user.md): The first Admin comes from configuration, and roles are flags on the User. Replaced for managers by [ADR-0034](0034-managers-belong-to-a-club.md).
 - [ADR-0032](0032-a-shared-club-join-link-lets-a-player-ask-to-join.md): A shared Club join link lets a Player ask to join.
 - [ADR-0007](0007-player-rating-manual-default-1.md): Player Rating: manually entered, defaults to 1; derivation from results deferred.
 - [ADR-0004](0004-v1-auth-magic-link-oauth-goal.md): v1 auth: email/SMS magic link; OAuth/OIDC as a pluggable future goal.
@@ -54,7 +54,7 @@ One line per ADR, by area. All are accepted; a note says where a later one repla
 
 - [ADR-0014](0014-frontend-foundation-tokens-owned-components-playwright.md): Frontend foundation: design tokens, owned components, MSW, Playwright E2E.
 - [ADR-0042](0042-writes-go-through-one-module-refusals-travel-in-the-url-stories-run-the-real-actions.md): Writes go through one module: forms work without script, refusals keep the API's type in the URL, and stories run the real actions.
-- [ADR-0009](0009-msw-for-web-api-mocking.md): Web app can mock API content with MSW (JavaScript mocking service).
+- [ADR-0009](0009-msw-for-web-api-mocking.md): Web app can mock API content with MSW (JavaScript mocking service). Replaced for where the mock runs by [ADR-0033](0033-one-app-for-every-environment-stand-ins-are-separate-services.md).
 - [ADR-0027](0027-browser-hardening-csp-and-headers.md): Browser hardening: a nonce-based CSP and static security headers.
 - [ADR-0037](0037-prettier-formats-the-web-code.md): Prettier formats the web code.
 
