@@ -11,7 +11,7 @@ base="${1:?usage: scripts/untested-lines.sh <commit>}"
 cd "$(dirname "$0")/.."
 
 diff="$(git diff --unified=0 "$base" -- 'api/src/*.cs')"
-reports="$(find api/TestResults -name coverage.info)"
+reports="$(find api/TestResults -name coverage.info 2>/dev/null || true)"
 if [ -z "$reports" ]; then
   echo "No coverage reports in api/TestResults: did the tests run with --collect?" >&2
   exit 1
@@ -41,8 +41,10 @@ untested="$(
   ' <(echo "$diff") $reports | sort -t: -k1,1 -k2,2n
 )"
 
-if [ -z "$untested" ]; then
-  echo "Tests reach every changed line of the API."
+if [ -z "$diff" ]; then
+  echo "No line of the API changed."
+elif [ -z "$untested" ]; then
+  echo "Tests reach every changed line of the API, not counting the files \`api/coverage.runsettings\` leaves out."
 else
   echo "Changed lines of the API that no test reached:"
   echo
