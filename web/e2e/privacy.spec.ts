@@ -1,10 +1,10 @@
 // Runs in the real project only (playwright.config.ts), which takes no snapshots: those come
-// from the fixed data (screens.spec.ts, #234). `test` is e2e/support/chromatic.ts's all the same.
+// from the fixed data (screens.spec.ts). `test` is e2e/support/chromatic.ts's all the same.
 import { expect, test } from "./support/chromatic";
 import { logIn, personaEmail } from "./support/auth";
 import { expectNoSeriousA11yViolations } from "./support/axe";
 
-// The privacy notice (#51): public, linked from the login page and the app shell.
+// The privacy notice: public, linked from the login page and the app shell.
 
 test("the privacy notice opens from the login page without signing in", async ({ page }) => {
   await page.goto("/login");
