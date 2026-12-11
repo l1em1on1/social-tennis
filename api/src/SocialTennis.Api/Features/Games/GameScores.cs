@@ -17,26 +17,18 @@ namespace SocialTennis.Api.Features.Games;
 /// </summary>
 public static class GameScores
 {
-    /// <summary>The advisory-lock class of a League's results (1160001–1160004 are taken: docs/architecture.md).</summary>
-    private const int ResultsLockClass = 1_160_005;
-
     /// <summary>
     /// Begins a transaction holding the League's results lock (#10): every
     /// write to a Game's Score or played state takes it, and so will closing
     /// the Stage, so a close sees every result it counts and none lands after.
     /// Read the Game's state after taking it. The lock goes with the transaction.
     /// </summary>
-    public static async Task<IDbContextTransaction> LockResultsAsync(TennisDbContext db, Guid leagueId, CancellationToken cancellationToken)
-    {
-        var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
-        await TakeResultsLockAsync(db, leagueId, cancellationToken);
-        return transaction;
-    }
+    public static Task<IDbContextTransaction> LockResultsAsync(TennisDbContext db, Guid leagueId, CancellationToken cancellationToken) =>
+        AdvisoryLocks.BeginAsync(db, AdvisoryLock.LeagueResults, leagueId, cancellationToken);
 
     /// <summary>Takes the League's results lock in the transaction already open, as closing a Stage does beside the League's entry lock.</summary>
-    public static async Task TakeResultsLockAsync(TennisDbContext db, Guid leagueId, CancellationToken cancellationToken) =>
-        await db.Database.ExecuteSqlAsync(
-            $"SELECT pg_advisory_xact_lock({ResultsLockClass}, hashtext({leagueId.ToString()}))", cancellationToken);
+    public static Task TakeResultsLockAsync(TennisDbContext db, Guid leagueId, CancellationToken cancellationToken) =>
+        AdvisoryLocks.TakeAsync(db, AdvisoryLock.LeagueResults, leagueId, cancellationToken);
 
     /// <summary>The League of a Game, to lock its results before reading it; none for no such Game.</summary>
     public static Task<Guid?> LeagueOfAsync(TennisDbContext db, Guid gameId, CancellationToken cancellationToken) =>

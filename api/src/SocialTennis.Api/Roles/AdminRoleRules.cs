@@ -10,8 +10,6 @@ namespace SocialTennis.Api.Roles;
 /// </summary>
 public static class AdminRoleRules
 {
-    private const int LockClass = 1_160_003;
-
     public enum Refusal
     {
         /// <summary>The role can be removed.</summary>
@@ -44,17 +42,10 @@ public static class AdminRoleRules
     /// Admins demoting each other at the same moment can't both pass the
     /// last-Admin check.
     /// </summary>
-    public static async Task<IDbContextTransaction> LockRolesAsync(TennisDbContext db, CancellationToken cancellationToken)
-    {
-        var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
-        await TakeRolesLockAsync(db, cancellationToken);
-        return transaction;
-    }
+    public static Task<IDbContextTransaction> LockRolesAsync(TennisDbContext db, CancellationToken cancellationToken) =>
+        AdvisoryLocks.BeginAsync(db, AdvisoryLock.AdminRole, cancellationToken);
 
     /// <summary>Takes the roles lock in the transaction already open, as deleting a User does first (#116).</summary>
-    public static async Task TakeRolesLockAsync(TennisDbContext db, CancellationToken cancellationToken) =>
-        // Two-key form, its own class: apart from the per-email admission locks
-        // (1160001, Membership/ClubAdmission.cs), the per-League entry locks
-        // (1160002, Features/Leagues/LeagueEntry.cs) and the startup migration lock.
-        await db.Database.ExecuteSqlAsync($"SELECT pg_advisory_xact_lock({LockClass}, 0)", cancellationToken);
+    public static Task TakeRolesLockAsync(TennisDbContext db, CancellationToken cancellationToken) =>
+        AdvisoryLocks.TakeAsync(db, AdvisoryLock.AdminRole, cancellationToken);
 }

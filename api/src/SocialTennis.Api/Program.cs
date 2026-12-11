@@ -150,13 +150,7 @@ if (!EF.IsDesignTime)
 
     await using var lockConnection = new NpgsqlConnection(lockConnectionString);
     await lockConnection.OpenAsync();
-    await using (var acquire = new NpgsqlCommand("SELECT pg_advisory_lock(727274201)", lockConnection))
-    {
-        // Waiting for another host's first-run migrate can exceed the default
-        // 30s command timeout — the wait itself must never time out.
-        acquire.CommandTimeout = 0;
-        await acquire.ExecuteNonQueryAsync();
-    }
+    await AdvisoryLocks.TakeForMigrationsAsync(lockConnection);
 
     await db.Database.MigrateAsync();
 }

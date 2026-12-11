@@ -1,4 +1,3 @@
-using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 using SocialTennis.Api.Data;
 
@@ -14,20 +13,12 @@ namespace SocialTennis.Api.Features.Auth;
 /// </summary>
 internal static class AddressLock
 {
-    /// <summary>Advisory-lock class for sign-in links, so its keys can't meet another lock's.</summary>
-    private const int LockClass = 1_160_004;
-
     /// <summary>Opens a transaction holding the lock for this address, released at commit or rollback.</summary>
-    public static async Task<IDbContextTransaction> BeginAsync(
-        TennisDbContext db, string normalizedEmail, CancellationToken cancellationToken)
-    {
-        var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
-        await TakeAsync(db, normalizedEmail, cancellationToken);
-        return transaction;
-    }
+    public static Task<IDbContextTransaction> BeginAsync(
+        TennisDbContext db, string normalizedEmail, CancellationToken cancellationToken) =>
+        AdvisoryLocks.BeginAsync(db, AdvisoryLock.SignInLinks, normalizedEmail, cancellationToken);
 
     /// <summary>Takes this address's lock in the transaction already open, as deleting a User does (#116).</summary>
-    public static async Task TakeAsync(TennisDbContext db, string normalizedEmail, CancellationToken cancellationToken) =>
-        await db.Database.ExecuteSqlAsync(
-            $"SELECT pg_advisory_xact_lock({LockClass}, hashtext({normalizedEmail}))", cancellationToken);
+    public static Task TakeAsync(TennisDbContext db, string normalizedEmail, CancellationToken cancellationToken) =>
+        AdvisoryLocks.TakeAsync(db, AdvisoryLock.SignInLinks, normalizedEmail, cancellationToken);
 }

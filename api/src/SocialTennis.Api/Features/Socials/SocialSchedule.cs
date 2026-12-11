@@ -12,20 +12,13 @@ namespace SocialTennis.Api.Features.Socials;
 /// <summary>A Social with its weeks, as one request reads or changes them (#15), and its Club's courts by id (#352).</summary>
 internal sealed record SocialSchedule(Social Social, SocialWeeks Weeks, IReadOnlyDictionary<Guid, Court> Courts)
 {
-    /// <summary>Advisory-lock class for a Social's changes, apart from 1160001 to 1160006.</summary>
-    private const int LockClass = 1_160_007;
-
     /// <summary>
     /// Opens a transaction holding an advisory lock on this Social, released at commit or rollback. Every change to a
     /// Social or its weeks takes it first: a week's row is made when it's needed, so two changes to one week at once
     /// would both make it, and a change to the Social must see the weeks it keeps as they are.
     /// </summary>
-    public static async Task<IDbContextTransaction> LockAsync(TennisDbContext db, Guid socialId, CancellationToken cancellationToken)
-    {
-        var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
-        await TakeLockAsync(db, socialId, cancellationToken);
-        return transaction;
-    }
+    public static Task<IDbContextTransaction> LockAsync(TennisDbContext db, Guid socialId, CancellationToken cancellationToken) =>
+        AdvisoryLocks.BeginAsync(db, AdvisoryLock.Social, socialId, cancellationToken);
 
     /// <summary>
     /// The same, for a change that puts a Player on a week's list: their holder's admission lock first, then the
@@ -50,9 +43,8 @@ internal sealed record SocialSchedule(Social Social, SocialWeeks Weeks, IReadOnl
     }
 
     /// <summary>The same lock, in a transaction already open: for account deletion, which takes several.</summary>
-    public static async Task TakeLockAsync(TennisDbContext db, Guid socialId, CancellationToken cancellationToken) =>
-        await db.Database.ExecuteSqlAsync(
-            $"SELECT pg_advisory_xact_lock({LockClass}, hashtext({socialId.ToString()}))", cancellationToken);
+    public static Task TakeLockAsync(TennisDbContext db, Guid socialId, CancellationToken cancellationToken) =>
+        AdvisoryLocks.TakeAsync(db, AdvisoryLock.Social, socialId, cancellationToken);
 
     /// <summary>The Social and every week of it with a row, tracked to change them; none if it isn't there.</summary>
     public static Task<SocialSchedule?> LoadAsync(TennisDbContext db, Guid socialId, CancellationToken cancellationToken) =>

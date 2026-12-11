@@ -12,9 +12,6 @@ namespace SocialTennis.Api.Features.Leagues;
 /// </summary>
 internal static class LeagueEntry
 {
-    /// <summary>Advisory-lock class for League entry, apart from ClubAdmission's.</summary>
-    private const int LockClass = 1_160_002;
-
     /// <summary>
     /// Opens a transaction holding an advisory lock on this League, released at
     /// commit or rollback. Every write to a League's requests and participants
@@ -22,18 +19,13 @@ internal static class LeagueEntry
     /// can't both insert the participant, and a second press can't race the
     /// first into a duplicate-key error.
     /// </summary>
-    public static async Task<IDbContextTransaction> LockLeagueAsync(
-        TennisDbContext db, Guid leagueId, CancellationToken cancellationToken)
-    {
-        var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
-        await TakeLeagueLockAsync(db, leagueId, cancellationToken);
-        return transaction;
-    }
+    public static Task<IDbContextTransaction> LockLeagueAsync(
+        TennisDbContext db, Guid leagueId, CancellationToken cancellationToken) =>
+        AdvisoryLocks.BeginAsync(db, AdvisoryLock.LeagueEntry, leagueId, cancellationToken);
 
     /// <summary>Takes the League's lock in the transaction already open, as deleting a User does with several (#116).</summary>
-    public static async Task TakeLeagueLockAsync(TennisDbContext db, Guid leagueId, CancellationToken cancellationToken) =>
-        await db.Database.ExecuteSqlAsync(
-            $"SELECT pg_advisory_xact_lock({LockClass}, hashtext({leagueId.ToString()}))", cancellationToken);
+    public static Task TakeLeagueLockAsync(TennisDbContext db, Guid leagueId, CancellationToken cancellationToken) =>
+        AdvisoryLocks.TakeAsync(db, AdvisoryLock.LeagueEntry, leagueId, cancellationToken);
 
     /// <summary>Only a member of the League's Club can be in it: a pending membership doesn't count.</summary>
     public static Task<bool> IsClubMemberAsync(
