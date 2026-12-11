@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using SocialTennis.Api.Json;
 
 namespace SocialTennis.Api.Domain;
 

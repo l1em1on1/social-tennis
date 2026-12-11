@@ -399,7 +399,7 @@ Statuses that come from middleware rather than a handler are put into the docume
 │   │   │   ├── Games/          a League Game, entering its Score (#38), arranging it (#9) and its Substitutes (#11)
 │   │   │   └── Notifications/  the signed-in User's own notification switch (#22)
 │   │   │       └── Contracts/  one file per request/response record (each feature has one)
-│   │   ├── Contracts/          cross-feature contracts — PageInfo (ADR-0012), SetScore (a Score's Set on the Match screen and the ladder)
+│   │   ├── Contracts/          cross-feature contracts — PageInfo (ADR-0012), SetScore (a Score's Set on the Match screen and the ladder), Refusals (ADR-0017)
 │   │   ├── Validation/         FluentValidation filter + ValidatesBody<,>() (ADR-0011); a list's page and search checks
 │   │   ├── Authentication/     session Bearer scheme, magic-link sender, options, token hashing, email rules, User rows, client address, request ceiling
 │   │   ├── Membership/         ClubAdmission: who is in a Club without asking, and its per-email lock
@@ -408,7 +408,8 @@ Statuses that come from middleware rather than a handler are put into the docume
 │   │   ├── Email/              IEmailSender seam (attachments too), the one EmailTemplate, its providers (log, Azure Communication Services), options
 │   │   ├── Notifications/      INotifier for features, the queue and its background service, the dispatcher, a composer per kind, channels (email), GameDateAgreed with its composer and calendar file (ADR-0040)
 │   │   ├── Access/             ManagerAccess, the rule for what a manager may do, and the policies that ask it; a refusal as 403 or 404 (#110); who runs a League (#220)
-│   │   ├── OpenApi/            document transformers (401 on non-anonymous operations, 403 and 404 on those with a policy; a route's problem types)
+│   │   ├── OpenApi/            document transformers (401 on non-anonymous operations, 403 and 404 on those with a policy); ProducesRefusal, for a route's 409
+│   │   ├── Json/               KebabCaseEnumConverter
 │   │   └── Migrations/         EF Core migrations: one InitialCreate (ADR-0041), then one per model change
 │   └── tests/
 │       ├── SocialTennis.Api.IntegrationTests/   HTTP + real Postgres

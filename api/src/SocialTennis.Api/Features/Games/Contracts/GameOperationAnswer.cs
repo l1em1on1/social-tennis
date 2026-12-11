@@ -1,5 +1,6 @@
 using System.Text.Json.Serialization;
 using SocialTennis.Api.Domain;
+using SocialTennis.Api.Json;
 
 namespace SocialTennis.Api.Features.Games.Contracts;
 

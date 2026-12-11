@@ -12,12 +12,12 @@ api/src/SocialTennis.Api/
 │   └── Contracts/
 │       └── <RecordName>.cs     one file per request/response record
 ├── Contracts/                  shared across features: PageInfo, SetScore, Refusals
-├── Validation/  OpenApi/  Authentication/  Membership/  Roles/  Accounts/
+├── Validation/  OpenApi/  Json/  Authentication/  Membership/  Roles/  Accounts/
 ├── Data/  Domain/  Migrations/
 ```
 
 - `Features/<Feature>/` is the vertical slice: its top level is exactly the HTTP surface. Cross-cutting code (an auth scheme, options, a helper) gets its own top-level folder.
-- The top-level `Contracts/` takes only records identical across features by construction, like `PageInfo` (ADR-0012).
+- The top-level `Contracts/` takes only records identical across features by construction, like `PageInfo` (ADR-0012), and `Refusals`, which answers with one (`RefusalProblem`).
 - Namespaces follow folders: `Features/Auth/Contracts/` is `SocialTennis.Api.Features.Auth.Contracts`.
 
 ## Adding an endpoint
@@ -41,6 +41,8 @@ A new feature adds `<Feature>Endpoints.cs` with its `MapGroup` prefix and one li
 ## Return types
 
 Return `TypedResults` unions, e.g. `Task<Results<Ok<RedeemMagicLinkResponse>, UnauthorizedHttpResult>>`. The union is what puts each status and schema into the OpenAPI document and the client; `IResult` leaves the client blind.
+
+**A rule that refuses the request** answers through `Refusals`, with a `RefusalCode` (ADR-0017): `return Refusals.Conflict(RefusalCode.StageClosed, "…")`. A new reason is a new value of `RefusalCode`. The route declares its 409 with `.ProducesRefusal()`, never `.ProducesProblem(409)`.
 
 ## Validation
 
