@@ -65,7 +65,7 @@ public partial class ScoreTests
             (await client.GetAsync(path)).EnsureSuccessStatusCode();
 
             var sent = counter.Commands - before;
-            Assert.True(sent <= cap, $"GET {path} sent {sent} database commands, more than its cap of {cap}.");
+            Assert.True(sent > 0 && sent <= cap, $"GET {path} sent {sent} database commands, not from 1 to its cap of {cap}.");
         }
     }
 
