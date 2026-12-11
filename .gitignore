@@ -1,6 +1,7 @@
 # .NET
 bin/
 obj/
+TestResults/
 *.user
 
 # Node / Next.js — web/.gitignore (from create-next-app) covers web/ in detail;

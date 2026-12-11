@@ -30,6 +30,8 @@ export default defineConfig<ChromaticConfig>({
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
+  // The retry tells a flaky test from a broken one. Either fails the run.
+  failOnFlakyTests: !!process.env.CI,
   reporter: [["list"], ["html", { open: "never", outputFolder: "playwright-report" }]],
   use: {
     viewport: { width: 360, height: 780 },
