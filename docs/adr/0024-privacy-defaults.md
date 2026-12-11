@@ -51,4 +51,4 @@ Users who signed in before the last sign-in was recorded (part 1) have none on r
 
 **Amended (2026-12-11) — a cookie for the Club opened last (#336).** Manage shows one Club per page and opens at the one opened last, which the owner chose to keep in a cookie (2026-12-05). Only someone who runs more than one Club gets it. It holds the Club's id for 30 days, is sent to Manage alone, and goes at sign-out. The notice lists it.
 
-**Amended (2026-12-11) — the notice names Cloudflare (#377, ADR-0020).** Email sent to the privacy address now reaches its inbox through Cloudflare Email Routing. The owner chose to say so in the notice, beside Azure and Neon.
+**Amended (2026-12-11) — the notice names Cloudflare (#377, ADR-0020).** Email sent to the privacy address now reaches its inbox through Cloudflare Email Routing. The owner chose to say so in the notice, beside Azure and Neon. It says so only when an address is configured.

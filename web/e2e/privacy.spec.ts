@@ -17,6 +17,7 @@ test("the privacy notice opens from the login page without signing in", async ({
   const contact = page.getByRole("link", { name: "privacy@example.com" });
   await expect(contact).toHaveCount(2);
   await expect(contact.first()).toHaveAttribute("href", "mailto:privacy@example.com");
+  await expect(page.getByText("If you email us about your data, it reaches us through Cloudflare.")).toBeVisible();
   await expectNoSeriousA11yViolations(page);
 });
 
