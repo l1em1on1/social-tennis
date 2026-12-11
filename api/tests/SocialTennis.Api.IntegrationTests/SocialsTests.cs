@@ -15,8 +15,13 @@ namespace SocialTennis.Api.IntegrationTests;
 /// members. This file is who does what, and a Social's settings; <c>SocialsTests.Weeks.cs</c> is its weeks. Who may
 /// call which route is <see cref="ManagerAccessTests"/>'; this is what each gets.
 /// </summary>
-public partial class SocialsTests(ClockedTestFactory factory) : IClassFixture<ClockedTestFactory>
+public partial class SocialsTests(SocialsTests.Factory factory) : IClassFixture<SocialsTests.Factory>
 {
+    public sealed class Factory : ClockedTestFactory
+    {
+        protected override string? OwnDatabase => "tennis_test_socials";
+    }
+
     /// <summary>Each test starts at 00:30 on 11 July in London, on summer time.</summary>
     private readonly DateTimeOffset start = factory.Clock.Now = ClockedTestFactory.Start;
 
