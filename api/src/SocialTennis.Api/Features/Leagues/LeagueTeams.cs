@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using SocialTennis.Api.Contracts;
 using SocialTennis.Api.Data;
 using SocialTennis.Api.Domain;
 
@@ -96,9 +97,8 @@ internal static class LeagueTeams
             .ToListAsync(cancellationToken);
         if (already.Any(p => p.TeamId is not null))
         {
-            return TypedResults.Problem(
-                statusCode: StatusCodes.Status409Conflict,
-                type: "already-in-a-team",
+            return Refusals.Conflict(
+                RefusalCode.AlreadyInATeam,
                 title: "One of the pair already has a partner in this League.",
                 detail: "Unpair them first. Or the Player who asked can take the request back and ask with someone else; rejecting it stops them asking again, though a Manager can still add them.");
         }
@@ -127,9 +127,8 @@ internal static class LeagueTeams
 
     /// <summary>The 409 for pairing, unpairing or naming a partner in a League that isn't doubles.</summary>
     public static Microsoft.AspNetCore.Http.HttpResults.ProblemHttpResult NotDoubles() =>
-        TypedResults.Problem(
-            statusCode: StatusCodes.Status409Conflict,
-            type: "not-a-doubles-league",
+        Refusals.Conflict(
+            RefusalCode.NotADoublesLeague,
             title: "Only a doubles League's Players have partners.",
             detail: "In a singles League each Player is a Team of one. In Foursomes partners change every Game, so nobody is paired.");
 }

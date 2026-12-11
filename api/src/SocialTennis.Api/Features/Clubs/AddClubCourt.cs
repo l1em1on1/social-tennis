@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
+using SocialTennis.Api.Contracts;
 using SocialTennis.Api.Data;
 using SocialTennis.Api.Domain;
 using SocialTennis.Api.Features.Clubs.Contracts;
@@ -46,8 +47,7 @@ public static class AddClubCourt
 
     /// <summary>Another court of the Club has the number.</summary>
     internal static ProblemHttpResult NumberTaken(int number) =>
-        TypedResults.Problem(
-            statusCode: StatusCodes.Status409Conflict,
-            type: "court-number-taken",
+        Refusals.Conflict(
+            RefusalCode.CourtNumberTaken,
             title: $"This club has a court {number} already. Give this one another number.");
 }

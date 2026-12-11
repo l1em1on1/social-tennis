@@ -2,6 +2,7 @@ using System.Security.Claims;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
 using SocialTennis.Api.Authentication;
+using SocialTennis.Api.Contracts;
 using SocialTennis.Api.Data;
 using SocialTennis.Api.Domain;
 using SocialTennis.Api.Features.Games;
@@ -71,9 +72,8 @@ public static class MarkTie
         var division = divisions.SingleOrDefault(d => d.Number == request.Division);
         if (division is null || !division.Competitors.Any(c => c.Players.Any(p => p.PlayerId == request.PlayerId)))
         {
-            return TypedResults.Problem(
-                statusCode: StatusCodes.Status403Forbidden,
-                type: "not-in-division",
+            return Refusals.Forbidden(
+                RefusalCode.NotInDivision,
                 title: "Only the Division's own Players say who goes.",
                 detail: "The Manager orders a tie when closing the Stage.");
         }
@@ -112,9 +112,8 @@ public static class MarkTie
     }
 
     private static ProblemHttpResult NoTie() =>
-        TypedResults.Problem(
-            statusCode: StatusCodes.Status409Conflict,
-            type: "no-tie-to-mark",
+        Refusals.Conflict(
+            RefusalCode.NoTieToMark,
             title: "Nobody is level there for the Players to settle.",
             detail: "A tie is the Players' to mark once every Game in the Division has a score and none was not played. The ladder shows what's open.");
 }

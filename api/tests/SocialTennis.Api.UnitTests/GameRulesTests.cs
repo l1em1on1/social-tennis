@@ -67,7 +67,7 @@ public class GameRulesTests
         GameVerdict.Permitted => "ok",
         GameVerdict.AlreadySo => "no-op",
         GameVerdict.NotYours => "not yours",
-        _ => answer.Refusal!,
+        _ => answer.Refusal!.Value.OnTheWire(),
     };
 
     [Theory]

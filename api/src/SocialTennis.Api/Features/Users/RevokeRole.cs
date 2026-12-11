@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using SocialTennis.Api.Authentication;
+using SocialTennis.Api.Contracts;
 using SocialTennis.Api.Data;
 using SocialTennis.Api.Domain;
 using SocialTennis.Api.Roles;
@@ -44,16 +45,18 @@ public static class RevokeRole
             var refusal = AdminRoleRules.CanRemoveAdmin(
                 auth.IsAdminEmail(user.Email), auth.HasAdminEmails, otherGrantedAdmins);
 
-            // The last-Admin rule only protects someone who is one.
-            if (refusal == AdminRoleRules.Refusal.AdminBySetting
-                || (refusal == AdminRoleRules.Refusal.LastAdmin && user.Roles.HasFlag(UserRoles.Admin)))
+            (RefusalCode Code, string Detail)? reason = refusal switch
             {
-                return TypedResults.Problem(
-                    statusCode: StatusCodes.Status409Conflict,
-                    title: "The Admin role can't be removed from this User.",
-                    detail: refusal == AdminRoleRules.Refusal.AdminBySetting
-                        ? "Their email is an Admin in the app's configuration. Change it where the app is deployed."
-                        : "They are the only Admin. Make someone else an Admin first.");
+                AdminRoleRules.Refusal.AdminBySetting =>
+                    (RefusalCode.AdminBySetting, "Their email is an Admin in the app's configuration. Change it where the app is deployed."),
+                // Only protects someone who is one.
+                AdminRoleRules.Refusal.LastAdmin when user.Roles.HasFlag(UserRoles.Admin) =>
+                    (RefusalCode.LastAdmin, "They are the only Admin. Make someone else an Admin first."),
+                _ => null,
+            };
+            if (reason is var (code, detail))
+            {
+                return Refusals.Conflict(code, "The Admin role can't be removed from this User.", detail);
             }
         }
 

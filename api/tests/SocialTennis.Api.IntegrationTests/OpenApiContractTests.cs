@@ -139,6 +139,27 @@ public class OpenApiContractTests(WebApplicationFactory<Program> factory)
         Assert.True(undeclared.Count == 0, $"These don't declare their 401: {string.Join(", ", undeclared)}");
     }
 
+    /// <summary>ADR-0017: a 409 says which rule refused, by a code the contract carries.</summary>
+    [Fact]
+    public async Task Every_409_is_a_refusal_with_a_code()
+    {
+        using var document = await GetDocumentAsync();
+
+        var conflicts = document.RootElement.GetProperty("paths").EnumerateObject()
+            .SelectMany(path => path.Value.EnumerateObject()
+                .Where(operation => HttpVerbs.Contains(operation.Name) && operation.Value.GetProperty("responses").TryGetProperty("409", out _))
+                .Select(operation => (
+                    Name: $"{operation.Name.ToUpperInvariant()} {path.Name}",
+                    Schema: operation.Value.GetProperty("responses").GetProperty("409").GetProperty("content")
+                        .GetProperty("application/problem+json").GetProperty("schema").GetRawText())))
+            .ToList();
+
+        Assert.NotEmpty(conflicts);
+        Assert.All(conflicts, conflict => Assert.True(
+            conflict.Schema.Contains("#/components/schemas/RefusalProblem"),
+            $"{conflict.Name} declares a 409 that isn't a refusal: use ProducesRefusal."));
+    }
+
     // OpenAPI 3.1 permits "type" to be either a string or an array of strings,
     // and .NET emits both forms — an int32 comes through as ["integer","string"].
     private static bool IsArray(JsonElement schema) =>

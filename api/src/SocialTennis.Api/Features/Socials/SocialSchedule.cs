@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
+using SocialTennis.Api.Contracts;
 using SocialTennis.Api.Data;
 using SocialTennis.Api.Domain;
 using SocialTennis.Api.Features.Socials.Contracts;
@@ -135,21 +136,18 @@ internal sealed record SocialSchedule(Social Social, SocialWeeks Weeks, IReadOnl
     public void KeepOpen(TennisDbContext db, DateTimeOffset now) => db.SocialSessions.AddRange(Weeks.KeepOpen(now));
 
     public static ProblemHttpResult Ended() =>
-        TypedResults.Problem(
-            statusCode: StatusCodes.Status409Conflict,
-            type: "social-ended",
+        Refusals.Conflict(
+            RefusalCode.SocialEnded,
             title: "This social has ended, so it can't change now.");
 
     public static ProblemHttpResult Started() =>
-        TypedResults.Problem(
-            statusCode: StatusCodes.Status409Conflict,
-            type: "session-started",
+        Refusals.Conflict(
+            RefusalCode.SessionStarted,
             title: "This week's social has started, so it can't change now.");
 
     public static ProblemHttpResult Cancelled() =>
-        TypedResults.Problem(
-            statusCode: StatusCodes.Status409Conflict,
-            type: "session-cancelled",
+        Refusals.Conflict(
+            RefusalCode.SessionCancelled,
             title: "This week is cancelled. Bring it back first, then open it.");
 
     /// <summary>
@@ -174,21 +172,18 @@ internal sealed record SocialSchedule(Social Social, SocialWeeks Weeks, IReadOnl
         SocialSessionStatus.Open or SocialSessionStatus.Started => null,
         SocialSessionStatus.Upcoming => NotOpen(),
         SocialSessionStatus.Cancelled => Off(),
-        _ => TypedResults.Problem(
-            statusCode: StatusCodes.Status409Conflict,
-            type: "session-ended",
+        _ => Refusals.Conflict(
+            RefusalCode.SessionEnded,
             title: "This week's been played, so its list stays as it was."),
     };
 
     private static ProblemHttpResult NotOpen() =>
-        TypedResults.Problem(
-            statusCode: StatusCodes.Status409Conflict,
-            type: "session-not-open",
+        Refusals.Conflict(
+            RefusalCode.SessionNotOpen,
             title: "This week isn't open for replies yet.");
 
     private static ProblemHttpResult Off() =>
-        TypedResults.Problem(
-            statusCode: StatusCodes.Status409Conflict,
-            type: "session-off",
+        Refusals.Conflict(
+            RefusalCode.SessionOff,
             title: "This week's social is off, so its list can't change.");
 }

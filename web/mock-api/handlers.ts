@@ -1021,7 +1021,7 @@ export const handlers = [
         problemJson,
       );
     }
-    const refused = (type: string, title: string) => response(409).json({ type, title, status: 409 }, problemJson);
+    const refused = (type: Schemas["RefusalCode"], title: string) => response(409).json({ type, title, status: 409 }, problemJson);
     if (game.score) return refused("already-scored", "This game has a score, so who played it is settled.");
     if (STAGE_CLOSED[league.id]) return refused("stage-closed", "This game's Stage has closed, so it isn't played any more.");
     if (game.notPlayed) return refused("not-played", "A manager marked this game as not played.");

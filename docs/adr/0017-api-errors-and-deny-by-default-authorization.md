@@ -58,3 +58,8 @@ Integration tests sign in before calling anything but the anonymous routes. Rule
 
 - **A 409's `type` is also a value in a 200 body**, so the web can show why before anyone tries, with the words it shows for the 409. It is as stable there as in the problem.
 - **Each of the seven routes names its 409 types** with `.ProducesProblemTypes`, not only the route with a type of its own: the rule's order, then `score-changed` where a version is checked.
+
+**Amended (2026-12-11): the codes are in the contract (#372).** A `type` was a string at each place that sent it, so the web couldn't know one had been renamed. Each is now a value of `Domain/RefusalCode`, sent through `Contracts/Refusals`, and every 409 in the contract is a `RefusalProblem`, whose `type` is that enum.
+
+- **One list for the whole API,** not one for each route: the web's words tables are shared between routes, so a list for each would check little more. `.ProducesRefusal(…)` still names a route's own codes in its description. It replaces `.ProducesProblemTypes`.
+- **Removing an Admin's role says why too:** `admin-by-setting` or `last-admin`, as deleting them does. It was the one 409 with no `type`.

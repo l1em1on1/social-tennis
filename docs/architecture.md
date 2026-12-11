@@ -345,7 +345,7 @@ Regenerating with no API change produces no diff — verified property, and the 
 
 Statuses that come from middleware rather than a handler are put into the document by `OpenApi/AuthorizationResponseTransformer`: every operation without `AllowAnonymous()` metadata gets a 401 with a ProblemDetails body, every one whose route names a policy a 403, and every one whose manager policy can hide what it names a 404, read from the same metadata the authorization middleware uses, so the client's types can't disagree with the behaviour.
 
-A ProblemDetails response says its status, not which `type`s its body may carry. A route declares them with `.ProducesProblemTypes(status, types…)` (`OpenApi/ProblemTypesExtensions`), which declares the response as `ProducesProblem` does and lists the types in its description, so they reach the client as its doc comment (`Conflict: not-played, already-scored, stage-closed`). The seven writes to a League Game's result or arrangement declare their 409s this way (#289, ADR-0017), and the Match read's `operations` carry the same types as values: a string enum whose members' wire names are the types (`JsonStringEnumMemberName`), so the client has them as a union.
+**A refusal's code is in the contract** (ADR-0017). Each is a value of one enum, `Domain/RefusalCode`, kebab-case on the wire, and a handler refuses with one through `Contracts/Refusals`. A route declares its 409 with `.ProducesRefusal()` (`OpenApi/ProducesRefusalExtensions`): its body is a `RefusalProblem`, whose `type` is the enum, so the client has every code as one union. The web's words tables are checked against it (ADR-0042). Given codes, `.ProducesRefusal(…)` also lists them in the response's description, which reaches the client as its doc comment (`Conflict: not-played, already-scored, stage-closed`). The seven writes to a League Game's result or arrangement do, and the Match read's `operations` carry the same codes as values.
 
 ## Repository layout
 
@@ -399,7 +399,7 @@ A ProblemDetails response says its status, not which `type`s its body may carry.
 │   │   │   ├── Games/          a League Game, entering its Score (#38), arranging it (#9) and its Substitutes (#11)
 │   │   │   └── Notifications/  the signed-in User's own notification switch (#22)
 │   │   │       └── Contracts/  one file per request/response record (each feature has one)
-│   │   ├── Contracts/          cross-feature contracts — PageInfo (ADR-0012), SetScore (a Score's Set on the Match screen and the ladder)
+│   │   ├── Contracts/          cross-feature contracts — PageInfo (ADR-0012), SetScore (a Score's Set on the Match screen and the ladder), Refusals (ADR-0017)
 │   │   ├── Validation/         FluentValidation filter + ValidatesBody<,>() (ADR-0011); a list's page and search checks
 │   │   ├── Authentication/     session Bearer scheme, magic-link sender, options, token hashing, email rules, User rows, client address, request ceiling
 │   │   ├── Membership/         ClubAdmission: who is in a Club without asking, and its per-email lock
@@ -408,7 +408,8 @@ A ProblemDetails response says its status, not which `type`s its body may carry.
 │   │   ├── Email/              IEmailSender seam (attachments too), the one EmailTemplate, its providers (log, Azure Communication Services), options
 │   │   ├── Notifications/      INotifier for features, the queue and its background service, the dispatcher, a composer per kind, channels (email), GameDateAgreed with its composer and calendar file (ADR-0040)
 │   │   ├── Access/             ManagerAccess, the rule for what a manager may do, and the policies that ask it; a refusal as 403 or 404 (#110); who runs a League (#220)
-│   │   ├── OpenApi/            document transformers (401 on non-anonymous operations, 403 and 404 on those with a policy; a route's problem types)
+│   │   ├── OpenApi/            document transformers (401 on non-anonymous operations, 403 and 404 on those with a policy); ProducesRefusal, for a route's 409
+│   │   ├── Json/               KebabCaseEnumConverter
 │   │   └── Migrations/         EF Core migrations: one InitialCreate (ADR-0041), then one per model change
 │   └── tests/
 │       ├── SocialTennis.Api.IntegrationTests/   HTTP + real Postgres

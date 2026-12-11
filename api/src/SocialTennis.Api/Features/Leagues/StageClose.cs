@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
+using SocialTennis.Api.Contracts;
 using SocialTennis.Api.Data;
 using SocialTennis.Api.Domain;
 using SocialTennis.Api.Features.Games;
@@ -41,30 +42,26 @@ public static class StageClose
     }
 
     public static ProblemHttpResult AlreadyClosed() =>
-        TypedResults.Problem(
-            statusCode: StatusCodes.Status409Conflict,
-            type: "stage-closed",
+        Refusals.Conflict(
+            RefusalCode.StageClosed,
             title: "This League's last Stage has closed: the League has ended.");
 
     /// <summary>ADR-0017's own example: a Stage can't close while anything waits on the Manager.</summary>
     public static ProblemHttpResult QueueNotEmpty() =>
-        TypedResults.Problem(
-            statusCode: StatusCodes.Status409Conflict,
-            type: "stage-queue-not-empty",
+        Refusals.Conflict(
+            RefusalCode.StageQueueNotEmpty,
             title: "Games with no score are holding the Stage up.",
             detail: "Record each one's score, or mark it not played, then close the Stage.");
 
     public static ProblemHttpResult StandingsChanged() =>
-        TypedResults.Problem(
-            statusCode: StatusCodes.Status409Conflict,
-            type: "standings-changed",
+        Refusals.Conflict(
+            RefusalCode.StandingsChanged,
             title: "The Standings have changed since the close screen loaded.",
             detail: "A score was entered or changed in the meantime. Look at the close again.");
 
     public static ProblemHttpResult LeagueChanged() =>
-        TypedResults.Problem(
-            statusCode: StatusCodes.Status409Conflict,
-            type: "league-changed",
+        Refusals.Conflict(
+            RefusalCode.LeagueChanged,
             title: "The Teams waiting for a place have changed since the close screen loaded.",
             detail: "Look at the close again.");
 

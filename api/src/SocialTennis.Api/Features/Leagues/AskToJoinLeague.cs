@@ -2,6 +2,7 @@ using System.Security.Claims;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
 using SocialTennis.Api.Authentication;
+using SocialTennis.Api.Contracts;
 using SocialTennis.Api.Data;
 using SocialTennis.Api.Domain;
 using SocialTennis.Api.Features.Leagues.Contracts;
@@ -67,26 +68,23 @@ public static class AskToJoinLeague
 
         if (await LeagueEntry.IsParticipantAsync(db, leagueId, playerId, cancellationToken))
         {
-            return TypedResults.Problem(
-                statusCode: StatusCodes.Status409Conflict,
-                type: "already-in-league",
+            return Refusals.Conflict(
+                RefusalCode.AlreadyInLeague,
                 title: "This Player is already in the League.");
         }
 
         if (await db.LeagueJoinRequests.AnyAsync(r => r.LeagueId == leagueId && r.PlayerId == playerId, cancellationToken))
         {
-            return TypedResults.Problem(
-                statusCode: StatusCodes.Status409Conflict,
-                type: "already-asked",
+            return Refusals.Conflict(
+                RefusalCode.AlreadyAsked,
                 title: "This Player has already asked to join the League.",
                 detail: "A Player asks once. A Manager can still add them directly.");
         }
 
         if (await LeagueEntry.IsInWaitingRequestAsync(db, leagueId, playerId, cancellationToken))
         {
-            return TypedResults.Problem(
-                statusCode: StatusCodes.Status409Conflict,
-                type: "named-as-partner",
+            return Refusals.Conflict(
+                RefusalCode.NamedAsPartner,
                 title: "Another Player has asked to join with this Player.",
                 detail: "Take that request back first to ask yourself.");
         }
@@ -106,17 +104,15 @@ public static class AskToJoinLeague
             if (await db.LeagueParticipants.AnyAsync(
                 p => p.LeagueId == leagueId && p.PlayerId == partnerId && p.TeamId != null, cancellationToken))
             {
-                return TypedResults.Problem(
-                    statusCode: StatusCodes.Status409Conflict,
-                    type: "partner-in-a-team",
+                return Refusals.Conflict(
+                    RefusalCode.PartnerInATeam,
                     title: "That partner already has a partner in this League.");
             }
 
             if (await LeagueEntry.IsInWaitingRequestAsync(db, leagueId, partnerId, cancellationToken))
             {
-                return TypedResults.Problem(
-                    statusCode: StatusCodes.Status409Conflict,
-                    type: "partner-in-a-request",
+                return Refusals.Conflict(
+                    RefusalCode.PartnerInARequest,
                     title: "That partner is already in a request to join this League.",
                     detail: "They asked themselves, or someone else named them. It has to be decided or taken back first.");
             }

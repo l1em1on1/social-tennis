@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
+using SocialTennis.Api.Contracts;
 using SocialTennis.Api.Data;
 using SocialTennis.Api.Domain;
 
@@ -14,8 +15,7 @@ internal static class ClubMembers
             m => m.ClubId == clubId && m.Status == ClubMembershipStatus.Active && m.Player.UserId == userId, cancellationToken);
 
     public static ProblemHttpResult NotInClub() =>
-        TypedResults.Problem(
-            statusCode: StatusCodes.Status409Conflict,
-            type: "no-player-in-club",
+        Refusals.Conflict(
+            RefusalCode.NoPlayerInClub,
             title: "They have no player in this Club, so they can't be given a role in it.");
 }

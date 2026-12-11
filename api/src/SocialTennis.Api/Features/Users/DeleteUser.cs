@@ -4,7 +4,9 @@ using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.Extensions.Options;
 using SocialTennis.Api.Accounts;
 using SocialTennis.Api.Authentication;
+using SocialTennis.Api.Contracts;
 using SocialTennis.Api.Data;
+using SocialTennis.Api.Domain;
 
 namespace SocialTennis.Api.Features.Users;
 
@@ -32,18 +34,15 @@ public static class DeleteUser
         {
             AccountDeletion.Outcome.Deleted => TypedResults.NoContent(),
             AccountDeletion.Outcome.NotFound => TypedResults.NotFound(),
-            AccountDeletion.Outcome.OwnAccount => Refused(
-                "own-account", "You can't delete your own account.", "Another Admin can."),
+            AccountDeletion.Outcome.OwnAccount => Refusals.Conflict(
+                RefusalCode.OwnAccount, "You can't delete your own account.", "Another Admin can."),
             // Only the retention job asks for that check (#117).
             AccountDeletion.Outcome.SignedInSince => throw new UnreachableException(),
-            AccountDeletion.Outcome.AdminBySetting => Refused(
-                "admin-by-setting",
+            AccountDeletion.Outcome.AdminBySetting => Refusals.Conflict(
+                RefusalCode.AdminBySetting,
                 "This User can't be deleted.",
                 "Their email is an Admin in the app's configuration. Change it where the app is deployed."),
-            _ => Refused("last-admin", "This User can't be deleted.", "They are the only Admin. Make someone else an Admin first."),
+            _ => Refusals.Conflict(RefusalCode.LastAdmin, "This User can't be deleted.", "They are the only Admin. Make someone else an Admin first."),
         };
     }
-
-    private static ProblemHttpResult Refused(string type, string title, string detail) =>
-        TypedResults.Problem(statusCode: StatusCodes.Status409Conflict, type: type, title: title, detail: detail);
 }

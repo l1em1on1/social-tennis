@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
+using SocialTennis.Api.Contracts;
 using SocialTennis.Api.Data;
 using SocialTennis.Api.Domain;
 using SocialTennis.Api.Roles;
@@ -37,9 +38,8 @@ public static class AssignSocialManager
 
         if (!roles.Contains(ClubRoleKind.SocialManager))
         {
-            return TypedResults.Problem(
-                statusCode: StatusCodes.Status409Conflict,
-                type: "not-a-social-manager",
+            return Refusals.Conflict(
+                RefusalCode.NotASocialManager,
                 title: "They aren't a social manager here, and only a manager of the club can make them one.");
         }
 

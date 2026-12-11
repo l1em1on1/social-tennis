@@ -287,7 +287,8 @@ public class UsersAndRolesTests(AuthTestFactory factory) : IClassFixture<AuthTes
 
         Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
         var problem = await response.Content.ReadFromJsonAsync<ProblemDetails>();
-        Assert.Contains("configuration", problem!.Detail);
+        Assert.Equal("admin-by-setting", problem!.Type);
+        Assert.Contains("configuration", problem.Detail);
         Assert.Equal(HttpStatusCode.OK, (await admin.GetAsync("/users")).StatusCode);
     }
 

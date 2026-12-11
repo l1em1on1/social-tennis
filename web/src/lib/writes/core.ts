@@ -7,6 +7,32 @@
  * it reads the same from a page, a server action, or a story.
  */
 
+import type { components } from "../api/schema";
+
+/** Why the API refused a write (ADR-0017): the `type` of its answer. */
+export type RefusalCode = components["schemas"]["RefusalCode"];
+
+/** Why the web says a write was refused, where the API's answer has no code of its own, or the form was never sent. */
+type OwnCode =
+  | "admin-kept"
+  | "changed"
+  | "conflict"
+  | "email"
+  | "game"
+  | "games"
+  | "gone"
+  | "guest"
+  | "invalid"
+  | "level"
+  | "name"
+  | "not-member"
+  | "partner-gone"
+  | "pick"
+  | "player"
+  | "time"
+  | "user-kept"
+  | "who";
+
 /** The one query parameter a write lands with: `?notice=<slot>.<code>`. */
 const NOTICE = "notice";
 
@@ -19,6 +45,11 @@ export type Words = { readonly [K in Kind]?: Readonly<Record<string, unknown>> }
 
 type Table<W, K extends Kind> = W extends { readonly [k in K]: infer T } ? T : Record<never, never>;
 type Code<W, K extends Kind> = Extract<keyof Table<W, K>, string>;
+
+/** A slot's refusals are the API's, or the web's own: words for any other code, a misspelt one say, don't compile. */
+type Sendable<W extends Words> = {
+  readonly refused?: { readonly [C in Code<W, "refused">]: C extends RefusalCode | OwnCode ? unknown : never };
+};
 
 /** A notice as a page reads it: its kind, its code, and the words declared for it. */
 export type Notice<W> = {
@@ -80,7 +111,7 @@ export interface Notices<S extends string, W extends Words> {
  * Declares a slot's notices, words included, beside the page or form that shows them, so a code can't be sent that
  * has no words. A slot is lower-case words joined by hyphens: the URL's `.` comes after it.
  */
-export function notices<const S extends string, const W extends Words>(slot: S, words: W): Notices<S, W> {
+export function notices<const S extends string, const W extends Words>(slot: S, words: W & Sendable<W>): Notices<S, W> {
   if (!/^[a-z]+(-[a-z]+)*$/.test(slot)) {
     throw new Error(`A notice slot is lower-case words joined by hyphens, not "${slot}"`);
   }
@@ -135,7 +166,7 @@ export interface Triage<D = unknown> {
   /** Statuses, besides a 404, that mean someone got there first: refresh, then land without the notice, or return. */
   readonly lostRace?: readonly number[];
   /** A 409's types (ADR-0017) that mean it's already as they wanted it, or settled: the same as a lost race. */
-  readonly alreadySo?: readonly string[];
+  readonly alreadySo?: readonly RefusalCode[];
   /** Refusal rules, tried in order; the first that matches lands, without a refresh. */
   readonly refused?: Refusal | readonly Refusal[];
   /**
@@ -222,7 +253,8 @@ export function outcomeOf<D>(reply: Reply, triage: Triage<D>, form: boolean): Ou
     const errors = reply.status === 400 && reply.errors ? reply.errors : triage.inForm?.(reply);
     if (errors) return { kind: "invalid", errors };
   }
-  if (reply.status === 409 && reply.type !== undefined && triage.alreadySo?.includes(reply.type)) return { kind: "lost-race" };
+  if (reply.status === 409 && reply.type !== undefined && triage.alreadySo?.some((code) => code === reply.type))
+    return { kind: "lost-race" };
   for (const rule of [triage.refused ?? []].flat()) {
     if (rule.status !== reply.status) continue;
     const code = reply.type !== undefined && rule.types.includes(reply.type) ? reply.type : rule.fallback;

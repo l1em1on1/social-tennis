@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 using Npgsql;
+using SocialTennis.Api.Contracts;
 using SocialTennis.Api.Data;
 using SocialTennis.Api.Domain;
 using SocialTennis.Api.Features.Games.Contracts;
@@ -142,33 +143,26 @@ public static class GameScores
     /// </summary>
     public static ProblemHttpResult Refused(GameAnswer answer) => answer switch
     {
-        { Verdict: GameVerdict.NotYours } => Problem(
-            StatusCodes.Status403Forbidden, "not-in-game", "Only a Player in this game can enter its score."),
-        { Refusal: GameRefusal.NotPlayed } => Problem(
-            StatusCodes.Status409Conflict, GameRefusal.NotPlayed, "A manager has marked this game as not played, so it takes no score."),
-        { Refusal: GameRefusal.AlreadyScored } => AlreadyScored(),
-        { Refusal: GameRefusal.NotScored } => Problem(
-            StatusCodes.Status409Conflict, GameRefusal.NotScored, "This game has no score to change yet."),
-        { Refusal: GameRefusal.StageClosed } => Problem(
-            StatusCodes.Status409Conflict, GameRefusal.StageClosed, "This game's Stage has closed, so only a Manager can change its score."),
+        { Verdict: GameVerdict.NotYours } => Refusals.Forbidden(
+            RefusalCode.NotInGame, "Only a Player in this game can enter its score."),
+        { Refusal: RefusalCode.NotPlayed } => Refusals.Conflict(
+            RefusalCode.NotPlayed, "A manager has marked this game as not played, so it takes no score."),
+        { Refusal: RefusalCode.AlreadyScored } => AlreadyScored(),
+        { Refusal: RefusalCode.NotScored } => Refusals.Conflict(
+            RefusalCode.NotScored, "This game has no score to change yet."),
+        { Refusal: RefusalCode.StageClosed } => Refusals.Conflict(
+            RefusalCode.StageClosed, "This game's Stage has closed, so only a Manager can change its score."),
         _ => throw new ArgumentException($"Not a refusal to change a Score: {answer}.", nameof(answer)),
     };
 
     public static ProblemHttpResult AlreadyScored() =>
-        Problem(StatusCodes.Status409Conflict, GameRefusal.AlreadyScored, "This game already has a score.");
-
-    /// <summary>The stable <c>type</c> of <see cref="ScoreChanged"/> (ADR-0017, ADR-0018).</summary>
-    public const string ScoreChangedType = "score-changed";
+        Refusals.Conflict(RefusalCode.AlreadyScored, "This game already has a score.");
 
     public static ProblemHttpResult ScoreChanged() =>
-        TypedResults.Problem(
-            statusCode: StatusCodes.Status409Conflict,
-            type: ScoreChangedType,
+        Refusals.Conflict(
+            RefusalCode.ScoreChanged,
             title: "The score changed after you opened it.",
             detail: "Open it again to see it as it is now, and make your change again.");
-
-    private static ProblemHttpResult Problem(int status, string type, string title) =>
-        TypedResults.Problem(statusCode: status, type: type, title: title);
 
     /// <summary>
     /// The entry's Sets against the League's format (<see cref="ScoreRules"/>), and its Date

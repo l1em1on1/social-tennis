@@ -92,13 +92,15 @@ const RemoveUserForm = ({ view }: { view: AdminView }) => (
 const SAYS_USER_KEPT = /^That user wasn't removedThey're you, the only Admin, or an Admin in the app's configuration\.$/;
 
 /**
- * The only Admin, or one by configuration, keeps the role: the API's 409 has no type of its own, so the web names it.
+ * The only Admin, or one by configuration, keeps the role: the web has one set of words for the API's two codes.
  * Admin comes back to the search, Club and page it was on, unrefreshed, and says why.
  */
 export const AdminKept: Story = {
   render: () => <RevokeAdminForm view={SEARCHED} />,
   beforeEach: () =>
-    scriptApi({ [REVOKE_ADMIN]: { status: 409, body: { title: "The Admin role can't be removed from this User.", status: 409 } } }),
+    scriptApi({
+      [REVOKE_ADMIN]: { status: 409, body: { type: "last-admin", title: "The Admin role can't be removed from this User.", status: 409 } },
+    }),
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole("button", { name: "Remove admin from sam@example.test" }));
     await expect(await canvas.findByRole("alert")).toHaveTextContent(

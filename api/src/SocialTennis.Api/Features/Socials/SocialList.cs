@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
+using SocialTennis.Api.Contracts;
 using SocialTennis.Api.Data;
 using SocialTennis.Api.Domain;
 using SocialTennis.Api.Features.Socials.Contracts;
@@ -114,15 +115,15 @@ internal static class SocialList
     public static ProblemHttpResult KeptOut(SocialLimit limit, Social social)
     {
         var levels = $"It's for levels {social.MinLevel} to {social.MaxLevel}.";
-        var (type, title, detail) = limit switch
+        var (code, title, detail) = limit switch
         {
-            SocialLimit.Levels => ("outside-levels", "This social is for other levels.", levels),
-            SocialLimit.NoLevel => ("no-level", "This player needs a level for this social.", $"{levels} A club manager sets levels."),
+            SocialLimit.Levels => (RefusalCode.OutsideLevels, "This social is for other levels.", levels),
+            SocialLimit.NoLevel => (RefusalCode.NoLevel, "This player needs a level for this social.", $"{levels} A club manager sets levels."),
             _ => (
-                "other-gender",
+                RefusalCode.OtherGender,
                 "This social isn't for this player's gender.",
                 social.Gender == PlayerGender.Female ? "It's for women." : "It's for men."),
         };
-        return TypedResults.Problem(statusCode: StatusCodes.Status409Conflict, type: type, title: title, detail: detail);
+        return Refusals.Conflict(code, title, detail);
     }
 }

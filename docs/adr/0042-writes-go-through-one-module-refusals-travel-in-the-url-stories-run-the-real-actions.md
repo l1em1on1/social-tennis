@@ -69,4 +69,4 @@ This amends ADR-0014, which says server actions are exercised honestly only end 
 - `actions.ts` stays one file until every action has moved; whether to split it is decided on its size then.
 - Until #288's third step, a page whose actions haven't moved keeps its own `?error=` codes. The League's Manager page reads both: the moved action's notices from the declaration, and the others' codes by hand, with the declaration's words.
 - The scripted client lives under `__mocks__/`, so `.dockerignore` keeps it out of the production image, as it does the stories, and nothing the app's routes import reaches it.
-- Typed refusal codes in the API's contract follow this work: until then a `type` is a string the declarations name.
+- ~~Typed refusal codes in the API's contract follow this work: until then a `type` is a string the declarations name.~~ Since 2026-12-11 the contract carries them (ADR-0017): a declaration names the API's codes, or one of the few the web gives itself, or it doesn't compile.

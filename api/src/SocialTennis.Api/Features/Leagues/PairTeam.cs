@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
+using SocialTennis.Api.Contracts;
 using SocialTennis.Api.Data;
 using SocialTennis.Api.Domain;
 using SocialTennis.Api.Features.Leagues.Contracts;
@@ -44,9 +45,8 @@ public static class PairTeam
             .CountAsync(p => p.LeagueId == leagueId && playerIds.Contains(p.PlayerId) && p.TeamId == null, cancellationToken);
         if (unpaired != 2)
         {
-            return TypedResults.Problem(
-                statusCode: StatusCodes.Status409Conflict,
-                type: "not-unpaired",
+            return Refusals.Conflict(
+                RefusalCode.NotUnpaired,
                 title: "Both Players must be in the League without a partner.",
                 detail: "The lists below are up to date.");
         }

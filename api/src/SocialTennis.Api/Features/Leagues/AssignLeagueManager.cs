@@ -2,6 +2,7 @@ using System.Security.Claims;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
 using SocialTennis.Api.Access;
+using SocialTennis.Api.Contracts;
 using SocialTennis.Api.Data;
 using SocialTennis.Api.Domain;
 using SocialTennis.Api.Membership;
@@ -48,9 +49,8 @@ public static class AssignLeagueManager
         {
             if (!await access.RunsClubAsync(user, clubId.Value, cancellationToken))
             {
-                return TypedResults.Problem(
-                    statusCode: StatusCodes.Status409Conflict,
-                    type: "not-a-league-manager",
+                return Refusals.Conflict(
+                    RefusalCode.NotALeagueManager,
                     title: "They aren't a league manager here, and only a manager of the club can make them one.");
             }
 
