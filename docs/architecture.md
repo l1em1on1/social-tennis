@@ -759,10 +759,10 @@ It bills the owner's Claude subscription through an OAuth token (`claude setup-t
 | Component | Version | Note |
 |---|---|---|
 | .NET / ASP.NET Core / EF Core | 10.0 (LTS) | Solution uses the `.slnx` format (SDK 10 default) |
-| Npgsql.EntityFrameworkCore.PostgreSQL | 10.0.x | EF Relational pinned explicitly to 10.0.15 to unify versions |
+| Npgsql.EntityFrameworkCore.PostgreSQL | 10.0.x | EF Relational pinned explicitly, at the Design package's version, to unify versions |
 | Microsoft.OpenApi | 2.13.1 | Template's 2.0.0 has GHSA-v5pm-xwqc-g5wc; 3.x breaks the .NET 10 OpenAPI source generator |
 | FluentValidation | 12.2.0 | Core package only — validators are constructed, not DI-resolved (ADR-0011) |
-| Next.js / React | 16.4 / 19.3 | `output: "standalone"` for the Docker runtime image |
+| Next.js / React | 16.5 / 19.3 | `output: "standalone"` for the Docker runtime image |
 | @dnd-kit/react / @dnd-kit/dom | 0.5.3 / 0.5.3 | Exact pins: before 1.0, a minor version may change the API. Drag to sort a Social week's list, by the whole name (#343, #347, ADR-0014's amendment); the docs' current line, `@dnd-kit/core` being the legacy one. Its styles go in with the document's CSP nonce (`StyleInjector`), read in the browser, never from `headers()` |
 | Node | 24 (LTS) | Container-only, never on the host |
 | API runtime image | `mcr.microsoft.com/dotnet/aspnet:10.0-noble-chiseled-extra@sha256:…` | Ubuntu chiseled (#25): no shell or package manager, runs as `app` (UID 1654). `-extra` adds ICU and tzdata. With no shell, compose's healthcheck is the app probing itself (`dotnet SocialTennis.Api.dll healthcheck`, `HealthProbe.cs`); the dev overlay, on the SDK image, keeps a bash probe. Azure probes over HTTP |
@@ -771,19 +771,19 @@ It bills the owner's Claude subscription through an OAuth token (`claude setup-t
 | Postgres | `postgres:18-alpine@sha256:…` | Volume mounted at `/var/lib/postgresql` (18+ image layout) |
 | openapi-typescript / openapi-fetch | 7.x / 0.17.x | `js-yaml` override in `web/package.json` clears a dev-chain CVE |
 | prettier / prettier-plugin-tailwindcss / eslint-config-prettier | 3.x / 0.8.x / 10.x | ADR-0037. A new version can change the layout: run `npm run format` on its Dependabot PR |
-| eslint / eslint-config-next | 9.x / 16.4.6 | `typescript-estree`'s `minimatch` is overridden to ^11.0.1 (no fixed 10.x, #133). Drop each override in `web/package.json` once its parent ships a fixed version |
-| msw / openapi-msw | 3.0.7 / 2.1.1 | Exact pins. Only the mock API uses them |
+| eslint / eslint-config-next | 9.x / 16.5.1 | `typescript-estree`'s `minimatch` is overridden to ^11.0.1 (no fixed 10.x, #133). Drop each override in `web/package.json` once its parent ships a fixed version |
+| msw / openapi-msw | 3.0.10 / 2.1.1 | Exact pins. Only the mock API uses them |
 | esbuild | 0.28.2 | Exact pin. Bundles the mock API; `overrides` holds Storybook's copy to the same version |
-| @playwright/test | 1.65.1 | Exact pin; **must equal** the `mcr.microsoft.com/playwright:v1.65.1-noble` image tag in `docker-compose.yml` (browsers ship in the image), written once there with its digest. Dependabot ignores the image (named `playwright` there), so all three move together by hand on the npm PR |
-| @axe-core/playwright | 4.14.0 | Exact pin |
+| @playwright/test | 1.65.2 | Exact pin; **must equal** the `mcr.microsoft.com/playwright:v1.65.2-noble` image tag in `docker-compose.yml` (browsers ship in the image), written once there with its digest. Dependabot ignores the image (named `playwright` there), so all three move together by hand on the npm PR |
+| @axe-core/playwright | 4.14.1 | Exact pin |
 | pg | 8.x | E2E only: seeds the magic-link token for real-API logins |
-| chromatic / @chromatic-com/playwright | 18.15.1 / 1.0.0 | Exact pins. The CLI needs git and the full history, hence the whole-repo mount in the `chromatic` service. The plugin pins `storybook` 10.2.13 exactly; `overrides` in `web/package.json` lift it to 10.6.8, and its `esbuild` to the pinned version above, for security fixes (#133) |
-| storybook / @storybook/nextjs-vite / vite | 10.6.8 / 10.6.8 / 8.3.8 | Exact pins (#46). `storybook` is a direct dependency and also in `overrides`; the two must stay equal, or npm refuses the install. Its docgen plugin (`@joshwooding/vite-plugin-react-docgen-typescript`, held at 0.7.x by `@storybook/react-vite`) has its `glob` overridden to ^14.0.6, which brings `minimatch` 11 (Dependabot alerts 31 and 36; no fixed 13.x). The plugin only calls `globSync`, which 14 keeps. Drop it once Storybook takes the plugin's 0.9 line, which has no `glob` |
+| chromatic / @chromatic-com/playwright | 18.17.0 / 1.1.0 | Exact pins. The CLI needs git and the full history, hence the whole-repo mount in the `chromatic` service. The plugin pins `storybook` 10.2.13 exactly; `overrides` in `web/package.json` lift it to 10.6.8, and its `esbuild` to the pinned version above, for security fixes (#133) |
+| storybook / @storybook/nextjs-vite / vite | 10.6.10 / 10.6.10 / 8.4.2 | Exact pins (#46). `storybook` is a direct dependency and also in `overrides`; the two must stay equal, or npm refuses the install. Its docgen plugin (`@joshwooding/vite-plugin-react-docgen-typescript`, held at 0.7.x by `@storybook/react-vite`) has its `glob` overridden to ^14.0.6, which brings `minimatch` 11 (Dependabot alerts 31 and 36; no fixed 13.x). The plugin only calls `globSync`, which 14 keeps. Drop it once Storybook takes the plugin's 0.9 line, which has no `glob` |
 | TypeScript (language server only) | 5.x | sbx `toolchain` kit; 7.x ships no `lib/tsserver.js` |
 | Chromium / @playwright/mcp (plugin only) | Debian trixie's / latest | sbx `toolchain` kit. Not pinned: the `playwright` plugin's `.mcp.json` asks for `@playwright/mcp@latest`, and Debian's Chromium takes the distribution's security updates. Checked together at 156.0.8078.108 / 1.66.0-alpha (2026-11-27). The e2e suite's pins are the two rows above |
 | RTK | 1.2.0 | sbx `rtk` kit; installer fetched at the v1.2.0 commit SHA, `RTK_VERSION` pinned so it never resolves "latest"; it checks the release checksum |
-| Terraform / azurerm / neon / cloudflare provider | 1.17.2 / ~> 5.14 / 0.18.0 / ~> 5.19 | `infra/` only. The Neon provider is community-maintained and pinned exactly. Cloudflare 5 renamed the DNS resource to `cloudflare_dns_record` and wants full record names |
-| Azure CLI | 2.94.0 | In the infra toolbox image, with the `communication` extension 1.14.0 for `scripts/setup-domain.sh`. Dependabot can't see a CLI extension: bump it by hand from `src/communication/setup.py` in Azure/azure-cli-extensions |
+| Terraform / azurerm / neon / cloudflare provider | 1.17.3 / ~> 5.14 / 0.18.0 / ~> 5.19 | `infra/` only. The Neon provider is community-maintained and pinned exactly. Cloudflare 5 renamed the DNS resource to `cloudflare_dns_record` and wants full record names |
+| Azure CLI | 2.94.1 | In the infra toolbox image, with the `communication` extension 1.14.0 for `scripts/setup-domain.sh`. Dependabot can't see a CLI extension: bump it by hand from `src/communication/setup.py` in Azure/azure-cli-extensions |
 | Trivy | `aquasec/trivy:0.76.2@sha256:…` | The CI image scan (`scripts/scan-image.sh`). Pinned by digest in the script, by hand: Dependabot can't see images named in scripts. Bump to a release published after any advisory on Trivy itself |
 | Backup job images | `postgres:18-alpine@sha256:…`, `mcr.microsoft.com/azure-cli:2.92.0@sha256:…` | `infra/modules/backup` only. Pinned by digest in Terraform, by hand: Dependabot can't see images named there. `pg_dump`'s major version must be at least Neon's server version. The restore drill (`scripts/restore-drill.sh`, #52) uses the same `postgres` digest for `pg_restore`, which refuses a newer `pg_dump`'s archive: bump both together. |
 | curl image | `curlimages/curl:8.11.1@sha256:…` | `scripts/setup-domain.sh` only (the host may have no curl). Pinned by digest in the script, by hand: Dependabot can't see images named in scripts |

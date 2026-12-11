@@ -22,8 +22,8 @@
          and 3.x changes IOpenApiMediaType, breaking the .NET 10 OpenAPI source
          generator. -->
     <PackageReference Include="Microsoft.OpenApi" Version="2.13.1" />
-    <!-- Explicit to unify EF Core at 10.0.10 (Npgsql's floor is 10.0.4, Design
-         brings 10.0.10 — without this the build warns MSB3277). -->
+    <!-- Explicit, at Design's version, to unify EF Core: Npgsql asks only for
+         its floor, so without this the build warns MSB3277. -->
     <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" Version="10.0.16" />
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.4" />
   </ItemGroup>
