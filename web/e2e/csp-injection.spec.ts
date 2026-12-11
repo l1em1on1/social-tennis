@@ -14,6 +14,9 @@ import { cspViolations, recordCspViolations } from "./support/csp";
  * page makes to the web container's private address: no CSS, no fonts, none of
  * the app's own scripts. The check is off for this test alone. It has
  * nothing to do with the CSP, which still applies in full.
+ *
+ * `disableAutoSnapshot` here overrides the real project's, so it's `true`, never
+ * a computed value (ADR-0015).
  */
 test.use({
   launchOptions: { args: ["--disable-features=LocalNetworkAccessChecks,BlockInsecurePrivateNetworkRequests"] },
