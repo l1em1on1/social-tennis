@@ -11,7 +11,7 @@ type Availability = components["schemas"]["GameAvailability"];
 const list = (items: string[]) => new Intl.ListFormat("en-GB").format(items);
 
 /** A whole day in words, read in UTC so no zone moves it (ADR-0016): "Sat 20 Jul". */
-export const shortDay = (day: string) =>
+const shortDay = (day: string) =>
   new Date(`${day}T00:00:00Z`).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
 
 /**

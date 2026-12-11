@@ -49,7 +49,7 @@ public static class StartLeague
             return TypedResults.NotFound();
         }
 
-        if (await LeagueLadder.CannotStartAsync(db, leagueId, league.Structure, league.Type, cancellationToken) is { } refusal)
+        if (await LeagueLadder.CannotStartAsync(db, leagueId, league.Structure, cancellationToken) is { } refusal)
         {
             return refusal;
         }

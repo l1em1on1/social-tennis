@@ -9,9 +9,10 @@
 #           `tsc` over the specs and their typed API client (#291). It keeps the
 #           screens' DOM snapshots for the publish job.
 #
-#   lint  — ESLint, then Prettier's check of the layout (ADR-0037). `next
-#           build` stopped linting in Next.js 16, so nothing else runs it. The
-#           job keeps its name: branch protection requires "lint (eslint)".
+#   lint  — ESLint, then Knip's check for dead code, then Prettier's of the
+#           layout (ADR-0037). `next build` stopped linting in Next.js 16, so
+#           nothing else runs it. The job keeps its name: branch protection
+#           requires "lint (eslint)".
 #
 #   storybook — builds and type-checks the component stories, checks each
 #           one's accessibility in light and dark (#232) and drags on the
@@ -120,7 +121,7 @@ jobs:
         run: >-
           docker compose -f docker-compose.yml -f docker-compose.dev.yml
           run --rm --no-deps web sh -c
-          "npm ci --no-audit --no-fund --loglevel=error && npm run lint && npm run format:check"
+          "npm ci --no-audit --no-fund --loglevel=error && npm run lint && npm run dead-code && npm run format:check"
 
   build:
     name: production image build (next build)

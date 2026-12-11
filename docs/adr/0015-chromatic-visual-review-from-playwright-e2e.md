@@ -37,7 +37,7 @@ ADR-0014 made Playwright the frontend test seam. It checks behaviour and accessi
 **Amended (2026-11-20): the bottom nav on long snapshots (#182).** Chromatic captures the whole page, but draws a fixed element once, where it sits when the page loads. So on a page taller than the 780px screen, the bottom nav covered the content at the screen's bottom edge. Just before each capture, a page taller than the screen now gets the nav in normal flow, drawn once at its end. A page that fits keeps the nav pinned, as a phone shows it. `e2e/support/chromatic.ts` does this, and the specs import `test`, `expect` and `takeSnapshot` from it:
 
 - an auto fixture that depends on the plugin's `chromaticSnapshot` fixture, so Playwright tears it down first, just before the automatic snapshot;
-- a `takeSnapshot` wrapper, which puts the nav back after an explicit capture.
+- a `takeSnapshot` wrapper, which puts the nav back after an explicit capture. (Deleted 2026-12-11: no test took one.)
 
 The override is a `<style>` with the page's CSP nonce (ADR-0027). The showcase no longer snapshots, because Storybook reviews every primitive in light and dark; its spec keeps the axe checks.
 

@@ -39,8 +39,8 @@ export type ScoreCheck = { ok: true; winner: Side } | { ok: false; field: string
 export type SetResult =
   { state: "won"; winner: Side } | { state: "unfinished"; message: string } | { state: "impossible"; message: string };
 
-export const TIEBREAK_POINTS = 7;
-export const MATCH_TIEBREAK_POINTS = 10;
+const TIEBREAK_POINTS = 7;
+const MATCH_TIEBREAK_POINTS = 10;
 
 /** Whether the Set at `index` (0 for the first) is played as a Match Tiebreak. */
 export const isMatchTiebreak = (format: ScoreFormat, index: number) =>
@@ -189,7 +189,7 @@ export function formatSet(
 }
 
 /** A Set from Side 2's side: its games, and its tiebreak points, first. */
-export const flipSet = <T extends Pick<Schemas["SetScore"], "first" | "second" | "firstTiebreak" | "secondTiebreak">>(set: T): T => ({
+const flipSet = <T extends Pick<Schemas["SetScore"], "first" | "second" | "firstTiebreak" | "secondTiebreak">>(set: T): T => ({
   ...set,
   first: set.second,
   second: set.first,

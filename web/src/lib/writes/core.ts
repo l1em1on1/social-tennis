@@ -8,7 +8,7 @@
  */
 
 /** The one query parameter a write lands with: `?notice=<slot>.<code>`. */
-export const NOTICE = "notice";
+const NOTICE = "notice";
 
 /** What a page is sent back with: why a write was refused, or what it did. */
 type Kind = "refused" | "done";
@@ -33,7 +33,7 @@ export type Query = Readonly<Record<string, string | string[] | undefined>>;
  * of `types` (ADR-0017), or else `fallback`, a web name for a refusal with no words of its own; with neither, the rule
  * doesn't match.
  */
-export interface Refusal {
+interface Refusal {
   readonly status: number;
   readonly to: string;
   readonly slot: string;
@@ -50,14 +50,14 @@ export interface Fallback extends Refusal {
 }
 
 /** Where a write that went through lands, and what it says there. A lost race lands there too, saying nothing. */
-export interface Land {
+interface Land {
   readonly to: string;
   readonly slot: string;
   readonly code: string;
 }
 
 /** A slot's notices on one page: the rules that send a page there (`on`, `done`). */
-export interface Landing<W> {
+interface Landing<W> {
   /** Refused with `status`: the API's `type` when the slot has words for it, or else `fallback`. */
   on(status: number, fallback: Code<W, "refused">): Fallback;
   /** Refused with `status`, and only for the API's `type`s the slot has words for, or only these of them. */

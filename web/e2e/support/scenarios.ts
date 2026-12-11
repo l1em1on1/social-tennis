@@ -23,7 +23,7 @@ type LeagueType = components["schemas"]["LeagueType"];
 type Session = { token: string; expiresAt: string };
 
 /** Someone the module made, whom a test can become. */
-export interface Persona {
+interface Persona {
   email: string;
   /**
    * Signs them in on the page's browser: from the next page it opens, the app sees them. It plants the session cookie
@@ -39,7 +39,7 @@ export interface Player extends Persona {
   playerId: string;
 }
 
-export interface Team {
+interface Team {
   id: string;
   players: Player[];
   /** Where it was placed at the start: none before it, or if it was left out. */
@@ -48,7 +48,7 @@ export interface Team {
   withdrawn: boolean;
 }
 
-export interface Game {
+interface Game {
   id: string;
   division: number;
   /**

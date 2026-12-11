@@ -26,7 +26,7 @@ type Places = { playing: number; doublesCourts: number; singlesCourts: number };
  * What its managers see of a name, on one line (#343): "L3 · F · R1 · singles", or "Guest · R3", as shown; and the
  * same in words, "Level 3, Female, Rating 1, happy to play singles", as a screen reader hears it. Never an email.
  */
-export function detailsOf(entry: Entry): { shown: string[]; said: string[] } {
+function detailsOf(entry: Entry): { shown: string[]; said: string[] } {
   const shown: string[] = [];
   const said: string[] = [];
   const add = (seen: string, heard = seen) => {

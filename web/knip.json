@@ -1,0 +1,6 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "entry": ["mock-api/server.ts", "playwright.guide.config.ts", "e2e/guide/*.guide.ts", "src/**/__mocks__/*.ts"],
+  "exclude": ["duplicates"],
+  "ignoreDependencies": ["server-only", "chromatic"]
+}

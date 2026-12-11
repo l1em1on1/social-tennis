@@ -65,7 +65,7 @@ export const FIXTURE_RUNNING_LEAGUE_ID = id("e", 4);
 /** Spring Ladder: its Stage past its deadline, held up by a tie, with a Team waiting for a place. */
 export const FIXTURE_HELD_UP_LEAGUE_ID = id("e", 5);
 /** Summer Doubles: not started, with a Team and a Player without a partner. Alex can join it. */
-export const FIXTURE_OPEN_DOUBLES_LEAGUE_ID = id("e", 6);
+const FIXTURE_OPEN_DOUBLES_LEAGUE_ID = id("e", 6);
 
 /** Thursday Foursomes (#14): Jo, Nia, Ella and Alex in one Division of 4, two of its 3 Games played. */
 export const FIXTURE_FOURSOMES_LEAGUE_ID = id("e", 7);
@@ -114,18 +114,17 @@ const ella = member(8, "Ella Grant", "ella.grant@example.com", { gender: "Female
  * Every Player, by id: the Club's members, and Olly, who is in none. Each Club gives its own Level (#340), so a
  * Player's is on their membership, in `fixtureMembers`.
  */
-export const PLAYERS: Record<string, { id: string; name: string; email: string; gender: Schemas["PlayerGender"] | null }> =
-  Object.fromEntries(
-    [
-      ...[alex, sam, jo, chris, priya, tom, nia, ella].map((m) => ({
-        id: m.playerId,
-        name: m.name,
-        email: m.email!,
-        gender: m.gender ?? null,
-      })),
-      { id: id("b", 9), name: "Olly Outside", email: FIXTURE_OUTSIDER, gender: null },
-    ].map((player) => [player.id, player]),
-  );
+const PLAYERS: Record<string, { id: string; name: string; email: string; gender: Schemas["PlayerGender"] | null }> = Object.fromEntries(
+  [
+    ...[alex, sam, jo, chris, priya, tom, nia, ella].map((m) => ({
+      id: m.playerId,
+      name: m.name,
+      email: m.email!,
+      gender: m.gender ?? null,
+    })),
+    { id: id("b", 9), name: "Olly Outside", email: FIXTURE_OUTSIDER, gender: null },
+  ].map((player) => [player.id, player]),
+);
 
 interface FixtureClubMembers {
   /** In the API's order: by name, with a login's Players together. */
