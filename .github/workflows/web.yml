@@ -141,6 +141,15 @@ jobs:
               || { echo "Mock code shipped in the production image"; exit 1; }
             ! grep -rqs -e "\[MSW\]" -e "mock-session\." -e MOCK_API .next server.js \
               || { echo "Mock code bundled into the production build"; exit 1; }'
+      # `next build` stopped printing sizes in Next 16.
+      - name: Size of what browsers download
+        run: |
+          docker compose run --rm --no-deps web sh -c '
+            kb() { echo $(( $(find .next/static -name "*.$1" -exec gzip -c {} + | wc -c) / 1024 )); }
+            echo "| What browsers can download | Gzipped |"
+            echo "| --- | --- |"
+            echo "| JavaScript | $(kb js) KB |"
+            echo "| CSS | $(kb css) KB |"' >> "$GITHUB_STEP_SUMMARY"
       - name: Fail on a critical vulnerability that has a fix (.trivyignore.yaml lists accepted ones)
         run: scripts/scan-image.sh "$(docker compose config --format json | jq -r .name)-web"
 

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<RunSettings>
+  <DataCollectionRunSettings>
+    <DataCollectors>
+      <DataCollector friendlyName="XPlat Code Coverage">
+        <Configuration>
+          <Format>lcov</Format>
+          <!-- The draw's search: counting its every step slows it tenfold, past the time limit its test sets. -->
+          <!-- The migrations: EF Core's, and no test rolls one back. -->
+          <ExcludeByFile>**/Domain/SocialRounds.cs,**/Migrations/*.cs</ExcludeByFile>
+        </Configuration>
+      </DataCollector>
+    </DataCollectors>
+  </DataCollectionRunSettings>
+</RunSettings>

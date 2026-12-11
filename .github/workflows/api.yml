@@ -41,7 +41,7 @@ jobs:
       - id: filter
         env:
           BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
-          PATTERN: '^(api/|docker-compose(\.dev)?\.yml$|web/src/lib/api/|web/package(-lock)?\.json$|\.github/workflows/api\.yml$|scripts/scan-image\.sh$|\.trivyignore\.yaml$)'
+          PATTERN: '^(api/|docker-compose(\.dev)?\.yml$|web/src/lib/api/|web/package(-lock)?\.json$|\.github/workflows/api\.yml$|scripts/(scan-image|untested-lines)\.sh$|\.trivyignore\.yaml$)'
         run: |
           # No usable base (a branch's first push): run everything.
           if ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then
@@ -69,8 +69,14 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
-      - name: Run the suite exactly as documented for local dev
-        run: docker compose run --rm api-tests
+        with:
+          fetch-depth: 2 # the commit before too: what changed is read from the two
+      - name: Run the suite as documented for local dev, keeping its coverage
+        run: >-
+          docker compose run --rm api-tests dotnet test --collect "XPlat Code Coverage"
+          --settings coverage.runsettings --results-directory TestResults
+      - name: List the changed lines no test reached
+        run: scripts/untested-lines.sh HEAD^ >> "$GITHUB_STEP_SUMMARY"
 
   client-drift:
     name: OpenAPI client drift
