@@ -40,6 +40,17 @@ public class PlayerDetailsTests(AuthTestFactory factory) : IClassFixture<AuthTes
         return (client, playerId, clubId);
     }
 
+    /// <summary>A Player the Club's manager has let in.</summary>
+    private async Task<(HttpClient Client, Guid PlayerId, Guid ClubId)> MemberOfAClubAsync(HttpClient manager)
+    {
+        var asking = await PlayerInAClubAsync();
+        (await manager.PutAsync($"/clubs/{asking.ClubId}/members/{asking.PlayerId}/approval", null)).EnsureSuccessStatusCode();
+        return asking;
+    }
+
+    private static Task<HttpResponseMessage> RateAsync(HttpClient client, Guid playerId, int rating) =>
+        client.PutAsJsonAsync($"/players/{playerId}/rating", new { rating });
+
     private static string LevelPath(Guid clubId, Guid playerId) => $"/clubs/{clubId}/members/{playerId}/level";
 
     /// <summary>A Club of its own, made by the Admin, and a manager of it.</summary>
@@ -214,22 +225,39 @@ public class PlayerDetailsTests(AuthTestFactory factory) : IClassFixture<AuthTes
     public async Task A_Manager_sets_a_Rating_and_nothing_the_holder_does_changes_it()
     {
         using var manager = await factory.CreateManagerClientAsync();
-        var (client, playerId, clubId) = await PlayerInAClubAsync();
+        var (client, playerId, clubId) = await MemberOfAClubAsync(manager);
         using var _ = client;
 
-        var set = await manager.PutAsJsonAsync($"/players/{playerId}/rating", new { rating = 42 });
+        var set = await RateAsync(manager, playerId, 42);
 
         Assert.Equal(HttpStatusCode.NoContent, set.StatusCode);
         Assert.Equal(42, (await MemberAsync(manager, clubId, playerId)).Rating);
 
         // The holder: not through the Rating route, and not by slipping it into an edit.
-        Assert.Equal(
-            HttpStatusCode.Forbidden,
-            (await client.PutAsJsonAsync($"/players/{playerId}/rating", new { rating = 99 })).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await RateAsync(client, playerId, 99)).StatusCode);
         await client.PutAsJsonAsync($"/players/{playerId}", new { name = "Sam", level = 4, rating = 99 });
         var member = await MemberAsync(manager, clubId, playerId);
         Assert.Equal(42, member.Rating);
         Assert.Null(member.Level);
+    }
+
+    [Fact]
+    public async Task A_Club_gives_a_Rating_to_its_members_and_not_to_someone_asking_to_join()
+    {
+        using var manager = await factory.CreateManagerClientAsync();
+        var (client, playerId, clubId) = await MemberOfAClubAsync(manager);
+        using var _ = client;
+        var (elsewhere, elsewhereManager) = await AnotherClubAsync();
+        using var __ = elsewhereManager;
+        (await factory.AskToJoinAsync(client, elsewhere, playerId)).EnsureSuccessStatusCode();
+
+        // Refused, not told nothing is there: they see who is asking (ADR-0017).
+        Assert.Equal(HttpStatusCode.Forbidden, (await RateAsync(elsewhereManager, playerId, 9)).StatusCode);
+        Assert.Equal(1, (await MemberAsync(manager, clubId, playerId)).Rating);
+
+        (await elsewhereManager.PutAsync($"/clubs/{elsewhere}/members/{playerId}/approval", null)).EnsureSuccessStatusCode();
+        Assert.Equal(HttpStatusCode.NoContent, (await RateAsync(elsewhereManager, playerId, 9)).StatusCode);
+        Assert.Equal(9, (await MemberAsync(manager, clubId, playerId)).Rating);
     }
 
     [Theory]
@@ -239,10 +267,10 @@ public class PlayerDetailsTests(AuthTestFactory factory) : IClassFixture<AuthTes
     public async Task A_Rating_outside_its_range_is_refused(int rating)
     {
         using var manager = await factory.CreateManagerClientAsync();
-        var (client, playerId, clubId) = await PlayerInAClubAsync();
+        var (client, playerId, clubId) = await MemberOfAClubAsync(manager);
         using var _ = client;
 
-        var response = await manager.PutAsJsonAsync($"/players/{playerId}/rating", new { rating });
+        var response = await RateAsync(manager, playerId, rating);
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         Assert.Equal(1, (await MemberAsync(manager, clubId, playerId)).Rating);
@@ -253,7 +281,7 @@ public class PlayerDetailsTests(AuthTestFactory factory) : IClassFixture<AuthTes
     {
         using var manager = await factory.CreateManagerClientAsync();
 
-        var response = await manager.PutAsJsonAsync($"/players/{Guid.NewGuid()}/rating", new { rating = 5 });
+        var response = await RateAsync(manager, Guid.NewGuid(), 5);
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }

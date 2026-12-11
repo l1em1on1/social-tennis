@@ -27,7 +27,7 @@ public static class Policies
     /// </summary>
     public const string LeagueManager = "LeagueManager";
 
-    /// <summary>Runs a Club the Player in the route is in.</summary>
+    /// <summary>Runs a Club the Player in the route is a member of.</summary>
     public const string PlayerManager = "PlayerManager";
 
     /// <summary>
