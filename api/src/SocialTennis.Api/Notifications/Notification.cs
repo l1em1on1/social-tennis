@@ -3,7 +3,7 @@ namespace SocialTennis.Api.Notifications;
 /// <summary>
 /// Something that happened that Users should hear about (CONTEXT.md, Notification; ADR-0040): one record per kind,
 /// such as <see cref="GameDateAgreed"/>, holding the facts of the event. Feature code raises it through
-/// <see cref="INotifier"/>; its composer (<see cref="INotificationComposer"/>) writes what it says, and each
+/// <see cref="Notifier"/>; its composer (<see cref="INotificationComposer"/>) writes what it says, and each
 /// <see cref="INotificationChannel"/> renders that.
 /// </summary>
 /// <remarks>

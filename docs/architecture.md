@@ -147,7 +147,7 @@ Feature code tells Users what happened through one seam, and knows nothing of ch
 ```mermaid
 sequenceDiagram
     participant H as Handler (ArrangeGame)
-    participant N as INotifier
+    participant N as Notifier
     participant Q as INotificationQueue<br/>(InProcessNotificationQueue)
     participant D as NotificationDispatcher<br/>(own scope, background)
     participant P as Postgres
@@ -407,7 +407,7 @@ Statuses that come from middleware rather than a handler are put into the docume
 │   │   ├── Roles/              AdminRoleRules: when Admin may be removed, and the role-change lock
 │   │   ├── Accounts/           AccountDeletion: deleting a User, for the Admin endpoint and the retention job (#116, #117)
 │   │   ├── Email/              IEmailSender seam (attachments too), the one EmailTemplate, its providers (log, Azure Communication Services), options
-│   │   ├── Notifications/      INotifier for features, the queue and its background service, the dispatcher, a composer per kind, channels (email), GameDateAgreed with its composer and calendar file (ADR-0040)
+│   │   ├── Notifications/      Notifier for features, the queue and its background service, the dispatcher, a composer per kind, channels (email), GameDateAgreed with its composer and calendar file (ADR-0040)
 │   │   ├── Access/             ManagerAccess, the rule for what a manager may do, and the policies that ask it; a refusal as 403 or 404 (#110); who runs a League (#220)
 │   │   ├── OpenApi/            document transformers (401 on non-anonymous operations, 403 and 404 on those with a policy); ProducesRefusal, for a route's 409
 │   │   ├── Json/               KebabCaseEnumConverter
