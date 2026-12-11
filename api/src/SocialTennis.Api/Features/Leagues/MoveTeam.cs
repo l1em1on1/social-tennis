@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
+using SocialTennis.Api.Contracts;
 using SocialTennis.Api.Data;
 using SocialTennis.Api.Domain;
 using SocialTennis.Api.Features.Games;
@@ -68,9 +69,8 @@ public static class MoveTeam
 
         if (await db.Leagues.AnyAsync(l => l.Id == leagueId && l.Type == LeagueType.Foursomes, cancellationToken))
         {
-            return TypedResults.Problem(
-                statusCode: StatusCodes.Status409Conflict,
-                type: "foursomes-fixed",
+            return Refusals.Conflict(
+                RefusalCode.FoursomesFixed,
                 title: "A Foursomes Player can't move Division mid-Stage.",
                 detail: "A Foursomes Division is always 4 Players, who play their 3 Games together. Players move at the close.");
         }

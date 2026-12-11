@@ -1,5 +1,6 @@
 using SocialTennis.Api.Authentication;
 using SocialTennis.Api.Features.Clubs.Contracts;
+using SocialTennis.Api.OpenApi;
 using SocialTennis.Api.Validation;
 
 namespace SocialTennis.Api.Features.Clubs;
@@ -43,7 +44,7 @@ public static class ClubsEndpoints
         // Who may create Leagues there (#220): the Club's managers to say.
         group.MapPut("/{clubId:guid}/league-managers/{userId:guid}", GrantLeagueManagerRole.HandleAsync)
             .RequireAuthorization(Policies.ClubManager)
-            .ProducesProblem(StatusCodes.Status409Conflict)
+            .ProducesRefusal()
             .WithName(nameof(GrantLeagueManagerRole));
 
         group.MapDelete("/{clubId:guid}/league-managers/{userId:guid}", RemoveLeagueManagerRole.HandleAsync)
@@ -53,7 +54,7 @@ public static class ClubsEndpoints
         // Who runs its Socials (#15): the Club's managers to say, as for League managers.
         group.MapPut("/{clubId:guid}/social-managers/{userId:guid}", GrantSocialManagerRole.HandleAsync)
             .RequireAuthorization(Policies.ClubManager)
-            .ProducesProblem(StatusCodes.Status409Conflict)
+            .ProducesRefusal()
             .WithName(nameof(GrantSocialManagerRole));
 
         group.MapDelete("/{clubId:guid}/social-managers/{userId:guid}", RemoveSocialManagerRole.HandleAsync)
@@ -122,13 +123,13 @@ public static class ClubsEndpoints
         group.MapPost("/{clubId:guid}/courts", AddClubCourt.HandleAsync)
             .RequireAuthorization(Policies.ClubManager)
             .ValidatesBody<AddClubCourtRequest, AddClubCourtRequest.Validator>()
-            .ProducesProblem(StatusCodes.Status409Conflict)
+            .ProducesRefusal()
             .WithName(nameof(AddClubCourt));
 
         group.MapPut("/{clubId:guid}/courts/{courtId:guid}", UpdateClubCourt.HandleAsync)
             .RequireAuthorization(Policies.ClubManager)
             .ValidatesBody<UpdateClubCourtRequest, UpdateClubCourtRequest.Validator>()
-            .ProducesProblem(StatusCodes.Status409Conflict)
+            .ProducesRefusal()
             .WithName(nameof(UpdateClubCourt));
 
         // A Player's side: the link names its Club, and asking through it waits for a Manager.

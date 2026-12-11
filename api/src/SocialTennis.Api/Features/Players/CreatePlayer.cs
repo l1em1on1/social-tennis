@@ -2,6 +2,7 @@ using System.Security.Claims;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
 using SocialTennis.Api.Authentication;
+using SocialTennis.Api.Contracts;
 using SocialTennis.Api.Data;
 using SocialTennis.Api.Domain;
 using SocialTennis.Api.Features.Players.Contracts;
@@ -46,9 +47,8 @@ public static class CreatePlayer
         // slip in under the limit.
         if (await db.Players.CountAsync(p => p.UserId == userId, cancellationToken) >= Player.MaxPerUser)
         {
-            return TypedResults.Problem(
-                statusCode: StatusCodes.Status409Conflict,
-                type: "player-limit",
+            return Refusals.Conflict(
+                RefusalCode.PlayerLimit,
                 title: $"A login can hold at most {Player.MaxPerUser} Players.",
                 detail: "Ask a Manager to add any more.");
         }

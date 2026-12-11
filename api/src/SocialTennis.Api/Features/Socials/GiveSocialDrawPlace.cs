@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
+using SocialTennis.Api.Contracts;
 using SocialTennis.Api.Data;
 using SocialTennis.Api.Domain;
 using SocialTennis.Api.Features.Socials.Contracts;
@@ -64,9 +65,8 @@ public static class GiveSocialDrawPlace
             cancellationToken);
         if (waiting is null || holders.ContainsValue(waiting.Id))
         {
-            return TypedResults.Problem(
-                statusCode: StatusCodes.Status409Conflict,
-                type: "not-waiting",
+            return Refusals.Conflict(
+                RefusalCode.NotWaiting,
                 title: "Only someone waiting can take a place in the draw.");
         }
 

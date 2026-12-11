@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using SocialTennis.Api.Authentication;
+using SocialTennis.Api.Contracts;
 using SocialTennis.Api.Data;
 using SocialTennis.Api.Domain;
 using SocialTennis.Api.Roles;
@@ -48,8 +49,8 @@ public static class RevokeRole
             if (refusal == AdminRoleRules.Refusal.AdminBySetting
                 || (refusal == AdminRoleRules.Refusal.LastAdmin && user.Roles.HasFlag(UserRoles.Admin)))
             {
-                return TypedResults.Problem(
-                    statusCode: StatusCodes.Status409Conflict,
+                return Refusals.Conflict(
+                    refusal == AdminRoleRules.Refusal.AdminBySetting ? RefusalCode.AdminBySetting : RefusalCode.LastAdmin,
                     title: "The Admin role can't be removed from this User.",
                     detail: refusal == AdminRoleRules.Refusal.AdminBySetting
                         ? "Their email is an Admin in the app's configuration. Change it where the app is deployed."

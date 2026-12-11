@@ -2,6 +2,7 @@ using System.Security.Claims;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
 using SocialTennis.Api.Access;
+using SocialTennis.Api.Contracts;
 using SocialTennis.Api.Data;
 using SocialTennis.Api.Domain;
 
@@ -77,32 +78,27 @@ public static class Substitutions
 
         var refusal = game switch
         {
-            { Scored: true } => Refused(StatusCodes.Status409Conflict, "already-scored", "This game has a score, so who played it is settled."),
-            { Closed: true } => Refused(StatusCodes.Status409Conflict, "stage-closed", "This game's Stage has closed, so it isn't played any more."),
-            { NotPlayed: true } => Refused(StatusCodes.Status409Conflict, "not-played", "A manager marked this game as not played."),
+            { Scored: true } => Refusals.Conflict(RefusalCode.AlreadyScored, "This game has a score, so who played it is settled."),
+            { Closed: true } => Refusals.Conflict(RefusalCode.StageClosed, "This game's Stage has closed, so it isn't played any more."),
+            { NotPlayed: true } => Refusals.Conflict(RefusalCode.NotPlayed, "A manager marked this game as not played."),
             _ => null,
         };
         return new Outcome(game, lineup, Refusal: refusal);
     }
 
     public static ProblemHttpResult NotOnSide() =>
-        Refused(
-            StatusCodes.Status403Forbidden,
-            "not-on-side",
+        Refusals.Forbidden(
+            RefusalCode.NotOnSide,
             "Only a Player on that side, or a manager of the League, can name a Substitute for them.");
 
     public static ProblemHttpResult Off() =>
-        Refused(StatusCodes.Status409Conflict, "substitutes-off", "This League doesn't allow Substitutes.");
+        Refusals.Conflict(RefusalCode.SubstitutesOff, "This League doesn't allow Substitutes.");
 
     public static ProblemHttpResult TeamWithdrawn() =>
-        Refused(
-            StatusCodes.Status409Conflict,
-            "team-withdrawn",
+        Refusals.Conflict(
+            RefusalCode.TeamWithdrawn,
             "Their Team has withdrawn from the League, so a Substitute doesn't play its games.");
 
     public static ProblemHttpResult AlreadyInGame() =>
-        Refused(StatusCodes.Status409Conflict, "already-in-game", "They're already playing in this game.");
-
-    private static ProblemHttpResult Refused(int status, string type, string title) =>
-        TypedResults.Problem(statusCode: status, type: type, title: title);
+        Refusals.Conflict(RefusalCode.AlreadyInGame, "They're already playing in this game.");
 }

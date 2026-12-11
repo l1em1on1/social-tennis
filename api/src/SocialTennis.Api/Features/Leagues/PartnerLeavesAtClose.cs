@@ -2,6 +2,7 @@ using System.Security.Claims;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
 using SocialTennis.Api.Authentication;
+using SocialTennis.Api.Contracts;
 using SocialTennis.Api.Data;
 using SocialTennis.Api.Domain;
 using SocialTennis.Api.Features.Games;
@@ -76,9 +77,8 @@ public static class PartnerLeavesAtClose
         var stageEnd = await db.Stages.Where(s => s.Id == stageId).Select(s => s.EndDate).SingleAsync(cancellationToken);
         if (StageDates.Next(stageEnd, league.EndDate, league.StageLength) is null)
         {
-            return TypedResults.Problem(
-                statusCode: StatusCodes.Status409Conflict,
-                type: "last-stage",
+            return Refusals.Conflict(
+                RefusalCode.LastStage,
                 title: "This is the League's last Stage.",
                 detail: "The League ends at this close, so no new partner would play. Swap now, or withdraw the Team.");
         }

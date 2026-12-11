@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
+using SocialTennis.Api.Contracts;
 using SocialTennis.Api.Data;
 using SocialTennis.Api.Domain;
 using SocialTennis.Api.Features.Leagues.Contracts;
@@ -67,9 +68,8 @@ public static class StartLeague
         if (!teams.ToHashSet().SetEquals(request.Ladder.Concat(request.LeftOut))
             || !unpaired.Select(p => p.PlayerId).ToHashSet().SetEquals(request.Removed))
         {
-            return TypedResults.Problem(
-                statusCode: StatusCodes.Status409Conflict,
-                type: "league-changed",
+            return Refusals.Conflict(
+                RefusalCode.LeagueChanged,
                 title: "The League has changed since the start was proposed.",
                 detail: "Someone was added, paired or removed in the meantime. Look at the proposed ladder again.");
         }

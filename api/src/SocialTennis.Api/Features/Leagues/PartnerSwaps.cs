@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
+using SocialTennis.Api.Contracts;
 using SocialTennis.Api.Data;
 using SocialTennis.Api.Domain;
 
@@ -38,44 +39,38 @@ internal static class PartnerSwaps
     }
 
     public static ProblemHttpResult NotDoubles() =>
-        TypedResults.Problem(
-            statusCode: StatusCodes.Status409Conflict,
-            type: "not-doubles",
+        Refusals.Conflict(
+            RefusalCode.NotDoubles,
             title: "Only a doubles Team changes partner.",
             detail: "In singles a Player who leaves withdraws; in Foursomes they're replaced at the close.");
 
     public static ProblemHttpResult InATeam() =>
-        TypedResults.Problem(
-            statusCode: StatusCodes.Status409Conflict,
-            type: "in-a-team",
+        Refusals.Conflict(
+            RefusalCode.InATeam,
             title: "The new partner is already in a Team of this League.",
             detail: "Choose someone in no Team, or unpair them first.");
 
     public static ProblemHttpResult InARequest() =>
-        TypedResults.Problem(
-            statusCode: StatusCodes.Status409Conflict,
-            type: "in-a-request",
+        Refusals.Conflict(
+            RefusalCode.InARequest,
             title: "The new partner is in a request to join this League.",
             detail: "Decide that request first.");
 
     public static ProblemHttpResult NotTheAsker() =>
-        TypedResults.Problem(
-            statusCode: StatusCodes.Status409Conflict,
-            type: "not-the-asker",
+        Refusals.Conflict(
+            RefusalCode.NotTheAsker,
             title: "The Team's other Player asked to leave.",
             detail: "Name them instead, or decide their request first.");
 
     public static ProblemHttpResult AlreadyLeaving() =>
-        TypedResults.Problem(
-            statusCode: StatusCodes.Status409Conflict,
-            type: "already-leaving",
+        Refusals.Conflict(
+            RefusalCode.AlreadyLeaving,
             title: "The Team's other Player leaves at the close already.",
             detail: "Name them instead, or take that back first.");
 
     public static ProblemHttpResult PartnerLeaving() =>
-        TypedResults.Problem(
-            statusCode: StatusCodes.Status409Conflict,
-            type: "partner-leaving",
+        Refusals.Conflict(
+            RefusalCode.PartnerLeaving,
             title: "A Team's partner leaves at this close.",
             detail: "Name each such Team's new partner, take back their leaving, or withdraw the Team, then close the Stage.");
 }

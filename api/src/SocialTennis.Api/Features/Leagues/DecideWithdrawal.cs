@@ -2,6 +2,7 @@ using System.Security.Claims;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
 using SocialTennis.Api.Authentication;
+using SocialTennis.Api.Contracts;
 using SocialTennis.Api.Data;
 using SocialTennis.Api.Domain;
 using SocialTennis.Api.Features.Games;
@@ -42,7 +43,7 @@ public static class DecideWithdrawal
 
         if (request.Status != WithdrawalStatus.Pending)
         {
-            return TypedResults.Problem(statusCode: StatusCodes.Status409Conflict, type: "already-decided", title: "This request has already been decided.");
+            return Refusals.Conflict(RefusalCode.AlreadyDecided, title: "This request has already been decided.");
         }
 
         if (decision.Accept == true && await Withdrawals.OpenStageWithAsync(db, leagueId, request.TeamId, cancellationToken) is null)

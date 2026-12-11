@@ -1,6 +1,8 @@
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
+using SocialTennis.Api.Contracts;
 using SocialTennis.Api.Data;
+using SocialTennis.Api.Domain;
 
 namespace SocialTennis.Api.Features.Leagues;
 
@@ -20,12 +22,11 @@ internal static class Withdrawals
             .FirstOrDefaultAsync(cancellationToken);
 
     public static ProblemHttpResult NotOnTheLadder() =>
-        TypedResults.Problem(
-            statusCode: StatusCodes.Status409Conflict,
-            type: "not-on-the-ladder",
+        Refusals.Conflict(
+            RefusalCode.NotOnTheLadder,
             title: "Only a Team on the ladder of a running League withdraws.",
             detail: "Before the start, or off the ladder, the Manager removes a Player instead.");
 
     public static ProblemHttpResult AlreadyWithdrawn() =>
-        TypedResults.Problem(statusCode: StatusCodes.Status409Conflict, type: "already-withdrawn", title: "This Team has already withdrawn.");
+        Refusals.Conflict(RefusalCode.AlreadyWithdrawn, title: "This Team has already withdrawn.");
 }

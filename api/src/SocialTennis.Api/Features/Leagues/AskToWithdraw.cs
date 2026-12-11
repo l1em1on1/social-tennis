@@ -2,6 +2,7 @@ using System.Security.Claims;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
 using SocialTennis.Api.Authentication;
+using SocialTennis.Api.Contracts;
 using SocialTennis.Api.Data;
 using SocialTennis.Api.Domain;
 using SocialTennis.Api.Features.Leagues.Contracts;
@@ -54,9 +55,8 @@ public static class AskToWithdraw
 
         if (await db.WithdrawalRequests.AnyAsync(r => r.TeamId == team.Id && r.Status == WithdrawalStatus.Pending, cancellationToken))
         {
-            return TypedResults.Problem(
-                statusCode: StatusCodes.Status409Conflict,
-                type: "already-asked",
+            return Refusals.Conflict(
+                RefusalCode.AlreadyAsked,
                 title: "A request to withdraw this Team is already waiting on the Manager.");
         }
 

@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
 using SocialTennis.Api.Access;
 using SocialTennis.Api.Authentication;
+using SocialTennis.Api.Contracts;
 using SocialTennis.Api.Data;
 using SocialTennis.Api.Domain;
 using SocialTennis.Api.Features.Socials.Contracts;
@@ -62,7 +63,7 @@ public static class AddSocialGame
 
         if (draw.Format != SocialFormat.UpAndDownTheRiver)
         {
-            return Refused("not-the-river", "Games are added in the river only: in this draw, every round is drawn already.");
+            return Refusals.Conflict(RefusalCode.NotTheRiver, "Games are added in the river only: in this draw, every round is drawn already.");
         }
 
         var errors = new Dictionary<string, string[]>();
@@ -101,14 +102,14 @@ public static class AddSocialGame
             .Select(place => holders.TryGetValue(place, out var holder) ? SocialDrawing.HolderKey(holder.EntryId, holder.PlayerId) : null));
         if (version != request.PlacesVersion)
         {
-            return Refused("draw-changed", "The draw changed while you were picking. Have a look and pick again.");
+            return Refusals.Conflict(RefusalCode.DrawChanged, "The draw changed while you were picking. Have a look and pick again.");
         }
 
         var (side1, side2) = (request.Side1, request.Side2);
         var places = side1.Concat(side2).ToHashSet();
         if (places.Any(place => !holders.ContainsKey(place)))
         {
-            return Refused("not-in-the-draw", "Pick players from the draw for that round: someone you picked wasn't in it.");
+            return Refusals.Conflict(RefusalCode.NotInTheDraw, "Pick players from the draw for that round: someone you picked wasn't in it.");
         }
 
         if (!runs)
@@ -124,7 +125,7 @@ public static class AddSocialGame
         var replaced = round.Where(g => g.Court == request.Court || g.Places().Any(places.Contains)).ToList();
         if (replaced.Any(g => g.Scored))
         {
-            return Refused("game-scored", "One of these players' games in that round has a score already. Change that one instead.");
+            return Refusals.Conflict(RefusalCode.GameScored, "One of these players' games in that round has a score already. Change that one instead.");
         }
 
         schedule.KeepOpen(db, now);
@@ -142,7 +143,4 @@ public static class AddSocialGame
         await transaction.CommitAsync(cancellationToken);
         return TypedResults.Created((string?)null, new AddSocialGameResponse(game.Id));
     }
-
-    private static ProblemHttpResult Refused(string type, string title) =>
-        TypedResults.Problem(statusCode: StatusCodes.Status409Conflict, type: type, title: title);
 }

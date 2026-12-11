@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
 using SocialTennis.Api.Access;
 using SocialTennis.Api.Authentication;
+using SocialTennis.Api.Contracts;
 using SocialTennis.Api.Data;
 using SocialTennis.Api.Domain;
 using SocialTennis.Api.Features.Games.Contracts;
@@ -105,19 +106,16 @@ public static class ArrangeGame
     /// <summary>The same problem types as entering a Score, worded for arranging the Game, and one of its own: a Side that has withdrawn.</summary>
     private static ProblemHttpResult Refused(GameAnswer answer) => answer switch
     {
-        { Verdict: GameVerdict.NotYours } => Problem(
-            StatusCodes.Status403Forbidden, "not-in-game", "Only a Player in this game can arrange it."),
-        { Refusal: GameRefusal.NotPlayed } => Problem(
-            StatusCodes.Status409Conflict, GameRefusal.NotPlayed, "A manager marked this game as not played, so it isn't arranged."),
-        { Refusal: GameRefusal.AlreadyScored } => Problem(
-            StatusCodes.Status409Conflict, GameRefusal.AlreadyScored, "This game has been played: it has a score."),
-        { Refusal: GameRefusal.SideWithdrawn } => Problem(
-            StatusCodes.Status409Conflict, GameRefusal.SideWithdrawn, "Someone in this game has left the league, so it won't be played."),
-        { Refusal: GameRefusal.StageClosed } => Problem(
-            StatusCodes.Status409Conflict, GameRefusal.StageClosed, "This game's Stage has closed, so it isn't arranged any more."),
+        { Verdict: GameVerdict.NotYours } => Refusals.Forbidden(
+            RefusalCode.NotInGame, "Only a Player in this game can arrange it."),
+        { Refusal: RefusalCode.NotPlayed } => Refusals.Conflict(
+            RefusalCode.NotPlayed, "A manager marked this game as not played, so it isn't arranged."),
+        { Refusal: RefusalCode.AlreadyScored } => Refusals.Conflict(
+            RefusalCode.AlreadyScored, "This game has been played: it has a score."),
+        { Refusal: RefusalCode.SideWithdrawn } => Refusals.Conflict(
+            RefusalCode.SideWithdrawn, "Someone in this game has left the league, so it won't be played."),
+        { Refusal: RefusalCode.StageClosed } => Refusals.Conflict(
+            RefusalCode.StageClosed, "This game's Stage has closed, so it isn't arranged any more."),
         _ => throw new ArgumentException($"Not a refusal to arrange a Game: {answer}.", nameof(answer)),
     };
-
-    private static ProblemHttpResult Problem(int status, string type, string title) =>
-        TypedResults.Problem(statusCode: status, type: type, title: title);
 }

@@ -3,7 +3,9 @@ using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
 using SocialTennis.Api.Access;
 using SocialTennis.Api.Authentication;
+using SocialTennis.Api.Contracts;
 using SocialTennis.Api.Data;
+using SocialTennis.Api.Domain;
 using SocialTennis.Api.Roles;
 
 namespace SocialTennis.Api.Features.Leagues;
@@ -32,9 +34,8 @@ public static class UnassignLeagueManager
 
         if (userId == user.UserId() && !await access.RunsClubAsync(user, clubId.Value, cancellationToken))
         {
-            return TypedResults.Problem(
-                statusCode: StatusCodes.Status409Conflict,
-                type: "self-removal",
+            return Refusals.Conflict(
+                RefusalCode.SelfRemoval,
                 title: "You can't take yourself off it. A manager of the club can.");
         }
 

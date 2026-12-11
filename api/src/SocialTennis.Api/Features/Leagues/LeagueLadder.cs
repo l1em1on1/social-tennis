@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
+using SocialTennis.Api.Contracts;
 using SocialTennis.Api.Data;
 using SocialTennis.Api.Domain;
 using SocialTennis.Api.Features.Leagues.Contracts;
@@ -43,9 +44,8 @@ internal static class LeagueLadder
 
     /// <summary>The 409 for breaking up, or removing a Player of, a Team in play.</summary>
     public static ProblemHttpResult InPlay() =>
-        TypedResults.Problem(
-            statusCode: StatusCodes.Status409Conflict,
-            type: "on-the-ladder",
+        Refusals.Conflict(
+            RefusalCode.OnTheLadder,
             title: "This Team is on the League's ladder.",
             detail: "Once the League has started, a Team on its ladder stays together and in the League. While it's still playing, withdraw it to take it out: it leaves the ladder at the close, or a replacement the Manager names takes its place (always, in Foursomes). When one Player of a doubles Team leaves, swap in a new partner instead.");
 
@@ -59,17 +59,15 @@ internal static class LeagueLadder
     {
         if (await IsStartedAsync(db, leagueId, cancellationToken))
         {
-            return TypedResults.Problem(
-                statusCode: StatusCodes.Status409Conflict,
-                type: "already-started",
+            return Refusals.Conflict(
+                RefusalCode.AlreadyStarted,
                 title: "This League has already started.");
         }
 
         if (structure != LeagueStructure.Divisional)
         {
-            return TypedResults.Problem(
-                statusCode: StatusCodes.Status409Conflict,
-                type: "knockout-not-yet",
+            return Refusals.Conflict(
+                RefusalCode.KnockoutNotYet,
                 title: "A Knockout League can't start yet.",
                 detail: "Starting a Knockout League, with its Bracket, is still to be built.");
         }
@@ -79,25 +77,22 @@ internal static class LeagueLadder
 
     /// <summary>A mid-Stage move (#10) of a Team that isn't on the current ladder.</summary>
     public static ProblemHttpResult NotOnTheLadder() =>
-        TypedResults.Problem(
-            statusCode: StatusCodes.Status409Conflict,
-            type: "not-on-the-ladder",
+        Refusals.Conflict(
+            RefusalCode.NotOnTheLadder,
             title: "This Team isn't on the ladder this Stage.",
             detail: "The Manager adds it when the Stage closes.");
 
     /// <summary>A mid-Stage move (#10) of a Team that has withdrawn (#21): it stays in its place until the close.</summary>
     public static ProblemHttpResult TeamWithdrawn() =>
-        TypedResults.Problem(
-            statusCode: StatusCodes.Status409Conflict,
-            type: "team-withdrawn",
+        Refusals.Conflict(
+            RefusalCode.TeamWithdrawn,
             title: "This Team has withdrawn, so it can't move.",
             detail: "A withdrawn Team stays in its place until the Stage closes, then leaves the ladder or a replacement takes its place.");
 
     /// <summary>A mid-Stage move (#10) of a Team with a Score this Stage: results stay where they were played.</summary>
     public static ProblemHttpResult HasResults() =>
-        TypedResults.Problem(
-            statusCode: StatusCodes.Status409Conflict,
-            type: "team-has-results",
+        Refusals.Conflict(
+            RefusalCode.TeamHasResults,
             title: "This Team has a result this Stage, so it can't move now.",
             detail: "Results stay where they were played: it moves at the close instead.");
 
@@ -106,9 +101,8 @@ internal static class LeagueLadder
     /// Team (#21) doesn't count, since it leaves at the close.
     /// </summary>
     public static ProblemHttpResult DivisionTooSmall(int division) =>
-        TypedResults.Problem(
-            statusCode: StatusCodes.Status409Conflict,
-            type: "division-too-small",
+        Refusals.Conflict(
+            RefusalCode.DivisionTooSmall,
             title: $"Division {division} would be left with one Team still playing.",
             detail: "A Division keeps at least two Teams that haven't withdrawn.");
 }

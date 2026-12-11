@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
+using SocialTennis.Api.Contracts;
 using SocialTennis.Api.Data;
 using SocialTennis.Api.Domain;
 
@@ -32,9 +33,8 @@ public static class RejectLeagueJoinRequest
             case LeagueJoinRequestStatus.Rejected:
                 return TypedResults.NoContent();
             case LeagueJoinRequestStatus.Approved:
-                return TypedResults.Problem(
-                    statusCode: StatusCodes.Status409Conflict,
-                    type: "join-request-decided",
+                return Refusals.Conflict(
+                    RefusalCode.JoinRequestDecided,
                     title: "This request was already approved.",
                     detail: "The Player is in the League.");
         }

@@ -17,7 +17,7 @@ The rules the owner chose on 2026-12-10 for the code written and reviewed here (
 - **An enum's behaviour lives on one type.** What differs per value (a Team's size, how a League Type ranks or pairs) is answered in one place, as `LeagueTypeTeams.TeamSize` is, and callers ask it by name. A finding is the same `switch` or `== LeagueType.Foursomes` check in a second place. A status mapped to a message in one place stays a switch. Its discard arm may answer for the statuses left over, as `SocialDrawing.MakeClosed` does; where every value has its own arm, the discard the compiler asks for throws, naming the value (`TeamSize`).
 - **An interface needs a second user:** a second implementation, a test fake, or an ADR naming the planned one (`INotificationQueue`, ADR-0040). Otherwise the class is used directly.
 - **Dependencies arrive as parameters** (`docs/agents/api-endpoints.md`); nothing builds its own. Compose behaviour from small classes before inheriting it. A factory or builder is for construction that takes more than a constructor call, and a design pattern is for when it makes the code shorter to read.
-- **A refusal's code has one home.** Today, a code sent from more than one place is a constant (`GameRefusal.StageClosed`). Once the contract carries the codes ("Catching up"), each is a typed value there.
+- **A refusal's code has one home:** a value of `RefusalCode`, sent through `Refusals` (`Refusals.Conflict(RefusalCode.StageClosed, "…")`), which the contract carries.
 - **Concurrency:**
   - Locking has its own class per thing locked (`AddressLock`, `DefaultTimesLock`), apart from the feature code that calls it. A new one goes in its feature's folder, as they do, with the next free lock number, added to the advisory-lock classes in `docs/architecture.md`. Once the one module for advisory locks exists ("Catching up"), the number and the SQL come from it.
   - A lock covers the smallest thing that keeps the rule: one League's results, one email address.
@@ -29,7 +29,7 @@ The rules the owner chose on 2026-12-10 for the code written and reviewed here (
 
 - **A switch over a union is fine when a new case fails the build.** It names every case, has no `default`, and every case returns under a declared return type (`describePlace` in `lib/social.ts`). A switch that doesn't return ends with a `never` check: `const unhandled: never = value`.
 - **A page reads its data and lays out named section components.** Each section is one job.
-- **A refusal's code is checked by the build.** Today that's the write's words table (`.on(409, "admin-kept")` in `lib/actions.ts`, ADR-0042): a code with no words doesn't compile. Once the API's contract carries its codes ("Catching up"), they come from the generated client's types.
+- **A refusal's code is checked by the build.** The write's words table has a code's words (`.on(409, "admin-kept")` in `lib/actions.ts`, ADR-0042): a code with no words doesn't compile, and nor do words for a code that's neither in the API's contract nor the web's own.
 - **Types are structural,** so the interface rule above has no TypeScript counterpart: declare a type where it's used.
 
 ## Catching up

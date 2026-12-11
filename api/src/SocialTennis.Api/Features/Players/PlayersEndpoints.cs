@@ -1,5 +1,6 @@
 using SocialTennis.Api.Authentication;
 using SocialTennis.Api.Features.Players.Contracts;
+using SocialTennis.Api.OpenApi;
 using SocialTennis.Api.Validation;
 
 namespace SocialTennis.Api.Features.Players;
@@ -22,7 +23,7 @@ public static class PlayersEndpoints
             .ValidatesBody<CreatePlayerRequest, CreatePlayerRequest.Validator>()
             // Declared by hand: a ProblemHttpResult in a Results<> union
             // carries no status of its own for the OpenAPI document.
-            .ProducesProblem(StatusCodes.Status409Conflict)
+            .ProducesRefusal()
             .WithName(nameof(CreatePlayer));
 
         group.MapPut("/{playerId:guid}", UpdatePlayer.HandleAsync)

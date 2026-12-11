@@ -35,7 +35,7 @@ public class GameOperationsTests
                         GameVerdict.Permitted => "permitted",
                         GameVerdict.AlreadySo => "already-so",
                         GameVerdict.NotYours => null,
-                        _ => answer.Refusal,
+                        _ => answer.Refusal!.Value.OnTheWire(),
                     };
                     // One field per operation, named as it is.
                     var field = wire.GetProperty(JsonNamingPolicy.CamelCase.ConvertName(operation.ToString()));

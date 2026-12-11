@@ -6,7 +6,7 @@ import { isId } from "@/lib/ids";
 import { signInPath } from "@/lib/sign-in";
 import { callOf, outcomeOf, replyOf, stepsOf, withNotice, type Fallback, type FormState, type Triage } from "./core";
 
-export type { FormState, Reply, Triage } from "./core";
+export type { FormState, RefusalCode, Reply, Triage } from "./core";
 
 /**
  * Every write through the BFF (#288, ADR-0042): a server action sends it with

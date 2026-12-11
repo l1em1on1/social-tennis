@@ -64,8 +64,8 @@ public enum GameVerdict
 }
 
 /// <summary>What <see cref="GameRules.For"/> says to one operation.</summary>
-/// <param name="Refusal">For <see cref="GameVerdict.Refused"/>, its stable <c>type</c> (<see cref="GameRefusal"/>, ADR-0017).</param>
-public readonly record struct GameAnswer(GameVerdict Verdict, string? Refusal = null)
+/// <param name="Refusal">For <see cref="GameVerdict.Refused"/>, its code.</param>
+public readonly record struct GameAnswer(GameVerdict Verdict, RefusalCode? Refusal = null)
 {
     public static GameAnswer Permitted { get; } = new(GameVerdict.Permitted);
 
@@ -73,21 +73,7 @@ public readonly record struct GameAnswer(GameVerdict Verdict, string? Refusal = 
 
     public static GameAnswer NotYours { get; } = new(GameVerdict.NotYours);
 
-    public static GameAnswer Refused(string type) => new(GameVerdict.Refused, type);
-}
-
-/// <summary>The stable <c>type</c> of each 409 <see cref="GameRules"/> gives (ADR-0017).</summary>
-public static class GameRefusal
-{
-    public const string NotPlayed = "not-played";
-
-    public const string AlreadyScored = "already-scored";
-
-    public const string NotScored = "not-scored";
-
-    public const string SideWithdrawn = "side-withdrawn";
-
-    public const string StageClosed = "stage-closed";
+    public static GameAnswer Refused(RefusalCode code) => new(GameVerdict.Refused, code);
 }
 
 /// <summary>
@@ -122,42 +108,42 @@ public static class GameRules
         {
             GameOperation.EnterScore or GameOperation.RecordScore => state switch
             {
-                { NotPlayed: true } => GameAnswer.Refused(GameRefusal.NotPlayed),
-                { Scored: true } => GameAnswer.Refused(GameRefusal.AlreadyScored),
-                { StageClosed: true } => GameAnswer.Refused(GameRefusal.StageClosed),
+                { NotPlayed: true } => GameAnswer.Refused(RefusalCode.NotPlayed),
+                { Scored: true } => GameAnswer.Refused(RefusalCode.AlreadyScored),
+                { StageClosed: true } => GameAnswer.Refused(RefusalCode.StageClosed),
                 _ => GameAnswer.Permitted,
             },
             GameOperation.CorrectScore => state switch
             {
-                { NotPlayed: true } => GameAnswer.Refused(GameRefusal.NotPlayed),
-                { Scored: false } => GameAnswer.Refused(GameRefusal.NotScored),
-                { StageClosed: true } => GameAnswer.Refused(GameRefusal.StageClosed),
+                { NotPlayed: true } => GameAnswer.Refused(RefusalCode.NotPlayed),
+                { Scored: false } => GameAnswer.Refused(RefusalCode.NotScored),
+                { StageClosed: true } => GameAnswer.Refused(RefusalCode.StageClosed),
                 _ => GameAnswer.Permitted,
             },
             GameOperation.OverrideScore => state switch
             {
-                { NotPlayed: true } => GameAnswer.Refused(GameRefusal.NotPlayed),
-                { Scored: false } => GameAnswer.Refused(GameRefusal.NotScored),
+                { NotPlayed: true } => GameAnswer.Refused(RefusalCode.NotPlayed),
+                { Scored: false } => GameAnswer.Refused(RefusalCode.NotScored),
                 _ => GameAnswer.Permitted,
             },
             GameOperation.Arrange => state switch
             {
-                { NotPlayed: true } => GameAnswer.Refused(GameRefusal.NotPlayed),
-                { Scored: true } => GameAnswer.Refused(GameRefusal.AlreadyScored),
-                { SideWithdrawn: true } => GameAnswer.Refused(GameRefusal.SideWithdrawn),
-                { StageClosed: true } => GameAnswer.Refused(GameRefusal.StageClosed),
+                { NotPlayed: true } => GameAnswer.Refused(RefusalCode.NotPlayed),
+                { Scored: true } => GameAnswer.Refused(RefusalCode.AlreadyScored),
+                { SideWithdrawn: true } => GameAnswer.Refused(RefusalCode.SideWithdrawn),
+                { StageClosed: true } => GameAnswer.Refused(RefusalCode.StageClosed),
                 _ => GameAnswer.Permitted,
             },
             GameOperation.MarkNotPlayed => state switch
             {
-                { Scored: true } => GameAnswer.Refused(GameRefusal.AlreadyScored),
-                { StageClosed: true } => GameAnswer.Refused(GameRefusal.StageClosed),
+                { Scored: true } => GameAnswer.Refused(RefusalCode.AlreadyScored),
+                { StageClosed: true } => GameAnswer.Refused(RefusalCode.StageClosed),
                 { NotPlayed: true } => GameAnswer.AlreadySo,
                 _ => GameAnswer.Permitted,
             },
             GameOperation.UndoNotPlayed => state switch
             {
-                { StageClosed: true } => GameAnswer.Refused(GameRefusal.StageClosed),
+                { StageClosed: true } => GameAnswer.Refused(RefusalCode.StageClosed),
                 { NotPlayed: false } => GameAnswer.AlreadySo,
                 _ => GameAnswer.Permitted,
             },

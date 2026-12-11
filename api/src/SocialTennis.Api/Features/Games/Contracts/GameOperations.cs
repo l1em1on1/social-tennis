@@ -44,11 +44,11 @@ public record GameOperations(
         { Verdict: GameVerdict.NotYours } => null,
         { Verdict: GameVerdict.Permitted } => GameOperationAnswer.Permitted,
         { Verdict: GameVerdict.AlreadySo } => GameOperationAnswer.AlreadySo,
-        { Refusal: GameRefusal.NotPlayed } => GameOperationAnswer.NotPlayed,
-        { Refusal: GameRefusal.AlreadyScored } => GameOperationAnswer.AlreadyScored,
-        { Refusal: GameRefusal.NotScored } => GameOperationAnswer.NotScored,
-        { Refusal: GameRefusal.SideWithdrawn } => GameOperationAnswer.SideWithdrawn,
-        { Refusal: GameRefusal.StageClosed } => GameOperationAnswer.StageClosed,
+        { Refusal: RefusalCode.NotPlayed } => GameOperationAnswer.NotPlayed,
+        { Refusal: RefusalCode.AlreadyScored } => GameOperationAnswer.AlreadyScored,
+        { Refusal: RefusalCode.NotScored } => GameOperationAnswer.NotScored,
+        { Refusal: RefusalCode.SideWithdrawn } => GameOperationAnswer.SideWithdrawn,
+        { Refusal: RefusalCode.StageClosed } => GameOperationAnswer.StageClosed,
         _ => throw new ArgumentOutOfRangeException(nameof(answer), answer, "A refusal the contract has no answer for."),
     };
 }

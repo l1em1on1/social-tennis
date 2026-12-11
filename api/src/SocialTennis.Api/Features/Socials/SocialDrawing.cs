@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
+using SocialTennis.Api.Contracts;
 using SocialTennis.Api.Data;
 using SocialTennis.Api.Domain;
 using SocialTennis.Api.Features.Socials.Contracts;
@@ -227,18 +228,16 @@ internal static class SocialDrawing
         var settings = week.Settings;
         if (week.Courts.Count == 0)
         {
-            return TypedResults.Problem(
-                statusCode: StatusCodes.Status409Conflict,
-                type: "no-courts",
+            return Refusals.Conflict(
+                RefusalCode.NoCourts,
                 title: "This week has no court to play on, so there's nothing to draw. Pick one for it first.");
         }
 
         var places = SocialPlaces.Of(settings.Singles, week.Courts.Count, [.. ins.Select(i => i.HappyToPlaySingles)]);
         if (places.Playing == 0)
         {
-            return TypedResults.Problem(
-                statusCode: StatusCodes.Status409Conflict,
-                type: "too-few-to-draw",
+            return Refusals.Conflict(
+                RefusalCode.TooFewToDraw,
                 title: "There aren't enough in for a court yet, so there's nothing to draw.");
         }
 
@@ -474,10 +473,10 @@ internal static class SocialDrawing
     /// </summary>
     public static ProblemHttpResult? ScoringClosed(SocialWeek week) => week.Status switch
     {
-        SocialSessionStatus.Cancelled => Refused("session-off", "This week's social is off, so there's nothing to score."),
-        _ when !week.KeepScores => Refused("no-scores", "This week doesn't keep scores."),
+        SocialSessionStatus.Cancelled => Refusals.Conflict(RefusalCode.SessionOff, "This week's social is off, so there's nothing to score."),
+        _ when !week.KeepScores => Refusals.Conflict(RefusalCode.NoScores, "This week doesn't keep scores."),
         SocialSessionStatus.Started or SocialSessionStatus.Ended => null,
-        _ => Refused("session-not-started", "This week hasn't started yet, so there's nothing to score."),
+        _ => Refusals.Conflict(RefusalCode.SessionNotStarted, "This week hasn't started yet, so there's nothing to score."),
     };
 
     /// <summary>The caller's Players who are members of the Social's Club: who they may enter a score as.</summary>
@@ -492,9 +491,9 @@ internal static class SocialDrawing
         schedule.Social.EndedAt is not null ? SocialSchedule.Ended() : week.Status switch
         {
             SocialSessionStatus.Open => null,
-            SocialSessionStatus.Upcoming => Refused("session-not-open", "This week isn't open yet, so there's nobody to draw."),
-            SocialSessionStatus.Cancelled => Refused("session-off", "This week's social is off, so there's no draw to make."),
-            _ => Refused("session-started", "This week's social has started, so the draw can't be made again. You can still swap names."),
+            SocialSessionStatus.Upcoming => Refusals.Conflict(RefusalCode.SessionNotOpen, "This week isn't open yet, so there's nobody to draw."),
+            SocialSessionStatus.Cancelled => Refusals.Conflict(RefusalCode.SessionOff, "This week's social is off, so there's no draw to make."),
+            _ => Refusals.Conflict(RefusalCode.SessionStarted, "This week's social has started, so the draw can't be made again. You can still swap names."),
         };
 
     /// <summary>Why the draw can't be taken away now: as making it, only while the week is open, before it starts.</summary>
@@ -502,32 +501,28 @@ internal static class SocialDrawing
         schedule.Social.EndedAt is not null ? SocialSchedule.Ended() : week.Status switch
         {
             SocialSessionStatus.Open => null,
-            SocialSessionStatus.Upcoming => Refused("session-not-open", "This week isn't open yet, so it has no draw to take away."),
-            SocialSessionStatus.Cancelled => Refused("session-off", "This week's social is off, so its draw stays as it is."),
-            _ => Refused("session-started", "This week's social has started, so its draw stays. You can still swap names."),
+            SocialSessionStatus.Upcoming => Refusals.Conflict(RefusalCode.SessionNotOpen, "This week isn't open yet, so it has no draw to take away."),
+            SocialSessionStatus.Cancelled => Refusals.Conflict(RefusalCode.SessionOff, "This week's social is off, so its draw stays as it is."),
+            _ => Refusals.Conflict(RefusalCode.SessionStarted, "This week's social has started, so its draw stays. You can still swap names."),
         };
 
     /// <summary>Why the draw can't change now: its manager swaps names until the week ends, on the night too.</summary>
     public static ProblemHttpResult? ChangeClosed(SocialSchedule schedule, SocialWeek week) =>
         schedule.Social.EndedAt is not null ? SocialSchedule.Ended() : week.Status switch
         {
-            SocialSessionStatus.Cancelled => Refused("session-off", "This week's social is off, so its draw can't change."),
-            SocialSessionStatus.Ended => Refused("session-ended", "This week's been played, so its draw stays as it was."),
+            SocialSessionStatus.Cancelled => Refusals.Conflict(RefusalCode.SessionOff, "This week's social is off, so its draw can't change."),
+            SocialSessionStatus.Ended => Refusals.Conflict(RefusalCode.SessionEnded, "This week's been played, so its draw stays as it was."),
             _ => null,
         };
 
-    public static ProblemHttpResult NoDraw() => Refused("no-draw", "There's no draw yet. Make it first.");
+    public static ProblemHttpResult NoDraw() => Refusals.Conflict(RefusalCode.NoDraw, "There's no draw yet. Make it first.");
 
     /// <summary>A level score on a court of the river (PR 7): the winners go up a court, so a tie is settled on court.</summary>
     public const string LevelInTheRiver = "A river game can't end level: settle it on court, then put in the winning score.";
 
     /// <summary>Someone who sees the Social, but neither plays in the game nor runs it (PR 7).</summary>
     public static ProblemHttpResult NotInGame() =>
-        TypedResults.Problem(
-            statusCode: StatusCodes.Status403Forbidden,
-            type: "not-in-game",
+        Refusals.Forbidden(
+            RefusalCode.NotInGame,
             title: "Only someone in this game, or whoever runs the social, can put its score in.");
-
-    private static ProblemHttpResult Refused(string type, string title) =>
-        TypedResults.Problem(statusCode: StatusCodes.Status409Conflict, type: type, title: title);
 }

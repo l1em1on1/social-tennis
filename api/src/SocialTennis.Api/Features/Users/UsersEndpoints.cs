@@ -1,4 +1,5 @@
 using SocialTennis.Api.Authentication;
+using SocialTennis.Api.OpenApi;
 
 namespace SocialTennis.Api.Features.Users;
 
@@ -22,12 +23,12 @@ public static class UsersEndpoints
         group.MapDelete("/{userId:guid}/roles/{role:regex(^Admin$)}", RevokeRole.HandleAsync)
             // Declared by hand: a ProblemHttpResult in a Results<> union
             // carries no status of its own for the OpenAPI document.
-            .ProducesProblem(StatusCodes.Status409Conflict)
+            .ProducesRefusal()
             .WithName(nameof(RevokeRole));
 
         // Deleting a User (#116): their Players become Former players, results intact.
         group.MapDelete("/{userId:guid}", DeleteUser.HandleAsync)
-            .ProducesProblem(StatusCodes.Status409Conflict)
+            .ProducesRefusal()
             .WithName(nameof(DeleteUser));
 
         return app;
