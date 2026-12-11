@@ -19,7 +19,8 @@ Until now, Home listed every Club, and a Player asked to join one from there. A 
   - **Turn off** (`DELETE …/join-link`) clears the code.
   - Every Club's link starts off.
   - The code is stored as it is, not hashed. Managers need to see it again, and it lets someone only ask, never get in.
-- **Asking needs the current code** (`PUT /join-links/{code}/members/{playerId}`), and asking by Club id is gone. Without that, turning the link off or resetting it would change nothing. The ask itself is unchanged (CONTEXT.md, Club): it waits for a Manager, unless the User is in the Club already or a Manager pre-approved their email.
+- **Asking needs the current code** (`PUT /join-links/members/{playerId}`), and asking by Club id is gone. Without that, turning the link off or resetting it would change nothing. The ask itself is unchanged (CONTEXT.md, Club): it waits for a Manager, unless the User is in the Club already or a Manager pre-approved their email.
+- **The code travels in the request body, never the path** (#434): the page looks up its Club with `POST /join-links/club`, which changes nothing, and asks with the PUT above. Request paths are logged and bodies aren't, as with the sign-in token.
 - **A link that's off, was reset, or never existed** answers the same 404, and the page says only that the link doesn't work any more.
 - **Players don't list Clubs:** `GET /clubs` is for Managers and Admins.
 - **Signing in from a link returns to it on any device.** The proxy sends a signed-out visitor to `/login?join={code}`; a visitor whose session has ended gets there the same way, through the page's 401. The sign-in request carries the code (`MagicLinkRequest.Join`, its shape checked), and the API puts it in the emailed link as `&join=`. The verify page then redirects to `/join/{code}` once signed in. Only a well-formed code travels, never a path, so the redirect can't be steered elsewhere.

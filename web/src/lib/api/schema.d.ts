@@ -292,23 +292,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/join-links/{code}": {
+    "/join-links/club": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        get: operations["GetJoinLinkClub"];
+        get?: never;
         put?: never;
-        post?: never;
+        post: operations["GetJoinLinkClub"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/join-links/{code}/members/{playerId}": {
+    "/join-links/members/{playerId}": {
         parameters: {
             query?: never;
             header?: never;
@@ -1861,6 +1861,9 @@ export interface components {
             dateSetBy: null | string;
             availability: null | components["schemas"]["GameAvailability"];
         };
+        GetJoinLinkClubRequest: {
+            code: string;
+        };
         GetJoinLinkClubResponse: {
             /** Format: uuid */
             clubId: string;
@@ -2051,6 +2054,9 @@ export interface components {
         };
         InviteToClubRequest: {
             email: string;
+        };
+        JoinClubRequest: {
+            code: string;
         };
         LadderAwaiting: {
             unscoredGameIds: string[];
@@ -4273,12 +4279,14 @@ export interface operations {
         parameters: {
             query?: never;
             header?: never;
-            path: {
-                code: string;
-            };
+            path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GetJoinLinkClubRequest"];
+            };
+        };
         responses: {
             /** @description OK */
             200: {
@@ -4287,6 +4295,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["GetJoinLinkClubResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
                 };
             };
             /** @description Unauthorized */
@@ -4312,12 +4329,15 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                code: string;
                 playerId: string;
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["JoinClubRequest"];
+            };
+        };
         responses: {
             /** @description No Content */
             204: {
@@ -4325,6 +4345,15 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
             };
             /** @description Unauthorized */
             401: {

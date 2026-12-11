@@ -165,7 +165,7 @@ public partial class ScoreTests
         var playerId = (await (await client.PostAsJsonAsync("/players", new { name = "Rae" })).Content.ReadFromJsonAsync<CreatePlayerResponse>())!.Id;
         var code = await factory.JoinCodeAsync(clubId);
 
-        var asked = await AskWhileDeletingAsync(email, playerId, () => client.PutAsync($"/join-links/{code}/members/{playerId}", null));
+        var asked = await AskWhileDeletingAsync(email, playerId, () => client.AskThroughJoinLinkAsync(code, playerId));
 
         Assert.Equal(HttpStatusCode.NotFound, asked.StatusCode);
         Assert.False(await AnyEntryOfAsync(playerId));

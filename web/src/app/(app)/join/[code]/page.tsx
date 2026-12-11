@@ -24,9 +24,9 @@ export const metadata: Metadata = { title: "Join a club" };
 export default async function JoinPage({ params, searchParams }: PageProps<"/join/[code]">) {
   const [{ code }, query, viewer, api] = await Promise.all([params, searchParams, getViewer(), apiWithSession()]);
   const welcome = welcomeNotices.read(query);
-  const lookup = isJoinCode(code) ? await api.GET("/join-links/{code}", { params: { path: { code } } }) : null;
+  const lookup = isJoinCode(code) ? await api.POST("/join-links/club", { body: { code } }) : null;
   if (lookup && !lookup.data && lookup.response.status !== 404) {
-    throw new Error(`GET /join-links failed with ${lookup.response.status}`);
+    throw new Error(`POST /join-links/club failed with ${lookup.response.status}`);
   }
   const club = lookup?.data;
 

@@ -7,6 +7,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using SocialTennis.Api.Features.Auth.Contracts;
+using SocialTennis.Api.Features.Players.Contracts;
 
 namespace SocialTennis.Api.IntegrationTests;
 
@@ -54,11 +55,9 @@ public class LoggingTests(AuthTestFactory factory) : IClassFixture<AuthTestFacto
         }
     }
 
-    [Fact]
-    public async Task No_sign_in_link_or_session_token_appears_in_any_log_line()
-    {
-        var capture = new CapturingLoggerProvider();
-        using var host = factory.WithWebHostBuilder(builder =>
+    /// <summary>A Production host whose every log event, at every level, reaches <paramref name="capture"/>.</summary>
+    private WebApplicationFactory<Program> EveryLevel(CapturingLoggerProvider capture) =>
+        factory.WithWebHostBuilder(builder =>
         {
             builder.UseEnvironment(Environments.Production);
             // The factory's capturing sender replaces the Log provider; this
@@ -71,15 +70,28 @@ public class LoggingTests(AuthTestFactory factory) : IClassFixture<AuthTestFacto
                 logging.AddFilter(_ => true);
             });
         });
-        using var client = host.CreateClient();
-        var email = $"logging-{Guid.NewGuid():N}@example.test";
 
-        // A whole sign-in: request a link, redeem it, use the session, sign out.
+    /// <summary>Signs <paramref name="client"/> in through its own host, and returns the link and the session.</summary>
+    private async Task<(string Link, string Session)> SignInAsync(HttpClient client)
+    {
+        var email = $"logging-{Guid.NewGuid():N}@example.test";
         (await client.PostAsJsonAsync("/auth/magic-link", new { email })).EnsureSuccessStatusCode();
         var link = factory.Sender.TokenFor(email);
         var redeemed = await client.PostAsJsonAsync("/auth/sessions", new { token = link });
         var session = (await redeemed.Content.ReadFromJsonAsync<RedeemMagicLinkResponse>())!.Token;
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", session);
+        return (link, session);
+    }
+
+    [Fact]
+    public async Task No_sign_in_link_or_session_token_appears_in_any_log_line()
+    {
+        var capture = new CapturingLoggerProvider();
+        using var host = EveryLevel(capture);
+        using var client = host.CreateClient();
+
+        // A whole sign-in: request a link, redeem it, use the session, sign out.
+        var (link, session) = await SignInAsync(client);
         (await client.GetAsync("/auth/me")).EnsureSuccessStatusCode();
         (await client.DeleteAsync("/auth/sessions/current")).EnsureSuccessStatusCode();
 
@@ -112,5 +124,23 @@ public class LoggingTests(AuthTestFactory factory) : IClassFixture<AuthTestFacto
         Assert.Contains("StatusCode=401", line, StringComparison.Ordinal);
         Assert.Contains("Duration=", line, StringComparison.Ordinal);
         Assert.DoesNotContain(capture.Lines, line => line.Contains(search, StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task No_join_link_code_appears_in_any_log_line()
+    {
+        var code = await factory.JoinCodeAsync(await factory.AClubIdAsync());
+        var capture = new CapturingLoggerProvider();
+        using var host = EveryLevel(capture);
+        using var client = host.CreateClient();
+        await SignInAsync(client);
+        var player = await (await client.PostAsJsonAsync("/players", new { name = "Sam" })).Content.ReadFromJsonAsync<CreatePlayerResponse>();
+
+        // Opening the link, then asking through it.
+        (await client.LookUpJoinLinkAsync(code)).EnsureSuccessStatusCode();
+        (await client.AskThroughJoinLinkAsync(code, player!.Id)).EnsureSuccessStatusCode();
+
+        Assert.Contains(capture.Lines, line => line.Contains("/join-links", StringComparison.Ordinal));
+        Assert.DoesNotContain(capture.Lines, line => line.Contains(code, StringComparison.Ordinal));
     }
 }
