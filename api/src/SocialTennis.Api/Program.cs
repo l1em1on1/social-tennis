@@ -1,6 +1,7 @@
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
+using Microsoft.AspNetCore.HttpLogging;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
@@ -48,6 +49,17 @@ if (!builder.Environment.IsDevelopment())
         options.TimestampFormat = "yyyy-MM-ddTHH:mm:ss.fffZ";
     });
 }
+
+// One line per request. The path without its query string: that can hold what
+// someone typed in a search.
+builder.Services.AddHttpLogging(options =>
+{
+    options.LoggingFields = HttpLoggingFields.RequestMethod
+        | HttpLoggingFields.RequestPath
+        | HttpLoggingFields.ResponseStatusCode
+        | HttpLoggingFields.Duration;
+    options.CombineLogs = true;
+});
 
 // GSS (Kerberos) encryption off: nothing here uses Kerberos, and Npgsql's
 // default (Prefer) loads libgssapi_krb5 to try it, which the chiseled runtime
@@ -155,6 +167,10 @@ if (!EF.IsDesignTime)
     await db.Database.MigrateAsync();
 }
 
+// Before the exception handler, so a request that fails is logged with the
+// status its caller got.
+app.UseHttpLogging();
+
 // The developer exception page already answers API clients with problem
 // details; everywhere else an unhandled exception becomes a bare 500 problem.
 if (!app.Environment.IsDevelopment())
@@ -175,11 +191,14 @@ app.UseRateLimiter();
 //                  it awake and spends its compute allowance (ADR-0019).
 //   /health/ready  up, migrated, and able to reach Postgres. For compose
 //                  healthchecks and the E2E runner.
-app.MapHealthChecks("/health", new HealthCheckOptions { Predicate = _ => false }).AllowAnonymous();
+// Their requests aren't logged: a probe every few seconds would bury the rest.
+app.MapHealthChecks("/health", new HealthCheckOptions { Predicate = _ => false })
+    .AllowAnonymous()
+    .WithHttpLogging(HttpLoggingFields.None);
 app.MapHealthChecks("/health/ready", new HealthCheckOptions
 {
     Predicate = check => check.Tags.Contains(ReadyTag),
-}).AllowAnonymous();
+}).AllowAnonymous().WithHttpLogging(HttpLoggingFields.None);
 
 // Served unconditionally: the TS client is generated from /openapi/v1.json
 // inside the compose network (see web's api:generate script). Anonymous for
