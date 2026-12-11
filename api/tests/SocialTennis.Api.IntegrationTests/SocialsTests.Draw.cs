@@ -423,4 +423,33 @@ public partial class SocialsTests
         Assert.Equal(["I", "J", "K", "L"], draw.NowIn.Select(e => e.Name));
         Assert.Empty(draw.NowOut);
     }
+
+    [Fact]
+    public async Task Two_managers_making_the_draw_at_once_make_one()
+    {
+        var (clubId, manager, socialId, _) = await DrawingAsync("ABCDEFGHIJKL");
+        var other = await factory.CreateManagerClientAsync(clubId);
+
+        await Task.WhenAll(MadeDrawAsync(manager, socialId, Today), MadeDrawAsync(other, socialId, Today));
+
+        Assert.Equal(FullRedrawOfTwelve, await RoundsAsync(manager, socialId, Today));
+    }
+
+    [Fact]
+    public async Task Those_who_drop_out_as_the_draw_is_made_again_arent_in_it_whichever_comes_first()
+    {
+        // M, N, O and P wait.
+        var (_, manager, socialId, people) = await DrawingAsync("ABCDEFGHIJKLMNOP");
+        await MadeDrawAsync(manager, socialId, Today);
+
+        await Task.WhenAll([
+            MadeDrawAsync(manager, socialId, Today),
+            .. "ABCD".Select(letter => RepliedAsync(people[letter], socialId, Today, "Out")),
+            MadeDrawAsync(manager, socialId, Today),
+        ]);
+
+        var draw = await DrawAsync(manager, socialId, Today);
+        Assert.Equal("EFGHIJKLMNOP", string.Concat(draw.Places.Select(Initial).Order()));
+        Assert.False(draw.OutOfDate);
+    }
 }

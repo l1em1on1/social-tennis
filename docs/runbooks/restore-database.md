@@ -7,6 +7,8 @@ Two ways back, depending on when the damage happened:
 | Within the last 6 hours | **Neon's point-in-time restore** | Every change up to the moment you pick |
 | Older than that, or Neon itself is the problem | **A dump** from the backup storage (#137) | The database as it was at the dump: nightly at 02:30 UTC, and before each deploy |
 
+**Rolling back a release** needs no restore unless it had a migration: the API only migrates up, so the version before can't be trusted to run on the newer schema. Then restore the database as it was before that release's deploy (A, or B with the dump the deploy took), and deploy the version before as you switch over. What members saved since the deploy is lost, so a fix in a new release is usually the better way.
+
 Either way, **restore into a new Neon branch first**, check it, and only then point the app at it. Never restore over the production branch in place: if the restore is wrong, there is nothing left to go back to.
 
 Commands below run in the infra toolbox, signed in to Azure, unless they say otherwise: `docker compose -f infra/compose.yml run --rm infra sh`, then `sh ./init.sh` so `terraform output` can read the state.

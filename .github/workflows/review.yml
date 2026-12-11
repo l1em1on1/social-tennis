@@ -169,7 +169,9 @@ jobs:
 
             Look for, most important first:
             1. Bugs: wrong behaviour, unhandled failures, races, data loss,
-               broken migrations.
+               broken migrations. For a migration, whether the version
+               before can still run on the new schema: it does until the new
+               one is up, and a rollback can't undo the migration.
             2. Security: missing authorization on an API route, a route that
                acts on another User's data, secrets in code or logs, input
                trusted without validation.

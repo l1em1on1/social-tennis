@@ -16,12 +16,7 @@ namespace SocialTennis.Api.IntegrationTests;
 /// Scheduled jobs (#112), run the way the Container Apps Job runs them: through
 /// <see cref="JobRunner"/>, against the real database.
 /// </summary>
-/// <remarks>
-/// The database is shared with every other test class, and a purge is
-/// database-wide. So the clock is only ever moved back, to create a link that
-/// is already expired, never forward past other tests' live links.
-/// </remarks>
-public class JobsTests(AuthTestFactory factory) : IClassFixture<AuthTestFactory>
+public class JobsTests(OwnDatabaseTestFactory factory) : IClassFixture<OwnDatabaseTestFactory>
 {
     private sealed class MovableClock : TimeProvider
     {

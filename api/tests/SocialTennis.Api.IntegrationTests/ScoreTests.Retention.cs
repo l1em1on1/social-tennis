@@ -16,11 +16,6 @@ namespace SocialTennis.Api.IntegrationTests;
 /// 24 months is deleted, as an Admin's delete does it. Here because it needs
 /// a League with results, which these tests build.
 /// </summary>
-/// <remarks>
-/// The job is database-wide and the database is shared, so only these tests'
-/// own Users are given a last sign-in that old: every other User signed in on
-/// the real clock or on this factory's, which is ahead of it.
-/// </remarks>
 public partial class ScoreTests
 {
     /// <summary>Sets when this client's User last signed in, so many months before the factory's clock.</summary>
