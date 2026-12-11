@@ -1,19 +1,13 @@
 using FluentValidation;
-using SocialTennis.Api.Domain;
+using SocialTennis.Api.Membership;
 
 namespace SocialTennis.Api.Features.Clubs.Contracts;
 
-/// <summary>
-/// The one rule for a join code in a request, shared by opening the link and asking
-/// through it. Any other code is answered as an unknown one: a 404.
-/// </summary>
+/// <summary>The rule for the code in opening a join link and asking through it: a code's shape, or a 400.</summary>
 internal static class JoinCodeRules
 {
     public static void JoinCode<T>(this IRuleBuilderInitial<T, string> rule) =>
-        rule.Cascade(CascadeMode.Stop)
-            .NotEmpty()
-            .WithMessage("A join code is required.")
-            .MaximumLength(Club.JoinCodeLength)
-            .WithMessage($"A join code is {Club.JoinCodeLength} characters.")
+        rule.Must(JoinCodes.IsWellFormed)
+            .WithMessage(JoinCodes.ShapeMessage)
             .OverridePropertyName("code");
 }

@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Text;
 using Microsoft.AspNetCore.Mvc;
 using SocialTennis.Api.Features.Clubs.Contracts;
 using SocialTennis.Api.Features.Players.Contracts;
@@ -143,7 +144,7 @@ public class JoinLinkTests(AuthTestFactory factory) : IClassFixture<AuthTestFact
         using var client = await factory.CreateSignedInClientAsync();
 
         var bodies = new List<string>();
-        foreach (var code in new[] { reset, off, JoinCodes.New(), "not-a-code" })
+        foreach (var code in new[] { reset, off, JoinCodes.New() })
         {
             var response = await client.LookUpJoinLinkAsync(code);
             Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
@@ -176,6 +177,28 @@ public class JoinLinkTests(AuthTestFactory factory) : IClassFixture<AuthTestFact
         Assert.Equal(HttpStatusCode.NotFound, (await manager.PutAsync($"/clubs/{Guid.NewGuid()}/join-link", null)).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await manager.PostAsync($"/clubs/{Guid.NewGuid()}/join-link/reset", null)).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await manager.DeleteAsync($"/clubs/{Guid.NewGuid()}/join-link")).StatusCode);
+    }
+
+    [Theory]
+    [InlineData("{}")]
+    [InlineData("""{ "code": null }""")]
+    [InlineData("""{ "code": "" }""")]
+    [InlineData("""{ "code": "not-a-code" }""")]
+    [InlineData("""{ "code": "AAAAAAAAAAAAAAAAAAAAAAA" }""")]
+    public async Task A_join_link_request_without_a_code_of_the_right_shape_is_refused(string body)
+    {
+        using var client = await factory.CreateSignedInClientAsync();
+        var playerId = await PlayerAsync(client, "Sam");
+
+        foreach (var (method, path) in new[] { (HttpMethod.Post, "/join-links/club"), (HttpMethod.Put, $"/join-links/members/{playerId}") })
+        {
+            using var request = new HttpRequestMessage(method, path) { Content = new StringContent(body, Encoding.UTF8, "application/json") };
+            var response = await client.SendAsync(request);
+
+            Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+            var problem = await response.Content.ReadFromJsonAsync<ValidationProblemDetails>();
+            Assert.Equal(["code"], problem!.Errors.Keys);
+        }
     }
 
     [Fact]
