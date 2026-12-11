@@ -31,8 +31,8 @@ public static class UpdateClubCourt
         TimeProvider clock,
         CancellationToken cancellationToken)
     {
-        // Locked, so two changes to one court at once can't both enable it from what they read. Then each Social's.
-        await using var transaction = await AdvisoryLocks.BeginAsync(db, AdvisoryLock.Court, courtId, cancellationToken);
+        // The court's lock first, then each Social's.
+        await using var transaction = await CourtLock.BeginAsync(db, courtId, cancellationToken);
         var court = await db.Courts.SingleOrDefaultAsync(c => c.Id == courtId && c.ClubId == clubId, cancellationToken);
         if (court is null)
         {
