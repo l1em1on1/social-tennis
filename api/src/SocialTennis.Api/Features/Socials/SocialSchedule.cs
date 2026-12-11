@@ -21,9 +21,10 @@ internal sealed record SocialSchedule(Social Social, SocialWeeks Weeks, IReadOnl
         AdvisoryLocks.BeginAsync(db, AdvisoryLock.Social, socialId, cancellationToken);
 
     /// <summary>
-    /// The same, for a change that puts a Player on a week's list: their holder's admission lock first, then the
-    /// Social's, the order deleting an account takes them in (#116). A reply or an add made while the account is being
-    /// deleted waits, then finds the Player in no Club, as a League's add does.
+    /// The same, for a manager putting a Player on a week's list: their holder's admission lock first, then the
+    /// Social's, the order deleting an account takes them in. An add made while the account is being deleted waits,
+    /// then finds the Player in no Club, as a League's add does. A Player's own reply locks through
+    /// <see cref="LockForOwnPlayerAsync"/>.
     /// </summary>
     public static async Task<IDbContextTransaction> LockForPlayerAsync(
         TennisDbContext db, Guid socialId, Guid playerId, CancellationToken cancellationToken)
