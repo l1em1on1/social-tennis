@@ -42,7 +42,7 @@ public static class ArrangeGame
         ClaimsPrincipal user,
         TennisDbContext db,
         ManagerAccess access,
-        INotifier notifier,
+        Notifier notifier,
         CancellationToken cancellationToken)
     {
         var userId = user.UserId();

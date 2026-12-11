@@ -3,7 +3,7 @@ namespace SocialTennis.Api.Notifications;
 public static class NotificationsServiceCollectionExtensions
 {
     /// <summary>
-    /// Registers the notification seam (ADR-0040): <see cref="INotifier"/> for feature code, the queue that carries
+    /// Registers the notification seam (ADR-0040): <see cref="Notifier"/> for feature code, the queue that carries
     /// what it raises, the dispatcher, a composer for each kind, and the channels. This is the only place that names
     /// a composer, a channel or the queue's implementation: a new kind is a record, its composer and one line here, a
     /// new channel a class and one line here, and #360's queue replaces two lines.
@@ -12,7 +12,7 @@ public static class NotificationsServiceCollectionExtensions
     {
         services.AddOptions<NotificationOptions>().Bind(configuration.GetSection(NotificationOptions.SectionName));
 
-        services.AddSingleton<INotifier, Notifier>();
+        services.AddSingleton<Notifier>();
 
         // The first queue: in memory, delivered by a background service after the request has answered.
         services.AddSingleton<InProcessNotificationQueue>();
