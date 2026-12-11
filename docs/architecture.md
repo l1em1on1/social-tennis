@@ -356,7 +356,7 @@ A ProblemDetails response says its status, not which `type`s its body may carry.
 │   ├── adr/                    architecture decision records; README.md lists them by area
 │   ├── agents/                 agent workflow docs (ticket to PR, the local stack, issue tracker, triage, domain, endpoints, clean code)
 │   ├── architecture.md         this file
-│   ├── phase-1-score-collection.md  non-technical overview of Phase 1: screens, features, user flows
+│   ├── phase-1-score-collection.md  the plan for Phase 1, kept as a record
 │   └── ui/                     how-to guides for members, League, Social and Club managers (#251), and the Phase 1 clickable wireframes; static files, published to GitHub Pages
 ├── docker-compose.yml          base stack: postgres + api + web (+ api-tests, e2e, storybook profiles)
 ├── docker-compose.dev.yml      dev overlay: bind mounts, dotnet watch, next dev
