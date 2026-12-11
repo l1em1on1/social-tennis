@@ -118,7 +118,6 @@ export function useStartingLadder({
     if (id) document.getElementById(id)?.focus();
   }
 
-  /** Escape unpicks. */
   function escape(event: KeyboardEvent) {
     if (event.key !== "Escape" || pickedAt < 0) return;
     if (event.target === cancelButton.current) cancel();

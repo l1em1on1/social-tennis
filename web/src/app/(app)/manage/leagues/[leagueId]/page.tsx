@@ -90,8 +90,11 @@ async function readLeague(leagueId: string) {
     api.GET("/leagues/{leagueId}/addable-players", path),
     api.GET("/leagues/{leagueId}/addable-managers", path),
   ]);
-  if (!addable.data || !addableManagers.data) {
-    throw new Error(`GET /leagues/${leagueId}/addable-players or /addable-managers failed`);
+  if (!addable.data) {
+    throw new Error(`GET /leagues/${leagueId}/addable-players failed with ${addable.response.status}`);
+  }
+  if (!addableManagers.data) {
+    throw new Error(`GET /leagues/${leagueId}/addable-managers failed with ${addableManagers.response.status}`);
   }
   return { league, ladder: ladder?.data, addable: addable.data.players, couldManage: addableManagers.data.managers };
 }
