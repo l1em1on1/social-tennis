@@ -16,7 +16,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 }
 
 /**
- * The privacy notice (#51, ADR-0024): public, so it opens without signing in.
+ * The privacy notice (ADR-0024): public, so it opens without signing in.
  * The controller and the contact address come from configuration.
  */
 export default async function PrivacyPage() {

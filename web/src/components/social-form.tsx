@@ -25,7 +25,7 @@ import {
 import { LEVELS } from "@/lib/club";
 import { WEEKDAYS, hhmm, type Weekday } from "@/lib/times";
 
-/** What a week sets for itself (#15), as the API gives it: numbers may come as text. */
+/** What a week sets for itself, as the API gives it: numbers may come as text. */
 interface SocialWeekSettings {
   startTime: string;
   endTime: string;

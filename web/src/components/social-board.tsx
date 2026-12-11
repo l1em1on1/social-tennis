@@ -41,7 +41,7 @@ const rowKey = (place: DrawPlace) =>
         : `guest:${place.name}:${Number(place.place)}`;
 
 /**
- * The board's rows (#343): one per name in the draw, with their court in each round, by name, an empty place last. Its
+ * The board's rows: one per name in the draw, with their court in each round, by name, an empty place last. Its
  * first sighting names the row.
  */
 function boardOf(draw: SocialDraw): Row[] {
@@ -64,7 +64,7 @@ function boardOf(draw: SocialDraw): Row[] {
 }
 
 /**
- * The key under the board (#343): numbers are courts, by their numbers at the Club (#352), S a singles court, when
+ * The key under the board: numbers are courts, by their numbers at the Club, S a singles court, when
  * there's one, and ? a game with no court now. "Numbers are courts. S is a singles court."
  */
 function boardKey(draw: SocialDraw): string {

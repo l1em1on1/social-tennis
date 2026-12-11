@@ -16,9 +16,9 @@ interface CloseTeam {
   teamId: string;
   name: string;
   rank: number;
-  /** "2–1, +5", or "5 pts, 2–1, +5" where points rank (#214): its record, for the Manager to judge a tie by. */
+  /** "2–1, +5", or "5 pts, 2–1, +5" where points rank: its record, for the Manager to judge a tie by. */
   record: string;
-  /** Withdrawn (#21): it leaves at the close, from the place it would have moved to, so nobody else moves for it. */
+  /** Withdrawn: it leaves at the close, from the place it would have moved to, so nobody else moves for it. */
   withdrawn: boolean;
 }
 

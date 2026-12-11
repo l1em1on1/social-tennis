@@ -4,7 +4,7 @@ import type { Page } from "@playwright/test";
 export { expect };
 
 /**
- * Waits until every part of the page React streamed is showing (#337). A
+ * Waits until every part of the page React streamed is showing. A
  * signed-in page streams: `(app)/loading.tsx`'s skeleton shows first, where a
  * `<template id="B:…">` marks a Suspense boundary. The page then arrives in a
  * hidden `<div id="S:…">` (a `<template id="P:…">` holds the place of a part
@@ -27,10 +27,10 @@ async function streamedContentShown(page: Page) {
 /**
  * Chromatic captures the whole page but draws a fixed element once, where it
  * sits on load, so on a page taller than the screen the bottom nav would cover
- * the content at the screen's bottom edge (#182). Just before each capture, a
+ * the content at the screen's bottom edge. Just before each capture, a
  * page that doesn't fit the screen gets the nav in normal flow, drawn once at
  * its end. One that fits keeps it pinned, as a phone shows it. The nav lives
- * in the header (#225), so below the `md` breakpoint it is moved to the end of
+ * in the header, so below the `md` breakpoint it is moved to the end of
  * the shell for the capture; from `md` up it is a top bar in the header, drawn
  * where it is. It isn't put back: the test is over.
  */
