@@ -32,6 +32,26 @@ internal sealed record SocialSchedule(Social Social, SocialWeeks Weeks, IReadOnl
             .Where(p => p.Id == playerId && p.User != null)
             .Select(p => p.User!.Email)
             .SingleOrDefaultAsync(cancellationToken);
+        return await LockForEmailAsync(db, socialId, email, cancellationToken);
+    }
+
+    /// <summary>
+    /// The same, for a Player of the signed-in User's own: none, and no lock taken, for a Player that User doesn't hold.
+    /// The caller still checks the Player under the lock, since the User may have been deleted meanwhile.
+    /// </summary>
+    public static async Task<IDbContextTransaction?> LockForOwnPlayerAsync(
+        TennisDbContext db, Guid socialId, Guid playerId, Guid userId, CancellationToken cancellationToken)
+    {
+        var email = await db.Players
+            .Where(p => p.Id == playerId && p.UserId == userId)
+            .Select(p => p.User!.Email)
+            .SingleOrDefaultAsync(cancellationToken);
+        return email is null ? null : await LockForEmailAsync(db, socialId, email, cancellationToken);
+    }
+
+    private static async Task<IDbContextTransaction> LockForEmailAsync(
+        TennisDbContext db, Guid socialId, string? email, CancellationToken cancellationToken)
+    {
         var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         if (email is not null)
         {
