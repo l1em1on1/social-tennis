@@ -10,11 +10,10 @@ import { defineConfig } from "@playwright/test";
  *   real — web-e2e, the real api over the real Postgres. It runs every other
  *          spec: what the app does is tested here.
  *
- * Visual review (ADR-0015): specs import `test`, `expect` and `takeSnapshot`
- * from e2e/support/chromatic.ts, which wraps @chromatic-com/playwright's and
- * keeps the bottom nav off a long page's content (#182). It writes a DOM
- * archive of each test's final page (plus any explicit `takeSnapshot`) to
- * test-results/chromatic-archives; `npx chromatic
+ * Visual review (ADR-0015): specs import `test` and `expect` from
+ * e2e/support/chromatic.ts, which wraps @chromatic-com/playwright's and keeps
+ * the bottom nav off a long page's content (#182). It writes a DOM archive of
+ * each test's final page to test-results/chromatic-archives; `npx chromatic
  * --playwright` uploads them. Only the mock project archives: its data is
  * fixed, while the real project's Users and timestamps differ every run.
  * Phones first: a 360px-wide touch viewport, the narrowest the shell supports.

@@ -57,7 +57,7 @@ export function describeScoreFormat({ gamesPerSet, setsPerGame, matchTiebreakDec
     .join(", ");
 }
 
-export function describeStageLength({ count, unit }: { count: number | string; unit: StageLengthUnit }): string {
+function describeStageLength({ count, unit }: { count: number | string; unit: StageLengthUnit }): string {
   const n = Number(count);
   if (unit === "Months") return n === 1 ? "Calendar month" : `${n} months`;
   return n === 1 ? "1 week" : `${n} weeks`;

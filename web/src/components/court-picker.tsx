@@ -10,7 +10,7 @@ const inNumberOrder = (courts: readonly ClubCourt[]) =>
   courts.every((court, index) => index === 0 || Number(courts[index - 1].number) < Number(court.number));
 
 /** The courts picked, with one more (#352): in number order while they are, or after them once they've been moved. */
-export function pickCourt(picked: readonly string[], courtId: string, courts: readonly ClubCourt[]): string[] {
+function pickCourt(picked: readonly string[], courtId: string, courts: readonly ClubCourt[]): string[] {
   const byId = new Map(courts.map((court) => [court.id, court]));
   const court = byId.get(courtId);
   if (!court || picked.includes(courtId)) return [...picked];
@@ -21,7 +21,7 @@ export function pickCourt(picked: readonly string[], courtId: string, courts: re
 }
 
 /** The courts picked, with the one at `index` moved one place up (-1) or down (+1). */
-export function moveCourt(picked: readonly string[], index: number, by: -1 | 1): string[] {
+function moveCourt(picked: readonly string[], index: number, by: -1 | 1): string[] {
   const to = index + by;
   if (to < 0 || to >= picked.length) return [...picked];
   const moved = [...picked];

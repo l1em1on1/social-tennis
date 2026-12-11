@@ -92,7 +92,7 @@ export const SOCIAL_GENDERS: { value: "" | SocialGender; label: string }[] = [
   { value: "Male", label: "Men" },
 ];
 
-export const formatLabel = (format: SocialFormat) => SOCIAL_FORMATS.find((option) => option.value === format)?.label ?? format;
+const formatLabel = (format: SocialFormat) => SOCIAL_FORMATS.find((option) => option.value === format)?.label ?? format;
 
 /** "Up and down the river, by level": the format, and for the river how round 1 is drawn. */
 export function describeFormat(format: SocialFormat, riverStart: RiverStart | null): string {
@@ -120,7 +120,7 @@ export function describeWhoFor(social: {
 export const describeWhen = (weekday: Weekday, startTime: string, endTime: string) => `${weekday}s, ${hhmm(startTime)}–${hhmm(endTime)}`;
 
 /** Minutes into the day of a time as the API or a time box gives it ("19:00:00", "19:00"); null if it isn't one. */
-export const minutesOf = (time: string) => (/^\d{2}:\d{2}/.test(time) ? Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5)) : null);
+const minutesOf = (time: string) => (/^\d{2}:\d{2}/.test(time) ? Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5)) : null);
 
 /** How many rounds a week makes (#16): its length over the round's, or 0 when either isn't known yet. */
 export function roundsIn(startTime: string, endTime: string, roundMinutes: number): number {
@@ -132,7 +132,7 @@ export function roundsIn(startTime: string, endTime: string, roundMinutes: numbe
 export const courtCount = (courts: number | string) => `${Number(courts)} ${Number(courts) === 1 ? "court" : "courts"}`;
 
 /** A game whose week has fewer courts now than when it was drawn (#352) has none: its managers draw again. */
-export const NO_COURT = "No court now";
+const NO_COURT = "No court now";
 
 /**
  * A game's court, or a round's, as members read it (#352): "Court 6", by its number at the Club. The draw's court 1,
@@ -248,14 +248,13 @@ export type SocialDraw = Schemas["SocialSessionDraw"];
 export type DrawPlace = Schemas["SocialGamePlace"];
 export type PlayerRound = Schemas["SocialPlayerRound"];
 
-export type DrawGame = Schemas["SocialDrawGame"];
 export type GameScore = Schemas["SocialGameScore"];
 
 /**
  * The names holding a place in a week's draw now (#16): its places' holders, who play the rounds still to score. A
  * round with a score keeps who played it (PR 7), so someone who left after it is in that round but holds no place.
  */
-export function drawHolders(draw: SocialDraw): Set<string> {
+function drawHolders(draw: SocialDraw): Set<string> {
   return new Set(draw.places.flatMap((place) => (place.entryId ? [place.entryId] : [])));
 }
 
@@ -301,7 +300,7 @@ export function waitingForDraw(list: SessionList, draw: SocialDraw): ListEntry[]
 export const nameInDraw = (place: DrawPlace) => (place.empty || !place.name ? "an empty place" : place.name);
 
 /** "Jo Bennett and Nia Brooks", "Jo, Nia and Alex": names as a sentence says them. */
-export const andList = (names: string[]) => new Intl.ListFormat("en-GB", { type: "conjunction" }).format(names);
+const andList = (names: string[]) => new Intl.ListFormat("en-GB", { type: "conjunction" }).format(names);
 
 /** The week as a draw made now would see it: its format and times. */
 type DrawnWeek = { format: SocialFormat; riverStart: RiverStart | null; startTime: string; endTime: string; roundMinutes: number | string };
@@ -340,7 +339,7 @@ export function whoMovesIfRedrawn(draw: Pick<SocialDraw, "nowIn" | "nowOut">): s
 export const SOCIAL_ANSWERS: SocialAnswer[] = ["In", "Maybe", "Out"];
 
 /** "1st", "2nd", "3rd", "4th", "11th", "22nd": a place in line. */
-export function ordinal(n: number): string {
+function ordinal(n: number): string {
   const tens = n % 100;
   if (tens >= 11 && tens <= 13) return `${n}th`;
   const suffix: Record<number, string> = { 1: "st", 2: "nd", 3: "rd" };
@@ -423,7 +422,7 @@ export const isOver = (status: SocialWeekStatus) => status === "Started" || stat
 type Limits = { minLevel: number | string | null; maxLevel: number | string | null; gender: SocialGender | null };
 
 /** Who a Social is for, in a sentence (#15): "women at levels 2 to 4", "levels 2 to 4", "level 3", "men", "anyone". */
-export function forWhom(social: Limits): string {
+function forWhom(social: Limits): string {
   const min = social.minLevel === null ? null : Number(social.minLevel);
   const max = social.maxLevel === null ? null : Number(social.maxLevel);
   const levels = min === null || max === null ? null : min === max ? `level ${min}` : `levels ${min} to ${max}`;

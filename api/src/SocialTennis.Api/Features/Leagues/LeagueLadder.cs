@@ -55,7 +55,7 @@ internal static class LeagueLadder
     /// now (Knockout is #12).
     /// </summary>
     public static async Task<ProblemHttpResult?> CannotStartAsync(
-        TennisDbContext db, Guid leagueId, LeagueStructure structure, LeagueType type, CancellationToken cancellationToken)
+        TennisDbContext db, Guid leagueId, LeagueStructure structure, CancellationToken cancellationToken)
     {
         if (await IsStartedAsync(db, leagueId, cancellationToken))
         {

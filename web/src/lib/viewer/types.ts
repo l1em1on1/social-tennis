@@ -1,5 +1,5 @@
 /** A Club a Player is in, or has asked to join. */
-export interface PlayerClub {
+interface PlayerClub {
   id: string;
   name: string;
   /** False while the request waits for a Manager. */

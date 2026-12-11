@@ -8,7 +8,7 @@ export type ClubSocial = components["schemas"]["ClubSocial"];
 export type SocialWeek = components["schemas"]["GetSocialSessionResponse"];
 
 /** A Social as a member sees it on the Socials tab (#15): the Social, and its next week as `GET …/sessions/{date}` gives it. */
-export interface MemberSocial {
+interface MemberSocial {
   social: ClubSocial;
   /** Its next week, with the list and the caller's Players' replies; null once it has ended, or has no week to come. */
   week: SocialWeek | null;

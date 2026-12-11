@@ -12,7 +12,7 @@ import { closeStage, type CloseStageState } from "@/lib/actions";
 import { cx } from "@/lib/cx";
 import { formatDate, relegate } from "@/lib/league";
 
-export interface CloseTeam {
+interface CloseTeam {
   teamId: string;
   name: string;
   rank: number;
@@ -22,7 +22,7 @@ export interface CloseTeam {
   withdrawn: boolean;
 }
 
-export interface CloseDivision {
+interface CloseDivision {
   number: number;
   /** Its Teams in Standings order, ties in ladder order. */
   teams: CloseTeam[];

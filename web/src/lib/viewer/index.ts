@@ -7,7 +7,7 @@ import { ACTING_PLAYER_COOKIE } from "@/lib/session";
 import { signInPath } from "@/lib/sign-in";
 import type { Viewer } from "./types";
 
-export type { PlayerClub, PlayerGender, PlayerSummary, Viewer } from "./types";
+export type { PlayerGender, PlayerSummary, Viewer } from "./types";
 
 /**
  * The current User, their Players, and the Player they're acting as. Whether

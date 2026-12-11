@@ -77,10 +77,11 @@ CHROMATIC_PROJECT_TOKEN=<storybook project token> docker compose --profile story
 
 ## Lint and format
 
-CI runs both. ESLint for the web app (`next build` doesn't lint):
+CI runs all of these. ESLint for the web app (`next build` doesn't lint), and Knip for files, exports and dependencies nothing uses:
 
 ```sh
 docker compose -f docker-compose.yml -f docker-compose.dev.yml run --rm --no-deps web npm run lint
+docker compose -f docker-compose.yml -f docker-compose.dev.yml run --rm --no-deps web npm run dead-code
 ```
 
 C# formatting and style rules (`api/.editorconfig`). Drop `--verify-no-changes` to apply the fixes:

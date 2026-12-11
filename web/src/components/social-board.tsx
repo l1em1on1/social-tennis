@@ -44,7 +44,7 @@ const rowKey = (place: DrawPlace) =>
  * The board's rows (#343): one per name in the draw, with their court in each round, by name, an empty place last. Its
  * first sighting names the row.
  */
-export function boardOf(draw: SocialDraw): Row[] {
+function boardOf(draw: SocialDraw): Row[] {
   const rows = new Map<string, Row>();
   draw.rounds.forEach((round, r) => {
     for (const game of round.games) {
@@ -67,7 +67,7 @@ export function boardOf(draw: SocialDraw): Row[] {
  * The key under the board (#343): numbers are courts, by their numbers at the Club (#352), S a singles court, when
  * there's one, and ? a game with no court now. "Numbers are courts. S is a singles court."
  */
-export function boardKey(draw: SocialDraw): string {
+function boardKey(draw: SocialDraw): string {
   const cells = draw.rounds.flatMap((round) => round.games).map(cellOf);
   const singles = cells.some((cell) => cell.singles) ? " S is a singles court." : "";
   const none = cells.some((cell) => cell.courtNumber === null) ? " ? has no court now." : "";

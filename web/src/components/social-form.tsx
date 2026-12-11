@@ -26,7 +26,7 @@ import { LEVELS } from "@/lib/club";
 import { WEEKDAYS, hhmm, type Weekday } from "@/lib/times";
 
 /** What a week sets for itself (#15), as the API gives it: numbers may come as text. */
-export interface SocialWeekSettings {
+interface SocialWeekSettings {
   startTime: string;
   endTime: string;
   /** The courts it picks (#352), the top court first. */
