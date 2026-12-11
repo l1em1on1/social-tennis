@@ -18,7 +18,7 @@ public class LeagueParticipant
     public DateTimeOffset JoinedAt { get; set; }
 
     /// <summary>
-    /// The participant's Team (<see cref="LeagueTypeTeams.TeamSize"/>): always
+    /// The participant's Team (<see cref="LeagueFormat.PlayersPerTeam"/>): always
     /// one in a singles League; in a doubles one, none until they are paired;
     /// a Team of one in <see cref="LeagueType.Foursomes"/> (ADR-0036). With <see cref="LeagueId"/>
     /// it references the Team, so the Team is always of this League.

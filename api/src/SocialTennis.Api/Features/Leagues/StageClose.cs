@@ -19,7 +19,7 @@ public static class StageClose
     /// </summary>
     public static async Task<List<CloseWaitingTeam>> WaitingAsync(
         TennisDbContext db, Guid leagueId, Guid stageId, LeagueType type, CancellationToken cancellationToken) =>
-        type == LeagueType.Foursomes ? [] : await OffLadderAsync(db, leagueId, stageId, type, cancellationToken);
+        LeagueFormat.Of(type).FixedDivisionSize is not null ? [] : await OffLadderAsync(db, leagueId, stageId, type, cancellationToken);
 
     /// <summary>
     /// Teams in the League, complete for its Type and off the current ladder, that haven't withdrawn:
@@ -28,7 +28,7 @@ public static class StageClose
     public static async Task<List<CloseWaitingTeam>> OffLadderAsync(
         TennisDbContext db, Guid leagueId, Guid stageId, LeagueType type, CancellationToken cancellationToken)
     {
-        var size = type == LeagueType.Foursomes ? 1 : type.TeamSize();
+        var size = LeagueFormat.Of(type).PlayersPerTeam;
         return await db.Teams
             .Where(t => t.LeagueId == leagueId && t.WithdrawnAt == null && t.Members.Count == size
                 && !db.LadderPlaces.Any(p => p.StageId == stageId && p.TeamId == t.Id))
@@ -207,7 +207,7 @@ public static class StageClose
                         .Select(team => replacing.TryGetValue(team, out var replacement) ? replacement : team),
                 ])
                 .ToList();
-            List<Guid> missing = league.Type == LeagueType.Foursomes ? [.. withdrawn.Where(team => !replacing.ContainsKey(team))] : [];
+            List<Guid> missing = LeagueFormat.Of(league.Type).FixedDivisionSize is null ? [] : [.. withdrawn.Where(team => !replacing.ContainsKey(team))];
             var small = placed.Select((division, index) => (division, index)).FirstOrDefault(d => d.division.Count < League.MinDivisionSize);
             if (missing.Count > 0 || small.division is not null)
             {

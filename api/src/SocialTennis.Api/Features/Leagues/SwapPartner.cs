@@ -63,7 +63,7 @@ public static class SwapPartner
             return TypedResults.NotFound();
         }
 
-        if (league.Type.TeamSize() != 2)
+        if (!LeagueFormat.Of(league.Type).HasPartners)
         {
             return PartnerSwaps.NotDoubles();
         }

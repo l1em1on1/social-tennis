@@ -8,7 +8,7 @@ Foursomes (#14, ADR-0013) is a ladder of individual Players in Divisions of 4. E
 
 ## Decision
 
-- **Each Foursomes participant is a Team of one, made when they join,** as in singles (`LeagueTypeTeams.HasTeamsOfOne`). It holds their place on the ladder and puts them on a Side. It is never a pairing: nobody is paired in Foursomes, and `TeamSize` stays 0, so a Foursomes League still has no Division size and no Standings mode. The `FoursomesSides` migration gives existing participants theirs.
+- **Each Foursomes participant is a Team of one, made when they join,** as in singles (`LeagueFormat.PlayersPerTeam`). It holds their place on the ladder and puts them on a Side. It is never a pairing: nobody is paired in Foursomes, and a Foursomes League still has no Division size and no Standings mode. The `FoursomesSides` migration gives existing participants theirs.
 - **A Side can hold two Teams.** A `GameSides` row is keyed by its Game and Team, not by its Side number. A Foursomes Side is two rows: the pair for that Game.
 - **The 3 Games are a fixed rotation** of the Division's places: 1+2 v 3+4, 1+3 v 2+4, 1+4 v 2+3 (`Ladder.FoursomesRotation`). Each Player partners each of the others once and plays against each twice. Side 1 is the pair with the first place.
 - **Standings rank by games banked, and nothing else** (`Standings.RankFoursomes`; owner, 2026-11-26: "just use the marker, no need to overcomplicate"). Players level on games share a rank. Where that decides a move, it is a tie the Players settle (below).

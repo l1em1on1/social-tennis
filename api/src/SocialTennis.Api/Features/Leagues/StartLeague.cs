@@ -55,11 +55,11 @@ public static class StartLeague
             return refusal;
         }
 
-        if (league.Type == LeagueType.Foursomes && request.Divisions.Any(size => size != League.FoursomesDivisionSize))
+        if (LeagueFormat.Of(league.Type).FixedDivisionSize is { } fixedSize && request.Divisions.Any(size => size != fixedSize))
         {
             return TypedResults.ValidationProblem(new Dictionary<string, string[]>
             {
-                ["divisions"] = [$"A Foursomes Division is always {League.FoursomesDivisionSize} Players: add Players, or leave some out, to make a multiple of {League.FoursomesDivisionSize}."],
+                ["divisions"] = [$"A Foursomes Division is always {fixedSize} Players: add Players, or leave some out, to make a multiple of {fixedSize}."],
             });
         }
 
