@@ -11,8 +11,10 @@ api/src/SocialTennis.Api/
 │   ├── <EndpointName>.cs       one file per endpoint, HandleAsync only
 │   └── Contracts/
 │       └── <RecordName>.cs     one file per request/response record
-├── Contracts/                  shared across features: PageInfo, SetScore, Refusals
-├── Validation/  OpenApi/  Json/  Authentication/  Membership/  Roles/  Accounts/
+├── Contracts/                  shared across features: PageInfo, SetScore, LeagueManagerName, Refusals
+├── Access/  Authentication/  Roles/  Membership/  Accounts/
+├── Email/  Notifications/  Jobs/
+├── Validation/  OpenApi/  Json/
 ├── Data/  Domain/  Migrations/
 ```
 
