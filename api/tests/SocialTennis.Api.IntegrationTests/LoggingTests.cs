@@ -88,4 +88,29 @@ public class LoggingTests(AuthTestFactory factory) : IClassFixture<AuthTestFacto
         Assert.DoesNotContain(capture.Lines, line => line.Contains(link, StringComparison.Ordinal));
         Assert.DoesNotContain(capture.Lines, line => line.Contains(session, StringComparison.Ordinal));
     }
+
+    [Fact]
+    public async Task Each_request_is_one_line_with_its_path_status_and_time_but_not_its_query()
+    {
+        var capture = new CapturingLoggerProvider();
+        using var host = factory.WithWebHostBuilder(builder =>
+        {
+            builder.UseEnvironment(Environments.Production);
+            builder.UseSetting("Email:AllowLogProvider", "true");
+            // The app's own levels, unlike the test above: what production writes is the point.
+            builder.ConfigureLogging(logging => logging.AddProvider(capture));
+        });
+        using var client = host.CreateClient();
+        var search = $"search-{Guid.NewGuid():N}";
+
+        await client.GetAsync($"/users?q={search}");
+        await client.GetAsync("/health");
+
+        var line = Assert.Single(capture.Lines, line => line.StartsWith("Microsoft.AspNetCore.HttpLogging", StringComparison.Ordinal));
+        Assert.Contains("Method=GET", line, StringComparison.Ordinal);
+        Assert.Contains("Path=/users", line, StringComparison.Ordinal);
+        Assert.Contains("StatusCode=401", line, StringComparison.Ordinal);
+        Assert.Contains("Duration=", line, StringComparison.Ordinal);
+        Assert.DoesNotContain(capture.Lines, line => line.Contains(search, StringComparison.Ordinal));
+    }
 }
