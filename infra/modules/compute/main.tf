@@ -144,8 +144,13 @@ resource "azurerm_log_analytics_saved_search" "api_errors" {
   KQL
 }
 
+locals {
+  # What the two queries below replace with {id}, so every League's ladder is one row.
+  id_in_path = "[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}"
+}
+
 # How long the API's requests take, slowest first, from the line it logs for
-# each. Ids in a path become {id}, so every League's ladder is one row.
+# each.
 resource "azurerm_log_analytics_saved_search" "slow_requests" {
   name                       = "slow-requests"
   log_analytics_workspace_id = azurerm_log_analytics_workspace.this.id
@@ -157,7 +162,7 @@ resource "azurerm_log_analytics_saved_search" "slow_requests" {
     | extend entry = parse_json(Log_s)
     | where tostring(entry.Category) == "Microsoft.AspNetCore.HttpLogging.HttpLoggingMiddleware"
     | extend Method = tostring(entry.State.Method),
-        Path = replace_regex(tostring(entry.State.Path), @'[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}', '{id}'),
+        Path = replace_regex(tostring(entry.State.Path), @'${local.id_in_path}', '{id}'),
         Status = toint(entry.State.StatusCode),
         Ms = todouble(entry.State.Duration)
     | summarize Requests = count(), Failed = countif(Status >= 500),
@@ -183,7 +188,7 @@ resource "azurerm_log_analytics_saved_search" "database_commands" {
     | extend Command = tostring(entry.State.commandText),
         Ms = todouble(replace_string(tostring(entry.State.elapsed), ",", "")),
         Path = extract(@'"RequestPath":"([^"]*)"', 1, tostring(entry.Scopes))
-    | extend Path = replace_regex(Path, @'[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}', '{id}')
+    | extend Path = replace_regex(Path, @'${local.id_in_path}', '{id}')
     | where isnotempty(Command)
     | summarize Sent = count(), TotalMs = sum(Ms), P95Ms = round(percentile(Ms, 95)), SlowestMs = max(Ms)
         by Path, Command
