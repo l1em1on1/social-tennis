@@ -311,6 +311,23 @@ test.describe("a member, with a child on the same login", () => {
     await expect(page.getByText("Request sent")).toBeVisible();
   });
 
+  test.describe("a write that conflicted, with no words for why", () => {
+    // The notice is snapshotted as a story (Shell/PageNotice).
+    test.use({ disableAutoSnapshot: true });
+
+    test("says so above the page, with script or without", async ({ page, browser }, testInfo) => {
+      const said = "Things moved while you were looking. Have a look and try again.";
+      await as(page, testInfo, FIXTURE_MEMBER, "/leagues?notice=page.conflict");
+      await expect(page.getByRole("alert").filter({ hasText: "That didn't go through" })).toContainText(said);
+
+      const unscripted = await browser.newContext({ javaScriptEnabled: false, storageState: await page.context().storageState() });
+      const plain = await unscripted.newPage();
+      await plain.goto("/leagues?notice=page.conflict");
+      await expect(plain.getByText(said)).toBeVisible();
+      await unscripted.close();
+    });
+  });
+
   test.describe("a Game Alex plays, acting as the child", () => {
     // Another Game without a score is snapshotted above.
     test.use({ disableAutoSnapshot: true });

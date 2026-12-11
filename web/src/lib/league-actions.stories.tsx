@@ -20,7 +20,7 @@ import {
   withdrawTeam,
 } from "@/lib/actions";
 import { apiCall, scriptApi, type ApiScript } from "@/lib/api/__mocks__/scripted";
-import type { Query } from "@/lib/writes/core";
+import { pageNotices, type Query } from "@/lib/writes/core";
 
 /**
  * The League actions whose forms sit in a page, not a component (#288, ADR-0042): the League's Manager page, and
@@ -105,6 +105,30 @@ export const NameRefused = refusedOnManagerPage({
   landed: `${PAGE}?notice=league.name`,
   says: /^That name didn't saveGive the league a name, up to 200 characters\.$/,
 });
+
+/** A conflict the page has no words for, from a write that lands on it: the layout says it didn't go through. */
+export const RenameConflict: Story = {
+  render: () => (
+    <div className="flex flex-col gap-4">
+      <Landed
+        shows={(query) => {
+          const notice = pageNotices.read(query);
+          return notice && <ErrorState {...notice.words} />;
+        }}
+      />
+      {renameForm}
+    </div>
+  ),
+  beforeEach: () => scriptApi({ "PUT /leagues/{leagueId}": { status: 409, body: { type: "something-new" } } }),
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Save name" }));
+    await expect(await canvas.findByRole("alert")).toHaveTextContent(
+      /^That didn't go throughThings moved while you were looking\. Have a look and try again\.$/,
+    );
+    await expect(redirect).toHaveBeenCalledWith(`${PAGE}?notice=page.conflict`);
+    await expect(revalidatePath).not.toHaveBeenCalled();
+  },
+};
 
 /** The Subs card's form (#11): it says which way it went, in the card. */
 const SubsForm = ({ allowed }: { allowed: boolean }) => (
@@ -461,7 +485,7 @@ export const PartnerGone = askRefused(
   /^That request didn't go throughThat partner isn't a member of the club any more\. Pick someone else\.$/,
 );
 
-/** Asked already (another tab): any other 409 is a lost race. The whole app refreshes, and nothing is said. */
+/** Asked already (another tab), which the Leagues page has no words for. Asking lands nowhere, so nothing is said. */
 export const AskedAlready: Story = {
   render: () => <AskWithBob />,
   beforeEach: () => scriptApi({ ...ANN_SIGNED_IN, [ASK]: { status: 409, body: { type: "already-asked" } } }),

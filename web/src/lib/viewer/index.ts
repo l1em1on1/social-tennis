@@ -1,10 +1,10 @@
 import "server-only";
 import { cache } from "react";
-import { cookies, headers } from "next/headers";
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { apiWithSession } from "@/lib/api/server";
-import { JOIN_CODE_HEADER, loginPath } from "@/lib/join";
 import { ACTING_PLAYER_COOKIE } from "@/lib/session";
+import { signInPath } from "@/lib/sign-in";
 import type { Viewer } from "./types";
 
 export type { PlayerClub, PlayerGender, PlayerSummary, Viewer } from "./types";
@@ -29,7 +29,7 @@ export const getViewer = cache(async (): Promise<Viewer> => {
     api.GET("/players"),
   ]);
   if (response.status === 401 || playersResponse.status === 401) {
-    redirect(loginPath((await headers()).get(JOIN_CODE_HEADER)));
+    redirect(await signInPath());
   }
   if (!me) {
     throw new Error(`GET /auth/me failed with ${response.status}`);

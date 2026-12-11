@@ -303,7 +303,7 @@ export const GameUnscored: Story = {
 
 /**
  * The Teams waiting for a place changed since the screen loaded: back to it, keeping the dates, as for a changed Score.
- * Each type a rule names has a story, so one dropped from its list falls through to the lost race and fails here.
+ * Each type a rule names has a story, so one dropped from its list falls through to the generic notice and fails here.
  */
 export const LeagueChanged: Story = {
   args: SENT,
@@ -335,7 +335,7 @@ export const PartnerLeaving: Story = {
   },
 };
 
-/** Someone got there first (another 409: the League has ended): the League's page, refreshed, without "closed". */
+/** Someone got there first, and it was the last Stage: the League's page, refreshed, without "closed". */
 export const ClosedAlready: Story = {
   args: SENT,
   parameters: noSnapshot,

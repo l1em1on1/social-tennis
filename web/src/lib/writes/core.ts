@@ -115,14 +115,27 @@ export const withNotice = (to: string, slot: string, code: string) =>
   `${to}${to.includes("?") ? "&" : "?"}${NOTICE}=${encodeURIComponent(`${slot}.${code}`)}`;
 
 /**
+ * What any page says of a conflict nothing has words for: a 409 whose type the action declares neither as a refusal nor
+ * as already so. Here, rather than beside a page, since no action declares it: the app's layout shows it above whatever
+ * page the write lands on (`components/shell/page-notice.tsx`).
+ */
+export const pageNotices = notices("page", {
+  refused: {
+    conflict: { title: "That didn't go through", description: "Things moved while you were looking. Have a look and try again." },
+  },
+});
+
+/**
  * What a server action declares about its write: where it lands, and what it tolerates. `D` is what the API answers
  * when it went through, for a landing that depends on it.
  */
 export interface Triage<D = unknown> {
   /** What it refreshes when it went through or lost a race (`revalidatePath`): the whole app, unless it says. */
   readonly refresh?: string | readonly [path: string, type: "layout" | "page"];
-  /** Statuses that mean someone got there first: refresh, then land without the notice, or return. */
+  /** Statuses, besides a 404, that mean someone got there first: refresh, then land without the notice, or return. */
   readonly lostRace?: readonly number[];
+  /** A 409's types (ADR-0017) that mean it's already as they wanted it, or settled: the same as a lost race. */
+  readonly alreadySo?: readonly string[];
   /** Refusal rules, tried in order; the first that matches lands, without a refresh. */
   readonly refused?: Refusal | readonly Refusal[];
   /**
@@ -182,42 +195,61 @@ export function replyOf({
 /** What became of a write. */
 export type Outcome =
   | { readonly kind: "done"; readonly data?: unknown }
+  | { readonly kind: "signed-out" }
   | { readonly kind: "invalid"; readonly errors: Readonly<Record<string, string[]>> }
   | { readonly kind: "refused"; readonly rule: Refusal; readonly code: string }
   | { readonly kind: "lost-race" }
   | { readonly kind: "failed"; readonly status: number };
 
 /**
- * The triage, in a fixed order (#288):
+ * The triage, in a fixed order (ADR-0042):
  *
  * 1. A 2xx went through.
- * 2. A `useActionState` form only: a 400 carrying `errors` is the form's to show, or a refusal the action gives its
+ * 2. A 401: the session has gone, whatever the action declares.
+ * 3. A `useActionState` form only: a 400 carrying `errors` is the form's to show, or a refusal the action gives its
  *    own words for (`inForm`).
- * 3. The action's refusal rules, in order: the first that matches.
- * 4. A status the action tolerates as a lost race.
- * 5. Anything else failed.
- *
- * #288's policy commits put "a 409 the action declared already so" between 2 and 3.
+ * 4. A 409 the action declares already so (`alreadySo`): as a lost race.
+ * 5. The action's refusal rules, in order: the first that matches.
+ * 6. A 404, or a status the action tolerates, as a lost race: what it was about has gone, or someone got there first.
+ * 7. Any other 409: the page the write lands on says it didn't go through (`pageNotices`), or a quiet write, which lands
+ *    nowhere, is a lost race.
+ * 8. Anything else failed.
  */
 export function outcomeOf<D>(reply: Reply, triage: Triage<D>, form: boolean): Outcome {
   if (reply.status >= 200 && reply.status < 300) return { kind: "done", data: reply.data };
+  if (reply.status === 401) return { kind: "signed-out" };
   if (form) {
     const errors = reply.status === 400 && reply.errors ? reply.errors : triage.inForm?.(reply);
     if (errors) return { kind: "invalid", errors };
   }
+  if (reply.status === 409 && reply.type !== undefined && triage.alreadySo?.includes(reply.type)) return { kind: "lost-race" };
   for (const rule of [triage.refused ?? []].flat()) {
     if (rule.status !== reply.status) continue;
     const code = reply.type !== undefined && rule.types.includes(reply.type) ? reply.type : rule.fallback;
     if (code !== undefined) return { kind: "refused", rule, code };
   }
-  if (triage.lostRace?.includes(reply.status)) return { kind: "lost-race" };
+  if (reply.status === 404 || triage.lostRace?.includes(reply.status)) return { kind: "lost-race" };
+  if (reply.status === 409) {
+    // Quiet, with refusals of its own or not: going through later lands nowhere, so it wouldn't take the notice away.
+    if (triage.land === undefined) return { kind: "lost-race" };
+    const page = pageOf(triage.land);
+    if (page !== undefined) return { kind: "refused", rule: pageNotices.at(page).on(409, "conflict"), code: "conflict" };
+  }
   return { kind: "failed", status: reply.status };
+}
+
+/** The page a write lands on, if it lands on one whatever the API answers. */
+function pageOf<D>(land: Triage<D>["land"]): string | undefined {
+  if (typeof land === "function") return undefined;
+  return typeof land === "string" ? land : land?.to;
 }
 
 /** One thing the runner does, in order. A redirect ends the action: nothing after it runs. */
 export type Step =
   | { readonly refresh: readonly [path: string, type?: "layout" | "page"] }
   | { readonly redirect: string }
+  /** A redirect too, to sign in: the runner knows where, from the request. */
+  | { readonly signIn: true }
   | { readonly state: FormState }
   | { readonly fail: string };
 
@@ -235,12 +267,14 @@ export function stepsOf<D>(outcome: Outcome, triage: Triage<D>, call: string): S
       if (to === undefined) return [refresh];
       return [refresh, { redirect: typeof to === "string" ? to : withNotice(to.to, to.slot, to.code) }];
     }
+    case "signed-out":
+      return [{ signIn: true }];
     case "invalid":
       return [{ state: { errors: { ...outcome.errors } } }];
     case "refused":
       return [...(triage.refreshRefused ? [refresh] : []), { redirect: withNotice(outcome.rule.to, outcome.rule.slot, outcome.code) }];
     case "lost-race": {
-      const to = typeof land === "function" ? undefined : typeof land === "string" ? land : land?.to;
+      const to = pageOf(land);
       return to === undefined ? [refresh] : [refresh, { redirect: to }];
     }
     case "failed":

@@ -3,6 +3,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { apiWithSession } from "@/lib/api/server";
 import { isId } from "@/lib/ids";
+import { signInPath } from "@/lib/sign-in";
 import { callOf, outcomeOf, replyOf, stepsOf, withNotice, type Fallback, type FormState, type Triage } from "./core";
 
 export type { FormState, Reply, Triage } from "./core";
@@ -13,6 +14,7 @@ export type { FormState, Reply, Triage } from "./core";
  * client component makes, and declares what it tolerates and where it lands.
  * The pure core (`./core.ts`) triages the reply; this file runs what it
  * decides: `revalidatePath`, `redirect`, the form's state, or the error page.
+ * A session that has gone sends any of them to sign in, as a page load does.
  *
  * `apiWithSession()` stays the only seam: stories put a scripted client there
  * (`src/lib/api/__mocks__/`), and run the real actions through this.
@@ -56,6 +58,7 @@ async function run<D>(send: Send<D>, triage: Triage<D>, form: boolean): Promise<
     if ("refresh" in step) revalidatePath(...step.refresh);
     // Throws (Next.js docs, `redirect`): nothing after it runs, as in an action that calls it.
     else if ("redirect" in step) redirect(step.redirect);
+    else if ("signIn" in step) redirect(await signInPath());
     else if ("state" in step) return step.state;
     else throw new Error(step.fail);
   }
@@ -78,13 +81,14 @@ export async function writeForm<D>(send: Send<D>, triage: Triage<NoInfer<D>> = {
   return (await run(send, triage, true)) ?? { errors: {} };
 }
 
-/** What became of a write a client component called: it's saved, refused (the URL that says why), or it lost a race. */
+/** What became of a write a client component called: it's saved, refused (the URL to go to), or it lost a race. */
 export type Written = "saved" | { refused: string } | undefined;
 
 /**
  * As `write`, for a client component that calls its action from a tap or a drop, rather than posting a form: what it
  * shows meanwhile is its own, so it's told what became of the write. A refusal isn't redirected but handed back, as
  * the URL with its notice, for the component to go to once it has taken back what it showed, or the action to land.
+ * So is a session that has gone, as the URL to sign in at.
  */
 export async function writeCall(
   send: Send<unknown>,
@@ -94,6 +98,7 @@ export async function writeCall(
   for (const step of steps) {
     if ("refresh" in step) revalidatePath(...step.refresh);
     else if ("redirect" in step) return { refused: step.redirect };
+    else if ("signIn" in step) return { refused: await signInPath() };
     else if ("fail" in step) throw new Error(step.fail);
   }
   return outcome.kind === "done" ? "saved" : undefined;
