@@ -293,7 +293,7 @@ export function waitingForDraw(list: SessionList, draw: SocialDraw): ListEntry[]
   return [...list.playing, ...list.waiting].filter((entry) => !held.has(entry.id));
 }
 
-/** A place in a game, by who holds it (#16), or "an empty place". */
+/** A place in a game, by who holds it, or "an empty place". */
 export const nameInDraw = (place: DrawPlace) => (place.empty || !place.name ? "an empty place" : place.name);
 
 /** "Jo Bennett and Nia Brooks", "Jo, Nia and Alex": names as a sentence says them. */
@@ -332,7 +332,7 @@ export function whoMovesIfRedrawn(draw: Pick<SocialDraw, "nowIn" | "nowOut">): s
   return gain || wait ? `Made again, ${[gain, wait].filter(Boolean).join(", and ")}.` : null;
 }
 
-/** The three replies a member gives (#15, CONTEXT.md's RSVP), in the order the buttons show them. */
+/** The three replies a member gives (CONTEXT.md's RSVP), in the order the buttons show them. */
 export const SOCIAL_ANSWERS: SocialAnswer[] = ["In", "Maybe", "Out"];
 
 /** "1st", "2nd", "3rd", "4th", "11th", "22nd": a place in line. */
@@ -413,7 +413,7 @@ export function describePlace(place: SocialPlace, status: SocialWeekStatus): { l
 export const notEnoughIn = (singles: SocialSingles, over = false) =>
   `Not enough in for a court${over ? "" : " yet"}: ${singles === "Only" ? "two" : "four"} make one.`;
 
-/** A week under way or played: replies are closed, so nothing on its list is "yet" (its managers may still change it under way, #120). */
+/** A week under way or played: replies are closed, so nothing on its list is "yet" (its managers may still change it under way). */
 export const isOver = (status: SocialWeekStatus) => status === "Started" || status === "Ended";
 
 type Limits = { minLevel: number | string | null; maxLevel: number | string | null; gender: SocialGender | null };

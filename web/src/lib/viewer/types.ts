@@ -4,7 +4,7 @@ interface PlayerClub {
   name: string;
   /** False while the request waits for a Manager. */
   approved: boolean;
-  /** The Player's Level in this Club, 1 to 5, which its managers give (#340); unset until they do. */
+  /** The Player's Level in this Club, 1 to 5, which its managers give; unset until they do. */
   level: number | null;
 }
 
