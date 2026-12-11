@@ -67,7 +67,7 @@ test("a Manager picks Bonus points for a League's Standings; a Foursomes League 
 
   // Foursomes always ranks by games won (#14), so the form doesn't ask.
   await page.goto("/manage");
-  await page.getByRole("link", { name: "New league" }).first().click();
+  await page.getByRole("link", { name: "New league" }).click();
   await expect(page.getByRole("radio", { name: "Standard" })).toBeChecked();
   await page.getByLabel("Type").selectOption("Foursomes");
   await expect(page.getByRole("group", { name: "Standings" })).toHaveCount(0);
@@ -121,7 +121,7 @@ test("a rejected Player sees the outcome; a Manager adds a club member straight 
 test("the League setup form keeps to the rules the API enforces", async ({ page }, testInfo) => {
   await logIn(page, testInfo, personaEmail(testInfo, "manager"));
   await page.goto("/manage");
-  await page.getByRole("link", { name: "New league" }).first().click();
+  await page.getByRole("link", { name: "New league" }).click();
 
   // Foursomes and Knockout can't be chosen together, either way round.
   const knockout = page.getByRole("radio", { name: "Knockout" });

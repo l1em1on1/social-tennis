@@ -48,8 +48,7 @@ public partial class ScoreTests
         var league = (await game.Manager.GetFromJsonAsync<GetLeagueResponse>($"/leagues/{game.LeagueId}"))!;
         var former = league.Participants.Single(p => p.PlayerId == game.Una.PlayerId);
         Assert.Equal((Player.FormerPlayerName, (string?)null, (PlayerGender?)null), (former.Name, former.Email, former.Gender));
-        var members = (await game.Manager.GetFromJsonAsync<GetClubMembersResponse>($"/clubs/{game.ClubId}/members"))!;
-        Assert.DoesNotContain(members.Members, m => m.PlayerId == game.Una.PlayerId);
+        Assert.DoesNotContain(await game.Manager.GetClubMembersAsync(game.ClubId), m => m.PlayerId == game.Una.PlayerId);
     }
 
     [Fact]
@@ -103,8 +102,7 @@ public partial class ScoreTests
         (await DeleteUserAsync(oldUser)).EnsureSuccessStatusCode();
 
         Assert.Equal(HttpStatusCode.Unauthorized, (await anonymous.PostAsJsonAsync("/auth/sessions", new { token = unused })).StatusCode);
-        var invites = (await manager.GetFromJsonAsync<GetClubMembersResponse>($"/clubs/{otherClub}/members"))!.Invites;
-        Assert.DoesNotContain(invites, i => i.Email == email);
+        Assert.DoesNotContain(await manager.GetClubInvitesAsync(otherClub), i => i.Email == email);
         using var again = await factory.CreateSignedInClientAsync(email);
         Assert.NotEqual(oldUser, await UserIdAsync(again));
         Assert.Empty((await again.GetFromJsonAsync<GetPlayersResponse>("/players"))!.Players);

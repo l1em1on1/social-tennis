@@ -23,7 +23,7 @@ public static class GetUsers
     public const int DefaultLimit = 50;
     public const int MaxLimit = 100;
 
-    /// <summary>A search longer than any email or Player name can't match anything.</summary>
+    /// <summary>The longest an email or a Player's name can be.</summary>
     public const int MaxSearchLength = 320;
 
     /// <param name="q">Part of an email or of a Player's name, any case. Empty: everyone.</param>
@@ -43,18 +43,8 @@ public static class GetUsers
         CancellationToken cancellationToken = default)
     {
         var errors = new Dictionary<string, string[]>();
-        if (offset < 0)
-        {
-            errors["offset"] = ["The offset can't be negative."];
-        }
-        if (limit is < 1 or > MaxLimit)
-        {
-            errors["limit"] = [$"The limit is from 1 to {MaxLimit}."];
-        }
-        if (q is not null && (q.Length > MaxSearchLength || !TextRules.HasNoControlCharacters(q)))
-        {
-            errors["q"] = [$"Search with up to {MaxSearchLength} letters, numbers, spaces and punctuation."];
-        }
+        errors.CheckPage(offset, limit, MaxLimit);
+        errors.CheckSearch(q, MaxSearchLength);
         if (errors.Count > 0)
         {
             return TypedResults.ValidationProblem(errors);
@@ -64,12 +54,10 @@ public static class GetUsers
         var search = q?.Trim();
         if (!string.IsNullOrEmpty(search))
         {
-            // The search is a substring, not a pattern: its own % and _ match
-            // themselves (Npgsql's ILike with an escape character).
-            var pattern = $"%{EscapeLikePattern(search)}%";
+            var pattern = LikePattern.Containing(search);
             matching = matching.Where(u =>
-                EF.Functions.ILike(u.Email, pattern, LikeEscape)
-                || db.Players.Any(p => p.UserId == u.Id && EF.Functions.ILike(p.Name, pattern, LikeEscape)));
+                EF.Functions.ILike(u.Email, pattern, LikePattern.Escape)
+                || db.Players.Any(p => p.UserId == u.Id && EF.Functions.ILike(p.Name, pattern, LikePattern.Escape)));
         }
 
         if (clubId is { } club)
@@ -135,11 +123,4 @@ public static class GetUsers
 
         return TypedResults.Ok(new GetUsersResponse(users, new PageInfo(total, offset, limit)));
     }
-
-    private const string LikeEscape = "\\";
-
-    private static string EscapeLikePattern(string value) =>
-        value.Replace(LikeEscape, LikeEscape + LikeEscape)
-            .Replace("%", LikeEscape + "%")
-            .Replace("_", LikeEscape + "_");
 }

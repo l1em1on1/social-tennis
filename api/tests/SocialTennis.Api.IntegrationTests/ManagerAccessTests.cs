@@ -43,6 +43,7 @@ public partial class ManagerAccessTests(ManagerAccessTests.Factory factory) : IC
 
         ["GET /clubs"] = Policies.AnyManager,
         ["POST /clubs"] = Policies.Admin,
+        ["GET /clubs/{clubId}"] = Policies.ClubManager,
         ["PUT /clubs/{clubId}"] = Policies.Admin,
         ["PUT /clubs/{clubId}/managers/{userId}"] = Policies.Admin,
         ["DELETE /clubs/{clubId}/managers/{userId}"] = Policies.Admin,
@@ -55,6 +56,7 @@ public partial class ManagerAccessTests(ManagerAccessTests.Factory factory) : IC
         ["DELETE /clubs/{clubId}/members/{playerId}"] = Policies.ClubManager,
         ["PUT /clubs/{clubId}/members/{playerId}/level"] = Policies.ClubManager,
         ["POST /clubs/{clubId}/players"] = Policies.ClubManager,
+        ["GET /clubs/{clubId}/invites"] = Policies.ClubManager,
         ["POST /clubs/{clubId}/invites"] = Policies.ClubManager,
         ["DELETE /clubs/{clubId}/invites/{inviteId}"] = Policies.ClubManager,
         ["GET /clubs/{clubId}/join-link"] = Policies.ClubManager,

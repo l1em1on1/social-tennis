@@ -2,25 +2,24 @@ import { Field, Input } from "@/components/ui/field";
 import { Select } from "@/components/ui/select";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { setLevelAndRating } from "@/lib/actions";
-
-/** The club's grouping (Player.MinLevel to MaxLevel), 5 the strongest. */
-const LEVELS = [1, 2, 3, 4, 5];
+import { LEVELS } from "@/lib/club";
 
 /** The API's range for a Rating (Player.MinRating to MaxRating). */
 const MIN_RATING = 1;
 const MAX_RATING = 10_000;
 
 /**
- * A Club manager's form for a member's Level and Rating, on Manage (#15). Level
- * is the Club's own for them (#340), and says who its Socials are for; Rating
- * evens out games. Rating was hidden from every screen in #161 until something
- * used it: Socials pair by it.
+ * A Club manager's form for a member's Level and Rating, on its Members page. Level is the Club's own for them, and
+ * says who its Socials are for; Rating evens out games.
  */
 export function LevelRatingForm({
   member,
+  view,
 }: {
   // Numbers as the client types them: the API's document says `number | string` (#292, candidate 6).
   member: { clubId: string; playerId: string; name: string; level: number | string | null; rating: number | string };
+  /** The view of the Members page it's on (`membersQuery`), to come back to. */
+  view: string;
 }) {
   const id = `grading-${member.playerId}`;
   return (
@@ -28,6 +27,7 @@ export function LevelRatingForm({
       <input type="hidden" name="clubId" value={member.clubId} />
       <input type="hidden" name="playerId" value={member.playerId} />
       <input type="hidden" name="name" value={member.name} />
+      <input type="hidden" name="view" value={view} />
       <Field id={`${id}-level`} label="Level" hint="Who this club's socials are for: 1 to 5, and 5 is the strongest.">
         {(control) => (
           <Select {...control} name="level" defaultValue={member.level === null ? "" : Number(member.level)}>

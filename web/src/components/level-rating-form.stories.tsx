@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { revalidatePath } from "@storybook/nextjs-vite/cache.mock";
 import { getRouter, redirect } from "@storybook/nextjs-vite/navigation.mock";
 import { expect, mocked, waitFor } from "storybook/test";
-import { ManageNotice } from "@/app/(app)/manage/notices";
+import { MembersNotice } from "@/app/(app)/manage/clubs/[clubId]/members/notices";
 import { apiCall, scriptApi } from "@/lib/api/__mocks__/scripted";
 import { LevelRatingForm } from "./level-rating-form";
 
@@ -17,12 +17,13 @@ const meta = {
       level: 3,
       rating: 12,
     },
+    view: "level=3",
   },
 } satisfies Meta<typeof LevelRatingForm>;
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** A Club manager's sheet on Manage (#15): the member's Level in this Club (#340) and Rating as they are, each saying what it's for. */
+/** A Club manager's sheet on its Members page: the member's Level in this Club and Rating as they are, each saying what it's for. */
 export const Given: Story = {
   play: async ({ canvas, userEvent }) => {
     const level = canvas.getByLabelText("Level");
@@ -57,21 +58,23 @@ export const NotGivenYet: Story = {
 
 /*
  * The real `setLevelAndRating` (#288, ADR-0042), with the API's replies scripted: the Level and the Rating each have
- * their own route, the Rating sent only once the Level is saved. Where it lands is Manage's to show, so a story renders
- * what Manage reads from the query it's sent back with (`ManageNotice`). Manage is snapshotted from e2e, so these
- * take no snapshot.
+ * their own route, the Rating sent only once the Level is saved. Where it lands is the Members page's to show, so a
+ * story renders what that page reads from the query it's sent back with (`MembersNotice`). The page is snapshotted
+ * from e2e, so these take no snapshot.
  */
 const LEVEL = "PUT /clubs/{clubId}/members/{playerId}/level";
 const RATING = "PUT /players/{playerId}/rating";
 const noSnapshot = { chromatic: { disableSnapshot: true } };
 
+const MEMBERS = "/manage/clubs/00000000-0000-4000-8000-0000000000a1/members";
+
 /** A page's query, as Next.js hands it to the page it redirected to. */
 const queryOf = (url: string) => Object.fromEntries(new URL(url, "http://localhost").searchParams);
 
-/** Where the action landed, as Manage shows it: the redirect, pushed to the router, read by Manage's own notice. */
+/** Where the action landed, as the Members page shows it: the redirect, pushed to the router, read by the page's own notice. */
 function Landed() {
   const landed = mocked(getRouter().push).mock.lastCall?.[0];
-  return typeof landed === "string" ? <ManageNotice query={queryOf(landed)} /> : null;
+  return typeof landed === "string" ? <MembersNotice query={queryOf(landed)} /> : null;
 }
 
 const landing: Story["render"] = (args) => (
@@ -85,7 +88,7 @@ type Play = Parameters<NonNullable<Story["play"]>>[0];
 
 const save = ({ canvas, userEvent }: Play) => userEvent.click(canvas.getByRole("button", { name: "Save Alex Morgan's level and rating" }));
 
-/** Both saved: the Level, then the Rating, only Manage refreshed, and it says so by name. */
+/** Both saved: the Level, then the Rating, only the Members page refreshed, and it says so by name, at the view they were on. */
 export const Saved: Story = {
   parameters: noSnapshot,
   render: landing,
@@ -95,18 +98,18 @@ export const Saved: Story = {
     await userEvent.selectOptions(canvas.getByLabelText("Level"), "5");
     await save(context);
     await expect(await canvas.findByRole("status")).toHaveTextContent("Got it! Alex Morgan's level and rating are saved.");
-    await expect(redirect).toHaveBeenCalledWith("/manage?name=Alex%20Morgan&notice=level-and-rating.saved");
+    await expect(redirect).toHaveBeenCalledWith(`${MEMBERS}?level=3&name=Alex%20Morgan&notice=level-and-rating.saved`);
     const { clubId, playerId } = args.member;
     await expect(mocked(apiCall).mock.calls).toEqual([
       ["PUT", "/clubs/{clubId}/members/{playerId}/level", { params: { path: { clubId, playerId } }, body: { level: 5 } }],
       ["PUT", "/players/{playerId}/rating", { params: { path: { playerId } }, body: { rating: 12 } }],
     ]);
-    await expect(revalidatePath).toHaveBeenCalledWith("/manage");
+    await expect(revalidatePath).toHaveBeenCalledWith(MEMBERS);
     await expect(revalidatePath).not.toHaveBeenCalledWith("/", "layout");
   },
 };
 
-/** The API refused the Level: Manage says what it takes, the Rating isn't sent, and nothing refreshes. */
+/** The API refused the Level: the page says what it takes, the Rating isn't sent, and nothing refreshes. */
 export const Refused: Story = {
   parameters: noSnapshot,
   render: landing,
@@ -117,13 +120,13 @@ export const Refused: Story = {
     await expect(await canvas.findByRole("alert")).toHaveTextContent(
       /^That didn't savePick a level from the list, and give a rating that's a whole number from 1 to 10,000\.$/,
     );
-    await expect(redirect).toHaveBeenCalledWith("/manage?notice=level-and-rating.invalid");
+    await expect(redirect).toHaveBeenCalledWith(`${MEMBERS}?level=3&notice=level-and-rating.invalid`);
     await expect(apiCall).toHaveBeenCalledOnce();
     await expect(revalidatePath).not.toHaveBeenCalled();
   },
 };
 
-/** They left the club while the sheet was open: nothing saved, the Rating isn't sent, and Manage says why. */
+/** They left the club while the sheet was open: nothing saved, the Rating isn't sent, and the page says why. */
 export const LeftTheClub: Story = {
   parameters: noSnapshot,
   render: landing,
@@ -134,20 +137,20 @@ export const LeftTheClub: Story = {
     await expect(await canvas.findByRole("alert")).toHaveTextContent(
       "They're not in the club any more, so there's no level or rating to give them.",
     );
-    await expect(redirect).toHaveBeenCalledWith("/manage?notice=level-and-rating.gone");
+    await expect(redirect).toHaveBeenCalledWith(`${MEMBERS}?level=3&notice=level-and-rating.gone`);
     await expect(apiCall).toHaveBeenCalledOnce();
     await expect(revalidatePath).not.toHaveBeenCalled();
   },
 };
 
-/** They left between the two: the Level saved, so Manage refreshed, and it says why the Rating didn't. */
+/** They left between the two: the Level saved, so the page refreshed, and it says why the Rating didn't. */
 export const LeftBeforeTheRating: Story = {
   parameters: noSnapshot,
   beforeEach: () => scriptApi({ [LEVEL]: { status: 204 }, [RATING]: { status: 404 } }),
   play: async (context) => {
     await save(context);
-    await waitFor(() => expect(redirect).toHaveBeenCalledWith("/manage?notice=level-and-rating.gone"));
+    await waitFor(() => expect(redirect).toHaveBeenCalledWith(`${MEMBERS}?level=3&notice=level-and-rating.gone`));
     await expect(revalidatePath).toHaveBeenCalledOnce();
-    await expect(revalidatePath).toHaveBeenCalledWith("/manage");
+    await expect(revalidatePath).toHaveBeenCalledWith(MEMBERS);
   },
 };

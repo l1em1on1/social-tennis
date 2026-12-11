@@ -6,8 +6,9 @@ import { asAdmin } from "./support/api";
 import { logIn, personaEmail, uniqueName } from "./support/auth";
 import { expectNoSeriousA11yViolations } from "./support/axe";
 import { addClubPlayer } from "./support/league";
+import { openMember } from "./support/members";
 
-// Manage lists the whole suite's members: the fixed world's snapshots (manager-pages.spec.ts) are what's reviewed.
+// The Members page lists the whole suite's: the fixed world's snapshots (manager-pages.spec.ts) are what's reviewed.
 test.use({ disableAutoSnapshot: true });
 
 const mainNav = (page: Page) => page.getByRole("navigation", { name: "Main" });
@@ -24,6 +25,7 @@ test("a Club's manager gives a member a level and a rating, which the member see
   await logIn(manager, testInfo, personaEmail(testInfo, "manager"));
   await addClubPlayer(manager, name, email);
 
+  await openMember(manager, name);
   await manager.getByRole("button", { name: `Level and rating for ${name}` }).click();
   const sheet = manager.getByRole("dialog", { name: `${name}'s level and rating` });
   await expect(sheet.getByLabel("Level")).toHaveValue("");
@@ -33,7 +35,7 @@ test("a Club's manager gives a member a level and a rating, which the member see
   await sheet.getByLabel("Rating").fill("37");
   await sheet.getByRole("button", { name: `Save ${name}'s level and rating` }).click();
 
-  await expect(manager.getByRole("status")).toContainText(`${name}'s level and rating are saved`);
+  await expect(manager.getByRole("status").filter({ hasText: `${name}'s level and rating are saved` })).toBeVisible();
   await expect(manager.getByText(`${name} · Level 4`)).toBeVisible();
   // Stored: it opens with what was saved.
   await manager.reload();
@@ -53,7 +55,7 @@ test("a Club's manager gives a member a level and a rating, which the member see
 });
 
 // #327 review: a 404 from a member who left meanwhile was reported as saved.
-test("a level and rating for someone who left the club while the sheet was open isn't saved, and Manage says so (#15)", async ({
+test("a level and rating for someone who left the club while the sheet was open isn't saved, and the page says so", async ({
   browser,
 }, testInfo) => {
   test.slow();
@@ -62,22 +64,19 @@ test("a level and rating for someone who left the club while the sheet was open 
   const manager = await (await browser.newContext()).newPage();
   await logIn(manager, testInfo, personaEmail(testInfo, "manager"));
   await addClubPlayer(manager, name, personaEmail(testInfo, "leaver"));
+  await openMember(manager, name);
   await manager.getByRole("button", { name: `Level and rating for ${name}` }).click();
   const sheet = manager.getByRole("dialog", { name: `${name}'s level and rating` });
 
   // Meanwhile another manager removes them from the club.
-  for (const club of (await asAdmin().GET("/clubs")).data!.clubs) {
-    const path = { clubId: club.id };
-    const leaver = (await asAdmin().GET("/clubs/{clubId}/members", { params: { path } })).data!.members.find(
-      (member) => member.name === name,
-    );
-    if (leaver) await asAdmin().DELETE("/clubs/{clubId}/members/{playerId}", { params: { path: { ...path, playerId: leaver.playerId } } });
-  }
+  const path = { clubId: process.env.E2E_CLUB_ID! };
+  const [leaver] = (await asAdmin().GET("/clubs/{clubId}/members", { params: { path, query: { q: name } } })).data!.members;
+  await asAdmin().DELETE("/clubs/{clubId}/members/{playerId}", { params: { path: { ...path, playerId: leaver.playerId } } });
 
   await sheet.getByLabel("Level").selectOption("2");
   await sheet.getByRole("button", { name: `Save ${name}'s level and rating` }).click();
   await expect(manager.getByText("They're not in the club any more, so there's no level or rating to give them.")).toBeVisible();
-  await expect(manager.getByRole("status")).toHaveCount(0);
+  await expect(manager.getByRole("status").filter({ hasText: "saved" })).toHaveCount(0);
 });
 
 test("a Club's manager makes a member a Social manager and a League manager, and takes one back (#15)", async ({
@@ -92,22 +91,22 @@ test("a Club's manager makes a member a Social manager and a League manager, and
   await logIn(manager, testInfo, personaEmail(testInfo, "manager"));
   await addClubPlayer(manager, name, email);
 
+  await openMember(manager, name);
   await manager.getByRole("button", { name: `Role for ${email}` }).click();
   const sheet = manager.getByRole("dialog", { name: `Role for ${name}` });
   await expect(sheet).toContainText("A social manager does the same for its socials.");
   await expectNoSeriousA11yViolations(manager);
   await sheet.getByRole("button", { name: /^Make social manager/ }).click();
-  const roles = manager.getByRole("list", { name: `Roles of ${email}` });
-  await expect(roles).toContainText("Social manager");
+  await expect(manager.getByText("Social manager", { exact: true })).toBeVisible();
 
   // A Social manager alone has Manage, with the club's Socials to create and run, and no Leagues (#15, PR 4a).
   await logIn(page, testInfo, email);
   await expect(page.getByTestId("acting-player")).toHaveText(name);
   await expect(mainNav(page).getByRole("link")).toHaveText(["Home", "Leagues", "Socials", "Profiles", "Manage"]);
   await mainNav(page).getByRole("link", { name: "Manage" }).click();
-  await expect(page.getByRole("heading", { name: "Socials (0)" }).first()).toBeVisible();
-  await expect(page.getByText("You don't run a social here yet.").first()).toBeVisible();
-  await expect(page.getByRole("link", { name: "New social" }).first()).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Socials (0)" })).toBeVisible();
+  await expect(page.getByText("You don't run a social here yet.")).toBeVisible();
+  await expect(page.getByRole("link", { name: "New social" })).toBeVisible();
   await expect(page.getByRole("link", { name: "New league" })).toHaveCount(0);
 
   // The sheet now offers the other role only, and both can be held.
@@ -115,11 +114,13 @@ test("a Club's manager makes a member a Social manager and a League manager, and
   const again = manager.getByRole("dialog", { name: `Role for ${name}` });
   await expect(again.getByRole("button", { name: /^Make social manager/ })).toHaveCount(0);
   await again.getByRole("button", { name: /^Make league manager/ }).click();
-  await expect(roles).toContainText("League manager");
-  await expect(roles).toContainText("Social manager");
+  await expect(manager.getByText("League manager", { exact: true })).toBeVisible();
+  await expect(manager.getByText("Social manager", { exact: true })).toBeVisible();
   await expect(manager.getByRole("button", { name: `Role for ${email}` })).toHaveCount(0);
 
-  // Taking the Social manager role leaves the League manager one.
+  // Taking the Social manager role, back on the Club's page, leaves the League manager one.
+  await manager.goto("/manage");
+  const roles = manager.getByRole("list", { name: `Roles of ${email}` });
   await manager.getByRole("button", { name: `Remove ${email} as social manager` }).click();
   await expect(roles).not.toContainText("Social manager");
   await expect(roles).toContainText("League manager");

@@ -79,8 +79,7 @@ public class ClubsEndpointTests(AuthTestFactory factory) : IClassFixture<AuthTes
 
         Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
         Assert.Equal(name, (await ClubsAsync(admin)).Single(club => club.Id == created.Id).Name);
-        var members = await admin.GetFromJsonAsync<GetClubMembersResponse>($"/clubs/{created.Id}/members");
-        Assert.Single(members!.Members, member => member.PlayerId == playerId);
+        Assert.Single((await admin.GetClubAsync(created.Id)).PendingMembers, pending => pending.PlayerId == playerId);
     }
 
     [Fact]

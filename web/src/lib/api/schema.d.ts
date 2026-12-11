@@ -59,7 +59,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        get: operations["GetClub"];
         put: operations["RenameClub"];
         post?: never;
         delete?: never;
@@ -203,7 +203,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        get: operations["GetClubInvites"];
         put?: never;
         post: operations["InviteToClub"];
         delete?: never;
@@ -1565,14 +1565,12 @@ export interface components {
             name: string;
             email: string;
             signedIn: boolean;
-            approved: boolean;
             gender: null | components["schemas"]["PlayerGender"];
             /** Format: int32 */
             level: null | number | string;
             /** Format: int32 */
             rating: number | string;
-            /** Format: date-time */
-            requestedAt: string;
+            roles: components["schemas"]["ClubRoleKind"][];
         };
         /** @enum {unknown} */
         ClubRoleKind: "Manager" | "LeagueManager" | "SocialManager";
@@ -1788,15 +1786,28 @@ export interface components {
             courts: components["schemas"]["ClubCourt"][];
             page: components["schemas"]["PageInfo"];
         };
+        GetClubInvitesResponse: {
+            invites: components["schemas"]["ClubInviteSummary"][];
+            page: components["schemas"]["PageInfo"];
+        };
         GetClubLeaguesResponse: {
             leagues: components["schemas"]["ClubLeague"][];
             page: components["schemas"]["PageInfo"];
         };
         GetClubMembersResponse: {
             members: components["schemas"]["ClubMember"][];
-            invites: components["schemas"]["ClubInviteSummary"][];
-            roles: components["schemas"]["ClubRoleSummary"][];
             page: components["schemas"]["PageInfo"];
+        };
+        GetClubResponse: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /** Format: int32 */
+            memberCount: number | string;
+            /** Format: int32 */
+            inviteCount: number | string;
+            pendingMembers: components["schemas"]["PendingClubMember"][];
+            roles: components["schemas"]["ClubRoleSummary"][];
         };
         GetClubSocialsResponse: {
             socials: components["schemas"]["ClubSocial"][];
@@ -2300,6 +2311,12 @@ export interface components {
         PartnerLeavesAtCloseRequest: {
             /** Format: uuid */
             playerId: string;
+        };
+        PendingClubMember: {
+            /** Format: uuid */
+            playerId: string;
+            name: string;
+            email: string;
         };
         PlayerClub: {
             /** Format: uuid */
@@ -3037,6 +3054,53 @@ export interface operations {
             };
         };
     };
+    GetClub: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                clubId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GetClubResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     RenameClub: {
         parameters: {
             query?: never;
@@ -3391,7 +3455,13 @@ export interface operations {
     };
     GetClubMembers: {
         parameters: {
-            query?: never;
+            query?: {
+                q?: string;
+                level?: number | string;
+                gender?: components["schemas"]["PlayerGender"];
+                offset?: number | string;
+                limit?: number | string;
+            };
             header?: never;
             path: {
                 clubId: string;
@@ -3407,6 +3477,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["GetClubMembersResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
                 };
             };
             /** @description Unauthorized */
@@ -3629,6 +3708,53 @@ export interface operations {
                 };
                 content: {
                     "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    GetClubInvites: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                clubId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GetClubInvitesResponse"];
                 };
             };
             /** @description Unauthorized */

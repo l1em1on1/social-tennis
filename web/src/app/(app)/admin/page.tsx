@@ -15,6 +15,7 @@ import { SubmitButton } from "@/components/ui/submit-button";
 import { deleteUser, grantAdmin, makeClubManager, removeClubManager, revokeAdmin } from "@/lib/actions";
 import { adminHref } from "@/lib/admin-href";
 import { apiWithSession } from "@/lib/api/server";
+import { pageStart, pagesBeside } from "@/lib/paging";
 import { getViewer } from "@/lib/viewer";
 import { AdminRefusal } from "./notices";
 
@@ -81,9 +82,6 @@ function ClubManagerForms({
 /** Users per page (#134). The API allows up to 100. */
 const USERS_PER_PAGE = 50;
 
-/** The API reads the offset as an int32 and refuses a larger one (400). */
-const MAX_OFFSET = 2_147_483_647;
-
 /**
  * Clubs and roles (#18): an Admin creates and renames Clubs, and makes Users
  * managers of Clubs (#110) or Admins. Admins only — refused here as well as
@@ -98,7 +96,7 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
     notFound();
   }
   const search = typeof q === "string" ? q.trim() : "";
-  const start = Math.min(MAX_OFFSET, Math.max(0, Number.parseInt(typeof offset === "string" ? offset : "", 10) || 0));
+  const start = pageStart(offset);
 
   // The Clubs first: only a Club that is listed filters, so what the page says of the filter is what the API was asked.
   const { data: clubList } = await api.GET("/clubs");
@@ -117,8 +115,8 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
   const users = userList?.users ?? [];
   // The schema allows a numeric string for an int32 (System.Text.Json reads either); the API sends a number.
   const total = Number(userList?.page.total ?? 0);
-  // Where the last page starts. From past the end (a hand-typed offset), Previous goes there.
-  const lastPageStart = Math.max(0, Math.floor((total - 1) / USERS_PER_PAGE) * USERS_PER_PAGE);
+  const { previous, next } = pagesBeside({ start, total, size: USERS_PER_PAGE });
+  const pageAt = (offset?: number) => (offset === undefined ? undefined : adminHref({ search, club: clubId, offset }));
   const inClub = chosenClub ? ` in ${chosenClub.name}` : "";
   // A refused role change or removal comes back to this search, Club and page, with its notice.
   const keepView = (
@@ -300,15 +298,7 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
           })}
         </ul>
         <div className="mt-4">
-          <Pager
-            label="users"
-            previousHref={
-              start > 0
-                ? adminHref({ search, club: clubId, offset: Math.max(0, Math.min(start - USERS_PER_PAGE, lastPageStart)) })
-                : undefined
-            }
-            nextHref={start + users.length < total ? adminHref({ search, club: clubId, offset: start + USERS_PER_PAGE }) : undefined}
-          />
+          <Pager label="users" previousHref={pageAt(previous)} nextHref={pageAt(next)} />
         </div>
       </Card>
     </>

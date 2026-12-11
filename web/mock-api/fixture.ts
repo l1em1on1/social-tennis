@@ -85,19 +85,18 @@ export const FIXTURE_RUNNING_GAME_IDS = {
 /** Thursday Foursomes' Games, by pairs: Jo & Nia v Ella & Alex, Jo & Ella v Nia & Alex, Jo & Alex v Nia & Ella. */
 export const FIXTURE_FOURSOMES_GAME_IDS = { joNia: id("9", 20), joElla: id("9", 21), joAlex: id("9", 22) } as const;
 
-const whole = (total: number) => ({ total, offset: 0, limit: null });
+/** A Player in a Club or asking to be. Their login's roles are the Club's to keep (`fixtureMembers`). */
+type FixtureMember = Omit<Schemas["ClubMember"], "roles">;
 
-const member = (n: number, name: string, email: string, rest: Partial<Schemas["ClubMember"]> = {}): Schemas["ClubMember"] => ({
+const member = (n: number, name: string, email: string, rest: Partial<FixtureMember> = {}): FixtureMember => ({
   playerId: id("b", n),
   userId: FIXTURE_USER_IDS[email],
   name,
   email,
   signedIn: true,
-  approved: true,
   gender: null,
   level: null,
   rating: 1,
-  requestedAt: "2026-10-01T09:00:00Z",
   ...rest,
 });
 
@@ -105,8 +104,8 @@ const alex = member(1, "Alex Morgan", "alex.morgan@example.com", { gender: "Fema
 const sam = member(2, "Sam Morgan", "alex.morgan@example.com");
 const jo = member(3, "Jo Bennett", "jo.bennett@example.com", { gender: "Male", level: 4 });
 const chris = member(4, "Chris Lee", "chris.lee@example.com", { signedIn: false, level: 2 });
-const priya = member(5, "Priya Shah", "priya.shah@example.com", { approved: false, requestedAt: "2026-11-12T18:30:00Z" });
-const tom = member(6, "Tom Okafor", "tom.okafor@example.com", { approved: false, requestedAt: "2026-11-14T08:05:00Z" });
+const priya = member(5, "Priya Shah", "priya.shah@example.com");
+const tom = member(6, "Tom Okafor", "tom.okafor@example.com");
 // Asking to join Spring Doubles together (#6).
 const nia = member(7, "Nia Brooks", "nia.brooks@example.com", { gender: "Female", level: 3 });
 const ella = member(8, "Ella Grant", "ella.grant@example.com", { gender: "Female", level: 2 });
@@ -128,11 +127,20 @@ export const PLAYERS: Record<string, { id: string; name: string; email: string; 
     ].map((player) => [player.id, player]),
   );
 
+interface FixtureClubMembers {
+  /** In the API's order: by name, with a login's Players together. */
+  members: FixtureMember[];
+  /** Oldest request first. */
+  asking: FixtureMember[];
+  invites: Schemas["ClubInviteSummary"][];
+  roles: Schemas["ClubRoleSummary"][];
+}
+
 /** Riverside has someone in every state; Hillside has no one, so its empty states show. */
-export const fixtureMembers: Record<string, Schemas["GetClubMembersResponse"]> = {
+export const fixtureMembers: Record<string, FixtureClubMembers> = {
   [RIVERSIDE.id]: {
-    // The API's order: requests waiting, oldest first, then members by name.
-    members: [priya, tom, alex, chris, ella, jo, nia, sam],
+    members: [alex, sam, chris, ella, jo, nia],
+    asking: [priya, tom],
     invites: [
       // Addresses with no Player yet: an invite is used up by the first one (#164).
       { id: id("d", 1), email: "dana.price@example.com", invitedAt: "2026-11-10T12:00:00Z" },
@@ -146,24 +154,24 @@ export const fixtureMembers: Record<string, Schemas["GetClubMembersResponse"]> =
       { userId: FIXTURE_USER_IDS[jo.email!], email: jo.email!, role: "SocialManager" },
       { userId: FIXTURE_USER_IDS[nia.email!], email: nia.email!, role: "SocialManager" },
     ],
-    page: whole(8),
   },
   [HILLSIDE.id]: {
     members: [],
+    asking: [],
     invites: [],
     roles: [{ userId: FIXTURE_USER_IDS[FIXTURE_MANAGER], email: FIXTURE_MANAGER, role: "Manager" }],
-    page: whole(0),
   },
 };
 
 /** Each email's Players, with their Clubs and each Club's Level for them (#340), as GET /players lists them. */
 export const fixturePlayersOf = (email: string): Schemas["PlayerSummary"][] => {
   const clubs = (playerId: string) =>
-    CLUBS.flatMap((club) =>
-      (fixtureMembers[club.id]?.members ?? [])
-        .filter((m) => m.playerId === playerId)
-        .map((m) => ({ id: club.id, name: club.name, approved: m.approved, level: m.level })),
-    );
+    CLUBS.flatMap((club) => {
+      const { members, asking } = fixtureMembers[club.id];
+      const among = (list: FixtureMember[], approved: boolean) =>
+        list.filter((m) => m.playerId === playerId).map(({ level }) => ({ id: club.id, name: club.name, approved, level }));
+      return [...among(members, true), ...among(asking, false)];
+    });
   return Object.values(PLAYERS)
     .filter((player) => player.email === email)
     .map((player) => ({ id: player.id, name: player.name, gender: player.gender, clubs: clubs(player.id) }));
@@ -281,7 +289,7 @@ const foursomesStage = { number: 1, startDate: "2026-11-01", endDate: "2026-11-3
 const summerStage = { number: 2, startDate: "2026-11-01", endDate: "2026-11-30" };
 const springStage = { number: 1, startDate: "2026-10-01", endDate: "2026-10-31" };
 
-const inLeague = (who: Schemas["ClubMember"], joinedAt: string, teamId: string | null): Schemas["LeagueParticipantSummary"] => ({
+const inLeague = (who: FixtureMember, joinedAt: string, teamId: string | null): Schemas["LeagueParticipantSummary"] => ({
   playerId: who.playerId,
   name: who.name,
   email: who.email,
@@ -294,7 +302,7 @@ const inLeague = (who: Schemas["ClubMember"], joinedAt: string, teamId: string |
 /** A Team, with its Rating the average of its Players', as the API works it out, and its place once started (#7). */
 const team = (
   n: number,
-  members: Schemas["ClubMember"][],
+  members: FixtureMember[],
   position: number | null = null,
   division: number | null = null,
 ): Schemas["LeagueTeamSummary"] => ({
@@ -307,11 +315,11 @@ const team = (
 });
 
 const asked = (
-  who: Schemas["ClubMember"],
+  who: FixtureMember,
   status: Schemas["LeagueJoinRequestStatus"],
   requestedAt: string,
   decidedAt: string | null,
-  partner?: Schemas["ClubMember"],
+  partner?: FixtureMember,
 ): Schemas["LeagueJoinRequestSummary"] => ({
   playerId: who.playerId,
   name: who.name,
@@ -500,7 +508,7 @@ const autumnScores = {
 /** Jo v Alex as Alex first entered it, the tiebreak points the wrong way round. */
 const alexFirst = score(2, 5, 6, { firstTiebreak: 4, secondTiebreak: 7 });
 
-const competitor = (n: number, position: number, who: Schemas["ClubMember"]): Schemas["LadderCompetitor"] => ({
+const competitor = (n: number, position: number, who: FixtureMember): Schemas["LadderCompetitor"] => ({
   teamId: id("f", n),
   position,
   players: [{ playerId: who.playerId, name: who.name }],
@@ -1130,7 +1138,7 @@ export function fixtureSocialWeeks(socialId: string): Schemas["SocialSessionSumm
 
 const entry = (
   n: number,
-  who: Schemas["ClubMember"] | { guest: string; rating: number },
+  who: FixtureMember | { guest: string; rating: number },
   happyToPlaySingles = false,
   genderUnset = false,
 ): Schemas["SocialListEntry"] =>

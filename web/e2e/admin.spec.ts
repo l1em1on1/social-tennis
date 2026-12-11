@@ -66,7 +66,7 @@ test.use({ disableAutoSnapshot: true });
 test("an Admin creates a Club and renames it; on Manage its join link is turned on, reset and turned off", async ({ page }, testInfo) => {
   // Two axe scans of a page that lists every User: slow against a database many runs have filled.
   test.slow();
-  // "Zz": sorts after the Club the other specs join, which they find as the first one listed.
+  // "Zz": sorts after the suite's Club, where an Admin's Manage opens first.
   const name = uniqueName(testInfo, "Zz Hilltop Tennis Club");
   const renamed = uniqueName(testInfo, "Zz Valley Tennis Club");
   await logIn(page, testInfo, personaEmail(testInfo, "admin"));
@@ -89,10 +89,11 @@ test("an Admin creates a Club and renames it; on Manage its join link is turned 
   await expect(clubRow(page, renamed)).toBeVisible();
   await expect(page.getByText(name, { exact: true })).toHaveCount(0);
 
-  // Managers see it, under its new name, with its join link off (#222). Players don't list Clubs.
+  // On Manage it's one of the Admin's other Clubs, under its new name, with its join link off.
   await mainNav(page).getByRole("link", { name: "Manage" }).click();
-  const card = page.locator("section").filter({ has: page.getByRole("heading", { level: 2, name: renamed, exact: true }) });
-  const joinLink = card.getByRole("region", { name: "Join link" });
+  await page.getByRole("navigation", { name: "Your other clubs" }).getByRole("link", { name: renamed, exact: true }).click();
+  await expect(page.getByRole("heading", { level: 2, name: renamed, exact: true })).toBeVisible();
+  const joinLink = page.getByRole("region", { name: "Join link" });
   await expect(joinLink).toContainText("It's off.");
 
   await joinLink.getByRole("button", { name: "Turn on the join link" }).click();
@@ -107,8 +108,9 @@ test("an Admin creates a Club and renames it; on Manage its join link is turned 
   await page.goto(new URL(first).pathname);
   await expect(page.getByRole("heading", { name: "This link doesn't work any more" })).toBeVisible();
 
-  // Off: no link at all.
+  // Off: no link at all. Manage opens at the Club it was left at.
   await page.goto("/manage");
+  await expect(page.getByRole("heading", { level: 2, name: renamed, exact: true })).toBeVisible();
   await joinLink.getByRole("button", { name: "Turn off" }).click();
   await expect(joinLink).toContainText("It's off.");
   await expect(field).toHaveCount(0);
@@ -144,7 +146,7 @@ test("an Admin makes a User a manager of one Club, and it takes effect without s
 
   const row = await findUser(admin, email);
   await expect(admin.getByText(`1–1 of 1 matching “${email}”`)).toBeVisible();
-  // One line per Club. This one is the suite's, the first listed, as a manager persona's is (join.ts).
+  // One line per Club. This one is the suite's.
   const sheet = await rolesOf(admin, email);
   await expect(sheet.getByRole("button", { name: `Make manager of ${other} (${email})` })).toBeVisible();
   await expectNoSeriousA11yViolations(admin);

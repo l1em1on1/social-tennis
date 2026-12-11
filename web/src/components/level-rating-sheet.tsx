@@ -11,12 +11,11 @@ type Member = Parameters<typeof LevelRatingForm>[0]["member"];
 const OpenFor = createContext<((member: Member) => void) | null>(null);
 
 /**
- * One level-and-rating sheet for a Club's members on Manage (#15), which each
- * member's pencil (`LevelRatingButton`) opens with that member's values. One
- * dialog, not one per member: Manage lists every member of a Club, and a
- * sheet each made the page heavy enough to slow under load.
+ * One level-and-rating sheet for a page of a Club's members, which each member's pencil (`LevelRatingButton`) opens
+ * with that member's values. One dialog, not one per member: a sheet each made the page heavy enough to slow under
+ * load.
  */
-export function LevelRatingSheet({ children }: { children: ReactNode }) {
+export function LevelRatingSheet({ view, children }: { view: string; children: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null);
   const [member, setMember] = useState<Member | null>(null);
   const open = (chosen: Member) => {
@@ -30,7 +29,7 @@ export function LevelRatingSheet({ children }: { children: ReactNode }) {
       {children}
       <SheetDialog dialogRef={ref} title={member ? `${member.name}'s level and rating` : "Level and rating"}>
         {/* Keyed by what it edits, so a reopened sheet starts from the values saved, not the ones last typed. */}
-        {member && <LevelRatingForm key={`${member.playerId}:${member.level}:${member.rating}`} member={member} />}
+        {member && <LevelRatingForm key={`${member.playerId}:${member.level}:${member.rating}`} member={member} view={view} />}
       </SheetDialog>
     </OpenFor.Provider>
   );

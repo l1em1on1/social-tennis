@@ -9,6 +9,7 @@ import { expectNoSeriousA11yViolations } from "./support/axe";
 import { courtIdsOf, courtLabel } from "./support/courts";
 import { cspViolations, recordCspViolations } from "./support/csp";
 import { addClubPlayer } from "./support/league";
+import { openMember } from "./support/members";
 
 // Manage lists the whole suite's members: the fixed world's snapshots (manager-pages.spec.ts) are what's reviewed.
 test.use({ disableAutoSnapshot: true });
@@ -44,7 +45,7 @@ async function memberOf(testInfo: TestInfo, base: string): Promise<{ playerId: s
 }
 
 /**
- * From Manage: creates a Social in the first Club, on its courts 1 and 2 or the `courts` named, as the form says them
+ * From Manage: creates a Social in the Club it opens at, on its courts 1 and 2 or the `courts` named, as the form says them
  * (#352), and lands on its page. Returns its id and its first week's date.
  */
 async function createSocial(
@@ -53,7 +54,7 @@ async function createSocial(
   courts = [courtLabel(1), courtLabel(2)],
 ): Promise<{ socialId: string; date: string }> {
   await mainNav(page).getByRole("link", { name: "Manage" }).click();
-  await page.getByRole("link", { name: "New social" }).first().click();
+  await page.getByRole("link", { name: "New social" }).click();
   await expect(page.getByRole("heading", { name: "New social", level: 1 })).toBeVisible();
   await expectNoSeriousA11yViolations(page);
   await page.getByLabel("Name", { exact: true }).fill(name);
@@ -181,12 +182,13 @@ test("a Club's manager makes someone a Social manager, who creates a Social, cha
   const manager = await managerContext.newPage();
   await logIn(manager, testInfo, personaEmail(testInfo, "manager"));
   await addClubPlayer(manager, runner, email);
+  await openMember(manager, runner);
   await manager.getByRole("button", { name: `Role for ${email}` }).click();
   await manager
     .getByRole("dialog", { name: `Role for ${runner}` })
     .getByRole("button", { name: /^Make social manager/ })
     .click();
-  await expect(manager.getByRole("list", { name: `Roles of ${email}` })).toContainText("Social manager");
+  await expect(manager.getByText("Social manager", { exact: true })).toBeVisible();
   await managerContext.close();
 
   // They create a Social from Manage: its first week is open at once.
@@ -890,7 +892,7 @@ test("a Club's manager adds its courts on Manage, a Social picks them, and a cou
   // No courts yet: a new social's form says where they come from.
   await page.goto("/manage");
   await expect(page.getByRole("heading", { name: "Courts (0)", exact: true })).toBeVisible();
-  await page.getByRole("link", { name: "New social" }).first().click();
+  await page.getByRole("link", { name: "New social" }).click();
   await expect(
     page.getByText("This club has no courts yet. Its managers add them on Manage, and then you can pick them here."),
   ).toBeVisible();

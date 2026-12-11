@@ -32,6 +32,7 @@ import {
 } from "@/lib/actions";
 import type { components } from "@/lib/api/schema";
 import { apiWithSession } from "@/lib/api/server";
+import { clubHref } from "@/lib/club";
 import { isId } from "@/lib/ids";
 import { describeScoreFormat, describeStructure, formatDate, formatDates, gameLabel, typeLabel } from "@/lib/league";
 import type { Notice } from "@/lib/writes/core";
@@ -576,7 +577,7 @@ export default async function LeaguePage({ params, searchParams }: PageProps<"/m
         </Card>
       </div>
 
-      <ButtonLink href="/manage" variant="ghost" className="md:self-start">
+      <ButtonLink href={clubHref(league.clubId)} variant="ghost" className="md:self-start">
         Back to Manage
       </ButtonLink>
     </>

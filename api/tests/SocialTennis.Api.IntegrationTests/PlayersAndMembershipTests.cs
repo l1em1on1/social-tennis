@@ -29,11 +29,8 @@ public class PlayersAndMembershipTests(AuthTestFactory factory) : IClassFixture<
     private static async Task<IReadOnlyList<PlayerSummary>> PlayersAsync(HttpClient client) =>
         (await client.GetFromJsonAsync<GetPlayersResponse>("/players"))!.Players;
 
-    private static async Task<GetClubMembersResponse> MembersAsync(HttpClient manager, Guid clubId) =>
-        (await manager.GetFromJsonAsync<GetClubMembersResponse>($"/clubs/{clubId}/members"))!;
-
     private static async Task<IReadOnlyList<ClubInviteSummary>> InvitesForAsync(HttpClient manager, Guid clubId, string email) =>
-        (await MembersAsync(manager, clubId)).Invites.Where(i => i.Email == email).ToList();
+        (await manager.GetClubInvitesAsync(clubId)).Where(i => i.Email == email).ToList();
 
     /// <summary>
     /// An invite left from before #164, which the API no longer keeps once the
@@ -154,9 +151,9 @@ public class PlayersAndMembershipTests(AuthTestFactory factory) : IClassFixture<
         Assert.Equal(HttpStatusCode.NoContent, ask.StatusCode);
         var waiting = Assert.Single((await PlayersAsync(client)).Single(p => p.Id == player.Id).Clubs);
         Assert.False(waiting.Approved);
-        var request = (await MembersAsync(manager, clubId)).Members.Single(m => m.PlayerId == player.Id);
-        Assert.False(request.Approved);
+        var request = (await manager.GetClubAsync(clubId)).PendingMembers.Single(p => p.PlayerId == player.Id);
         Assert.Equal("Sam", request.Name);
+        Assert.DoesNotContain(await manager.GetClubMembersAsync(clubId), m => m.PlayerId == player.Id);
 
         var approve = await manager.PutAsync($"/clubs/{clubId}/members/{player.Id}/approval", null);
 
@@ -164,7 +161,8 @@ public class PlayersAndMembershipTests(AuthTestFactory factory) : IClassFixture<
         var players = await PlayersAsync(client);
         Assert.True(Assert.Single(players.Single(p => p.Id == player.Id).Clubs).Approved);
         Assert.Empty(players.Single(p => p.Id == sibling.Id).Clubs);
-        Assert.True((await MembersAsync(manager, clubId)).Members.Single(m => m.PlayerId == player.Id).Approved);
+        Assert.Single(await manager.GetClubMembersAsync(clubId), m => m.PlayerId == player.Id);
+        Assert.DoesNotContain((await manager.GetClubAsync(clubId)).PendingMembers, p => p.PlayerId == player.Id);
     }
 
     [Fact]
@@ -201,7 +199,8 @@ public class PlayersAndMembershipTests(AuthTestFactory factory) : IClassFixture<
 
         Assert.Equal(HttpStatusCode.NoContent, decline.StatusCode);
         Assert.Empty(Assert.Single(await PlayersAsync(client)).Clubs);
-        Assert.DoesNotContain((await MembersAsync(manager, clubId)).Members, m => m.PlayerId == player.Id);
+        Assert.DoesNotContain((await manager.GetClubAsync(clubId)).PendingMembers, p => p.PlayerId == player.Id);
+        Assert.DoesNotContain(await manager.GetClubMembersAsync(clubId), m => m.PlayerId == player.Id);
 
         await factory.AskToJoinAsync(client, clubId, player.Id);
         Assert.False(Assert.Single(Assert.Single(await PlayersAsync(client)).Clubs).Approved);
@@ -261,7 +260,7 @@ public class PlayersAndMembershipTests(AuthTestFactory factory) : IClassFixture<
         var remove = await manager.DeleteAsync($"/clubs/{clubId}/members/{player.Id}");
 
         Assert.Equal(HttpStatusCode.NoContent, remove.StatusCode);
-        Assert.DoesNotContain((await MembersAsync(manager, clubId)).Invites, i => i.Email == email);
+        Assert.DoesNotContain(await manager.GetClubInvitesAsync(clubId), i => i.Email == email);
         await factory.AskToJoinAsync(client, clubId, player.Id);
         Assert.False(Assert.Single(Assert.Single(await PlayersAsync(client)).Clubs).Approved);
         var later = await CreatePlayerAsync(client, "Bob Junior");
@@ -322,11 +321,11 @@ public class PlayersAndMembershipTests(AuthTestFactory factory) : IClassFixture<
         var email = $"kept-{Guid.NewGuid():N}@example.test";
         var clubId = await factory.AClubIdAsync();
         await manager.PostAsJsonAsync($"/clubs/{clubId}/invites", new { email });
-        var invite = (await MembersAsync(manager, clubId)).Invites.Single(i => i.Email == email);
+        var invite = (await manager.GetClubInvitesAsync(clubId)).Single(i => i.Email == email);
 
         await manager.DeleteAsync($"/clubs/{Guid.NewGuid()}/invites/{invite.Id}");
 
-        Assert.Contains((await MembersAsync(manager, clubId)).Invites, i => i.Email == email);
+        Assert.Contains(await manager.GetClubInvitesAsync(clubId), i => i.Email == email);
     }
 
     [Fact]
@@ -350,8 +349,8 @@ public class PlayersAndMembershipTests(AuthTestFactory factory) : IClassFixture<
         Assert.Equal(HttpStatusCode.NoContent, takeBack.StatusCode);
         Assert.Equal(HttpStatusCode.NoContent, again.StatusCode);
         Assert.All(await PlayersAsync(client), p => Assert.Empty(p.Clubs));
-        var listed = (await MembersAsync(manager, clubId)).Members;
-        Assert.DoesNotContain(listed, m => m.PlayerId == member.Id || m.PlayerId == waiting.Id);
+        Assert.DoesNotContain(await manager.GetClubMembersAsync(clubId), m => m.PlayerId == member.Id || m.PlayerId == waiting.Id);
+        Assert.DoesNotContain((await manager.GetClubAsync(clubId)).PendingMembers, p => p.PlayerId == waiting.Id);
 
         // Having left, coming back means asking again.
         await factory.AskToJoinAsync(client, clubId, member.Id);
@@ -651,7 +650,7 @@ public class PlayersAndMembershipTests(AuthTestFactory factory) : IClassFixture<
             second.PostAsJsonAsync($"/clubs/{clubId}/invites", new { email }));
 
         Assert.All(invites, invite => Assert.Equal(HttpStatusCode.NoContent, invite.StatusCode));
-        Assert.Single((await MembersAsync(first, clubId)).Invites, i => i.Email == email);
+        Assert.Single(await first.GetClubInvitesAsync(clubId), i => i.Email == email);
     }
 
     /// <summary>
