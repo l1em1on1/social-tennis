@@ -1,3 +1,7 @@
+---
+status: accepted, superseded in part by ADR-0039
+---
+
 # Court availability via ClubSpark API deferred to a later phase
 
 > **Superseded in part (2026-12-05) by ADR-0039.** For Socials, a Club lists its courts (a number, a surface, lights, disabled or not), and a Social and each of its weeks pick theirs. The court count and per-Game court labels below are gone. "No Court entity" still holds for League Games: their court is a free-text note the players may set. Booking and availability are still deferred.

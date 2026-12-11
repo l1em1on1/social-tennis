@@ -1,3 +1,7 @@
+---
+status: accepted, superseded in part by ADR-0031
+---
+
 # Divisional Leagues are a ladder of fixed-size Divisions
 
 > **Superseded in part (2026-11-21) by ADR-0031.** For Singles and Doubles, Divisions hold a League-set number of Teams (4 by default), everyone in a Division plays everyone else, and there is no Bye. Divisions of 2 with a Bye, below, are no longer the model. Relegation (top up, bottom down), the starting ladder's proposal, and Foursomes' Divisions of 4 with no Bye still stand.

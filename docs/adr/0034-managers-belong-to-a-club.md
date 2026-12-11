@@ -1,5 +1,5 @@
 ---
-status: accepted
+status: accepted, superseded in part by ADR-0038
 ---
 
 # Managers belong to a Club, and Leagues have their own managers

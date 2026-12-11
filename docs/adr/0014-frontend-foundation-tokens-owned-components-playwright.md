@@ -1,3 +1,7 @@
+---
+status: accepted, superseded in part by ADR-0033 and ADR-0042
+---
+
 # Frontend foundation: design tokens, owned components, MSW, Playwright E2E
 
 The web app gets one foundation before feature screens are built, so that every Phase 1 ticket can ship its screen alongside its API instead of leaving UI to the end:

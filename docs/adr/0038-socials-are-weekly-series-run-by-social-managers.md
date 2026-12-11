@@ -1,5 +1,5 @@
 ---
-status: accepted
+status: accepted, superseded in part by ADR-0039
 ---
 
 # Socials are weekly series, run by Social managers, with a draw per session

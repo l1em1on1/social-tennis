@@ -1,5 +1,5 @@
 ---
-status: accepted
+status: accepted, superseded in part by ADR-0019
 ---
 
 # Dates are calendar dates in the Club's time zone; instants are UTC; the clock is injected

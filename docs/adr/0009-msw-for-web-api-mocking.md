@@ -1,3 +1,7 @@
+---
+status: accepted, superseded in part by ADR-0033
+---
+
 # Web app can mock API content with MSW (JavaScript mocking service)
 
 The Next.js app must be able to run and be tested against **mocked API content**, without the real .NET API being up. We adopt **MSW (Mock Service Worker)** as the mocking layer: it intercepts at the network boundary, so application code — the `openapi-fetch` client, server components, route handlers — runs unchanged and never knows it's talking to a mock.

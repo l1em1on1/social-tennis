@@ -1,3 +1,7 @@
+---
+status: accepted, superseded in part by ADR-0011
+---
+
 # API endpoints are one static class per endpoint
 
 Minimal API endpoints are declared as **one static class per endpoint**, in a feature folder, each holding a single `HandleAsync`. **Routing is separate from handling**: every route, verb, filter, and authorization policy for a feature is declared in that feature's `<Feature>Endpoints.cs`, which acts as the feature's routing table. Request and response contracts live in the feature's `Contracts.cs`.

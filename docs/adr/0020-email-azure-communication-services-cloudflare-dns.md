@@ -1,3 +1,7 @@
+---
+status: accepted
+---
+
 # Sign-in emails are sent by Azure Communication Services, from a domain whose DNS is in Cloudflare
 
 Magic links (ADR-0004) are emailed from `hitsandgiggles.co.uk` through **Azure Communication Services Email**. The domain's DNS is hosted at **Cloudflare**, and Terraform creates both the Azure mail resources and the DNS records (domain ownership, SPF, two DKIM keys, DMARC) in `infra/modules/email`. This lifts the "no real email" limit ADR-0019 accepted while there was no domain.

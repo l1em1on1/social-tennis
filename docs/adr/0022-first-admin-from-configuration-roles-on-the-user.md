@@ -1,3 +1,7 @@
+---
+status: accepted, superseded in part by ADR-0034
+---
+
 # The first Admin comes from configuration, and roles are flags on the User
 
 The app needs someone who can act before anyone has been given a role: create the Club, appoint Managers, approve who joins (#18). The first Admin is therefore **named in configuration**: `Auth:AdminEmails` is a comma-separated list of email addresses, and whoever signs in with one of them is an Admin for as long as it is listed. In production the list is the `ADMIN_EMAILS` GitHub secret, passed through Terraform into a Container Apps secret. There is no seeding step and nothing to do in the database.

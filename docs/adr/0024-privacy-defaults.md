@@ -1,3 +1,7 @@
+---
+status: accepted
+---
+
 # Privacy: standard defaults for a small UK club app
 
 The app holds members' email addresses and their Players' names, gender, Level and Rating, including Players a parent holds for their children. We start with the common, minimal setup for a small club app, and change it later if the club needs more (#51, decided 2026-11-13: "start standard, don't overcomplicate").

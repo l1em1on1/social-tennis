@@ -1,3 +1,7 @@
+---
+status: accepted
+---
+
 # Visual review with Chromatic, captured from the Playwright E2E suite
 
 ADR-0014 made Playwright the frontend test seam. It checks behaviour and accessibility, but nothing notices when a screen *looks* different: a token change, a broken layout, a badge in the wrong colour. We add Chromatic for visual review, and feed it from the suite we already have rather than a second set of tests.
