@@ -1,5 +1,7 @@
 # Hits & Giggles — Phase 1: Score Collection
 
+> **Historical.** Phase 1 is built, and the app does more now: see the [how-to guides](ui/README.md).
+
 _As of 2026-11-13. Plain-language overview for non-technical readers. Domain terms are defined in `CONTEXT.md`; the decisions behind this scope are ADR-0008 (Phasing) and ADR-0013._
 
 ## At a glance
