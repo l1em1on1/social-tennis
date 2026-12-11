@@ -14,22 +14,21 @@ export const dynamic = "force-dynamic";
  * The signed-in app shell (ADR-0014): header with the "Playing as" switcher,
  * the main navigation, and the page. The navigation is in the header, first in
  * reading order: on a phone it is the bar of tabs at the bottom, and from the
- * `md` breakpoint a top bar in the header (#225). Content is a phone's width
+ * `md` breakpoint a top bar in the header. Content is a phone's width
  * below `md` and up to `max-w-5xl` above it, where pages lay out in columns.
- * Manage and Admin entries appear only for Users who manage a Club or are an
- * Admin — the pages themselves check again.
+ * Manage and Admin entries appear only for Users who manage something or are
+ * an Admin — the pages themselves check again.
  */
 export default async function AppLayout({ children }: { children: ReactNode }) {
   const viewer = await getViewer();
 
-  // Socials is every member's, as Leagues is (#15).
   const nav: NavKey[] = ["home", "leagues", "socials", "profiles"];
   if (viewer.manages) nav.push("manage");
   if (viewer.admin) nav.push("admin");
 
   return (
     <div className="flex min-h-dvh flex-col">
-      {/* On the court's blue, ruled with a white line near its edge (#254, Hard court). */}
+      {/* On the court's blue, ruled with a white line near its edge. */}
       <header className="sticky top-0 z-10 bg-court pb-2 text-court-fg shadow-[inset_0_-4px_0_var(--st-court),inset_0_-7px_0_#fff]">
         <div className="mx-auto flex min-h-14 max-w-md items-center justify-between gap-3 px-4 md:max-w-5xl">
           <span className="flex shrink-0 items-center gap-2 font-display text-2xl font-black tracking-wide text-ball uppercase">

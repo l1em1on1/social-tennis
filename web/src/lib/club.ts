@@ -4,7 +4,6 @@ import type { Query } from "@/lib/writes/core";
 
 type Schemas = components["schemas"];
 
-/** What each role in a Club is called. */
 export const ROLE_NAMES: Record<Schemas["ClubRoleKind"], string> = {
   Manager: "Manager",
   LeagueManager: "League manager",
@@ -16,10 +15,8 @@ export const LEVELS = [1, 2, 3, 4, 5];
 
 export const GENDERS: NonNullable<Schemas["PlayerGender"]>[] = ["Male", "Female"];
 
-/** A Club's page on Manage. */
 export const clubHref = (clubId: string) => `/manage/clubs/${clubId}`;
 
-/** What a Club's Members page shows: a search by name, the filters, and where in the list it starts. */
 export interface MembersView {
   search: string;
   level?: number;
@@ -27,7 +24,7 @@ export interface MembersView {
   offset: number;
 }
 
-/** The view a query asks for. Anything in it the page doesn't offer is left out. */
+/** Anything in the query that the page doesn't offer is left out. */
 export function membersView({ q, level, gender, offset }: Query): MembersView {
   return {
     search: typeof q === "string" ? q.trim() : "",
@@ -47,7 +44,6 @@ export function membersQuery({ search, level, gender, offset = 0 }: Partial<Memb
   return params.toString();
 }
 
-/** A Club's Members page, at a view of it. */
 export function membersHref(clubId: string, view: Partial<MembersView> = {}): string {
   const query = membersQuery(view);
   return `${clubHref(clubId)}/members${query && `?${query}`}`;

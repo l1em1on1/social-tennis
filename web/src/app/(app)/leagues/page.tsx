@@ -45,7 +45,7 @@ function TakeBack({ league, askerId, label }: { league: PlayerLeague; askerId: s
 }
 
 /**
- * Where the Player stands in a League they're in (#7): before the start, that
+ * Where the Player stands in a League they're in: before the start, that
  * the ladder comes then; after it, their Division and the Teams in it they
  * play once each by the deadline (ADR-0031), or that they aren't on the ladder.
  */
@@ -82,7 +82,7 @@ function LadderState({ league }: { league: PlayerLeague }) {
 }
 
 /**
- * A waiting request in which someone named this Player as their partner (#6),
+ * A waiting request in which someone named this Player as their partner,
  * with Take back. Shown wherever the Player's card is: they may already be in
  * the League without a partner, or have been turned down themselves.
  */
@@ -105,7 +105,7 @@ function NamedAsPartner({ league }: { league: PlayerLeague }) {
 
 /**
  * What the Player can do about a League they aren't in, or what became of
- * asking. In a doubles League they may name a partner (#6), and someone may
+ * asking. In a doubles League they may name a partner, and someone may
  * have named them: either of the two can take that request back.
  */
 function JoinState({ league, playerId, partners }: { league: PlayerLeague; playerId: string; partners: LeaguePartner[] | undefined }) {
@@ -172,8 +172,7 @@ function JoinState({ league, playerId, partners }: { league: PlayerLeague; playe
 
 /**
  * Leagues (wireframe P6), for the Acting Player: the ones they're in, then the
- * ones at their Clubs they could join, with the state of any request. Each
- * League opens its ladder once #7 starts it.
+ * ones at their Clubs they could join, with the state of any request.
  */
 export default async function LeaguesPage({ searchParams }: PageProps<"/leagues">) {
   const [viewer, api, query] = await Promise.all([getViewer(), apiWithSession(), searchParams]);
@@ -201,7 +200,7 @@ export default async function LeaguesPage({ searchParams }: PageProps<"/leagues"
   const mine = data.leagues.filter((league) => league.joined);
   const joinable = data.leagues.filter((league) => !league.joined);
   // Who the Player could ask with, for each doubles League they can still ask
-  // to join (#6). Missing, if it didn't load: they can still ask alone.
+  // to join. Missing, if it didn't load: they can still ask alone.
   const askable = joinable.filter((league) => isDoubles(league.type) && !league.joinRequest && !league.partnerRequest);
   const partnerLists = await Promise.all(
     askable.map(async (league) => {
@@ -212,7 +211,6 @@ export default async function LeaguesPage({ searchParams }: PageProps<"/leagues"
     }),
   );
   const partnersOf = new Map(partnerLists);
-  // Why asking with a partner didn't go through, if it didn't (#288).
   const refusal = joinNotices.read(query);
   const inAClub = actingPlayer.clubs.some((club) => club.approved);
 
@@ -222,7 +220,6 @@ export default async function LeaguesPage({ searchParams }: PageProps<"/leagues"
 
       {refusal && <ErrorState {...refusal.words} />}
 
-      {/* From md, the cards sit two by two (#225). */}
       <section aria-labelledby="mine" className="flex flex-col gap-3 md:grid md:grid-cols-2 md:items-start">
         <h2 id="mine" className="text-base font-semibold md:col-span-2">
           {actingPlayer.name}&apos;s leagues
@@ -244,7 +241,7 @@ export default async function LeaguesPage({ searchParams }: PageProps<"/leagues"
                   )}
                 </p>
               )}
-              {/* Once the Team has withdrawn (#21), that's where the Player stands: no Division to play in. */}
+              {/* Once the Team has withdrawn, that's where the Player stands: no Division to play in. */}
               {!hasWithdrawn(league) && <LadderState league={league} />}
               <LeagueWithdrawal league={league} playerId={actingPlayer.id} />
               <div className="mt-3">
@@ -262,7 +259,6 @@ export default async function LeaguesPage({ searchParams }: PageProps<"/leagues"
         )}
       </section>
 
-      {/* From md, the cards sit two by two (#225). */}
       <section aria-labelledby="joinable" className="flex flex-col gap-3 md:grid md:grid-cols-2 md:items-start">
         <h2 id="joinable" className="text-base font-semibold md:col-span-2">
           You can join

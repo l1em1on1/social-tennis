@@ -1,5 +1,5 @@
 /**
- * Storybook's stand-in for `@/lib/api/server` (#288, ADR-0042): `.storybook/preview.tsx` registers
+ * Storybook's stand-in for `@/lib/api/server` (ADR-0042): `.storybook/preview.tsx` registers
  * `sb.mock("../src/lib/api/server.ts")`, so the real module (the session cookie, `process.env.API_URL`) never loads in
  * a story (Storybook docs, "Mock files"). The real server actions run, and call the scripted client.
  */

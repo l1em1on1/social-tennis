@@ -19,22 +19,21 @@ const CANT_START: Record<string, string> = {
 };
 
 /**
- * Start a Divisional League (#7, wireframe M4): the proposed starting ladder,
- * by Rating, then whoever joined first (ADR-0013), for the Manager to reorder,
- * cut and confirm. Every Rating is 1 until a Club manager gives one on Manage
- * (#15), so often the proposal is the order Players joined. A Foursomes ladder (#14)
- * is Divisions of exactly 4 Players: it starts once the count fits.
+ * Start a Divisional League (wireframe M4): the proposed starting ladder, by
+ * Rating, then whoever joined first (ADR-0013), for the Manager to reorder,
+ * cut and confirm. Every Rating is 1 until a Club manager gives one on Manage,
+ * so often the proposal is the order Players joined. A Foursomes ladder is
+ * Divisions of exactly 4 Players: it starts once the count fits.
  */
 export default async function StartLeaguePage({ params, searchParams }: PageProps<"/manage/leagues/[leagueId]/start">) {
   const [viewer, api, { leagueId }, query] = await Promise.all([getViewer(), apiWithSession(), params, searchParams]);
-  // Why the start was refused, if it was (#288).
   const notice = startNotices.read(query);
   if (!viewer.manages || !isId(leagueId)) {
     notFound();
   }
 
   const { data: league, response } = await api.GET("/leagues/{leagueId}", { params: { path: { leagueId } } });
-  // 403: a League they can see, but don't run (#110).
+  // 403: a League they can see, but don't run.
   if (response.status === 404 || response.status === 403) {
     notFound();
   }
@@ -64,7 +63,7 @@ export default async function StartLeaguePage({ params, searchParams }: PageProp
   }
 
   const { competitors, divisions, divisionSize, unpaired, waitingRequestCount, firstStage } = start.data;
-  // The proposal is by Rating, then join time (ADR-0013). Every Rating is 1 until a Club manager gives one (#15),
+  // The proposal is by Rating, then join time (ADR-0013). Every Rating is 1 until a Club manager gives one,
   // so with none given the order is join order, and the screen says which it is.
   const byJoinTime = new Set(competitors.map((competitor) => Number(competitor.rating))).size <= 1;
   const foursomes = league.type === "Foursomes";
@@ -85,7 +84,7 @@ export default async function StartLeaguePage({ params, searchParams }: PageProp
       {notice && <ErrorState {...notice.words} />}
       {competitors.length < 2 ? (
         <ErrorState
-          // In doubles the ladder is Teams: with players to pair, it's teams that are missing (#306 review).
+          // In doubles the ladder is Teams: with players to pair, it's teams that are missing.
           title={unpaired.length > 0 ? "Not enough teams yet" : "Not enough players yet"}
           description={
             unpaired.length > 0

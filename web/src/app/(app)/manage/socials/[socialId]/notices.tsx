@@ -4,15 +4,11 @@ import { formatDate } from "@/lib/league";
 import { THINGS_MOVED } from "@/lib/social";
 import { notices, type Query } from "@/lib/writes/core";
 
-/**
- * What a Social's page for its managers says about a write sent back to it (#288, ADR-0042). `lib/actions.ts` lands its
- * writes here, and the page reads them, so a code can't be sent that has no words.
- */
 type Social = Pick<components["schemas"]["GetSocialResponse"], "name" | "weekday" | "firstDate" | "endedAt" | "runsClub">;
 
 const didntSave = (description: string) => ({ title: "That didn't save", description });
 
-/** The Social itself (#15): created, its settings changed, or ended. */
+/** The Social itself: created, its settings changed, or ended. */
 export const socialNotices = notices("social", {
   done: {
     created: ({ name, weekday, firstDate }: Social) => (
@@ -29,10 +25,10 @@ export const socialNotices = notices("social", {
   },
 });
 
-/** Who runs it (#15, #341), from its Managers card. */
+/** Who runs it, from its Managers card. */
 export const socialManagerNotices = notices("managers", {
   refused: {
-    // Worded for who's reading it (#341): one of its own managers can't make anyone a Social manager, so isn't sent to
+    // Worded for who's reading it: one of its own managers can't make anyone a Social manager, so isn't sent to
     // Manage to do it.
     "not-a-social-manager": ({ runsClub }: Social) =>
       didntSave(

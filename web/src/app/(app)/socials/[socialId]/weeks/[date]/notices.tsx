@@ -2,7 +2,7 @@ import { ErrorState } from "@/components/ui/states";
 import type { SocialAnswer } from "@/lib/social";
 import { notices, type Query } from "@/lib/writes/core";
 
-/** What a reply just said, by its answer (#15): where the Player now stands is on their card below. */
+/** What a reply just said, by its answer: where the Player now stands is on their card below. */
 const REPLIED: Record<SocialAnswer, string> = { In: "is in", Maybe: "is a maybe", Out: "is out" };
 
 /** Why a reply didn't save. With two Players on the page, the title names whose reply it was. */
@@ -12,11 +12,11 @@ const didntSave = (description: string) => (name?: string) => ({
 });
 
 /**
- * What a week's page for members says about a reply sent back to it (#288, ADR-0042), with the Player whose it was
- * beside the notice: `?player=…&notice=reply.saved`. Why it didn't save is by the API's type: the week's state as a
- * member sees it, since only its managers open a week early or bring one back; and the limits, as the API's titles say
- * them (#330), which refuse only a member's own reply, since a manager's add skips them. `replyToSocialWeek` lands
- * here, and the page reads it. A score's notices are in `components/social-score-notices.tsx`.
+ * What a week's page for members says about a reply sent back to it, with the Player whose it was beside the notice:
+ * `?player=…&notice=reply.saved`. Why it didn't save is by the API's type: the week's state as a member sees it, since
+ * only its managers open a week early or bring one back; and the limits, as the API's titles say them, which refuse
+ * only a member's own reply, since a manager's add skips them. A score's notices are in
+ * `components/social-score-notices.tsx`.
  */
 export const replyNotices = notices("reply", {
   refused: {

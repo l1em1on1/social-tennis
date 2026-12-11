@@ -3,7 +3,7 @@ import type { components } from "@/lib/api/schema";
 type Schemas = components["schemas"];
 
 /**
- * A Score's rules (#38), mirrored from the API's `ScoreRules` message for
+ * A Score's rules, mirrored from the API's `ScoreRules` message for
  * message: the entry screen's hints use them, and the API stays the
  * authority. Change both together (ScoreRulesTests pins the API's).
  */

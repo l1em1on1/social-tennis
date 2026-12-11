@@ -16,7 +16,7 @@ export type { PlayerGender, PlayerSummary, Viewer } from "./types";
  *
  * proxy.ts only checks that a session cookie exists; this is the real validity
  * check — a revoked or expired session gets a 401 and lands back on /login,
- * with the code of the Club join link it was opening, if any (#222).
+ * with the code of the Club join link it was opening, if any.
  * Any other failure throws, so the route's error boundary shows it.
  *
  * Wrapped in React `cache`, so the layout and the page share one API round
@@ -47,7 +47,7 @@ export const getViewer = cache(async (): Promise<Viewer> => {
   const chosen = (await cookies()).get(ACTING_PLAYER_COOKIE)?.value;
   const actingPlayer = players.find((player) => player.id === chosen) ?? players[0] ?? null;
 
-  // The API's `manages` is about Leagues; Manage has Socials too now (#15), so a Social manager alone sees it.
+  // The API's `manages` is about Leagues; Manage has Socials too, so a Social manager alone sees it.
   return {
     userId: me.userId,
     email: me.email,

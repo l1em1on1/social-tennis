@@ -87,7 +87,7 @@ function nameFormPage(formData: FormData): NameFormPage {
 
 /**
  * Gender as a form sends it: absent or "" is unset. Null if the value isn't one a form offers. Level isn't the
- * holder's: a Club manager gives it (#15), so a form here never sends one.
+ * holder's: a Club manager gives it, so a form here never sends one.
  */
 function playerDetails(formData: FormData): { gender: "Male" | "Female" | null } | null {
   const gender = formData.get("gender") ?? "";
@@ -113,7 +113,7 @@ export async function createPlayer(formData: FormData) {
   // The header's "Playing as" lives in the layout, so every page is stale: the whole app refreshes, and the page
   // comes back without a refusal from before.
   await write((api) => api.POST("/players", { body: { name, ...details } }), {
-    // The login already holds as many Players as one may add (#109).
+    // The login already holds as many Players as one may add.
     refused: [refused, back.on(409)],
     land: page,
   });
@@ -121,7 +121,7 @@ export async function createPlayer(formData: FormData) {
 
 /**
  * Change the Name and Gender of a Player this login holds. The API replaces
- * both, so the form sends both. Its Level is a Club manager's to give (#15).
+ * both, so the form sends both. Its Level is a Club manager's to give.
  */
 export async function updatePlayer(formData: FormData) {
   const path = ids(formData, "playerId");
@@ -138,15 +138,14 @@ export async function updatePlayer(formData: FormData) {
 
 /**
  * One of this login's Players asks to join a Club through its join link
- * (#222, ADR-0032). A Manager approves it, unless the User's email was
- * pre-approved or the User is in the Club already: then they're in at once.
- * Pressing twice asks once: the API's PUT is idempotent.
+ * (ADR-0032). A Manager approves it, unless the User's email was pre-approved
+ * or the User is in the Club already: then they're in at once. Pressing twice
+ * asks once: the API's PUT is idempotent.
  *
- * The Player comes from the form, not the
- * Acting Player cookie: the page may have been rendered for a Player since
- * switched away from in another tab, and the request must be for the one the
- * person saw. It is checked against the Players this login holds, as
- * `switchActingPlayer` does.
+ * The Player comes from the form, not the Acting Player cookie: the page may
+ * have been rendered for a Player since switched away from in another tab, and
+ * the request must be for the one the person saw. It is checked against the
+ * Players this login holds, as `switchActingPlayer` does.
  */
 export async function askToJoinClub(formData: FormData) {
   const code = formData.get("code");
@@ -159,28 +158,27 @@ export async function askToJoinClub(formData: FormData) {
   await write((api) => api.PUT("/join-links/{code}/members/{playerId}", { params: { path: { code, ...player } } }));
 }
 
-/** A Manager turns a Club's join link on (#222). One that's on already stays as it is. */
+/** One that's on already stays as it is. */
 export async function turnOnJoinLink(formData: FormData) {
   const path = ids(formData, "clubId");
   if (!path) return;
   await write((api) => api.PUT("/clubs/{clubId}/join-link", { params: { path } }), { refresh: clubHref(path.clubId) });
 }
 
-/** A Manager resets a Club's join link: a new link, and the old one stops working (#222). */
+/** Makes a new link, and the old one stops working. */
 export async function resetJoinLink(formData: FormData) {
   const path = ids(formData, "clubId");
   if (!path) return;
   await write((api) => api.POST("/clubs/{clubId}/join-link/reset", { params: { path } }), { refresh: clubHref(path.clubId) });
 }
 
-/** A Manager turns a Club's join link off: nobody can ask to join until it's on again (#222). */
+/** Nobody can ask to join until it's on again. */
 export async function turnOffJoinLink(formData: FormData) {
   const path = ids(formData, "clubId");
   if (!path) return;
   await write((api) => api.DELETE("/clubs/{clubId}/join-link", { params: { path } }), { refresh: clubHref(path.clubId) });
 }
 
-/** A Manager approves a request to join. The API refuses anyone who isn't one. */
 export async function approveClubMember(formData: FormData) {
   const path = ids(formData, "clubId", "playerId");
   if (!path) return;
@@ -224,7 +222,7 @@ export async function addToClub(formData: FormData) {
   });
 }
 
-/** A Club's manager lets a member of it create Leagues there (#220), and run those they create. */
+/** A Club's manager lets a member of it create Leagues there, and run those they create. */
 export async function grantLeagueManagerRole(formData: FormData) {
   const path = ids(formData, "clubId", "userId");
   if (!path) return;
@@ -232,14 +230,14 @@ export async function grantLeagueManagerRole(formData: FormData) {
   await write((api) => api.PUT("/clubs/{clubId}/league-managers/{userId}", { params: { path } }));
 }
 
-/** A Club's manager takes the League manager role (#220), and with it the Leagues they run, until it's given back (#341). */
+/** A Club's manager takes the League manager role, and with it the Leagues they run, until it's given back. */
 export async function removeLeagueManagerRole(formData: FormData) {
   const path = ids(formData, "clubId", "userId");
   if (!path) return;
   await write((api) => api.DELETE("/clubs/{clubId}/league-managers/{userId}", { params: { path } }));
 }
 
-/** A Club's manager makes a member of it a Social manager (#15), who runs the Socials they create or are given. */
+/** A Club's manager makes a member of it a Social manager, who runs the Socials they create or are given. */
 export async function grantSocialManagerRole(formData: FormData) {
   const path = ids(formData, "clubId", "userId");
   if (!path) return;
@@ -247,7 +245,7 @@ export async function grantSocialManagerRole(formData: FormData) {
   await write((api) => api.PUT("/clubs/{clubId}/social-managers/{userId}", { params: { path } }));
 }
 
-/** A Club's manager takes the Social manager role (#15). A League manager role held beside it stays. */
+/** A Club's manager takes the Social manager role. A League manager role held beside it stays. */
 export async function removeSocialManagerRole(formData: FormData) {
   const path = ids(formData, "clubId", "userId");
   if (!path) return;
@@ -293,7 +291,6 @@ export async function setLevelAndRating(formData: FormData) {
       api.PUT("/clubs/{clubId}/members/{playerId}/level", { params: { path }, body: { level: level === "" ? null : Number(level) } }),
     triage,
   );
-  // Only once the Level is saved.
   await write(
     (api) =>
       api.PUT("/players/{playerId}/rating", { params: { path: { playerId: path.playerId } }, body: { rating: Number(rating.trim()) } }),
@@ -376,7 +373,7 @@ export async function assignLeagueManager(formData: FormData) {
 }
 
 /**
- * Someone who runs a League takes it from another who does (#220, #341). Its own managers can't take it from
+ * Someone who runs a League takes it from another who does. Its own managers can't take it from
  * themselves, and aren't offered it; a refusal (`self-removal`) says so all the same. Otherwise back to the page
  * without any message from before.
  */
@@ -413,7 +410,7 @@ export async function leaveClub(formData: FormData) {
 }
 
 /**
- * The signed-in User turns their notifications on or off, on Profiles (#22). Answers whether it saved, for the switch
+ * The signed-in User turns their notifications on or off, on Profiles. Answers whether it saved, for the switch
  * to say so; Profiles comes back with the switch as saved.
  */
 export async function setNotifications(on: boolean): Promise<"saved" | "failed"> {
@@ -426,7 +423,7 @@ export async function setNotifications(on: boolean): Promise<"saved" | "failed">
   return "saved";
 }
 
-/** A Club's name refused, on the Admin page (#18): by the API, or before asking it when the form's values aren't ones it sends. */
+/** A Club's name refused, on the Admin page: by the API, or before asking it when the form's values aren't ones it sends. */
 const clubNameRefused = clubNotices.at("/admin").on(400, "name");
 
 /**
@@ -439,7 +436,6 @@ export async function createClub(formData: FormData) {
   await write((api) => api.POST("/clubs", { body: { name } }), { refused: clubNameRefused, land: "/admin" });
 }
 
-/** An Admin renames a Club. It lands as `createClub` does. */
 export async function renameClub(formData: FormData) {
   const path = ids(formData, "clubId");
   const name = formData.get("name");
@@ -447,28 +443,27 @@ export async function renameClub(formData: FormData) {
   await write((api) => api.PUT("/clubs/{clubId}", { params: { path }, body: { name } }), { refused: clubNameRefused, land: "/admin" });
 }
 
-/** An Admin makes a User a manager of a Club (#110). It takes effect on that User's next request. */
+/** It takes effect on that User's next request. */
 export async function makeClubManager(formData: FormData) {
   const path = ids(formData, "clubId", "userId");
   if (!path) return;
   await write((api) => api.PUT("/clubs/{clubId}/managers/{userId}", { params: { path } }));
 }
 
-/** An Admin takes a User's role as manager of a Club (#110). */
 export async function removeClubManager(formData: FormData) {
   const path = ids(formData, "clubId", "userId");
   if (!path) return;
   await write((api) => api.DELETE("/clubs/{clubId}/managers/{userId}", { params: { path } }));
 }
 
-/** An Admin makes a User an Admin. It takes effect on that User's next request. */
+/** It takes effect on that User's next request. */
 export async function grantAdmin(formData: FormData) {
   const path = ids(formData, "userId");
   if (!path) return;
   await write((api) => api.PUT("/users/{userId}/roles/{role}", { params: { path: { ...path, role: "Admin" } } }));
 }
 
-/** The Admin page at the search, Club and page of the Users list a form was on (#134, #245), to come back to with a refusal. */
+/** The Admin page at the search, Club and page of the Users list a form was on, to come back to with a refusal. */
 function adminPage(formData: FormData): string {
   const search = formData.get("q");
   const club = formData.get("club");
@@ -494,7 +489,7 @@ export async function revokeAdmin(formData: FormData) {
 }
 
 /**
- * An Admin deletes a User (#116, ADR-0024): their Players show as "Former
+ * An Admin deletes a User (ADR-0024): their Players show as "Former
  * player" in results, and their sign-in ends. The API refuses (409) the
  * Admin's own account, an Admin by configuration and the last Admin; the page
  * offers none of those, so a refusal means the list changed underneath it.
@@ -526,7 +521,7 @@ function leagueFromForm(formData: FormData) {
   const setsPerGame = Number(text("setsPerGame"));
   // Only a Divisional League of Teams has a Division size (ADR-0031); the API refuses one otherwise.
   const divisionSize = structure === "Divisional" && type !== "Foursomes" && text("divisionSize") ? Number(text("divisionSize")) : null;
-  // The same Leagues choose how their Standings rank (#214); Foursomes always ranks by games won.
+  // The same Leagues choose how their Standings rank; Foursomes always ranks by games won.
   const standingsMode =
     structure === "Divisional" && type !== "Foursomes" ? (text("standingsMode") === "BonusPoints" ? "BonusPoints" : "Standard") : null;
   if (
@@ -558,15 +553,12 @@ function leagueFromForm(formData: FormData) {
     },
     divisionSize,
     standingsMode,
-    // Subs (#11): the box is always on the form, so an unticked one, which sends nothing, means not allowed.
+    // Subs: the box is always on the form, so an unticked one, which sends nothing, means not allowed.
     substitutesAllowed: formData.get("substitutesAllowed") === "on",
   } as const;
 }
 
-/**
- * A Manager creates a League. A refusal comes back as the API's own messages,
- * which the setup page shows next to the fields they name.
- */
+/** A refusal comes back as the API's own messages, which the setup page shows next to the fields they name. */
 export async function createLeague(_previous: CreateLeagueState, formData: FormData): Promise<CreateLeagueState> {
   const path = ids(formData, "clubId");
   const league = leagueFromForm(formData);
@@ -586,7 +578,7 @@ export interface CreateLeagueState {
 
 /**
  * A Player asks to join a League, alone or, in a doubles League, with the
- * partner picked by name (#6). The Player comes from the form and is checked
+ * partner picked by name. The Player comes from the form and is checked
  * against this login's, as for `askToJoinClub`; the partner is checked by the API.
  * A refusal about the partner goes back to the Leagues page by its type; asked
  * already, or already in, the refreshed page shows.
@@ -622,7 +614,7 @@ export async function askToJoinLeague(formData: FormData) {
 
 /**
  * The Player who asked to join a League, or the partner they named, takes the
- * request back while it waits (#6). The API checks that this login holds one
+ * request back while it waits. The API checks that this login holds one
  * of them. A 409 means it's decided: the refreshed page shows that.
  */
 export async function takeBackLeagueJoinRequest(formData: FormData) {
@@ -632,15 +624,15 @@ export async function takeBackLeagueJoinRequest(formData: FormData) {
 }
 
 /**
- * Where a Manager's decision on a Join Request, or a Player added or taken out, lands (#6, #159). A 409 goes back to
- * the page: a pair the partner keeps from being approved, or a Team on the ladder, by its type; any other is a race
- * (another Manager decided first, or the Player left the Club).
+ * Where a Manager's decision on a Join Request, or a Player added or taken out, lands. A 409 goes back to the page: a
+ * pair the partner keeps from being approved, or a Team on the ladder, by its type; any other is a race (another
+ * Manager decided first, or the Player left the Club).
  */
 const backFromEntry = (leagueId: string): Triage => ({
   refused: entryNotices.at(leaguePage(leagueId)).on(409, "conflict"),
 });
 
-/** A Manager approves a Join Request (#6): a pair asking together comes in as a Team. */
+/** A pair asking together comes in as a Team. */
 export async function approveLeagueJoinRequest(formData: FormData) {
   const path = ids(formData, "leagueId", "playerId");
   if (!path) return;
@@ -650,7 +642,7 @@ export async function approveLeagueJoinRequest(formData: FormData) {
   );
 }
 
-/** A Manager rejects a Join Request (#6): the Player who asked can't ask again, though they can be added. */
+/** The Player who asked can't ask again, though they can be added. */
 export async function rejectLeagueJoinRequest(formData: FormData) {
   const path = ids(formData, "leagueId", "playerId");
   if (!path) return;
@@ -660,14 +652,14 @@ export async function rejectLeagueJoinRequest(formData: FormData) {
   );
 }
 
-/** A Manager adds a Club Player straight in, with no request to approve (#6). */
+/** A Manager adds a Club Player straight in, with no request to approve. */
 export async function addLeagueParticipant(formData: FormData) {
   const path = ids(formData, "leagueId", "playerId");
   if (!path) return;
   await write((api) => api.PUT("/leagues/{leagueId}/participants/{playerId}", { params: { path } }), backFromEntry(path.leagueId));
 }
 
-/** A Manager takes a Player out of a League before they play (#159): before the start, or off its ladder after it (#7). They may ask to join again. */
+/** A Manager takes a Player out of a League before they play: before the start, or off its ladder after it. They may ask to join again. */
 export async function removeLeagueParticipant(formData: FormData) {
   const path = ids(formData, "leagueId", "playerId");
   if (!path) return;
@@ -675,7 +667,7 @@ export async function removeLeagueParticipant(formData: FormData) {
 }
 
 /**
- * A Player asks to leave a running League (#21): their Team withdraws if a
+ * A Player asks to leave a running League: their Team withdraws if a
  * Manager accepts. A 409 (asked already, already withdrawn, or no longer on
  * an open Stage's ladder) and a 404 need no message: the refreshed card shows
  * where things stand.
@@ -688,7 +680,7 @@ export async function askToWithdraw(formData: FormData) {
   );
 }
 
-/** A Player takes back their waiting request to leave (#21). A 404 means a Manager decided it first, which the refreshed card shows. */
+/** A Player takes back their waiting request to leave. A 404 means a Manager decided it first, which the refreshed card shows. */
 export async function cancelWithdrawal(formData: FormData) {
   const path = ids(formData, "leagueId", "playerId");
   if (!path) return;
@@ -696,7 +688,7 @@ export async function cancelWithdrawal(formData: FormData) {
 }
 
 /**
- * A Manager accepts or declines a request to leave (#21). `accept` must be
+ * A Manager accepts or declines a request to leave. `accept` must be
  * "true" or "false": a missing or mistyped one is dropped, never read as a
  * decline. A 409 goes back to the page by its type (another Manager decided
  * first, or the Stage has closed since).
@@ -712,7 +704,7 @@ export async function decideWithdrawal(formData: FormData) {
 }
 
 /**
- * A Manager withdraws a Team straight away, with no request (#21). Already
+ * A Manager withdraws a Team straight away, with no request. Already
  * withdrawn is what they wanted, so only a Team no longer on an open Stage's
  * ladder gets a message.
  */
@@ -729,9 +721,9 @@ const partnerBack = (leagueId: string, returnTo: FormDataEntryValue | null) =>
   partnerNotices.at(returnTo === "close" ? `${leaguePage(leagueId)}/close` : leaguePage(leagueId));
 
 /**
- * The League's Manager changes a doubles Team's partner (#21 part 4): `when` is "now", with the new partner, who plays
- * the Team's Games still to play, or "close", when the Player leaving goes at the close and the Team plays on with subs
- * until then. A refusal goes back by the API's type, or the form's own.
+ * The League's Manager changes a doubles Team's partner: `when` is "now", with the new partner, who plays the Team's
+ * Games still to play, or "close", when the Player leaving goes at the close and the Team plays on with subs until
+ * then. A refusal goes back by the API's type, or the form's own.
  */
 export async function changePartner(formData: FormData) {
   const league = ids(formData, "leagueId");
@@ -764,8 +756,8 @@ export async function changePartner(formData: FormData) {
 }
 
 /**
- * The League's Manager takes back a partner leaving at the close (#21 part 4): they stay after all. Nothing to take
- * back (a 404: it was settled meanwhile) just reloads.
+ * The League's Manager takes back a partner leaving at the close: they stay after all. Nothing to take back (a 404:
+ * it was settled meanwhile) just reloads.
  */
 export async function takeBackPartnerLeaving(formData: FormData) {
   const path = ids(formData, "leagueId", "teamId");
@@ -776,7 +768,7 @@ export async function takeBackPartnerLeaving(formData: FormData) {
 }
 
 /**
- * A Manager makes a Team of two unpaired Players in a doubles League (#6). A
+ * A Manager makes a Team of two unpaired Players in a doubles League. A
  * Player already paired, or no longer in the League, comes back as a conflict;
  * the same Player twice, as a bad pairing.
  */
@@ -792,7 +784,7 @@ export async function pairTeam(formData: FormData) {
   });
 }
 
-/** A Manager breaks up a doubles Team (#6): both Players stay in the League, unpaired. */
+/** A Manager breaks up a doubles Team: both Players stay in the League, unpaired. */
 export async function unpairTeam(formData: FormData) {
   const path = ids(formData, "leagueId", "teamId");
   if (!path) return;
@@ -802,10 +794,11 @@ export async function unpairTeam(formData: FormData) {
 }
 
 /**
- * A Manager starts a Divisional League with the ladder they confirmed (#7):
+ * A Manager starts a Divisional League with the ladder they confirmed:
  * `ladder` in order, top first, its Division sizes (ADR-0031), then who they
- * left out and who the start removes, as the Start screen showed them. If the League changed since, the
- * API refuses (`league-changed`) and the screen reloads with the new proposal.
+ * left out and who the start removes, as the Start screen showed them. If the
+ * League changed since, the API refuses (`league-changed`) and the screen
+ * reloads with the new proposal.
  */
 export async function startLeague(formData: FormData) {
   const path = ids(formData, "leagueId");
@@ -833,7 +826,6 @@ export async function startLeague(formData: FormData) {
   );
 }
 
-/** A Manager renames a League (#153). Nothing else about it changes. */
 export async function renameLeague(formData: FormData) {
   const path = ids(formData, "leagueId");
   const name = formData.get("name");
@@ -847,7 +839,7 @@ export async function renameLeague(formData: FormData) {
 }
 
 /**
- * A League's Manager allows subs, or stops new ones (#11). Ones already named
+ * A League's Manager allows subs, or stops new ones. Ones already named
  * still play. It changes at any time, even after the start.
  */
 export async function setSubstitutesAllowed(formData: FormData) {
@@ -871,13 +863,13 @@ function wholeNumber(value: FormDataEntryValue | null | undefined, digits = 3): 
 }
 
 /**
- * A Score from the score form (#38): entered by a Player who played the Game,
+ * A Score from the score form: entered by a Player who played the Game,
  * corrected by one while the Stage is open, overridden by a Manager, or
- * recorded by a Manager for a Game nobody scored (#10). A
- * refusal of the Score itself comes back as the API's own messages, which the
- * form shows by the field they name. A Score changed since the form opened
- * reopens the form with it as it is now (ADR-0018); any other refusal sends
- * them back to the Match screen to see why.
+ * recorded by a Manager for a Game nobody scored. A refusal of the Score
+ * itself comes back as the API's own messages, which the form shows by the
+ * field they name. A Score changed since the form opened reopens the form with
+ * it as it is now (ADR-0018); any other refusal sends them back to the Match
+ * screen to see why.
  */
 export async function submitScore(_previous: SubmitScoreState, formData: FormData): Promise<SubmitScoreState> {
   const gameId = formData.get("gameId");
@@ -938,7 +930,7 @@ export async function submitScore(_previous: SubmitScoreState, formData: FormDat
 }
 
 /**
- * A Manager marks a Game not played, or undoes that (#10). The Match screen
+ * A Manager marks a Game not played, or undoes that. The Match screen
  * it came from shows the result; a Game scored or a Stage closed meanwhile
  * comes back as the refusal it is.
  */
@@ -967,7 +959,7 @@ export interface CloseStageState {
 }
 
 /**
- * A Manager closes the current Stage (#10) as the close screen showed it:
+ * A Manager closes the current Stage as the close screen showed it:
  * each Division's final order, the waiting Teams they ticked, and the next
  * Stage's dates. Dates the API refuses come back to the form; a close that no
  * longer matches the League (a score changed, a Team went) reloads the screen
@@ -977,7 +969,7 @@ export async function closeStage(_previous: CloseStageState, formData: FormData)
   const leagueId = formData.get("leagueId");
   const divisions = formData.getAll("division").map((value) => (typeof value === "string" && value ? value.split(",") : []));
   const joining = formData.getAll("joining").filter(isId);
-  // Who takes each withdrawn Team's place (#21), as "withdrawnTeamId:replacementTeamId".
+  // Who takes each withdrawn Team's place, as "withdrawnTeamId:replacementTeamId".
   const replacements = formData
     .getAll("replacement")
     .map((value) => (typeof value === "string" ? value.split(":") : []))
@@ -991,7 +983,7 @@ export async function closeStage(_previous: CloseStageState, formData: FormData)
   }
 
   const close = `${leaguePage(leagueId)}/close`;
-  // When things moved, the reloaded screen keeps the dates typed: they don't depend on what changed (#217 review).
+  // When things moved, the reloaded screen keeps the dates typed: they don't depend on what changed.
   const dates = [date(start) && `start=${date(start)}`, date(end) && `end=${date(end)}`].filter(Boolean).join("&");
   return writeForm(
     (api) =>
@@ -1004,7 +996,7 @@ export async function closeStage(_previous: CloseStageState, formData: FormData)
       alreadySo: ["stage-closed"],
       refused: [
         closeNotices.at(dates ? `${close}?${dates}` : close).on(409, ["standings-changed", "league-changed"]),
-        // A doubles Team's partner leaves at this close (#21 part 4): the Manager names the new one, takes it back, or withdraws.
+        // A doubles Team's partner leaves at this close: the Manager names the new one, takes it back, or withdraws.
         closeNotices.at(close).on(409, ["stage-queue-not-empty", "partner-leaving"]),
       ],
       land: stageNotices.at(leaguePage(leagueId)).done("closed"),
@@ -1013,7 +1005,7 @@ export async function closeStage(_previous: CloseStageState, formData: FormData)
 }
 
 /**
- * A Manager moves a Team on the ladder to another Division mid-Stage (#10).
+ * A Manager moves a Team on the ladder to another Division mid-Stage.
  * The League's page says what happened, or why it couldn't.
  */
 export async function moveTeam(formData: FormData) {
@@ -1034,7 +1026,7 @@ export async function moveTeam(formData: FormData) {
 
 /**
  * A Foursomes Player says who goes up, or down, of the Players level on games
- * in their Division (#14 part 3), as they settled it. The Player is the one
+ * in their Division, as they settled it. The Player is the one
  * this login acts as, checked against the ones it holds; the API checks they
  * are in that Division. Back to where it was said: a Game, or the ladder.
  */
@@ -1074,7 +1066,7 @@ export async function markTie(formData: FormData) {
 /** A whole day as the API takes it: YYYY-MM-DD. */
 const isDay = (value: unknown): value is string => typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value);
 
-/** A "From – to" in the form (#276): both times, in order, as the API takes them; "invalid" otherwise. */
+/** A "From – to" in the form: both times, in order, as the API takes them; "invalid" otherwise. */
 function windowOf(formData: FormData, name: string): { from: string; to: string } | "invalid" {
   const from = formData.get(`${name}-from`);
   const to = formData.get(`${name}-to`);
@@ -1083,13 +1075,13 @@ function windowOf(formData: FormData, name: string): { from: string; to: string 
 }
 
 /**
- * A Player saves the days they're free in their League's current Stage (#9,
- * #276): every day ticked, each at the default time for its weekday, any
- * time, or its own window, replacing the last ones. A day not ticked isn't
- * free, whatever its row in the list still says; a day ticked with no row
- * (a new tick, without script) takes its default. The Player is the one this
- * login acts as, checked against the ones it holds; the API checks again. A
- * window without both times, or ending before it starts, saves nothing.
+ * A Player saves the days they're free in their League's current Stage: every
+ * day ticked, each at the default time for its weekday, any time, or its own
+ * window, replacing the last ones. A day not ticked isn't free, whatever its
+ * row in the list still says; a day ticked with no row (a new tick, without
+ * script) takes its default. The Player is the one this login acts as, checked
+ * against the ones it holds; the API checks again. A window without both
+ * times, or ending before it starts, saves nothing.
  */
 export async function saveAvailability(formData: FormData) {
   const path = ids(formData, "leagueId", "playerId");
@@ -1123,7 +1115,7 @@ export async function saveAvailability(formData: FormData) {
 }
 
 /**
- * A Player's default times (#276): for each weekday any time or a window,
+ * A Player's default times: for each weekday any time or a window,
  * the time a day they pick takes unless it has its own. The Player is one
  * this login holds; the API checks again. A window without both times, or
  * ending before it starts, saves nothing. Back to the page, and to the
@@ -1155,9 +1147,9 @@ export async function saveDefaultTimes(formData: FormData) {
 }
 
 /**
- * A Player in a Game sets the Date its Players agreed with its start time
- * (#9, #276), and the Court note; an empty Date clears them. A Date needs a
- * time. The last change stands. Back to the Game, which says how it went.
+ * A Player in a Game sets the Date its Players agreed with its start time,
+ * and the Court note; an empty Date clears them. A Date needs a time. The last
+ * change stands. Back to the Game, which says how it went.
  */
 export async function arrangeGame(formData: FormData) {
   const ours = ids(formData, "gameId", "playerId");
@@ -1187,13 +1179,13 @@ export async function arrangeGame(formData: FormData) {
       }),
     {
       refused: [invalid, arrangement.on(403, "not-in-game"), arrangement.on(409)],
-      // Clearing the date has its own message: nothing is agreed then (#318 review).
+      // Clearing the date has its own message: nothing is agreed then.
       land: arrangement.done(isDay(date) ? "arranged" : "unarranged"),
     },
   );
 }
 
-/** The Acting Player a sub form acts as (#11): one this login holds, or none when the League's manager acts. */
+/** The Acting Player a sub form acts as: one this login holds, or none when the League's manager acts. */
 async function subActor(formData: FormData): Promise<string | null | undefined> {
   const playerId = formData.get("playerId");
   if (playerId === null || playerId === "") return null;
@@ -1203,7 +1195,7 @@ async function subActor(formData: FormData): Promise<string | null | undefined> 
 }
 
 /**
- * A sub plays one Game for a regular Player who can't make it (#11): named,
+ * A sub plays one Game for a regular Player who can't make it: named,
  * or changed, by a Player on that Side or by the League's manager. It stands
  * at once. A refusal goes back to the Match screen, which says why.
  */
@@ -1233,7 +1225,7 @@ export async function nameSubstitute(formData: FormData) {
   );
 }
 
-/** The regular Player plays their Game again (#11): their sub is taken out, even with subs turned off. */
+/** The regular Player plays their Game again: their sub is taken out, even with subs turned off. */
 export async function removeSubstitute(formData: FormData) {
   const path = ids(formData, "gameId", "replacedPlayerId");
   if (!path) return;
@@ -1247,12 +1239,11 @@ export async function removeSubstitute(formData: FormData) {
   );
 }
 
-/** A Social form's last refusal (#15), by the API's field names ("name", "roundMinutes", "riverStart"…); "form" is the form's own. */
+/** A Social form's last refusal, by the API's field names ("name", "roundMinutes", "riverStart"…); "form" is the form's own. */
 export interface SocialFormState {
   errors: Record<string, string[]>;
 }
 
-/** The formats and singles the form offers, as `lib/social.ts` lists them. */
 const FORMATS = SOCIAL_FORMATS.map((option) => option.value);
 const SINGLES = SOCIAL_SINGLES.map((option) => option.value);
 const offered = <T extends string>(options: readonly T[], value: unknown): value is T => options.some((option) => option === value);
@@ -1279,8 +1270,8 @@ const levelForApi = (value: FormDataEntryValue | null) => {
 };
 
 /**
- * What a week can set for itself (#15), from a Social's or a week's form: its times, courts (#352),
- * format with the river's round-1 start (only for the river), and singles. Null if a value isn't one the form offers.
+ * What a week can set for itself, from a Social's or a week's form: its times, courts, format with the river's round-1
+ * start (only for the river), and singles. Null if a value isn't one the form offers.
  */
 function weekSettingsFromForm(formData: FormData) {
   const startTime = formData.get("startTime");
@@ -1298,7 +1289,7 @@ function weekSettingsFromForm(formData: FormData) {
   return {
     startTime: hhmm(startTime),
     endTime: hhmm(endTime),
-    // The courts picked (#352), in the form's order, the top court first. The API refuses none, or one that isn't the Club's.
+    // The courts picked, in the form's order, the top court first. The API refuses none, or one that isn't the Club's.
     courtIds: formData.getAll("courtIds").filter(isId),
     format,
     // Only the river draws round 1 on its own: a start left from a format picked before is dropped.
@@ -1307,7 +1298,7 @@ function weekSettingsFromForm(formData: FormData) {
   };
 }
 
-/** A Social's settings from its form (#15): the week's, and its name, round, limits and Keep scores. */
+/** A Social's settings from its form: the week's, and its name, round, limits and Keep scores. */
 function socialSettingsFromForm(formData: FormData) {
   const week = weekSettingsFromForm(formData);
   const name = formData.get("name");
@@ -1333,10 +1324,10 @@ const badInForm = ({ status }: Reply) => (status === 400 ? NOT_OFFERED.errors : 
 /** The same, or why a Social, or a week, can't change now (a 409), on top of the form, which keeps what was typed. */
 const refusedInForm = (reply: Reply) => badInForm(reply) ?? (reply.status === 409 ? { form: [socialFormRefusal(reply.type)] } : undefined);
 
-/** A Social's page for its managers (#15). */
+/** A Social's page for its managers. */
 const socialPage = (socialId: string) => `/manage/socials/${socialId}`;
 
-/** A week of a Social, as a form names it (#15): a week is its date. */
+/** A week of a Social, as a form names it: a week is its date. */
 interface SocialWeek {
   socialId: string;
   date: string;
@@ -1348,13 +1339,13 @@ function socialAndWeek(formData: FormData): SocialWeek | null {
   return path && isWeekDate(date) ? { ...path, date } : null;
 }
 
-/** A week's page for its managers (#15). */
+/** A week's page for its managers. */
 const weekPage = ({ socialId, date }: SocialWeek) => `${socialPage(socialId)}/weeks/${date}`;
 
 /**
- * A Club's manager, or a Social manager there, creates a Social (#15). It runs weekly from the first date on its
- * weekday still to come, and that week is open for replies at once. A refusal comes back as the API's own messages,
- * which the form shows beside the fields they name.
+ * A Club's manager, or a Social manager there, creates a Social. It runs weekly from the first date on its weekday
+ * still to come, and that week is open for replies at once. A refusal comes back as the API's own messages, which the
+ * form shows beside the fields they name.
  */
 export async function createSocial(_previous: SocialFormState, formData: FormData): Promise<SocialFormState> {
   const path = ids(formData, "clubId");
@@ -1371,7 +1362,7 @@ export async function createSocial(_previous: SocialFormState, formData: FormDat
 }
 
 /**
- * Its manager changes a Social's settings (#15): they reach every week not started yet, except what a week changed
+ * Its manager changes a Social's settings: they reach every week not started yet, except what a week changed
  * for itself. Its weekday stays. A refusal comes back beside the fields, or, once it has ended, on top of the form.
  */
 export async function updateSocial(_previous: SocialFormState, formData: FormData): Promise<SocialFormState> {
@@ -1388,7 +1379,7 @@ export async function updateSocial(_previous: SocialFormState, formData: FormDat
 }
 
 /**
- * Its manager changes one week of a Social, for that week alone (#15): its times, courts, format, singles and note,
+ * Its manager changes one week of a Social, for that week alone: its times, courts, format, singles and note,
  * until it starts. What's set back to the Social's follows the Social again.
  */
 export async function updateSocialWeek(_previous: SocialFormState, formData: FormData): Promise<SocialFormState> {
@@ -1409,7 +1400,7 @@ export async function updateSocialWeek(_previous: SocialFormState, formData: For
   );
 }
 
-/** Its manager ends a Social (#15): the weeks not started go, with their lists. There's no undoing it. */
+/** Its manager ends a Social: the weeks not started go, with their lists. There's no undoing it. */
 export async function endSocial(formData: FormData) {
   const path = ids(formData, "socialId");
   if (!path) return;
@@ -1419,8 +1410,8 @@ export async function endSocial(formData: FormData) {
 }
 
 /**
- * Back to a Social's page after a change to who runs it (#15, #341): refused by the API's type, which the page says,
- * or else without any message from before (#331 review).
+ * Back to a Social's page after a change to who runs it: refused by the API's type, which the page says, or else
+ * without any message from before.
  */
 const backFromSocialManagers = (socialId: string): Triage => ({
   refused: socialManagerNotices.at(socialPage(socialId)).on(409, "changed"),
@@ -1430,7 +1421,7 @@ const backFromSocialManagers = (socialId: string): Triage => ({
 });
 
 /**
- * Someone who runs a Social gives it to a Social manager of its Club (#15, #341), who runs it beside them: a manager of
+ * Someone who runs a Social gives it to a Social manager of its Club, who runs it beside them: a manager of
  * the Club, or one of its own managers. One who isn't a Social manager any more is refused (`not-a-social-manager`).
  */
 export async function assignSocialManager(formData: FormData) {
@@ -1440,7 +1431,7 @@ export async function assignSocialManager(formData: FormData) {
 }
 
 /**
- * Someone who runs a Social takes it from another who does (#15, #341). The Club's managers still run it. Its own
+ * Someone who runs a Social takes it from another who does. The Club's managers still run it. Its own
  * managers can't take it from themselves, and aren't offered it; a refusal (`self-removal`) says so all the same.
  */
 export async function unassignSocialManager(formData: FormData) {
@@ -1450,7 +1441,7 @@ export async function unassignSocialManager(formData: FormData) {
 }
 
 /**
- * Back to a week's page after it's opened, cancelled or brought back (#15), until it starts: what happened, or why not
+ * Back to a week's page after it's opened, cancelled or brought back, until it starts: what happened, or why not
  * by the API's 409 type.
  */
 function backFromWeek(path: SocialWeek, done: "opened" | "cancelled" | "back"): Triage {
@@ -1458,21 +1449,21 @@ function backFromWeek(path: SocialWeek, done: "opened" | "cancelled" | "back"): 
   return { refused: week.on(409, "changed"), land: week.done(done) };
 }
 
-/** Its manager opens a week early (#15): it takes replies from now until it starts, and its list can change until it ends (#120). */
+/** Its manager opens a week early: it takes replies from now until it starts, and its list can change until it ends. */
 export async function openSocialWeek(formData: FormData) {
   const path = socialAndWeek(formData);
   if (!path) return;
   await write((api) => api.PUT("/socials/{socialId}/sessions/{date}/open", { params: { path } }), backFromWeek(path, "opened"));
 }
 
-/** Its manager cancels a week (#15). It counts as ended, so the week after it opens when the last one played ends. */
+/** Its manager cancels a week. It counts as ended, so the week after it opens when the last one played ends. */
 export async function cancelSocialWeek(formData: FormData) {
   const path = socialAndWeek(formData);
   if (!path) return;
   await write((api) => api.PUT("/socials/{socialId}/sessions/{date}/cancelled", { params: { path } }), backFromWeek(path, "cancelled"));
 }
 
-/** Its manager brings a cancelled week back (#15), list and all, as it was. */
+/** Its manager brings a cancelled week back, list and all, as it was. */
 export async function uncancelSocialWeek(formData: FormData) {
   const path = socialAndWeek(formData);
   if (!path) return;
@@ -1480,7 +1471,7 @@ export async function uncancelSocialWeek(formData: FormData) {
 }
 
 /**
- * Its manager puts a week's list in a new order (#15), as the League start orders its ladder (#7): every In, by
+ * Its manager puts a week's list in a new order, as the League start orders its ladder: every In, by
  * their id on the list, top first. Called on each move, from the list's up and down buttons. The page refreshes with
  * the order as saved, and the answer is "saved"; if the list changed meanwhile (`list-changed`), or the week can't
  * change now, it reloads saying why.
@@ -1497,13 +1488,13 @@ export async function reorderSocialList(socialId: string, date: string, order: s
   return became;
 }
 
-/** Back to the week's page after a change to its list (#15): what changed, by name, or why it didn't. */
+/** Back to the week's page after a change to its list: what changed, by name, or why it didn't. */
 const backFromList = (path: SocialWeek, land: Triage["land"]): Triage => ({
   refused: listNotices.at(weekPage(path)).on(409, "changed"),
   land,
 });
 
-/** Its manager adds a member to a week's list (#15), In at the end, whatever the Social's limits. */
+/** Its manager adds a member to a week's list, In at the end, whatever the Social's limits. */
 export async function addPlayerToSocialList(formData: FormData) {
   const path = socialAndWeek(formData);
   if (!path) return;
@@ -1517,7 +1508,7 @@ export async function addPlayerToSocialList(formData: FormData) {
   );
 }
 
-/** Its manager adds a guest to a week's list (#15): someone with no account, by name, In at the end, Rating 1 unless given. */
+/** Its manager adds a guest to a week's list: someone with no account, by name, In at the end, Rating 1 unless given. */
 export async function addGuestToSocialList(formData: FormData) {
   const path = socialAndWeek(formData);
   const name = formData.get("name");
@@ -1533,11 +1524,11 @@ export async function addGuestToSocialList(formData: FormData) {
   });
 }
 
-/** A week's page for members (#15), where they reply. */
+/** A week's page for members, where they reply. */
 const memberWeekPage = ({ socialId, date }: SocialWeek) => `/socials/${socialId}/weeks/${date}`;
 
 /**
- * A member replies to a week of a Social for one of their Players (#15): In, Maybe or Out, with "Happy to play
+ * A member replies to a week of a Social for one of their Players: In, Maybe or Out, with "Happy to play
  * singles" where the week allows singles; Out sends no tick, since it clears it. The Player is one this login holds;
  * the API checks again, and the limits. Back to the week's page, which shows where they stand, or why the reply didn't
  * save, by the API's 409 type. A 400 (the week dropped singles meanwhile) reloads it as it is now.
@@ -1563,8 +1554,8 @@ export async function replyToSocialWeek(formData: FormData) {
 }
 
 /**
- * Its manager takes anyone off a week's list (#15), on the night too (#120): the rest keep their order, and a Player may
- * reply again while the week takes replies, until it starts.
+ * Its manager takes anyone off a week's list, on the night too: the rest keep their order, and a Player may reply
+ * again while the week takes replies, until it starts.
  */
 export async function removeFromSocialList(formData: FormData) {
   const path = socialAndWeek(formData);
@@ -1579,7 +1570,7 @@ export async function removeFromSocialList(formData: FormData) {
 }
 
 /**
- * Its manager makes a week's draw (#16), or makes it again, from the list's places as they are, while the week is
+ * Its manager makes a week's draw, or makes it again, from the list's places as they are, while the week is
  * open, until it starts. Made again, it starts over from the list: names swapped in the draw go back.
  */
 export async function makeSocialDraw(formData: FormData) {
@@ -1592,7 +1583,7 @@ export async function makeSocialDraw(formData: FormData) {
   });
 }
 
-/** Its manager takes a week's draw away (#16), in the same window as making it. The list stays as it is. */
+/** Its manager takes a week's draw away, in the same window as making it. The list stays as it is. */
 export async function removeSocialDraw(formData: FormData) {
   const path = socialAndWeek(formData);
   if (!path) return;
@@ -1604,7 +1595,7 @@ export async function removeSocialDraw(formData: FormData) {
 }
 
 /**
- * After a change to the draw from its names (#16), called from the tap that makes it, as the list's moves are: the
+ * After a change to the draw from its names, called from the tap that makes it, as the list's moves are: the
  * page refreshes with the draw as it is now, and the answer is "saved", or the page saying why not, which the draw
  * goes to, having taken back what it said it did. A place or round the draw no longer has (a 400 or 404: made again
  * under the page) is things having moved.
@@ -1616,7 +1607,7 @@ function backInDraw(path: SocialWeek): Pick<Triage, "refused" | "refreshRefused"
 
 const isPlace = (value: unknown): value is number => typeof value === "number" && Number.isInteger(value) && value >= 1 && value <= 10_000;
 
-/** Its manager swaps two places in one round of a week's draw (#16), until the week ends: on any court, empty or not. */
+/** Its manager swaps two places in one round of a week's draw, until the week ends: on any court, empty or not. */
 export async function swapInSocialDraw(socialId: string, date: string, round: number, first: number, second: number): Promise<Written> {
   if (!isId(socialId) || !isWeekDate(date) || !isPlace(round) || !isPlace(first) || !isPlace(second) || first === second) return;
   const path = { socialId, date };
@@ -1631,7 +1622,7 @@ export async function swapInSocialDraw(socialId: string, date: string, round: nu
 }
 
 /**
- * Its manager gives someone waiting a place in a week's draw (#16), for every round, until the week ends. Whoever held
+ * Its manager gives someone waiting a place in a week's draw, for every round, until the week ends. Whoever held
  * it waits instead: the two swap places on the list too.
  */
 export async function giveSocialDrawPlace(socialId: string, date: string, place: number, entryId: string): Promise<Written> {
@@ -1652,14 +1643,14 @@ function gamesOf(value: FormDataEntryValue | null): number | null {
   return typeof value === "string" && /^\d{1,2}$/.test(value.trim()) ? Number(value.trim()) : null;
 }
 
-/** The week's page a score came from (#16, PR 7): its managers', or its members'. */
+/** The week's page a score came from: its managers', or its members'. */
 const scorePage = (formData: FormData, path: SocialWeek) => (formData.get("from") === "manage" ? weekPage(path) : memberWeekPage(path));
 
-/** The statuses of a score, or a game added, that came too late (#16, PR 7): a game the draw no longer has (404), say. */
+/** The statuses of a score, or a game added, that came too late: a game the draw no longer has (404), say. */
 const MOVED_IN_DRAW = [403, 404, 409];
 
 /**
- * Someone in a game, or whoever runs the Social, puts its score in (#16, PR 7): the games each side won, during or after
+ * Someone in a game, or whoever runs the Social, puts its score in: the games each side won, during or after
  * the session, where the week keeps scores. It's final at once; correcting it sends the version it was read with
  * (ADR-0018), so two at once can't overwrite each other unseen. Back to the week's page it came from: what went in, or
  * why not, by the API's type, with everything refreshed either way.
@@ -1690,7 +1681,7 @@ export async function scoreSocialGame(formData: FormData) {
 }
 
 /**
- * In the river, someone adds a game they played, with its score, by picking its players from the draw (#16, PR 7):
+ * In the river, someone adds a game they played, with its score, by picking its players from the draw:
  * for scores put in after the night. Its managers add any game. The players are the draw's places, as their holders
  * held them in that round. Back to the week's page, as a score comes back.
  */
@@ -1722,7 +1713,7 @@ export async function addSocialGame(formData: FormData) {
           side2: side("side2"),
           side1Games,
           side2Games,
-          // The draw's places as they were picked (#349 review): a list changed since is a 409 `draw-changed`.
+          // The draw's places as they were picked: a list changed since is a 409 `draw-changed`.
           placesVersion: typeof placesVersion === "string" && /^\d+$/.test(placesVersion) ? Number(placesVersion) : -1,
         },
       }),

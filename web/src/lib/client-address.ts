@@ -3,7 +3,7 @@ export const CLIENT_ADDRESS_HEADER = "X-Client-Address";
 
 /**
  * The browser's address, from the request's X-Forwarded-For, for the API's
- * per-client sign-in limit (#108).
+ * per-client sign-in limit.
  *
  * Only the right-most entry is trusted. Azure Container Apps' ingress appends
  * the address it saw to whatever the client sent, and "only the rightmost IP is

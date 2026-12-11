@@ -4,7 +4,7 @@ interface PlayerClub {
   name: string;
   /** False while the request waits for a Manager. */
   approved: boolean;
-  /** The Player's Level in this Club, 1 to 5, which its managers give (#340); unset until they do. */
+  /** The Player's Level in this Club, 1 to 5, which its managers give; unset until they do. */
   level: number | null;
 }
 
@@ -17,7 +17,7 @@ export interface PlayerSummary {
   name: string;
   /** Not asked at first sign-in, so it may be unset. */
   gender: PlayerGender | null;
-  /** Each with its own Level for the Player (#340). */
+  /** Each with its own Level for the Player. */
   clubs: PlayerClub[];
 }
 
@@ -28,11 +28,11 @@ export interface Viewer {
   /** An Admin (CONTEXT.md). */
   admin: boolean;
   /**
-   * Manages a Club, a League (#110, #220) or Socials (#15), so Manage has something for them.
+   * Manages a Club, a League or Socials, so Manage has something for them.
    * What they may do with a Club, League, Social or Game, that Club, League, Social or Game says.
    */
   manages: boolean;
-  /** Runs Socials (#15): a Club manager, a Social manager or an Admin. Manage lists the ones they run. */
+  /** Runs Socials: a Club manager, a Social manager or an Admin. Manage lists the ones they run. */
   managesSocials: boolean;
   /** Manages a Club, so can let people into one: a League manager can't. */
   managesClub: boolean;

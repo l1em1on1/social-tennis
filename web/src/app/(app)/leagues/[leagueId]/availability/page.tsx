@@ -15,12 +15,12 @@ import { availabilityNotices } from "./notices";
 export const metadata: Metadata = { title: "Your availability" };
 
 /**
- * The Acting Player's availability in a League's current Stage (#9, #276;
- * owner, 2026-11-29): when they're free, the days they tick on a calendar, each at their
- * default time for its weekday or its own, so each of their Games can show
- * the days and times that suit everyone in it. Their default times are on
- * their profile, linked from here. Only theirs: nobody else sees this. A
- * Player not in the League, or a League not started or ended, gets a 404.
+ * The Acting Player's availability in a League's current Stage: when they're
+ * free, the days they tick on a calendar, each at their default time for its
+ * weekday or its own, so each of their Games can show the days and times that
+ * suit everyone in it. Their default times are on their profile, linked from
+ * here. Only theirs: nobody else sees this. A Player not in the League, or a
+ * League not started or ended, gets a 404.
  */
 export default async function AvailabilityPage({ params, searchParams }: PageProps<"/leagues/[leagueId]/availability">) {
   const [viewer, api, { leagueId }, query] = await Promise.all([getViewer(), apiWithSession(), params, searchParams]);

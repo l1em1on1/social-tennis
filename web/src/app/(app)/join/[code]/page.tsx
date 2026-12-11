@@ -14,7 +14,7 @@ import { welcomeNotices } from "@/app/(app)/notices";
 export const metadata: Metadata = { title: "Join a club" };
 
 /**
- * A Club's join link (#222, ADR-0032), shared by its Managers. It names the
+ * A Club's join link (ADR-0032), shared by its Managers. It names the
  * Club, and the Acting Player asks to join with a button: opening the link
  * changes nothing, since chat apps fetch links for their previews. A Manager
  * then approves. A link that's off, reset or never existed says only that it
@@ -23,7 +23,6 @@ export const metadata: Metadata = { title: "Join a club" };
  */
 export default async function JoinPage({ params, searchParams }: PageProps<"/join/[code]">) {
   const [{ code }, query, viewer, api] = await Promise.all([params, searchParams, getViewer(), apiWithSession()]);
-  // Why the name in the welcome card didn't save, if it didn't (#288).
   const welcome = welcomeNotices.read(query);
   const lookup = isJoinCode(code) ? await api.GET("/join-links/{code}", { params: { path: { code } } }) : null;
   if (lookup && !lookup.data && lookup.response.status !== 404) {

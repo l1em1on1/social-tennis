@@ -1,5 +1,5 @@
 /**
- * The API as a story scripts it (#288, ADR-0042). Stories run the real server actions: Storybook swaps
+ * The API as a story scripts it (ADR-0042). Stories run the real server actions: Storybook swaps
  * `@/lib/api/server` for `./server.ts`, whose `apiWithSession()` hands them this client. A story scripts its replies
  * in `beforeEach` and asserts on what the actions sent:
  *
@@ -7,8 +7,8 @@
  *
  * It's openapi-fetch's own client, answered by a middleware rather than the network (openapi-fetch docs, "Middleware":
  * a `Response` from `onRequest` skips the request), so an action reads the reply exactly as it would the API's. A call
- * nothing scripted never answers, as the old actions stand-in's didn't, so a pressed button stays pending: what the
- * owner sees pressing one in Chromatic's Storybook.
+ * nothing scripted never answers, so a pressed button stays pending: what you see pressing one in Chromatic's
+ * Storybook.
  *
  * An ordinary module both `./server.ts` and the stories import, not the mock itself: a story importing the mock file
  * by its path gets a second copy, whose script the actions never see. Here under `__mocks__/`, so it stays out of the

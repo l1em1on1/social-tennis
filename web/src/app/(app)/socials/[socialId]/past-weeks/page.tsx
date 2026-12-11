@@ -9,7 +9,7 @@ import { WEEKS_A_PAGE, describeWhen, pastWeeksPager, weeksOffset } from "@/lib/s
 export const metadata: Metadata = { title: "Past weeks" };
 
 /**
- * A Social's past weeks as its members see them (#342): the latest first, a page at a time (`?past=`), each opening the
+ * A Social's past weeks as its members see them: the latest first, a page at a time (`?past=`), each opening the
  * week's page with its list and its draw. A tap from the Social's page, which shows only the weeks coming up.
  */
 export default async function SocialPastWeeksPage({ params, searchParams }: PageProps<"/socials/[socialId]/past-weeks">) {
@@ -42,7 +42,7 @@ export default async function SocialPastWeeksPage({ params, searchParams }: Page
         </p>
       </div>
 
-      {/* Half the width from md, as on the Social's page (#225). */}
+      {/* Half the width from md, as on the Social's page. */}
       <div className="flex flex-col gap-4 md:grid md:grid-cols-2 md:items-start">
         <SocialWeeks
           basePath={basePath}

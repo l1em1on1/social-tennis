@@ -1,7 +1,7 @@
 /**
- * The Content-Security-Policy and the other per-request security headers
- * (#53). Dependency-free, because proxy.ts imports it and Next's proxy must
- * not import server-only modules.
+ * The Content-Security-Policy and the other per-request security headers.
+ * Dependency-free, because proxy.ts imports it and Next's proxy must not
+ * import server-only modules.
  *
  * The CSP follows Next's own guide (node_modules/next/dist/docs/01-app/
  * 02-guides/content-security-policy.md): a fresh nonce per request, set by
@@ -14,8 +14,6 @@
 export const newNonce = () => Buffer.from(crypto.randomUUID()).toString("base64");
 
 /**
- * The policy for one response.
- *
  * - `https`: the app is served over https (PUBLIC_BASE_URL). Only then is
  *   `upgrade-insecure-requests` sent: on the plain-http compose network it
  *   would rewrite the app's own requests to an https that isn't there.

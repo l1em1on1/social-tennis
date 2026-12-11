@@ -19,7 +19,7 @@ import { apiCall, scriptApi, type ApiScript, type Reply } from "@/lib/api/__mock
 import type { Query } from "@/lib/writes/core";
 
 /**
- * The Game actions (#288, ADR-0042): its Score, marking it not played, when it's played and its subs, which land on
+ * The Game actions (ADR-0042): its Score, marking it not played, when it's played and its subs, which land on
  * the Match screen, and the days and times a Player is free. Each refusal and confirmation makes the round trip: the
  * API's reply scripted, the form's button pressed, the redirect, and the words the page reads from it through its own
  * declaration. How the forms look is in their own stories, and the pages are snapshotted from e2e, so these take no
@@ -156,7 +156,7 @@ const score = (mode: ScoreEntryMode, press: string, reply: Reply = { status: 204
   } satisfies ApiScript,
 });
 
-/** Entered by a Player who played it (#38). */
+/** Entered by a Player who played it. */
 export const ScoreEntered = sends(
   wentThrough({
     ...score("enter", "Save score"),
@@ -192,7 +192,7 @@ export const ScoreOverridden = sends(
   { params: { path: { gameId: GAME } }, body: { ...entry, version: 7 } },
 );
 
-/** Recorded by a Manager, for a Game nobody scored (#10). */
+/** Recorded by a Manager, for a Game nobody scored. */
 export const ScoreRecorded = sends(
   wentThrough({
     ...score("record", "Save score"),
@@ -262,7 +262,7 @@ export const GameGone: Story = {
   },
 };
 
-/** The Match screen's own forms (#10): a Manager marks a Game not played, or takes that back. */
+/** The Match screen's own forms: a Manager marks a Game not played, or takes that back. */
 const notPlayed = (reply: Reply) => ({
   form: (
     <form action={voidGame}>
@@ -317,7 +317,7 @@ export const BackOnTooLate = refused({
 
 const DATE = "PUT /games/{gameId}/date";
 
-/** When to play (#9, #276): it starts on the first day that suits everyone, from its window's start. */
+/** When to play: it starts on the first day that suits everyone, from its window's start. */
 const arrangement = (reply: Reply) => ({
   form: (
     <GameArrangement
@@ -343,7 +343,7 @@ export const Arranged = sends(
   { params: { path: { gameId: GAME } }, body: { playerId: ANN, date: "2026-11-24", startTime: "18:30", court: null } },
 );
 
-/** An empty Date clears it, and its time: nothing is agreed then (#318 review). */
+/** An empty Date clears it, and its time: nothing is agreed then. */
 export const DateCleared = sends(
   wentThrough({
     ...arrangement({ status: 204 }),
@@ -378,7 +378,7 @@ export const ArrangedButScored = refused({
   says: "That didn't save. This game has a score now, so it's been played.",
 });
 
-/** Someone in it has left the League since (#21). */
+/** Someone in it has left the League since. */
 export const ArrangedButWithdrawn = refused({
   ...arrangement({ status: 409, body: { type: "side-withdrawn" } }),
   landed: `/games/${GAME}?notice=arrange.side-withdrawn`,
@@ -387,7 +387,7 @@ export const ArrangedButWithdrawn = refused({
 
 const SUB = "PUT /games/{gameId}/substitutes/{replacedPlayerId}";
 
-/** Who plays for Ann (#11), with Sam to pick, or in for her already. */
+/** Who plays for Ann, with Sam to pick, or in for her already. */
 const subs = (reply: Reply, named = false) => ({
   form: (
     <SubstitutesCard
@@ -474,7 +474,7 @@ export const NotOnThatSide = refused({
 
 const usualWeek = [{ weekday: "Tuesday" as const, from: "18:00:00", to: "22:00:00" }];
 
-/** The days Ann's free (#9, #276): a Tuesday from noon, until when depending on `to`. */
+/** The days Ann's free: a Tuesday from noon, until when depending on `to`. */
 const availability = (reply: Reply, to = "14:00:00") => ({
   form: (
     <AvailabilityForm
@@ -523,7 +523,7 @@ export const DaysMoved = refused({
   says: "That didn't saveThings moved while you were picking. Have a look and save again.",
 });
 
-/** Ann's usual week (#276), come to from a League's days: where it lands keeps the way back. */
+/** Ann's usual week, come to from a League's days: where it lands keeps the way back. */
 const week = (reply: Reply, to = "22:00:00") => ({
   form: <DefaultTimesForm playerId={ANN} leagueId={LEAGUE} defaults={[{ ...usualWeek[0], to }]} />,
   press: "Save my week",

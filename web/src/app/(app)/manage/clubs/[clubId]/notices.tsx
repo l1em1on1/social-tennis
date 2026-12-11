@@ -25,7 +25,6 @@ export const addNotices = notices("add", {
   },
 });
 
-/** A court's form. */
 export const courtNotices = notices("courts", {
   refused: {
     invalid: { title: "That court didn't save", description: "Give it a number from 1 to 99, and pick its surface from the list." },

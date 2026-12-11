@@ -22,12 +22,11 @@ const HEADINGS: Record<ScoreEntryMode, string> = {
 };
 
 /**
- * Entering, correcting or overriding a Game's Score (#38, wireframe P4), or a
- * Manager recording one nobody entered (#10): whichever the API permits now
- * (#289). Anyone it permits none goes back to the Match screen, which says
- * why. A correction or override starts from the Score as it is, and one
- * refused because the Score changed meanwhile comes back here with the new
- * one (ADR-0018).
+ * Entering, correcting or overriding a Game's Score (wireframe P4), or a
+ * Manager recording one nobody entered: whichever the API permits now. Anyone
+ * it permits none goes back to the Match screen, which says why. A correction
+ * or override starts from the Score as it is, and one refused because the
+ * Score changed meanwhile comes back here with the new one (ADR-0018).
  */
 export default async function ScorePage({ params, searchParams }: PageProps<"/games/[gameId]/score">) {
   const [viewer, api, { gameId }, query] = await Promise.all([getViewer(), apiWithSession(), params, searchParams]);
@@ -60,7 +59,7 @@ export default async function ScorePage({ params, searchParams }: PageProps<"/ga
         playedOn: score.playedOn,
         retirementWinner: score.retired ? (Number(score.winner) as 1 | 2) : undefined,
       }
-    : // The agreed Date (#9) is when it was played, once it has come: a later one can't be entered yet.
+    : // The agreed Date is when it was played, once it has come: a later one can't be entered yet.
       game.date && game.date <= game.today && game.date >= stage.startDate
       ? { playedOn: game.date }
       : undefined;

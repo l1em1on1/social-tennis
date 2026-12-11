@@ -18,12 +18,12 @@ import { WeekNotice } from "./notices";
 export const metadata: Metadata = { title: "A week of a social" };
 
 /**
- * One week of a Social, as its managers run it (#15), the planner on one page (#343, the owner's M3): the week on a
- * line, with its settings and note, which they change for this week alone, and opening it early, cancelling it or
- * bringing it back, under "Change ⋯"; pills saying how it stands; its draw (#16), round by round, which they make, make
- * again or take away while it's open and swap names in until it ends; and its list, which they sort, by dragging or
- * with ⋯, add a member or a guest to, and take anyone off, while it's open and on the night, until it ends (#120). A
- * member who can see the Social but doesn't run it is answered as for a page that isn't there.
+ * One week of a Social, as its managers run it, the planner on one page: the week on a line, with its settings and
+ * note, which they change for this week alone, and opening it early, cancelling it or bringing it back, under
+ * "Change ⋯"; pills saying how it stands; its draw, round by round, which they make, make again or take away while it's
+ * open and swap names in until it ends; and its list, which they sort, by dragging or with ⋯, add a member or a guest
+ * to, and take anyone off, while it's open and on the night, until it ends. A member who can see the Social but doesn't
+ * run it is answered as for a page that isn't there.
  */
 export default async function SocialWeekPage({ params, searchParams }: PageProps<"/manage/socials/[socialId]/weeks/[date]">) {
   const [viewer, api, { socialId, date }, query] = await Promise.all([getViewer(), apiWithSession(), params, searchParams]);
@@ -43,7 +43,7 @@ export default async function SocialWeekPage({ params, searchParams }: PageProps
   if (!week || !social) {
     throw new Error(`GET /socials/${socialId}/sessions/${date} failed with ${response.status}`);
   }
-  // Its managers change the list while the week is open, and on the night too, until it ends (the owner, 2026-12-03, #120).
+  // Its managers change the list while the week is open, and on the night too, until it ends.
   const listOpen = (week.status === "Open" || week.status === "Started") && social.endedAt === null;
   const { data: addableList } = listOpen ? await api.GET("/socials/{socialId}/sessions/{date}/addable-players", path) : { data: undefined };
   if (listOpen && !addableList) {
@@ -65,8 +65,6 @@ export default async function SocialWeekPage({ params, searchParams }: PageProps
       <WeekNotice query={query} ins={ins} />
       <SocialScoreNotice query={query} draw={draw} />
 
-      {/* The planner, all on one page (#343, the owner's M3): the week on a line, with its pills, then the draw and
-          the list, side by side from md (#225). */}
       {/* Keyed by its status, so "Change ⋯" closes once an action under it has changed the week. */}
       <SocialWeekSummary key={week.status} socialId={socialId} week={week} ended={social.endedAt !== null} />
 

@@ -1,12 +1,7 @@
 import { ErrorState } from "@/components/ui/states";
 import { notices, type Query } from "@/lib/writes/core";
 
-/**
- * Why a write on the Admin page didn't go through (#288, ADR-0042), by the place on the page it's about. `lib/actions.ts`
- * lands its writes here, and the page reads them, so a code can't be sent that has no words.
- */
-
-/** A Club's name, from the Clubs card (#18): creating one, or renaming one. */
+/** A Club's name, from the Clubs card: creating one, or renaming one. */
 export const clubNotices = notices("clubs", {
   refused: {
     name: { title: "That club name didn't work", description: "Type a name of up to 200 characters, then try again." },
@@ -30,7 +25,7 @@ const userKept = {
   description: "They're you, the only Admin, or an Admin in the app's configuration.",
 };
 
-/** Removing a User (#116): the API's three refusals, and any other 409. */
+/** Removing a User: the API's three refusals, and any other 409. */
 export const removalNotices = notices("removal", {
   refused: { "own-account": userKept, "admin-by-setting": userKept, "last-admin": userKept, "user-kept": userKept },
 });

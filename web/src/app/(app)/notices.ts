@@ -1,10 +1,7 @@
 import { notices } from "@/lib/writes/core";
 import { playerNotices } from "./profiles/notices";
 
-/**
- * Why the name a new User gave didn't save (#288, ADR-0042), in the welcome card on Home and on a join link's page.
- * `lib/actions.ts` lands its writes here, and both pages read them, so a code can't be sent that has no words.
- */
+/** Why the name a new User gave didn't save, in the welcome card on Home and on a join link's page. */
 export const welcomeNotices = notices("welcome", {
   refused: {
     name: { title: "That name didn't work", description: "Type a name of up to 100 characters, without tabs, then try again." },

@@ -3,14 +3,13 @@ import { SOCIAL_ENDED, THINGS_MOVED } from "@/lib/social";
 import { notices, type Query } from "@/lib/writes/core";
 
 /**
- * What a week's page for its managers says about a write sent back to it (#288, ADR-0042), by the place on the page
- * it's about. `lib/actions.ts` lands its writes here, and the page reads them, so a code can't be sent that has no
- * words. A score's, which the members' page shows too, are in `components/social-score-notices.tsx`.
+ * What a week's page for its managers says about a write sent back to it, by the place on the page it's about. A
+ * score's, which the members' page shows too, are in `components/social-score-notices.tsx`.
  */
 
 const didntSave = (description: string) => ({ title: "That didn't save", description });
 
-/** The week itself (#15): opened early, cancelled or brought back, or its settings changed. */
+/** The week itself: opened early, cancelled or brought back, or its settings changed. */
 export const socialWeekNotices = notices("week", {
   refused: {
     "social-ended": didntSave(SOCIAL_ENDED),
@@ -32,7 +31,7 @@ const onTheList = (name: string) => (
   </>
 );
 
-/** Its list (#15): put in a new order, a member or a guest added, or anyone taken off, by name. */
+/** Its list: put in a new order, a member or a guest added, or anyone taken off, by name. */
 export const listNotices = notices("list", {
   refused: {
     "social-ended": didntSave(SOCIAL_ENDED),
@@ -60,9 +59,9 @@ export const listNotices = notices("list", {
 });
 
 /*
- * Its draw (#16): a slot for making it, taking it away and changing it, since a type means a different thing for each. A
- * week started can't be drawn again, but its names can still be swapped. The words are the API's titles (#333), except
- * where the page only offers what's allowed, so a refusal means things moved under it.
+ * Its draw: a slot for making it, taking it away and changing it, since a type means a different thing for each. A week
+ * started can't be drawn again, but its names can still be swapped. The words are the API's titles, except where the
+ * page only offers what's allowed, so a refusal means things moved under it.
  */
 
 /** A change to the draw with no words of its own, such as one to a draw made again under it. */

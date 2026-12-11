@@ -3,7 +3,7 @@ import { Big_Shoulders, Figtree, Geist_Mono } from "next/font/google";
 import { connection } from "next/server";
 import "./globals.css";
 
-// The text face (#254, Hard court). Variable fonts, so no weights to list.
+// The text face. Variable fonts, so no weights to list.
 const figtree = Figtree({
   variable: "--font-figtree",
   subsets: ["latin"],
@@ -40,8 +40,8 @@ export const viewport: Viewport = {
 
 export default async function RootLayout({ children }: LayoutProps<"/">) {
   // Every page, including the not-found page, renders per request: Next puts
-  // the proxy's CSP nonce on its scripts only while rendering one (#53, Next's
-  // CSP guide: "all pages must be dynamically rendered").
+  // the proxy's CSP nonce on its scripts only while rendering one (Next's CSP
+  // guide: "all pages must be dynamically rendered").
   await connection();
   return (
     <html lang="en-GB" className={`${figtree.variable} ${geistMono.variable} ${bigShoulders.variable} h-full antialiased`}>

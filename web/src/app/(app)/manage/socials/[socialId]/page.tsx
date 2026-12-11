@@ -14,10 +14,10 @@ import { SocialNotice } from "./notices";
 export const metadata: Metadata = { title: "Social" };
 
 /**
- * One Social as its managers run it (#15): its settings, which they change or end it from; its weeks to come, four
- * weeks ahead on one page (#342), and its past weeks, a page at a time, each opening the week's own page; and who runs
- * it, which a manager of its Club and its own managers decide (#341). A member who can see the Social but doesn't run
- * it is answered as for a page that isn't there.
+ * One Social as its managers run it: its settings, which they change or end it from; its weeks to come, four weeks
+ * ahead on one page, and its past weeks, a page at a time, each opening the week's own page; and who runs it, which a
+ * manager of its Club and its own managers decide. A member who can see the Social but doesn't run it is answered as
+ * for a page that isn't there.
  */
 export default async function SocialPage({ params, searchParams }: PageProps<"/manage/socials/[socialId]">) {
   const [viewer, api, { socialId }, query] = await Promise.all([getViewer(), apiWithSession(), params, searchParams]);
@@ -40,7 +40,7 @@ export default async function SocialPage({ params, searchParams }: PageProps<"/m
   const [{ data: toCome }, { data: played }, { data: addable }] = await Promise.all([
     weeks(false, 0, WEEKS_TO_COME),
     weeks(true, past, WEEKS_A_PAGE),
-    // Who could be given it (#341): the Club's Social managers who don't run it yet, as the API says, emails for its managers.
+    // Who could be given it: the Club's Social managers who don't run it yet, as the API says, emails for its managers.
     api.GET("/socials/{socialId}/addable-managers", { params: { path: { socialId } } }),
   ]);
   if (!toCome || !played || !addable) {
@@ -60,7 +60,6 @@ export default async function SocialPage({ params, searchParams }: PageProps<"/m
 
       <SocialNotice query={query} social={social} />
 
-      {/* From md, the cards sit two by two (#225). */}
       <div className="flex flex-col gap-4 md:grid md:grid-cols-2 md:items-start">
         <SocialSettingsCard social={social} />
 

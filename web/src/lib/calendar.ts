@@ -1,10 +1,10 @@
 const MINUTE_MS = 60 * 1000;
 
 /**
- * A calendar file (RFC 5545) for one arranged Game (#9 part 3, #276): an event
- * at its start time, an hour long for one set and two for best of three, or an
- * all-day event on its agreed Date for a Game arranged before start times. A
- * start time is the Club's clock (ADR-0016), so the file gives it in UTC, which
+ * A calendar file (RFC 5545) for one arranged Game: an event at its start
+ * time, an hour long for one set and two for best of three, or an all-day
+ * event on its agreed Date for a Game arranged before start times. A start
+ * time is the Club's clock (ADR-0016), so the file gives it in UTC, which
  * every calendar shows in its own zone, with no time zone to describe. Named
  * for its Sides, with the Court as its location. Lines end in CRLF and are
  * folded at 75 octets; text values escape backslashes, semicolons, commas and

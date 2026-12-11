@@ -1,6 +1,6 @@
 import { notices } from "@/lib/writes/core";
 
-/** What became of the days a Player picked (#9, #276), above the form (#288, ADR-0042). */
+/** What became of the days a Player picked, above the form. */
 export const availabilityNotices = notices("availability", {
   refused: {
     invalid: {

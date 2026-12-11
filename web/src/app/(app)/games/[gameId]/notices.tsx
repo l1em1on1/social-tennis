@@ -1,9 +1,8 @@
 import { notices, type Query } from "@/lib/writes/core";
 
 /**
- * What the Match screen says about a write sent back to it (#288, ADR-0042), by what it was about: the Score (#38,
- * #10), when it's played (#9) and its subs (#11). `lib/actions.ts` lands its writes here, and the screen reads them,
- * so a code can't be sent that has no words. Words that name the Stage take it from the screen ("Stage 1").
+ * What the Match screen says about a write sent back to it, by what it was about: the Score, when it's played and its
+ * subs. Words that name the Stage take it from the screen ("Stage 1").
  */
 
 /** Its Score entered, corrected, overridden or recorded, or the Game marked not played. */

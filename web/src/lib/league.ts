@@ -24,7 +24,7 @@ export const typeLabel = (type: LeagueType) => LEAGUE_TYPES.find((option) => opt
 export const isDoubles = (type: LeagueType) => type === "DoublesMen" || type === "DoublesWomen" || type === "DoublesMix";
 
 /**
- * Who runs a League, to its Players (#220): "Run by Ada and Bo", or "Run by the
+ * Who runs a League, to its Players: "Run by Ada and Bo", or "Run by the
  * club's managers" when it has no manager of its own. A manager with no Player
  * in the Club is "a manager": names, never emails.
  */
@@ -66,7 +66,7 @@ function describeStageLength({ count, unit }: { count: number | string; unit: St
   return n === 1 ? "1 week" : `${n} weeks`;
 }
 
-/** "Divisional · … · closes automatically" / "Knockout · 2 weeks a round". Bonus points are said; Standard isn't (#214). */
+/** "Divisional · … · closes automatically" / "Knockout · 2 weeks a round". Bonus points are said; Standard isn't. */
 export function describeStructure(league: {
   structure: LeagueStructure;
   stageRoll: StageRoll | null;
@@ -82,7 +82,7 @@ export function describeStructure(league: {
 }
 
 /**
- * How a Division's Standings rank (#214, ADR-0035), for the setup form and
+ * How a Division's Standings rank (ADR-0035), for the setup form and
  * under the ladder. Foursomes has its own rule, games won, and no choice.
  */
 export const STANDINGS_MODES: { value: StandingsMode; label: string; rule: string }[] = [
@@ -109,7 +109,7 @@ export function formatDate(date: string): string {
 
 export const formatDates = (startDate: string, endDate: string) => `${formatDate(startDate)} – ${formatDate(endDate)}`;
 
-/** A Game's Sides, as Team ids: one Team each, or in Foursomes a pair of Players' Teams of one (#14, ADR-0036). */
+/** A Game's Sides, as Team ids: one Team each, or in Foursomes a pair of Players' Teams of one (ADR-0036). */
 export function sidesOf(game: {
   firstTeamId: string;
   secondTeamId: string;
@@ -147,7 +147,7 @@ export function gameLabel(game: Parameters<typeof sidesOf>[0], name: (teamId: st
 }
 
 /**
- * Names a Game's Teams for `gameLabel` as it was played (#21 part 4): a scored Game's Side whose pair has changed
+ * Names a Game's Teams for `gameLabel` as it was played: a scored Game's Side whose pair has changed
  * since, by a partner swap, keeps the regulars who played it, so an old Game still says "Ann & Bob" after Bob is
  * swapped for Gus. A pair as it is now keeps `name`'s order, as does a Game still to play, and a Side of two Teams of
  * one (Foursomes), whose Players don't change.
@@ -182,7 +182,7 @@ export const DIVISION_SIZE = { default: 4, min: 2, max: 8 } as const;
 export const gamesIn = (size: number) => (size * (size - 1)) / 2;
 
 /**
- * As the API's Relegation.Next (#10, ADR-0031): the next Stage's Divisions,
+ * As the API's Relegation.Next (ADR-0031): the next Stage's Divisions,
  * top first, from this Stage's in their final order. Each Division's first
  * goes up to the bottom of the one above, its last down to the top of the
  * one below; the ends of the ladder stay put, and `joining` Teams start at
@@ -203,8 +203,8 @@ export function relegate(divisions: string[][], joining: string[]): string[][] {
 }
 
 /**
- * The first day a Player can pick in a Stage (#276): today, or the Stage's
- * first day if that's later. After the Stage's `lastDay`, no day is left, as
- * on a last Stage held up past its League's end (#10).
+ * The first day a Player can pick in a Stage: today, or the Stage's first
+ * day if that's later. After the Stage's `lastDay`, no day is left, as on a
+ * last Stage held up past its League's end.
  */
 export const firstPickableDay = (today: string, firstDay: string) => (today > firstDay ? today : firstDay);

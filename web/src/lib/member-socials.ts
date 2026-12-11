@@ -20,9 +20,9 @@ export interface MemberClubSocials {
 }
 
 /**
- * Each Club's Socials, with each running one's next week read whole (#15): `GET /clubs/{clubId}/socials` carries no
- * replies, so the week's own read gives the list, its places and the caller's Players' replies (#330's notes). A Club
- * has a few Socials, read side by side. Null if any read fails.
+ * Each Club's Socials, with each running one's next week read whole: `GET /clubs/{clubId}/socials` carries no
+ * replies, so the week's own read gives the list, its places and the caller's Players' replies. A Club has a few
+ * Socials, read side by side. Null if any read fails.
  */
 export async function readMemberSocials(api: Api, clubs: { id: string; name: string }[]): Promise<MemberClubSocials[] | null> {
   const read = await Promise.all(
@@ -47,7 +47,7 @@ export async function readMemberSocials(api: Api, clubs: { id: string; name: str
 }
 
 /**
- * The Player's next week they've said In or Maybe to (#15), for Home: the soonest of their Clubs' Socials' next weeks,
+ * The Player's next week they've said In or Maybe to, for Home: the soonest of their Clubs' Socials' next weeks,
  * open or under way. A later week opened early isn't read, so one answered there shows once it's the next.
  */
 export function nextAnswered(clubs: MemberClubSocials[], playerId: string): { social: ClubSocial; week: SocialWeek } | null {

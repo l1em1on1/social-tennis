@@ -1,6 +1,6 @@
 import { notices } from "@/lib/writes/core";
 
-/** What became of a Player's usual week (#276), above the form (#288, ADR-0042). */
+/** What became of a Player's usual week, above the form. */
 export const weekNotices = notices("week", {
   refused: {
     invalid: {

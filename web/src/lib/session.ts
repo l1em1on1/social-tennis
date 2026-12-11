@@ -3,7 +3,7 @@
  * its own dependency-free module because proxy.ts must not import server-only
  * modules (Next proxy runs outside the RSC runtime).
  *
- * Over https it carries the `__Host-` prefix (#53): the browser then accepts
+ * Over https it carries the `__Host-` prefix: the browser then accepts
  * it only if it is Secure, has Path=/ and no Domain, so no other subdomain can
  * plant a session cookie for this app. Over plain http (the compose network)
  * a Secure cookie is never sent back, so the prefix can't be used there.
@@ -45,7 +45,7 @@ export const secureCookies = () => publicUrl("").startsWith("https://");
  * be cleared with: a browser accepts a `__Host-` cookie, its expiry included,
  * only with Secure and Path=/. `cookies().delete(name)` alone sends neither
  * Secure nor HttpOnly, so logging out over https would leave the cookie in
- * place (PR #129 review).
+ * place.
  */
 export const cookieOptions = () => ({
   httpOnly: true,
