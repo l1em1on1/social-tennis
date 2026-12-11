@@ -157,14 +157,18 @@ public sealed class ManagerAccess(TennisDbContext db)
     public async Task<bool> RunsClubAsync(ClaimsPrincipal user, Guid clubId, CancellationToken cancellationToken) =>
         await ClubManagerAsync(user, clubId, cancellationToken) == ManagerAnswer.Allowed;
 
-    /// <summary>Of any Club the Player is in, or has asked to join: its managers see them either way.</summary>
+    /// <summary>
+    /// Of a Club the Player is a member of. The managers of one they've only asked to join see them, so are refused
+    /// rather than told nothing is there.
+    /// </summary>
     public Task<ManagerAnswer> PlayerManagerAsync(ClaimsPrincipal user, Guid playerId, CancellationToken cancellationToken)
     {
-        var clubs = db.ClubMemberships.Where(m => m.PlayerId == playerId).Select(m => m.ClubId);
+        var memberships = db.ClubMemberships.Where(m => m.PlayerId == playerId);
+        var memberOf = memberships.Where(m => m.Status == ClubMembershipStatus.Active).Select(m => m.ClubId);
         return AnswerAsync(
             user,
-            clubs,
-            userId => RunsClubAsync(userId, clubs, cancellationToken),
+            memberships.Select(m => m.ClubId),
+            userId => RunsClubAsync(userId, memberOf, cancellationToken),
             userId => db.Players.Where(p => p.Id == playerId && p.UserId == userId).Select(p => p.Id),
             cancellationToken);
     }

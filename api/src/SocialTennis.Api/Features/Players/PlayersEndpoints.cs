@@ -38,8 +38,8 @@ public static class PlayersEndpoints
             .WithName(nameof(SetDefaultTimes));
 
         // The route here that isn't the holder's: Rating is a Club manager's to
-        // give, for a Player in a Club they run (#15). Level is each Club's own,
-        // on its members (ClubsEndpoints, #340).
+        // give, for a member of a Club they run. Level is each Club's own
+        // (ClubsEndpoints).
         group.MapPut("/{playerId:guid}/rating", SetPlayerRating.HandleAsync)
             .RequireAuthorization(Policies.PlayerManager)
             .ValidatesBody<SetPlayerRatingRequest, SetPlayerRatingRequest.Validator>()
