@@ -1,3 +1,7 @@
+---
+status: accepted
+---
+
 # The PoC is hosted on Azure Container Apps and Neon, scaled to zero
 
 The app is a proof of concept, and it should cost as close to nothing as possible to run until the club depends on it. So it runs on **Azure Container Apps** (Consumption plan, UK South) with **Neon** for Postgres, both scaled to zero when idle, images in **GitHub Container Registry**, all created by Terraform in `infra/`. Inside the free grants this is about £0 a month. The original go-live plan (issue #26: AWS EC2 + RDS) would cost roughly $35–45 a month once sign-up credits ran out.

@@ -1,3 +1,7 @@
+---
+status: accepted
+---
+
 # Player Rating: manually entered, defaults to 1; derivation from results deferred
 
 A Player's Rating is set and edited by hand by a Manager, and every new Player starts at Rating 1 — there is no unrated state. Nothing computes or updates Rating automatically in v1. The schema keeps Rating a first-class writable field so a calculation can later become another writer of it without restructuring.

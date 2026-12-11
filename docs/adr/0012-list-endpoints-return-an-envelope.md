@@ -1,3 +1,7 @@
+---
+status: accepted
+---
+
 # List endpoints return an envelope, not a bare array
 
 A list endpoint returns an object with a domain-named collection and a `page` block — `{ "clubs": [...], "page": { "total": 1 } }` — never the array itself. A bare array has nowhere to put list-level facts, so adding the first one is a breaking change for every client. Paging is coming, and eight-plus list endpoints are queued behind `GET /clubs` (#4, #5, #7, #12, #15, #17, #18 …); the shape that lands first is the shape they all copy.

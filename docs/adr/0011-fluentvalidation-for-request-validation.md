@@ -1,3 +1,7 @@
+---
+status: accepted
+---
+
 # Request validation uses FluentValidation, declared inside the request contract
 
 Shape validation is expressed with **FluentValidation**. Each request contract nests its own `public sealed class Validator : AbstractValidator<TRequest>`, and the routing table names both types: `.ValidatesBody<MagicLinkRequest, MagicLinkRequest.Validator>()`. This supersedes the hand-rolled `IValidatable` interface introduced in ADR-0010; the endpoint filter and the `ValidatesBody` extension survive unchanged in purpose.

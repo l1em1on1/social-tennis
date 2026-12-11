@@ -1,3 +1,7 @@
+---
+status: accepted
+---
+
 # The app is served at its own domain, with a certificate Azure manages
 
 The app answers at `https://hitsandgiggles.co.uk` instead of only the `*.azurecontainerapps.io` hostname ADR-0019 started with. The hostname is added to the `web` Container App as a custom domain, and the certificate is an **Azure-managed certificate**: free, issued and renewed by Azure. DNS stays at Cloudflare as **DNS-only** records (not proxied), created by Terraform in `infra/modules/domain`.

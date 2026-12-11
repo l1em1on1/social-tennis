@@ -1,3 +1,7 @@
+---
+status: accepted
+---
+
 # v1 auth: email/SMS magic link; OAuth/OIDC as a pluggable future goal
 
 v1 login is passwordless email/SMS magic link. The account model should support adding external OAuth/OIDC providers later (e.g. Google) via ASP.NET Core's `AddOAuth`/`AddOpenIdConnect`, without restructuring identity.

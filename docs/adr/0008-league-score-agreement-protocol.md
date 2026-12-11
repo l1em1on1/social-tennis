@@ -1,3 +1,7 @@
+---
+status: accepted
+---
+
 # League Scores settle by player vote; Manager only on deadlock; Socials exempt
 
 A submitted League Game Score opens a voting window for every Player who played the Game (both sides; a Substitute votes in place of the Player they replaced, and the voter set is fixed at submission because substitution closes then). Players approve, or dispute with an optional Comment and optionally a proposed corrected Score. **Silence is an abstention, not a vote**: with no votes cast the submitted Score stands; otherwise the proposal with the majority of cast votes wins — so a lone uncontested counter-proposal wins. A tie is a Deadlock, broken by a Player changing their vote or escalated to the Manager. The window closes a configurable number of days after submission or at Stage close, whichever is sooner, so results settle continuously.
