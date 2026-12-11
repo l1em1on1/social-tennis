@@ -15,7 +15,7 @@ import { playerNotices } from "./notices";
 
 export const metadata: Metadata = { title: "Profiles" };
 
-/** The signed-in User's notification switch (#22); null if the API didn't answer, which the page reports. */
+/** The signed-in User's notification switch; null if the API didn't answer, which the page reports. */
 async function notificationsOn(): Promise<boolean | null> {
   const api = await apiWithSession();
   const { data } = await api.GET("/notifications/preference");
@@ -29,7 +29,6 @@ export default async function ProfilesPage({ searchParams }: PageProps<"/profile
   if (notifications === null) {
     throw new Error("GET /notifications/preference failed");
   }
-  // Why a Player didn't save, if one didn't (#288).
   const notice = playerNotices.read(query);
 
   return (
@@ -78,7 +77,7 @@ export default async function ProfilesPage({ searchParams }: PageProps<"/profile
                     <ul aria-label={`${player.name}'s clubs`} className="flex flex-col gap-2">
                       {player.clubs.map((club) => (
                         <li key={club.id} className="flex min-h-11 items-center justify-between gap-3">
-                          {/* Each club gives its own level (#340), so it's said beside the club. */}
+                          {/* Each club gives its own level, so it's said beside the club. */}
                           <span className="min-w-0 text-sm break-words text-fg-muted">
                             {[
                               club.approved ? `Member of ${club.name}` : `Waiting to join ${club.name}`,

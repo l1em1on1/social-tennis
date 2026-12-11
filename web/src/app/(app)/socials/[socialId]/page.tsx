@@ -10,11 +10,10 @@ import { WEEKS_TO_COME, comingUp, describeWhen } from "@/lib/social";
 export const metadata: Metadata = { title: "Social" };
 
 /**
- * One Social as its members see it (#15): how it runs and who it's for, and the weeks coming up (#342): the next one
- * played (the open one, or tonight's on the night) and the one played after it, with the weeks off before and between
- * them and any opened early after (`comingUp`), each opening the week's page with its list. Its past weeks are a tap
- * away, on a page of their own. Anyone who sees the Social sees this; whoever runs it also has the way to its managers'
- * page.
+ * One Social as its members see it: how it runs and who it's for, and the weeks coming up: the next one played (the
+ * open one, or tonight's on the night) and the one played after it, with the weeks off before and between them and any
+ * opened early after (`comingUp`), each opening the week's page with its list. Its past weeks are a tap away, on a page
+ * of their own. Anyone who sees the Social sees this; whoever runs it also has the way to its managers' page.
  */
 export default async function MemberSocialPage({ params }: PageProps<"/socials/[socialId]">) {
   const [api, { socialId }] = await Promise.all([apiWithSession(), params]);
@@ -50,7 +49,6 @@ export default async function MemberSocialPage({ params }: PageProps<"/socials/[
         </p>
       </div>
 
-      {/* From md, the cards sit two by two (#225). */}
       <div className="flex flex-col gap-4 md:grid md:grid-cols-2 md:items-start">
         <SocialSettingsCard social={social} forMembers />
         {!ended && (

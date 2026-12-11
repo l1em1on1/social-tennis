@@ -5,9 +5,9 @@ type Game = components["schemas"]["GetGameResponse"];
 type Operations = components["schemas"]["GameOperations"];
 
 /**
- * What may be done with a Game now by whoever is looking at it: the API's own answer to each write (#289), so a screen
+ * What may be done with a Game now by whoever is looking at it: the API's own answer to each write, so a screen
  * doesn't work the rule out again. The API answers for any Player the User holds; a Player's writes are offered to the
- * Acting Player alone, and only if they play in it (#11: a sub does, whoever they play for doesn't).
+ * Acting Player alone, and only if they play in it (a sub does, whoever they play for doesn't).
  */
 export function operationsFor(game: Pick<Game, "operations" | "yourPlayerIds">, actingPlayerId: string | undefined): Operations {
   const playing = actingPlayerId !== undefined && game.yourPlayerIds.includes(actingPlayerId);

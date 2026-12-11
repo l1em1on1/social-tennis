@@ -15,20 +15,20 @@ export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = { title: "Log in" };
 
-/** The rest of a /login address: a join link's code (#222) stays with every answer. */
+/** The rest of a /login address: a join link's code stays with every answer. */
 const withJoin = (query: string, join: string | undefined) => `/login?${query}${join ? `&join=${join}` : ""}`;
 
 async function requestMagicLink(formData: FormData) {
   "use server";
   const email = formData.get("email");
-  // From a Club join link (#222): the emailed link brings them back to it.
+  // From a Club join link: the emailed link brings them back to it.
   const code = formData.get("join");
   const join = isJoinCode(code) ? code : undefined;
   if (typeof email !== "string" || email.length === 0) {
     redirect(withJoin("error=invalid-email", join));
   }
 
-  // The API limits requests per client (#108); it can't see the browser itself.
+  // The API limits requests per client; it can't see the browser itself.
   const address = clientAddress((await headers()).get("x-forwarded-for"));
   const { response } = await api.POST("/auth/magic-link", {
     body: { email, join },
@@ -70,7 +70,7 @@ const errors: Record<string, { title: string; description: string }> = {
 
 /**
  * `sent` arrives in the URL, so anyone can link to /login?sent=<any text>. It
- * is shown back only if it looks like an email address (#53): otherwise the
+ * is shown back only if it looks like an email address: otherwise the
  * page would display a stranger's chosen words on this site's address.
  */
 const looksLikeEmail = (value: unknown): value is string =>

@@ -19,7 +19,7 @@
  * both `surface` and `bg` (WCAG 1.4.11, non-text contrast) — axe doesn't
  * check borders, so that one is on us.
  *
- * The look is Hard court (#254, ADR-0014 as amended): a blue court, white
+ * The look is Hard court (ADR-0014): a blue court, white
  * lines, and ball yellow for the main action. The header and every card's
  * title sit on the court's blue (`court`), ruled with a white line; titles are
  * in Big Shoulders Display, everything else in Figtree. Each token's lowest
@@ -152,7 +152,7 @@
 
   --font-sans: var(--font-figtree), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-geist-mono);
-  /* Here rather than on :root, where the font's variable would resolve: Storybook sets it lower down (#230 review). */
+  /* Here rather than on :root, where the font's variable would resolve: Storybook sets it lower down. */
   --font-display: var(--font-big-shoulders), "Arial Narrow", ui-sans-serif, sans-serif;
 
   --shadow-card: var(--st-shadow-card);
@@ -164,7 +164,7 @@
     @apply bg-bg font-sans wrap-break-word text-fg;
   }
 
-  /* Page titles in the display face (#254); everything else in Figtree. Names keep their own capitals. */
+  /* Page titles in the display face; everything else in Figtree. Names keep their own capitals. */
   h1 {
     @apply font-display;
   }
@@ -176,7 +176,7 @@
 }
 
 /*
- * On the court (#254): the header's parts that sit on its blue take the
+ * On the court: the header's parts that sit on its blue take the
  * court's colours through the same tokens, so the shared components (the
  * "Playing as" switcher, the tabs from md) need nothing of their own. Only
  * what's on the court: a sheet the switcher opens keeps the page's colours.

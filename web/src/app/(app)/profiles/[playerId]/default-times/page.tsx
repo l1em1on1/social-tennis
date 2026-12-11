@@ -12,10 +12,10 @@ import { weekNotices } from "./notices";
 export const metadata: Metadata = { title: "Your usual week" };
 
 /**
- * A Player's default times (#276; owner, 2026-11-29), on their profile: the
- * time a day they pick takes in every League, unless they give it its own.
- * Only for a Player this login holds; a parent sets each child's. `league`,
- * a League id, is where "Back" goes when the Player came from its days.
+ * A Player's default times, on their profile: the time a day they pick takes
+ * in every League, unless they give it its own. Only for a Player this login
+ * holds; a parent sets each child's. `league`, a League id, is where "Back"
+ * goes when the Player came from its days.
  */
 export default async function DefaultTimesPage({ params, searchParams }: PageProps<"/profiles/[playerId]/default-times">) {
   const [viewer, api, { playerId }, query] = await Promise.all([getViewer(), apiWithSession(), params, searchParams]);

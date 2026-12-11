@@ -16,11 +16,11 @@ import { ReplyNotice } from "./notices";
 export const metadata: Metadata = { title: "A week of a social" };
 
 /**
- * One week of a Social as its members see it (#15): when it is, the courts and the note, and where it stands; each of
- * the member's Players' replies, In, Maybe or Out, while it's open, until it starts; its draw once it's made (#16),
- * with their Players' nights as cards and the board of everyone's court each round (#343, design 2); and its list by
- * name, playing, waiting in order and the Maybes, guests included. Once there's a draw, it says who plays. Whoever runs
- * it also has the way to its managers' page.
+ * One week of a Social as its members see it: when it is, the courts and the note, and where it stands; each of the
+ * member's Players' replies, In, Maybe or Out, while it's open, until it starts; its draw once it's made, with their
+ * Players' nights as cards and the board of everyone's court each round; and its list by name, playing, waiting in
+ * order and the Maybes, guests included. Once there's a draw, it says who plays. Whoever runs it also has the way to
+ * its managers' page.
  */
 export default async function MemberWeekPage({ params, searchParams }: PageProps<"/socials/[socialId]/weeks/[date]">) {
   const [api, { socialId, date }, query] = await Promise.all([apiWithSession(), params, searchParams]);
@@ -55,8 +55,8 @@ export default async function MemberWeekPage({ params, searchParams }: PageProps
       <ReplyNotice query={query} players={week.yourPlayers} />
       <SocialScoreNotice query={query} draw={draw} />
 
-      {/* From md, the replies and the draw beside the week and the list (#225). The draw comes straight after the
-          replies, so a phone answers "where am I next?" before the week's settings (#343). */}
+      {/* From md, the replies and the draw beside the week and the list. The draw comes straight after the
+          replies, so a phone answers "where am I next?" before the week's settings. */}
       <div className="flex flex-col gap-4 md:grid md:grid-cols-2 md:items-start">
         <div className="flex flex-col gap-4">
           {week.yourPlayers.length > 0 && (

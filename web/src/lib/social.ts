@@ -9,9 +9,9 @@ export type SocialSingles = Schemas["SocialSingles"];
 export type SocialGender = NonNullable<Schemas["PlayerGender"]>;
 export type SocialWeekStatus = Schemas["SocialSessionStatus"];
 export type CourtSurface = Schemas["CourtSurface"];
-/** A court a Social or a week picks (#352), the top court first: closed, for a Social, while it's disabled, and for a week, if it plays without it. */
+/** A court a Social or a week picks, the top court first: closed, for a Social, while it's disabled, and for a week, if it plays without it. */
 export type SocialCourt = Schemas["SocialCourt"];
-/** One of a Club's courts (#352), as its managers list them. */
+/** One of a Club's courts, as its managers list them. */
 export type ClubCourt = Schemas["ClubCourt"];
 
 /** The API's limits (Social.NameMaxLength, MaxCourts, MinRoundMinutes, MaxRoundMinutes, SocialSession.NoteMaxLength). */
@@ -26,20 +26,19 @@ export const SOCIAL_LIMITS = {
   rating: { min: 1, max: 10_000 },
 } as const;
 
-/** A court's number at its Club (#352): Court.MinNumber to Court.MaxNumber. */
+/** A court's number at its Club: Court.MinNumber to Court.MaxNumber. */
 export const COURT_NUMBERS = { min: 1, max: 99 } as const;
 
-/** What a court's surface can be (#352): a fixed list. */
 export const COURT_SURFACES: CourtSurface[] = ["Astro", "Acrylic"];
 
-/** "Court 6": a court by its number at the Club, as members say it (#352). */
+/** "Court 6": a court by its number at the Club, as members say it. */
 export const courtName = (number: number | string) => `Court ${Number(number)}`;
 
-/** "Court 6 · Astro · Lights": a court, with its surface and its lights if it has them (#352). */
+/** "Court 6 · Astro · Lights": a court, with its surface and its lights if it has them. */
 export const describeCourt = (court: { number: number | string; surface: CourtSurface; lights: boolean }) =>
   [courtName(court.number), court.surface, ...(court.lights ? ["Lights"] : [])].join(" · ");
 
-/** The courts a week plays on (#352): those it picks that aren't closed, the top court first. */
+/** The courts a week plays on: those it picks that aren't closed, the top court first. */
 export const playingCourts = <Court extends { closed: boolean }>(courts: readonly Court[]) => courts.filter((court) => !court.closed);
 
 /** "Courts 6, 2 and 5", or "Court 6": the courts a week plays on, or a Social's usual ones, the top court first. */
@@ -49,14 +48,14 @@ export function describeCourts(courts: readonly SocialCourt[]): string {
   return numbers.length === 1 ? courtName(numbers[0]) : `Courts ${andList(numbers)}`;
 }
 
-/** "Court 6 is closed", or "Courts 6 and 2 are closed": a week's picks it plays without (#352), or null for none. */
+/** "Court 6 is closed", or "Courts 6 and 2 are closed": a week's picks it plays without, or null for none. */
 export function describeClosed(courts: readonly SocialCourt[]): string | null {
   const numbers = courts.filter((court) => court.closed).map((court) => String(Number(court.number)));
   if (numbers.length === 0) return null;
   return numbers.length === 1 ? `${courtName(numbers[0])} is closed` : `Courts ${andList(numbers)} are closed`;
 }
 
-/** How the games are drawn (#16), with what each means, in the club-mate voice. */
+/** How the games are drawn, with what each means, in the club-mate voice. */
 export const SOCIAL_FORMATS: { value: SocialFormat; label: string; rule: string }[] = [
   { value: "FullRedraw", label: "Full redraw", rule: "Every round is mixed afresh, with even sides." },
   {
@@ -103,7 +102,7 @@ export function describeFormat(format: SocialFormat, riverStart: RiverStart | nu
 export const describeSingles = (singles: SocialSingles) =>
   ({ None: "No singles", Allowed: "Singles allowed", Only: "Singles only" })[singles];
 
-/** Who a Social is for (#15): "Levels 3–5 · Women", "Level 2 · Men", or "Anyone". */
+/** Who a Social is for: "Levels 3–5 · Women", "Level 2 · Men", or "Anyone". */
 export function describeWhoFor(social: {
   minLevel: number | string | null;
   maxLevel: number | string | null;
@@ -122,7 +121,7 @@ export const describeWhen = (weekday: Weekday, startTime: string, endTime: strin
 /** Minutes into the day of a time as the API or a time box gives it ("19:00:00", "19:00"); null if it isn't one. */
 const minutesOf = (time: string) => (/^\d{2}:\d{2}/.test(time) ? Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5)) : null);
 
-/** How many rounds a week makes (#16): its length over the round's, or 0 when either isn't known yet. */
+/** How many rounds a week makes: its length over the round's, or 0 when either isn't known yet. */
 export function roundsIn(startTime: string, endTime: string, roundMinutes: number): number {
   const from = minutesOf(startTime);
   const to = minutesOf(endTime);
@@ -135,7 +134,7 @@ export const courtCount = (courts: number | string) => `${Number(courts)} ${Numb
 const NO_COURT = "No court now";
 
 /**
- * A game's court, or a round's, as members read it (#352): "Court 6", by its number at the Club. The draw's court 1,
+ * A game's court, or a round's, as members read it: "Court 6", by its number at the Club. The draw's court 1,
  * the top court, is the week's first pick, and a singles court comes after the doubles.
  */
 export const courtLabel = (game: { courtNumber?: number | string | null }) =>
@@ -154,7 +153,7 @@ export const formatWeekDate = (date: string) => sayDay(date, "long");
 /** "Thu 26 Nov 2026": a week in a list of weeks. */
 export const formatWeekShort = (date: string) => sayDay(date, "short");
 
-/** A week's status, as the manager reads it (#15): what it means for replies and the list. */
+/** A week's status, as its members and managers read it: what it means for replies and the list. */
 export const WEEK_STATUS: Record<SocialWeekStatus, { label: string; tone: "neutral" | "success" | "warning" | "info" }> = {
   Upcoming: { label: "Not open yet", tone: "neutral" },
   Open: { label: "Open", tone: "success" },
@@ -167,7 +166,7 @@ export const WEEK_STATUS: Record<SocialWeekStatus, { label: string; tone: "neutr
 export const WEEKS_A_PAGE = 10;
 
 /**
- * The most weeks to come a Social has (#342), so they fit one page: four weeks past today, as the API runs them
+ * The most weeks to come a Social has, so they fit one page: four weeks past today, as the API runs them
  * (`Social.WeeksAhead`), and today's too on its own weekday.
  */
 export const WEEKS_TO_COME = 5;
@@ -186,7 +185,7 @@ export function pastWeeksPager(basePath: string, offset: number, total: number):
 }
 
 /**
- * The weeks to come a member sees on a Social's page (#342): the next one played (the open one, or tonight's on the
+ * The weeks to come a member sees on a Social's page: the next one played (the open one, or tonight's on the
  * night) and the one played after it, with the weeks off before and between them, and any later week already open,
  * which its managers opened early. The rest only say "Not open yet". Without a second week played in range, all of
  * them, to say the rest are off.
@@ -201,12 +200,12 @@ export function comingUp<Week extends { status: SocialWeekStatus }>(weeks: Week[
 export const isWeekDate = (value: unknown): value is string => typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value);
 
 /**
- * The places on a week (#15, #16 "Numbers"), as the API cuts them (`Domain/SocialPlaces.cs`), for the list its manager
- * is sorting: how many from the top play, on how many courts of each kind. The rest wait.
+ * The places on a week, as the API cuts them (`Domain/SocialPlaces.cs`), for the list its manager is sorting: how many
+ * from the top play, on how many courts of each kind. The rest wait.
  * - Singles only: two a court, as many courts as the list fills.
  * - Otherwise doubles courts first, four a court, as many as the list fills; with singles allowed, exactly two left
  *   over with a court free take it for singles, if at least two of the Ins ticked "Happy to play singles", anywhere on
- *   the list (the owner, 2026-12-03, #120). The draw puts those who ticked on it in turns.
+ *   the list. The draw puts those who ticked on it in turns.
  */
 export function placesOf(
   singles: SocialSingles,
@@ -234,10 +233,10 @@ export function describeCourtsFilled({ doublesCourts, singlesCourts }: { doubles
   return [doubles, singles].filter(Boolean).join(" and ") || "no courts yet";
 }
 
-/** Why nothing about a Social changes any more (#15), wherever a change to it is refused (`social-ended`). */
+/** Why nothing about a Social changes any more, wherever a change to it is refused (`social-ended`). */
 export const SOCIAL_ENDED = "This social has ended, so nothing about it changes now.";
 
-/** A change to a Social or one of its weeks refused with no words of its own (#15): the page was out of date. */
+/** A change to a Social or one of its weeks refused with no words of its own: the page was out of date. */
 export const THINGS_MOVED = "Things moved while you were looking. Have a look and try again.";
 
 export type SocialAnswer = NonNullable<Schemas["SocialAnswer"]>;
@@ -251,45 +250,43 @@ export type PlayerRound = Schemas["SocialPlayerRound"];
 export type GameScore = Schemas["SocialGameScore"];
 
 /**
- * The names holding a place in a week's draw now (#16): its places' holders, who play the rounds still to score. A
- * round with a score keeps who played it (PR 7), so someone who left after it is in that round but holds no place.
+ * The names holding a place in a week's draw now: its places' holders, who play the rounds still to score. A round
+ * with a score keeps who played it, so someone who left after it is in that round but holds no place.
  */
 function drawHolders(draw: SocialDraw): Set<string> {
   return new Set(draw.places.flatMap((place) => (place.entryId ? [place.entryId] : [])));
 }
 
-/** A draw's places, and how many are empty now (#16). */
 export function drawPlaces(draw: SocialDraw): { places: number; empty: number } {
   return { places: draw.places.length, empty: draw.places.filter((place) => place.empty).length };
 }
 
-/** "6–4": a game's score, side 1's games first (#16, PR 7). */
+/** "6–4": a game's score, side 1's games first. */
 export const scoreText = (score: Pick<GameScore, "side1" | "side2">) => `${Number(score.side1)}–${Number(score.side2)}`;
 
 /** A side by its names, as a score says it: "Jo Bennett & Nia Brooks", "an empty place". */
 export const sideNames = (side: readonly DrawPlace[]) => side.map(nameInDraw).join(" & ");
 
 /**
- * A game's score from one side (#16, PR 7), their games first: "Won 6–4", "Lost 3–6", "Drew 5–5". `side` is theirs, 1
- * or 2.
+ * A game's score from one side, their games first: "Won 6–4", "Lost 3–6", "Drew 5–5". `side` is theirs, 1 or 2.
  */
 export function resultFor(score: Pick<GameScore, "side1" | "side2">, side: number | string): string {
   const [own, theirs] = Number(side) === 1 ? [Number(score.side1), Number(score.side2)] : [Number(score.side2), Number(score.side1)];
   return `${own > theirs ? "Won" : own < theirs ? "Lost" : "Drew"} ${own}–${theirs}`;
 }
 
-/** Whether a game is on a court of the river (#16, PR 7), not the singles court beside it: there it can't end level. */
+/** Whether a game is on a court of the river, not the singles court beside it: there it can't end level. */
 export const inTheRiver = (draw: Pick<SocialDraw, "format" | "doublesCourts" | "singlesCourts">, court: number | string) =>
   draw.format === "UpAndDownTheRiver" &&
   Number(court) <= (Number(draw.doublesCourts) > 0 ? Number(draw.doublesCourts) : Number(draw.singlesCourts));
 
-/** What the river's scores do, said above its draw where the week keeps scores (PR 7). */
+/** What the river's scores do, said above its draw where the week keeps scores. */
 export const RIVER_SCORES = "Put each score in as the game ends: the next round comes once every court's in.";
 
 /**
- * Who's waiting for a place in a week's draw (#16): the Ins holding none, in list order. Once there's a draw it says
- * who plays, not the list's cut by the courts: after someone leaves with nobody waiting the draw keeps its places, so
- * a name the list cuts can still hold one (#333's notes).
+ * Who's waiting for a place in a week's draw: the Ins holding none, in list order. Once there's a draw it says who
+ * plays, not the list's cut by the courts: after someone leaves with nobody waiting the draw keeps its places, so a
+ * name the list cuts can still hold one.
  */
 export function waitingForDraw(list: SessionList, draw: SocialDraw): ListEntry[] {
   const held = drawHolders(draw);
@@ -306,7 +303,7 @@ const andList = (names: string[]) => new Intl.ListFormat("en-GB", { type: "conju
 type DrawnWeek = { format: SocialFormat; riverStart: RiverStart | null; startTime: string; endTime: string; roundMinutes: number | string };
 
 /**
- * Why a draw is out of date (#16), in sentences: what a draw made now would do differently, as the API compares them
+ * Why a draw is out of date, in sentences: what a draw made now would do differently, as the API compares them
  * (`SocialDraw.OutOfDate`): its format, its rounds, or the courts the list's places fill now.
  */
 export function whyOutOfDate(week: DrawnWeek, list: SessionList, draw: SocialDraw): string[] {
@@ -328,7 +325,7 @@ export function whyOutOfDate(week: DrawnWeek, list: SessionList, draw: SocialDra
   return reasons.length > 0 ? reasons : ["This week's changed since the draw was made."];
 }
 
-/** Who a draw made again would change (#16), from its `nowIn` and `nowOut`: "Made again, Dee would get a place, and Ella would wait." */
+/** Who a draw made again would change, from its `nowIn` and `nowOut`: "Made again, Dee would get a place, and Ella would wait." */
 export function whoMovesIfRedrawn(draw: Pick<SocialDraw, "nowIn" | "nowOut">): string | null {
   const gain = draw.nowIn.length > 0 ? `${andList(draw.nowIn.map((entry) => entry.name))} would get a place` : null;
   const wait = draw.nowOut.length > 0 ? `${andList(draw.nowOut.map((entry) => entry.name))} would wait` : null;
@@ -347,7 +344,7 @@ function ordinal(n: number): string {
 }
 
 /**
- * Where one of a member's Players stands on a week (#15):
+ * Where one of a member's Players stands on a week:
  * - `playing`: given a place;
  * - `waiting`: In with every place taken, so in line for one, counted from the first one waiting;
  * - `filling`: In with a court still free but too few in to fill it (fewer than four on a week of doubles), so nobody
@@ -358,7 +355,7 @@ export type SocialPlace =
   { kind: "playing" } | { kind: "waiting"; line: number } | { kind: "filling" } | { kind: "maybe" } | { kind: "out" } | { kind: "none" };
 
 /**
- * A Player's place, from the API's answers. Once there's a draw (#16), the draw says it: a Player with rounds in it is
+ * A Player's place, from the API's answers. Once there's a draw, the draw says it: a Player with rounds in it is
  * playing, and anyone else In waits, counted among those with no place in it, since after someone leaves with nobody
  * waiting the draw keeps a name the list's cut would leave waiting. Before it, the list's cut by the courts says it.
  */
@@ -384,9 +381,9 @@ export function placeOf(
 export type PlaceTone = "neutral" | "accent" | "success" | "warning" | "info";
 
 /**
- * A place in a word or two, for a badge (#15): "You're playing", "Waiting: 3rd", "Maybe". Said as the week stands: once
- * it's been played, who played and who didn't get a place; on a week that's off, nobody plays or waits, though the list
- * is kept for its coming back (#332 review); and no reply is no longer "yet" once replies have closed.
+ * A place in a word or two, for a badge: "You're playing", "Waiting: 3rd", "Maybe". Said as the week stands: once it's
+ * been played, who played and who didn't get a place; on a week that's off, nobody plays or waits, though the list is
+ * kept for its coming back; and no reply is no longer "yet" once replies have closed.
  */
 export function describePlace(place: SocialPlace, status: SocialWeekStatus): { label: string; tone: PlaceTone } {
   const played = status === "Ended";
@@ -410,7 +407,7 @@ export function describePlace(place: SocialPlace, status: SocialWeekStatus): { l
 }
 
 /**
- * Why someone In isn't playing though a court is free (#15): too few in to fill it. "Yet" while the week can still
+ * Why someone In isn't playing though a court is free: too few in to fill it. "Yet" while the week can still
  * change: not once it's under way or played (`over`).
  */
 export const notEnoughIn = (singles: SocialSingles, over = false) =>
@@ -430,13 +427,13 @@ function forWhom(social: Limits): string {
   return gender && levels ? `${gender} at ${levels}` : (gender ?? levels ?? "anyone");
 }
 
-/** The limit that keeps a Player from replying In or Maybe (#15), in a word or two, for a badge. */
+/** The limit that keeps a Player from replying In or Maybe, in a word or two, for a badge. */
 export function keptOutLabel(limit: SocialLimit, gender: SocialGender | null): string {
   if (limit === "Gender") return gender === "Male" ? "For men" : "For women";
   return limit === "NoLevel" ? "Needs a level" : "Not your level";
 }
 
-/** Why a Player can't reply In or Maybe (#15): who the Social is for, and for one with no level, who gives it. */
+/** Why a Player can't reply In or Maybe: who the Social is for, and for one with no level, who gives it. */
 export function describeKeptOut(limit: SocialLimit, social: Limits): string {
   const who = forWhom(social);
   return limit === "NoLevel"
@@ -444,7 +441,7 @@ export function describeKeptOut(limit: SocialLimit, social: Limits): string {
     : `This one's for ${who}.`;
 }
 
-/** Why a week takes no replies now (#15), by its status, as a member reads it. */
+/** Why a week takes no replies now, by its status, as a member reads it. */
 export const REPLIES_CLOSED: Record<Exclude<SocialWeekStatus, "Open">, string> = {
   Upcoming: "It opens for replies when the week before it ends.",
   Started: "It's under way, so replies are closed.",

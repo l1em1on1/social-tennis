@@ -25,7 +25,7 @@ export const metadata: Metadata = { title: "Admin" };
 const SEARCH_REFUSED = { title: "That search didn't work", description: "Search with letters, numbers, spaces and punctuation." };
 
 /**
- * One line per Club: make the User its manager, or take that back (#110). An
+ * One line per Club: make the User its manager, or take that back. An
  * Admin manages every Club anyway, so for them only the roles they hold are listed.
  */
 function ClubManagerForms({
@@ -40,7 +40,7 @@ function ClubManagerForms({
   if (clubs.length === 0) {
     return <p className="text-sm text-fg-muted">Create a club first, then you can make someone its manager.</p>;
   }
-  // A League manager (#220) isn't a manager of the Club.
+  // A League manager isn't a manager of the Club.
   const manages = (club: { id: string }) => user.clubs.some((held) => held.clubId === club.id && held.role === "Manager");
   const listed = clubs.filter((club) => !user.admin || manages(club));
   if (listed.length === 0) return null;
@@ -79,15 +79,15 @@ function ClubManagerForms({
   );
 }
 
-/** Users per page (#134). The API allows up to 100. */
+/** The API allows up to 100. */
 const USERS_PER_PAGE = 50;
 
 /**
- * Clubs and roles (#18): an Admin creates and renames Clubs, and makes Users
- * managers of Clubs (#110) or Admins. Admins only — refused here as well as
+ * Clubs and roles: an Admin creates and renames Clubs, makes Users managers of
+ * Clubs or Admins, and removes Users. Admins only — refused here as well as
  * hidden from the nav, and the API refuses each call by role. Users come a page
- * at a time, newest first, searchable by email or Player name (#134), and by
- * Club once there are two (#245).
+ * at a time, newest first, searchable by email or Player name, and by Club once
+ * there are two.
  */
 export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
   const [viewer, api, query] = await Promise.all([getViewer(), apiWithSession(), searchParams]);
@@ -131,7 +131,6 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
     <>
       <h1 className="text-4xl leading-none font-black">Admin</h1>
 
-      {/* Why the search, or a write the page was sent back with (#288), didn't go through. */}
       {searchRefused ? <ErrorState {...SEARCH_REFUSED} /> : <AdminRefusal query={query} />}
 
       <Card title="Clubs">
@@ -181,7 +180,7 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
             defaultValue={search}
             maxLength={320}
           >
-            {/* One Club is everyone's (#245). */}
+            {/* One Club is everyone's. */}
             {clubList.clubs.length > 1 && (
               <Field id="user-club" label="Club" hint="Its players, those asking to join, and whoever manages it.">
                 {(control) => (
@@ -221,11 +220,10 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
           {users.map((user) => {
             const you = user.id === viewer.userId;
             const who = user.players.length > 0 ? user.players.map((player) => player.name).join(", ") : user.email;
-            // Nobody removes themselves, an Admin by configuration, or the last Admin (#116).
             const removable = !you && !user.adminBySetting && !user.lastAdmin;
             return (
-              // One line per User (#116): who, their roles, and two icons for what can change. From md,
-              // the email and the Players sit side by side, like a table's columns (#225).
+              // One line per User: who, their roles, and two icons for what can change. From md,
+              // the email and the Players sit side by side, like a table's columns.
               <li key={user.id} className="flex items-center gap-2 py-1.5">
                 <div className="min-w-0 flex-1 md:grid md:grid-cols-2 md:items-center md:gap-4">
                   <p className="truncate font-medium">

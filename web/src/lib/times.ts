@@ -2,11 +2,11 @@ import type { components } from "@/lib/api/schema";
 
 export type Weekday = components["schemas"]["Weekday"];
 
-/** The days of the week (#276), Monday first, as default times are ordered. */
+/** Monday first, as default times are ordered. */
 export const WEEKDAYS: Weekday[] = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 
 /**
- * Times of day as the API gives them (#276): plain clock times in the Club's
+ * Times of day as the API gives them: plain clock times in the Club's
  * time zone ("18:00:00"), with no zone of their own (ADR-0016).
  */
 
@@ -20,7 +20,7 @@ export const describeWindow = (from?: string | null, to?: string | null) => (fro
 export const isTime = (value: unknown): value is string => typeof value === "string" && /^\d{2}:\d{2}(:\d{2})?$/.test(value);
 
 /**
- * A Player's default times in a line (#276): runs of weekdays with the same time, "Mon–Fri 18:00–22:00 · Sat–Sun any
+ * A Player's default times in a line: runs of weekdays with the same time, "Mon–Fri 18:00–22:00 · Sat–Sun any
  * time". A weekday with none is any time.
  */
 export function summariseDefaults(days: { weekday: Weekday; from: string | null; to: string | null }[]): string {

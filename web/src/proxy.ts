@@ -3,21 +3,21 @@ import { JOIN_CODE_HEADER, joinCodeIn, loginPath } from "@/lib/join";
 import { STRICT_TRANSPORT_SECURITY, contentSecurityPolicy, newNonce } from "@/lib/security-headers";
 import { publicUrl, secureCookies, sessionCookie } from "@/lib/session";
 
-/** Paths an anonymous visitor may open: the auth surface, and the health check (#111). */
+/** Paths an anonymous visitor may open: the auth surface, the health check and the privacy notice. */
 const PUBLIC_PATH = /^\/(login|auth\/verify|health|privacy)(\/|$)/;
 
 /**
  * Runs on every page request (Next 16's proxy convention, the renamed
  * middleware). Two jobs:
  *
- * 1. Security headers (#53): a fresh CSP nonce per request, set on the request
+ * 1. Security headers: a fresh CSP nonce per request, set on the request
  *    so Next puts it on its own scripts while rendering, and on the response
  *    with the policy. HSTS when served over https. The static headers are in
  *    next.config.ts.
  * 2. Route gate: anonymous visitors are redirected to /login everywhere except
- *    the auth surface, /health and the privacy notice (#51). Presence-only
- *    check: session validity is enforced by
- *    the API on every call, and pages redirect on 401.
+ *    the auth surface, /health and the privacy notice. Presence-only check:
+ *    session validity is enforced by the API on every call, and pages redirect
+ *    on 401.
  */
 export function proxy(request: NextRequest) {
   const https = secureCookies();
@@ -29,12 +29,12 @@ export function proxy(request: NextRequest) {
 
   let response: NextResponse;
   if (!PUBLIC_PATH.test(request.nextUrl.pathname) && !request.cookies.get(sessionCookie())) {
-    // From a Club join link (#222), with its code, so the emailed sign-in link brings them back to it.
+    // From a Club join link, with its code, so the emailed sign-in link brings them back to it.
     response = new NextResponse(null, { status: 307, headers: { Location: publicUrl(loginPath(joinCodeIn(request.nextUrl.pathname))) } });
   } else {
     const requestHeaders = new Headers(request.headers);
     requestHeaders.set("x-nonce", nonce);
-    // The join link this request is for, if any, for a page that finds the session revoked (#222).
+    // The join link this request is for, if any, for a page that finds the session revoked.
     requestHeaders.delete(JOIN_CODE_HEADER);
     const join = joinCodeIn(request.nextUrl.pathname);
     if (join) {

@@ -23,7 +23,7 @@ import { apiCall, scriptApi, type ApiScript } from "@/lib/api/__mocks__/scripted
 import { pageNotices, type Query } from "@/lib/writes/core";
 
 /**
- * The League actions whose forms sit in a page, not a component (#288, ADR-0042): the League's Manager page, and
+ * The League actions whose forms sit in a page, not a component (ADR-0042): the League's Manager page, and
  * the Leagues page's ask to join. Each refusal and confirmation makes the round trip: the API's reply scripted, the
  * button pressed, the redirect, and the words the page reads from it through its own declaration. Those pages are
  * snapshotted from e2e, so these take no snapshot.
@@ -88,7 +88,7 @@ const refusedOnManagerPage = ({ form, press, script, landed, says }: Refusal): S
   },
 });
 
-/** The rename sheet's form (#153). */
+/** The rename sheet's form. */
 const renameForm = (
   <form action={renameLeague}>
     <input type="hidden" name="leagueId" value={LEAGUE} />
@@ -130,7 +130,7 @@ export const RenameConflict: Story = {
   },
 };
 
-/** The Subs card's form (#11): it says which way it went, in the card. */
+/** The Subs card's form: it says which way it went, in the card. */
 const SubsForm = ({ allowed }: { allowed: boolean }) => (
   <div className="flex flex-col gap-3">
     <Landed
@@ -182,7 +182,7 @@ export const SubsTurnedOff: Story = {
 
 const ASSIGN = "PUT /leagues/{leagueId}/managers/{userId}";
 
-/** The Managers card's form (#341), with someone picked. */
+/** The Managers card's form, with someone picked. */
 const assignForm = (
   <form action={assignLeagueManager}>
     <input type="hidden" name="leagueId" value={LEAGUE} />
@@ -281,7 +281,7 @@ export const DecidedMeanwhile = refusedOnManagerPage({
   says: /^That didn't go throughSomeone else may have decided it first, or the player is no longer a member of the club\./,
 });
 
-/** Removing a Player whose Team is on the ladder (#7): withdraw it instead. */
+/** Removing a Player whose Team is on the ladder: withdraw it instead. */
 export const RemoveOnTheLadder = refusedOnManagerPage({
   form: (
     <form action={removeLeagueParticipant}>
@@ -300,7 +300,7 @@ export const RemoveOnTheLadder = refusedOnManagerPage({
 
 const WITHDRAW = "PUT /leagues/{leagueId}/teams/{teamId}/withdrawal";
 
-/** The Withdraw sheet's form (#21). */
+/** The Withdraw sheet's form. */
 const withdrawForm = (
   <form action={withdrawTeam}>
     <input type="hidden" name="leagueId" value={LEAGUE} />
@@ -336,7 +336,7 @@ const MOVE = "POST /leagues/{leagueId}/moves";
 /** The ladder's Teams, as the Move card finds the one moved. */
 const LADDER = [{ teamId: TEAM, name: "Ann Lee & Bob Ray", division: 2 }];
 
-/** The Move card (#10), as the page has it: what it says above its form, then the form with a Team and Division picked. */
+/** The Move card, as the page has it: what it says above its form, then the form with a Team and Division picked. */
 const MoveCard = () => (
   <div className="flex flex-col gap-3">
     <Landed

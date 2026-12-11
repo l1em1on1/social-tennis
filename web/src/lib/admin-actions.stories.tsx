@@ -9,7 +9,7 @@ import { deleteUser, revokeAdmin } from "@/lib/actions";
 import { apiCall, scriptApi } from "@/lib/api/__mocks__/scripted";
 
 /**
- * The Admin actions whose forms sit in the Admin page's sheets, not a component (#288, ADR-0042): a User's Roles and
+ * The Admin actions whose forms sit in the Admin page's sheets, not a component (ADR-0042): a User's Roles and
  * Remove sheets. Each refusal makes the round trip: the API's reply scripted, the button pressed, the redirect, and the
  * words the page reads from it through its own declaration. The page is snapshotted from e2e, so these take no
  * snapshot.

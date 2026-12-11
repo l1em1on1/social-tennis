@@ -25,20 +25,19 @@ import { GameNotice } from "./notices";
 export const metadata: Metadata = { title: "Match" };
 
 /**
- * One League Game (#38, wireframe P3): both Sides, its Score set by set once
+ * One League Game (wireframe P3): both Sides, its Score set by set once
  * entered, who entered it and every change since; until then, the deadline
  * and, for a Player in it, the way to enter it. A Player in it corrects it
  * while the Stage is open; a Manager overrides it at any time; after the
  * close, its Players see it locked. A Manager settles one nobody scored by
- * recording it or marking it not played, and can undo that (#10). The League's Players and Managers see
- * it; anyone else gets a 404. In Foursomes (#14 part 3), a Player in it whose
- * score left the Division level for a place that moves is asked who goes.
- * A sub (#11) shows as "Sam Lee, sub for Alex Hart"; a regular of the Game, or
- * the League's manager, names or takes one out until it has a score.
+ * recording it or marking it not played, and can undo that. The League's
+ * Players and Managers see it; anyone else gets a 404. In Foursomes, a Player
+ * in it whose score left the Division level for a place that moves is asked
+ * who goes. A sub shows as "Sam Lee, sub for Alex Hart"; a regular of the
+ * Game, or the League's manager, names or takes one out until it has a score.
  */
 export default async function MatchPage({ params, searchParams }: PageProps<"/games/[gameId]">) {
   const [viewer, api, { gameId }, query] = await Promise.all([getViewer(), apiWithSession(), params, searchParams]);
-  // Why saying who goes didn't save, if it didn't (#288).
   const tieNotice = tieNotices.read(query);
   if (!isId(gameId)) {
     notFound();
@@ -55,16 +54,15 @@ export default async function MatchPage({ params, searchParams }: PageProps<"/ga
   const sides = game.sides.map((side) => side.players.map((player) => player.name).join(" & ")) as [string, string];
   const acting = viewer.actingPlayer;
   const playing = acting ? game.yourPlayerIds.includes(acting.id) : false;
-  // On one of its Teams, whether or not they play it (#11): a Foursomes tie is the Division's four Players' to settle.
+  // On one of its Teams, whether or not they play it: a Foursomes tie is the Division's four Players' to settle.
   const onTeam = acting ? game.yourRegularPlayerIds.includes(acting.id) : false;
   const manager = game.canManage;
   const { score, stage } = game;
-  // What they may do with it now, by the API's own rule (#289).
   const may = operationsFor(game, acting?.id);
   const entry = scoreEntryMode(may);
-  // A side that has withdrawn (#21): its Game isn't played. A score from before still goes in.
+  // A side that has withdrawn: its Game isn't played. A score from before still goes in.
   // It names who left: in Foursomes, one Player of the pair, not their partner for this Game.
-  // A sub on a withdrawn side (#11) plays for someone who left: the note names who left.
+  // A sub on a withdrawn side plays for someone who left: the note names who left.
   const withdrawn = game.sides
     .map((side) =>
       side.players
@@ -76,7 +74,7 @@ export default async function MatchPage({ params, searchParams }: PageProps<"/ga
   const leaving = !score && !game.notPlayed && game.sides.some((side) => side.withdrawn);
   const stageName = `Stage ${stage.number}`;
 
-  // Foursomes (#14 part 3): the ties this Game's Division leaves its Players to settle, asked here as the score lands.
+  // Foursomes: the ties this Game's Division leaves its Players to settle, asked here as the score lands.
   const ladder =
     game.type === "Foursomes" && onTeam && !stage.closed
       ? (await api.GET("/leagues/{leagueId}/ladder", { params: { path: { leagueId: game.leagueId } } })).data
@@ -86,7 +84,7 @@ export default async function MatchPage({ params, searchParams }: PageProps<"/ga
     (division?.competitors ?? []).map((competitor) => [competitor.teamId, competitor.players.map((player) => player.name).join(" & ")]),
   );
 
-  // Subs (#11). Each Side's regulars: who plays there and isn't standing in, and whoever a sub plays for.
+  // Each Side's regulars: who plays there and isn't standing in, and whoever a sub plays for.
   const regulars = game.sides.flatMap((side) => [
     ...side.players
       .filter((player) => !player.subForPlayerId)
@@ -126,7 +124,7 @@ export default async function MatchPage({ params, searchParams }: PageProps<"/ga
     canRemove: open && subActor !== undefined && (manager || Number(sub.side) === yourSide),
   }));
   const yourSub = acting ? game.substitutes.find((sub) => sub.replacedPlayerId === acting.id) : undefined;
-  // Standing in (#11) without a place on its Teams: the ladder may not be theirs to see.
+  // Standing in without a place on its Teams: the ladder may not be theirs to see.
   const standingIn = playing && !onTeam && !manager;
 
   return (
@@ -139,9 +137,9 @@ export default async function MatchPage({ params, searchParams }: PageProps<"/ga
           {game.leagueName} · Division {game.division} · {stageName}
           {stage.closed ? " (closed)" : ""}
         </p>
-        {/* Who runs its League (#220), by name: never an email. */}
+        {/* Who runs its League, by name: never an email. */}
         <p className="text-sm text-fg-muted">{describeManagers(game.managers)}</p>
-        {/* Who stands in (#11), for everyone who sees the Game. */}
+        {/* Who stands in, for everyone who sees the Game. */}
         {game.substitutes.length > 0 && (
           <ul aria-label="Subs" className="text-sm">
             {game.substitutes.map((sub) => (
@@ -176,7 +174,7 @@ export default async function MatchPage({ params, searchParams }: PageProps<"/ga
         </p>
       )}
 
-      {/* Arranging it (#9): its own Players, while it has no score; everyone else reads the agreed Date. */}
+      {/* Arranging it: its own Players, while it has no score; everyone else reads the agreed Date. */}
       {may.arrange === "permitted" && acting && game.availability && (
         <GameArrangement
           gameId={game.id}
@@ -263,7 +261,7 @@ export default async function MatchPage({ params, searchParams }: PageProps<"/ga
                 Record the score (manager)
               </ButtonLink>
             ) : yourSub ? (
-              // Not once the Stage has closed, when nobody enters it (#297 review). The close refuses while a Game has no score.
+              // Not once the Stage has closed, when nobody enters it. The close refuses while a Game has no score.
               !stage.closed && (
                 <p className="text-sm text-fg-muted">
                   {yourSub.substitute} is playing for {acting?.name} in this game, so they enter the score.
@@ -290,7 +288,7 @@ export default async function MatchPage({ params, searchParams }: PageProps<"/ga
         </Card>
       )}
 
-      {/* Subs (#11): below the score, as most games need none. */}
+      {/* Subs: below the score, as most games need none. */}
       {(replaceable.length > 0 && candidates !== null) || named.some((sub) => sub.canRemove) ? (
         <SubstitutesCard
           gameId={game.id}

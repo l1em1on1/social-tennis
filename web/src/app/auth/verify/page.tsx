@@ -25,7 +25,7 @@ export const metadata: Metadata = {
 async function signIn(formData: FormData) {
   "use server";
   const token = formData.get("token");
-  // Signing in from a Club join link (#222) goes back to it.
+  // Signing in from a Club join link goes back to it.
   const join = formData.get("join");
   const failed = isJoinCode(join) ? `/login?error=invalid-link&join=${join}` : "/login?error=invalid-link";
   if (typeof token !== "string" || token.length === 0) {
@@ -47,7 +47,7 @@ async function signIn(formData: FormData) {
 /**
  * Where the emailed magic link lands. Opening it redeems nothing: mail
  * scanners and link previewers follow GETs, and would otherwise use up the
- * single-use token before its owner clicks (#19). The token is redeemed only
+ * single-use token before its owner clicks. The token is redeemed only
  * by the button's POST.
  */
 export default async function VerifyPage({ searchParams }: PageProps<"/auth/verify">) {

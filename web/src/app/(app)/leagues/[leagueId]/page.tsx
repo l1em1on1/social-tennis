@@ -26,21 +26,19 @@ type Competitor = components["schemas"]["LadderCompetitor"];
 const names = (competitor: Competitor) => competitor.players.map((player) => player.name).join(" & ");
 
 /**
- * A League's ladder (#7, wireframe P5): every Division this Stage from the
- * top, each with its Standings and who would move if the Stage closed now
- * (#10), and every Game between its Teams (ADR-0031), with its Score once
- * entered and a link to its Match screen (#38). Past its deadline and still
- * open, it says what holds the Stage up (#10). The Acting
- * Player's Division is marked, with who they play, or it says they aren't on
- * the ladder. Only the League's Players and managers see it: anyone else gets
- * a 404. It names who runs it, and whoever does has a way to its Manager page (#220).
- * A Foursomes Division (#14) is 4 Players with 3 Games of rotating pairs,
- * ranked by the games each Player banked; a Player's own Games name their
- * partner first.
+ * A League's ladder (wireframe P5): every Division this Stage from the top,
+ * each with its Standings and who would move if the Stage closed now, and
+ * every Game between its Teams (ADR-0031), with its Score once entered and a
+ * link to its Match screen. Past its deadline and still open, it says what
+ * holds the Stage up. The Acting Player's Division is marked, with who they
+ * play, or it says they aren't on the ladder. Only the League's Players and
+ * managers see it: anyone else gets a 404. It names who runs it, and whoever
+ * does has a way to its Manager page. A Foursomes Division is 4 Players with 3
+ * Games of rotating pairs, ranked by the games each Player banked; a Player's
+ * own Games name their partner first.
  */
 export default async function LadderPage({ params, searchParams }: PageProps<"/leagues/[leagueId]">) {
   const [viewer, api, { leagueId }, query] = await Promise.all([getViewer(), apiWithSession(), params, searchParams]);
-  // Why saying who goes didn't save, if it didn't (#288).
   const tieNotice = tieNotices.read(query);
   if (!isId(leagueId)) {
     notFound();
@@ -67,7 +65,7 @@ export default async function LadderPage({ params, searchParams }: PageProps<"/l
       <p className="text-fg-muted">
         {ladder.clubName} · {typeLabel(ladder.type)}
       </p>
-      {/* Who runs it (#220), by name: never an email. */}
+      {/* Who runs it, by name: never an email. */}
       <p className="text-sm text-fg-muted">{describeManagers(ladder.managers)}</p>
       {ladder.canManage && (
         <div className="mt-1">
@@ -178,7 +176,6 @@ export default async function LadderPage({ params, searchParams }: PageProps<"/l
         )
       )}
 
-      {/* A column on a phone, as before; Divisions two by two from md (#225). */}
       <ol aria-label="Ladder" className="flex flex-col gap-3 md:grid md:grid-cols-2 md:items-start">
         {ladder.divisions.map((division) => {
           const ours = division === mine;
@@ -205,7 +202,7 @@ export default async function LadderPage({ params, searchParams }: PageProps<"/l
                   mine={division.competitors.filter(isMe).map((competitor) => competitor.teamId)}
                   withdrawn={division.competitors.filter((competitor) => competitor.withdrawn).map((competitor) => competitor.teamId)}
                 />
-                {/* A Foursomes tie its Players settle (#14 part 3): theirs to say; everyone else reads it. */}
+                {/* A Foursomes tie its Players settle: theirs to say; everyone else reads it. */}
                 {division.playersTies.map((playersTie) =>
                   // Once the League has ended, nothing more is said: it reads as it closed.
                   ours && me && !ladder.ended ? (

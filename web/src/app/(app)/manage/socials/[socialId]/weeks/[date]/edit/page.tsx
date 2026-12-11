@@ -12,8 +12,8 @@ import { getViewer } from "@/lib/viewer";
 export const metadata: Metadata = { title: "Change a week" };
 
 /**
- * Its manager changes one week of a Social, for that week alone (#15): its times, courts (#352),
- * format, singles and a note, until it starts. The Social's own settings are beside it, to set anything back to.
+ * Its manager changes one week of a Social, for that week alone: its times, courts, format, singles and a note, until
+ * it starts. The Social's own settings are beside it, to set anything back to.
  */
 export default async function EditSocialWeekPage({ params }: PageProps<"/manage/socials/[socialId]/weeks/[date]/edit">) {
   const [viewer, api, { socialId, date }] = await Promise.all([getViewer(), apiWithSession(), params]);
@@ -33,7 +33,6 @@ export default async function EditSocialWeekPage({ params }: PageProps<"/manage/
   if (!week || !social) {
     throw new Error(`GET /socials/${socialId}/sessions/${date} failed with ${response.status}`);
   }
-  // The Club's courts, to pick the week's from (#352).
   const { data: courtList } = await api.GET("/clubs/{clubId}/courts", { params: { path: { clubId: social.clubId } } });
   if (!courtList) {
     throw new Error(`GET /clubs/${social.clubId}/courts failed`);

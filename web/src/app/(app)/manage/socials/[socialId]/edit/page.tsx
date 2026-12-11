@@ -10,7 +10,7 @@ import { getViewer } from "@/lib/viewer";
 export const metadata: Metadata = { title: "Change a social" };
 
 /**
- * Its manager changes a Social's settings (#15): the same form as a new one's, without the day, which stays. An ended
+ * Its manager changes a Social's settings: the same form as a new one's, without the day, which stays. An ended
  * Social changes no more, so its page has no way here.
  */
 export default async function EditSocialPage({ params }: PageProps<"/manage/socials/[socialId]/edit">) {
@@ -26,7 +26,6 @@ export default async function EditSocialPage({ params }: PageProps<"/manage/soci
   if (!social) {
     throw new Error(`GET /socials/${socialId} failed with ${response.status}`);
   }
-  // The Club's courts, to pick the Social's from (#352).
   const { data: courtList } = await api.GET("/clubs/{clubId}/courts", { params: { path: { clubId: social.clubId } } });
   if (!courtList) {
     throw new Error(`GET /clubs/${social.clubId}/courts failed`);

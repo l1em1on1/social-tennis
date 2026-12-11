@@ -7,7 +7,7 @@ import { getViewer } from "@/lib/viewer";
 
 export const metadata: Metadata = { title: "New social" };
 
-/** A new Social (#15), for the Club named in `?club=`: its managers and Social managers create one there. */
+/** A new Social, for the Club named in `?club=`: its managers and Social managers create one there. */
 export default async function NewSocialPage({ searchParams }: PageProps<"/manage/socials/new">) {
   const [viewer, api, { club: clubId }] = await Promise.all([getViewer(), apiWithSession(), searchParams]);
   if (!viewer.manages) {
@@ -23,7 +23,6 @@ export default async function NewSocialPage({ searchParams }: PageProps<"/manage
   if (!club?.canCreateSocials) {
     notFound();
   }
-  // The Club's courts, to pick the Social's from (#352).
   const { data: courtList } = await api.GET("/clubs/{clubId}/courts", { params: { path: { clubId: club.id } } });
   if (!courtList) {
     throw new Error(`GET /clubs/${club.id}/courts failed`);

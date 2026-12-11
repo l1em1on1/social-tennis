@@ -8,7 +8,7 @@ const NO_STORE = { "Cache-Control": "no-store" };
 const API_TIMEOUT_MS = 25_000;
 
 /**
- * Says whether web is up and can reach the API (#111). The deploy check calls
+ * Says whether web is up and can reach the API. The deploy check calls
  * it, so a deploy is green only when the browser-facing app can talk to the
  * API over the address and protocol production uses. It asks the API's
  * `/health`, which runs no checks, so it wakes the API but never the database.

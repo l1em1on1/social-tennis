@@ -1,5 +1,5 @@
 /**
- * Who answers for the data, from configuration (#51, ADR-0024): the
+ * Who answers for the data, from configuration (ADR-0024): the
  * controller's name and the address for data requests. Read on the server at
  * request time, so production sets them without a rebuild.
  */

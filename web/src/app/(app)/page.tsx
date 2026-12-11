@@ -10,23 +10,23 @@ import { getViewer } from "@/lib/viewer";
 import { welcomeNotices } from "./notices";
 
 /**
- * Home (#42, wireframe P2): the Acting Player's Games this Stage in each of
- * their Leagues, the Scores they still owe, the deadlines, and any Stage held
- * up, and the Games they stand in for as a sub (#11), with their next social, the soonest week they've said In or
- * Maybe to (#15). It is also where a new User says who they are. There's no list of Clubs
- * to join (#222): a Player asks through their Club's join link, or a Manager
- * adds them, so a Player in no Club yet is told how to get in.
+ * Home (wireframe P2): the Acting Player's Games this Stage in each of their
+ * Leagues, the Scores they still owe, the deadlines, any Stage held up, and
+ * the Games they stand in for as a sub, with their next social, the soonest
+ * week they've said In or Maybe to. It is also where a new User says who they
+ * are. There's no list of Clubs to join: a Player asks through their Club's
+ * join link, or a Manager adds them, so a Player in no Club yet is told how to
+ * get in.
  */
 export default async function Home({ searchParams }: PageProps<"/">) {
   const [viewer, api, query] = await Promise.all([getViewer(), apiWithSession(), searchParams]);
   const { actingPlayer } = viewer;
-  // Why the name in the welcome card didn't save, if it didn't (#288).
   const welcome = welcomeNotices.read(query);
 
   const clubs = actingPlayer?.clubs.filter((club) => club.approved) ?? [];
   const inAClub = clubs.length > 0;
   const waitingOn = actingPlayer?.clubs.filter((club) => !club.approved).map((club) => club.name) ?? [];
-  // Switching the Acting Player switches all of it: their Games, and their next social (#15).
+  // Switching the Acting Player switches all of it: their Games, and their next social.
   const [{ data: games, error: gamesError }, socials] =
     actingPlayer && inAClub
       ? await Promise.all([
@@ -39,7 +39,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
   const owed =
     (games?.leagues ?? []).flatMap((league) => (actingPlayer ? owedGames(league, actingPlayer.id) : [])).length +
     owedStandingIn(games?.standingIn ?? []).length;
-  // Games they stand in for (#11), in Leagues they may not be in.
+  // Games they stand in for, in Leagues they may not be in.
   const standingIn = games?.standingIn ?? [];
 
   return (
@@ -72,7 +72,6 @@ export default async function Home({ searchParams }: PageProps<"/">) {
       )}
 
       {actingPlayer && !inAClub && (
-        // Not in a Club yet: how to get in (#222).
         <Card title={waitingOn.length > 0 ? "Waiting to join" : "Join your club"}>
           <p className="text-fg-muted">
             {waitingOn.length > 0
@@ -96,7 +95,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
           <HeldUpNotice key={league.leagueId} league={league} />
         ))}
 
-      {/* Their next social, the night they're coming to (#15): beside the Games on a wide screen, above them on a phone. */}
+      {/* Their next social, the night they're coming to: above the Games, and from md half the width, as a League's card is. */}
       {actingPlayer && nextSocial && (
         <div className="flex flex-col md:grid md:grid-cols-2 md:items-start">
           <NextSocialCard week={nextSocial.week} playerId={actingPlayer.id} />
@@ -119,7 +118,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
           />
         ) : (
           <>
-            {/* A column on a phone, as before; two from md (#225). A bare grid would let a long word widen it. */}
+            {/* A flex column below md: a bare grid would let a long word widen it. */}
             {games.leagues.length > 0 && (
               <ul aria-label="Your leagues" className="flex flex-col gap-3 md:grid md:grid-cols-2 md:items-start">
                 {games.leagues.map((league) => (

@@ -2,10 +2,7 @@ import { notices } from "@/lib/writes/core";
 
 const didntGoThrough = (description: string) => ({ title: "That request didn't go through", description });
 
-/**
- * Why asking to join a League with a partner didn't go through (#6), above the Leagues page, by the API's type (#288,
- * ADR-0042). `askToJoinLeague` lands its refusals here, and the page reads them.
- */
+/** Why asking to join a League with a partner didn't go through, above the Leagues page, by the API's type. */
 export const joinNotices = notices("join", {
   refused: {
     "partner-in-a-team": didntGoThrough("That partner's got a partner in this league already. Pick someone else, or ask alone."),

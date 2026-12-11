@@ -10,7 +10,7 @@ export const metadata: Metadata = { title: "Socials" };
 const heading = <h1 className="text-4xl leading-none font-black">Socials</h1>;
 
 /**
- * The Socials tab (#15): every Social at the Clubs the member's Players are in, each with its next week, and each of
+ * The Socials tab: every Social at the Clubs the member's Players are in, each with its next week, and each of
  * their Players' replies and places there. A week's page takes the replies. Unlike Leagues, it's all the member's
  * Players at once, as each week answers for them all (`yourPlayers`).
  */

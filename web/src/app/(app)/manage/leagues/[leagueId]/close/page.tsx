@@ -20,7 +20,7 @@ export const metadata: Metadata = { title: "Close the Stage" };
 const typed = (value: string | string[] | undefined) => (typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : null);
 
 /**
- * Closing the current Stage (#10, wireframe M6), for Managers. Games nobody
+ * Closing the current Stage (wireframe M6), for Managers. Games nobody
  * scored must be settled first; then the Manager orders any tie that decides
  * who moves, ticks the Teams waiting for a place, checks the next Stage's
  * dates, and confirms.
@@ -28,14 +28,13 @@ const typed = (value: string | string[] | undefined) => (typeof value === "strin
 export default async function CloseStagePage({ params, searchParams }: PageProps<"/manage/leagues/[leagueId]/close">) {
   const [viewer, api, { leagueId }, query] = await Promise.all([getViewer(), apiWithSession(), params, searchParams]);
   const { start, end } = query;
-  // Why the close was refused, if it was (#288).
   const notice = closeNotices.read(query);
   if (!viewer.manages || !isId(leagueId)) {
     notFound();
   }
 
   const { data: close, response } = await api.GET("/leagues/{leagueId}/close", { params: { path: { leagueId } } });
-  // 403: a League they can see, but don't run (#110).
+  // 403: a League they can see, but don't run.
   if (response.status === 404 || response.status === 403) {
     notFound();
   }
@@ -52,7 +51,7 @@ export default async function CloseStagePage({ params, searchParams }: PageProps
   const sameTeams = (a: string[], b: string[]) => [...a].sort().join() === [...b].sort().join();
   const name = (players: { name: string }[]) => players.map((player) => player.name).join(" & ");
   const competitors = close.divisions.flatMap((division) => division.competitors);
-  // Only a Foursomes Game has pairs (#14, ADR-0036), and every one of them does.
+  // Only a Foursomes Game has pairs (ADR-0036), and every one of them does.
   const foursomes = close.divisions.some((division) => division.games.some((game) => game.firstPartnerTeamId));
   const teamName = (teamId: string) => name(competitors.find((competitor) => competitor.teamId === teamId)?.players ?? []);
   const unscored = close.divisions.flatMap((division) =>
@@ -64,7 +63,7 @@ export default async function CloseStagePage({ params, searchParams }: PageProps
         label: gameLabel(game, teamName),
       })),
   );
-  // Doubles Teams whose partner leaves at this close (#21 part 4): the Manager names each new partner here, or takes
+  // Doubles Teams whose partner leaves at this close: the Manager names each new partner here, or takes
   // it back, before the Stage closes. Only then does the page need the League's Players and the Club's members.
   const leaving = close.awaiting.partnersLeaving;
   const [league, addable] =
@@ -130,7 +129,7 @@ export default async function CloseStagePage({ params, searchParams }: PageProps
       ) : (
         <StageCloseForm
           // Rebuilt from what it shows: after a "things changed" refusal the URL changes only its query, so
-          // Next keeps the form mounted, and its order and ticks must start again from the new data (#217 review).
+          // Next keeps the form mounted, and its order and ticks must start again from the new data.
           key={JSON.stringify([close.divisions.map((division) => division.standings), close.waiting, close.replaceable])}
           leagueId={leagueId}
           stageNumber={Number(stage.number)}
@@ -140,14 +139,14 @@ export default async function CloseStagePage({ params, searchParams }: PageProps
             number: Number(division.number),
             teams: division.standings.map((standing) => {
               const difference = Number(standing.gamesFor) - Number(standing.gamesAgainst);
-              // What the Players said of a Foursomes tie (#14 part 3): shown, and in order, for the Manager to keep or change.
+              // What the Players said of a Foursomes tie: shown, and in order, for the Manager to keep or change.
               const marked = division.playersTies.find((tie) => tie.mark?.teamId === standing.teamId);
               return {
                 teamId: standing.teamId,
                 name: teamName(standing.teamId),
                 rank: Number(standing.rank),
                 withdrawn: division.competitors.some((competitor) => competitor.teamId === standing.teamId && competitor.withdrawn),
-                // Points first where they rank (#214): "5 pts, 2–0, +5". In Foursomes, the games banked that rank them (#14).
+                // Points first where they rank: "5 pts, 2–0, +5". In Foursomes, the games banked that rank them.
                 record: foursomes
                   ? `${Number(standing.gamesFor)} games${marked ? ` · the players say ${marked.place === "Up" ? "up" : "down"}` : ""}`
                   : `${standing.points != null ? `${Number(standing.points)} pts, ` : ""}${Number(standing.won)}–${Number(standing.lost)}, ${difference > 0 ? "+" : ""}${difference}`,
