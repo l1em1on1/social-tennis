@@ -46,10 +46,10 @@ docker compose run --rm api-tests
 Frontend end-to-end tests run Playwright in a container against the production build of the web app: what it does against the real API and Postgres, and how each screen looks against the mock API's fixed data. Accessibility checks (axe) run as part of them; Storybook's, below, cover every component in light and dark:
 
 ```sh
-docker compose --profile e2e run --rm e2e
+scripts/e2e.sh
 ```
 
-The HTML report lands in `web/playwright-report/`. Pass Playwright arguments after the service name, e.g. `docker compose --profile e2e run --rm e2e npx playwright test --project=mock`. After changing web code, rebuild the images first with `docker compose --profile e2e build`.
+It builds the images first. The HTML report lands in `web/playwright-report/`. Arguments go to Playwright, e.g. `scripts/e2e.sh --project=mock`; `--reset-db` empties the local database first.
 
 The screens' run (the `mock` project) also leaves DOM snapshots in `web/test-results/chromatic-archives` for visual review in Chromatic (ADR-0015). CI publishes them when the `CHROMATIC_PROJECT_TOKEN` secret is set: on a PR once the owner approves the `chromatic` job (the `chromatic-review` environment), on `main` at once. To publish a local run:
 

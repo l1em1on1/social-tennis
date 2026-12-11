@@ -365,6 +365,7 @@ A ProblemDetails response says its status, not which `type`s its body may carry.
 │   ├── setup-hosting.sh        one-time hosting setup wizard (accounts, state storage, the two deploy identities; `identities` and `tighten` for a setup from before #111)
 │   ├── setup-domain.sh         the club's domain, between deploys: Azure verifies the email DNS, the web certificate is bound
 │   ├── restore-drill.sh        the restore drill (#52): the latest dump into a new, empty Neon branch, checked and timed
+│   ├── e2e.sh                  builds the e2e stack's images, then runs Playwright
 │   └── scan-image.sh           Trivy scan of a built image (CI's image scan)
 ├── sandbox.sh                  host entry point for the Docker Sandbox: sbx version, secrets, create, run
 ├── .sbx/                       Docker Sandbox (sbx) for agents — see .sbx/README.md
