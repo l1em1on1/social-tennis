@@ -6,5 +6,6 @@
 
 # Generated: GitHub collapses these in a diff.
 web/src/lib/api/schema.d.ts linguist-generated
+api/**/packages.lock.json linguist-generated
 api/src/SocialTennis.Api/Migrations/*.Designer.cs linguist-generated
 api/src/SocialTennis.Api/Migrations/*ModelSnapshot.cs linguist-generated

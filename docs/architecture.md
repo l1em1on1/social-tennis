@@ -385,6 +385,7 @@ Statuses that come from middleware rather than a handler are put into the docume
 │   ├── SocialTennis.slnx       .NET 10 solution (new XML format)
 │   ├── Dockerfile              multi-stage: sdk:10.0 build → aspnet:10.0-noble-chiseled-extra runtime (non-root, no shell)
 │   ├── dotnet-tools.json       local tool manifest (dotnet-ef)
+│   ├── */*/packages.lock.json  each project's NuGet packages, locked
 │   ├── src/SocialTennis.Api/
 │   │   ├── Program.cs          minimal API: DI, deny-by-default auth, migrate-on-start, feature registration, OpenAPI, /health
 │   │   ├── Domain/             entities (Club, User, ExternalLogin, tokens, ...)
@@ -791,6 +792,8 @@ It bills the owner's Claude subscription through an OAuth token (`claude setup-t
 | sbx (Docker Sandboxes) | ≥ 0.51.0 | Kits are `schemaVersion: "3"` (#175): 0.51 made the built-in `claude` agent a v3 kit, which can't be combined with v1/v2 kits. `sandbox.sh` checks the version |
 
 **Bumping a digest-pinned image** (#25). Each `FROM` in the Dockerfiles, and each compose `image:`, is `tag@sha256:digest`: the tag says what it is, the digest fixes the exact image. Compose's SDK and Node images are the Dockerfiles' own, so tests run on what builds the release. Dependabot's `docker` and `docker-compose` updates (monthly, #113) each open a PR that moves both; CI builds and tests it like any change. By hand: `docker buildx imagetools inspect <image>:<tag>` prints the current digest (the `Digest:` line); put it after the tag, then run the API and E2E suites. Keep the tag, never a digest alone, so a reader and Dependabot both know what is pinned.
+
+**Adding or bumping a NuGet package.** Each project's `packages.lock.json` fixes the version and hash of every package it restores, the ones it names and the ones those bring in. A container's restore and `api/Dockerfile`'s fail (`NU1004`) if it doesn't match the project file. After changing a project's packages, run `docker compose run --rm --no-deps api-tests dotnet restore --force-evaluate` and commit the lock files. Dependabot's PRs update them.
 
 ## Where this goes next
 

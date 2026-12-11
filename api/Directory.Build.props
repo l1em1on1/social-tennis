@@ -8,6 +8,15 @@
     <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
   </PropertyGroup>
 
+  <!-- Each project's packages.lock.json fixes the version and hash of every
+       package it restores. In a container, as in api/Dockerfile, a restore that
+       would change it fails instead: "Adding or bumping a NuGet package" in
+       docs/architecture.md. -->
+  <PropertyGroup>
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+    <RestoreLockedMode Condition="'$(SOCIAL_TENNIS_CONTAINER_BUILD)' == 'true'">true</RestoreLockedMode>
+  </PropertyGroup>
+
   <!-- Compose's .NET services (api-tests, the dev overlay's api) set
        SOCIAL_TENNIS_CONTAINER_BUILD=true, and their restore and build output go
        to obj/container/ and bin/container/ (#121). A container run then never
