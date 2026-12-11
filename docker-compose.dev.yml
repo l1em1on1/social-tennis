@@ -2,7 +2,7 @@
 # Usage: docker compose -f docker-compose.yml -f docker-compose.dev.yml up
 services:
   api:
-    image: mcr.microsoft.com/dotnet/sdk:10.0
+    image: mcr.microsoft.com/dotnet/sdk:10.0@sha256:8c6edfb26c85153f236d26efebd9ad349aec403583f343f201ee67838b23658d
     build: !reset null
     working_dir: /src
     volumes:
@@ -28,7 +28,7 @@ services:
           head -n1 <&3 | grep -q ' 200 '
 
   web:
-    image: node:24-alpine
+    image: node:24-alpine@sha256:116b800c3754b440ee0aa3ed2f20f5bf3d99a554bfd9adeea09ea8017f6e85f5
     build: !reset null
     working_dir: /src
     volumes:
