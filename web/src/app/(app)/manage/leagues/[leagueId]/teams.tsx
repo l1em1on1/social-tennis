@@ -1,0 +1,108 @@
+import { PartnerSheet } from "@/components/partner-sheet";
+import { TeamPairingForm } from "@/components/team-pairing-form";
+import { WithdrawalRequests } from "@/components/withdrawal-requests";
+import { Card } from "@/components/ui/card";
+import { SubmitIconButton } from "@/components/ui/icon-button";
+import { unpairTeam } from "@/lib/actions";
+import { isDoubles } from "@/lib/league";
+import { type League, type PartnerSwap, PlaceBadge, type Roster } from "./roster";
+
+/** A doubles League's Teams, and the Players without a partner, to pair. */
+export function TeamsCard({ league, roster, swap }: { league: League; roster: Roster; swap: PartnerSwap }) {
+  const unpaired = league.participants.filter((participant) => participant.teamId === null);
+  return (
+    <Card title={`Teams (${league.teams.length})`}>
+      {league.teams.length === 0 ? (
+        <p className="text-sm text-fg-muted">No teams yet. Pair the players below.</p>
+      ) : (
+        <ul aria-label="Teams in the league" className="divide-y divide-border">
+          {league.teams.map((team) => {
+            const names = roster.teamName(team.id);
+            return (
+              <li key={team.id} className="flex min-h-12 items-center justify-between gap-3 py-2">
+                <p className="min-w-0 font-medium break-words">
+                  {names} <PlaceBadge league={league} teamId={team.id} /> {swap.leavingBadge(team.id)}
+                </p>
+                {roster.canWithdraw(team.id) && (
+                  <PartnerSheet leagueId={league.id} team={swap.team(team.id)} {...swap.sheet} trigger="icon" />
+                )}
+                {roster.canLeave(team.id) && (
+                  <form action={unpairTeam}>
+                    <input type="hidden" name="leagueId" value={league.id} />
+                    <input type="hidden" name="teamId" value={team.id} />
+                    <SubmitIconButton icon="unlink" word="Unpair" label={`Unpair ${names}`} />
+                  </form>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      <div className="mt-4 flex flex-col gap-3">
+        <h3 className="font-semibold">Without a partner ({unpaired.length})</h3>
+        {unpaired.length === 0 ? (
+          <p className="text-sm text-fg-muted">Everyone in the league has a partner.</p>
+        ) : (
+          <ul aria-label="Players without a partner" className="text-sm">
+            {unpaired.map((participant) => (
+              <li key={participant.playerId}>{participant.name}</li>
+            ))}
+          </ul>
+        )}
+        {unpaired.length >= 2 && (
+          <TeamPairingForm
+            // A new list after a pairing remounts the form, so it doesn't keep the paired Players' ids.
+            key={unpaired.map((participant) => participant.playerId).join()}
+            leagueId={league.id}
+            mixed={league.type === "DoublesMix"}
+            players={unpaired.map(({ playerId, name, gender }) => ({ playerId, name, gender }))}
+          />
+        )}
+      </div>
+    </Card>
+  );
+}
+
+/** The Withdrawal requests still waiting. */
+export function WithdrawalRequestsCard({
+  league,
+  stageNumber,
+  roster,
+  swap,
+}: {
+  league: League;
+  stageNumber: number;
+  roster: Roster;
+  swap: PartnerSwap;
+}) {
+  return (
+    <WithdrawalRequests
+      leagueId={league.id}
+      stageNumber={stageNumber}
+      foursomes={league.type === "Foursomes"}
+      keepTeam={(request) =>
+        // Not while the other Player leaves at the close: the API would refuse it (`already-leaving`).
+        isDoubles(league.type) &&
+        request.playerId &&
+        roster.canWithdraw(request.teamId) &&
+        [null, request.playerId].includes(swap.team(request.teamId).leavingPlayerId) ? (
+          <PartnerSheet
+            leagueId={league.id}
+            team={swap.team(request.teamId)}
+            {...swap.sheet}
+            leaving={request.playerId}
+            trigger="Keep the team, new partner"
+          />
+        ) : null
+      }
+      requests={league.withdrawalRequests.map((request) => ({
+        id: request.id,
+        teamId: request.teamId,
+        playerId: request.playerId ?? null,
+        playerName: request.playerName,
+        teamName: roster.teamName(request.teamId) || request.playerName,
+        requestedAt: request.requestedAt,
+      }))}
+    />
+  );
+}

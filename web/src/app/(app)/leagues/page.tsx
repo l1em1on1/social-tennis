@@ -10,7 +10,7 @@ import { SubmitButton } from "@/components/ui/submit-button";
 import { askToJoinLeague, takeBackLeagueJoinRequest } from "@/lib/actions";
 import { apiWithSession } from "@/lib/api/server";
 import type { components } from "@/lib/api/schema";
-import { describeScoreFormat, describeStructure, formatDate, formatDates, typeLabel } from "@/lib/league";
+import { describeScoreFormat, describeStructure, formatDate, formatDates, isDoubles, typeLabel } from "@/lib/league";
 import { getViewer } from "@/lib/viewer";
 import { joinNotices } from "./notices";
 
@@ -18,8 +18,6 @@ export const metadata: Metadata = { title: "Leagues" };
 
 type PlayerLeague = components["schemas"]["PlayerLeague"];
 type LeaguePartner = components["schemas"]["LeaguePartner"];
-
-const isDoubles = (league: PlayerLeague) => ["DoublesMen", "DoublesWomen", "DoublesMix"].includes(league.type);
 
 function LeagueFacts({ league }: { league: PlayerLeague }) {
   return (
@@ -204,7 +202,7 @@ export default async function LeaguesPage({ searchParams }: PageProps<"/leagues"
   const joinable = data.leagues.filter((league) => !league.joined);
   // Who the Player could ask with, for each doubles League they can still ask
   // to join (#6). Missing, if it didn't load: they can still ask alone.
-  const askable = joinable.filter((league) => isDoubles(league) && !league.joinRequest && !league.partnerRequest);
+  const askable = joinable.filter((league) => isDoubles(league.type) && !league.joinRequest && !league.partnerRequest);
   const partnerLists = await Promise.all(
     askable.map(async (league) => {
       const { data: partners } = await api.GET("/leagues/{leagueId}/partners", {
@@ -235,7 +233,7 @@ export default async function LeaguesPage({ searchParams }: PageProps<"/leagues"
           mine.map((league) => (
             <Card key={league.id} title={league.name} aria-label={league.name} aside={<Badge tone="accent">Joined</Badge>}>
               <LeagueFacts league={league} />
-              {isDoubles(league) && (
+              {isDoubles(league.type) && (
                 <p className="mt-2 text-sm">
                   {league.partnerName ? (
                     <>
