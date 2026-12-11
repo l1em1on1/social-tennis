@@ -4,14 +4,14 @@ What goes wrong with compose and the network in the Docker Sandbox, and the way 
 
 ## Docker's disk
 
-It holds about 10 GB, and the base images take more than half. Other sessions share it.
+It's small (`df -h /var/lib/docker`), and other sessions share it.
 
 - Run `docker system df` before every image build.
 - **At most two agents build at once,** and one of them keeps a full stack up.
-- **Build images one at a time:** `docker compose --profile e2e build api`, then `web-e2e`, `web-mock`, `mock-api`, with `docker builder prune -f` between. Alone on the machine, use `-af`.
+- **Build images one at a time,** with `docker builder prune -f` between (`-af` when alone on the machine). `scripts/e2e.sh` does.
 - **For space, remove your own worktree's volumes and images.** The base images (`dotnet/sdk`, `playwright`, `node`, `postgres`) are everyone's, and while anyone else builds so are `docker builder prune -a` and `docker system prune`.
 - **Finish with** `docker compose --profile e2e down -v --rmi local`. Without the profile, the e2e containers stay up and hold their images' layers.
-- **A failed build leaves the old images running,** so check the build passed before believing a test run.
+- **A failed build leaves the old images running,** so check the build passed before believing a test run. `scripts/e2e.sh` stops there.
 - Postgres saying "could not write lock file" means the disk filled: prune, then start it again.
 
 ## Databases
@@ -22,7 +22,7 @@ It holds about 10 GB, and the base images take more than half. Other sessions sh
 
 ## Playwright
 
-- **Recreate the mock API before a second run:** `docker compose --profile e2e rm -sf mock-api`. It keeps state, and the leftovers look like failures.
+- **Run it with `scripts/e2e.sh`,** which builds the images and starts a fresh mock API: that one keeps state between runs, and the leftovers look like failures. Arguments go to Playwright; `--reset-db` resets the `tennis` database first.
 - **`personaEmail` returns a new address on every call.** Compute each persona's once and reuse it.
 
 ## Out of reach
