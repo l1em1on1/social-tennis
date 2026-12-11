@@ -3,3 +3,8 @@
 # Everything executable here runs in a Linux container. Checked out with CRLF
 # on a Windows working copy and then bind-mounted in, bash fails on the shebang.
 *.sh text eol=lf
+
+# Generated: GitHub collapses these in a diff.
+web/src/lib/api/schema.d.ts linguist-generated
+api/src/SocialTennis.Api/Migrations/*.Designer.cs linguist-generated
+api/src/SocialTennis.Api/Migrations/*ModelSnapshot.cs linguist-generated

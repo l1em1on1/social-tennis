@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+# SessionStart hook (.claude/settings.json): say when this sandbox is behind
+# the repo. sbx adds kits and their plugins only when it creates a sandbox, and
+# a plugin the settings enable but nothing installed is silently absent. Both
+# the owner (systemMessage) and Claude (additionalContext) are told.
+set -u
+# Only in the sandbox: on the host, plugins are the user's own business.
+[ -n "${SANDBOX_NAME:-}" ] && command -v jq >/dev/null 2>&1 || exit 0
+
+repo="${CLAUDE_PROJECT_DIR:-$(cd "$(dirname "$0")/../.." && pwd)}"
+settings="$repo/.claude/settings.json"
+config="${CLAUDE_CONFIG_DIR:-$HOME/.claude}"
+installed="$config/plugins/installed_plugins.json"
+[ -f "$installed" ] || installed=/dev/null
+
+missing=$(jq -rn --slurpfile settings "$settings" --slurpfile installed "$installed" '
+  [$settings[0].enabledPlugins // {} | to_entries[] | select(.value) | .key]
+  - [$installed[0].plugins // {} | keys[]]
+  | map(sub("@.*"; "")) | join(", ")' 2>/dev/null)
+
+# sandbox.sh writes the kits' git tree here when it creates the sandbox. One
+# created before it did, or with --any-kits, has no file, and isn't judged.
+created_from=$(cat "$config/sandbox-kits" 2>/dev/null)
+on_main=$(git -C "$repo" rev-parse -q --verify origin/main:.sbx/kits 2>/dev/null)
+
+problems=()
+[ -z "$missing" ] || problems+=("these plugins aren't installed: $missing")
+if [ -n "$created_from" ] && [ -n "$on_main" ] && [ "$created_from" != "$on_main" ]; then
+  problems+=("main's kits have changed since it was created")
+fi
+((${#problems[@]})) || exit 0
+
+said="This sandbox is out of date: ${problems[0]}"
+[ ${#problems[@]} -eq 1 ] || said+="; and ${problems[1]}"
+said+=". To recreate it, on the host, from an up-to-date main: sbx rm $SANDBOX_NAME, then ./sandbox.sh --name $SANDBOX_NAME. That deletes the agent's memory notes."
+jq -cn --arg said "$said" '{systemMessage: $said, hookSpecificOutput: {hookEventName: "SessionStart", additionalContext: $said}}'

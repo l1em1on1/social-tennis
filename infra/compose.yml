@@ -58,5 +58,16 @@ services:
       - TF_VAR_always_on
       - TF_VAR_long_cooldown
 
+  # Formats the files. Terraform alone, so it builds in the agent's sandbox,
+  # where the toolbox image can't.
+  fmt:
+    build:
+      context: .
+      target: terraform
+    working_dir: /infra
+    volumes:
+      - .:/infra
+    command: fmt -recursive
+
 volumes:
   azure_cli:

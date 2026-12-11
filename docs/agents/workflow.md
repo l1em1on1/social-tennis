@@ -1,0 +1,27 @@
+# From a ticket to a merged PR
+
+#128 holds the queue and what's under way. #120 holds what waits on the owner.
+
+## Before writing code
+
+- **A new feature starts with a plan agreed in chat:** explore, ask, then present the plan with your own design choices in it. File the ticket, or write code, once the owner agrees. Plan in the chat itself, not plan mode.
+- **One branch and one PR per ticket,** from `main`. A stack of PRs is for work the owner has said may stack.
+- **Record every change** in a ticket or an ADR.
+- **Load LSP and Context7 before the first code read.** Both are deferred tools: `ToolSearch` with `select:LSP`, then Context7's two.
+
+## The PR
+
+1. **Rebase onto the latest `main` before every push:** `git fetch origin main && git rebase origin/main`, then push (force with lease if the rebase rewrote commits). A PR's Chromatic builds then compare against `main` as it is. An older base can hide a Dependabot merge's visual changes until merging accepts them unseen (ADR-0015).
+2. **Batch changes into few pushes.** Each one the owner approves spends Chromatic snapshots.
+3. **Check the push landed:** `git ls-remote origin refs/pull/<n>/head` matches the branch. Otherwise the review reads the previous commit.
+4. **Open the PR without asking,** under the headings of `.github/pull_request_template.md` (`gh pr create --body` doesn't fill them in).
+5. **Run the review loop:** add the `claude-review` label and wait for the run. Answer every finding: fix it (with a test that fails without the fix, where one applies), reply, and resolve the thread. Repeat until a review comes back clean, five rounds at most unless the owner grants more. Then say the PR is ready.
+6. **The owner merges,** and only the owner. `main` then requires the other open PRs to be rebased. Rebasing one only to catch up waits for the owner's go-ahead.
+
+## In public
+
+The repo is public, and so is every ticket and PR. A security one says what to change, never how a gap is used.
+
+## The owner's list (#120)
+
+Steps only the owner can do, questions and decisions go there as they come up. It holds open items only: remove one when it's done.

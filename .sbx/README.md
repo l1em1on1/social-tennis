@@ -105,9 +105,16 @@ sbx run --name social-tennis -- --remote-control
 
 Kits are attached at creation only. After changing a kit, run
 `sbx rm social-tennis` and then `../sandbox.sh` again. The workspace is a bind
-mount, so neither touches the repo. To try a changed kit beside a sandbox that
-works, `../sandbox.sh --name <another-name>` creates a second sandbox. Both
-work on the same checkout, so don't work in both at once.
+mount, so neither touches the repo. `sbx rm` does delete the sandbox's
+`~/.claude`, and the agent's memory notes with it. To try a changed kit beside
+a sandbox that works, `../sandbox.sh --name <another-name> --any-kits` creates
+a second sandbox. Both work on the same checkout, so don't work in both at
+once.
+
+`../sandbox.sh` creates a sandbox only from `origin/main`'s kits, unless given
+`--any-kits`: one created from an old branch would lack what `main`'s settings
+rely on. At the start of a session, Claude Code says so when the sandbox's
+plugins or kits are out of date.
 
 `../sandbox.sh` runs `claude update` inside the sandbox on every start, before
 attaching (ADR-0025). A failed update (e.g.
