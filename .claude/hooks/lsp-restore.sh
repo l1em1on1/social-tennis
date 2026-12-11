@@ -21,8 +21,9 @@
 #     On the sandbox's bind mount a full install takes several minutes, which
 #     is why the hook is async.
 #
-# These restores only feed the language servers. Builds, tests and package
-# changes still run as compose services (ADR-0005), which keep their own
+# These restores only feed the language servers, though dotnet's updates
+# packages.lock.json after a project's packages change. Builds, tests and
+# package changes still run as compose services (ADR-0005), which keep their own
 # output (obj/container, node_modules volumes). Where dotnet or npm isn't
 # installed, such as the host, that half does nothing.
 set -u
