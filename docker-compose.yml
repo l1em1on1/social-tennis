@@ -67,7 +67,7 @@ services:
 
   # One-shot test runner: docker compose run --rm api-tests
   api-tests:
-    image: mcr.microsoft.com/dotnet/sdk:10.0@sha256:8c6edfb26c85153f236d26efebd9ad349aec403583f343f201ee67838b23658d
+    image: mcr.microsoft.com/dotnet/sdk:10.0@sha256:aff8e56307cc2389d1b07d60a2d9512402361d445be6e24630e1edf89ae50bcd
     profiles: ["test"]
     working_dir: /src
     volumes:
