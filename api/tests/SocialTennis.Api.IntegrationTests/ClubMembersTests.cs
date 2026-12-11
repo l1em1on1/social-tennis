@@ -130,6 +130,7 @@ public class ClubMembersTests(AuthTestFactory factory) : IClassFixture<AuthTestF
     [InlineData("limit=101", "limit")]
     [InlineData("level=0", "level")]
     [InlineData("level=6", "level")]
+    [InlineData("gender=3", "gender")]
     [InlineData("q=%00", "q")]
     public async Task Paging_search_or_filters_out_of_range_are_refused(string query, string field)
     {

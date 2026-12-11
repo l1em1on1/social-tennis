@@ -41,6 +41,11 @@ public static class GetClubMembers
         {
             errors["level"] = [$"The level is from {Player.MinLevel} to {Player.MaxLevel}."];
         }
+        // Any number binds to an enum, whether or not it's one of its values.
+        if (gender is { } asked && !Enum.IsDefined(asked))
+        {
+            errors["gender"] = [$"The gender is {string.Join(" or ", Enum.GetNames<PlayerGender>())}."];
+        }
         if (errors.Count > 0)
         {
             return TypedResults.ValidationProblem(errors);

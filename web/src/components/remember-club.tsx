@@ -3,7 +3,7 @@
 import { useEffect } from "react";
 import { LAST_CLUB_COOKIE } from "@/lib/session";
 
-/** As long as a sign-in lasts (the API's `Auth:SessionLifetimeDays`). */
+/** What the privacy notice says (ADR-0024). */
 const THIRTY_DAYS = 30 * 24 * 60 * 60;
 
 /**
