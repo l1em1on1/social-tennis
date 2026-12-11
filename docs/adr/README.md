@@ -52,7 +52,7 @@ One line per ADR, by area. All are accepted; a note says where a later one repla
 
 ## The web app
 
-- [ADR-0014](0014-frontend-foundation-tokens-owned-components-playwright.md): Frontend foundation: design tokens, owned components, MSW, Playwright E2E.
+- [ADR-0014](0014-frontend-foundation-tokens-owned-components-playwright.md): Frontend foundation: design tokens, owned components, MSW, Playwright E2E. Replaced for where the mock runs by [ADR-0033](0033-one-app-for-every-environment-stand-ins-are-separate-services.md).
 - [ADR-0042](0042-writes-go-through-one-module-refusals-travel-in-the-url-stories-run-the-real-actions.md): Writes go through one module: forms work without script, refusals keep the API's type in the URL, and stories run the real actions.
 - [ADR-0009](0009-msw-for-web-api-mocking.md): Web app can mock API content with MSW (JavaScript mocking service). Replaced for where the mock runs by [ADR-0033](0033-one-app-for-every-environment-stand-ins-are-separate-services.md).
 - [ADR-0027](0027-browser-hardening-csp-and-headers.md): Browser hardening: a nonce-based CSP and static security headers.
