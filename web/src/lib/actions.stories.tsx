@@ -11,7 +11,7 @@ import { SubmitIconButton } from "@/components/ui/icon-button";
 import { ErrorState } from "@/components/ui/states";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { addToClub, askToJoinClub, turnOnJoinLink, unpairTeam } from "@/lib/actions";
-import { apiCall, scriptApi } from "@/lib/api/__mocks__/scripted";
+import { apiCall, scriptApi, type ApiScript } from "@/lib/api/__mocks__/scripted";
 import { JOIN_CODE_HEADER } from "@/lib/join";
 
 /**
@@ -74,27 +74,22 @@ export const JoinLinkTurnedOn: Story = {
   },
 };
 
-/** The Club went, or they don't manage it any more (a 404): as any write's, it refreshes, and nothing is said. */
-export const JoinLinkGone: Story = {
+/** The join link's write, answered with a status it stays quiet about: Manage refreshes, and nothing is said. */
+const joinLinkQuietOn = (reply: ApiScript[typeof JOIN_LINK]): Story => ({
   render: () => <JoinLinkForm />,
-  beforeEach: () => scriptApi({ [JOIN_LINK]: { status: 404 } }),
+  beforeEach: () => scriptApi({ [JOIN_LINK]: reply }),
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole("button", { name: "Turn on the join link" }));
     await waitFor(() => expect(revalidatePath).toHaveBeenCalledWith("/manage"));
     await expect(redirect).not.toHaveBeenCalled();
   },
-};
+});
 
-/** A conflict, whatever its type: the write is quiet, so it stays so, and what it conflicted with shows. */
-export const JoinLinkConflict: Story = {
-  render: () => <JoinLinkForm />,
-  beforeEach: () => scriptApi({ [JOIN_LINK]: { status: 409, body: { type: "something-new" } } }),
-  play: async ({ canvas, userEvent }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Turn on the join link" }));
-    await waitFor(() => expect(revalidatePath).toHaveBeenCalledWith("/manage"));
-    await expect(redirect).not.toHaveBeenCalled();
-  },
-};
+/** The Club went, or they don't manage it any more. */
+export const JoinLinkGone = joinLinkQuietOn({ status: 404 });
+
+/** A conflict, whatever its type. */
+export const JoinLinkConflict = joinLinkQuietOn({ status: 409, body: { type: "something-new" } });
 
 /** It tolerates nothing else: any other answer is the error page's, and the error names the call. */
 export const JoinLinkFails: Story = {
@@ -322,7 +317,7 @@ export const AddRefused: Story = {
 const JOIN_CODE = "AbCdEfGhIjKlMnOpQrStUv";
 const NOT_HELD = "00000000-0000-4000-8000-0000000000a2";
 
-/** The session gone on a join link's page: to sign in with the link's code, which the proxy puts on the request (#222). */
+/** The session gone on a join link's page: to sign in with the link's code, which the proxy puts on the request. */
 export const SignedOutOnAJoinLink: Story = {
   render: () => <PlayerForm id="welcome-name" label="Your name" submitLabel="Save my name" from={`/join/${JOIN_CODE}`} />,
   beforeEach: () => {

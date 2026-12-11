@@ -153,7 +153,6 @@ export async function askToJoinClub(formData: FormData) {
     return;
   }
 
-  // 404: the link was turned off or reset since the page loaded; the page now says so.
   await write((api) => api.PUT("/join-links/{code}/members/{playerId}", { params: { path: { code, ...player } } }));
 }
 
@@ -184,7 +183,6 @@ export async function turnOffJoinLink(formData: FormData) {
 export async function approveClubMember(formData: FormData) {
   const path = ids(formData, "clubId", "playerId");
   if (!path) return;
-  // 404: another Manager declined it meanwhile. The refreshed list shows that.
   await write((api) => api.PUT("/clubs/{clubId}/members/{playerId}/approval", { params: { path } }));
 }
 
@@ -363,10 +361,10 @@ export async function updateClubCourt(formData: FormData) {
 const leaguePage = (leagueId: string) => `/manage/leagues/${leagueId}`;
 
 /**
- * Someone who runs a League gives it to another to run beside them (#220, #341): a manager of its Club to anyone with a
+ * Someone who runs a League gives it to another to run beside them: a manager of its Club to anyone with a
  * player there, making them a League manager; its own managers to a League manager. A refusal goes back to the page by
  * its type: no player in the Club any more (`no-player-in-club`), or not a League manager (`not-a-league-manager`).
- * Otherwise back to the page without any message from before, as for a Social (#331 review).
+ * Otherwise back to the page without any message from before, as for a Social.
  */
 export async function assignLeagueManager(formData: FormData) {
   const path = ids(formData, "leagueId", "userId");
@@ -502,8 +500,7 @@ export async function revokeAdmin(formData: FormData) {
  * An Admin deletes a User (#116, ADR-0024): their Players show as "Former
  * player" in results, and their sign-in ends. The API refuses (409) the
  * Admin's own account, an Admin by configuration and the last Admin; the page
- * offers none of those, so a refusal means the list changed underneath it. A
- * User another Admin deleted first (a 404) is gone from the refreshed list.
+ * offers none of those, so a refusal means the list changed underneath it.
  */
 export async function deleteUser(formData: FormData) {
   const path = ids(formData, "userId");
@@ -795,7 +792,6 @@ export async function pairTeam(formData: FormData) {
   const teams = teamNotices.at(leaguePage(league.leagueId));
   const invalid = teams.on(400, "invalid");
   if (!players || players.firstPlayerId === players.secondPlayerId) refuse(invalid);
-  // 404: the League went; the refreshed page shows it.
   await write((api) => api.POST("/leagues/{leagueId}/teams", { params: { path: league }, body: players }), {
     refused: [teams.on(409, "conflict"), invalid],
   });
@@ -805,7 +801,6 @@ export async function pairTeam(formData: FormData) {
 export async function unpairTeam(formData: FormData) {
   const path = ids(formData, "leagueId", "teamId");
   if (!path) return;
-  // 404: gone already (another Manager, another tab); the refreshed page shows it.
   await write((api) => api.DELETE("/leagues/{leagueId}/teams/{teamId}", { params: { path } }), {
     refused: teamNotices.at(leaguePage(path.leagueId)).on(409, "conflict"),
   });

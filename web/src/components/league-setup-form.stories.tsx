@@ -77,7 +77,7 @@ export const Created: Story = {
 };
 
 /**
- * A conflict, which the API never sends for a new League (#288, ADR-0042): with no page to land on but the one its
+ * A conflict, which the API never sends for a new League (ADR-0042): with no page to land on but the one its
  * answer would name, it's the error page's, rather than a press that seems to do nothing. Called as the form would.
  */
 export const Conflict: Story = {

@@ -155,7 +155,7 @@ test("a session that has ended keeps a join link's code on the way to sign in", 
 test("a form sent once the session has ended goes to sign in", async ({ page }, testInfo) => {
   await logIn(page, testInfo, personaEmail(testInfo, "player"));
   await page.getByLabel("Your name").fill("Sam Smith");
-  // It ends while the page is open: the API's 401 is the write's, not a page load's (#288).
+  // It ends while the page is open: the API's 401 is the write's, not a page load's.
   await page.context().addCookies([{ name: "st_session", value: "ended", url: testInfo.project.use.baseURL! }]);
   await page.getByRole("button", { name: "Save my name" }).click();
   await expect(page).toHaveURL("/login");

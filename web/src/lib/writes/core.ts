@@ -202,7 +202,7 @@ export type Outcome =
   | { readonly kind: "failed"; readonly status: number };
 
 /**
- * The triage, in a fixed order (#288):
+ * The triage, in a fixed order (ADR-0042):
  *
  * 1. A 2xx went through.
  * 2. A 401: the session has gone, whatever the action declares.
@@ -232,17 +232,16 @@ export function outcomeOf<D>(reply: Reply, triage: Triage<D>, form: boolean): Ou
   if (reply.status === 409) {
     // Quiet, with refusals of its own or not: going through later lands nowhere, so it wouldn't take the notice away.
     if (triage.land === undefined) return { kind: "lost-race" };
-    const page = pageOf(triage);
+    const page = pageOf(triage.land);
     if (page !== undefined) return { kind: "refused", rule: pageNotices.at(page).on(409, "conflict"), code: "conflict" };
   }
   return { kind: "failed", status: reply.status };
 }
 
-/** The page a write lands on, or, where only the API's answer says which, the one it's refused on, if any. */
-function pageOf<D>({ land, refused }: Triage<D>): string | undefined {
-  if (typeof land === "string") return land;
-  if (typeof land === "object") return land.to;
-  return [refused ?? []].flat()[0]?.to;
+/** The page a write lands on, if it lands on one whatever the API answers. */
+function pageOf<D>(land: Triage<D>["land"]): string | undefined {
+  if (typeof land === "function") return undefined;
+  return typeof land === "string" ? land : land?.to;
 }
 
 /** One thing the runner does, in order. A redirect ends the action: nothing after it runs. */
@@ -275,7 +274,7 @@ export function stepsOf<D>(outcome: Outcome, triage: Triage<D>, call: string): S
     case "refused":
       return [...(triage.refreshRefused ? [refresh] : []), { redirect: withNotice(outcome.rule.to, outcome.rule.slot, outcome.code) }];
     case "lost-race": {
-      const to = typeof land === "function" ? undefined : typeof land === "string" ? land : land?.to;
+      const to = pageOf(land);
       return to === undefined ? [refresh] : [refresh, { redirect: to }];
     }
     case "failed":

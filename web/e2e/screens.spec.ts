@@ -315,7 +315,7 @@ test.describe("a member, with a child on the same login", () => {
     // The notice is snapshotted as a story (Shell/PageNotice).
     test.use({ disableAutoSnapshot: true });
 
-    test("says so above the page, with script or without (#288)", async ({ page, browser }, testInfo) => {
+    test("says so above the page, with script or without", async ({ page, browser }, testInfo) => {
       const said = "Things moved while you were looking. Have a look and try again.";
       await as(page, testInfo, FIXTURE_MEMBER, "/leagues?notice=page.conflict");
       await expect(page.getByRole("alert").filter({ hasText: "That didn't go through" })).toContainText(said);
