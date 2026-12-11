@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Npgsql;
 using SocialTennis.Api.Email;
 using SocialTennis.Api.Features.Auth.Contracts;
 using SocialTennis.Api.Features.Clubs.Contracts;
@@ -62,8 +63,20 @@ public class AuthTestFactory : WebApplicationFactory<Program>
 
     public CapturingEmailSender Sender { get; } = new();
 
+    /// <summary>
+    /// The name of a database of their own, for tests that run a job: a job works on every row there is, and the other
+    /// tests share one database.
+    /// </summary>
+    protected virtual string? OwnDatabase => null;
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
+        if (OwnDatabase is { } database)
+        {
+            var connection = new NpgsqlConnectionStringBuilder(Environment.GetEnvironmentVariable("ConnectionStrings__Default")) { Database = database };
+            builder.UseSetting("ConnectionStrings:Default", connection.ConnectionString);
+        }
+
         builder.ConfigureServices(services =>
         {
             services.RemoveAll<IEmailSender>();

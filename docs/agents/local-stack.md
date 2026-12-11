@@ -17,7 +17,7 @@ It's small (`df -h /var/lib/docker`), and other sessions share it.
 ## Databases
 
 - **The local `tennis` database keeps every run's Users and Leagues.** From about 250 Users, tests start to time out. To reset it: `docker compose --profile e2e stop api web-e2e web-mock`, then `docker compose exec -T postgres psql -U tennis -d postgres -c 'DROP DATABASE IF EXISTS tennis'`. The API recreates it on start.
-- **Drop `tennis_test` after testing a branch with a migration.**
+- **Drop `tennis_test` after testing a branch with a migration,** and the databases beside it, such as `tennis_test_jobs`.
 - **Let a `DROP DATABASE` finish.** Cancelling one that hangs leaves the database invalid: run `docker compose restart postgres` (the data is in the volume), then drop it again.
 
 ## Playwright

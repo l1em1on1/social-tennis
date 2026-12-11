@@ -16,8 +16,13 @@ namespace SocialTennis.Api.IntegrationTests;
 /// Scheduled jobs (#112), run the way the Container Apps Job runs them: through
 /// <see cref="JobRunner"/>, against the real database.
 /// </summary>
-public class JobsTests(OwnDatabaseTestFactory factory) : IClassFixture<OwnDatabaseTestFactory>
+public class JobsTests(JobsTests.Factory factory) : IClassFixture<JobsTests.Factory>
 {
+    public sealed class Factory : AuthTestFactory
+    {
+        protected override string? OwnDatabase => "tennis_test_jobs";
+    }
+
     private sealed class MovableClock : TimeProvider
     {
         public DateTimeOffset? Fixed { get; set; }

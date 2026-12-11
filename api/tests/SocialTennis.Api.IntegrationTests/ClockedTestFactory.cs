@@ -7,9 +7,8 @@ namespace SocialTennis.Api.IntegrationTests;
 /// <summary>
 /// The test app on a clock the tests set (ADR-0016), for rules that turn on
 /// what day it is where the Club is. It stands still unless a test moves it.
-/// It has a database of its own, as its tests run jobs.
 /// </summary>
-public class ClockedTestFactory : OwnDatabaseTestFactory
+public class ClockedTestFactory : AuthTestFactory
 {
     /// <summary>
     /// 23:30 UTC on 10 July next year: 00:30 on 11 July in London, on summer

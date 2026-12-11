@@ -24,8 +24,13 @@ namespace SocialTennis.Api.IntegrationTests;
 /// 00:30 on 11 July next year in London (<see cref="ClockedTestFactory"/>), in
 /// a Stage that started on 1 July.
 /// </summary>
-public partial class ScoreTests(ClockedTestFactory factory) : IClassFixture<ClockedTestFactory>
+public partial class ScoreTests(ScoreTests.Factory factory) : IClassFixture<ScoreTests.Factory>
 {
+    public sealed class Factory : ClockedTestFactory
+    {
+        protected override string? OwnDatabase => "tennis_test_scores";
+    }
+
     private static readonly int Year = ClockedTestFactory.Start.Year;
 
     private static readonly string Today = $"{Year}-07-11";
