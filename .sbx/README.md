@@ -331,7 +331,9 @@ keeps them current:
   `api/Directory.Build.props`, or written for another checkout path, or when
   a package listed in `obj/project.nuget.cache` is gone from
   `~/.nuget/packages`. That is the case after `sbx rm` and a new sandbox:
-  `obj/` is on the bind mount and survives, the package cache doesn't.
+  `obj/` is on the bind mount and survives, the package cache doesn't. After a
+  project's packages change, it updates `packages.lock.json` too: commit that
+  with them.
 - `npm` (async, about two minutes on the bind mount): runs
   `npm ci --ignore-scripts --no-bin-links` in `web/` when `node_modules` is
   missing or older than `package-lock.json` (`--no-bin-links`: ADR-0025).
