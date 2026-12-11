@@ -7,9 +7,9 @@ import type { components } from "@/lib/api/schema";
 import { SOCIAL_LIMITS } from "@/lib/social";
 
 /**
- * Its managers add to a week's list while it's open, and on the night (#15, #120): a member of the Club who isn't In,
- * whatever the Social's limits, or a guest with no account, by name with an optional Rating. Either goes In, at the
- * end. One button under the list opens both forms in a sheet (#343, the owner's M3); the page says who was added.
+ * Its managers add to a week's list while it's open, and on the night: a member of the Club who isn't In, whatever
+ * the Social's limits, or a guest with no account, by name with an optional Rating. Either goes In, at the end. One
+ * button under the list opens both forms in a sheet; the page says who was added.
  */
 export function SocialListAdd({
   socialId,

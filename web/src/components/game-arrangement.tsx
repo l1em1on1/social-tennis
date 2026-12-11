@@ -15,19 +15,17 @@ const shortDay = (day: string) =>
   new Date(`${day}T00:00:00Z`).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
 
 /**
- * "Agreed for Sat 20 Jul, 18:30 · 6 - astro": a Game's agreed Date, start time (#276) and Court, for anyone who
- * can see it (#9). A Game arranged before times has its Date alone.
+ * "Agreed for Sat 20 Jul, 18:30 · 6 - astro": a Game's agreed Date, start time and Court, for anyone who can see it.
+ * A Game arranged before times has its Date alone.
  */
 export function describeArrangement(date: string, startTime?: string | null, court?: string | null) {
   return `Agreed for ${shortDay(date)}${startTime ? `, ${hhmm(startTime)}` : ""}${court ? ` · ${court}` : ""}`;
 }
 
 /**
- * When a Game is played (#9, owner 2026-11-27), for its own Players while it
- * has no score: the days and times that suit everyone in it (#276), who
- * hasn't said yet, and the agreed Date with its start time and Court, which
- * any of them sets and the last change stands. When they're free is a page
- * of their own.
+ * When a Game is played, for its own Players while it has no score: the days and times that suit everyone in it, who
+ * hasn't said yet, and the agreed Date with its start time and Court, which any of them sets and the last change
+ * stands. When they're free is a page of their own.
  */
 export function GameArrangement({
   gameId,
@@ -46,7 +44,7 @@ export function GameArrangement({
   playerId: string;
   availability: Availability;
   date?: string | null;
-  /** Its start time (#276); none for a Game arranged before times. */
+  /** None for a Game arranged before times. */
   startTime?: string | null;
   court?: string | null;
   dateSetBy?: string | null;
@@ -66,7 +64,7 @@ export function GameArrangement({
           </p>
         )}
         {date && (
-          // A calendar file for the agreed Date (#9 part 3): a plain link, so the phone hands it to its calendar.
+          // A calendar file for the agreed Date: a plain link, so the phone hands it to its calendar.
           <p>
             <a href={`/games/${gameId}/calendar`} download className="font-medium text-accent underline">
               Add to calendar

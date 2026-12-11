@@ -64,7 +64,7 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** A Club's manager runs every Social (#15): each with its night, who it's for and its next week; an ended one last. */
+/** A Club's manager runs every Social: each with its night, who it's for and its next week; an ended one last. */
 export const ClubManager: Story = {
   play: async ({ canvas }) => {
     const rows = canvas.getAllByRole("listitem");

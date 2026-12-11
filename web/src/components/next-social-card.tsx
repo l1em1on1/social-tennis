@@ -6,9 +6,9 @@ import { WEEK_STATUS, courtName, describePlace, formatWeekDate, isOver, notEnoug
 import { hhmm } from "@/lib/times";
 
 /**
- * The Player's next social on Home (#15): the soonest week they've said In or Maybe to, open or under way, with their
- * place now, its note, and the way to the week's page. Once the draw's made (#16), their place comes from it, and the
- * card says where and when they start: their first round's court, by its number at the Club (#352), and time.
+ * The Player's next social on Home: the soonest week they've said In or Maybe to, open or under way, with their place
+ * now, its note, and the way to the week's page. Once the draw's made, their place comes from it, and the card says
+ * where and when they start: their first round's court, by its number at the Club, and time.
  */
 export function NextSocialCard({ week, playerId }: { week: components["schemas"]["GetSocialSessionResponse"]; playerId: string }) {
   const player = week.yourPlayers.find((candidate) => candidate.playerId === playerId);
@@ -31,7 +31,7 @@ export function NextSocialCard({ week, playerId }: { week: components["schemas"]
         </div>
         {first && (
           <p className="font-semibold break-words">
-            {/* By its number at the Club (#352): a game with no court now, the week having fewer since the draw, says none. */}
+            {/* By its number at the Club: a game with no court now, the week having fewer since the draw, says none. */}
             First up{first.courtNumber === null || first.courtNumber === undefined ? "" : `: ${courtName(first.courtNumber)}`} at{" "}
             {hhmm(first.startTime)}.
           </p>

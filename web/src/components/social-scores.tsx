@@ -3,8 +3,8 @@ import { courtLabel, type DrawPlace, type SocialDraw } from "@/lib/social";
 import { hhmm } from "@/lib/times";
 
 /**
- * A side's names, a partner to a line (the owner's review of #349: a name broken across two lines read as unfinished),
- * heard as one: "Alex Morgan and Sam Morgan". A place nobody holds is "Empty place".
+ * A side's names, a partner to a line (a name broken across two lines reads as unfinished), heard as one: "Alex
+ * Morgan and Sam Morgan". A place nobody holds is "Empty place".
  */
 export function SideNames({ side }: { side: readonly DrawPlace[] }) {
   return side.map((place, index) => (
@@ -22,11 +22,11 @@ const winnerOf = (score: { side1: number | string; side2: number | string } | nu
   !score ? 0 : Number(score.side1) > Number(score.side2) ? 1 : Number(score.side2) > Number(score.side1) ? 2 : 0;
 
 /**
- * Every game's score (#16, PR 7), round by round, once any game has one: each game a scoreboard, as a League's Game is
- * (`ScoreTable`; the owner's review of #349), its court above it. A row a side, its partners one above the other, and
- * its games large on the right; the winner's side bold, with a tick heard as "won", and the other muted, so colour is
- * never the only sign. A game with no score yet has a dash for each side, heard as "no score yet". Each is a table
- * named by its round and court, so a screen reader can find one among many.
+ * Every game's score, round by round, once any game has one: each game a scoreboard, as a League's Game is
+ * (`ScoreTable`), its court above it. A row a side, its partners one above the other, and its games large on the
+ * right; the winner's side bold, with a tick heard as "won", and the other muted, so colour is never the only sign. A
+ * game with no score yet has a dash for each side, heard as "no score yet". Each is a table named by its round and
+ * court, so a screen reader can find one among many.
  */
 export function SocialScores({
   date,

@@ -1,6 +1,6 @@
 /**
- * A Division beside names, in a row's space (#255): its number in a ring. The
- * word is there for a screen reader, and for anyone reading the page's text.
+ * A Division beside names, in a row's space: its number in a ring. The word is there for a screen reader, and for
+ * anyone reading the page's text.
  */
 export function DivisionMark({ division }: { division: number | string }) {
   return (

@@ -45,16 +45,16 @@ function emptyPlaces(empty: number, open: boolean): string {
 }
 
 /**
- * A week's draw on its page (#16): who plays with and against whom in each round. Its managers make it from the top of
- * the list while the week is open, make it again or take it away until it starts, and swap names in it until it ends,
- * on each round's courts (`SocialDraw`, #343's planner); those buttons sit beside it. When the week has changed under
- * it, it says why, who a draw made again would bring in or leave waiting, and offers to make it again. Members see it
- * from the time it's made (#343, design 2): their own Players' rounds as cards (`SocialNight`), then the board of
- * everyone's court each round (`SocialBoard`). A week that's off shows them none, though it's kept for its coming back.
+ * A week's draw on its page: who plays with and against whom in each round. Its managers make it from the top of the
+ * list while the week is open, make it again or take it away until it starts, and swap names in it until it ends, on
+ * each round's courts (`SocialDraw`); those buttons sit beside it. When the week has changed under it, it says why,
+ * who a draw made again would bring in or leave waiting, and offers to make it again. Members see it from the time
+ * it's made: their own Players' rounds as cards (`SocialNight`), then the board of everyone's court each round
+ * (`SocialBoard`). A week that's off shows them none, though it's kept for its coming back.
  *
- * Where the week keeps scores (PR 7), each game takes its score once the week has started: on its court's card for its
- * managers, on a member's own cards, with every game's score under the board (`SocialScores`). In the river the rounds
- * after the first come from the scores, and a game can be added by picking its players (`SocialAddGame`).
+ * Where the week keeps scores, each game takes its score once the week has started: on its court's card for its
+ * managers, on a member's own cards, with every game's score under the board (`SocialScores`). In the river the
+ * rounds after the first come from the scores, and a game can be added by picking its players (`SocialAddGame`).
  */
 export function SocialDrawCard({
   socialId,
@@ -129,7 +129,7 @@ export function SocialDrawCard({
 
         {empty > 0 && status !== "Cancelled" && (
           <p className="rounded-md border-2 border-dashed border-warning bg-warning-muted px-3 py-2 text-sm text-fg">
-            {/* Under way, its managers still add to the list (#120), so whoever they add fills it. */}
+            {/* Under way, its managers still add to the list, so whoever they add fills it. */}
             {emptyPlaces(empty, open || (manage && swappable))}
           </p>
         )}
@@ -161,7 +161,7 @@ export function SocialDrawCard({
             swappable={swappable}
           />
         ) : (
-          // Members (#343, design 2): their own night first, then everyone's court each round, then every game's score.
+          // Members: their own night first, then everyone's court each round, then every game's score.
           <>
             <SocialNight players={week.yourPlayers} scoring={scoring} />
             <SocialBoard date={date} draw={draw} yours={yours} />

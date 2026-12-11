@@ -10,9 +10,8 @@ interface PagerProps {
 }
 
 /**
- * Previous and Next for a paged list (#134). Links, not buttons: each page is
- * a URL. Previous stays on the left and Next on the right, so they don't swap
- * sides between pages. Renders nothing when the whole list fits on one page.
+ * Previous and Next for a paged list. Links, not buttons: each page is a URL. Previous stays on the left and Next on
+ * the right, so they don't swap sides between pages. Renders nothing when the whole list fits on one page.
  */
 export function Pager({ label, previousHref, nextHref }: PagerProps) {
   if (!previousHref && !nextHref) {

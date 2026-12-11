@@ -31,7 +31,6 @@ const tones: { tone: IconButtonTone; icon: IconName; label: string }[] = [
   { tone: "danger", icon: "trash", label: "Remove Anna Smith" },
 ];
 
-/** Every icon, as the app draws them. */
 export const Icons: Story = {
   render: () => (
     <div className="flex flex-wrap gap-4">
@@ -61,7 +60,7 @@ export const Tones: Story = {
   },
 };
 
-/** With a word under the icon (#255): as high as the others, and narrower than the pill it replaces. */
+/** With a word under the icon: as high as the others, and only as wide as the word needs. */
 export const WithAWord: Story = {
   render: () => (
     <div className="flex gap-2">

@@ -25,8 +25,8 @@ type Shown = { rounds: Round[]; waiting: Entry[]; places: DrawPlace[] };
 /**
  * The draw with a change made, as it shows until the page comes back with it saved (react.dev, "useOptimistic"): a
  * swap trades two places' spots in that round's games; a place given is held by the one waiting in every round still
- * to score (a round with a score keeps who played it, PR 7), and whoever held it takes their spot in the line, as the
- * list's two positions swap (#333).
+ * to score (a round with a score keeps who played it), and whoever held it takes their spot in the line, as the
+ * list's two positions swap.
  */
 function changed(shown: Shown, change: Change): Shown {
   if (change.kind === "swap") {
@@ -64,7 +64,6 @@ function changed(shown: Shown, change: Change): Shown {
   };
 }
 
-/** A name as the draw shows it: the name and a Guest mark, or an empty place, saying nobody's waiting to take it. */
 function Name({ place }: { place: Pick<DrawPlace, "name" | "guest" | "empty"> }) {
   return place.empty ? (
     <span className="flex flex-col leading-tight">
@@ -93,7 +92,7 @@ const spoken = (name: string | null, guest: boolean, empty = false) =>
   empty || !name ? "Empty place: nobody's waiting" : guest ? `${name} Guest` : name;
 
 /**
- * A name on a court's card (#343): a white chip on the court's blue, the same in both themes as the court is, or for an
+ * A name on a court's card: a white chip on the court's blue, the same in both themes as the court is, or for an
  * empty place a dashed chip in the ball's yellow, with its words, so colour isn't the only sign.
  */
 const chipClasses = (empty: boolean) =>
@@ -127,26 +126,25 @@ const waitingToggleClasses = cx(
 );
 
 /**
- * A week's draw, as its managers plan it (#16; #343, the owner's M3): each round, its start time in a ball-yellow pill,
- * and its courts as cards of the court's blue, each with its two sides, "v" between them. Partners stand one above the
- * other, 16px apart, as #255's spacing asks of buttons one above another. A round's courts fill its row (the owner's
- * review of #347): two abreast on a phone, three on a wide screen, and a court left on a row of its own, or a week's
- * one court, takes the whole of it. A card wide enough for it puts its sides left and right of the "v", as a court is
- * seen from above, so a wide card isn't a column of long chips (`MATCH_SIDE`).
+ * A week's draw, as its managers plan it: each round, its start time in a ball-yellow pill, and its courts as cards
+ * of the court's blue, each with its two sides, "v" between them. Partners stand one above the other, 16px apart, as
+ * buttons one above another are (`ButtonStack`). A round's courts fill its row: two abreast on a phone, three on a
+ * wide screen, and a court left on a row of its own, or a week's one court, takes the whole of it. A card wide enough
+ * for it puts its sides left and right of the "v", as a court is seen from above, so a wide card isn't a column of
+ * long chips (`MATCH_SIDE`).
  *
- * Its managers change it by tapping two names, the owner's pick: two in the same round swap for that round, and a
- * name in the draw and someone waiting, either way round, give that place to the one waiting in every round. Each name
- * is a toggle button, so it works by keyboard and screen reader as by touch: the first tap picks it (pressed), a
- * second on it unpicks it, as Escape does, and one in another round picks that one instead. While a name is picked, a
- * bar pinned above the nav says what a second tap does, with Cancel; a status line, in the page from the start, says
- * each change aloud. A change shows at once and is saved at once (`swapInSocialDraw`, `giveSocialDrawPlace`), as the
- * list's moves are; if it's refused (the draw changed meanwhile, say), the line takes back its "Done!", and the page
- * shows the draw as it is and says why. Each name keeps its spot on the page, so focus stays on the one tapped while
- * its name changes.
+ * Its managers change it by tapping two names: two in the same round swap for that round, and a name in the draw and
+ * someone waiting, either way round, give that place to the one waiting in every round. Each name is a toggle button,
+ * so it works by keyboard and screen reader as by touch: the first tap picks it (pressed), a second on it unpicks it,
+ * as Escape does, and one in another round picks that one instead. While a name is picked, a bar pinned above the nav
+ * says what a second tap does, with Cancel; a status line, in the page from the start, says each change aloud. A
+ * change shows at once and is saved at once (`swapInSocialDraw`, `giveSocialDrawPlace`), as the list's moves are; if
+ * it's refused (the draw changed meanwhile, say), the line takes back its "Done!", and the page shows the draw as it
+ * is and says why. Each name keeps its spot on the page, so focus stays on the one tapped while its name changes.
  *
- * Where the week keeps scores (PR 7), each court's card has its score between the sides, and while its managers can
- * put it in, a button of its own under the names, apart from them (16px, #255). A round with a score says it stays as
- * it was played: a change to the list doesn't reach it, though a swap in it still does.
+ * Where the week keeps scores, each court's card has its score between the sides, and while its managers can put it
+ * in, a button of its own under the names, apart from them (16px). A round with a score says it stays as it was
+ * played: a change to the list doesn't reach it, though a swap in it still does.
  */
 export function SocialDraw({
   socialId,
@@ -164,7 +162,7 @@ export function SocialDraw({
   swappable: boolean;
 }) {
   const [shown, change] = useOptimistic<Shown, Change>({ rounds: draw.rounds, waiting, places: draw.places }, changed);
-  // A place given goes to every round still to score once one has a score (PR 7).
+  // A place given goes to every round still to score once one has a score.
   const every = shown.rounds.some((round) => round.scored) ? "in every round without a score" : "in every round";
   const [picked, setPicked] = useState<Picked | null>(null);
   const [announcement, setAnnouncement] = useState("");
@@ -325,12 +323,12 @@ export function SocialDraw({
               {round.scored && swappable && (
                 <p className="text-sm text-fg-muted">It has a score, so changes to the list leave it as it was played.</p>
               )}
-              {/* Each court at least 9rem, so two abreast on a phone and three on a wide screen; growing, they fill the
-                  row they're on (the owner's review of #347). */}
+              {/* Each court at least 9rem, so two abreast on a phone and three on a wide screen; growing, they fill
+                  the row they're on. */}
               <ol aria-label={`Round ${n}'s courts`} className="flex flex-wrap gap-2">
                 {round.games.map((game) => {
                   const court = Number(game.court);
-                  // By its number at the Club, "Court 6" (#352).
+                  // By its number at the Club, "Court 6".
                   const heard = courtLabel(game);
                   return (
                     <li
@@ -358,7 +356,7 @@ export function SocialDraw({
                       </p>
                       {side(n, heard, game.side2)}
                       {game.canScore && (
-                        // Apart from the names to tap: 16px above it, as #255 asks of buttons one above another.
+                        // Apart from the names to tap: 16px above it, as buttons one above another are.
                         <div className={cx(WHOLE_ROW, "mt-2")}>
                           <SocialScoreSheet
                             socialId={socialId}

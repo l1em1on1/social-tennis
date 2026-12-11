@@ -16,9 +16,8 @@ const tones: Record<IconButtonTone, string> = {
 };
 
 /**
- * Shared look for an icon button: 44px, the shell's tap-target minimum, like
- * every Button (#224). With a word under its icon (#255) it is as high, and
- * only as wide as the word needs.
+ * Shared look for an icon button: 44px, the shell's tap-target minimum, like every Button. With a word under its icon
+ * it is as high, and only as wide as the word needs.
  */
 export function iconButtonClasses(tone: IconButtonTone = "neutral", word = false): string {
   return cx(
@@ -29,7 +28,6 @@ export function iconButtonClasses(tone: IconButtonTone = "neutral", word = false
   );
 }
 
-/** What an icon button shows: its icon, and under it a word when it has one. */
 export function IconButtonContent({ icon, word, pending }: { icon: IconName; word?: string; pending?: boolean }) {
   return (
     <>
@@ -44,14 +42,13 @@ type IconButtonProps = Omit<ComponentProps<"button">, "children" | "aria-label">
   /** Its accessible name, which is all a screen reader hears: say what and whom, "Remove Anna Smith". */
   label: string;
   /**
-   * Shown small under the icon, for one that isn't plain alone (#255): a phone
-   * has no tooltip. `label` starts with it, so it can be said as seen (WCAG 2.5.3).
+   * Shown small under the icon, for one that isn't plain alone: a phone has no tooltip. `label` starts with it, so it
+   * can be said as seen (WCAG 2.5.3).
    */
   word?: string;
   tone?: IconButtonTone;
 };
 
-/** A button that is an icon, or an icon and a word, named by its `label` (#224, #255). */
 export function IconButton({ icon, label, word, tone, className, type = "button", ...props }: IconButtonProps) {
   return (
     <button type={type} aria-label={label} title={label} className={cx(iconButtonClasses(tone, Boolean(word)), className)} {...props}>

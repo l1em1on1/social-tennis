@@ -23,10 +23,10 @@ type SheetProps = {
       triggerIcon?: never;
     }
   | {
-      /** An icon button opens it instead (#224), named by `trigger`: "Remove Anna Smith". */
+      /** An icon button opens it instead, named by `trigger`: "Remove Anna Smith". */
       triggerIcon: IconName;
       trigger: string;
-      /** A word under the icon (#255); `trigger` starts with it. */
+      /** A word under the icon; `trigger` starts with it. */
       triggerWord?: string;
       triggerTone?: IconButtonTone;
     }

@@ -33,15 +33,13 @@ function describe(snapshot: Snapshot, sides: [string, string], playedOn?: string
 }
 
 /**
- * A Score's history (#38, wireframe P3): every change, the latest first, with
- * who made it, when (in the Club's time zone), and from what to what. In the
- * first release it stands in for voting (ADR-0008, Phasing).
+ * A Score's history (wireframe P3): every change, the latest first, with who made it, when (in the Club's time zone),
+ * and from what to what. In the first release it stands in for voting (ADR-0008, Phasing).
  */
 export function ScoreHistory({ history, sides, timeZone }: { history: Entry[]; sides: [string, string]; timeZone: string }) {
   return (
     <ol aria-label="Changes to the score" className="flex flex-col gap-3 border-l-2 border-border pl-4">
       {history.map((entry, index) => {
-        // The day shows only where it changed.
         const moved = entry.before && entry.before.playedOn !== entry.after.playedOn;
         return (
           <li key={index} className="flex flex-col gap-1">

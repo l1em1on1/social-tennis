@@ -16,9 +16,9 @@ export function PlayerSwitcher({ viewer }: { viewer: Viewer }) {
     return null;
   }
 
-  // The accessible name is the visible text ("Playing as Alex Junior"), so
-  // voice-control users can say what they see (WCAG 2.5.3, label in name).
-  // From md the header also holds the nav (#225): a long name is cut short there, in full on hover.
+  // The accessible name is the visible text ("Playing as Alex Junior"), so voice-control users can say what they see
+  // (WCAG 2.5.3, label in name).
+  // From md the header also holds the nav: a long name is cut short there, in full on hover.
   const label = (
     <span className="flex min-w-0 flex-col items-end leading-tight">
       <span className="text-xs font-normal text-fg-muted">Playing as </span>
@@ -42,7 +42,7 @@ export function PlayerSwitcher({ viewer }: { viewer: Viewer }) {
         </>
       }
       triggerVariant="ghost"
-      // On the court: the sheet it opens keeps the page's colours (#254).
+      // On the court: the sheet it opens keeps the page's colours.
       triggerClassName="min-w-0 px-2 text-sm on-court"
     >
       <ul className="flex flex-col gap-4">

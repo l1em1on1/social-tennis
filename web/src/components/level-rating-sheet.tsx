@@ -12,7 +12,7 @@ const OpenFor = createContext<((member: Member) => void) | null>(null);
 
 /**
  * One level-and-rating sheet for a page of a Club's members, which each member's pencil (`LevelRatingButton`) opens
- * with that member's values. One dialog, not one per member: a sheet each made the page heavy enough to slow under
+ * with that member's values. One dialog, not one per member: a sheet each makes the page heavy enough to slow under
  * load.
  */
 export function LevelRatingSheet({ view, children }: { view: string; children: ReactNode }) {

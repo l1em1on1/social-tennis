@@ -4,8 +4,8 @@ import { Icon } from "./ui/icons";
 import { LinkPending } from "./ui/link-pending";
 
 /**
- * Games with no score, for whoever runs the League to settle (#10): each row
- * opens its Match screen (#255), where it is recorded or marked not played.
+ * Games with no score, for whoever runs the League to settle: each row opens its Match screen, where it is recorded
+ * or marked not played.
  */
 export function GamesToSettle({ games }: { games: { id: string; division: number; label: string }[] }) {
   return (

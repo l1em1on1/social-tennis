@@ -72,9 +72,8 @@ const many = ["Alex Morgan", "Jo Bennett", "Priya Shah", "Sam Morgan", "Nia Broo
 );
 
 /**
- * On a card near its foot, as on the Leagues page's "You can join": the open
- * list runs past the card's edge, and every option in it can still be tapped
- * (#257 review). The arrow keys move through it without moving the card.
+ * On a card near its foot, as on the Leagues page's "You can join": the open list runs past the card's edge, and
+ * every option in it can still be tapped. The arrow keys move through it without moving the card.
  */
 export const OnACard: Story = {
   args: { options: many },

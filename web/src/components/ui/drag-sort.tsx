@@ -5,12 +5,12 @@ import { Accessibility, Feedback, PointerActivationConstraints, PointerSensor, S
 import { type DragDropManager, type DragEndEvent, type DragMoveEvent, useDragDropMonitor } from "@dnd-kit/react";
 
 /**
- * Drag to sort (#343) is by pointer, by a whole row (the owner's review of #347: a handle was too small to find). A
- * mouse drags once it's moved 5px, so a click still taps; a finger after a 250ms hold, so a swipe still scrolls the
- * page, the drag then stopping it (dndkit.com, "Pointer sensor"). A row's own buttons never start one: dnd kit leaves
- * alone a press on a control that isn't the handle. Tapping a row, then where it goes, is the keyboard's and screen
- * reader's way, and a thumb's that would rather not hold, so the keyboard sensor and the Accessibility plugin, whose
- * words would be about dragging, are left out.
+ * Drag to sort is by pointer, by a whole row (a handle is too small to find). A mouse drags once it's moved 5px, so a
+ * click still taps; a finger after a 250ms hold, so a swipe still scrolls the page, the drag then stopping it
+ * (dndkit.com, "Pointer sensor"). A row's own buttons never start one: dnd kit leaves alone a press on a control that
+ * isn't the handle. Tapping a row, then where it goes, is the keyboard's and screen reader's way, and a thumb's that
+ * would rather not hold, so the keyboard sensor and the Accessibility plugin, whose words would be about dragging,
+ * are left out.
  */
 export const DRAG_SENSORS = [
   PointerSensor.configure({
@@ -31,19 +31,19 @@ const SLOW_TAP = 10;
 const noChange = () => () => {};
 
 /**
- * The page's CSP nonce, as the document has it (#53): the one its first load was given, which Next's own scripts
- * carry. A nonce read on the server goes stale after a move to another page in the app, since the document, and its
- * policy, stay those of the first load. A script can still read a nonce the browser hides from the page's markup.
+ * The page's CSP nonce, as the document has it: the one its first load was given, which Next's own scripts carry. A
+ * nonce read on the server goes stale after a move to another page in the app, since the document, and its policy,
+ * stay those of the first load. A script can still read a nonce the browser hides from the page's markup.
  */
 const documentNonce = () => document.querySelector<HTMLScriptElement>("script[nonce]")?.nonce || undefined;
 
 /**
- * How far a drag's pointer has got from where it started, at most, so a drag dropped where it started is told apart
- * (#349 review). Read from the live drag: the event's snapshot copies only fields, leaving out the position's getters
- * (`initial`, `current`), and the live position takes this move only after the handler runs, so `event.to` is the newest
- * point. Followed through the monitor (dndkit.com, "useDragDropMonitor"), not the provider's `onDragMove`, which dnd kit
+ * How far a drag's pointer has got from where it started, at most, so a drag dropped where it started is told apart.
+ * Read from the live drag: the event's snapshot copies only fields, leaving out the position's getters (`initial`,
+ * `current`), and the live position takes this move only after the handler runs, so `event.to` is the newest point.
+ * Followed through the monitor (dndkit.com, "useDragDropMonitor"), not the provider's `onDragMove`, which dnd kit
  * runs in a transition and whose render the list's sorting waits for: while a save is still going, React holds that
- * render back, and the names stopped moving under the pointer.
+ * render back, and the names stop moving under the pointer.
  */
 function FollowPointer({ travelRef }: { travelRef: RefObject<number> }) {
   const handlers = useMemo(
@@ -61,14 +61,14 @@ function FollowPointer({ travelRef }: { travelRef: RefObject<number> }) {
 }
 
 /**
- * A list sorted by drag and by tap (the owner's reviews of #347 and #349): the plugins its `DragDropProvider` takes, its
- * drops, each rendered at once, and the drag's pointer followed (`followPointer`, inside the provider), so a drag that
- * ends where it started is told apart. A finger held past the drag's 250ms, then lifted, is a slow tap, to pick the row
- * or move the one picked there; a drag taken away and brought back is given up, and does nothing.
+ * A list sorted by drag and by tap: the plugins its `DragDropProvider` takes, its drops, each rendered at once, and
+ * the drag's pointer followed (`followPointer`, inside the provider), so a drag that ends where it started is told
+ * apart. A finger held past the drag's 250ms, then lifted, is a slow tap, to pick the row or move the one picked
+ * there; a drag taken away and brought back is given up, and does nothing.
  *
  * `remountsOnDrop`: the list puts its rows back new on each drop, so the row dnd kit would glide into place is gone.
  * Its drop animation is then never seen, and until it ends dnd kit starts no other drag: a finger on the next row
- * within 250ms of a drop did nothing (#358's e2e). So it's turned off (dndkit.com, "Feedback": `dropAnimation: null`).
+ * within 250ms of a drop does nothing. So it's turned off (dndkit.com, "Feedback": `dropAnimation: null`).
  */
 export function useDragSort({ remountsOnDrop = false }: { remountsOnDrop?: boolean } = {}) {
   // The styles dragging needs go in with the page's nonce (dndkit.com, "StyleInjector"), or its policy blocks them.
@@ -102,12 +102,12 @@ export function useDragSort({ remountsOnDrop = false }: { remountsOnDrop?: boole
       travel.current = 0;
     },
     /**
-     * For `onDragEnd`: the drop, rendered at once, `onDrop` told whether the pointer stayed within a tap's reach, so a
-     * drop where it started is a slow tap. dnd kit runs `onDragEnd` in a transition, and ends the drop only once that
-     * has rendered. A save still going is a transition too, and React holds back every transition until all are done
-     * (react.dev, "useTransition"), so a drop made while the last move saved hung until it had (in Storybook, whose
-     * save never ends, for good: the owner's review of #349). So the drop is rendered outside the transition
-     * (react.dev, "flushSync"), each time: a drop that changes nothing too.
+     * For `onDragEnd`: the drop, rendered at once, `onDrop` told whether the pointer stayed within a tap's reach, so
+     * a drop where it started is a slow tap. dnd kit runs `onDragEnd` in a transition, and ends the drop only once
+     * that has rendered. A save still going is a transition too, and React holds back every transition until all are
+     * done (react.dev, "useTransition"), so a drop made while the last move saves would hang until it has (in
+     * Storybook, whose save never ends, for good). So the drop is rendered outside the transition (react.dev,
+     * "flushSync"), each time: a drop that changes nothing too.
      */
     drop(event: DragEndEvent, onDrop: (slowTap: boolean) => void) {
       const slowTap = travel.current < SLOW_TAP;
@@ -117,10 +117,10 @@ export function useDragSort({ remountsOnDrop = false }: { remountsOnDrop?: boole
         if (drags.current === drag) dragging.current = false;
       };
       const afterClick = () => setTimeout(settle);
-      // Only a touch held still, then lifted, sends a click: a mouse drag's is stopped by dnd kit before the page sees
-      // it, and a touch that moved sends none. That click comes before the drop, or some 20ms after it, when a timeout
-      // of 0 has long run (#349 review). So after a slow touch the drag lasts until the next click's handlers have run,
-      // or 300ms if none comes; after any other, until a timeout of 0, as a click then is a real one.
+      // Only a touch held still, then lifted, sends a click: a mouse drag's is stopped by dnd kit before the page
+      // sees it, and a touch that moved sends none. That click comes before the drop, or some 20ms after it, when a
+      // timeout of 0 has long run. So after a slow touch the drag lasts until the next click's handlers have run, or
+      // 300ms if none comes; after any other, until a timeout of 0, as a click then is a real one.
       const { activatorEvent } = event.operation;
       const touch = activatorEvent instanceof PointerEvent && activatorEvent.pointerType === "touch";
       if (slowTap && touch) {
@@ -140,8 +140,8 @@ export function useDragSort({ remountsOnDrop = false }: { remountsOnDrop?: boole
 }
 
 /**
- * A row to drag or to tap (the owner's review of #347): one toggle, in the ball's yellow while it's picked, its
- * contents styled by its state (`group-aria-pressed:`). Its row's other buttons sit beside it.
+ * A row to drag or to tap: one toggle, in the ball's yellow while it's picked, its contents styled by its state
+ * (`group-aria-pressed:`). Its row's other buttons sit beside it.
  */
 export function SortToggle({
   id,

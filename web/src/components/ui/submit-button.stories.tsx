@@ -25,8 +25,8 @@ export const Idle: Story = {};
 export const Danger: Story = { args: { variant: "danger", children: "Remove from club", pendingLabel: "Removing…" } };
 
 /**
- * One of a form's several buttons, each sending its own `name` and `value` (#332 review): only the one pressed shows
- * the spinner and is busy; all of them wait.
+ * One of a form's several buttons, each sending its own `name` and `value`: only the one pressed shows the spinner
+ * and is busy; all of them wait.
  */
 export const OneOfSeveral: Story = {
   render: () => (

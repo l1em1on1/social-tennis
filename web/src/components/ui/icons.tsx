@@ -1,9 +1,8 @@
 import { cx } from "@/lib/cx";
 
 /**
- * The app's few icons (#224): 24px strokes drawn like the bottom nav's, owned
- * rather than a library (ADR-0014). Always decorative: whatever shows one names
- * it in words or an `aria-label`.
+ * The app's few icons: 24px strokes drawn like the bottom nav's, owned rather than a library (ADR-0014). Always
+ * decorative: whatever shows one names it in words or an `aria-label`.
  */
 const paths = {
   trash: "M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3",
@@ -19,9 +18,9 @@ const paths = {
   personMinus: "M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21a7 7 0 0 1 14 0M16 11h6",
   personPlus: "M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21a7 7 0 0 1 14 0M16 11h6M19 8v6",
   unlink: "M10 14l-2 2a3.5 3.5 0 0 1-5-5l3-3M14 10l2-2a3.5 3.5 0 0 1 5 5l-3 3M9 3v3M3 8h3M15 21v-3M21 16h-3",
-  // Two arrows passing: a partner swapped (#21 part 4).
+  // Two arrows passing: a partner swapped.
   swap: "M7 4 3 8l4 4M3 8h14M17 12l4 4-4 4M21 16H7",
-  // Three bars: a handle to drag a row by (#343).
+  // Three bars: a handle to drag a row by.
   grip: "M5 8h14M5 12h14M5 16h14",
 } as const;
 

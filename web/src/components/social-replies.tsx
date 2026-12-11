@@ -39,7 +39,6 @@ function AnswerButton({ answer, current }: { answer: SocialAnswer; current: bool
   );
 }
 
-/** The fields every reply sends: the week, and whose reply it is. */
 function ReplyFields({ socialId, date, playerId }: { socialId: string; date: string; playerId: string }) {
   return (
     <>
@@ -51,11 +50,10 @@ function ReplyFields({ socialId, date, playerId }: { socialId: string; date: str
 }
 
 /**
- * One of the member's Players on a week (#15): where they stand, and their reply while the week is open. Their rounds,
- * once the draw's made, are their night's cards in the draw (#343). A Player a
- * limit keeps out sees who the Social is for, and can't say In or Maybe. One who has an answer already (a manager added
- * them) may send it again, with the singles tick, or drop out, and then only a manager can put them back (#330; #332
- * review).
+ * One of the member's Players on a week: where they stand, and their reply while the week is open. Their rounds, once
+ * the draw's made, are their night's cards in the draw. A Player a limit keeps out sees who the Social is for, and
+ * can't say In or Maybe. One who has an answer already (a manager added them) may send it again, with the singles
+ * tick, or drop out, and then only a manager can put them back.
  */
 function PlayerReply({
   player,
@@ -75,7 +73,7 @@ function PlayerReply({
   open: boolean;
   status: SocialWeekStatus;
   singles: SocialSingles;
-  /** The week's courts (#352): the list's places count those it plays on. */
+  /** The week's courts: the list's places count those it plays on. */
   courts: readonly SocialCourt[];
   list: Schemas["SocialSessionList"];
   draw: SocialDraw | null;
@@ -145,10 +143,10 @@ function PlayerReply({
 }
 
 /**
- * The member's replies to a week (#15), one for each of their Players in the Club: In, Maybe or Out, the singles tick
- * where singles are allowed, and where each stands now ("You're playing", "Waiting: 3rd", "Maybe"), from the
- * draw once it's made (#16). Replies are taken while the week is open, until it starts; otherwise it says why not, and
- * each Player's answer stays shown.
+ * The member's replies to a week, one for each of their Players in the Club: In, Maybe or Out, the singles tick where
+ * singles are allowed, and where each stands now ("You're playing", "Waiting: 3rd", "Maybe"), from the draw once it's
+ * made. Replies are taken while the week is open, until it starts; otherwise it says why not, and each Player's
+ * answer stays shown.
  */
 export function SocialReplies({
   socialId,
@@ -168,10 +166,10 @@ export function SocialReplies({
   /** The Social has ended: nothing about its weeks changes. */
   ended: boolean;
   singles: SocialSingles;
-  /** The week's courts (#352): the list's places count those it plays on. */
+  /** The week's courts: the list's places count those it plays on. */
   courts: readonly SocialCourt[];
   list: Schemas["SocialSessionList"];
-  /** The week's draw, once it's made (#16): it says who plays, and each Player's rounds. */
+  /** The week's draw, once it's made: it says who plays, and each Player's rounds. */
   draw: SocialDraw | null;
   /** Who the Social is for: its limits. */
   limits: { minLevel: number | string | null; maxLevel: number | string | null; gender: SocialGender | null };

@@ -38,8 +38,8 @@ export const MixedSameGender: Story = {
 };
 
 /*
- * The real `pairTeam` (#288, ADR-0042), with the API's reply scripted. A refusal lands on the League's Manager page,
- * which is snapshotted from e2e, so these render what it says above its cards, and take no snapshot.
+ * The real `pairTeam` (ADR-0042), with the API's reply scripted. A refusal lands on the League's Manager page, which
+ * is snapshotted from e2e, so these render what it says above its cards, and take no snapshot.
  */
 const PAIR = "POST /leagues/{leagueId}/teams";
 const PAGE = "/manage/leagues/00000000-0000-4000-8000-000000000001";

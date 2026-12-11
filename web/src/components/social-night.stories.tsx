@@ -46,10 +46,9 @@ const cards = (canvas: Canvas, name: string) =>
 const row = (canvas: Canvas, name: string) => canvas.getByRole("list", { name: `${name}'s night` });
 
 /**
- * Your night (#343, design 2): each round a card, its time large, the round, the court, "with" a partner and "v" the
- * other side, the guest by name. Sam, a Maybe, has no night; the row of cards takes focus to scroll by keyboard.
- * Four cards don't fit a phone, so ‹ and › beside the heading move them a card at a time, earlier unavailable at the
- * first (owner's review of #347).
+ * Your night: each round a card, its time large, the round, the court, "with" a partner and "v" the other side, the
+ * guest by name. Sam, a Maybe, has no night; the row of cards takes focus to scroll by keyboard. Four cards don't fit
+ * a phone, so ‹ and › beside the heading move them a card at a time, earlier unavailable at the first.
  */
 export const YourNight: Story = {
   play: async ({ canvas, userEvent }) => {
@@ -70,7 +69,7 @@ export const YourNight: Story = {
     await waitFor(() => expect(earlier).toHaveAttribute("aria-disabled", "false"));
 
     // Tabbed to while it fades both ways, the row shows its ring: on its wrapper, since the fade's mask would clip
-    // its own (#347 review).
+    // its own.
     const night = row(canvas, "Alex Morgan");
     await userEvent.tab();
     await expect(night).toHaveFocus();
@@ -81,8 +80,8 @@ export const YourNight: Story = {
 };
 
 /**
- * Two Players on one login, both in the draw, on Club Night's courts 3 and 4 (#352): a night each, each court by its
- * number at the club. A singles turn says "singles", and has nobody "with" them.
+ * Two Players on one login, both in the draw, on Club Night's courts 3 and 4: a night each, each court by its number
+ * at the club. A singles turn says "singles", and has nobody "with" them.
  */
 export const TwoPlayersOnTwoCourts: Story = {
   args: {
@@ -103,7 +102,7 @@ export const TwoPlayersOnTwoCourts: Story = {
   },
 };
 
-/** An empty place across the net, after someone left with nobody waiting (#16): said as one. */
+/** An empty place across the net, after someone left with nobody waiting: said as one. */
 export const AgainstAnEmptyPlace: Story = {
   args: { players: [{ ...yours(PLAYERS.ella, "In", { singles: true }), rounds: roundsIn(EMPTY_PLACE_DRAW, PLAYERS.ella.id) }] },
   play: async ({ canvas }) => {
@@ -112,8 +111,8 @@ export const AgainstAnEmptyPlace: Story = {
 };
 
 /**
- * The river, round 1 only (#16): one card; the draw's card says how the rest of the night goes. It fills the row,
- * with nothing to scroll and no arrows (owner's review of #347).
+ * The river, round 1 only: one card; the draw's card says how the rest of the night goes. It fills the row, with
+ * nothing to scroll and no arrows.
  */
 export const River: Story = {
   args: { players: [{ ...yours(PLAYERS.alex, "In"), rounds: roundsIn(RIVER_DRAW, PLAYERS.alex.id) }] },
@@ -127,8 +126,8 @@ export const River: Story = {
 };
 
 /**
- * Scores in the river (#16, PR 7): round 1's from Alex's side, "Won 6–4", and a button to change it; round 2's to put
- * in. Each button says which round and court, for a screen reader among several.
+ * Scores in the river: round 1's from Alex's side, "Won 6–4", and a button to change it; round 2's to put in. Each
+ * button says which round and court, for a screen reader among several.
  */
 export const WithScores: Story = {
   args: {

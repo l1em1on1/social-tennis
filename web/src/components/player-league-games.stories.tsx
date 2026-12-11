@@ -90,7 +90,7 @@ export const HeldUp: Story = {
   },
 };
 
-/** Held up on a doubles partner leaving at the close too (#21 part 4): the manager names the new partner. */
+/** Held up on a doubles partner leaving at the close too: the manager names the new partner. */
 export const HeldUpOnANewPartner: Story = {
   args: { league: { ...meta.args.league, heldUp: true, unscoredGames: 1, openTies: 1, partnersLeaving: 1 } },
   render: (args) => <HeldUpNotice league={args.league} />,
@@ -137,8 +137,8 @@ export const OffTheLadder: Story = {
 };
 
 /**
- * Subs (#11): one plays for the Player, so that Game isn't theirs to score;
- * another plays for an opponent, named as a sub for them.
+ * Subs: one plays for the Player, so that Game isn't theirs to score; another plays for an opponent, named as a sub
+ * for them.
  */
 export const WithSubs: Story = {
   args: {
@@ -180,7 +180,7 @@ const standing = (gameId: string, extra: Record<string, unknown> = {}) => ({
   ...extra,
 });
 
-/** Standing in as a sub (#11): the Game, whom for and in which League, and its score to enter. */
+/** Standing in as a sub: the Game, whom for and in which League, and its score to enter. */
 export const StandingIn: Story = {
   render: () => (
     <StandingInGames

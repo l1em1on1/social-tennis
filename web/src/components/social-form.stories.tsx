@@ -20,7 +20,7 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** The courts the form sends (#352), by number, in order: the hidden `courtIds`. */
+/** The courts the form sends, by number, in order: the hidden `courtIds`. */
 const sent = (form: HTMLElement) =>
   [...form.querySelectorAll<HTMLInputElement>('input[name="courtIds"]')].map(
     (input) => CLUB_COURTS.find((court) => court.id === input.value)?.number,
@@ -32,7 +32,7 @@ const picked = (canvas: HTMLElement) =>
     .getAllByRole("listitem")
     .map((item) => item.textContent);
 
-/** A new social (#15): every setting #15 lists, and the club's courts to pick from (#352), with what a week makes. */
+/** A new social: every setting, and the club's courts to pick from, with what a week makes. */
 export const New: Story = {
   args: CREATE,
   play: async ({ canvas, canvasElement, userEvent }) => {
@@ -99,7 +99,7 @@ export const Refused: Story = {
   },
 };
 
-/** A club with no courts yet (#352): the form says its managers add them on Manage. */
+/** A club with no courts yet: the form says its managers add them on Manage. */
 export const NoCourts: Story = {
   args: { ...CREATE, clubCourts: [] },
   play: async ({ canvas }) => {
@@ -139,8 +139,8 @@ export const Settings: Story = {
 };
 
 /**
- * The usual courts in order (#352): the first is the top court. Moved, they keep the order they're given, and a court
- * picked after that goes last; focus stays on the button moved, or its other one at the top.
+ * The usual courts in order: the first is the top court. Moved, they keep the order they're given, and a court picked
+ * after that goes last; focus stays on the button moved, or its other one at the top.
  */
 export const CourtOrder: Story = {
   args: { mode: "edit", clubCourts: CLUB_COURTS, socialId: SOCIAL_ID, social: FRIDAY_MORNINGS },
@@ -162,8 +162,8 @@ export const CourtOrder: Story = {
 };
 
 /**
- * A usual court closed since it was picked (#352): it stays, marked closed, and the weeks still to start play without
- * it, so the summary counts the rest.
+ * A usual court closed since it was picked: it stays, marked closed, and the weeks still to start play without it, so
+ * the summary counts the rest.
  */
 export const ClosedCourt: Story = {
   args: { mode: "edit", clubCourts: CLUB_COURTS, socialId: SOCIAL_ID, social: { ...FRIDAY_MORNINGS, courts: courtsOf(3, 6) } },
@@ -214,7 +214,7 @@ export const Week: Story = {
   },
 };
 
-/** A week with a court closed before it started (#352): it plays without it, and its manager can pick another. */
+/** A week with a court closed before it started: it plays without it, and its manager can pick another. */
 export const WeekWithAClosedCourt: Story = {
   args: {
     mode: "week",
@@ -241,9 +241,9 @@ export const WeekWithAClosedCourt: Story = {
 };
 
 /*
- * The real `createSocial`, `updateSocial` and `updateSocialWeek` (#288, ADR-0042), with the API's reply scripted.
- * Saved, they land on the Social's page or the week's, which are snapshotted from e2e, so these render what those
- * pages say, and take no snapshot. Refused, the form says why, and keeps what was typed.
+ * The real `createSocial`, `updateSocial` and `updateSocialWeek` (ADR-0042), with the API's reply scripted. Saved,
+ * they land on the Social's page or the week's, which are snapshotted from e2e, so these render what those pages say,
+ * and take no snapshot. Refused, the form says why, and keeps what was typed.
  */
 const noSnapshot = { chromatic: { disableSnapshot: true } };
 const SAVE_SETTINGS = "PUT /socials/{socialId}";
@@ -379,7 +379,6 @@ export const SettingsOfAnEndedSocial = refusedInTheForm(
   /^That didn't saveThis social has ended, so nothing about it changes now\.$/,
 );
 
-/** The week started meanwhile. */
 export const WeekStarted = refusedInTheForm(
   Week.args,
   ["Note for this week (optional)", "Bring a jumper."],

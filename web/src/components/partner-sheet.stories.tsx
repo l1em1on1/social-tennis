@@ -31,7 +31,7 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** On the Team's row (#21 part 4): an icon button, named for the Team, opens the sheet. */
+/** On the Team's row: an icon button, named for the Team, opens the sheet. */
 export const OnTheTeam: Story = {
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole("button", { name: "Partner: change Ann Lee & Bob Ray's partner" }));
@@ -55,7 +55,7 @@ export const LeavingAtTheClose: Story = {
   },
 };
 
-/** Where the real `takeBackPartnerLeaving` landed (#288, ADR-0042), as the page reads the redirect's query. */
+/** Where the real `takeBackPartnerLeaving` landed (ADR-0042), as the page reads the redirect's query. */
 function Landed() {
   const landed = mocked(getRouter().push).mock.lastCall?.[0];
   return typeof landed === "string" ? (

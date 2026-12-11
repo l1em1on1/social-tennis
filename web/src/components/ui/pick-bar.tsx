@@ -5,10 +5,10 @@ import { type ReactNode, type Ref, useEffect, useEffectEvent, useId } from "reac
 const PICKED = "pick-bar:picked";
 
 /**
- * The bar pinned above the nav while a name is picked, waiting for a second tap (#16, the draw; the owner's review of
- * #347, the list): what the second tap does, as seen, and Cancel. Its words are only seen: the page's status line
- * (`statusId`) says them aloud, and Cancel is described by it. Pinned above the nav on a phone, and to the foot of the
- * screen from md, where the nav is in the header, with room left under the last name so it never covers one to tap.
+ * The bar pinned above the nav while a name is picked, in the draw or the list, waiting for a second tap: what the
+ * second tap does, as seen, and Cancel. Its words are only seen: the page's status line (`statusId`) says them aloud,
+ * and Cancel is described by it. Pinned above the nav on a phone, and to the foot of the screen from md, where the
+ * nav is in the header, with room left under the last name so it never covers one to tap.
  *
  * One at a time on a page: the draw's and the list's sit side by side, and their bars would stack on one spot. A bar
  * that shows tells the others, which let go of their pick (`onOtherPick`), quietly: what was just picked says itself.

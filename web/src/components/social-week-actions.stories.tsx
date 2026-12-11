@@ -14,7 +14,7 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** A week to come, not open yet (#15): open it early, change it, or cancel it, behind a sheet. */
+/** A week to come, not open yet: open it early, change it, or cancel it, behind a sheet. */
 export const NotOpenYet: Story = {
   play: async ({ canvas, canvasElement, userEvent }) => {
     await expect(canvas.getByRole("button", { name: "Open it early" })).toBeVisible();
@@ -47,7 +47,7 @@ export const Cancelled: Story = {
   },
 };
 
-/** Under way: its settings stay (#120), so there's nothing here; the week's line says what can still change. */
+/** Under way: its settings stay, so there's nothing here; the week's line says what can still change. */
 export const UnderWay: Story = {
   args: { status: "Started" },
   play: async ({ canvas }) => {
@@ -57,9 +57,9 @@ export const UnderWay: Story = {
 };
 
 /*
- * The real `openSocialWeek`, `cancelSocialWeek` and `uncancelSocialWeek` (#288, ADR-0042), with the API's reply
- * scripted. They land on the week's page for its managers, which is snapshotted from e2e, so these render what it says
- * above its cards, and take no snapshot.
+ * The real `openSocialWeek`, `cancelSocialWeek` and `uncancelSocialWeek` (ADR-0042), with the API's reply scripted.
+ * They land on the week's page for its managers, which is snapshotted from e2e, so these render what it says above
+ * its cards, and take no snapshot.
  */
 const PAGE = `/manage/socials/${meta.args.socialId}/weeks/${meta.args.date}`;
 const OPEN = "PUT /socials/{socialId}/sessions/{date}/open";
@@ -91,7 +91,6 @@ async function landedOn(canvas: Play["canvas"], query: string, says: RegExp) {
   await expect(revalidatePath).toHaveBeenCalledWith("/", "layout");
 }
 
-/** Opened early. */
 export const OpenedEarly: Story = {
   parameters: noSnapshot,
   render: landing,
@@ -105,7 +104,6 @@ export const OpenedEarly: Story = {
   },
 };
 
-/** Cancelled, from its sheet. */
 export const CancelIt: Story = {
   parameters: noSnapshot,
   render: landing,
@@ -118,7 +116,6 @@ export const CancelIt: Story = {
   },
 };
 
-/** Brought back. */
 export const BringItBack: Story = {
   args: Cancelled.args,
   parameters: noSnapshot,

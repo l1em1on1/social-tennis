@@ -10,13 +10,13 @@ const tones: Record<BadgeTone, string> = {
   warning: "bg-warning-muted text-warning",
   danger: "bg-danger-muted text-danger",
   info: "bg-info-muted text-info",
-  // The court's blue (#343): a week's courts and rounds, as the draw's cards are.
+  // The court's blue: a week's courts and rounds, as the draw's cards are.
   court: "bg-court text-court-fg",
 };
 
 /**
  * Small status label. Always carries text — colour is never the only signal. `dashed` gives it a dashed edge in its
- * own colour, for something missing, as the draw marks an empty place (#343).
+ * own colour, for something missing, as the draw marks an empty place.
  */
 export function Badge({ tone = "neutral", dashed = false, children }: { tone?: BadgeTone; dashed?: boolean; children: ReactNode }) {
   return (

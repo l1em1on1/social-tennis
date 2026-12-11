@@ -46,14 +46,13 @@ function detailsOf(entry: Entry): { shown: string[]; said: string[] } {
   return { shown, said };
 }
 
-/** A name's toggle, by its entry: the list's ids are by it. */
 const toggleId = (entryId: string) => `list-${entryId}`;
 
 /**
- * One name on the list (#343; the owner's review of #347): its place, the name and its details on a line, and
- * "waiting" when it is. While its managers can sort it, all of that is one toggle, to drag or to tap, in the ball's
- * yellow while it's picked, with a grip to say it moves; Take off is its own button beside it. Heard as the name first,
- * then its place, so a speech command that says the name finds it.
+ * One name on the list: its place, the name and its details on a line, and "waiting" when it is. While its managers
+ * can sort it, all of that is one toggle, to drag or to tap, in the ball's yellow while it's picked, with a grip to
+ * say it moves; Take off is its own button beside it. Heard as the name first, then its place, so a speech command
+ * that says the name finds it.
  */
 function Row({
   entry,
@@ -123,21 +122,21 @@ function Row({
 }
 
 /**
- * A week's list, as its managers plan it (#15, ADR-0038; #343, the owner's M3): every name In, in order, slim, each
- * with its place, its details on one line and "waiting" when it is, then the Maybes on a line, never placed.
+ * A week's list, as its managers plan it (ADR-0038): every name In, in order, slim, each with its place, its details
+ * on one line and "waiting" when it is, then the Maybes on a line, never placed.
  *
- * Once the draw's made (#16), the draw says who plays: its places are held by the top of the list, as many as it has
- * (the API's follow step), so the line between playing and waiting is the draw's, not the courts' cut. Before one, it's
+ * Once the draw's made, the draw says who plays: its places are held by the top of the list, as many as it has (the
+ * API's follow step), so the line between playing and waiting is the draw's, not the courts' cut. Before one, it's
  * the courts' cut as the API makes it, worked out again only while its managers sort it (`placesOf`).
  *
- * While the week is open, and on the night until it ends (#120), its managers sort it two ways (the owner's review of
- * #347). They drag a name (`@dnd-kit/react`), or tap it, then tap where it goes, as the draw swaps two names: a
- * name is a toggle, so tapping works by keyboard and screen reader as by thumb. While one is picked, a bar pinned above
- * the nav says so, with Cancel (`PickBar`); a second tap on it, or Escape, unpicks it. Either way a move shows at once
- * and is saved at once, the whole order sent (`reorderSocialList`), focus following the name moved; if the list changed
- * meanwhile, the page reloads with it as it is and says so. Each step is announced. With a draw, a move across its line
- * hands that place on in every round, which the list says before and as it happens. Each name has its own Take off,
- * the Maybes too, behind one sheet. On a week that's off, nobody plays or waits: the list is in order, kept for its
+ * While the week is open, and on the night until it ends, its managers sort it two ways. They drag a name
+ * (`@dnd-kit/react`), or tap it, then tap where it goes, as the draw swaps two names: a name is a toggle, so tapping
+ * works by keyboard and screen reader as by thumb. While one is picked, a bar pinned above the nav says so, with
+ * Cancel (`PickBar`); a second tap on it, or Escape, unpicks it. Either way a move shows at once and is saved at
+ * once, the whole order sent (`reorderSocialList`), focus following the name moved; if the list changed meanwhile,
+ * the page reloads with it as it is and says so. Each step is announced. With a draw, a move across its line hands
+ * that place on in every round, which the list says before and as it happens. Each name has its own Take off, the
+ * Maybes too, behind one sheet. On a week that's off, nobody plays or waits: the list is in order, kept for its
  * coming back (`off`).
  */
 export function SocialListPlanner({
@@ -163,13 +162,13 @@ export function SocialListPlanner({
   maybes: Entry[];
   /** The list's places as the API cut them, for the order as saved. */
   cut: Places;
-  /** Once there's a draw (#16): its places, empty ones too (`drawPlaces`), and the courts it's on. */
+  /** Once there's a draw: its places, empty ones too (`drawPlaces`), and the courts it's on. */
   drawn?: { places: number; doublesCourts: number; singlesCourts: number } | null;
-  /** Whether its managers can change it: a week open, or under way (#120). */
+  /** Whether its managers can change it: a week open, or under way. */
   editable: boolean;
   /** The week is under way or played, so replies are closed: nothing is "yet". */
   over?: boolean;
-  /** The week is off: its Ins in order, kept for its coming back, with nobody playing or waiting (#347 review). */
+  /** The week is off: its Ins in order, kept for its coming back, with nobody playing or waiting. */
   off?: boolean;
 }) {
   const saved = ins.map((entry) => entry.id);
@@ -299,7 +298,7 @@ export function SocialListPlanner({
             "Nobody's in yet."
           )
         ) : off ? (
-          // A week that's off has nobody playing: the list is kept as it was, for its coming back (#347 review).
+          // A week that's off has nobody playing: the list is kept as it was, for its coming back.
           <>
             <span className="font-semibold">{ordered.length} in</span>{" "}
             <span className="text-fg-muted">· it&apos;s off, so nobody plays</span>
@@ -328,9 +327,9 @@ export function SocialListPlanner({
           sensors={DRAG_SENSORS}
           plugins={drag.plugins}
           onDragStart={drag.start}
-          // A finger held still for the drag's 250ms, then lifted, is a tap: it picks the name or moves the one picked
-          // there (#349 review). A drag that moves someone lets a pick go; one given up, its name put back where it
-          // started, does nothing, and a pick stays.
+          // A finger held still for the drag's 250ms, then lifted, is a tap: it picks the name or moves the one
+          // picked there. A drag that moves someone lets a pick go; one given up, its name put back where it started,
+          // does nothing, and a pick stays.
           onDragEnd={(event) =>
             drag.drop(event, (slowTap) => {
               if (event.canceled) return;
@@ -406,7 +405,6 @@ export function SocialListPlanner({
           {leaving && (
             <>
               <p className="text-fg-muted">
-                {/* Under way, replies are closed (#120): only its managers can put a Player back (#344 review). */}
                 {leaving.guest
                   ? `${leaving.name} comes off this week's list.`
                   : over

@@ -5,12 +5,12 @@ import type { components } from "@/lib/api/schema";
 import { WEEK_STATUS, describeFormat, describeSingles, roundsIn } from "@/lib/social";
 import { hhmm } from "@/lib/times";
 
-/** A week, its courts each closed if it plays without it (#352). */
+/** A week, its courts each closed if it plays without it. */
 type Week = components["schemas"]["SocialSessionSummary"];
 
 /**
- * A week's settings (#15): its times and rounds, courts, draw, singles and scores, and whether it changed any of the
- * Social's for itself. Members read them on the week's card; its managers under "Change" on theirs (#343).
+ * A week's settings: its times and rounds, courts, draw, singles and scores, and whether it changed any of the
+ * Social's for itself. Members read them on the week's card; its managers under "Change" on theirs.
  */
 export function WeekDetails({ week }: { week: Week }) {
   const rounds = roundsIn(week.startTime, week.endTime, Number(week.roundMinutes));
@@ -37,7 +37,6 @@ export function WeekDetails({ week }: { week: Week }) {
   );
 }
 
-/** A week's note (#15), in a box of its own, as its managers wrote it. */
 export function WeekNote({ note }: { note: string }) {
   return (
     <div className="rounded-md border border-border bg-surface-muted px-3 py-2 text-sm">
@@ -48,8 +47,8 @@ export function WeekNote({ note }: { note: string }) {
 }
 
 /**
- * One week of a Social on its members' page (#15): its status, its settings (`WeekDetails`) and its note. Its managers
- * read the week on a line of its own (`SocialWeekSummary`, #343).
+ * One week of a Social on its members' page: its status, its settings (`WeekDetails`) and its note. Its managers read
+ * the week on a line of its own (`SocialWeekSummary`).
  */
 export function SocialWeekCard({ week }: { week: Week }) {
   const status = WEEK_STATUS[week.status];

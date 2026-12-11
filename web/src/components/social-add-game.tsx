@@ -9,12 +9,12 @@ import { addSocialGame } from "@/lib/actions";
 import { courtLabel, playingCourts, type SocialCourt, type SocialDraw } from "@/lib/social";
 
 /**
- * In the river, a game added with its score by picking its players (#16, PR 7): for scores put in after the night,
- * when the next round isn't there yet because a score before it is missing, or isn't what was played. Its round and
- * court, two a side on a doubles court and one on a singles court, then the games each side won. The players are the
- * draw's places, each by who held it in the round picked: a round with a score keeps who played it, someone who left
- * since included (#349 review), and any other round has the draw's holders now. A member's own Player starts on the
- * first side; the API asks that they're in it, and that a game it replaces has no score. Behind a sheet, under the draw.
+ * In the river, a game added with its score by picking its players: for scores put in after the night, when the next
+ * round isn't there yet because a score before it is missing, or isn't what was played. Its round and court, two a
+ * side on a doubles court and one on a singles court, then the games each side won. The players are the draw's
+ * places, each by who held it in the round picked: a round with a score keeps who played it, someone who left since
+ * included, and any other round has the draw's holders now. A member's own Player starts on the first side; the API
+ * asks that they're in it, and that a game it replaces has no score. Behind a sheet, under the draw.
  */
 export function SocialAddGame({
   socialId,
@@ -29,7 +29,7 @@ export function SocialAddGame({
   /** From its managers' page: they add any game. */
   manage: boolean;
   draw: Pick<SocialDraw, "roundCount" | "doublesCourts" | "singlesCourts" | "places" | "rounds" | "placesVersion">;
-  /** The week's courts (#352), the top court first: the draw's court 1 is the first it plays on. */
+  /** The week's courts, the top court first: the draw's court 1 is the first it plays on. */
   courts: readonly SocialCourt[];
   /** The member's own Players, by id: the first in the draw starts on the first side. */
   yours: ReadonlySet<string>;
@@ -76,7 +76,6 @@ export function SocialAddGame({
         <input type="hidden" name="date" value={date} />
         <input type="hidden" name="from" value={manage ? "manage" : "member"} />
         <input type="hidden" name="riverCourts" value={riverCourts} />
-        {/* Who held the places as they were picked: a list changed since is refused, not saved under someone else. */}
         <input type="hidden" name="placesVersion" value={version} />
         <p className="text-fg-muted">
           For a game that isn&apos;t in the draw as you played it. It takes the place of what we worked out for that round, unless that has

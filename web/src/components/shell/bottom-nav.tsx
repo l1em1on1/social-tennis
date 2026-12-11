@@ -11,7 +11,7 @@ export type NavKey = "home" | "leagues" | "socials" | "profiles" | "manage" | "a
 const items: Record<NavKey, { href: string; label: string; icon: ReactNode }> = {
   home: { href: "/", label: "Home", icon: <path d="M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z" /> },
   leagues: { href: "/leagues", label: "Leagues", icon: <path d="M7 3v18M17 3v18M7 7h10M7 12h10M7 17h10" /> },
-  // Two people, one behind the other: a night out together (#15). Profiles is one person on their own.
+  // Two people, one behind the other: a night out together. Profiles is one person on their own.
   socials: {
     href: "/socials",
     label: "Socials",
@@ -35,10 +35,9 @@ function isActive(pathname: string, href: string) {
 }
 
 /**
- * The main navigation. On a phone, a bar of tabs fixed to the bottom of the
- * screen; from the `md` breakpoint, a top bar in the header (#225), where the
- * shell renders it either way. The server decides which entries a User sees
- * (Manage and Admin by role); this client component only marks the active one.
+ * The main navigation. On a phone, a bar of tabs fixed to the bottom of the screen; from the `md` breakpoint, a top
+ * bar in the header, where the shell renders it either way. The server decides which entries a User sees (Manage and
+ * Admin by role); this client component only marks the active one.
  */
 export function BottomNav({ keys }: { keys: NavKey[] }) {
   const pathname = usePathname();
@@ -48,7 +47,7 @@ export function BottomNav({ keys }: { keys: NavKey[] }) {
       aria-label="Main"
       className={cx(
         "fixed inset-x-0 bottom-0 z-10 border-t border-border bg-surface pb-[env(safe-area-inset-bottom)]",
-        // From md it is in the header, on the court (#254).
+        // From md it is in the header, on the court.
         "md:static md:z-auto md:flex-1 md:border-t-0 md:bg-transparent md:pb-0 md:on-court",
       )}
     >
@@ -64,7 +63,7 @@ export function BottomNav({ keys }: { keys: NavKey[] }) {
                 className={cx(
                   "flex min-h-14 flex-col items-center justify-center gap-0.5 text-xs font-medium",
                   "md:min-h-11 md:flex-row md:gap-2 md:rounded-md md:px-4 md:text-sm",
-                  // The current tab: a bar above it on a phone, a darker patch of court from md (#254).
+                  // The current tab: a bar above it on a phone, a darker patch of court from md.
                   active
                     ? "text-accent max-md:shadow-[inset_0_3px_0_var(--st-accent)] md:bg-accent-muted"
                     : "text-fg-muted hover:text-fg md:hover:bg-surface-muted",
@@ -80,7 +79,7 @@ export function BottomNav({ keys }: { keys: NavKey[] }) {
                     {icon}
                   </svg>
                 </LinkPending>
-                {/* Between md and lg the header is tight: icons only, the label still read out (#229 review). */}
+                {/* Between md and lg the header is tight: icons only, the label still read out. */}
                 <span className="md:max-lg:sr-only">{label}</span>
               </Link>
             </li>

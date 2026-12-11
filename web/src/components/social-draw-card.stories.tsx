@@ -54,7 +54,7 @@ function game(canvas: Canvas, round: number, court = 1) {
 
 /**
  * Where a court's card is in its round's row, and whether its two sides stand left and right of the "v" or one above
- * the other (the owner's review of #347).
+ * the other.
  */
 function court(canvas: Canvas, round: number, n = 1) {
   const list = canvas.getByRole("list", { name: `Round ${round}'s courts` });
@@ -63,7 +63,7 @@ function court(canvas: Canvas, round: number, n = 1) {
   return { row: list.getBoundingClientRect(), card: card.getBoundingClientRect(), abreast: Math.abs(first.top - second.top) < 1 };
 }
 
-/** The week's open with no draw yet (#16): its managers make it, from the top of the list. */
+/** The week's open with no draw yet: its managers make it, from the top of the list. */
 export const NoDrawYet: Story = {
   args: { week: weekOf() },
   play: async ({ canvas, userEvent }) => {
@@ -84,8 +84,8 @@ export const TooFewToDraw: Story = {
 };
 
 /**
- * As members see it (#343, design 2): Alex's night as cards, then the board of everyone's court each round, by name,
- * the guest too, and nothing to tap. Sam, a Maybe on the same login, has no night.
+ * As members see it: Alex's night as cards, then the board of everyone's court each round, by name, the guest too,
+ * and nothing to tap. Sam, a Maybe on the same login, has no night.
  */
 export const ForMembers: Story = {
   args: {
@@ -120,7 +120,7 @@ export const ForMembersNotInIt: Story = {
   },
 };
 
-/** The river for members, round 1 drawn (#16): one card, a board of one round, and how the rest of the night goes. */
+/** The river for members, round 1 drawn: one card, a board of one round, and how the rest of the night goes. */
 export const RiverForMembers: Story = {
   args: {
     manage: false,
@@ -142,9 +142,9 @@ export const RiverForMembers: Story = {
 };
 
 /**
- * Its managers swap two names in a round by tapping them, the owner's pick (#16): the first is picked, said aloud; one
- * in another round picks that one instead; the second in the same round swaps them, in that round only. It shows at
- * once, and focus stays where it was tapped.
+ * Its managers swap two names in a round by tapping them: the first is picked, said aloud; one in another round picks
+ * that one instead; the second in the same round swaps them, in that round only. It shows at once, and focus stays
+ * where it was tapped.
  */
 export const SwapInARound: Story = {
   play: async ({ canvas, userEvent }) => {
@@ -174,8 +174,8 @@ export const SwapInARound: Story = {
 };
 
 /**
- * While a name is picked (#343): a bar pinned above the nav says what a second tap does, with Cancel, which unpicks it
- * and puts focus back on the name. The bar goes with the pick.
+ * While a name is picked: a bar pinned above the nav says what a second tap does, with Cancel, which unpicks it and
+ * puts focus back on the name. The bar goes with the pick.
  */
 export const PickedBar: Story = {
   play: async ({ canvas, userEvent }) => {
@@ -228,8 +228,8 @@ export const SwapByKeyboard: Story = {
 };
 
 /**
- * Someone not in the draw takes a place, for every round (#16): tap them, then a name in the draw (either way round
- * works). Whoever held it takes their spot in the line.
+ * Someone not in the draw takes a place, for every round: tap them, then a name in the draw (either way round works).
+ * Whoever held it takes their spot in the line.
  */
 export const GiveAPlace: Story = {
   play: async ({ canvas, userEvent }) => {
@@ -256,8 +256,8 @@ export const GiveAPlace: Story = {
 };
 
 /**
- * After someone left with nobody waiting (#16): their place is empty in every round, marked and said, and whoever's in
- * next fills it. A manager can still swap it, to another court say.
+ * After someone left with nobody waiting: their place is empty in every round, marked and said, and whoever's in next
+ * fills it. A manager can still swap it, to another court say.
  */
 export const EmptyPlace: Story = {
   args: { week: weekOf({ courts: CLUB_NIGHT_COURTS, endTime: "20:00:00", list: EMPTY_PLACE_LIST, draw: EMPTY_PLACE_DRAW }) },
@@ -283,7 +283,7 @@ export const EmptyPlaceForMembers: Story = {
 };
 
 /**
- * The week changed under the draw (#16): court 6 closed (#352), so its singles court has no court now. It says why, who would wait
+ * The week changed under the draw: court 6 closed, so its singles court has no court now. It says why, who would wait
  * if it's made again, and offers to, behind a sheet, since names swapped in it go back.
  */
 export const OutOfDate: Story = {
@@ -303,8 +303,8 @@ export const OutOfDate: Story = {
 };
 
 /**
- * Out of date on the night (#16): it says why, and who'd move, but it can't be made again once the week's started, so
- * it says to swap names instead.
+ * Out of date on the night: it says why, and who'd move, but it can't be made again once the week's started, so it
+ * says to swap names instead.
  */
 export const OutOfDateUnderWay: Story = {
   args: { week: { ...OutOfDate.args!.week!, status: "Started" } },
@@ -316,7 +316,7 @@ export const OutOfDateUnderWay: Story = {
   },
 };
 
-/** A week that's off, for its managers (#16): its draw is kept for its coming back, as it is, with nothing to change. */
+/** A week that's off, for its managers: its draw is kept for its coming back, as it is, with nothing to change. */
 export const CancelledForManagers: Story = {
   args: { week: weekOf({ status: "Cancelled", draw: CLUB_NIGHT_DRAW }) },
   play: async ({ canvas }) => {
@@ -344,7 +344,7 @@ export const TakeAway: Story = {
 };
 
 /**
- * The river under way, for Nia who runs it (#16): round 1 only, by level, the rest from the scores. Names can still be
+ * The river under way, for Nia who runs it: round 1 only, by level, the rest from the scores. Names can still be
  * swapped on the night, but it can't be made again or taken away.
  */
 export const RiverUnderWay: Story = {
@@ -361,9 +361,9 @@ export const RiverUnderWay: Story = {
 };
 
 /**
- * Club Night on its courts 3 and 4 (#352): each court's heading, and each name's label for a screen reader, say the
- * court by its number at the club, the draw's court 1 being court 3, the first picked. Two courts share a phone's
- * row, half each, too narrow for their sides to stand abreast.
+ * Club Night on its courts 3 and 4: each court's heading, and each name's label for a screen reader, say the court by
+ * its number at the club, the draw's court 1 being court 3, the first picked. Two courts share a phone's row, half
+ * each, too narrow for their sides to stand abreast.
  */
 export const ClubCourts: Story = {
   args: {
@@ -382,7 +382,7 @@ export const ClubCourts: Story = {
   },
 };
 
-/** Friday Mornings under way, keeping scores (#16, PR 7), as its managers' page has it. */
+/** Friday Mornings under way, keeping scores, as its managers' page has it. */
 const RIVER_SCORING_WEEK = {
   ...FRIDAY_WEEK,
   date: "2026-11-20",
@@ -392,9 +392,9 @@ const RIVER_SCORING_WEEK = {
 };
 
 /**
- * Scores in the river, for its managers (#16, PR 7): round 1's score is on its court's card, between the sides, and
- * round 2 came from it. Each card has a button of its own under the names, to put its score in or change it; it opens
- * a sheet with a box for each side's games, which says a river game can't end level. A game can be added too.
+ * Scores in the river, for its managers: round 1's score is on its court's card, between the sides, and round 2 came
+ * from it. Each card has a button of its own under the names, to put its score in or change it; it opens a sheet with
+ * a box for each side's games, which says a river game can't end level. A game can be added too.
  */
 export const ScoresForManagers: Story = {
   args: { socialId: FRIDAY_ID, week: RIVER_SCORING_WEEK },
@@ -427,8 +427,8 @@ export const ChangeAScore: Story = {
 };
 
 /**
- * Scores in the river, for members (#16, PR 7): Alex's cards say how round 1 went, from Alex's side, and round 2's
- * takes its score; under the board, every game's score so far. Alex can add a game they played.
+ * Scores in the river, for members: Alex's cards say how round 1 went, from Alex's side, and round 2's takes its
+ * score; under the board, every game's score so far. Alex can add a game they played.
  */
 export const ScoresForMembers: Story = {
   args: {
@@ -456,9 +456,9 @@ export const ScoresForMembers: Story = {
 };
 
 /**
- * A round with a score keeps who played it (#16, PR 7): Pat left after round 1, and Ella took Pat's place in the rounds
- * still to score. Its managers read that the list's changes leave it, and that a place given goes to every round
- * without a score.
+ * A round with a score keeps who played it: Pat left after round 1, and Ella took Pat's place in the rounds still to
+ * score. Its managers read that the list's changes leave it, and that a place given goes to every round without a
+ * score.
  */
 export const KeptRound: Story = {
   args: { week: weekOf({ status: "Started", keepScores: true, list: KEPT_ROUND_LIST, draw: KEPT_ROUND_DRAW }) },
@@ -470,7 +470,7 @@ export const KeptRound: Story = {
   },
 };
 
-/** Last week's river, for members (#16, PR 7): every round's score, from their side and for everyone. */
+/** Last week's river, for members: every round's score, from their side and for everyone. */
 export const PlayedWithScores: Story = {
   args: {
     manage: false,
@@ -502,7 +502,7 @@ export const PlayedWithScores: Story = {
 
 /**
  * A week played, for its managers: the draw as it was, with nothing to change. Its one court takes the whole of each
- * round's row, its sides left and right of the "v" (the owner's review of #347).
+ * round's row, its sides left and right of the "v".
  */
 export const Played: Story = {
   args: { week: weekOf({ status: "Ended", draw: CLUB_NIGHT_DRAW }) },
@@ -516,9 +516,9 @@ export const Played: Story = {
 };
 
 /*
- * The real `makeSocialDraw`, `removeSocialDraw`, `swapInSocialDraw` and `giveSocialDrawPlace` (#288, ADR-0042), with
- * the API's reply scripted. They land on the week's page for its managers, which is snapshotted from e2e, so these
- * render what it says above its cards, and take no snapshot.
+ * The real `makeSocialDraw`, `removeSocialDraw`, `swapInSocialDraw` and `giveSocialDrawPlace` (ADR-0042), with the
+ * API's reply scripted. They land on the week's page for its managers, which is snapshotted from e2e, so these render
+ * what it says above its cards, and take no snapshot.
  */
 const PAGE = `/manage/socials/${CLUB_NIGHT_ID}/weeks/2026-11-26`;
 const DRAW = "PUT /socials/{socialId}/sessions/{date}/draw";
@@ -529,7 +529,6 @@ const noSnapshot = { chromatic: { disableSnapshot: true } };
 
 type Play = Parameters<NonNullable<Story["play"]>>[0];
 
-/** A page's query, as Next.js hands it to the page it redirected to. */
 const queryOf = (url: string) => Object.fromEntries(new URL(url, "http://localhost").searchParams);
 
 /** Where the action landed, as the week's page reads the redirect's query. */
@@ -549,7 +548,6 @@ const landing: Story["render"] = (args) => (
   </div>
 );
 
-/** Opens one of the draw's sheets, and presses the button in it. */
 async function pressInSheet({ canvas, canvasElement, userEvent }: Play, opens: string, title: string, button: string) {
   await userEvent.click(canvas.getByRole("button", { name: opens }));
   const sheet = within(canvasElement.ownerDocument.body).getByRole("dialog", { name: title });
@@ -575,7 +573,6 @@ const drawDone = (args: Story["args"], press: Press, script: ApiScript, notice: 
   },
 });
 
-/** Made for the first time. */
 export const Made = drawDone(
   NoDrawYet.args,
   makeIt,
@@ -593,7 +590,6 @@ export const MadeAgain = drawDone(
   /^All set! The draw's made again, from the list as it is now\.$/,
 );
 
-/** Taken away, from its sheet. */
 export const TakenAway = drawDone(
   {},
   takeItAway,
@@ -652,13 +648,11 @@ export const TakeAwayChanged = drawRefused(
   /^The draw wasn't taken awayThings moved while you were looking at the draw\. Have a look and try again\.$/,
 );
 
-/** Swaps Pat and Jo in round 2. */
 const swapPatAndJo: Press = async ({ canvas, userEvent }) => {
   await userEvent.click(canvas.getByRole("button", { name: "Pat Visitor Guest, round 2, Court 3" }));
   await userEvent.click(canvas.getByRole("button", { name: "Jo Bennett, round 2, Court 3" }));
 };
 
-/** Gives Ella, who's waiting, Nia's place. */
 const giveEllaNiasPlace: Press = async ({ canvas, userEvent }) => {
   await userEvent.click(canvas.getByRole("button", { name: "Ella Grant, not in the draw" }));
   await userEvent.click(canvas.getByRole("button", { name: "Nia Brooks, round 3, Court 3" }));

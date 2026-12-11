@@ -42,8 +42,8 @@ const rows = (canvas: Canvas) =>
     );
 
 /**
- * The board (#343, design 2): a table with a caption, a row per name by name, a column per round by its start, and
- * each cell the court. Alex's row is marked, in the ball's yellow and with a ball, and heard as Alex's.
+ * The board: a table with a caption, a row per name by name, a column per round by its start, and each cell the
+ * court. Alex's row is marked, in the ball's yellow and with a ball, and heard as Alex's.
  */
 export const OneCourt: Story = {
   play: async ({ canvas }) => {
@@ -65,7 +65,7 @@ export const OneCourt: Story = {
 };
 
 /**
- * Club Night on its courts 3 and 4 (#352), the second for singles: a cell shows the court's number at the club, S for
+ * Club Night on its courts 3 and 4, the second for singles: a cell shows the court's number at the club, S for
  * singles, and is heard as "Court 4, singles"; the key under the board says what the numbers and S are.
  */
 export const ClubCourtsAndSingles: Story = {
@@ -83,7 +83,7 @@ export const ClubCourtsAndSingles: Story = {
   },
 };
 
-/** After someone left with nobody waiting (#16): the empty place is the last row, muted and in italics. */
+/** After someone left with nobody waiting: the empty place is the last row, muted and in italics. */
 export const AnEmptyPlace: Story = {
   args: { draw: EMPTY_PLACE_DRAW, yours: new Set([PLAYERS.ella.id]) },
   play: async ({ canvas }) => {
@@ -95,8 +95,8 @@ export const AnEmptyPlace: Story = {
 };
 
 /**
- * A round with a score keeps who played it (#16, PR 7): Pat, a guest, left after round 1, and Ella took Pat's place in
- * round 2. A row is a person, so Pat's has round 1 only, and Ella's round 2 only.
+ * A round with a score keeps who played it: Pat, a guest, left after round 1, and Ella took Pat's place in round 2. A
+ * row is a person, so Pat's has round 1 only, and Ella's round 2 only.
  */
 export const AfterSomeoneLeft: Story = {
   args: { draw: KEPT_ROUND_DRAW, yours: new Set([PLAYERS.alex.id]) },
@@ -113,8 +113,7 @@ export const AfterSomeoneLeft: Story = {
 
 /**
  * A long night, eight rounds, with long names: the names wrap, and the board scrolls sideways on its own, so the page
- * doesn't, and it takes focus to scroll by keyboard. Scrolled to its last round, the names are where they were
- * (owner's review of #347).
+ * doesn't, and it takes focus to scroll by keyboard. Scrolled to its last round, the names are where they were.
  */
 export const ManyRoundsAndLongNames: Story = {
   args: {
@@ -136,10 +135,10 @@ export const ManyRoundsAndLongNames: Story = {
     await waitFor(() => expect(region.scrollLeft).toBeGreaterThan(0));
     await expect(name.getBoundingClientRect().left).toBeCloseTo(left, 0);
     // Its names are raised over the rounds, but only within it, so they pass under the page's sticky header and its
-    // tab bar, faded or not (#347 review).
+    // tab bar, faded or not.
     await expect(getComputedStyle(region).isolation).toBe("isolate");
 
-    // Tabbed to, it shows its ring on its wrapper, where its fade can't clip it (#347 review).
+    // Tabbed to, it shows its ring on its wrapper, where its fade can't clip it.
     region.scrollLeft = 0;
     await waitFor(() => expect(getComputedStyle(region).maskImage).not.toBe("none"));
     await userEvent.tab();

@@ -68,7 +68,7 @@ export const ByAManager: Story = {
   },
 };
 
-/** A Manager recorded a Game nobody scored (#10), then a Player in it corrected it. */
+/** A Manager recorded a Game nobody scored, then a Player in it corrected it. */
 export const RecordedByAManager: Story = {
   args: {
     history: [

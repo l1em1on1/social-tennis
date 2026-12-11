@@ -1,8 +1,8 @@
 import { describeCourt, type SocialCourt } from "@/lib/social";
 
 /**
- * A Social's or a week's courts (#352), one a line, the top court first: "Court 6 · Astro · Lights", and "Closed" by
- * one it plays without.
+ * A Social's or a week's courts, one a line, the top court first: "Court 6 · Astro · Lights", and "Closed" by one it
+ * plays without.
  */
 export function CourtList({ courts }: { courts: readonly SocialCourt[] }) {
   if (courts.length === 0) return <>None picked yet</>;

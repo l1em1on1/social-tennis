@@ -8,17 +8,13 @@ import { hhmm } from "@/lib/times";
 const subscribe = () => () => {};
 
 /**
- * One choice of times (#276): a row of radio buttons styled as a segmented
- * control (the caller's options, e.g. "Usual", "Any time", "From – to"),
- * and a From and a To time box in two columns that fit a 320px screen.
- * Without script the boxes always
- * show, so a window can always be given; once script runs they show only
- * for "From – to". They're never `required`: a row folded away by its list
- * would then block the save with no message, so the server checks instead.
+ * One choice of times: a row of radio buttons styled as a segmented control (the caller's options, e.g. "Usual", "Any
+ * time", "From – to"), and a From and a To time box in two columns that fit a 320px screen. Without script the boxes
+ * always show, so a window can always be given; once script runs they show only for "From – to". They're never
+ * `required`: a row folded away by its list would then block the save with no message, so the server checks instead.
  *
- * Its fields: `name` (the choice), `name-from` and `name-to`. Key it by its
- * saved value: React resets a form once its action finishes, and the radios
- * go back to the choice they were mounted with; the boxes follow the reset.
+ * Its fields: `name` (the choice), `name-from` and `name-to`. Key it by its saved value: React resets a form once its
+ * action finishes, and the radios go back to the choice they were mounted with; the boxes follow the reset.
  */
 export function TimesChoice({
   name,

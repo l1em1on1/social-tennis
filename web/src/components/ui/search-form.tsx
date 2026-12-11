@@ -13,17 +13,17 @@ interface SearchFormProps {
   /** The search now in force, shown in the box. */
   defaultValue?: string;
   maxLength?: number;
-  /** More fields of the same search, between the box and the button (#245). */
+  /** More fields of the same search, between the box and the button. */
   children?: ReactNode;
 }
 
 /**
- * A search box and its button. A GET form through `next/form`, so a search is
- * a URL (`?q=`): it survives a reload, and paging links can keep it. Client-side
- * navigation, with a plain form submit as the fallback (Next.js docs, Form).
+ * A search box and its button. A GET form through `next/form`, so a search is a URL (`?q=`): it survives a reload,
+ * and paging links can keep it. Client-side navigation, with a plain form submit as the fallback (Next.js docs,
+ * Form).
  *
- * The button goes under the box, both full width, as in the app's other forms.
- * Beside it, on a phone, the button left an email address too little room.
+ * The button goes under the box, both full width, as in the app's other forms. Beside it, on a phone, the button
+ * would leave an email address too little room.
  */
 export function SearchForm({ action, id, label, hint, defaultValue, maxLength, children }: SearchFormProps) {
   return (

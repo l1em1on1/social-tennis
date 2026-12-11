@@ -86,7 +86,7 @@ export const Pending: Story = {
   },
 };
 
-/** Doubles: either partner may have asked (#302 review), so it doesn't say which. */
+/** Doubles: either partner may have asked, so it doesn't say which. */
 export const PendingDoubles: Story = {
   args: {
     league: {
@@ -101,7 +101,7 @@ export const PendingDoubles: Story = {
   },
 };
 
-/** A partner leaves at the close (#21 part 4), as the one leaving reads it: only a manager takes it back. */
+/** A partner leaves at the close, as the one leaving reads it: only a manager takes it back. */
 export const LeavingAtTheClose: Story = {
   args: {
     league: {
@@ -186,7 +186,7 @@ export const WithdrawnAfterTheClose: Story = {
   },
 };
 
-/** Before the start there's no ladder to leave: nothing shows (a Manager takes a Player out, #159). */
+/** Before the start there's no ladder to leave: nothing shows (a Manager takes a Player out). */
 export const NotStarted: Story = {
   args: { league: { ...running, stage: null, place: null } },
   play: async ({ canvas }) => {
@@ -194,7 +194,7 @@ export const NotStarted: Story = {
   },
 };
 
-/** The League has ended (#277 review): its last Stage's place is still there, but there's nothing to leave. */
+/** The League has ended: its last Stage's place is still there, but there's nothing to leave. */
 export const Ended: Story = {
   args: { league: { ...running, ended: true } },
   play: async ({ canvas }) => {

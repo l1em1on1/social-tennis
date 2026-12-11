@@ -18,11 +18,9 @@ export interface NamedSub {
 }
 
 /**
- * A League Game's subs (#11), on its Match screen, for whoever may name one:
- * a regular Player of the Game for their own Side, or the League's manager
- * for either. A sub plays at once, with nothing to accept, and the Team is
- * the same for every other Game. Who may stand in is agreed outside the app,
- * so the form only says who.
+ * A League Game's subs, on its Match screen, for whoever may name one: a regular Player of the Game for their own
+ * Side, or the League's manager for either. A sub plays at once, with nothing to accept, and the Team is the same for
+ * every other Game. Who may stand in is agreed outside the app, so the form only says who.
  */
 export function SubstitutesCard({
   gameId,

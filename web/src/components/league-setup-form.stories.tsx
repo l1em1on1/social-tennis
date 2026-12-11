@@ -43,7 +43,7 @@ export const Refused: Story = {
 
 const CREATED = "00000000-0000-4000-8000-000000000002";
 
-/** Where the real `createLeague` landed (#288, ADR-0042): the new League's page, reading the redirect's query. */
+/** Where the real `createLeague` landed (ADR-0042): the new League's page, reading the redirect's query. */
 function Landed() {
   const landed = mocked(getRouter().push).mock.lastCall?.[0];
   const notice =
@@ -103,7 +103,7 @@ export const Conflict: Story = {
   },
 };
 
-/** Standings (#214): Standard unless Bonus points is picked, which says how it counts; Foursomes has no choice. */
+/** Standings: Standard unless Bonus points is picked, which says how it counts; Foursomes has no choice. */
 export const BonusPoints: Story = {
   play: async ({ canvas, userEvent }) => {
     const standings = canvas.getByRole("group", { name: "Standings" });

@@ -24,7 +24,6 @@ const weekdayOf = (day: string): Weekday => WEEKDAYS[(asDate(day).getUTCDay() + 
 /** Nothing to subscribe to: whether script runs never changes once it does. */
 const subscribe = () => () => {};
 
-/** The months from `first` to `last`, each with its days. */
 function months(first: string, last: string): { name: string; days: string[] }[] {
   const result: { name: string; days: string[] }[] = [];
   for (let time = asDate(first).getTime(); time <= asDate(last).getTime(); time += DAY_MS) {
@@ -43,20 +42,15 @@ const CHOICES = [
 ];
 
 /**
- * The days a Player is free in their League's current Stage, and each one's
- * time (#9, #276; owner, 2026-11-29, prototype B). A calendar of tick boxes
- * picks the days, from today to the last the Stage takes, and shows only
- * those, each under its weekday; a day not ticked isn't free. Below, every
- * picked day is listed with its time: the Player's
- * default for its weekday, any time, or its own "From – to", behind
- * "Change". One save sends them all, replacing the last ones.
+ * The days a Player is free in their League's current Stage, and each one's time. A calendar of tick boxes picks the
+ * days, from today to the last the Stage takes, and shows only those, each under its weekday; a day not ticked isn't
+ * free. Below, every picked day is listed with its time: the Player's default for its weekday, any time, or its own
+ * "From – to", behind "Change". One save sends them all, replacing the last ones.
  *
- * With script the list follows the ticks as they're made. Without it, it
- * lists the days saved, each choice open, and a newly ticked day saves at
- * its default. Every listed day's fields stay in the form when its row is
- * folded away, so its own time is never lost; a day unticked is ignored,
- * whatever its row says (`saveAvailability`). Key it by the days saved, so
- * a save starts it afresh.
+ * With script the list follows the ticks as they're made. Without it, it lists the days saved, each choice open, and
+ * a newly ticked day saves at its default. Every listed day's fields stay in the form when its row is folded away, so
+ * its own time is never lost; a day unticked is ignored, whatever its row says (`saveAvailability`). Key it by the
+ * days saved, so a save starts it afresh.
  */
 export function AvailabilityForm({
   leagueId,
@@ -76,7 +70,6 @@ export function AvailabilityForm({
   lastDay: string;
   /** Today in the Club's time zone: the days before it can't be picked. */
   today: string;
-  /** The days picked, with their times. */
   days: AvailabilityDay[];
   /** The Player's default times; a weekday not listed is any time. */
   defaults: WeekdayTimes[];
@@ -115,7 +108,7 @@ export function AvailabilityForm({
     }
   };
 
-  // A last Stage held up past the League's end has no day left to pick (#10): nothing to tick, so nothing to save.
+  // A last Stage held up past the League's end has no day left to pick: nothing to tick, so nothing to save.
   if (firstShown > lastDay) {
     return <p className="text-sm text-fg-muted">No days left to pick in this Stage.</p>;
   }
@@ -124,7 +117,7 @@ export function AvailabilityForm({
     <form action={saveAvailability} className="flex flex-col gap-6">
       <input type="hidden" name="leagueId" value={leagueId} />
       <input type="hidden" name="playerId" value={playerId} />
-      {/* Only the days that can be picked (owner, 2026-11-29): from today, or the Stage's first day, to its last. */}
+      {/* Only the days that can be picked: from today, or the Stage's first day, to its last. */}
       {months(firstShown, lastDay).map((month) => (
         <fieldset key={month.name} className="flex min-w-0 flex-col gap-1">
           <legend className="mb-2 font-semibold">{month.name}</legend>

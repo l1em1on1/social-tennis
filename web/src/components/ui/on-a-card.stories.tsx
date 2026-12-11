@@ -21,10 +21,9 @@ function Games() {
 }
 
 /**
- * The primitives as the app mostly shows them, on a card: the other stories
- * draw them on the page, and a token pairing that passes there can fail on the
- * card's colour. Storybook's accessibility check (storybook-tests/) runs on
- * this story in both themes, which is what `/dev/ui` was for (#232).
+ * The primitives as the app mostly shows them, on a card: the other stories draw them on the page, and a token
+ * pairing that passes there can fail on the card's colour. Storybook's accessibility check (storybook-tests/) runs on
+ * this story in both themes.
  */
 const meta = { title: "UI/On a card", component: Card } satisfies Meta<typeof Card>;
 export default meta;

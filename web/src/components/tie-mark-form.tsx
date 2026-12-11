@@ -17,11 +17,9 @@ export function markedOtherWay(tie: PlayersTie, ties: PlayersTie[]): string | un
 }
 
 /**
- * A Foursomes tie the Division's Players settle themselves (#14 part 3; owner,
- * 2026-11-26): Players level on games at a place that moves, once every Game
- * has a score. Any of the four says who goes up, or down, however they decided
- * it; the last answer stands, and the Manager can still change it at the
- * close. Shown on the ladder and on the Game whose score made the tie.
+ * A Foursomes tie the Division's Players settle themselves: Players level on games at a place that moves, once every
+ * Game has a score. Any of the four says who goes up, or down, however they decided it; the last answer stands, and
+ * the Manager can still change it at the close. Shown on the ladder and on the Game whose score made the tie.
  */
 export function TieMarkForm({
   leagueId,
@@ -88,7 +86,7 @@ export function TieMarkForm({
   );
 }
 
-/** A Players' tie in words, for anyone not in that Division (#14 part 3). */
+/** A Players' tie in words, for anyone not in that Division. */
 export function describePlayersTie(tie: PlayersTie, names: Record<string, string>): string {
   const direction = tie.place === "Up" ? "up" : "down";
   return tie.mark

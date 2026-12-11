@@ -1,9 +1,8 @@
 import { cx } from "@/lib/cx";
 
 /**
- * The app's mark (#254, Hard court): a tennis ball in its own yellow, its seams
- * in ink, so it reads on the header's blue and on the page alike. Decorative:
- * the app's name always sits beside it.
+ * The app's mark: a tennis ball in its own yellow, its seams in ink, so it reads on the header's blue and on the page
+ * alike. Decorative: the app's name always sits beside it.
  */
 export function BallMark({ className }: { className?: string }) {
   return (

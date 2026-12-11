@@ -12,10 +12,9 @@ const CHOICES = [
 ];
 
 /**
- * A Player's default times (#276; owner, 2026-11-29): for each weekday, any
- * time or from one time to another. A day they pick in a League takes the
- * time for its weekday unless they give it its own. They never say which
- * days the Player plays. One save for the week.
+ * A Player's default times: for each weekday, any time or from one time to another. A day they pick in a League takes
+ * the time for its weekday unless they give it its own. They never say which days the Player plays. One save for the
+ * week.
  */
 export function DefaultTimesForm({
   playerId,

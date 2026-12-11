@@ -88,8 +88,8 @@ const rows = (canvas: Canvas) =>
 const toggle = (canvas: Canvas, name: string) => canvas.getByRole("button", { name: new RegExp(`^${name}, place \\d`) });
 
 /**
- * An open week, as its managers plan it (#343, the owner's M3): one list, in order, each name's place, its details on
- * one line, in words for a screen reader, and "waiting" past the courts' cut; the Maybes on a line under it.
+ * An open week, as its managers plan it: one list, in order, each name's place, its details on one line, in words for
+ * a screen reader, and "waiting" past the courts' cut; the Maybes on a line under it.
  */
 export const OpenWeek: Story = {
   play: async ({ canvas }) => {
@@ -106,7 +106,7 @@ export const OpenWeek: Story = {
     await expect(canvas.getByText("Level 4, Male, Rating 12")).toHaveClass("sr-only");
     await expect(canvas.getByText("Level 2, Rating 1, happy to play singles, waiting")).toHaveClass("sr-only");
     await expect(within(canvas.getByRole("list", { name: "Maybes" })).getByRole("listitem")).toHaveTextContent("Sam Morgan");
-    // Each name is one toggle, to drag or to tap (the owner's review of #347), with its own Take off beside it.
+    // Each name is one toggle, to drag or to tap, with its own Take off beside it.
     await expect(toggle(canvas, "Jo Bennett")).toHaveAttribute("aria-pressed", "false");
     await expect(toggle(canvas, "Chris Lee")).toHaveAccessibleName("Chris Lee, place 6 Level 2, Rating 1, happy to play singles, waiting");
     await expect(canvas.getAllByRole("button", { name: /^Take off / })).toHaveLength(7);
@@ -115,8 +115,8 @@ export const OpenWeek: Story = {
 };
 
 /**
- * The whole name is what a pointer drags (the owner's review of #347): its toggle, which still lets a finger's swipe
- * scroll the page, a drag starting only after a hold. The drag library adds no role, tabindex or words of its own.
+ * The whole name is what a pointer drags: its toggle, which still lets a finger's swipe scroll the page, a drag
+ * starting only after a hold. The drag library adds no role, tabindex or words of its own.
  */
 export const DragTheWholeName: Story = {
   play: async ({ canvas }) => {
@@ -130,9 +130,9 @@ export const DragTheWholeName: Story = {
 };
 
 /**
- * Tap a name, then where it goes (the owner's review of #347): the first tap picks it, in the ball's yellow, and the
- * bar pinned above the nav says so; the second moves it to the place tapped, everyone between shifting by one. It
- * shows at once, focus follows the name moved, and the list says where they are.
+ * Tap a name, then where it goes: the first tap picks it, in the ball's yellow, and the bar pinned above the nav says
+ * so; the second moves it to the place tapped, everyone between shifting by one. It shows at once, focus follows the
+ * name moved, and the list says where they are.
  */
 export const TapToMove: Story = {
   play: async ({ canvas, userEvent }) => {
@@ -172,7 +172,7 @@ export const Unpicked: Story = {
 
 /**
  * With singles allowed and two courts, two left over get the second court for singles when two or more on the list
- * ticked it, wherever they are (the owner, 2026-12-03, #120): a move doesn't change who plays.
+ * ticked it, wherever they are: a move doesn't change who plays.
  */
 export const SinglesCourt: Story = {
   args: { courts: 2, ins: [NIA, ELLA, JO, ALEX, PAT, SAM], maybes: [] },
@@ -217,8 +217,8 @@ export const TakeOffAMaybe: Story = {
 };
 
 /**
- * On the night its managers still take anyone off (#120), but replies are closed: a Player taken off can't reply again,
- * so the sheet says only a manager can put them back (#344 review).
+ * On the night its managers still take anyone off, but replies are closed: a Player taken off can't reply again, so
+ * the sheet says only a manager can put them back.
  */
 export const TakeOffUnderWay: Story = {
   args: { over: true },
@@ -250,8 +250,8 @@ export const Played: Story = {
 };
 
 /**
- * Once the draw's made (#16), its places are the top of the list, and the list says moving someone out of them
- * changes the draw: before, in words, and as it happens, aloud. A move across the line hands that place on.
+ * Once the draw's made, its places are the top of the list, and the list says moving someone out of them changes the
+ * draw: before, in words, and as it happens, aloud. A move across the line hands that place on.
  */
 export const WithADraw: Story = {
   args: { drawn: { places: 4, doublesCourts: 1, singlesCourts: 0 } },
@@ -274,7 +274,7 @@ export const WithADraw: Story = {
   },
 };
 
-/** After someone left with nobody waiting (#16): all seven play by the draw of eight, and it says a place is empty. */
+/** After someone left with nobody waiting: all seven play by the draw of eight, and it says a place is empty. */
 export const DrawnWithAnEmptyPlace: Story = {
   args: {
     courts: 2,
@@ -301,8 +301,8 @@ export const LongNames: Story = {
 };
 
 /**
- * A week that's off, for its managers (#347 review): its list is kept for its coming back, in order, but nobody plays,
- * so nobody's marked waiting either, as the pills above say ("6 on the list").
+ * A week that's off, for its managers: its list is kept for its coming back, in order, but nobody plays, so nobody's
+ * marked waiting either, as the pills above say ("6 on the list").
  */
 export const Off: Story = {
   args: { editable: false, off: true },
@@ -315,7 +315,6 @@ export const Off: Story = {
   },
 };
 
-/** Nobody's in yet. */
 export const Empty: Story = {
   args: { ins: [], maybes: [] },
   play: async ({ canvas }) => {
@@ -324,8 +323,8 @@ export const Empty: Story = {
 };
 
 /*
- * The real `reorderSocialList` and `removeFromSocialList` (#288, ADR-0042), with the API's reply scripted. Refused, or
- * with someone taken off, they land on the week's page for its managers, which is snapshotted from e2e, so these render
+ * The real `reorderSocialList` and `removeFromSocialList` (ADR-0042), with the API's reply scripted. Refused, or with
+ * someone taken off, they land on the week's page for its managers, which is snapshotted from e2e, so these render
  * what it says above its cards, and take no snapshot.
  */
 const { socialId, date } = meta.args;

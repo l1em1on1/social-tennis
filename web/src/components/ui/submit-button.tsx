@@ -14,13 +14,12 @@ type SubmitButtonProps = Omit<ComponentProps<"button">, "type"> & {
 };
 
 /**
- * The submit button of a form with a server action. While the action runs it
- * shows a spinner and is disabled, so an impatient second press sends nothing
- * (`useFormStatus`, per the Next.js forms guide). Every form that changes
+ * The submit button of a form with a server action. While the action runs it shows a spinner and is disabled, so an
+ * impatient second press sends nothing (`useFormStatus`, per the Next.js forms guide). Every form that changes
  * something uses this, not a bare Button.
  *
- * A form with several, each sending its own `name` and `value` (a week's In, Maybe and Out, #15), shows the spinner
- * on the one pressed only, from the data the form is sending (react.dev, `useFormStatus`'s `data`); all of them wait.
+ * A form with several, each sending its own `name` and `value` (a week's In, Maybe and Out), shows the spinner on the
+ * one pressed only, from the data the form is sending (react.dev, `useFormStatus`'s `data`); all of them wait.
  *
  * Before hydration it is an ordinary submit button, and the form still works.
  */

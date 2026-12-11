@@ -6,7 +6,7 @@ import { LinkPending } from "./link-pending";
 export type ButtonVariant = "primary" | "secondary" | "ghost" | "danger";
 
 const variants: Record<ButtonVariant, string> = {
-  // The ball's yellow, with a shadow under its edge (#254, Hard court).
+  // The ball's yellow, with a shadow under its edge.
   primary: "bg-ball text-ball-fg shadow-[inset_0_-3px_0_rgb(11_31_58/0.28)] hover:bg-ball-hover",
   secondary: "border-2 border-accent bg-surface text-accent hover:bg-accent-muted",
   ghost: "text-fg hover:bg-surface-muted",
@@ -19,7 +19,7 @@ const variants: Record<ButtonVariant, string> = {
  */
 export function buttonClasses(variant: ButtonVariant = "primary", fullWidth = false): string {
   return cx(
-    // Squared off, as the court's lines are (#254, Hard court).
+    // Squared off, as the court's lines are.
     "inline-flex min-h-11 items-center justify-center gap-2 rounded-md px-5 text-base font-semibold",
     "transition-colors disabled:cursor-not-allowed disabled:opacity-50",
     variants[variant],

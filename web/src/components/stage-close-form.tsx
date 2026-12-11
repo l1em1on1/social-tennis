@@ -38,7 +38,7 @@ export interface StageCloseFormProps {
   divisions: CloseDivision[];
   /** Teams off the ladder the Manager can add. */
   waiting: { teamId: string; name: string }[];
-  /** Teams off the ladder that can take a withdrawn Team's place (#21): in Foursomes, Players. */
+  /** Teams off the ladder that can take a withdrawn Team's place: in Foursomes, Players. */
   replaceable: { teamId: string; name: string }[];
   /** Foursomes: a withdrawn Player must be replaced, so the Division stays 4. */
   foursomes: boolean;
@@ -46,7 +46,7 @@ export interface StageCloseFormProps {
   nextStage: { startDate: string; endDate: string } | null;
 }
 
-/** Where a Team goes next Stage, beside its arrow in words, with the Division's mark to save the row's space (#255). */
+/** Where a Team goes next Stage, beside its arrow in words, with the Division's mark to save the row's space. */
 function destination(from: number, to: number) {
   if (to !== from) {
     return (
@@ -59,13 +59,11 @@ function destination(from: number, to: number) {
 }
 
 /**
- * Closing a Stage (#10, wireframe M6): each Division in its final order, with
- * ▲ ▼ to order the Teams of a tie that decides who moves, and where each
- * Team goes, as the close will do it (`relegate`), or that it leaves, where
- * it has withdrawn; who takes each withdrawn Team's place, if anyone (#21:
- * in Foursomes someone must); the Teams waiting for a place to tick; and the
- * next Stage's dates. Confirming sends that order, and the API refuses it if
- * the Standings have changed since.
+ * Closing a Stage (wireframe M6): each Division in its final order, with ▲ ▼ to order the Teams of a tie that decides
+ * who moves, and where each Team goes, as the close will do it (`relegate`), or that it leaves, where it has
+ * withdrawn; who takes each withdrawn Team's place, if anyone (in Foursomes someone must); the Teams waiting for a
+ * place to tick; and the next Stage's dates. Confirming sends that order, and the API refuses it if the Standings
+ * have changed since.
  */
 export function StageCloseForm({
   leagueId,
@@ -81,10 +79,10 @@ export function StageCloseForm({
   const [state, action] = useActionState<CloseStageState, FormData>(closeStage, { errors: {} });
   const [orders, setOrders] = useState(() => divisions.map((division) => division.teams.map((team) => team.teamId)));
   const [joining, setJoining] = useState<string[]>([]);
-  // Who takes each withdrawn Team's place (#21), by its Team id: none until the Manager picks one.
+  // Who takes each withdrawn Team's place, by its Team id: none until the Manager picks one.
   const [replacements, setReplacements] = useState<Record<string, string>>({});
-  // Controlled, so a refusal keeps what the Manager typed: React resets a form's uncontrolled fields when its
-  // action finishes, and the next close would otherwise use the proposal unseen (#217 review).
+  // Controlled, so a refusal keeps what the Manager typed: React resets a form's uncontrolled fields when its action
+  // finishes, and the next close would otherwise use the proposal unseen.
   const [startDate, setStartDate] = useState(nextStage?.startDate ?? "");
   const [endDate, setEndDate] = useState(nextStage?.endDate ?? "");
   const ends = nextStage === null;
@@ -93,10 +91,10 @@ export function StageCloseForm({
   const withdrawn = divisions.flatMap((division) => division.teams.filter((team) => team.withdrawn));
   const nameOf = (teamId: string) => replaceable.find((team) => team.teamId === teamId)?.name ?? "";
   const replacing = Object.values(replacements);
-  // Foursomes needs a Player for every place (#279 review): with too few waiting, the close can't go ahead yet.
+  // Foursomes needs a Player for every place: with too few waiting, the close can't go ahead yet.
   const tooFewWaiting = !ends && foursomes && withdrawn.length > replaceable.length;
-  // Elsewhere a Division may shrink, but not under 2 (`League.MinDivisionSize`, #279 review): count each one next
-  // Stage, joiners in, withdrawn Teams nobody replaces out.
+  // Elsewhere a Division may shrink, but not under 2 (`League.MinDivisionSize`): count each one next Stage, joiners
+  // in, withdrawn Teams nobody replaces out.
   const withdrawnIds = new Set(withdrawn.map((team) => team.teamId));
   const tooSmall =
     next && !foursomes
@@ -108,7 +106,7 @@ export function StageCloseForm({
           .filter((division) => division.size < 2)
       : [];
   // What to tell the Manager for such a Division: nobody waits at all, or everyone waiting is already joining or
-  // taking another place (#279 review), or there's still a Team to name.
+  // taking another place, or there's still a Team to name.
   const freeToName = replaceable.some((team) => !replacing.includes(team.teamId) && !joining.includes(team.teamId));
   // A Team takes one place: not two withdrawn Teams' places, and not a place and a joiner's too.
   const canReplace = (teamId: string, forTeam: string) =>
@@ -137,7 +135,7 @@ export function StageCloseForm({
         <input key={withdrawnId} type="hidden" name="replacement" value={`${withdrawnId}:${teamId}`} />
       ))}
       {state.errors.form && <ErrorState title="The Stage didn't close" description={state.errors.form.join(" ")} />}
-      {/* Who takes a withdrawn Team's place (#21): a Foursomes Player unreplaced, or a Division left under 2. */}
+      {/* Who takes a withdrawn Team's place: a Foursomes Player unreplaced, or a Division left under 2. */}
       {state.errors.replacements && <ErrorState title="The Stage didn't close" description={state.errors.replacements.join(" ")} />}
 
       {ends && (

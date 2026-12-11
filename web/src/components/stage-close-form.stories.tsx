@@ -58,9 +58,7 @@ export const TieOrdered: Story = {
   },
 };
 
-/**
- * Cat has withdrawn (#21). She leaves from the place she would have gone down to, so Bob stays, and Dan still comes up.
- */
+/** Cat has withdrawn. She leaves from the place she would have gone down to, so Bob stays, and Dan still comes up. */
 export const TeamWithdrawn: Story = {
   args: {
     divisions: [
@@ -142,7 +140,7 @@ export const LastStage: Story = {
   },
 };
 
-/** Foursomes with nobody waiting (#279 review): it says so, and the close waits until a Player is added. */
+/** Foursomes with nobody waiting: it says so, and the close waits until a Player is added. */
 export const FoursomesNobodyWaiting: Story = {
   args: { ...TeamWithdrawn.args, foursomes: true, waiting: [], replaceable: [] },
   play: async ({ canvas }) => {
@@ -152,7 +150,7 @@ export const FoursomesNobodyWaiting: Story = {
   },
 };
 
-/** A Division of 2 where one Team withdraws (#279 review): nobody instead would leave one Team, so it says so and waits. */
+/** A Division of 2 where one Team withdraws: nobody instead would leave one Team, so it says so and waits. */
 export const DivisionTooSmall: Story = {
   args: {
     divisions: [{ number: 1, teams: [team("a", "Ann Cole", 1, "1–0, +4"), team("b", "Bob Hart", 2, "0–1, -4", true)], ties: [] }],
@@ -177,7 +175,7 @@ export const DivisionTooSmallUntilReplaced: Story = {
   },
 };
 
-/** Ann, top of Division 1, withdraws, and the only Team waiting is ticked to join Division 2 (#279 review): untick it. */
+/** Ann, top of Division 1, withdraws, and the only Team waiting is ticked to join Division 2: untick it. */
 export const DivisionTooSmallJoinerTicked: Story = {
   args: {
     divisions: [
@@ -194,9 +192,9 @@ export const DivisionTooSmallJoinerTicked: Story = {
 };
 
 /*
- * The real `closeStage` (#288, ADR-0042), through each way its write can go, with the API's reply scripted. Its Teams
- * have ids the API could have issued, or the action wouldn't send the close. A redirect mounts the form again as it
- * was, and the page it lands on isn't here, so only the refusal the form itself shows takes a snapshot.
+ * The real `closeStage` (ADR-0042), through each way its write can go, with the API's reply scripted. Its Teams have
+ * ids the API could have issued, or the action wouldn't send the close. A redirect mounts the form again as it was,
+ * and the page it lands on isn't here, so only the refusal the form itself shows takes a snapshot.
  */
 const LEAGUE = "00000000-0000-4000-8000-000000000001";
 const teamId = (n: number) => `00000000-0000-4000-8000-0000000000${n}`;
@@ -214,7 +212,6 @@ const noSnapshot = { chromatic: { disableSnapshot: true } };
 const closeIt = (canvas: Canvas, userEvent: Parameters<NonNullable<Story["play"]>>[0]["userEvent"]) =>
   userEvent.click(canvas.getByRole("button", { name: "Close Stage 1 and open Stage 2" }));
 
-/** A page's query, as Next.js hands it to the page it redirected to. */
 const queryOf = (url: string) => Object.fromEntries(new URL(url, "http://localhost").searchParams);
 
 /** It closed: the whole app refreshes, then the League's page says so. */
@@ -318,7 +315,7 @@ export const LeagueChanged: Story = {
   },
 };
 
-/** A doubles Team's partner leaves at this close (#21 part 4): back to the screen, without the dates, saying what to do. */
+/** A doubles Team's partner leaves at this close: back to the screen, without the dates, saying what to do. */
 export const PartnerLeaving: Story = {
   args: SENT,
   parameters: noSnapshot,

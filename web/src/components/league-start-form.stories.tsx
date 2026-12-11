@@ -32,11 +32,10 @@ type Canvas = Parameters<NonNullable<Story["play"]>>[0]["canvas"];
 
 const division = (canvas: Canvas, n: number) => within(canvas.getByRole("list", { name: `Division ${n}` })).getAllByRole("listitem");
 
-/** A Division's Teams, by name, in order. */
 const namesIn = (canvas: Canvas, n: number) =>
   division(canvas, n).map((row) => row.querySelector(".sr-only")?.textContent?.replace(/, place \d+$/, ""));
 
-/** A Team's toggle, to drag or to tap (#357): heard as its name, then its place. */
+/** A Team's toggle, to drag or to tap: heard as its name, then its place. */
 const toggle = (canvas: Canvas, name: string) => canvas.getByRole("button", { name: new RegExp(`^${name}, place \\d`) });
 
 /** Ten in Divisions of about 4: no Bye, the bigger Division at the bottom, and each Division's Games. */
@@ -62,7 +61,7 @@ export const LineMoved: Story = {
 
 /**
  * Fewer Divisions re-splits the ladder evenly. A Team tapped, then the one above it tapped, crosses into the Division
- * above (#357): the Divisions keep their sizes, so the one it passed goes down.
+ * above: the Divisions keep their sizes, so the one it passed goes down.
  */
 export const Reordered: Story = {
   play: async ({ canvas, userEvent }) => {
@@ -78,8 +77,8 @@ export const Reordered: Story = {
 };
 
 /**
- * The whole row is the Team's toggle, to drag or to tap, as on a Social week's list (#357): no arrows, nothing dnd kit
- * would make it into, and a swipe on it still scrolls the page. Leave out is its own button beside it.
+ * The whole row is the Team's toggle, to drag or to tap, as on a Social week's list: no arrows, nothing dnd kit would
+ * make it into, and a swipe on it still scrolls the page. Leave out is its own button beside it.
  */
 export const DragTheWholeRow: Story = {
   play: async ({ canvas }) => {
@@ -100,8 +99,8 @@ export const DragTheWholeRow: Story = {
 };
 
 /**
- * Tap a Team, then where it goes (#357): the first tap picks it, in the ball's yellow, and the bar pinned above the
- * nav says so; the second moves it to the place tapped, everyone between shifting by one, here down across a line.
+ * Tap a Team, then where it goes: the first tap picks it, in the ball's yellow, and the bar pinned above the nav says
+ * so; the second moves it to the place tapped, everyone between shifting by one, here down across a line.
  */
 export const TapToMove: Story = {
   play: async ({ canvas, userEvent }) => {
@@ -200,9 +199,8 @@ export const TooFew: Story = {
 };
 
 /**
- * Foursomes (#14): ten Players make two Divisions of 4, with no line to move or
- * number of Divisions to change. The two below them must be left out, or two
- * more found, before it can start.
+ * Foursomes: ten Players make two Divisions of 4, with no line to move or number of Divisions to change. The two
+ * below them must be left out, or two more found, before it can start.
  */
 export const Foursomes: Story = {
   args: { foursomes: true, divisions: [4, 4] },
@@ -230,8 +228,8 @@ export const Foursomes: Story = {
 };
 
 /*
- * The real `startLeague` (#288, ADR-0042), with the API's reply scripted: four Teams in two Divisions of 2. Where it
- * lands is the League's page, or the Start screen again, which are snapshotted from e2e, so these take no snapshot.
+ * The real `startLeague` (ADR-0042), with the API's reply scripted: four Teams in two Divisions of 2. Where it lands
+ * is the League's page, or the Start screen again, which are snapshotted from e2e, so these take no snapshot.
  */
 const START = "POST /leagues/{leagueId}/start";
 const LEAGUE_PAGE = "/manage/leagues/00000000-0000-4000-8000-000000000001";
