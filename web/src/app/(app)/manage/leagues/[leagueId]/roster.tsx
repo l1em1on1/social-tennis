@@ -8,9 +8,6 @@ export type Ladder = components["schemas"]["GetLeagueLadderResponse"];
 export type Roster = ReturnType<typeof rosterOf>;
 export type PartnerSwap = ReturnType<typeof partnerSwapData>;
 
-/** Only these Types have Teams to pair: a Foursomes Player changes partner every Game. */
-export const isDoubles = (league: League) => ["DoublesMen", "DoublesWomen", "DoublesMix"].includes(league.type);
-
 /** The League's Teams by name, and what its manager can do with each now. `ladder` is the open Stage's, once it has started. */
 export function rosterOf(league: League, ladder: Ladder | undefined) {
   const teamOf = (teamId: string | null) => league.teams.find((team) => team.id === teamId);

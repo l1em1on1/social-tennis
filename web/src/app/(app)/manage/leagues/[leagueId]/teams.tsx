@@ -4,7 +4,8 @@ import { WithdrawalRequests } from "@/components/withdrawal-requests";
 import { Card } from "@/components/ui/card";
 import { SubmitIconButton } from "@/components/ui/icon-button";
 import { unpairTeam } from "@/lib/actions";
-import { isDoubles, type League, type PartnerSwap, PlaceBadge, type Roster } from "./roster";
+import { isDoubles } from "@/lib/league";
+import { type League, type PartnerSwap, PlaceBadge, type Roster } from "./roster";
 
 /** A doubles League's Teams, and the Players without a partner, to pair. */
 export function TeamsCard({ league, roster, swap }: { league: League; roster: Roster; swap: PartnerSwap }) {
@@ -62,8 +63,8 @@ export function TeamsCard({ league, roster, swap }: { league: League; roster: Ro
   );
 }
 
-/** The requests to leave still waiting. */
-export function LeavingCard({
+/** The Withdrawal requests still waiting. */
+export function WithdrawalRequestsCard({
   league,
   stageNumber,
   roster,
@@ -81,7 +82,7 @@ export function LeavingCard({
       foursomes={league.type === "Foursomes"}
       keepTeam={(request) =>
         // Not while the other Player leaves at the close: the API would refuse it (`already-leaving`).
-        isDoubles(league) &&
+        isDoubles(league.type) &&
         request.playerId &&
         roster.canWithdraw(request.teamId) &&
         [null, request.playerId].includes(swap.team(request.teamId).leavingPlayerId) ? (

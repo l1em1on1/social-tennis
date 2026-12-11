@@ -11,15 +11,15 @@ import { renameLeague, setSubstitutesAllowed } from "@/lib/actions";
 import { apiWithSession } from "@/lib/api/server";
 import { clubHref } from "@/lib/club";
 import { isId } from "@/lib/ids";
-import { describeScoreFormat, describeStructure, formatDates, typeLabel } from "@/lib/league";
+import { describeScoreFormat, describeStructure, formatDates, isDoubles, typeLabel } from "@/lib/league";
 import type { Query } from "@/lib/writes/core";
 import { getViewer } from "@/lib/viewer";
 import { AddMemberCard, JoinRequestsCard, PlayersCard } from "./entry";
 import { ManagersCard } from "./managers";
 import { LeagueRefusal, leagueNotices, stageNotices, subsNotices } from "./notices";
-import { isDoubles, type Ladder, type League, rosterOf } from "./roster";
+import { type Ladder, type League, rosterOf } from "./roster";
 import { CurrentStage } from "./stage";
-import { LeavingCard, TeamsCard } from "./teams";
+import { TeamsCard, WithdrawalRequestsCard } from "./teams";
 
 export const metadata: Metadata = { title: "League" };
 
@@ -57,10 +57,10 @@ export default async function LeaguePage({ params, searchParams }: PageProps<"/m
       <div className="flex flex-col gap-4 md:grid md:grid-cols-2 md:items-start">
         <FormatCard league={league} />
         {!ladder?.ended && <SubsCard league={league} query={query} />}
-        {stage && <LeavingCard league={league} stageNumber={Number(stage.number)} roster={roster} swap={swap} />}
+        {stage && <WithdrawalRequestsCard league={league} stageNumber={Number(stage.number)} roster={roster} swap={swap} />}
         <JoinRequestsCard league={league} />
         <PlayersCard league={league} roster={roster} />
-        {isDoubles(league) && <TeamsCard league={league} roster={roster} swap={swap} />}
+        {isDoubles(league.type) && <TeamsCard league={league} roster={roster} swap={swap} />}
         <AddMemberCard league={league} addable={addable} />
         <ManagersCard league={league} couldManage={couldManage} viewerId={viewer.userId} />
       </div>

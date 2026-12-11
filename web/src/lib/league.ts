@@ -20,6 +20,9 @@ export const LEAGUE_TYPES: { value: LeagueType; label: string }[] = [
 
 export const typeLabel = (type: LeagueType) => LEAGUE_TYPES.find((option) => option.value === type)?.label ?? type;
 
+/** Only these Types have Teams to pair: a Foursomes Player changes partner every Game. */
+export const isDoubles = (type: LeagueType) => type === "DoublesMen" || type === "DoublesWomen" || type === "DoublesMix";
+
 /**
  * Who runs a League, to its Players (#220): "Run by Ada and Bo", or "Run by the
  * club's managers" when it has no manager of its own. A manager with no Player
