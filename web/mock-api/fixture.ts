@@ -936,6 +936,7 @@ export const TIME_ZONE = "Europe/London";
 export const FIXTURE_SOCIAL_ID = id("5", 1);
 /** Friday Mornings: for women at levels 2 to 4, its week under way today (FIXTURE_TODAY is a Friday). */
 export const FIXTURE_FRIDAY_SOCIAL_ID = id("5", 2);
+/** Summer Evenings: ended. */
 export const FIXTURE_ENDED_SOCIAL_ID = id("5", 3);
 /** Club Night's open week: one court this week, so four play, two wait, with a Maybe and a guest. */
 export const FIXTURE_OPEN_WEEK = "2026-11-26";
@@ -1103,7 +1104,6 @@ export function fixtureSocialWeeks(socialId: string): Schemas["SocialSessionSumm
   const weeks: Schemas["SocialSessionSummary"][] = [];
   for (let date = social.firstDate; date <= last; date = addDays(date, 7)) {
     const own = ownWeeks[socialId]?.[date] ?? {};
-    // The latest week before this one that isn't cancelled.
     const before = weeks.findLast((week) => week.status !== "Cancelled")?.status;
     const status: Schemas["SocialSessionStatus"] =
       date < FIXTURE_TODAY
