@@ -1,5 +1,5 @@
 ---
-status: accepted
+status: accepted, superseded in part by ADR-0034
 ---
 
 # Multi-club: design the schema now, build enforcement later

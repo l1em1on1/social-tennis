@@ -16,11 +16,11 @@ One line per ADR, by area. All are accepted; a note says where a later one repla
 
 ## Clubs, people and access
 
-- [ADR-0003](0003-multi-club-design-now-build-later.md): Multi-club: design the schema now, build enforcement later.
-- [ADR-0034](0034-managers-belong-to-a-club.md): Managers belong to a Club, and Leagues have their own managers.
+- [ADR-0003](0003-multi-club-design-now-build-later.md): Multi-club: design the schema now, build enforcement later. Replaced for managers by [ADR-0034](0034-managers-belong-to-a-club.md).
+- [ADR-0034](0034-managers-belong-to-a-club.md): Managers belong to a Club, and Leagues have their own managers. Replaced for the roles someone can hold at once by [ADR-0038](0038-socials-are-weekly-series-run-by-social-managers.md).
 - [ADR-0022](0022-first-admin-from-configuration-roles-on-the-user.md): The first Admin comes from configuration, and roles are flags on the User. Replaced for managers by [ADR-0034](0034-managers-belong-to-a-club.md).
 - [ADR-0032](0032-a-shared-club-join-link-lets-a-player-ask-to-join.md): A shared Club join link lets a Player ask to join.
-- [ADR-0007](0007-player-rating-manual-default-1.md): Player Rating: manually entered, defaults to 1; derivation from results deferred.
+- [ADR-0007](0007-player-rating-manual-default-1.md): Player Rating: manually entered, defaults to 1; derivation from results deferred. Replaced for what Level is and who sets both by [ADR-0038](0038-socials-are-weekly-series-run-by-social-managers.md).
 - [ADR-0004](0004-v1-auth-magic-link-oauth-goal.md): v1 auth: email/SMS magic link; OAuth/OIDC as a pluggable future goal.
 - [ADR-0026](0026-sign-in-and-sessions.md): Sign-in and sessions: opaque hashed tokens, a link redeemed by a button, limits per client and per address.
 - [ADR-0024](0024-privacy-defaults.md): Privacy: standard defaults for a small UK club app.
@@ -34,11 +34,11 @@ One line per ADR, by area. All are accepted; a note says where a later one repla
 - [ADR-0035](0035-a-league-ranks-its-standings-standard-or-by-bonus-points.md): A League ranks its Standings Standard, or by Bonus points.
 - [ADR-0008](0008-league-score-agreement-protocol.md): League Scores settle by player vote; Manager only on deadlock; Socials exempt.
 - [ADR-0018](0018-optimistic-concurrency-on-scores.md): Score edits use optimistic concurrency; a stale edit is rejected, not merged.
-- [ADR-0016](0016-time-and-deadlines.md): Dates are calendar dates in the Club's time zone; instants are UTC; the clock is injected.
+- [ADR-0016](0016-time-and-deadlines.md): Dates are calendar dates in the Club's time zone; instants are UTC; the clock is injected. Replaced for how scheduled work runs by [ADR-0019](0019-poc-hosting-azure-container-apps-neon.md).
 
 ## Socials, courts and notifications
 
-- [ADR-0038](0038-socials-are-weekly-series-run-by-social-managers.md): Socials are weekly series, run by Social managers, with a draw per session.
+- [ADR-0038](0038-socials-are-weekly-series-run-by-social-managers.md): Socials are weekly series, run by Social managers, with a draw per session. Replaced for courts by [ADR-0039](0039-clubs-have-courts-and-socials-pick-theirs.md).
 - [ADR-0039](0039-clubs-have-courts-and-socials-pick-theirs.md): Clubs have courts, and Socials pick theirs.
 - [ADR-0006](0006-clubspark-court-availability-deferred.md): Court availability via ClubSpark API deferred to a later phase. Replaced for Socials by [ADR-0039](0039-clubs-have-courts-and-socials-pick-theirs.md).
 - [ADR-0040](0040-notifications-are-raised-queued-and-delivered-by-channels.md): Notifications are raised by features, queued, and delivered by channels.
@@ -48,7 +48,7 @@ One line per ADR, by area. All are accepted; a note says where a later one repla
 - [ADR-0010](0010-endpoint-structure-class-per-endpoint.md): API endpoints are one static class per endpoint. Replaced for validation by [ADR-0011](0011-fluentvalidation-for-request-validation.md).
 - [ADR-0011](0011-fluentvalidation-for-request-validation.md): Request validation uses FluentValidation, declared inside the request contract.
 - [ADR-0012](0012-list-endpoints-return-an-envelope.md): List endpoints return an envelope, not a bare array.
-- [ADR-0017](0017-api-errors-and-deny-by-default-authorization.md): The API denies by default, and business-rule failures are ProblemDetails with a fixed status vocabulary.
+- [ADR-0017](0017-api-errors-and-deny-by-default-authorization.md): The API denies by default, and business-rule failures are ProblemDetails with a fixed status vocabulary. Replaced for managers by [ADR-0034](0034-managers-belong-to-a-club.md).
 
 ## The web app
 

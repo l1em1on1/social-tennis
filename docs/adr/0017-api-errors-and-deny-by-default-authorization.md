@@ -1,5 +1,5 @@
 ---
-status: accepted
+status: accepted, superseded in part by ADR-0034
 ---
 
 # The API denies by default, and business-rule failures are ProblemDetails with a fixed status vocabulary
