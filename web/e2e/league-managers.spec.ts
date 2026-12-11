@@ -1,5 +1,5 @@
 // Runs in the real project only (playwright.config.ts), which takes no snapshots: those come
-// from the fixed data (screens.spec.ts, #234). `test` is e2e/support/chromatic.ts's all the same.
+// from the fixed data (screens.spec.ts). `test` is e2e/support/chromatic.ts's all the same.
 import { expect, test } from "./support/chromatic";
 import type { Page } from "@playwright/test";
 import { asAdmin } from "./support/api";
@@ -8,8 +8,6 @@ import { expectNoSeriousA11yViolations } from "./support/axe";
 import { addClubPlayer, createLeague } from "./support/league";
 import { openMember } from "./support/members";
 
-// The Members page lists the whole suite's, and these tests end on pages of their own data:
-// the fixed world's snapshots (manager-pages.spec.ts) are what's reviewed.
 test.use({ disableAutoSnapshot: true });
 
 const mainNav = (page: Page) => page.getByRole("navigation", { name: "Main" });
@@ -55,7 +53,7 @@ test("a Club's manager makes a member a League manager, who creates a League and
 
   await createLeague(page, own, undefined, dates);
   const ownPath = pathOf(page);
-  // Theirs, by name alone: no emails, and no cross on their own row, as a manager of the club takes it from them (#341).
+  // Theirs, by name alone: no emails, and no cross on their own row, as a manager of the club takes it from them.
   const managers = page.getByRole("list", { name: "Managers of this league" });
   await expect(managers).toContainText(name);
   await expect(managers).not.toContainText("@");
@@ -126,7 +124,7 @@ test("a League given to a member names them to its Players, is theirs to run, an
   await runnerPage.goto(ladder);
   await runnerPage.getByRole("link", { name: "Manage this league" }).click();
   await expect(runnerPage.getByRole("heading", { name: league, level: 1 })).toBeVisible();
-  // A league counts only with the role, so it came with it (#341): they may create one too.
+  // A league counts only with the role, so it came with it: they may create one too.
   await runnerPage.goto("/manage");
   await expect(runnerPage.getByRole("link", { name: league })).toBeVisible();
   await expect(runnerPage.getByRole("link", { name: "New league" })).toBeVisible();

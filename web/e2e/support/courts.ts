@@ -3,7 +3,7 @@ import { asAdmin } from "./api";
 type Surface = "Astro" | "Acrylic";
 
 /**
- * The suite's Club's courts (#352), as global-setup.ts makes sure it has them: courts 1 to 8, the odd ones Astro, the
+ * The suite's Club's courts, as global-setup.ts makes sure it has them: courts 1 to 8, the odd ones Astro, the
  * even ones Acrylic with lights, as the API's integration tests give theirs. Its Socials pick from them. A spec that
  * closes a court makes a Club of its own, so these stay open.
  */

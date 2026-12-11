@@ -1,12 +1,12 @@
 // Runs in the real project only (playwright.config.ts), which takes no snapshots: those come
-// from the fixed data (screens.spec.ts, #234). `test` is e2e/support/chromatic.ts's all the same.
+// from the fixed data (screens.spec.ts). `test` is e2e/support/chromatic.ts's all the same.
 import { expect, test } from "./support/chromatic";
 import type { Response } from "@playwright/test";
 import { logIn, personaEmail } from "./support/auth";
 import { cspViolations, recordCspViolations } from "./support/csp";
 
 /**
- * Security headers and the Content-Security-Policy (#53). Both E2E stacks are
+ * Security headers and the Content-Security-Policy. Both E2E stacks are
  * served over plain http, so HSTS and upgrade-insecure-requests must be absent
  * here: they are sent only when PUBLIC_BASE_URL is https.
  */

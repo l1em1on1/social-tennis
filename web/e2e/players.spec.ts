@@ -1,5 +1,5 @@
 // Runs in the real project only (playwright.config.ts), which takes no snapshots: those come
-// from the fixed data (screens.spec.ts, #234). `test` is e2e/support/chromatic.ts's all the same.
+// from the fixed data (screens.spec.ts). `test` is e2e/support/chromatic.ts's all the same.
 import { expect, test } from "./support/chromatic";
 import { addFirstPlayer, emailedLinkFor, logIn, personaEmail, uniqueName } from "./support/auth";
 import { sharedJoinLink } from "./support/join";
@@ -21,7 +21,7 @@ test("a first sign-in asks for a name; name and gender are edited in Profiles, a
   await page.getByRole("button", { name: "Edit Sam Smith" }).click();
   const sheet = page.getByRole("dialog", { name: "Edit Sam Smith" });
   await expectNoSeriousA11yViolations(page);
-  // The level is shown, not chosen: each Club's manager gives its own (#15, #340), and Sam is in none yet.
+  // The level is shown, not chosen: each Club's manager gives its own, and Sam is in none yet.
   await expect(sheet.getByText("Not set yet")).toBeVisible();
   await expect(sheet.getByText(/Each club sets its own/)).toBeVisible();
   await expect(sheet.getByRole("combobox", { name: "Level" })).toHaveCount(0);
@@ -32,7 +32,7 @@ test("a first sign-in asks for a name; name and gender are edited in Profiles, a
   await expect(page.getByTestId("acting-player")).toHaveText("Samantha Smith");
   await expect(page.getByRole("dialog")).toHaveCount(0);
 
-  // The line under the name: the gender. A level is said beside each club (#340).
+  // The line under the name: the gender. A level is said beside each club.
   const details = page.getByRole("paragraph").filter({ hasText: /^Female$/ });
   await expect(details).toBeVisible();
 
@@ -73,7 +73,7 @@ test("a name of only spaces is refused with a message", async ({ page }, testInf
 
 test("a Player asks to join through the Club's link, and is a member once a Manager approves", async ({ page, browser }, testInfo) => {
   const robin = uniqueName(testInfo, "Robin Requester");
-  // A Manager, in a browser of their own, shares the Club's join link (#222).
+  // A Manager, in a browser of their own, shares the Club's join link.
   const managerContext = await browser.newContext();
   const manager = await managerContext.newPage();
   await logIn(manager, testInfo, personaEmail(testInfo, "manager"));
@@ -141,7 +141,7 @@ test("someone signed out opens a Club's join link, signs in, and is back on it t
 
 test("a session that has ended keeps a join link's code on the way to sign in", async ({ page }, testInfo) => {
   const code = "AAAAAAAAAAAAAAAAAAAAAA";
-  // A session cookie the API no longer honours: the proxy lets it through, and the page's 401 sends it to sign in (#223 review).
+  // A session cookie the API no longer honours: the proxy lets it through, and the page's 401 sends it to sign in.
   await page.context().addCookies([{ name: "st_session", value: "ended", url: testInfo.project.use.baseURL! }]);
 
   await page.goto(`/join/${code}`);
@@ -218,7 +218,7 @@ test("someone a Manager invited by email is in the Club as soon as they save the
   await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Profiles" }).click();
   await expect(page.getByText(`Member of ${clubName}`, { exact: true })).toBeVisible();
 
-  // Letting Ivy in used the invite up (#164).
+  // Letting Ivy in used the invite up.
   await manager.reload();
   await expect(invite).toHaveCount(0);
   await managerContext.close();

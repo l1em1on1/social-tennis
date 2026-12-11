@@ -4,7 +4,7 @@ import { sb } from "storybook/test";
 import "../src/app/globals.css";
 import { allModes } from "./modes";
 
-// Stories run the real server actions (#288, ADR-0042). Only the seam that attaches the
+// Stories run the real server actions (ADR-0042). Only the seam that attaches the
 // session and calls the API is replaced, by src/lib/api/__mocks__/server.ts (Storybook docs,
 // "Mock files"), which answers as each story scripts it (__mocks__/scripted.ts).
 sb.mock("../src/lib/api/server.ts");

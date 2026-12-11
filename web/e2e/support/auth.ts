@@ -5,9 +5,9 @@ import { api, asAdmin } from "./api";
 
 /**
  * The email a test logs in with. The local part picks the roles: "manager" is
- * a manager of the shared Club, "league-manager" a League manager there (#220)
- * and "admin" an Admin; anything else has none. `logIn` has the suite's Admin
- * grant them (#110). Every login is a new User with no Player: see
+ * a manager of the shared Club and "admin" an Admin, which `logIn` has the
+ * suite's Admin grant; anything else has none, and a "league-manager" is given
+ * the role by their own test. Every login is a new User with no Player: see
  * `addFirstPlayer`. A random `+tag` keeps tests from sharing a User in the one
  * database. (The mock's fixed personas are fixed emails: mock-api/fixture.ts.)
  */
@@ -38,7 +38,7 @@ export async function requestSignInLink(page: Page, testInfo: TestInfo, email: s
 /**
  * The address the sign-in email just requested for `email` would carry: the
  * verify page, with the code of the Club join link the sign-in started from,
- * if any (#222). The API puts it in the email; its integration tests check
+ * if any. The API puts it in the email; its integration tests check
  * that, since the e2e stack sends none.
  */
 export async function emailedLinkFor(testInfo: TestInfo, email: string, join?: string): Promise<string> {
@@ -113,7 +113,7 @@ export async function signInThroughApi(email: string): Promise<{ token: string; 
   return data!;
 }
 
-/** The id of the User who signed in as `email`. Redeeming a link makes the User, so they exist by then. */
+/** The id of the User with this email: signing in makes the User, and so does being added to a Club by name and email. */
 export async function userIdOf(email: string): Promise<string> {
   const { data } = await asAdmin().GET("/users", { params: { query: { q: email } } });
   const user = data!.users.find((candidate) => candidate.email === email.toLowerCase());
@@ -128,7 +128,7 @@ export async function userIdOf(email: string): Promise<string> {
  */
 async function grantRolesNamedInEmail(email: string): Promise<boolean> {
   const local = email.split("@")[0].split("+")[0].toLowerCase();
-  // A League manager (#220) needs a Player in the Club first, so is given the role by their own test.
+  // A League manager needs a Player in the Club first, so is given the role by their own test.
   const manager = local.includes("manager") && !local.includes("league-manager");
   const admin = local.includes("admin");
   if (!manager && !admin) return false;

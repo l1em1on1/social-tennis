@@ -1,5 +1,5 @@
 // Runs in the real project only (playwright.config.ts), which takes no snapshots: those come
-// from the fixed data (screens.spec.ts, #234). `test` is e2e/support/chromatic.ts's all the same.
+// from the fixed data (screens.spec.ts). `test` is e2e/support/chromatic.ts's all the same.
 import { expect, test } from "./support/chromatic";
 import type { Page } from "@playwright/test";
 import { addAnotherPlayer, addFirstPlayer, logIn, personaEmail } from "./support/auth";
@@ -14,7 +14,7 @@ test("the shell fits a 360px screen with 44px tap targets", async ({ page }, tes
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow, "horizontal scroll at 360px").toBeLessThanOrEqual(0);
 
-  // Six, the most anyone has: Socials joined them (#15).
+  // Six, the most anyone has.
   const links = mainNav(page).getByRole("link");
   await expect(links).toHaveCount(6);
   for (const link of await links.all()) {
@@ -33,7 +33,7 @@ test.describe("on a desktop screen", () => {
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     expect(overflow, "horizontal scroll at 1280px").toBeLessThanOrEqual(0);
 
-    // In the header, at the top: no bar of tabs at the bottom (#225).
+    // In the header, at the top: no bar of tabs at the bottom.
     const nav = page.getByRole("banner").getByRole("navigation", { name: "Main" });
     await expect(nav.getByRole("link")).toHaveText(["Home", "Leagues", "Socials", "Profiles", "Manage", "Admin"]);
     const header = (await page.getByRole("banner").boundingBox())!;
@@ -79,7 +79,7 @@ test.describe("at the narrow end of md, a tablet held upright", () => {
     await mainNav(page).getByRole("link", { name: "Home" }).click();
     await expect(page.getByRole("heading", { name: "Home", level: 1 })).toBeVisible();
 
-    // Icons only here, each still named by its label (#229 review).
+    // Icons only here, each still named by its label.
     await expect(mainNav(page).getByRole("link")).toHaveText(["Home", "Leagues", "Socials", "Profiles", "Manage", "Admin"]);
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     expect(overflow, "horizontal scroll at 768px").toBeLessThanOrEqual(0);
@@ -152,7 +152,7 @@ test("the pages are British English, and so is the browser the tests run: its ti
   // `locale` alone gives navigator.language and the page's own dates, but a native date or time box follows the
   // browser's language: `--lang` in playwright.config.ts. Its text can't be read, but its width shows it. A 24-hour
   // time box ("18:30") is about two thirds as wide as a date box; one with AM/PM ("06:30 PM") over four fifths
-  // (71 and 89px against 108px, tried in #278). The date box then reads 05/03/2027, not 03/05/2027.
+  // (71 and 89px against 108px). The date box then reads 05/03/2027, not 03/05/2027.
   await page.setContent('<input type="time" value="18:30"> <input type="date" value="2027-03-05">');
   const width = (type: string) => page.locator(`input[type=${type}]`).evaluate((box) => box.getBoundingClientRect().width);
   expect((await width("time")) / (await width("date"))).toBeLessThan(0.75);

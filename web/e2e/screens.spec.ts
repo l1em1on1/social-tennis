@@ -38,7 +38,7 @@ import { logIn } from "./support/auth";
 import { expectNoSeriousA11yViolations } from "./support/axe";
 
 /**
- * The app's screens, from the mock API's fixed world (#234): one snapshot per
+ * The app's screens, from the mock API's fixed world: one snapshot per
  * screen and state, each as the person who sees it. Nothing here changes
  * anything, so each runs alone and looks the same every time. What the
  * screens do is tested against the real API, by the other specs.
@@ -50,7 +50,7 @@ test.beforeEach(({}, testInfo) => {
 
 const h1 = (page: Page, name: string | RegExp) => page.getByRole("heading", { name, level: 1 });
 
-/** No sideways scroll at the 360px phone width (#225): a row of cards or a wide board scrolls on its own (#343). */
+/** No sideways scroll at the 360px phone width: a row of cards or a wide board scrolls on its own. */
 async function expectPhoneWidth(page: Page, where: string) {
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow, `sideways scroll on ${where} at 360px`).toBeLessThanOrEqual(0);
@@ -129,7 +129,7 @@ test.describe("a member, with a child on the same login", () => {
   test("Home with games to score", async ({ page }, testInfo) => {
     await as(page, testInfo, FIXTURE_MEMBER, "/");
     await expect(page.getByRole("list", { name: "Your games in Summer Ladder" })).toBeVisible();
-    // Alex's next social (#15): Friday Mornings, under way today, where Alex plays, and starts on court 1 (#16, #352).
+    // Alex's next social: Friday Mornings, under way today, where Alex plays, and starts on court 1.
     const social = page.getByRole("region", { name: "Your next social" });
     await expect(social).toContainText("Friday Mornings");
     await expect(social).toContainText("Friday 20 November 2026, 10:00–12:00");
@@ -139,7 +139,7 @@ test.describe("a member, with a child on the same login", () => {
       "href",
       `/socials/${FIXTURE_FRIDAY_SOCIAL_ID}/weeks/${FIXTURE_STARTED_WEEK}`,
     );
-    // Standing in as a sub (#11), for Nia in a Division Alex doesn't play in: Alex's to score.
+    // Standing in as a sub, for Nia in a Division Alex doesn't play in: Alex's to score.
     const standingIn = page.getByRole("region", { name: "Standing in" });
     await expect(standingIn.getByRole("listitem")).toContainText("For Nia Brooks: v Ella Grant");
     await expect(standingIn.getByRole("link", { name: "Enter score" })).toHaveAttribute(
@@ -164,7 +164,7 @@ test.describe("a member, with a child on the same login", () => {
   test("a Foursomes ladder, as a Player in it", async ({ page }, testInfo) => {
     await as(page, testInfo, FIXTURE_MEMBER, `/leagues/${FIXTURE_FOURSOMES_LEAGUE_ID}`);
     await expect(page.getByRole("status")).toContainText("You play 3 games with and against Jo Bennett, Nia Brooks and Ella Grant");
-    // Ranked by games banked; Alex's own Games name Alex and the partner first (#14).
+    // Ranked by games banked; Alex's own Games name Alex and the partner first.
     const standings = page
       .getByRole("table", { name: "Division 1 standings" })
       .getByRole("row")
@@ -198,20 +198,20 @@ test.describe("a member, with a child on the same login", () => {
   test("a Game with no score, as a Player in it", async ({ page }, testInfo) => {
     await as(page, testInfo, FIXTURE_MEMBER, `/games/${FIXTURE_RUNNING_GAME_IDS.chrisAlex}`);
     await expect(page.getByRole("link", { name: "Enter score" })).toBeVisible();
-    // Arranged (#9): the agreed Date and Court, and the days that suit both.
+    // Arranged: the agreed Date and Court, and the days that suit both.
     const when = page.getByRole("region", { name: "When to play" });
     await expect(when.getByRole("note")).toHaveText("Agreed for Thu 19 Nov, 18:30 · 6 - astro, set by Chris Lee");
     await expect(when.getByRole("list", { name: "Days that suit everyone" }).getByRole("listitem")).toHaveText([
       "Tue 24 Nov, 18:30–22:00",
       "Fri 27 Nov, any time",
     ]);
-    // Can't make it (#11): a club member can play it for Alex.
+    // Can't make it: a club member can play it for Alex.
     await expect(page.getByRole("region", { name: "Subs" }).getByRole("combobox", { name: "Who's playing for you?" })).toBeVisible();
     await expectNoSeriousA11yViolations(page);
   });
 
   test("a Game the Player stands in for, as the sub", async ({ page }, testInfo) => {
-    // Alex plays for Nia (#11): shown as a sub, Alex enters its score, and the way back is Home, not the ladder.
+    // Alex plays for Nia: shown as a sub, Alex enters its score, and the way back is Home, not the ladder.
     await as(page, testInfo, FIXTURE_MEMBER, `/games/${FIXTURE_RUNNING_GAME_IDS.ellaNia}`);
     await expect(h1(page, "Alex Morgan v Ella Grant")).toBeVisible();
     await expect(page.getByRole("list", { name: "Subs", exact: true })).toHaveText("Sub Alex Morgan, sub for Nia Brooks");
@@ -223,7 +223,7 @@ test.describe("a member, with a child on the same login", () => {
   });
 
   test("a Game whose new Date was refused, as a Player in it", async ({ page }, testInfo) => {
-    // Where arranging sends a Date that isn't a day, or one the API refuses (#9).
+    // Where arranging sends a Date that isn't a day, or one the API refuses.
     await as(page, testInfo, FIXTURE_MEMBER, `/games/${FIXTURE_RUNNING_GAME_IDS.chrisAlex}?notice=arrange.invalid`);
     await expect(page.getByRole("status").filter({ hasText: "Pick a day from the Stage's start to the league's end" })).toBeVisible();
   });
@@ -286,7 +286,7 @@ test.describe("a member, with a child on the same login", () => {
   test("Profiles with two Players on one login", async ({ page }, testInfo) => {
     await as(page, testInfo, FIXTURE_MEMBER, "/profiles");
     await expect(page.getByRole("button", { name: "Edit Sam Morgan" })).toBeVisible();
-    // One switch for the login, under its Players (#22).
+    // One switch for the login, under its Players.
     await expect(page.getByRole("switch", { name: "Email me about my games" })).toBeChecked();
     await expectNoSeriousA11yViolations(page);
   });
@@ -297,7 +297,6 @@ test.describe("a member, with a child on the same login", () => {
     await expect(page.getByRole("dialog", { name: "Play as" })).toBeVisible();
   });
 
-  /** On Profiles, switches to the child. */
   async function playAsTheChild(page: Page) {
     await page.getByRole("button", { name: /switch player/ }).click();
     await page.getByRole("dialog", { name: "Play as" }).getByRole("button", { name: "Sam Morgan" }).click();
@@ -385,11 +384,10 @@ test.describe("a member, with a child on the same login", () => {
     ]);
     await expect(page.getByRole("list", { name: "Waiting" }).getByRole("listitem")).toHaveText([/^1\.\s*Ella Grant/, /^2\.\s*Chris Lee/]);
     await expect(page.getByText(/Rating \d/)).toHaveCount(0);
-    // The draw's made (#16): Alex's night as cards, then the board of everyone's court, the guest's too, with nothing
-    // to tap (#343, design 2).
+    // The draw's made: Alex's night as cards, then the board of everyone's court, the guest's too, with nothing to tap.
     const night = page.getByRole("list", { name: "Alex Morgan's night" }).getByRole("listitem");
     await expect(night).toHaveCount(4);
-    // On court 3, the one the week picked (#352), by its number at the Club.
+    // On court 3, the one the week picked, by its number at the Club.
     for (const words of ["19:00", "Round 1", "Court 3", "with Pat Visitor", "Jo Bennett & Nia Brooks"]) {
       await expect(night.first()).toContainText(words);
     }
@@ -419,13 +417,13 @@ test.describe("a member, with a child on the same login", () => {
   });
 
   test("a week's page, cancelled, as a member", async ({ page }, testInfo) => {
-    // Called off with Alex in a place: the list is kept, but nobody's playing on a week that's off (#332 review).
+    // Called off with Alex in a place: the list is kept, but nobody's playing on a week that's off.
     await as(page, testInfo, FIXTURE_MEMBER, `/socials/${FIXTURE_SOCIAL_ID}/weeks/${FIXTURE_PAST_CANCELLED_WEEK}`);
     await expect(page.getByText("It's off this week, so replies are closed.")).toBeVisible();
     await expect(page.getByRole("region", { name: "Alex Morgan" })).toContainText("It's off");
     await expect(page.getByRole("region", { name: "Alex Morgan" })).not.toContainText("You're playing");
     await expect(page.getByRole("region", { name: "Sam Morgan" })).toContainText("Maybe");
-    // The list beside it says so too: the Ins in order, with nobody playing (#332 review round 2).
+    // The list beside it says so too: the Ins in order, with nobody playing.
     await expect(page.getByRole("heading", { name: /^In \(4\)/ })).toContainText("it's off, so nobody plays");
     await expect(page.getByRole("list", { name: "In", exact: true }).getByRole("listitem")).toHaveCount(4);
     await expect(page.getByRole("list", { name: "Playing" })).toHaveCount(0);
@@ -467,7 +465,7 @@ test.describe("a member, with a child on the same login", () => {
     await expect(night).toHaveCount(2);
     await expect(night.first()).toContainText("Won 6–4");
     await expect(night.nth(1).getByRole("button", { name: "Put the score in, round 2, Court 1" })).toBeVisible();
-    // Each game a scoreboard: a row a side, its games large on the right, the winner's "won" (#349 review).
+    // Each game a scoreboard: a row a side, its games large on the right, the winner's "won".
     const firstGame = page.getByRole("region", { name: "Scores", exact: true }).getByRole("table", { name: "Round 1, Court 1" });
     await expect(firstGame.getByRole("row", { name: "Alex Morgan and Sam Morgan won 6" })).toBeVisible();
     await expect(firstGame.getByRole("row", { name: "Nia Brooks and Ella Grant 4" })).toBeVisible();
@@ -525,7 +523,7 @@ test.describe("a member, with a child on the same login", () => {
   test("a Social's page, as a member", async ({ page }, testInfo) => {
     await as(page, testInfo, FIXTURE_MEMBER, `/socials/${FIXTURE_SOCIAL_ID}`);
     await expect(page.getByRole("heading", { name: "How it runs" })).toBeVisible();
-    // Coming up (#342): the open week and the one after it, which is off, then the two its managers opened early.
+    // Coming up: the open week and the one after it, which is off, then the two its managers opened early.
     await expect(page.getByRole("list", { name: "Coming up" }).getByRole("link")).toHaveText([
       /Thu 26 Nov 2026.*Open/,
       /Thu 3 Dec 2026.*Cancelled/,
@@ -536,7 +534,7 @@ test.describe("a member, with a child on the same login", () => {
     await expect(page.getByRole("link", { name: "Run it on Manage" })).toHaveCount(0);
     await expectNoSeriousA11yViolations(page);
 
-    // Past weeks are a tap away, with their lists, and their draws and scores (#16).
+    // Past weeks are a tap away, with their lists, and their draws and scores.
     await page.getByRole("link", { name: "Past weeks" }).click();
     await expect(page.getByRole("heading", { name: "Thursday Club Night", level: 1 })).toBeVisible();
     await expect(page.getByRole("list", { name: "Past weeks" }).getByRole("link").first()).toHaveAttribute(
@@ -549,7 +547,7 @@ test.describe("a member, with a child on the same login", () => {
 
   test("a Social's page on the night, as a member", async ({ page }, testInfo) => {
     await as(page, testInfo, FIXTURE_MEMBER, `/socials/${FIXTURE_FRIDAY_SOCIAL_ID}`);
-    // Today's week, under way, and the next, opened early: not the three after, which aren't open yet (#342).
+    // Today's week, under way, and the next, opened early: not the three after, which aren't open yet.
     await expect(page.getByRole("list", { name: "Coming up" }).getByRole("link")).toHaveText([
       /Fri 20 Nov 2026.*Under way/,
       /Fri 27 Nov 2026.*Open/,
@@ -559,7 +557,7 @@ test.describe("a member, with a child on the same login", () => {
 
   test("an ended Social's page, as a member", async ({ page }, testInfo) => {
     await as(page, testInfo, FIXTURE_MEMBER, `/socials/${FIXTURE_ENDED_SOCIAL_ID}`);
-    // Nothing coming up: only the way to the weeks it played (#342).
+    // Nothing coming up: only the way to the weeks it played.
     await expect(page.getByText("It's ended.")).toBeVisible();
     await expect(page.getByRole("list", { name: "Coming up" })).toHaveCount(0);
     await expect(page.getByRole("link", { name: "Past weeks" })).toHaveAttribute("href", `/socials/${FIXTURE_ENDED_SOCIAL_ID}/past-weeks`);
@@ -582,8 +580,8 @@ test.describe("other members, on Socials (#15)", () => {
   });
 
   test("a week's page, in the draw though the list's cut leaves her waiting, with a place empty", async ({ page }, testInfo) => {
-    // Club Night's 10 December, drawn for eight before Sam went Maybe with nobody waiting (#16): the courts' cut fills
-    // one court and leaves Ella, fifth, waiting, but she holds a place in the draw, so she's playing.
+    // Club Night's 10 December, drawn for eight before Sam went Maybe with nobody waiting: the courts' cut fills one
+    // court and leaves Ella, fifth, waiting, but she holds a place in the draw, so she's playing.
     await as(page, testInfo, "ella.grant@example.com", `/socials/${FIXTURE_SOCIAL_ID}/weeks/${FIXTURE_EMPTY_PLACE_WEEK}`);
     const ella = page.getByRole("region", { name: "Ella Grant" });
     await expect(ella.getByText("You're playing")).toBeVisible();
@@ -639,7 +637,7 @@ test.describe("a League manager who plays too", () => {
   test("a new League", async ({ page }, testInfo) => {
     await as(page, testInfo, FIXTURE_LEAGUE_MANAGER, `/manage/leagues/new?club=${RIVERSIDE.id}`);
     await expect(page.getByRole("button", { name: "Create League" })).toBeVisible();
-    // Subs are allowed unless the Manager unticks it (#11).
+    // Subs are allowed unless the Manager unticks it.
     await expect(page.getByRole("checkbox", { name: /Subs allowed/ })).toBeChecked();
     // It starts today where the Club is, as the API says: the fixture's day, so the snapshot doesn't move with the clock.
     await expect(page.getByLabel("Starts")).toHaveValue(FIXTURE_TODAY);
@@ -649,9 +647,9 @@ test.describe("a League manager who plays too", () => {
   test("a running League's page, as the League manager who runs it", async ({ page }, testInfo) => {
     await as(page, testInfo, FIXTURE_LEAGUE_MANAGER, `/manage/leagues/${FIXTURE_RUNNING_LEAGUE_ID}`);
     await expect(page.getByRole("list", { name: "Games with no score" })).toBeVisible();
-    // Subs (#11): allowed, and the Manager can turn them off.
+    // Subs: allowed, and the Manager can turn them off.
     await expect(page.getByRole("button", { name: "Turn subs off" })).toBeVisible();
-    // Who else runs it is theirs to say too (#341), but their own row has no cross; Jo is Riverside's only League manager.
+    // Who else runs it is theirs to say too, but their own row has no cross; Jo is Riverside's only League manager.
     await expect(page.getByRole("list", { name: "Managers of this league" })).toContainText("Jo Bennett");
     await expect(page.getByRole("button", { name: /^Remove Jo Bennett as a manager/ })).toHaveCount(0);
     await expect(page.getByText(/^Every league manager at .+ runs it already\./)).toBeVisible();
@@ -661,7 +659,7 @@ test.describe("a League manager who plays too", () => {
   test("a Game with no score, as the League manager", async ({ page }, testInfo) => {
     await as(page, testInfo, FIXTURE_LEAGUE_MANAGER, `/games/${FIXTURE_RUNNING_GAME_IDS.ellaNia}`);
     await expect(page.getByRole("button", { name: "Mark not played (manager)" })).toBeVisible();
-    // Alex stands in for Nia (#11): the manager can take Alex out, or name a sub for either side.
+    // Alex stands in for Nia: the manager can take Alex out, or name a sub for either side.
     const subs = page.getByRole("region", { name: "Subs" });
     await expect(subs.getByRole("button", { name: "Take out Alex Morgan, sub for Nia Brooks" })).toBeVisible();
     await expect(subs.getByRole("group", { name: "Who can't play?" }).getByRole("radio")).toHaveCount(2);
@@ -675,7 +673,7 @@ test.describe("a League manager who plays too", () => {
   });
 
   test("Your availability in a ladder held up, as a Player in it", async ({ page }, testInfo) => {
-    // Past its deadline but open (#10), its Games are late: the days run for the next week only (owner, 2026-11-29).
+    // Past its deadline but open, its Games are late: the days run for the next week only.
     await as(page, testInfo, FIXTURE_LEAGUE_MANAGER, `/leagues/${FIXTURE_HELD_UP_LEAGUE_ID}/availability`);
     await expect(page.getByText("Which days could you play?")).toBeVisible();
     const days = page.getByRole("checkbox");
@@ -716,7 +714,7 @@ test.describe("an Admin", () => {
   });
 
   test("the bar of tabs at 360px, with all six", async ({ page }, testInfo) => {
-    // The most anyone has, Socials among them (#15): each still a 44px target, and nothing wider than the phone.
+    // The most anyone has, Socials among them: each still a 44px target, and nothing wider than the phone.
     await as(page, testInfo, FIXTURE_ADMIN, "/socials");
     const tabs = page.getByRole("navigation", { name: "Main" }).getByRole("link");
     await expect(tabs).toHaveText(["Home", "Leagues", "Socials", "Profiles", "Manage", "Admin"]);
@@ -728,7 +726,7 @@ test.describe("an Admin", () => {
   });
 });
 
-/** The wide layouts (#225): Chromatic snapshots each test at its own viewport. */
+/** The wide layouts: Chromatic snapshots each test at its own viewport. */
 test.describe("on a desktop screen", () => {
   test.use({ viewport: { width: 1280, height: 800 }, isMobile: false, hasTouch: false });
 

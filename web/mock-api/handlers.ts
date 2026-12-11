@@ -38,12 +38,12 @@ import {
 } from "./fixture";
 
 /**
- * The mock API's answers (ADR-0009, ADR-0033 as amended by #234): reads of the
- * fixed world in fixture.ts, as the real API would answer the User signed in,
- * typed against the committed OpenAPI schema, so the mock can't drift from the
- * contract silently. It changes nothing: server.ts refuses every write but
- * signing in and out. Behaviour is tested against the real API; this is for
- * the snapshots, and for looking at the app without it.
+ * The mock API's answers (ADR-0009, ADR-0033): reads of the fixed world in
+ * fixture.ts, as the real API would answer the User signed in, typed against
+ * the committed OpenAPI schema, so the mock can't drift from the contract
+ * silently. It changes nothing: server.ts refuses every write but signing in
+ * and out. Behaviour is tested against the real API; this is for the snapshots,
+ * and for looking at the app without it.
  *
  * Mock sign-in has no inbox: the link goes to this server's log, any token
  * redeems, and the session is the token. A token that is an email address
@@ -69,10 +69,10 @@ const problemJson = { headers: { "Content-Type": "application/problem+json" } };
 const forbidden = { title: "Forbidden", status: 403 };
 const wholeList = (total: number) => ({ total, offset: 0, limit: null });
 
-/** What a User may do, as the API's roles say it (ADR-0022, ADR-0034, #220). */
+/** What a User may do, as the API's roles say it (ADR-0022, ADR-0034). */
 function rolesOf(email: string) {
   const admin = email === FIXTURE_ADMIN;
-  // `manages` is about Leagues, as the API's is; `managesSocials` says who runs Socials (#15).
+  // `manages` is about Leagues, as the API's is; `managesSocials` says who runs Socials.
   const clubRoles = fixtureMembers[CLUBS[0].id].roles.filter((role) => role.email === email && role.role !== "SocialManager");
   const manages = (clubId: string) =>
     admin || (fixtureMembers[clubId]?.roles ?? []).some((role) => role.email === email && role.role === "Manager");
@@ -80,10 +80,10 @@ function rolesOf(email: string) {
     (fixtureMembers[clubId]?.roles ?? []).some((role) => role.email === email && role.role === "LeagueManager");
   const socialManagerIn = (clubId: string) =>
     (fixtureMembers[clubId]?.roles ?? []).some((role) => role.email === email && role.role === "SocialManager");
-  // A League is its Club's managers', and its League managers' while they hold the role (#341), as a Social is.
+  // A League is its Club's managers', and its League managers' while they hold the role, as a Social is.
   const runs = (league: Schemas["GetLeagueResponse"]) =>
     manages(league.clubId) || (leagueManagerIn(league.clubId) && (LEAGUE_RUNNERS[league.id] ?? []).includes(email));
-  // A Social is its Club's managers', and its Social managers' while they hold the role (#15).
+  // A Social is its Club's managers', and its Social managers' while they hold the role.
   const runsSocial = (social: { id: string; clubId: string }) =>
     manages(social.clubId) || (socialManagerIn(social.clubId) && (SOCIAL_RUNNERS[social.id] ?? []).includes(email));
   // Who sees a Club's Socials: its members, its Social managers and its managers.
@@ -106,7 +106,7 @@ function rolesOf(email: string) {
 }
 
 /**
- * Who could be given a League or a Social to run (#341), as the API lists them: one per login, named by its Players in
+ * Who could be given a League or a Social to run, as the API lists them: one per login, named by its Players in
  * the Club in name order, and an email only for the Club's managers.
  */
 function loginsOf(members: { userId: string; name: string; email: string }[], emails: boolean) {
@@ -122,7 +122,7 @@ const playersOf = (email: string) => fixturePlayersOf(email);
 const playerIdsOf = (email: string) => new Set(playersOf(email).map((player) => player.id));
 const isMember = (playerId: string, clubId: string) => (fixtureMembers[clubId]?.members ?? []).some((m) => m.playerId === playerId);
 
-/** A Social's next week to play, or being played (#15): none once it has ended. */
+/** A Social's next week to play, or being played: none once it has ended. */
 const nextWeekOf = (socialId: string) =>
   fixtureSocialWeeks(socialId).find((week) => week.status !== "Ended" && week.status !== "Cancelled") ?? null;
 
@@ -131,11 +131,11 @@ const gameIdOf = (date: string, round: number, court: number) =>
   `00000000-0000-4000-8000-${date.replaceAll("-", "")}${String(round).padStart(2, "0")}${String(court).padStart(2, "0")}`;
 
 /**
- * A week's draw as the API answers it (#16, `SocialDrawing.View`): each place by the name on the list holding it, or
+ * A week's draw as the API answers it (`SocialDrawing.View`): each place by the name on the list holding it, or
  * empty; each round's start, a round's length after the one before; and, when it's out of date, who the list places
  * with no place in it (`nowIn`) and who it places that the list now leaves waiting (`nowOut`). Each game's score where
- * the week keeps them (PR 7), and whether the caller may put it in: the week under way or played, and the caller runs
- * the Social or plays in it; in the river, whether they may add a game.
+ * the week keeps them, and whether the caller may put it in: the week under way or played, and the caller runs the
+ * Social or plays in it; in the river, whether they may add a game.
  */
 function drawOf(
   fixed: FixtureDraw | undefined,
@@ -144,7 +144,7 @@ function drawOf(
   caller: { runs: boolean; players: ReadonlySet<string> },
 ): Schemas["SocialSessionDraw"] | null {
   if (!fixed) return null;
-  // The courts the week plays on now (#352): the draw's court 1 is the first, and one past them has none.
+  // The courts the week plays on now: the draw's court 1 is the first, and one past them has none.
   const playing = week.courts.filter((court) => !court.closed);
   const scoring = week.keepScores && (week.status === "Started" || week.status === "Ended");
   const yours = (places: Schemas["SocialGamePlace"][]) => places.some((place) => place.playerId && caller.players.has(place.playerId));
@@ -178,7 +178,7 @@ function drawOf(
         return {
           id: gameIdOf(week.date, index + 1, game.court),
           court: game.court,
-          // By the week's courts now, as the API numbers them (#352).
+          // By the week's courts now, as the API numbers them.
           courtNumber: playing[game.court - 1]?.number ?? null,
           singles: game.singles ?? false,
           side1,
@@ -201,7 +201,7 @@ function drawOf(
   };
 }
 
-/** A Player's rounds in a draw, as the API gives them (#16, `SocialDrawing.RoundsOf`): court, start, partner and opponents. */
+/** A Player's rounds in a draw, as the API gives them (`SocialDrawing.RoundsOf`): court, start, partner and opponents. */
 function roundsOf(draw: Schemas["SocialSessionDraw"] | null, playerId: string): Schemas["SocialPlayerRound"][] {
   return (draw?.rounds ?? []).flatMap((round) =>
     round.games.flatMap((game) =>
@@ -232,7 +232,7 @@ function roundsOf(draw: Schemas["SocialSessionDraw"] | null, playerId: string): 
   );
 }
 
-/** Why someone can't see a Social (#15): 404 to an outsider, 403 to someone with other standing in its Club. */
+/** Why someone can't see a Social: 404 to an outsider, 403 to someone with other standing in its Club. */
 function socialRefused(social: (typeof fixtureSocials)[string] | undefined, email: string): 403 | 404 | null {
   if (!social) return 404;
   const roles = rolesOf(email);
@@ -271,10 +271,10 @@ function gameById(gameId: string) {
 const namesOf = (division: Schemas["LadderDivision"], teamId: string) =>
   division.competitors.find((competitor) => competitor.teamId === teamId)?.players ?? [];
 
-/** A Side's Players: one Team's, or in Foursomes a pair of Teams of one (#14, ADR-0036). */
+/** A Side's Players: one Team's, or in Foursomes a pair of Teams of one (ADR-0036). */
 const sidePlayers = (division: Schemas["LadderDivision"], teams: string[]) => teams.flatMap((teamId) => namesOf(division, teamId));
 
-/** As the Match screen gets them (#21): each Player, and whether their Team has withdrawn. */
+/** As the Match screen gets them: each Player, and whether their Team has withdrawn. */
 const gamePlayers = (division: Schemas["LadderDivision"], teams: string[]) =>
   teams.flatMap((teamId) => {
     const withdrawn = division.competitors.some((c) => c.teamId === teamId && c.withdrawn);
@@ -282,7 +282,7 @@ const gamePlayers = (division: Schemas["LadderDivision"], teams: string[]) =>
   });
 
 /**
- * Who is in a Game (#11), as the API's GameLineup: each Side's regulars, and who plays, a sub in place of the
+ * Who is in a Game, as the API's GameLineup: each Side's regulars, and who plays, a sub in place of the
  * regular they stand in for, with `subFor` saying whom.
  */
 function lineupOf(division: Schemas["LadderDivision"], game: Schemas["LadderGame"]) {
@@ -300,8 +300,8 @@ function lineupOf(division: Schemas["LadderDivision"], game: Schemas["LadderGame
 }
 
 /**
- * As the API's StageDates.LastDayToPick: the Stage's end, or once it's held up past its deadline (#10), the next week
- * from today (owner, 2026-11-29), never past the League's end.
+ * As the API's StageDates.LastDayToPick: the Stage's end, or once it's held up past its deadline, the next week from
+ * today, never past the League's end.
  */
 function lastDayToPick(stageEnd: string, leagueEnd: string): string {
   if (FIXTURE_TODAY <= stageEnd) return stageEnd;
@@ -316,7 +316,7 @@ const firstOf = (...answers: (GameAnswer | false)[]): GameAnswer =>
   answers.find((answer): answer is GameAnswer => answer !== false) ?? "permitted";
 
 /**
- * What the User may do with a Game (#289), as the API's GameRules answers each write: a Player's operations if one of
+ * What the User may do with a Game, as the API's GameRules answers each write: a Player's operations if one of
  * theirs plays in it, a Manager's if they run its League, none otherwise. When several refusals apply, the Game's own
  * state comes before its Stage's (ADR-0017); already so comes after every refusal.
  */
@@ -378,7 +378,7 @@ export const handlers = [
     });
   }),
 
-  // Everyone's notifications are on (#22), as a new User's are.
+  // Everyone's notifications are on, as a new User's are.
   http.get("/notifications/preference", ({ request, response }) =>
     emailOf(request) ? response(200).json({ on: true }) : response(401).json({ title: "Unauthorized", status: 401 }, problemJson),
   ),
@@ -388,7 +388,7 @@ export const handlers = [
     return response(200).json({ players, page: wholeList(players.length) });
   }),
 
-  // The Player's Leagues with an open Stage (#42): their Division, their Games, and what holds the Stage up.
+  // The Player's Leagues with an open Stage: their Division, their Games, and what holds the Stage up.
   http.get("/players/{playerId}/games", ({ request, params, response }) => {
     if (!playerIdsOf(emailOf(request) ?? "").has(params.playerId)) {
       return response(404).empty();
@@ -429,7 +429,7 @@ export const handlers = [
                   date: game.date ?? null,
                   startTime: game.startTime ?? null,
                   court: game.court ?? null,
-                  // Who stands in (#11), and for whom.
+                  // Who stands in, and for whom.
                   substitutes: (fixtureSubstitutes[game.id] ?? []).map((sub) => ({
                     name: sub.substitute.name,
                     subForPlayerId: sub.replaced.playerId,
@@ -441,7 +441,7 @@ export const handlers = [
         ];
       })
       .sort((a, b) => a.stage.endDate.localeCompare(b.stage.endDate) || a.leagueName.localeCompare(b.leagueName));
-    // The Games the Player stands in for (#11), while their Stage is open.
+    // The Games the Player stands in for, while their Stage is open.
     const standingIn = Object.entries(fixtureSubstitutes).flatMap(([gameId, subs]) => {
       const found = gameById(gameId);
       const sub = subs.find((candidate) => candidate.substitute.playerId === params.playerId);
@@ -471,7 +471,7 @@ export const handlers = [
     return response(200).json({ leagues, standingIn, page: wholeList(leagues.length) });
   }),
 
-  // The days a Player picked in a League's current Stage (#9, #276), each with its time, as the fixture writes them
+  // The days a Player picked in a League's current Stage, each with its time, as the fixture writes them
   // out. Saving them is a write: 501.
   http.get("/leagues/{leagueId}/players/{playerId}/availability", ({ request, params, response }) => {
     const league = fixtureLeaguePages[params.leagueId];
@@ -492,7 +492,7 @@ export const handlers = [
     });
   }),
 
-  // A Player's default times (#276), for the User who holds them. Saving them is a write: 501.
+  // A Player's default times, for the User who holds them. Saving them is a write: 501.
   http.get("/players/{playerId}/default-times", ({ request, params, response }) => {
     if (!playerIdsOf(emailOf(request) ?? "").has(params.playerId)) {
       return response(404).empty();
@@ -500,7 +500,7 @@ export const handlers = [
     return response(200).json({ days: fixtureDefaultTimes[params.playerId] ?? [] });
   }),
 
-  // The Leagues of the Player's Clubs, and the ones they're in (#5, #7).
+  // The Leagues of the Player's Clubs, and the ones they're in.
   http.get("/players/{playerId}/leagues", ({ request, params, response }) => {
     if (!playerIdsOf(emailOf(request) ?? "").has(params.playerId)) {
       return response(404).empty();
@@ -541,14 +541,14 @@ export const handlers = [
               }
             : null,
         partnerRequest: namedIn ? { playerId: namedIn.playerId, name: namedIn.name, requestedAt: namedIn.requestedAt } : null,
-        // As its ladder says (#21): an ended League has nothing left to leave.
+        // As its ladder says: an ended League has nothing left to leave.
         ended: ladder?.ended ?? false,
       };
     });
     return response(200).json({ leagues, page: wholeList(leagues.length) });
   }),
 
-  // Whom the Player could name as partner in a doubles League (#6): its Club's members not in a Team or a waiting request.
+  // Whom the Player could name as partner in a doubles League: its Club's members not in a Team or a waiting request.
   http.get("/leagues/{leagueId}/partners", ({ request, params, response }) => {
     const playerId = new URL(request.url).searchParams.get("playerId") ?? "";
     const league = fixtureLeaguePages[params.leagueId];
@@ -566,12 +566,12 @@ export const handlers = [
     return response(200).json({ partners, page: wholeList(partners.length) });
   }),
 
-  // The Club a join link is for (#222); a link that's off, reset or unknown is a 404 alike.
+  // The Club a join link is for; a link that's off, reset or unknown is a 404 alike.
   http.get("/join-links/{code}", ({ params, response }) =>
     params.code === FIXTURE_JOIN_CODE ? response(200).json({ clubId: CLUBS[0].id, clubName: CLUBS[0].name }) : response(404).empty(),
   ),
 
-  // The Clubs someone has a standing in (#110, #220, #15): every one for an Admin.
+  // The Clubs someone has a standing in: every one for an Admin.
   http.get("/clubs", ({ request, response }) => {
     const roles = rolesOf(emailOf(request) ?? "");
     const clubs = CLUBS.filter((club) => roles.manages(club.id) || roles.leagueManagerIn(club.id) || roles.socialManagerIn(club.id)).map(
@@ -602,7 +602,6 @@ export const handlers = [
     });
   }),
 
-  // Its members, by name, searched and filtered, a page at a time.
   http.get("/clubs/{clubId}/members", ({ request, params, query, response }) => {
     const club = fixtureMembers[params.clubId];
     if (!club) return response(404).empty();
@@ -637,7 +636,7 @@ export const handlers = [
       : response(403).json(forbidden, problemJson),
   ),
 
-  // A Club's courts (#352): for whoever sees its Socials, to pick a Social's, and its managers on Manage.
+  // A Club's courts: for whoever sees its Socials, to pick a Social's, and its managers on Manage.
   http.get("/clubs/{clubId}/courts", ({ request, params, response }) => {
     const courts = fixtureCourts[params.clubId];
     if (!courts) return response(404).empty();
@@ -648,10 +647,10 @@ export const handlers = [
     return response(200).json({ courts, page: wholeList(courts.length) });
   }),
 
-  // A Club's Leagues: all of them for its managers, the ones they run for a League manager (#220).
+  // A Club's Leagues: all of them for its managers, the ones they run for a League manager.
   http.get("/clubs/{clubId}/leagues", ({ request, params, response }) => {
     const roles = rolesOf(emailOf(request) ?? "");
-    // Any role is standing in the Club (#15): a Social manager's lists its Leagues they run, which is none.
+    // Any role is standing in the Club: a Social manager's lists its Leagues they run, which is none.
     if (!roles.manages(params.clubId) && !roles.leagueManagerIn(params.clubId) && !roles.socialManagerIn(params.clubId)) {
       return response(403).json(forbidden, problemJson);
     }
@@ -664,7 +663,7 @@ export const handlers = [
     return response(200).json({ leagues, page: wholeList(leagues.length) });
   }),
 
-  // A Club's Socials (#15), for its members, Social managers and managers: each says whether the caller runs it.
+  // A Club's Socials, for its members, Social managers and managers: each says whether the caller runs it.
   http.get("/clubs/{clubId}/socials", ({ request, params, response }) => {
     if (!CLUBS.some((club) => club.id === params.clubId)) return response(404).empty();
     const roles = rolesOf(emailOf(request) ?? "");
@@ -711,7 +710,7 @@ export const handlers = [
     return response(200).json({ socials, page: wholeList(socials.length) });
   }),
 
-  // One Social (#15): who runs it named by their Player in the Club, emails only for its Club's managers.
+  // One Social: who runs it named by their Player in the Club, emails only for its Club's managers.
   http.get("/socials/{socialId}", ({ request, params, response }) => {
     const social = fixtureSocials[params.socialId];
     const email = emailOf(request) ?? "";
@@ -732,7 +731,7 @@ export const handlers = [
     });
   }),
 
-  // Whom a Social could be given to (#341): its Club's Social managers who don't run it yet, emails for its managers.
+  // Whom a Social could be given to: its Club's Social managers who don't run it yet, emails for its managers.
   http.get("/socials/{socialId}/addable-managers", ({ request, params, response }) => {
     const social = fixtureSocials[params.socialId];
     const roles = rolesOf(emailOf(request) ?? "");
@@ -747,7 +746,7 @@ export const handlers = [
     return response(200).json({ managers, page: wholeList(managers.length) });
   }),
 
-  // Its weeks (#15): to come, soonest first, or past, the latest first; ten at a time unless asked.
+  // Its weeks: to come, soonest first, or past, the latest first; ten at a time unless asked.
   http.get("/socials/{socialId}/sessions", ({ request, params, query, response }) => {
     const social = fixtureSocials[params.socialId];
     const refused = socialRefused(social, emailOf(request) ?? "");
@@ -760,7 +759,7 @@ export const handlers = [
     return response(200).json({ sessions: chosen.slice(offset, offset + limit), page: { total: chosen.length, offset, limit } });
   }),
 
-  // One week (#15): its list by name for whoever sees the Social, each name's details only for those who run it.
+  // One week: its list by name for whoever sees the Social, each name's details only for those who run it.
   http.get("/socials/{socialId}/sessions/{date}", ({ request, params, response }) => {
     const social = fixtureSocials[params.socialId];
     const email = emailOf(request) ?? "";
@@ -806,7 +805,7 @@ export const handlers = [
     });
   }),
 
-  // Whom a week's manager could add (#15): the Club's members not In that week, by name, emails only for its managers.
+  // Whom a week's manager could add: the Club's members not In that week, by name, emails only for its managers.
   http.get("/socials/{socialId}/sessions/{date}/addable-players", ({ request, params, response }) => {
     const social = fixtureSocials[params.socialId];
     const roles = rolesOf(emailOf(request) ?? "");
@@ -821,7 +820,7 @@ export const handlers = [
     return response(200).json({ players, page: wholeList(players.length) });
   }),
 
-  // A League as whoever runs it sees it (#5, #220): emails of who else runs it only for its Club's managers.
+  // A League as whoever runs it sees it: emails of who else runs it only for its Club's managers.
   http.get("/leagues/{leagueId}", ({ request, params, response }) => {
     const league = fixtureLeaguePages[params.leagueId];
     if (!league) return response(404).empty();
@@ -835,7 +834,7 @@ export const handlers = [
     });
   }),
 
-  // Whom the caller could give a League to (#341): any member for its Club's managers, with emails; its League managers
+  // Whom the caller could give a League to: any member for its Club's managers, with emails; its League managers
   // for its own, by name.
   http.get("/leagues/{leagueId}/addable-managers", ({ request, params, response }) => {
     const league = fixtureLeaguePages[params.leagueId];
@@ -852,7 +851,7 @@ export const handlers = [
     return response(200).json({ managers, page: wholeList(managers.length) });
   }),
 
-  // Who could be added (#220): the Club's members who aren't in it, with emails only for its Club's managers.
+  // Who could be added: the Club's members who aren't in it, with emails only for its Club's managers.
   http.get("/leagues/{leagueId}/addable-players", ({ request, params, response }) => {
     const league = fixtureLeaguePages[params.leagueId];
     const roles = rolesOf(emailOf(request) ?? "");
@@ -874,7 +873,7 @@ export const handlers = [
       : response(409).json({ type: "already-started", title: "This League has started.", status: 409 }, problemJson);
   }),
 
-  // The ladder (#7, #10), for its Players and whoever runs it.
+  // The ladder, for its Players and whoever runs it.
   http.get("/leagues/{leagueId}/ladder", ({ request, params, response }) => {
     const league = fixtureLeaguePages[params.leagueId];
     if (!league) return response(404).empty();
@@ -903,7 +902,7 @@ export const handlers = [
     return response(200).json({ ...ladder, yourPlayerIds, canManage });
   }),
 
-  // Closing a Stage (#10): what it would do, for whoever runs the League.
+  // Closing a Stage: what it would do, for whoever runs the League.
   http.get("/leagues/{leagueId}/close", ({ request, params, response }) => {
     const league = fixtureLeaguePages[params.leagueId];
     if (!league?.stage || !rolesOf(emailOf(request) ?? "").runs(league)) return response(404).empty();
@@ -913,7 +912,7 @@ export const handlers = [
       : response(409).json({ type: "stage-closed", title: "This Stage has closed.", status: 409 }, problemJson);
   }),
 
-  // A Game (#38), for anyone with a Player in its League and whoever runs it, as the API's GetGame.
+  // A Game, for anyone with a Player in its League and whoever runs it, as the API's GetGame.
   http.get("/games/{gameId}", ({ request, params, response }) => {
     const found = gameById(params.gameId);
     if (!found) return response(404).empty();
@@ -924,10 +923,10 @@ export const handlers = [
     const sides = sidesOf(game).map((teams, index) => ({
       side: index + 1,
       teamId: teams[0],
-      // Who plays (#11): a sub in place of the regular they stand in for.
+      // Who plays: a sub in place of the regular they stand in for.
       players: plays[index],
       partnerTeamId: teams[1] ?? null,
-      // As the API says it (#21): a side whose Team, or in Foursomes either Player's, has withdrawn.
+      // As the API says it: a side whose Team, or in Foursomes either Player's, has withdrawn.
       withdrawn: teams.some((teamId) => division.competitors.some((c) => c.teamId === teamId && c.withdrawn)),
     }));
     const yourPlayerIds = sides
@@ -940,7 +939,7 @@ export const handlers = [
       .map((p) => p.playerId);
     const canManage = rolesOf(email).runs(league);
     const inLeague = league.participants.some((p) => mine.has(p.playerId));
-    // A sub from outside the League sees the Game they play (#11).
+    // A sub from outside the League sees the Game they play.
     if (!inLeague && !canManage && yourPlayerIds.length === 0) return response(404).empty();
     const recorded = fixtureGameScores[game.id];
     const score = recorded?.score ?? null;
@@ -968,7 +967,7 @@ export const handlers = [
       yourPlayerIds,
       yourRegularPlayerIds,
       canManage,
-      // As the API's GetGame (#289): about the User, from the state this answer gives.
+      // As the API's GetGame: about the User, from the state this answer gives.
       operations: operationsOf(
         {
           scored: score !== null,
@@ -990,8 +989,8 @@ export const handlers = [
       managers: league.managers.map(({ name }) => ({ name })),
       timeZone: TIME_ZONE,
       today: FIXTURE_TODAY,
-      // Arranging it (#9): the days that suit everyone reach only its own Players, while its Stage is open, as the API's
-      // GetGame sends them, scored or not played too (#292); the Match screen offers arranging only while it's still to play.
+      // Arranging it: the days that suit everyone reach only its own Players, while its Stage is open, as the API's
+      // GetGame sends them, scored or not played too; the Match screen offers arranging only while it's still to play.
       date: game.date ?? null,
       startTime: game.startTime ?? null,
       court: game.court ?? null,
@@ -1000,7 +999,7 @@ export const handlers = [
     });
   }),
 
-  // Who could stand in (#11): the Club's members not in the Game, only for someone who may name a sub now.
+  // Who could stand in: the Club's members not in the Game, only for someone who may name a sub now.
   http.get("/games/{gameId}/substitute-candidates", ({ request, params, query, response }) => {
     const found = gameById(params.gameId);
     if (!found) return response(404).empty();
@@ -1037,7 +1036,7 @@ export const handlers = [
     return response(200).json({ candidates, page: wholeList(candidates.length) });
   }),
 
-  // An Admin's list of Users (#116, #134, #245): newest first, searchable, by Club, paged.
+  // An Admin's list of Users: newest first, searchable, by Club, paged.
   http.get("/users", ({ request, query, response }) => {
     if (!rolesOf(emailOf(request) ?? "").admin) return response(403).json(forbidden, problemJson);
     const search = (query.get("q") ?? "").trim().toLowerCase();

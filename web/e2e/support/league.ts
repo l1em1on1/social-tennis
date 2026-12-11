@@ -15,8 +15,8 @@ export async function addClubPlayer(manager: Page, name: string, email: string) 
  * way to rank its Standings), and lands on its page.
  *
  * A League a test starts should keep its Stage 1 deadline far off: once it
- * passes, the ladder shows the "held up" banner (#10), and the snapshot of
- * the page would change with the real date.
+ * passes, the ladder shows the "held up" banner, and the page would change with
+ * the real date.
  */
 export async function createLeague(
   manager: Page,

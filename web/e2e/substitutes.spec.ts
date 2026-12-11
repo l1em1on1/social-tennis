@@ -1,5 +1,5 @@
 // Runs in the real project only (playwright.config.ts), which takes no snapshots: those come
-// from the fixed data (screens.spec.ts, #234). `test` is e2e/support/chromatic.ts's all the same.
+// from the fixed data (screens.spec.ts). `test` is e2e/support/chromatic.ts's all the same.
 import { expect, test } from "./support/chromatic";
 import type { Page } from "@playwright/test";
 import { logIn, personaEmail, uniqueName } from "./support/auth";
@@ -58,7 +58,7 @@ test("a Player names a sub, who scores the Game for them; subs turned off still 
   const matchUrl = page.url();
   await expectNoSeriousA11yViolations(page);
 
-  // While she picks, the Manager turns subs off: her save is refused, and the page says why (#297 review).
+  // While she picks, the Manager turns subs off: her save is refused, and the page says why.
   await manager.goto(leagueUrl);
   await manager.getByRole("button", { name: "Turn subs off" }).click();
   await expect(manager.getByRole("status").filter({ hasText: "No new subs from now on." })).toBeVisible();

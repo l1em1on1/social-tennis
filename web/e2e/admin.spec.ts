@@ -1,5 +1,5 @@
 // Runs in the real project only (playwright.config.ts), which takes no snapshots: those come
-// from the fixed data (screens.spec.ts, #234). `test` is e2e/support/chromatic.ts's all the same.
+// from the fixed data (screens.spec.ts). `test` is e2e/support/chromatic.ts's all the same.
 import { randomBytes } from "node:crypto";
 import { expect, test } from "./support/chromatic";
 import type { Page } from "@playwright/test";
@@ -13,11 +13,11 @@ const mainNav = (page: Page) => page.getByRole("navigation", { name: "Main" });
 /** The Users row for exactly this email: "admin@example.com" must not match "manager-admin@example.com". */
 const userRow = (page: Page, email: string) => page.getByRole("listitem").filter({ has: page.getByText(email, { exact: true }) });
 
-/** A Club's row, by its Rename button: every User's roles sheet names the Clubs too (#110). */
+/** A Club's row, by its Rename button: every User's roles sheet names the Clubs too. */
 const clubRow = (page: Page, name: string) =>
   page.getByRole("listitem").filter({ has: page.getByRole("button", { name: `Rename ${name}`, exact: true }) });
 
-/** Opens a User's roles sheet from their row (#116) and returns it. Named by their email: these Users hold no Player. */
+/** Opens a User's roles sheet from their row and returns it. Named by their email: these Users hold no Player. */
 async function rolesOf(page: Page, email: string) {
   await userRow(page, email)
     .getByRole("button", { name: `Roles for ${email}` })
@@ -29,7 +29,7 @@ async function rolesOf(page: Page, email: string) {
 
 /**
  * On Admin, searches for this email and returns its row. The Users list is
- * paged, newest first (#134), so a User may not be on the first page.
+ * paged, newest first, so a User may not be on the first page.
  */
 async function findUser(page: Page, email: string) {
   await page.goto("/admin");
@@ -40,8 +40,8 @@ async function findUser(page: Page, email: string) {
 }
 
 /**
- * Real API only: adds Users with these emails straight to the database, each a
- * second older than the one before, so newest first is the order given.
+ * Adds Users with these emails straight to the database, each a second older
+ * than the one before, so newest first is the order given.
  */
 async function addUsers(emails: string[]) {
   const client = new Client({ connectionString: process.env.DATABASE_URL });
@@ -58,13 +58,10 @@ async function addUsers(emails: string[]) {
   }
 }
 
-// The Admin page lists every User and Club in a store the whole suite shares,
-// so its snapshot would differ from run to run. The one exception is taken
-// explicitly: a search that matches a single User (#134).
 test.use({ disableAutoSnapshot: true });
 
 test("an Admin creates a Club and renames it; on Manage its join link is turned on, reset and turned off", async ({ page }, testInfo) => {
-  // Two axe scans of a page that lists every User: slow against a database many runs have filled.
+  // Two axe scans of a page that lists every Club: slow against a database many runs have filled.
   test.slow();
   // "Zz": sorts after the suite's Club, where an Admin's Manage opens first.
   const name = uniqueName(testInfo, "Zz Hilltop Tennis Club");
@@ -136,7 +133,7 @@ test("an Admin makes a User a manager of one Club, and it takes effect without s
   const adminContext = await browser.newContext();
   const admin = await adminContext.newPage();
   await logIn(admin, testInfo, personaEmail(testInfo, "admin"));
-  // Another Club, so there is one they aren't made a manager of (#110).
+  // Another Club, so there is one they aren't made a manager of.
   await admin.goto("/admin");
   await admin.getByRole("button", { name: "Create a club" }).click();
   const create = admin.getByRole("dialog", { name: "Create a club" });
@@ -212,7 +209,7 @@ test("an Admin removes a User after confirming: their row goes, and their sign-i
   await expect(admin.getByText(`No one matches “${email}”.`)).toBeVisible();
   await adminContext.close();
 
-  // Their session went with them (#116).
+  // Their session went with them.
   await page.reload();
   await expect(page).toHaveURL(/\/login/);
 });
@@ -235,7 +232,7 @@ test("the Admin set in the app's configuration can't be demoted here", async ({ 
 });
 
 test("an Admin finds a User by searching, one page at a time", async ({ page }, testInfo) => {
-  // Nobody else's address contains this one, so it is always one row (#134).
+  // Nobody else's address contains this one, so it is always one row.
   const email = personaEmail(testInfo, "search-admin");
   await logIn(page, testInfo, email);
 
@@ -330,7 +327,7 @@ test("an Admin pages through a search with Next and Previous", async ({ page }, 
   await expect(page).not.toHaveURL(/[?&]offset=/);
 
   // An offset past what the API takes is an empty page, not a refused search,
-  // and Previous from there goes to the last page (#167's review).
+  // and Previous from there goes to the last page.
   await page.goto(`/admin?q=${tag}&offset=9999999999`);
   await expect(page.getByText("No users on this page.")).toBeVisible();
   await expect(page.getByText("That search didn't work")).toHaveCount(0);

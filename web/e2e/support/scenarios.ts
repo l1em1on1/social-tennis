@@ -5,7 +5,7 @@ import { api, asAdmin, type Api } from "./api";
 import { signInThroughApi } from "./auth";
 
 /**
- * A League in a known state, asked for by name and arranged through the real API (#291, ADR-0014): a test clicks only
+ * A League in a known state, asked for by name and arranged through the real API (ADR-0014): a test clicks only
  * through the behaviour it asserts. Two states, each with a few knobs:
  *
  * - `unstartedLeague`: its Type, its Club Players, and who of them is in or turned down.
@@ -16,7 +16,7 @@ import { signInThroughApi } from "./auth";
  * grants that role. Every call makes its own League, Manager and Players (`fullyParallel`), and names them with a
  * suffix, since the database outlives a run.
  *
- * Real project only: the mock's world is fixed (#234).
+ * Real project only: the mock's world is fixed.
  */
 
 type LeagueType = components["schemas"]["LeagueType"];
@@ -279,7 +279,6 @@ async function addToLeague(made: Made, players: Player[]) {
   }
 }
 
-/** Pairs them two by two, in order. */
 async function pair(made: Made, players: Player[]) {
   for (let first = 0; first + 1 < players.length; first += 2) {
     await made.as.POST("/leagues/{leagueId}/teams", {

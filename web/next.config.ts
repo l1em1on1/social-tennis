@@ -1,8 +1,8 @@
 import type { NextConfig } from "next";
 
 /**
- * Security headers that are the same on every response, static files included
- * (#53). The Content-Security-Policy and HSTS vary per request and are set in
+ * Security headers that are the same on every response, static files included.
+ * The Content-Security-Policy and HSTS vary per request and are set in
  * src/proxy.ts.
  */
 const staticSecurityHeaders = [
@@ -20,7 +20,6 @@ const nextConfig: NextConfig = {
   // Self-contained server bundle for the Docker runtime image (web/Dockerfile).
   output: "standalone",
 
-  // No `X-Powered-By: Next.js` (#53).
   poweredByHeader: false,
 
   async headers() {
