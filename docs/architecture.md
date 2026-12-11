@@ -555,7 +555,7 @@ flowchart LR
 
 | Piece | Where | Note |
 |---|---|---|
-| Toolbox image | `infra/Dockerfile`, `infra/compose.yml` | Terraform + Azure CLI in one image, so neither is installed on the host (ADR-0005) |
+| Toolbox image | `infra/Dockerfile`, `infra/compose.yml` | Terraform + Azure CLI in one image, so neither is installed on the host (ADR-0005). The `fmt` service formats the files with Terraform alone, for the agent's sandbox, where that image can't build |
 | Root | `infra/*.tf` | Resource group, the four modules, the budget |
 | `modules/database` | Neon project, database, role | Its contract is three outputs (Npgsql connection string, the same as a libpq URI for `pg_dump`, database name; ADR-0019) |
 | `modules/compute` | Log Analytics (with the saved "API errors" query), environment, `web`, `api`, scheduled jobs | One Container Apps Job per entry in `local.jobs` |

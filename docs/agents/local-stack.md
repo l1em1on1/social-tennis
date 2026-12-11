@@ -28,7 +28,7 @@ It holds about 10 GB, and the base images take more than half. Other sessions sh
 ## Out of reach
 
 - **The Terraform registry:** `terraform validate` runs in CI only, and regenerating the lock file takes a runner.
-- **`aka.ms`:** the `infra` image can't build here. Run `terraform fmt` in the `hashicorp/terraform` image.
+- **`aka.ms`:** the `infra` image can't build here. To format Terraform: `docker compose -f infra/compose.yml run --rm fmt`.
 
 ## Git
 
