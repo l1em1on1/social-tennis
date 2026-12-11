@@ -29,14 +29,14 @@ import { WEEKDAYS, hhmm, type Weekday } from "@/lib/times";
 interface SocialWeekSettings {
   startTime: string;
   endTime: string;
-  /** The courts it picks (#352), the top court first. */
+  /** The courts it picks, the top court first. */
   courts: readonly { id: string }[];
   format: SocialFormat;
   riverStart: RiverStart | null;
   singles: SocialSingles;
 }
 
-/** A Social's settings (#15): the week's, and the rest that's the Social's alone. */
+/** A Social's settings: the week's, and the rest that's the Social's alone. */
 export interface SocialSettings extends SocialWeekSettings {
   name: string;
   weekday: Weekday;
@@ -48,7 +48,7 @@ export interface SocialSettings extends SocialWeekSettings {
 }
 
 type SocialFormProps = {
-  /** The Club's courts (#352), in number order, to pick from. */
+  /** The Club's courts, in number order, to pick from. */
   clubCourts: readonly ClubCourt[];
 } &
   /** A new Social for the Club. */
@@ -69,7 +69,7 @@ const NEW_SOCIAL: SocialSettings = {
   startTime: "19:00",
   endTime: "21:00",
   roundMinutes: 30,
-  // Picked by the manager from the Club's (#352).
+  // Picked by the manager from the Club's.
   courts: [],
   format: "FullRedraw",
   riverStart: null,
@@ -81,10 +81,10 @@ const NEW_SOCIAL: SocialSettings = {
 };
 
 /**
- * A Social's form (#15, ADR-0038), as the League setup form is built (wireframe M2): every field controlled, the API's
+ * A Social's form (ADR-0038), as the League setup form is built (wireframe M2): every field controlled, the API's
  * messages beside the fields they name, and what the API would refuse not offered. It creates a Social, changes its
- * settings (its weekday stays: each week is a date on it), or changes one week: its times, courts, format, singles and
- * a note. Round 1's start shows only for up and down the river, and a summary says what a week makes.
+ * settings (its weekday stays: each week is a date on it), or changes one week: its times, courts, format, singles
+ * and a note. Round 1's start shows only for up and down the river, and a summary says what a week makes.
  */
 export function SocialForm(props: SocialFormProps) {
   const action = props.mode === "create" ? createSocial : props.mode === "edit" ? updateSocial : updateSocialWeek;
@@ -116,8 +116,8 @@ export function SocialForm(props: SocialFormProps) {
   const social = props.mode !== "week";
   const prefix = props.mode === "week" ? "week" : "social";
 
-  // What a week makes (#16): rounds are its length over the round's, and places the courts played on × 4, or × 2 for
-  // singles only: a closed court picked is played without (#352).
+  // What a week makes: rounds are its length over the round's, and places the courts played on × 4, or × 2 for
+  // singles only: a closed court picked is played without.
   const round = Number(roundMinutes);
   const rounds = roundsIn(startTime, endTime, round);
   const courts = courtIds.filter((courtId) => props.clubCourts.some((court) => court.id === courtId && !court.disabled)).length;

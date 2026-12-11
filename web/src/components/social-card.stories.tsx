@@ -12,8 +12,8 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 /**
- * A Social on the Socials tab (#15): its night and who it's for, then its next week, with each of the member's
- * Players' places. Both have replied, so the week's page is to see.
+ * A Social on the Socials tab: its night and who it's for, then its next week, with each of the member's Players'
+ * places. Both have replied, so the week's page is to see.
  */
 export const Replied: Story = {
   play: async ({ canvas }) => {

@@ -47,7 +47,7 @@ type Story = StoryObj<typeof meta>;
 const reply = (canvas: Parameters<NonNullable<Story["play"]>>[0]["canvas"], name: string) => within(canvas.getByRole("region", { name }));
 
 /**
- * An open week, for two Players on one login (#15): each says In, Maybe or Out, with the singles tick, and where they
+ * An open week, for two Players on one login: each says In, Maybe or Out, with the singles tick, and where they
  * stand. A tap shows it's working on that answer alone, and holds the others.
  */
 export const Open: Story = {
@@ -98,8 +98,8 @@ export const NotEnoughYet: Story = {
 };
 
 /**
- * Kept out by the limits (#15): Alex can reply to Friday Mornings, Sam can't without a level, and sees who it's for,
- * with no buttons at all.
+ * Kept out by the limits: Alex can reply to Friday Mornings, Sam can't without a level, and sees who it's for, with
+ * no buttons at all.
  */
 export const KeptOut: Story = {
   args: { ...NotEnoughYet.args, players: FRIDAY_WEEK.yourPlayers },
@@ -118,8 +118,8 @@ export const KeptOut: Story = {
 
 /**
  * Kept out by gender, but a manager put them on the list: they can drop out, and only a manager can put them back.
- * Their own answer is still theirs to send again, with the singles tick where singles are allowed (#332 review), but
- * not the other of In and Maybe.
+ * Their own answer is still theirs to send again, with the singles tick where singles are allowed, but not the other
+ * of In and Maybe.
  */
 export const KeptOutButIn: Story = {
   args: { ...NotEnoughYet.args, singles: "Allowed", players: [yours(PLAYERS.jo, "In", { keptOutBy: "Gender" })] },
@@ -159,7 +159,7 @@ export const Played: Story = {
 
 /**
  * Cancelled: no replies, the answers kept for when it's back on. Nobody is playing, or waiting for a place, on a week
- * that's off (#332 review): whoever's in reads that it's off.
+ * that's off: whoever's in reads that it's off.
  */
 export const Cancelled: Story = {
   args: {
@@ -177,8 +177,8 @@ export const Cancelled: Story = {
 };
 
 /**
- * The draw's made (#16): Alex plays, by the draw. Their rounds are their night's cards in the draw now (#343), so the
- * reply card says where they stand, and no more. Ella, not in the draw, waits first.
+ * The draw's made: Alex plays, by the draw. Their rounds are their night's cards in the draw, so the reply card says
+ * where they stand, and no more. Ella, not in the draw, waits first.
  */
 export const Drawn: Story = {
   args: {
@@ -198,8 +198,8 @@ export const Drawn: Story = {
 };
 
 /**
- * After someone left with nobody waiting, the draw keeps its places (#16): Ella holds one, though the list's cut by
- * the courts leaves her waiting, so she's playing, by the draw.
+ * After someone left with nobody waiting, the draw keeps its places: Ella holds one, though the list's cut by the
+ * courts leaves her waiting, so she's playing, by the draw.
  */
 export const DrawnAfterADropOut: Story = {
   args: {
@@ -215,7 +215,7 @@ export const DrawnAfterADropOut: Story = {
   },
 };
 
-/** The river under way, round 1 drawn (#16): Alex plays, and the reply is closed. */
+/** The river under way, round 1 drawn: Alex plays, and the reply is closed. */
 export const DrawnInTheRiver: Story = {
   args: {
     ...NotEnoughYet.args,
@@ -242,7 +242,7 @@ export const NotOpenYet: Story = {
 };
 
 /*
- * The real `replyToSocialWeek` (#288, ADR-0042), with the API's reply scripted, for a login that holds Alex and Sam. It
+ * The real `replyToSocialWeek` (ADR-0042), with the API's reply scripted, for a login that holds Alex and Sam. It
  * lands on the week's page for members, which is snapshotted from e2e, so these render what it says above its cards,
  * and take no snapshot.
  */

@@ -28,8 +28,8 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 /**
- * Putting a score in (#16, PR 7): the button says which game, and opens a sheet with a box for each side's games,
- * labelled by its names, a guest's too. Outside the river a level score is fine, so the sheet says nothing of it.
+ * Putting a score in: the button says which game, and opens a sheet with a box for each side's games, labelled by its
+ * names, a guest's too. Outside the river a level score is fine, so the sheet says nothing of it.
  */
 export const PutItIn: Story = {
   play: async ({ canvas, canvasElement, userEvent }) => {
@@ -77,8 +77,8 @@ export const Short: Story = {
 };
 
 /**
- * A partner to a line, and the boxes in line (the owner's review of #349): a long name takes more lines on its side,
- * and both boxes still start at the same height, under their labels.
+ * A partner to a line, and the boxes in line: a long name takes more lines on its side, and both boxes still start at
+ * the same height, under their labels.
  */
 export const LongNamesLineUp: Story = {
   args: {
@@ -102,8 +102,8 @@ export const LongNamesLineUp: Story = {
 };
 
 /*
- * The real `scoreSocialGame` (#288, ADR-0042), with the API's reply scripted. It lands on the week's page it came from,
- * its members' or its managers', which are snapshotted from e2e, so these render what those pages say above their cards,
+ * The real `scoreSocialGame` (ADR-0042), with the API's reply scripted. It lands on the week's page it came from, its
+ * members' or its managers', which are snapshotted from e2e, so these render what those pages say above their cards,
  * and take no snapshot.
  */
 const SCORE = "PUT /socials/{socialId}/sessions/{date}/games/{gameId}/score";
@@ -112,7 +112,6 @@ const noSnapshot = { chromatic: { disableSnapshot: true } };
 
 type Play = Parameters<NonNullable<Story["play"]>>[0];
 
-/** A page's query, as Next.js hands it to the page it redirected to. */
 const queryOf = (url: string) => Object.fromEntries(new URL(url, "http://localhost").searchParams);
 
 /** Club Night's draw with round 1's score in, as the page reads it once it's saved. */
@@ -139,7 +138,6 @@ const landing: Story["render"] = (args) => (
   </div>
 );
 
-/** Puts a score in, or changes it, from the sheet. */
 async function score({ canvas, canvasElement, userEvent }: Play, games: [string, string]) {
   await userEvent.click(canvas.getByRole("button", { name: /^(Put the score in|Change the score), round 1/ }));
   const sheet = within(within(canvasElement.ownerDocument.body).getByRole("dialog", { name: "Round 1 · Court 1" }));

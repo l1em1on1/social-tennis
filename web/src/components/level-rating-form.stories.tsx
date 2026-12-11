@@ -57,10 +57,10 @@ export const NotGivenYet: Story = {
 };
 
 /*
- * The real `setLevelAndRating` (#288, ADR-0042), with the API's replies scripted: the Level and the Rating each have
- * their own route, the Rating sent only once the Level is saved. Where it lands is the Members page's to show, so a
- * story renders what that page reads from the query it's sent back with (`MembersNotice`). The page is snapshotted
- * from e2e, so these take no snapshot.
+ * The real `setLevelAndRating` (ADR-0042), with the API's replies scripted: the Level and the Rating each have their
+ * own route, the Rating sent only once the Level is saved. Where it lands is the Members page's to show, so a story
+ * renders what that page reads from the query it's sent back with (`MembersNotice`). The page is snapshotted from
+ * e2e, so these take no snapshot.
  */
 const LEVEL = "PUT /clubs/{clubId}/members/{playerId}/level";
 const RATING = "PUT /players/{playerId}/rating";
@@ -68,7 +68,6 @@ const noSnapshot = { chromatic: { disableSnapshot: true } };
 
 const MEMBERS = "/manage/clubs/00000000-0000-4000-8000-0000000000a1/members";
 
-/** A page's query, as Next.js hands it to the page it redirected to. */
 const queryOf = (url: string) => Object.fromEntries(new URL(url, "http://localhost").searchParams);
 
 /** Where the action landed, as the Members page shows it: the redirect, pushed to the router, read by the page's own notice. */

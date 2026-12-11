@@ -1,8 +1,7 @@
 import type { ReactNode } from "react";
 
 /**
- * Buttons one below another, 16px apart (#255): close enough to read as a set,
- * far enough to hit the right one with a thumb.
+ * Buttons one below another, 16px apart: close enough to read as a set, far enough to hit the right one with a thumb.
  */
 export function ButtonStack({ children }: { children: ReactNode }) {
   return <div className="flex flex-col gap-4">{children}</div>;

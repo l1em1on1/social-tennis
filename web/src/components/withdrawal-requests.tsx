@@ -10,9 +10,8 @@ import { formatDate } from "@/lib/league";
 export interface WithdrawalRequestRow {
   id: string;
   teamId: string;
-  /** Who asked (#21 part 4): a doubles Team can keep its place with a new partner instead. */
+  /** Who asked: a doubles Team can keep its place with a new partner instead. */
   playerId: string | null;
-  /** The Player who asked. */
   playerName: string;
   /** Their Team as the ladder names it: in doubles, both Players. */
   teamName: string;
@@ -20,8 +19,8 @@ export interface WithdrawalRequestRow {
 }
 
 /**
- * What withdrawing does (#21), as the Manager confirms it: said the same way
- * when they accept a request and when they withdraw a Team themselves.
+ * What withdrawing does, as the Manager confirms it: said the same way when they accept a request and when they
+ * withdraw a Team themselves.
  */
 export function WithdrawalConsequences({
   teamName,
@@ -48,9 +47,8 @@ export function WithdrawalConsequences({
 }
 
 /**
- * Requests to leave the League (#21), on its Manager page: who asked, for
- * which Team, and when, with Accept behind a sheet that says what follows,
- * and Decline, which changes nothing. Shown only while one is waiting.
+ * Requests to leave the League, on its Manager page: who asked, for which Team, and when, with Accept behind a sheet
+ * that says what follows, and Decline, which changes nothing. Shown only while one is waiting.
  */
 export function WithdrawalRequests({
   leagueId,
@@ -63,7 +61,7 @@ export function WithdrawalRequests({
   stageNumber: number;
   foursomes: boolean;
   requests: WithdrawalRequestRow[];
-  /** In doubles, the Team kept with a new partner in place of the one asking (#21 part 4; owner, 2026-11-27). */
+  /** In doubles, the Team kept with a new partner in place of the one asking. */
   keepTeam?: (request: WithdrawalRequestRow) => ReactNode;
 }) {
   if (requests.length === 0) return null;

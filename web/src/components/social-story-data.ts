@@ -1,9 +1,9 @@
 import type { components } from "@/lib/api/schema";
 
 /**
- * The Socials' stories' world (#15 PR 4b), as the mock API's fixed data has it: Thursday Club Night, open for anyone,
- * on one court this week, and Friday Mornings, for women at levels 2 to 4. Names and lists are as members see them,
- * with no Level, gender or Rating. Only the stories import it.
+ * The Socials' stories' world, as the mock API's fixed data has it: Thursday Club Night, open for anyone, on one
+ * court this week, and Friday Mornings, for women at levels 2 to 4. Names and lists are as members see them, with no
+ * Level, gender or Rating. Only the stories import it.
  */
 type Schemas = components["schemas"];
 
@@ -11,7 +11,7 @@ const id = (kind: string, n: number) => `00000000-0000-4000-8000-000000${kind}${
 
 export const CLUB_NIGHT_ID = id("51", 1);
 
-/** Riverside's courts (#352), as the mock API has them: court 6 is closed while it's resurfaced. */
+/** Riverside's courts, as the mock API has them: court 6 is closed while it's resurfaced. */
 export const CLUB_COURTS: Schemas["ClubCourt"][] = [
   { id: id("c7", 1), number: 1, surface: "Acrylic", lights: true, disabled: false },
   { id: id("c7", 2), number: 2, surface: "Acrylic", lights: true, disabled: false },
@@ -21,7 +21,7 @@ export const CLUB_COURTS: Schemas["ClubCourt"][] = [
   { id: id("c7", 6), number: 6, surface: "Astro", lights: false, disabled: true },
 ];
 
-/** Courts a Social or a week picks (#352), by their numbers, the top court first: each closed while it's disabled. */
+/** Courts a Social or a week picks, by their numbers, the top court first: each closed while it's disabled. */
 export const courtsOf = (...numbers: number[]): Schemas["SocialCourt"][] =>
   numbers
     .flatMap((n) => CLUB_COURTS.filter((court) => court.number === n))
@@ -77,7 +77,7 @@ export function weekOf(own: Partial<Schemas["GetSocialSessionResponse"]> = {}): 
     date: "2026-11-26",
     startTime: "19:00:00",
     endTime: "21:00:00",
-    // Club Night's courts are 3 and 4 (#352), and this week plays on court 3 alone.
+    // Club Night's courts are 3 and 4, and this week plays on court 3 alone.
     courts: courtsOf(3),
     format: "FullRedraw",
     riverStart: null,
@@ -95,7 +95,7 @@ export function weekOf(own: Partial<Schemas["GetSocialSessionResponse"]> = {}): 
   };
 }
 
-/** Friday Mornings' week opened early: two in, too few for a court, and the limits keeping Jo and Sam out. */
+/** Friday Mornings' week opened early: two in, too few for a court, and a limit keeping Sam out. */
 export const FRIDAY_WEEK = weekOf({
   socialId: FRIDAY_ID,
   socialName: "Friday Mornings",
@@ -116,15 +116,15 @@ export const FRIDAY_WEEK = weekOf({
 
 /**
  * A round's games, as places: each court of the draw, each side's places (one in singles, two in doubles), and the
- * games each side won, where the week keeps scores (PR 7).
+ * games each side won, where the week keeps scores.
  */
 type Games = { court: number; singles?: boolean; side1: number[]; side2: number[]; score?: [number, number] }[];
 
 /**
- * A week's draw as the API answers it (#16): `holders` are its places' names, place 1 first (null for an empty one),
- * and each round's games name places. Each round starts a round's length after the one before. With `canScore`, the
- * caller may put in every game's score (PR 7). `courts` are the numbers of the courts the week plays on (#352), the
- * draw's court 1 first: a court of the draw past them has none now. Without them, a court's number is the draw's.
+ * A week's draw as the API answers it: `holders` are its places' names, place 1 first (null for an empty one), and
+ * each round's games name places. Each round starts a round's length after the one before. With `canScore`, the
+ * caller may put in every game's score. `courts` are the numbers of the courts the week plays on, the draw's court 1
+ * first: a court of the draw past them has none now. Without them, a court's number is the draw's.
  */
 export function drawOf(
   holders: (Schemas["SocialListEntry"] | null)[],
@@ -217,7 +217,7 @@ export function roundsIn(draw: Schemas["SocialSessionDraw"], playerId: string): 
 const [JO, NIA, ALEX, PAT] = CLUB_NIGHT_LIST.playing;
 
 /**
- * Club Night's open week, drawn (#16): a full redraw on its one court, four rounds. Pat, a guest with Rating 3, is the
+ * Club Night's open week, drawn: a full redraw on its one court, four rounds. Pat, a guest with Rating 3, is the
  * strongest, so Pat and Alex play Jo and Nia, then Pat and Nia play Jo and Alex, in turn. Ella and Chris wait.
  */
 export const CLUB_NIGHT_DRAW = drawOf(
@@ -233,8 +233,8 @@ export const CLUB_NIGHT_DRAW = drawOf(
 );
 
 /**
- * A week drawn for eight on two courts (#16), before Sam went Maybe with nobody waiting: seven hold places, the
- * eighth is empty in every round, and the list's cut by the courts would leave three of the seven waiting.
+ * A week drawn for eight on two courts, before Sam went Maybe with nobody waiting: seven hold places, the eighth is
+ * empty in every round, and the list's cut by the courts would leave three of the seven waiting.
  */
 export const EMPTY_PLACE_LIST: Schemas["SocialSessionList"] = {
   playing: [named(41, PLAYERS.jo), named(42, PLAYERS.nia), named(43, PLAYERS.alex), named(44, PLAYERS.chris)],
@@ -261,8 +261,8 @@ export const EMPTY_PLACE_DRAW = drawOf(
 
 /**
  * A week drawn on its two courts, 3 and 6, four doubles and a singles court in turns among those who ticked it, then
- * court 6 closed (#16, #352): out of date, the singles court with no court now, and Ella and Chris, on it, waiting by
- * the list now.
+ * court 6 closed: out of date, the singles court with no court now, and Ella and Chris, on it, waiting by the list
+ * now.
  */
 export const OUT_OF_DATE_LIST: Schemas["SocialSessionList"] = {
   playing: [named(51, PLAYERS.jo), named(52, PLAYERS.nia, true), named(53, PLAYERS.alex), named(54, { guest: "Pat Visitor" })],
@@ -287,12 +287,12 @@ export const OUT_OF_DATE_DRAW = drawOf(
   { courts: [3] },
 );
 
-/** The out-of-date week's courts (#352): court 3, and court 6, closed since the draw was made. */
+/** The out-of-date week's courts: court 3, and court 6, closed since the draw was made. */
 export const OUT_OF_DATE_COURTS = courtsOf(3, 6);
 
 /**
- * Club Night on its two courts (#352): court 3, the top court, and court 4 for singles. Six in, and Nia, Ella and
- * Chris ticked singles, so court 4 is a singles court they take turns on.
+ * Club Night on its two courts: court 3, the top court, and court 4 for singles. Six in, and Nia, Ella and Chris
+ * ticked singles, so court 4 is a singles court they take turns on.
  */
 export const CLUB_NIGHT_COURTS_LIST: Schemas["SocialSessionList"] = {
   playing: [...OUT_OF_DATE_LIST.playing, ...OUT_OF_DATE_LIST.waiting],
@@ -318,7 +318,7 @@ export const CLUB_NIGHT_COURTS_DRAW = drawOf(
   { courts: [3, 4] },
 );
 
-/** Friday Mornings under way: the river by level, round 1 only of six, the rest from the scores (#16). */
+/** Friday Mornings under way: the river by level, round 1 only of six, the rest from the scores. */
 export const RIVER_LIST: Schemas["SocialSessionList"] = {
   playing: [named(11, PLAYERS.alex), named(12, PLAYERS.nia), named(13, PLAYERS.ella), named(14, PLAYERS.sam)],
   waiting: [],
@@ -334,8 +334,8 @@ export const RIVER_DRAW = drawOf(
 );
 
 /**
- * Friday Mornings under way, its scores going in (#16, PR 7): round 1's is in, Alex and Sam won 6–4, and round 2 came
- * from it, the pairs split. Whoever sees it here may put in each score, and add a game.
+ * Friday Mornings under way, its scores going in: round 1's is in, Alex and Sam won 6–4, and round 2 came from it,
+ * the pairs split. Whoever sees it here may put in each score, and add a game.
  */
 export const RIVER_SCORED_DRAW = drawOf(
   RIVER_LIST.playing,
@@ -344,7 +344,7 @@ export const RIVER_SCORED_DRAW = drawOf(
   { startTime: "10:00", roundMinutes: 20, canScore: true },
 );
 
-/** Friday Mornings' last week, played, every score in (#16, PR 7): six rounds of the river on one court. */
+/** Friday Mornings' last week, played, every score in: six rounds of the river on one court. */
 export const RIVER_PLAYED_DRAW = drawOf(
   RIVER_LIST.playing,
   [
@@ -360,8 +360,8 @@ export const RIVER_PLAYED_DRAW = drawOf(
 );
 
 /**
- * Club Night under way with round 1's score in (#16, PR 7), then Pat, the guest, couldn't stay: Ella, first waiting,
- * took Pat's place in the rounds still to score, and round 1 keeps Pat, as it was played.
+ * Club Night under way with round 1's score in, then Pat, the guest, couldn't stay: Ella, first waiting, took Pat's
+ * place in the rounds still to score, and round 1 keeps Pat, as it was played.
  */
 const ELLA = CLUB_NIGHT_LIST.waiting[0];
 const keptNow = drawOf(

@@ -24,13 +24,13 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 type Context = Parameters<NonNullable<Story["play"]>>[0];
 
-/** One button under the list (#343) opens both forms in a sheet. */
+/** One button under the list opens both forms in a sheet. */
 async function openSheet({ canvas, canvasElement, userEvent }: Context) {
   await userEvent.click(canvas.getByRole("button", { name: "Add a member or a guest" }));
   return within(within(canvasElement.ownerDocument.body).getByRole("dialog", { name: "Add to the list" }));
 }
 
-/** An open week (#15): a member who isn't In, whatever the limits, or a guest by name, with a rating if you like. */
+/** An open week: a member who isn't In, whatever the limits, or a guest by name, with a rating if you like. */
 export const MembersAndGuests: Story = {
   play: async (context) => {
     const sheet = await openSheet(context);
@@ -53,9 +53,9 @@ export const EveryoneIn: Story = {
 };
 
 /*
- * The real `addPlayerToSocialList` and `addGuestToSocialList` (#288, ADR-0042), with the API's reply scripted. They
- * land on the week's page for its managers, which is snapshotted from e2e, so these render what it says above its
- * cards, with Sam on its list, and take no snapshot.
+ * The real `addPlayerToSocialList` and `addGuestToSocialList` (ADR-0042), with the API's reply scripted. They land on
+ * the week's page for its managers, which is snapshotted from e2e, so these render what it says above its cards, with
+ * Sam on its list, and take no snapshot.
  */
 const { socialId, date } = meta.args;
 const [SAM] = meta.args.addable;
@@ -64,7 +64,6 @@ const ADD = "PUT /socials/{socialId}/sessions/{date}/list/players/{playerId}";
 const ADD_GUEST = "POST /socials/{socialId}/sessions/{date}/list/guests";
 const noSnapshot = { chromatic: { disableSnapshot: true } };
 
-/** A page's query, as Next.js hands it to the page it redirected to. */
 const queryOf = (url: string) => Object.fromEntries(new URL(url, "http://localhost").searchParams);
 
 /** Where the action landed, as the week's page reads the redirect's query. */
@@ -84,14 +83,12 @@ const landing: Story["render"] = (args) => (
   </div>
 );
 
-/** Adds Sam, a member, from the sheet. */
 async function addSam(context: Context) {
   const sheet = await openSheet(context);
   await context.userEvent.selectOptions(sheet.getByLabelText("A member"), SAM.playerId);
   await context.userEvent.click(sheet.getByRole("button", { name: "Add to the list" }));
 }
 
-/** Adds Pat, a guest, from the sheet. */
 async function addPat(context: Context) {
   const sheet = await openSheet(context);
   await context.userEvent.type(sheet.getByLabelText("A guest's name"), "Pat Visitor");

@@ -25,12 +25,10 @@ const NAME_MAX_LENGTH = 200;
 const initialState: CreateLeagueState = { errors: {} };
 
 /**
- * Create a League (wireframe M2). The rules the API enforces are mirrored so
- * a Manager can't build a League it would refuse: Foursomes and Knockout can't
- * both be picked, the Match Tiebreak switch exists only for best of three, and
- * the roll mode only for Divisional, and the Standings choice only where a
- * Division of Teams ranks (#214). The API still decides, and its messages
- * show next to the fields they name.
+ * Create a League (wireframe M2). The rules the API enforces are mirrored so a Manager can't build a League it would
+ * refuse: Foursomes and Knockout can't both be picked, the Match Tiebreak switch exists only for best of three, and
+ * the roll mode only for Divisional, and the Standings choice only where a Division of Teams ranks. The API still
+ * decides, and its messages show next to the fields they name.
  */
 export function LeagueSetupForm({ clubId, today }: { clubId: string; today: string }) {
   const [state, formAction] = useActionState(createLeague, initialState);
@@ -280,7 +278,7 @@ export function LeagueSetupForm({ clubId, today }: { clubId: string; today: stri
         <strong>Format:</strong> {preview}.
       </p>
 
-      {/* Subs (#11): on unless the Manager unticks it, and changeable later on the League's page. */}
+      {/* Subs: on unless the Manager unticks it, and changeable later on the League's page. */}
       <label className="flex items-start gap-3 rounded-md border border-border p-3">
         <input
           type="checkbox"

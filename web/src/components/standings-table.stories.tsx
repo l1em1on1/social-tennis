@@ -130,11 +130,9 @@ export const LongNames: Story = {
 };
 
 /**
- * A Bonus points League (#214): a point a win, a point a game played and one
- * more for playing all three. Tom v Ravi isn't played yet. Christopher has
- * played all three, so one win and the bonus put him above Tom's two wins
- * from two. A column wider, the table still fits a phone card without
- * breaking a name inside a word.
+ * A Bonus points League: a point a win, a point a game played and one more for playing all three. Tom v Ravi isn't
+ * played yet. Christopher has played all three, so one win and the bonus put him above Tom's two wins from two. A
+ * column wider, the table still fits a phone card without breaking a name inside a word.
  */
 export const BonusPoints: Story = {
   args: {
@@ -163,8 +161,8 @@ export const BonusPoints: Story = {
 };
 
 /**
- * A Foursomes Division (#14): each Player's Games and the games they banked,
- * which alone rank them, under the Players' names.
+ * A Foursomes Division: each Player's Games and the games they banked, which alone rank them, under the Players'
+ * names.
  */
 export const Foursomes: Story = {
   args: {
@@ -187,7 +185,7 @@ export const Foursomes: Story = {
   },
 };
 
-/** A Foursomes Division with a game not played: everyone level, for the Manager to order (#14). */
+/** A Foursomes Division with a game not played: everyone level, for the Manager to order. */
 export const FoursomesGameNotPlayed: Story = {
   args: {
     foursomes: { gameNotPlayed: true },
@@ -204,7 +202,7 @@ export const FoursomesGameNotPlayed: Story = {
   },
 };
 
-/** A Team that has withdrawn (#21) keeps its row until the close, marked beside its name. */
+/** A Team that has withdrawn keeps its row until the close, marked beside its name. */
 export const Withdrawn: Story = {
   args: { withdrawn: ["t4"] },
   play: async ({ canvas }) => {

@@ -3,9 +3,9 @@ import { scoreText, sideNames, type SocialDraw } from "@/lib/social";
 import { notices, type Query } from "@/lib/writes/core";
 
 /**
- * What a score put in, or a game added, says (#16, PR 7), back on the week's page it came from: its managers', or its
- * members' (#288, ADR-0042). `scoreSocialGame` and `addSocialGame` land here, and `SocialScoreNotice` reads it on both
- * pages. Beside the sheets, which import those actions, so they can't hold it themselves.
+ * What a score put in, or a game added, says, back on the week's page it came from: its managers', or its members'
+ * (ADR-0042). `scoreSocialGame` and `addSocialGame` land here, and `SocialScoreNotice` reads it on both pages. Beside
+ * the sheets, which import those actions, so they can't hold it themselves.
  */
 
 // Both sheets', for a 400: a level score in the river, and games out of range.
@@ -21,7 +21,7 @@ const MOVED = "Things moved while you were looking at the draw. Have a look and 
 
 const didntSave = (description: string) => ({ title: "That score didn't save", description });
 
-/** A game's score (#16, PR 7), with the game beside the notice: `?game=…&notice=score.saved`. */
+/** A game's score, with the game beside the notice: `?game=…&notice=score.saved`. */
 export const socialScoreNotices = notices("score", {
   refused: {
     level: didntSave(LEVEL),
@@ -54,7 +54,7 @@ export const socialScoreNotices = notices("score", {
 
 const notAdded = (description: string) => ({ title: "That game wasn't added", description });
 
-/** A game added in the river, score and all (#16, PR 7). */
+/** A game added in the river, score and all. */
 export const socialGameNotices = notices("game", {
   refused: {
     level: notAdded(LEVEL),
@@ -74,7 +74,6 @@ export const socialGameNotices = notices("game", {
   done: { added: "Got it! Your game's in, score and all." },
 });
 
-/** What a week's page says above its cards about a score, or a game added: that it's in, or why it isn't. */
 export function SocialScoreNotice({ query, draw }: { query: Query; draw: SocialDraw | null }) {
   const notice = socialScoreNotices.read(query) ?? socialGameNotices.read(query);
   if (!notice) return null;

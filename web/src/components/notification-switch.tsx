@@ -6,10 +6,10 @@ import { setNotifications } from "@/lib/actions";
 import { cx } from "@/lib/cx";
 
 /**
- * The signed-in User's own notification switch, on Profiles (#22, ADR-0040): on unless they turn it off, for every
- * Player they hold. A tap flips it at once (react.dev, `useOptimistic`) and saves it in a transition, with a spinner
- * until the server answers; a second tap meanwhile flips it back, and Next.js sends the two saves one after the other.
- * Only the last tap's answer is said. A save that fails puts the switch back as it was saved, and says so.
+ * The signed-in User's own notification switch, on Profiles (ADR-0040): on unless they turn it off, for every Player
+ * they hold. A tap flips it at once (react.dev, `useOptimistic`) and saves it in a transition, with a spinner until
+ * the server answers; a second tap meanwhile flips it back, and Next.js sends the two saves one after the other. Only
+ * the last tap's answer is said. A save that fails puts the switch back as it was saved, and says so.
  */
 export function NotificationSwitch({ on }: { on: boolean }) {
   const [shown, setShown] = useOptimistic(on);

@@ -7,8 +7,8 @@ import { addClubCourt, updateClubCourt } from "@/lib/actions";
 import { COURT_NUMBERS, COURT_SURFACES, courtName, describeCourt, type ClubCourt } from "@/lib/social";
 
 /**
- * A court's form (#352): its number at the Club, its surface and its lights, and, for one there is, whether it's
- * closed. A new court is open. The API says what's wrong, and Manage shows it at the top.
+ * A court's form: its number at the Club, its surface and its lights, and, for one there is, whether it's closed. A
+ * new court is open. The API says what's wrong, and Manage shows it at the top.
  */
 function CourtForm({ clubId, court }: { clubId: string; court?: ClubCourt }) {
   const id = `court-${court?.id ?? `new-${clubId}`}`;
@@ -70,10 +70,10 @@ function CourtForm({ clubId, court }: { clubId: string; court?: ClubCourt }) {
 }
 
 /**
- * A Club's courts on Manage (#352), for its managers: each by number, its surface and lights ("Court 6 · Astro ·
- * Lights"), and whether it's closed. They add one, change one, or close it while it can't be played on and open it
- * again. None is deleted: one gone for good stays closed, so the weeks played on it still show it. Its Socials pick
- * theirs from these.
+ * A Club's courts on Manage, for its managers: each by number, its surface and lights ("Court 6 · Astro · Lights"),
+ * and whether it's closed. They add one, change one, or close it while it can't be played on and open it again. None
+ * is deleted: one gone for good stays closed, so the weeks played on it still show it. Its Socials pick theirs from
+ * these.
  */
 export function ClubCourts({ club }: { club: { id: string; name: string; courts: readonly ClubCourt[] } }) {
   const headingId = `courts-${club.id}`;

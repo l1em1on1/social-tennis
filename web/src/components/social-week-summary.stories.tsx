@@ -30,8 +30,8 @@ const pills = (canvas: Canvas) =>
     .map((pill) => pill.textContent);
 
 /**
- * The week on one line (#343, the owner's M3), what it means now, its note, and the pills; "Change ⋯" shows its
- * settings and today's actions under it, and hides them again. Cancelling is still behind a sheet.
+ * The week on one line, what it means now, its note, and the pills; "Change ⋯" shows its settings and today's actions
+ * under it, and hides them again. Cancelling is still behind a sheet.
  */
 export const OpenAndDrawn: Story = {
   play: async ({ canvas, canvasElement, userEvent }) => {
@@ -68,7 +68,7 @@ export const NotOpenYet: Story = {
   },
 };
 
-/** After someone left with nobody waiting (#16): the empty place is a dashed amber pill. Its courts under Change. */
+/** After someone left with nobody waiting: the empty place is a dashed amber pill. Its courts under Change. */
 export const AnEmptyPlace: Story = {
   args: {
     week: weekOf({
@@ -98,8 +98,8 @@ export const Cancelled: Story = {
 };
 
 /**
- * The river under way, for Nia who runs it (#16): its settings stay, so "Details ⋯" shows them with nothing to change;
- * the line says names can still be swapped, and the list changed (#120).
+ * The river under way, for Nia who runs it: its settings stay, so "Details ⋯" shows them with nothing to change; the
+ * line says names can still be swapped, and the list changed.
  */
 export const UnderWay: Story = {
   args: {

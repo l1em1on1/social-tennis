@@ -8,14 +8,14 @@ export type SocialListEntry = components["schemas"]["SocialListEntry"];
 type Places = { playing: number; doublesCourts: number; singlesCourts: number };
 
 /**
- * A week's list as its members see it (#15 PR 4b, ADR-0038): who's playing, cut from the top by the week's courts, who's
- * waiting in order, and the Maybes, who are never placed; by name, guests with a badge. Its managers plan it on their
- * own page (`SocialListPlanner`, #343).
+ * A week's list as its members see it (ADR-0038): who's playing, cut from the top by the week's courts, who's waiting
+ * in order, and the Maybes, who are never placed; by name, guests with a badge. Its managers plan it on their own
+ * page (`SocialListPlanner`).
  *
- * Once the draw's made (#16), the draw says who plays: its places are held by the top of the list, as many as it has
- * (the API's follow step), so the line between playing and waiting is the draw's, not the courts' cut. After someone
+ * Once the draw's made, the draw says who plays: its places are held by the top of the list, as many as it has (the
+ * API's follow step), so the line between playing and waiting is the draw's, not the courts' cut. After someone
  * leaves with nobody waiting, the draw keeps its places, and the list says one is empty. On a week that's off, nobody
- * plays: the Ins in order, kept for its coming back (#332 review).
+ * plays: the Ins in order, kept for its coming back.
  */
 export function SocialList({
   date,
@@ -37,11 +37,11 @@ export function SocialList({
   maybes: SocialListEntry[];
   /** The list's places as the API cut them. */
   cut: Places;
-  /** Once there's a draw (#16): its places, empty ones too (`drawPlaces`), and the courts it's on. */
+  /** Once there's a draw: its places, empty ones too (`drawPlaces`), and the courts it's on. */
   drawn?: { places: number; doublesCourts: number; singlesCourts: number } | null;
   /** The week is under way or played, so replies are closed: nothing is "yet". */
   over?: boolean;
-  /** The week is off: its Ins in order, with no places, since nobody plays (#332 review). */
+  /** The week is off: its Ins in order, with no places, since nobody plays. */
   off?: boolean;
 }) {
   const places = drawn ? { ...drawn, playing: Math.min(drawn.places, ins.length) } : cut;

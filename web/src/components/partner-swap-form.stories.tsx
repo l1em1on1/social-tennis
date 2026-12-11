@@ -34,7 +34,7 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** From the Team (#21 part 4): who leaves, now or at the close, and who comes in, unpaired Players first. */
+/** From the Team: who leaves, now or at the close, and who comes in, unpaired Players first. */
 export const WhoAndWhen: Story = {
   play: async ({ canvas, userEvent }) => {
     await expect(canvas.getByRole("group", { name: "Who's leaving Ann Lee & Bob Ray?" })).toBeVisible();
@@ -58,7 +58,7 @@ export const AtTheClose: Story = {
   },
 };
 
-/** Subs off (agreed 2026-12-01): "at the close" isn't on offer, and it says why. */
+/** Subs off: "at the close" isn't on offer, and it says why. */
 export const SubsOff: Story = {
   args: { atClose: "subs-off" },
   play: async ({ canvas }) => {
@@ -86,8 +86,8 @@ export const NamingTheReplacement: Story = {
 };
 
 /*
- * The real `changePartner` (#288, ADR-0042), with the API's reply scripted. It lands on the page the form was on,
- * the League's or its close screen, which are snapshotted from e2e, so these render what `PartnerMessages` says there,
+ * The real `changePartner` (ADR-0042), with the API's reply scripted. It lands on the page the form was on, the
+ * League's or its close screen, which are snapshotted from e2e, so these render what `PartnerMessages` says there,
  * and take no snapshot.
  */
 const LEAGUE_PAGE = "/manage/leagues/00000000-0000-4000-8000-000000000001";
@@ -113,7 +113,6 @@ const landing: Story["render"] = (args) => (
   </div>
 );
 
-/** Bob leaves now, and Hal comes in. */
 async function swapInHal({ canvas, userEvent }: Play) {
   await userEvent.click(canvas.getByRole("radio", { name: "Bob Ray" }));
   await userEvent.selectOptions(canvas.getByLabelText("New partner"), HAL);

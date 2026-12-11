@@ -13,11 +13,11 @@ type League = components["schemas"]["PlayerGamesLeague"];
 type Game = components["schemas"]["PlayerGame"];
 type StandingIn = components["schemas"]["StandingInGame"];
 
-/** The Games still owing the Player a Score: none, not marked not played, and not one a sub plays for them (#11). */
+/** The Games still owing the Player a Score: none, not marked not played, and not one a sub plays for them. */
 export const owedGames = (league: League, playerId: string) =>
   league.games.filter((game) => !game.score && !game.notPlayed && !game.substitutes.some((sub) => sub.subForPlayerId === playerId));
 
-/** The Games the Player stands in for still owing a Score (#11): theirs to enter. */
+/** The Games the Player stands in for still owing a Score: theirs to enter. */
 export const owedStandingIn = (games: StandingIn[]) => games.filter((game) => !game.score && !game.notPlayed);
 
 /** A Score from the side the Player plays: their games first, and whether they won. */
@@ -28,15 +28,14 @@ function fromSide(score: Game["score"], yourSide: Game["yourSide"]) {
 }
 
 /**
- * A League's Stage past its deadline and still open (#10), above every card
- * on Home (wireframe P2, "held up"): what holds it up, counted; the ladder
- * names each. Not a live region: it says how things stand when the page loads.
+ * A League's Stage past its deadline and still open, above every card on Home (wireframe P2, "held up"): what holds
+ * it up, counted; the ladder names each. Not a live region: it says how things stand when the page loads.
  */
 export function HeldUpNotice({ league }: { league: League }) {
   const { stage } = league;
   const unscored = Number(league.unscoredGames);
   const ties = Number(league.openTies);
-  // Doubles Teams whose partner leaves at this close (#21 part 4): the manager names each new partner.
+  // Doubles Teams whose partner leaves at this close: the manager names each new partner.
   const partners = Number(league.partnersLeaving ?? 0);
   return (
     <section
@@ -54,7 +53,7 @@ export function HeldUpNotice({ league }: { league: League }) {
               partners > 0 && `${partners} ${partners === 1 ? "team needs" : "teams need"} a new partner`,
             ]
               .filter((reason): reason is string => Boolean(reason))
-              // "A, and B" as before; "A, B, and C" with a new partner too (#21 part 4).
+              // "A, and B", or "A, B, and C".
               .reduce(
                 (list, reason, index, all) => (index === 0 ? reason : `${list}${index === all.length - 1 ? ", and " : ", "}${reason}`),
                 "",
@@ -70,10 +69,9 @@ export function HeldUpNotice({ league }: { league: League }) {
 }
 
 /**
- * One League on Home (#42, wireframe P2): the Player's Division and Games
- * this Stage, each opening its Match screen, and the deadline. A card with
- * Games owing a Score is the loudest thing on the page: an amber edge, the
- * "Score needed" badge, and a primary button to enter it.
+ * One League on Home (wireframe P2): the Player's Division and Games this Stage, each opening its Match screen, and
+ * the deadline. A card with Games owing a Score is the loudest thing on the page: an amber edge, the "Score needed"
+ * badge, and a primary button to enter it.
  */
 export function PlayerLeagueGames({ league, playerId }: { league: League; playerId: string }) {
   const { stage } = league;
@@ -98,7 +96,7 @@ export function PlayerLeagueGames({ league, playerId }: { league: League; player
                   <Link href={`/games/${game.gameId}`} className="flex min-h-11 items-center justify-between gap-2 py-2 hover:underline">
                     <span className="min-w-0 break-words">
                       {game.partners.length > 0 && <>With {game.partners.join(" & ")} </>}v <strong>{game.opponents.join(" & ")}</strong>
-                      {/* Who stands in (#11): for the Player themselves, said to them. */}
+                      {/* Who stands in: for the Player themselves, said to them. */}
                       {game.substitutes.map((sub) => (
                         <span key={sub.subForPlayerId} className="block text-xs text-fg-muted">
                           {sub.subForPlayerId === playerId ? `${sub.name} is playing for you` : `${sub.name}, sub for ${sub.subFor}`}
@@ -127,7 +125,7 @@ export function PlayerLeagueGames({ league, playerId }: { league: League; player
           <p className="text-fg-muted">
             Stage {Number(stage.number)} · play by <strong className="text-fg">{formatDate(stage.endDate)}</strong>
           </p>
-          {/* A line of its own (owner, 2026-11-29): beside the deadline it broke in two on a phone. */}
+          {/* A line of its own: beside the deadline it breaks in two on a phone. */}
           <p>
             <Link
               href={`/leagues/${league.leagueId}/availability`}
@@ -159,9 +157,8 @@ export function PlayerLeagueGames({ league, playerId }: { league: League; player
 }
 
 /**
- * The Games the Player stands in for (#11), on Home under the Leagues: in
- * Leagues they may not be in, so each opens its Match screen, never the
- * ladder. One still to score is theirs to enter, as in their own Leagues.
+ * The Games the Player stands in for, on Home under the Leagues: in Leagues they may not be in, so each opens its
+ * Match screen, never the ladder. One still to score is theirs to enter, as in their own Leagues.
  */
 export function StandingInGames({ games }: { games: StandingIn[] }) {
   const owed = owedStandingIn(games);

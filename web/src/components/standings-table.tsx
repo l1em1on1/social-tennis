@@ -26,17 +26,14 @@ const difference = (standing: Standing) => {
 };
 
 /**
- * A Division's Standings (#10, wireframe P5): every Team from first, with
- * its Games played, won and lost and its games difference, and where it
- * would go if the Stage closed now, and in a Bonus points League (#214) its
- * points, which rank it. Teams the tie-breaks can't separate
- * share a rank (=2); where that decides who moves, it says "tied", for the
+ * A Division's Standings (wireframe P5): every Team from first, with its Games played, won and lost and its games
+ * difference, and where it would go if the Stage closed now, and in a Bonus points League its points, which rank it.
+ * Teams the tie-breaks can't separate share a rank (=2); where that decides who moves, it says "tied", for the
  * Manager to settle at close. Before any Score, it says so instead.
  *
- * A Foursomes Division (#14, ADR-0036) lists its 4 Players with the Games
- * they played and the games they banked, which alone rank them; Players
- * level where it decides a move say who goes (#14 part 3), and a Game not
- * played leaves the whole Division to the Manager.
+ * A Foursomes Division (ADR-0036) lists its 4 Players with the Games they played and the games they banked, which
+ * alone rank them; Players level where it decides a move say who goes, and a Game not played leaves the whole
+ * Division to the Manager.
  */
 export function StandingsTable({
   number,
@@ -54,7 +51,7 @@ export function StandingsTable({
   names: Record<string, string>;
   /** The Acting Player's Team, shown in bold. */
   mine?: string[];
-  /** Teams that have withdrawn (#21): marked beside their name until the close takes them off the ladder. */
+  /** Teams that have withdrawn: marked beside their name until the close takes them off the ladder. */
   withdrawn?: string[];
 }) {
   const results = standings.some((standing) => Number(standing.played) > 0);

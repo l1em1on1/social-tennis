@@ -9,18 +9,16 @@ type PlayerLeague = components["schemas"]["PlayerLeague"];
 
 const day = (instant: string | null | undefined) => (instant ? formatDate(instant.slice(0, 10)) : "");
 
-/** Whether the Player's Team has left the League (#21): the card then says so in place of their ladder. */
+/** Whether the Player's Team has left the League: the card then says so in place of their ladder. */
 export function hasWithdrawn(league: PlayerLeague) {
   return league.withdrawal?.status === "Accepted";
 }
 
 /**
- * Leaving a running League (#21), on the Player's card on Leagues: once the
- * Team has withdrawn, that it has; otherwise, for a Team on an open Stage's
- * ladder, a waiting request to take back, or Ask to leave behind a sheet
- * (with a Manager's earlier "no" above it). Before the start, or off the
- * ladder, a Player leaves by asking a Manager to take them out (#159); once
- * the League has ended, there's nothing left to leave.
+ * Leaving a running League, on the Player's card on Leagues: once the Team has withdrawn, that it has; otherwise, for
+ * a Team on an open Stage's ladder, a waiting request to take back, or Ask to leave behind a sheet (with a Manager's
+ * earlier "no" above it). Before the start, or off the ladder, a Player leaves by asking a Manager to take them out;
+ * once the League has ended, there's nothing left to leave.
  */
 export function LeagueWithdrawal({ league, playerId }: { league: PlayerLeague; playerId: string }) {
   const { withdrawal, stage, place, partnerName, ended } = league;
@@ -41,7 +39,7 @@ export function LeagueWithdrawal({ league, playerId }: { league: PlayerLeague; p
   }
   if (!stage || !place || ended) return null;
 
-  // A doubles partner leaving at the close (#21 part 4): the manager set it, so only they can take it back.
+  // A doubles partner leaving at the close: the manager set it, so only they can take it back.
   if (withdrawal?.status === "PartnerLeaving") {
     const you = withdrawal.playerId === playerId;
     return (
@@ -62,7 +60,7 @@ export function LeagueWithdrawal({ league, playerId }: { league: PlayerLeague; p
         <p className="text-sm">
           <Badge tone="warning">Asked to leave</Badge>{" "}
           <span className="text-fg-muted">
-            {/* The Team's request: either partner may have asked (#302 review). */}
+            {/* The Team's request: either partner may have asked. */}
             {partnerName ? `You or ${partnerName}` : "You"} asked on {day(withdrawal.requestedAt)}. A manager decides.
           </span>
         </p>

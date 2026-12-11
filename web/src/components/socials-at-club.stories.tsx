@@ -15,13 +15,13 @@ const meta = {
       { social: SUMMER_EVENINGS, week: null },
     ],
   },
-  // From md the cards sit two by two (#225).
+  // From md the cards sit two by two.
   parameters: { chromatic: { modes: { light: allModes.light, desktop: allModes.desktop } } },
 } satisfies Meta<typeof SocialsAtClub>;
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** A Club's Socials on the Socials tab (#15): each running one as a card, then those ended, each opening its page. */
+/** A Club's Socials on the Socials tab: each running one as a card, then those ended, each opening its page. */
 export const Socials: Story = {
   play: async ({ canvas }) => {
     await expect(canvas.getByRole("heading", { name: "Riverside Tennis Club", level: 2 })).toBeVisible();
@@ -33,7 +33,7 @@ export const Socials: Story = {
   },
 };
 
-/** A Club whose Socials have all ended: none running, rather than none yet, above the ended ones (#332 review). */
+/** A Club whose Socials have all ended: none running, rather than none yet, above the ended ones. */
 export const AllEnded: Story = {
   args: { socials: [{ social: SUMMER_EVENINGS, week: null }] },
   play: async ({ canvas }) => {
@@ -44,7 +44,6 @@ export const AllEnded: Story = {
   },
 };
 
-/** A Club with none yet. */
 export const NoneYet: Story = {
   args: { club: { id: "00000000-0000-4000-8000-0000000c0002", name: "Hillside Social Tennis" }, socials: [] },
   play: async ({ canvas }) => {

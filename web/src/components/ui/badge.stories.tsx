@@ -21,7 +21,7 @@ export const Tones: Story = {
   ),
 };
 
-/** A dashed edge in each tone's own colour, for something missing: an empty place in a draw (#343). */
+/** A dashed edge in each tone's own colour, for something missing: an empty place in a draw. */
 export const Dashed: Story = {
   args: { children: "" },
   render: () => (

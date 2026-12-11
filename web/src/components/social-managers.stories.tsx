@@ -29,7 +29,7 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** A Club's manager (#15): who runs it, with emails, taken back with a tap, and given to another Social manager. */
+/** A Club's manager: who runs it, with emails, taken back with a tap, and given to another Social manager. */
 export const ClubManager: Story = {
   play: async ({ canvas }) => {
     await expect(canvas.getByRole("list", { name: "Managers of Thursday Club Night" })).toHaveTextContent("jo.bennett@example.com");
@@ -59,8 +59,8 @@ export const NoneToGive: Story = {
 };
 
 /**
- * One of its own Social managers (#341): who else runs it by name only, given to another Social manager for when
- * they're away, and taken from the others, never from themselves.
+ * One of its own Social managers: who else runs it by name only, given to another Social manager for when they're
+ * away, and taken from the others, never from themselves.
  */
 export const SocialManager: Story = {
   args: {
@@ -89,8 +89,8 @@ export const SocialManager: Story = {
 };
 
 /*
- * The real `assignSocialManager` and `unassignSocialManager` (#288, ADR-0042), with the API's reply scripted. They land
- * on the Social's page, which is snapshotted from e2e, so these render what it says above its cards, for who's reading
+ * The real `assignSocialManager` and `unassignSocialManager` (ADR-0042), with the API's reply scripted. They land on
+ * the Social's page, which is snapshotted from e2e, so these render what it says above its cards, for who's reading
  * it, and take no snapshot.
  */
 const PAGE = `/manage/socials/${meta.args.social.id}`;
@@ -120,7 +120,6 @@ const landing: Story["render"] = (args) => (
   </div>
 );
 
-/** Gives the social to Nia. */
 async function giveNia({ canvas, userEvent }: Play) {
   await userEvent.selectOptions(canvas.getByLabelText("Give this social to"), NIA.userId);
   await userEvent.click(canvas.getByRole("button", { name: "Give them the social" }));
@@ -178,7 +177,7 @@ export const NoLongerASocialManager: Story = {
   },
 };
 
-/** The same to one of its own managers (#341), who can't make anyone one: only a manager of the Club can. */
+/** The same to one of its own managers, who can't make anyone one: only a manager of the Club can. */
 export const NoLongerASocialManagerToItsOwn: Story = {
   args: SocialManager.args,
   parameters: noSnapshot,

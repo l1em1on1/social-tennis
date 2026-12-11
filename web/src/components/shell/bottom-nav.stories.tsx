@@ -9,7 +9,7 @@ const meta = {
   args: { keys: ["home", "leagues", "socials", "profiles"] },
   parameters: {
     nextjs: { navigation: { pathname: "/" } },
-    // A phone's bar of tabs, and from md a top bar (#225).
+    // A phone's bar of tabs, and from md a top bar.
     chromatic: { modes: { light: allModes.light, desktop: allModes.desktop } },
   },
   decorators: [
@@ -27,7 +27,7 @@ type Story = StoryObj<typeof meta>;
 
 export const Player: Story = {};
 
-/** On a social's week (#15): the Socials tab is the current one. */
+/** On a social's week: the Socials tab is the current one. */
 export const OnSocials: Story = {
   parameters: { nextjs: { navigation: { pathname: "/socials/00000000-0000-4000-8000-000000510001/weeks/2026-11-26" } } },
   play: async ({ canvas }) => {
@@ -40,7 +40,7 @@ export const Manager: Story = {
   parameters: { nextjs: { navigation: { pathname: "/manage/leagues/1" } } },
 };
 
-/** Six tabs, the most anyone has (#15): each at least 44px wide on a 360px phone. */
+/** Six tabs, the most anyone has: each at least 44px wide on a 360px phone. */
 export const Admin: Story = {
   args: { keys: ["home", "leagues", "socials", "profiles", "manage", "admin"] },
   parameters: { nextjs: { navigation: { pathname: "/admin" } } },

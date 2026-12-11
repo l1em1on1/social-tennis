@@ -25,9 +25,8 @@ import {
 } from "@/lib/score";
 
 /**
- * Entering a Score; a Player who played correcting it while the Stage is
- * open; a Manager overriding it, open or closed (#38); or a Manager
- * recording one for a Game nobody scored (#10).
+ * Entering a Score; a Player who played correcting it while the Stage is open; a Manager overriding it, open or
+ * closed; or a Manager recording one for a Game nobody scored.
  */
 export type ScoreEntryMode = "enter" | "correct" | "override" | "record";
 
@@ -44,7 +43,7 @@ export interface ScoreEntryFormProps {
   /** The Stage's first day and today where the Club is: the date played falls between them. */
   stageStart: string;
   today: string;
-  /** Where the form starts, for its stories: by default an empty Score played today. */
+  /** Where the form starts, such as the Score being corrected; by default an empty Score played today. */
   initial?: { sets?: SetEntry[]; playedOn?: string; retirementWinner?: Side };
 }
 
@@ -54,16 +53,6 @@ const MAX_POINTS = 30;
 const setTitle = (format: ScoreFormat, index: number) =>
   isMatchTiebreak(format, index) ? "Match tiebreak" : format.setsPerGame === 1 ? "Set" : `Set ${index + 1}`;
 
-/**
- * Entering a Game's Score (#38, wireframe P4, layout A): every Set on one
- * screen, two steppers each. The tiebreak points appear at 5–5 (8–8), or
- * at 6–5 either way as recorded; a finished tiebreak at 5–5 is saved as
- * 6–5 to its winner. The third Set appears only at one set all, as a Match
- * Tiebreak where the League plays one. A Retirement keeps the Sets as they stood, with a declared winner.
- *
- * The hints are the API's own rules (`lib/score.ts`); the API still decides,
- * and anything it refuses shows where it belongs.
- */
 const SAVE: Record<ScoreEntryMode, string> = {
   enter: "Save score",
   correct: "Save correction",
@@ -75,6 +64,15 @@ const SAVE: Record<ScoreEntryMode, string> = {
 const entryKey = (format: ScoreFormat, entries: SetEntry[], playedOn: string, retirementWinner: Side | null) =>
   JSON.stringify({ sets: setsToSend(format, entries), playedOn, retirementWinner });
 
+/**
+ * Entering a Game's Score (wireframe P4, layout A): every Set on one screen, two steppers each. The tiebreak points
+ * appear at 5–5 (8–8), or at 6–5 either way as recorded; a finished tiebreak at 5–5 is saved as 6–5 to its winner.
+ * The third Set appears only at one set all, as a Match Tiebreak where the League plays one. A Retirement keeps the
+ * Sets as they stood, with a declared winner.
+ *
+ * The hints are the API's own rules (`lib/score.ts`); the API still decides, and anything it refuses shows where it
+ * belongs.
+ */
 export function ScoreEntryForm({
   gameId,
   mode = "enter",
@@ -91,7 +89,7 @@ export function ScoreEntryForm({
   const [playedOn, setPlayedOn] = useState(initial?.playedOn ?? today);
   const [retired, setRetired] = useState(initial?.retirementWinner !== undefined);
   const [retirementWinner, setRetirementWinner] = useState<Side | null>(initial?.retirementWinner ?? null);
-  // A correction or override saves only a change (#213 review): what it started from, to compare.
+  // A correction or override saves only a change: what it started from, to compare.
   const [startedFrom] = useState(() =>
     mode === "enter" || mode === "record" ? null : entryKey(format, entries, playedOn, retired ? retirementWinner : null),
   );

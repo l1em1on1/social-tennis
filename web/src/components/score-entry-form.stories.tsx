@@ -108,7 +108,7 @@ export const Retirement: Story = {
   },
 };
 
-/** Stepping up to the final 6–5 asks for the tiebreak's points there too (#212 review): no need to go back to 5–5. */
+/** Stepping up to the final 6–5 asks for the tiebreak's points there too: no need to go back to 5–5. */
 export const TiebreakEnteredAsSixFive: Story = {
   args: { initial: { sets: [set(6, 4)] } },
   play: async ({ canvas, userEvent }) => {

@@ -7,14 +7,14 @@ export interface PartnerTeam {
   teamId: string;
   /** Its two Players, as the ladder orders them. */
   players: SwapPlayer[];
-  /** The Player leaving at the close (#21 part 4), if one is. */
+  /** The Player leaving at the close, if one is. */
   leavingPlayerId: string | null;
 }
 
 /**
- * Changing a doubles Team's partner (#21 part 4), behind a sheet: who leaves and when, or, once a Player leaves at the
- * close, who takes their place, or taking it back. The same sheet opens from the Team on the League's Manager page,
- * from a Player's request to leave ("keep the team"), and from what waits on the close.
+ * Changing a doubles Team's partner, behind a sheet: who leaves and when, or, once a Player leaves at the close, who
+ * takes their place, or taking it back. The same sheet opens from the Team on the League's Manager page, from a
+ * Player's request to leave ("keep the team"), and from what waits on the close.
  */
 export function PartnerSheet({
   leagueId,

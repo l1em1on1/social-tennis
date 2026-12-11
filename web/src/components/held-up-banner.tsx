@@ -1,9 +1,8 @@
 import { formatDate } from "@/lib/league";
 
 /**
- * A Stage past its deadline and still open (#10; wireframe P5, "held up"):
- * what it waits on, named, so the Players see what the Manager does. Not a
- * live region: it says how things stand when the page loads.
+ * A Stage past its deadline and still open (wireframe P5, "held up"): what it waits on, named, so the Players see
+ * what the Manager does. Not a live region: it says how things stand when the page loads.
  */
 export function HeldUpBanner({
   stageNumber,
@@ -21,7 +20,7 @@ export function HeldUpBanner({
    * names. A middle Division can have two, for first and for last.
    */
   ties: { division: number; teamIds: string[]; names: string[] }[];
-  /** Each doubles Team whose partner leaves at this close (#21 part 4), by name: the manager names the new partner. */
+  /** Each doubles Team whose partner leaves at this close, by name: the manager names the new partner. */
   partnersLeaving?: { teamId: string; name: string }[];
 }) {
   const waiting = unscored.length > 0 || ties.length > 0 || partnersLeaving.length > 0;

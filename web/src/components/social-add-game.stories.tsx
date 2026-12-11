@@ -37,8 +37,8 @@ const sheetOf = (canvasElement: HTMLElement): Body =>
   within(within(canvasElement.ownerDocument.body).getByRole("dialog", { name: "Add a game" }));
 
 /**
- * A game added by picking its players (#16, PR 7): its round (the next one, to start with) and court, two a side on a
- * doubles court from the names in the draw, Alex on the first side to start with, then each side's games.
+ * A game added by picking its players: its round (the next one, to start with) and court, two a side on a doubles
+ * court from the names in the draw, Alex on the first side to start with, then each side's games.
  */
 export const AsAMember: Story = {
   play: async ({ canvas, canvasElement, userEvent }) => {
@@ -71,8 +71,8 @@ export const AsAManager: Story = {
 };
 
 /**
- * A round with a score keeps who played it (#349 review): Pat played round 1 and has left since, and Ella has Pat's
- * place now. Picking round 1 offers Pat, as round 1 was played; round 2, Ella.
+ * A round with a score keeps who played it: Pat played round 1 and has left since, and Ella has Pat's place now.
+ * Picking round 1 offers Pat, as round 1 was played; round 2, Ella.
  */
 export const AKeptRound: Story = {
   args: { manage: true, draw: KEPT_ROUND_DRAW, yours: new Set() },
@@ -91,7 +91,7 @@ export const AKeptRound: Story = {
   },
 };
 
-/** A singles court beside the river: picking it asks for one a side, the courts by their numbers at the club (#352). */
+/** A singles court beside the river: picking it asks for one a side, the courts by their numbers at the club. */
 export const OnASinglesCourt: Story = {
   args: { draw: { ...CLUB_NIGHT_COURTS_DRAW, roundCount: 4 }, courts: CLUB_NIGHT_COURTS, yours: new Set([PLAYERS.ella.id]) },
   play: async ({ canvas, canvasElement, userEvent }) => {
@@ -105,8 +105,8 @@ export const OnASinglesCourt: Story = {
 };
 
 /*
- * The real `addSocialGame` (#288, ADR-0042), with the API's reply scripted. It lands on the week's page it came from,
- * which is snapshotted from e2e, so these render what that page says above its cards, and take no snapshot.
+ * The real `addSocialGame` (ADR-0042), with the API's reply scripted. It lands on the week's page it came from, which
+ * is snapshotted from e2e, so these render what that page says above its cards, and take no snapshot.
  */
 const ADD = "POST /socials/{socialId}/sessions/{date}/games";
 const PAGE = `/socials/${FRIDAY_ID}/weeks/2026-11-20`;
@@ -114,7 +114,6 @@ const noSnapshot = { chromatic: { disableSnapshot: true } };
 
 type Play = Parameters<NonNullable<Story["play"]>>[0];
 
-/** A page's query, as Next.js hands it to the page it redirected to. */
 const queryOf = (url: string) => Object.fromEntries(new URL(url, "http://localhost").searchParams);
 
 /** Where the action landed, as the week's page reads the redirect's query. */

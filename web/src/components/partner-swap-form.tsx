@@ -20,17 +20,17 @@ export interface SwapCandidate extends SwapPlayer {
 }
 
 /**
- * Whether "at the close" is on offer (#21 part 4): "allowed", or why not ("subs-off": the Team couldn't play on
- * without a partner; "last-stage": nobody would play after it). Null once a partner leaves at the close already:
- * the form names their replacement now.
+ * Whether "at the close" is on offer: "allowed", or why not ("subs-off": the Team couldn't play on without a partner;
+ * "last-stage": nobody would play after it). Null once a partner leaves at the close already: the form names their
+ * replacement now.
  */
 export type AtClose = "allowed" | "subs-off" | "last-stage" | null;
 
 /**
- * A doubles Team's partner changes (#21 part 4; owner, 2026-11-28 and 2026-12-01): who leaves, unless the form is
- * for them already (their request, or their leaving at the close), and when. Now, the new partner plays the Team's
- * Games still to play; at the close, the Team plays on with subs until then. In mixed doubles, a new partner of the
- * same gender as the one who stays gets the warning pairing gives, not a refusal (owner, 2026-11-20).
+ * A doubles Team's partner changes: who leaves, unless the form is for them already (their request, or their leaving
+ * at the close), and when. Now, the new partner plays the Team's Games still to play; at the close, the Team plays on
+ * with subs until then. In mixed doubles, a new partner of the same gender as the one who stays gets the warning
+ * pairing gives, not a refusal.
  */
 export function PartnerSwapForm({
   leagueId,
@@ -46,7 +46,6 @@ export function PartnerSwapForm({
   leagueId: string;
   teamId: string;
   teamName: string;
-  /** The Team's two Players. */
   players: SwapPlayer[];
   /** The Player leaving, when the form is for them; otherwise the Manager picks. */
   leaving?: string;

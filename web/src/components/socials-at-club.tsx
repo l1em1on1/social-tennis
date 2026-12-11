@@ -7,8 +7,8 @@ import { describeWhen } from "@/lib/social";
 type Schemas = components["schemas"];
 
 /**
- * One Club's Socials on the members' Socials tab (#15): each running one as a card, with its next week; then those
- * ended, by name, each opening its page and its past weeks. A Club with none says so.
+ * One Club's Socials on the members' Socials tab: each running one as a card, with its next week; then those ended,
+ * by name, each opening its page and its past weeks. A Club with none says so.
  */
 export function SocialsAtClub({
   club,
@@ -21,14 +21,13 @@ export function SocialsAtClub({
   const ended = socials.filter(({ social }) => social.endedAt !== null);
   const headingId = `club-${club.id}`;
   return (
-    // From md, the cards sit two by two (#225).
     <section aria-labelledby={headingId} className="flex flex-col gap-3 md:grid md:grid-cols-2 md:items-start">
       <h2 id={headingId} className="text-base font-semibold break-words md:col-span-2">
         {club.name}
       </h2>
       {running.length === 0 ? (
         <div className="md:col-span-2">
-          {/* With ended ones below, "yet" would read as wrong (#332 review). */}
+          {/* With ended ones below, "yet" would read as wrong. */}
           {ended.length > 0 ? (
             <EmptyState title="No socials running" description={`When a new one starts at ${club.name}, it shows up here.`} />
           ) : (

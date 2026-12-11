@@ -7,11 +7,10 @@ import { assignSocialManager, unassignSocialManager } from "@/lib/actions";
 import type { components } from "@/lib/api/schema";
 
 /**
- * Who runs a Social, besides its Club's managers (#15), as a League's Managers card says it (#220). Whoever runs it
- * gives it to another Social manager of the Club, and takes it back (#341): a manager of the Club, or one of its own
- * managers, for when they're away. Only someone holding the Social manager role is offered: a Social is given to a
- * Social manager. Its own managers can't take it from themselves, so their own row has no cross: a manager of the
- * Club does that.
+ * Who runs a Social, besides its Club's managers, as a League's Managers card says it. Whoever runs it gives it to
+ * another Social manager of the Club, and takes it back: a manager of the Club, or one of its own managers, for when
+ * they're away. Only someone holding the Social manager role is offered: a Social is given to a Social manager. Its
+ * own managers can't take it from themselves, so their own row has no cross: a manager of the Club does that.
  */
 export function SocialManagers({
   social,

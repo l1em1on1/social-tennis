@@ -16,7 +16,7 @@ export function LevelRatingForm({
   member,
   view,
 }: {
-  // Numbers as the client types them: the API's document says `number | string` (#292, candidate 6).
+  // Numbers as the client types them: the API's document says `number | string`.
   member: { clubId: string; playerId: string; name: string; level: number | string | null; rating: number | string };
   /** The view of the Members page it's on (`membersQuery`), to come back to. */
   view: string;

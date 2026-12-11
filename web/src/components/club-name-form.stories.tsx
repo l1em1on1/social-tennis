@@ -20,7 +20,7 @@ const CLUB = "00000000-0000-4000-8000-000000000001";
 export const Create: Story = {};
 
 export const Rename: Story = {
-  // An id the API could have issued: the real `renameClub` sends nothing for one that isn't (#288).
+  // An id the API could have issued: the real `renameClub` sends nothing for one that isn't.
   args: { submitLabel: "Save name", club: { id: CLUB, name: "Riverside Tennis Club" } },
 };
 
@@ -34,7 +34,7 @@ export const Saving: Story = {
 };
 
 /*
- * The real `createClub` and `renameClub` (#288, ADR-0042), with the API's reply scripted. Where a refusal lands is the
+ * The real `createClub` and `renameClub` (ADR-0042), with the API's reply scripted. Where a refusal lands is the
  * Admin page's to show, so a story renders what the page reads from the query it's sent back with, through the page's
  * own `AdminRefusal`. The Admin page is snapshotted from e2e, so these take no snapshot.
  */
@@ -48,7 +48,6 @@ const NAME_REFUSED = {
 };
 const SAYS_NAME_REFUSED = /^That club name didn't workType a name of up to 200 characters, then try again\.$/;
 
-/** A page's query, as Next.js hands it to the page it redirected to. */
 const queryOf = (url: string) => Object.fromEntries(new URL(url, "http://localhost").searchParams);
 
 /**

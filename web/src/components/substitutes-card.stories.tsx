@@ -25,7 +25,7 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** Singles (#11): the Player can't make it, and picks who plays for them. */
+/** Singles: the Player can't make it, and picks who plays for them. */
 export const ForYou: Story = {
   play: async ({ canvas }) => {
     const card = canvas.getByRole("region", { name: "Subs" });
@@ -71,7 +71,7 @@ export const WithASub: Story = {
   },
 };
 
-/** The League's manager (#11): for either side, acting as no Player, with nobody picked to start. */
+/** The League's manager: for either side, acting as no Player, with nobody picked to start. */
 export const Manager: Story = {
   args: {
     playerId: null,

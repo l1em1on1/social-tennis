@@ -25,7 +25,7 @@ type Week = components["schemas"]["GetSocialSessionResponse"];
 type Pill = { key: string; label: string; tone: BadgeTone; dashed?: boolean };
 
 /**
- * The summary's pills (#343): where the week stands, its courts and rounds, how many are in the draw (or playing, before
+ * The summary's pills: where the week stands, its courts and rounds, how many are in the draw (or playing, before
  * one), its empty places, dashed in amber, and how many wait. A week that's off has nobody playing, only a list.
  */
 function pillsOf(week: Week): Pill[] {
@@ -55,9 +55,9 @@ function pillsOf(week: Week): Pill[] {
 }
 
 /**
- * A week as its managers run it, on one line (#343, the owner's M3): its status, courts and draw, with "Change ⋯",
- * which opens the week's settings and today's actions under it (change this week, open it early, cancel it or bring it
- * back: `SocialWeekActions`), as a disclosure, so focus stays on the page. Under the line, what its status means now
+ * A week as its managers run it, on one line: its status, courts and draw, with "Change ⋯", which opens the week's
+ * settings and today's actions under it (change this week, open it early, cancel it or bring it back:
+ * `SocialWeekActions`), as a disclosure, so focus stays on the page. Under the line, what its status means now
  * (`weekNow`) and the week's note; then the summary's pills. A week that can't change any more says "Details ⋯".
  */
 export function SocialWeekSummary({
@@ -74,7 +74,7 @@ export function SocialWeekSummary({
   const heading = `week-${week.date}`;
   const panel = `week-change-${week.date}`;
   const changeable = weekChangeable(week.status, ended);
-  // A court closed before the week started (#352): its managers can pick another until it starts.
+  // A court closed before the week started: its managers can pick another until it starts.
   const closed = describeClosed(week.courts);
 
   return (

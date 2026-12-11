@@ -53,8 +53,8 @@ const names = (canvas: Parameters<NonNullable<Story["play"]>>[0]["canvas"], list
     .map((row) => (row.querySelector("p")?.textContent ?? "").replace(/\s+/g, " ").trim());
 
 /**
- * As members see it (#15 PR 4b): playing cut from the top by its one court, names only, with the Guest badge, and
- * nothing to tap. The line of those waiting counts from its first, as a member's own place says it ("Waiting: 1st").
+ * As members see it: playing cut from the top by its one court, names only, with the Guest badge, and nothing to tap.
+ * The line of those waiting counts from its first, as a member's own place says it ("Waiting: 1st").
  */
 export const ForMembers: Story = {
   play: async ({ canvas }) => {
@@ -68,8 +68,8 @@ export const ForMembers: Story = {
 };
 
 /**
- * A week that's off, as members see it (#332 review): the list is kept for its coming back, but nobody plays, so it's
- * the Ins in order, with no places or courts.
+ * A week that's off, as members see it: the list is kept for its coming back, but nobody plays, so it's the Ins in
+ * order, with no places or courts.
  */
 export const Off: Story = {
   args: { ins: [JO, NIA, ALEX, PAT, ELLA], off: true },
@@ -98,7 +98,6 @@ export const PlayedTooFew: Story = {
   },
 };
 
-/** A week played with nobody on it. */
 export const PlayedEmpty: Story = {
   args: { ins: [], maybes: [], cut: { playing: 0, doublesCourts: 0, singlesCourts: 0 }, over: true },
   play: async ({ canvas }) => {
@@ -107,8 +106,8 @@ export const PlayedEmpty: Story = {
 };
 
 /**
- * After someone left with nobody waiting (#16): the draw keeps its eight places, so all seven In play, though the
- * courts' cut would fill one court and leave three waiting, and it says a place is empty.
+ * After someone left with nobody waiting: the draw keeps its eight places, so all seven In play, though the courts'
+ * cut would fill one court and leave three waiting, and it says a place is empty.
  */
 export const DrawnWithAnEmptyPlace: Story = {
   args: {
@@ -125,7 +124,6 @@ export const DrawnWithAnEmptyPlace: Story = {
   },
 };
 
-/** Nobody's in yet. */
 export const Empty: Story = {
   args: { ins: [], maybes: [] },
   play: async ({ canvas }) => {

@@ -26,7 +26,7 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** The open week, as members see it (#15): changed for itself, with a note, and nothing of its managers'. */
+/** The open week, as members see it: changed for itself, with a note, and nothing of its managers'. */
 export const OpenAndChanged: Story = {
   play: async ({ canvas }) => {
     await expect(canvas.getByText("Open")).toBeVisible();
@@ -37,7 +37,7 @@ export const OpenAndChanged: Story = {
   },
 };
 
-/** A week that's off, as members see it (#15 PR 4b): the week and its note. */
+/** A week that's off, as members see it: the week and its note. */
 export const Cancelled: Story = {
   args: {
     week: { ...meta.args.week, status: "Cancelled", changed: false, note: "Off for the club's Christmas party." },

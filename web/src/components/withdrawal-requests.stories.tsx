@@ -78,9 +78,9 @@ export const NoneWaiting: Story = {
 };
 
 /*
- * The real `decideWithdrawal` (#288, ADR-0042), declining Vic's request with the API's reply scripted. A refusal
- * lands on the League's Manager page, which is snapshotted from e2e, so these render what it says above its cards,
- * and take no snapshot.
+ * The real `decideWithdrawal` (ADR-0042), declining Vic's request with the API's reply scripted. A refusal lands on
+ * the League's Manager page, which is snapshotted from e2e, so these render what it says above its cards, and take no
+ * snapshot.
  */
 const DECIDE = "PUT /leagues/{leagueId}/withdrawals/{requestId}";
 const PAGE = "/manage/leagues/00000000-0000-4000-8000-000000000001";
@@ -113,7 +113,6 @@ const declineRefused = (type: string, notice: string, says: RegExp): Story => ({
   },
 });
 
-/** Another Manager decided it first. */
 export const DecidedAlready = declineRefused(
   "already-decided",
   "already-decided",

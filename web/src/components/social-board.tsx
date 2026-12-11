@@ -5,8 +5,8 @@ import { cx } from "@/lib/cx";
 import { hhmm } from "@/lib/times";
 
 /**
- * Where a place plays in one round: its court, by its number at the Club (#352), or none now, and whether it's a
- * singles court.
+ * Where a place plays in one round: its court, by its number at the Club, or none now, and whether it's a singles
+ * court.
  */
 type Cell = { courtNumber: number | null; singles: boolean };
 
@@ -29,7 +29,7 @@ const NAMES = "sticky left-1 z-10 bg-[#123a2a] shadow-[-0.5rem_0_0_#123a2a,0.25r
 
 /**
  * Who a row is: a Player, or a guest by their name on the list, or an empty place. A round with a score keeps who
- * played it (#16, PR 7), so a place's holder can differ from one round to the next: the row follows the person.
+ * played it, so a place's holder can differ from one round to the next: the row follows the person.
  */
 const rowKey = (place: DrawPlace) =>
   place.empty
@@ -75,13 +75,13 @@ function boardKey(draw: SocialDraw): string {
 }
 
 /**
- * The board (#343, design 2): everyone in the draw, one row each, and their court in each round, as a club's board
- * by the courts shows it. A court is its number in a blue square, or a ball-yellow outline with "S" for a singles
- * court; the member's own rows are in the ball's yellow, with a ball beside the name, so colour isn't the only sign;
- * an empty place is a muted, italic row. A screen reader hears each cell as its court ("Court 4, singles"),
- * with its row's name and round. A night of many rounds scrolls sideways on its own, and takes focus to: the names
- * stay where they are while the rounds pass under them, and the right edge fades while there are more (owner's
- * review of #347). A name's cell is the board's green, with the spacing either side of it, so nothing shows through.
+ * The board: everyone in the draw, one row each, and their court in each round, as a club's board by the courts shows
+ * it. A court is its number in a blue square, or a ball-yellow outline with "S" for a singles court; the member's own
+ * rows are in the ball's yellow, with a ball beside the name, so colour isn't the only sign; an empty place is a
+ * muted, italic row. A screen reader hears each cell as its court ("Court 4, singles"), with its row's name and
+ * round. A night of many rounds scrolls sideways on its own, and takes focus to: the names stay where they are while
+ * the rounds pass under them, and the right edge fades while there are more. A name's cell is the board's green, with
+ * the spacing either side of it, so nothing shows through.
  */
 export function SocialBoard({
   date,

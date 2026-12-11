@@ -20,7 +20,7 @@ type Story = StoryObj<typeof meta>;
 /** The first sign-in asks only for a name. */
 export const FirstSignIn: Story = { args: { hint: "As it appears on the ladder." } };
 
-/** Profiles adds a Player with a gender. Its Level is the club's to give (#15), so it isn't asked. */
+/** Profiles adds a Player with a gender. Its Level is the club's to give, so it isn't asked. */
 export const AddWithDetails: Story = {
   args: { id: "new-player", label: "Player's name", submitLabel: "Add player", from: "/profiles", details: true },
   play: async ({ canvas }) => {
@@ -30,8 +30,8 @@ export const AddWithDetails: Story = {
 };
 
 /**
- * Editing: the name and gender change here, and the Level each Club gave is shown, not changed (#15). Each Club gives
- * its own (#340): this one's a 2 at one, and hasn't one yet at the other.
+ * Editing: the name and gender change here, and the Level each Club gave is shown, not changed. Each Club gives its
+ * own: this one's a 2 at one, and hasn't one yet at the other.
  */
 export const Edit: Story = {
   args: {
@@ -71,7 +71,7 @@ export const EditWithNoLevel: Story = {
 };
 
 /*
- * The real `createPlayer` and `updatePlayer` (#288, ADR-0042), with the API's reply scripted. Where a refusal lands is
+ * The real `createPlayer` and `updatePlayer` (ADR-0042), with the API's reply scripted. Where a refusal lands is
  * Profiles' or the welcome card's to show, so a story renders what the page reads from the query it's sent back with,
  * through the page's own declaration. Those words show elsewhere, so these take no snapshot.
  */
@@ -85,7 +85,6 @@ const NAME_REFUSED = {
   body: { type: "https://tools.ietf.org/html/rfc9110#section-15.5.1", errors: { Name: ["The name can't be blank."] } },
 };
 
-/** A page's query, as Next.js hands it to the page it redirected to. */
 const queryOf = (url: string) => Object.fromEntries(new URL(url, "http://localhost").searchParams);
 
 /**
@@ -142,7 +141,7 @@ export const NameRefused: Story = {
   },
 };
 
-/** The login holds as many Players as one may add (#109): the API's type travels, and Profiles says so. */
+/** The login holds as many Players as one may add: the API's type travels, and Profiles says so. */
 export const AsManyAsYouMayAdd: Story = {
   args: AddWithDetails.args,
   parameters: noSnapshot,

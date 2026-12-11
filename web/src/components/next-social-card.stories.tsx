@@ -24,7 +24,7 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** Home's card for the Player's next social (#15): when, their place, the week's note, and the way to it. */
+/** Home's card for the Player's next social: when, their place, the week's note, and the way to it. */
 export const Playing: Story = {
   play: async ({ canvas }) => {
     await expect(canvas.getByRole("region", { name: "Your next social" })).toBeVisible();
@@ -61,7 +61,6 @@ export const NotEnoughYet: Story = {
   },
 };
 
-/** Under way. */
 export const UnderWay: Story = {
   args: { week: weekOf({ status: "Started", note: null }) },
   play: async ({ canvas }) => {
@@ -70,7 +69,7 @@ export const UnderWay: Story = {
   },
 };
 
-/** The draw's made (#16): the card says where and when the Player starts, their first round's court and time. */
+/** The draw's made: the card says where and when the Player starts, their first round's court and time. */
 export const WithACourt: Story = {
   args: {
     week: weekOf({
@@ -85,7 +84,7 @@ export const WithACourt: Story = {
   },
 };
 
-/** Club Night on its courts 3 and 4 (#352): the card says the court by its number. Ella starts on the singles court. */
+/** Club Night on its courts 3 and 4: the card says the court by its number. Ella starts on the singles court. */
 export const OnTheSinglesCourt: Story = {
   args: {
     week: weekOf({
@@ -102,7 +101,7 @@ export const OnTheSinglesCourt: Story = {
 };
 
 /**
- * After someone left with nobody waiting, the draw keeps its places (#16): Ella holds one though the list's cut by the
+ * After someone left with nobody waiting, the draw keeps its places: Ella holds one though the list's cut by the
  * courts leaves her waiting, so the card says she's playing, and where she starts.
  */
 export const InTheDrawPastTheCut: Story = {

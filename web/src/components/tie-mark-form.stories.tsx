@@ -24,7 +24,7 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** Three level for last once every Game is scored (#14 part 3): any of them says who goes down. */
+/** Three level for last once every Game is scored: any of them says who goes down. */
 export const Unmarked: Story = {
   play: async ({ canvas }) => {
     const group = canvas.getByRole("group", { name: "Who goes down from Division 1?" });
@@ -57,9 +57,9 @@ export const OtherWayMarked: Story = {
 };
 
 /*
- * The real `markTie` (#288, ADR-0042), with the API's reply scripted, for Teams with ids the API could have issued.
- * The Player saying it is one the login holds. It lands where it was said, the ladder or a Game's Match screen, which
- * are snapshotted from e2e, so these render what those pages say, and take no snapshot.
+ * The real `markTie` (ADR-0042), with the API's reply scripted, for Teams with ids the API could have issued. The
+ * Player saying it is one the login holds. It lands where it was said, the ladder or a Game's Match screen, which are
+ * snapshotted from e2e, so these render what those pages say, and take no snapshot.
  */
 const LEAGUE = "00000000-0000-4000-8000-000000000001";
 const BOB = "00000000-0000-4000-8000-000000000002";

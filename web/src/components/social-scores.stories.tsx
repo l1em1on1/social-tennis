@@ -36,8 +36,8 @@ async function expectBoard(table: HTMLElement, name: string, sides: [string, str
 }
 
 /**
- * Every game's score, round by round (#16, PR 7): each game a scoreboard, as a League's Game is (the owner's review of
- * #349), a side a row, partners one above the other, and the winner's side bold, with a tick.
+ * Every game's score, round by round: each game a scoreboard, as a League's Game is, a side a row, partners one above
+ * the other, and the winner's side bold, with a tick.
  */
 export const EveryScore: Story = {
   play: async ({ canvas }) => {
@@ -81,7 +81,7 @@ export const SomeStillToCome: Story = {
   },
 };
 
-/** Courts by their numbers at the club, and a singles court, said as the draw says them (#352). */
+/** Courts by their numbers at the club, and a singles court, said as the draw says them. */
 export const ClubCourts: Story = {
   args: {
     draw: {

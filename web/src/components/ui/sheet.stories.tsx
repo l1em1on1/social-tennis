@@ -50,7 +50,7 @@ export const Open: Story = {
   },
 };
 
-/** Opened from an icon button on a row's line (#224), named "Remove Anna Smith". */
+/** Opened from an icon button on a row's line, named "Remove Anna Smith". */
 export const IconTrigger: Story = {
   args: { triggerIcon: "trash", trigger: "Remove Anna Smith", triggerTone: "danger" },
   play: async ({ canvas }) => {

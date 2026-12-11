@@ -13,7 +13,6 @@ interface ClubNameFormProps {
   club?: { id: string; name: string };
 }
 
-/** The name of a Club: creates one, or renames the one given. */
 export function ClubNameForm({ id, submitLabel, club }: ClubNameFormProps) {
   return (
     <form action={club ? renameClub : createClub} className="flex flex-col gap-4">

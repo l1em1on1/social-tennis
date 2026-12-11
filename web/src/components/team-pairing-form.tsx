@@ -13,9 +13,8 @@ export interface UnpairedPlayer {
 }
 
 /**
- * A Manager pairs two of a doubles League's unpaired Players into a Team (#6).
- * In mixed doubles it warns about two Players of the same gender but still
- * lets the Manager pair them, to make up the numbers (owner, 2026-11-20).
+ * A Manager pairs two of a doubles League's unpaired Players into a Team. In mixed doubles it warns about two Players
+ * of the same gender but still lets the Manager pair them, to make up the numbers.
  */
 export function TeamPairingForm({ leagueId, mixed, players }: { leagueId: string; mixed: boolean; players: UnpairedPlayer[] }) {
   const [first, setFirst] = useState("");

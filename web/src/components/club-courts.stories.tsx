@@ -73,7 +73,6 @@ const CLUB_PAGE = `/manage/clubs/${RIVERSIDE.id}`;
 
 type Play = Parameters<NonNullable<Story["play"]>>[0];
 
-/** A page's query, as Next.js hands it to the page it redirected to. */
 const queryOf = (url: string) => Object.fromEntries(new URL(url, "http://localhost").searchParams);
 
 /** Where the action landed, as the Club's page shows it: the redirect, pushed to the router, read by the page's own notice. */
@@ -89,7 +88,6 @@ const landing: Story["render"] = (args) => (
   </div>
 );
 
-/** Adds court 7, with lights, from the sheet. */
 async function addSeven({ canvas, canvasElement, userEvent }: Play) {
   await userEvent.click(canvas.getByRole("button", { name: "Add a court to Riverside Tennis Club" }));
   const sheet = within(within(canvasElement.ownerDocument.body).getByRole("dialog", { name: "Add a court" }));

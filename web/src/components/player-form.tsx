@@ -31,9 +31,8 @@ interface PlayerFormProps {
 }
 
 /**
- * A Player's own fields: adds one, or edits the one given. Level and Rating
- * aren't the holder's: a Club manager gives them on Manage (#15), each Club its
- * own Level (#340), so an edited Player's Levels are shown, and its Rating isn't.
+ * A Player's own fields: adds one, or edits the one given. Level and Rating aren't the holder's: a Club manager gives
+ * them on Manage, each Club its own Level, so an edited Player's Levels are shown, and its Rating isn't.
  */
 export function PlayerForm({ id, label, hint, submitLabel, from, details = false, player }: PlayerFormProps) {
   return (

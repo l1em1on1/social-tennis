@@ -34,7 +34,7 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** A Social running (#15): its settings in words, changed on a page of their own, and ending behind a sheet. */
+/** A Social running: its settings in words, changed on a page of their own, and ending behind a sheet. */
 export const Running: Story = {
   play: async ({ canvas, canvasElement, userEvent }) => {
     await expect(canvas.getByText("Fridays, 10:00–12:00")).toBeVisible();
@@ -48,7 +48,7 @@ export const Running: Story = {
   },
 };
 
-/** As members see it (#15 PR 4b): how it runs and who it's for, and nothing of its managers'. */
+/** As members see it: how it runs and who it's for, and nothing of its managers'. */
 export const ForMembers: Story = {
   args: { forMembers: true },
   play: async ({ canvas }) => {
@@ -78,7 +78,7 @@ export const Ended: Story = {
   },
 };
 
-/** Where the real `endSocial` landed (#288, ADR-0042), as the Social's page, ended, reads the redirect's query. */
+/** Where the real `endSocial` landed (ADR-0042), as the Social's page, ended, reads the redirect's query. */
 function Landed() {
   const landed = mocked(getRouter().push).mock.lastCall?.[0];
   return typeof landed === "string" ? (
