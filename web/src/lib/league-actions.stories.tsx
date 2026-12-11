@@ -485,18 +485,7 @@ export const PartnerGone = askRefused(
   /^That request didn't go throughThat partner isn't a member of the club any more\. Pick someone else\.$/,
 );
 
-/** A conflict the Leagues page has no words for. Asking lands nowhere, so it's quiet: the refreshed page says how things are. */
-export const AskConflict: Story = {
-  render: () => <AskWithBob />,
-  beforeEach: () => scriptApi({ ...ANN_SIGNED_IN, [ASK]: { status: 409, body: { type: "not-a-doubles-league" } } }),
-  play: async ({ canvas, userEvent }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Ask to join Winter Doubles" }));
-    await waitFor(() => expect(revalidatePath).toHaveBeenCalledWith("/", "layout"));
-    await expect(redirect).not.toHaveBeenCalled();
-  },
-};
-
-/** Asked already (another tab), which the action declares already so. The whole app refreshes, and nothing is said. */
+/** Asked already (another tab), which the Leagues page has no words for. Asking lands nowhere, so nothing is said. */
 export const AskedAlready: Story = {
   render: () => <AskWithBob />,
   beforeEach: () => scriptApi({ ...ANN_SIGNED_IN, [ASK]: { status: 409, body: { type: "already-asked" } } }),

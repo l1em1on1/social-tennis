@@ -614,7 +614,6 @@ export async function askToJoinLeague(formData: FormData) {
         body: { playerId: path.playerId, partnerId },
       }),
     {
-      alreadySo: ["already-asked", "already-in-league"],
       refused: [
         leagues.on(409),
         // A partner who has left the Club since the page loaded.
@@ -724,7 +723,6 @@ export async function withdrawTeam(formData: FormData) {
   const path = ids(formData, "leagueId", "teamId");
   if (!path) return;
   await write((api) => api.PUT("/leagues/{leagueId}/teams/{teamId}/withdrawal", { params: { path } }), {
-    alreadySo: ["already-withdrawn"],
     refused: withdrawalNotices.at(leaguePage(path.leagueId)).on(409),
   });
 }
