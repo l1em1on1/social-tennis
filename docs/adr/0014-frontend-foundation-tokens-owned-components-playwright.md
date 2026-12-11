@@ -1,5 +1,5 @@
 ---
-status: accepted, superseded in part by ADR-0033
+status: accepted, superseded in part by ADR-0033 and ADR-0042
 ---
 
 # Frontend foundation: design tokens, owned components, MSW, Playwright E2E
