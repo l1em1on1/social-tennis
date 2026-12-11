@@ -21,7 +21,6 @@ export function SocialsAtClub({
   const ended = socials.filter(({ social }) => social.endedAt !== null);
   const headingId = `club-${club.id}`;
   return (
-    // From md, the cards sit two by two.
     <section aria-labelledby={headingId} className="flex flex-col gap-3 md:grid md:grid-cols-2 md:items-start">
       <h2 id={headingId} className="text-base font-semibold break-words md:col-span-2">
         {club.name}
