@@ -300,6 +300,11 @@ test("an Admin lists a Club's Users, once there are two Clubs", async ({ page, b
   await search(other);
   await expect(page.getByText(`1–1 of 1 matching “${tag}” in ${other}, newest first.`)).toBeVisible();
   await expect(userRow(page, outside)).toBeVisible();
+
+  await page.getByRole("link", { name: "Show everyone" }).click();
+  await expect(page).toHaveURL(/\/admin$/);
+  await expect(page.getByLabel("Find a user")).toHaveValue("");
+  await expect(page.getByLabel("Club", { exact: true })).toHaveValue("");
 });
 
 test("an Admin pages through a search with Next and Previous", async ({ page }, testInfo) => {

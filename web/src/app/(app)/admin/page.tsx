@@ -172,7 +172,9 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
           player&rdquo;.
         </p>
         <div className="mb-3">
+          {/* Keyed by what was asked for: "Show everyone" empties the form, which would keep what was typed in it. */}
           <SearchForm
+            key={pageAt(0)}
             action="/admin"
             id="user-search"
             label="Find a user"
