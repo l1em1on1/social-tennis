@@ -106,7 +106,7 @@ public static class StageClose
             return new CloseResult(CloseRefusal.AlreadyClosed);
         }
 
-        var (divisions, awaiting) = await StageLadder.BuildAsync(db, stage.Id, league.ScoreFormat, league.Type, league.StandingsMode, cancellationToken);
+        var (divisions, awaiting) = await StageLadder.BuildAsync(db, stage.Id, open: true, league.ScoreFormat, league.Type, league.StandingsMode, cancellationToken);
         if (awaiting.UnscoredGameIds.Count > 0)
         {
             return new CloseResult(CloseRefusal.QueueNotEmpty);

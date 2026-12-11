@@ -68,7 +68,7 @@ public static class MarkTie
             return StageClose.AlreadyClosed();
         }
 
-        var (divisions, _) = await StageLadder.BuildAsync(db, stage.Id, league.ScoreFormat, league.Type, league.StandingsMode, cancellationToken);
+        var (divisions, _) = await StageLadder.BuildAsync(db, stage.Id, open: true, league.ScoreFormat, league.Type, league.StandingsMode, cancellationToken);
         var division = divisions.SingleOrDefault(d => d.Number == request.Division);
         if (division is null || !division.Competitors.Any(c => c.Players.Any(p => p.PlayerId == request.PlayerId)))
         {

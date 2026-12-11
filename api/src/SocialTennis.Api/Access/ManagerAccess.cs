@@ -43,44 +43,26 @@ public sealed class ManagerAccess(TennisDbContext db)
         return await StandingIn(user.UserId()).AnyAsync(cancellationToken);
     }
 
-    /// <summary>
-    /// Whether they run a Club or a League, or may create one: a role that runs Leagues, since a League they're given
-    /// counts only with it (#341). Socials are apart: <see cref="RunsSocialsAsync"/> says whether they run those, and
-    /// the web shows Manage for either (#15).
-    /// </summary>
-    public async Task<bool> RunsLeaguesAsync(ClaimsPrincipal user, CancellationToken cancellationToken)
+    /// <summary>What they run anywhere, in one query: <c>GET /auth/me</c> asks on every page. An Admin runs everything.</summary>
+    public async Task<ManagerRoles> RolesAsync(ClaimsPrincipal user, CancellationToken cancellationToken)
     {
         if (user.IsInRole(SessionRoles.Admin))
         {
-            return true;
+            return new ManagerRoles(RunsLeagues: true, RunsAClub: true, RunsSocials: true);
         }
 
         var userId = user.UserId();
-        return await LeagueRoles.AnyAsync(r => r.UserId == userId, cancellationToken);
-    }
-
-    /// <summary>Whether they run Socials anywhere (#15): a Club manager, a Social manager, or an Admin.</summary>
-    public async Task<bool> RunsSocialsAsync(ClaimsPrincipal user, CancellationToken cancellationToken)
-    {
-        if (user.IsInRole(SessionRoles.Admin))
-        {
-            return true;
-        }
-
-        var userId = user.UserId();
-        return await SocialRoles.AnyAsync(r => r.UserId == userId, cancellationToken);
-    }
-
-    /// <summary>Whether they manage a Club, which is what lets them let people into one.</summary>
-    public async Task<bool> RunsAClubAsync(ClaimsPrincipal user, CancellationToken cancellationToken)
-    {
-        if (user.IsInRole(SessionRoles.Admin))
-        {
-            return true;
-        }
-
-        var userId = user.UserId();
-        return await db.ClubRoles.AnyAsync(r => r.UserId == userId && r.Kind == ClubRoleKind.Manager, cancellationToken);
+        // EF Core inlines each IQueryable as a subquery of this one (EF 9's "inlined uncorrelated subqueries").
+        var leagueRoles = LeagueRoles;
+        var socialRoles = SocialRoles;
+        var roles = await db.Users
+            .Where(u => u.Id == userId)
+            .Select(_ => new ManagerRoles(
+                leagueRoles.Any(r => r.UserId == userId),
+                db.ClubRoles.Any(r => r.UserId == userId && r.Kind == ClubRoleKind.Manager),
+                socialRoles.Any(r => r.UserId == userId)))
+            .SingleOrDefaultAsync(cancellationToken);
+        return roles ?? new ManagerRoles(RunsLeagues: false, RunsAClub: false, RunsSocials: false);
     }
 
     /// <summary>The Clubs they have any standing in, by name, and what they may do in each: every Club for an Admin.</summary>
