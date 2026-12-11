@@ -30,8 +30,8 @@ public class PlayerDetailsTests(AuthTestFactory factory) : IClassFixture<AuthTes
         (await manager.GetFromJsonAsync<GetClubMembersResponse>($"/clubs/{clubId}/members"))!
             .Members.Single(member => member.PlayerId == playerId);
 
-    /// <summary>A Player in the factory's Club, so a Manager can see its Rating.</summary>
-    private async Task<(HttpClient Client, Guid PlayerId, Guid ClubId)> PlayerInAClubAsync(object? body = null)
+    /// <summary>A Player asking to join the factory's Club, so its managers can see them.</summary>
+    private async Task<(HttpClient Client, Guid PlayerId, Guid ClubId)> PlayerAskingToJoinAsync(object? body = null)
     {
         var client = await factory.CreateSignedInClientAsync();
         var playerId = await CreatePlayerAsync(client, body ?? new { name = "Sam" });
@@ -43,7 +43,7 @@ public class PlayerDetailsTests(AuthTestFactory factory) : IClassFixture<AuthTes
     /// <summary>A Player the Club's manager has let in.</summary>
     private async Task<(HttpClient Client, Guid PlayerId, Guid ClubId)> MemberOfAClubAsync(HttpClient manager)
     {
-        var asking = await PlayerInAClubAsync();
+        var asking = await PlayerAskingToJoinAsync();
         (await manager.PutAsync($"/clubs/{asking.ClubId}/members/{asking.PlayerId}/approval", null)).EnsureSuccessStatusCode();
         return asking;
     }
@@ -81,7 +81,7 @@ public class PlayerDetailsTests(AuthTestFactory factory) : IClassFixture<AuthTes
     public async Task The_holding_User_edits_Name_and_Gender_as_a_whole_and_never_the_Level()
     {
         using var manager = await factory.CreateManagerClientAsync();
-        var (client, playerId, clubId) = await PlayerInAClubAsync(new { name = "Sam", gender = "Male" });
+        var (client, playerId, clubId) = await PlayerAskingToJoinAsync(new { name = "Sam", gender = "Male" });
         using var _ = client;
         (await manager.PutAsJsonAsync(LevelPath(clubId, playerId), new { level = 2 })).EnsureSuccessStatusCode();
 
@@ -100,7 +100,7 @@ public class PlayerDetailsTests(AuthTestFactory factory) : IClassFixture<AuthTes
     public async Task A_Club_manager_gives_someone_asking_to_join_a_Level_and_takes_it_away()
     {
         using var manager = await factory.CreateManagerClientAsync();
-        var (client, playerId, clubId) = await PlayerInAClubAsync();
+        var (client, playerId, clubId) = await PlayerAskingToJoinAsync();
         using var _ = client;
 
         // Still asking: the manager sees them, and may give them a Level before approving them.
@@ -123,7 +123,7 @@ public class PlayerDetailsTests(AuthTestFactory factory) : IClassFixture<AuthTes
     public async Task Each_Club_gives_its_own_Level_and_leaves_the_others_alone()
     {
         using var manager = await factory.CreateManagerClientAsync();
-        var (client, playerId, clubId) = await PlayerInAClubAsync();
+        var (client, playerId, clubId) = await PlayerAskingToJoinAsync();
         using var _ = client;
         var (elsewhere, elsewhereManager) = await AnotherClubAsync();
         using var __ = elsewhereManager;
@@ -147,7 +147,7 @@ public class PlayerDetailsTests(AuthTestFactory factory) : IClassFixture<AuthTes
     public async Task A_Level_goes_with_the_membership()
     {
         using var manager = await factory.CreateManagerClientAsync();
-        var (client, playerId, clubId) = await PlayerInAClubAsync();
+        var (client, playerId, clubId) = await PlayerAskingToJoinAsync();
         using var _ = client;
         (await manager.PutAsync($"/clubs/{clubId}/members/{playerId}/approval", null)).EnsureSuccessStatusCode();
         (await manager.PutAsJsonAsync(LevelPath(clubId, playerId), new { level = 3 })).EnsureSuccessStatusCode();
@@ -165,7 +165,7 @@ public class PlayerDetailsTests(AuthTestFactory factory) : IClassFixture<AuthTes
     public async Task A_Level_outside_1_to_5_is_refused(int level)
     {
         using var manager = await factory.CreateManagerClientAsync();
-        var (client, playerId, clubId) = await PlayerInAClubAsync();
+        var (client, playerId, clubId) = await PlayerAskingToJoinAsync();
         using var _ = client;
 
         var response = await manager.PutAsJsonAsync(LevelPath(clubId, playerId), new { level });
@@ -178,7 +178,7 @@ public class PlayerDetailsTests(AuthTestFactory factory) : IClassFixture<AuthTes
     public async Task Only_a_manager_of_the_Club_gives_a_Level_there_and_only_to_someone_in_it()
     {
         using var manager = await factory.CreateManagerClientAsync();
-        var (client, playerId, clubId) = await PlayerInAClubAsync();
+        var (client, playerId, clubId) = await PlayerAskingToJoinAsync();
         using var _ = client;
         (await manager.PutAsync($"/clubs/{clubId}/members/{playerId}/approval", null)).EnsureSuccessStatusCode();
         // Someone else's: a Player the holder added now would be in the Club at once (#164).
@@ -213,7 +213,7 @@ public class PlayerDetailsTests(AuthTestFactory factory) : IClassFixture<AuthTes
     public async Task A_Players_Rating_is_1_whatever_Level_it_is_given()
     {
         using var manager = await factory.CreateManagerClientAsync();
-        var (client, playerId, clubId) = await PlayerInAClubAsync();
+        var (client, playerId, clubId) = await PlayerAskingToJoinAsync();
         using var _ = client;
 
         (await manager.PutAsJsonAsync(LevelPath(clubId, playerId), new { level = 5 })).EnsureSuccessStatusCode();
@@ -414,7 +414,7 @@ public class PlayerDetailsTests(AuthTestFactory factory) : IClassFixture<AuthTes
     {
         using var outsider = await factory.CreateSignedInClientAsync();
         using var manager = await factory.CreateManagerClientAsync();
-        var (player, playerId, clubId) = await PlayerInAClubAsync();
+        var (player, playerId, clubId) = await PlayerAskingToJoinAsync();
         using var _ = player;
         (await manager.PutAsync($"/clubs/{clubId}/members/{playerId}/approval", null)).EnsureSuccessStatusCode();
         var body = new { name = "Sam", email = "someone@example.test" };
