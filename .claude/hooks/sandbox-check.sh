@@ -19,7 +19,7 @@ missing=$(jq -rn --slurpfile settings "$settings" --slurpfile installed "$instal
   | map(sub("@.*"; "")) | join(", ")' 2>/dev/null)
 
 # sandbox.sh writes the kits' git tree here when it creates the sandbox. One
-# created before it did has no file, and isn't judged.
+# created before it did, or with --any-kits, has no file, and isn't judged.
 created_from=$(cat "$config/sandbox-kits" 2>/dev/null)
 on_main=$(git -C "$repo" rev-parse -q --verify origin/main:.sbx/kits 2>/dev/null)
 
@@ -32,5 +32,5 @@ fi
 
 said="This sandbox is out of date: ${problems[0]}"
 [ ${#problems[@]} -eq 1 ] || said+="; and ${problems[1]}"
-said+=". To recreate it from an up-to-date main, on the host: sbx rm $SANDBOX_NAME, then ./sandbox.sh"
+said+=". To recreate it, on the host, from an up-to-date main: sbx rm $SANDBOX_NAME, then ./sandbox.sh --name $SANDBOX_NAME. That deletes the agent's memory notes."
 jq -cn --arg said "$said" '{systemMessage: $said, hookSpecificOutput: {hookEventName: "SessionStart", additionalContext: $said}}'

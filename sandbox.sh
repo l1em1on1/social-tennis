@@ -261,7 +261,8 @@ if ! sbx ls 2>/dev/null | awk -v n="$NAME" '$1 == n { found=1 } END { exit !foun
   fi
   kit_args=(); for k in "${KITS[@]}"; do kit_args+=(--kit "$k"); done
   sbx ${SBX_FLAGS[@]+"${SBX_FLAGS[@]}"} create --name "$NAME" "${kit_args[@]}" claude .
-  created_from=$kits
+  # One made from other kits on purpose was never main's to fall behind.
+  $ANY_KITS || created_from=$kits
 fi
 
 # --- Remote Control: drive the session from claude.ai/code or the phone -----
