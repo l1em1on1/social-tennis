@@ -1,5 +1,5 @@
 // Runs in the real project only (playwright.config.ts), which takes no snapshots: those come
-// from the fixed data (screens.spec.ts, #234). `test` is e2e/support/chromatic.ts's all the same.
+// from the fixed data (screens.spec.ts). `test` is e2e/support/chromatic.ts's all the same.
 import { expect, test } from "./support/chromatic";
 import type { Page } from "@playwright/test";
 import { asAdmin } from "./support/api";
@@ -8,7 +8,6 @@ import { expectNoSeriousA11yViolations } from "./support/axe";
 import { addClubPlayer } from "./support/league";
 import { openMember } from "./support/members";
 
-// The Members page lists the whole suite's: the fixed world's snapshots (manager-pages.spec.ts) are what's reviewed.
 test.use({ disableAutoSnapshot: true });
 
 const mainNav = (page: Page) => page.getByRole("navigation", { name: "Main" });
@@ -42,7 +41,7 @@ test("a Club's manager gives a member a level and a rating, which the member see
   await manager.getByRole("button", { name: `Level and rating for ${name}` }).click();
   await expect(manager.getByRole("dialog", { name: `${name}'s level and rating` }).getByLabel("Rating")).toHaveValue("37");
 
-  // The member sees their level on Profiles, beside the club that gave it (#340), and has no way to change it.
+  // The member sees their level on Profiles, beside the club that gave it, and has no way to change it.
   await logIn(page, testInfo, email);
   await mainNav(page).getByRole("link", { name: "Profiles" }).click();
   await expect(page.getByText(/^Member of .+ · Level 4$/)).toBeVisible();
@@ -54,7 +53,6 @@ test("a Club's manager gives a member a level and a rating, which the member see
   await expect(edit.getByText("Rating")).toHaveCount(0);
 });
 
-// #327 review: a 404 from a member who left meanwhile was reported as saved.
 test("a level and rating for someone who left the club while the sheet was open isn't saved, and the page says so", async ({
   browser,
 }, testInfo) => {
@@ -99,7 +97,7 @@ test("a Club's manager makes a member a Social manager and a League manager, and
   await sheet.getByRole("button", { name: /^Make social manager/ }).click();
   await expect(manager.getByText("Social manager", { exact: true })).toBeVisible();
 
-  // A Social manager alone has Manage, with the club's Socials to create and run, and no Leagues (#15, PR 4a).
+  // A Social manager alone has Manage, with the club's Socials to create and run, and no Leagues.
   await logIn(page, testInfo, email);
   await expect(page.getByTestId("acting-player")).toHaveText(name);
   await expect(mainNav(page).getByRole("link")).toHaveText(["Home", "Leagues", "Socials", "Profiles", "Manage"]);

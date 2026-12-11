@@ -1,5 +1,5 @@
 // Runs in the real project only (playwright.config.ts), which takes no snapshots: those come
-// from the fixed data (manager-pages.spec.ts, #234). `test` is e2e/support/chromatic.ts's all the same.
+// from the fixed data (manager-pages.spec.ts). `test` is e2e/support/chromatic.ts's all the same.
 import { expect, test } from "./support/chromatic";
 import type { Browser, Page, TestInfo } from "@playwright/test";
 import type { components } from "../src/lib/api/schema";
@@ -11,15 +11,13 @@ import { cspViolations, recordCspViolations } from "./support/csp";
 import { addClubPlayer } from "./support/league";
 import { openMember } from "./support/members";
 
-// Manage lists the whole suite's members: the fixed world's snapshots (manager-pages.spec.ts) are what's reviewed.
 test.use({ disableAutoSnapshot: true });
 
 const mainNav = (page: Page) => page.getByRole("navigation", { name: "Main" });
 const club = () => process.env.E2E_CLUB_ID!;
-/** The suite's Club, as a route's path parameters. */
 const inTheClub = () => ({ path: { clubId: club() } });
 
-/** No sideways scroll at the 360px phone width (#225). Soft, so one run names every page that is too wide. */
+/** No sideways scroll at the 360px phone width. Soft, so one run names every page that is too wide. */
 async function expectPhoneWidth(page: Page, where: string) {
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect.soft(overflow, `sideways scroll on ${where} at 360px`).toBeLessThanOrEqual(0);
@@ -45,8 +43,8 @@ async function memberOf(testInfo: TestInfo, base: string): Promise<{ playerId: s
 }
 
 /**
- * From Manage: creates a Social in the Club it opens at, on its courts 1 and 2 or the `courts` named, as the form says them
- * (#352), and lands on its page. Returns its id and its first week's date.
+ * From Manage: creates a Social in the Club it opens at, on its courts 1 and 2 or the `courts` named, as the form says
+ * them, and lands on its page. Returns its id and its first week's date.
  */
 async function createSocial(
   page: Page,
@@ -76,8 +74,8 @@ async function createSocial(
 }
 
 /**
- * A member of the suite's Club, added through the API with the Level its manager gave them there (or none, #340), signed in
- * in a browser of their own as the Player they hold.
+ * A member of the suite's Club, added through the API with the Level its manager gave them there (or none), signed in in
+ * a browser of their own as the Player they hold.
  */
 async function memberSignedIn(
   browser: Browser,
@@ -99,11 +97,11 @@ async function memberSignedIn(
 /** The names on one part of a week's list, in order, as its members see it. */
 const namesIn = (page: Page, part: "Playing" | "Waiting") => page.getByRole("list", { name: part }).getByRole("listitem");
 
-/** The names on a week's list, in order, as its managers plan it (#343): one list, each marked "waiting" when it is. */
+/** The names on a week's list, in order, as its managers plan it: one list, each marked "waiting" when it is. */
 const listed = (page: Page) => page.getByRole("list", { name: "On the list" }).getByRole("listitem");
 const waitingOn = (page: Page) => listed(page).filter({ hasText: "waiting" });
 
-/** A name's toggle on its managers' list, to drag or tap (the owner's review of #347): heard as the name, then its place. */
+/** A name's toggle on its managers' list, to drag or tap: heard as the name, then its place. */
 const onTheList = (page: Page, name: string) =>
   page.getByRole("list", { name: "On the list" }).getByRole("button", { name: new RegExp(`^${name}, place \\d`) });
 
@@ -114,14 +112,14 @@ async function tapToMove(page: Page, name: string, to: string) {
   await onTheList(page, to).click();
 }
 
-/** Opens the week's "Change ⋯" on its managers' page (#343): its settings, and what can change. */
+/** Opens the week's "Change ⋯" on its managers' page: its settings, and what can change. */
 async function changeTheWeek(page: Page) {
   const change = page.getByRole("button", { name: "Change", exact: true });
   await change.click();
   await expect(change).toHaveAttribute("aria-expanded", "true");
 }
 
-/** Opens the sheet that adds a member or a guest to the list (#343). */
+/** Opens the sheet that adds a member or a guest to the list. */
 async function adding(page: Page) {
   await page.getByRole("button", { name: "Add a member or a guest" }).click();
   return page.getByRole("dialog", { name: "Add to the list" });
@@ -129,7 +127,7 @@ async function adding(page: Page) {
 
 /**
  * A Social of doubles only, full redraw, 19:00 to 21:00 in rounds of 30 minutes (four rounds), on the suite's Club's
- * first `courts` courts (#352), created through the API by the suite's Admin, who runs every Social. Its first week is
+ * first `courts` courts, created through the API by the suite's Admin, who runs every Social. Its first week is
  * open from the start.
  */
 async function socialOf(name: string, courts: number): Promise<{ socialId: string; date: string }> {
@@ -157,7 +155,6 @@ async function socialOf(name: string, courts: number): Promise<{ socialId: strin
   return { socialId: id, date: firstDate };
 }
 
-/** A member's own reply card on a week's page, by their Player's name. */
 const replyOf = (member: { page: Page; name: string }) => member.page.getByRole("region", { name: member.name });
 
 /** The names in one round of a week's draw, in order (each side's, then the other's), as its managers' toggles name them. */
@@ -261,7 +258,7 @@ test("a Club's manager makes someone a Social manager, who creates a Social, cha
   ).toBeVisible();
   await expect(waitingOn(page)).toHaveText([new RegExp(guest), /Dee Sudden/]);
 
-  // Moving again, with the list as it is now, is saved, and the refusal no longer shows (#15 PR 4a, before review).
+  // Moving again, with the list as it is now, is saved, and the refusal no longer shows.
   await tapToMove(page, guest, runner);
   await expect(listed(page).nth(3)).toContainText(guest);
   await expect(onTheList(page, guest)).toBeFocused();
@@ -305,7 +302,7 @@ test("a Club's manager changes a Social, gives it to a Social manager who opens 
   await logIn(manager, testInfo, personaEmail(testInfo, "manager"));
   await createSocial(manager, social);
   await expect(manager.getByText("Run by the club's managers.")).toBeVisible();
-  // They change its settings, a third court (#352): every week to come follows.
+  // They change its settings, a third court: every week to come follows.
   await manager.getByRole("link", { name: "Change the settings" }).click();
   await expect(manager.getByRole("heading", { name: `Change ${social}`, level: 1 })).toBeVisible();
   await expect(manager.getByLabel("Day", { exact: true })).toHaveCount(0);
@@ -321,7 +318,7 @@ test("a Club's manager changes a Social, gives it to a Social manager who opens 
   await manager.getByRole("button", { name: "Give them the social" }).click();
   const refused = manager.getByRole("alert").filter({ hasText: "They aren't a social manager here any more" });
   await expect(refused).toBeVisible();
-  // Once they have it again, giving it works, and the refusal no longer shows (#331 review round 1).
+  // Once they have it again, giving it works, and the refusal no longer shows.
   await asAdmin().PUT("/clubs/{clubId}/social-managers/{userId}", runnerRole);
   await manager.reload();
   await manager.getByLabel("Give this social to").selectOption({ label: `${runner} (${email})` });
@@ -338,7 +335,7 @@ test("a Club's manager changes a Social, gives it to a Social manager who opens 
   const second = page.getByRole("list", { name: "Weeks to come" }).getByRole("link").nth(1);
   await expect(second).toContainText("Not open yet");
   await second.click();
-  // Each under the week's "Change ⋯" (#343).
+  // Each under the week's "Change ⋯".
   await changeTheWeek(page);
   await page.getByRole("button", { name: "Open it early" }).click();
   await expect(page.getByRole("status").filter({ hasText: "This week is open for replies now" })).toBeVisible();
@@ -420,7 +417,7 @@ test("members reply to a week: an In takes a place, a reply a limit refuses says
   test.slow();
   const social = uniqueName(testInfo, "Members Night");
 
-  // Through the API, as the suite's Admin, who runs every Social: one court of doubles, the Club's court 1 (#352), for
+  // Through the API, as the suite's Admin, who runs every Social: one court of doubles, the Club's court 1, for
   // levels 2 to 5. Its first week is open from the start. Three members are on its list already, as its manager would
   // put them.
   const courtIds = await courtIdsOf(1);
@@ -618,7 +615,7 @@ test("a Social manager makes the draw, swaps two names in a round, gives someone
   await expect(page.getByRole("status").filter({ hasText: `Done! ${fay.name}` })).toHaveCount(0);
   await expect.poll(() => namesInRound(page, 1)).toEqual(given);
 
-  // Ben reads his night (#343): a card a round, with its time, court, partner and opponents, as round 1 has them now,
+  // Ben reads his night: a card a round, with its time, court, partner and opponents, as round 1 has them now,
   // and the board, with his row marked and nothing to tap.
   const at = given.indexOf(ben.name);
   const partner = given[at ^ 1];
@@ -958,7 +955,7 @@ test("its manager drags a name up the list by the name, by mouse and by finger, 
     });
   }
 
-  // By links, as a manager gets there: the document, and its policy's nonce, are the first page's (#53). Dragging
+  // By links, as a manager gets there: the document, and its policy's nonce, are the first page's. Dragging
   // puts in styles of its own, with that nonce.
   await recordCspViolations(page);
   await logIn(page, testInfo, personaEmail(testInfo, "manager"));
@@ -969,9 +966,9 @@ test("its manager drags a name up the list by the name, by mouse and by finger, 
   await expect(listed(page)).toHaveCount(6);
   await expect(waitingOn(page)).toHaveText([new RegExp(names[4]), new RegExp(names[5])]);
 
-  // Flo, sixth and waiting, dragged by her name to the top (the owner's review of #347: the whole name, not a handle):
-  // she plays, and Di waits. The mouse works on what's on the screen, so the list is brought to its middle first, clear
-  // of the nav fixed to its foot.
+  // Flo, sixth and waiting, dragged by her name to the top (the whole name drags, not a handle): she plays, and Di
+  // waits. The mouse works on what's on the screen, so the list is brought to its middle first, clear of the nav fixed
+  // to its foot.
   await page.getByRole("list", { name: "On the list" }).evaluate((list) => list.scrollIntoView({ block: "center" }));
   const from = (await onTheList(page, names[5]).boundingBox())!;
   const to = (await onTheList(page, names[0]).boundingBox())!;
@@ -1030,7 +1027,7 @@ test("its manager drags a name up the list by the name, by mouse and by finger, 
   await expect(page.locator("li[data-dnd-dragging]")).toHaveCount(0);
 
   // A slow tap, a touch held past the drag's 250ms without moving, is still a tap: it picks the name, and the next
-  // one moves it there (#349 review). Nothing is half-dragged, and the bar says what's picked.
+  // one moves it there. Nothing is half-dragged, and the bar says what's picked.
   const holdOn = async (name: string) => {
     const held = (await onTheList(page, name).boundingBox())!;
     await touchAt("touchStart", x, held.y + held.height / 2);
@@ -1041,7 +1038,7 @@ test("its manager drags a name up the list by the name, by mouse and by finger, 
   await holdOn(names[3]);
   await expect(onTheList(page, names[3])).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByRole("button", { name: "Cancel", exact: true })).toBeVisible();
-  // A drag given up, Bob taken down a place and put back, moves nobody and keeps the pick (#349 review).
+  // A drag given up, Bob taken down a place and put back, moves nobody and keeps the pick.
   const bob = (await onTheList(page, names[1]).boundingBox())!;
   const bobAt = bob.y + bob.height / 2;
   await touchAt("touchStart", x, bobAt);

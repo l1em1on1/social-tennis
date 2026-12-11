@@ -1,12 +1,12 @@
 import { defineConfig } from "@playwright/test";
 
 /**
- * Takes the screenshots of the how-to guides (docs/ui/guide, #251): one story
+ * Takes the screenshots of the how-to guides (docs/ui/guide): one story
  * told by the real app and API, over an empty database. Not a test of the app,
  * and not run in CI. How to run it is in docs/ui/README.md.
  *
- * A config of its own: playwright.config.ts runs every spec twice and sets the
- * suite's Club up first, and this needs neither.
+ * A config of its own: playwright.config.ts's global set-up makes the suite's
+ * Club, and the story needs an empty database.
  */
 export default defineConfig({
   testDir: "./e2e/guide",
@@ -29,7 +29,7 @@ export default defineConfig({
     colorScheme: "light",
     locale: "en-GB",
     timezoneId: "Europe/London",
-    // Date boxes follow the browser's own language, not the page's locale (#275).
+    // Date boxes follow the browser's own language, not the page's locale.
     launchOptions: { args: ["--lang=en-GB"], env: { LANGUAGE: "en_GB" } },
   },
 });

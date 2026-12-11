@@ -1,6 +1,6 @@
 // Chromatic's test captures a DOM snapshot at the end of every test (mock project only;
 // see playwright.config.ts), through e2e/support/chromatic.ts, which keeps the bottom
-// nav off a long page's content (#182). Otherwise identical to @playwright/test.
+// nav off a long page's content. Otherwise identical to @playwright/test.
 import { expect, test } from "./support/chromatic";
 import type { Page } from "@playwright/test";
 import {
@@ -25,14 +25,14 @@ import { logIn } from "./support/auth";
 import { expectNoSeriousA11yViolations } from "./support/axe";
 import { expectButtonsApart, expectWordsWhole } from "./support/spacing";
 
-/** No sideways scroll at the 360px phone width (#225). */
+/** No sideways scroll at the 360px phone width. */
 async function expectPhoneWidth(page: Page, where: string) {
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow, `sideways scroll on ${where} at 360px`).toBeLessThanOrEqual(0);
 }
 
 /**
- * Snapshots of the Manager and Admin pages (#187). The specs that use these
+ * Snapshots of the Manager and Admin pages. The specs that use these
  * pages run the Manager in a second browser context, which Chromatic doesn't
  * archive, over data the whole suite shares. Here the persona signs in on the
  * test's own page and reads the mock's fixed world (mock-api/fixture.ts), so
@@ -51,11 +51,11 @@ test("a Club's page, from fixed data", async ({ page }, testInfo) => {
   await expect(page.getByRole("definition")).toHaveText(["6", "2", "2"]);
   await expect(page.getByRole("link", { name: "Winter Singles" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Approve Priya Shah" })).toBeVisible();
-  // A Club's manager runs every Social (#15), the ended one too.
+  // A Club's manager runs every Social, the ended one too.
   await expect(page.getByRole("heading", { name: "Socials (3)" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Summer Evenings" })).toBeVisible();
-  // Its courts, each by number, surface and lights, court 6 closed while it's resurfaced (#352). Each court's form is in
-  // its sheet, so the one "Closed" seen is the badge.
+  // Its courts, each by number, surface and lights, court 6 closed while it's resurfaced. Each court's form is in its
+  // sheet, so the one "Closed" seen is the badge.
   const courts = page.getByRole("region", { name: "Courts (6)", exact: true });
   await expect(courts.getByText("Court 3 · Astro · Lights", { exact: true })).toBeVisible();
   await expect(courts.getByText("Court 6 · Astro", { exact: true })).toBeVisible();
@@ -123,7 +123,7 @@ test("Manage, as a Social manager, from fixed data", async ({ page }, testInfo) 
   await logIn(page, testInfo, FIXTURE_SOCIAL_MANAGER);
   await page.goto("/manage");
 
-  // Nia runs Friday Mornings, and sees nothing of the Club's Leagues or members (#15).
+  // Nia runs Friday Mornings, and sees nothing of the Club's Leagues or members.
   await expect(page.getByRole("heading", { name: "Socials (1)" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Friday Mornings" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Thursday Club Night" })).toHaveCount(0);
@@ -140,7 +140,7 @@ test("a new social, from fixed data", async ({ page }, testInfo) => {
   await page.goto(`/manage/socials/new?club=${RIVERSIDE.id}`);
 
   await expect(page.getByRole("heading", { name: "New social", level: 1 })).toBeVisible();
-  // Its courts, picked from the Club's (#352): none yet, and court 6, closed, can't be.
+  // Its courts, picked from the Club's: none yet, and court 6, closed, can't be.
   const courts = page.getByRole("group", { name: "Courts", exact: true });
   await expect(courts.getByRole("checkbox")).toHaveCount(6);
   await expect(courts.getByRole("checkbox", { name: "Court 3 · Astro · Lights", exact: true })).not.toBeChecked();
@@ -156,7 +156,7 @@ test("a Social's page, from fixed data", async ({ page }, testInfo) => {
   await page.goto(`/manage/socials/${FIXTURE_SOCIAL_ID}`);
 
   await expect(page.getByRole("heading", { name: "Thursday Club Night", level: 1 })).toBeVisible();
-  // Four weeks ahead, on one page (#342): the open one first, then a cancelled one.
+  // Four weeks ahead, on one page: the open one first, then a cancelled one.
   const toCome = page.getByRole("list", { name: "Weeks to come" }).getByRole("link");
   await expect(toCome).toHaveCount(4);
   await expect(toCome.first()).toContainText("Thu 26 Nov 2026");
@@ -178,7 +178,7 @@ test("a Social's weeks to come on its own day, from fixed data", async ({ page }
   await logIn(page, testInfo, FIXTURE_MANAGER);
   await page.goto(`/manage/socials/${FIXTURE_FRIDAY_SOCIAL_ID}`);
 
-  // Today's week, under way, and four more (#342): five, on one page.
+  // Today's week, under way, and four more: five, on one page.
   const toCome = page.getByRole("list", { name: "Weeks to come" }).getByRole("link");
   await expect(toCome).toHaveCount(5);
   await expect(toCome.first()).toContainText("Fri 20 Nov 2026");
@@ -187,14 +187,14 @@ test("a Social's weeks to come on its own day, from fixed data", async ({ page }
   await expect(page.getByRole("heading", { name: "Weeks to come (5)" })).toBeVisible();
 });
 
-/** The names on a week's list, as its managers plan it (#343): one list, in order, each marked "waiting" when it is. */
+/** The names on a week's list, as its managers plan it: one list, in order, each marked "waiting" when it is. */
 const listed = (page: Page) => page.getByRole("list", { name: "On the list" }).getByRole("listitem");
 
-/** A name's toggle on a week's list, to drag or tap (the owner's review of #347): heard as the name, then its place. */
+/** A name's toggle on a week's list, to drag or tap: heard as the name, then its place. */
 const onTheList = (page: Page, name: string) =>
   page.getByRole("list", { name: "On the list" }).getByRole("button", { name: new RegExp(`^${name}, place \\d`) });
 
-/** The open week's list, as its managers see it (#15): one court this week, so four play, two wait, with a Maybe. */
+/** The open week's list, as its managers see it: one court this week, so four play, two wait, with a Maybe. */
 async function expectOpenWeek(page: Page) {
   await expect(page.getByRole("heading", { name: "Thursday 26 November 2026", level: 1 })).toBeVisible();
   await expect(listed(page)).toHaveCount(6);
@@ -208,7 +208,7 @@ test("an open week's list, from fixed data", async ({ page }, testInfo) => {
   await page.goto(`/manage/socials/${FIXTURE_SOCIAL_ID}/weeks/${FIXTURE_OPEN_WEEK}`);
 
   await expectOpenWeek(page);
-  // The week on a line, and how it stands at a glance (#343, the owner's M3).
+  // The week on a line, and how it stands at a glance.
   await expect(page.getByText("Open · Court 3 · Full redraw")).toBeVisible();
   await expect(page.getByRole("list", { name: "This week at a glance" }).getByRole("listitem")).toHaveText([
     "Open",
@@ -219,7 +219,7 @@ test("an open week's list, from fixed data", async ({ page }, testInfo) => {
   await expect(listed(page).nth(3)).toContainText("Pat Visitor");
   await expect(page.getByText("L4 · M · R1", { exact: true })).toBeVisible();
   await expect(page.getByText("Just court 3 this week: the juniors have the rest.")).toBeVisible();
-  // Its draw (#16), round by round, a card a court: each name a toggle to swap, those not in it to give a place to.
+  // Its draw, round by round, a card a court: each name a toggle to swap, those not in it to give a place to.
   await expect(page.getByRole("heading", { name: "Round 1 · 19:00" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Pat Visitor Guest, round 1, Court 3" })).toHaveAttribute("aria-pressed", "false");
   await expect(page.getByRole("list", { name: "Not in the draw" }).getByRole("button")).toHaveText(["Ella Grant", "Chris Lee"]);
@@ -228,7 +228,7 @@ test("an open week's list, from fixed data", async ({ page }, testInfo) => {
   await expect(page.getByText("· in the draw, on 1 doubles court", { exact: true })).toBeVisible();
   await expect(page.getByText(/^The draw follows the list/)).toBeVisible();
   await expectButtonsApart(page, "an open week's page");
-  // Names have the row's space beside its buttons: no word is broken (#255).
+  // Names have the row's space beside its buttons: no word is broken.
   await expectWordsWhole(listed(page).locator("span.block"));
   await expectPhoneWidth(page, "an open week's page");
   await expectNoSeriousA11yViolations(page);
@@ -277,7 +277,7 @@ test("an open week, after a move the list changed under, from fixed data", async
 test("a week under way, as its Social manager, from fixed data", async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== "mock", "the fixed data is the mock's");
   await logIn(page, testInfo, FIXTURE_SOCIAL_MANAGER);
-  // As it comes back when its manager tapped "Make the draw again" on a page from before the start (#16).
+  // As it comes back when its manager tapped "Make the draw again" on a page from before the start.
   await page.goto(`/manage/socials/${FIXTURE_FRIDAY_SOCIAL_ID}/weeks/${FIXTURE_STARTED_WEEK}?notice=draw.session-started`);
 
   await expect(page.getByRole("heading", { name: "Friday 20 November 2026", level: 1 })).toBeVisible();
@@ -288,14 +288,14 @@ test("a week under way, as its Social manager, from fixed data", async ({ page }
   await expect(
     page.getByText("It's under way, so replies are closed. You can still swap names in the draw, and change the list below."),
   ).toBeVisible();
-  // Its settings stay once it's started: "Details", not "Change" (#343).
+  // Its settings stay once it's started: "Details", not "Change".
   await expect(page.getByRole("button", { name: "Details" })).toBeVisible();
   // For women: Sam's gender isn't set, which its managers see.
   await expect(listed(page).nth(3)).toContainText("Gender not set");
-  // Its managers change the list on the night too, until the week ends (#120): a late arrival, or someone who can't stay.
+  // Its managers change the list on the night too, until the week ends: a late arrival, or someone who can't stay.
   await expect(page.getByRole("button", { name: "Add a member or a guest" })).toBeVisible();
-  // The river by level (#16): its names swap on the night, but it isn't made again. Round 1's score is in, on its
-  // court's card, so round 2 came from it (PR 7); each card takes its score, and a game can be added.
+  // The river by level: its names swap on the night, but it isn't made again. Round 1's score is in, on its court's
+  // card, so round 2 came from it; each card takes its score, and a game can be added.
   await expect(page.getByText("Up and down the river, by level · round 2 of 6 · 1 doubles court")).toBeVisible();
   await expect(page.getByText("Put each score in as the game ends: the next round comes once every court's in.")).toBeVisible();
   await expect(page.getByRole("button", { name: "Alex Morgan, round 1, Court 1" })).toBeVisible();
@@ -309,7 +309,7 @@ test("a week under way, as its Social manager, from fixed data", async ({ page }
   await expectPhoneWidth(page, "a week under way, with its draw");
   await expectNoSeriousA11yViolations(page);
 
-  // On the night, its managers still sort the list and take anyone off (#120).
+  // On the night, its managers still sort the list and take anyone off.
   await expect(onTheList(page, "Alex Morgan")).toBeVisible();
   await expect(page.getByRole("button", { name: "Take off Alex Morgan", exact: true })).toBeVisible();
 });
@@ -319,7 +319,7 @@ test("a week whose draw has a place empty, from fixed data", async ({ page }, te
   await logIn(page, testInfo, FIXTURE_MANAGER);
   await page.goto(`/manage/socials/${FIXTURE_SOCIAL_ID}/weeks/${FIXTURE_EMPTY_PLACE_WEEK}`);
 
-  // Drawn for eight on two courts; Sam went Maybe with nobody waiting (#16). The place is empty, and highlighted.
+  // Drawn for eight on two courts; Sam went Maybe with nobody waiting. The place is empty, and highlighted.
   await expect(page.getByRole("heading", { name: "Thursday 10 December 2026", level: 1 })).toBeVisible();
   await expect(page.getByText("A place is empty in every round: nobody's waiting to take it. Whoever's in next fills it.")).toBeVisible();
   await expect(page.getByRole("button", { name: "Empty place: nobody's waiting, round 1, Court 4" })).toBeVisible();
@@ -339,8 +339,8 @@ test("a week whose draw is out of date, from fixed data", async ({ page }, testI
   await logIn(page, testInfo, FIXTURE_MANAGER);
   await page.goto(`/manage/socials/${FIXTURE_SOCIAL_ID}/weeks/${FIXTURE_OUT_OF_DATE_WEEK}`);
 
-  // Drawn on courts 3 and 6, with a singles court, then court 6 closed (#16, #352): it says why, and who'd wait. Its
-  // managers are told the week plays without court 6, with the way to pick another.
+  // Drawn on courts 3 and 6, with a singles court, then court 6 closed: it says why, and who'd wait. Its managers are
+  // told the week plays without court 6, with the way to pick another.
   await expect(page.getByRole("heading", { name: "Thursday 17 December 2026", level: 1 })).toBeVisible();
   await expect(page.getByText("Open · Court 3 · Full redraw")).toBeVisible();
   await expect(page.getByRole("main")).toContainText("Court 6 is closed, so this week plays without it.");
@@ -368,7 +368,7 @@ test("changing a week that picked a court closed since, from fixed data", async 
   await page.goto(`/manage/socials/${FIXTURE_SOCIAL_ID}/weeks/${FIXTURE_OUT_OF_DATE_WEEK}/edit`);
 
   await expect(page.getByRole("heading", { name: "Change Thursday 17 December 2026", level: 1 })).toBeVisible();
-  // Courts 3 and 6, the top court first (#352). Court 6, closed, stays picked until it's unticked, and the form says
+  // Courts 3 and 6, the top court first. Court 6, closed, stays picked until it's unticked, and the form says
   // what that means; any other open court can be picked instead.
   const courts = page.getByRole("group", { name: "Courts", exact: true });
   await expect(courts.getByRole("list", { name: "Picked, the top court first" }).getByRole("listitem")).toHaveCount(2);
@@ -419,7 +419,7 @@ test("a doubles League's Manager page, from fixed data", async ({ page }, testIn
   await expect(page.getByRole("heading", { name: "Spring Doubles", level: 1 })).toBeVisible();
   await expect(page.getByRole("list", { name: "Teams in the league" }).getByRole("listitem")).toHaveCount(1);
   await expect(page.getByRole("list", { name: "Players without a partner" }).getByRole("listitem")).toHaveCount(2);
-  // A pair asking together (#6), both women in mixed doubles: a warning, not a refusal.
+  // A pair asking together, both women in mixed doubles: a warning, not a refusal.
   await expect(page.getByRole("button", { name: "Approve Nia Brooks with Ella Grant" })).toBeVisible();
   await expect(page.getByText(/Both are the same gender/)).toBeVisible();
   await expectButtonsApart(page, "a doubles League's Manager page");
@@ -437,7 +437,7 @@ test("starting a League, from fixed data", async ({ page }, testInfo) => {
   // Every Rating is 1, so the proposal is the order they joined, and the screen says so.
   await expect(page.getByText("Proposed in the order players joined", { exact: false })).toBeVisible();
   await expectButtonsApart(page, "the Start page");
-  // Names have the row's space: no word is broken, and Leave out is as high as before and narrower (#255).
+  // Names have the row's space: no word is broken, and Leave out is a full tap target's height, but narrow.
   await expectWordsWhole(page.getByRole("list", { name: "Division 1" }).getByRole("listitem").locator("p"));
   const leaveOut = (await page
     .getByRole("button", { name: /^Leave out/ })
@@ -455,15 +455,15 @@ test("an ended League's Manager page, from fixed data", async ({ page }, testInf
 
   await expect(page.getByRole("heading", { name: "Autumn Singles", level: 1 })).toBeVisible();
   await expect(page.getByText("Stage 1 runs 1 Oct 2026 – 31 Oct 2026.")).toBeVisible();
-  // Its one Stage has closed (#10): nothing left to settle, and nobody to move.
+  // Its one Stage has closed: nothing left to settle, and nobody to move.
   await expect(page.getByRole("region", { name: "To do" })).toContainText("The league's over");
   await expect(page.getByRole("region", { name: "Move a Team" })).toHaveCount(0);
-  // Nothing left to play: no subs to allow or stop (#11).
+  // Nothing left to play: no subs to allow or stop.
   await expect(page.getByRole("heading", { name: "Subs", exact: true })).toHaveCount(0);
   await expect(page.getByRole("link", { name: "Start the league" })).toHaveCount(0);
   const players = page.getByRole("list", { name: "Players in the league" });
   await expect(players.getByRole("listitem").filter({ hasText: "Chris Lee" })).toContainText("Division 1");
-  // On the ladder, leaving is a Withdrawal (#21): only Sam, left out, can be removed.
+  // On the ladder, leaving is a Withdrawal: only Sam, left out, can be removed.
   await expect(players.getByRole("button", { name: /^Remove/ })).toHaveCount(1);
   await expect(players.getByRole("listitem").filter({ hasText: "Sam Morgan" })).toContainText("Not on the ladder");
   await expectButtonsApart(page, "an ended League's Manager page");
@@ -477,7 +477,7 @@ test("an ended League's ladder, from fixed data", async ({ page }, testInfo) => 
 
   await expect(page.getByRole("heading", { name: "Autumn Singles", level: 1 })).toBeVisible();
   const division = page.getByRole("region", { name: "Division 1" });
-  // Chris and Jo both won once; Chris by more games (#10). One Division, so nobody moves.
+  // Chris and Jo both won once; Chris by more games. One Division, so nobody moves.
   const standings = division
     .getByRole("table", { name: "Division 1 standings" })
     .getByRole("row")
@@ -488,7 +488,7 @@ test("an ended League's ladder, from fixed data", async ({ page }, testInfo) => 
     /Jo Bennett v Chris Lee/,
     /Alex Morgan v Chris Lee/,
   ]);
-  // Each Game is a row to tap: 44px, on one line too (#221).
+  // Each Game is a row to tap: 44px, on one line too.
   for (const row of await division.getByRole("list", { name: "Division 1 Games" }).getByRole("link").all()) {
     expect((await row.boundingBox())!.height, await row.innerText()).toBeGreaterThanOrEqual(44);
   }
@@ -499,7 +499,7 @@ test("a Game's Match screen, from fixed data", async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== "mock", "the fixed data is the mock's");
   await logIn(page, testInfo, FIXTURE_MANAGER);
 
-  // On the ladder: a tiebreak set, a retirement, and a Game not played (#10).
+  // On the ladder: a tiebreak set, a retirement, and a Game not played.
   await page.goto(`/leagues/${FIXTURE_STARTED_LEAGUE_ID}`);
   await expect(page.getByRole("list", { name: "Division 1 Games" }).getByRole("listitem")).toHaveText([
     /Jo Bennett v Alex Morgan.*6–5\(4\).*Played/,
@@ -513,12 +513,12 @@ test("a Game's Match screen, from fixed data", async ({ page }, testInfo) => {
   await expect(score).toContainText("Retirement");
   await expect(score).toContainText("Chris Lee won when the game stopped early · played 12 Oct 2026 · entered by Jo Bennett");
 
-  // Marked not played before October closed (#10): it doesn't count, and can't be undone now.
+  // Marked not played before October closed: it doesn't count, and can't be undone now.
   await page.goto(`/games/${FIXTURE_GAME_IDS.notPlayed}`);
   await expect(page.getByRole("region", { name: "Not played" })).toContainText("so it doesn't count for either side");
   await expect(page.getByRole("button", { name: /Undo/ })).toHaveCount(0);
 
-  // Entered, then corrected; the Manager can override it after the close (#38).
+  // Entered, then corrected; the Manager can override it after the close.
   await page.goto(`/games/${FIXTURE_GAME_IDS.played}`);
   const rows = page
     .getByRole("region", { name: "Score" })
@@ -550,7 +550,7 @@ test("Admin, from fixed data", async ({ page }, testInfo) => {
 });
 
 /**
- * The same fixed world on a desktop screen (#225): Chromatic snapshots each
+ * The same fixed world on a desktop screen: Chromatic snapshots each
  * test at its own viewport, so these review the wide layouts, where the nav is
  * a top bar and the pages lay out in columns.
  */

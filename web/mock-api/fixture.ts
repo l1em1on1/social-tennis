@@ -3,7 +3,7 @@ import type { components } from "@/lib/api/schema";
 type Schemas = components["schemas"];
 
 /**
- * The mock API's whole world (#234, ADR-0033): fixed data, read by the
+ * The mock API's whole world (ADR-0033): fixed data, read by the
  * Chromatic snapshots of every screen (e2e/screens.spec.ts and
  * e2e/manager-pages.spec.ts). Nothing writes to it, so a page looks the same
  * on every run. Behaviour is tested against the real API.
@@ -15,7 +15,7 @@ export const FIXTURE_MANAGER = "snapshot-manager@example.com";
 export const FIXTURE_ADMIN = "snapshot-admin@example.com";
 /** Alex Morgan, a member, with a child, Sam, on the same login. */
 export const FIXTURE_MEMBER = "alex.morgan@example.com";
-/** Jo Bennett, a member and a League manager of Riverside (#220): runs Summer Ladder and Autumn Singles. */
+/** Jo Bennett, a member and a League manager of Riverside: runs Summer Ladder and Autumn Singles. */
 export const FIXTURE_LEAGUE_MANAGER = "jo.bennett@example.com";
 /** Priya Shah, asking to join Riverside. */
 export const FIXTURE_WAITING = "priya.shah@example.com";
@@ -53,7 +53,7 @@ export const RIVERSIDE = { id: id("c", 1), name: "Riverside Tennis Club" };
 export const HILLSIDE = { id: id("c", 2), name: "Hillside Social Tennis" };
 export const CLUBS = [RIVERSIDE, HILLSIDE];
 
-/** Riverside's join link is on (#222); Hillside's is off. */
+/** Riverside's join link is on; Hillside's is off. */
 export const FIXTURE_JOIN_CODE = "FixedJoinCodeForSnapsh";
 
 export const FIXTURE_LEAGUE_ID = id("e", 1);
@@ -70,7 +70,7 @@ const FIXTURE_OPEN_DOUBLES_LEAGUE_ID = id("e", 6);
 /** Thursday Foursomes (#14): Jo, Nia, Ella and Alex in one Division of 4, two of its 3 Games played. */
 export const FIXTURE_FOURSOMES_LEAGUE_ID = id("e", 7);
 
-/** Autumn Singles' Games (#38): Jo beat Alex on a tiebreak, Chris won when Jo stopped early, and Alex v Chris wasn't played (#10). */
+/** Autumn Singles' Games: Jo beat Alex on a tiebreak, Chris won when Jo stopped early, and Alex v Chris wasn't played. */
 export const FIXTURE_GAME_IDS = { played: id("9", 1), retirement: id("9", 2), notPlayed: id("9", 3) } as const;
 /** Summer Ladder's Games, by who plays. */
 export const FIXTURE_RUNNING_GAME_IDS = {
@@ -106,7 +106,7 @@ const jo = member(3, "Jo Bennett", "jo.bennett@example.com", { gender: "Male", l
 const chris = member(4, "Chris Lee", "chris.lee@example.com", { signedIn: false, level: 2 });
 const priya = member(5, "Priya Shah", "priya.shah@example.com");
 const tom = member(6, "Tom Okafor", "tom.okafor@example.com");
-// Asking to join Spring Doubles together (#6).
+// Asking to join Spring Doubles together.
 const nia = member(7, "Nia Brooks", "nia.brooks@example.com", { gender: "Female", level: 3 });
 const ella = member(8, "Ella Grant", "ella.grant@example.com", { gender: "Female", level: 2 });
 
@@ -141,15 +141,15 @@ export const fixtureMembers: Record<string, FixtureClubMembers> = {
     members: [alex, sam, chris, ella, jo, nia],
     asking: [priya, tom],
     invites: [
-      // Addresses with no Player yet: an invite is used up by the first one (#164).
+      // Addresses with no Player yet: an invite is used up by the first one.
       { id: id("d", 1), email: "dana.price@example.com", invitedAt: "2026-11-10T12:00:00Z" },
       { id: id("d", 2), email: "morgan.ellis@example.com", invitedAt: "2026-11-16T10:30:00Z" },
     ],
     roles: [
       { userId: FIXTURE_USER_IDS[FIXTURE_MANAGER], email: FIXTURE_MANAGER, role: "Manager" },
-      // Jo creates leagues, and runs Autumn Singles and Summer Ladder (#220).
+      // Jo creates leagues, and runs Autumn Singles and Summer Ladder.
       { userId: FIXTURE_USER_IDS[jo.email!], email: jo.email!, role: "LeagueManager" },
-      // The API's order is by role, then email: Jo again, a Social manager too, and Nia, only that (#15).
+      // The API's order is by role, then email: Jo again, a Social manager too, and Nia, only that.
       { userId: FIXTURE_USER_IDS[jo.email!], email: jo.email!, role: "SocialManager" },
       { userId: FIXTURE_USER_IDS[nia.email!], email: nia.email!, role: "SocialManager" },
     ],
@@ -162,7 +162,7 @@ export const fixtureMembers: Record<string, FixtureClubMembers> = {
   },
 };
 
-/** Each email's Players, with their Clubs and each Club's Level for them (#340), as GET /players lists them. */
+/** Each email's Players, with their Clubs and each Club's Level for them, as GET /players lists them. */
 export const fixturePlayersOf = (email: string): Schemas["PlayerSummary"][] => {
   const clubs = (playerId: string) =>
     CLUBS.flatMap((club) => {
@@ -188,7 +188,7 @@ const winterSingles = {
   scoreFormat: { gamesPerSet: 6, setsPerGame: 3, matchTiebreakDecider: true },
   divisionSize: 4,
   standingsMode: "Standard",
-  // Substitutes (#11): every League allows them unless its Manager says not.
+  // Every League allows substitutes unless its Manager says not.
   substitutesAllowed: true,
 } as const;
 
@@ -233,7 +233,7 @@ const summerLadder = {
   stageRoll: "Automatic",
   scoreFormat: { gamesPerSet: 6, setsPerGame: 1, matchTiebreakDecider: false },
   divisionSize: 3,
-  // Ranked by points (#214): see its standings.
+  // Ranked by points: see its standings.
   standingsMode: "BonusPoints",
   substitutesAllowed: true,
 } as const;
@@ -298,7 +298,7 @@ const inLeague = (who: FixtureMember, joinedAt: string, teamId: string | null): 
   teamId,
 });
 
-/** A Team, with its Rating the average of its Players', as the API works it out, and its place once started (#7). */
+/** A Team, with its Rating the average of its Players', as the API works it out, and its place once started. */
 const team = (
   n: number,
   members: FixtureMember[],
@@ -341,7 +341,7 @@ const club = { clubId: RIVERSIDE.id, clubName: RIVERSIDE.name };
  */
 export const fixtureLeaguePages: Record<string, Schemas["GetLeagueResponse"]> = {
   /**
-   * Winter Singles: one request waiting, two in, and two members still to add.
+   * Winter Singles: one request waiting, two in, and the Club's other members still to add.
    * Jo's request was turned down and the Manager then added him, which the page
    * allows: it keeps him under Rejected. Requests in the API's order: waiting
    * first, then the latest decided.
@@ -363,7 +363,7 @@ export const fixtureLeaguePages: Record<string, Schemas["GetLeagueResponse"]> = 
   },
   /**
    * Spring Doubles (mixed): Alex and Jo are a Team, and Sam and Chris, added by
-   * the Manager, are still without a partner (#6). Nia asked to join with Ella:
+   * the Manager, are still without a partner. Nia asked to join with Ella:
    * both are women, so the page warns but lets the Manager approve.
    */
   [springDoubles.id]: {
@@ -383,7 +383,7 @@ export const fixtureLeaguePages: Record<string, Schemas["GetLeagueResponse"]> = 
     withdrawalRequests: [],
   },
   /**
-   * Autumn Singles, started (#7): Jo, Alex and Chris are Division 1, each
+   * Autumn Singles, started: Jo, Alex and Chris are Division 1, each
    * playing the other two (ADR-0031), and the Manager left Sam out, so he is in
    * the League without a place.
    */
@@ -487,7 +487,7 @@ export const LEAGUES_BY_START = Object.values(fixtureLeaguePages).sort(
   (a, b) => b.startDate.localeCompare(a.startDate) || a.name.localeCompare(b.name),
 );
 
-/** Who runs each League, besides its Club's managers (#220): by email. */
+/** Who runs each League, besides its Club's managers: by email. */
 export const LEAGUE_RUNNERS: Record<string, string[]> = {
   [autumnSingles.id]: [jo.email!],
   [summerLadder.id]: [jo.email!],
@@ -535,7 +535,7 @@ export const fixtureLadders: Record<string, Schemas["GetLeagueLadderResponse"]> 
     type: autumnSingles.type,
     stage: autumnStage,
     yourPlayerIds: [],
-    // October, its one Stage, is closed (see its Games): the League has ended (#10).
+    // October, its one Stage, is closed (see its Games): the League has ended.
     heldUp: false,
     awaiting: { unscoredGameIds: [], ties: [], partnersLeaving: [] },
     ended: true,
@@ -556,10 +556,10 @@ export const fixtureLadders: Record<string, Schemas["GetLeagueLadderResponse"]> 
             score: autumnScores.retirement,
             notPlayed: false,
           },
-          // Not played (#10): Alex and Chris never found a date.
+          // Not played: Alex and Chris never found a date.
           { id: FIXTURE_GAME_IDS.notPlayed, firstTeamId: id("f", 5), secondTeamId: id("f", 6), score: null, notPlayed: true },
         ],
-        // Chris 4–2 and Jo 8–9 both won once, so games difference puts Chris first (#10).
+        // Chris 4–2 and Jo 8–9 both won once, so games difference puts Chris first.
         standings: [
           standing(6, 1, [1, 1, 0, 4, 2], "Stays"),
           standing(4, 2, [2, 1, 1, 8, 9], "Stays"),
@@ -590,7 +590,7 @@ export const fixtureLadders: Record<string, Schemas["GetLeagueLadderResponse"]> 
           { id: G.joNia, firstTeamId: id("f", 10), secondTeamId: id("f", 12), score: score(1, 6, 4), notPlayed: false },
           { id: G.ellaNia, firstTeamId: id("f", 12), secondTeamId: id("f", 11), score: null, notPlayed: false },
         ],
-        // Bonus points (#214): Jo 2 won + 2 played + 1 for playing both; Nia and Ella 1 each, games difference between them.
+        // Bonus points: Jo 2 won + 2 played + 1 for playing both; Nia and Ella 1 each, games difference between them.
         standings: [
           standing(10, 1, [2, 2, 0, 12, 7], "Stays", false, 5),
           standing(12, 2, [1, 0, 1, 4, 6], "Stays", false, 1),
@@ -603,7 +603,7 @@ export const fixtureLadders: Record<string, Schemas["GetLeagueLadderResponse"]> 
         competitors: [competitor(13, 4, chris), competitor(15, 5, sam), competitor(14, 6, alex)],
         games: [
           { id: G.chrisSam, firstTeamId: id("f", 13), secondTeamId: id("f", 15), score: score(1, 6, 2), notPlayed: false },
-          // Arranged (#9): Chris set it for yesterday, and nobody has entered the score yet.
+          // Arranged: Chris set it for yesterday, and nobody has entered the score yet.
           {
             id: G.chrisAlex,
             firstTeamId: id("f", 13),
@@ -655,7 +655,7 @@ export const fixtureLadders: Record<string, Schemas["GetLeagueLadderResponse"]> 
       },
     ],
   },
-  /** Thursday Foursomes' ladder (#14): 3 Games of rotating pairs, ranked by games banked; one Division, so nobody moves. */
+  /** Thursday Foursomes' ladder: 3 Games of rotating pairs, ranked by games banked; one Division, so nobody moves. */
   [thursdayFoursomes.id]: {
     id: thursdayFoursomes.id,
     name: thursdayFoursomes.name,
@@ -714,7 +714,10 @@ export const fixtureLadders: Record<string, Schemas["GetLeagueLadderResponse"]> 
   },
 };
 
-/** Closing Spring Ladder's Stage 1 (#10): the tie to order, Sam waiting, and November as Stage 2. */
+/**
+ * Closing a Stage: Spring Ladder's Stage 1, with the tie to order, Sam waiting, and November as Stage 2; and Summer
+ * Ladder's Stage 2, with Games still to score.
+ */
 export const fixtureCloses: Record<string, Schemas["GetStageCloseResponse"]> = {
   [springLadder.id]: {
     stage: springStage,
@@ -738,7 +741,7 @@ export const fixtureCloses: Record<string, Schemas["GetStageCloseResponse"]> = {
   },
 };
 
-/** Starting Winter Singles (#7): Alex and Jo, by join time, as every Rating is 1; Sam's request is still waiting. */
+/** Starting Winter Singles: Alex and Jo, by join time, as every Rating is 1; Sam's request is still waiting. */
 export const fixtureLeagueStarts: Record<string, Schemas["GetLeagueStartResponse"]> = {
   [winterSingles.id]: {
     competitors: [
@@ -773,10 +776,7 @@ const holds = (email: string) =>
     .filter((player) => player.email === email)
     .map(({ id, name }) => ({ id, name }));
 
-/**
- * Newest first, as the API lists them: everyone who holds a Player above
- * (Chris Lee's User was made when a Manager added him), then the personas.
- */
+/** Newest first, as the API lists them. Chris Lee's User was made when a Manager added him. */
 export const fixtureUsers: Schemas["UserSummary"][] = [
   user(FIXTURE_OUTSIDER, holds(FIXTURE_OUTSIDER)),
   user(FIXTURE_NEWCOMER, []),
@@ -798,7 +798,7 @@ export const fixtureUsers: Schemas["UserSummary"][] = [
 
 const snapshot = (gameScore: Schemas["LadderGameScore"], playedOn: string) => ({ ...gameScore, playedOn });
 
-/** A sub in one of a Game's Sides (#11): who plays for whom. */
+/** A sub in one of a Game's Sides: who plays for whom. */
 export interface FixtureSubstitute {
   side: number;
   replaced: { playerId: string; name: string };
@@ -806,7 +806,7 @@ export interface FixtureSubstitute {
 }
 
 /**
- * Subs (#11): Alex stands in for Nia against Ella, in Summer Ladder's Division 1, where Alex doesn't play. A Game
+ * Subs: Alex stands in for Nia against Ella, in Summer Ladder's Division 1, where Alex doesn't play. A Game
  * nobody has scored, so Alex can enter its score, and Jo, who runs the League, can take Alex out.
  */
 export const fixtureSubstitutes: Record<string, FixtureSubstitute[]> = {
@@ -815,11 +815,11 @@ export const fixtureSubstitutes: Record<string, FixtureSubstitute[]> = {
   ],
 };
 
-/** Who set each arranged Game's Date (#9), by Game id. */
+/** Who set each arranged Game's Date, by Game id. */
 export const fixtureDateSetBy: Record<string, string> = { [G.chrisAlex]: chris.name };
 
 /**
- * The days that suit everyone in a Game (#9, #276), as its own Players see them,
+ * The days that suit everyone in a Game, as its own Players see them,
  * by Game id: Chris and Alex share an evening and a whole day, and Ella hasn't said when she's free.
  */
 export const fixtureGameAvailability: Record<string, Schemas["GameAvailability"]> = {
@@ -833,7 +833,7 @@ export const fixtureGameAvailability: Record<string, Schemas["GameAvailability"]
   [G.ellaNia]: { shared: [], notGiven: [ella.name] },
 };
 
-/** Each Player's default times (#276), by Player: Alex's weekday evenings, and any time at weekends. */
+/** Each Player's default times, by Player: Alex's weekday evenings, and any time at weekends. */
 export const fixtureDefaultTimes: Record<string, Schemas["WeekdayTimes"][]> = {
   [alex.playerId]: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"].map((weekday) => ({
     weekday: weekday as Schemas["Weekday"],
@@ -843,7 +843,7 @@ export const fixtureDefaultTimes: Record<string, Schemas["WeekdayTimes"][]> = {
 };
 
 /**
- * The days each Player picked in a League's current Stage (#9, #276), by League and Player, as the API gives them:
+ * The days each Player picked in a League's current Stage, by League and Player, as the API gives them:
  * Alex's in Summer Ladder's November Stage. Tuesday 24 at the weekday default, Thursday 26 in a morning of its own,
  * Friday 27 any time, and Saturday 28 at the weekend default.
  */
@@ -915,55 +915,52 @@ function entered(
   };
 }
 
-/** Whether a League's current Stage has closed: Autumn's October, its last, has; the others' haven't. A latest Stage closes only as the League's last (#10). */
+/** Whether a League's current Stage has closed: Autumn's October, its last, has; the others' haven't. A latest Stage closes only as the League's last. */
 export const STAGE_CLOSED: Record<string, boolean> = { [autumnSingles.id]: true };
 
-/** The Club's time zone, for the history's times (ADR-0016). */
 export const TIME_ZONE = "Europe/London";
 
 /*
- * Socials (#15, ADR-0038): Riverside's weekly series, with weeks in every state and a list with each kind of name,
- * for the Social managers' screens and the members' (#15 PR 4b). Nia runs Friday Mornings, as a Social manager; Jo
- * was given Club Night. Members see each week's list by name and their own Players' replies: on Club Night's open
- * week Alex is playing, Sam is a Maybe and Ella waits first, and its last week played keeps its list; Friday Mornings
- * keeps Jo out by gender, and Sam by having no level. Five weeks have a draw (#16): a full redraw, the river under way
- * with round 1's score in and round 2 from it, the river played last week with every score in (PR 7), one with an empty
- * place, and one out of date with a singles court (`fixtureSocialDraws`). Club Night plays on courts 3 and 4 (#352), so
- * its draws say "Court 3", and its out-of-date week picked court 6, closed now; Friday Mornings plays on courts 1 and 2,
- * and keeps scores.
+ * Socials (ADR-0038): Riverside's weekly series, with weeks in every state and a list with each kind of name, for the
+ * Social managers' screens and the members'. Nia runs Friday Mornings, as a Social manager; Jo was given Club Night.
+ * Members see each week's list by name and their own Players' replies: on Club Night's open week Alex is playing, Sam
+ * is a Maybe and Ella waits first, and its last week played keeps its list; Friday Mornings keeps Jo out by gender, and
+ * Sam by having no level. Five weeks have a draw: a full redraw, the river under way with round 1's score in and round
+ * 2 from it, the river played last week with every score in, one with an empty place, and one out of date with a
+ * singles court (`fixtureSocialDraws`). Club Night plays on courts 3 and 4, so its draws say "Court 3", and its
+ * out-of-date week picked court 6, closed now; Friday Mornings plays on courts 1 and 2, and keeps scores.
  */
 
 /** Thursday Club Night: an open week whose list has every kind of name, a cancelled week, and past weeks. */
 export const FIXTURE_SOCIAL_ID = id("5", 1);
 /** Friday Mornings: for women at levels 2 to 4, its week under way today (FIXTURE_TODAY is a Friday). */
 export const FIXTURE_FRIDAY_SOCIAL_ID = id("5", 2);
-/** Summer Evenings: ended. */
 export const FIXTURE_ENDED_SOCIAL_ID = id("5", 3);
 /** Club Night's open week: one court this week, so four play, two wait, with a Maybe and a guest. */
 export const FIXTURE_OPEN_WEEK = "2026-11-26";
-/** Club Night's last week played, with its list (#15 PR 4b): past weeks keep theirs. */
+/** Club Night's last week played, with its list: past weeks keep theirs. */
 export const FIXTURE_PLAYED_WEEK = "2026-11-19";
-/** Club Night's week called off, now past, its list kept: nobody played (#332 review). */
+/** Club Night's week called off, now past, its list kept: nobody played. */
 export const FIXTURE_PAST_CANCELLED_WEEK = "2026-11-12";
 /** Club Night's cancelled week, still to come. */
 export const FIXTURE_CANCELLED_WEEK = "2026-12-03";
-/** Friday Mornings' week under way: the river, round 1's score in and round 2 worked out from it (#16, PR 7). */
+/** Friday Mornings' week under way: the river, round 1's score in and round 2 worked out from it. */
 export const FIXTURE_STARTED_WEEK = FIXTURE_TODAY;
-/** Friday Mornings' last week played, every round's score in (#16, PR 7): members see past weeks with their scores. */
+/** Friday Mornings' last week played, every round's score in: members see past weeks with their scores. */
 export const FIXTURE_FRIDAY_PLAYED_WEEK = "2026-11-13";
-/** Friday Mornings' next week, opened early by Nia: Jo's kept out of it by gender, and Sam by having no level (#15). */
+/** Friday Mornings' next week, opened early by Nia: Jo's kept out of it by gender, and Sam by having no level. */
 export const FIXTURE_FRIDAY_OPEN_WEEK = "2026-11-27";
 /**
- * Club Night's week opened early, drawn on two courts for eight, before Sam went Maybe with nobody waiting (#16): seven
+ * Club Night's week opened early, drawn on two courts for eight, before Sam went Maybe with nobody waiting: seven
  * hold places, one is empty, and the list's cut leaves three of them waiting. Ella, fifth, plays by the draw.
  */
 export const FIXTURE_EMPTY_PLACE_WEEK = "2026-12-10";
 /**
- * Club Night's week opened early, drawn with a singles court beside the doubles on its courts 3 and 6, then court 6 closed
- * (#16, #352): the draw's out of date, and Ella and Chris, on its singles court, would wait if it's made again.
+ * Club Night's week opened early, drawn with a singles court beside the doubles on its courts 3 and 6, then court 6
+ * closed: the draw's out of date, and Ella and Chris, on its singles court, would wait if it's made again.
  */
 export const FIXTURE_OUT_OF_DATE_WEEK = "2026-12-17";
-/** Nia Brooks: a Social manager of Riverside and nothing else (#15). Runs Friday Mornings. */
+/** Nia Brooks: a Social manager of Riverside and nothing else. Runs Friday Mornings. */
 export const FIXTURE_SOCIAL_MANAGER = nia.email!;
 
 const clubCourt = (n: number, surface: Schemas["CourtSurface"], lights: boolean, disabled = false): Schemas["ClubCourt"] => ({
@@ -975,8 +972,7 @@ const clubCourt = (n: number, surface: Schemas["CourtSurface"], lights: boolean,
 });
 
 /**
- * Each Club's courts (#352), by number: Riverside's six, court 6 closed while it's resurfaced; Hillside hasn't added
- * any yet.
+ * Each Club's courts, by number: Riverside's six, court 6 closed while it's resurfaced; Hillside hasn't added any yet.
  */
 export const fixtureCourts: Record<string, Schemas["ClubCourt"][]> = {
   [RIVERSIDE.id]: [
@@ -992,7 +988,7 @@ export const fixtureCourts: Record<string, Schemas["ClubCourt"][]> = {
 
 /**
  * Courts a Social or a week picks, by their numbers at Riverside, the top court first: each closed while it's disabled,
- * as for a week still to start (#352). No week played here picked court 6.
+ * as for a week still to start. No week played here picked court 6.
  */
 const riversideCourts = (...numbers: number[]): Schemas["SocialCourt"][] =>
   numbers
@@ -1017,7 +1013,7 @@ export const fixtureSocials: Record<string, SocialFacts> = Object.fromEntries(
       startTime: "19:00:00",
       endTime: "21:00:00",
       roundMinutes: 30,
-      // Its courts (#352): the top court, the draw's court 1, is court 3.
+      // Its courts: the top court, the draw's court 1, is court 3.
       courts: riversideCourts(3, 4),
       format: "FullRedraw",
       riverStart: null,
@@ -1066,7 +1062,7 @@ export const fixtureSocials: Record<string, SocialFacts> = Object.fromEntries(
   ].map((social) => [social.id, social]),
 );
 
-/** Who runs each Social, besides its Club's managers (#15): by email, while they hold the Social manager role. */
+/** Who runs each Social, besides its Club's managers: by email, while they hold the Social manager role. */
 export const SOCIAL_RUNNERS: Record<string, string[]> = {
   [FIXTURE_SOCIAL_ID]: [jo.email!],
   [FIXTURE_FRIDAY_SOCIAL_ID]: [nia.email!],
@@ -1079,7 +1075,7 @@ const ownWeeks: Record<string, Record<string, Partial<Schemas["SocialSessionSumm
     [FIXTURE_OPEN_WEEK]: { courts: riversideCourts(3), note: "Just court 3 this week: the juniors have the rest.", changed: true },
     [FIXTURE_CANCELLED_WEEK]: { status: "Cancelled", note: "Off for the club's Christmas party." },
     [FIXTURE_EMPTY_PLACE_WEEK]: { status: "Open" },
-    // Picked court 6 before it closed (#352): the week plays without it, on court 3 alone.
+    // Picked court 6 before it closed: the week plays without it, on court 3 alone.
     [FIXTURE_OUT_OF_DATE_WEEK]: {
       status: "Open",
       courts: riversideCourts(3, 6),
@@ -1095,9 +1091,9 @@ const ownWeeks: Record<string, Record<string, Partial<Schemas["SocialSessionSumm
 const addDays = (date: string, days: number) => new Date(Date.parse(`${date}T00:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
 
 /**
- * Every week of a Social on FIXTURE_TODAY, at mid-morning: from its first date to four weeks ahead (`Social.WeeksAhead`,
- * #342), or to its end. Fixed, not worked out by the API's rules: today's week is under way, the first week after the
- * last one played is open, and what `ownWeeks` gives a week stands.
+ * Every week of a Social on FIXTURE_TODAY, at mid-morning: from its first date to four weeks ahead (`Social.WeeksAhead`),
+ * or to its end. Fixed, not worked out by the API's rules: today's week is under way, the first week after the last one
+ * played is open, and what `ownWeeks` gives a week stands.
  */
 export function fixtureSocialWeeks(socialId: string): Schemas["SocialSessionSummary"][] {
   const social = fixtureSocials[socialId];
@@ -1106,7 +1102,7 @@ export function fixtureSocialWeeks(socialId: string): Schemas["SocialSessionSumm
   const weeks: Schemas["SocialSessionSummary"][] = [];
   for (let date = social.firstDate; date <= last; date = addDays(date, 7)) {
     const own = ownWeeks[socialId]?.[date] ?? {};
-    // The last week played before this one: a cancelled week counts as ended.
+    // The latest week before this one that isn't cancelled.
     const before = weeks.findLast((week) => week.status !== "Cancelled")?.status;
     const status: Schemas["SocialSessionStatus"] =
       date < FIXTURE_TODAY
@@ -1186,8 +1182,8 @@ export const fixtureSocialLists: Record<string, Record<string, Schemas["SocialSe
       doublesCourts: 1,
       singlesCourts: 0,
     },
-    // Opened early, and drawn (#16). Seven In on two courts: the list's cut fills one, and three wait, though all
-    // seven hold a place in the draw.
+    // Opened early, and drawn. Seven In on two courts: the list's cut fills one, and three wait, though all seven hold
+    // a place in the draw.
     [FIXTURE_EMPTY_PLACE_WEEK]: {
       playing: [entry(41, jo), entry(42, nia), entry(43, alex), entry(44, chris)],
       waiting: [entry(45, ella, true), entry(46, { guest: "Pat Visitor", rating: 3 }), entry(47, { guest: "Robin Fairway", rating: 2 })],
@@ -1195,8 +1191,8 @@ export const fixtureSocialLists: Record<string, Record<string, Schemas["SocialSe
       doublesCourts: 1,
       singlesCourts: 0,
     },
-    // Opened early, and drawn on two courts (#16). One court now: four play by the list, and Ella and Chris, who both
-    // ticked singles, wait.
+    // Opened early, and drawn on two courts. One court now: four play by the list, and Ella and Chris, who both ticked
+    // singles, wait.
     [FIXTURE_OUT_OF_DATE_WEEK]: {
       playing: [entry(51, jo), entry(52, nia, true), entry(53, alex), entry(54, { guest: "Pat Visitor", rating: 3 })],
       waiting: [entry(55, ella, true), entry(56, chris, true)],
@@ -1214,7 +1210,7 @@ export const fixtureSocialLists: Record<string, Record<string, Schemas["SocialSe
       doublesCourts: 1,
       singlesCourts: 0,
     },
-    // Last week's, played: the same four, every score in (#16, PR 7).
+    // Last week's, played: the same four, every score in.
     [FIXTURE_FRIDAY_PLAYED_WEEK]: {
       playing: [entry(61, alex), entry(62, nia), entry(63, ella), entry(64, sam, false, true)],
       waiting: [],
@@ -1234,7 +1230,7 @@ export const fixtureSocialLists: Record<string, Record<string, Schemas["SocialSe
 };
 
 /**
- * A week's draw as the API stores it (#16): each place's holder, by its id on the week's list, or none when it's
+ * A week's draw as the API stores it: each place's holder, by its id on the week's list, or none when it's
  * empty; and each round's games, as places. The mock names them from the list, as the API does.
  */
 export interface FixtureDraw {
@@ -1247,18 +1243,18 @@ export interface FixtureDraw {
   /** Each place's holder, place 1 first. */
   holders: (string | null)[];
   /**
-   * Each round's games: court, each side's places, and the games each side won where the week keeps scores (PR 7). The
-   * river has a round for each one whose scores are all in, and the one after it.
+   * Each round's games: court, each side's places, and the games each side won where the week keeps scores. The river
+   * has a round for each one whose scores are all in, and the one after it.
    */
   rounds: { court: number; singles?: boolean; side1: number[]; side2: number[]; score?: [number, number] }[][];
   outOfDate: boolean;
 }
 
 /**
- * The weeks with a draw (#16), one of each kind, the screens' snapshots read: Club Night's open week, a full redraw on
- * its one court with a guest; Friday Mornings' week under way, the river by level, round 1 only; and two Club Night
- * weeks opened early, one with an empty place and one out of date, with a singles court. Each is as the API would draw
- * it: round 1 by level, the guest Pat the strongest by Rating.
+ * The weeks with a draw, which the screens' snapshots read: Club Night's open week, a full redraw on its one court with
+ * a guest; two Club Night weeks opened early, one with an empty place and one out of date, with a singles court; and on
+ * Friday Mornings, the river by level, the week under way with round 1's score in and round 2 to play, and the Friday
+ * already played. Each is as the API would draw it: round 1 by level, the guest Pat the strongest by Rating.
  */
 export const fixtureSocialDraws: Record<string, Record<string, FixtureDraw>> = {
   [FIXTURE_SOCIAL_ID]: {
@@ -1339,7 +1335,7 @@ export const fixtureSocialDraws: Record<string, Record<string, FixtureDraw>> = {
     },
   },
   [FIXTURE_FRIDAY_SOCIAL_ID]: {
-    // The river by level: Alex and Nia (Level 3), Ella (2), Sam (none). Round 1's score is in (PR 7): Alex and Sam won,
+    // The river by level: Alex and Nia (Level 3), Ella (2), Sam (none). Round 1's score is in: Alex and Sam won,
     // so on one court they stay, and so do Nia and Ella, the pairs split; round 2 waits for its score.
     [FIXTURE_STARTED_WEEK]: {
       format: "UpAndDownTheRiver",
@@ -1352,7 +1348,7 @@ export const fixtureSocialDraws: Record<string, Record<string, FixtureDraw>> = {
       rounds: [[{ court: 1, side1: [1, 4], side2: [2, 3], score: [6, 4] }], [{ court: 1, side1: [1, 3], side2: [2, 4] }]],
       outOfDate: false,
     },
-    // Last week, played with every score in (PR 7): six rounds of the river on one court, each from the one before.
+    // Last week, played with every score in: six rounds of the river on one court, each from the one before.
     [FIXTURE_FRIDAY_PLAYED_WEEK]: {
       format: "UpAndDownTheRiver",
       riverStart: "ByLevel",
@@ -1374,7 +1370,7 @@ export const fixtureSocialDraws: Record<string, Record<string, FixtureDraw>> = {
   },
 };
 
-/** Whom a Social's limits keep out (#15), by Social and Player, as the API would answer. */
+/** Whom a Social's limits keep out, by Social and Player, as the API would answer. */
 export const fixtureKeptOut: Record<string, Record<string, Schemas["SocialLimit"]>> = {
   [FIXTURE_FRIDAY_SOCIAL_ID]: { [jo.playerId]: "Gender", [sam.playerId]: "NoLevel" },
 };

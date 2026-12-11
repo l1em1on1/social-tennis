@@ -1,5 +1,4 @@
-// Plain logic, no page: @playwright/test rather than Chromatic's test, so no
-// snapshot is captured.
+// Plain logic, no page: @playwright/test rather than Chromatic's test, which opens one.
 import { expect, test } from "@playwright/test";
 import { clientAddress } from "../src/lib/client-address";
 

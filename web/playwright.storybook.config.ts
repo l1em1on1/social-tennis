@@ -1,7 +1,7 @@
 import { defineConfig } from "@playwright/test";
 
 /**
- * Storybook's accessibility check (ADR-0014, #232): every story of the built
+ * Storybook's accessibility check (ADR-0014): every story of the built
  * Storybook, in light and dark, at the phone width its snapshots use. Runs in
  * the `storybook` compose service, after `npm run build-storybook`:
  *
@@ -21,7 +21,7 @@ export default defineConfig({
   use: {
     baseURL: `http://127.0.0.1:${port}`,
     viewport: { width: 360, height: 780 },
-    // British, as the Club is (#275). `locale` sets the page's language and dates, but a
+    // British, as the Club is. `locale` sets the page's language and dates, but a
     // native date or time box follows the browser's own language: hence the flag.
     locale: "en-GB",
     timezoneId: "Europe/London",

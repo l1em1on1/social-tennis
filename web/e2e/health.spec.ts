@@ -1,4 +1,4 @@
-// No page: @playwright/test rather than Chromatic's test, so no snapshot is captured.
+// No page: @playwright/test rather than Chromatic's test, which opens one.
 import { expect, test } from "@playwright/test";
 
 test("/health answers without a session, and says web can reach the API (#111)", async ({ request }) => {

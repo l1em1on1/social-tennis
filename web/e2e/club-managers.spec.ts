@@ -1,10 +1,9 @@
 // Runs in the real project only (playwright.config.ts), which takes no snapshots: those come
-// from the fixed data (screens.spec.ts, #234). `test` is e2e/support/chromatic.ts's all the same.
+// from the fixed data (screens.spec.ts). `test` is e2e/support/chromatic.ts's all the same.
 import { expect, test } from "./support/chromatic";
 import { asAdmin } from "./support/api";
 import { logIn, personaEmail, uniqueName, userIdOf } from "./support/auth";
 
-// What these pages show is a refusal, the same for any Club, so there is nothing to review.
 test.use({ disableAutoSnapshot: true });
 
 test("a manager of one Club can't open another Club's League, whether or not they can see it", async ({ page }, testInfo) => {

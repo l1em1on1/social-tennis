@@ -1,5 +1,5 @@
 // Runs in the real project only (playwright.config.ts), which takes no snapshots: those come
-// from the fixed data (screens.spec.ts, #234). `test` is e2e/support/chromatic.ts's all the same.
+// from the fixed data (screens.spec.ts). `test` is e2e/support/chromatic.ts's all the same.
 import { expect, test } from "./support/chromatic";
 import { readFileSync } from "node:fs";
 import type { Page } from "@playwright/test";
@@ -38,14 +38,14 @@ test("a Manager creates a League; a Player asks to join and is in once approved"
   await expect(card.getByRole("button", { name: `Ask to join ${league}` })).toHaveCount(0);
   await expectNoSeriousA11yViolations(page);
 
-  // The Manager sees it waiting, and approves it. No Rating on requests or players (#161).
+  // The Manager sees it waiting, and approves it. No Rating on requests or players.
   await manager.reload();
   await expect(manager.getByText(/\brating\b/i)).toHaveCount(0);
   await manager.getByRole("button", { name: `Approve ${robin}` }).click();
   await expect(manager.getByRole("button", { name: `Approve ${robin}` })).toHaveCount(0);
   const players = manager.getByRole("list", { name: "Players in the league" });
   await expect(players).toContainText(robin);
-  // A participant's Rating was a bare number beside "Remove": no element in the row is only digits.
+  // A Rating would be a bare number: no element in the row is only digits.
   await expect(players.getByRole("listitem").filter({ hasText: robin }).getByText(/^\d+$/)).toHaveCount(0);
   await managerContext.close();
 
@@ -65,7 +65,7 @@ test("a Manager picks Bonus points for a League's Standings; a Foursomes League 
   await createLeague(page, league, undefined, { standings: "Bonus points" });
   await expect(page.getByText("Divisional · Divisions of 4 · Bonus points · calendar month Stages · Manager closes")).toBeVisible();
 
-  // Foursomes always ranks by games won (#14), so the form doesn't ask.
+  // Foursomes always ranks by games won, so the form doesn't ask.
   await page.goto("/manage");
   await page.getByRole("link", { name: "New league" }).click();
   await expect(page.getByRole("radio", { name: "Standard" })).toBeChecked();
@@ -99,8 +99,8 @@ test("a rejected Player sees the outcome; a Manager adds a club member straight 
   await expect(players).not.toContainText(dana.name);
 
   // Dana, turned down, is added and then removed. Her rejection stays, so the
-  // sheet doesn't promise she can ask again (#168's review), and the end of
-  // this test shows she can't.
+  // sheet doesn't promise she can ask again, and the end of this test shows she
+  // can't.
   await manager.getByLabel("Player", { exact: true }).selectOption({ label: `${dana.name} (${dana.email})` });
   await manager.getByRole("button", { name: "Add to league" }).click();
   await expect(players).toContainText(dana.name);
@@ -389,7 +389,6 @@ test("a named partner sees the request wherever they are, and the Manager is tol
   await expect(ivysCard).toContainText("Not accepted");
   await expect.soft(ivysCard).toContainText(`${hal.name} asked to join with you`);
   await ivyContext.close();
-  // Taken back again, so the snapshot of this page carries no ask date.
   await page.getByRole("button", { name: `Take back the request to join ${league}` }).click();
   await expect(halsCard.getByRole("button", { name: `Ask to join ${league}` })).toBeVisible();
 
@@ -414,7 +413,7 @@ test("a Manager starts a League, reordering and leaving one out; each Player see
   const managerContext = await browser.newContext();
   const manager = await managerContext.newPage();
   // From the first page: the Start page is reached by links, so its document, and its policy's nonce, are that page's,
-  // and dragging puts in styles of its own with that nonce (#53). The recorder goes in as each document loads.
+  // and dragging puts in styles of its own with that nonce. The recorder goes in as each document loads.
   await recordCspViolations(manager);
   await logIn(manager, testInfo, personaEmail(testInfo, "manager"));
   for (const { name, email } of players) await addClubPlayer(manager, name, email);
@@ -431,7 +430,7 @@ test("a Manager starts a League, reordering and leaving one out; each Player see
   await expect(manager.getByRole("heading", { name: `Start ${league}`, level: 1 })).toBeVisible();
   const division = manager.getByRole("list", { name: "Division 1" });
   await expect(division.getByRole("listitem")).toHaveText(players.map(({ name }) => new RegExp(name)));
-  // On the card's blue band, keyboard focus shows in the ball's yellow, not the band's own blue (#257 review).
+  // On the card's blue band, keyboard focus shows in the ball's yellow, not the band's own blue.
   for (let presses = 0; presses < 40; presses++) {
     await manager.keyboard.press("Tab");
     if ((await manager.evaluate(() => document.activeElement?.getAttribute("aria-label"))) === "More Divisions") break;
@@ -448,7 +447,7 @@ test("a Manager starts a League, reordering and leaving one out; each Player see
   // Polled: a button's colours, its focus ring's too, change over 150ms.
   await expect.poll(() => manager.evaluate(() => getComputedStyle(document.activeElement!).outlineColor)).toBe(ball);
 
-  // Sorted as a Social week's list is (#357): two Divisions of 2, and Xan, last, dragged by mouse to the top, across
+  // Sorted as a Social week's list is: two Divisions of 2, and Xan, last, dragged by mouse to the top, across
   // the line: the Divisions keep their sizes, so Vic goes down to Division 2. The mouse works on what's on the screen,
   // so the ladder is brought to its middle first, clear of the nav fixed to its foot.
   await manager.getByRole("button", { name: "More Divisions" }).click();
@@ -581,12 +580,12 @@ test("a Manager starts a League, reordering and leaving one out; each Player see
 });
 
 test("a Player enters a Game's score set by set, and the League sees it on the Game and the ladder", async ({ page, browser }) => {
-  // Started last month, so its Game can have been played by now; Una above Vic. Starting it is test 10's.
+  // Started last month, so its Game can have been played by now; Una above Vic. Starting it is the test above's.
   const scoring = await startedLeague({ name: "Scoring Ladder", players: ["Una Scores", "Vic Scores"] });
   const league = scoring.name;
   const [una, vic] = scoring.players;
 
-  // Una lands on Home (#42): her Game, owing a score, and the deadline.
+  // Una lands on Home: her Game, owing a score, and the deadline.
   await una.signIn(page);
   await page.goto("/");
   const home = page.getByRole("region", { name: league, exact: true });
@@ -631,7 +630,7 @@ test("a Player enters a Game's score set by set, and the League sees it on the G
   await page.getByRole("link", { name: "Back to the ladder" }).click();
   const games = page.getByRole("list", { name: "Division 1 Games" });
   await expect(games.getByRole("listitem")).toHaveText([new RegExp(`${una.name} v ${vic.name}.*6–3.*Played`)]);
-  // The Standings follow (#10): one Division, so nobody moves.
+  // The Standings follow: one Division, so nobody moves.
   const standings = page
     .getByRole("table", { name: "Division 1 standings" })
     .getByRole("row")
@@ -689,11 +688,10 @@ test("a Player enters a Game's score set by set, and the League sees it on the G
   await expect(page.getByLabel("Score so far")).toHaveText("6–4");
   await expect(page.getByRole("button", { name: "Save correction" })).toBeDisabled();
   await expectNoSeriousA11yViolations(page);
-  // The form shows today's date, so the page Chromatic snapshots ends on the ladder instead.
   await page.goto(ladderUrl);
   await expect(games.getByRole("listitem")).toHaveText([new RegExp(`${una.name} v ${vic.name}.*6–4.*Played`)]);
 
-  // The Manager closes Stage 1 (#10): Vic can't change its score any more, the Manager can still override it.
+  // The Manager closes Stage 1: Vic can't change its score any more, the Manager can still override it.
   const managerAgain = await browser.newContext();
   const managerPage = await managerAgain.newPage();
   await scoring.manager.signIn(managerPage);
@@ -731,7 +729,6 @@ test("a Player enters a Game's score set by set, and the League sees it on the G
 });
 
 test.describe("with a Player whose name is one long word", () => {
-  // The name is the test's own; the pages have their snapshots elsewhere.
   test.use({ disableAutoSnapshot: true });
 
   /** Soft, so that one run names every page that is too wide. */
@@ -774,7 +771,7 @@ test.describe("with a Player whose name is one long word", () => {
     const home = page.getByRole("region", { name: league, exact: true });
     await expect(home).toContainText(long.name);
     await expectNoSidewaysScroll(page, "Home");
-    // "Your availability" (#276): a line of its own below the Stage's deadline, so a phone doesn't break it in two beside it.
+    // "Your availability": a line of its own below the Stage's deadline, so a phone doesn't break it in two beside it.
     const deadline = (await home.locator("p", { hasText: "play by" }).boundingBox())!;
     const availability = (await home.getByRole("link", { name: "Your availability" }).boundingBox())!;
     expect(availability.y).toBeGreaterThanOrEqual(deadline.y + deadline.height - 1);
@@ -825,14 +822,14 @@ test.describe("with a Player whose name is one long word", () => {
     await expect(longPage.getByRole("list", { name: "Changes to the score" })).toContainText(`${long.name} entered it`);
     await expectNoSidewaysScroll(longPage, "the Match screen with a score");
 
-    // Profiles: Edit, beside the name (#255), stays on the card.
+    // Profiles: Edit, beside the name, stays on the card.
     await longPage.goto("/profiles");
     const editButton = longPage.getByRole("button", { name: `Edit ${long.name}` });
     const edit = (await editButton.boundingBox())!;
     const card = (await longPage.locator("section").filter({ has: editButton }).boundingBox())!;
     expect(edit.x + edit.width).toBeLessThanOrEqual(card.x + card.width);
     await expectNoSidewaysScroll(longPage, "Profiles");
-    // Your usual week (#276), with a window's two time boxes showing.
+    // Your usual week, with a window's two time boxes showing.
     await longPage.getByRole("link", { name: "Your usual week" }).click();
     await longPage.getByRole("group", { name: "Monday" }).getByText("From – to").click();
     await expect(longPage.getByLabel("Monday, from")).toBeVisible();
@@ -873,7 +870,7 @@ test("a Manager settles Games nobody scored from the to-do list: records one, ma
   await expectNoSeriousA11yViolations(page);
 
   // Ada v Ben: the Manager records it.
-  // The whole row opens the game, its Division read out (#255).
+  // The whole row opens the game, its Division read out.
   const first = toDo.getByRole("listitem").first();
   await first.getByRole("link", { name: `Division 1 ${ada.name} v ${ben.name} Settle`, exact: true }).click({ position: { x: 5, y: 5 } });
   await expect(page.getByRole("button", { name: "Mark not played (manager)" })).toBeVisible();
@@ -969,7 +966,7 @@ test("a Manager closes a Stage: the top goes up, the bottom down, a tie they ord
   await expect(page.getByRole("alert").filter({ hasText: "Things moved while you were looking" })).toBeVisible();
   await expect(divisionOne).toHaveText([new RegExp(`${bo.name}.*stays`), new RegExp(`${abe.name}.*▼ to Division 2`)]);
   await expect(page.getByRole("checkbox", { name: ed.name })).not.toBeChecked();
-  // The dates don't depend on the scores: they stay as typed (#217 review).
+  // The dates don't depend on the scores: they stay as typed.
   await expect(page.getByLabel("Starts")).toHaveValue(nextStarts);
   await expect(page.getByLabel("Ends")).toHaveValue(nextEnds);
   await orderAndTick();
@@ -1010,7 +1007,7 @@ test("a Manager moves a Team to another Division mid-Stage, not a withdrawn one,
     settled: { notPlayed: 1 },
   });
   const [al, bea, cy, di, em] = moving.players;
-  // The one marked not played must be Di v Em: on any other, the #219 check below would pass and prove nothing.
+  // The one marked not played must be Di v Em: on any other, the check on Em's return would pass and prove nothing.
   const voided = moving.games.filter((game) => game.settled === "not played");
   expect(voided.map((game) => game.sides.map((side) => side[0].players[0].name))).toEqual([[di.name, em.name]]);
   const leaguePage = moving.managePage;
@@ -1032,7 +1029,7 @@ test("a Manager moves a Team to another Division mid-Stage, not a withdrawn one,
   await moveTo(di.name, 2, 1);
   await expect(move.getByRole("alert")).toContainText("That would leave its Division with one Team still playing.");
 
-  // Em goes back: a new Game against Di, waiting for a score, not the one marked not played (#219 review).
+  // Em goes back: a new Game against Di, waiting for a score, not the one marked not played.
   await moveTo(em.name, 1, 2);
   await expect(move.getByRole("status")).toContainText(`${em.name} is in Division 2 now`);
   await page.getByRole("link", { name: "See the ladder" }).click();
@@ -1045,7 +1042,7 @@ test("a Manager moves a Team to another Division mid-Stage, not a withdrawn one,
     new RegExp(`${di.name} v ${em.name}.*Score needed`),
   ]);
 
-  // A withdrawn Team stays in its place until the close (#292). Em withdraws in another tab while this one has her
+  // A withdrawn Team stays in its place until the close. Em withdraws in another tab while this one has her
   // picked: the move is refused in words of its own, and then she isn't offered.
   await page.goto(leaguePage);
   await move.getByLabel("Team").selectOption({ label: `${em.name} · Division 2` });
@@ -1062,7 +1059,7 @@ test("a Manager moves a Team to another Division mid-Stage, not a withdrawn one,
   await expect(move.getByLabel("Team").locator("option", { hasText: em.name })).toHaveCount(0);
   await expect(move.getByLabel("Team").locator("option", { hasText: di.name })).toHaveCount(1);
 
-  // Em doesn't count toward the two a Division keeps: Di can't leave Cy the only one still playing (#292).
+  // Em doesn't count toward the two a Division keeps: Di can't leave Cy the only one still playing.
   await moveTo(di.name, 2, 1);
   await expect(move.getByRole("alert")).toContainText("That would leave its Division with one Team still playing.");
 });
@@ -1242,7 +1239,7 @@ test("two Players say when they're free, see the time that suits both, and agree
   };
   const save = async (who: Page) => {
     // Its own answer, not just "Got it!": after the first save that's on the page already, so a second save would
-    // seem done at once, and what follows (a reload) could cut it short (#301).
+    // seem done at once, and what follows (a reload) could cut it short.
     const answered = who.waitForResponse(
       (response) => response.request().method() === "POST" && "next-action" in response.request().headers(),
     );
@@ -1329,7 +1326,7 @@ test("two Players say when they're free, see the time that suits both, and agree
   await expectNoSeriousA11yViolations(vicPage);
   const vicGame = vicPage.url();
 
-  // "Add to calendar" (#9 part 3, #276): an hour from 19:00 on the Thursday (GMT, so the same in UTC), named for both, at the court.
+  // "Add to calendar": an hour from 19:00 on the Thursday (GMT, so the same in UTC), named for both, at the court.
   const [download] = await Promise.all([vicPage.waitForEvent("download"), vicPage.getByRole("link", { name: "Add to calendar" }).click()]);
   const calendar = readFileSync((await download.path())!, "utf8");
   expect(download.suggestedFilename()).toBe(`game-${isoThu}.ics`);
@@ -1350,7 +1347,7 @@ test("two Players say when they're free, see the time that suits both, and agree
   await expect(unaPage.getByRole("list", { name: "Division 1 Games" })).toContainText(`Agreed for ${short(thu)}, 19:00 · 6; astro, back`);
   await unaContext.close();
 
-  // Vic clears the date: nothing is agreed now, and the message says so (#318 review).
+  // Vic clears the date: nothing is agreed now, and the message says so.
   await vicPage.getByRole("region", { name: "When to play" }).getByLabel("Agreed date").fill("");
   await vicPage.getByRole("region", { name: "When to play" }).getByLabel("Start time").fill("");
   await vicPage.getByRole("region", { name: "When to play" }).getByRole("button", { name: "Change" }).click();
@@ -1467,7 +1464,7 @@ test("a Player asks to leave and takes it back, a Manager declines one and accep
   await expect(page.getByRole("status").filter({ hasText: "Stage 1 is closed" })).toBeVisible();
   await page.getByRole("link", { name: "See the ladder" }).click();
   await expect(standings).toHaveText([new RegExp(una.name), new RegExp(wes.name)]);
-  // On the Manager page, Vic stays as he was: Withdrawn, with nothing to press (#277 review).
+  // On the Manager page, Vic stays as he was: Withdrawn, with nothing to press.
   await page.goto(leaguePage);
   await expect(playerRow(vic.name)).toContainText("Withdrawn");
   await expect(playerRow(vic.name).getByRole("button")).toHaveCount(0);

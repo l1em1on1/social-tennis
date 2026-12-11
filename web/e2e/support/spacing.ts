@@ -1,10 +1,10 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 
-/** The least space between two buttons, one above the other (#255). */
+/** The least space between two buttons, one above the other. */
 const APART = 16;
 
 /**
- * No two buttons, one above the other, are closer than 16px (#255): on the page,
+ * No two buttons, one above the other, are closer than 16px: on the page,
  * or in the sheet open over it. A button is what looks like one, with an edge or
  * a fill: an icon button in a list's row has neither, and keeps to its row.
  */

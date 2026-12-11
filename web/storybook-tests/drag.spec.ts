@@ -2,16 +2,14 @@ import { expect, test, type Page } from "@playwright/test";
 
 /**
  * Drags one after another on the Social list's story, by real input: a mouse, then a finger held through Chrome's
- * DevTools protocol. A story's save never ends, as a slow one on a club's wifi doesn't for a while: the owner's review
- * of #349 found the second drag there never dropped, and no drag started after it. The e2e drags save at once, so
- * they can't hold a save open as this does.
+ * DevTools protocol. A story's save never ends, as a slow one on a club's wifi doesn't for a while, and a drag must
+ * still drop while one's going. The e2e drags save at once, so they can't hold a save open as this does.
  */
 test.use({ isMobile: true, hasTouch: true });
 
 /** A name's toggle on the list, heard as the name, then its place. */
 const toggle = (page: Page, name: string) => page.getByRole("button", { name: new RegExp(`^${name}, place \\d`) });
 
-/** The list's toggles, in order. */
 const toggles = (page: Page) => page.getByRole("list", { name: "On the list" }).getByRole("button", { name: /, place \d/ });
 
 test("the Social list takes drag after drag while its saves are still going (#349 review)", async ({ page }) => {

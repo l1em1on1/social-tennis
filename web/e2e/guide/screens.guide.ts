@@ -5,16 +5,16 @@ import { api, type Api } from "../support/api";
 import { signInThroughApi, takeNewestMagicLink } from "../support/auth";
 
 /**
- * The screenshots of the how-to guides (#251), in the order they are taken:
+ * The screenshots of the how-to guides, in the order they are taken:
  * a club is set up, a member joins it, a league is created and started, its
- * players say when they can play and bring in a sub (#296), and it's scored and
- * closed. Then a doubles league, where players leave and a partner is swapped
- * (#323); the club's courts, a Social manager and a level; and two socials
- * (#15, #16): Club Night, with its list and draw, and River Night, played
- * today, up and down the river with scores. Everyone in it is made up. Needs
- * an empty database, ten days left in the month (the days picked are in this
- * month's Stage), and to start by 21:00 in London: River Night starts a few
- * minutes after the story reaches it, and runs an hour.
+ * players say when they can play and bring in a sub, and it's scored and
+ * closed. Then a doubles league, where players leave and a partner is swapped;
+ * the club's courts, a Social manager and a level; and two socials: Club Night,
+ * with its list and draw, and River Night, played today, up and down the river
+ * with scores. Everyone in it is made up. Needs an empty database, ten days left
+ * in the month (the days picked are in this month's Stage), and to start by 21:00
+ * in London: River Night starts a few minutes after the story reaches it, and
+ * runs an hour.
  */
 
 const OUT = process.env.GUIDE_OUT ?? "/guide";
@@ -49,7 +49,7 @@ const socialPlayers = [
 ];
 /** Someone with no account, whom Club Night's manager puts on its list. */
 const GUEST = "Lou Fisher";
-/** The club's courts (#352), added before the socials; its manager adds a fourth on Manage. */
+/** The club's courts, added before the socials; its manager adds a fourth on Manage. */
 const courts: { number: number; surface: components["schemas"]["CourtSurface"]; lights: boolean }[] = [
   { number: 1, surface: "Astro", lights: false },
   { number: 2, surface: "Astro", lights: true },
@@ -153,7 +153,7 @@ async function shot(page: Page, name: string, { top, ring }: { top?: Locator; ri
     await target.evaluate((element: HTMLElement) => {
       element.dataset.guideRing = element.style.boxShadow;
       // Inside its own box at the screen's edge, around it everywhere else.
-      // Orange, which neither the court's blue nor the ball's yellow is (#254).
+      // Orange, which neither the court's blue nor the ball's yellow is.
       element.style.boxShadow = element.closest("nav") ? "inset 0 0 0 4px #e8590c" : "0 0 0 3px #ffffff, 0 0 0 7px #e8590c";
     });
   }
@@ -257,7 +257,7 @@ test("the guides' screenshots", async ({ browser }) => {
     const [held] = (await them.GET("/players")).data!.players;
     const gender = (["Female", "Male", "Female", "Female", "Male"] as const)[index];
     await them.PUT("/players/{playerId}", { params: { path: { playerId: held.id } }, body: { name, gender } });
-    // A level is the club's to give, each club its own (#15, #340).
+    // A level is the club's to give, each club its own.
     await admin.PUT("/clubs/{clubId}/members/{playerId}/level", {
       params: { path: { clubId: club.id, playerId: held.id } },
       body: { level: [3, 4, 2, 3, 2][index] },
@@ -306,7 +306,7 @@ test("the guides' screenshots", async ({ browser }) => {
   await jo.getByLabel("Ends").fill(ends);
   await shot(jo, "league-02-new");
   await shot(jo, "league-03-format", { top: jo.getByRole("group", { name: "Standings" }) });
-  // Subs (#11) are allowed unless the League manager unticks the box; this league keeps them.
+  // Subs are allowed unless the League manager unticks the box; this league keeps them.
   const subsAllowed = jo.getByRole("checkbox", { name: /Subs allowed/ });
   await expect(subsAllowed).toBeChecked();
   const create = jo.getByRole("button", { name: "Create League" });
@@ -384,7 +384,7 @@ test("the guides' screenshots", async ({ browser }) => {
 
   const [priya, tom, nia, ella, chris, maya, ben] = players;
 
-  // ---- Member: when they can play (#276). Their usual week first, on Profiles: weekday evenings, weekends any time.
+  // ---- Member: when they can play. Their usual week first, on Profiles: weekday evenings, weekends any time.
   await alex.goto("/profiles");
   await alex.getByRole("link", { name: "Your usual week" }).click();
   await expect(alex.getByRole("heading", { name: "Your usual week", level: 1 })).toBeVisible();
@@ -501,7 +501,7 @@ test("the guides' screenshots", async ({ browser }) => {
   await alex.goto("/");
   await shot(alex, "member-23-home-results");
 
-  // ---- Member: a sub (#11). Dana, let in ahead of time, signs in and is in the club at once; she's in no league.
+  // ---- Member: a sub. Dana, let in ahead of time, signs in and is in the club at once; she's in no league.
   const dana = await newPage(browser);
   await signIn(dana, people.dana.email);
   await dana.getByLabel("Your name").fill(people.dana.name);
@@ -605,7 +605,7 @@ test("the guides' screenshots", async ({ browser }) => {
   const playerOf = async (name: string) =>
     (await (await apiOf(name)).GET("/players")).data!.players.find((player) => player.name === name)!.id;
 
-  // More members, for the doubles league and the socials: the club's manager adds them, with a level each (#340).
+  // More members, for the doubles league and the socials: the club's manager adds them, with a level each.
   for (const { name, level } of socialPlayers) {
     const added = (await admin.POST("/clubs/{clubId}/players", { params: clubPath, body: { name, email: emailOf(name) } })).data!;
     await admin.PUT("/clubs/{clubId}/members/{playerId}/level", {
@@ -615,8 +615,8 @@ test("the guides' screenshots", async ({ browser }) => {
   }
   const [hana, leo, ruth, sid, zoe] = socialPlayers.map((player) => player.name);
 
-  // ---- League manager: a doubles league, and people leaving it (#21, #323). Jo sets it up as on Winter Singles, which
-  // no guide shows twice: four teams in one Division, started.
+  // ---- League manager: a doubles league, and people leaving it. Jo sets it up as on Winter Singles, which no guide
+  // shows twice: four teams in one Division, started.
   const joApi = await apiOf(people.jo.name);
   const doubles = (
     await joApi.POST("/clubs/{clubId}/leagues", {
@@ -670,7 +670,7 @@ test("the guides' screenshots", async ({ browser }) => {
     return `(${pair[0]} & ${pair[1]}|${pair[1]} & ${pair[0]})`;
   };
 
-  // ---- Member: asking to leave a league, and taking it back (#21).
+  // ---- Member: asking to leave a league, and taking it back.
   await alex.goto("/leagues");
   const alexDoubles = alex.getByRole("region", { name: DOUBLES });
   await alexDoubles.getByRole("button", { name: "Ask to leave", exact: true }).click();
@@ -755,7 +755,7 @@ test("the guides' screenshots", async ({ browser }) => {
   await naming.getByRole("button", { name: "Swap in the new partner" }).click();
   await expect(jo.getByRole("status").filter({ hasText: "Done! The new partner's in" })).toBeVisible();
 
-  // ---- Club manager: the club's courts (#352). Three are listed already, added the same way.
+  // ---- Club manager: the club's courts. Three are listed already, added the same way.
   for (const court of courts) await admin.POST("/clubs/{clubId}/courts", { params: clubPath, body: court });
   await openManage(morgan);
   await morgan.getByRole("button", { name: `Add a court to ${CLUB}` }).click();

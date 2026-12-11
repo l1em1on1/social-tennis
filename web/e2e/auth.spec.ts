@@ -1,5 +1,5 @@
 // Runs in the real project only (playwright.config.ts), which takes no snapshots: those come
-// from the fixed data (screens.spec.ts, #234). `test` is e2e/support/chromatic.ts's all the same.
+// from the fixed data (screens.spec.ts). `test` is e2e/support/chromatic.ts's all the same.
 import { expect, test } from "./support/chromatic";
 import { logIn, personaEmail, requestSignInLink } from "./support/auth";
 import { expectNoSeriousA11yViolations } from "./support/axe";
@@ -50,7 +50,6 @@ test("a form shows it is working and ignores a second press", async ({ page }, t
 });
 
 test.describe("after asking for a link", () => {
-  // The test above ends on the same page, and is its snapshot.
   test.use({ disableAutoSnapshot: true });
 
   // In every environment: nothing but the email signs anyone in (ADR-0033).

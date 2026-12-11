@@ -1,5 +1,5 @@
 // Runs in the real project only (playwright.config.ts), which takes no snapshots: those come
-// from the fixed data (screens.spec.ts, #234), and the stories show the partner sheet.
+// from the fixed data (screens.spec.ts), and the stories show the partner sheet.
 import { expect, test } from "./support/chromatic";
 import type { Browser, Page, TestInfo } from "@playwright/test";
 import { logIn, personaEmail, uniqueName } from "./support/auth";
@@ -115,7 +115,7 @@ test("a Manager keeps a Team whose Player asked to leave, the ladder keeps the G
   await manager.getByRole("button", { name: "Save score" }).click();
   await expect(manager.getByRole("region", { name: "Score" })).toContainText("recorded by");
 
-  // Bob asks to leave; the Manager keeps the Team with Gus instead (owner, 2026-11-27).
+  // Bob asks to leave; the Manager keeps the Team with Gus instead.
   await logIn(page, testInfo, bob.email);
   await page.goto("/leagues");
   await page.getByRole("region", { name: league }).getByRole("button", { name: "Ask to leave" }).click();
@@ -133,7 +133,7 @@ test("a Manager keeps a Team whose Player asked to leave, the ladder keeps the G
   await expect(manager.getByRole("status").filter({ hasText: "Done! The new partner's in" })).toBeVisible();
   await expect(manager.getByRole("button", { name: "Keep the team, new partner" })).toHaveCount(0);
 
-  // The ladder: the Team is Ann & Gus now, and the Game played still says Ann & Bob (owner's answer 3).
+  // The ladder: the Team is Ann & Gus now, and the Game played still says Ann & Bob.
   await manager.goto(ladderUrl);
   await expect(manager.getByRole("list", { name: "Division 1 Games" })).toContainText(`${annBob} v ${catDan}`);
   await expect(manager.getByRole("list", { name: "Ladder" })).toContainText(`${ann.name} & ${gus.name}`);

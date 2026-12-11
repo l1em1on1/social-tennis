@@ -31,7 +31,7 @@ async function waitFor(url: string, timeoutMs = 180_000) {
 }
 
 /**
- * The real API starts with no Club (an Admin creates it, #18), and most specs
+ * The real API starts with no Club (an Admin creates it), and most specs
  * need one to ask to join. So the suite's Admin creates it, through the API as
  * a person would: sign in as the address the compose file lists in
  * Auth__AdminEmails, then POST /clubs. Same name as the mocked API's Club.
@@ -62,7 +62,7 @@ async function ensureAClub() {
 }
 
 /**
- * The suite's Club's courts (#352), for its Socials to pick: any missing is added, and any not as `SUITE_COURTS` says
+ * The suite's Club's courts, for its Socials to pick: any missing is added, and any not as `SUITE_COURTS` says
  * (closed, say, by a run stopped part way) is put back, since the database outlives a run.
  */
 async function ensureCourts(admin: Api, clubId: string) {
