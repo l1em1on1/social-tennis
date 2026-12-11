@@ -36,7 +36,7 @@ public static class PairTeam
         {
             return TypedResults.NotFound();
         }
-        if (type.Value.TeamSize() != 2)
+        if (!LeagueFormat.Of(type.Value).HasPartners)
         {
             return LeagueTeams.NotDoubles();
         }

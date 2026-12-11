@@ -12,10 +12,10 @@ public class FoursomesTests
     private static readonly Guid[] Division = [Ann, Bob, Cat, Dan];
 
     /// <summary>The rotation's Games, as Players: 1+2 v 3+4, 1+3 v 2+4, 1+4 v 2+3.</summary>
-    private static PairsGame Game(int index, int firstGames, int secondGames, bool notPlayed = false)
+    private static DivisionGame Game(int index, int firstGames, int secondGames, bool notPlayed = false)
     {
         var (first, second) = Ladder.FoursomesRotation[index];
-        return new PairsGame(
+        return new DivisionGame(
             [.. first.Select(place => Division[place])],
             [.. second.Select(place => Division[place])],
             notPlayed ? null : new StandingsResult(firstGames > secondGames ? 1 : 2, firstGames, secondGames),
@@ -88,7 +88,7 @@ public class FoursomesTests
     [Fact]
     public void A_Game_with_no_Score_yet_counts_nothing()
     {
-        var standings = Standings.RankFoursomes(Division, [Game(0, 6, 2), new PairsGame([Ann, Cat], [Bob, Dan], null, false)]);
+        var standings = Standings.RankFoursomes(Division, [Game(0, 6, 2), new DivisionGame([Ann, Cat], [Bob, Dan], null, false)]);
 
         Assert.Equal([(Ann, 1, 6, true), (Bob, 1, 6, true), (Cat, 3, 2, true), (Dan, 3, 2, true)], Lines(standings));
     }

@@ -31,6 +31,8 @@ public static class CreateLeague
             return TypedResults.NotFound();
         }
 
+        var format = LeagueFormat.Of(request.Type);
+        var divisional = request.Structure == LeagueStructure.Divisional;
         var league = new League
         {
             Id = Guid.NewGuid(),
@@ -43,12 +45,11 @@ public static class CreateLeague
             StageLength = request.StageLength,
             StageRoll = request.StageRoll,
             ScoreFormat = request.ScoreFormat,
-            // Only a Divisional League of Teams has Divisions of a set size (ADR-0031).
-            DivisionSize = request.Structure == LeagueStructure.Divisional && request.Type.TeamSize() > 0
+            // The size the Manager's Divisions are about, where it's theirs to choose (ADR-0031).
+            DivisionSize = divisional && format.FixedDivisionSize is null
                 ? request.DivisionSize ?? League.DefaultDivisionSize
                 : null,
-            // And only it ranks by a mode (#214): Standard unless the Manager chose otherwise.
-            StandingsMode = request.Structure == LeagueStructure.Divisional && request.Type.TeamSize() > 0
+            StandingsMode = divisional && format.HasStandingsMode
                 ? request.StandingsMode ?? StandingsMode.Standard
                 : null,
             SubstitutesAllowed = request.SubstitutesAllowed ?? true,

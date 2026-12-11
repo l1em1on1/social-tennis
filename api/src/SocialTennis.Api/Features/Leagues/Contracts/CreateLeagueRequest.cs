@@ -50,11 +50,9 @@ public record CreateLeagueRequest(
                 .WithMessage("Choose a League Type.")
                 .OverridePropertyName("type");
 
-            RuleFor(request => request.Structure).Cascade(CascadeMode.Stop)
+            RuleFor(request => request.Structure)
                 .IsInEnum()
                 .WithMessage("Choose Divisional or Knockout.")
-                .Must((request, structure) => League.IsValidCombination(request.Type, structure))
-                .WithMessage("Foursomes is played in Divisions of 4 only, so a Foursomes League can't be Knockout.")
                 .OverridePropertyName("structure");
 
             RuleFor(request => request.EndDate)
@@ -102,11 +100,6 @@ public record CreateLeagueRequest(
                 .When(request => request.Structure == LeagueStructure.Knockout)
                 .WithMessage("A Knockout League has no Divisions: leave this out.")
                 .OverridePropertyName("divisionSize");
-            RuleFor(request => request.DivisionSize)
-                .Null()
-                .When(request => request.Type == LeagueType.Foursomes)
-                .WithMessage("A Foursomes Division is always 4 Players: leave this out.")
-                .OverridePropertyName("divisionSize");
 
             RuleFor(request => request.StandingsMode)
                 .IsInEnum()
@@ -118,11 +111,25 @@ public record CreateLeagueRequest(
                 .When(request => request.Structure == LeagueStructure.Knockout)
                 .WithMessage("A Knockout League has no ladder to rank: leave this out.")
                 .OverridePropertyName("standingsMode");
-            RuleFor(request => request.StandingsMode)
-                .Null()
-                .When(request => request.Type == LeagueType.Foursomes)
-                .WithMessage("A Foursomes Division always ranks by games won: leave this out.")
-                .OverridePropertyName("standingsMode");
+            // What a League Type rules out: an unknown one has its own message, above.
+            When(request => Enum.IsDefined(request.Type), () =>
+            {
+                RuleFor(request => request.Structure)
+                    .NotEqual(LeagueStructure.Knockout)
+                    .When(request => !LeagueFormat.Of(request.Type).CanBeKnockout)
+                    .WithMessage("Foursomes is played in Divisions of 4 only, so a Foursomes League can't be Knockout.")
+                    .OverridePropertyName("structure");
+                RuleFor(request => request.DivisionSize)
+                    .Null()
+                    .When(request => LeagueFormat.Of(request.Type).FixedDivisionSize is not null)
+                    .WithMessage("A Foursomes Division is always 4 Players: leave this out.")
+                    .OverridePropertyName("divisionSize");
+                RuleFor(request => request.StandingsMode)
+                    .Null()
+                    .When(request => !LeagueFormat.Of(request.Type).HasStandingsMode)
+                    .WithMessage("A Foursomes Division always ranks by games won: leave this out.")
+                    .OverridePropertyName("standingsMode");
+            });
 
             RuleFor(request => request.ScoreFormat).NotNull()
                 .WithMessage("A Score format is required.")

@@ -65,14 +65,12 @@ public static class GetLeagueStart
             .ToList();
 
         var (start, end) = StageDates.First(league.StartDate, league.EndDate, league.StageLength);
-        var foursomes = league.Type == LeagueType.Foursomes;
-        var size = foursomes ? League.FoursomesDivisionSize : league.DivisionSize ?? League.DefaultDivisionSize;
+        var format = LeagueFormat.Of(league.Type);
+        var size = format.FixedDivisionSize ?? league.DivisionSize ?? League.DefaultDivisionSize;
         return TypedResults.Ok(new GetLeagueStartResponse(
             competitors,
             size,
-            foursomes ? Ladder.ProposeFoursomes(competitors.Count)
-                : competitors.Count >= 2 ? Ladder.ProposeDivisions(competitors.Count, size)
-                : [],
+            format.ProposeDivisions(competitors.Count, size),
             await LeagueLadder.UnpairedAsync(db, leagueId, league.Type, cancellationToken),
             await db.LeagueJoinRequests.CountAsync(
                 r => r.LeagueId == leagueId && r.Status == LeagueJoinRequestStatus.Pending, cancellationToken),

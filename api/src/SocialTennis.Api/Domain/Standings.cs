@@ -227,7 +227,7 @@ public static class Standings
     /// played leaves the Division's moves to the Manager (owner, 2026-11-26):
     /// every Player shares first.
     /// </summary>
-    public static IReadOnlyList<Standing> RankFoursomes(IReadOnlyList<Guid> players, IReadOnlyList<PairsGame> games)
+    public static IReadOnlyList<Standing> RankFoursomes(IReadOnlyList<Guid> players, IReadOnlyList<DivisionGame> games)
     {
         var rows = players.ToDictionary(player => player, _ => new Tally());
         foreach (var game in games)
@@ -338,11 +338,10 @@ public static class Standings
 public sealed record StandingsGame(Guid FirstTeamId, Guid SecondTeamId, StandingsResult? Result, bool NotPlayed = false);
 
 /// <summary>
-/// A Foursomes Game, for its Division's Standings (#14): the two Players on
-/// each Side, its result if it has a Score, and whether the Manager marked it
-/// not played.
+/// A Division's Game in any League Type: the Teams on each Side (one, or in Foursomes two), its result if it has a
+/// Score, and whether the Manager marked it not played.
 /// </summary>
-public sealed record PairsGame(IReadOnlyList<Guid> First, IReadOnlyList<Guid> Second, StandingsResult? Result, bool NotPlayed);
+public sealed record DivisionGame(IReadOnlyList<Guid> First, IReadOnlyList<Guid> Second, StandingsResult? Result, bool NotPlayed);
 
 /// <summary>A Game's result, for Standings: the winning Side, 1 or 2, and the games each Side won (<see cref="Standings.GamesOf"/>).</summary>
 public sealed record StandingsResult(int Winner, int FirstGames, int SecondGames);

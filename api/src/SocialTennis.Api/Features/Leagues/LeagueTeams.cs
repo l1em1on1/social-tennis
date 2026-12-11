@@ -25,7 +25,7 @@ internal static class LeagueTeams
         TennisDbContext db, League league, Guid playerId, DateTimeOffset joinedAt, DateTimeOffset now)
     {
         var participant = new LeagueParticipant { LeagueId = league.Id, PlayerId = playerId, JoinedAt = joinedAt };
-        if (league.Type.HasTeamsOfOne())
+        if (LeagueFormat.Of(league.Type).PlayersPerTeam == 1)
         {
             var team = new Team { Id = Guid.NewGuid(), LeagueId = league.Id, CreatedAt = now };
             db.Teams.Add(team);

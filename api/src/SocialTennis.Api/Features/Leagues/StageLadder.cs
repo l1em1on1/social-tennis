@@ -94,7 +94,8 @@ public static class StageLadder
         // The Players' answers to Foursomes ties (#14 part 3), each kept only while its tie stands as it was.
         // A closed Stage is as it closed: nothing more is said, and a mark no longer orders it.
         var open = await db.Stages.AnyAsync(s => s.Id == stageId && s.ClosedAt == null, cancellationToken);
-        var marks = type == LeagueType.Foursomes && open
+        var leagueFormat = LeagueFormat.Of(type);
+        var marks = leagueFormat.PlayersSettleTies && open
             ? await db.TieMarks
                 .Where(m => m.StageId == stageId)
                 .Select(m => new { m.Division, m.Place, m.Group, m.TeamId, MarkedBy = m.MarkedBy == null ? null : m.MarkedBy.Name, m.MarkedAt })
@@ -116,31 +117,21 @@ public static class StageLadder
                     .ThenBy(g => positionOf[g.Second[0]])
                     .ToList();
                 var teams = (IReadOnlyList<Guid>)[.. group.Select(p => p.Competitor.TeamId)];
-                var standings = type == LeagueType.Foursomes
-                    ? Standings.RankFoursomes(
-                        teams,
-                        [
-                            .. inDivision.Select(g => new PairsGame(
-                                g.First,
-                                g.Second,
-                                g.Score is { } score ? Standings.ResultOf(format, score.Winner, score.Sets) : null,
-                                g.NotPlayed)),
-                        ])
-                    : Standings.Rank(
-                        teams,
-                        [
-                            .. inDivision.Select(g => new StandingsGame(
-                                g.First[0],
-                                g.Second[0],
-                                g.Score is { } score ? Standings.ResultOf(format, score.Winner, score.Sets) : null,
-                                g.NotPlayed)),
-                        ],
-                        mode ?? StandingsMode.Standard,
-                        withdrawn);
+                var standings = leagueFormat.Rank(
+                    teams,
+                    [
+                        .. inDivision.Select(g => new DivisionGame(
+                            g.First,
+                            g.Second,
+                            g.Score is { } score ? Standings.ResultOf(format, score.Winner, score.Sets) : null,
+                            g.NotPlayed)),
+                    ],
+                    mode ?? StandingsMode.Standard,
+                    withdrawn);
 
-                // A Foursomes tie at a place that moves is the Players' to settle once every Game is scored,
-                // and none was not played (that leaves the Division to the Manager): owner, 2026-11-26.
-                var settledByPlayers = type == LeagueType.Foursomes && open && inDivision.All(g => g.Score is not null);
+                // A tie at a place that moves is the Players' to settle only once every Game is scored: one not
+                // played leaves the Division to the Manager.
+                var settledByPlayers = leagueFormat.PlayersSettleTies && open && inDivision.All(g => g.Score is not null);
                 var playersTies = new List<LadderPlayersTie>();
                 Guid? up = null, down = null;
                 foreach (var place in settledByPlayers ? [TieMarkPlace.Up, TieMarkPlace.Down] : Array.Empty<TieMarkPlace>())
@@ -206,11 +197,9 @@ public static class StageLadder
 
     /// <summary>
     /// Places <paramref name="divisions"/> (Team ids, top first, each in
-    /// ladder order) on <paramref name="stage"/>'s ladder, and makes every
-    /// pair in a Division a Game, the higher place as Side 1 (ADR-0031). A
-    /// Foursomes Division of 4 Players gets its 3 Games of rotating pairs
-    /// instead (<see cref="Ladder.FoursomesRotation"/>, ADR-0036). For Stage 1
-    /// at the start (#7), and each Stage after a close (#10).
+    /// ladder order) on <paramref name="stage"/>'s ladder, and makes each
+    /// Division's Games (<see cref="LeagueFormat.GamesIn"/>). For Stage 1 at the
+    /// start, and each Stage after a close.
     /// </summary>
     public static void Place(Stage stage, Guid leagueId, LeagueType type, IReadOnlyList<IReadOnlyList<Guid>> divisions)
     {
@@ -223,10 +212,7 @@ public static class StageLadder
                 stage.Places.Add(new LadderPlace { LeagueId = leagueId, Position = ++position, Division = division, TeamId = teamId });
             }
 
-            IEnumerable<(int[] First, int[] Second)> pairings = type == LeagueType.Foursomes
-                ? Ladder.FoursomesRotation
-                : Ladder.RoundRobin(members.Count).Select(pair => (new[] { pair.First }, new[] { pair.Second }));
-            foreach (var (first, second) in pairings)
+            foreach (var (first, second) in LeagueFormat.Of(type).GamesIn(members.Count))
             {
                 var game = new Game { Id = Guid.NewGuid(), LeagueId = leagueId, Division = division };
                 foreach (var (side, places) in new[] { (1, first), (2, second) })

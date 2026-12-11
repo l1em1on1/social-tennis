@@ -67,7 +67,8 @@ public static class MoveTeam
             return StageClose.AlreadyClosed();
         }
 
-        if (await db.Leagues.AnyAsync(l => l.Id == leagueId && l.Type == LeagueType.Foursomes, cancellationToken))
+        var type = await db.Leagues.Where(l => l.Id == leagueId).Select(l => l.Type).SingleAsync(cancellationToken);
+        if (LeagueFormat.Of(type).FixedDivisionSize is not null)
         {
             return Refusals.Conflict(
                 RefusalCode.FoursomesFixed,

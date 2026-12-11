@@ -91,7 +91,7 @@ public static class AskToJoinLeague
 
         if (request.PartnerId is { } partnerId)
         {
-            if (league.Type.TeamSize() != 2)
+            if (!LeagueFormat.Of(league.Type).HasPartners)
             {
                 return LeagueTeams.NotDoubles();
             }

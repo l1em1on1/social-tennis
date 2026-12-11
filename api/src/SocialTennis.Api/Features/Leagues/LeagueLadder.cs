@@ -33,14 +33,14 @@ internal static class LeagueLadder
     /// </summary>
     public static async Task<List<LeagueStartPlayer>> UnpairedAsync(
         TennisDbContext db, Guid leagueId, LeagueType type, CancellationToken cancellationToken) =>
-        type.TeamSize() != 2
-            ? []
-            : await db.LeagueParticipants
+        LeagueFormat.Of(type).HasPartners
+            ? await db.LeagueParticipants
                 .Where(p => p.LeagueId == leagueId && p.TeamId == null)
                 .OrderBy(p => p.JoinedAt)
                 .ThenBy(p => p.PlayerId)
                 .Select(p => new LeagueStartPlayer(p.PlayerId, p.Player.Name))
-                .ToListAsync(cancellationToken);
+                .ToListAsync(cancellationToken)
+            : [];
 
     /// <summary>The 409 for breaking up, or removing a Player of, a Team in play.</summary>
     public static ProblemHttpResult InPlay() =>
