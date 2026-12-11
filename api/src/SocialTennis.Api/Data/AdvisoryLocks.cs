@@ -55,6 +55,15 @@ public static class AdvisoryLocks
         TennisDbContext db, AdvisoryLock on, Guid id, CancellationToken cancellationToken) =>
         BeginAsync(db, on, id.ToString(), cancellationToken);
 
+    /// <summary>Opens a transaction holding a lock there is only one of.</summary>
+    public static async Task<IDbContextTransaction> BeginAsync(
+        TennisDbContext db, AdvisoryLock on, CancellationToken cancellationToken)
+    {
+        var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        await TakeAsync(db, on, cancellationToken);
+        return transaction;
+    }
+
     /// <summary>Takes the lock in the transaction already open.</summary>
     public static Task TakeAsync(TennisDbContext db, AdvisoryLock on, string key, CancellationToken cancellationToken) =>
         db.Database.ExecuteSqlAsync($"SELECT pg_advisory_xact_lock({(int)on}, hashtext({key}))", cancellationToken);

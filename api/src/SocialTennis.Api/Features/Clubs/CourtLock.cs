@@ -4,7 +4,7 @@ using SocialTennis.Api.Data;
 namespace SocialTennis.Api.Features.Clubs;
 
 /// <summary>
-/// One lock per court, for changing it (#352): without it, two changes at once could both enable it from what they read.
+/// One lock per court, for changing it: without it, two changes at once could both enable it from what they read.
 /// </summary>
 internal static class CourtLock
 {

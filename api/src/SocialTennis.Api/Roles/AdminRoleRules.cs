@@ -42,12 +42,8 @@ public static class AdminRoleRules
     /// Admins demoting each other at the same moment can't both pass the
     /// last-Admin check.
     /// </summary>
-    public static async Task<IDbContextTransaction> LockRolesAsync(TennisDbContext db, CancellationToken cancellationToken)
-    {
-        var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
-        await TakeRolesLockAsync(db, cancellationToken);
-        return transaction;
-    }
+    public static Task<IDbContextTransaction> LockRolesAsync(TennisDbContext db, CancellationToken cancellationToken) =>
+        AdvisoryLocks.BeginAsync(db, AdvisoryLock.AdminRole, cancellationToken);
 
     /// <summary>Takes the roles lock in the transaction already open, as deleting a User does first (#116).</summary>
     public static Task TakeRolesLockAsync(TennisDbContext db, CancellationToken cancellationToken) =>
