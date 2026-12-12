@@ -28,10 +28,21 @@ namespace SocialTennis.Api.Access;
 /// <item><b>Anyone else</b> is refused if they can see what they asked about (a member of the Club, a participant
 /// of the League, or with standing there), and otherwise it is hidden from them.</item>
 /// </list>
-/// Read on every call, so granting or removing a role takes effect at once.
+/// Read afresh in each request, so granting or removing a role counts from the next one. Within a request, whether they
+/// run a Club, a League or a Social is read once and remembered for whoever asks again; a handler that changes roles
+/// asks before it changes them.
 /// </remarks>
 public sealed class ManagerAccess(TennisDbContext db)
 {
+    private enum Runnable
+    {
+        Club,
+        League,
+        Social,
+    }
+
+    private readonly Dictionary<(Runnable What, Guid Id, Guid UserId), bool> runs = [];
+
     /// <summary>Whether they manage anything at all: a Club, a League, or Socials.</summary>
     public async Task<bool> RunsAnythingAsync(ClaimsPrincipal user, CancellationToken cancellationToken)
     {
@@ -54,12 +65,13 @@ public sealed class ManagerAccess(TennisDbContext db)
         var userId = user.UserId();
         // EF Core inlines each IQueryable as a subquery of this one (EF 9's "inlined uncorrelated subqueries").
         var leagueRoles = LeagueRoles;
+        var managed = ManagedClubs(userId);
         var socialRoles = SocialRoles;
         var roles = await db.Users
             .Where(u => u.Id == userId)
             .Select(_ => new ManagerRoles(
                 leagueRoles.Any(r => r.UserId == userId),
-                db.ClubRoles.Any(r => r.UserId == userId && r.Kind == ClubRoleKind.Manager),
+                managed.Any(),
                 socialRoles.Any(r => r.UserId == userId)))
             .SingleOrDefaultAsync(cancellationToken);
         return roles ?? new ManagerRoles(RunsLeagues: false, RunsAClub: false, RunsSocials: false);
@@ -71,6 +83,7 @@ public sealed class ManagerAccess(TennisDbContext db)
         var admin = user.IsInRole(SessionRoles.Admin);
         var userId = user.UserId();
         var standing = StandingIn(userId);
+        var managed = ManagedClubs(userId);
         var clubs = admin ? db.Clubs : db.Clubs.Where(c => standing.Contains(c.Id));
         return await clubs
             .OrderBy(c => c.Name)
@@ -78,7 +91,7 @@ public sealed class ManagerAccess(TennisDbContext db)
             .Select(c => new ClubStanding(
                 c.Id,
                 c.Name,
-                admin || db.ClubRoles.Any(r => r.ClubId == c.Id && r.UserId == userId && r.Kind == ClubRoleKind.Manager),
+                admin || managed.Contains(c.Id),
                 admin || LeagueRoles.Any(r => r.ClubId == c.Id && r.UserId == userId),
                 admin || SocialRoles.Any(r => r.ClubId == c.Id && r.UserId == userId),
                 c.TimeZone))
@@ -95,17 +108,15 @@ public sealed class ManagerAccess(TennisDbContext db)
         }
 
         var userId = user.UserId();
+        var managed = ManagedClubs(userId);
         var given = GivenLeagues(userId);
         return inClub.Where(l =>
-            db.ClubRoles.Any(r => r.ClubId == clubId && r.UserId == userId && r.Kind == ClubRoleKind.Manager)
+            managed.Contains(clubId)
             || given.Any(m => m.LeagueId == l.Id));
     }
 
-    public Task<ManagerAnswer> ClubManagerAsync(ClaimsPrincipal user, Guid clubId, CancellationToken cancellationToken)
-    {
-        var clubs = ClubOf(clubId);
-        return AnswerAsync(user, clubs, userId => RunsClubAsync(userId, clubs, cancellationToken), null, cancellationToken);
-    }
+    public Task<ManagerAnswer> ClubManagerAsync(ClaimsPrincipal user, Guid clubId, CancellationToken cancellationToken) =>
+        AnswerAsync(user, ClubOf(clubId), _ => RunsClubAsync(user, clubId, cancellationToken), null, cancellationToken);
 
     public Task<ManagerAnswer> ClubStaffAsync(ClaimsPrincipal user, Guid clubId, CancellationToken cancellationToken)
     {
@@ -122,22 +133,31 @@ public sealed class ManagerAccess(TennisDbContext db)
             user, clubs, userId => LeagueRoles.AnyAsync(r => r.UserId == userId && clubs.Contains(r.ClubId), cancellationToken), null, cancellationToken);
     }
 
-    public Task<ManagerAnswer> LeagueManagerAsync(ClaimsPrincipal user, Guid leagueId, CancellationToken cancellationToken) =>
-        RunsLeagueAsync(user, db.Leagues.Where(l => l.Id == leagueId), cancellationToken);
+    public Task<ManagerAnswer> LeagueManagerAsync(ClaimsPrincipal user, Guid leagueId, CancellationToken cancellationToken)
+    {
+        var league = db.Leagues.Where(l => l.Id == leagueId);
+        return AnswerAsync(
+            user, league.Select(l => l.ClubId), _ => RunsLeagueAsync(user, leagueId, cancellationToken), Participants(league), cancellationToken);
+    }
 
-    public Task<ManagerAnswer> LeagueManagerOfGameAsync(ClaimsPrincipal user, Guid gameId, CancellationToken cancellationToken) =>
-        RunsLeagueAsync(user, db.Games.Where(g => g.Id == gameId).Select(g => g.Stage.League), cancellationToken);
+    public Task<ManagerAnswer> LeagueManagerOfGameAsync(ClaimsPrincipal user, Guid gameId, CancellationToken cancellationToken)
+    {
+        var league = db.Games.Where(g => g.Id == gameId).Select(g => g.Stage.League);
+        return AnswerAsync(
+            user, league.Select(l => l.ClubId), userId => RunsLeagueAsync(userId, league, cancellationToken), Participants(league), cancellationToken);
+    }
 
     /// <summary>Whether they run this League: for a handler whose route is for its Players too.</summary>
-    public async Task<bool> RunsLeagueAsync(ClaimsPrincipal user, Guid leagueId, CancellationToken cancellationToken) =>
-        await LeagueManagerAsync(user, leagueId, cancellationToken) == ManagerAnswer.Allowed;
+    public Task<bool> RunsLeagueAsync(ClaimsPrincipal user, Guid leagueId, CancellationToken cancellationToken) =>
+        RememberedAsync(
+            user, Runnable.League, leagueId, userId => RunsLeagueAsync(userId, db.Leagues.Where(l => l.Id == leagueId), cancellationToken));
 
     /// <summary>
     /// Whether they run this Club: for a handler that shows its managers more, or lets them do more than a League's or a
     /// Social's own managers may.
     /// </summary>
-    public async Task<bool> RunsClubAsync(ClaimsPrincipal user, Guid clubId, CancellationToken cancellationToken) =>
-        await ClubManagerAsync(user, clubId, cancellationToken) == ManagerAnswer.Allowed;
+    public Task<bool> RunsClubAsync(ClaimsPrincipal user, Guid clubId, CancellationToken cancellationToken) =>
+        RememberedAsync(user, Runnable.Club, clubId, userId => RunsClubAsync(userId, ClubOf(clubId), cancellationToken));
 
     /// <summary>
     /// Of a Club the Player is a member of. The managers of one they've only asked to join see them, so are refused
@@ -178,22 +198,23 @@ public sealed class ManagerAccess(TennisDbContext db)
     }
 
     /// <summary>Runs the Social: a manager of its Club, or a Social manager of the Club who was given it or created it.</summary>
-    public Task<ManagerAnswer> SocialManagerAsync(ClaimsPrincipal user, Guid socialId, CancellationToken cancellationToken)
-    {
-        var socials = db.Socials.Where(s => s.Id == socialId);
-        var clubs = socials.Select(s => s.ClubId);
-        return AnswerAsync(
+    public Task<ManagerAnswer> SocialManagerAsync(ClaimsPrincipal user, Guid socialId, CancellationToken cancellationToken) =>
+        AnswerAsync(
             user,
-            clubs,
-            async userId => await RunsClubAsync(userId, clubs, cancellationToken)
-                || await GivenSocials(userId).AnyAsync(m => m.SocialId == socialId, cancellationToken),
+            db.Socials.Where(s => s.Id == socialId).Select(s => s.ClubId),
+            _ => RunsSocialAsync(user, socialId, cancellationToken),
             null,
             cancellationToken);
-    }
 
     /// <summary>Whether they run this Social: for a response that says so.</summary>
-    public async Task<bool> RunsSocialAsync(ClaimsPrincipal user, Guid socialId, CancellationToken cancellationToken) =>
-        await SocialManagerAsync(user, socialId, cancellationToken) == ManagerAnswer.Allowed;
+    public Task<bool> RunsSocialAsync(ClaimsPrincipal user, Guid socialId, CancellationToken cancellationToken) =>
+        RememberedAsync(user, Runnable.Social, socialId, userId =>
+        {
+            var managed = ManagedClubs(userId);
+            var given = GivenSocials(userId);
+            return db.Socials.AnyAsync(
+                s => s.Id == socialId && (managed.Contains(s.ClubId) || given.Any(m => m.SocialId == s.Id)), cancellationToken);
+        });
 
     /// <summary>A Club's Socials they run: all of them for its managers and Admins, and those given to a Social manager.</summary>
     public IQueryable<Social> SocialsRunIn(ClaimsPrincipal user, Guid clubId)
@@ -205,9 +226,10 @@ public sealed class ManagerAccess(TennisDbContext db)
         }
 
         var userId = user.UserId();
+        var managed = ManagedClubs(userId);
         var given = GivenSocials(userId);
         return inClub.Where(s =>
-            db.ClubRoles.Any(r => r.ClubId == clubId && r.UserId == userId && r.Kind == ClubRoleKind.Manager)
+            managed.Contains(clubId)
             || given.Any(m => m.SocialId == s.Id));
     }
 
@@ -234,16 +256,30 @@ public sealed class ManagerAccess(TennisDbContext db)
             m => m.Player.UserId == userId && m.Status == ClubMembershipStatus.Active && clubs.Contains(m.ClubId), cancellationToken)
         || await SocialRoles.AnyAsync(r => r.UserId == userId && clubs.Contains(r.ClubId), cancellationToken);
 
-    private Task<ManagerAnswer> RunsLeagueAsync(ClaimsPrincipal user, IQueryable<League> league, CancellationToken cancellationToken)
+    /// <summary>A manager of its Club, or a League manager given it, in one query.</summary>
+    private Task<bool> RunsLeagueAsync(Guid userId, IQueryable<League> league, CancellationToken cancellationToken)
     {
-        var clubs = league.Select(l => l.ClubId);
-        return AnswerAsync(
-            user,
-            clubs,
-            async userId => await RunsClubAsync(userId, clubs, cancellationToken)
-                || await GivenLeagues(userId).AnyAsync(m => league.Any(l => l.Id == m.LeagueId), cancellationToken),
-            Participants(league),
-            cancellationToken);
+        var managed = ManagedClubs(userId);
+        var given = GivenLeagues(userId);
+        return league.AnyAsync(l => managed.Contains(l.ClubId) || given.Any(m => m.LeagueId == l.Id), cancellationToken);
+    }
+
+    /// <summary>Whether they run it, read the first time this request asks. An Admin runs everything.</summary>
+    private async Task<bool> RememberedAsync(ClaimsPrincipal user, Runnable what, Guid id, Func<Guid, Task<bool>> read)
+    {
+        if (user.IsInRole(SessionRoles.Admin))
+        {
+            return true;
+        }
+
+        var userId = user.UserId();
+        if (!runs.TryGetValue((what, id, userId), out var answer))
+        {
+            answer = await read(userId);
+            runs[(what, id, userId)] = answer;
+        }
+
+        return answer;
     }
 
     private IQueryable<Guid> ClubOf(Guid clubId) => db.Clubs.Where(c => c.Id == clubId).Select(c => c.Id);
@@ -263,9 +299,12 @@ public sealed class ManagerAccess(TennisDbContext db)
     private IQueryable<ClubRole> SocialRoles =>
         db.ClubRoles.Where(r => r.Kind == ClubRoleKind.Manager || r.Kind == ClubRoleKind.SocialManager);
 
+    /// <summary>The Clubs they manage.</summary>
+    private IQueryable<Guid> ManagedClubs(Guid userId) =>
+        db.ClubRoles.Where(r => r.UserId == userId && r.Kind == ClubRoleKind.Manager).Select(r => r.ClubId);
+
     private Task<bool> RunsClubAsync(Guid userId, IQueryable<Guid> clubs, CancellationToken cancellationToken) =>
-        db.ClubRoles.AnyAsync(
-            r => r.UserId == userId && r.Kind == ClubRoleKind.Manager && clubs.Contains(r.ClubId), cancellationToken);
+        ManagedClubs(userId).AnyAsync(id => clubs.Contains(id), cancellationToken);
 
     /// <summary>The User's Players in the League, who can see it when they aren't in its Club.</summary>
     private Func<Guid, IQueryable<Guid>> Participants(IQueryable<League> league) =>
