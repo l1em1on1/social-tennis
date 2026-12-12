@@ -14,6 +14,10 @@ export async function addClubPlayer(manager: Page, name: string, email: string) 
  * defaults (or another Type, other dates, Stages of more months, or another
  * way to rank its Standings), and lands on its page.
  *
+ * For the tests about creating one. A test that only needs a League asks
+ * scenarios.ts for it (ADR-0014's amendment of 2026-12-05); a spec that still
+ * clicks its way to one here moves there when next touched.
+ *
  * A League a test starts should keep its Stage 1 deadline far off: once it
  * passes, the ladder shows the "held up" banner, and the page would change with
  * the real date.

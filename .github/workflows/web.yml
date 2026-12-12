@@ -245,12 +245,12 @@ jobs:
   # never get here: they have no Chromatic token (#158).
   #
   # On main, both uploads accept their changes automatically
-  # (`--auto-accept-changes main` when AUTO_ACCEPT), in CI only, so a local
-  # publish from main is never accepted unreviewed; nor is a Dependabot
-  # merge, whose PR had no visual review: a squash merge's commit isn't a
-  # descendant of the PR's, so the baselines accepted on the PR don't carry
-  # to main otherwise (Chromatic docs, "GitHub squash/rebase merge and the
-  # main branch"; ADR-0015).
+  # (`--auto-accept-changes main` when AUTO_ACCEPT): a squash merge's commit
+  # isn't a descendant of the PR's, so the baselines accepted on the PR don't
+  # carry to main otherwise (Chromatic docs, "GitHub squash/rebase merge and
+  # the main branch"; ADR-0015). In CI only, so a local publish from main is
+  # never accepted unreviewed; nor is a Dependabot merge, whose PR had no
+  # visual review.
   chromatic:
     name: chromatic (publish; on a PR, after the owner approves)
     needs: [e2e, storybook]

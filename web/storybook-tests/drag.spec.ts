@@ -2,8 +2,9 @@ import { expect, test, type Page } from "@playwright/test";
 
 /**
  * Drags one after another on the Social list's story, by real input: a mouse, then a finger held through Chrome's
- * DevTools protocol. A story's save never ends, as a slow one on a club's wifi doesn't for a while, and a drag must
- * still drop while one's going. The e2e drags save at once, so they can't hold a save open as this does.
+ * DevTools protocol. Not in the story's play: user-event's synthetic pointer events didn't finish a drop. A story's
+ * save never ends, as a slow one on a club's wifi doesn't for a while, and a drag must still drop while one's going.
+ * The e2e drags save at once, so they can't hold a save open as this does.
  */
 test.use({ isMobile: true, hasTouch: true });
 

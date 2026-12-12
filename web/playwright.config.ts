@@ -40,6 +40,8 @@ export default defineConfig<ChromaticConfig>({
     trace: "retain-on-failure",
     // British, as the Club is. `locale` sets the page's language and dates, but a
     // native date or time box follows the browser's own language: hence the flag.
+    // Chromatic draws the snapshots in its own browsers, which no flag reaches (its
+    // `locale` mode is the same emulation), so a date box there reads MM/DD/YYYY.
     locale: "en-GB",
     timezoneId: "Europe/London",
     launchOptions: { args: ["--lang=en-GB"], env: { LANGUAGE: "en_GB" } },

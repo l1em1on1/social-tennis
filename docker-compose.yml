@@ -173,6 +173,9 @@ services:
   #     --only-changed --storybook-base-dir web --externals 'web/public/**' --externals 'web/src/**/__mocks__/**' \
   #     --untraced 'web/src/lib/actions.ts'
   # (`--only-changed` is TurboSnap: the build must have run with `--stats-json`, which `build-storybook` does.)
+  # Which stories a change to a file reaches, as TurboSnap traces it, after a build:
+  #   docker compose --profile storybook run --rm --no-deps chromatic \
+  #     npx chromatic trace <file> --storybook-base-dir web --stats-file storybook-static/preview-stats.json
   # Same image as e2e and chromatic (glibc), with its own node_modules volume.
   storybook:
     image: *playwright-image
@@ -192,7 +195,9 @@ services:
   # web/test-results/chromatic-archives. Run it after `run --rm e2e`:
   #   CHROMATIC_PROJECT_TOKEN=... docker compose --profile e2e run --rm --no-deps chromatic
   # Needs the whole repo, not just web/: the CLI reads git history to link the
-  # build to its commit and find baselines. Same image as e2e (it has git).
+  # build to its commit and find baselines. From a worktree, also mount the main
+  # repository's .git at its own path (`-v <repo>/.git:<repo>/.git`): the
+  # worktree's .git file points there. Same image as e2e (it has git).
   chromatic:
     image: *playwright-image
     profiles: ["e2e", "storybook"]
