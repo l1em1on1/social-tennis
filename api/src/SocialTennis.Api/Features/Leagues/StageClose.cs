@@ -109,35 +109,17 @@ public static class StageClose
         }
 
         var (divisions, awaiting, _) = await StageLadder.BuildAsync(db, stage.Id, cancellationToken);
-        if (awaiting.UnscoredGameIds.Count > 0)
+        if (HeldUpBy(awaiting, ordersTies) is { } heldUp)
         {
-            return new CloseResult(CloseRefusal.QueueNotEmpty);
+            return new CloseResult(heldUp);
         }
 
-        if (!ordersTies && awaiting.Ties.Count > 0)
-        {
-            return new CloseResult(CloseRefusal.TiesOpen);
-        }
-
-        // A doubles partner who leaves at this close: the Manager names the new one, takes it back, or
-        // withdraws the Team, first. The automatic close waits for it too.
-        if (awaiting.PartnersLeaving.Count > 0)
-        {
-            return new CloseResult(CloseRefusal.PartnersLeaving);
-        }
-
-        // The automatic close orders no tie of its own: its order must be the Standings' exactly, as rebuilt
-        // under the locks, so a Players' mark changed since it read the ladder can't be passed over.
-        var follows = ordersTies
-            ? FollowsStandings(divisions, order)
-            : divisions.Count == order.Count && divisions.Select((d, i) => d.Standings.Select(s => s.TeamId).SequenceEqual(order[i])).All(same => same);
-        if (!follows)
+        if (!Follows(divisions, order, ordersTies))
         {
             return new CloseResult(CloseRefusal.StandingsChanged);
         }
 
         var next = StageDates.Next(stage.EndDate, league.EndDate, league.StageLength);
-
         var waiting = next is null ? [] : await WaitingAsync(db, leagueId, stage.Id, league.Type, cancellationToken);
         if (joining.Distinct().Count() != joining.Count
             || !joining.All(team => waiting.Any(w => w.TeamId == team)))
@@ -147,16 +129,11 @@ public static class StageClose
 
         // Withdrawn Teams leave the ladder, or a Team off it takes each one's place.
         var withdrawn = divisions.SelectMany(d => d.Competitors).Where(c => c.Withdrawn).Select(c => c.TeamId).ToHashSet();
-        // Checked before the map is built, which a Team named twice would throw on.
         var given = replacements ?? [];
-        if (given.DistinctBy(r => r.TeamId).Count() != given.Count
-            || given.Any(r => !withdrawn.Contains(r.TeamId))
-            || given.DistinctBy(r => r.ReplacementTeamId).Count() != given.Count)
+        // Checked before the map is built, which a Team named twice would throw on.
+        if (!ReplacementsFit(given, withdrawn))
         {
-            return new CloseResult(CloseRefusal.InvalidReplacements, new Dictionary<string, string[]>
-            {
-                ["replacements"] = ["Replace only a Team that has withdrawn, each once, and with a different Team each time."],
-            });
+            return InvalidReplacements("Replace only a Team that has withdrawn, each once, and with a different Team each time.");
         }
 
         var replacing = given.ToDictionary(r => r.TeamId, r => r.ReplacementTeamId);
@@ -170,90 +147,150 @@ public static class StageClose
             }
         }
 
+        if (DateErrors(stage.EndDate, league.EndDate, last: next is null, nextStartDate, nextEndDate) is { Count: > 0 } errors)
+        {
+            return new CloseResult(CloseRefusal.InvalidDates, errors);
+        }
+
+        Opening? opening = null;
+        if (nextStartDate is { } opensOn && nextEndDate is { } endsOn)
+        {
+            var ladder = NextLadder(order, joining, withdrawn, replacing);
+            if (Unfilled(ladder, withdrawn, replacing, league.Type) is { } unfilled)
+            {
+                return InvalidReplacements(unfilled);
+            }
+
+            opening = new Opening(opensOn, endsOn, ladder);
+        }
+
+        // Every refusal is behind us: only now does anything change, so a refused close leaves the context as it found
+        // it, whatever else is saved on it next.
+        await CloseAndOpenAsync(db, leagueId, stage, league.Type, opening, clock.GetUtcNow(), cancellationToken);
+        await db.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return new CloseResult(CloseRefusal.None);
+    }
+
+    /// <summary>The next Stage: its dates, and its ladder's Divisions, each a list of Team ids top first.</summary>
+    private sealed record Opening(DateOnly StartDate, DateOnly EndDate, IReadOnlyList<IReadOnlyList<Guid>> Ladder);
+
+    /// <summary>
+    /// What holds the close up, if anything: Games with no score; for the automatic close, a tie that decides a move;
+    /// or a doubles partner who leaves at it, for whom the Manager names the new one, takes it back, or withdraws the
+    /// Team first, which the automatic close waits for too.
+    /// </summary>
+    private static CloseRefusal? HeldUpBy(LadderAwaiting awaiting, bool ordersTies) =>
+        awaiting.UnscoredGameIds.Count > 0 ? CloseRefusal.QueueNotEmpty
+        : !ordersTies && awaiting.Ties.Count > 0 ? CloseRefusal.TiesOpen
+        : awaiting.PartnersLeaving.Count > 0 ? CloseRefusal.PartnersLeaving
+        : null;
+
+    /// <summary>
+    /// Whether the confirmed order may close the Stage. The automatic close orders no tie of its own: its order must
+    /// be the Standings' exactly, as rebuilt under the locks, so a Players' mark changed since it read the ladder can't
+    /// be passed over.
+    /// </summary>
+    private static bool Follows(IReadOnlyList<LadderDivision> divisions, IReadOnlyList<IReadOnlyList<Guid>> order, bool ordersTies) =>
+        ordersTies
+            ? FollowsStandings(divisions, order)
+            : divisions.Count == order.Count && divisions.Select((d, i) => d.Standings.Select(s => s.TeamId).SequenceEqual(order[i])).All(same => same);
+
+    /// <summary>Each replaces a Team that has withdrawn, each Team once, and with a different Team each time.</summary>
+    private static bool ReplacementsFit(IReadOnlyList<CloseReplacement> given, HashSet<Guid> withdrawn) =>
+        given.DistinctBy(r => r.TeamId).Count() == given.Count
+        && given.All(r => withdrawn.Contains(r.TeamId))
+        && given.DistinctBy(r => r.ReplacementTeamId).Count() == given.Count;
+
+    private static CloseResult InvalidReplacements(string problem) =>
+        new(CloseRefusal.InvalidReplacements, new Dictionary<string, string[]> { ["replacements"] = [problem] });
+
+    /// <summary>The next Stage's dates' problems, by wire name.</summary>
+    /// <param name="last">This is the League's last Stage.</param>
+    private static Dictionary<string, string[]> DateErrors(
+        DateOnly stageEnds, DateOnly leagueEnds, bool last, DateOnly? nextStartDate, DateOnly? nextEndDate)
+    {
         var errors = new Dictionary<string, string[]>();
-        if (next is null && nextStartDate is not null)
+        if (last && nextStartDate is not null)
         {
             errors["nextStartDate"] = ["This is the League's last Stage: closing it ends the League."];
         }
-        else if (next is not null && nextStartDate is null)
+        else if (!last && nextStartDate is null)
         {
             errors["nextStartDate"] = ["Give the next Stage its dates."];
         }
         else if (nextStartDate is { } start && nextEndDate is { } end)
         {
-            if (start <= stage.EndDate)
+            if (start <= stageEnds)
             {
-                errors["nextStartDate"] = [$"The next Stage starts after this one ends: on {stage.EndDate.AddDays(1).ToString("d MMM yyyy", System.Globalization.CultureInfo.InvariantCulture)} or later."];
+                errors["nextStartDate"] = [$"The next Stage starts after this one ends: on {stageEnds.AddDays(1).ToString("d MMM yyyy", System.Globalization.CultureInfo.InvariantCulture)} or later."];
             }
 
-            if (end > league.EndDate)
+            if (end > leagueEnds)
             {
-                errors["nextEndDate"] = [$"The League ends on {league.EndDate.ToString("d MMM yyyy", System.Globalization.CultureInfo.InvariantCulture)}."];
-            }
-        }
-
-        if (errors.Count > 0)
-        {
-            return new CloseResult(CloseRefusal.InvalidDates, errors);
-        }
-
-        // The next Stage's ladder, if there's one to open. Who moves is worked out with the withdrawn Teams still in
-        // place, so their leaving moves nobody else; then each one's landing place goes to its replacement, or goes.
-        List<IReadOnlyList<Guid>>? placed = null;
-        if (nextStartDate is not null && nextEndDate is not null)
-        {
-            placed = Relegation.Next(order, joining)
-                .Select(division => (IReadOnlyList<Guid>)[
-                    .. division
-                        .Where(team => !withdrawn.Contains(team) || replacing.ContainsKey(team))
-                        .Select(team => replacing.TryGetValue(team, out var replacement) ? replacement : team),
-                ])
-                .ToList();
-            List<Guid> missing = LeagueFormat.Of(league.Type).FixedDivisionSize is null ? [] : [.. withdrawn.Where(team => !replacing.ContainsKey(team))];
-            var small = placed.Select((division, index) => (division, index)).FirstOrDefault(d => d.division.Count < League.MinDivisionSize);
-            if (missing.Count > 0 || small.division is not null)
-            {
-                return new CloseResult(CloseRefusal.InvalidReplacements, new Dictionary<string, string[]>
-                {
-                    ["replacements"] = [missing.Count > 0
-                        ? "A Foursomes Division is always 4: name a replacement for each Player who has withdrawn."
-                        : small.division.Count == 0
-                            ? $"Division {small.index + 1} would be left with no Teams: name replacements for the Teams that have withdrawn."
-                            : $"Division {small.index + 1} would be left with one Team: name a replacement for a Team that has withdrawn."],
-                });
+                errors["nextEndDate"] = [$"The League ends on {leagueEnds.ToString("d MMM yyyy", System.Globalization.CultureInfo.InvariantCulture)}."];
             }
         }
 
-        // Every refusal is behind us: only now does anything change, so a refused close leaves the context as it found
-        // it, whatever else is saved on it next.
-        var now = clock.GetUtcNow();
+        return errors;
+    }
+
+    /// <summary>
+    /// The next Stage's ladder. Who moves is worked out with the withdrawn Teams still in place, so their leaving moves
+    /// nobody else; then each one's landing place goes to its replacement, or goes.
+    /// </summary>
+    private static List<IReadOnlyList<Guid>> NextLadder(
+        IReadOnlyList<IReadOnlyList<Guid>> order, IReadOnlyList<Guid> joining, HashSet<Guid> withdrawn, Dictionary<Guid, Guid> replacing) =>
+        Relegation.Next(order, joining)
+            .Select(division => (IReadOnlyList<Guid>)[
+                .. division
+                    .Where(team => !withdrawn.Contains(team) || replacing.ContainsKey(team))
+                    .Select(team => replacing.TryGetValue(team, out var replacement) ? replacement : team),
+            ])
+            .ToList();
+
+    /// <summary>Why the next ladder can't open with the replacements given, if it can't.</summary>
+    private static string? Unfilled(
+        IReadOnlyList<IReadOnlyList<Guid>> ladder, HashSet<Guid> withdrawn, Dictionary<Guid, Guid> replacing, LeagueType type)
+    {
+        var missing = LeagueFormat.Of(type).FixedDivisionSize is not null && withdrawn.Any(team => !replacing.ContainsKey(team));
+        var small = ladder.Select((division, index) => (division, index)).FirstOrDefault(d => d.division.Count < League.MinDivisionSize);
+        return missing
+            ? "A Foursomes Division is always 4: name a replacement for each Player who has withdrawn."
+            : small.division is null
+                ? null
+                : small.division.Count == 0
+                    ? $"Division {small.index + 1} would be left with no Teams: name replacements for the Teams that have withdrawn."
+                    : $"Division {small.index + 1} would be left with one Team: name a replacement for a Team that has withdrawn.";
+    }
+
+    /// <summary>Closes the Stage, and opens the next if there's one; with none, the League has ended.</summary>
+    private static async Task CloseAndOpenAsync(
+        TennisDbContext db, Guid leagueId, Stage stage, LeagueType type, Opening? opening, DateTimeOffset now, CancellationToken cancellationToken)
+    {
         stage.ClosedAt = now;
-        if (placed is not null && nextStartDate is { } opensOn && nextEndDate is { } endsOn)
+        if (opening is not null)
         {
             var opened = new Stage
             {
                 Id = Guid.NewGuid(),
                 LeagueId = leagueId,
                 Number = stage.Number + 1,
-                StartDate = opensOn,
-                EndDate = endsOn,
+                StartDate = opening.StartDate,
+                EndDate = opening.EndDate,
                 OpenedAt = now,
             };
             db.Stages.Add(opened);
-            StageLadder.Place(opened, leagueId, league.Type, placed);
+            StageLadder.Place(opened, leagueId, type, opening.Ladder);
         }
         else
         {
-            // The League has ended: a request to withdraw still waiting means nothing now, so it goes,
-            // as if taken back, rather than wait on the Manager for good.
+            // A request to withdraw still waiting means nothing now, so it goes, as if taken back, rather than wait on
+            // the Manager for good.
             await db.WithdrawalRequests
                 .Where(r => r.LeagueId == leagueId && r.Status == WithdrawalStatus.Pending)
                 .ExecuteDeleteAsync(cancellationToken);
         }
-
-        await db.SaveChangesAsync(cancellationToken);
-        await transaction.CommitAsync(cancellationToken);
-        return new CloseResult(CloseRefusal.None);
     }
 
     /// <summary>
