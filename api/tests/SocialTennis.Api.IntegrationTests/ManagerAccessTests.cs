@@ -140,6 +140,8 @@ public partial class ManagerAccessTests(ManagerAccessTests.Factory factory) : IC
         // Socials: seen by the Club's members, run by its Social managers and managers.
         ["GET /clubs/{clubId}/socials"] = Policies.SocialViewer,
         ["POST /clubs/{clubId}/socials"] = Policies.SocialCreator,
+        // The signed-in User's own Clubs' Socials, with no Club in the path to be anyone else's.
+        ["GET /socials"] = SignedIn,
         ["GET /socials/{socialId}"] = Policies.SocialViewer,
         ["PUT /socials/{socialId}"] = Policies.SocialManager,
         ["POST /socials/{socialId}/end"] = Policies.SocialManager,

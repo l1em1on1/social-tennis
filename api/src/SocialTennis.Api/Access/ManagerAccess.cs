@@ -216,20 +216,20 @@ public sealed class ManagerAccess(TennisDbContext db)
                 s => s.Id == socialId && (managed.Contains(s.ClubId) || given.Any(m => m.SocialId == s.Id)), cancellationToken);
         });
 
-    /// <summary>A Club's Socials they run: all of them for its managers and Admins, and those given to a Social manager.</summary>
-    public IQueryable<Social> SocialsRunIn(ClaimsPrincipal user, Guid clubId)
+    /// <summary>The Clubs' Socials they run: all of a Club's for its managers and Admins, and those given to a Social manager.</summary>
+    public IQueryable<Social> SocialsRunIn(ClaimsPrincipal user, IReadOnlyCollection<Guid> clubIds)
     {
-        var inClub = db.Socials.Where(s => s.ClubId == clubId);
+        var inClubs = db.Socials.Where(s => clubIds.Contains(s.ClubId));
         if (user.IsInRole(SessionRoles.Admin))
         {
-            return inClub;
+            return inClubs;
         }
 
         var userId = user.UserId();
         var managed = ManagedClubs(userId);
         var given = GivenSocials(userId);
-        return inClub.Where(s =>
-            managed.Contains(clubId)
+        return inClubs.Where(s =>
+            managed.Contains(s.ClubId)
             || given.Any(m => m.SocialId == s.Id));
     }
 

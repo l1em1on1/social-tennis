@@ -469,6 +469,30 @@ public partial class SocialsTests(SocialsTests.Factory factory) : IClassFixture<
     }
 
     [Fact]
+    public async Task A_Clubs_Socials_come_running_by_day_start_and_name_then_ended_the_latest_first()
+    {
+        var (clubId, manager) = await ClubAsync();
+        // Each name sorts before the one it follows, so the day and the start must come first.
+        await CreatedAsync(manager, clubId, Settings("Any Tuesday", Weekday.Tuesday));
+        await CreatedAsync(manager, clubId, With(Settings("Late Monday", Weekday.Monday), ("startTime", "20:00"), ("endTime", "22:00")));
+        await CreatedAsync(manager, clubId, Settings("Monday B", Weekday.Monday));
+        await CreatedAsync(manager, clubId, Settings("Monday A", Weekday.Monday));
+        // The one ended last comes first, though its day is later.
+        var endedFirst = await CreatedAsync(manager, clubId, Settings("Ended First", Weekday.Monday));
+        var endedLast = await CreatedAsync(manager, clubId, Settings("Ended Last", Weekday.Sunday));
+        factory.Clock.Now = London(Today, 10, 0);
+        (await manager.PostAsync($"/socials/{endedFirst.Id}/end", null)).EnsureSuccessStatusCode();
+        factory.Clock.Now = London(Today, 11, 0);
+        (await manager.PostAsync($"/socials/{endedLast.Id}/end", null)).EnsureSuccessStatusCode();
+
+        var list = (await manager.GetFromJsonAsync<GetClubSocialsResponse>($"/clubs/{clubId}/socials"))!;
+
+        Assert.Equal(
+            ["Monday A", "Monday B", "Late Monday", "Any Tuesday", "Ended Last", "Ended First"],
+            list.Socials.Select(s => s.Name));
+    }
+
+    [Fact]
     public async Task A_League_manager_who_isnt_a_Social_manager_gets_nothing_new()
     {
         var (clubId, manager) = await ClubAsync();
