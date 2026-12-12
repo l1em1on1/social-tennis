@@ -162,10 +162,9 @@ export const fixtureMembers: Record<string, FixtureClubMembers> = {
   },
 };
 
-/** Each email's Players, with their Clubs and each Club's Level for them, as GET /players lists them. */
-/** Whether the fixture holds this Player: one of its Users' Players. */
 export const isFixturePlayer = (playerId: string) => Object.hasOwn(PLAYERS, playerId);
 
+/** Each email's Players, with their Clubs and each Club's Level for them, as GET /players lists them. */
 export const fixturePlayersOf = (email: string): Schemas["PlayerSummary"][] => {
   const clubs = (playerId: string) =>
     CLUBS.flatMap((club) => {

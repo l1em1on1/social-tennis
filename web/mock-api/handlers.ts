@@ -959,6 +959,16 @@ export const handlers = [
     const { regulars, plays } = lineupOf(division, game);
     const acting = query.get("playerId");
     const ownSide = acting ? regulars.find((side) => side.some((p) => p.playerId === acting)) : undefined;
+    if (acting && !ownSide) {
+      return response(403).json(
+        {
+          type: "not-on-side",
+          title: "Only a Player on that side, or a manager of the League, can name a Substitute for them.",
+          status: 403,
+        },
+        problemJson,
+      );
+    }
     const refused = (type: Schemas["RefusalCode"], title: string) => response(409).json({ type, title, status: 409 }, problemJson);
     if (game.score) return refused("already-scored", "This game has a score, so who played it is settled.");
     if (STAGE_CLOSED[league.id]) return refused("stage-closed", "This game's Stage has closed, so it isn't played any more.");
