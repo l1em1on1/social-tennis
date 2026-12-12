@@ -46,7 +46,7 @@ public sealed class AutoRollJob(TennisDbContext db, TimeProvider clock, ILogger<
                 continue;
             }
 
-            var (divisions, awaiting) = await StageLadder.BuildAsync(db, stage.Id, league.ScoreFormat, league.Type, league.StandingsMode, cancellationToken);
+            var (divisions, awaiting) = await StageLadder.BuildAsync(db, stage.Id, open: true, league.ScoreFormat, league.Type, league.StandingsMode, cancellationToken);
             // Held up on the Manager: a Game unscored, a tie, or a doubles partner leaving at this close (#21 part 4).
             if (awaiting.UnscoredGameIds.Count > 0 || awaiting.Ties.Count > 0 || awaiting.PartnersLeaving.Count > 0)
             {

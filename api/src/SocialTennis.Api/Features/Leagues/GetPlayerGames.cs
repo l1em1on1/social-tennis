@@ -63,7 +63,7 @@ public static class GetPlayerGames
         foreach (var league in leagues.OrderBy(l => l.Stage!.EndDate).ThenBy(l => l.Name))
         {
             var stage = league.Stage!;
-            var (divisions, awaiting) = await StageLadder.BuildAsync(db, stage.Id, league.ScoreFormat, league.Type, league.StandingsMode, cancellationToken);
+            var (divisions, awaiting) = await StageLadder.BuildAsync(db, stage.Id, open: true, league.ScoreFormat, league.Type, league.StandingsMode, cancellationToken);
             var division = league.TeamId is { } teamId
                 ? divisions.FirstOrDefault(d => d.Competitors.Any(c => c.TeamId == teamId))
                 : null;

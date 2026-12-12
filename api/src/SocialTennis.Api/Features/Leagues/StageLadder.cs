@@ -14,8 +14,9 @@ namespace SocialTennis.Api.Features.Leagues;
 /// </summary>
 public static class StageLadder
 {
+    /// <param name="open">Whether the Stage is still open, which each caller has read already.</param>
     public static async Task<(IReadOnlyList<LadderDivision> Divisions, LadderAwaiting Awaiting)> BuildAsync(
-        TennisDbContext db, Guid stageId, ScoreFormat format, LeagueType type, StandingsMode? mode, CancellationToken cancellationToken)
+        TennisDbContext db, Guid stageId, bool open, ScoreFormat format, LeagueType type, StandingsMode? mode, CancellationToken cancellationToken)
     {
         var places = await db.LadderPlaces
             .Where(p => p.StageId == stageId)
@@ -93,7 +94,6 @@ public static class StageLadder
             .ToList();
         // The Players' answers to Foursomes ties (#14 part 3), each kept only while its tie stands as it was.
         // A closed Stage is as it closed: nothing more is said, and a mark no longer orders it.
-        var open = await db.Stages.AnyAsync(s => s.Id == stageId && s.ClosedAt == null, cancellationToken);
         var leagueFormat = LeagueFormat.Of(type);
         var marks = leagueFormat.PlayersSettleTies && open
             ? await db.TieMarks

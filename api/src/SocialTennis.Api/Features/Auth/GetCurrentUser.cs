@@ -13,14 +13,13 @@ public static class GetCurrentUser
     {
         var id = user.FindFirstValue(ClaimTypes.NameIdentifier);
         var email = user.FindFirstValue(ClaimTypes.Email);
-        return id is null || email is null
-            ? TypedResults.Unauthorized()
-            : TypedResults.Ok(new GetCurrentUserResponse(
-                Guid.Parse(id),
-                email,
-                user.IsInRole(SessionRoles.Admin),
-                await access.RunsLeaguesAsync(user, cancellationToken),
-                await access.RunsAClubAsync(user, cancellationToken),
-                await access.RunsSocialsAsync(user, cancellationToken)));
+        if (id is null || email is null)
+        {
+            return TypedResults.Unauthorized();
+        }
+
+        var roles = await access.RolesAsync(user, cancellationToken);
+        return TypedResults.Ok(new GetCurrentUserResponse(
+            Guid.Parse(id), email, user.IsInRole(SessionRoles.Admin), roles.RunsLeagues, roles.RunsAClub, roles.RunsSocials));
     }
 }

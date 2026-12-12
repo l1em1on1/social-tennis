@@ -647,7 +647,7 @@ ADR-0010 adds one narrow exception rather than a second general seam. Because en
 
 Notifications are off on every test host (`AuthTestFactory` sets `Notifications:Enabled=false`), so no notification email lands among the sign-in emails the tests read. `NotificationsTests` turns them on, each test on a host of its own: it acts over HTTP, then stops the host, which delivers whatever is still queued (ADR-0040), and only then looks at what was delivered. Most of its tests put a recording or failing `INotificationChannel` in place of email through DI alone; one keeps the real email channel and reads the email, and its calendar file, from the capturing sender.
 
-`ScoreTests.DatabaseCommands` caps how many database commands Home's Games, a ladder and a members list send in a Club of 16, so a query per Player, Division or Game fails the build.
+`ScoreTests.DatabaseCommands` caps how many database commands `/auth/me`, Home's Games, a ladder and a members list send in a Club of 16, so a query per Player, Division or Game fails the build. `/auth/me`, which every page asks, sends two: the session, then what the User runs, one query (`ManagerAccess.RolesAsync`).
 
 There are no migration tests now: the old ones ran old migrations' SQL on rows shaped the old way, and went with those migrations (ADR-0041). A migration that changes data gets a test again, on a database of its own taken to the migration before it and back up (as `MigrationDatabase` did, in the history before #354), never on the shared test database, which is only ever at the latest. Test classes run in parallel on it, so SQL that updates every matching row there changes other tests' data mid-run: the `StandingsMode` migration's, replayed there, made Bonus points Leagues Standard (#284).
 

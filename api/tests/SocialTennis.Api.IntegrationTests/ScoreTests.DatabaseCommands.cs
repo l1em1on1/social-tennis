@@ -53,8 +53,10 @@ public partial class ScoreTests
             services.ConfigureDbContext<TennisDbContext>(options => options.AddInterceptors(counter))));
         using var client = host.CreateClient();
 
-        await AssertAtMostAsync(43, ann.Client, $"/players/{ann.PlayerId}/games");
-        await AssertAtMostAsync(14, ann.Client, $"/leagues/{leagueId}/ladder");
+        // Every page asks who's signed in, and what they run.
+        await AssertAtMostAsync(2, ann.Client, "/auth/me");
+        await AssertAtMostAsync(40, ann.Client, $"/players/{ann.PlayerId}/games");
+        await AssertAtMostAsync(13, ann.Client, $"/leagues/{leagueId}/ladder");
         await AssertAtMostAsync(5, manager, $"/clubs/{clubId}/members");
 
         async Task AssertAtMostAsync(int cap, HttpClient signedIn, string path)
