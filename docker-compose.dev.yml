@@ -33,6 +33,9 @@ services:
     working_dir: /src
     volumes:
       - ./web:/src
+      # The install in a volume, off the bind mount from a Windows host: it
+      # holds Alpine's (musl) native binaries, and many small files that are
+      # slow to write across that mount.
       - web_node_modules:/src/node_modules
     environment:
       # Web alone, against the mock API (ADR-0033):

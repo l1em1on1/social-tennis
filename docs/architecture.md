@@ -255,107 +255,47 @@ Statuses that come from middleware rather than a handler are put into the docume
 
 ## Repository layout
 
+Each folder says what it is in its own files: a README where it has one, otherwise the header comments of what it holds. This is a map for finding your way, and the section named beside an entry says how that part fits.
+
 ```
 /
-├── AGENTS.md                   the rules Codex, ChatGPT's code reviewer, reviews by
-├── CONTEXT.md                  domain glossary (ubiquitous language)
+├── CLAUDE.md                   the rules agents work by, and the docs they link to
+├── AGENTS.md                   the rules ChatGPT's code reviewer (Codex) reviews by
+├── CONTEXT.md                  the domain's words
 ├── docs/
-│   ├── adr/                    architecture decision records; README.md lists them by area
-│   ├── agents/                 agent workflow docs (ticket to PR, the local stack, issue tracker, triage, domain, endpoints, clean code)
-│   ├── architecture.md         this file
-│   ├── phase-1-score-collection.md  the plan for Phase 1, kept as a record
-│   └── ui/                     how-to guides for members, League, Social and Club managers (#251), and the Phase 1 clickable wireframes; static files, published to GitHub Pages
-├── docker-compose.yml          base stack: postgres + api + web (+ api-tests, e2e, storybook profiles)
-├── docker-compose.dev.yml      dev overlay: bind mounts, dotnet watch, next dev
-├── infra/                      Terraform for the PoC hosting (ADR-0019): toolbox image, root config, modules/
-├── scripts/
-│   ├── setup-hosting.sh        one-time hosting setup wizard (accounts, state storage, the two deploy identities; `identities` and `tighten` for a setup from before #111)
-│   ├── setup-domain.sh         the club's domain, between deploys: Azure verifies the email DNS, the web certificate is bound
-│   ├── restore-drill.sh        the restore drill (#52): the latest dump into a new, empty Neon branch, checked and timed
-│   ├── e2e.sh                  builds the e2e stack's images, then runs Playwright
-│   └── scan-image.sh           Trivy scan of a built image (CI's image scan)
-├── sandbox.sh                  host entry point for the Docker Sandbox: sbx version, secrets, create, run
-├── .sbx/                       Docker Sandbox (sbx) for agents — see .sbx/README.md
-│   └── kits/                   v3 mixin kits attached at sandbox creation (<kit>.yaml, + <kit>.dockerfile)
-│       ├── toolchain/          .NET 10 SDK + ICU, Node 24, csharp-ls, typescript-language-server, Chromium; the plugins
-│       ├── context7/           Context7 MCP egress + proxy-injected API key; Context7 plugin
-│       ├── github/             gh + git push over HTTPS, proxy-injected PAT, commit identity
-│       ├── nuget/              nuget.org egress for dotnet restore / csharp-ls
-│       └── rtk/                the RTK binary, and its Claude Code hook registered at creation
-├── .claude/                    Claude Code project config: settings.json (plugins, hooks), skills/
-│   └── hooks/                  lsp-restore.sh, sandbox-check.sh (SessionStart); worktree-create.sh, worktree-remove.sh (#185)
-├── .vscode/extensions.json     extensions VS Code recommends for editing on the host (no C#: no SDK there)
-├── .github/                    workflows/ (CI, deploys, Pages, review, uptime), dependabot.yml, CODEOWNERS, the PR template
-│   └── codeql/extensions/      CodeQL model packs, which default setup reads: csharp-models/ (a barrier for the dev email log's masked address)
+│   ├── adr/                    the decisions; README.md lists them by area
+│   ├── agents/                 how agents work here (CLAUDE.md says when to read each)
+│   ├── runbooks/               restoring the database
+│   ├── ui/                     the how-to guides for members and managers, and the Phase 1 wireframes, on GitHub Pages
+│   └── *.md                    this map, the tone of voice for words members read, and Phase 1's plan, kept as a record
+├── docker-compose.yml          the stack, and its runners for tests, e2e and Storybook ("Runtime configurations")
+├── docker-compose.dev.yml      the dev overlay
 ├── api/
-│   ├── SocialTennis.slnx       .NET 10 solution (new XML format)
-│   ├── Dockerfile              multi-stage: sdk:10.0 build → aspnet:10.0-noble-chiseled-extra runtime (non-root, no shell)
-│   ├── dotnet-tools.json       local tool manifest (dotnet-ef)
-│   ├── */*/packages.lock.json  each project's NuGet packages, locked
 │   ├── src/SocialTennis.Api/
-│   │   ├── Program.cs          minimal API: DI, deny-by-default auth, migrate-on-start, feature registration, OpenAPI, /health
-│   │   ├── Domain/             entities (Club, User, ExternalLogin, tokens, ...)
-│   │   ├── Data/               TennisDbContext, the advisory locks
-│   │   ├── Features/           vertical slices: handler per endpoint + routing table (ADR-0010)
-│   │   │   ├── Auth/           magic-link request/redeem, per-address lock, current user, logout
-│   │   │   │   └── Contracts/  one file per request/response record
-│   │   │   ├── Clubs/          Clubs, their managers, membership, invites, Players a Manager adds, their courts (#352)
-│   │   │   ├── Players/        the caller's own Players; Rating; leaving a Club
-│   │   │   ├── Users/          Users and the Admin role
-│   │   │   ├── Leagues/        League setup, Join Requests, participants, a Player's Leagues, starting, the ladder
-│   │   │   ├── Socials/        Social series and their weeks, replies, each week's list and its guests (#15)
-│   │   │   ├── Games/          a League Game, entering its Score (#38), arranging it (#9) and its Substitutes (#11)
-│   │   │   └── Notifications/  the signed-in User's own notification switch (#22)
-│   │   │       └── Contracts/  one file per request/response record (each feature has one)
-│   │   ├── Contracts/          cross-feature contracts — PageInfo (ADR-0012), SetScore (a Score's Set on the Match screen and the ladder), Refusals (ADR-0017)
-│   │   ├── Validation/         FluentValidation filter + ValidatesBody<,>() (ADR-0011); a list's page and search checks
-│   │   ├── Authentication/     session Bearer scheme, magic-link sender, options, token hashing, email rules, User rows, client address, request ceiling
-│   │   ├── Membership/         ClubAdmission: who is in a Club without asking, and its per-email lock
-│   │   ├── Roles/              AdminRoleRules: when Admin may be removed, and the role-change lock
-│   │   ├── Accounts/           AccountDeletion: deleting a User, for the Admin endpoint and the retention job (#116, #117)
-│   │   ├── Email/              IEmailSender seam (attachments too), the one EmailTemplate, its providers (log, Azure Communication Services), options
-│   │   ├── Notifications/      Notifier for features, the queue and its background service, the dispatcher, a composer per kind, channels (email), GameDateAgreed with its composer and calendar file (ADR-0040)
-│   │   ├── Access/             ManagerAccess, the rule for what a manager may do, and the policies that ask it; a refusal as 403 or 404 (#110); who runs a League (#220)
-│   │   ├── OpenApi/            document transformers (401 on non-anonymous operations, 403 and 404 on those with a policy); ProducesRefusal, for a route's 409
-│   │   ├── Json/               KebabCaseEnumConverter
-│   │   └── Migrations/         EF Core migrations: one InitialCreate (ADR-0041), then one per model change
-│   └── tests/
-│       ├── SocialTennis.Api.IntegrationTests/   HTTP + real Postgres
-│       └── SocialTennis.Api.UnitTests/          pure logic only, no DbContext
-└── web/
-    ├── Dockerfile              multi-stage: node:24-alpine build → standalone runtime as `node`; no build arguments
-    ├── next.config.ts          output: "standalone"; static security headers
-    ├── prettier.config.mjs, .prettierignore   the web code's formatter (ADR-0037)
-    ├── playwright.config.ts    E2E projects: mock (web-mock, the screens' snapshots) and real (web-e2e, everything else)
-    ├── playwright.storybook.config.ts, storybook-tests/   Storybook's accessibility check (#232), and drags on a story
-    ├── playwright.guide.config.ts, e2e/guide/   takes the how-to guides' screenshots, by hand (#251, docs/ui/README.md)
-    ├── .storybook/             Storybook (#46): main.ts, preview.tsx (globals.css, Figtree, Geist Mono, Big Shoulders), modes.ts (light at 360px, desktop at 1280px)
-    ├── mock-api/               the mock API (ADR-0033): server.ts, handlers.ts (openapi-msw, reads only), fixture.ts (its fixed world, #234), its own Dockerfile
-    ├── e2e/                    Playwright specs; support/ (login, axe, stack readiness, Chromatic's test, which waits for streamed content and puts the nav in flow, the typed API client, and Leagues in a known state)
-    └── src/
-        ├── proxy.ts            route gate + CSP nonce and HSTS (Next 16 middleware successor)
-        ├── app/
-        │   ├── (app)/          signed-in shell: /, /leagues, /socials (+ /socials/[socialId], its /past-weeks and /weeks/[date]), /profiles, /join/[code] (a Club's join link), /manage (+ /manage/clubs/[clubId] and its /members, /manage/leagues/new, /manage/leagues/[leagueId], /manage/socials/new, /manage/socials/[socialId], its /edit, /weeks/[date] and its /edit), /admin; a page's notices.ts beside it: what writes send it back with, words included (#288), or beside the form in components/ for one on two pages (the partner sheet's, the tie form's)
-        │   ├── login/          magic-link request
-        │   ├── auth/verify/    magic-link landing page; its "Sign in" button redeems the token
-        │   └── health/         route handler: 200 when web reaches the API (the deploy check)
-        ├── components/
-        │   ├── ui/             owned primitives (ADR-0014), each with a *.stories.tsx
-        │   ├── shell/          bottom nav, Player switcher, and the notice any page can have, with stories
-        │   └── league-setup-form.tsx   the one client-state form: fields that depend on each other
-        └── lib/
-            ├── api/            generated schema.d.ts, client.ts, server.ts (session-aware); __mocks__/: Storybook's server.ts and the scripted client (#288)
-            ├── viewer/         getViewer(): User, roles, Players, acting Player
-            ├── writes/         every write through the BFF (#288, ADR-0042): core.ts (notices, the triage; pure), index.ts (write, writeForm, writeCall, refuse, ids)
-            ├── actions.ts      server actions: every form's write, through writes/
-            ├── league.ts       League wording: Types, Score format and Stage length in words, a date with its year (formatDate)
-            ├── dates.ts        a calendar date from the API, read and said in UTC so no zone moves it (ADR-0016): asDate, sayDate
-            ├── social.ts       Social wording: formats, singles, who it's for, a week's status, refusals, a member's place; placesOf, placeOf (#15)
-            ├── member-socials.ts  the Socials tab's and Home's read: each Club's Socials with their next weeks
-            ├── join.ts         a Club join link's code: its shape, and its page's path
-            ├── sign-in.ts      where a request whose session has gone signs in again
-            ├── club.ts         a Club's pages on Manage: their paths, the Members page's view in its URL
-            └── session.ts      cookie names, public-origin + Secure-cookie helpers
+│   │   ├── Program.cs          the wiring: services, middleware, and each feature's routes
+│   │   ├── Features/           a folder per feature: a handler per endpoint, its routing table, Contracts/ (ADR-0010)
+│   │   ├── Domain/             the entities, and the pure rules (the ladder, Standings, Scores, a Social's places and draw)
+│   │   ├── Data/               TennisDbContext, and every advisory lock
+│   │   ├── Jobs/               the scheduled jobs, each a command in the API image ("Deployment")
+│   │   ├── Migrations/         one InitialCreate (ADR-0041), then one per model change
+│   │   └── …                   what crosses features, a folder each: Access/, Authentication/, Notifications/, Email/, OpenApi/, …
+│   └── tests/                  IntegrationTests over HTTP on a real Postgres, UnitTests with no DbContext ("Testing seam")
+├── web/
+│   ├── src/
+│   │   ├── app/                the routes: (app)/ is the signed-in shell ("Web app shell"); sign-in, the privacy notice and /health sit outside it
+│   │   ├── components/         the screens' parts; ui/ the owned primitives, shell/ the shell's navigation and frame
+│   │   ├── lib/                the BFF's code: api/ (the generated client), viewer/, writes/ ("Writes"), and each feature's rules and words
+│   │   └── proxy.ts            the route gate and the security headers ("Authentication")
+│   ├── mock-api/               the mock API ("Web app shell")
+│   ├── e2e/                    the Playwright specs and support/; guide/ takes the how-to guides' pictures
+│   └── .storybook/, storybook-tests/   Storybook, and its accessibility and drag checks ("Testing seam")
+├── infra/                      Terraform for the PoC hosting, and the toolbox image it runs in ("Deployment")
+├── scripts/                    the hosting and domain wizards, the fresh-database release, the restore drill, e2e, the image scan, CI's untested lines
+├── .github/                    the workflows ("CI", "Release flow"), Dependabot, CODEOWNERS, CodeQL's model packs
+├── sandbox.sh, .sbx/           the agents' Docker Sandbox ("Docker Sandbox")
+├── .claude/                    Claude Code's project settings, hooks and skills; worktrees/ (gitignored)
+├── .rtk/                       RTK's filters for this repo
+└── .vscode/                    the extensions to edit with on the host
 ```
 
 ## Runtime configurations
@@ -364,35 +304,21 @@ One compose file is the truth for topology; overlays change *how* services run, 
 
 | | Base (`docker compose up`) | Dev overlay (`-f docker-compose.dev.yml`) | Docker Sandbox (`./sandbox.sh`) |
 |---|---|---|---|
-| api | Built image (publish, chiseled `aspnet:10.0`) | `sdk:10.0` + bind mount + `dotnet watch` | Language servers from the sbx `toolchain` kit; stack still via compose, on the sandbox's own Docker daemon |
-| web | Built image (standalone `server.js`) | `node:24-alpine` + bind mount + `next dev` | 〃 |
-| postgres | `postgres:18-alpine`, `pgdata` volume | same | same |
+| api | Built image (`api/Dockerfile`: published, chiseled runtime) | SDK image + bind mount + `dotnet watch` | Language servers from the sbx `toolchain` kit; stack still via compose, on the sandbox's own Docker daemon |
+| web | Built image (`web/Dockerfile`: standalone `server.js`) | Node image + bind mount + `next dev` | 〃 |
+| postgres | Pinned image + `pgdata` volume | same | same |
 | Use for | Prod-like verification | Day-to-day development (edit on the host, reload on save) | Agents; deny-by-default egress |
 
-**Mocked API.** In the dev overlay `API_URL` can be set from the environment, so `API_URL=http://mock-api:8080` with `up --no-deps web mock-api` runs web alone against the mock API, to look at: no `api` or `postgres`, and nothing saves (#234). The `e2e` profile's `web-mock` is the same image as `web-e2e` and `web`, with its `API_URL` set to the mock.
-
-**Healthchecks.** `postgres`, `api` and every web service declare one, and each `depends_on` waits for `service_healthy`, so `docker compose up` brings the stack up in order and `docker compose ps` shows what isn't ready. The `api` image is chiseled, with no shell, curl or wget (#25), so its probe is the app itself: `dotnet SocialTennis.Api.dll healthcheck` requests `/health/ready` and exits 0 or 1 without building a host. Under the dev overlay, which runs the SDK image, the probe calls `/health/ready` over bash's `/dev/tcp` instead. The web probe requests `/login` on loopback; the image sets `HOSTNAME=0.0.0.0` so the standalone server listens on all interfaces rather than only the container's own name. `start_period` is 180s to cover the dev overlay's first restore and compile.
-
-Named volumes: `pgdata` (database, survives restarts; `down -v` resets), `nuget` (package cache), `web_node_modules` (keeps `node_modules` off the Windows bind mount), `e2e_node_modules` (the Playwright runner's own install: Ubuntu/glibc, where `web_node_modules` holds Alpine/musl binaries), `storybook_node_modules` and `chromatic_node_modules` (the same, one each, so no service's `npm ci` replaces another's install mid-run).
+The dev overlay replaces api's and web's image, command, mounts and settings, and api's probe with them. Every service, profile and dependency stays the base file's. `postgres`, `api`, `mock-api` and the web services each declare a healthcheck, and each `depends_on` waits for one, so `up` brings the stack up in order. The API tests, the e2e suite and Storybook are profiles of the base file (`test`, `e2e`, `storybook`), so a plain `up` starts none of them. In the e2e profile, `web-e2e` and `web-mock` are the web image twice, one with its `API_URL` at the api and one at the mock API ("Web app shell"). Each worktree's `.env` names a compose project for it (`.claude/hooks/worktree-create.sh`), so its containers and volumes are its own. Each service's reasons, from its probe to its volumes, are comments beside it in the compose files and the Dockerfiles.
 
 ### Docker Sandbox
 
-Where agents run: Claude Code inside a [Docker Sandbox](https://docs.docker.com/ai/sandboxes/) (`sbx`), put together as ADR-0025 records. It meets ADR-0005's rule (nothing on the host but Docker and `sbx`). Network egress is **deny-by-default**, and **credentials never enter the container**. The workspace is bind-mounted, so the sandbox edits the real repo. [`.sbx/README.md`](../.sbx/README.md) is the canonical reference for commands and setup. This section covers the mechanism.
+Where agents run: Claude Code inside a [Docker Sandbox](https://docs.docker.com/ai/sandboxes/) (`sbx`), put together as ADR-0025 records. It meets ADR-0005's rule (nothing on the host but Docker and `sbx`). Network egress is **deny-by-default**, and **credentials never enter the container**. The workspace is bind-mounted, so the sandbox edits the real repo. [`.sbx/README.md`](../.sbx/README.md) is the canonical reference for commands and setup. This section covers the mechanism; the files it names hold the details.
 
-`sandbox.sh` (run on the host; `--help` lists its options) is idempotent. Each step runs only when its output is missing:
-
-0. **sbx version**: the kits are v3, which needs sbx 0.51 or later. An older sbx stops the script; a version it can't read only warns.
-
-1. **Secrets**: prompts with hidden input for any of `github` and `context7` that is missing from sbx's global secret store, and pipes each value in on stdin. `--set-secret <service>` replaces one secret.
-2. **Sandbox**: `sbx create ... claude .` with all five kits, if no sandbox named `social-tennis` (or `--name`) exists. sbx builds the local kits' images itself, with the host's Buildx, so there is no template step. That needs a builder that exports OCI images, which the default `docker` driver can't with Docker's classic image store, so the script first creates a `docker-container` builder (`sbx-kit-builder`, once) and selects it with `BUILDX_BUILDER`, unless `BUILDX_BUILDER` or `SBX_KIT_BUILDER` is already set. Kits attach only at creation, so changing one needs `sbx rm` followed by a re-run; `--name` creates a second sandbox beside a working one. It refuses to create one from a checkout whose kits aren't `origin/main`'s, unless `--any-kits` is given. Without that flag, it records the kits' git tree in the sandbox's `~/.claude/sandbox-kits`. A `SessionStart` hook (`.claude/hooks/sandbox-check.sh`) warns the owner and the agent when `main`'s kits have moved on from that, or when a plugin `.claude/settings.json` enables isn't installed.
-3. **Remote Control setting**: `sbx settings set claude.remoteControl true` if it is not already on. This is a host-wide sbx setting, not a kit (ADR-0025): sbx keeps Remote Control's credentials on the host, and its proxy supplies them to sandboxes only while the setting is on. A failure only warns. `--no-remote-control` skips this step, the server and the flag in step 5.
-4. **Detached, with a Remote Control server** (#179): `sbx run -d` starts the sandbox detached, so it keeps running with no session open (closing the terminal or logging out doesn't stop it). `claude update` runs in it (a failure only warns). Unless one is running, `sbx exec` starts `claude remote-control`, Claude Code's server mode, in a tmux session, `remote-control`. claude.ai/code and the app start sessions in the repo through it on demand. Started through `exec`, the server and its sessions have the sandbox's whole environment (the commit identity, the sentinels; ADR-0025). A loop restarts it every 30 s, for instance until `/login`. The server's first start in a new sandbox asks "Enable Remote Control? (y/n)", and it is not listed until that is answered. So for the first 2 minutes of each start, a watcher in the loop types `y` and then Enter when the pane's last line is exactly that question. Claude Code keeps the answer in the sandbox's `~/.claude.json`, so it is asked again only after `sbx rm`. After a sandbox stop, the next run of the script starts it again. `--install-service` (#180, Linux with systemd) does that at boot. It writes a systemd user unit, `sbx-<name>.service`, which is a oneshot running the script with `--no-attach`, plus `--no-remote-control` and `--debug` when given. With `RemainAfterExit=yes`, the sbx daemon it starts stays in the unit's cgroup. The unit sets `KillMode=process` (ADR-0025): a stop runs `ExecStop` (`sbx stop <name>`) and kills at most the script, if it is still running, so the daemon and every other sandbox keep running. It also turns on lingering, so the unit runs with no login.
-5. **Attach** (unless `--no-attach`): `exec sbx run -- --remote-control`, so the session is reachable from claude.ai/code and the Claude mobile app as soon as it starts. It needs a claude.ai `/login` inside the sandbox, and no egress beyond `api.anthropic.com`.
-
-The sandbox is sbx's built-in **`claude` agent**, a published v3 kit (`docker.io/sbx/claude`: Debian 13, Claude Code, git, gh, Docker), plus five **v3 mixin kits** (#175). Why v3: ADR-0005's amendment of 2026-11-17. Each kit is a descriptor (`<kit>.yaml`, Docker's [sandbox kit spec](https://github.com/docker/sandbox-kit-spec)) of capabilities: `network-policy@1` for egress, `credential@1` for a proxy-held secret, `lifecycle@1` for install hooks, `agent-context@1`/`@2` for instructions. Two kits also have image content (`<kit>.dockerfile`, multi-stage, ending `FROM scratch`), which sbx builds and layers over the agent's image. The wiring lives in the repo, and the only per-machine step is storing the secret values. sbx writes the kits' instructions into a section it manages in the sandbox's `~/.claude/CLAUDE.md`, outside the workspace, so the tracked `CLAUDE.md` is never modified. `docker buildx build -f .sbx/kits/<kit>/<kit>.yaml .sbx/kits/<kit>` checks a descriptor strictly with only Docker.
-
-- **`toolchain` kit** carries what the claude kit lacks: the .NET 10 SDK copied from the `dotnet/sdk` image (ICU from that image too, since the claude kit has none), Node 24 and `typescript-language-server` with TypeScript pinned to 5.x (ADR-0025), and `csharp-ls`, each linked into `/usr/local/bin`. Nothing relies on an `ENV` in the kit's image (ADR-0025): `/usr/local/bin` is on the claude kit's `PATH`, which the LSP plugins inherit from Claude Code, and .NET tools find the runtime through `/etc/dotnet/install_location`. An install hook adds the plugins `.claude/settings.json` enables (`csharp-lsp`, `typescript-lsp`, `frontend-design`, `code-review`, `code-simplifier`, `feature-dev`, `playwright`, `security-guidance`; the `context7` kit adds its own), because enabling a plugin in project settings installs nothing. `github.com` is allowed while hooks run (the marketplace is a git repository). A second hook, as root, installs Debian's `chromium` and `python3-venv` (`deb.debian.org` and `dhi.io`, the image's apt sources, are allowed while it runs). The `playwright` plugin starts `npx @playwright/mcp@latest` with arguments it fixes, so four args with `env:` set `PLAYWRIGHT_MCP_BROWSER=chromium`, `PLAYWRIGHT_MCP_EXECUTABLE_PATH=/usr/bin/chromium`, and headless and in-memory profiles (ADR-0025). Its snapshots go to `.playwright-mcp/` (gitignored). At runtime the kit allows `registry.npmjs.org` (that server, fetched on each start) and `pypi.org` with `files.pythonhosted.org` (`security-guidance` installs the Agent SDK into `~/.claude/security/agent-sdk-venv` on its first session, a venv Debian's Python builds only with `python3-venv`). The e2e suite still runs in compose, on the Playwright image. The servers start in the session's folder: from the main checkout they read its code, not a worktree's, and entering a worktree mid-session (Claude Code's `EnterWorktree`) starts a pair there (checked 2026-12-01).
-- **Hook order.** Install hooks run a provider's before its requirers', so every kit whose hook changes Claude Code's configuration (`toolchain`, `context7`, `rtk`) declares `requires: [claude]` (ADR-0025).
+- **Kits.** The sandbox is sbx's built-in `claude` agent plus the five v3 mixin kits in `.sbx/kits/` (why v3: ADR-0005's amendment of 2026-11-17). A kit's descriptor, `<kit>.yaml`, declares capabilities: the egress it allows, a credential the proxy holds, install hooks, and instructions for the agent, which sbx writes into the sandbox's own `~/.claude/CLAUDE.md`. The `toolchain` and `rtk` kits also have image content, `<kit>.dockerfile`, which sbx builds and layers over the agent's image. The wiring lives in the repo, and the only step for each machine is storing the secret values.
+- **Credentials.** A kit's `credential@1` names a service in sbx's secret store on the host. Inside the sandbox its variable holds a sentinel, and the proxy puts the real value in the `Authorization` header of requests to the kit's domains.
+- **`sandbox.sh`**, on the host, sets the sandbox up and keeps it running, and is safe to run again: it checks sbx's version, asks for any missing secret, creates the sandbox from `origin/main`'s kits if there is none, turns on sbx's Remote Control setting, starts the sandbox detached, updates Claude Code, starts a Remote Control server unless one is running, and attaches. Kits attach only at creation, so a changed kit means `sbx rm` and a re-run. Its comments give each step's reasons, and `--help` its options, among them starting at boot.
+- **Hooks** (`.claude/settings.json`, `.claude/hooks/`). At session start, `lsp-restore.sh` restores what the language servers read, and `sandbox-check.sh` says when the sandbox lacks a plugin or `main`'s kits have moved on. `worktree-create.sh` gives a new worktree the same restores. They feed the language servers only: builds, tests and package changes stay in compose, whose .NET services build into `obj/container/`, so they never overwrite those restores (`api/Directory.Build.props`).
 
 ```mermaid
 flowchart LR
@@ -403,22 +329,18 @@ flowchart LR
         C["Claude Code<br/>GH_TOKEN=sentinel<br/>CONTEXT7_API_KEY=sentinel"]
     end
     PX["sbx egress proxy<br/>deny-by-default allow-list"]
+    C -->|"the model · Remote Control"| PX
     C -->|"gh / git over HTTPS"| PX
     C -->|"MCP"| PX
     C -->|"dotnet restore"| PX
     C -->|"Playwright MCP · Agent SDK"| PX
     SS -.->|"real value, injected<br/>into Authorization"| PX
+    PX -->|"api.anthropic.com"| AN[Anthropic]
     PX -->|"github.com · api.github.com"| GH[GitHub]
     PX -->|"mcp.context7.com"| C7[Context7]
     PX -->|"api.nuget.org"| NG[NuGet]
     PX -->|"registry.npmjs.org · pypi.org<br/>files.pythonhosted.org"| PK[npm · PyPI]
 ```
-
-- **`github` kit** declares sbx's built-in `github` service as a `credential@1`, with a PAT of `l1em1on1-claude`, a dedicated account with write access to this repo only. The proxy sets `Authorization: Bearer <token>` on `github.com` and `api.github.com` (ADR-0025). The credential names `GH_TOKEN`, so it holds a sentinel, which `gh` needs to run. Four args with `env:` set `GIT_AUTHOR_*`/`GIT_COMMITTER_*` so sandbox commits are that account's (ADR-0025). SSH (`github.com:22`) is blocked, so the kit adds a global `url.https://github.com/.insteadOf git@github.com:` rewrite to the agent's own git config. The bind-mounted `.git/config` stays on SSH for the host.
-- **`nuget` kit** only allows egress to `api.nuget.org`; it has no credential. `csharp-ls` needs a restore done *in the sandbox* (ADR-0025).
-- **Language-server restores** (#121). A `SessionStart` hook (`.claude/hooks/lsp-restore.sh`) restores what the language servers read when it is missing or stale, or when a package `obj/project.nuget.cache` lists is gone from `~/.nuget/packages` (a new sandbox keeps the bind mount's `obj/` but not the package cache): `dotnet restore` synchronously (seconds; Claude's first reply waits for it), `npm ci --ignore-scripts --no-bin-links` in `web/` asynchronously (minutes on the bind mount; `--no-bin-links`: ADR-0025). Compose's .NET services set `SOCIAL_TENNIS_CONTAINER_BUILD=true`, which `api/Directory.Build.props` maps to `obj/container/` and `bin/container/`, so Docker builds and tests never overwrite the language server's `obj/`. These restores feed the language servers only; builds and tests stay in compose. One run after a project's packages change updates its `packages.lock.json` too, to commit with them. Worktrees (#185) go in the main checkout's `.claude/worktrees/` (gitignored), also when made from a session in a worktree: a `WorktreeCreate` hook (`worktree-create.sh`) replaces Claude Code's own creation with the same thing (a branch from `origin/main`, the `worktree-<name>` branch an earlier one left, or a pull request's head for `claude --worktree "#<n>"`, which arrives as `pr-<n>`, fast-forwarding a branch kept from an earlier one; a worktree that already exists is reopened as it is), writes a unique `COMPOSE_PROJECT_NAME` (`social-tennis-wt-<name>-<checksum of the name>`) to the worktree's `.env` unless it has one so its containers and volumes are its own, restores the new checkout's dotnet packages before returning its path (as the main checkout's `SessionStart` hook does) and its npm packages in the background, so LSP works there. The worktree hooks read their JSON with bash, not `jq` (ADR-0025); `lsp-restore.sh` takes the checkout as an optional second argument, resolved to an absolute path, and locks per checkout. `worktree-remove.sh` stops that compose project with the dev overlay too (`down -v`, only when the `.env` names it) and removes the worktree, keeping the branch; it exits non-zero while the directory is still there, so Claude Code reports the worktree as kept. Claude Code doesn't run it for a subagent's or workflow agent's worktree, which stays until it is removed by hand (CLAUDE.md).
-- **`context7` kit** declares a custom `context7` service. The proxy rewrites the plugin's `Authorization` header to `Bearer <key>` for `mcp.context7.com`. sbx keeps its own copy of the key (ADR-0025). Its install hook adds the Context7 plugin.
-- **`rtk` kit** has no egress or credential. Its image content is the RTK binary in `/usr/local/bin`, and its install hook runs `rtk init -g --auto-patch` as the agent, registering RTK's PreToolUse hook in `~/.claude/settings.json` after the claude kit has written that file. A second hook writes `~/.config/rtk/config.toml` with `exclude_commands = ["git commit", "git push"]`: `security-guidance` reviews a commit only when the command matches `Bash(git*commit*)` or `Bash(git*push*)`, which `rtk git commit` doesn't (ADR-0025).
 
 ## Deployment (PoC)
 

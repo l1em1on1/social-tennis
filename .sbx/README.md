@@ -5,9 +5,10 @@ Runs Claude Code inside a [Docker Sandbox](https://docs.docker.com/ai/sandboxes/
 host (ADR-0005). It is for agents: people edit on the host and run the stack
 with `docker compose` (see the main README).
 
-The sandbox is sbx's built-in `claude` agent with five **v3 mixin kits**
-(#175; why v3: ADR-0005's amendment of 2026-11-17). Why it is put together
-this way: ADR-0025.
+The sandbox is sbx's built-in `claude` agent (Debian 13, with Claude Code,
+git, `gh`, and a Docker daemon of its own, which runs the compose stack) with
+five **v3 mixin kits** (#175; why v3: ADR-0005's amendment of 2026-11-17). Why
+it is put together this way: ADR-0025.
 
 - `kits/toolchain/`: the .NET 10 SDK (with ICU), Node 24, `csharp-ls` and
   `typescript-language-server`, linked into `/usr/local/bin`, plus install
@@ -113,8 +114,8 @@ once.
 
 `../sandbox.sh` creates a sandbox only from `origin/main`'s kits, unless given
 `--any-kits`: one created from an old branch would lack what `main`'s settings
-rely on. At the start of a session, Claude Code says so when the sandbox's
-plugins or kits are out of date.
+rely on. At the start of a session, a hook (`.claude/hooks/sandbox-check.sh`)
+says so when the sandbox's plugins or kits are out of date.
 
 `../sandbox.sh` runs `claude update` inside the sandbox on every start, before
 attaching (ADR-0025). A failed update (e.g.
@@ -339,7 +340,9 @@ keeps them current:
   missing or older than `package-lock.json` (`--no-bin-links`: ADR-0025).
 
 Both are no-ops where `dotnet`/`npm` isn't installed, and log to
-`/tmp/social-tennis-lsp-restore.log`.
+`/tmp/social-tennis-lsp-restore.log`. A worktree made through
+`.claude/hooks/worktree-create.sh` gets the same two restores: dotnet's before
+the hook returns, npm's in the background.
 
 **Container builds don't touch it** (ADR-0025). Compose's .NET services set `SOCIAL_TENNIS_CONTAINER_BUILD=true`, which
 `api/Directory.Build.props` turns into `obj/container/` and `bin/container/`,
