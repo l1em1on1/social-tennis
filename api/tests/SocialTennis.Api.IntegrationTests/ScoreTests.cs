@@ -1154,6 +1154,21 @@ public partial class ScoreTests(ScoreTests.Factory factory) : IClassFixture<Scor
     }
 
     [Fact]
+    public async Task A_Team_moved_in_gets_no_Game_against_a_withdrawn_Team()
+    {
+        // Bea has withdrawn from Division 1: a Game against her could never be played, and would hold up the close.
+        var (manager, leagueId, _, teams) = await FiveAsync();
+        (await manager.PutAsync($"/leagues/{leagueId}/teams/{teams[1]}/withdrawal", null)).EnsureSuccessStatusCode();
+
+        Assert.Equal(HttpStatusCode.NoContent, (await MoveAsync(manager, leagueId, teams[2], 1)).StatusCode);
+
+        // Bea keeps her place and her Game with Ann; Cal plays Ann only.
+        var after = await LadderOfAsync(manager, leagueId);
+        Assert.Equal([teams[0], teams[1], teams[2]], after.Divisions[0].Competitors.Select(c => c.TeamId));
+        Assert.Equal([(teams[0], teams[1]), (teams[0], teams[2])], Pairs(after.Divisions[0]));
+    }
+
+    [Fact]
     public async Task After_a_move_the_Stage_closes_as_usual_and_a_close_screen_from_before_it_is_refused()
     {
         var (manager, leagueId, players, teams) = await FiveAsync();

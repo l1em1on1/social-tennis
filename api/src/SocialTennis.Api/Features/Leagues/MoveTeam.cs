@@ -12,7 +12,7 @@ namespace SocialTennis.Api.Features.Leagues;
 /// A Manager moves a Team to another Division mid-Stage (see CONTEXT.md,
 /// Division): the exceptional movement, say to rebalance after a Withdrawal,
 /// by its own code path, not Relegation's. The Team starts at the
-/// bottom of its new Division and plays everyone there; its Games in the
+/// bottom of its new Division and plays everyone there still playing; its Games in the
 /// Division it leaves are dropped, none of them having a result.
 /// </summary>
 /// <remarks>
@@ -124,7 +124,8 @@ public static class MoveTeam
 
         // The ladder again, the Team last in its new Division, and every place renumbered: a Division is a run of
         // consecutive places (ADR-0030), and a place's key is its position.
-        var opponents = places.Where(p => p.Division == request.ToDivision).Select(p => p.TeamId).ToList();
+        // A withdrawn Team keeps its place, but gets no new Game: nobody could play it, and it would hold up the close.
+        var opponents = places.Where(p => p.Division == request.ToDivision && !p.Withdrawn).Select(p => p.TeamId).ToList();
         var order = places
             .Where(p => p.TeamId != request.TeamId)
             .Select(p => (p.TeamId, p.Division))
@@ -143,7 +144,7 @@ public static class MoveTeam
             });
         }
 
-        // It plays everyone in its new Division once; they're higher, so each is Side 1.
+        // It plays each of them once; they're higher, so each is Side 1.
         foreach (var opponent in opponents)
         {
             var game = new Game { Id = Guid.NewGuid(), LeagueId = leagueId, StageId = stage.Id, Division = request.ToDivision };
