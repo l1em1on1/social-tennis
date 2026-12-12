@@ -760,46 +760,21 @@ It bills the owner's Claude subscription through an OAuth token (`claude setup-t
 
 **Actions are pinned by commit SHA**, with the version in a comment (`uses: actions/checkout@<sha> # v5.1.0`; ADR-0029); Dependabot updates both. The post-deploy check uses the runner's own `curl`.
 
-## Versions and notable pins
+## Pins
 
-| Component | Version | Note |
-|---|---|---|
-| .NET / ASP.NET Core / EF Core | 10.0 (LTS) | Solution uses the `.slnx` format (SDK 10 default) |
-| Npgsql.EntityFrameworkCore.PostgreSQL | 10.0.x | EF Relational pinned explicitly, at the Design package's version, to unify versions |
-| Microsoft.OpenApi | 2.13.1 | Template's 2.0.0 has GHSA-v5pm-xwqc-g5wc; 3.x breaks the .NET 10 OpenAPI source generator |
-| FluentValidation | 12.2.0 | Core package only — validators are constructed, not DI-resolved (ADR-0011) |
-| Next.js / React | 16.5 / 19.3 | `output: "standalone"` for the Docker runtime image |
-| @dnd-kit/react / @dnd-kit/dom | 0.5.3 / 0.5.3 | Exact pins: before 1.0, a minor version may change the API. Drag to sort a Social week's list, by the whole name (#343, #347, ADR-0014's amendment); the docs' current line, `@dnd-kit/core` being the legacy one. Its styles go in with the document's CSP nonce (`StyleInjector`), read in the browser, never from `headers()` |
-| Node | 24 (LTS) | Container-only, never on the host |
-| API runtime image | `mcr.microsoft.com/dotnet/aspnet:10.0-noble-chiseled-extra@sha256:…` | Ubuntu chiseled (#25): no shell or package manager, runs as `app` (UID 1654). `-extra` adds ICU and tzdata. With no shell, compose's healthcheck is the app probing itself (`dotnet SocialTennis.Api.dll healthcheck`, `HealthProbe.cs`); the dev overlay, on the SDK image, keeps a bash probe. Azure probes over HTTP |
-| Web runtime image | `node:24-alpine@sha256:…` | Runs as the image's `node` user (UID 1000); the app's files are root-owned, only `.next/cache` is writable |
-| Build images | `dotnet/sdk:10.0@sha256:…`, `node:24-alpine@sha256:…` | Pinned the same way, so a build is reproducible. Compose's tests and dev servers run on the same two |
-| Postgres | `postgres:18-alpine@sha256:…` | Volume mounted at `/var/lib/postgresql` (18+ image layout) |
-| openapi-typescript / openapi-fetch | 7.x / 0.17.x | `js-yaml` override in `web/package.json` clears a dev-chain CVE |
-| prettier / prettier-plugin-tailwindcss / eslint-config-prettier | 3.x / 0.8.x / 10.x | ADR-0037. A new version can change the layout: run `npm run format` on its Dependabot PR |
-| eslint / eslint-config-next | 9.x / 16.5.1 | `typescript-estree`'s `minimatch` is overridden to ^11.0.1 (no fixed 10.x, #133). Drop each override in `web/package.json` once its parent ships a fixed version |
-| msw / openapi-msw | 3.0.10 / 2.1.1 | Exact pins. Only the mock API uses them |
-| esbuild | 0.28.2 | Exact pin. Bundles the mock API. Storybook and Vite take the same copy |
-| @playwright/test | 1.65.2 | Exact pin; **must equal** the `mcr.microsoft.com/playwright:v1.65.2-noble` image tag in `docker-compose.yml` (browsers ship in the image), written once there with its digest. Dependabot ignores the image (named `playwright` there), so all three move together by hand on the npm PR |
-| @axe-core/playwright | 4.14.1 | Exact pin |
-| pg | 8.x | E2E only: seeds the magic-link token for real-API logins |
-| chromatic / @chromatic-com/playwright | 18.17.0 / 1.1.0 | Exact pins. The CLI needs git and the full history, hence the whole-repo mount in the `chromatic` service |
-| storybook / @storybook/nextjs-vite / vite | 10.6.10 / 10.6.10 / 8.4.2 | Exact pins (#46). Its docgen plugin (`@joshwooding/vite-plugin-react-docgen-typescript`, held at 0.7.x by `@storybook/react-vite`) has its `glob` overridden to ^14.0.6, which brings `minimatch` 11 (Dependabot alerts 31 and 36; no fixed 13.x). The plugin only calls `globSync`, which 14 keeps. Drop it once Storybook takes the plugin's 0.9 line, which has no `glob` |
-| TypeScript (language server only) | 5.x | sbx `toolchain` kit; 7.x ships no `lib/tsserver.js` |
-| Chromium / @playwright/mcp (plugin only) | Debian trixie's / latest | sbx `toolchain` kit. Not pinned: the `playwright` plugin's `.mcp.json` asks for `@playwright/mcp@latest`, and Debian's Chromium takes the distribution's security updates. Checked together at 156.0.8078.108 / 1.66.0-alpha (2026-11-27). The e2e suite's pins are the two rows above |
-| RTK | 1.2.0 | sbx `rtk` kit; installer fetched at the v1.2.0 commit SHA, `RTK_VERSION` pinned so it never resolves "latest"; it checks the release checksum |
-| Terraform / azurerm / neon / cloudflare provider | 1.17.3 / ~> 5.14 / 0.18.0 / ~> 5.19 | `infra/` only. The Neon provider is community-maintained and pinned exactly. Cloudflare 5 renamed the DNS resource to `cloudflare_dns_record` and wants full record names |
-| Azure CLI | 2.94.1 | In the infra toolbox image, with the `communication` extension 1.14.0 for `scripts/setup-domain.sh`. Dependabot can't see a CLI extension: bump it by hand from `src/communication/setup.py` in Azure/azure-cli-extensions |
-| Trivy | `aquasec/trivy:0.76.2@sha256:…` | The CI image scan (`scripts/scan-image.sh`). Pinned by digest in the script, by hand: Dependabot can't see images named in scripts. Bump to a release published after any advisory on Trivy itself |
-| Backup job images | `postgres:18-alpine@sha256:…`, `mcr.microsoft.com/azure-cli:2.92.0@sha256:…` | `infra/modules/backup` only. Pinned by digest in Terraform, by hand: Dependabot can't see images named there. `pg_dump`'s major version must be at least Neon's server version. The restore drill (`scripts/restore-drill.sh`, #52) uses the same `postgres` digest for `pg_restore`, which refuses a newer `pg_dump`'s archive: bump both together. |
-| curl image | `curlimages/curl:8.11.1@sha256:…` | `scripts/setup-domain.sh` only (the host may have no curl). Pinned by digest in the script, by hand: Dependabot can't see images named in scripts |
-| csharp-ls / typescript-language-server / typescript | 0.28.0 / 6.1.0 / 5.9.3 | sbx `toolchain` kit (`.sbx/kits/toolchain/toolchain.dockerfile`); exact pins. Its stages are pinned by digest: `dotnet/sdk:10.0` (SDK 10.0.404), `node:24-trixie-slim` (Node 24.22.3), `debian:trixie-slim`. Dependabot doesn't watch `.sbx/`: bump these by hand. Claude Code comes with the claude kit's image, and `sandbox.sh` runs `claude update` on every start |
-| Azure.Communication.Email | 1.1.0 | The API's only mail provider SDK (ADR-0020) |
-| sbx (Docker Sandboxes) | ≥ 0.51.0 | Kits are `schemaVersion: "3"` (#175): 0.51 made the built-in `claude` agent a v3 kit, which can't be combined with v1/v2 kits. `sandbox.sh` checks the version |
+Each version is pinned in the file that uses it, with its reason as a comment there: `web/package.json`, the `.csproj` files, the Dockerfiles, the compose files, `infra/versions.tf`, the sandbox kits (`.sbx/kits/`) and the scripts. Dependabot moves them monthly (#113), one grouped PR per ecosystem (`.github/dependabot.yml`). It can't see an image named in a script or in Terraform, a CLI extension, or `.sbx/`: each of those says beside its pin that it's bumped by hand.
 
-**Bumping a digest-pinned image** (#25). Each `FROM` in the Dockerfiles, and each compose `image:`, is `tag@sha256:digest`: the tag says what it is, the digest fixes the exact image. Compose's SDK and Node images are the Dockerfiles' own, so tests run on what builds the release. Dependabot's `docker` and `docker-compose` updates (monthly, #113) each open a PR that moves both; CI builds and tests it like any change. By hand: `docker buildx imagetools inspect <image>:<tag>` prints the current digest (the `Digest:` line); put it after the tag, then run the API and E2E suites. Keep the tag, never a digest alone, so a reader and Dependabot both know what is pinned.
+**Bumping a digest-pinned image** (#25). Each `FROM` in the Dockerfiles, and each compose `image:`, is `tag@sha256:digest`: the tag says what it is, the digest fixes the exact image. Compose's SDK and Node images are the Dockerfiles' own, so tests run on what builds the release. Dependabot's `docker` and `docker-compose` updates each open a PR that moves both; CI builds and tests it like any change. By hand: `docker buildx imagetools inspect <image>:<tag>` prints the current digest (the `Digest:` line); put it after the tag, then run the API and E2E suites. Keep the tag, never a digest alone, so a reader and Dependabot both know what is pinned.
 
 **Adding or bumping a NuGet package.** Each project's `packages.lock.json` fixes the version and hash of every package it restores, the ones it names and the ones those bring in. A container's restore and `api/Dockerfile`'s fail (`NU1004`) if it doesn't match the project file. After changing a project's packages, run `docker compose run --rm --no-deps api-tests dotnet restore --force-evaluate` and commit the lock files. Dependabot's PRs update them.
+
+**`web/package.json`'s pins and overrides,** whose reasons JSON can't hold:
+
+- `@playwright/test` equals the Playwright image's tag in `docker-compose.yml`, where the browsers are (`.github/dependabot.yml` says how the two move).
+- `@dnd-kit/react` and `@dnd-kit/dom` are exact: before 1.0, a minor version may change the API.
+- `esbuild` is exact: it bundles the mock API, and Storybook and Vite take the same copy.
+- Prettier and its plugins (ADR-0037): a new version can change the layout, so their Dependabot PR runs `npm run format`.
+- The `js-yaml` override clears a CVE in openapi-typescript's dev chain. `@typescript-eslint/typescript-estree`'s `minimatch` is overridden to 11 (no fixed 10.x, #133). Storybook's docgen plugin (`@joshwooding/vite-plugin-react-docgen-typescript`, held at 0.7.x by `@storybook/react-vite`) has its `glob` overridden to 14, which brings a fixed `minimatch`; the plugin only calls `globSync`, which 14 keeps. Each override goes once its parent ships a fixed version: for the docgen plugin, when Storybook takes its 0.9 line, which has no `glob`.
 
 ## Where this goes next
 

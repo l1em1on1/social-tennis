@@ -8,7 +8,8 @@
 # Trivy runs from its official image, pinned by digest: its own release
 # channels were compromised once (GHSA-69fq-xp46-6x23, March 2026), so a tag
 # alone isn't trusted. Dependabot can't see an image named in a script: bump it
-# by hand, digest included (docs/architecture.md, "Versions").
+# by hand, digest included (docs/architecture.md, "Pins"), to a release
+# published after any advisory on Trivy itself.
 #
 # Accepted findings are in .trivyignore.yaml at the repo root, each with the
 # reason and an expiry date. Trivy stops honouring an entry once it has

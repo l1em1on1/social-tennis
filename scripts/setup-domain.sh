@@ -231,7 +231,7 @@ set_deploy_secret() {
 }
 
 # curl from an image, since the host may have none. Pinned by digest; Dependabot
-# can't see images named in scripts, so bump it by hand (docs/architecture.md, "Versions").
+# can't see images named in scripts, so bump it by hand (docs/architecture.md, "Pins").
 CURL_IMAGE="curlimages/curl:8.11.1@sha256:c1fe1679c34d9784c1b0d1e5f62ac0a79fca01fb6377cdd33e90473c6f9f9a69"
 DEFAULT_DOMAIN="hitsandgiggles.co.uk"
 APP_RG="social-tennis"

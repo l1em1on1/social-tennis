@@ -1,7 +1,7 @@
 # Base images are pinned by tag and digest (#25): the tag says what it is, the
 # digest makes the build reproducible and un-spoofable. Dependabot's docker
 # updates move both together; the bump procedure is in docs/architecture.md
-# ("Versions").
+# ("Pins").
 FROM mcr.microsoft.com/dotnet/sdk:10.0@sha256:aff8e56307cc2389d1b07d60a2d9512402361d445be6e24630e1edf89ae50bcd AS build
 WORKDIR /src
 COPY . .
