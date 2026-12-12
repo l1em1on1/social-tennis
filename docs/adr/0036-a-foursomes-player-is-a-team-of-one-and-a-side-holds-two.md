@@ -6,6 +6,8 @@ status: accepted
 
 Foursomes (#14, ADR-0013) is a ladder of individual Players in Divisions of 4. Each Stage a Division plays 3 Games with rotating partners, and each Player banks the games their Side won. Everything else is built on Teams: the ladder's places, a Game's Sides, Standings, the close, Relegation, who may enter a Score. Foursomes had no Teams, so it couldn't start.
 
+**Amended (2026-12-12): a tie is asked on every Game of the Division.** The Decision, and "Asking inside the score form" under Considered, say a tie is asked on the Game whose score made it. The Match page asks it on each of the Division's Games while the Stage is open, as the ladder does, from the API's Standings (`playersTies`).
+
 ## Decision
 
 - **Each Foursomes participant is a Team of one, made when they join,** as in singles (`LeagueFormat.PlayersPerTeam`). It holds their place on the ladder and puts them on a Side. It is never a pairing: nobody is paired in Foursomes, and a Foursomes League still has no Division size and no Standings mode. The `FoursomesSides` migration gives existing participants theirs.

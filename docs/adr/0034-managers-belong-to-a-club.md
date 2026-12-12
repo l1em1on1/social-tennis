@@ -6,6 +6,8 @@ status: accepted, superseded in part by ADR-0038
 
 Manager was one role on the User, and whoever held it managed every Club (ADR-0003, ADR-0022). The owner (2026-11-24): that is wrong, a Manager belongs to a Club (#110). It had to change before a second Club could be created.
 
+**Amended (2026-12-12): a manager's roles are read once per request (#467).** The Decision says `Access/ManagerAccess` reads from the database on every call. Within one request, whether someone runs a Club, a League or a Social is now read once and remembered. Each request reads it afresh, so a granted or removed role still takes effect on the next request.
+
 ## Decision
 
 - **A manager's role is a row, not a flag.** `ClubRoles` holds a Club, a User and a kind (`Manager`), one row per Club and User. The flag on the User is gone, so nothing can read it by mistake. Admin stays on the User, and an Admin manages every Club.

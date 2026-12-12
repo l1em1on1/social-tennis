@@ -8,6 +8,8 @@ status: accepted
 
 The owner agreed the design on 2026-11-29, from four compared on #288. One module, `web/src/lib/writes/`, now sends every write through the BFF, triages the API's reply, and lands it: the refresh, the redirect, and the notice in the URL. Pages ask the same module what they were sent back with. #288's first step built it and moved three actions onto it, one of each shape: `turnOnJoinLink` (quiet), `unpairTeam` (a notice) and `closeStage` (the form's state, a notice, and a landing). The other actions follow, area by area, then the pages, then the policy below.
 
+**Amended (2026-12-12): the join link refreshes its Club's page.** The Decision's example says the join link refreshes only `/manage`. Since the Manage pages became one per Club (#387), its three actions refresh `/manage/clubs/{clubId}`.
+
 ## Decision
 
 ### Forms work without script
