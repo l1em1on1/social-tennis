@@ -1824,6 +1824,7 @@ export interface components {
             inviteCount: number | string;
             pendingMembers: components["schemas"]["PendingClubMember"][];
             roles: components["schemas"]["ClubRoleSummary"][];
+            leaguesWithPlayersGone: components["schemas"]["LeagueWithPlayersGone"][];
         };
         GetClubSocialsResponse: {
             socials: components["schemas"]["ClubSocial"][];
@@ -2278,6 +2279,12 @@ export interface components {
             requestedAt: string;
             /** Format: uuid */
             playerId?: null | string;
+        };
+        LeagueWithPlayersGone: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            players: string[];
         };
         MagicLinkRequest: {
             email: string;

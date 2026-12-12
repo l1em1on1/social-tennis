@@ -3,13 +3,15 @@ using Microsoft.EntityFrameworkCore;
 using SocialTennis.Api.Data;
 using SocialTennis.Api.Domain;
 using SocialTennis.Api.Features.Clubs.Contracts;
+using SocialTennis.Api.Membership;
 
 namespace SocialTennis.Api.Features.Clubs;
 
 /// <summary>
 /// A Club as its managers run it: how many are in it and how many emails it
-/// has pre-approved, who is asking to join (oldest first), and who holds which
-/// role there. Who is in it is <see cref="GetClubMembers"/>, a page at a time.
+/// has pre-approved, who is asking to join (oldest first), who holds which
+/// role there, and where Players no longer in it hold a place on a League's ladder.
+/// Who is in it is <see cref="GetClubMembers"/>, a page at a time.
 /// </summary>
 public static class GetClub
 {
@@ -18,13 +20,14 @@ public static class GetClub
         TennisDbContext db,
         CancellationToken cancellationToken)
     {
+        var members = ClubMembers.Active(db);
         var club = await db.Clubs
             .Where(c => c.Id == clubId)
             .Select(c => new
             {
                 c.Id,
                 c.Name,
-                Members = db.ClubMemberships.Count(m => m.ClubId == c.Id && m.Status == ClubMembershipStatus.Active),
+                Members = members.Count(m => m.ClubId == c.Id),
                 Invites = db.ClubInvites.Count(i => i.ClubId == c.Id),
             })
             .SingleOrDefaultAsync(cancellationToken);
@@ -49,6 +52,35 @@ public static class GetClub
             .Select(r => new ClubRoleSummary(r.UserId, r.User.Email, r.Kind))
             .ToListAsync(cancellationToken);
 
-        return TypedResults.Ok(new GetClubResponse(club.Id, club.Name, club.Members, club.Invites, pending, roles));
+        var gone = await LeaguesWithPlayersGoneAsync(db, clubId, cancellationToken);
+        return TypedResults.Ok(new GetClubResponse(club.Id, club.Name, club.Members, club.Invites, pending, roles, gone));
+    }
+
+    /// <summary>
+    /// Its Leagues under way where a Team that hasn't withdrawn has a place on the ladder and a Player no longer in the
+    /// Club: removed, gone by themselves, or a Former player. The Team plays on, and nothing withdraws it by itself:
+    /// a manager withdraws it or swaps in a new partner. Latest start first, then by name.
+    /// </summary>
+    private static async Task<List<LeagueWithPlayersGone>> LeaguesWithPlayersGoneAsync(
+        TennisDbContext db, Guid clubId, CancellationToken cancellationToken)
+    {
+        var members = ClubMembers.Active(db);
+        var gone = await db.LadderPlaces
+            // A Stage still open is the League's current one: an ended League's last is closed.
+            .Where(p => p.Stage.League.ClubId == clubId && p.Stage.ClosedAt == null && p.Team.WithdrawnAt == null)
+            .SelectMany(p => p.Team.Members)
+            .Where(m => !members.Any(c => c.ClubId == clubId && c.PlayerId == m.PlayerId))
+            .OrderByDescending(m => m.League.StartDate)
+            .ThenBy(m => m.League.Name)
+            .ThenBy(m => m.LeagueId)
+            .ThenBy(m => m.Player.Name)
+            .Select(m => new { m.LeagueId, League = m.League.Name, Player = m.Player.Name })
+            .ToListAsync(cancellationToken);
+        return
+        [
+            .. gone
+                .GroupBy(m => (m.LeagueId, m.League))
+                .Select(league => new LeagueWithPlayersGone(league.Key.LeagueId, league.Key.League, [.. league.Select(m => m.Player)])),
+        ];
     }
 }

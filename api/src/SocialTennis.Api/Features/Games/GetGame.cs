@@ -15,8 +15,8 @@ namespace SocialTennis.Api.Features.Games;
 /// and who stands in for whom, its Score once entered with every change
 /// to it, which of the signed-in User's Players play in it or are on its Teams, and what
 /// the User may do with it, as <see cref="GameRules"/> answers each write. Seen by
-/// whoever can see its League's ladder, the League's Players and Managers, and
-/// by whoever plays it (<see cref="GameAccess"/>): a Substitute from outside the
+/// whoever can see its League's ladder, the League's Players in its Club and its Managers, and
+/// by whoever in the Club plays it (<see cref="GameAccess"/>): a Substitute from outside the
 /// League sees this Game alone.
 /// </summary>
 /// <remarks>Anyone else gets a 404, as if the Game weren't there (ADR-0017).</remarks>

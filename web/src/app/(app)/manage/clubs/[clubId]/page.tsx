@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { ClubCourts } from "@/components/club-courts";
+import { ClubPlayersGone } from "@/components/club-players-gone";
 import { ClubSocials } from "@/components/club-socials";
 import { CopyField } from "@/components/copy-field";
 import { RememberClub } from "@/components/remember-club";
@@ -103,6 +104,7 @@ async function ClubForItsManagers({ club }: { club: Club }) {
       {/* From md, two columns: what the Club runs | who's in it. */}
       <div className="flex flex-col gap-5 md:grid md:grid-cols-2 md:gap-x-8">
         <div className="flex flex-col gap-5">
+          {people.leaguesWithPlayersGone.length > 0 && <ClubPlayersGone leagues={people.leaguesWithPlayersGone} />}
           <ClubLeagues club={club} leagues={leagueList.leagues} />
           <ClubSocials club={{ ...club, socials: socialList.socials }} />
           <ClubCourts club={{ ...club, courts: courtList.courts }} />

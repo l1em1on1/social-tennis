@@ -650,7 +650,8 @@ export const handlers = [
     return response(200).json({ clubs, page: wholeList(clubs.length) });
   }),
 
-  // A Club as its managers run it: its numbers, who's asking to join, and who holds which role.
+  // A Club as its managers run it: its numbers, who's asking to join, and who holds which role. Everyone with a place
+  // on a fixture League's ladder is still in its Club.
   http.get("/clubs/{clubId}", ({ params, response }) => {
     const club = CLUBS.find(({ id }) => id === params.clubId);
     if (!club) return response(404).empty();
@@ -661,6 +662,7 @@ export const handlers = [
       inviteCount: invites.length,
       pendingMembers: asking.map(({ playerId, name, email }) => ({ playerId, name, email })),
       roles,
+      leaguesWithPlayersGone: [],
     });
   }),
 

@@ -113,7 +113,7 @@ public static class LeaguesEndpoints
             .ProducesRefusal()
             .WithName(nameof(MoveTeam));
 
-        // The ladder: the League's Players and Managers; anyone else, a 404.
+        // The ladder: the League's Players while they're in its Club, and its Managers; anyone else, a 404.
         league.MapGet("/ladder", GetLeagueLadder.HandleAsync)
             .WithName(nameof(GetLeagueLadder));
 

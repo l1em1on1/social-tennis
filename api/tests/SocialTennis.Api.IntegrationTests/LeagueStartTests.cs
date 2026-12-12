@@ -659,7 +659,7 @@ public class LeagueStartTests(AuthTestFactory factory) : IClassFixture<AuthTestF
     }
 
     [Fact]
-    public async Task The_ladder_says_which_of_the_Users_Players_are_in_the_League_even_one_who_left_the_Club()
+    public async Task The_ladder_says_which_of_the_Users_Players_are_in_the_League_and_closes_once_theirs_leaves_the_Club()
     {
         using var manager = await factory.CreateManagerClientAsync();
         var clubId = await NewClubAsync(manager);
@@ -675,9 +675,10 @@ public class LeagueStartTests(AuthTestFactory factory) : IClassFixture<AuthTestF
         Assert.Equal([parentId], seen.YourPlayerIds);
         Assert.DoesNotContain(childId, seen.YourPlayerIds);
 
-        // Leaving the Club doesn't take a Player out of the League: they still see it, as one of theirs.
+        // Leaving the Club keeps the Player's place in the League, but not the ladder: the login's other Player is in
+        // the Club, and not in the League.
         (await parent.DeleteAsync($"/players/{parentId}/clubs/{clubId}")).EnsureSuccessStatusCode();
-        var after = (await (await LadderAsync(parent, leagueId)).Content.ReadFromJsonAsync<GetLeagueLadderResponse>())!;
-        Assert.Equal([parentId], after.YourPlayerIds);
+        Assert.Equal(HttpStatusCode.NotFound, (await LadderAsync(parent, leagueId)).StatusCode);
+        Assert.Contains(parentId, (await LeagueAsync(manager, leagueId)).Participants.Select(p => p.PlayerId));
     }
 }

@@ -4,6 +4,7 @@ using SocialTennis.Api.Access;
 using SocialTennis.Api.Authentication;
 using SocialTennis.Api.Data;
 using SocialTennis.Api.Domain;
+using SocialTennis.Api.Membership;
 
 namespace SocialTennis.Api.Features.Games;
 
@@ -11,16 +12,22 @@ namespace SocialTennis.Api.Features.Games;
 public static class GameAccess
 {
     /// <summary>
-    /// Whether the signed-in User sees the Game: they hold a Player who plays it (by its <see cref="GameLineup"/>,
-    /// so a Substitute from outside the League too), or one in its League, or they run the League. Anyone else
-    /// is answered as if it weren't there. A Substitute sees only their Game: not the League's ladder or its other Games.
+    /// Whether the signed-in User sees the Game: they hold a Player in its League's Club who plays it (by its
+    /// <see cref="GameLineup"/>, so a Substitute from outside the League too) or is in its League, or they run the
+    /// League. Anyone else is answered as if it weren't there, a Player removed from the Club, or who left, included:
+    /// their Team keeps its place, and its Games. A Substitute sees only their Game: not the League's ladder or its
+    /// other Games.
     /// </summary>
     public static async Task<bool> SeesAsync(
         TennisDbContext db, ManagerAccess access, ClaimsPrincipal user, Guid leagueId, GameLineup lineup, CancellationToken cancellationToken)
     {
         var userId = user.UserId();
-        return lineup.Plays.Any(e => e.UserId == userId)
-            || await db.LeagueParticipants.AnyAsync(p => p.LeagueId == leagueId && p.Player.UserId == userId, cancellationToken)
+        var playing = lineup.Plays.Where(e => e.UserId == userId).Select(e => e.PlayerId).ToList();
+        var members = ClubMembers.Active(db);
+        return await db.Leagues.AnyAsync(
+                l => l.Id == leagueId && members.Any(m => m.ClubId == l.ClubId && m.Player.UserId == userId
+                    && (playing.Contains(m.PlayerId) || l.Participants.Any(p => p.PlayerId == m.PlayerId))),
+                cancellationToken)
             || await access.RunsLeagueAsync(user, leagueId, cancellationToken);
     }
 }
