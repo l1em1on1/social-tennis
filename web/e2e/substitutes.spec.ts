@@ -5,6 +5,7 @@ import type { Page } from "@playwright/test";
 import { logIn, personaEmail, uniqueName } from "./support/auth";
 import { expectNoSeriousA11yViolations } from "./support/axe";
 import { addClubPlayer, createLeague } from "./support/league";
+import { datesFor } from "./support/scenarios";
 
 /** On a Match screen's Subs card: picks a club member by name and saves them as the sub. */
 async function nameSub(page: Page, label: string, name: string) {
@@ -35,8 +36,7 @@ test("a Player names a sub, who scores the Game for them; subs turned off still 
   await manager.goto("/manage");
   await manager.getByRole("link", { name: "New league" }).click();
   await expect(manager.getByRole("checkbox", { name: /Subs allowed/ })).toBeChecked();
-  // Its Stage runs a year, so its deadline is far off (see createLeague).
-  await createLeague(manager, league, undefined, { starts: "2026-11-01", ends: "2030-12-31", stageMonths: 12 });
+  await createLeague(manager, league, undefined, datesFor("under way"));
   const leagueUrl = manager.url();
   for (const { name, email } of [una, vic]) {
     await manager.getByLabel("Player", { exact: true }).selectOption({ label: `${name} (${email})` });

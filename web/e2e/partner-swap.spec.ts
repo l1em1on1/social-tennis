@@ -5,6 +5,7 @@ import type { Browser, Page, TestInfo } from "@playwright/test";
 import { logIn, personaEmail, uniqueName } from "./support/auth";
 import { expectNoSeriousA11yViolations } from "./support/axe";
 import { addClubPlayer, createLeague } from "./support/league";
+import { datesFor } from "./support/scenarios";
 
 /** At the projects' 360px phone width (playwright.config.ts), nothing makes the page scroll sideways. */
 async function fitsAPhone(page: Page) {
@@ -26,7 +27,7 @@ async function startedDoubles(browser: Browser, testInfo: TestInfo, label: strin
   const manager = await managerContext.newPage();
   await logIn(manager, testInfo, personaEmail(testInfo, "manager"));
   for (const { name, email } of [ann, bob, cat, dan, gus]) await addClubPlayer(manager, name, email);
-  await createLeague(manager, league, "DoublesMix", { starts: "2026-11-01", ends: "2030-12-31", stageMonths: 12 });
+  await createLeague(manager, league, "DoublesMix", datesFor("under way"));
   const leagueUrl = manager.url();
   for (const { name, email } of [ann, bob, cat, dan]) {
     await manager.getByLabel("Player", { exact: true }).selectOption({ label: `${name} (${email})` });

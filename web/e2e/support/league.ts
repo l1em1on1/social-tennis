@@ -20,7 +20,7 @@ export async function addClubPlayer(manager: Page, name: string, email: string) 
  *
  * A League a test starts should keep its Stage 1 deadline far off: once it
  * passes, the ladder shows the "held up" banner, and the page would change with
- * the real date.
+ * the real date. `datesFor("under way")` (scenarios.ts) gives such dates.
  */
 export async function createLeague(
   manager: Page,
