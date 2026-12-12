@@ -6,26 +6,18 @@ namespace SocialTennis.Api.Features.Socials;
 /// <summary>A Club's Socials as its list gives them: a Club's own list, and each Club's on the Socials tab.</summary>
 internal static class ClubSocials
 {
-    /// <summary>
-    /// Each with its next week: those running first, by weekday, start and name; then those ended, the latest first.
-    /// </summary>
-    /// <param name="rows">The weeks with a row, by Social.</param>
-    /// <param name="courts">The Club's courts by id.</param>
-    public static IEnumerable<(Social Social, SocialWeek? Next)> InOrder(
-        IEnumerable<Social> socials,
-        ILookup<Guid, SocialSession> rows,
-        string timeZone,
-        IReadOnlyDictionary<Guid, Court> courts,
-        DateTimeOffset now) =>
+    /// <summary>The list's order: those running first, by weekday, start and name; then those ended, the latest first.</summary>
+    public static IQueryable<Social> InOrder(IQueryable<Social> socials) =>
         socials
-            .OrderBy(s => s.EndedAt is not null)
+            .OrderBy(s => s.EndedAt != null)
             .ThenByDescending(s => s.EndedAt)
             .ThenBy(s => s.Weekday)
             .ThenBy(s => s.StartTime)
             .ThenBy(s => s.Name)
-            .ThenBy(s => s.Id)
-            .Select(s => (s, new SocialWeeks(s, rows[s.Id], timeZone, courts).Next(now)));
+            .ThenBy(s => s.Id);
 
+    /// <param name="next">Its next week, if it has one to come.</param>
+    /// <param name="courts">The Club's courts by id.</param>
     /// <param name="runs">The caller runs it.</param>
     public static ClubSocial Row(Social social, SocialWeek? next, IReadOnlyDictionary<Guid, Court> courts, bool runs) =>
         new(

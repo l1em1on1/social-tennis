@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using SocialTennis.Api.Access;
 using SocialTennis.Api.Contracts;
 using SocialTennis.Api.Data;
+using SocialTennis.Api.Domain;
 using SocialTennis.Api.Features.Socials.Contracts;
 
 namespace SocialTennis.Api.Features.Socials;
@@ -28,14 +29,15 @@ public static class GetClubSocials
             return TypedResults.NotFound();
         }
 
-        var socials = await db.Socials.AsNoTracking().Where(s => s.ClubId == clubId).ToListAsync(cancellationToken);
+        var socials = await ClubSocials.InOrder(db.Socials.AsNoTracking().Where(s => s.ClubId == clubId)).ToListAsync(cancellationToken);
         var rows = (await db.SocialSessions.AsNoTracking().Where(r => r.Social.ClubId == clubId).ToListAsync(cancellationToken))
             .ToLookup(r => r.SocialId);
-        var runs = (await access.SocialsRunIn(user, clubId).Select(s => s.Id).ToListAsync(cancellationToken)).ToHashSet();
+        var runs = (await access.SocialsRunIn(user, [clubId]).Select(s => s.Id).ToListAsync(cancellationToken)).ToHashSet();
         var courts = await SocialSchedule.CourtsAsync(db, clubId, cancellationToken);
 
-        var list = ClubSocials.InOrder(socials, rows, timeZone, courts, clock.GetUtcNow())
-            .Select(e => ClubSocials.Row(e.Social, e.Next, courts, runs.Contains(e.Social.Id)))
+        var now = clock.GetUtcNow();
+        var list = socials
+            .Select(s => ClubSocials.Row(s, new SocialWeeks(s, rows[s.Id], timeZone, courts).Next(now), courts, runs.Contains(s.Id)))
             .ToList();
 
         return TypedResults.Ok(new GetClubSocialsResponse(list, new PageInfo(list.Count)));
