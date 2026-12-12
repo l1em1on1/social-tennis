@@ -4,7 +4,7 @@ using SocialTennis.Api.Data;
 namespace SocialTennis.Api.Features.Socials;
 
 /// <summary>
-/// Its manager cancels one week of a Social (#15), until it starts. It counts as ended from then, so if it was the
+/// Its manager cancels one week of a Social, until it starts. It counts as ended from then, so if it was the
 /// open week, the week after it opens now. Cancelling it again changes nothing.
 /// </summary>
 public static class CancelSocialSession

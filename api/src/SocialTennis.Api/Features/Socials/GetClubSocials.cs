@@ -10,7 +10,7 @@ using SocialTennis.Api.Features.Socials.Contracts;
 namespace SocialTennis.Api.Features.Socials;
 
 /// <summary>
-/// Every Social of a Club (#15), for its members, its Social managers and its managers: who each is for, its next
+/// Every Social of a Club, for its members, its Social managers and its managers: who each is for, its next
 /// week, and whether the caller runs it. Those running come first, by weekday, start and name; then those ended, the
 /// latest first.
 /// </summary>

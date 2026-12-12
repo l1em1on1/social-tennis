@@ -2,10 +2,10 @@ using SocialTennis.Api.Domain;
 
 namespace SocialTennis.Api.Features.Socials.Contracts;
 
-/// <summary>One week of a Social, on its own (#15), with its list and the caller's replies.</summary>
+/// <summary>One week of a Social, on its own, with its list and the caller's replies.</summary>
 /// <param name="Date">The week's date, in the Club's time zone (ADR-0016); its times are there too.</param>
 /// <param name="Courts">
-/// The courts it picks (#352), the Social's or its own, the top court first. It plays on those not closed, in this
+/// The courts it picks, the Social's or its own, the top court first. It plays on those not closed, in this
 /// order: the first is the draw's court 1. One closed was disabled before it started; its managers can pick another.
 /// The draw's games and the caller's rounds carry each court's number.
 /// </param>
@@ -15,11 +15,11 @@ namespace SocialTennis.Api.Features.Socials.Contracts;
 /// <param name="Changed">Its settings aren't the Social's as they are now.</param>
 /// <param name="CanManage">
 /// The caller runs the Social, so may change, cancel or open this week until it starts, and change its list while
-/// it's open and on the night, until it ends (#120); and the list gives them each name's Level, gender and Rating.
+/// it's open and on the night, until it ends; and the list gives them each name's Level, gender and Rating.
 /// </param>
 /// <param name="List">Its list, by name, guests included: kept when the week is cancelled.</param>
 /// <param name="Draw">
-/// Its draw, once its manager has made it (#16): null until then. Here rather than on a route of its own, since the
+/// Its draw, once its manager has made it: null until then. Here rather than on a route of its own, since the
 /// draw is read against the list (who holds each place, who's in or out since), and the pages that show it read the week.
 /// </param>
 /// <param name="YourPlayers">

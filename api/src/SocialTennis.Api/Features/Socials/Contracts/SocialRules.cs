@@ -4,14 +4,14 @@ using SocialTennis.Api.Validation;
 
 namespace SocialTennis.Api.Features.Socials.Contracts;
 
-/// <summary>What a week of a Social can set for itself (#15), and the Social for every week.</summary>
+/// <summary>What a week of a Social can set for itself, and the Social for every week.</summary>
 public interface IWeekSettings
 {
     TimeOnly StartTime { get; }
 
     TimeOnly EndTime { get; }
 
-    /// <summary>The courts picked (#352), the top court first.</summary>
+    /// <summary>The courts picked, the top court first.</summary>
     IReadOnlyList<Guid> CourtIds { get; }
 
     SocialFormat Format { get; }
@@ -37,7 +37,7 @@ public interface ISocialSettings : IWeekSettings
     bool KeepScores { get; }
 }
 
-/// <summary>The rules a Social's settings and a week's share, for creating and changing either (#15).</summary>
+/// <summary>The rules a Social's settings and a week's share, for creating and changing either.</summary>
 internal static class SocialRules
 {
     public static void WeekSettings<T>(AbstractValidator<T> validator)

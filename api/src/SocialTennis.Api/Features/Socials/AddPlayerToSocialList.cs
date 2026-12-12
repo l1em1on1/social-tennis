@@ -6,7 +6,7 @@ using SocialTennis.Api.Domain;
 namespace SocialTennis.Api.Features.Socials;
 
 /// <summary>
-/// Its manager adds a member's Player to a week's list (#15), skipping the Social's limits: In, at the end, as if they
+/// Its manager adds a member's Player to a week's list, skipping the Social's limits: In, at the end, as if they
 /// had replied then. One In already keeps their place; a Maybe or an Out is In now. While the week is open, and on the
 /// night too, until it ends (<see cref="SocialSchedule.ListClosed"/>). A Player who isn't a member of the Social's Club
 /// is a 404.
@@ -43,7 +43,6 @@ public static class AddPlayerToSocialList
         var reply = await SocialList.ReplyOfAsync(db, socialId, date, playerId, cancellationToken);
         await SocialList.AnswerAsync(db, socialId, date, playerId, reply, SocialAnswer.In, now, cancellationToken);
         await db.SaveChangesAsync(cancellationToken);
-        // A draw made already follows the list: someone leaving hands their place to the next one waiting (#16).
         await SocialDrawing.FollowAsync(db, socialId, date, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         return TypedResults.NoContent();

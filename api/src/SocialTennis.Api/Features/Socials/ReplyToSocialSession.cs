@@ -9,7 +9,7 @@ using SocialTennis.Api.Features.Socials.Contracts;
 namespace SocialTennis.Api.Features.Socials;
 
 /// <summary>
-/// A Player replies In, Maybe or Out to a week of a Social (#15, CONTEXT.md RSVP), while it's open, until it starts,
+/// A Player replies In, Maybe or Out to a week of a Social (CONTEXT.md RSVP), while it's open, until it starts,
 /// and changes the reply as often as they like. Each Player of a User replies for themselves, and each week starts with
 /// none. A new answer goes to the end of the week's order; the same answer again keeps its place.
 /// </summary>
@@ -56,7 +56,7 @@ public static class ReplyToSocialSession
                 && m.ClubId == schedule.Social.ClubId
                 && m.Status == ClubMembershipStatus.Active
                 && m.Player.UserId == userId)
-            // The Level in the Social's Club: each Club gives its own (#340).
+            // The Level in the Social's Club: each Club gives its own.
             .Select(m => new { m.Level, m.Player.Gender })
             .SingleOrDefaultAsync(cancellationToken);
         if (player is null || schedule.Weeks.Week(date, now) is not { } week)
@@ -90,7 +90,6 @@ public static class ReplyToSocialSession
         reply = await SocialList.AnswerAsync(db, socialId, date, playerId, reply, answer, now, cancellationToken);
         reply.HappyToPlaySingles = answer != SocialAnswer.Out && request.HappyToPlaySingles;
         await db.SaveChangesAsync(cancellationToken);
-        // A draw made already follows the list: someone leaving hands their place to the next one waiting (#16).
         await SocialDrawing.FollowAsync(db, socialId, date, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         return TypedResults.NoContent();

@@ -5,7 +5,7 @@ using SocialTennis.Api.Data;
 namespace SocialTennis.Api.Features.Socials;
 
 /// <summary>
-/// Its manager takes a week's draw away (#16), with its places and games: when too few are left to make it again, so
+/// Its manager takes a week's draw away, with its places and games: when too few are left to make it again, so
 /// its empty places would wait for names that aren't coming, or when it was made too soon. The list stays as it is. A
 /// week with no draw changes nothing.
 /// </summary>

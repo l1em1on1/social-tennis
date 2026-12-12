@@ -4,7 +4,7 @@ using SocialTennis.Api.Data;
 namespace SocialTennis.Api.Features.Socials;
 
 /// <summary>
-/// Its manager makes a week's draw (#16), or makes it again, from the week's places: who is playing, in list order. The
+/// Its manager makes a week's draw, or makes it again, from the week's places: who is playing, in list order. The
 /// rounds are the week's length divided by its round, in the week's format (<see cref="Domain.SocialRounds"/>). Made
 /// again, it starts over from the list, keeping its order and the manager's moves on it; only swaps in the draw go. The
 /// same list always gives the same draw.

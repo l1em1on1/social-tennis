@@ -2,7 +2,7 @@ using SocialTennis.Api.Domain;
 
 namespace SocialTennis.Api.Features.Socials.Contracts;
 
-/// <summary>A court a Social or a week picks (#352), from its Club's: "Court 6 · Astro · Lights".</summary>
+/// <summary>A court a Social or a week picks, from its Club's: "Court 6 · Astro · Lights".</summary>
 /// <param name="Number">Its number at the Club.</param>
 /// <param name="Lights">Whether it has lights installed. Shown only.</param>
 /// <param name="Closed">

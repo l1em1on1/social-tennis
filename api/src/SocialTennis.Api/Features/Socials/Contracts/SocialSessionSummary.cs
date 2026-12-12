@@ -8,7 +8,7 @@ namespace SocialTennis.Api.Features.Socials.Contracts;
 /// <param name="RoundMinutes">Its round: the Social's, or for a week that had started, the one it had then.</param>
 /// <param name="KeepScores">Whether its games take scores: the same.</param>
 /// <param name="Note">The manager's note for that week.</param>
-/// <param name="Courts">The courts it picks (#352), the top court first, each closed if it plays without it.</param>
+/// <param name="Courts">The courts it picks, the top court first, each closed if it plays without it.</param>
 /// <param name="Changed">Its settings aren't the Social's as they are now: changed for that week, or kept from before the Social changed.</param>
 public record SocialSessionSummary(
     DateOnly Date,

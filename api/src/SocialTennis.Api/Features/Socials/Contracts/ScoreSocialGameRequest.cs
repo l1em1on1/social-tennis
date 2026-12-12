@@ -3,7 +3,7 @@ using SocialTennis.Api.Domain;
 
 namespace SocialTennis.Api.Features.Socials.Contracts;
 
-/// <summary>A game's score (#16, PR 7): the games each side won, side 1's first, as the draw shows its sides.</summary>
+/// <summary>A game's score: the games each side won, side 1's first, as the draw shows its sides.</summary>
 /// <param name="Version">
 /// To correct a score: the version it was read with (ADR-0018). None to enter the first; if one went in meanwhile, the
 /// entry is refused unless it says the same.

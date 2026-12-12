@@ -9,7 +9,7 @@ using SocialTennis.Api.Membership;
 
 namespace SocialTennis.Api.Features.Socials;
 
-/// <summary>A Social with its weeks, as one request reads or changes them (#15), and its Club's courts by id (#352).</summary>
+/// <summary>A Social with its weeks, as one request reads or changes them, and its Club's courts by id.</summary>
 internal sealed record SocialSchedule(Social Social, SocialWeeks Weeks, IReadOnlyDictionary<Guid, Court> Courts)
 {
     /// <summary>
@@ -94,12 +94,12 @@ internal sealed record SocialSchedule(Social Social, SocialWeeks Weeks, IReadOnl
         return new SocialSchedule(social, new SocialWeeks(social, rows, social.Club.TimeZone, courts), courts);
     }
 
-    /// <summary>A Club's courts by id (#352), untracked: what its Socials pick from, and show.</summary>
+    /// <summary>A Club's courts by id, untracked: what its Socials pick from, and show.</summary>
     public static async Task<IReadOnlyDictionary<Guid, Court>> CourtsAsync(TennisDbContext db, Guid clubId, CancellationToken cancellationToken) =>
         await db.Courts.AsNoTracking().Where(c => c.ClubId == clubId).ToDictionaryAsync(c => c.Id, cancellationToken);
 
     /// <summary>
-    /// Why these courts can't be picked (#352), for the request's <c>courtIds</c>: one isn't the Club's, or is disabled
+    /// Why these courts can't be picked, for the request's <c>courtIds</c>: one isn't the Club's, or is disabled
     /// and wasn't picked already. A disabled court stays where it was picked (<paramref name="picked"/>), so it comes
     /// back when it's enabled, but can't be picked anew. None if they can.
     /// </summary>
@@ -176,8 +176,8 @@ internal sealed record SocialSchedule(Social Social, SocialWeeks Weeks, IReadOnl
     };
 
     /// <summary>
-    /// Why its managers can't change a week's list now: none while it's open, and on the night too, until the week ends
-    /// (the owner, 2026-12-03, #120), for a late arrival or someone who can't stay. A week not open yet is opened first,
+    /// Why its managers can't change a week's list now: none while it's open, and on the night too, until the week ends,
+    /// for a late arrival or someone who can't stay. A week not open yet is opened first,
     /// and a cancelled week keeps its list as it was.
     /// </summary>
     public ProblemHttpResult? ListClosed(SocialWeek week) => Social.EndedAt is not null ? Ended() : week.Status switch

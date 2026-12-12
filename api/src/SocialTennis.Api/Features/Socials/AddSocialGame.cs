@@ -11,7 +11,7 @@ using SocialTennis.Api.Features.Socials.Contracts;
 namespace SocialTennis.Api.Features.Socials;
 
 /// <summary>
-/// A game played in the river, added with its score by picking its players from the draw (#16, PR 7). For scores put in
+/// A game played in the river, added with its score by picking its players from the draw. For scores put in
 /// after the night: the app works out each round from the one before, so a round whose scores aren't all in has nothing
 /// after it yet, and a round it worked out may not be what was played. Anyone in the game adds it, or whoever runs the
 /// Social, when its score could go in (<see cref="ScoreSocialGame"/>).
@@ -25,7 +25,7 @@ namespace SocialTennis.Api.Features.Socials;
 /// those has a score (409 <c>game-scored</c>): what the app worked out wasn't played that way.</item>
 /// <item>Refused with 409: a format other than the river (<c>not-the-river</c>), whose rounds are all drawn; a week with
 /// no draw (<c>no-draw</c>); a place nobody held in that round (<c>not-in-the-draw</c>); a round whose holders changed
-/// since the players were picked (<c>draw-changed</c>, by its places' version, #349 review), by the list or by its first
+/// since the players were picked (<c>draw-changed</c>, by its places' version), by the list or by its first
 /// score keeping new ones; and what refuses a score. A round or court
 /// the draw hasn't, the wrong number a side, or a level score on a court of the river, is a 400.</item>
 /// </list>
@@ -95,7 +95,7 @@ public static class AddSocialGame
         // Each place by who held it in that round: those who played it, someone who has left since included, once it has
         // a score; who holds it now otherwise. An empty place, or one the draw hasn't, played nobody.
         var holders = await SocialDrawing.HoldersAsync(db, socialId, date, request.Round, cancellationToken);
-        // The round's holders now, against those the players were picked from (#349 review): the list may have changed
+        // The round's holders now, against those the players were picked from: the list may have changed
         // them since, and the round may have got its first score since, keeping the new ones.
         var count = await db.SocialDrawPlaces.CountAsync(p => p.SocialId == socialId && p.Date == date, cancellationToken);
         var version = SocialDraw.PlacesVersion(Enumerable.Range(1, count)

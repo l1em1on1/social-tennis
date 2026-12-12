@@ -1,6 +1,6 @@
 namespace SocialTennis.Api.Features.Socials.Contracts;
 
-/// <summary>One name on a week's list (#15): a Player, or a guest.</summary>
+/// <summary>One name on a week's list: a Player, or a guest.</summary>
 /// <param name="Id">The name's own id on this week's list: what its manager moves or takes off.</param>
 /// <param name="PlayerId">The Player; null for a guest.</param>
 /// <param name="Name">

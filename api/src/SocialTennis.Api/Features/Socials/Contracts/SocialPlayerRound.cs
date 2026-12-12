@@ -1,9 +1,9 @@
 namespace SocialTennis.Api.Features.Socials.Contracts;
 
-/// <summary>One round of a week's draw for one of the caller's Players (#16): where, when, and with and against whom.</summary>
-/// <param name="GameId">The game they play in it: what its score is entered against (PR 7).</param>
+/// <summary>One round of a week's draw for one of the caller's Players: where, when, and with and against whom.</summary>
+/// <param name="GameId">The game they play in it: what its score is entered against.</param>
 /// <param name="StartTime">When the round starts, where the Club is.</param>
-/// <param name="CourtNumber">The Club's number for the court (#352), as the game's; null when the week has no court there now.</param>
+/// <param name="CourtNumber">The Club's number for the court, as the game's; null when the week has no court there now.</param>
 /// <param name="Side">Their side of the game, 1 or 2: the score's own order.</param>
 /// <param name="Partner">Their partner; null in singles.</param>
 /// <param name="Opponents">The other side: two, or one in singles.</param>

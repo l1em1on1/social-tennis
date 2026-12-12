@@ -6,7 +6,7 @@ using SocialTennis.Api.Features.Socials.Contracts;
 namespace SocialTennis.Api.Features.Socials;
 
 /// <summary>
-/// Its manager swaps two places in one round of a week's draw (#16): on any court, either of them empty or not, so
+/// Its manager swaps two places in one round of a week's draw: on any court, either of them empty or not, so
 /// whoever holds each plays the other's game in that round only. The manager can always override: the swap needn't keep
 /// the games even. A swap is lost when the draw is made again.
 /// </summary>

@@ -5,8 +5,8 @@ using SocialTennis.Api.Data;
 namespace SocialTennis.Api.Features.Socials;
 
 /// <summary>
-/// Its manager ends a Social (#15): its weeks run until then. The weeks that had started stay, with what they had;
-/// those still to start, the open one too, are gone, with their replies and guests (PR 3): their rows are deleted, not
+/// Its manager ends a Social: its weeks run until then. The weeks that had started stay, with what they had;
+/// those still to start, the open one too, are gone, with their replies and guests: their rows are deleted, not
 /// just out of sight. Nothing about it changes after. Ending it again changes nothing.
 /// </summary>
 public static class EndSocial

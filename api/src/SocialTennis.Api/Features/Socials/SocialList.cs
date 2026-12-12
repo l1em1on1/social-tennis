@@ -8,7 +8,7 @@ using SocialTennis.Api.Features.Socials.Contracts;
 namespace SocialTennis.Api.Features.Socials;
 
 /// <summary>
-/// A week's list (#15, ADR-0038): the replies and guests on it, in order, and the places cut from its top. What
+/// A week's list (ADR-0038): the replies and guests on it, in order, and the places cut from its top. What
 /// reads it and what changes it share this.
 /// </summary>
 internal static class SocialList
@@ -36,14 +36,14 @@ internal static class SocialList
                 r.GuestRating,
                 // A guest has no Player: these are null for one.
                 PlayerName = r.Player!.Name,
-                // The Level in the Social's Club (#340): none for a Player who has left it since, whose reply stays.
+                // The Level in the Social's Club: none for a Player who has left it since, whose reply stays.
                 Level = db.ClubMemberships
                     .Where(m => m.PlayerId == r.PlayerId && m.ClubId == social.ClubId)
                     .Select(m => m.Level)
                     .FirstOrDefault(),
                 r.Player.Gender,
                 Rating = (int?)r.Player.Rating,
-                // A Former player is held by nobody (#116): deleting the account cleared their gender.
+                // A Former player is held by nobody: deleting the account cleared their gender.
                 Held = r.Player.UserId != null,
             })
             .ToListAsync(cancellationToken);

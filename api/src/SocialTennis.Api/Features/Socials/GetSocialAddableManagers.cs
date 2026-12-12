@@ -10,7 +10,7 @@ using SocialTennis.Api.Features.Socials.Contracts;
 namespace SocialTennis.Api.Features.Socials;
 
 /// <summary>
-/// Whom the Social could be given to (#341): its Club's Social managers with a Player there who don't run it yet, one
+/// Whom the Social could be given to: its Club's Social managers with a Player there who don't run it yet, one
 /// per login, each named by their Players in the Club. The same for a manager of the Club and its own managers, since
 /// a Social is given only to a Social manager; a manager of the Club sees their emails too (ADR-0024).
 /// </summary>

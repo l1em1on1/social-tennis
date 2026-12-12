@@ -6,7 +6,7 @@ using SocialTennis.Api.Features.Socials.Contracts;
 namespace SocialTennis.Api.Features.Socials;
 
 /// <summary>
-/// Its manager changes one week of a Social for that week alone (#15): its times, courts (#352), format,
+/// Its manager changes one week of a Social for that week alone: its times, courts, format,
 /// river start, singles and note, until it starts. What's set to the Social's follows the Social again. It lasts a round at least.
 /// </summary>
 public static class UpdateSocialSession
@@ -59,7 +59,7 @@ public static class UpdateSocialSession
             return TypedResults.ValidationProblem(errors);
         }
 
-        // A court disabled that the week or the Social picks already stays (#352), so a week set back to the Social's follows it.
+        // A court disabled that the week or the Social picks already stays, so a week set back to the Social's follows it.
         if (SocialSchedule.CourtsRefused(request.CourtIds, schedule.Courts, week.Settings.Courts.Ids.Concat(schedule.Social.CourtIds)) is { } refused)
         {
             return refused;
