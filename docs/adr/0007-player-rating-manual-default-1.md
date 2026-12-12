@@ -1,5 +1,5 @@
 ---
-status: accepted, superseded in part by ADR-0038
+status: accepted, superseded in part by ADR-0038, then by ADR-0044
 ---
 
 # Player Rating: manually entered, defaults to 1; derivation from results deferred
