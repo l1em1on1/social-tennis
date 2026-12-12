@@ -95,7 +95,7 @@ export const STANDINGS_MODES: { value: StandingsMode; label: string; rule: strin
   },
 ];
 
-/** A League date: "1 Dec 2026". */
+/** A calendar date with its year, as the screens say most dates: "1 Dec 2026". */
 export const formatDate = (date: string) => sayDate(date, { day: "numeric", month: "short", year: "numeric" });
 
 export const formatDates = (startDate: string, endDate: string) => `${formatDate(startDate)} – ${formatDate(endDate)}`;
