@@ -30,7 +30,6 @@ public static class UnvoidGame
         var answer = GameRules.For(GameOperation.UndoNotPlayed, game.State, GameCaller.Manager);
         if (answer.Verdict is GameVerdict.AlreadySo)
         {
-            // Not marked: nothing to undo.
             return TypedResults.NoContent();
         }
 
