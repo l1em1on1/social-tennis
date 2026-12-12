@@ -20,9 +20,9 @@ public static class GetClubs
             .Select(c => new ClubSummary(c.ClubId, c.Name, c.CanManage, c.CanCreateLeagues, c.CanCreateSocials, ClubCalendar.Today(c.TimeZone, clock)))
             .ToList();
 
-        // Unwindowed, so the count is the whole matching set — which is what
-        // PageInfo.Total means. Once paging lands this becomes its own
-        // CountAsync against the query before the window is applied.
+        // Unpaged, so the count is the whole list, which is what PageInfo.Total
+        // means. A paged list counts its query before the window, as
+        // GetClubMembers does.
         return new GetClubsResponse(clubs, new PageInfo(clubs.Count));
     }
 }

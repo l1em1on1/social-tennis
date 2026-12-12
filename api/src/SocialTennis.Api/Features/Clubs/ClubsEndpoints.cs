@@ -32,7 +32,6 @@ public static class ClubsEndpoints
             .ValidatesBody<RenameClubRequest, RenameClubRequest.Validator>()
             .WithName(nameof(RenameClub));
 
-        // Who manages the Club: an Admin's to say.
         group.MapPut("/{clubId:guid}/managers/{userId:guid}", MakeClubManager.HandleAsync)
             .RequireAuthorization(Policies.Admin)
             .WithName(nameof(MakeClubManager));
@@ -41,7 +40,7 @@ public static class ClubsEndpoints
             .RequireAuthorization(Policies.Admin)
             .WithName(nameof(RemoveClubManager));
 
-        // Who may create Leagues there: the Club's managers to say.
+        // A League manager creates Leagues there.
         group.MapPut("/{clubId:guid}/league-managers/{userId:guid}", GrantLeagueManagerRole.HandleAsync)
             .RequireAuthorization(Policies.ClubManager)
             .ProducesRefusal()
@@ -51,7 +50,7 @@ public static class ClubsEndpoints
             .RequireAuthorization(Policies.ClubManager)
             .WithName(nameof(RemoveLeagueManagerRole));
 
-        // Who runs its Socials: the Club's managers to say, as for League managers.
+        // A Social manager creates Socials there.
         group.MapPut("/{clubId:guid}/social-managers/{userId:guid}", GrantSocialManagerRole.HandleAsync)
             .RequireAuthorization(Policies.ClubManager)
             .ProducesRefusal()
