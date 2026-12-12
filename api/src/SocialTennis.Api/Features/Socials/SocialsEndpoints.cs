@@ -28,6 +28,10 @@ public static class SocialsEndpoints
             .ValidatesBody<CreateSocialRequest, CreateSocialRequest.Validator>()
             .WithName(nameof(CreateSocial));
 
+        // The signed-in User's own Clubs' Socials, so whoever is signed in may ask: no policy.
+        app.MapGet("/socials", GetMemberSocials.HandleAsync)
+            .WithName(nameof(GetMemberSocials));
+
         var social = app.MapGroup("/socials/{socialId:guid}");
 
         social.MapGet("", GetSocial.HandleAsync)

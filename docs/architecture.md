@@ -352,7 +352,7 @@ Statuses that come from middleware rather than a handler are put into the docume
             ├── league.ts       League wording: Types, Score format and Stage length in words, a date with its year (formatDate)
             ├── dates.ts        a calendar date from the API, read and said in UTC so no zone moves it (ADR-0016): asDate, sayDate
             ├── social.ts       Social wording: formats, singles, who it's for, a week's status, refusals, a member's place; placesOf, placeOf (#15)
-            ├── member-socials.ts  the Socials tab's and Home's reads: each Club's Socials with their next weeks (#15)
+            ├── member-socials.ts  the Socials tab's and Home's read: each Club's Socials with their next weeks
             ├── join.ts         a Club join link's code: its shape, and its page's path
             ├── sign-in.ts      where a request whose session has gone signs in again
             ├── club.ts         a Club's pages on Manage: their paths, the Members page's view in its URL

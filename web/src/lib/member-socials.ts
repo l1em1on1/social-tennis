@@ -4,46 +4,17 @@ import type { components } from "@/lib/api/schema";
 
 type Api = Awaited<ReturnType<typeof apiWithSession>>;
 
-export type ClubSocial = components["schemas"]["ClubSocial"];
-export type SocialWeek = components["schemas"]["GetSocialSessionResponse"];
-
-/** A Social as a member sees it on the Socials tab: the Social, and its next week as `GET …/sessions/{date}` gives it. */
-interface MemberSocial {
-  social: ClubSocial;
-  /** Its next week, with the list and the caller's Players' replies; null once it has ended, or has no week to come. */
-  week: SocialWeek | null;
-}
-
-export interface MemberClubSocials {
-  club: { id: string; name: string };
-  socials: MemberSocial[];
-}
+type ClubSocial = components["schemas"]["ClubSocial"];
+type SocialWeek = components["schemas"]["GetSocialSessionResponse"];
+export type MemberClubSocials = components["schemas"]["MemberClubSocials"];
 
 /**
- * Each Club's Socials, with each running one's next week read whole: `GET /clubs/{clubId}/socials` carries no
- * replies, so the week's own read gives the list, its places and the caller's Players' replies. A Club has a few
- * Socials, read side by side. Null if any read fails.
+ * Each Club the member's Players are in, by name, with its Socials and each running one's next week, as its own page
+ * reads it: the list, its places and the member's Players' replies. Null if the read fails.
  */
-export async function readMemberSocials(api: Api, clubs: { id: string; name: string }[]): Promise<MemberClubSocials[] | null> {
-  const read = await Promise.all(
-    clubs.map(async (club) => {
-      const { data } = await api.GET("/clubs/{clubId}/socials", { params: { path: { clubId: club.id } } });
-      if (!data) return null;
-      const socials = await Promise.all(
-        data.socials.map(async (social): Promise<MemberSocial | null> => {
-          const next = social.endedAt === null ? social.nextSession : null;
-          if (!next) return { social, week: null };
-          const { data: week, response } = await api.GET("/socials/{socialId}/sessions/{date}", {
-            params: { path: { socialId: social.id, date: next.date } },
-          });
-          // A 404: it ended between the two reads, and its week went with it.
-          return week ? { social, week } : response.status === 404 ? { social, week: null } : null;
-        }),
-      );
-      return socials.every((social): social is MemberSocial => social !== null) ? { club, socials } : null;
-    }),
-  );
-  return read.every((club): club is MemberClubSocials => club !== null) ? read : null;
+export async function readMemberSocials(api: Api): Promise<MemberClubSocials[] | null> {
+  const { data } = await api.GET("/socials");
+  return data?.clubs ?? null;
 }
 
 /**

@@ -36,6 +36,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/socials": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GetMemberSocials"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/clubs": {
         parameters: {
             query?: never;
@@ -1930,6 +1946,10 @@ export interface components {
             waitingRequestCount: number | string;
             firstStage: components["schemas"]["LeagueStageSummary"];
         };
+        GetMemberSocialsResponse: {
+            clubs: components["schemas"]["MemberClubSocials"][];
+            page: components["schemas"]["PageInfo"];
+        };
         GetNotificationPreferenceResponse: {
             on: boolean;
         };
@@ -2271,6 +2291,16 @@ export interface components {
             place: components["schemas"]["TieMarkPlace"];
             /** Format: uuid */
             teamId: string;
+        };
+        MemberClubSocials: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            socials: components["schemas"]["MemberSocial"][];
+        };
+        MemberSocial: {
+            social: components["schemas"]["ClubSocial"];
+            week: null | components["schemas"]["GetSocialSessionResponse"];
         };
         MoveTeamRequest: {
             /** Format: uuid */
@@ -2977,6 +3007,35 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    GetMemberSocials: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GetMemberSocialsResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
             };
         };
     };

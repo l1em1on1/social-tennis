@@ -26,11 +26,7 @@ export default async function SocialsPage() {
     );
   }
 
-  // Each Club once, though two of the member's Players are in it.
-  const clubs = [
-    ...new Map(viewer.players.flatMap((player) => player.clubs.filter((club) => club.approved)).map((club) => [club.id, club])).values(),
-  ].map(({ id, name }) => ({ id, name }));
-  if (clubs.length === 0) {
+  if (!viewer.players.some((player) => player.clubs.some((club) => club.approved))) {
     return (
       <>
         {heading}
@@ -42,7 +38,7 @@ export default async function SocialsPage() {
     );
   }
 
-  const read = await readMemberSocials(api, clubs);
+  const read = await readMemberSocials(api);
   if (!read) {
     return (
       <>
@@ -55,8 +51,8 @@ export default async function SocialsPage() {
   return (
     <>
       {heading}
-      {read.map(({ club, socials }) => (
-        <SocialsAtClub key={club.id} club={club} socials={socials} />
+      {read.map((club) => (
+        <SocialsAtClub key={club.id} club={club} socials={club.socials} />
       ))}
     </>
   );

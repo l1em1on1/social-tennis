@@ -31,7 +31,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
     actingPlayer && inAClub
       ? await Promise.all([
           api.GET("/players/{playerId}/games", { params: { path: { playerId: actingPlayer.id } } }),
-          readMemberSocials(api, clubs),
+          readMemberSocials(api),
         ])
       : ([{ data: undefined, error: undefined }, null] as const);
   // Socials that didn't load leave the card out: Home is still about the Games.
