@@ -22,6 +22,7 @@ import {
   fixtureLeagueStarts,
   fixtureMembers,
   fixturePlayersOf,
+  isFixturePlayer,
   fixtureUsers,
   fixtureDateSetBy,
   fixtureStageDays,
@@ -116,6 +117,7 @@ function loginsOf(members: { userId: string; name: string; email: string }[], em
 
 const playersOf = (email: string) => fixturePlayersOf(email);
 const playerIdsOf = (email: string) => new Set(playersOf(email).map((player) => player.id));
+const isClub = (clubId: string) => CLUBS.some((club) => club.id === clubId);
 const isMember = (playerId: string, clubId: string) => (fixtureMembers[clubId]?.members ?? []).some((m) => m.playerId === playerId);
 
 /** A Social's next week to play, or being played: none once it has ended. */
@@ -378,6 +380,7 @@ export const handlers = [
 
   // The Player's Leagues with an open Stage: their Division, their Games, and what holds the Stage up.
   http.get("/players/{playerId}/games", ({ params, response }) => {
+    if (!isFixturePlayer(params.playerId)) return response(404).empty();
     const leagues = Object.entries(fixtureLadders)
       .filter(([leagueId, ladder]) => ladder.stage && !STAGE_CLOSED[leagueId])
       .flatMap(([leagueId, ladder]) => {
@@ -474,11 +477,12 @@ export const handlers = [
 
   // A Player's default times. Saving them is a write: 501.
   http.get("/players/{playerId}/default-times", ({ params, response }) =>
-    response(200).json({ days: fixtureDefaultTimes[params.playerId] ?? [] }),
+    isFixturePlayer(params.playerId) ? response(200).json({ days: fixtureDefaultTimes[params.playerId] ?? [] }) : response(404).empty(),
   ),
 
   // The Leagues of the Player's Clubs, and the ones they're in.
   http.get("/players/{playerId}/leagues", ({ params, response }) => {
+    if (!isFixturePlayer(params.playerId)) return response(404).empty();
     const playerId = params.playerId;
     const leagues = LEAGUES_BY_START.filter(
       (league) => isMember(playerId, league.clubId) || league.participants.some((p) => p.playerId === playerId),
@@ -601,7 +605,7 @@ export const handlers = [
 
   // Riverside's link is on, Hillside's off, as the snapshots show.
   http.get("/clubs/{clubId}/join-link", ({ params, response }) =>
-    response(200).json({ code: params.clubId === CLUBS[0].id ? FIXTURE_JOIN_CODE : null }),
+    isClub(params.clubId) ? response(200).json({ code: params.clubId === CLUBS[0].id ? FIXTURE_JOIN_CODE : null }) : response(404).empty(),
   ),
 
   // A Club's courts: to pick a Social's, and for its managers on Manage.
@@ -613,6 +617,7 @@ export const handlers = [
 
   // A Club's Leagues: all of them for its managers, the ones they run for a League manager.
   http.get("/clubs/{clubId}/leagues", ({ request, params, response }) => {
+    if (!isClub(params.clubId)) return response(404).empty();
     const roles = rolesOf(emailOf(request) ?? "");
     const leagues = LEAGUES_BY_START.filter((league) => league.clubId === params.clubId && roles.runs(league)).map((league) => ({
       ...leagueFacts(league),
@@ -625,7 +630,7 @@ export const handlers = [
 
   // A Club's Socials: each says whether the caller runs it.
   http.get("/clubs/{clubId}/socials", ({ request, params, response }) => {
-    if (!CLUBS.some((club) => club.id === params.clubId)) return response(404).empty();
+    if (!isClub(params.clubId)) return response(404).empty();
     const roles = rolesOf(emailOf(request) ?? "");
     const socials = Object.values(fixtureSocials)
       .filter((social) => social.clubId === params.clubId)
