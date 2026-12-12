@@ -9,6 +9,9 @@
 #
 # Runs on every PR and every push to main, and decides per job whether the
 # change touches it, so its check always reports (see api.yml).
+#
+# Branch protection requires the validate job's check by name
+# (docs/architecture.md, "CI"), so renaming it means changing the setting too.
 name: infra
 
 on:
