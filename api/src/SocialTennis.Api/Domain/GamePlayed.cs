@@ -1,8 +1,8 @@
 namespace SocialTennis.Api.Domain;
 
 /// <summary>
-/// One Player who played a League Game, recorded when its Score is entered or recorded (#11): who played each Side,
-/// Substitutes included. Kept as it was, so a later change to a Team (a partner swap, #21) or to the Game's
+/// One Player who played a League Game, recorded when its Score is entered or recorded: who played each Side,
+/// Substitutes included. Kept as it was, so a later change to a Team (a partner swap) or to the Game's
 /// Substitutes can't rewrite a Game already played. A Game with a Score has one row for each Player in it.
 /// </summary>
 public class GamePlayed

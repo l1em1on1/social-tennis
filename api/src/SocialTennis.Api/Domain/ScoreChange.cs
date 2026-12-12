@@ -19,7 +19,7 @@ public class ScoreChange
 
     public DateTimeOffset At { get; set; }
 
-    /// <summary>The signed-in User who made it; none once that User is deleted (#116).</summary>
+    /// <summary>The signed-in User who made it; none once that User is deleted.</summary>
     public Guid? ByUserId { get; set; }
 
     public User? ByUser { get; set; }

@@ -1,7 +1,7 @@
 namespace SocialTennis.Api.Domain;
 
 /// <summary>
-/// When a Player is free on a day (#276): any time (neither end), or from
+/// When a Player is free on a day: any time (neither end), or from
 /// <see cref="From"/> to <see cref="To"/>, the same day.
 /// </summary>
 public readonly record struct FreeWindow(TimeOnly? From, TimeOnly? To)
@@ -31,9 +31,9 @@ public readonly record struct FreeWindow(TimeOnly? From, TimeOnly? To)
 }
 
 /// <summary>
-/// What a Player has said about their time in a Stage (#276; CONTEXT.md,
+/// What a Player has said about their time in a Stage (CONTEXT.md,
 /// Availability): the days they picked, and their default times, which set
-/// the time of a picked day that has none of its own (owner, 2026-11-29).
+/// the time of a picked day that has none of its own.
 /// </summary>
 /// <param name="Own">The days they picked: a window or any time of the day's own, or none for the default.</param>
 /// <param name="Defaults">Their default time on each weekday; a weekday not listed is any time.</param>
@@ -63,7 +63,7 @@ public sealed record PlayerFreeTime(IReadOnlyDictionary<DateOnly, FreeWindow?> O
         Own.TryGetValue(date, out var own) ? own ?? DefaultOn(Weekdays.Of(date)) : null;
 }
 
-/// <summary>The days that suit everyone in a Game (#9, #276).</summary>
+/// <summary>The days that suit everyone in a Game.</summary>
 public static class FreeTime
 {
     /// <summary>

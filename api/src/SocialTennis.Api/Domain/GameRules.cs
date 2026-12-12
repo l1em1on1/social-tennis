@@ -1,27 +1,27 @@
 namespace SocialTennis.Api.Domain;
 
-/// <summary>What may be done to a League Game's result or arrangement (#289): by a Player in it, or by someone who runs its League.</summary>
+/// <summary>What may be done to a League Game's result or arrangement: by a Player in it, or by someone who runs its League.</summary>
 public enum GameOperation
 {
-    /// <summary>A Player in the Game enters its Score (#38).</summary>
+    /// <summary>A Player in the Game enters its Score.</summary>
     EnterScore,
 
-    /// <summary>A Player in the Game corrects its Score (#38).</summary>
+    /// <summary>A Player in the Game corrects its Score.</summary>
     CorrectScore,
 
-    /// <summary>A Player in the Game sets its Date and Court (#9).</summary>
+    /// <summary>A Player in the Game sets its Date and Court.</summary>
     Arrange,
 
-    /// <summary>A Manager records the Score nobody entered (#10).</summary>
+    /// <summary>A Manager records the Score nobody entered.</summary>
     RecordScore,
 
-    /// <summary>A Manager overrides its Score (#38).</summary>
+    /// <summary>A Manager overrides its Score.</summary>
     OverrideScore,
 
-    /// <summary>A Manager marks it not played (#10).</summary>
+    /// <summary>A Manager marks it not played.</summary>
     MarkNotPlayed,
 
-    /// <summary>A Manager undoes marking it not played (#10).</summary>
+    /// <summary>A Manager undoes marking it not played.</summary>
     UndoNotPlayed,
 }
 
@@ -29,7 +29,7 @@ public enum GameOperation
 /// <param name="Scored">It has a Score.</param>
 /// <param name="NotPlayed">A Manager marked it not played (CONTEXT.md, Void).</param>
 /// <param name="StageClosed">Its Stage has closed.</param>
-/// <param name="SideWithdrawn">A Team on one of its Sides has withdrawn from the League (#21).</param>
+/// <param name="SideWithdrawn">A Team on one of its Sides has withdrawn from the League.</param>
 public readonly record struct GameState(bool Scored, bool NotPlayed, bool StageClosed, bool SideWithdrawn);
 
 /// <summary>Who asks.</summary>
@@ -77,7 +77,7 @@ public readonly record struct GameAnswer(GameVerdict Verdict, RefusalCode? Refus
 }
 
 /// <summary>
-/// What may happen to a League Game, and if not, why (#289): one rule for the seven writes to its result or
+/// What may happen to a League Game, and if not, why: one rule for the seven writes to its result or
 /// arrangement, which each ask it before they write. Pure, so it is unit-tested cell by cell.
 /// </summary>
 /// <remarks>

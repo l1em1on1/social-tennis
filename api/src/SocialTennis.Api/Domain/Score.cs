@@ -22,19 +22,19 @@ public class Score
 
     /// <summary>
     /// The Side that won, 1 or 2: from the Sets, or for a Retirement as
-    /// declared. Stored, so Standings (#10) needn't recompute it.
+    /// declared. Stored, so Standings needn't recompute it.
     /// </summary>
     public int Winner { get; set; }
 
     /// <summary>The Game ended early (see CONTEXT.md, Retirement): a played result, with a declared winner.</summary>
     public bool Retired { get; set; }
 
-    /// <summary>The Player who entered it, one who played the Game; none when a Manager recorded it (#10).</summary>
+    /// <summary>The Player who entered it, one who played the Game; none when a Manager recorded it.</summary>
     public Guid? SubmittedById { get; set; }
 
     public Player? SubmittedBy { get; set; }
 
-    /// <summary>The signed-in User who entered or recorded it; none once that User is deleted (#116).</summary>
+    /// <summary>The signed-in User who entered or recorded it; none once that User is deleted.</summary>
     public Guid? SubmittedByUserId { get; set; }
 
     public DateTimeOffset SubmittedAt { get; set; }

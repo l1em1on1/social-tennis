@@ -5,7 +5,7 @@ namespace SocialTennis.Api.Domain;
 /// Player and League: it is kept once decided, so both sides can see the
 /// outcome, and a Player can't ask again after a rejection. A Manager can
 /// still add them directly. In a doubles League it may name a partner, and
-/// approving it puts both in as a Team (#6).
+/// approving it puts both in as a Team.
 /// </summary>
 public class LeagueJoinRequest
 {

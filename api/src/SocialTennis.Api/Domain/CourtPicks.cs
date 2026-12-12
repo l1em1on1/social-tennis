@@ -1,7 +1,7 @@
 namespace SocialTennis.Api.Domain;
 
 /// <summary>
-/// The courts a Social picks as its usual ones, or a week for itself (#352), in order: the first is the draw's court 1,
+/// The courts a Social picks as its usual ones, or a week for itself, in order: the first is the draw's court 1,
 /// the top court, and the next court 2. They start in number order, and its managers move them up or down.
 /// </summary>
 /// <remarks>A value: two are equal when they pick the same courts in the same order, so a week's settings compare by them.</remarks>

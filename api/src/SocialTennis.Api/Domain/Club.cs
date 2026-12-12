@@ -26,7 +26,7 @@ public class Club
 
     /// <summary>
     /// The code in the Club's join link, or none while a Manager has it off
-    /// (#222, ADR-0032). Opening the link lets a Player ask to join; a Manager
+    /// (ADR-0032). Opening the link lets a Player ask to join; a Manager
     /// still approves. Resetting it gives a new code, and the old link stops
     /// working.
     /// </summary>

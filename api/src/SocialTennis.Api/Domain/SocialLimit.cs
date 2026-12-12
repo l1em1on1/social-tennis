@@ -2,7 +2,7 @@ using System.Text.Json.Serialization;
 
 namespace SocialTennis.Api.Domain;
 
-/// <summary>Which of a Social's limits keeps a Player from replying In or Maybe themselves (#15, ADR-0038).</summary>
+/// <summary>Which of a Social's limits keeps a Player from replying In or Maybe themselves (ADR-0038).</summary>
 [JsonConverter(typeof(JsonStringEnumConverter<SocialLimit>))]
 public enum SocialLimit
 {

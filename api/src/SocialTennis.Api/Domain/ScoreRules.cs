@@ -2,7 +2,7 @@ namespace SocialTennis.Api.Domain;
 
 /// <summary>
 /// Whether a Score's Sets are possible in a League's <see cref="ScoreFormat"/>,
-/// and who won (#38; see CONTEXT.md: Set, Match Tiebreak, Retirement). Pure,
+/// and who won (see CONTEXT.md: Set, Match Tiebreak, Retirement). Pure,
 /// so they are unit-tested; the web app's <c>lib/score.ts</c> mirrors them,
 /// message for message, for the entry screen's hints.
 /// </summary>

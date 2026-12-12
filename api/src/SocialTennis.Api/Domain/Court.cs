@@ -1,7 +1,7 @@
 namespace SocialTennis.Api.Domain;
 
 /// <summary>
-/// One of a Club's courts (CONTEXT.md, Court; #352): its number, surface and lights, shown as "Court 6 · Astro · Lights".
+/// One of a Club's courts (CONTEXT.md, Court): its number, surface and lights, shown as "Court 6 · Astro · Lights".
 /// The Club's Managers list them, and its Socials pick theirs from them (<see cref="Social.CourtIds"/>). League Games
 /// don't: their court stays a note the Players may set (ADR-0006).
 /// </summary>
@@ -26,7 +26,7 @@ public class Court
 
     public CourtSurface Surface { get; set; }
 
-    /// <summary>Whether it has lights installed. Shown only: nothing checks it against a week's times (the owner, 2026-12-04).</summary>
+    /// <summary>Whether it has lights installed. Shown only: nothing checks it against a week's times.</summary>
     public bool Lights { get; set; }
 
     /// <summary>

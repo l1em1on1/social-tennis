@@ -4,7 +4,7 @@ namespace SocialTennis.Api.Domain;
 
 /// <summary>
 /// How a <see cref="LeagueStructure.Divisional"/> League of Teams ranks its
-/// Standings (#214, ADR-0035), chosen when it is created and fixed after.
+/// Standings (ADR-0035), chosen when it is created and fixed after.
 /// Either way, ties go by games difference, then head-to-head, then the Manager.
 /// </summary>
 [JsonConverter(typeof(JsonStringEnumConverter<StandingsMode>))]

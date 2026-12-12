@@ -3,21 +3,20 @@ using System.Text.Json.Serialization;
 namespace SocialTennis.Api.Domain;
 
 /// <summary>
-/// A Division's Standings (#10; see CONTEXT.md, Standings): its Teams ranked
+/// A Division's Standings (see CONTEXT.md, Standings): its Teams ranked
 /// by their Games' Scores, and who would move if the Stage closed now. Pure,
 /// so they are unit-tested; computed whenever they're read, so they follow
 /// every Score entered, corrected or overridden.
 /// </summary>
 /// <remarks>
 /// <list type="bullet">
-/// <item>Order: matches won, or points in <see cref="StandingsMode.BonusPoints"/> (#214), then games
+/// <item>Order: matches won, or points in <see cref="StandingsMode.BonusPoints"/>, then games
 /// difference, then head-to-head: the Game between two tied Teams, or among three or more the wins in
-/// the Games between them, again for any still tied. What's left tied is the Manager's to decide
-/// (#10 part 2).</item>
-/// <item>Points (#214): 1 for a match won, 1 for a match played, and 1 more for playing every one of
+/// the Games between them, again for any still tied. What's left tied is the Manager's to decide.</item>
+/// <item>Points: 1 for a match won, 1 for a match played, and 1 more for playing every one of
 /// the Team's Games in the Division. A Game with no Score, or not played, gives neither Side a point,
 /// and keeps both from the last one.</item>
-/// <item>A Game with no Score counts for nothing either way (owner, 2026-11-22). A Retirement is a
+/// <item>A Game with no Score counts for nothing either way. A Retirement is a
 /// played result: its winner is declared, and its games count as they stood.</item>
 /// <item>A Set's games count as recorded, 6–5 on a tiebreak included. A Match Tiebreak counts as one
 /// game, to its winner.</item>
@@ -65,8 +64,8 @@ public static class Standings
     /// still tied share a rank, in ladder order.
     /// </summary>
     /// <remarks>
-    /// A Game not played against a Team that has withdrawn (#21, <paramref name="withdrawn"/>) doesn't count
-    /// among its opponent's Games, so it doesn't cost them the bonus point for playing them all (owner, 2026-11-27).
+    /// A Game not played against a Team that has withdrawn (<paramref name="withdrawn"/>) doesn't count
+    /// among its opponent's Games, so it doesn't cost them the bonus point for playing them all.
     /// </remarks>
     public static IReadOnlyList<Standing> Rank(
         IReadOnlyList<Guid> teams,
@@ -130,7 +129,7 @@ public static class Standings
     /// </summary>
     /// <remarks>
     /// <paramref name="up"/> and <paramref name="down"/> are the Players' marks
-    /// on a Foursomes tie (#14 part 3, <see cref="TieMark"/>), already checked
+    /// on a Foursomes tie (<see cref="TieMark"/>), already checked
     /// to be for the tie as it stands: the one marked moves, the others stay.
     /// </remarks>
     public static StandingMove? MoveOf(
@@ -169,10 +168,10 @@ public static class Standings
     }
 
     /// <summary>
-    /// The ties a Manager must order before the Stage closes (#10): Teams
+    /// The ties a Manager must order before the Stage closes: Teams
     /// sharing a place that moves, first in any Division but the top or last
     /// in any but the bottom. A Division where nothing was played is one such
-    /// tie of all its Teams, ordered like any other (#10, part 2).
+    /// tie of all its Teams, ordered like any other.
     /// </summary>
     /// <remarks>A tie the Players marked for every place it decides (<see cref="MoveOf"/>) no longer waits.</remarks>
     public static IReadOnlyList<IReadOnlyList<Guid>> OpenTies(
@@ -190,7 +189,7 @@ public static class Standings
     }
 
     /// <summary>
-    /// A Division's Standings with the Players' marks (#14 part 3) applied:
+    /// A Division's Standings with the Players' marks applied:
     /// the one marked to go up first in its tie, the one to go down last.
     /// Ranks stay shared, so the Manager can still order the tie at the close.
     /// </summary>
@@ -201,7 +200,7 @@ public static class Standings
     }
 
     /// <summary>
-    /// The Teams level at a place that moves in a Division (#10): first, which
+    /// The Teams level at a place that moves in a Division: first, which
     /// decides who goes up in any Division but the top, or last, who goes down
     /// in any but the bottom. None if one Team holds it alone.
     /// </summary>
@@ -218,13 +217,13 @@ public static class Standings
     }
 
     /// <summary>
-    /// Ranks a Foursomes Division's Players (#14, ADR-0036), given in ladder
+    /// Ranks a Foursomes Division's Players (ADR-0036), given in ladder
     /// order, by the games they banked: the games their Side won in each of
     /// their Games, a Match Tiebreak as one. Played, won and lost count the
     /// Games their Side played, won and lost. Nothing else separates Players
-    /// level on games: they settle it themselves (owner, 2026-11-26), so they
+    /// level on games: they settle it themselves, so they
     /// share a rank, and where it decides a move it is an open tie. A Game not
-    /// played leaves the Division's moves to the Manager (owner, 2026-11-26):
+    /// played leaves the Division's moves to the Manager:
     /// every Player shares first.
     /// </summary>
     public static IReadOnlyList<Standing> RankFoursomes(IReadOnlyList<Guid> players, IReadOnlyList<DivisionGame> games)
@@ -324,7 +323,7 @@ public static class Standings
 
         public int Played => Won + Lost;
 
-        /// <summary>A point a win, a point a match played, and one more for playing them all (#214).</summary>
+        /// <summary>A point a win, a point a match played, and one more for playing them all.</summary>
         public int Points => Won + Played + (Games > 0 && Played == Games ? 1 : 0);
 
         public int GamesFor { get; set; }
@@ -334,7 +333,7 @@ public static class Standings
 }
 
 /// <summary>A Division's Game, for its Standings: none if it has no Score.</summary>
-/// <param name="NotPlayed">A Manager marked it not played (#10).</param>
+/// <param name="NotPlayed">A Manager marked it not played.</param>
 public sealed record StandingsGame(Guid FirstTeamId, Guid SecondTeamId, StandingsResult? Result, bool NotPlayed = false);
 
 /// <summary>
@@ -349,7 +348,7 @@ public sealed record StandingsResult(int Winner, int FirstGames, int SecondGames
 /// <summary>A Team's line in its Division's Standings.</summary>
 /// <param name="Rank">1 for first; Teams still tied share one.</param>
 /// <param name="Tied">Shares its rank with another Team: the tie-breaks don't separate them.</param>
-/// <param name="Points">Its points in <see cref="StandingsMode.BonusPoints"/> (#214); null in Standard.</param>
+/// <param name="Points">Its points in <see cref="StandingsMode.BonusPoints"/>; null in Standard.</param>
 public sealed record Standing(Guid TeamId, int Rank, int Played, int Won, int Lost, int GamesFor, int GamesAgainst, bool Tied, int? Points = null);
 
 /// <summary>Where a Team goes at close (ADR-0031).</summary>

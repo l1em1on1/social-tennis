@@ -1,12 +1,12 @@
 namespace SocialTennis.Api.Domain;
 
 /// <summary>
-/// A Player's default time on one weekday (#276; CONTEXT.md, Default times):
+/// A Player's default time on one weekday (CONTEXT.md, Default times):
 /// from <see cref="From"/> to <see cref="To"/>, or any time with neither. A
 /// weekday with no row is any time. It only sets the time of a day the Player
-/// picks (<see cref="AvailableDay"/>): it never makes a day free (owner,
-/// 2026-11-29). The same in every League. It's the Player's alone: deleting
-/// their account deletes it (<c>AccountDeletion</c>).
+/// picks (<see cref="AvailableDay"/>): it never makes a day free. The same in
+/// every League. It's the Player's alone: deleting their account deletes it
+/// (<c>AccountDeletion</c>).
 /// </summary>
 public class DefaultTime
 {

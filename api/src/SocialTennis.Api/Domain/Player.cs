@@ -16,7 +16,7 @@ public class Player
 
     /// <summary>
     /// A Level's range, 5 the strongest. Level isn't the Player's: each Club gives its own, on the membership
-    /// (<see cref="ClubMembership.Level"/>, #340).
+    /// (<see cref="ClubMembership.Level"/>).
     /// </summary>
     public const int MinLevel = 1;
 
@@ -24,7 +24,7 @@ public class Player
 
     /// <summary>
     /// How many Players a login may hold before it can't add another itself
-    /// (CreatePlayer, #109). Players a Manager added count; a Manager adding
+    /// (CreatePlayer). Players a Manager added count; a Manager adding
     /// one is never refused.
     /// </summary>
     public const int MaxPerUser = 10;
@@ -50,7 +50,7 @@ public class Player
     public int Rating { get; set; } = DefaultRating;
 
     /// <summary>
-    /// The User holding this Player; none once that User is deleted (#116):
+    /// The User holding this Player; none once that User is deleted:
     /// the Player is then a "Former player", held by nobody, kept only for the
     /// results it played in.
     /// </summary>
@@ -58,7 +58,7 @@ public class Player
 
     public User? User { get; set; }
 
-    /// <summary>What a deleted User's Players are called (#116, ADR-0024).</summary>
+    /// <summary>What a deleted User's Players are called (ADR-0024).</summary>
     public const string FormerPlayerName = "Former player";
 
     public List<ClubMembership> Memberships { get; set; } = [];

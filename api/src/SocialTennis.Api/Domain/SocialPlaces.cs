@@ -1,7 +1,7 @@
 namespace SocialTennis.Api.Domain;
 
 /// <summary>
-/// The places on one week of a Social, cut from the top of its list (#15, #16 "Numbers", ADR-0038): how many of
+/// The places on one week of a Social, cut from the top of its list (ADR-0038): how many of
 /// the Ins play, on how many courts of each kind. The rest wait, in list order. Worked out on read, from the week's
 /// courts and singles as they are, so the places follow when either changes.
 /// </summary>
@@ -15,9 +15,9 @@ public sealed record SocialPlaces(int Playing, int DoublesCourts, int SinglesCou
     /// <item><b>Singles only:</b> two a court, as many courts as the list fills; one left over waits.</item>
     /// <item><b>Otherwise doubles courts come first,</b> four a court, as many as the list fills.</item>
     /// <item><b>With singles allowed,</b> when that leaves exactly two over and a court free, and at least two of the
-    /// Ins said "Happy to play singles", anywhere on the list, that court is for singles and the two play (the owner,
-    /// 2026-12-03, #120). Those who ticked take turns on it, and the rest play doubles: who plays it in each round is
-    /// the draw's (<see cref="SocialRounds"/>).</item>
+    /// Ins said "Happy to play singles", anywhere on the list, that court is for singles and the two play.
+    /// Those who ticked take turns on it, and the rest play doubles: who plays it in each round is the draw's
+    /// (<see cref="SocialRounds"/>).</item>
     /// <item><b>Anyone else left over waits:</b> one or three, or two without a free court, or with fewer than two ticks.</item>
     /// </list>
     /// </summary>

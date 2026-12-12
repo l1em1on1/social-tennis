@@ -2,7 +2,7 @@ using System.Text.Json.Serialization;
 
 namespace SocialTennis.Api.Domain;
 
-/// <summary>How a Social's draw is made (#16, ADR-0038). The draw comes later; a Social and each of its weeks only say which.</summary>
+/// <summary>How a Social's draw is made (ADR-0038): a Social says which, and each of its weeks can say otherwise.</summary>
 [JsonConverter(typeof(JsonStringEnumConverter<SocialFormat>))]
 public enum SocialFormat
 {

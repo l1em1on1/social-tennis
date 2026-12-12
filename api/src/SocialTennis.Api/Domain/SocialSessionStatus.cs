@@ -2,7 +2,7 @@ using System.Text.Json.Serialization;
 
 namespace SocialTennis.Api.Domain;
 
-/// <summary>Where one week of a Social is (#15, ADR-0038), by the clock and the Club's time zone (ADR-0016).</summary>
+/// <summary>Where one week of a Social is (ADR-0038), by the clock and the Club's time zone (ADR-0016).</summary>
 [JsonConverter(typeof(JsonStringEnumConverter<SocialSessionStatus>))]
 public enum SocialSessionStatus
 {

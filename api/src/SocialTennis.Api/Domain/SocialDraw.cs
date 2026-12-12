@@ -1,7 +1,7 @@
 namespace SocialTennis.Api.Domain;
 
 /// <summary>
-/// A week's draw (#16, ADR-0038): who plays with and against whom in each round, made by its manager from the week's
+/// A week's draw (ADR-0038): who plays with and against whom in each round, made by its manager from the week's
 /// places. It belongs to the week's row (<see cref="SocialSession"/>) and goes with it.
 /// </summary>
 /// <remarks>
@@ -32,7 +32,7 @@ public class SocialDraw
     public int Rounds { get; set; }
 
     /// <summary>
-    /// How many courts the week played on when it was made (#352): those picked, less any disabled. Its games' court
+    /// How many courts the week played on when it was made: those picked, less any disabled. Its games' court
     /// numbers are places in the week's courts, court 1 the first picked.
     /// </summary>
     public int Courts { get; set; }
@@ -75,7 +75,7 @@ public class SocialDraw
     }
 
     /// <summary>
-    /// A version of who holds each place in a round (#349 review): the draw's holders now, or a round's kept ones once it
+    /// A version of who holds each place in a round: the draw's holders now, or a round's kept ones once it
     /// has a score. The same holders give the same number, so a game added by places from a screen read before they
     /// changed can be refused (ADR-0018's way), rather than saved under whoever holds the places since. FNV-1a over each
     /// holder's id, place 1 first, an empty place as no bytes and a separator.

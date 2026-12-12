@@ -1,7 +1,7 @@
 namespace SocialTennis.Api.Domain;
 
 /// <summary>A week's settings: the Social's, with whatever that week changed for itself.</summary>
-/// <param name="Courts">The courts it picks (#352), the top court first: a value, so two settings compare by them.</param>
+/// <param name="Courts">The courts it picks, the top court first: a value, so two settings compare by them.</param>
 public sealed record WeekSettings(
     TimeOnly StartTime,
     TimeOnly EndTime,
@@ -15,7 +15,7 @@ public sealed record WeekSettings(
 /// <param name="KeepScores">The same, for whether its games take scores.</param>
 /// <param name="Changed">Its settings aren't the Social's as they are now.</param>
 /// <param name="Picks">
-/// The courts it picks (#352), the top court first, as its settings do, less any it was played without that have
+/// The courts it picks, the top court first, as its settings do, less any it was played without that have
 /// opened since (<see cref="SocialSession.PlayedWithout"/>).
 /// </param>
 /// <param name="Courts">
@@ -38,7 +38,7 @@ public sealed record SocialWeek(
     IReadOnlyList<Guid> Closed);
 
 /// <summary>
-/// The weeks of one Social (#15, ADR-0038), worked out on read from its settings, the rows of the weeks with
+/// The weeks of one Social (ADR-0038), worked out on read from its settings, the rows of the weeks with
 /// something of their own (<see cref="SocialSession"/>), the Club's time zone and the clock (ADR-0016). Nothing
 /// runs in the background: a week opens because the clock says the week before it has ended.
 /// </summary>
@@ -46,13 +46,13 @@ public sealed record SocialWeek(
 /// <list type="bullet">
 /// <item><b>Its weeks</b> are the dates on its weekday from <see cref="Social.FirstDate"/>, as far as
 /// <see cref="Social.WeeksAhead"/> weeks past today. Once it has ended, only those that had started by then. A row
-/// further off than that, saved when they ran a year ahead (#342), is kept, and is a week again once in range.</item>
+/// further off than that, saved when they ran a year ahead, is kept, and is a week again once in range.</item>
 /// <item><b>A week opens for replies when the one before it ends</b>, at that week's end time in the Club's time
 /// zone. A cancelled week counts as ended, so the week after it opens when the last one played ends. The first
 /// week, with none before it, is open from the start. A manager can open any week early, and a week once open
 /// stays open until it starts (<see cref="KeepOpen"/>).</item>
 /// <item><b>A week's settings</b> are the Social's, except those it changed for itself.</item>
-/// <item><b>A week plays on the courts it picks</b>, less any disabled before it started (#352): one disabled while
+/// <item><b>A week plays on the courts it picks</b>, less any disabled before it started: one disabled while
 /// it's under way, or after it was played, stays. Enabling a court again brings it back to the weeks still to start;
 /// those that started while it was disabled are still played without it (<see cref="KeepCourts"/>). An id that
 /// isn't one of the Club's courts is left out here, the one place, so a week's courts, their count and its draw's
@@ -79,8 +79,8 @@ public sealed class SocialWeeks
     public IReadOnlyList<SocialWeek> All(DateTimeOffset now) => Through(LastIn(now), now);
 
     /// <summary>
-    /// The weeks still to start, soonest first, and those past the range up to the furthest with a row of its own
-    /// (#342): one saved when the weeks ran a year ahead isn't a week yet, but will be, so a change to every week to
+    /// The weeks still to start, soonest first, and those past the range up to the furthest with a row of its own:
+    /// one saved when the weeks ran a year ahead isn't a week yet, but will be, so a change to every week to
     /// come must reach it too.
     /// </summary>
     public IReadOnlyList<SocialWeek> ToStart(DateTimeOffset now) =>
@@ -198,7 +198,7 @@ public sealed class SocialWeeks
     }
 
     /// <summary>
-    /// Before a disabled court is enabled again (#352): every week that started while it was disabled, and so was played
+    /// Before a disabled court is enabled again: every week that started while it was disabled, and so was played
     /// without it, is still played without it (<see cref="SocialSession.PlayedWithout"/>), so enabling it brings it back
     /// only to the weeks still to start. Nothing else of the week changes: its picks, the other courts closed for it, and
     /// whether it's a week of its own stay as they were.

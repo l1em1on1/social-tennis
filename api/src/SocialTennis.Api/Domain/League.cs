@@ -11,14 +11,14 @@ public class League
 {
     public const int NameMaxLength = 200;
 
-    /// <summary>Teams per Division when the Manager doesn't say (owner, 2026-11-21; ADR-0031).</summary>
+    /// <summary>Teams per Division when the Manager doesn't say (ADR-0031).</summary>
     public const int DefaultDivisionSize = 4;
 
     public const int MinDivisionSize = 2;
 
     public const int MaxDivisionSize = 8;
 
-    /// <summary>A Foursomes Division: always 4 Players, never a Bye (ADR-0013, #14).</summary>
+    /// <summary>A Foursomes Division: always 4 Players, never a Bye (ADR-0013).</summary>
     public const int FoursomesDivisionSize = 4;
 
     public Guid Id { get; set; }
@@ -51,19 +51,19 @@ public class League
     /// the Team-based Types (ADR-0031): the Start screen proposes Divisions of
     /// this size, and the Manager may make any a Team bigger or smaller. Null
     /// for Knockout, which has no Divisions, and Foursomes, whose Divisions are
-    /// always 4 Players (#14).
+    /// always 4 Players.
     /// </summary>
     public int? DivisionSize { get; set; }
 
     /// <summary>
-    /// How its Standings rank (#214), for a Divisional League of the
+    /// How its Standings rank, for a Divisional League of the
     /// Team-based Types; null for Knockout, which has none, and Foursomes,
-    /// which always ranks by games won (#14).
+    /// which always ranks by games won.
     /// </summary>
     public StandingsMode? StandingsMode { get; set; }
 
     /// <summary>
-    /// Whether a Player may stand in for a Team's regular Player in one of its Games (#11). A new League allows it
+    /// Whether a Player may stand in for a Team's regular Player in one of its Games. A new League allows it
     /// unless the Manager says not, and they can change it at any time, even after the start. Turning it off stops
     /// new or changed Substitutes; those already named still play, and can still be removed.
     /// </summary>
@@ -77,6 +77,6 @@ public class League
 
     public List<Team> Teams { get; set; } = [];
 
-    /// <summary>Its Stages, Stage 1 first. Starting the League opens Stage 1 (#7); none before that.</summary>
+    /// <summary>Its Stages, Stage 1 first. Starting the League opens Stage 1; none before that.</summary>
     public List<Stage> Stages { get; set; } = [];
 }
