@@ -1,3 +1,5 @@
+import { asDate } from "@/lib/dates";
+
 const MINUTE_MS = 60 * 1000;
 
 /**
@@ -50,7 +52,7 @@ export function gameCalendarFile(game: {
 function when(game: { date: string; startTime?: string | null; timeZone: string; setsPerGame: number }): string[] {
   if (!game.startTime) {
     const day = game.date.replaceAll("-", "");
-    const next = new Date(Date.parse(`${game.date}T00:00:00Z`) + 24 * 60 * MINUTE_MS).toISOString().slice(0, 10).replaceAll("-", "");
+    const next = new Date(asDate(game.date).getTime() + 24 * 60 * MINUTE_MS).toISOString().slice(0, 10).replaceAll("-", "");
     return [`DTSTART;VALUE=DATE:${day}`, `DTEND;VALUE=DATE:${next}`];
   }
   const start = instantOf(game.date, game.startTime, game.timeZone);

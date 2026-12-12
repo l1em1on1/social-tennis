@@ -6,6 +6,7 @@ import { SubmitButton } from "@/components/ui/submit-button";
 import { saveAvailability } from "@/lib/actions";
 import { firstPickableDay } from "@/lib/league";
 import type { components } from "@/lib/api/schema";
+import { asDate, sayDate } from "@/lib/dates";
 import { WEEKDAYS, describeWindow, type Weekday } from "@/lib/times";
 
 type AvailabilityDay = components["schemas"]["AvailabilityDay"];
@@ -15,10 +16,7 @@ type DayTimes = AvailabilityDay["times"];
 const DAY_MS = 24 * 60 * 60 * 1000;
 const LETTERS = ["M", "T", "W", "T", "F", "S", "S"];
 
-/** A calendar date as the API writes it, read in UTC so no zone moves it a day (ADR-0016). */
-const asDate = (day: string) => new Date(`${day}T00:00:00Z`);
 const asDay = (date: Date) => date.toISOString().slice(0, 10);
-const say = (day: string, options: Intl.DateTimeFormatOptions) => asDate(day).toLocaleDateString("en-GB", { ...options, timeZone: "UTC" });
 const weekdayOf = (day: string): Weekday => WEEKDAYS[(asDate(day).getUTCDay() + 6) % 7];
 
 /** Nothing to subscribe to: whether script runs never changes once it does. */
@@ -28,7 +26,7 @@ function months(first: string, last: string): { name: string; days: string[] }[]
   const result: { name: string; days: string[] }[] = [];
   for (let time = asDate(first).getTime(); time <= asDate(last).getTime(); time += DAY_MS) {
     const day = asDay(new Date(time));
-    const name = say(day, { month: "long", year: "numeric" });
+    const name = sayDate(day, { month: "long", year: "numeric" });
     if (result.at(-1)?.name !== name) result.push({ name, days: [] });
     result.at(-1)!.days.push(day);
   }
@@ -144,7 +142,7 @@ export function AvailabilityForm({
                   value={date}
                   checked={picked.has(date)}
                   onChange={(event) => toggle(date, event.target.checked)}
-                  aria-label={say(date, { weekday: "long", day: "numeric", month: "long" })}
+                  aria-label={sayDate(date, { weekday: "long", day: "numeric", month: "long" })}
                   className="sr-only"
                 />
                 {asDate(date).getUTCDate()}
@@ -179,12 +177,14 @@ export function AvailabilityForm({
                       : "pick your times";
               // Without script every row is open, so its choice can be changed.
               const expanded = !scripted || open === date;
-              const long = say(date, { weekday: "long", day: "numeric", month: "long" });
+              const long = sayDate(date, { weekday: "long", day: "numeric", month: "long" });
               return (
                 <li key={date} className="flex flex-col gap-2 py-3">
                   <div className="flex min-w-0 items-center justify-between gap-3">
                     <p className="min-w-0 text-sm">
-                      <span className="font-semibold tabular-nums">{say(date, { weekday: "short", day: "numeric", month: "short" })}</span>
+                      <span className="font-semibold tabular-nums">
+                        {sayDate(date, { weekday: "short", day: "numeric", month: "short" })}
+                      </span>
                       <span className="text-fg-muted"> · {time}</span>{" "}
                       <span
                         className={

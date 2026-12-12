@@ -1,4 +1,5 @@
 import type { components } from "@/lib/api/schema";
+import { sayDate } from "@/lib/dates";
 
 type Schemas = components["schemas"];
 export type LeagueType = Schemas["LeagueType"];
@@ -94,18 +95,8 @@ export const STANDINGS_MODES: { value: StandingsMode; label: string; rule: strin
   },
 ];
 
-/**
- * A League date as the calendar date it is (ADR-0016): "1 Dec 2026". Formatted
- * in UTC from the bare date, so no browser or server zone can move it a day.
- */
-export function formatDate(date: string): string {
-  return new Date(`${date}T00:00:00Z`).toLocaleDateString("en-GB", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-    timeZone: "UTC",
-  });
-}
+/** A calendar date with its year, as the screens say most dates: "1 Dec 2026". */
+export const formatDate = (date: string) => sayDate(date, { day: "numeric", month: "short", year: "numeric" });
 
 export const formatDates = (startDate: string, endDate: string) => `${formatDate(startDate)} – ${formatDate(endDate)}`;
 

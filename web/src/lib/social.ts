@@ -1,4 +1,5 @@
 import type { components } from "@/lib/api/schema";
+import { sayDate } from "@/lib/dates";
 import { hhmm, type Weekday } from "@/lib/times";
 
 type Schemas = components["schemas"];
@@ -142,9 +143,7 @@ export const courtLabel = (game: { courtNumber?: number | string | null }) =>
 
 /** A date in two parts, so the weekday has no comma after it, as the app writes days ("Friday 20 November"). */
 function sayDay(date: string, length: "long" | "short"): string {
-  const day = new Date(`${date}T00:00:00Z`);
-  const say = (options: Intl.DateTimeFormatOptions) => day.toLocaleDateString("en-GB", { ...options, timeZone: "UTC" });
-  return `${say({ weekday: length })} ${say({ day: "numeric", month: length, year: "numeric" })}`;
+  return `${sayDate(date, { weekday: length })} ${sayDate(date, { day: "numeric", month: length, year: "numeric" })}`;
 }
 
 /** "Thursday 26 November 2026": a week, named by its date, as its page's heading says it. */

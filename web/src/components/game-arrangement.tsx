@@ -4,15 +4,15 @@ import { Field, Input } from "@/components/ui/field";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { arrangeGame } from "@/lib/actions";
 import type { components } from "@/lib/api/schema";
+import { sayDate } from "@/lib/dates";
 import { describeWindow, hhmm } from "@/lib/times";
 
 type Availability = components["schemas"]["GameAvailability"];
 
 const list = (items: string[]) => new Intl.ListFormat("en-GB").format(items);
 
-/** A whole day in words, read in UTC so no zone moves it (ADR-0016): "Sat 20 Jul". */
-const shortDay = (day: string) =>
-  new Date(`${day}T00:00:00Z`).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
+/** "Sat 20 Jul". */
+const shortDay = (day: string) => sayDate(day, { weekday: "short", day: "numeric", month: "short" });
 
 /**
  * "Agreed for Sat 20 Jul, 18:30 · 6 - astro": a Game's agreed Date, start time and Court, for anyone who can see it.
