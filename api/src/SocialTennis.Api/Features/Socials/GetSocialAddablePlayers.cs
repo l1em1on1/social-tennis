@@ -10,9 +10,9 @@ using SocialTennis.Api.Features.Socials.Contracts;
 namespace SocialTennis.Api.Features.Socials;
 
 /// <summary>
-/// The members of a Social's Club its manager could add to a week's list (#15), by name: every member who isn't In
+/// The members of a Social's Club its manager could add to a week's list, by name: every member who isn't In
 /// that week, whatever the limits. A Social manager sees names alone, and a manager of the Club their emails too, as
-/// for a League's (#220, ADR-0024).
+/// for a League's (ADR-0024).
 /// </summary>
 public static class GetSocialAddablePlayers
 {

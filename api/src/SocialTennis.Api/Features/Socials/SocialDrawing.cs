@@ -8,7 +8,7 @@ using SocialTennis.Api.Features.Socials.Contracts;
 namespace SocialTennis.Api.Features.Socials;
 
 /// <summary>
-/// A week's draw (#16, ADR-0038), as the routes that read it, make it, change it, and change its list share it. Its
+/// A week's draw (ADR-0038), as the routes that read it, make it, change it, and change its list share it. Its
 /// rounds come from <see cref="SocialRounds"/>; its places follow the list (<see cref="SocialDraw.Follow"/>).
 /// </summary>
 internal static class SocialDrawing
@@ -93,7 +93,7 @@ internal static class SocialDrawing
 
         var scoring = ScoringClosed(week) is null;
 
-        // Each court by the Club's number for the week's court in that place now (#352): the draw keeps places, not
+        // Each court by the Club's number for the week's court in that place now: the draw keeps places, not
         // courts, so a week that picks other courts, as many, needs no new draw.
         int? NumberOf(int court) => court >= 1 && court <= week.Courts.Count ? courts[week.Courts[court - 1]].Number : null;
         var rounds = stored.Games
@@ -179,7 +179,7 @@ internal static class SocialDrawing
     }
 
     /// <summary>
-    /// Each place's holder as a name to draw (#16): its Rating (a guest's own), Level and singles tick, in the order
+    /// Each place's holder as a name to draw: its Rating (a guest's own), Level and singles tick, in the order
     /// given; an empty place as <see cref="Nobody"/>. The one read of strength for the draw, made or carried on.
     /// </summary>
     public static async Task<List<DrawEntrant>> EntrantsAsync(TennisDbContext db, IReadOnlyList<Guid?> entryIds, CancellationToken cancellationToken)
@@ -187,7 +187,7 @@ internal static class SocialDrawing
         var ids = entryIds.OfType<Guid>().ToList();
         var names = await db.SocialReplies.AsNoTracking()
             .Where(r => ids.Contains(r.Id))
-            // A guest has no Player: their own Rating, and no Level. A Player's Level is the one in the Social's Club (#340),
+            // A guest has no Player: their own Rating, and no Level. A Player's Level is the one in the Social's Club,
             // none if they've left it since.
             .Select(r => new
             {
@@ -330,7 +330,7 @@ internal static class SocialDrawing
     /// <summary>
     /// Who a place's holder is, for a version of a round's places (<see cref="SocialDraw.PlacesVersion"/>): their Player,
     /// or a guest's name's id on the list. The Player stays when someone is taken off after their round was kept, so the
-    /// round's version doesn't change while who played it hasn't (#349 review); a guest taken off then does change it.
+    /// round's version doesn't change while who played it hasn't; a guest taken off then does change it.
     /// </summary>
     public static Guid? HolderKey(Guid? entryId, Guid? playerId) => playerId ?? entryId;
 
@@ -358,7 +358,7 @@ internal static class SocialDrawing
     }
 
     /// <summary>
-    /// A round's first score (PR 7): its names are kept as they hold its places now, so a change to the list after it
+    /// A round's first score: its names are kept as they hold its places now, so a change to the list after it
     /// leaves it as it was played. The Player, or a guest's name, is kept as well as the name's id, since taking someone
     /// off deletes that. Nothing if it's kept already. Added to the context, to save with the score.
     /// </summary>
@@ -386,7 +386,7 @@ internal static class SocialDrawing
     }
 
     /// <summary>
-    /// Up and down the river (#16, PR 7), after a score in a round, already saved: once every court of the river has a
+    /// Up and down the river, after a score in a round, already saved: once every court of the river has a
     /// winner, and every place a game, the next round is worked out from them (<see cref="SocialRounds.RiverNext"/>).
     /// A next round with a score is left as it was played. One already worked out is worked out again only when the
     /// score changed a winner (<paramref name="winnerChanged"/>), so a manager's swaps in it stay otherwise; and goes if
@@ -468,7 +468,7 @@ internal static class SocialDrawing
     }
 
     /// <summary>
-    /// Why a game's score can't be entered now (PR 7): only where the week keeps scores, during or after the session,
+    /// Why a game's score can't be entered now: only where the week keeps scores, during or after the session,
     /// and not on a week that's off. A Social that has ended keeps its weeks played, and their scores can still go in.
     /// </summary>
     public static ProblemHttpResult? ScoringClosed(SocialWeek week) => week.Status switch
@@ -517,10 +517,10 @@ internal static class SocialDrawing
 
     public static ProblemHttpResult NoDraw() => Refusals.Conflict(RefusalCode.NoDraw, "There's no draw yet. Make it first.");
 
-    /// <summary>A level score on a court of the river (PR 7): the winners go up a court, so a tie is settled on court.</summary>
+    /// <summary>A level score on a court of the river: the winners go up a court, so a tie is settled on court.</summary>
     public const string LevelInTheRiver = "A river game can't end level: settle it on court, then put in the winning score.";
 
-    /// <summary>Someone who sees the Social, but neither plays in the game nor runs it (PR 7).</summary>
+    /// <summary>Someone who sees the Social, but neither plays in the game nor runs it.</summary>
     public static ProblemHttpResult NotInGame() =>
         Refusals.Forbidden(
             RefusalCode.NotInGame,

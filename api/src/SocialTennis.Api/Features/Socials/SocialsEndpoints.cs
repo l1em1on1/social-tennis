@@ -8,9 +8,9 @@ namespace SocialTennis.Api.Features.Socials;
 public static class SocialsEndpoints
 {
     /// <summary>
-    /// Socials (#15, ADR-0038): a Club's weekly series and their weeks. A Club's members, Social managers and managers
+    /// Socials (ADR-0038): a Club's weekly series and their weeks. A Club's members, Social managers and managers
     /// see them; its Social managers create them and run those they create or are given, and its managers run them
-    /// all. Who else runs one, its managers and the Club's say (#341). A week is named by its date, in the Club's time
+    /// all. Who else runs one, its managers and the Club's say. A week is named by its date, in the Club's time
     /// zone (ADR-0016).
     /// </summary>
     public static IEndpointRouteBuilder MapSocialsEndpoints(this IEndpointRouteBuilder app)
@@ -44,7 +44,7 @@ public static class SocialsEndpoints
             .RequireAuthorization(Policies.SocialManager)
             .WithName(nameof(EndSocial));
 
-        // Who runs it: a manager of its Club to say, or its own managers (#341), each from its Social managers.
+        // Who runs it: a manager of its Club to say, or its own managers, each from its Social managers.
         social.MapPut("/managers/{userId:guid}", AssignSocialManager.HandleAsync)
             .RequireAuthorization(Policies.SocialManager)
             .ProducesRefusal()
@@ -55,7 +55,7 @@ public static class SocialsEndpoints
             .ProducesRefusal()
             .WithName(nameof(UnassignSocialManager));
 
-        // Whom it could be given to (#341): its Club's Social managers who don't run it yet.
+        // Whom it could be given to: its Club's Social managers who don't run it yet.
         social.MapGet("/addable-managers", GetSocialAddableManagers.HandleAsync)
             .RequireAuthorization(Policies.SocialManager)
             .WithName(nameof(GetSocialAddableManagers));
@@ -90,7 +90,7 @@ public static class SocialsEndpoints
             .ProducesRefusal()
             .WithName(nameof(OpenSocialSession));
 
-        // A Player's own reply (PR 3): one the User holds, a member of the Social's Club, which the handler checks, as
+        // A Player's own reply: one the User holds, a member of the Social's Club, which the handler checks, as
         // a League's availability does; a 404 to anyone else.
         social.MapPut("/sessions/{date:datetime}/replies/{playerId:guid}", ReplyToSocialSession.HandleAsync)
             .ValidatesBody<ReplyToSocialSessionRequest, ReplyToSocialSessionRequest.Validator>()
@@ -124,7 +124,7 @@ public static class SocialsEndpoints
             .ProducesRefusal()
             .WithName(nameof(RemoveFromSocialList));
 
-        // A week's draw (#16), its manager's: made or made again, taken away, two places swapped in a round, someone
+        // A week's draw, its manager's: made or made again, taken away, two places swapped in a round, someone
         // waiting given a place in every round. Read with the week.
         social.MapPut("/sessions/{date:datetime}/draw", MakeSocialDraw.HandleAsync)
             .RequireAuthorization(Policies.SocialManager)
@@ -148,7 +148,7 @@ public static class SocialsEndpoints
             .ProducesRefusal()
             .WithName(nameof(GiveSocialDrawPlace));
 
-        // Scores (#16, PR 7), where the week keeps them: anyone in a game, or whoever runs the Social, which the handler
+        // Scores, where the week keeps them: anyone in a game, or whoever runs the Social, which the handler
         // asks (a 403 to anyone else who sees the Social).
         social.MapPut("/sessions/{date:datetime}/games/{gameId:guid}/score", ScoreSocialGame.HandleAsync)
             .RequireAuthorization(Policies.SocialViewer)

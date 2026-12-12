@@ -4,7 +4,7 @@ using SocialTennis.Api.Domain;
 namespace SocialTennis.Api.Features.Socials.Contracts;
 
 /// <summary>
-/// A game played in the river, added with its score by picking its players (#16, PR 7): for a score entered after the
+/// A game played in the river, added with its score by picking its players: for a score entered after the
 /// night, when the round the app would work out isn't there, or isn't what was played.
 /// </summary>
 /// <param name="Round">The round it was played in, from 1.</param>
@@ -20,7 +20,7 @@ namespace SocialTennis.Api.Features.Socials.Contracts;
 /// The round's <see cref="SocialDrawRound.PlacesVersion"/> as the players were picked, or the draw's
 /// (<see cref="SocialSessionDraw.PlacesVersion"/>) for a round it hasn't yet. A round's holders changed since, by the list
 /// or by its first score keeping new ones, are a 409 <c>draw-changed</c> rather than a game saved under someone else's
-/// name (#349 review).
+/// name.
 /// </param>
 public record AddSocialGameRequest(
     int Round, int Court, IReadOnlyList<int> Side1, IReadOnlyList<int> Side2, int Side1Games, int Side2Games, int PlacesVersion)

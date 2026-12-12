@@ -8,8 +8,8 @@ using SocialTennis.Api.Features.Socials.Contracts;
 namespace SocialTennis.Api.Features.Socials;
 
 /// <summary>
-/// Its manager puts a week's list in the order they want (#15): moved up and down on the screen, and sent whole, as
-/// the League start sends its ladder (#7). The places follow the new order. While the week is open, and on the night too, until it ends.
+/// Its manager puts a week's list in the order they want: moved up and down on the screen, and sent whole, as
+/// the League start sends its ladder. The places follow the new order. While the week is open, and on the night too, until it ends.
 /// </summary>
 /// <remarks>
 /// The order must name every In on the list, each once, and nothing else: if someone replied or left since the
@@ -57,7 +57,7 @@ public static class ReorderSocialList
         }
 
         await db.SaveChangesAsync(cancellationToken);
-        // A draw made already follows the list: someone leaving hands their place to the next one waiting (#16).
+        // A draw made already follows the list: someone leaving hands their place to the next one waiting.
         await SocialDrawing.FollowAsync(db, socialId, date, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         return TypedResults.NoContent();

@@ -10,16 +10,16 @@ using SocialTennis.Api.Features.Socials.Contracts;
 namespace SocialTennis.Api.Features.Socials;
 
 /// <summary>
-/// One week of a Social (#15): its settings, its note and where it is, its list, its draw (#16), and the caller's
+/// One week of a Social: its settings, its note and where it is, its list, its draw, and the caller's
 /// Players' replies and rounds. A
-/// date that isn't one of its weeks (another weekday, before its first, more than four weeks ahead (#342), or after it ended) is a
+/// date that isn't one of its weeks (another weekday, before its first, more than four weeks ahead, or after it ended) is a
 /// 404.
 /// </summary>
 /// <remarks>
 /// Whoever sees the Social sees the list by name, guests included; those who run it see each name's Level, gender and
 /// Rating too, and whose gender isn't set where the Social is for one gender, never an email (ADR-0024). Each of the
 /// caller's Players in the Club comes with their reply and the limit, if any, that keeps them from replying In or Maybe.
-/// Whoever sees the week sees its draw by name too, with each game's score where the week keeps them (PR 7), and each
+/// Whoever sees the week sees its draw by name too, with each game's score where the week keeps them, and each
 /// of the caller's Players their rounds in it. Each game says whether the caller may enter its score.
 /// </remarks>
 public static class GetSocialSession
@@ -51,7 +51,7 @@ public static class GetSocialSession
             {
                 m.PlayerId,
                 m.Player.Name,
-                // The Level in the Social's Club (#340).
+                // The Level in the Social's Club.
                 m.Level,
                 m.Player.Gender,
                 Reply = db.SocialReplies

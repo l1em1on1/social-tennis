@@ -5,7 +5,7 @@ using SocialTennis.Api.Domain;
 namespace SocialTennis.Api.Features.Socials;
 
 /// <summary>
-/// Its manager opens a week of a Social for replies early (#15): any week to come, not cancelled, until it starts.
+/// Its manager opens a week of a Social for replies early: any week to come, not cancelled, until it starts.
 /// It stays open, whatever happens to the weeks before it. One open already changes nothing.
 /// </summary>
 public static class OpenSocialSession

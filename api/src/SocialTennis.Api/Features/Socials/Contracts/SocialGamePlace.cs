@@ -1,7 +1,7 @@
 namespace SocialTennis.Api.Features.Socials.Contracts;
 
 /// <summary>
-/// One place in a game of the draw (#16), and who holds it: a name on the week's list, or nobody. A place is the same in
+/// One place in a game of the draw, and who holds it: a name on the week's list, or nobody. A place is the same in
 /// every round, so whoever takes one over plays all its games.
 /// </summary>
 /// <param name="Place">Its number in the draw, from 1: what its manager swaps.</param>

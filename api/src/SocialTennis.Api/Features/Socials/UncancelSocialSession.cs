@@ -5,7 +5,7 @@ using SocialTennis.Api.Domain;
 namespace SocialTennis.Api.Features.Socials;
 
 /// <summary>
-/// Its manager brings back a cancelled week of a Social (#15), until it starts. A week after it that opened meanwhile
+/// Its manager brings back a cancelled week of a Social, until it starts. A week after it that opened meanwhile
 /// stays open. One not cancelled changes nothing.
 /// </summary>
 public static class UncancelSocialSession

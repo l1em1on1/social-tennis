@@ -9,9 +9,9 @@ using SocialTennis.Api.Features.Socials.Contracts;
 namespace SocialTennis.Api.Features.Socials;
 
 /// <summary>
-/// One Social (#15): its settings and its next week, for its Club's members, Social managers and managers. It names
+/// One Social: its settings and its next week, for its Club's members, Social managers and managers. It names
 /// the Social managers who run it, by their Player in the Club, and gives their emails only to a manager of the Club,
-/// who gives it and takes it from anyone, as its own managers do but themselves (#341).
+/// who gives it and takes it from anyone, as its own managers do but themselves.
 /// </summary>
 public static class GetSocial
 {

@@ -7,7 +7,7 @@ using SocialTennis.Api.Features.Socials.Contracts;
 namespace SocialTennis.Api.Features.Socials;
 
 /// <summary>
-/// Its manager changes a Social's settings (#15), until it ends. The change reaches every week that hasn't started,
+/// Its manager changes a Social's settings, until it ends. The change reaches every week that hasn't started,
 /// the open one too, except what a week changed for itself; the weeks that have started keep what they had. Its
 /// weekday stays: each week is a date on it.
 /// </summary>
@@ -32,7 +32,7 @@ public static class UpdateSocial
             return SocialSchedule.Ended();
         }
 
-        // A court disabled since the Social picked it stays (#352), so it comes back when it's enabled.
+        // A court disabled since the Social picked it stays, so it comes back when it's enabled.
         if (SocialSchedule.CourtsRefused(request.CourtIds, schedule.Courts, schedule.Social.CourtIds) is { } refused)
         {
             return refused;
@@ -45,11 +45,11 @@ public static class UpdateSocial
 
         SocialSchedule.Apply(schedule.Social, request);
         // A week to come that kept its own times still lasts a round, as a week's own change must; a cancelled one too,
-        // since it can come back, and one past the range, which will come into it (#342). Nothing is saved if not.
+        // since it can come back, and one past the range, which will come into it. Nothing is saved if not.
         if (schedule.Weeks.ToStart(now).FirstOrDefault(w =>
                 (w.Settings.EndTime - w.Settings.StartTime).TotalMinutes < w.RoundMinutes) is { } tooShort)
         {
-            // One past the range can't be changed yet (#342 review): the message says when it can.
+            // One past the range can't be changed yet: the message says when it can.
             var inRange = schedule.Weeks.Week(tooShort.Date, now) is not null;
             return TypedResults.ValidationProblem(new Dictionary<string, string[]>
             {

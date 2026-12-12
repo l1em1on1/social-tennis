@@ -4,7 +4,7 @@ using SocialTennis.Api.Validation;
 
 namespace SocialTennis.Api.Features.Socials.Contracts;
 
-/// <summary>A guest the manager adds to a week's list, by name (#15).</summary>
+/// <summary>A guest the manager adds to a week's list, by name.</summary>
 /// <param name="Rating">For the draw; 1 if none is given, as for a new Player (ADR-0007).</param>
 public record AddGuestToSocialListRequest(string Name, int? Rating = null)
 {

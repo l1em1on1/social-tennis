@@ -8,8 +8,8 @@ using SocialTennis.Api.Roles;
 namespace SocialTennis.Api.Features.Socials;
 
 /// <summary>
-/// Gives the Social to a Social manager of its Club to run (#15), beside whoever runs it: a manager of the Club, an
-/// Admin, or one of its own Social managers (#341). Only to someone who holds the role, else a 409
+/// Gives the Social to a Social manager of its Club to run, beside whoever runs it: a manager of the Club, an
+/// Admin, or one of its own Social managers. Only to someone who holds the role, else a 409
 /// <c>not-a-social-manager</c>: nobody is given the role this way. They run it while they hold the role. Giving it
 /// again changes nothing, and so does giving it to one of the Club's managers, who run every Social already.
 /// </summary>
@@ -22,7 +22,7 @@ public static class AssignSocialManager
         TimeProvider clock,
         CancellationToken cancellationToken)
     {
-        // The lock every role change takes, and deleting a User first (#116), so the role can't go as it's given.
+        // The lock every role change takes, and deleting a User first, so the role can't go as it's given.
         await using var transaction = await AdminRoleRules.LockRolesAsync(db, cancellationToken);
         var clubId = await db.Socials.Where(s => s.Id == socialId).Select(s => (Guid?)s.ClubId).SingleOrDefaultAsync(cancellationToken);
         if (clubId is null || !await db.Users.AnyAsync(u => u.Id == userId, cancellationToken))
