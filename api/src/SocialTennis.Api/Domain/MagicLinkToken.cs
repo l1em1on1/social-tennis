@@ -4,7 +4,7 @@ namespace SocialTennis.Api.Domain;
 /// A single-use, expiring login token delivered by link to an email address.
 /// Only the SHA-256 hash is stored; the raw token exists solely inside the
 /// link. A token belongs to an address, not a User: the User is created when
-/// a link is redeemed, so asking for a link creates nothing (#108).
+/// a link is redeemed, so asking for a link creates nothing.
 /// </summary>
 public class MagicLinkToken
 {

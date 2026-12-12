@@ -2,7 +2,7 @@ using System.Text.Json.Serialization;
 
 namespace SocialTennis.Api.Domain;
 
-/// <summary>Whether a Social plays singles (#15, ADR-0038).</summary>
+/// <summary>Whether a Social plays singles (ADR-0038).</summary>
 [JsonConverter(typeof(JsonStringEnumConverter<SocialSingles>))]
 public enum SocialSingles
 {

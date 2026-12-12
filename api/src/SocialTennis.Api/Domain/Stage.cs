@@ -2,7 +2,7 @@ namespace SocialTennis.Api.Domain;
 
 /// <summary>
 /// A time-boxed period of a League in which its Games are arranged and played
-/// (see CONTEXT.md, Stage). Starting a League opens Stage 1 (#7); a Stage's
+/// (see CONTEXT.md, Stage). Starting a League opens Stage 1; a Stage's
 /// ladder is its <see cref="Places"/>, and its Divisions are read from them.
 /// </summary>
 public class Stage
@@ -13,7 +13,7 @@ public class Stage
 
     public League League { get; set; } = null!;
 
-    /// <summary>1 for the first Stage, counting up as Stages roll (#10).</summary>
+    /// <summary>1 for the first Stage, counting up as Stages roll.</summary>
     public int Number { get; set; }
 
     /// <summary>A calendar date in the Club's time zone (ADR-0016).</summary>
@@ -25,7 +25,7 @@ public class Stage
     public DateTimeOffset OpenedAt { get; set; }
 
     /// <summary>
-    /// When the Stage closed (#10); none while it is open. Players' Scores are
+    /// When the Stage closed; none while it is open. Players' Scores are
     /// editable until then, whatever the date: the lock follows this, never
     /// <see cref="EndDate"/> (ADR-0016). A Manager can still override after.
     /// </summary>

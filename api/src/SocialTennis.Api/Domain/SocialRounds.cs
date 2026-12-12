@@ -5,7 +5,7 @@ namespace SocialTennis.Api.Domain;
 /// <param name="Level">A Player's Level, 5 the strongest; none for a guest, or a Player without one.</param>
 public sealed record DrawEntrant(int Rating, int? Level, bool HappyToPlaySingles);
 
-/// <summary>What a week's draw is made of (#16): its format, its rounds, and the courts its places fill.</summary>
+/// <summary>What a week's draw is made of: its format, its rounds, and the courts its places fill.</summary>
 /// <param name="RiverStart">How the river's round 1 is drawn; ignored for the other formats.</param>
 /// <param name="DoublesCourts">Courts of four. None for a week of singles only.</param>
 /// <param name="SinglesCourts">Courts of two: every court on a week of singles only, else at most one, for two left over.</param>
@@ -17,12 +17,12 @@ public sealed record DrawnGame(int Court, IReadOnlyList<int> Side1, IReadOnlyLis
 
 public sealed record DrawnRound(int Round, IReadOnlyList<DrawnGame> Games);
 
-/// <summary>A game played in the river (#16, PR 7): its court, each side's places, and the side that won, 1 or 2.</summary>
+/// <summary>A game played in the river: its court, each side's places, and the side that won, 1 or 2.</summary>
 /// <param name="Winner">None for a game with no score, or a level one: the singles court outside the river may have either.</param>
 public sealed record PlayedGame(int Court, IReadOnlyList<int> Side1, IReadOnlyList<int> Side2, int? Winner);
 
 /// <summary>
-/// Makes a week's rounds from its places (#16, ADR-0038): pure, and the same names in the same order always give the
+/// Makes a week's rounds from its places (ADR-0038): pure, and the same names in the same order always give the
 /// same rounds. Nobody sits out: everyone placed plays every round.
 /// </summary>
 /// <remarks>
@@ -45,7 +45,7 @@ public sealed record PlayedGame(int Court, IReadOnlyList<int> Side1, IReadOnlyLi
 /// (<see cref="RiverNext"/>): winners go up a court, losers go down, and pairs split.</item>
 /// <item><b>A singles court</b> beside doubles goes in turns to everyone placed who ticked "Happy to play singles",
 /// wherever they are on the list, the fewest turns first, then someone new, then the closest in strength; when it isn't
-/// their turn they play doubles (the owner, 2026-12-03, #120). In the river it's a court of its own, outside the river:
+/// their turn they play doubles. In the river it's a court of its own, outside the river:
 /// each round's goes by the same rule, and those coming off it take the river places of those going on. A week of
 /// singles only is all courts of two, by the format's rule.</item>
 /// </list>
@@ -55,7 +55,7 @@ public static class SocialRounds
     public static IReadOnlyList<DrawnRound> Draw(IReadOnlyList<DrawEntrant> entrants, DrawShape shape) => new Drawing(entrants, shape).Rounds();
 
     /// <summary>
-    /// The river's next round (#16, PR 7), from the rounds played so far, the last of them with a winner on every court
+    /// The river's next round, from the rounds played so far, the last of them with a winner on every court
     /// of the river.
     /// </summary>
     /// <remarks>

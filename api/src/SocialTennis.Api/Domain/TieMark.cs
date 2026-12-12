@@ -3,9 +3,9 @@ using System.Text.Json.Serialization;
 namespace SocialTennis.Api.Domain;
 
 /// <summary>
-/// The Players' answer to a Foursomes tie that decides a move (#14 part 3,
-/// ADR-0036; owner, 2026-11-26): who goes up, or who goes down, of the
-/// Players level on games there, settled however they like (a coin toss).
+/// The Players' answer to a Foursomes tie that decides a move (ADR-0036):
+/// who goes up, or who goes down, of the Players level on games there,
+/// settled however they like (a coin toss).
 /// It holds only while the same Players are level at that place
 /// (<see cref="Group"/>): a Score that changes the tie leaves it aside, and
 /// the ladder asks again. The last answer stands, and the Manager can still
@@ -29,7 +29,10 @@ public class TieMark
     /// <summary>The one who goes up, or down.</summary>
     public Guid TeamId { get; set; }
 
-    /// <summary>The Player who said so; null once that Player is deleted (#116).</summary>
+    /// <summary>
+    /// The Player who said so. Deleting their account keeps the Player as "Former player";
+    /// the reference is cleared only if the Player row itself goes.
+    /// </summary>
     public Guid? MarkedById { get; set; }
 
     public Player? MarkedBy { get; set; }

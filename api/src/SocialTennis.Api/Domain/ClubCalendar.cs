@@ -8,7 +8,7 @@ public static class ClubCalendar
         DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(clock.GetUtcNow(), TimeZoneInfo.FindSystemTimeZoneById(timeZone)).DateTime);
 
     /// <summary>
-    /// The moment a time on a date is where the Club is (#15): when a Social's week starts or ends. A time the clocks
+    /// The moment a time on a date is where the Club is: when a Social's week starts or ends. A time the clocks
     /// skip in spring is read on the clock before the change, so it lands just after the gap. A time they pass twice
     /// in autumn is the first of the two.
     /// </summary>

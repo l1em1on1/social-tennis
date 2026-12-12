@@ -1,7 +1,7 @@
 namespace SocialTennis.Api.Domain;
 
 /// <summary>
-/// Who held one place of a week's draw in one round, kept once the round has a score (#16, PR 7): the round was played,
+/// Who held one place of a week's draw in one round, kept once the round has a score: the round was played,
 /// so a change to the list after it (someone taken off, someone waiting given their place) leaves it as it was, and
 /// reaches only the rounds still to score. A place empty when the round was kept has no row.
 /// </summary>

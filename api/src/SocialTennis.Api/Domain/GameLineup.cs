@@ -1,7 +1,7 @@
 namespace SocialTennis.Api.Domain;
 
 /// <summary>
-/// Who is in a League Game, by one rule everywhere (#11): its Teams' regular Players, and who plays. Who plays
+/// Who is in a League Game, by one rule everywhere: its Teams' regular Players, and who plays. Who plays
 /// decides who enters or corrects its Score, who arranges it, whose Game it is ("your Players") and whose free days
 /// make its shared ones. Build it with <c>GameLineups</c>, never from <c>Team.Members</c> in a handler.
 /// </summary>
@@ -23,7 +23,7 @@ public sealed class GameLineup(
     /// <param name="Side">1 or 2.</param>
     /// <param name="TeamId">The Team whose place they take on the Side (in Foursomes, a Team of one: ADR-0036).</param>
     /// <param name="UserId">The User who holds them, if any.</param>
-    /// <param name="Withdrawn">The Team whose place they take has withdrawn from the League (#21).</param>
+    /// <param name="Withdrawn">The Team whose place they take has withdrawn from the League.</param>
     /// <param name="SubForPlayerId">As a Substitute, the regular they stand in for; none for a regular.</param>
     /// <param name="SubFor">That regular's name.</param>
     public sealed record Entry(
@@ -68,8 +68,8 @@ public sealed class GameLineup(
     public int? RegularSideOf(Guid playerId) => Regulars.FirstOrDefault(e => e.PlayerId == playerId)?.Side;
 
     /// <summary>
-    /// Whether a regular has anyone on their Side to name a Substitute for: a regular whose Team hasn't withdrawn
-    /// (#21). In singles or doubles a withdrawn Team's regular has nobody; in Foursomes, where each Player withdraws on
+    /// Whether a regular has anyone on their Side to name a Substitute for: a regular whose Team hasn't withdrawn.
+    /// In singles or doubles a withdrawn Team's regular has nobody; in Foursomes, where each Player withdraws on
     /// their own (ADR-0036), their partner for the Game may still be named for.
     /// </summary>
     public bool CanNameOnSideOf(Guid regularPlayerId) =>

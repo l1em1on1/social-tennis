@@ -2,7 +2,7 @@ using System.Text.Json.Serialization;
 
 namespace SocialTennis.Api.Domain;
 
-/// <summary>A Player's reply to one week of a Social (CONTEXT.md, RSVP; #15).</summary>
+/// <summary>A Player's reply to one week of a Social (CONTEXT.md, RSVP).</summary>
 [JsonConverter(typeof(JsonStringEnumConverter<SocialAnswer>))]
 public enum SocialAnswer
 {

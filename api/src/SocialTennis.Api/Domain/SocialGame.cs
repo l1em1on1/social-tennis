@@ -1,13 +1,13 @@
 namespace SocialTennis.Api.Domain;
 
 /// <summary>
-/// One game of a week's draw (#16, CONTEXT.md Game): a round, a court, and two sides of the draw's places. Stored apart
+/// One game of a week's draw (CONTEXT.md Game): a round, a court, and two sides of the draw's places. Stored apart
 /// from League Games, which belong to a Stage, a Division and Teams (ADR-0038): a Social Game has no Team and no
 /// Substitute. Its sides name places (<see cref="SocialDrawPlace"/>), so whoever holds a place plays its games, until
 /// the round has a score: then its names are kept as they were (<see cref="SocialRoundPlace"/>).
 /// </summary>
 /// <remarks>
-/// <b>Its score,</b> where the week keeps scores (#16, PR 7), is the games each side won ("6–4"): entered by anyone in
+/// <b>Its score,</b> where the week keeps scores, is the games each side won ("6–4"): entered by anyone in
 /// the game or the week's manager, final at once and correctable, with no agreement protocol (ADR-0008 is for League
 /// Games). A level score is allowed, except in the river, where the winners go up a court.
 /// </remarks>

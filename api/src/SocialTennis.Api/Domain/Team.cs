@@ -21,13 +21,13 @@ public class Team
     public List<LeagueParticipant> Members { get; set; } = [];
 
     /// <summary>
-    /// When the Manager accepted its withdrawal (#21): it stays whole and in its place
+    /// When the Manager accepted its withdrawal: it stays whole and in its place
     /// until the close, so its past Games keep their names, and leaves the ladder then.
     /// </summary>
     public DateTimeOffset? WithdrawnAt { get; set; }
 
     /// <summary>
-    /// When a new partner last took a doubles Player's place (#21 part 4). The Team's withdrawal requests from before
+    /// When a new partner last took a doubles Player's place. The Team's withdrawal requests from before
     /// are about the old pair, so its Players aren't shown them.
     /// </summary>
     public DateTimeOffset? PartnerSwappedAt { get; set; }

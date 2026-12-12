@@ -1,7 +1,7 @@
 namespace SocialTennis.Api.Domain;
 
 /// <summary>
-/// A day a Player picked as free in a Stage (#9, #276; CONTEXT.md,
+/// A day a Player picked as free in a Stage (CONTEXT.md,
 /// Availability). A day not picked isn't free. Its time is the Player's
 /// default for its weekday (<see cref="DefaultTime"/>), any time
 /// (<see cref="AnyTime"/>), or a window of its own (<see cref="From"/> to

@@ -1,7 +1,7 @@
 namespace SocialTennis.Api.Domain;
 
 /// <summary>
-/// One name on a week of a Social (#15, ADR-0038): a Player's reply (CONTEXT.md, RSVP), theirs or one a manager
+/// One name on a week of a Social (ADR-0038): a Player's reply (CONTEXT.md, RSVP), theirs or one a manager
 /// made by adding them, or a guest the manager added by name (CONTEXT.md, Guest). It belongs to the week's row
 /// (<see cref="SocialSession"/>), which is made when the first one comes, and goes with it.
 /// </summary>
@@ -20,7 +20,7 @@ public class SocialReply
 {
     public const int GuestNameMaxLength = Player.NameMaxLength;
 
-    /// <summary>What a guest is called once their name is forgotten (#15, ADR-0024).</summary>
+    /// <summary>What a guest is called once their name is forgotten (ADR-0024).</summary>
     public const string ForgottenGuestName = "Guest";
 
     /// <summary>How long a guest's name is kept after their week (ADR-0024).</summary>

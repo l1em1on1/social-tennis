@@ -1,7 +1,7 @@
 namespace SocialTennis.Api.Domain;
 
 /// <summary>
-/// One week of a <see cref="Social"/> that has something of its own (#15, ADR-0038): a setting its manager changed
+/// One week of a <see cref="Social"/> that has something of its own (ADR-0038): a setting its manager changed
 /// for that week (its courts among them), a note, a cancellation, or its opening. A week with nothing of its own has no row, and follows the
 /// Social (<see cref="SocialWeeks"/>).
 /// </summary>
@@ -26,11 +26,11 @@ public class SocialSession
 
     public TimeOnly? EndTime { get; set; }
 
-    /// <summary>Its own courts, picked from the Club's, the top court first (#352), where they differ from the Social's.</summary>
+    /// <summary>Its own courts, picked from the Club's, the top court first, where they differ from the Social's.</summary>
     public List<Guid>? CourtIds { get; set; }
 
     /// <summary>
-    /// Courts it picks that it was played without (#352): closed before it started, and opened again since. Opening a
+    /// Courts it picks that it was played without: closed before it started, and opened again since. Opening a
     /// court changes nothing about a week under way or played, so it still plays without them; its picks stay as they
     /// were, so it isn't made a week of its own (<see cref="SocialWeeks.KeepCourts"/>).
     /// </summary>

@@ -2,7 +2,7 @@ namespace SocialTennis.Api.Domain;
 
 /// <summary>
 /// The authentication identity — owns login/session (see CONTEXT.md). A User
-/// doesn't need a Player profile; Players arrive in a later ticket.
+/// doesn't need a Player profile.
 /// </summary>
 public class User
 {
@@ -15,7 +15,7 @@ public class User
 
     /// <summary>
     /// When they last redeemed a sign-in link, which retention counts from
-    /// (#117, ADR-0024). Null until they do: for a User a Manager added, and
+    /// (ADR-0024). Null until they do: for a User a Manager added, and
     /// for one who last signed in before this was recorded.
     /// </summary>
     public DateTimeOffset? LastSignedInAt { get; set; }
@@ -28,7 +28,7 @@ public class User
     public UserRoles Roles { get; set; }
 
     /// <summary>
-    /// The User turned their notifications off (#22, ADR-0040): nothing is sent to them, on any channel. Off is
+    /// The User turned their notifications off (ADR-0040): nothing is sent to them, on any channel. Off is
     /// what's stored, so every User, those from before it included, has them on until they say otherwise. Sign-in
     /// links aren't notifications, and still come.
     /// </summary>

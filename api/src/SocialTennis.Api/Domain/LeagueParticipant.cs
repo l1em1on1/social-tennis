@@ -13,7 +13,7 @@ public class LeagueParticipant
 
     /// <summary>
     /// The request time for an approved request, the add time for a Manager's
-    /// add. Breaks ties in the proposed starting ladder (#7, ADR-0013).
+    /// add. Breaks ties in the proposed starting ladder (ADR-0013).
     /// </summary>
     public DateTimeOffset JoinedAt { get; set; }
 

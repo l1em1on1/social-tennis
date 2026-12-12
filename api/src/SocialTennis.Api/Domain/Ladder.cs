@@ -27,14 +27,14 @@ public static class Ladder
 
     /// <summary>
     /// The proposed Divisions of a Foursomes ladder of <paramref name="count"/>
-    /// Players (#14): as many Divisions of 4 as fit. The rest must be left
+    /// Players: as many Divisions of 4 as fit. The rest must be left
     /// out, or more Players found, before it can start: there is no Bye.
     /// </summary>
     public static IReadOnlyList<int> ProposeFoursomes(int count) =>
         [.. Enumerable.Repeat(League.FoursomesDivisionSize, count / League.FoursomesDivisionSize)];
 
     /// <summary>
-    /// A Foursomes Division's 3 Games (#14, ADR-0036), as indexes into its 4
+    /// A Foursomes Division's 3 Games (ADR-0036), as indexes into its 4
     /// places from the top: 1+2 v 3+4, 1+3 v 2+4 and 1+4 v 2+3. Each Player
     /// partners each of the others once and plays against each twice. Side 1
     /// is the pair with the first place.

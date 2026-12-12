@@ -2,7 +2,7 @@ using System.Text.Json.Serialization;
 
 namespace SocialTennis.Api.Domain;
 
-/// <summary>When a Player is free on a day they picked (#276): their default time for its weekday, any time, or a window of its own.</summary>
+/// <summary>When a Player is free on a day they picked: their default time for its weekday, any time, or a window of its own.</summary>
 [JsonConverter(typeof(JsonStringEnumConverter<DayTimes>))]
 public enum DayTimes
 {

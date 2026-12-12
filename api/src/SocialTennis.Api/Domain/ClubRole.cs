@@ -1,8 +1,8 @@
 namespace SocialTennis.Api.Domain;
 
 /// <summary>
-/// A User's role in one Club (#110; CONTEXT.md, Club manager). One of each kind
-/// per Club and User (#15): a League manager can be a Social manager too, while a
+/// A User's role in one Club (CONTEXT.md, Club manager). One of each kind
+/// per Club and User: a League manager can be a Social manager too, while a
 /// Club manager holds that one role, which covers both. As many Clubs as they
 /// manage. Deleted with either. An Admin needs none: they can act in every Club.
 /// </summary>

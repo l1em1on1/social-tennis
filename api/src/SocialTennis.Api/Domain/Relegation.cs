@@ -1,10 +1,10 @@
 namespace SocialTennis.Api.Domain;
 
 /// <summary>
-/// The end-of-Stage movement of a Divisional ladder (#10, ADR-0031; see
+/// The end-of-Stage movement of a Divisional ladder (ADR-0031; see
 /// CONTEXT.md, Relegation). Pure, so it is unit-tested; the close screen
 /// shows the same result before the Manager confirms. A Manager's mid-League
-/// move is a different code path (#10 part 5): the two must not share one.
+/// move is a different code path: the two must not share one.
 /// </summary>
 public static class Relegation
 {
