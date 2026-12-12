@@ -11,17 +11,17 @@ namespace SocialTennis.Api.Features.Clubs;
 /// <summary>
 /// A Manager adds a Player to the Club by name and email, whether or not that
 /// person has ever signed in. This is how a League is filled before its
-/// players use the app (issue #4, ADR-0008 phasing). The Player is a member at
+/// players use the app (ADR-0008's phasing). The Player is a member at
 /// once, and is held by whoever signs in with that email: all of them, if a
 /// parent was given several children's Players under one address. It also joins
 /// any Club that invited the email, and uses that invite up, as a Player the
-/// User adds does (#164), but no other Club the User is already in (#110).
+/// User adds does, but no other Club the User is already in.
 /// </summary>
 /// <remarks>
 /// Unlike an invite it makes the Player now, so it can be put in a League
 /// before the person arrives. It also lets in the Players that email's User
 /// already holds, as pre-approving the email does: on Manage the two are one
-/// form, "Add someone", whose name is optional (#224). A name that User already
+/// form, "Add someone", whose name is optional. A name that User already
 /// holds (any case) makes no second Player: that Player is let in and returned,
 /// with 200 rather than 201.
 /// </remarks>

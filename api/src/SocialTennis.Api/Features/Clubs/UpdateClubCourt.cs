@@ -9,7 +9,7 @@ using SocialTennis.Api.Features.Socials;
 namespace SocialTennis.Api.Features.Clubs;
 
 /// <summary>
-/// A Club's Manager changes one of its courts (#352): its number, surface and lights, and disables it while it can't be
+/// A Club's Manager changes one of its courts: its number, surface and lights, and disables it while it can't be
 /// played on, or enables it again. A court is never deleted: one gone for good stays disabled, so past weeks still show it.
 /// </summary>
 /// <remarks>

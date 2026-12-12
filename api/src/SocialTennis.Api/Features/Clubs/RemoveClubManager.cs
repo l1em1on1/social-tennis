@@ -7,7 +7,7 @@ using SocialTennis.Api.Roles;
 namespace SocialTennis.Api.Features.Clubs;
 
 /// <summary>
-/// An Admin takes a User's role as manager of this Club (#110), on that User's
+/// An Admin takes a User's role as manager of this Club, on that User's
 /// next request. One who isn't a manager there changes nothing.
 /// </summary>
 public static class RemoveClubManager

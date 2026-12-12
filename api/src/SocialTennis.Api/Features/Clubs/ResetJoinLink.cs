@@ -7,7 +7,7 @@ using SocialTennis.Api.Membership;
 namespace SocialTennis.Api.Features.Clubs;
 
 /// <summary>
-/// A Manager resets the Club's join link (#222): a new code, and the old link
+/// A Manager resets the Club's join link: a new code, and the old link
 /// stops working, say once it has reached people it shouldn't. Requests
 /// already made through the old link stay, for a Manager to decide. A link
 /// that's off is turned on.

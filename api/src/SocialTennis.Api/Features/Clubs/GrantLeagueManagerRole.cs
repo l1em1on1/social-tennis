@@ -8,10 +8,10 @@ using SocialTennis.Api.Roles;
 namespace SocialTennis.Api.Features.Clubs;
 
 /// <summary>
-/// A Club's manager makes someone with a Player in the Club a League manager
-/// (#220): they create Leagues there, and run those and any they are given,
-/// while they hold it (#341).
-/// One of its managers is left as they are, and a Social manager stays one too (#15).
+/// A Club's manager makes someone with a Player in the Club a League manager:
+/// they create Leagues there, and run those and any they are given, while they
+/// hold it.
+/// One of its managers is left as they are, and a Social manager stays one too.
 /// </summary>
 public static class GrantLeagueManagerRole
 {
@@ -22,7 +22,7 @@ public static class GrantLeagueManagerRole
         TimeProvider clock,
         CancellationToken cancellationToken)
     {
-        // The lock deleting a User takes first (#116), so a role can't be given to one as they go.
+        // The lock deleting a User takes first, so a role can't be given to one as they go.
         await using var transaction = await AdminRoleRules.LockRolesAsync(db, cancellationToken);
         if (!await db.Clubs.AnyAsync(c => c.Id == clubId, cancellationToken)
             || !await db.Users.AnyAsync(u => u.Id == userId, cancellationToken))

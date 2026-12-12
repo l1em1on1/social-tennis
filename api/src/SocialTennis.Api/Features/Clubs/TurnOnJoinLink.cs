@@ -7,7 +7,7 @@ using SocialTennis.Api.Membership;
 namespace SocialTennis.Api.Features.Clubs;
 
 /// <summary>
-/// A Manager turns the Club's join link on (#222): a new code if it was off,
+/// A Manager turns the Club's join link on: a new code if it was off,
 /// and the same one if it was on, so turning it on twice, or two Managers at
 /// once, give one link that works. Resetting it is <see cref="ResetJoinLink"/>.
 /// </summary>

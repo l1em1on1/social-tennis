@@ -8,9 +8,9 @@ namespace SocialTennis.Api.Features.Clubs;
 
 /// <summary>
 /// A Manager approves a Player's request to join. The Player's User is then in
-/// the Club, so their other requests still waiting there are approved with it
-/// (#164: a User in a Club brings all their Players). Approving a member again
-/// changes nothing.
+/// the Club, so their other requests still waiting there are approved with it:
+/// a User in a Club brings all their Players. Approving a member again changes
+/// nothing.
 /// </summary>
 public static class ApproveClubMember
 {
@@ -24,7 +24,7 @@ public static class ApproveClubMember
             .Where(p => p.Id == playerId && p.User != null)
             .Select(p => new { UserId = p.UserId!.Value, p.User!.Email })
             .SingleOrDefaultAsync(cancellationToken);
-        // None, or a Former player (#116), held by nobody: not a request to approve.
+        // None, or a Former player, held by nobody: not a request to approve.
         if (holder is null)
         {
             return TypedResults.NotFound();
@@ -34,7 +34,7 @@ public static class ApproveClubMember
         await using var transaction = await ClubAdmission.LockEmailAsync(db, holder.Email, cancellationToken);
 
         // Conditional updates: a request withdrawn (or a member removed) at the
-        // same moment is a 404 or skipped, not a concurrency failure (#109).
+        // same moment is a 404 or skipped, not a concurrency failure.
         var approved = await db.ClubMemberships
             .Where(m => m.ClubId == clubId && m.PlayerId == playerId)
             .ExecuteUpdateAsync(set => set.SetProperty(m => m.Status, ClubMembershipStatus.Active), cancellationToken);

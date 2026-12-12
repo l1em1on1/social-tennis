@@ -17,7 +17,6 @@ public static class CreateClub
         db.Clubs.Add(club);
         await db.SaveChangesAsync(cancellationToken);
 
-        // No Location: there is no route that reads a single Club.
         return TypedResults.Created((string?)null, new CreateClubResponse(club.Id, club.Name));
     }
 }

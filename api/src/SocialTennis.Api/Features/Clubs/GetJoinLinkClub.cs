@@ -6,7 +6,7 @@ using SocialTennis.Api.Features.Clubs.Contracts;
 namespace SocialTennis.Api.Features.Clubs;
 
 /// <summary>
-/// The Club a join link is for (#222), for the page it opens. A link that's
+/// The Club a join link is for, named on the page it opens. A link that's
 /// off, was reset, or never existed is a 404 alike: the answer doesn't say which.
 /// </summary>
 public static class GetJoinLinkClub
