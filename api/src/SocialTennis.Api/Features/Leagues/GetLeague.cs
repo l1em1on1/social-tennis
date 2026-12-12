@@ -106,7 +106,6 @@ public static class GetLeague
             return TypedResults.Ok(league);
         }
 
-        // Each Team's place on the current Stage's ladder.
         var places = await db.LadderPlaces
             .Where(p => p.LeagueId == leagueId && p.Stage.Number == league.Stage.Number)
             .ToDictionaryAsync(p => p.TeamId, p => (p.Position, p.Division), cancellationToken);
