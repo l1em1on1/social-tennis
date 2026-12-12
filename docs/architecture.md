@@ -442,7 +442,8 @@ Statuses that come from middleware rather than a handler are put into the docume
             ├── viewer/         getViewer(): User, roles, Players, acting Player
             ├── writes/         every write through the BFF (#288, ADR-0042): core.ts (notices, the triage; pure), index.ts (write, writeForm, writeCall, refuse, ids)
             ├── actions.ts      server actions: every form's write, through writes/
-            ├── league.ts       League wording: Types, Score format and Stage length in words, calendar dates
+            ├── league.ts       League wording: Types, Score format and Stage length in words, a League's dates
+            ├── dates.ts        a calendar date from the API, read and said in UTC so no zone moves it (ADR-0016): asDate, sayDate
             ├── social.ts       Social wording: formats, singles, who it's for, a week's status, refusals, a member's place; placesOf, placeOf (#15)
             ├── member-socials.ts  the Socials tab's and Home's reads: each Club's Socials with their next weeks (#15)
             ├── join.ts         a Club join link's code: its shape, and its page's path
