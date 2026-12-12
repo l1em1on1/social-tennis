@@ -7,9 +7,9 @@
 # they are the contract's inputs and output. The image scan builds the
 # production api image and fails on a fixable critical vulnerability (#114).
 #
-# Branch protection requires the checks of the format, integration-tests and
-# client-drift jobs by name (docs/architecture.md, "CI"), so renaming one means
-# changing the setting too.
+# Branch protection requires the checks of the format, integration-tests,
+# client-drift and image-scan jobs by name (docs/architecture.md, "CI"), so
+# renaming one means changing the setting too.
 name: api
 
 on:
