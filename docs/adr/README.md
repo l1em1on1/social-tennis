@@ -1,6 +1,6 @@
 # Decisions
 
-One line per ADR, by area. All are accepted; a note says where a later one replaced part or all of it. Add a new ADR's line here.
+One line per ADR, by area. All are accepted; a note says where a later one replaced part of it. Add a new ADR's line here.
 
 ## The app and where it lives
 
@@ -20,7 +20,7 @@ One line per ADR, by area. All are accepted; a note says where a later one repla
 - [ADR-0034](0034-managers-belong-to-a-club.md): Managers belong to a Club, and Leagues have their own managers. Replaced for the roles someone can hold at once by [ADR-0038](0038-socials-are-weekly-series-run-by-social-managers.md).
 - [ADR-0022](0022-first-admin-from-configuration-roles-on-the-user.md): The first Admin comes from configuration, and roles are flags on the User. Replaced for managers by [ADR-0034](0034-managers-belong-to-a-club.md).
 - [ADR-0032](0032-a-shared-club-join-link-lets-a-player-ask-to-join.md): A shared Club join link lets a Player ask to join.
-- [ADR-0007](0007-player-rating-manual-default-1.md): Player Rating: manually entered, defaults to 1; derivation from results deferred. Replaced for what Level is and who sets both by [ADR-0038](0038-socials-are-weekly-series-run-by-social-managers.md), then as a whole by [ADR-0044](0044-rating-is-worked-out-from-results-in-each-club.md).
+- [ADR-0007](0007-player-rating-manual-default-1.md): Player Rating: manually entered, defaults to 1; derivation from results deferred. Replaced for what Level is and who sets both by [ADR-0038](0038-socials-are-weekly-series-run-by-social-managers.md), and for how a Rating is set and worked out by [ADR-0044](0044-rating-is-worked-out-from-results-in-each-club.md).
 - [ADR-0044](0044-rating-is-worked-out-from-results-in-each-club.md): Rating is worked out from results, in each Club.
 - [ADR-0004](0004-v1-auth-magic-link-oauth-goal.md): v1 auth: email/SMS magic link; OAuth/OIDC as a pluggable future goal.
 - [ADR-0026](0026-sign-in-and-sessions.md): Sign-in and sessions: opaque hashed tokens, a link redeemed by a button, limits per client and per address.

@@ -19,7 +19,7 @@ ADR-0007 made Rating a number a Club manager types, 1 for every new Player, and 
 - **Shown first, used later.** A Club's managers see the worked-out Rating beside the typed one. Social draws and the League start's proposed ladder keep using the typed one until the Club's managers switch the worked-out one on, on the Club's manage page. Knockout seeding (#12) reads whichever the Club uses.
 - **The privacy notice says a Rating is worked out from results** before any of this goes live (ADR-0024).
 
-**Still open, for the build tickets:** how far one game moves a Rating; how today's typed Ratings (1 to 10,000, most at 1) map onto a scale that starts at 1,000, and what a new member's typed number is (1 today: there's no unrated state); whether a Walkover counts; and where the replay starts a Player who has left the Club or been deleted, whose typed number goes with the membership while their games stay.
+**Still open, for the build tickets:** how far one game moves a Rating; how today's typed Ratings (1 to 10,000, most at 1) map onto a scale that starts at 1,000, and what a new member's typed number is (1 today: there's no unrated state); whether a Walkover counts; where the replay starts a Player who has left the Club or been deleted, whose typed number goes with the membership while their games stay; what happens to a Social's scored games once it stops keeping scores, when its weight is no longer shown; and whether the replay starts a guest from the Rating typed for them on the week or from 1,000, and which one a draw reads for a guest after the switch.
 
 ## Considered
 
@@ -32,6 +32,6 @@ ADR-0007 made Rating a number a Club manager types, 1 for every new Player, and 
 
 ## Consequences
 
-- ADR-0007 is replaced: Rating is no longer typed only, nor deferred. ADR-0038's "Rating stays the Player's" goes with it.
+- ADR-0007 is replaced for how a Rating is set: no longer typed only, nor deferred. Its default with no unrated state, its tie-breaks and a Team's Rating as its Players' average stand. ADR-0038's "Rating stays the Player's" goes.
 - `CONTEXT.md`'s Player Rating changes when the per-Club Rating is built.
 - One more nightly job, which reads every scored game of a Club.
