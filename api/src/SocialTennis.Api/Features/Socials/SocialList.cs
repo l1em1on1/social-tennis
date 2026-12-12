@@ -14,43 +14,66 @@ namespace SocialTennis.Api.Features.Socials;
 internal static class SocialList
 {
     /// <summary>
-    /// The week's list as the caller sees it: by name, guests included, and with each name's Level, gender and Rating
-    /// for those who run the Social (<paramref name="details"/>). The places follow the courts the week plays on and its
-    /// singles as they are now.
+    /// A name on a week as it's stored, with its Player's name, Level in the Social's Club, gender and Rating: a guest
+    /// has no Player, and none of those.
     /// </summary>
-    public static async Task<SocialSessionList> ReadAsync(
-        TennisDbContext db, Social social, SocialWeek week, bool details, CancellationToken cancellationToken)
-    {
-        var names = await db.SocialReplies
-            .Where(r => r.SocialId == social.Id && r.Date == week.Date && r.Answer != SocialAnswer.Out)
+    /// <param name="Level">None for a Player who has left the Club since, whose reply stays.</param>
+    /// <param name="Held">Whether a User holds the Player: a Former player is held by nobody, and deleting the account cleared their gender.</param>
+    internal sealed record Name(
+        Guid Id,
+        Guid SocialId,
+        DateOnly Date,
+        Guid? PlayerId,
+        SocialAnswer Answer,
+        bool HappyToPlaySingles,
+        string? GuestName,
+        int? GuestRating,
+        string? PlayerName,
+        int? Level,
+        PlayerGender? Gender,
+        int? Rating,
+        bool Held);
+
+    /// <summary>
+    /// The names on these Socials' weeks on these dates, those Out left off, by week: each week's in the list's order.
+    /// One command, however many weeks.
+    /// </summary>
+    public static async Task<ILookup<(Guid SocialId, DateOnly Date), Name>> ReadAsync(
+        TennisDbContext db, IReadOnlyCollection<Guid> socialIds, IReadOnlyCollection<DateOnly> dates, CancellationToken cancellationToken) =>
+        (await db.SocialReplies
+            .Where(r => socialIds.Contains(r.SocialId) && dates.Contains(r.Date) && r.Answer != SocialAnswer.Out)
             .OrderBy(r => r.Position)
             .ThenBy(r => r.RepliedAt)
             .ThenBy(r => r.Id)
-            .Select(r => new
-            {
+            .Select(r => new Name(
                 r.Id,
+                r.SocialId,
+                r.Date,
                 r.PlayerId,
                 r.Answer,
                 r.HappyToPlaySingles,
                 r.GuestName,
                 r.GuestRating,
-                // A guest has no Player: these are null for one.
-                PlayerName = r.Player!.Name,
-                // The Level in the Social's Club: none for a Player who has left it since, whose reply stays.
-                Level = db.ClubMemberships
-                    .Where(m => m.PlayerId == r.PlayerId && m.ClubId == social.ClubId)
+                r.Player!.Name,
+                db.ClubMemberships
+                    .Where(m => m.PlayerId == r.PlayerId && db.Socials.Any(s => s.Id == r.SocialId && s.ClubId == m.ClubId))
                     .Select(m => m.Level)
                     .FirstOrDefault(),
                 r.Player.Gender,
-                Rating = (int?)r.Player.Rating,
-                // A Former player is held by nobody: deleting the account cleared their gender.
-                Held = r.Player.UserId != null,
-            })
-            .ToListAsync(cancellationToken);
+                (int?)r.Player.Rating,
+                r.Player.UserId != null))
+            .ToListAsync(cancellationToken))
+        .ToLookup(n => (n.SocialId, n.Date));
 
-        SocialListEntry Entry(int index)
+    /// <summary>
+    /// The week's list as the caller sees it, from its names (<see cref="ReadAsync"/>): by name, guests included, and
+    /// with each name's Level, gender and Rating for those who run the Social (<paramref name="details"/>). The places
+    /// follow the courts the week plays on and its singles as they are now.
+    /// </summary>
+    public static SocialSessionList View(IReadOnlyList<Name> names, Social social, SocialWeek week, bool details)
+    {
+        SocialListEntry Entry(Name name)
         {
-            var name = names[index];
             var guest = name.PlayerId is null;
             return new SocialListEntry(
                 name.Id,
@@ -67,12 +90,12 @@ internal static class SocialList
                     : null);
         }
 
-        var ins = Enumerable.Range(0, names.Count).Where(i => names[i].Answer == SocialAnswer.In).ToList();
-        var places = SocialPlaces.Of(week.Settings.Singles, week.Courts.Count, [.. ins.Select(i => names[i].HappyToPlaySingles)]);
+        var ins = names.Where(n => n.Answer == SocialAnswer.In).ToList();
+        var places = SocialPlaces.Of(week.Settings.Singles, week.Courts.Count, [.. ins.Select(n => n.HappyToPlaySingles)]);
         return new SocialSessionList(
             [.. ins.Take(places.Playing).Select(Entry)],
             [.. ins.Skip(places.Playing).Select(Entry)],
-            [.. Enumerable.Range(0, names.Count).Where(i => names[i].Answer == SocialAnswer.Maybe).Select(Entry)],
+            [.. names.Where(n => n.Answer == SocialAnswer.Maybe).Select(Entry)],
             places.DoublesCourts,
             places.SinglesCourts);
     }

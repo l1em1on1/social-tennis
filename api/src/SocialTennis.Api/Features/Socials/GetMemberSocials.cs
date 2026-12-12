@@ -46,14 +46,12 @@ public static class GetMemberSocials
 
         // An ended Social comes without its week, even one still being played: the tab lists it with those ended, and
         // Home's card leaves it out.
-        var weeks = new Dictionary<Guid, GetSocialSessionResponse>();
-        foreach (var social in socials.Where(s => s.EndedAt is null))
-        {
-            if (nextOf[social.Id] is { } next)
-            {
-                weeks[social.Id] = await SocialWeekView.ReadAsync(db, access, user, social, courtsOf[social.ClubId], next, cancellationToken);
-            }
-        }
+        List<(Social Social, SocialWeek Week)> running =
+            [.. socials.Where(s => s.EndedAt is null && nextOf[s.Id] is not null).Select(s => (s, nextOf[s.Id]!))];
+        var stored = await SocialWeekView.ReadAsync(db, user, running, cancellationToken);
+        var weeks = running.ToDictionary(
+            w => w.Social.Id,
+            w => SocialWeekView.View(stored, w.Social, courtsOf[w.Social.ClubId], w.Week, runs.Contains(w.Social.Id)));
 
         var read = clubs
             .Select(club => new MemberClubSocials(

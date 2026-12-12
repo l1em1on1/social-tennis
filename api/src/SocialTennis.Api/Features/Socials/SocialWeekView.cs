@@ -1,6 +1,5 @@
 using System.Security.Claims;
 using Microsoft.EntityFrameworkCore;
-using SocialTennis.Api.Access;
 using SocialTennis.Api.Authentication;
 using SocialTennis.Api.Data;
 using SocialTennis.Api.Domain;
@@ -22,41 +21,95 @@ namespace SocialTennis.Api.Features.Socials;
 /// </remarks>
 internal static class SocialWeekView
 {
-    /// <param name="courts">The Social's Club's courts by id.</param>
-    public static async Task<GetSocialSessionResponse> ReadAsync(
+    /// <summary>
+    /// What the weeks are composed from: the caller's Players in their Clubs, with their replies, and each week's names
+    /// and draw.
+    /// </summary>
+    internal sealed record Stored(
+        IReadOnlyList<YourPlayer> Yours,
+        ILookup<(Guid SocialId, DateOnly Date), SocialList.Name> Names,
+        IReadOnlyDictionary<(Guid SocialId, DateOnly Date), SocialDrawing.Stored> Draws);
+
+    /// <summary>One of the caller's Players, a member of a Club, with their Level there and their replies to the weeks.</summary>
+    internal sealed record YourPlayer(
+        Guid ClubId, Guid PlayerId, string Name, int? Level, PlayerGender? Gender, IReadOnlyList<YourReply> Replies);
+
+    /// <summary>A reply of one of the caller's Players to a week: theirs, Out too, which the list leaves off.</summary>
+    internal sealed record YourReply(Guid SocialId, DateOnly Date, SocialAnswer Answer, bool HappyToPlaySingles);
+
+    /// <summary>
+    /// Everything these weeks are composed from, for the signed-in User, in as many commands for one week as for
+    /// many: the Socials tab reads every running Social's next week at once. Nothing for no weeks.
+    /// </summary>
+    /// <remarks>
+    /// <c>Contains</c> translates over a list of values, not of pairs (EF Core docs, "Queries with primitive
+    /// collections"), so each read asks for these Socials' weeks on these dates: one Social's week on another's date
+    /// comes too, and is left unused. A collection in a projection is part of its query's one command (EF Core docs,
+    /// "Single vs. split queries"), so the replies come with the Players.
+    /// </remarks>
+    public static async Task<Stored> ReadAsync(
         TennisDbContext db,
-        ManagerAccess access,
         ClaimsPrincipal user,
-        Social social,
-        IReadOnlyDictionary<Guid, Court> courts,
-        SocialWeek week,
+        IReadOnlyCollection<(Social Social, SocialWeek Week)> weeks,
         CancellationToken cancellationToken)
     {
-        var settings = week.Settings;
-        var runs = await access.RunsSocialAsync(user, social.Id, cancellationToken);
+        if (weeks.Count == 0)
+        {
+            return new Stored(
+                [],
+                Array.Empty<SocialList.Name>().ToLookup(n => (n.SocialId, n.Date)),
+                new Dictionary<(Guid, DateOnly), SocialDrawing.Stored>());
+        }
+
+        List<Guid> clubIds = [.. weeks.Select(w => w.Social.ClubId).Distinct()];
+        List<Guid> socialIds = [.. weeks.Select(w => w.Social.Id).Distinct()];
+        List<DateOnly> dates = [.. weeks.Select(w => w.Week.Date).Distinct()];
         var userId = user.UserId();
         var yours = await db.ClubMemberships
-            .Where(m => m.ClubId == social.ClubId && m.Status == ClubMembershipStatus.Active && m.Player.UserId == userId)
+            .Where(m => clubIds.Contains(m.ClubId) && m.Status == ClubMembershipStatus.Active && m.Player.UserId == userId)
             .OrderBy(m => m.Player.CreatedAt)
             .ThenBy(m => m.PlayerId)
-            .Select(m => new
-            {
+            .Select(m => new YourPlayer(
+                m.ClubId,
                 m.PlayerId,
                 m.Player.Name,
-                // The Level in the Social's Club.
                 m.Level,
                 m.Player.Gender,
-                Reply = db.SocialReplies
-                    .Where(r => r.SocialId == social.Id && r.Date == week.Date && r.PlayerId == m.PlayerId)
-                    .Select(r => new { r.Answer, r.HappyToPlaySingles })
-                    .FirstOrDefault(),
-            })
+                db.SocialReplies
+                    .Where(r => r.PlayerId == m.PlayerId && socialIds.Contains(r.SocialId) && dates.Contains(r.Date))
+                    .Select(r => new YourReply(r.SocialId, r.Date, r.Answer, r.HappyToPlaySingles))
+                    .ToList()))
             .ToListAsync(cancellationToken);
-        var list = await SocialList.ReadAsync(db, social, week, runs, cancellationToken);
+        return new Stored(
+            yours,
+            await SocialList.ReadAsync(db, socialIds, dates, cancellationToken),
+            await SocialDrawing.ReadAsync(db, socialIds, dates, cancellationToken));
+    }
+
+    /// <summary>One week, from what <see cref="ReadAsync"/> read for it.</summary>
+    /// <param name="courts">The Social's Club's courts by id.</param>
+    /// <param name="runs">Whether the caller runs the Social.</param>
+    public static GetSocialSessionResponse View(
+        Stored stored, Social social, IReadOnlyDictionary<Guid, Court> courts, SocialWeek week, bool runs)
+    {
+        var settings = week.Settings;
+        var key = (social.Id, week.Date);
+        var yours = stored.Yours.Where(p => p.ClubId == social.ClubId).ToList();
+        var list = SocialList.View([.. stored.Names[key]], social, week, runs);
         var caller = new SocialDrawing.Caller(runs, yours.Select(p => p.PlayerId).ToHashSet());
-        var draw = await SocialDrawing.ReadAsync(db, social.Id, week.Date, cancellationToken) is { } stored
-            ? SocialDrawing.View(stored, week, courts, list, caller)
-            : null;
+        var draw = stored.Draws.TryGetValue(key, out var made) ? SocialDrawing.View(made, week, courts, list, caller) : null;
+
+        SocialSessionPlayer Yours(YourPlayer player)
+        {
+            var reply = player.Replies.FirstOrDefault(r => (r.SocialId, r.Date) == key);
+            return new SocialSessionPlayer(
+                player.PlayerId,
+                player.Name,
+                reply?.Answer,
+                reply?.HappyToPlaySingles ?? false,
+                social.KeepsOut(player.Level, player.Gender),
+                SocialDrawing.RoundsOf(draw, player.PlayerId));
+        }
 
         return new GetSocialSessionResponse(
             social.Id,
@@ -77,12 +130,6 @@ internal static class SocialWeekView
             runs,
             list,
             draw,
-            [.. yours.Select(p => new SocialSessionPlayer(
-                p.PlayerId,
-                p.Name,
-                p.Reply?.Answer,
-                p.Reply?.HappyToPlaySingles ?? false,
-                social.KeepsOut(p.Level, p.Gender),
-                SocialDrawing.RoundsOf(draw, p.PlayerId)))]);
+            [.. yours.Select(Yours)]);
     }
 }
