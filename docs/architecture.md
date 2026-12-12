@@ -25,7 +25,7 @@ flowchart LR
 
 ## Request flow
 
-Signed-in pages are **server components** rendered per request (`export const dynamic = "force-dynamic"` on the `(app)` layout — no build-time snapshot). They call the API directly from the server with the generated typed client; no route-handler hop, per Next.js BFF guidance. `getViewer()` (`src/lib/viewer/`) resolves the User once per request (React `cache`), shared by the shell layout and the page.
+Signed-in pages are **server components**, rendered per request (`force-dynamic` on the `(app)` layout, whose comment says why). They call the API from the server with the generated client that carries the session, `apiWithSession()` (`src/lib/api/server.ts`), and no route-handler hop between (Next.js docs, "Backend for Frontend": a server component fetches from the source). `getViewer()` (`src/lib/viewer/`) reads the User and their Players once per request, for the shell layout and any page that asks.
 
 ```mermaid
 sequenceDiagram
@@ -36,31 +36,23 @@ sequenceDiagram
 
     B->>W: GET /
     W->>A: GET http://api:8080/auth/me and /players (getViewer, shell layout)
-    A-->>W: 200 { userId, email, admin, manages, managesClub, managesSocials } and { players: [{ id, name, clubs }], page }
-    W->>A: GET http://api:8080/clubs (openapi-fetch, typed)
-    A->>P: SELECT ... FROM "Clubs" (EF Core)
+    A-->>W: 200 { userId, email, admin, manages, managesClub, managesSocials } and { players: [{ id, name, gender, clubs }], page }
+    W->>A: GET /players/{id}/games and /socials (the page, apiWithSession, typed)
+    A->>P: SELECT ... (EF Core)
     P-->>A: rows
-    A-->>W: 200 JSON { clubs: [{ id, name }], page: { total } }
+    A-->>W: 200 JSON { leagues, standingIn, page } and { clubs, page }
     W-->>B: HTML (server-rendered)
     Note over B,A: The browser never talks to the api service
 ```
 
-### Writes: one module sends, triages and lands them (#288, ADR-0042)
+### Writes: one module sends, triages and lands them (ADR-0042)
 
-A form's write is a server action in `lib/actions.ts` (`"use server"`), and a plain form works without script. Every one that writes goes through `lib/writes/`, but for signing out, acting as another Player, and the notifications switch, which says itself whether it saved:
+A form's write is a server action in `lib/actions.ts`, the one `"use server"` file, and a plain form works without script. Every action that writes sends it through `lib/writes/`, except signing out, acting as another Player, and the notifications switch, which says itself whether it saved. `writes/index.ts` says which sender each kind of form or call uses, and `writes/core.ts`, pure, holds the triage and the notices. What ties them together:
 
-- **Sending.** `write(send, triage)` for a plain form, `writeForm` for a `useActionState` form, which must keep what was typed, and `writeCall` for a call a client component makes (a move on a Social's list, a swap in its draw), which hands a refusal's URL back rather than redirecting. `send` makes one call on the session's client, `apiWithSession()`, still the only seam; an action that makes two (a member's Level, then their Rating) makes two writes. `ids(formData, "leagueId", "teamId")` checks the ids first (ADR-0027). Values a form doesn't offer send nothing: `refuse(rule)` lands the refusal the API's would (`at(page).on(400, "name")`).
-- **The triage, in a fixed order** (`writes/core.ts`, pure, no `@/` alias; `writes/index.ts` runs its steps):
-  1. A 2xx refreshes (`revalidatePath`: the whole app, unless the action names a path, as the join link's `/manage/clubs/{clubId}`), then lands with its notice, on a bare path (which clears a notice from before), or where the API's answer says (a name as it holds it), or returns.
-  2. A 401, the session gone since the page loaded, goes to sign in, as `getViewer` sends a page load (`signInPath`).
-  3. `writeForm` only: a 400 with `errors` is the form's state, as is a refusal the action words there itself (`inForm`: a Social's form keeps what was typed on a 409), and nothing refreshes.
-  4. A 409 whose `type` the action declares already so (`alreadySo`: a League started already) is a lost race, as in 6.
-  5. The action's refusal rules, in order: the first that matches redirects, without a refresh, unless the action says a refusal refreshes too (`refreshRefused`: a Social's draw moved under the page).
-  6. A 404, or a status the action tolerates as a lost race (a 403 for a League they don't run any more), refreshes, then lands without the notice, or returns.
-  7. Any other 409 redirects to the page the write lands on with `page.conflict`; where only the API's answer says which page, it goes to the error page. A quiet write, which lands nowhere, refreshes and returns, whatever refusals it has words for.
-  8. Anything else throws to the error page, naming the call: `DELETE /leagues/…/teams/… failed with 500`.
-- **The URL.** A notice is one query parameter, `?notice=<slot>.<code>`. A refusal keeps the API's `type` as its code (ADR-0017); a bare status gets a web name (`conflict`). Query a page needs for itself, as the close screen's typed dates, or the name or Team a confirmation names (`/manage/clubs/{clubId}?name=…&notice=add.added`, `?team=…&notice=move.moved`), stays beside it.
-- **The page side.** A page declares its slots' notices in a `notices.ts` beside it (`.tsx` where the words carry markup), words included (`notices("teams", { refused: { "on-the-ladder": … } })`), and the actions land on those declarations, so a code can't be sent that has no words. A slot is a place on the page: on the League's Manager page, `league` (its name, created, started), `stage`, `subs`, `move`, `teams`, `entry` (Join Requests, Players added or removed), `withdrawals` and `managers`; on a Social's page for its managers, `social` and `managers`; on its week's, `week`, `list`, and a slot for making its draw, taking it away and changing it (`draw`, `draw-removal`, `draw-change`), since a type means a different thing for each; on its members' week page, `reply`; on a Game's Match screen, `score` (marked not played too), `arrange` (its Date) and `sub`, whose words name the Stage where they need it. A form on two pages declares beside itself: a Social's score and added game (`score`, `game`) in `components/social-score-notices.tsx`, which its members' and managers' week pages read; the partner sheet's `partner` in `components/partner-messages.tsx`, whose `PartnerMessages` the League's page and the close screen render, and the tie form's `tie` in `components/tie-mark-notices.ts` (the form imports `markTie`, so it can't hold them), read by the ladder and a Game's Match screen. The page reads them with `read(await searchParams)`: the typed words, or nothing for a code it doesn't declare. A Club's page and its Members page, Profiles, the welcome card on Home and a join link's page, the Leagues page, the ladder, the League's Manager page (its refusals above the cards through `LeagueRefusal`), its Start screen, the close screen, Admin, a Game's Match screen and score form, a Player's availability and their usual week, and the Socials' pages read their actions' notices this way (a Club's through `ClubNotice` and `MembersNotice`, the League's page through `LeagueRefusal` and `PartnerMessages`, Admin through `AdminRefusal`, the Match screen through `GameNotice`, and the Socials' pages through `SocialNotice`, `WeekNotice`, `ReplyNotice` and `SocialScoreNotice`, which their stories render too). A page that sends someone back without a write, as the score form does when there's no Score for them to enter, lands on the same declarations with `refuse`. The one notice no page declares is the module's own, `page.conflict`, for a 409 nothing has words for: the app's layout shows it above any page (`components/shell/page-notice.tsx`).
+- **One seam.** A write is one call on `apiWithSession()`, which stories swap for a scripted client ("Testing seam").
+- **The triage's order is fixed** (`outcomeOf`, `writes/core.ts`, which says how each lands): a 2xx; a 401, to sign in, as `getViewer` sends a page load; what a `useActionState` form shows itself; a 409 the action declares already so; the action's refusal rules, in order; a 404 or another lost race; any other 409; anything else, to the error page.
+- **A notice is one query parameter,** `?notice=<slot>.<code>`, beside any query the page needs for itself. Its code is the API's `type` (ADR-0017), or one of the web's own where the API's answer has none, and a code that is neither doesn't compile ("Contract pipeline").
+- **A page declares its own slots' words,** in a `notices.ts` beside it (`.tsx` where the words carry markup), and the actions land on those declarations, so a code can't be sent that has no words. A slot two pages show is declared once, beside its form in `components/` or beside one of the pages. The one notice no page declares is the module's own, `pageNotices` (`writes/core.ts`), which the app's layout shows above any page.
 
 ```mermaid
 sequenceDiagram
@@ -68,13 +60,14 @@ sequenceDiagram
     participant S as web: unpairTeam (server action)
     participant M as lib/writes
     participant A as api
+    participant G as web: the League's Manager page
     B->>S: POST the form (no script needed)
     S->>M: write(send, { refused: teamNotices…on(409, "conflict") })
     M->>A: DELETE /leagues/{id}/teams/{id} (apiWithSession)
     A-->>M: 409 { type: "on-the-ladder" }
     M-->>B: redirect /manage/leagues/{id}?notice=teams.on-the-ladder
-    B->>S: GET /manage/leagues/{id}?notice=teams.on-the-ladder
-    Note over S: the page: teamNotices.read(query) → "They're on the ladder"
+    B->>G: GET /manage/leagues/{id}?notice=teams.on-the-ladder
+    Note over G: LeagueRefusal: teamNotices.read(query) → "They're on the ladder"
 ```
 
 ## Authentication
@@ -234,24 +227,26 @@ flowchart LR
 
 ## Contract pipeline
 
-The API is the source of truth for the contract. Types flow one way, C# → TypeScript, and the generated client is **committed** so drift is detectable (the CI client-drift job).
+The API is the source of truth for the contract (ADR-0001). Types flow one way, C# → TypeScript, and the generated schema is **committed**, so the client-drift job regenerates it and fails on any diff.
 
 ```mermaid
 flowchart LR
     CS["C# endpoints<br/>api/src/SocialTennis.Api"] --> DOC["OpenAPI document<br/>GET /openapi/v1.json<br/>(served unconditionally)"]
     DOC -->|"npm run api:generate<br/>(openapi-typescript, in-container)"| SCHEMA["web/src/lib/api/schema.d.ts<br/>(committed, reproducible)"]
-    SCHEMA --> CLIENT["web/src/lib/api/client.ts<br/>createClient&lt;paths&gt; (openapi-fetch)"]
-    CLIENT --> PAGES["server components / route handlers"]
+    SCHEMA --> CLIENT["web/src/lib/api/server.ts, client.ts<br/>createClient&lt;paths&gt; (openapi-fetch)"]
+    CLIENT --> PAGES["server components / server actions / route handlers"]
+    SCHEMA --> WRITES["web/src/lib/writes/core.ts<br/>RefusalCode: the notices' codes"]
     SCHEMA --> MOCKS["web/mock-api/handlers.ts<br/>openapi-msw (typed mock API)"]
     SCHEMA --> E2E["web/e2e/support/api.ts<br/>createClient&lt;paths&gt; (openapi-fetch)<br/>the e2e suite's and the guides' calls"]
     SCHEMA -.->|"regen + git diff --exit-code<br/>= drift check"| CI["CI: api.yml client-drift job"]
 ```
 
-Regenerating with no API change produces no diff — verified property, and the basis of the drift check.
+The document says what the API does, so the client's types can't disagree with it:
 
-Statuses that come from middleware rather than a handler are put into the document by `OpenApi/AuthorizationResponseTransformer`: every operation without `AllowAnonymous()` metadata gets a 401 with a ProblemDetails body, every one whose route names a policy a 403, and every one whose manager policy can hide what it names a 404, read from the same metadata the authorization middleware uses, so the client's types can't disagree with the behaviour.
+- **What the middleware answers,** not a handler: authorization's 401, 403 and 404, which `OpenApi/AuthorizationResponseTransformer` declares from the metadata the middleware reads.
+- **A refusal's code** (ADR-0017): a value of `Domain/RefusalCode`, sent through `Contracts/Refusals` and declared with `.ProducesRefusal()` (`OpenApi/ProducesRefusalExtensions`), so the client has every code as one union, and the web's notices are checked against it (ADR-0042).
 
-**A refusal's code is in the contract** (ADR-0017). Each is a value of one enum, `Domain/RefusalCode`, kebab-case on the wire, and a handler refuses with one through `Contracts/Refusals`. A route declares its 409 with `.ProducesRefusal()` (`OpenApi/ProducesRefusalExtensions`): its body is a `RefusalProblem`, whose `type` is the enum, so the client has every code as one union. The web's words tables are checked against it (ADR-0042). Given codes, `.ProducesRefusal(…)` also lists them in the response's description, which reaches the client as its doc comment (`Conflict: not-played, already-scored, stage-closed`). The seven writes to a League Game's result or arrangement do, and the Match read's `operations` carry the same codes as values.
+`OpenApiContractTests` checks the document for what no type can express: list envelopes (ADR-0012), a 401 declared and answered by every operation it doesn't list as anonymous, and every 409 a refusal.
 
 ## Repository layout
 
