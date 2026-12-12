@@ -32,9 +32,6 @@ public sealed class AutoRollJob(TennisDbContext db, TimeProvider clock, ILogger<
                 l.Id,
                 l.EndDate,
                 l.StageLength,
-                l.Type,
-                l.ScoreFormat,
-                l.StandingsMode,
                 l.Club.TimeZone,
                 Stage = l.Stages.OrderByDescending(s => s.Number).Select(s => new { s.Id, s.EndDate, Closed = s.ClosedAt != null }).FirstOrDefault(),
             })
@@ -48,7 +45,7 @@ public sealed class AutoRollJob(TennisDbContext db, TimeProvider clock, ILogger<
                 continue;
             }
 
-            var (divisions, awaiting, _) = await StageLadder.BuildAsync(db, stage.Id, open: true, league.ScoreFormat, league.Type, league.StandingsMode, cancellationToken);
+            var (divisions, awaiting, _) = await StageLadder.BuildAsync(db, stage.Id, cancellationToken);
             if (awaiting.UnscoredGameIds.Count > 0 || awaiting.Ties.Count > 0 || awaiting.PartnersLeaving.Count > 0)
             {
                 held++;

@@ -48,17 +48,12 @@ public static class MarkTie
 
         await using var transaction = await LeagueEntry.LockLeagueAsync(db, leagueId, cancellationToken);
         await GameScores.TakeResultsLockAsync(db, leagueId, cancellationToken);
-        var league = await db.Leagues
-            .Where(l => l.Id == leagueId)
-            .Select(l => new
-            {
-                l.Type,
-                l.ScoreFormat,
-                l.StandingsMode,
-                Stage = l.Stages.OrderByDescending(s => s.Number).Select(s => new { s.Id, Closed = s.ClosedAt != null }).FirstOrDefault(),
-            })
-            .SingleAsync(cancellationToken);
-        if (league.Stage is not { } stage)
+        var stage = await db.Stages
+            .Where(s => s.LeagueId == leagueId)
+            .OrderByDescending(s => s.Number)
+            .Select(s => new { s.Id, Closed = s.ClosedAt != null })
+            .FirstOrDefaultAsync(cancellationToken);
+        if (stage is null)
         {
             return NoTie();
         }
@@ -68,7 +63,7 @@ public static class MarkTie
             return StageClose.AlreadyClosed();
         }
 
-        var (divisions, _, _) = await StageLadder.BuildAsync(db, stage.Id, open: true, league.ScoreFormat, league.Type, league.StandingsMode, cancellationToken);
+        var (divisions, _, _) = await StageLadder.BuildAsync(db, stage.Id, cancellationToken);
         var division = divisions.SingleOrDefault(d => d.Number == request.Division);
         if (division is null || !division.Competitors.Any(c => c.Players.Any(p => p.PlayerId == request.PlayerId)))
         {

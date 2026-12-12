@@ -92,7 +92,7 @@ public static class StageClose
         await GameScores.TakeResultsLockAsync(db, leagueId, cancellationToken);
         var league = await db.Leagues
             .Where(l => l.Id == leagueId)
-            .Select(l => new { l.Type, l.EndDate, l.StageLength, l.ScoreFormat, l.StandingsMode })
+            .Select(l => new { l.Type, l.EndDate, l.StageLength })
             .SingleOrDefaultAsync(cancellationToken);
         var stage = await db.Stages
             .Where(s => s.LeagueId == leagueId)
@@ -108,7 +108,7 @@ public static class StageClose
             return new CloseResult(CloseRefusal.AlreadyClosed);
         }
 
-        var (divisions, awaiting, _) = await StageLadder.BuildAsync(db, stage.Id, open: true, league.ScoreFormat, league.Type, league.StandingsMode, cancellationToken);
+        var (divisions, awaiting, _) = await StageLadder.BuildAsync(db, stage.Id, cancellationToken);
         if (awaiting.UnscoredGameIds.Count > 0)
         {
             return new CloseResult(CloseRefusal.QueueNotEmpty);
