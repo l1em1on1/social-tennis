@@ -14,7 +14,7 @@ ADR-0006 (amended 2026-08-08) kept courts out of the model: "There is no Court e
 
 This supersedes ADR-0006's "no Court entity" for Socials only, and amends ADR-0038: a Social's usual number of courts and #344's court names go. ADR-0006's League part stands: Players arrange a League Game's court themselves and may note it (`Game.Court`, free text). So does its deferral of booking and availability.
 
-**Amended (2026-12-12): a draw goes out of date by the courts it fills, not the courts it has.** Where the Decision ("One court fewer makes the draw out of date") and the implementation notes ("Out of date compares the number") say otherwise: `SocialDraw.OutOfDate` compares how many doubles and singles courts the list's places fill now with how many the draw filled, as well as the format, the river start and the rounds. A week on 3 courts with 8 In fills 2, so dropping to 2 courts leaves its draw in date. Fewer filled only because names left, on the same courts, leaves it in date too. The draw still keeps how many courts it was made with (`SocialDraw.Courts`).
+**Amended (2026-12-12): a draw goes out of date by the courts it fills, not the courts it has.** Where the Decision ("One court fewer makes the draw out of date") and the implementation notes ("Out of date compares the number") say otherwise: `SocialDraw.OutOfDate` compares how many doubles and singles courts the list's places fill now with how many the draw filled, as well as the format, the river start and the rounds. A week on 3 courts with 8 In fills 2, so dropping to 2 courts leaves its draw in date. Fewer filled only because names left, on the same courts and singles, leaves it in date too. The draw still keeps how many courts it was made with (`SocialDraw.Courts`).
 
 ## Decision
 

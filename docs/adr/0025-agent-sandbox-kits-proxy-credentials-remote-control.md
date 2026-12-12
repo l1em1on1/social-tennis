@@ -6,6 +6,8 @@ status: accepted
 
 Agents work in a Docker Sandbox (`sbx`), which carries the toolchain so the host doesn't (ADR-0005, amendments of 2026-11-16 and 2026-11-17). This records how that sandbox is put together and why. The commands are in `.sbx/README.md`, and the mechanism is in `docs/architecture.md`.
 
+**Amended (2026-12-12): the token has `read:org` too.** Since 2026-12-11 the GitHub token holds `read:org` besides `repo` and `workflow`, as `gh pr edit` fails without it. It reads, and never writes, the organisations the account is in: their membership, teams and projects. `l1em1on1-claude` is in none, so the token still reaches only this repository.
+
 ## Kits
 
 - **The wiring lives in the repo.** Each integration is a kit: egress, credentials, install hooks and agent instructions are declared in `.sbx/kits/`. The only step left for each machine is storing the secret values.
