@@ -5,6 +5,7 @@ using SocialTennis.Api.Domain;
 using SocialTennis.Api.Features.Auth;
 using SocialTennis.Api.Features.Games;
 using SocialTennis.Api.Features.Leagues;
+using SocialTennis.Api.Features.Players;
 using SocialTennis.Api.Features.Socials;
 using SocialTennis.Api.Membership;
 using SocialTennis.Api.Roles;
@@ -37,7 +38,8 @@ namespace SocialTennis.Api.Accounts;
 /// </list>
 /// Locks, in this order, so it can't deadlock with anything taking a subset of them: roles (the
 /// last-Admin check), the email's sign-in links, its admission, then for each League it touches,
-/// by id, the entry lock and the results lock, then each Social it touches, by id.
+/// by id, the entry lock and the results lock, then each Social it touches, by id, then each of their Players'
+/// default times, by id.
 /// </remarks>
 public static class AccountDeletion
 {
@@ -142,6 +144,11 @@ public static class AccountDeletion
         foreach (var socialId in socials)
         {
             await SocialSchedule.TakeLockAsync(db, socialId, cancellationToken);
+        }
+
+        foreach (var playerId in players.Order())
+        {
+            await DefaultTimesLock.TakeAsync(db, playerId, cancellationToken);
         }
 
         await db.Players

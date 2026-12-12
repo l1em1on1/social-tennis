@@ -201,6 +201,55 @@ public partial class ScoreTests
         Assert.False(await AnyEntryOfAsync(ann.PlayerId));
     }
 
+    /// <summary>
+    /// A save of default times and the deletion of its User queue for the Player's default-times lock, in either order.
+    /// The save first writes its times and the deletion then removes them; the deletion first leaves the save a Former
+    /// player, which it refuses. Either way none are left.
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Default_times_saved_while_the_User_is_deleted_are_not_left_behind(bool deletionFirst)
+    {
+        using var client = await factory.CreateSignedInClientAsync($"racing-{Guid.NewGuid():N}@example.test");
+        var created = await client.PostAsJsonAsync("/players", new { name = "Rae" });
+        var playerId = (await created.Content.ReadFromJsonAsync<CreatePlayerResponse>())!.Id;
+        var userId = await UserIdAsync(client);
+        var admin = await factory.AdminClientAsync();
+        Task<HttpResponseMessage> Save() =>
+            client.PutAsJsonAsync($"/players/{playerId}/default-times", new { days = new[] { new { weekday = 1, from = "18:00", to = "22:00" } } });
+
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<TennisDbContext>();
+        Task<HttpResponseMessage> saving, deleting;
+        await using (var holding = await db.Database.BeginTransactionAsync())
+        {
+            await AdvisoryLocks.TakeAsync(db, AdvisoryLock.DefaultTimes, playerId, CancellationToken.None);
+            // Each queues for the lock in turn: the delays let the first reach it before the second starts.
+            if (deletionFirst)
+            {
+                deleting = admin.DeleteAsync($"/users/{userId}");
+                await Task.Delay(500);
+                saving = Save();
+            }
+            else
+            {
+                saving = Save();
+                await Task.Delay(500);
+                deleting = admin.DeleteAsync($"/users/{userId}");
+            }
+
+            await Task.Delay(500);
+            await holding.CommitAsync();
+        }
+
+        var deleted = await deleting.WaitAsync(TimeSpan.FromSeconds(10));
+        var saved = await saving.WaitAsync(TimeSpan.FromSeconds(10));
+        Assert.False(await db.DefaultTimes.AnyAsync(t => t.PlayerId == playerId));
+        Assert.Equal(HttpStatusCode.NoContent, deleted.StatusCode);
+        Assert.Equal(deletionFirst ? HttpStatusCode.NotFound : HttpStatusCode.NoContent, saved.StatusCode);
+    }
+
     [Fact]
     public async Task An_Admin_cant_delete_themselves_or_an_Admin_by_configuration_and_only_an_Admin_deletes()
     {
