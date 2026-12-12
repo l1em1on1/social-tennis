@@ -81,7 +81,8 @@ public static class StageLadder
 
     /// <remarks>
     /// One query, where the places' Players are a collection within a collection: joined at different levels, they
-    /// make no cartesian explosion (EF Core's "Single vs. Split Queries").
+    /// make no cartesian explosion (EF Core's "Single vs. Split Queries"). Said explicitly, as that page advises, so
+    /// EF Core doesn't log a warning that it might.
     /// </remarks>
     private static async Task<LadderStage> ReadStageAsync(TennisDbContext db, Guid stageId, CancellationToken cancellationToken) =>
         await db.Stages
@@ -105,6 +106,7 @@ public static class StageLadder
                                 .ToList(),
                             p.Team.WithdrawnAt != null)))
                     .ToList()))
+            .AsSingleQuery()
             .SingleAsync(cancellationToken);
 
     /// <summary>The Stage's Games in ladder order: by Side 1's places, then Side 2's.</summary>
