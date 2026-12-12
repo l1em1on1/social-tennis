@@ -14,8 +14,18 @@ namespace SocialTennis.Api.Features.Leagues;
 /// </summary>
 public static class StageLadder
 {
+    /// <summary>
+    /// One of a scored Game's regulars when it was played, from the record kept with its Score: a sub counts as the
+    /// Player they stood in for.
+    /// </summary>
+    public sealed record RegularThen(Guid GameId, int Side, Guid PlayerId, string Name);
+
     /// <param name="open">Whether the Stage is still open, which each caller has read already.</param>
-    public static async Task<(IReadOnlyList<LadderDivision> Divisions, LadderAwaiting Awaiting)> BuildAsync(
+    /// <returns>
+    /// The Divisions; what waits on the Manager; and each scored Game's regulars by id, which the ladder gives only by
+    /// name, for Home to tell who played (<see cref="GetPlayerGames"/>).
+    /// </returns>
+    public static async Task<(IReadOnlyList<LadderDivision> Divisions, LadderAwaiting Awaiting, ILookup<Guid, RegularThen> RegularsThen)> BuildAsync(
         TennisDbContext db, Guid stageId, bool open, ScoreFormat format, LeagueType type, StandingsMode? mode, CancellationToken cancellationToken)
     {
         var places = await db.LadderPlaces
@@ -55,26 +65,22 @@ public static class StageLadder
             .ToListAsync(cancellationToken);
 
         // Each scored Game's regulars, by Side: the record kept with its Score, not the Teams as they are now.
-        // A sub counts as the Player they stood in for, as Home names it (GetPlayerGames).
         var gameIds = games.Where(g => g.Score is not null).Select(g => g.Id).ToList();
-        var regulars = (await db.GamesPlayed
+        var regularsThen = (await db.GamesPlayed
                 .Where(p => gameIds.Contains(p.GameId))
-                .Select(p => new
-                {
+                .Select(p => new RegularThen(
                     p.GameId,
                     p.Side,
-                    Name = p.ReplacedPlayerId == null ? p.Player.Name : p.ReplacedPlayer!.Name,
-                    PlayerId = p.ReplacedPlayerId ?? p.PlayerId,
-                })
+                    p.ReplacedPlayerId ?? p.PlayerId,
+                    p.ReplacedPlayerId == null ? p.Player.Name : p.ReplacedPlayer!.Name))
                 .ToListAsync(cancellationToken))
-            .GroupBy(p => p.GameId)
-            .ToDictionary(
-                g => g.Key,
-                g =>
-                {
-                    IReadOnlyList<string> Side(int side) => [.. g.Where(p => p.Side == side).OrderBy(p => p.Name).ThenBy(p => p.PlayerId).Select(p => p.Name)];
-                    return (IReadOnlyList<IReadOnlyList<string>>)[Side(1), Side(2)];
-                });
+            .ToLookup(p => p.GameId);
+        IReadOnlyList<IReadOnlyList<string>>? RegularsOf(Guid gameId)
+        {
+            IReadOnlyList<string> Side(int side) =>
+                [.. regularsThen[gameId].Where(p => p.Side == side).OrderBy(p => p.Name).ThenBy(p => p.PlayerId).Select(p => p.Name)];
+            return regularsThen.Contains(gameId) ? [Side(1), Side(2)] : null;
+        }
 
         // Each Side's Teams top first; each Division's Games in ladder order: by Side 1's places, then Side 2's.
         var positionOf = places.ToDictionary(p => p.Competitor.TeamId, p => p.Competitor.Position);
@@ -172,7 +178,7 @@ public static class StageLadder
                             g.Date,
                             g.StartTime,
                             g.Court,
-                            regulars.GetValueOrDefault(g.Id))),
+                            RegularsOf(g.Id))),
                     ],
                     [
                         .. standings.Select(s => new LadderStanding(
@@ -192,7 +198,7 @@ public static class StageLadder
             [.. divisions.SelectMany(d => d.Games).Where(g => g.Score is null && !g.NotPlayed).Select(g => g.Id)],
             [.. ranked.SelectMany(r => r.Ties)],
             await PartnerSwaps.LeavingAtCloseAsync(db, stageId, cancellationToken));
-        return (divisions, awaiting);
+        return (divisions, awaiting, regularsThen);
     }
 
     /// <summary>

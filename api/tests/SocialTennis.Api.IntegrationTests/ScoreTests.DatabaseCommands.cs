@@ -58,7 +58,7 @@ public partial class ScoreTests
 
         // Every page asks who's signed in, and what they run.
         await AssertAtMostAsync(2, ann.Client, "/auth/me");
-        await AssertAtMostAsync(40, ann.Client, $"/players/{ann.PlayerId}/games");
+        await AssertAtMostAsync(37, ann.Client, $"/players/{ann.PlayerId}/games");
         await AssertAtMostAsync(11, ann.Client, $"/leagues/{leagueId}/ladder");
         await AssertAtMostAsync(5, manager, $"/clubs/{clubId}/members");
         // A Match screen: its Player's, and a Manager's, whose rights it asks about twice.
