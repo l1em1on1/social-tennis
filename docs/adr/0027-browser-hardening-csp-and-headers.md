@@ -4,7 +4,7 @@ status: accepted
 
 # Browser hardening: a nonce-based CSP and static security headers
 
-The web app sends a Content-Security-Policy and a set of security headers on every page (#53). This records the choices behind them. The headers themselves are listed in `docs/architecture.md`, "Authentication".
+The web app sends a Content-Security-Policy and a set of security headers on every page (#53). This records the choices behind them. The headers themselves are in `web/src/lib/security-headers.ts`, which `web/src/proxy.ts` sets, and `web/next.config.ts`.
 
 - **A nonce-based policy, as in Next.js's CSP guide**, with a fresh nonce per request and `'strict-dynamic'`. Next adds the nonce to its scripts only while rendering, so every page renders per request.
 - **HSTS without `includeSubDomains`.** Other names on the domain aren't the app's.

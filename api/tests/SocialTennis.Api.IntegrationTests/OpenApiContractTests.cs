@@ -88,9 +88,10 @@ public class OpenApiContractTests(WebApplicationFactory<Program> factory)
     /// call with 401 and must say so in the contract.
     /// </summary>
     /// <remarks>
-    /// The fallback policy in Program.cs is what enforces this; the test is
-    /// here so that making a new endpoint anonymous is a visible, reviewed
-    /// edit to this list rather than one AllowAnonymous() nobody noticed.
+    /// The fallback policy (Access/AccessServiceCollectionExtensions.cs) is what
+    /// enforces this; the test is here so that making a new endpoint anonymous
+    /// is a visible, reviewed edit to this list rather than one AllowAnonymous()
+    /// nobody noticed.
     /// Authorization runs before model binding, so an empty request with a
     /// placeholder id is enough to reach it.
     /// </remarks>

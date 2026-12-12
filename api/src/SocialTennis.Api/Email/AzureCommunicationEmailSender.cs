@@ -30,7 +30,8 @@ public class AzureCommunicationEmailSender(
             // email rather than polling until it has left, which takes seconds
             // the person at the login form would spend waiting. What can go
             // wrong on our side (credentials, an unverified domain, the sender
-            // address, throttling) is refused at this point.
+            // address, throttling) is refused at this point. A bounce comes
+            // later still, and isn't seen here.
             var operation = await client.SendAsync(WaitUntil.Started, message, cancellationToken);
             logger.LogInformation("Email accepted by Azure Communication Services, operation {OperationId}", operation.Id);
         }
