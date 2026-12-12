@@ -43,8 +43,9 @@ import {
  * the committed OpenAPI schema, so the mock can't drift from the contract
  * silently. It changes nothing: server.ts refuses every write but signing in
  * and out. Nor does it refuse a read: who may see what, and when, are the API's
- * rules, so only what the fixture lacks is a 404. Behaviour is tested against
- * the real API; this is for the snapshots, and for looking at the app without it.
+ * rules. Where the fixture holds nothing, it answers as the API does for that.
+ * Behaviour is tested against the real API; this is for the snapshots, and for
+ * looking at the app without it.
  *
  * Mock sign-in has no inbox: the link goes to this server's log, any token
  * redeems, and the session is the token. A token that is an email address
@@ -814,10 +815,13 @@ export const handlers = [
     return response(200).json({ players, page: wholeList(players.length) });
   }),
 
-  // Starting a League: what it would do, where the fixture has a League to start.
+  // Starting a League: what it would do, or, as the API says it, that the League has started.
   http.get("/leagues/{leagueId}/start", ({ params, response }) => {
+    if (!fixtureLeaguePages[params.leagueId]) return response(404).empty();
     const start = fixtureLeagueStarts[params.leagueId];
-    return start ? response(200).json(start) : response(404).empty();
+    return start
+      ? response(200).json(start)
+      : response(409).json({ type: "already-started", title: "This League has started.", status: 409 }, problemJson);
   }),
 
   // The ladder: which of its Players are the caller's, and whether they run it.
@@ -848,10 +852,13 @@ export const handlers = [
     return response(200).json({ ...ladder, yourPlayerIds, canManage });
   }),
 
-  // Closing a Stage: what it would do, where the fixture has a Stage to close.
+  // Closing a Stage: what it would do, or, as the API says it, that its last Stage has closed.
   http.get("/leagues/{leagueId}/close", ({ params, response }) => {
+    if (!fixtureLeaguePages[params.leagueId]?.stage) return response(404).empty();
     const close = fixtureCloses[params.leagueId];
-    return close ? response(200).json(close) : response(404).empty();
+    return close
+      ? response(200).json(close)
+      : response(409).json({ type: "stage-closed", title: "This Stage has closed.", status: 409 }, problemJson);
   }),
 
   // A Game, as the API's GetGame answers the caller.
