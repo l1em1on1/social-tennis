@@ -63,7 +63,7 @@ public static class GetPlayerGames
         foreach (var league in leagues.OrderBy(l => l.Stage!.EndDate).ThenBy(l => l.Name))
         {
             var stage = league.Stage!;
-            var (divisions, awaiting) = await StageLadder.BuildAsync(db, stage.Id, open: true, league.ScoreFormat, league.Type, league.StandingsMode, cancellationToken);
+            var (divisions, awaiting, regularsThen) = await StageLadder.BuildAsync(db, stage.Id, open: true, league.ScoreFormat, league.Type, league.StandingsMode, cancellationToken);
             var division = league.TeamId is { } teamId
                 ? divisions.FirstOrDefault(d => d.Competitors.Any(c => c.TeamId == teamId))
                 : null;
@@ -73,21 +73,9 @@ public static class GetPlayerGames
                     .Select(g => (Game: g, First: SideOf(g.FirstTeamId, g.FirstPartnerTeamId), Second: SideOf(g.SecondTeamId, g.SecondPartnerTeamId)))
                     .Where(g => g.First.Contains(league.TeamId!.Value) || g.Second.Contains(league.TeamId!.Value))
                     .ToList();
-            // A scored Game's regulars as they were when it was played, from the record kept with its Score:
-            // each Player who played, or the regular a sub stood in for. After a partner swap the Team has a new pair,
-            // and its earlier results are the old pair's: they're shown to those who played them, with their partners.
-            var scored = own.Where(g => g.Game.Score is not null).Select(g => g.Game.Id).ToList();
-            var regularsThen = (await db.GamesPlayed
-                    .Where(p => scored.Contains(p.GameId))
-                    .Select(p => new
-                    {
-                        p.GameId,
-                        p.Side,
-                        PlayerId = p.ReplacedPlayerId ?? p.PlayerId,
-                        Name = p.ReplacedPlayerId == null ? p.Player.Name : p.ReplacedPlayer!.Name,
-                    })
-                    .ToListAsync(cancellationToken))
-                .ToLookup(p => p.GameId);
+            // A scored Game's regulars as they were when it was played, from the ladder. After a partner swap the Team
+            // has a new pair, and its earlier results are the old pair's: they're shown to those who played them, with
+            // their partners.
             own = [.. own.Where(g => g.Game.Score is null || regularsThen[g.Game.Id].Any(p => p.PlayerId == playerId))];
             // Who stands in for whom in each: the ladder names the Teams' regulars.
             var lineups = await GameLineups.OfAsync(db, [.. own.Select(g => g.Game.Id)], cancellationToken);
