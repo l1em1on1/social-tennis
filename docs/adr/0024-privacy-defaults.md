@@ -1,5 +1,5 @@
 ---
-status: accepted
+status: accepted, superseded in part by ADR-0044
 ---
 
 # Privacy: standard defaults for a small UK club app

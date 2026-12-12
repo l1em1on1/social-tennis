@@ -13,7 +13,7 @@ ADR-0007 made Rating a number a Club manager types, 1 for every new Player, and 
 - **What counts:** scored League Games, and games at Socials that keep scores, for whoever actually played, a Substitute included. A Retirement doesn't count, though Standings count it as played. Social games have no Retirement, so this is League Games only.
 - **A Social's managers say how much its games count:** in full, half, or not at all. A new Social starts at half, since its games are shorter. The setting is offered only while the Social keeps scores, and a change applies to all its games, past ones too.
 - **Worked out afresh each night from every result,** by a scheduled job (ADR-0019's jobs). A corrected or overridden Score then fixes itself, with no undoing of later games.
-- **The scale starts at 1,000,** guests included, so there's room to go down.
+- **The scale starts at 1,000,** so there's room to go down.
 - **A Club manager's number is the starting point.** Each night's run replays every game from each member's current typed number. Changing the number shifts the whole history from the new one: games from before the change still count.
 - **Who sees Ratings doesn't change** (ADR-0024): Club managers; League managers, for the Players in their Leagues or asking to join one; and Social managers, for those on their lists. Members don't.
 - **Shown first, used later.** A Club's managers see the worked-out Rating beside the typed one. Social draws and the League start's proposed ladder keep using the typed one until the Club's managers switch the worked-out one on, on the Club's manage page. Knockout seeding (#12) reads whichever the Club uses.
@@ -33,5 +33,6 @@ ADR-0007 made Rating a number a Club manager types, 1 for every new Player, and 
 ## Consequences
 
 - ADR-0007 is replaced for how a Rating is set: no longer typed only, nor deferred. Its default with no unrated state, its tie-breaks and a Team's Rating as its Players' average stand. ADR-0038's "Rating stays the Player's" goes.
-- `CONTEXT.md`'s Player Rating changes when the per-Club Rating is built.
+- ADR-0024's "Rating … stays with the Former player" goes: a Former player is in no Club, so their typed Ratings go with their memberships, as Level does. Where the replay starts them is still open (above).
+- `CONTEXT.md` says what's decided and what's built so far, until the build tickets land.
 - One more nightly job, which reads every scored game of a Club.

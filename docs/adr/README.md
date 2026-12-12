@@ -24,7 +24,7 @@ One line per ADR, by area. All are accepted; a note says where a later one repla
 - [ADR-0044](0044-rating-is-worked-out-from-results-in-each-club.md): Rating is worked out from results, in each Club.
 - [ADR-0004](0004-v1-auth-magic-link-oauth-goal.md): v1 auth: email/SMS magic link; OAuth/OIDC as a pluggable future goal.
 - [ADR-0026](0026-sign-in-and-sessions.md): Sign-in and sessions: opaque hashed tokens, a link redeemed by a button, limits per client and per address.
-- [ADR-0024](0024-privacy-defaults.md): Privacy: standard defaults for a small UK club app.
+- [ADR-0024](0024-privacy-defaults.md): Privacy: standard defaults for a small UK club app. Replaced for a Former player's Rating by [ADR-0044](0044-rating-is-worked-out-from-results-in-each-club.md).
 
 ## Leagues
 
