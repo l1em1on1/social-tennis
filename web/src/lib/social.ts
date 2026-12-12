@@ -130,7 +130,7 @@ export function roundsIn(startTime: string, endTime: string, roundMinutes: numbe
 
 export const courtCount = (courts: number | string) => `${Number(courts)} ${Number(courts) === 1 ? "court" : "courts"}`;
 
-/** A game whose week has fewer courts now than when it was drawn (#352) has none: its managers draw again. */
+/** A game whose week has fewer courts now than when it was drawn has none: its managers draw again. */
 const NO_COURT = "No court now";
 
 /**
@@ -418,7 +418,7 @@ export const isOver = (status: SocialWeekStatus) => status === "Started" || stat
 
 type Limits = { minLevel: number | string | null; maxLevel: number | string | null; gender: SocialGender | null };
 
-/** Who a Social is for, in a sentence (#15): "women at levels 2 to 4", "levels 2 to 4", "level 3", "men", "anyone". */
+/** Who a Social is for, in a sentence: "women at levels 2 to 4", "levels 2 to 4", "level 3", "men", "anyone". */
 function forWhom(social: Limits): string {
   const min = social.minLevel === null ? null : Number(social.minLevel);
   const max = social.maxLevel === null ? null : Number(social.maxLevel);

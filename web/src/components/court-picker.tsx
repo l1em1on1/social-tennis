@@ -9,7 +9,7 @@ import { courtName, describeCourt, type ClubCourt } from "@/lib/social";
 const inNumberOrder = (courts: readonly ClubCourt[]) =>
   courts.every((court, index) => index === 0 || Number(courts[index - 1].number) < Number(court.number));
 
-/** The courts picked, with one more (#352): in number order while they are, or after them once they've been moved. */
+/** The courts picked, with one more: in number order while they are, or after them once they've been moved. */
 function pickCourt(picked: readonly string[], courtId: string, courts: readonly ClubCourt[]): string[] {
   const byId = new Map(courts.map((court) => [court.id, court]));
   const court = byId.get(courtId);

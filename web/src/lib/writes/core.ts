@@ -1,5 +1,5 @@
 /**
- * The pure core of every write through the BFF (#288, ADR-0042): the notices a
+ * The pure core of every write through the BFF (ADR-0042): the notices a
  * page can be sent back with, and the triage of the API's reply, from the reply
  * to an outcome to the steps that land it. `./index.ts` runs those steps.
  *

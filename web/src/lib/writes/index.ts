@@ -9,7 +9,7 @@ import { callOf, outcomeOf, replyOf, stepsOf, withNotice, type Fallback, type Fo
 export type { FormState, RefusalCode, Reply, Triage } from "./core";
 
 /**
- * Every write through the BFF (#288, ADR-0042): a server action sends it with
+ * Every write through the BFF (ADR-0042): a server action sends it with
  * `write`, `writeForm` for a `useActionState` form, or `writeCall` for a call a
  * client component makes, and declares what it tolerates and where it lands.
  * The pure core (`./core.ts`) triages the reply; this file runs what it

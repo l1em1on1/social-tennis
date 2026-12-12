@@ -6,13 +6,13 @@ import { defineConfig } from "@playwright/test";
  * the production build of the web app, in two projects; only its API_URL differs (ADR-0033):
  *
  *   mock — web-mock, with the mock API (mock-api/) behind it: fixed data, read
- *          only (#234). It runs the screens' specs, which only look.
+ *          only. It runs the screens' specs, which only look.
  *   real — web-e2e, the real api over the real Postgres. It runs every other
  *          spec: what the app does is tested here.
  *
  * Visual review (ADR-0015): specs import `test` and `expect` from
  * e2e/support/chromatic.ts, which wraps @chromatic-com/playwright's and keeps
- * the bottom nav off a long page's content (#182). It writes a DOM archive of
+ * the bottom nav off a long page's content. It writes a DOM archive of
  * each test's final page to test-results/chromatic-archives; `npx chromatic
  * --playwright` uploads them. Only the mock project archives: its data is
  * fixed, while the real project's Users and timestamps differ every run.
@@ -20,7 +20,7 @@ import { defineConfig } from "@playwright/test";
  */
 const mockUrl = process.env.E2E_MOCK_URL ?? "http://web-mock:3000";
 
-/** The specs that only look at the fixed data (#234): the mock project's, and Chromatic's. */
+/** The specs that only look at the fixed data: the mock project's, and Chromatic's. */
 const SCREENS = /(screens|manager-pages)\.spec\.ts$/;
 const realUrl = process.env.E2E_REAL_URL ?? "http://web-e2e:3000";
 
@@ -38,7 +38,7 @@ export default defineConfig<ChromaticConfig>({
     isMobile: true,
     hasTouch: true,
     trace: "retain-on-failure",
-    // British, as the Club is (#275). `locale` sets the page's language and dates, but a
+    // British, as the Club is. `locale` sets the page's language and dates, but a
     // native date or time box follows the browser's own language: hence the flag.
     locale: "en-GB",
     timezoneId: "Europe/London",
