@@ -48,9 +48,6 @@ public static class GetPlayerGames
                 p.League.Name,
                 ClubName = p.League.Club.Name,
                 p.League.Club.TimeZone,
-                p.League.Type,
-                p.League.ScoreFormat,
-                p.League.StandingsMode,
                 Stage = p.League.Stages
                     .OrderByDescending(s => s.Number)
                     .Select(s => new { s.Id, s.Number, s.StartDate, s.EndDate, Closed = s.ClosedAt != null })
@@ -63,7 +60,7 @@ public static class GetPlayerGames
         foreach (var league in leagues.OrderBy(l => l.Stage!.EndDate).ThenBy(l => l.Name))
         {
             var stage = league.Stage!;
-            var (divisions, awaiting, regularsThen) = await StageLadder.BuildAsync(db, stage.Id, open: true, league.ScoreFormat, league.Type, league.StandingsMode, cancellationToken);
+            var (divisions, awaiting, regularsThen) = await StageLadder.BuildAsync(db, stage.Id, cancellationToken);
             var division = league.TeamId is { } teamId
                 ? divisions.FirstOrDefault(d => d.Competitors.Any(c => c.TeamId == teamId))
                 : null;
