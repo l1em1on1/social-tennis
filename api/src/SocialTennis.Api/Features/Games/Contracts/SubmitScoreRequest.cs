@@ -3,7 +3,7 @@ using SocialTennis.Api.Domain;
 
 namespace SocialTennis.Api.Features.Games.Contracts;
 
-/// <summary>A Score for a Game, entered by a Player who played it (#38).</summary>
+/// <summary>A Score for a Game, entered by a Player who played it.</summary>
 /// <param name="PlayerId">The signed-in User's Player entering it: one who played the Game.</param>
 public record SubmitScoreRequest(Guid PlayerId, DateOnly PlayedOn, IReadOnlyList<ScoreSet> Sets, int? RetirementWinner) : IScoreEntry
 {

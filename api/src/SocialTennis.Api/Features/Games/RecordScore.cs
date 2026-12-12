@@ -8,9 +8,9 @@ using SocialTennis.Api.Features.Games.Contracts;
 namespace SocialTennis.Api.Features.Games;
 
 /// <summary>
-/// A Manager records the Score of a Game nobody has scored (#10): one of the
+/// A Manager records the Score of a Game nobody has scored: one of the
 /// ways to settle what holds up a Stage's close. It names no Player, records who
-/// played it as the Game stands (#11: Substitutes included), and its history
+/// played it as the Game stands (Substitutes included), and its history
 /// starts with the Manager's entry.
 /// </summary>
 /// <remarks>

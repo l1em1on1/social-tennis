@@ -8,7 +8,7 @@ using SocialTennis.Api.Domain;
 namespace SocialTennis.Api.Features.Games;
 
 /// <summary>
-/// A Manager marks a Game not played (see CONTEXT.md, Void; #10): it counts
+/// A Manager marks a Game not played (see CONTEXT.md, Void): it counts
 /// for nothing, and takes no Score, so it no longer holds up the Stage's
 /// close. Marking it again changes nothing.
 /// </summary>
@@ -34,7 +34,6 @@ public static class VoidGame
         var answer = GameRules.For(GameOperation.MarkNotPlayed, game.State, GameCaller.Manager);
         if (answer.Verdict is GameVerdict.AlreadySo)
         {
-            // Marked already: the earlier mark stays as it was.
             return TypedResults.NoContent();
         }
 

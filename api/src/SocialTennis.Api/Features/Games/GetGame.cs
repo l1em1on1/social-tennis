@@ -11,13 +11,13 @@ using SocialTennis.Api.Features.Games.Contracts;
 namespace SocialTennis.Api.Features.Games;
 
 /// <summary>
-/// A League Game for its Match screen (#38): both Sides with who plays them
-/// and who stands in for whom (#11), its Score once entered with every change
+/// A League Game for its Match screen: both Sides with who plays them
+/// and who stands in for whom, its Score once entered with every change
 /// to it, which of the signed-in User's Players play in it or are on its Teams, and what
-/// the User may do with it, as <see cref="GameRules"/> answers each write (#289). Seen by
-/// whoever can see its League's ladder (#7), the League's Players and Managers, and
+/// the User may do with it, as <see cref="GameRules"/> answers each write. Seen by
+/// whoever can see its League's ladder, the League's Players and Managers, and
 /// by whoever plays it (<see cref="GameAccess"/>): a Substitute from outside the
-/// League sees this Game alone (#11).
+/// League sees this Game alone.
 /// </summary>
 /// <remarks>Anyone else gets a 404, as if the Game weren't there (ADR-0017).</remarks>
 public static class GetGame
@@ -72,7 +72,7 @@ public static class GetGame
                         g.Score.Retired,
                         SubmittedBy = g.Score.SubmittedBy != null
                             ? g.Score.SubmittedBy.Name
-                            // A deleted Manager (#116) leaves no User: "A manager", never a Former player matched null to null.
+                            // A deleted Manager leaves no User: "A manager", never a Former player matched null to null.
                             : g.Score.SubmittedByUserId == null
                                 ? null
                                 : db.Players.Where(p => p.UserId == g.Score.SubmittedByUserId).OrderBy(p => p.CreatedAt).ThenBy(p => p.Id).Select(p => p.Name).FirstOrDefault(),
@@ -88,7 +88,7 @@ public static class GetGame
             return TypedResults.NotFound();
         }
 
-        // Who plays (#11): each Side's Players, the ones the signed-in User holds, and whose free days make the shared ones.
+        // Who plays: each Side's Players, the ones the signed-in User holds, and whose free days make the shared ones.
         var lineup = await GameLineups.OfAsync(db, gameId, cancellationToken);
         if (!await GameAccess.SeesAsync(db, access, user, game.LeagueId, lineup, cancellationToken))
         {
@@ -102,7 +102,7 @@ public static class GetGame
         var managers = await LeagueManagerList.NamesAsync(db, game.LeagueId, cancellationToken);
         var today = ClubCalendar.Today(game.TimeZone, clock);
 
-        // The days that suit everyone (#9, #276), for the Game's own Players while there's still a Stage to play it in:
+        // The days that suit everyone, for the Game's own Players while there's still a Stage to play it in:
         // from today, or the Stage's start if later, to the last day its Players can set (Availability.CurrentStage).
         GameAvailability? availability = null;
         if (yours.Count > 0 && !game.Stage.Closed)
@@ -146,7 +146,7 @@ public static class GetGame
             .Select(c => new ScoreHistoryEntry(c.Kind, c.By, c.At, c.Before is { } before ? snapshot(before) : null, snapshot(c.After)))
             .ToList();
 
-        // What the User may do with it (#289): the rule each write asks, about the state GameScores.LockAsync reads,
+        // What the User may do with it: the rule each write asks, about the state GameScores.LockAsync reads,
         // from the same columns. Read without the results lock, as a read: a write that races it answers for itself.
         var operations = GameOperations.Of(
             new GameState(

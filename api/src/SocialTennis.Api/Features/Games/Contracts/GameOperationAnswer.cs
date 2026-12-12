@@ -5,7 +5,7 @@ using SocialTennis.Api.Json;
 namespace SocialTennis.Api.Features.Games.Contracts;
 
 /// <summary>
-/// What <see cref="GameRules"/> says to one operation on a Game, as its Match read carries it (#289): permitted, already
+/// What <see cref="GameRules"/> says to one operation on a Game, as its Match read carries it: permitted, already
 /// so, or the refusal. A refusal's wire name is the <c>type</c> of the 409 the write would give (ADR-0017), so the web
 /// has one set of words for both.
 /// </summary>

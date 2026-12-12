@@ -11,15 +11,15 @@ using SocialTennis.Api.Features.Games.Contracts;
 namespace SocialTennis.Api.Features.Games;
 
 /// <summary>
-/// What the writes to a Game's result or arrangement share (#38, #10, #289): the one read under the League's results
+/// What the writes to a Game's result or arrangement share: the one read under the League's results
 /// lock that <see cref="GameRules"/> is asked about, the refusals with their stable <c>type</c> (ADR-0017), the checks
 /// on what was entered, and a Score's creation and changes with their history entries.
 /// </summary>
 public static class GameScores
 {
     /// <summary>
-    /// Begins a transaction holding the League's results lock (#10): every
-    /// write to a Game's Score or played state takes it, and so will closing
+    /// Begins a transaction holding the League's results lock: every
+    /// write to a Game's Score or played state takes it, and so does closing
     /// the Stage, so a close sees every result it counts and none lands after.
     /// Read the Game's state after taking it. The lock goes with the transaction.
     /// </summary>
@@ -36,7 +36,7 @@ public static class GameScores
 
     /// <summary>
     /// Finds the Game's League, takes its results lock (<see cref="LockResultsAsync"/>) and reads the Game under it,
-    /// once (#289): what <see cref="GameRules"/> is asked about, and what the writes need. None for no such Game, with
+    /// once: what <see cref="GameRules"/> is asked about, and what the writes need. None for no such Game, with
     /// the transaction already ended.
     /// </summary>
     public static async Task<LockedGame?> LockAsync(TennisDbContext db, Guid gameId, CancellationToken cancellationToken)
@@ -115,10 +115,10 @@ public static class GameScores
 
         public required ScoreFormat ScoreFormat { get; init; }
 
-        /// <summary>The Date its Players agreed (#9), none until one does.</summary>
+        /// <summary>The Date its Players agreed, none until one does.</summary>
         public required DateOnly? Date { get; init; }
 
-        /// <summary>When it starts on that Date (#276).</summary>
+        /// <summary>When it starts on that Date.</summary>
         public required TimeOnly? StartTime { get; init; }
 
         /// <summary>What <see cref="GameRules"/> is asked about.</summary>
@@ -190,9 +190,9 @@ public static class GameScores
     }
 
     /// <summary>
-    /// Gives the Game its Score (#38, #10): the entry, made by <paramref name="byUserId"/> acting as
+    /// Gives the Game its Score: the entry, made by <paramref name="byUserId"/> acting as
     /// <paramref name="byPlayerId"/> (none when a Manager records it), recorded as <paramref name="kind"/> to start its
-    /// history, with who played it as <paramref name="lineup"/> has it now (#11). Saved and committed: null once it
+    /// history, with who played it as <paramref name="lineup"/> has it now. Saved and committed: null once it
     /// is; the refusal when someone gave it one first.
     /// </summary>
     public static async Task<ProblemHttpResult?> CreateAsync(

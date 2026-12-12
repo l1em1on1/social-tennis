@@ -9,7 +9,7 @@ using SocialTennis.Api.Domain;
 namespace SocialTennis.Api.Features.Games;
 
 /// <summary>
-/// What naming, changing and removing a Substitute (#11), and listing who could be one, share: who may, and when,
+/// What naming, changing and removing a Substitute, and listing who could be one, share: who may, and when,
 /// each refusal with its stable <c>type</c> (ADR-0017). Read under the League's results lock, as a Score is, so
 /// "closed once scored" can't race a Score being entered.
 /// </summary>

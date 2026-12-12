@@ -3,7 +3,7 @@ using SocialTennis.Api.Domain;
 namespace SocialTennis.Api.Features.Games.Contracts;
 
 /// <summary>
-/// What the signed-in User may do with a League Game now (#289): for each write to its result or arrangement, the
+/// What the signed-in User may do with a League Game now: for each write to its result or arrangement, the
 /// answer <see cref="GameRules"/> gives that write. A Player's operations are answered if one of the User's Players
 /// plays in the Game, a Manager's if the User runs its League; an operation they have no role for is none.
 /// </summary>
@@ -38,7 +38,7 @@ public record GameOperations(
             Answer(GameOperation.UndoNotPlayed));
     }
 
-    /// <summary>None for "not theirs": the operation isn't the User's to do, so the read leaves it out (#289).</summary>
+    /// <summary>None for "not theirs": the operation isn't the User's to do, so the read leaves it out.</summary>
     private static GameOperationAnswer? OnTheWire(GameAnswer answer) => answer switch
     {
         { Verdict: GameVerdict.NotYours } => null,

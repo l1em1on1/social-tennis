@@ -2,7 +2,7 @@ using FluentValidation;
 
 namespace SocialTennis.Api.Features.Games.Contracts;
 
-/// <summary>Who stands in for a regular Player in one Game (#11), and who says so.</summary>
+/// <summary>Who stands in for a regular Player in one Game, and who says so.</summary>
 /// <param name="PlayerId">
 /// The Acting Player: a regular of the Game on the replaced Player's Side, held by the signed-in User. None when
 /// acting as a manager of the League, for a Player who doesn't use the app.

@@ -14,24 +14,24 @@ namespace SocialTennis.Api.Features.Games;
 
 /// <summary>
 /// A Player in a League Game sets the Date its Players agreed, with its start
-/// time (#276), and may note the Court (#9). Any of them may, and the last change stands (owner,
-/// 2026-11-27). Courts are the Players' business (ADR-0006): the note is
-/// theirs, and a Manager doesn't set either.
+/// time, and may note the Court. Any of them may, and the last change stands.
+/// Courts are the Players' business (ADR-0006): the note is theirs, and a
+/// Manager doesn't set either.
 /// </summary>
 /// <remarks>
 /// <list type="bullet">
 /// <item>A Player the signed-in User doesn't hold, or a Game they can't see: 404, as for its Match screen.</item>
 /// <item>The User's Player, but not playing this Game (<see cref="Domain.GameLineup"/>: a Substitute arranges it, not the
-/// Player they stand in for, #11): 403 <c>not-in-game</c>.</item>
+/// Player they stand in for): 403 <c>not-in-game</c>.</item>
 /// <item>Otherwise <see cref="GameRules"/>: a Game marked not played, one with a Score (it's been played), one
-/// with a Side that has withdrawn from the League (#21: it won't be played), or one whose Stage has closed: 409
+/// with a Side that has withdrawn from the League (it won't be played), or one whose Stage has closed: 409
 /// <c>not-played</c>, <c>already-scored</c>, <c>side-withdrawn</c> or <c>stage-closed</c>, in that order.</item>
 /// <item>A Date before its Stage starts or after its League ends: 400 under <c>date</c>. A Stage held up past
 /// its deadline is still open, so a Date after the Stage's end is fine.</item>
 /// </list>
 /// It holds the League's results lock, as entering a Score does, so it can't land on a Game a close or a
 /// Manager's move is taking away. Once saved, a Date set or moved (a new Date or start time) is a
-/// <see cref="GameDateAgreed"/> notification for the Game's other Players (#22); clearing it, saving it unchanged
+/// <see cref="GameDateAgreed"/> notification for the Game's other Players; clearing it, saving it unchanged
 /// or changing only the Court is none.
 /// </remarks>
 public static class ArrangeGame
@@ -91,7 +91,7 @@ public static class ArrangeGame
                 cancellationToken);
         await game.CommitAsync(cancellationToken);
 
-        // Saved, so its other Players hear of it: who plays it (#11), not the Player who set it, nor any other the
+        // Saved, so its other Players hear of it: who plays it, not the Player who set it, nor any other the
         // signed-in User holds. Whether, how and when they're told is the notifications' business (ADR-0040).
         if (request.Date is { } agreed && (agreed != game.Date || startTime != game.StartTime))
         {

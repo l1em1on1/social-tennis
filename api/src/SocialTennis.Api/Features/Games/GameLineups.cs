@@ -4,7 +4,7 @@ using SocialTennis.Api.Domain;
 
 namespace SocialTennis.Api.Features.Games;
 
-/// <summary>Reads a Game's <see cref="GameLineup"/> (#11): the one place that turns its Sides into Players.</summary>
+/// <summary>Reads a Game's <see cref="GameLineup"/>: the one place that turns its Sides into Players.</summary>
 public static class GameLineups
 {
     /// <summary>The lineup of a Game; empty for no such Game.</summary>

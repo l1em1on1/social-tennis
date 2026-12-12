@@ -12,7 +12,7 @@ public static class GameAccess
 {
     /// <summary>
     /// Whether the signed-in User sees the Game: they hold a Player who plays it (by its <see cref="GameLineup"/>,
-    /// so a Substitute from outside the League too, #11), or one in its League, or they run the League. Anyone else
+    /// so a Substitute from outside the League too), or one in its League, or they run the League. Anyone else
     /// is answered as if it weren't there. A Substitute sees only their Game: not the League's ladder or its other Games.
     /// </summary>
     public static async Task<bool> SeesAsync(

@@ -8,7 +8,7 @@ using SocialTennis.Api.Data;
 namespace SocialTennis.Api.Features.Games;
 
 /// <summary>
-/// Takes a Substitute off a League Game (#11), so the regular Player plays it again. The same who and when as naming
+/// Takes a Substitute off a League Game, so the regular Player plays it again. The same who and when as naming
 /// one (<see cref="NameSubstitute"/>), but allowed in a League that no longer allows Substitutes. Removing one that
 /// isn't there changes nothing.
 /// </summary>
