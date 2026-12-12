@@ -8,14 +8,14 @@ using SocialTennis.Api.Domain;
 namespace SocialTennis.Api.Jobs;
 
 /// <summary>
-/// The daily 24-month retention job (ADR-0024). It deletes the accounts nobody has signed in to for 24 months (#117),
+/// The daily 24-month retention job (ADR-0024). It deletes the accounts nobody has signed in to for 24 months,
 /// through the same path as an Admin's delete (<see cref="AccountDeletion"/>): their Players become Former players,
-/// and every result stays. And it forgets the names of guests on Social weeks more than 24 months ago (#15): the list
+/// and every result stays. And it forgets the names of guests on Social weeks more than 24 months ago: the list
 /// then calls each one "Guest".
 /// </summary>
 /// <remarks>
 /// <list type="bullet">
-/// <item><b>Someone who has never signed in stays</b> (owner, 2026-11-26): a Manager can add a member
+/// <item><b>Someone who has never signed in stays</b>: a Manager can add a member
 /// and record their scores, so a regular player may never sign in.</item>
 /// <item><b>An Admin is never deleted by it</b> when that would leave nobody able to act: the deletion
 /// path refuses, as it does for an Admin.</item>
@@ -69,7 +69,7 @@ public sealed class PurgeInactiveAccountsJob(
         var forgotten = await db.SocialReplies
             .Where(r => r.GuestName != null && r.Date < weeksBefore)
             .ExecuteUpdateAsync(set => set.SetProperty(r => r.GuestName, (string?)null), cancellationToken);
-        // And where a round with a score kept who played it (#16, PR 7).
+        // And where a round with a score kept who played it.
         forgotten += await db.SocialRoundPlaces
             .Where(k => k.GuestName != null && k.Date < weeksBefore)
             .ExecuteUpdateAsync(set => set.SetProperty(k => k.GuestName, (string?)null), cancellationToken);

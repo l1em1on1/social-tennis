@@ -7,11 +7,11 @@ public sealed record QueuedNotification(Notification Notification, NotificationA
 
 /// <summary>
 /// Carries a raised notification from the action that raised it to <see cref="NotificationDispatcher"/>, which
-/// delivers it later (ADR-0040). The first implementation is <see cref="InProcessNotificationQueue"/>; #360 picks
-/// the real queue service (an outbox, or a queue in Azure) and replaces it here, with no change to the features
-/// that raise notifications or the channels that deliver them.
+/// delivers it later (ADR-0040). The only implementation so far is <see cref="InProcessNotificationQueue"/>; a real
+/// queue service (an outbox, or a queue in Azure) would replace it here, with no change to the features that raise
+/// notifications or the channels that deliver them.
 /// </summary>
-[SuppressMessage("Naming", "CA1711", Justification = "It is a queue, in the sense the issue and #360 use: not a collection type.")]
+[SuppressMessage("Naming", "CA1711", Justification = "A queue of messages to deliver, not a collection type.")]
 public interface INotificationQueue
 {
     /// <summary>Takes the notification and returns at once: delivery happens later, elsewhere.</summary>

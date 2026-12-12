@@ -4,7 +4,7 @@ using System.Net.Sockets;
 namespace SocialTennis.Api.Authentication;
 
 /// <summary>
-/// The client a request came from, as the BFF reports it (#108). Every request
+/// The client a request came from, as the BFF reports it. Every request
 /// reaches the API from the BFF over the environment's internal ingress, so the
 /// API never sees a browser's address itself. The BFF sends the address the
 /// platform's ingress observed in <see cref="HeaderName"/>; the API reads only

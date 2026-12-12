@@ -55,7 +55,7 @@ public class TennisDbContext(DbContextOptions<TennisDbContext> options) : DbCont
 
     public DbSet<DefaultTime> DefaultTimes => Set<DefaultTime>();
 
-    /// <summary>A time window (#276): any time (no ends), or both ends, the second after the first. Quoted: both names are SQL keywords.</summary>
+    /// <summary>A time window: any time (no ends), or both ends, the second after the first. Quoted: both names are SQL keywords.</summary>
     private const string WindowCheck = """("From" IS NULL AND "To" IS NULL) OR ("From" IS NOT NULL AND "To" IS NOT NULL AND "From" < "To")""";
 
     public DbSet<WithdrawalRequest> WithdrawalRequests => Set<WithdrawalRequest>();
@@ -80,7 +80,7 @@ public class TennisDbContext(DbContextOptions<TennisDbContext> options) : DbCont
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
-        // Socials (#15, ADR-0038). Times are time-of-day in the Club's zone: TimeOnly is Postgres's "time without time
+        // Socials (ADR-0038). Times are time-of-day in the Club's zone: TimeOnly is Postgres's "time without time
         // zone", and DateOnly its "date" (Npgsql docs, default type mappings), so neither needs a conversion.
         modelBuilder.Entity<Social>(social =>
         {
@@ -104,13 +104,13 @@ public class TennisDbContext(DbContextOptions<TennisDbContext> options) : DbCont
                 "CK_SocialSessions_Times",
                 """("StartTime" IS NULL AND "EndTime" IS NULL) OR ("StartTime" IS NOT NULL AND "EndTime" IS NOT NULL AND "StartTime" < "EndTime")"""));
         });
-        // A week's replies and guests (PR 3): on the week's row, and gone with it.
+        // A week's replies and guests: on the week's row, and gone with it.
         modelBuilder.Entity<SocialReply>(reply =>
         {
             reply.HasOne(r => r.Session).WithMany()
                 .HasForeignKey(r => new { r.SocialId, r.Date })
                 .OnDelete(DeleteBehavior.Cascade);
-            // Players are never deleted: a deleted User's become Former players (#116).
+            // Players are never deleted: a deleted User's become Former players.
             reply.HasOne(r => r.Player).WithMany().HasForeignKey(r => r.PlayerId).OnDelete(DeleteBehavior.Cascade);
             // One reply per Player a week. A guest has no Player, and Postgres counts nulls as distinct in a unique
             // index (Npgsql docs, "Treating nulls as non-distinct"), so a week takes any number of guests.
@@ -125,7 +125,7 @@ public class TennisDbContext(DbContextOptions<TennisDbContext> options) : DbCont
                     """("PlayerId" IS NULL) = ("GuestRating" IS NOT NULL) AND ("PlayerId" IS NOT NULL OR "Answer" = 1) AND ("PlayerId" IS NULL OR "GuestName" IS NULL)""");
             });
         });
-        // A week's draw (PR 5, #16): on the week's row, and gone with it, with its places and games.
+        // A week's draw: on the week's row, and gone with it, with its places and games.
         modelBuilder.Entity<SocialDraw>(draw =>
         {
             draw.HasKey(d => new { d.SocialId, d.Date });
@@ -162,13 +162,13 @@ public class TennisDbContext(DbContextOptions<TennisDbContext> options) : DbCont
             {
                 // Doubles has a partner on both sides, singles on neither.
                 table.HasCheckConstraint("CK_SocialGames_Sides", """("Side1Second" IS NULL) = ("Side2Second" IS NULL)""");
-                // A score is both sides' games, or none (PR 7).
+                // A score is both sides' games, or none.
                 table.HasCheckConstraint(
                     "CK_SocialGames_Score",
                     $"""("Side1Games" IS NULL) = ("Side2Games" IS NULL) AND ("Side1Games" IS NULL) = ("ScoredAt" IS NULL) AND ("Side1Games" IS NULL OR ("Side1Games" BETWEEN 0 AND {SocialGame.MaxGames} AND "Side2Games" BETWEEN 0 AND {SocialGame.MaxGames}))""");
             });
         });
-        // Who held each place in a round with a score (PR 7): on the draw, and gone with it.
+        // Who held each place in a round with a score: on the draw, and gone with it.
         modelBuilder.Entity<SocialRoundPlace>(kept =>
         {
             kept.HasKey(k => new { k.SocialId, k.Date, k.Round, k.Place });
@@ -180,7 +180,7 @@ public class TennisDbContext(DbContextOptions<TennisDbContext> options) : DbCont
                 .HasForeignKey(k => k.EntryId)
                 .OnDelete(DeleteBehavior.SetNull);
             kept.HasIndex(k => k.EntryId);
-            // Players are never deleted: a deleted User's become Former players (#116).
+            // Players are never deleted: a deleted User's become Former players.
             kept.HasOne(k => k.Player).WithMany().HasForeignKey(k => k.PlayerId).OnDelete(DeleteBehavior.Cascade);
             kept.HasIndex(k => k.PlayerId);
             kept.Property(k => k.GuestName).HasMaxLength(SocialReply.GuestNameMaxLength);
@@ -197,7 +197,7 @@ public class TennisDbContext(DbContextOptions<TennisDbContext> options) : DbCont
 
         modelBuilder.Entity<Club>(club =>
         {
-            // No seeded Club: an Admin creates it (issue #18).
+            // No seeded Club: an Admin creates it.
             club.Property(c => c.Name).HasMaxLength(Club.NameMaxLength);
             // Existing Clubs are the first Club's, in its zone (ADR-0016).
             club.Property(c => c.TimeZone).HasMaxLength(64).HasDefaultValue(Club.DefaultTimeZone);
@@ -206,7 +206,7 @@ public class TennisDbContext(DbContextOptions<TennisDbContext> options) : DbCont
             club.HasIndex(c => c.JoinCode).IsUnique();
         });
 
-        // A Club's courts (#352): never deleted, so past weeks still show them, but gone with the Club. Two can't share a
+        // A Club's courts: never deleted, so past weeks still show them, but gone with the Club. Two can't share a
         // number. A Social's picks are ids in an array of its own (Social.CourtIds), checked against the Club's on write.
         modelBuilder.Entity<Court>(court =>
         {
@@ -234,7 +234,7 @@ public class TennisDbContext(DbContextOptions<TennisDbContext> options) : DbCont
         {
             token.Property(t => t.TokenHash).HasMaxLength(64);
             token.HasIndex(t => t.TokenHash).IsUnique();
-            // Same length as User.Email. No foreign key: the User may not exist yet (#108).
+            // Same length as User.Email. No foreign key: the User may not exist yet.
             token.Property(t => t.Email).HasMaxLength(320);
             token.Property(t => t.ClientHash).HasMaxLength(64);
             token.HasIndex(t => t.Email);
@@ -245,7 +245,7 @@ public class TennisDbContext(DbContextOptions<TennisDbContext> options) : DbCont
             player.Property(p => p.Name).HasMaxLength(Player.NameMaxLength);
             // Rows that predate the column are Players too, and none is unrated.
             player.Property(p => p.Rating).HasDefaultValue(Player.DefaultRating);
-            // Restrict: a User is deleted only through AccountDeletion, which first makes its Players Former players (#116).
+            // Restrict: a User is deleted only through AccountDeletion, which first makes its Players Former players.
             player.HasOne(p => p.User).WithMany().HasForeignKey(p => p.UserId).OnDelete(DeleteBehavior.Restrict);
         });
 
@@ -266,7 +266,7 @@ public class TennisDbContext(DbContextOptions<TennisDbContext> options) : DbCont
 
         modelBuilder.Entity<ClubRole>(role =>
         {
-            // One of each kind (#15): League manager and Social manager can be held together.
+            // One of each kind: League manager and Social manager can be held together.
             role.HasKey(r => new { r.ClubId, r.UserId, r.Kind });
             // Every request of a manager's looks up their Clubs.
             role.HasIndex(r => r.UserId);
@@ -292,7 +292,7 @@ public class TennisDbContext(DbContextOptions<TennisDbContext> options) : DbCont
             league.ComplexProperty(l => l.ScoreFormat);
             league.HasIndex(l => l.ClubId);
             league.HasOne(l => l.Club).WithMany().OnDelete(DeleteBehavior.Cascade);
-            // Leagues that predate Substitutes (#11) allow them, as a new one does. A bool with a database default
+            // Leagues that predate Substitutes allow them, as a new one does. A bool with a database default
             // takes that default as its sentinel (EF Core 8+ docs, "Database defaults for booleans"), so false is
             // still written.
             league.Property(l => l.SubstitutesAllowed).HasDefaultValue(true);
@@ -318,7 +318,7 @@ public class TennisDbContext(DbContextOptions<TennisDbContext> options) : DbCont
             team.HasOne(t => t.League).WithMany(l => l.Teams).OnDelete(DeleteBehavior.Cascade);
         });
 
-        // The ladder (#7, ADR-0030). Every row below carries its League's id, so
+        // The ladder (ADR-0030). Every row below carries its League's id, so
         // composite keys keep a Stage's places, Games and Sides, and the Teams
         // they name, in one League. A Team on a ladder or in a Game can't be
         // deleted (NoAction): the handlers refuse first (LeagueLadder).
@@ -350,15 +350,15 @@ public class TennisDbContext(DbContextOptions<TennisDbContext> options) : DbCont
                 .HasPrincipalKey(s => new { s.LeagueId, s.Id })
                 .OnDelete(DeleteBehavior.Cascade);
             game.HasIndex(g => new { g.StageId, g.Division });
-            // Who marked it not played (#10): kept, like who changed a Score.
+            // Who marked it not played: kept, like who changed a Score.
             game.HasOne<User>().WithMany().HasForeignKey(g => g.VoidedByUserId).OnDelete(DeleteBehavior.Restrict);
-            // Arranging it (#9): who set its Date goes with their Player (#116).
+            // Arranging it: who set its Date goes with their Player.
             game.Property(g => g.Court).HasMaxLength(Game.CourtMaxLength);
             game.HasOne(g => g.DateSetBy).WithMany().HasForeignKey(g => g.DateSetById).OnDelete(DeleteBehavior.SetNull);
         });
 
-        // Leaving a running League (#21): one request waits per Team at most, held by a partial unique index.
-        // Who asked stays (their Player is kept as Former player, #116); who decided goes with their account.
+        // Leaving a running League: one request waits per Team at most, held by a partial unique index.
+        // Who asked stays (their Player is kept as Former player); who decided goes with their account.
         modelBuilder.Entity<WithdrawalRequest>(request =>
         {
             request.HasOne(r => r.Team).WithMany().HasForeignKey(r => r.TeamId).OnDelete(DeleteBehavior.Cascade);
@@ -368,7 +368,7 @@ public class TennisDbContext(DbContextOptions<TennisDbContext> options) : DbCont
             request.HasIndex(r => r.LeagueId);
         });
 
-        // The days a Player is free in a Stage (#9): theirs alone. Deleting the account deletes them
+        // The days a Player is free in a Stage: theirs alone. Deleting the account deletes them
         // (AccountDeletion, as its Players stay as Former players); the cascades are for a Stage or Player removed.
         modelBuilder.Entity<AvailableDay>(day =>
         {
@@ -376,14 +376,14 @@ public class TennisDbContext(DbContextOptions<TennisDbContext> options) : DbCont
             day.HasOne(d => d.Stage).WithMany().HasForeignKey(d => d.StageId).OnDelete(DeleteBehavior.Cascade);
             day.HasOne(d => d.Player).WithMany().HasForeignKey(d => d.PlayerId).OnDelete(DeleteBehavior.Cascade);
             day.Ignore(d => d.Times);
-            // A window has both ends, the second after the first (#276); any time has none.
+            // A window has both ends, the second after the first; any time has none.
             day.ToTable(table =>
             {
                 table.HasCheckConstraint("CK_AvailableDays_Window", WindowCheck);
                 table.HasCheckConstraint("CK_AvailableDays_AnyTime", """NOT "AnyTime" OR "From" IS NULL""");
             });
         });
-        // A Player's default times (#276): one row per weekday with a window or any time, theirs alone, as their days.
+        // A Player's default times: one row per weekday with a window or any time, theirs alone, as their days.
         modelBuilder.Entity<DefaultTime>(time =>
         {
             time.HasKey(t => new { t.PlayerId, t.Weekday });
@@ -391,7 +391,7 @@ public class TennisDbContext(DbContextOptions<TennisDbContext> options) : DbCont
             time.ToTable(table => table.HasCheckConstraint("CK_DefaultTimes_Window", WindowCheck));
         });
         // A Team plays a Game once. A Side is one Team, or in Foursomes two
-        // Players' Teams of one (#14, ADR-0036), so the key is the Team, not the Side.
+        // Players' Teams of one (ADR-0036), so the key is the Team, not the Side.
         modelBuilder.Entity<GameSide>(side =>
         {
             side.HasKey(s => new { s.GameId, s.TeamId });
@@ -406,9 +406,9 @@ public class TennisDbContext(DbContextOptions<TennisDbContext> options) : DbCont
                 .OnDelete(DeleteBehavior.NoAction);
         });
 
-        // Substitutes (#11): one per regular replaced in a Game, and a Player stands in once per Game. Kept in the
+        // Substitutes: one per regular replaced in a Game, and a Player stands in once per Game. Kept in the
         // Game's League like its Sides, and gone with the Game: a Manager's move deletes a Team's unscored Games
-        // in SQL (#10), so the cascade is the database's. Players are never deleted (#116), so their keys
+        // in SQL, so the cascade is the database's. Players are never deleted, so their keys
         // restrict; who named one is cleared when their account goes (AccountDeletion), as for a Score.
         modelBuilder.Entity<GameSubstitute>(substitute =>
         {
@@ -425,7 +425,7 @@ public class TennisDbContext(DbContextOptions<TennisDbContext> options) : DbCont
             substitute.HasOne<User>().WithMany().HasForeignKey(s => s.NamedByUserId).OnDelete(DeleteBehavior.Restrict);
         });
 
-        // Who played a Game (#11), written with its Score: one row per Player in it, in its League, on a Team of it.
+        // Who played a Game, written with its Score: one row per Player in it, in its League, on a Team of it.
         modelBuilder.Entity<GamePlayed>(played =>
         {
             played.HasKey(p => new { p.GameId, p.PlayerId });
@@ -442,12 +442,8 @@ public class TennisDbContext(DbContextOptions<TennisDbContext> options) : DbCont
             played.HasOne(p => p.ReplacedPlayer).WithMany().HasForeignKey(p => p.ReplacedPlayerId).OnDelete(DeleteBehavior.Restrict);
         });
 
-        // Scores (#38): one per Game, keyed by it and kept in its League like
-        // the Sides. Sets are a JSON column (EF Core docs, "Complex types",
-        // collections need ToJson). Who entered or changed a Score is kept
-        // (Restrict): removing a Player must deal with their Scores (#116).
-        // A Foursomes tie the Players marked (#14 part 3): one answer per place a Division's tie decides.
-        // A deleted Player's answer stays, without their name (#116).
+        // A Foursomes tie the Players marked: one answer per place a Division's tie decides. Deleting an account
+        // keeps its Players, as Former players; should a Player row itself go, its answer stays, without who gave it.
         modelBuilder.Entity<TieMark>(mark =>
         {
             mark.HasKey(m => new { m.StageId, m.Division, m.Place });
@@ -455,6 +451,10 @@ public class TennisDbContext(DbContextOptions<TennisDbContext> options) : DbCont
             mark.HasOne(m => m.MarkedBy).WithMany().HasForeignKey(m => m.MarkedById).OnDelete(DeleteBehavior.SetNull);
         });
 
+        // Scores: one per Game, keyed by it and kept in its League like
+        // the Sides. Sets are a JSON column (EF Core docs, "Complex types",
+        // collections need ToJson). Who entered or changed a Score is kept
+        // (Restrict): removing a Player must deal with their Scores.
         modelBuilder.Entity<Score>(score =>
         {
             score.HasKey(s => s.GameId);
@@ -494,7 +494,7 @@ public class TennisDbContext(DbContextOptions<TennisDbContext> options) : DbCont
             request.HasKey(r => new { r.LeagueId, r.PlayerId });
             request.HasOne(r => r.League).WithMany(l => l.JoinRequests).OnDelete(DeleteBehavior.Cascade);
             request.HasOne(r => r.Player).WithMany().HasForeignKey(r => r.PlayerId).OnDelete(DeleteBehavior.Cascade);
-            // The partner a doubles request names (#6): it goes with them, as with the asker.
+            // The partner a doubles request names: it goes with them, as with the asker.
             request.HasOne(r => r.Partner).WithMany().HasForeignKey(r => r.PartnerId).OnDelete(DeleteBehavior.Cascade);
         });
 

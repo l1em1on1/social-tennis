@@ -6,8 +6,8 @@ using SocialTennis.Api.Domain;
 namespace SocialTennis.Api.Access;
 
 /// <summary>
-/// Who runs a League: those it's given to (#220) who hold a role that runs Leagues in its Club, so run it (#341). The
-/// others get it back with the role. None, when its Club's managers do.
+/// Who runs a League: those it's given to, while they hold a role that runs Leagues in its Club. The others get
+/// it back with the role. None, when its Club's managers do.
 /// </summary>
 public static class LeagueManagerList
 {

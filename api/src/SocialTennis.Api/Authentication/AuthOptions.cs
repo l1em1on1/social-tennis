@@ -35,7 +35,7 @@ public class AuthOptions
             .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
             // Only addresses count. Terraform passes a placeholder ("none") when
             // the list is empty, since a secret can't be; counting it would let
-            // the last granted Admin be demoted (#109).
+            // the last granted Admin be demoted.
             .Where(entry => entry.Contains('@'))
             .Select(EmailAddress.Normalize)
             .ToHashSet(StringComparer.Ordinal);
@@ -50,7 +50,7 @@ public class AuthOptions
     public const string MagicLinkRateLimitPolicy = "magic-link";
 
     /// <summary>
-    /// Magic-link requests one client may make a minute (#108); beyond it the
+    /// Magic-link requests one client may make a minute; beyond it the
     /// API answers 429. The client is the address the BFF reports
     /// (<see cref="ClientAddress"/>).
     /// </summary>
@@ -66,7 +66,7 @@ public class AuthOptions
     /// How many live (unused, unexpired) magic links one address may hold from
     /// one client. A request beyond it is answered 202 like any other, but
     /// sends nothing, so an address can't be mail-bombed and the response
-    /// still reveals nothing. Counted per client (#108), so requests from one
+    /// still reveals nothing. Counted per client, so requests from one
     /// client can't use up another client's links for the same address.
     /// </summary>
     public int MaxLiveMagicLinksPerAddressAndClient { get; set; } = 5;

@@ -5,7 +5,7 @@ using SocialTennis.Api.Email;
 namespace SocialTennis.Api.Notifications;
 
 /// <summary>
-/// Notifications by email (ADR-0040), through <see cref="IEmailSender"/> (#19), so the provider is the Email
+/// Notifications by email (ADR-0040), through <see cref="IEmailSender"/>, so the provider is the Email
 /// section's, as for sign-in links. It knows no kinds of notification: it renders the message with
 /// <see cref="EmailTemplate"/>, the template every email uses, and sends one email to each User, never one with every
 /// address on it.

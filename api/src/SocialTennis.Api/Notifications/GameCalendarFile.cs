@@ -24,7 +24,7 @@ public sealed record GameCalendarEvent(
     string? Court);
 
 /// <summary>
-/// A calendar file (RFC 5545) for one arranged Game (#9 part 3, #276), as the web makes it for "Add to calendar"
+/// A calendar file (RFC 5545) for one arranged Game, as the web makes it for "Add to calendar"
 /// (<c>web/src/lib/calendar.ts</c> and the route <c>app/(app)/games/[gameId]/calendar/route.ts</c>): the two must say
 /// the same, line for line, so a member who has both gets one event. Change one, change the other, and
 /// <c>GameCalendarFileTests</c> with <c>e2e/calendar.spec.ts</c>.

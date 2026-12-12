@@ -6,7 +6,7 @@ using SocialTennis.Api.Domain;
 
 namespace SocialTennis.Api.Membership;
 
-/// <summary>Who plays in a Club, for the roles only someone in it may be given (#220).</summary>
+/// <summary>Who plays in a Club, for the roles only someone in it may be given.</summary>
 internal static class ClubMembers
 {
     /// <summary>Whether this User holds a Player in the Club: approved, not just asking.</summary>

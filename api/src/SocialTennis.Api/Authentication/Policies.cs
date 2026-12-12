@@ -23,7 +23,7 @@ public static class Policies
 
     /// <summary>
     /// Runs the League in the route, or the League of the Game in it: a manager of the Club, or of that League while
-    /// they hold the role (#341).
+    /// they hold the role.
     /// </summary>
     public const string LeagueManager = "LeagueManager";
 
@@ -31,7 +31,7 @@ public static class Policies
     public const string PlayerManager = "PlayerManager";
 
     /// <summary>
-    /// Sees the Socials of the Club in the route, or the Social in it (#15): the Club's members, its Social managers
+    /// Sees the Socials of the Club in the route, or the Social in it: the Club's members, its Social managers
     /// and its managers.
     /// </summary>
     public const string SocialViewer = "SocialViewer";

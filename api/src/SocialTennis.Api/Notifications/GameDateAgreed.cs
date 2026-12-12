@@ -1,7 +1,7 @@
 namespace SocialTennis.Api.Notifications;
 
 /// <summary>
-/// A Player set the Date a League Game's Players agreed, or moved it (#9, #22 event 4): raised by arranging the Game,
+/// A Player set the Date a League Game's Players agreed, or moved it: raised by arranging the Game,
 /// for its other Players. <see cref="GameDateAgreedComposer"/> writes it, with the Game's calendar file.
 /// </summary>
 /// <param name="GameId">The Game.</param>

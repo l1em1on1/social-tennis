@@ -5,7 +5,7 @@ public static class TextRules
 {
     /// <summary>
     /// No control characters (NUL, newlines, tabs and the rest). Postgres
-    /// refuses a NUL in text, which would surface as a 500 (#109), and none of
+    /// refuses a NUL in text, which would surface as a 500, and none of
     /// them belongs in a name or an email address.
     /// </summary>
     public static bool HasNoControlCharacters(string value) => !value.Any(char.IsControl);
