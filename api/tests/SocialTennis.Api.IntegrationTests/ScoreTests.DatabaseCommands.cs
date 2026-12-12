@@ -48,6 +48,9 @@ public partial class ScoreTests
     public async Task The_busiest_reads_send_no_more_database_commands_in_a_big_Club()
     {
         var (manager, clubId, leagueId, ann) = await BigClubAsync();
+        var annsTeam = TeamOf(await ManagedAsync(manager, leagueId), ann.PlayerId);
+        var annsGame = (await LadderOfAsync(manager, leagueId)).Divisions[0].Games
+            .First(g => g.FirstTeamId == annsTeam || g.SecondTeamId == annsTeam).Id;
         var counter = new CommandCounter();
         using var host = factory.WithWebHostBuilder(builder => builder.ConfigureServices(services =>
             services.ConfigureDbContext<TennisDbContext>(options => options.AddInterceptors(counter))));
@@ -56,8 +59,11 @@ public partial class ScoreTests
         // Every page asks who's signed in, and what they run.
         await AssertAtMostAsync(2, ann.Client, "/auth/me");
         await AssertAtMostAsync(40, ann.Client, $"/players/{ann.PlayerId}/games");
-        await AssertAtMostAsync(13, ann.Client, $"/leagues/{leagueId}/ladder");
+        await AssertAtMostAsync(11, ann.Client, $"/leagues/{leagueId}/ladder");
         await AssertAtMostAsync(5, manager, $"/clubs/{clubId}/members");
+        // A Match screen: its Player's, and a Manager's, whose rights it asks about twice.
+        await AssertAtMostAsync(11, ann.Client, $"/games/{annsGame}");
+        await AssertAtMostAsync(10, manager, $"/games/{annsGame}");
 
         async Task AssertAtMostAsync(int cap, HttpClient signedIn, string path)
         {
