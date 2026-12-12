@@ -5,7 +5,7 @@ using SocialTennis.Api.Features.Leagues.Contracts;
 
 namespace SocialTennis.Api.IntegrationTests;
 
-/// <summary>A League ranked by Bonus points (#214): its ladder, its close screen and both closes count them.</summary>
+/// <summary>A League ranked by Bonus points: its ladder, its close screen and both closes count them.</summary>
 public partial class ScoreTests
 {
     /// <summary>

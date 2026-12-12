@@ -10,7 +10,7 @@ using SocialTennis.Api.Features.Clubs.Contracts;
 namespace SocialTennis.Api.IntegrationTests;
 
 /// <summary>
-/// The project's one testing seam (see issue #1, Testing Decisions): drive the
+/// The project's one testing seam (docs/architecture.md, "Testing seam"): drive the
 /// API over its HTTP boundary against a real Postgres — the compose `postgres`
 /// service — never mocked repositories. The connection string arrives via
 /// ConnectionStrings__Default from docker-compose's api-tests service.
@@ -57,9 +57,9 @@ public class ClubsEndpointTests(AuthTestFactory factory) : IClassFixture<AuthTes
         await factory.MakeManagerAsync(manager, created.Id);
         Assert.Contains(await ClubsAsync(manager), club => club.Id == created.Id && club.Name == name);
         Assert.Contains(await ClubsAsync(admin), club => club.Id == created.Id);
-        // A Club's managers only (#110).
+        // A Club's managers only.
         Assert.DoesNotContain(await ClubsAsync(elsewhere), club => club.Id == created.Id);
-        // A Player gets into a Club through its join link, not a list of every Club (#222).
+        // A Player gets into a Club through its join link, not a list of every Club.
         Assert.Equal(HttpStatusCode.Forbidden, (await player.GetAsync("/clubs")).StatusCode);
     }
 
@@ -143,7 +143,7 @@ public class ClubsEndpointTests(AuthTestFactory factory) : IClassFixture<AuthTes
 
         Assert.NotNull(body);
         Assert.Equal(body.Clubs.Count, body.Page.Total);
-        // Not paged: the window is the whole list (ADR-0012, #134).
+        // Not paged: the window is the whole list (ADR-0012).
         Assert.Equal((0, (int?)null), (body.Page.Offset, body.Page.Limit));
     }
 

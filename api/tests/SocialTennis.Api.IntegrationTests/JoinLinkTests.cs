@@ -9,7 +9,7 @@ using SocialTennis.Api.Membership;
 namespace SocialTennis.Api.IntegrationTests;
 
 /// <summary>
-/// A Club's join link (#222, ADR-0032): one shared link per Club, which a
+/// A Club's join link (ADR-0032): one shared link per Club, which a
 /// Manager turns on, resets and turns off. Opening it lets a Player ask to
 /// join; a Manager still approves.
 /// </summary>
@@ -159,7 +159,7 @@ public class JoinLinkTests(AuthTestFactory factory) : IClassFixture<AuthTestFact
     public async Task Only_a_Manager_reads_resets_or_turns_off_a_link()
     {
         var clubId = await NewClubAsync();
-        // Neither someone outside the Club nor another Club's manager may know it is there (#110).
+        // Neither someone outside the Club nor another Club's manager may know it is there.
         using var client = await factory.CreateSignedInClientAsync();
         using var elsewhere = await factory.CreateManagerClientAsync();
         foreach (var outsider in new[] { client, elsewhere })
@@ -231,7 +231,7 @@ public class JoinLinkTests(AuthTestFactory factory) : IClassFixture<AuthTestFact
     [InlineData("short")]
     [InlineData("../../admin?x=1&y=2____")]
     [InlineData("aaaaaaaaaaaaaaaaaaaaa=")]
-    // A code and a newline: .NET's $ would match before it (#223 review).
+    // A code and a newline: .NET's $ would match before it.
     [InlineData("AAAAAAAAAAAAAAAAAAAAAA\n")]
     public async Task A_sign_in_request_with_a_code_of_the_wrong_shape_is_refused(string join)
     {
@@ -241,7 +241,7 @@ public class JoinLinkTests(AuthTestFactory factory) : IClassFixture<AuthTestFact
         var response = await client.PostAsJsonAsync("/auth/magic-link", new { email, join });
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-        // Under its wire name, as every refusal is (ADR-0017, #223 review).
+        // Under its wire name, as every refusal is (ADR-0017).
         var problem = await response.Content.ReadFromJsonAsync<ValidationProblemDetails>();
         Assert.Equal(["join"], problem!.Errors.Keys);
         Assert.Equal(0, factory.Sender.SentTo(email));

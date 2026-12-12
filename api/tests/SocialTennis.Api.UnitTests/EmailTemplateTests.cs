@@ -2,7 +2,7 @@ using SocialTennis.Api.Email;
 
 namespace SocialTennis.Api.UnitTests;
 
-/// <summary>The one email template (the owner's review of #362): every email's plain text and HTML.</summary>
+/// <summary>The one email template: every email's plain text and HTML.</summary>
 public class EmailTemplateTests
 {
     private static readonly Uri Site = new("https://app.example.test/");

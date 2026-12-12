@@ -71,7 +71,7 @@ public class AuthFlowTests(AuthTestFactory factory) : IClassFixture<AuthTestFact
         Assert.Equal(firstMe.UserId, secondMe.UserId);
     }
 
-    // #117: retention counts from a User's last sign-in (ADR-0024).
+    // Retention counts from a User's last sign-in (ADR-0024).
     [Fact]
     public async Task Redeeming_a_link_records_when_the_user_last_signed_in()
     {
@@ -268,7 +268,7 @@ public class AuthFlowTests(AuthTestFactory factory) : IClassFixture<AuthTestFact
         using var failingFactory = factory.WithWebHostBuilder(builder =>
         {
             builder.UseEnvironment(Environments.Production);
-            // The email sender is replaced below; this only lets the host start (#107).
+            // The email sender is replaced below; this only lets the host start.
             builder.UseSetting("Email:AllowLogProvider", "true");
             builder.ConfigureServices(services =>
             {
@@ -296,11 +296,11 @@ public class AuthFlowTests(AuthTestFactory factory) : IClassFixture<AuthTestFact
         var link = factory.Sender.LinkFor(email);
         Assert.Equal("http://localhost:3000/auth/verify", link.GetLeftPart(UriPartial.Path));
         Assert.Contains(System.Net.WebUtility.HtmlEncode(link.OriginalString), sent.Html, StringComparison.Ordinal);
-        // What the link is for, in the owner's words (docs/tone-of-voice.md, #299), in both bodies.
+        // What the link is for, in the owner's words (docs/tone-of-voice.md), in both bodies.
         Assert.Contains("Tap the link below to sign in to Hits & Giggles.", sent.PlainText, StringComparison.Ordinal);
         Assert.Contains("Tap the link below to sign in to Hits &amp; Giggles.", sent.Html, StringComparison.Ordinal);
         Assert.Contains("for the next 15 minutes", sent.PlainText, StringComparison.Ordinal);
-        // The privacy notice, on the same site as the link (#51).
+        // The privacy notice, on the same site as the link.
         Assert.Contains("http://localhost:3000/privacy", sent.PlainText, StringComparison.Ordinal);
         Assert.Contains("href=\"http://localhost:3000/privacy\"", sent.Html, StringComparison.Ordinal);
     }

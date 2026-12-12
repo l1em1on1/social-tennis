@@ -3,7 +3,7 @@ using SocialTennis.Api.Domain;
 namespace SocialTennis.Api.UnitTests;
 
 /// <summary>
-/// Up and down the river's later rounds (#16, PR 7): each from the scores of the one before. Names are letters, A the
+/// Up and down the river's later rounds: each from the scores of the one before. Names are letters, A the
 /// top of the list and the strongest, as in <see cref="SocialRoundsTests"/>. A round played is written with its winners:
 /// "AD>BC" is A and D beating B and C, "EH&lt;FG" E and H losing to F and G, and "I-J" a game with no winner (the
 /// singles court beside the river).

@@ -12,7 +12,7 @@ using SocialTennis.Api.Features.Players.Contracts;
 namespace SocialTennis.Api.IntegrationTests;
 
 /// <summary>
-/// An Admin deletes a User (#116, ADR-0024): their Players become Former
+/// An Admin deletes a User (ADR-0024): their Players become Former
 /// players, results intact, and the User leaves no trace. Here because it
 /// needs a League with results, which these tests build.
 /// </summary>
@@ -75,7 +75,7 @@ public partial class ScoreTests
     [Fact]
     public async Task A_deleted_Manager_who_marked_a_Game_not_played_is_deleted_and_the_mark_stays()
     {
-        // The mark points at its Manager under a Restrict key: left in place, it would block the delete (#228 review).
+        // The mark points at its Manager under a Restrict key: left in place, it would block the delete.
         var game = await SinglesAsync(OneSetOf6);
         using var manager = await factory.CreateManagerClientAsync(game.ClubId);
         (await VoidAsync(manager, game.GameId)).EnsureSuccessStatusCode();
@@ -127,8 +127,7 @@ public partial class ScoreTests
     /// <summary>
     /// Deleting a User, as asking sees it: the email's admission lock held while
     /// their Player becomes a Former player and leaves the Club. A request made
-    /// meanwhile waits for the lock, then finds the Player held by nobody
-    /// (#228 review).
+    /// meanwhile waits for the lock, then finds the Player held by nobody.
     /// </summary>
     private async Task<HttpResponseMessage> AskWhileDeletingAsync(string email, Guid playerId, Func<Task<HttpResponseMessage>> ask)
     {
@@ -196,7 +195,7 @@ public partial class ScoreTests
 
         var added = await AskWhileDeletingAsync(email, ann.PlayerId, () => manager.PutAsync($"/leagues/{leagueId}/participants/{ann.PlayerId}", null));
 
-        // In no Club once deleted, so not addable (#228 review).
+        // In no Club once deleted, so not addable.
         Assert.Equal(HttpStatusCode.Conflict, added.StatusCode);
         Assert.False(await AnyEntryOfAsync(ann.PlayerId));
     }

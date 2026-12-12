@@ -11,7 +11,7 @@ using SocialTennis.Api.Features.Socials.Contracts;
 namespace SocialTennis.Api.IntegrationTests;
 
 /// <summary>
-/// A Social's weeks (#15, ADR-0038): each opens for replies when the one before it ends, where the Club is; a manager
+/// A Social's weeks (ADR-0038): each opens for replies when the one before it ends, where the Club is; a manager
 /// opens one early, cancels one, which then counts as ended, and changes one for itself; a change to the Social reaches
 /// the weeks still to start; and ending it keeps the weeks played.
 /// </summary>
@@ -347,7 +347,7 @@ public partial class SocialsTests
         Assert.Equal((4, 0, (int?)2), (past.Page.Total, past.Page.Offset, past.Page.Limit));
         Assert.Equal([Week(1), Week(0)], (await SessionsAsync(manager, created.Id, "?past=true&limit=2&offset=2")).Sessions.Select(s => s.Date));
 
-        // To come: four weeks from today, which fit a page (#342).
+        // To come: four weeks from today, which fit a page.
         var upcoming = await SessionsAsync(manager, created.Id);
         Assert.Equal(Enumerable.Range(4, Social.WeeksAhead).Select(Week), upcoming.Sessions.Select(s => s.Date));
         Assert.Equal((Social.WeeksAhead, (int?)10), (upcoming.Page.Total, upcoming.Page.Limit));
@@ -388,7 +388,7 @@ public partial class SocialsTests
         var created = await CreatedAsync(manager, clubId);
         var later = Week(Social.WeeksAhead + 1);
 
-        // On its own weekday, today's week and four more (#342).
+        // On its own weekday, today's week and four more.
         Assert.Equal(
             Enumerable.Range(0, Social.WeeksAhead + 1).Select(Week),
             (await SessionsAsync(manager, created.Id)).Sessions.Select(s => s.Date));
@@ -414,7 +414,7 @@ public partial class SocialsTests
     {
         var (clubId, manager) = await ClubAsync();
         var created = await CreatedAsync(manager, clubId);
-        // Cancelled when the weeks ran a year ahead (#342), a week past the range.
+        // Cancelled when the weeks ran a year ahead, a week past the range.
         var saved = Week(Social.WeeksAhead + 1);
         await SavedAsync(new SocialSession { SocialId = created.Id, Date = saved, CancelledAt = start, Note = "Off for the county finals." });
 
@@ -432,11 +432,11 @@ public partial class SocialsTests
     {
         var (clubId, manager) = await ClubAsync();
         var created = await CreatedAsync(manager, clubId);
-        // Changed for itself when the weeks ran a year ahead (#342), a week past the range: 19:00 to 19:45.
+        // Changed for itself when the weeks ran a year ahead, a week past the range: 19:00 to 19:45.
         var saved = Week(Social.WeeksAhead + 1);
         await SavedAsync(new SocialSession { SocialId = created.Id, Date = saved, StartTime = new(19, 0), EndTime = new(19, 45) });
 
-        // It can't change yet, so the refusal says when it can (#346 review).
+        // It can't change yet, so the refusal says when it can.
         Assert.Equal(HttpStatusCode.NotFound, (await EditWeekAsync(manager, created.Id, saved, WeekSettings())).StatusCode);
         var refused = await UpdateAsync(manager, created.Id, With(Settings(), ("roundMinutes", 60)));
         Assert.Equal(HttpStatusCode.BadRequest, refused.StatusCode);
@@ -459,7 +459,7 @@ public partial class SocialsTests
     {
         var (clubId, manager) = await ClubAsync();
         var created = await CreatedAsync(manager, clubId);
-        // Cancelled when the weeks ran a year ahead (#342), a week past the range: still to start, so it goes.
+        // Cancelled when the weeks ran a year ahead, a week past the range: still to start, so it goes.
         var saved = Week(Social.WeeksAhead + 1);
         await SavedAsync(new SocialSession { SocialId = created.Id, Date = saved, CancelledAt = start });
 

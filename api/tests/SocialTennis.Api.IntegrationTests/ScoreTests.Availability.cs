@@ -10,7 +10,7 @@ using SocialTennis.Api.Features.Leagues.Contracts;
 namespace SocialTennis.Api.IntegrationTests;
 
 /// <summary>
-/// Arranging a Game (#9): each Player's free days in the Stage, the days that
+/// Arranging a Game: each Player's free days in the Stage, the days that
 /// suit everyone in a Game, and the Date and Court its Players agree.
 /// </summary>
 public partial class ScoreTests
@@ -186,7 +186,7 @@ public partial class ScoreTests
         (await SubmitAsync(players[2].Client, ladder.Divisions[1].Games.Single().Id, players[2].PlayerId, [Set(6, 4), Set(6, 4)])).EnsureSuccessStatusCode();
         (await CloseAsync(manager, leagueId, Order([teams[0], teams[1]], [teams[2], teams[3]]), start: Day(8, 1), end: Day(8, 31))).EnsureSuccessStatusCode();
 
-        // The Game's own state comes before its Stage's (#289): it has a score.
+        // The Game's own state comes before its Stage's: it has a score.
         var closed = await ArrangeAsync(players[0], top, Day(7, 20));
         Assert.Equal("already-scored", await ProblemTypeAsync(closed, HttpStatusCode.Conflict));
         Assert.Null((await GameAsync(players[0].Client, top)).Availability);
@@ -228,7 +228,7 @@ public partial class ScoreTests
         Assert.Equal(On(7, 31), (await FreeDaysOfAsync(game.Una, game.LeagueId)).LastDay);
 
         // 5 August: July's Stage is past its deadline, still open as its Game has no score. Its Games are late, so the
-        // days run for the next week only, to 11 August (owner, 2026-11-29).
+        // days run for the next week only, to 11 August.
         factory.Clock.Now = new DateTimeOffset(Year, 8, 5, 12, 0, 0, TimeSpan.Zero);
         Assert.Equal(On(8, 11), (await FreeDaysOfAsync(game.Una, game.LeagueId)).LastDay);
         (await FreeOnAsync(game.Una, game.LeagueId, Day(8, 10))).EnsureSuccessStatusCode();

@@ -33,7 +33,7 @@ public class PlayersAndMembershipTests(AuthTestFactory factory) : IClassFixture<
         (await manager.GetClubInvitesAsync(clubId)).Where(i => i.Email == email).ToList();
 
     /// <summary>
-    /// An invite left from before #164, which the API no longer keeps once the
+    /// An invite left over in older data, which the API no longer keeps once the
     /// User holds a Player, so it is written straight to the database.
     /// </summary>
     private async Task PlantLeftOverInviteAsync(Guid clubId, string email)
@@ -270,7 +270,7 @@ public class PlayersAndMembershipTests(AuthTestFactory factory) : IClassFixture<
     /// <summary>
     /// A Manager letting an email in, by pre-approving it or adding a Player for
     /// it, lets in every Player that login holds: one who left or was removed
-    /// too. It's the Manager's decision, made again (#224, #227 review).
+    /// too. It's the Manager's decision, made again.
     /// </summary>
     [Theory]
     [InlineData("left")]
@@ -338,7 +338,7 @@ public class PlayersAndMembershipTests(AuthTestFactory factory) : IClassFixture<
         var clubId = await factory.AClubIdAsync();
         await factory.AskToJoinAsync(client, clubId, member.Id);
         await factory.AskToJoinAsync(client, clubId, waiting.Id);
-        // Taken back while still waiting: approving a sibling would let it in (#164).
+        // Taken back while still waiting: approving a sibling would let it in.
         var takeBack = await client.DeleteAsync($"/players/{waiting.Id}/clubs/{clubId}");
         await manager.PutAsync($"/clubs/{clubId}/members/{member.Id}/approval", null);
 
@@ -371,7 +371,7 @@ public class PlayersAndMembershipTests(AuthTestFactory factory) : IClassFixture<
         Assert.Empty(Assert.Single(await PlayersAsync(client)).Clubs);
         await factory.AskToJoinAsync(client, clubId, player.Id);
 
-        // The invite was used up when it let Pat in (#164).
+        // The invite was used up when it let Pat in.
         Assert.False(Assert.Single(Assert.Single(await PlayersAsync(client)).Clubs).Approved);
     }
 
@@ -405,7 +405,7 @@ public class PlayersAndMembershipTests(AuthTestFactory factory) : IClassFixture<
 
         await factory.AskToJoinAsync(client, clubId, asking.Id);
 
-        // The app is informal: a User in a Club brings all their Players (owner, 2026-11-19).
+        // The app is informal: a User in a Club brings all their Players.
         Assert.True(Assert.Single((await PlayersAsync(client)).Single(p => p.Id == asking.Id).Clubs).Approved);
     }
 
@@ -442,8 +442,8 @@ public class PlayersAndMembershipTests(AuthTestFactory factory) : IClassFixture<
     }
 
     /// <summary>
-    /// A request left waiting from before the User was in (a race, or data from
-    /// before #164) is let in when the Player asks again.
+    /// A request left waiting from before the User was in (a race, or older
+    /// data) is let in when the Player asks again.
     /// </summary>
     [Fact]
     public async Task A_waiting_request_is_let_in_on_asking_again_once_the_User_is_in()
@@ -499,7 +499,7 @@ public class PlayersAndMembershipTests(AuthTestFactory factory) : IClassFixture<
         var robin = Assert.Single(await PlayersAsync(client));
         Assert.Equal(new[] { clubId, otherClubId }.Order(), robin.Clubs.Where(c => c.Approved).Select(c => c.Id).Order());
 
-        // Added again, now that Robin is in both and no invite waits: the new Player is in this Manager's Club only (#110).
+        // Added again, now that Robin is in both and no invite waits: the new Player is in this Manager's Club only.
         await manager.PostAsJsonAsync($"/clubs/{otherClubId}/players", new { name = "Robin Junior", email });
         var junior = (await PlayersAsync(client)).Single(p => p.Name == "Robin Junior");
         Assert.Equal(otherClubId, Assert.Single(junior.Clubs).Id);
@@ -570,8 +570,8 @@ public class PlayersAndMembershipTests(AuthTestFactory factory) : IClassFixture<
     }
 
     /// <summary>
-    /// Before #164 an invite outlived the Players it let in, so a Player who
-    /// had left could find one still there. Asking to join uses it up.
+    /// Older data can hold an invite that outlived the Players it let in, so a
+    /// Player who had left could find one still there. Asking to join uses it up.
     /// </summary>
     [Fact]
     public async Task Asking_to_join_with_an_invite_left_from_before_lets_the_Player_in_and_uses_it_up()
@@ -700,7 +700,7 @@ public class PlayersAndMembershipTests(AuthTestFactory factory) : IClassFixture<
         var clubId = await factory.AClubIdAsync();
         await factory.AskToJoinAsync(client, clubId, player.Id);
 
-        // Asking isn't being in: the Club is hidden until a manager approves (#110).
+        // Asking isn't being in: the Club is hidden until a manager approves.
         Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync($"/clubs/{clubId}/members")).StatusCode);
         Assert.Equal(
             HttpStatusCode.NotFound,

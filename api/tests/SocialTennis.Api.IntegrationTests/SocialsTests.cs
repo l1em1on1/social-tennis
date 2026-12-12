@@ -11,7 +11,7 @@ using SocialTennis.Api.Features.Socials.Contracts;
 namespace SocialTennis.Api.IntegrationTests;
 
 /// <summary>
-/// Socials (#15, ADR-0038): a Club's weekly series, run by its Social managers and its managers, and seen by its
+/// Socials (ADR-0038): a Club's weekly series, run by its Social managers and its managers, and seen by its
 /// members. This file is who does what, and a Social's settings; <c>SocialsTests.Weeks.cs</c> is its weeks. Who may
 /// call which route is <see cref="ManagerAccessTests"/>'; this is what each gets.
 /// </summary>
@@ -30,7 +30,7 @@ public partial class SocialsTests(SocialsTests.Factory factory) : IClassFixture<
 
     private sealed record Person(HttpClient Client, Guid UserId, Guid PlayerId);
 
-    /// <summary>How many courts each Club here has (#352): 1 to 8, Astro and Acrylic by turns, the even ones with lights.</summary>
+    /// <summary>How many courts each Club here has: 1 to 8, Astro and Acrylic by turns, the even ones with lights.</summary>
     private const int ClubCourts = 8;
 
     /// <summary>A Club with its courts, and a manager of it.</summary>
@@ -64,7 +64,7 @@ public partial class SocialsTests(SocialsTests.Factory factory) : IClassFixture<
     }
 
     /// <summary>
-    /// Settings as these tests write them, with a number of courts (<c>courts</c>), as the API takes them (#352): the ids
+    /// Settings as these tests write them, with a number of courts (<c>courts</c>), as the API takes them: the ids
     /// of the Club's first courts by number, as many as that. Settings with <c>courtIds</c> of their own go as they are.
     /// </summary>
     private static async Task<Dictionary<string, object?>> WithCourtIdsAsync(HttpClient client, Guid? clubId, Dictionary<string, object?> settings)
@@ -320,7 +320,7 @@ public partial class SocialsTests(SocialsTests.Factory factory) : IClassFixture<
         var mo = await MemberAsync(manager, clubId, "Mo Member");
         var created = await CreatedAsync(sam.Client, clubId);
 
-        // A member without the role: refused, and not made a Social manager by it (#341).
+        // A member without the role: refused, and not made a Social manager by it.
         var refused = await sam.Client.PutAsync($"/socials/{created.Id}/managers/{mo.UserId}", null);
         Assert.Equal(HttpStatusCode.Conflict, refused.StatusCode);
         Assert.Equal("not-a-social-manager", await ProblemTypeAsync(refused));

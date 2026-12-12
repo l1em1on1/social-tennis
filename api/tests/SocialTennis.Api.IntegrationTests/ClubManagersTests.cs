@@ -9,7 +9,7 @@ using SocialTennis.Api.Features.Users.Contracts;
 namespace SocialTennis.Api.IntegrationTests;
 
 /// <summary>
-/// A manager belongs to a Club, or several (#110, ADR-0034). Who may call which
+/// A manager belongs to a Club, or several (ADR-0034). Who may call which
 /// route is <see cref="ManagerAccessTests"/>'; this is what a manager gets.
 /// </summary>
 public class ClubManagersTests(AuthTestFactory factory) : IClassFixture<AuthTestFactory>

@@ -2,7 +2,7 @@ using SocialTennis.Api.Domain;
 
 namespace SocialTennis.Api.UnitTests;
 
-/// <summary>What counts on a date, and the time everyone in a Game shares (#276).</summary>
+/// <summary>What counts on a date, and the time everyone in a Game shares.</summary>
 public class FreeTimeTests
 {
     // 2 Dec 2026 is a Wednesday.

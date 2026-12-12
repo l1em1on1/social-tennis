@@ -10,7 +10,7 @@ using SocialTennis.Api.Features.Socials.Contracts;
 namespace SocialTennis.Api.IntegrationTests;
 
 /// <summary>
-/// Club courts (#352): a Club's Managers list its courts, and disable one while it can't be played on; a Social picks
+/// Club courts: a Club's Managers list its courts, and disable one while it can't be played on; a Social picks
 /// its usual courts from them, and a week its own; the draw's courts are the week's, by number; and a disabled court
 /// is played without by the weeks still to start, and kept by those under way or played.
 /// </summary>
@@ -50,8 +50,8 @@ public partial class SocialsTests
         (await CourtsOfWeekAsync(client, socialId, date), (await SessionAsync(client, socialId, date)).Changed);
 
     /// <summary>
-    /// A court's change made while something else holds the Social's lock, as a draw or a change to its weeks does (#352
-    /// review): the change waits for it, and <paramref name="meanwhile"/> happens before it's let go.
+    /// A court's change made while something else holds the Social's lock, as a draw or a change to its weeks does: the
+    /// change waits for it, and <paramref name="meanwhile"/> happens before it's let go.
     /// </summary>
     private async Task<HttpResponseMessage> WhileSocialLockedAsync(Guid socialId, Func<Task<HttpResponseMessage>> change, Action meanwhile)
     {

@@ -18,7 +18,7 @@ using SocialTennis.Api.Notifications;
 namespace SocialTennis.Api.IntegrationTests;
 
 /// <summary>
-/// Notifications (#22, ADR-0040), through their one event so far: a Game's Date agreed. Who hears of it, the two
+/// Notifications (ADR-0040), through their one event so far: a Game's Date agreed. Who hears of it, the two
 /// switches, the email with its calendar file, and a failure that leaves the action as it was.
 /// </summary>
 /// <remarks>
@@ -456,7 +456,7 @@ public class NotificationsTests
         await using var factory = new Factory(true, channel);
         var game = await GameAsync(factory);
         var (una, vic) = (game.Members[0], game.Members[1]);
-        // Sam, in the Club but not the League, stands in for Vic (#11).
+        // Sam, in the Club but not the League, stands in for Vic.
         var sam = await MemberAsync(factory, game.Manager, game.ClubId, "Sam");
         (await vic.Client.PutAsJsonAsync($"/games/{game.GameId}/substitutes/{vic.PlayerId}", new { playerId = vic.PlayerId, substituteId = sam.PlayerId }))
             .EnsureSuccessStatusCode();

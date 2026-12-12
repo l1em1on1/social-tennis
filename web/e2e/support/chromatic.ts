@@ -20,7 +20,7 @@ export { expect };
 async function streamedContentShown(page: Page) {
   await expect(
     page.locator('template[id^="B:"], template[id^="P:"], div[hidden][id^="S:"]'),
-    "the page's streamed content is still hidden: the capture would show the loading skeleton (#337)",
+    "the page's streamed content is still hidden: the capture would show the loading skeleton",
   ).toHaveCount(0);
 }
 

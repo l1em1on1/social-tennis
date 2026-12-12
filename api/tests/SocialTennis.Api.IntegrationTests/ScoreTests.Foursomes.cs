@@ -9,7 +9,7 @@ using SocialTennis.Api.Features.Leagues.Contracts;
 namespace SocialTennis.Api.IntegrationTests;
 
 /// <summary>
-/// Foursomes (#14, ADR-0036): Divisions of 4 Players, each with 3 Games of
+/// Foursomes (ADR-0036): Divisions of 4 Players, each with 3 Games of
 /// rotating pairs, ranked by the games each Player banked, and individual
 /// Relegation at the close.
 /// </summary>

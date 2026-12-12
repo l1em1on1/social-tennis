@@ -7,7 +7,7 @@ using SocialTennis.Api.Features.Socials.Contracts;
 namespace SocialTennis.Api.IntegrationTests;
 
 /// <summary>
-/// Replies to a Social's weeks (#15, ADR-0038): each of a member's Players replies In, Maybe or Out to an open week,
+/// Replies to a Social's weeks (ADR-0038): each of a member's Players replies In, Maybe or Out to an open week,
 /// until it starts, and changes it; each week starts empty; and the Social's limits keep some Players from replying
 /// In or Maybe themselves. The list the replies make is <c>SocialsTests.List.cs</c>.
 /// </summary>

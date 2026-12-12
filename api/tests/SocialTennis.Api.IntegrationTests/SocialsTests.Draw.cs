@@ -6,7 +6,7 @@ using SocialTennis.Api.Features.Socials.Contracts;
 namespace SocialTennis.Api.IntegrationTests;
 
 /// <summary>
-/// A week's draw (#16, ADR-0038): made by its manager from the week's places, changed by swaps, following the list
+/// A week's draw (ADR-0038): made by its manager from the week's places, changed by swaps, following the list
 /// when someone leaves, saying when the courts have changed under it, and seen by members. A draw is shown as in
 /// <c>SocialRoundsTests</c>: each name is its first letter, "AD-BC | EH-FG" is A and D against B and C on court 1, and
 /// "." is an empty place. The names are letters, and each is stronger than the next, so the list's order is the
@@ -246,7 +246,7 @@ public partial class SocialsTests
     [Fact]
     public async Task Those_who_ticked_singles_anywhere_on_the_list_take_turns_on_it_and_the_two_left_over_play_doubles()
     {
-        // Ten on three courts (the owner, 2026-12-03, #120): B and E ticked; I and J, the two left over, didn't.
+        // Ten on three courts: B and E ticked; I and J, the two left over, didn't.
         var (_, manager, socialId, people) = await DrawingAsync("ABCDEFGHIJ", "BE", ("singles", "Allowed"));
 
         await MadeDrawAsync(manager, socialId, Today);
@@ -269,7 +269,7 @@ public partial class SocialsTests
         var (_, manager, socialId, _) = await DrawingAsync("ABCDEFGHI");
         await MadeDrawAsync(manager, socialId, Today);
 
-        // Under way (the owner, 2026-12-03, #120): C can't stay, so the manager takes them off, and I takes C's place in
+        // Under way: C can't stay, so the manager takes them off, and I takes C's place in
         // every round. A guest who turns up late waits, and takes D's place when D goes.
         factory.Clock.Now = London(Today, 19, 30);
         Assert.Equal(HttpStatusCode.NoContent, (await TakeOffAsync(manager, socialId, Today, await EntryOfAsync(manager, socialId, Today, "C"))).StatusCode);

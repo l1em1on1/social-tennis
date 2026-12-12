@@ -7,7 +7,7 @@ using SocialTennis.Api.Features.Leagues.Contracts;
 namespace SocialTennis.Api.IntegrationTests;
 
 /// <summary>
-/// The partner swap (#21 part 4; owner, 2026-11-28 and 2026-12-01): when one Player of a doubles Team leaves and the
+/// The partner swap: when one Player of a doubles Team leaves and the
 /// other stays, the Manager swaps in a new partner, now or at the close. It's the same Team: its place and results
 /// stay, Games already scored keep who played them, and the Player who left leaves the League.
 /// </summary>

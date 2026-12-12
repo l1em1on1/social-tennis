@@ -2,7 +2,7 @@ using SocialTennis.Api.Domain;
 
 namespace SocialTennis.Api.UnitTests;
 
-/// <summary>Splitting a ladder into Divisions and pairing their Games (#7, ADR-0031).</summary>
+/// <summary>Splitting a ladder into Divisions and pairing their Games (ADR-0031).</summary>
 public class LadderTests
 {
     /// <summary>The Start screen proposes the same (web/src/lib/league.ts, proposeDivisions).</summary>

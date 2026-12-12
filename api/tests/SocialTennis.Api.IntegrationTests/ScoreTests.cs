@@ -18,7 +18,7 @@ using SocialTennis.Api.Jobs;
 namespace SocialTennis.Api.IntegrationTests;
 
 /// <summary>
-/// Issue #38, part 1: a Player who played a League Game enters its Score, set
+/// A Player who played a League Game enters its Score, set
 /// by set or as a Retirement, checked against the League's format; the League
 /// sees it on the Game and the ladder; and who may enter one. The clock is
 /// 00:30 on 11 July next year in London (<see cref="ClockedTestFactory"/>), in
@@ -347,7 +347,7 @@ public partial class ScoreTests(ScoreTests.Factory factory) : IClassFixture<Scor
         Assert.True((await GameAsync(game.Manager, game.GameId)).CanManage);
         Assert.True((await GameAsync(await factory.AdminClientAsync(), game.GameId)).CanManage);
         Assert.False((await GameAsync(game.Una.Client, game.GameId)).CanManage);
-        // Managing another Club gives a Player of this one nothing here (#110).
+        // Managing another Club gives a Player of this one nothing here.
         var (_, elsewhere) = await ClubAsync();
         await factory.MakeManagerAsync(game.Una.Client, elsewhere);
         Assert.False((await GameAsync(game.Una.Client, game.GameId)).CanManage);
@@ -359,7 +359,7 @@ public partial class ScoreTests(ScoreTests.Factory factory) : IClassFixture<Scor
         var game = await SinglesAsync(OneSetOf6);
         Assert.Empty((await GameAsync(game.Vic.Client, game.GameId)).Managers);
 
-        // Una runs the League (#220): plays in it too, so may both enter a Score and override one.
+        // Una runs the League: plays in it too, so may both enter a Score and override one.
         var una = (await game.Una.Client.GetFromJsonAsync<GetCurrentUserResponse>("/auth/me"))!;
         (await game.Manager.PutAsync($"/leagues/{game.LeagueId}/managers/{una.UserId}", null)).EnsureSuccessStatusCode();
 
@@ -387,7 +387,7 @@ public partial class ScoreTests(ScoreTests.Factory factory) : IClassFixture<Scor
         var outsider = await MemberAsync(game.Manager, game.ClubId, "Xan");
         Assert.Equal(HttpStatusCode.NotFound, (await SubmitAsync(outsider.Client, game.GameId, outsider.PlayerId, sets)).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await outsider.Client.GetAsync($"/games/{game.GameId}")).StatusCode);
-        // A Manager can see it, but overriding is #38's second part: their own Player isn't in it.
+        // A Manager can see it, but their own Player isn't in it, so they can't enter its Score.
         var created = await game.Manager.PostAsJsonAsync("/players", new { name = "Manny" });
         var managersPlayer = (await created.Content.ReadFromJsonAsync<CreatePlayerResponse>())!.Id;
         Assert.Equal(
@@ -879,7 +879,7 @@ public partial class ScoreTests(ScoreTests.Factory factory) : IClassFixture<Scor
         string start = $"{Year}-08-01", end = $"{Year}-08-31";
 
         Assert.Equal(HttpStatusCode.Forbidden, (await CloseAsync(players[0].Client, leagueId, order, start: start, end: end)).StatusCode);
-        // A Division that isn't there at all is a malformed request, not a server error (#217 review).
+        // A Division that isn't there at all is a malformed request, not a server error.
         var holed = await manager.PostAsJsonAsync($"/leagues/{leagueId}/close", new { divisions = new Guid[]?[] { null, order[1] }, joining = Array.Empty<Guid>() });
         Assert.Equal(["Every Division, in its final order."], (await ErrorsAsync(holed))["divisions"]);
         Assert.Equal("stage-queue-not-empty", await ProblemTypeAsync(await CloseAsync(manager, leagueId, order, start: start, end: end), HttpStatusCode.Conflict));
@@ -1018,7 +1018,7 @@ public partial class ScoreTests(ScoreTests.Factory factory) : IClassFixture<Scor
     [Fact]
     public async Task A_close_that_doesnt_order_ties_is_refused_a_tie_it_finds_under_the_locks()
     {
-        // As if a correction tied Division 2 after the job read its Standings: the job's close mustn't order the tie (#218 review).
+        // As if a correction tied Division 2 after the job read its Standings: the job's close mustn't order the tie.
         var (manager, leagueId, players, teams) = await TwoDivisionsAsync(stageRoll: "Automatic");
         var ladder = await LadderOfAsync(manager, leagueId);
         (await SubmitAsync(players[1].Client, ladder.Divisions[0].Games.Single().Id, players[1].PlayerId, [Set(2, 6), Set(2, 6)])).EnsureSuccessStatusCode();
@@ -1102,7 +1102,7 @@ public partial class ScoreTests(ScoreTests.Factory factory) : IClassFixture<Scor
         Assert.Equal("team-has-results", await ProblemTypeAsync(await MoveAsync(manager, leagueId, teams[3], 1), HttpStatusCode.Conflict));
         Assert.Equal(2, (await LadderOfAsync(manager, leagueId)).Divisions[0].Competitors.Count);
 
-        // Once the League has ended, nobody moves (#219 review).
+        // Once the League has ended, nobody moves.
         var ended = await TwoDivisionsAsync(endDate: $"{Year}-07-31");
         var endedLadder = await LadderOfAsync(ended.Manager, ended.LeagueId);
         foreach (var game in endedLadder.Divisions.SelectMany(d => d.Games))
@@ -1278,7 +1278,7 @@ public partial class ScoreTests(ScoreTests.Factory factory) : IClassFixture<Scor
     {
         var (_, _, _, players) = await ThreeInADivisionAsync();
 
-        // Ann plays Bea and Cal; Bea v Cal isn't hers (#221 review).
+        // Ann plays Bea and Cal; Bea v Cal isn't hers.
         var games = (await HomeAsync(players[0].Client, players[0].PlayerId)).Leagues.Single().Games;
 
         Assert.Equal(["Bea", "Cal"], games.SelectMany(g => g.Opponents).Order());
@@ -1291,7 +1291,7 @@ public partial class ScoreTests(ScoreTests.Factory factory) : IClassFixture<Scor
         var (manager, clubId, _, players) = await ThreeInADivisionAsync();
         Assert.Single((await HomeAsync(players[0].Client, players[0].PlayerId)).Leagues);
 
-        // Removed from the Club, Ann no longer sees its Leagues (#109, #221 review).
+        // Removed from the Club, Ann no longer sees its Leagues.
         (await manager.DeleteAsync($"/clubs/{clubId}/members/{players[0].PlayerId}")).EnsureSuccessStatusCode();
 
         Assert.Empty((await HomeAsync(players[0].Client, players[0].PlayerId)).Leagues);

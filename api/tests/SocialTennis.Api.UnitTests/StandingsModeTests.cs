@@ -2,7 +2,7 @@ using SocialTennis.Api.Domain;
 
 namespace SocialTennis.Api.UnitTests;
 
-/// <summary>Standings in Bonus points (#214): a point a win, a point a match played, one more for playing them all.</summary>
+/// <summary>Standings in Bonus points: a point a win, a point a match played, one more for playing them all.</summary>
 public class StandingsModeTests
 {
     private static readonly Guid A = new("00000000-0000-0000-0000-00000000000a");

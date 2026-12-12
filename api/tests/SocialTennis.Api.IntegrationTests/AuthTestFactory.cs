@@ -84,12 +84,12 @@ public class AuthTestFactory : WebApplicationFactory<Program>
         });
         builder.UseSetting("Auth:AdminEmails", $"someone@example.test, {AdminEmail}");
         // Test clients send no client address, so every test is one client to
-        // the per-client limit (#108). And every test in a class shares one app,
+        // the per-client limit. And every test in a class shares one app,
         // so one ceiling across all clients. Tests of either limit set it
         // themselves.
         builder.UseSetting("Auth:MagicLinkRequestsPerClientPerMinute", "100000");
         builder.UseSetting("Auth:MagicLinkRequestsPerMinute", "100000");
-        // Off (#22): a notification email arriving after a test's sign-in would be the "last email" TokenFor reads.
+        // Off: a notification email arriving after a test's sign-in would be the "last email" TokenFor reads.
         // NotificationsTests turns them on, on hosts of its own.
         builder.UseSetting("Notifications:Enabled", "false");
     }
@@ -121,7 +121,7 @@ public class AuthTestFactory : WebApplicationFactory<Program>
 
     /// <summary>
     /// Every factory signs in the same Admin address against the one database,
-    /// and redeeming a link uses up that address's other links (#109). So the
+    /// and redeeming a link uses up that address's other links. So the
     /// Admin's request-and-redeem never overlaps across test classes either.
     /// </summary>
     private static readonly SemaphoreSlim AdminSignInGate = new(1, 1);
@@ -186,7 +186,7 @@ public class AuthTestFactory : WebApplicationFactory<Program>
     }
 
     /// <summary>
-    /// The Club's join link code (#222), turned on by the Admin if it's off.
+    /// The Club's join link code, turned on by the Admin if it's off.
     /// Turning on keeps a link that's on, so parallel asks share one code, and
     /// a test that resets a link gets the new one.
     /// </summary>
@@ -198,7 +198,7 @@ public class AuthTestFactory : WebApplicationFactory<Program>
         return (await turnedOn.Content.ReadFromJsonAsync<ClubJoinLink>())!.Code!;
     }
 
-    /// <summary>The <paramref name="client"/>'s Player asks to join the Club through its join link (#222).</summary>
+    /// <summary>The <paramref name="client"/>'s Player asks to join the Club through its join link.</summary>
     public async Task<HttpResponseMessage> AskToJoinAsync(HttpClient client, Guid clubId, Guid playerId) =>
         await client.AskThroughJoinLinkAsync(await JoinCodeAsync(clubId), playerId);
 

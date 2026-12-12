@@ -4,16 +4,15 @@ using static SocialTennis.Api.Domain.GameOperation;
 namespace SocialTennis.Api.UnitTests;
 
 /// <summary>
-/// What may happen to a League Game (#289), cell by cell. P is a Player who plays in the Game, M someone who runs its
+/// What may happen to a League Game, cell by cell. P is a Player who plays in the Game, M someone who runs its
 /// League; "no-op" is already so: the write changes nothing, and answers as if it had.
 /// </summary>
 public class GameRulesTests
 {
     /// <summary>
-    /// The table of #289, as built. Three answers changed from the handlers before it, as the Game's own state now
-    /// comes before its Stage's: Arrange on a scored Game in a closed Stage (was <c>stage-closed</c>); Enter, Record
-    /// and Arrange on a not-played Game in a closed Stage (was <c>stage-closed</c>); Correct and Override on a
-    /// not-played Game (was <c>not-scored</c>).
+    /// <see cref="GameRules"/>' table, as built. The Game's own state comes before its Stage's (ADR-0017), which
+    /// decides Arrange on a scored Game in a closed Stage; Enter, Record and Arrange on a not-played Game in a closed
+    /// Stage; and Correct and Override on a not-played Game.
     /// </summary>
     private const string Table = """
         | State              | Enter (P)      | Correct (P)  | Arrange (P)    | Record (M)     | Override (M) | Mark not played (M) | Undo (M)     |
