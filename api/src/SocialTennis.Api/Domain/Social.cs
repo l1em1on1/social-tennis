@@ -1,7 +1,7 @@
 namespace SocialTennis.Api.Domain;
 
 /// <summary>
-/// A Club's weekly series of informal sessions (CONTEXT.md, Social, ADR-0038), run by a Social manager. It
+/// A Club's weekly series of informal sessions (CONTEXT.md, Social; ADR-0038), run by a Social manager. It
 /// runs week after week from <see cref="FirstDate"/> until its manager ends it. Each week is a session: it starts
 /// from these settings, and may change some for itself (<see cref="SocialSession"/>). A week needs no row until it
 /// has something of its own: <see cref="SocialWeeks"/> works the weeks out on read.
