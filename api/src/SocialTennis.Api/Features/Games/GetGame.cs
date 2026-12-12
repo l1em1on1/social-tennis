@@ -30,59 +30,7 @@ public static class GetGame
         TimeProvider clock,
         CancellationToken cancellationToken)
     {
-        var userId = user.UserId();
-        var game = await db.Games
-            .Where(g => g.Id == gameId)
-            .Select(g => new
-            {
-                g.Id,
-                g.LeagueId,
-                LeagueName = g.Stage.League.Name,
-                ClubName = g.Stage.League.Club.Name,
-                g.Stage.League.Club.TimeZone,
-                g.Stage.League.Type,
-                g.Stage.League.ScoreFormat,
-                g.Stage.League.SubstitutesAllowed,
-                Stage = new GameStage(g.Stage.Number, g.Stage.StartDate, g.Stage.EndDate, g.Stage.ClosedAt != null),
-                LeagueEndDate = g.Stage.League.EndDate,
-                g.Division,
-                NotPlayed = g.VoidedAt != null,
-                g.StageId,
-                g.Date,
-                g.StartTime,
-                g.Court,
-                DateSetBy = g.DateSetBy == null ? null : g.DateSetBy.Name,
-                // A Side is one Team, or in Foursomes two Players' Teams of one (ADR-0036), grouped below.
-                Sides = g.Sides
-                    .Select(s => new
-                    {
-                        s.Side,
-                        s.TeamId,
-                        Place = db.LadderPlaces.Where(p => p.StageId == g.StageId && p.TeamId == s.TeamId).Select(p => p.Position).FirstOrDefault(),
-                        Withdrawn = s.Team.WithdrawnAt != null,
-                    })
-                    .ToList(),
-                Score = g.Score == null
-                    ? null
-                    : new
-                    {
-                        g.Score.PlayedOn,
-                        g.Score.Sets,
-                        g.Score.Winner,
-                        g.Score.Retired,
-                        SubmittedBy = g.Score.SubmittedBy != null
-                            ? g.Score.SubmittedBy.Name
-                            // A deleted Manager leaves no User: "A manager", never a Former player matched null to null.
-                            : g.Score.SubmittedByUserId == null
-                                ? null
-                                : db.Players.Where(p => p.UserId == g.Score.SubmittedByUserId).OrderBy(p => p.CreatedAt).ThenBy(p => p.Id).Select(p => p.Name).FirstOrDefault(),
-                        RecordedByManager = g.Score.SubmittedById == null,
-                        g.Score.SubmittedAt,
-                        g.Score.Version,
-                    },
-            })
-            .AsSplitQuery()
-            .SingleOrDefaultAsync(cancellationToken);
+        var game = await ReadAsync(db, gameId, cancellationToken);
         if (game is null)
         {
             return TypedResults.NotFound();
@@ -95,56 +43,20 @@ public static class GetGame
             return TypedResults.NotFound();
         }
 
+        var userId = user.UserId();
         var manages = await access.RunsLeagueAsync(user, game.LeagueId, cancellationToken);
-        var needed = lineup.Plays.DistinctBy(e => e.PlayerId).ToList();
         var yours = lineup.Plays.Where(e => e.UserId == userId).Select(e => e.PlayerId).ToList();
         var yourRegulars = lineup.Regulars.Where(e => e.UserId == userId).Select(e => e.PlayerId).ToList();
         var managers = await LeagueManagerList.NamesAsync(db, game.LeagueId, cancellationToken);
         var today = ClubCalendar.Today(game.TimeZone, clock);
-
-        // The days that suit everyone, for the Game's own Players while there's still a Stage to play it in:
-        // from today, or the Stage's start if later, to the last day its Players can set (Availability.CurrentStage).
-        GameAvailability? availability = null;
-        if (yours.Count > 0 && !game.Stage.Closed)
-        {
-            var neededIds = needed.Select(p => p.PlayerId).ToList();
-            var own = await db.AvailableDays.AsNoTracking()
-                .Where(d => d.StageId == game.StageId && neededIds.Contains(d.PlayerId))
-                .ToListAsync(cancellationToken);
-            var defaults = await db.DefaultTimes.AsNoTracking().Where(t => neededIds.Contains(t.PlayerId)).ToListAsync(cancellationToken);
-            var times = needed.ToDictionary(
-                p => p.PlayerId,
-                p => PlayerFreeTime.Of(own.Where(d => d.PlayerId == p.PlayerId), defaults.Where(t => t.PlayerId == p.PlayerId)));
-            var first = today > game.Stage.StartDate ? today : game.Stage.StartDate;
-            var last = StageDates.LastDayToPick(game.Stage.EndDate, game.LeagueEndDate, game.TimeZone, clock);
-            availability = new GameAvailability(
-                [.. FreeTime.Shared(times.Values, first, last).Select(day => new SharedTime(day.Date, day.Window.From, day.Window.To))],
-                [.. needed.Where(p => !times[p.PlayerId].Given).Select(p => p.Name)]);
-        }
+        // For the Game's own Players, while there's still a Stage to play it in.
+        var availability = yours.Count > 0 && !game.Stage.Closed
+            ? await SharedDaysAsync(db, game, lineup, today, clock, cancellationToken)
+            : null;
+        var history = await HistoryAsync(db, game, cancellationToken);
         var score = game.Score is { } s
             ? new GameScore(s.PlayedOn, SetScore.Of(game.ScoreFormat, s.Sets), s.Winner, s.Retired, s.SubmittedBy, s.RecordedByManager, s.SubmittedAt, s.Version)
             : null;
-        var changes = await db.ScoreChanges
-            .Where(c => c.LeagueId == game.LeagueId && c.GameId == gameId)
-            .OrderByDescending(c => c.At)
-            .ThenByDescending(c => c.Kind)
-            .Select(c => new
-            {
-                c.Kind,
-                By = c.ByPlayer != null
-                    ? c.ByPlayer.Name
-                    : c.ByUserId == null
-                        ? null
-                        : db.Players.Where(p => p.UserId == c.ByUserId).OrderBy(p => p.CreatedAt).ThenBy(p => p.Id).Select(p => p.Name).FirstOrDefault(),
-                c.At,
-                c.Before,
-                c.After,
-            })
-            .ToListAsync(cancellationToken);
-        var snapshot = (ScoreValue value) => new ScoreSnapshot(value.PlayedOn, SetScore.Of(game.ScoreFormat, value.Sets), value.Winner, value.Retired);
-        var history = changes
-            .Select(c => new ScoreHistoryEntry(c.Kind, c.By, c.At, c.Before is { } before ? snapshot(before) : null, snapshot(c.After)))
-            .ToList();
 
         // What the User may do with it: the rule each write asks, about the state GameScores.LockAsync reads,
         // from the same columns. Read without the results lock, as a read: a write that races it answers for itself.
@@ -164,22 +76,7 @@ public static class GetGame
             game.ScoreFormat,
             game.Stage,
             game.Division,
-            [
-                .. game.Sides
-                    .GroupBy(s => s.Side)
-                    .OrderBy(side => side.Key)
-                    .Select(side => side.OrderBy(s => s.Place).ThenBy(s => s.TeamId).ToList())
-                    .Select(teams => new GameSideSummary(
-                        teams[0].Side,
-                        teams[0].TeamId,
-                        [
-                            .. teams.SelectMany(t => lineup.Plays
-                                .Where(e => e.TeamId == t.TeamId)
-                                .Select(e => new GamePlayer(e.PlayerId, e.Name, e.Withdrawn, e.SubForPlayerId, e.SubFor))),
-                        ],
-                        teams.Count > 1 ? teams[1].TeamId : null,
-                        teams.Any(t => t.Withdrawn))),
-            ],
+            SidesOf(game, lineup),
             [.. lineup.Substitutes.Select(e => new GameSubstituteSummary(e.Side, e.SubForPlayerId!.Value, e.SubFor!, e.PlayerId, e.Name))],
             score,
             game.NotPlayed,
@@ -189,10 +86,7 @@ public static class GetGame
             manages,
             operations,
             game.SubstitutesAllowed,
-            // As Substitutions decides who and when, for the screens to offer it: a regular names only for their own Side,
-            // and only while someone on it hasn't withdrawn; a Manager names for either Side.
-            (lineup.Regulars.Any(e => e.UserId == userId && lineup.CanNameOnSideOf(e.PlayerId)) || (manages && lineup.AnyoneToNameFor))
-                && game.SubstitutesAllowed && game.Score is null && !game.NotPlayed && !game.Stage.Closed,
+            MayNameSubstitute(game, lineup, userId, manages),
             managers,
             game.TimeZone,
             today,
@@ -201,5 +95,183 @@ public static class GetGame
             game.Court,
             game.DateSetBy,
             availability));
+    }
+
+    /// <summary>The Game with its League's, Stage's and Club's facts, its Sides and its Score; null if there's none.</summary>
+    private static Task<GameRow?> ReadAsync(TennisDbContext db, Guid gameId, CancellationToken cancellationToken) =>
+        db.Games
+            .Where(g => g.Id == gameId)
+            .Select(g => new GameRow
+            {
+                Id = g.Id,
+                LeagueId = g.LeagueId,
+                LeagueName = g.Stage.League.Name,
+                ClubName = g.Stage.League.Club.Name,
+                TimeZone = g.Stage.League.Club.TimeZone,
+                Type = g.Stage.League.Type,
+                ScoreFormat = g.Stage.League.ScoreFormat,
+                SubstitutesAllowed = g.Stage.League.SubstitutesAllowed,
+                Stage = new GameStage(g.Stage.Number, g.Stage.StartDate, g.Stage.EndDate, g.Stage.ClosedAt != null),
+                LeagueEndDate = g.Stage.League.EndDate,
+                Division = g.Division,
+                NotPlayed = g.VoidedAt != null,
+                StageId = g.StageId,
+                Date = g.Date,
+                StartTime = g.StartTime,
+                Court = g.Court,
+                DateSetBy = g.DateSetBy == null ? null : g.DateSetBy.Name,
+                // A Side is one Team, or in Foursomes two Players' Teams of one (ADR-0036), grouped by SidesOf.
+                Sides = g.Sides
+                    .Select(s => new SideRow
+                    {
+                        Side = s.Side,
+                        TeamId = s.TeamId,
+                        Place = db.LadderPlaces.Where(p => p.StageId == g.StageId && p.TeamId == s.TeamId).Select(p => p.Position).FirstOrDefault(),
+                        Withdrawn = s.Team.WithdrawnAt != null,
+                    })
+                    .ToList(),
+                Score = g.Score == null
+                    ? null
+                    : new ScoreRow
+                    {
+                        PlayedOn = g.Score.PlayedOn,
+                        Sets = g.Score.Sets,
+                        Winner = g.Score.Winner,
+                        Retired = g.Score.Retired,
+                        SubmittedBy = g.Score.SubmittedBy != null
+                            ? g.Score.SubmittedBy.Name
+                            // A deleted Manager leaves no User: "A manager", never a Former player matched null to null.
+                            : g.Score.SubmittedByUserId == null
+                                ? null
+                                : db.Players.Where(p => p.UserId == g.Score.SubmittedByUserId).OrderBy(p => p.CreatedAt).ThenBy(p => p.Id).Select(p => p.Name).FirstOrDefault(),
+                        RecordedByManager = g.Score.SubmittedById == null,
+                        SubmittedAt = g.Score.SubmittedAt,
+                        Version = g.Score.Version,
+                    },
+            })
+            .AsSplitQuery()
+            .SingleOrDefaultAsync(cancellationToken);
+
+    /// <summary>
+    /// The days that suit everyone who plays it, from today, or the Stage's start if later, to the last day its Players
+    /// can set (Availability.CurrentStage), and who of them hasn't said when they're free.
+    /// </summary>
+    private static async Task<GameAvailability> SharedDaysAsync(
+        TennisDbContext db,
+        GameRow game,
+        GameLineup lineup,
+        DateOnly today,
+        TimeProvider clock,
+        CancellationToken cancellationToken)
+    {
+        var needed = lineup.Plays.DistinctBy(e => e.PlayerId).ToList();
+        var neededIds = needed.Select(p => p.PlayerId).ToList();
+        var own = await db.AvailableDays.AsNoTracking()
+            .Where(d => d.StageId == game.StageId && neededIds.Contains(d.PlayerId))
+            .ToListAsync(cancellationToken);
+        var defaults = await db.DefaultTimes.AsNoTracking().Where(t => neededIds.Contains(t.PlayerId)).ToListAsync(cancellationToken);
+        var times = needed.ToDictionary(
+            p => p.PlayerId,
+            p => PlayerFreeTime.Of(own.Where(d => d.PlayerId == p.PlayerId), defaults.Where(t => t.PlayerId == p.PlayerId)));
+        var first = today > game.Stage.StartDate ? today : game.Stage.StartDate;
+        var last = StageDates.LastDayToPick(game.Stage.EndDate, game.LeagueEndDate, game.TimeZone, clock);
+        return new GameAvailability(
+            [.. FreeTime.Shared(times.Values, first, last).Select(day => new SharedTime(day.Date, day.Window.From, day.Window.To))],
+            [.. needed.Where(p => !times[p.PlayerId].Given).Select(p => p.Name)]);
+    }
+
+    /// <summary>Every change to its Score, the latest first, with who made it.</summary>
+    private static async Task<List<ScoreHistoryEntry>> HistoryAsync(TennisDbContext db, GameRow game, CancellationToken cancellationToken)
+    {
+        var changes = await db.ScoreChanges
+            .Where(c => c.LeagueId == game.LeagueId && c.GameId == game.Id)
+            .OrderByDescending(c => c.At)
+            .ThenByDescending(c => c.Kind)
+            .Select(c => new
+            {
+                c.Kind,
+                By = c.ByPlayer != null
+                    ? c.ByPlayer.Name
+                    : c.ByUserId == null
+                        ? null
+                        : db.Players.Where(p => p.UserId == c.ByUserId).OrderBy(p => p.CreatedAt).ThenBy(p => p.Id).Select(p => p.Name).FirstOrDefault(),
+                c.At,
+                c.Before,
+                c.After,
+            })
+            .ToListAsync(cancellationToken);
+        var snapshot = (ScoreValue value) => new ScoreSnapshot(value.PlayedOn, SetScore.Of(game.ScoreFormat, value.Sets), value.Winner, value.Retired);
+        return [.. changes.Select(c => new ScoreHistoryEntry(c.Kind, c.By, c.At, c.Before is { } before ? snapshot(before) : null, snapshot(c.After)))];
+    }
+
+    /// <summary>Its two Sides, Side 1 first, each with its Team or, in Foursomes, its two, the higher on the ladder first.</summary>
+    private static List<GameSideSummary> SidesOf(GameRow game, GameLineup lineup) =>
+    [
+        .. game.Sides
+            .GroupBy(s => s.Side)
+            .OrderBy(side => side.Key)
+            .Select(side => side.OrderBy(s => s.Place).ThenBy(s => s.TeamId).ToList())
+            .Select(teams => new GameSideSummary(
+                teams[0].Side,
+                teams[0].TeamId,
+                [
+                    .. teams.SelectMany(t => lineup.Plays
+                        .Where(e => e.TeamId == t.TeamId)
+                        .Select(e => new GamePlayer(e.PlayerId, e.Name, e.Withdrawn, e.SubForPlayerId, e.SubFor))),
+                ],
+                teams.Count > 1 ? teams[1].TeamId : null,
+                teams.Any(t => t.Withdrawn))),
+    ];
+
+    /// <summary>
+    /// Whether the User may name a Substitute now, as <see cref="Substitutions"/> decides who and when, for the screens
+    /// to offer it: a regular names only for their own Side, and only while someone on it hasn't withdrawn; a Manager
+    /// names for either Side.
+    /// </summary>
+    private static bool MayNameSubstitute(GameRow game, GameLineup lineup, Guid userId, bool manages) =>
+        (lineup.Regulars.Any(e => e.UserId == userId && lineup.CanNameOnSideOf(e.PlayerId)) || (manages && lineup.AnyoneToNameFor))
+        && game.SubstitutesAllowed && game.Score is null && !game.NotPlayed && !game.Stage.Closed;
+
+    private sealed class GameRow
+    {
+        public required Guid Id { get; init; }
+        public required Guid LeagueId { get; init; }
+        public required string LeagueName { get; init; }
+        public required string ClubName { get; init; }
+        public required string TimeZone { get; init; }
+        public required LeagueType Type { get; init; }
+        public required ScoreFormat ScoreFormat { get; init; }
+        public required bool SubstitutesAllowed { get; init; }
+        public required GameStage Stage { get; init; }
+        public required DateOnly LeagueEndDate { get; init; }
+        public required int Division { get; init; }
+        public required bool NotPlayed { get; init; }
+        public required Guid StageId { get; init; }
+        public required DateOnly? Date { get; init; }
+        public required TimeOnly? StartTime { get; init; }
+        public required string? Court { get; init; }
+        public required string? DateSetBy { get; init; }
+        public required List<SideRow> Sides { get; init; }
+        public required ScoreRow? Score { get; init; }
+    }
+
+    private sealed class SideRow
+    {
+        public required int Side { get; init; }
+        public required Guid TeamId { get; init; }
+        public required int Place { get; init; }
+        public required bool Withdrawn { get; init; }
+    }
+
+    private sealed class ScoreRow
+    {
+        public required DateOnly PlayedOn { get; init; }
+        public required List<ScoreSet> Sets { get; init; }
+        public required int Winner { get; init; }
+        public required bool Retired { get; init; }
+        public required string? SubmittedBy { get; init; }
+        public required bool RecordedByManager { get; init; }
+        public required DateTimeOffset SubmittedAt { get; init; }
+        public required uint Version { get; init; }
     }
 }
