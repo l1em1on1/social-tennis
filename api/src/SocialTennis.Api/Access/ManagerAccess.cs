@@ -65,12 +65,13 @@ public sealed class ManagerAccess(TennisDbContext db)
         var userId = user.UserId();
         // EF Core inlines each IQueryable as a subquery of this one (EF 9's "inlined uncorrelated subqueries").
         var leagueRoles = LeagueRoles;
+        var managed = ManagedClubs(userId);
         var socialRoles = SocialRoles;
         var roles = await db.Users
             .Where(u => u.Id == userId)
             .Select(_ => new ManagerRoles(
                 leagueRoles.Any(r => r.UserId == userId),
-                db.ClubRoles.Any(r => r.UserId == userId && r.Kind == ClubRoleKind.Manager),
+                managed.Any(),
                 socialRoles.Any(r => r.UserId == userId)))
             .SingleOrDefaultAsync(cancellationToken);
         return roles ?? new ManagerRoles(RunsLeagues: false, RunsAClub: false, RunsSocials: false);
@@ -82,6 +83,7 @@ public sealed class ManagerAccess(TennisDbContext db)
         var admin = user.IsInRole(SessionRoles.Admin);
         var userId = user.UserId();
         var standing = StandingIn(userId);
+        var managed = ManagedClubs(userId);
         var clubs = admin ? db.Clubs : db.Clubs.Where(c => standing.Contains(c.Id));
         return await clubs
             .OrderBy(c => c.Name)
@@ -89,7 +91,7 @@ public sealed class ManagerAccess(TennisDbContext db)
             .Select(c => new ClubStanding(
                 c.Id,
                 c.Name,
-                admin || db.ClubRoles.Any(r => r.ClubId == c.Id && r.UserId == userId && r.Kind == ClubRoleKind.Manager),
+                admin || managed.Contains(c.Id),
                 admin || LeagueRoles.Any(r => r.ClubId == c.Id && r.UserId == userId),
                 admin || SocialRoles.Any(r => r.ClubId == c.Id && r.UserId == userId),
                 c.TimeZone))
@@ -106,9 +108,10 @@ public sealed class ManagerAccess(TennisDbContext db)
         }
 
         var userId = user.UserId();
+        var managed = ManagedClubs(userId);
         var given = GivenLeagues(userId);
         return inClub.Where(l =>
-            db.ClubRoles.Any(r => r.ClubId == clubId && r.UserId == userId && r.Kind == ClubRoleKind.Manager)
+            managed.Contains(clubId)
             || given.Any(m => m.LeagueId == l.Id));
     }
 
@@ -223,9 +226,10 @@ public sealed class ManagerAccess(TennisDbContext db)
         }
 
         var userId = user.UserId();
+        var managed = ManagedClubs(userId);
         var given = GivenSocials(userId);
         return inClub.Where(s =>
-            db.ClubRoles.Any(r => r.ClubId == clubId && r.UserId == userId && r.Kind == ClubRoleKind.Manager)
+            managed.Contains(clubId)
             || given.Any(m => m.SocialId == s.Id));
     }
 
