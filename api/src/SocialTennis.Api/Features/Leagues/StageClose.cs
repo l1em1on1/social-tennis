@@ -72,7 +72,9 @@ public static class StageClose
     /// and the next Stage's dates: what <see cref="CloseStage"/> describes,
     /// for the endpoint and the auto-roll job alike. The job passes
     /// <paramref name="ordersTies"/> false: a tie that decides who moves is the
-    /// Manager's to order, so it refuses one, checked under the locks.
+    /// Manager's to order, so it refuses one, checked under the locks. The close
+    /// screen checks the replacements first, as this refuses them (the web
+    /// app's <c>stage-close-form.tsx</c>): change one, change the other.
     /// </summary>
     public static async Task<CloseResult> CloseAsync(
         TennisDbContext db,
@@ -117,8 +119,8 @@ public static class StageClose
             return new CloseResult(CloseRefusal.TiesOpen);
         }
 
-        // A doubles partner who leaves at this close: the Manager names the new one, or withdraws the
-        // Team, first. The automatic close waits for it too.
+        // A doubles partner who leaves at this close: the Manager names the new one, takes it back, or
+        // withdraws the Team, first. The automatic close waits for it too.
         if (awaiting.PartnersLeaving.Count > 0)
         {
             return new CloseResult(CloseRefusal.PartnersLeaving);

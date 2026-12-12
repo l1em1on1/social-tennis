@@ -10,8 +10,9 @@ namespace SocialTennis.Api.Features.Games;
 
 /// <summary>
 /// What naming, changing and removing a Substitute, and listing who could be one, share: who may, and when,
-/// each refusal with its stable <c>type</c> (ADR-0017). Read under the League's results lock, as a Score is, so
-/// "closed once scored" can't race a Score being entered.
+/// each refusal with its stable <c>type</c> (ADR-0017). Naming and removing read it under the League's results lock,
+/// as a Score is, so "closed once scored" can't race a Score being entered. The list doesn't take the lock: naming
+/// checks again.
 /// </summary>
 /// <remarks>
 /// Who: the User acting as a regular Player of the Game on the replaced Player's Side (in singles themselves, in

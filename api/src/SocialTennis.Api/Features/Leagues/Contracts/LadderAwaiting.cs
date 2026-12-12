@@ -7,7 +7,7 @@ namespace SocialTennis.Api.Features.Leagues.Contracts;
 /// <param name="UnscoredGameIds">Games with no Score that aren't marked not played: the Manager records or voids each.</param>
 /// <param name="Ties">Ties that decide who moves, for the Manager to order at close.</param>
 /// <param name="PartnersLeaving">
-/// Doubles Teams whose partner leaves at the close: the Manager names the new partner, or withdraws the
-/// Team, before the Stage can close. None on the League's last Stage, which no new partner would play.
+/// Doubles Teams whose partner leaves at the close: the Manager names the new partner, takes the leaving back, or
+/// withdraws the Team, before the Stage can close. None on the League's last Stage, which no new partner would play.
 /// </param>
 public record LadderAwaiting(IReadOnlyList<Guid> UnscoredGameIds, IReadOnlyList<LadderTie> Ties, IReadOnlyList<Guid> PartnersLeaving);

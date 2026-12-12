@@ -22,7 +22,8 @@ namespace SocialTennis.Api.Accounts;
 /// <list type="bullet">
 /// <item><b>Their Players become Former players:</b> named "Former player", Gender cleared, held by
 /// nobody. Places on ladders, Teams, Games, Scores and their history stay, so nobody else's
-/// results change.</item>
+/// results change. A running ladder still gives them Games at the next Stage: the Manager withdraws
+/// their Team, or marks each Game not played.</item>
 /// <item><b>Memberships and requests go:</b> the Players leave their Clubs, with the Level each Club gave
 /// them, and their League join requests go, with waiting requests that name one of them as
 /// partner.</item>

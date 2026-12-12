@@ -14,7 +14,9 @@ namespace SocialTennis.Api.Features.Clubs;
 /// Any invite left for the holder's email is deleted too, so it can't let the
 /// Player straight back in. Invites are used up on joining, so normally
 /// there is none. The User's other Players stay, and while one of them is a
-/// member, this Player can come back by asking (the app is informal).
+/// member, this Player can come back by asking (the app is informal). A
+/// Player removed stays named as a Substitute where they were: a regular on
+/// that Side, or a manager of its League, takes them out.
 /// </remarks>
 public static class RemoveClubMember
 {

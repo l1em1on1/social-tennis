@@ -4,6 +4,8 @@ namespace SocialTennis.Api.Domain;
 /// A League Game's recorded result (see CONTEXT.md, Score): the Date played,
 /// its Sets, the winning Side, and who entered it. A Game has at most one,
 /// keyed by the Game. Its changes are kept as <see cref="ScoreChange"/>s.
+/// It's never deleted: a correction or an override changes it in place, so
+/// who played it (<see cref="GamePlayed"/>) and its history stay with the Game.
 /// </summary>
 public class Score
 {

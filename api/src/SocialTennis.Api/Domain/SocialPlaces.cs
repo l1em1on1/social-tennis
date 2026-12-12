@@ -5,6 +5,10 @@ namespace SocialTennis.Api.Domain;
 /// the Ins play, on how many courts of each kind. The rest wait, in list order. Worked out on read, from the week's
 /// courts and singles as they are, so the places follow when either changes.
 /// </summary>
+/// <remarks>
+/// The web's planner works out the same cut while its managers can sort the list (<c>placesOf</c> in the web app's
+/// <c>lib/social.ts</c>): change one, change the other.
+/// </remarks>
 /// <param name="Playing">How many from the top of the list have a place.</param>
 /// <param name="DoublesCourts">Courts of four.</param>
 /// <param name="SinglesCourts">Courts of two.</param>

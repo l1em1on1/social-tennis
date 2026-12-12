@@ -21,7 +21,7 @@ export const metadata: Metadata = { title: "A week of a social" };
  * One week of a Social, as its managers run it, the planner on one page: the week on a line, with its settings and
  * note, which they change for this week alone, and opening it early, cancelling it or bringing it back, under
  * "Change ⋯"; pills saying how it stands; its draw, round by round, which they make, make again or take away while it's
- * open and swap names in until it ends; and its list, which they sort, by dragging or with ⋯, add a member or a guest
+ * open and swap names in until it ends; and its list, which they sort, by dragging or tapping, add a member or a guest
  * to, and take anyone off, while it's open and on the night, until it ends. A member who can see the Social but doesn't
  * run it is answered as for a page that isn't there.
  */

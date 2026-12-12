@@ -20,8 +20,8 @@ import { formatDates, gamesIn } from "@/lib/league";
  * then taps where it goes, everyone between shifting by one, across a Division's line too, the Divisions keeping their
  * sizes. While one is picked, `PickBar` says so, with Cancel; Escape unpicks. The manager also moves the line between
  * two Divisions to make one a Team bigger; changes how many Divisions there are; and leaves Teams out. Every pair in a
- * Division plays once a Stage, so each Division shows its Games. Nothing is sent until Confirm, which sends the ladder,
- * the Division sizes, who is left out and who is removed, as shown here.
+ * Division plays once a Stage, so each Division says how many Games it plays. Nothing is sent until Confirm, which
+ * sends the ladder, the Division sizes, who is left out and who is removed, as shown here.
  *
  * A Foursomes ladder is Divisions of exactly 4 Players, with no Bye: there is no line to move or number of Divisions to
  * change. Players below the last full Division are listed apart, with how many to leave out or add, and Confirm waits
@@ -259,7 +259,11 @@ function LadderRow({
   );
 }
 
-/** The line below a Division, on one row: arrows move it a Team at a time, its label where the Teams' Leave out sits. */
+/**
+ * The line below a Division, on one row: arrows move it a Team at a time, its label where the Teams' Leave out sits.
+ * The line is a Division's size, not a place on the ladder, so it isn't dragged with the Teams. Neither arrow leaves
+ * a Division under two.
+ */
 function DivisionLine({ start: { sizes, moveLine }, division }: { start: StartingLadder; division: number }) {
   return (
     <div className="flex items-center">

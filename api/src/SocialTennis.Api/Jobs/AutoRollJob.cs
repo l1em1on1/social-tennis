@@ -10,8 +10,9 @@ namespace SocialTennis.Api.Jobs;
 /// nothing waits on the Manager (ADR-0016, ADR-0019): its Standings
 /// decide the moves, and the next Stage opens on its default dates, with no
 /// Team added. A Stage with a Game nobody scored, a tie that decides who
-/// moves, or a doubles partner leaving at the close stays open and held up:
-/// the Manager settles it and closes it by hand.
+/// moves, a doubles partner leaving at the close, or a withdrawn Team only a
+/// replacement can fill stays open and held up: the Manager settles it and
+/// closes it by hand.
 /// </summary>
 /// <remarks>
 /// Idempotent: a Stage closes once, so running the job twice, or late, does
@@ -71,7 +72,9 @@ public sealed class AutoRollJob(TennisDbContext db, TimeProvider clock, ILogger<
             }
             else
             {
-                // A Score came in between, or a Manager closed it first: the next run sees how it stands.
+                // A Score came in between, a Manager closed it first, or a withdrawn Team needs a replacement only a
+                // Manager can name (always in Foursomes, or when its Division would fall under 2). The next run sees
+                // how it stands.
                 logger.LogInformation("League {LeagueId}'s Stage didn't roll: {Refusal}.", league.Id, result.Refusal);
             }
 

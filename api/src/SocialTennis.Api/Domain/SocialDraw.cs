@@ -12,7 +12,7 @@ namespace SocialTennis.Api.Domain;
 /// <item><b>It follows the list</b> (<see cref="Follow"/>): its places are held by the top of the list, as many as it has.
 /// Someone leaving hands theirs to the next one waiting.</item>
 /// <item><b>It keeps what it was made with</b>: the week's courts, singles, format and rounds then. A change to them
-/// leaves it as it is, and says it's out of date (<see cref="OutOfDate"/>).</item>
+/// leaves it as it is; it's out of date only when a draw made now would differ (<see cref="OutOfDate"/>).</item>
 /// </list>
 /// </remarks>
 public class SocialDraw

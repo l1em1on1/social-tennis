@@ -10,7 +10,9 @@ const MINUTE_MS = 60 * 1000;
  * every calendar shows in its own zone, with no time zone to describe. Named
  * for its Sides, with the Court as its location. Lines end in CRLF and are
  * folded at 75 octets; text values escape backslashes, semicolons, commas and
- * newlines.
+ * newlines. The API writes the same file for the email sent when a Date is
+ * agreed (`Notifications/GameCalendarFile.cs`): the two say the same, line for
+ * line, so change both.
  */
 export function gameCalendarFile(game: {
   id: string;

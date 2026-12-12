@@ -14,10 +14,10 @@ internal static class LeagueEntry
 {
     /// <summary>
     /// Opens a transaction holding an advisory lock on this League, released at
-    /// commit or rollback. Every write to a League's requests and participants
-    /// takes it first, so an approval and a Manager's add of the same Player
-    /// can't both insert the participant, and a second press can't race the
-    /// first into a duplicate-key error.
+    /// commit or rollback. Every write to a League's requests, participants
+    /// and Teams takes it first, so an approval and a Manager's add of the
+    /// same Player can't both insert the participant, and a second press can't
+    /// race the first into a duplicate-key error.
     /// </summary>
     public static Task<IDbContextTransaction> LockLeagueAsync(
         TennisDbContext db, Guid leagueId, CancellationToken cancellationToken) =>

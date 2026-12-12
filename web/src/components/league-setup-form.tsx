@@ -25,10 +25,11 @@ const NAME_MAX_LENGTH = 200;
 const initialState: CreateLeagueState = { errors: {} };
 
 /**
- * Create a League (wireframe M2). The rules the API enforces are mirrored so a Manager can't build a League it would
- * refuse: Foursomes and Knockout can't both be picked, the Match Tiebreak switch exists only for best of three, and
- * the roll mode only for Divisional, and the Standings choice only where a Division of Teams ranks. The API still
- * decides, and its messages show next to the fields they name.
+ * Create a League (wireframe M2). The rules the API enforces (`CreateLeagueRequest.Validator`) are mirrored so a
+ * Manager can't build a League it would refuse: Foursomes and Knockout can't both be picked, the Match Tiebreak switch
+ * exists only for best of three, and the roll mode only for Divisional, and the Standings choice only where a Division
+ * of Teams ranks. The API still decides, and its messages show next to the fields they name. Change one, change the
+ * other.
  */
 export function LeagueSetupForm({ clubId, today }: { clubId: string; today: string }) {
   const [state, formAction] = useActionState(createLeague, initialState);
