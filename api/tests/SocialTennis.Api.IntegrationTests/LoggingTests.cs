@@ -13,9 +13,10 @@ namespace SocialTennis.Api.IntegrationTests;
 
 /// <summary>
 /// Logs leave the app (Log Analytics keeps them for 30 days), so no sign-in
-/// credential may appear in them. The email sender is the capturing one
-/// here; the Log email provider writes the link on purpose and is only allowed
-/// where that is the point.
+/// link, session token or join code may appear in them, nor a query string,
+/// which can hold what someone typed in a search. The email sender is the
+/// capturing one here; the Log email provider writes the link on purpose and is
+/// only allowed where that is the point.
 /// </summary>
 public class LoggingTests(AuthTestFactory factory) : IClassFixture<AuthTestFactory>
 {
@@ -116,6 +117,7 @@ public class LoggingTests(AuthTestFactory factory) : IClassFixture<AuthTestFacto
         var search = $"search-{Guid.NewGuid():N}";
 
         await client.GetAsync($"/users?q={search}");
+        // A probe's requests aren't logged, so the search's is the only line.
         await client.GetAsync("/health");
 
         var line = Assert.Single(capture.Lines, line => line.StartsWith("Microsoft.AspNetCore.HttpLogging", StringComparison.Ordinal));

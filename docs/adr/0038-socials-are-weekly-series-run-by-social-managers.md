@@ -151,7 +151,7 @@ The V1 spec (#1) and the first #15 and #16 had a Social as a one-off: a date, a 
 - **A name labels the draw's court number,** which is by strength (court 1 the strongest games) with a singles court after the doubles, not a fixed place: court 1 is "the top court". Names aren't kept with the draw: it reads the week's names as they are, so renaming a court needs no new draw and leaves the draw up to date.
 - **A week's names change until it starts,** with its other settings. On the night its managers swap names in the draw, but a court that changes under them needs its week changed before the start.
 
-**The draw's new design (#343, 2026-12-04).** The owner's picks on #16 from the prototype (branch `prototype/social-draw-courts`, never merged): design 2 for members, and the planner, M3, for managers.
+**The draw's new design (#343, 2026-12-04).** The owner's picks on #16 from a prototype (not kept): design 2 for members, and the planner, M3, for managers.
 
 - **Members get their night, then the board.** Each of their Players in the draw has their rounds as cards to swipe, then a board shows everyone's court each round. *Why:* it answers "where am I next?" first. These cards replace "Your rounds" on the reply card.
 - **The board shows a court's number, and its key the names.** A court's name can be 50 characters, which doesn't fit a cell. A screen reader hears each cell by the court's name. The board is a table, with a caption and a row header per name.
