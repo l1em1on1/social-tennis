@@ -704,9 +704,8 @@ export async function decideWithdrawal(formData: FormData) {
 }
 
 /**
- * A Manager withdraws a Team straight away, with no request. Already
- * withdrawn is what they wanted, so only a Team no longer on an open Stage's
- * ladder gets a message.
+ * A Manager withdraws a Team straight away, with no request. A 409 goes back to the page by its type: the Team has
+ * withdrawn already, or isn't on an open Stage's ladder any more.
  */
 export async function withdrawTeam(formData: FormData) {
   const path = ids(formData, "leagueId", "teamId");
