@@ -43,7 +43,6 @@ public static class AddPlayerToSocialList
         var reply = await SocialList.ReplyOfAsync(db, socialId, date, playerId, cancellationToken);
         await SocialList.AnswerAsync(db, socialId, date, playerId, reply, SocialAnswer.In, now, cancellationToken);
         await db.SaveChangesAsync(cancellationToken);
-        // A draw made already follows the list: someone leaving hands their place to the next one waiting.
         await SocialDrawing.FollowAsync(db, socialId, date, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         return TypedResults.NoContent();

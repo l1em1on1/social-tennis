@@ -55,12 +55,10 @@ public static class SocialsEndpoints
             .ProducesRefusal()
             .WithName(nameof(UnassignSocialManager));
 
-        // Whom it could be given to: its Club's Social managers who don't run it yet.
         social.MapGet("/addable-managers", GetSocialAddableManagers.HandleAsync)
             .RequireAuthorization(Policies.SocialManager)
             .WithName(nameof(GetSocialAddableManagers));
 
-        // Its weeks: to come, or past, a page at a time; and one, by its date.
         social.MapGet("/sessions", GetSocialSessions.HandleAsync)
             .RequireAuthorization(Policies.SocialViewer)
             .WithName(nameof(GetSocialSessions));

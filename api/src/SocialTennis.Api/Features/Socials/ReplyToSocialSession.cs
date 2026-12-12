@@ -90,7 +90,6 @@ public static class ReplyToSocialSession
         reply = await SocialList.AnswerAsync(db, socialId, date, playerId, reply, answer, now, cancellationToken);
         reply.HappyToPlaySingles = answer != SocialAnswer.Out && request.HappyToPlaySingles;
         await db.SaveChangesAsync(cancellationToken);
-        // A draw made already follows the list: someone leaving hands their place to the next one waiting.
         await SocialDrawing.FollowAsync(db, socialId, date, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         return TypedResults.NoContent();

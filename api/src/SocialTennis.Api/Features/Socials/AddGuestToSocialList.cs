@@ -48,7 +48,6 @@ public static class AddGuestToSocialList
         };
         db.SocialReplies.Add(guest);
         await db.SaveChangesAsync(cancellationToken);
-        // A draw made already follows the list: someone leaving hands their place to the next one waiting.
         await SocialDrawing.FollowAsync(db, socialId, date, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         return TypedResults.Created((string?)null, new AddGuestToSocialListResponse(guest.Id));

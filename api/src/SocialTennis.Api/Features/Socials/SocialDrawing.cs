@@ -285,9 +285,10 @@ internal static class SocialDrawing
 
     /// <summary>
     /// After a change to the week's list, already saved: the draw's places follow it (<see cref="SocialDraw.Follow"/>),
-    /// so someone leaving hands theirs to the next one waiting, in every round still to score; a round with a score
-    /// keeps who played it (<see cref="KeepRoundAsync"/>). Nothing if no draw is made. Read and written past the change
-    /// tracker, so it holds when one context deletes several accounts, as the retention job does.
+    /// so someone leaving hands theirs to the next one waiting, and someone new fills a place left empty, in every
+    /// round still to score; a round with a score keeps who played it (<see cref="KeepRoundAsync"/>). Nothing if no draw
+    /// is made. Read and written past the change tracker, so it holds when one context deletes several accounts, as the
+    /// retention job does.
     /// </summary>
     public static async Task FollowAsync(TennisDbContext db, Guid socialId, DateOnly date, CancellationToken cancellationToken)
     {
