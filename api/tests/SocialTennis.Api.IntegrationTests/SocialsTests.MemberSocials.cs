@@ -51,6 +51,23 @@ public partial class SocialsTests
     }
 
     [Fact]
+    public async Task A_Social_ended_while_its_week_is_played_comes_without_the_week()
+    {
+        var (clubId, manager) = await ClubAsync();
+        var ann = await MemberAsync(manager, clubId, "Ann Member");
+        var created = await CreatedAsync(manager, clubId, Settings("Tuesday Social"));
+        await RepliedAsync(ann, created.Id, Today, "In");
+        factory.Clock.Now = London(Today, 19, 30);
+        (await manager.PostAsync($"/socials/{created.Id}/end", null)).EnsureSuccessStatusCode();
+
+        var read = (await ann.Client.GetFromJsonAsync<GetMemberSocialsResponse>("/socials"))!;
+
+        var (social, week) = Assert.Single(Assert.Single(read.Clubs).Socials);
+        Assert.NotNull(social.EndedAt);
+        Assert.Null(week);
+    }
+
+    [Fact]
     public async Task Someone_in_no_Club_reads_no_Socials()
     {
         var client = await factory.CreateSignedInClientAsync();

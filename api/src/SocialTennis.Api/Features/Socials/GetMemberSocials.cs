@@ -48,7 +48,11 @@ public static class GetMemberSocials
             var listed = new List<MemberSocial>();
             foreach (var (social, next) in ClubSocials.InOrder(socials[club.Id], rows, club.TimeZone, clubCourts, now))
             {
-                var week = next is null ? null : await SocialWeekView.ReadAsync(db, access, user, social, clubCourts, next, cancellationToken);
+                // An ended Social comes without its week, even one still being played: the tab lists it with those
+                // ended, and Home's card leaves it out.
+                var week = next is null || social.EndedAt is not null
+                    ? null
+                    : await SocialWeekView.ReadAsync(db, access, user, social, clubCourts, next, cancellationToken);
                 listed.Add(new MemberSocial(ClubSocials.Row(social, next, clubCourts, runs.Contains(social.Id)), week));
             }
 
