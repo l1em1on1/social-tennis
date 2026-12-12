@@ -6,10 +6,10 @@
 # Everything lands outside the agent's home and outside the claude kit's own
 # directories, with links in /usr/local/bin, which is on the claude kit's PATH.
 # Nothing depends on an ENV here: Docker's docs don't say a mixin's ENV reaches
-# the sandbox. Each stage is pinned by digest; versions are in
-# docs/architecture.md's table.
+# the sandbox. Each stage and tool is pinned, by digest or version, here.
+# Dependabot doesn't watch .sbx/: bump them by hand.
 
-# The SDK from the same image and digest api/Dockerfile builds with.
+# The SDK from the image api/Dockerfile builds with, by its own digest.
 FROM mcr.microsoft.com/dotnet/sdk:10.0@sha256:fe0fd4e93bd2fbb47c883b7a6369e5c8d3db8bf01cdc5981f6ee35fbdf3ff4fb AS dotnet
 ARG CSHARP_LS_VERSION=0.28.0
 # --tool-path at its final location: the launcher finds its .store beside it.
