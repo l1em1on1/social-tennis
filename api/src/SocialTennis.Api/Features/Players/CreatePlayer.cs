@@ -12,7 +12,7 @@ namespace SocialTennis.Api.Features.Players;
 
 /// <summary>
 /// The signed-in User adds a Player, which they then hold. Refused (409) once
-/// the login holds <see cref="Player.MaxPerUser"/> Players (#109): enough for a
+/// the login holds <see cref="Player.MaxPerUser"/> Players: enough for a
 /// family, and a ceiling on how many join requests one login can put in front of
 /// a Club's Managers. Every Player the login holds counts, including ones a
 /// Manager added for its email; a Manager adding a Player (AddClubPlayer) is
@@ -39,7 +39,7 @@ public static class CreatePlayer
 
         // The new Player is in a Club from the start if a Manager invited this
         // email (the invite is used up), or if the User already holds a member
-        // of it (#164). Locked, so an invite made at this moment can't miss it.
+        // of it. Locked, so an invite made at this moment can't miss it.
         var email = EmailAddress.Normalize(user.FindFirstValue(ClaimTypes.Email)!);
         await using var transaction = await ClubAdmission.LockEmailAsync(db, email, cancellationToken);
 

@@ -13,8 +13,8 @@ using SocialTennis.Api.Roles;
 namespace SocialTennis.Api.Accounts;
 
 /// <summary>
-/// Deleting a User (#116, ADR-0024): an Admin does it for someone who asked to
-/// be forgotten, and the 24-month retention job (#117) uses it too. Its own
+/// Deleting a User (ADR-0024): an Admin does it for someone who asked to
+/// be forgotten, and the 24-month retention job uses it too. Its own
 /// top-level folder, since a job calls it as well as an endpoint
 /// (docs/agents/api-endpoints.md).
 /// </summary>
@@ -24,13 +24,13 @@ namespace SocialTennis.Api.Accounts;
 /// nobody. Places on ladders, Teams, Games, Scores and their history stay, so nobody else's
 /// results change.</item>
 /// <item><b>Memberships and requests go:</b> the Players leave their Clubs, with the Level each Club gave
-/// them (#340), and their League join requests go, with waiting requests that name one of them as
+/// them, and their League join requests go, with waiting requests that name one of them as
 /// partner.</item>
-/// <item><b>Substitutes (#11):</b> one of their Players named to stand in a Game not yet played is taken
+/// <item><b>Substitutes:</b> one of their Players named to stand in a Game not yet played is taken
 /// off it, so its regular plays again; who played a Game already scored stays recorded.</item>
-/// <item><b>Replies to Socials (#15):</b> their Players' replies to the weeks still to start go, so the next one
+/// <item><b>Replies to Socials:</b> their Players' replies to the weeks still to start go, so the next one
 /// waiting moves up, as a Substitute in a Game not yet played does; those to weeks started stay, as "Former player",
-/// like a Game they played. A week's draw made already hands their place to the next one waiting (#16).</item>
+/// like a Game they played. A week's draw made already hands their place to the next one waiting.</item>
 /// <item><b>The User leaves no trace:</b> Scores, changes, not-played marks and Substitutes they made keep no
 /// pointer to them (a Manager's override then reads "A manager"). Their sessions, sign-in links and
 /// the invites for their email go, then the User. The email can sign up again as a new, empty
@@ -64,7 +64,7 @@ public static class AccountDeletion
     /// <param name="byUserId">The Admin deleting, refused for their own account; none for a job.</param>
     /// <param name="now">From the injected clock (ADR-0016): which weeks of a Social have started.</param>
     /// <param name="lastSignedInBefore">
-    /// For the retention job (#117): delete only if they last signed in before this, checked under the
+    /// For the retention job: delete only if they last signed in before this, checked under the
     /// email's sign-in lock, so someone signing in as the job runs stays.
     /// </param>
     public static async Task<Outcome> DeleteAsync(
@@ -160,7 +160,7 @@ public static class AccountDeletion
                     .SetProperty(p => p.UserId, (Guid?)null),
                 cancellationToken);
         await db.ClubMemberships.Where(m => players.Contains(m.PlayerId)).ExecuteDeleteAsync(cancellationToken);
-        // The days they picked and their default times (#9, #276) are theirs alone: nobody's results depend on them.
+        // The days they picked and their default times are theirs alone: nobody's results depend on them.
         await db.AvailableDays.Where(d => players.Contains(d.PlayerId)).ExecuteDeleteAsync(cancellationToken);
         await db.DefaultTimes.Where(t => players.Contains(t.PlayerId)).ExecuteDeleteAsync(cancellationToken);
         await db.LeagueJoinRequests
@@ -178,7 +178,7 @@ public static class AccountDeletion
             .Where(g => g.VoidedByUserId == userId)
             .ExecuteUpdateAsync(set => set.SetProperty(g => g.VoidedByUserId, (Guid?)null), cancellationToken);
         // A Substitute they named stays, naming nobody. One of their Players standing in a Game not yet played goes:
-        // a Former player can't play it, so the regular plays again (#11). One who played stays in the record.
+        // a Former player can't play it, so the regular plays again. One who played stays in the record.
         await db.GameSubstitutes
             .Where(s => s.NamedByUserId == userId)
             .ExecuteUpdateAsync(set => set.SetProperty(s => s.NamedByUserId, (Guid?)null), cancellationToken);
@@ -187,7 +187,7 @@ public static class AccountDeletion
             .ExecuteDeleteAsync(cancellationToken);
 
         // A Former player won't come to a Social: their replies to the weeks still to start go, so the next one waiting
-        // moves up, those past the range too (#342). Those to weeks started stay, as Former player's.
+        // moves up, those past the range too. Those to weeks started stay, as Former player's.
         foreach (var socialId in socials)
         {
             // Untracked: the retention job deletes one account after another in one context, and the Social may change between.
@@ -196,7 +196,7 @@ public static class AccountDeletion
             await db.SocialReplies
                 .Where(r => r.SocialId == socialId && toCome.Contains(r.Date) && r.PlayerId != null && players.Contains(r.PlayerId.Value))
                 .ExecuteDeleteAsync(cancellationToken);
-            // Their place in a week's draw emptied with the reply; the next one waiting takes it, in every round (#16).
+            // Their place in a week's draw emptied with the reply; the next one waiting takes it, in every round.
             var drawn = await db.SocialDraws
                 .Where(d => d.SocialId == socialId && toCome.Contains(d.Date))
                 .Select(d => d.Date)

@@ -8,7 +8,7 @@ using SocialTennis.Api.Features.Notifications.Contracts;
 namespace SocialTennis.Api.Features.Notifications;
 
 /// <summary>
-/// The signed-in User turns their notifications off, or on again (#22). Off, nothing is sent to them on any channel,
+/// The signed-in User turns their notifications off, or on again. Off, nothing is sent to them on any channel,
 /// from the next notification delivered, those already queued included. Sign-in links still come.
 /// </summary>
 public static class SetNotificationPreference

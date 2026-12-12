@@ -7,7 +7,7 @@ using SocialTennis.Api.Features.Notifications.Contracts;
 
 namespace SocialTennis.Api.Features.Notifications;
 
-/// <summary>Whether the signed-in User gets notifications (#22): on, unless they turned them off.</summary>
+/// <summary>Whether the signed-in User gets notifications: on, unless they turned them off.</summary>
 public static class GetNotificationPreference
 {
     public static async Task<Results<Ok<GetNotificationPreferenceResponse>, NotFound>> HandleAsync(

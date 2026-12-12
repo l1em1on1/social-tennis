@@ -19,7 +19,7 @@ public static class PlayerRules
 
     /// <summary>
     /// Unset is fine. An unknown name ("Other") fails to bind, but a number
-    /// binds to any value of the enum's type, so it is checked here (#109).
+    /// binds to any value of the enum's type, so it is checked here.
     /// </summary>
     public static void PlayerGender<T>(this IRuleBuilderInitial<T, PlayerGender?> rule) =>
         rule.IsInEnum()

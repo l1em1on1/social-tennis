@@ -8,7 +8,7 @@ using SocialTennis.Api.Features.Players.Contracts;
 namespace SocialTennis.Api.Features.Players;
 
 /// <summary>
-/// A Player's default times (#276), for the User who holds them: a parent reads
+/// A Player's default times, for the User who holds them: a parent reads
 /// each child's. Nobody else reads them; a Game's other Players see only the
 /// times everyone in it shares (<see cref="Games.GetGame"/>).
 /// </summary>

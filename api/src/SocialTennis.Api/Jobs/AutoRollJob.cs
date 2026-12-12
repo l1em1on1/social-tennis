@@ -7,10 +7,11 @@ namespace SocialTennis.Api.Jobs;
 
 /// <summary>
 /// Closes every auto-rolling League's Stage once its deadline has passed and
-/// nothing waits on the Manager (#10; ADR-0016, ADR-0019): its Standings
+/// nothing waits on the Manager (ADR-0016, ADR-0019): its Standings
 /// decide the moves, and the next Stage opens on its default dates, with no
-/// Team added. A Stage with a Game nobody scored, or a tie that decides who
-/// moves, stays open and held up: the Manager settles it and closes it by hand.
+/// Team added. A Stage with a Game nobody scored, a tie that decides who
+/// moves, or a doubles partner leaving at the close stays open and held up:
+/// the Manager settles it and closes it by hand.
 /// </summary>
 /// <remarks>
 /// Idempotent: a Stage closes once, so running the job twice, or late, does
@@ -47,7 +48,6 @@ public sealed class AutoRollJob(TennisDbContext db, TimeProvider clock, ILogger<
             }
 
             var (divisions, awaiting) = await StageLadder.BuildAsync(db, stage.Id, open: true, league.ScoreFormat, league.Type, league.StandingsMode, cancellationToken);
-            // Held up on the Manager: a Game unscored, a tie, or a doubles partner leaving at this close (#21 part 4).
             if (awaiting.UnscoredGameIds.Count > 0 || awaiting.Ties.Count > 0 || awaiting.PartnersLeaving.Count > 0)
             {
                 held++;

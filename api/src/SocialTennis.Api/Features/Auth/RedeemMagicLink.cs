@@ -11,7 +11,7 @@ namespace SocialTennis.Api.Features.Auth;
 /// <summary>
 /// Redeem is where single-use and expiry are enforced; the raw magic token dies
 /// here and an opaque session credential replaces it. It is also where a User
-/// is created: the first link an address redeems makes its User (#108).
+/// is created: the first link an address redeems makes its User.
 /// </summary>
 public static class RedeemMagicLink
 {
@@ -22,7 +22,7 @@ public static class RedeemMagicLink
         TimeProvider clock,
         CancellationToken cancellationToken)
     {
-        // No body, or a null token, is just a link that doesn't work (#109).
+        // No body, or a null token, is just a link that doesn't work.
         if (string.IsNullOrEmpty(request.Token))
         {
             return TypedResults.Unauthorized();
@@ -40,7 +40,6 @@ public static class RedeemMagicLink
             return TypedResults.Unauthorized();
         }
 
-        // One redemption at a time per address (AddressLock explains why).
         await using var transaction = await AddressLock.BeginAsync(db, magicToken.Email, cancellationToken);
 
         // Claimed by one conditional update, so two redemptions at the same
@@ -60,10 +59,9 @@ public static class RedeemMagicLink
             .Where(t => t.Email == magicToken.Email && t.UsedAt == null)
             .ExecuteUpdateAsync(set => set.SetProperty(t => t.UsedAt, now), cancellationToken);
 
-        // The address's User, created now if this is its first sign-in.
         var userId = await UserAccounts.EnsureAsync(db, magicToken.Email, now, cancellationToken);
 
-        // Retention counts from here (#117, ADR-0024). Only here: a User row
+        // Retention counts from here (ADR-0024). Only here: a User row
         // can exist before anyone has signed in as it.
         await db.Users
             .Where(u => u.Id == userId)

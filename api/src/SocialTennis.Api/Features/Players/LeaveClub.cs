@@ -13,7 +13,7 @@ namespace SocialTennis.Api.Features.Players;
 /// </summary>
 /// <remarks>
 /// Coming back means asking again: an invite was used up when it let the
-/// Player in (#164). An unused invite for another Club is left alone.
+/// Player in. An unused invite for another Club is left alone.
 /// </remarks>
 public static class LeaveClub
 {

@@ -11,7 +11,7 @@ using SocialTennis.Api.Domain;
 namespace SocialTennis.Api.Features.Users;
 
 /// <summary>
-/// An Admin deletes a User (#116), for someone who asked to be forgotten
+/// An Admin deletes a User, for someone who asked to be forgotten
 /// (ADR-0024): their Players become Former players, results intact, and the
 /// User, their sessions and sign-in links go (<see cref="AccountDeletion"/>).
 /// </summary>
@@ -36,7 +36,7 @@ public static class DeleteUser
             AccountDeletion.Outcome.NotFound => TypedResults.NotFound(),
             AccountDeletion.Outcome.OwnAccount => Refusals.Conflict(
                 RefusalCode.OwnAccount, "You can't delete your own account.", "Another Admin can."),
-            // Only the retention job asks for that check (#117).
+            // Only the retention job asks for that check.
             AccountDeletion.Outcome.SignedInSince => throw new UnreachableException(),
             AccountDeletion.Outcome.AdminBySetting => Refusals.Conflict(
                 RefusalCode.AdminBySetting,

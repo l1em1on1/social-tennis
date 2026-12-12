@@ -30,7 +30,6 @@ public static class PlayersEndpoints
             .ValidatesBody<UpdatePlayerRequest, UpdatePlayerRequest.Validator>()
             .WithName(nameof(UpdatePlayer));
 
-        // A Player's default times (#276): the time a picked day takes, in every League; the holder's alone.
         group.MapGet("/{playerId:guid}/default-times", GetDefaultTimes.HandleAsync)
             .WithName(nameof(GetDefaultTimes));
 
@@ -46,7 +45,6 @@ public static class PlayersEndpoints
             .ValidatesBody<SetPlayerRatingRequest, SetPlayerRatingRequest.Validator>()
             .WithName(nameof(SetPlayerRating));
 
-        // The Player's own way out. A Manager removing them is in ClubsEndpoints.
         group.MapDelete("/{playerId:guid}/clubs/{clubId:guid}", LeaveClub.HandleAsync)
             .WithName(nameof(LeaveClub));
 

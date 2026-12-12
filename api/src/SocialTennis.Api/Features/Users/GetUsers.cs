@@ -14,9 +14,9 @@ namespace SocialTennis.Api.Features.Users;
 
 /// <summary>
 /// Users with their roles and Players, for an Admin granting roles: newest
-/// first, one page at a time, optionally searched by email or Player name
-/// (#134) and limited to a Club (#245). Every User used to come back in one response, which grew with the
-/// Club until the Admin page was too slow to use.
+/// first, optionally searched by email or Player name and limited to a Club,
+/// one page at a time, since all of them in one response grows with the Club
+/// until the Admin page is too slow to use.
 /// </summary>
 public static class GetUsers
 {
@@ -31,7 +31,7 @@ public static class GetUsers
     /// <param name="limit">How many to return, 1 to <see cref="MaxLimit"/>.</param>
     /// <param name="clubId">
     /// Only Users of this Club: with a Player in it or asking to be, or a role there, which a League of its
-    /// they run comes with (#341). One that isn't there matches nobody.
+    /// they run comes with. One that isn't there matches nobody.
     /// </param>
     public static async Task<Results<Ok<GetUsersResponse>, ValidationProblem>> HandleAsync(
         TennisDbContext db,
@@ -88,7 +88,7 @@ public static class GetUsers
                     .Where(r => r.UserId == u.Id)
                     .OrderBy(r => r.Club.Name)
                     .ThenBy(r => r.ClubId)
-                    // A League manager can be a Social manager there too (#15): one entry each.
+                    // A League manager can be a Social manager there too: one entry each.
                     .ThenBy(r => r.Kind)
                     .Select(r => new UserClubRole(r.ClubId, r.Club.Name, r.Kind))
                     .ToList(),

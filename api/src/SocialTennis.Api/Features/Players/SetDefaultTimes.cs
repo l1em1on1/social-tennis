@@ -9,9 +9,9 @@ using SocialTennis.Api.Features.Players.Contracts;
 namespace SocialTennis.Api.Features.Players;
 
 /// <summary>
-/// The holding User sets a Player's default times (#276): each weekday any
+/// The holding User sets a Player's default times: each weekday any
 /// time or a window. A day the Player picks in a League takes its weekday's,
-/// unless it has its own; the times never make a day free (owner, 2026-11-29).
+/// unless it has its own; the times never make a day free.
 /// All of them each time: it replaces the ones before.
 /// </summary>
 /// <remarks>
