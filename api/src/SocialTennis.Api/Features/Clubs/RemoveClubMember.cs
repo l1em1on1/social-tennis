@@ -12,7 +12,7 @@ namespace SocialTennis.Api.Features.Clubs;
 /// </summary>
 /// <remarks>
 /// Any invite left for the holder's email is deleted too, so it can't let the
-/// Player straight back in. Invites are used up on joining (#164), so normally
+/// Player straight back in. Invites are used up on joining, so normally
 /// there is none. The User's other Players stay, and while one of them is a
 /// member, this Player can come back by asking (the app is informal).
 /// </remarks>
@@ -33,7 +33,7 @@ public static class RemoveClubMember
             return TypedResults.NoContent();
         }
 
-        // A Former player (#116) has no email, so nothing to serialize with: just remove it.
+        // A Former player has no email, so nothing to serialize with: just remove it.
         if (player.Email is not { } email)
         {
             await db.ClubMemberships

@@ -6,7 +6,7 @@ using SocialTennis.Api.Features.Clubs.Contracts;
 namespace SocialTennis.Api.Features.Clubs;
 
 /// <summary>
-/// A Club's manager gives a Player a Level in that Club, or takes it away (#340, ADR-0038): the club's grouping, 1 to
+/// A Club's manager gives a Player a Level in that Club, or takes it away (ADR-0038): the club's grouping, 1 to
 /// 5 with 5 the strongest, which says who its Socials are for. For a member or someone asking to join; each Club sets
 /// its own, so this leaves the Player's Level in any other Club alone. The holder sees it, and doesn't set it.
 /// </summary>

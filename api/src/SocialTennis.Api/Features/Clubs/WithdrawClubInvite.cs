@@ -6,7 +6,7 @@ namespace SocialTennis.Api.Features.Clubs;
 
 /// <summary>
 /// A Manager takes back an invite nobody has used yet (a used one is gone
-/// already, #164). That email's Players then have to ask like anyone else.
+/// already). That email's Players then have to ask like anyone else.
 /// Withdrawing one already gone is fine.
 /// </summary>
 public static class WithdrawClubInvite

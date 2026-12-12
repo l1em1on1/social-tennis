@@ -7,7 +7,7 @@ using SocialTennis.Api.Features.Clubs.Contracts;
 namespace SocialTennis.Api.Features.Clubs;
 
 /// <summary>
-/// A Club's courts (#352), by number, disabled ones too: for its Managers to list and change, and for its Socials'
+/// A Club's courts, by number, disabled ones too: for its Managers to list and change, and for its Socials'
 /// managers to pick from. Its members see them as well, as they see its Socials.
 /// </summary>
 public static class GetClubCourts

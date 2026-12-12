@@ -9,7 +9,7 @@ namespace SocialTennis.Api.Features.Clubs;
 
 /// <summary>
 /// A Club's manager makes someone with a Player in the Club a Social manager
-/// (#15, ADR-0038): they create the Club's Socials, and run those they create or
+/// (ADR-0038): they create the Club's Socials, and run those they create or
 /// are given while they hold it. A League manager keeps that role beside it; one
 /// of the Club's managers is left as they are, since theirs covers it.
 /// </summary>
@@ -22,7 +22,7 @@ public static class GrantSocialManagerRole
         TimeProvider clock,
         CancellationToken cancellationToken)
     {
-        // The lock deleting a User takes first (#116), so a role can't be given to one as they go.
+        // The lock deleting a User takes first, so a role can't be given to one as they go.
         await using var transaction = await AdminRoleRules.LockRolesAsync(db, cancellationToken);
         if (!await db.Clubs.AnyAsync(c => c.Id == clubId, cancellationToken)
             || !await db.Users.AnyAsync(u => u.Id == userId, cancellationToken))

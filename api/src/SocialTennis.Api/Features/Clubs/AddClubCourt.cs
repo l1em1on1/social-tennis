@@ -9,7 +9,7 @@ using SocialTennis.Api.Features.Clubs.Contracts;
 namespace SocialTennis.Api.Features.Clubs;
 
 /// <summary>
-/// A Club's Manager adds one of its courts (#352): its number, surface and lights. Its Socials can pick it from then on.
+/// A Club's Manager adds one of its courts: its number, surface and lights. Its Socials can pick it from then on.
 /// Two courts of a Club can't share a number.
 /// </summary>
 public static class AddClubCourt

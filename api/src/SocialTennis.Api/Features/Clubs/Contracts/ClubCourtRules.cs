@@ -3,7 +3,7 @@ using SocialTennis.Api.Domain;
 
 namespace SocialTennis.Api.Features.Clubs.Contracts;
 
-/// <summary>What a court is (#352), shared by adding one and changing it.</summary>
+/// <summary>What a court is, shared by adding one and changing it.</summary>
 public interface ICourtSettings
 {
     int Number { get; }

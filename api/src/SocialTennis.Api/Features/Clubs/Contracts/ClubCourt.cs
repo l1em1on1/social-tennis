@@ -2,7 +2,7 @@ using SocialTennis.Api.Domain;
 
 namespace SocialTennis.Api.Features.Clubs.Contracts;
 
-/// <summary>One of a Club's courts (#352): "Court 6 · Astro · Lights".</summary>
+/// <summary>One of a Club's courts: "Court 6 · Astro · Lights".</summary>
 /// <param name="Number">Its number at the Club, unique there.</param>
 /// <param name="Lights">Whether it has lights installed. Shown only: nothing checks it against a session's time.</param>
 /// <param name="Disabled">

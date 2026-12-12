@@ -7,10 +7,10 @@ using SocialTennis.Api.Roles;
 namespace SocialTennis.Api.Features.Clubs;
 
 /// <summary>
-/// An Admin makes a User a manager of this Club (#110), on that User's next
+/// An Admin makes a User a manager of this Club, on that User's next
 /// request. Any User: a manager needn't play. Making one again changes nothing.
 /// A Club manager holds that one role, which covers the others: a League or
-/// Social manager's roles there are replaced by it (#15), and taking it later
+/// Social manager's roles there are replaced by it, and taking it later
 /// leaves none of them behind.
 /// </summary>
 public static class MakeClubManager
@@ -22,7 +22,7 @@ public static class MakeClubManager
         TimeProvider clock,
         CancellationToken cancellationToken)
     {
-        // The lock deleting a User takes first (#116), so a role can't be given to one as they go.
+        // The lock deleting a User takes first, so a role can't be given to one as they go.
         await using var transaction = await AdminRoleRules.LockRolesAsync(db, cancellationToken);
         if (!await db.Clubs.AnyAsync(c => c.Id == clubId, cancellationToken)
             || !await db.Users.AnyAsync(u => u.Id == userId, cancellationToken))

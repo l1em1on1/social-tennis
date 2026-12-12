@@ -5,7 +5,7 @@ using SocialTennis.Api.Features.Clubs.Contracts;
 
 namespace SocialTennis.Api.Features.Clubs;
 
-/// <summary>A Manager reads the Club's join link (#222): its code, or none while it's off.</summary>
+/// <summary>A Manager reads the Club's join link: its code, or none while it's off.</summary>
 public static class GetJoinLink
 {
     public static async Task<Results<Ok<ClubJoinLink>, NotFound>> HandleAsync(
