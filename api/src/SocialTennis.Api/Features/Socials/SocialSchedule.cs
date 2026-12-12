@@ -101,7 +101,8 @@ internal sealed record SocialSchedule(Social Social, SocialWeeks Weeks, IReadOnl
     /// <summary>
     /// Why these courts can't be picked, for the request's <c>courtIds</c>: one isn't the Club's, or is disabled
     /// and wasn't picked already. A disabled court stays where it was picked (<paramref name="picked"/>), so it comes
-    /// back when it's enabled, but can't be picked anew. None if they can.
+    /// back when it's enabled, but can't be picked anew. The forms send back every court picked, a closed one too, so
+    /// refusing one already picked would refuse every other change. None if they can.
     /// </summary>
     public static ValidationProblem? CourtsRefused(
         IReadOnlyList<Guid> wanted, IReadOnlyDictionary<Guid, Court> courts, IEnumerable<Guid> picked)

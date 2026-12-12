@@ -135,7 +135,8 @@ public static class SwapPartner
             .ExecuteDeleteAsync(cancellationToken);
 
         // The Player leaving leaves the League, with their approved request to join and their free
-        // days in it. The Games they played keep them, through the record kept with each Score.
+        // days in it. The Games they played keep them, through the record kept with each Score, so
+        // they still see those Games (GameAccess).
         await db.LeagueJoinRequests
             .Where(r => r.LeagueId == leagueId && r.PlayerId == leaving.PlayerId && r.Status == LeagueJoinRequestStatus.Approved)
             .ExecuteDeleteAsync(cancellationToken);

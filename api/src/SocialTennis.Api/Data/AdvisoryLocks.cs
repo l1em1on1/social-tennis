@@ -8,6 +8,10 @@ namespace SocialTennis.Api.Data;
 /// What a lock is on. Its number keeps its keys apart from every other lock's, so a new lock takes the next one, and
 /// none is changed or used again: an API still running the version before may hold it.
 /// </summary>
+/// <remarks>
+/// Several taken together go in the order deleting a User takes them (<see cref="Accounts.AccountDeletion"/>), so none
+/// can deadlock: roles, sign-in links, admission, a League's entry then its results, a Social, default times.
+/// </remarks>
 public enum AdvisoryLock
 {
     /// <summary>An email address, for which Clubs it lets its User's Players into.</summary>

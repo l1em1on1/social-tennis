@@ -4,7 +4,7 @@ namespace SocialTennis.Api.Features.Leagues.Contracts;
 /// What starting a League would do: the proposed ladder, by Rating, then
 /// earliest join time (ADR-0013), split into Divisions of about the League's
 /// size (ADR-0031); the Players it would remove, still without a partner in a
-/// doubles League; the Join Requests still waiting, which
+/// doubles League; how many Join Requests are still waiting, which
 /// stay as reserves; and the first Stage's dates.
 /// </summary>
 /// <param name="Competitors">Every Team, in the proposed order, top first.</param>

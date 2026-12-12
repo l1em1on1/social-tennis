@@ -199,7 +199,7 @@ export function comingUp<Week extends { status: SocialWeekStatus }>(weeks: Week[
 export const isWeekDate = (value: unknown): value is string => typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value);
 
 /**
- * The places on a week, as the API cuts them (`Domain/SocialPlaces.cs`), for the list its manager is sorting: how many
+ * The places on a week, as the API cuts them (`Domain/SocialPlaces.cs`), for a list its managers can sort: how many
  * from the top play, on how many courts of each kind. The rest wait.
  * - Singles only: two a court, as many courts as the list fills.
  * - Otherwise doubles courts first, four a court, as many as the list fills; with singles allowed, exactly two left

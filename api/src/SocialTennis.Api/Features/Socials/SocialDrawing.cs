@@ -214,7 +214,9 @@ internal static class SocialDrawing
     /// before goes, its swaps with it; the list's order, and so the manager's moves on it, stay. A river drawn at random
     /// gets the week's seed, so it comes back the same.
     /// </summary>
-    /// <returns>A refusal when nobody has a place yet; none once it's made, to be saved.</returns>
+    /// <returns>
+    /// A refusal when the week has no court to play on, or nobody has a place yet; none once it's made, to be saved.
+    /// </returns>
     public static async Task<ProblemHttpResult?> MakeAsync(
         TennisDbContext db, Social social, SocialWeek week, DateTimeOffset now, CancellationToken cancellationToken)
     {

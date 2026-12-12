@@ -9,6 +9,8 @@ const figtree = Figtree({
   subsets: ["latin"],
 });
 
+// The figures face, for every score written out ("6–4 3–6"): its digits are all one width, so scores line up from
+// one line to the next.
 const geistMono = Geist_Mono({
   variable: "--font-geist-mono",
   subsets: ["latin"],

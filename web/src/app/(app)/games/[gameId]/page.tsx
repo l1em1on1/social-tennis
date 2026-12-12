@@ -30,11 +30,13 @@ export const metadata: Metadata = { title: "Match" };
  * and, for a Player in it, the way to enter it. A Player in it corrects it
  * while the Stage is open; a Manager overrides it at any time; after the
  * close, its Players see it locked. A Manager settles one nobody scored by
- * recording it or marking it not played, and can undo that. The League's
- * Players and Managers see it; anyone else gets a 404. In Foursomes, a Player
- * in it whose score left the Division level for a place that moves is asked
- * who goes. A sub shows as "Sam Lee, sub for Alex Hart"; a regular of the
- * Game, or the League's manager, names or takes one out until it has a score.
+ * recording it or marking it not played, a mark they can undo. The League's
+ * Players and Managers see it, and whoever plays it, a sub from outside the
+ * League too; anyone else gets a 404. In Foursomes, once the Division's
+ * scores leave Players level for a place that moves, its Players are asked
+ * here who goes. A sub shows as "Sam Lee, sub for Alex Hart"; a regular of
+ * the Game, or the League's manager, names or takes one out until it has a
+ * score.
  */
 export default async function MatchPage({ params, searchParams }: PageProps<"/games/[gameId]">) {
   const [viewer, api, { gameId }, query] = await Promise.all([getViewer(), apiWithSession(), params, searchParams]);
@@ -121,6 +123,8 @@ export default async function MatchPage({ params, searchParams }: PageProps<"/ga
     replacedPlayerId: sub.replacedPlayerId,
     replaced: sub.replaced,
     substitute: sub.substitute,
+    // Not gated on the League's setting: with subs turned off, one already named can still be taken out, as the
+    // API allows.
     canRemove: open && subActor !== undefined && (manager || Number(sub.side) === yourSide),
   }));
   const yourSub = acting ? game.substitutes.find((sub) => sub.replacedPlayerId === acting.id) : undefined;
@@ -174,7 +178,7 @@ export default async function MatchPage({ params, searchParams }: PageProps<"/ga
         </p>
       )}
 
-      {/* Arranging it: its own Players, while it has no score; everyone else reads the agreed Date. */}
+      {/* Arranging it: its own Players, while it can be arranged; everyone else reads the agreed Date. */}
       {may.arrange === "permitted" && acting && game.availability && (
         <GameArrangement
           gameId={game.id}

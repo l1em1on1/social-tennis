@@ -19,7 +19,7 @@ export function markedOtherWay(tie: PlayersTie, ties: PlayersTie[]): string | un
 /**
  * A Foursomes tie the Division's Players settle themselves: Players level on games at a place that moves, once every
  * Game has a score. Any of the four says who goes up, or down, however they decided it; the last answer stands, and
- * the Manager can still change it at the close. Shown on the ladder and on the Game whose score made the tie.
+ * the Manager can still change it at the close. Shown on the ladder and on each of the Division's Game pages.
  */
 export function TieMarkForm({
   leagueId,

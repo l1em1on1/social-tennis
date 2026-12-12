@@ -23,8 +23,8 @@ export function describeArrangement(date: string, startTime?: string | null, cou
 }
 
 /**
- * When a Game is played, for its own Players while it has no score: the days and times that suit everyone in it, who
- * hasn't said yet, and the agreed Date with its start time and Court, which any of them sets and the last change
+ * When a Game is played, for its own Players while it can be arranged: the days and times that suit everyone in it,
+ * who hasn't said yet, and the agreed Date with its start time and Court, which any of them sets and the last change
  * stands. When they're free is a page of their own.
  */
 export function GameArrangement({

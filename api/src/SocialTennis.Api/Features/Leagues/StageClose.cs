@@ -117,8 +117,8 @@ public static class StageClose
             return new CloseResult(CloseRefusal.TiesOpen);
         }
 
-        // A doubles partner who leaves at this close: the Manager names the new one, or withdraws the
-        // Team, first. The automatic close waits for it too.
+        // A doubles partner who leaves at this close: the Manager names the new one, takes it back, or
+        // withdraws the Team, first. The automatic close waits for it too.
         if (awaiting.PartnersLeaving.Count > 0)
         {
             return new CloseResult(CloseRefusal.PartnersLeaving);

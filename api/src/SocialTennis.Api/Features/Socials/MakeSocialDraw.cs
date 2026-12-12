@@ -11,8 +11,9 @@ namespace SocialTennis.Api.Features.Socials;
 /// </summary>
 /// <remarks>
 /// As for replies, only while the week is open, until it starts: a week not open yet is a 409 <c>session-not-open</c>,
-/// a cancelled one <c>session-off</c>, one started <c>session-started</c>, and an ended Social <c>social-ended</c>. With
-/// nobody placed yet (fewer than a court's worth In), a 409 <c>too-few-to-draw</c>.
+/// a cancelled one <c>session-off</c>, one started <c>session-started</c>, and an ended Social <c>social-ended</c>. A
+/// week whose every court is closed has nothing to draw: a 409 <c>no-courts</c>. With nobody placed yet (fewer than a
+/// court's worth In), a 409 <c>too-few-to-draw</c>.
 /// </remarks>
 public static class MakeSocialDraw
 {

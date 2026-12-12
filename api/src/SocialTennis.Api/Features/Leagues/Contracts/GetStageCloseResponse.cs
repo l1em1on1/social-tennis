@@ -9,8 +9,10 @@ namespace SocialTennis.Api.Features.Leagues.Contracts;
 /// <param name="HeldUp">Past its deadline: closing is due (ADR-0016). A Manager can close earlier.</param>
 /// <param name="Divisions">As on the ladder: each Division's Teams, Games and Standings.</param>
 /// <param name="Awaiting">
-/// Games nobody scored, which must be settled before the close, and the ties
-/// that decide who moves, which the Manager orders when they confirm.
+/// Games nobody scored, which must be settled before the close; the ties
+/// that decide who moves, which the Manager orders when they confirm; and
+/// doubles Teams whose partner leaves at the close, each of which the Manager
+/// sorts out first (<see cref="LadderAwaiting.PartnersLeaving"/>).
 /// </param>
 /// <param name="Waiting">Teams off the ladder that can join at the bottom of the bottom Division.</param>
 /// <param name="NextStage">None when this Stage is the League's last: closing it ends the League, and nobody moves.</param>

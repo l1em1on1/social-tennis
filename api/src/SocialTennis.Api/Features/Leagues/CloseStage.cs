@@ -17,14 +17,20 @@ namespace SocialTennis.Api.Features.Leagues;
 /// The request says what the Manager confirmed: every Division in its final
 /// order. That order must still follow the Standings, with ties in any order
 /// the Manager chose. A Score entered or changed since, so that it no longer
-/// does, is a 409 <c>standings-changed</c>, and the Teams joining must still
-/// be waiting (409 <c>league-changed</c>), so nobody moves on a result the
-/// Manager didn't see. The close holds the League's entry lock and its
+/// does, is a 409 <c>standings-changed</c>; so is a Manager's move since the
+/// screen loaded, which changes a Division's Teams. The Teams joining must
+/// still be waiting (409 <c>league-changed</c>), so nobody moves on a result
+/// the Manager didn't see. The close holds the League's entry lock and its
 /// results lock, so no Score lands between the check and the close.
 /// </para>
 /// <list type="bullet">
 /// <item>No League, or one not started: 404. Its last Stage already closed: 409 <c>stage-closed</c>.</item>
 /// <item>A Game with no Score that isn't marked not played: 409 <c>stage-queue-not-empty</c> (ADR-0017).</item>
+/// <item>A doubles partner leaving at this close (<see cref="PartnerLeavesAtClose"/>): 409
+/// <c>partner-leaving</c>.</item>
+/// <item>A replacement who is gone, or also joining: 409 <c>league-changed</c>. Replacements that don't fit: 400 under
+/// <c>replacements</c>, for a Team that hasn't withdrawn, a Team named twice, a Foursomes Player left unreplaced, or a
+/// Division left under 2.</item>
 /// <item>The next Stage's dates: from after this Stage ends to the League's end, or 400 under their wire name.
 /// None, and no Teams joining, when this is the League's last Stage.</item>
 /// </list>

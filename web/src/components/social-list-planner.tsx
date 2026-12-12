@@ -127,7 +127,7 @@ function Row({
  *
  * Once the draw's made, the draw says who plays: its places are held by the top of the list, as many as it has (the
  * API's follow step), so the line between playing and waiting is the draw's, not the courts' cut. Before one, it's
- * the courts' cut as the API makes it, worked out again only while its managers sort it (`placesOf`).
+ * the courts' cut as the API makes it, worked out again whenever its managers can sort it (`placesOf`).
  *
  * While the week is open, and on the night until it ends, its managers sort it two ways. They drag a name
  * (`@dnd-kit/react`), or tap it, then tap where it goes, as the draw swaps two names: a name is a toggle, so tapping
@@ -160,7 +160,7 @@ export function SocialListPlanner({
   /** The Ins, top first: `playing`, then `waiting`. */
   ins: Entry[];
   maybes: Entry[];
-  /** The list's places as the API cut them, for the order as saved. */
+  /** The list's places as the API cut them, for a list its managers can't change. */
   cut: Places;
   /** Once there's a draw: its places, empty ones too (`drawPlaces`), and the courts it's on. */
   drawn?: { places: number; doublesCourts: number; singlesCourts: number } | null;
@@ -191,7 +191,7 @@ export function SocialListPlanner({
   // A name the page no longer has (taken off in another tab) drops out until the order saved comes back.
   const ordered = order.flatMap((id) => byId.get(id) ?? []);
   // Who plays in an order: the draw's places from the top, once there's a draw; before one, the courts' cut as the API
-  // makes it, worked out again only while its managers sort it.
+  // makes it, worked out again whenever its managers can sort it.
   const placesIn = (happyToPlaySingles: boolean[]): Places =>
     drawn
       ? { ...drawn, playing: Math.min(drawn.places, happyToPlaySingles.length) }

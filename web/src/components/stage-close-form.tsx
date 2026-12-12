@@ -91,6 +91,7 @@ export function StageCloseForm({
   const withdrawn = divisions.flatMap((division) => division.teams.filter((team) => team.withdrawn));
   const nameOf = (teamId: string) => replaceable.find((team) => team.teamId === teamId)?.name ?? "";
   const replacing = Object.values(replacements);
+  // These two check first what the API's close refuses (`StageClose.CloseAsync`): change them with it.
   // Foursomes needs a Player for every place: with too few waiting, the close can't go ahead yet.
   const tooFewWaiting = !ends && foursomes && withdrawn.length > replaceable.length;
   // Elsewhere a Division may shrink, but not under 2 (`League.MinDivisionSize`): count each one next Stage, joiners

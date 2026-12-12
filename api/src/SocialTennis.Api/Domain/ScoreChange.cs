@@ -24,7 +24,7 @@ public class ScoreChange
 
     public User? ByUser { get; set; }
 
-    /// <summary>The Player they acted as, one who played the Game; none for a Manager's override.</summary>
+    /// <summary>The Player they acted as, one who played the Game; none for a Manager's record or override.</summary>
     public Guid? ByPlayerId { get; set; }
 
     public Player? ByPlayer { get; set; }

@@ -27,9 +27,10 @@ namespace SocialTennis.Api.Features.Games.Contracts;
 /// </param>
 /// <param name="SubstitutesAllowed">Its League allows Substitutes.</param>
 /// <param name="CanNameSubstitutes">
-/// The signed-in User may name, change or remove its Substitutes now: they hold one of its regulars or run its
-/// League, its League allows them, and it has no Score, isn't marked not played and its Stage is open. Removing one
-/// is allowed with the League's setting off too.
+/// The signed-in User may name, change or remove its Substitutes now: they hold one of its regulars and someone on
+/// that Side hasn't withdrawn, or they run its League and some regular in it hasn't; its League allows them; and it
+/// has no Score, isn't marked not played and its Stage is open. Removing one is allowed with the League's setting off
+/// too.
 /// </param>
 /// <param name="Managers">Who runs its League, by name; none if its Club's managers do.</param>
 /// <param name="History">Every change to its Score, the latest first; none before it's entered.</param>

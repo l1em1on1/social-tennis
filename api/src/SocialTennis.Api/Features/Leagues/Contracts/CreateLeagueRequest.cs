@@ -40,6 +40,10 @@ public record CreateLeagueRequest(
     StandingsMode? StandingsMode = null,
     bool? SubstitutesAllowed = null)
 {
+    /// <remarks>
+    /// The web's setup form (<c>league-setup-form.tsx</c>) mirrors these rules, so a Manager can't build a League this
+    /// refuses: change one, change the other.
+    /// </remarks>
     public sealed class Validator : AbstractValidator<CreateLeagueRequest>
     {
         public Validator()
