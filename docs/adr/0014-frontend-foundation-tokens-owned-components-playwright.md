@@ -34,7 +34,7 @@ Every Phase 1 ticket carries UI acceptance criteria and is done only when its sc
 
 Tap targets stay 44px at every width. A left sidebar was the other option; a top bar was chosen because there are only three to five entries, and it leaves the width to lists and tables.
 
-**Amended (2026-11-24): the Clay court look (#226).** The owner wanted colour and a livelier design. Three directions were tried on the real screens, with the same fixed data, in light and dark: Tennis-ball lime, Clay court and Grass-court purple (branch `prototype/design-directions`). The owner picked Clay court.
+**Amended (2026-11-24): the Clay court look (#226).** The owner wanted colour and a livelier design. Three directions were tried on the real screens, with the same fixed data, in light and dark: Tennis-ball lime, Clay court and Grass-court purple (a prototype, not kept). The owner picked Clay court.
 
 - **Tokens.** A cream page, terracotta for the brand and every action (`accent`), warm neutrals, and a warm `shadow-card`. Dark mode uses deep brown with a lighter terracotta. The status colours are unchanged. Every text pairing in use is at least 4.5:1, and `border-strong` at least 3:1, in both themes (the figures are in `globals.css`).
 - **Type.** Page titles (`h1`) and card titles are in Fraunces, a warm variable serif loaded through `next/font`. Everything else stays in Geist.
@@ -57,7 +57,7 @@ Tap targets stay 44px at every width. A left sidebar was the other option; a top
 - **A Division beside names** is its number in a ring, read out as "Division 1". Titles, sentences and lists of options keep the words. Considered: letters (A, B, C). Divisions are numbered in the API and on every screen, so that would be a change of its own.
 - **16px between buttons, one above another**, and 8px from a button to its own hint. `e2e/support/spacing.ts` checks it at 360px.
 
-**Amended (2026-11-25): the Hard court look (#254), replacing Clay court.** The owner found Clay court "too much like the financial institution website": serif titles on cream, one muted accent and hairline outlines. Five new looks were tried over the real app, each changing type, shape, colour and header together: Hard court, Sticker, Strawberries, Seventies and Scoreboard (branch `prototype/looks-2`). The owner picked Hard court.
+**Amended (2026-11-25): the Hard court look (#254), replacing Clay court.** The owner found Clay court "too much like the financial institution website": serif titles on cream, one muted accent and hairline outlines. Five new looks were tried over the real app, each changing type, shape, colour and header together: Hard court, Sticker, Strawberries, Seventies and Scoreboard (a prototype, not kept). The owner picked Hard court.
 
 - **Tokens.** A pale blue page, the court's blue (`court`) for the header and every card's title, ball yellow (`ball`) for the main action on a page, and blue (`accent`) for links, secondary buttons and marks. Dark mode is a night court: deep navy, the same yellow, a lighter blue. The status colours are unchanged. Every text pairing in use is at least 4.5:1, and `border-strong` at least 3:1, in both themes (the figures are in `globals.css`).
 - **Type.** Big Shoulders, tall like a scoreboard's, for the app's name, page titles, card titles and a Game's score; Figtree for everything else. Page titles and names keep their own capitals: "CHRIS LEE V ALEX CARTER" reads badly. Card titles and the app's name are in capitals.

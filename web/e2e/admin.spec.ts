@@ -41,7 +41,9 @@ async function findUser(page: Page, email: string) {
 
 /**
  * Adds Users with these emails straight to the database, each a second older
- * than the one before, so newest first is the order given.
+ * than the one before, so newest first is the order given. It names every
+ * NOT NULL column: the schema holds the model's defaults and no others
+ * (ADR-0041), so a column left out fails the insert.
  */
 async function addUsers(emails: string[]) {
   const client = new Client({ connectionString: process.env.DATABASE_URL });

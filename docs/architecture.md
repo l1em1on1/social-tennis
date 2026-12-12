@@ -127,14 +127,16 @@ What ties them together:
 
 ## Errors, health and time
 
-- **Every error has a ProblemDetails body.** `AddProblemDetails` with `UseExceptionHandler` (outside Development, where the developer exception page already answers in the same format) covers unhandled exceptions; `UseStatusCodePages` fills in bodiless 4xx/5xx such as the authorization 401 and the rate limiter's 429.
-- **Two health endpoints**, both anonymous. `GET /health` says the process is up and runs no checks, so it never touches the database: it is for a host's liveness probe (ADR-0019). `GET /health/ready` adds "migrated and can reach Postgres" (`AddDbContextCheck`); compose healthchecks and the E2E runner use that one.
-- **Logs are JSON outside Development** (#115): one object per line from the built-in JSON console formatter, with scopes, so each line carries its `RequestPath` and `TraceId`. In Azure they land in Log Analytics (`ContainerAppConsoleLogs_CL`, the line in `Log_s`, 30-day retention), where the saved query "API errors" (`azurerm_log_analytics_saved_search.api_errors`) lists errors and crashes from the API and its jobs, with the request path and trace id read from the scopes when there are any. Rows without scopes (startup, jobs) and the runtime's plain-text "Unhandled exception" crash output are kept. Each request is one line from ASP.NET Core's HTTP logging: method, path, status and time. The query string is left out, since it can hold what someone typed in a search, and the health probes aren't logged. Two more saved queries read response times ("Slow requests") and EF Core's commands ("Database commands"). `LoggingTests` signs in, uses the session and signs out with every category at Trace, and fails if the link's token or the session token appears in any line; it also opens a Club's join link and asks through it, and fails if the join code does. The `Log` email provider writes the link on purpose and is never the production setting (#107).
-- **One clock.** `TimeProvider` is registered once and injected into handlers and the session scheme; nothing calls `DateTimeOffset.UtcNow` (ADR-0016). Tests can replace it to stand either side of a deadline.
+`Program.cs` wires each of these, with its reasons beside it.
+
+- **Every error has a ProblemDetails body** (ADR-0017): an unhandled exception, and a status with no body of its own, such as the 401 from authorization or the rate limiter's 429.
+- **Two health endpoints, both anonymous.** `/health` says the process is up and never touches the database, so a probe every few seconds doesn't keep Neon awake (ADR-0019): Azure's probes ask it, and so does web's own `/health` ("Deployment"). `/health/ready` adds migrated and able to reach Postgres: compose's healthcheck for the api (`HealthProbe.cs`) and the e2e suite's global setup wait for it.
+- **Logs are one JSON object per line outside Development,** with the scopes that carry each request's path and trace id. In Azure they land in Log Analytics, where the saved queries in `infra/modules/compute` read them (README, "Finding an error"). `LoggingTests` holds what a log line must never carry.
+- **One clock** (ADR-0016). `TimeProvider` is registered once, and nothing in the API reads the system clock, so a test can stand either side of a deadline.
 
 ## Notifications
 
-Feature code tells Users what happened through one seam, and knows nothing of channels, providers, switches or delivery (#22, ADR-0040). Everything is in `api/src/SocialTennis.Api/Notifications/`, registered by `AddNotifications`; #360 plans the channels and the queue service beyond it.
+Feature code tells Users what happened through one seam, and knows nothing of channels, providers, switches or delivery. ADR-0040 gives the reasons, and #360 plans the channels and the queue service beyond it.
 
 ```mermaid
 sequenceDiagram
@@ -162,13 +164,28 @@ sequenceDiagram
     Note over D,C: a failure is logged; the other channels and Users still go
 ```
 
-- **Raising.** A handler raises a typed record (`Notification`; the first is `GameDateAgreed`) with a `NotificationAudience`: the Players it concerns and the User who acted, after its transaction commits. `Notifier.Raise` hands it to the queue and returns; a queue that throws is logged, never the action's failure.
-- **The queue.** `InProcessNotificationQueue` is a bounded `Channel<T>` (1000) read by a `BackgroundService`, which resolves `NotificationDispatcher` in a new scope per notification. A full queue drops and logs. On a graceful stop the service stops reading and finishes the one under way, then `StopAsync` delivers what is left, all within the host's shutdown timeout (at the timeout the one under way is cut off, and what's left is logged). Asked to stop twice, as the test host does, it stops once. A crash loses what's queued. A scheduled job starts no hosted service, so jobs raise nothing yet. #360's queue replaces the two registrations.
-- **The dispatcher** is the one place that decides who hears and what they're told: the global switch `Notifications:Enabled` (on in `appsettings.json`; `Notifications__Enabled=false` turns everything off), then the audience's Players' Users, each once, without the one who raised it, a Former player's (no User), or a User with `Users.NotificationsOff`. Both switches are read at delivery, so they stop what is queued too. Then it composes the message once, with the composer registered for the notification's type (none: an error logged, nothing sent; `NotificationComposersTests` checks every kind has one), and hands it to each channel. Each channel's failure is logged and the rest go on.
-- **Composers** (`INotificationComposer`, through `NotificationComposer<T>`) write what a kind says, the same on every channel: a `NotificationMessage` with a title, a few short lines of plain text, a `NotificationLink` into the web app as a path, and any files. No HTML, and no wording for one channel. A new kind is a record, its composer, and a line in `AddNotifications`.
-- **The email channel** (`EmailChannel`) knows no kinds: it renders the message with `EmailTemplate` (the title as subject and heading, each line a paragraph, the link as the button, the files attached) and sends one email per User through `IEmailSender`, so the provider is the Email section's, as for sign-in links. Links go to the site of `Auth:VerifyUrlBase` (`/games/{id}`, `/profiles`, `/privacy`). An address the provider refuses is logged and the rest still go. `OutgoingEmail` carries attachments (`OutgoingAttachment`: name, media type, bytes): the Azure provider adds each as an `EmailAttachment`, and the `Log` provider names each with its type and size.
-- **A Game's Date agreed** (#22 event 4). `PUT /games/{gameId}/date` raises `GameDateAgreed` when a Date is set or moved (a new Date or start time), for the Game's other Players by the lineup (Substitutes in their regular's place, #11), not the Player who set it. Clearing it, re-saving it or changing only the Court raises nothing. `GameDateAgreedComposer` titles it "Your game's on: Sat 12 Dec, 18:30", then says who set it, the Sides as the Match screen names them, "Sat 12 Dec, 18:30 · 6 - astro", and the League and Club, links "See the game", and attaches `game-YYYY-MM-DD.ics` (`text/calendar`). The file is `GameCalendarFile`, a port of the web's `lib/calendar.ts` with the route's summary and description, so a member who has both gets one event; `GameCalendarFileTests` holds whole files the web's function printed.
-- **Each User's switch** is `GET`/`PUT /notifications/preference` (`Features/Notifications/`, any signed-in User, about themselves: `{ on }`), stored as `Users.NotificationsOff` (false by default, so everyone is on). Profiles shows it as the Notifications card (`components/notification-switch.tsx`): a `role="switch"` button that flips at once (`useOptimistic`), saves through `setNotifications` in a transition with a Spinner while it goes, and says "Got it!" or "That didn't save". Two taps send two saves, one after the other (Next.js dispatches Server Actions one at a time per client).
+### Where each part lives
+
+Each part says in its own file what it does and its limits.
+
+| Part | API | Web |
+|---|---|---|
+| Raising one: what happened, and who it's for | `Notifications/Notifier.cs`, `Notification.cs` | |
+| Carrying it, and what the first queue doesn't do yet | `Notifications/INotificationQueue.cs`, `InProcessNotificationQueue.cs` | |
+| Who hears, and what they're told | `Notifications/NotificationDispatcher.cs`, `INotificationComposer.cs`, `NotificationMessage.cs` | |
+| Telling them: email, the only channel so far | `Notifications/INotificationChannel.cs`, `EmailChannel.cs`; `Email/EmailTemplate.cs`, `IEmailSender.cs` | |
+| The switches: everyone's, and each User's | `Notifications/NotificationOptions.cs`, `appsettings.json`; `Features/Notifications/`, `NotificationsOff` in `Domain/User.cs` | `src/components/notification-switch.tsx`, `setNotifications` in `src/lib/actions.ts` |
+| The first kind: a Game's Date agreed | raised by `Features/Games/ArrangeGame.cs`; `Notifications/GameDateAgreed.cs`, `GameDateAgreedComposer.cs`, `GameCalendarFile.cs` | `src/lib/calendar.ts` and `src/app/(app)/games/[gameId]/calendar/route.ts`, whose file `GameCalendarFile` matches line for line |
+| Registering each part | `Notifications/NotificationsServiceCollectionExtensions.cs` (`AddNotifications`) | |
+| The tests | `NotificationsTests`, `NotificationComposersTests`, `GameCalendarFileTests` | |
+
+What ties them together:
+
+- **Raised after the commit, delivered after the request.** A handler raises once its transaction has committed, so nobody hears of a change that was rolled back, and `Raise` returns at once and never throws. The queue's background service delivers it later, in a scope of its own.
+- **Decided at delivery, in one place.** The dispatcher reads both switches and turns the audience's Players into Users as it delivers, so a switch turned off stops what is queued too.
+- **Kinds and channels meet only in `NotificationMessage`.** A composer writes what its kind says, the same for every channel, and a channel renders any message. So a new kind is a record, its composer and a line in `AddNotifications`, raised by its handler after the commit (`NotificationComposersTests` fails on a kind with no composer). A new channel is a class and a line there, and a real queue service replaces the queue's registrations there; the features that raise notifications change for neither.
+- **Email goes the sign-in email's way** ("Authentication"): `EmailChannel` writes with `EmailTemplate` and sends through `IEmailSender`, so `Email:Provider` picks who carries both.
+- **A scheduled job raises nothing yet.** A job starts no hosted service, so nothing would deliver what it raised (`InProcessNotificationQueue`, ADR-0040).
 
 ## Web app shell
 
@@ -414,11 +431,9 @@ A release is a `terraform apply` with different images, so a change to the infra
 
 ## Database and migrations
 
-EF Core migrations live in the API project; **the API applies them on startup** (`MigrateAsync` behind an `EF.IsDesignTime` guard), so `docker compose up` needs no separate migration step. The step is serialized by an advisory lock taken on the `postgres` maintenance database; `Database:MigrationLockDatabase` changes which database holds the lock (ADR-0019). Before scaling past one API instance, migrations must become a scripted step (`dotnet ef migrations script`; ADR-0019).
+**The API migrates the database as it starts** (`Program.cs`), so `docker compose up`, a test host and a deploy need no separate step, and a scheduled job migrates nothing. Hosts that start at once take turns under an advisory lock, on the database `Database:MigrationLockDatabase` names: `postgres` by default, and the app's own in production, where the role may not reach `postgres` (ADR-0019). The API runs one replica, and before it scales out, migrations become a scripted step (ADR-0019). What a migration means for a release and a rollback: "Release flow", above.
 
-New migrations are generated in-container — see the [README](../README.md) for the exact commands (README is the canonical command reference; this file doesn't duplicate it).
-
-**One `InitialCreate`, then one per model change** (#354, ADR-0041). The 41 migrations from 2026-08-08 to 2026-12-05 were replaced by a single `InitialCreate`, generated from the model, before the first release with data worth keeping. `Migrations/` holds it, its designer file, the model snapshot, and the `.editorconfig` that marks them generated code. The schema is the model's and nothing more: the old history had also left column defaults the model doesn't hold (`AddColumn`'s fill for rows that existed then, on nine columns), a `NOT NULL` constraint named for a column since renamed, and columns in the order they were added. So SQL that inserts rows names every `NOT NULL` column (`UserAccounts.EnsureAsync`, the e2e suite's `admin.spec.ts`). A database migrated before the reset holds the old history, and the API fails to start on it (its tables exist already): `docker compose down -v` once, in each worktree (README, "Reset the database"). Production starts again from an empty database, once (`scripts/release-fresh-database.sh`, "Release flow" above).
+**One `InitialCreate`, then one per model change** (ADR-0041). The migrations were reset to one before the first release with data worth keeping, and ADR-0041 records what the old history had left behind. So the schema holds the model's defaults and no others, and SQL that inserts rows names every `NOT NULL` column (`UserAccounts.EnsureAsync`, the e2e suite's `admin.spec.ts`). The commands, to add a migration and to reset a database migrated before the reset: README, "Add a database migration" and "Reset the database".
 
 ## Testing seam
 
