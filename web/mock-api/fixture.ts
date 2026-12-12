@@ -9,7 +9,9 @@ type Schemas = components["schemas"];
  * on every run. Behaviour is tested against the real API.
  *
  * Who signs in decides what they see: each persona below is an email, and
- * the mock answers as the real API would for that User.
+ * the mock answers as the real API would for that User. One more is with the
+ * Socials, as it's made from their data: Nia Brooks, a Social manager and
+ * nothing else (FIXTURE_SOCIAL_MANAGER).
  */
 export const FIXTURE_MANAGER = "snapshot-manager@example.com";
 export const FIXTURE_ADMIN = "snapshot-admin@example.com";

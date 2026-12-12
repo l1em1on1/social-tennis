@@ -9,8 +9,9 @@ namespace SocialTennis.Api.Data;
 /// none is changed or used again: an API still running the version before may hold it.
 /// </summary>
 /// <remarks>
-/// Several taken together go in the order deleting a User takes them (<see cref="Accounts.AccountDeletion"/>), so none
-/// can deadlock: roles, sign-in links, admission, a League's entry then its results, a Social, default times.
+/// Several taken together go in this order, so none can deadlock: roles, sign-in links, admission, a League's entry
+/// then its results, a court, a Social, default times. Deleting a User takes most of them, in this order
+/// (<see cref="Accounts.AccountDeletion"/>); changing a court takes its own, then each Social that picks it.
 /// </remarks>
 public enum AdvisoryLock
 {

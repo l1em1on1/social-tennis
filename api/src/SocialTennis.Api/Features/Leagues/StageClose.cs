@@ -72,7 +72,9 @@ public static class StageClose
     /// and the next Stage's dates: what <see cref="CloseStage"/> describes,
     /// for the endpoint and the auto-roll job alike. The job passes
     /// <paramref name="ordersTies"/> false: a tie that decides who moves is the
-    /// Manager's to order, so it refuses one, checked under the locks.
+    /// Manager's to order, so it refuses one, checked under the locks. The close
+    /// screen checks the replacements first, as this refuses them (the web
+    /// app's <c>stage-close-form.tsx</c>): change one, change the other.
     /// </summary>
     public static async Task<CloseResult> CloseAsync(
         TennisDbContext db,
