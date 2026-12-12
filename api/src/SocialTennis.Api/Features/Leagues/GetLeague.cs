@@ -48,7 +48,7 @@ public static class GetLeague
                     .Select(r => new LeagueJoinRequestSummary(
                         r.PlayerId,
                         r.Player.Name,
-                        // A Former player's own requests are deleted with their User (#116).
+                        // A Former player's own requests are deleted with their User.
                         r.Player.User!.Email,
                         r.Player.Rating,
                         r.Player.Gender,
@@ -79,7 +79,6 @@ public static class GetLeague
                     .OrderByDescending(s => s.Number)
                     .Select(s => new LeagueStageSummary(s.Number, s.StartDate, s.EndDate))
                     .FirstOrDefault(),
-                // Filled in below, as they depend on who asks.
                 Array.Empty<LeagueManagerSummary>(),
                 false,
                 db.WithdrawalRequests
@@ -107,7 +106,6 @@ public static class GetLeague
             return TypedResults.Ok(league);
         }
 
-        // Each Team's place on the current Stage's ladder (#7).
         var places = await db.LadderPlaces
             .Where(p => p.LeagueId == leagueId && p.Stage.Number == league.Stage.Number)
             .ToDictionaryAsync(p => p.TeamId, p => (p.Position, p.Division), cancellationToken);

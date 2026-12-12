@@ -8,7 +8,7 @@ using SocialTennis.Api.Domain;
 namespace SocialTennis.Api.Features.Leagues;
 
 /// <summary>
-/// A Player takes back their Team's withdrawal request while it waits (#21):
+/// A Player takes back their Team's withdrawal request while it waits:
 /// it goes, as if never asked. Either partner may, in doubles. A Player the
 /// User doesn't hold, or no request waiting for their Team: 404.
 /// </summary>

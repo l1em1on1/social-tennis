@@ -8,15 +8,15 @@ using SocialTennis.Api.Features.Leagues.Contracts;
 namespace SocialTennis.Api.Features.Leagues;
 
 /// <summary>
-/// A Manager makes a Team of two unpaired Players in a doubles League (#6).
+/// A Manager makes a Team of two unpaired Players in a doubles League.
 /// They then compete together for the life of the League.
 /// </summary>
 /// <remarks>
 /// A League that isn't doubles is a 409: a singles participant already has a
-/// Team of one, and a Foursomes League has no Teams. So is a Player who isn't
-/// in the League or already has a partner. After the start (#7) pairing still
-/// works: every Player without a partner then came in after it, and their new
-/// Team isn't on the ladder until a Manager moves it there (#10).
+/// Team of one, and so does each Foursomes Player (ADR-0036). So is a Player
+/// who isn't in the League or already has a partner. After the start pairing
+/// still works: every Player without a partner then came in after it, and
+/// their new Team waits off the ladder until a close gives it a place.
 /// </remarks>
 public static class PairTeam
 {

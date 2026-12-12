@@ -16,7 +16,7 @@ namespace SocialTennis.Api.Features.Leagues;
 /// If the Player has a request still pending, the add approves it, and they
 /// keep the earlier request time as their join time: they asked first. If it
 /// names a partner, the partner comes in with them as a Team, as approving
-/// would (#6). A rejected request stays rejected; the add overrides it. A
+/// would. A rejected request stays rejected; the add overrides it. A
 /// Player named as someone's partner is added alone, unpaired: approving that
 /// request later pairs them.
 /// </remarks>
@@ -29,8 +29,8 @@ public static class AddLeagueParticipant
         TimeProvider clock,
         CancellationToken cancellationToken)
     {
-        // The Player's admission lock first, as deleting their User takes it (#116), then the League's:
-        // an add made while they're being deleted waits, then finds them in no Club (#228 review).
+        // The Player's admission lock first, as deleting their User takes it, then the League's:
+        // an add made while they're being deleted waits, then finds them in no Club.
         var email = await db.Players
             .Where(p => p.Id == playerId && p.User != null)
             .Select(p => p.User!.Email)

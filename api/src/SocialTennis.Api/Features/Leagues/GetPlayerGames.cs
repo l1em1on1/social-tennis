@@ -11,16 +11,16 @@ using SocialTennis.Api.Features.Leagues.Contracts;
 namespace SocialTennis.Api.Features.Leagues;
 
 /// <summary>
-/// A Player's Games this Stage, by League (#42): each League they're in whose
+/// A Player's Games this Stage, by League: each League they're in whose
 /// current Stage is open, with its deadline, their Division and their Games
-/// with any Score and who stands in for whom (#11), and whether the Stage is
-/// held up and on what; and the Games they stand in, in any League (#11). Home
+/// with any Score and who stands in for whom, and whether the Stage is
+/// held up and on what; and the Games they stand in, in any League. Home
 /// shows it; it reads each ladder as the ladder does (<see cref="StageLadder"/>).
 /// </summary>
 /// <remarks>
 /// The holder's only: another User's Player is a 404, as for their Leagues
 /// (<see cref="GetPlayerLeagues"/>). A Player removed from a Club, or who left
-/// it, no longer sees its Leagues (#109). A League not started, or ended, has
+/// it, no longer sees its Leagues. A League not started, or ended, has
 /// nothing owed, so it isn't listed.
 /// </remarks>
 public static class GetPlayerGames
@@ -73,7 +73,7 @@ public static class GetPlayerGames
                     .Select(g => (Game: g, First: SideOf(g.FirstTeamId, g.FirstPartnerTeamId), Second: SideOf(g.SecondTeamId, g.SecondPartnerTeamId)))
                     .Where(g => g.First.Contains(league.TeamId!.Value) || g.Second.Contains(league.TeamId!.Value))
                     .ToList();
-            // A scored Game's regulars as they were when it was played (#21 part 4), from the record kept with its Score:
+            // A scored Game's regulars as they were when it was played, from the record kept with its Score:
             // each Player who played, or the regular a sub stood in for. After a partner swap the Team has a new pair,
             // and its earlier results are the old pair's: they're shown to those who played them, with their partners.
             var scored = own.Where(g => g.Game.Score is not null).Select(g => g.Game.Id).ToList();
@@ -89,7 +89,7 @@ public static class GetPlayerGames
                     .ToListAsync(cancellationToken))
                 .ToLookup(p => p.GameId);
             own = [.. own.Where(g => g.Game.Score is null || regularsThen[g.Game.Id].Any(p => p.PlayerId == playerId))];
-            // Who stands in for whom in each (#11): the ladder names the Teams' regulars.
+            // Who stands in for whom in each: the ladder names the Teams' regulars.
             var lineups = await GameLineups.OfAsync(db, [.. own.Select(g => g.Game.Id)], cancellationToken);
             var games = own
                 .Select(g =>
@@ -134,7 +134,7 @@ public static class GetPlayerGames
     }
 
     /// <summary>
-    /// The Games the Player plays as a Substitute (#11) whose Stage is open, in Leagues of Clubs they're an active
+    /// The Games the Player plays as a Substitute whose Stage is open, in Leagues of Clubs they're an active
     /// member of: named for one not yet scored, or recorded as having played one.
     /// </summary>
     private static async Task<IReadOnlyList<StandingInGame>> StandingInAsync(TennisDbContext db, Guid playerId, CancellationToken cancellationToken)

@@ -1,7 +1,7 @@
 namespace SocialTennis.Api.Features.Leagues.Contracts;
 
 /// <summary>
-/// At the close, who takes a withdrawn Team's place in the next Stage (#21): a Team off the ladder,
+/// At the close, who takes a withdrawn Team's place in the next Stage: a Team off the ladder,
 /// in the place the withdrawn one would have moved to.
 /// </summary>
 /// <param name="TeamId">The Team that has withdrawn.</param>

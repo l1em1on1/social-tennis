@@ -8,7 +8,7 @@ namespace SocialTennis.Api.Features.Leagues;
 
 /// <summary>
 /// A Stage's ladder as Players and Managers see it, and as its close counts
-/// it (#7, #10): its Divisions from the top, each with its Teams, its Games
+/// it: its Divisions from the top, each with its Teams, its Games
 /// and their Scores, and its Standings; and what waits on the Manager. One
 /// place, so the ladder and the close screen can't rank differently.
 /// </summary>
@@ -54,7 +54,7 @@ public static class StageLadder
             .AsSplitQuery()
             .ToListAsync(cancellationToken);
 
-        // Each scored Game's regulars, by Side (#21 part 4): the record kept with its Score, not the Teams as they are now.
+        // Each scored Game's regulars, by Side: the record kept with its Score, not the Teams as they are now.
         // A sub counts as the Player they stood in for, as Home names it (GetPlayerGames).
         var gameIds = games.Where(g => g.Score is not null).Select(g => g.Id).ToList();
         var regulars = (await db.GamesPlayed
@@ -92,7 +92,7 @@ public static class StageLadder
                 g.Court,
             })
             .ToList();
-        // The Players' answers to Foursomes ties (#14 part 3), each kept only while its tie stands as it was.
+        // The Players' answers to Foursomes ties, each kept only while its tie stands as it was.
         // A closed Stage is as it closed: nothing more is said, and a mark no longer orders it.
         var leagueFormat = LeagueFormat.Of(type);
         var marks = leagueFormat.PlayersSettleTies && open
@@ -102,7 +102,7 @@ public static class StageLadder
                 .ToListAsync(cancellationToken)
             : [];
         var count = places.Select(p => p.Division).Distinct().Count();
-        // Teams that have withdrawn (#21): their Games not played don't count against their opponents.
+        // Teams that have withdrawn: their Games not played don't count against their opponents.
         var withdrawn = places.Where(p => p.Withdrawn).Select(p => p.Competitor.TeamId).ToHashSet();
         var ranked = places
             .GroupBy(p => p.Division)
@@ -186,8 +186,8 @@ public static class StageLadder
             .ToList();
         var divisions = ranked.Select(r => r.Division).ToList();
 
-        // What waits on the Manager (#10): Games nobody scored or voided, and ties that decide a move.
-        // And doubles Teams whose partner leaves at the close (#21 part 4), on its ladder and not withdrawn.
+        // What waits on the Manager: Games nobody scored or voided, and ties that decide a move.
+        // And doubles Teams whose partner leaves at the close, on its ladder and not withdrawn.
         var awaiting = new LadderAwaiting(
             [.. divisions.SelectMany(d => d.Games).Where(g => g.Score is null && !g.NotPlayed).Select(g => g.Id)],
             [.. ranked.SelectMany(r => r.Ties)],

@@ -9,8 +9,8 @@ using SocialTennis.Api.Features.Games;
 namespace SocialTennis.Api.Features.Leagues;
 
 /// <summary>
-/// The League's Manager withdraws a Team directly, without a request (#21;
-/// owner, 2026-11-27), as accepting one would. A request already waiting for
+/// The League's Manager withdraws a Team directly, without a request,
+/// as accepting one would. A request already waiting for
 /// it is accepted; otherwise an accepted one is recorded that nobody asked
 /// for, so the Players see what happened.
 /// </summary>
@@ -47,7 +47,7 @@ public static class WithdrawTeam
         }
 
         var now = clock.GetUtcNow();
-        // A request waiting, or a partner leaving at the close (#21 part 4), is accepted: the whole Team goes.
+        // A request waiting, or a partner leaving at the close, is accepted: the whole Team goes.
         var open = await db.WithdrawalRequests
             .Where(r => r.TeamId == teamId && (r.Status == WithdrawalStatus.Pending || r.Status == WithdrawalStatus.PartnerLeaving))
             .ToListAsync(cancellationToken);

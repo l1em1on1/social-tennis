@@ -7,8 +7,8 @@ using SocialTennis.Api.Features.Games;
 namespace SocialTennis.Api.Features.Leagues;
 
 /// <summary>
-/// The League's Manager takes back a doubles Team's partner leaving at the close (<see cref="PartnerLeavesAtClose"/>,
-/// #21 part 4): the Player stays after all, or the Manager named the wrong one. It goes, as if never asked, with the
+/// The League's Manager takes back a doubles Team's partner leaving at the close (<see cref="PartnerLeavesAtClose"/>):
+/// the Player stays after all, or the Manager named the wrong one. It goes, as if never asked, with the
 /// Player's request it came from, as a Player taking back a waiting request does (<see cref="CancelWithdrawal"/>). The
 /// close no longer waits on the Team. A slip is put right by saying the other Player leaves at the close.
 /// </summary>

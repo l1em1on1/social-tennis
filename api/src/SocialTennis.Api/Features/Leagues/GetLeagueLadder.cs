@@ -10,9 +10,9 @@ using SocialTennis.Api.Features.Leagues.Contracts;
 namespace SocialTennis.Api.Features.Leagues;
 
 /// <summary>
-/// A League's ladder in its current Stage (#7): the Divisions from the top,
+/// A League's ladder in its current Stage: the Divisions from the top,
 /// each with its Teams and every Game between them (ADR-0031), with its Score
-/// once entered (#38), and its Standings from those Scores (#10). The Players in
+/// once entered, and its Standings from those Scores. The Players in
 /// the League see it, whether or not they are on the ladder, and so do Managers.
 /// </summary>
 /// <remarks>

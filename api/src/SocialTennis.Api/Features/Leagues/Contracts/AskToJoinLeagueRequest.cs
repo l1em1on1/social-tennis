@@ -4,7 +4,7 @@ namespace SocialTennis.Api.Features.Leagues.Contracts;
 
 /// <param name="PlayerId">Which of the signed-in User's Players is asking.</param>
 /// <param name="PartnerId">
-/// In a doubles League, the Club member they ask to join with (#6); omitted to
+/// In a doubles League, the Club member they ask to join with; omitted to
 /// ask alone. The partner needn't agree in the app: they see the request and
 /// can take it back.
 /// </param>

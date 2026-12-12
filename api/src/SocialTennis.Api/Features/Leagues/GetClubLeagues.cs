@@ -9,7 +9,7 @@ using SocialTennis.Api.Features.Leagues.Contracts;
 
 namespace SocialTennis.Api.Features.Leagues;
 
-/// <summary>The Leagues of a Club the caller runs, latest start first: all of them for its managers, and their own for a League manager (#220).</summary>
+/// <summary>The Leagues of a Club the caller runs, latest start first: all of them for its managers, and their own for a League manager.</summary>
 public static class GetClubLeagues
 {
     public static async Task<Results<Ok<GetClubLeaguesResponse>, NotFound>> HandleAsync(

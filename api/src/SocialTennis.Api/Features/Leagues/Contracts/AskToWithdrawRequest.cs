@@ -2,7 +2,7 @@ using FluentValidation;
 
 namespace SocialTennis.Api.Features.Leagues.Contracts;
 
-/// <summary>A Player asks to withdraw their Team from a running League (#21).</summary>
+/// <summary>A Player asks to withdraw their Team from a running League.</summary>
 /// <param name="PlayerId">The Player asking, one of the signed-in User's, on the League's ladder.</param>
 public record AskToWithdrawRequest(Guid PlayerId)
 {

@@ -12,8 +12,8 @@ namespace SocialTennis.Api.Features.Leagues;
 
 /// <summary>
 /// A Foursomes Player marks who goes up, or down, of the Players level on games
-/// at a place that moves in their Division (#14 part 3; owner, 2026-11-26: the
-/// Players decide, a coin toss or otherwise, and say so with the scores). The
+/// at a place that moves in their Division: the
+/// Players decide, a coin toss or otherwise, and say so with the scores. The
 /// last answer stands. It holds while the same Players are level there; the
 /// Manager can still order the tie at the close.
 /// </summary>

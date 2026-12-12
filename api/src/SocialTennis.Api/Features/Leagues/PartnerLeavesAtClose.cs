@@ -11,8 +11,8 @@ using SocialTennis.Api.Features.Leagues.Contracts;
 namespace SocialTennis.Api.Features.Leagues;
 
 /// <summary>
-/// The League's Manager says a doubles Team's Player leaves at the close (#21 part 4; owner, 2026-11-28 and
-/// 2026-12-01). The Team plays on with subs (#11) until then, and the Stage can't close until the Manager names the new
+/// The League's Manager says a doubles Team's Player leaves at the close.
+/// The Team plays on with subs until then, and the Stage can't close until the Manager names the new
 /// partner (<see cref="SwapPartner"/>) or withdraws the Team (<see cref="PartnerSwaps.LeavingAtCloseAsync"/>). Only in
 /// a League that allows subs: without them the choices are to withdraw the Team or swap now.
 /// </summary>

@@ -11,7 +11,7 @@ using SocialTennis.Api.Roles;
 namespace SocialTennis.Api.Features.Leagues;
 
 /// <summary>
-/// Gives someone this League to run (#220, #341), beside whoever runs it: always someone with a Player in its Club.
+/// Gives someone this League to run, beside whoever runs it: always someone with a Player in its Club.
 /// A League counts only while they hold the League manager role there, so a manager of the Club, or an Admin, who
 /// gives it to someone without the role gives them the role too (a Club manager's covers it). The League's own
 /// managers add only someone who holds it already, else a 409 <c>not-a-league-manager</c>, and never give it. Giving
@@ -28,7 +28,7 @@ public static class AssignLeagueManager
         TimeProvider clock,
         CancellationToken cancellationToken)
     {
-        // The lock deleting a User takes first (#116), and every role change: a League can't be given to one as they
+        // The lock deleting a User takes first, and every role change: a League can't be given to one as they
         // go, nor the role taken as it's checked.
         await using var transaction = await AdminRoleRules.LockRolesAsync(db, cancellationToken);
         var clubId = await db.Leagues.Where(l => l.Id == leagueId).Select(l => (Guid?)l.ClubId).SingleOrDefaultAsync(cancellationToken);

@@ -1,7 +1,7 @@
 namespace SocialTennis.Api.Features.Leagues.Contracts;
 
 /// <summary>
-/// A Game a Player plays as a Substitute (#11), in a League whose Stage is open: what Home shows under "Standing in",
+/// A Game a Player plays as a Substitute, in a League whose Stage is open: what Home shows under "Standing in",
 /// whether or not they are in that League. It is the one Game of it they see.
 /// </summary>
 /// <param name="Stage">The Game's Stage: it is due by the end of its EndDate (ADR-0016).</param>
@@ -11,9 +11,9 @@ namespace SocialTennis.Api.Features.Leagues.Contracts;
 /// <param name="Partners">Who plays on their Side with them; none in singles.</param>
 /// <param name="Opponents">Who plays on the other Side, Substitutes included.</param>
 /// <param name="Score">None until it's entered; once it is, the Game stays here until its Stage closes.</param>
-/// <param name="NotPlayed">A Manager marked it not played (#10).</param>
-/// <param name="Date">The Date its Players agreed (#9); none until one of them sets it.</param>
-/// <param name="StartTime">When it starts on its Date, in the Club's time zone (#276).</param>
+/// <param name="NotPlayed">A Manager marked it not played.</param>
+/// <param name="Date">The Date its Players agreed; none until one of them sets it.</param>
+/// <param name="StartTime">When it starts on its Date, in the Club's time zone.</param>
 /// <param name="Court">Where, as its Players noted it.</param>
 public record StandingInGame(
     Guid GameId,

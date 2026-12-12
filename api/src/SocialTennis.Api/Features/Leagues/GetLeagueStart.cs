@@ -7,16 +7,16 @@ using SocialTennis.Api.Features.Leagues.Contracts;
 namespace SocialTennis.Api.Features.Leagues;
 
 /// <summary>
-/// What starting a League would do, for the Manager to change and confirm
-/// (#7): the proposed ladder, by Competitor Rating (a Team's is its Players'
+/// What starting a League would do, for the Manager to change and confirm:
+/// the proposed ladder, by Competitor Rating (a Team's is its Players'
 /// average), ties broken by earliest join time, then by Team (ADR-0013),
 /// split into Divisions of about the League's size (ADR-0031); the doubles
 /// Players it would remove; the Join Requests still waiting; and the first
 /// Stage's dates. Nothing changes.
 /// </summary>
 /// <remarks>
-/// A League that has started, or can't start yet (Knockout, #12), is a 409,
-/// as confirming would be. A Foursomes ladder (#14) is proposed in as many
+/// A League that has started, or can't start yet (Knockout), is a 409,
+/// as confirming would be. A Foursomes ladder is proposed in as many
 /// Divisions of 4 as fit; the Manager leaves the rest out, or finds more.
 /// </remarks>
 public static class GetLeagueStart

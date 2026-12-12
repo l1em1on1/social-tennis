@@ -8,14 +8,14 @@ using SocialTennis.Api.Features.Leagues.Contracts;
 
 namespace SocialTennis.Api.Features.Leagues;
 
-/// <summary>What closing a Stage reads, for its screen and for the close itself (#10).</summary>
+/// <summary>What closing a Stage reads, for its screen and for the close itself.</summary>
 public static class StageClose
 {
     /// <summary>
     /// Teams in the League but off the current ladder, complete for its Type
     /// (a doubles Team of two), which the Manager can add at close. None in
-    /// Foursomes (#14): nobody joins a running ladder (owner, 2026-11-27). A
-    /// Player leaving for good is replaced in their place instead (#21).
+    /// Foursomes: nobody joins a running ladder. A
+    /// Player leaving for good is replaced in their place instead.
     /// </summary>
     public static async Task<List<CloseWaitingTeam>> WaitingAsync(
         TennisDbContext db, Guid leagueId, Guid stageId, LeagueType type, CancellationToken cancellationToken) =>
@@ -23,7 +23,7 @@ public static class StageClose
 
     /// <summary>
     /// Teams in the League, complete for its Type and off the current ladder, that haven't withdrawn:
-    /// those who can take a withdrawn Team's place at the close (#21), in Foursomes too.
+    /// those who can take a withdrawn Team's place at the close, in Foursomes too.
     /// </summary>
     public static async Task<List<CloseWaitingTeam>> OffLadderAsync(
         TennisDbContext db, Guid leagueId, Guid stageId, LeagueType type, CancellationToken cancellationToken)
@@ -117,7 +117,7 @@ public static class StageClose
             return new CloseResult(CloseRefusal.TiesOpen);
         }
 
-        // A doubles partner who leaves at this close (#21 part 4): the Manager names the new one, or withdraws the
+        // A doubles partner who leaves at this close: the Manager names the new one, or withdraws the
         // Team, first. The automatic close waits for it too.
         if (awaiting.PartnersLeaving.Count > 0)
         {
@@ -125,7 +125,7 @@ public static class StageClose
         }
 
         // The automatic close orders no tie of its own: its order must be the Standings' exactly, as rebuilt
-        // under the locks, so a Players' mark changed since it read the ladder (#14 part 3) can't be passed over.
+        // under the locks, so a Players' mark changed since it read the ladder can't be passed over.
         var follows = ordersTies
             ? FollowsStandings(divisions, order)
             : divisions.Count == order.Count && divisions.Select((d, i) => d.Standings.Select(s => s.TeamId).SequenceEqual(order[i])).All(same => same);
@@ -143,7 +143,7 @@ public static class StageClose
             return new CloseResult(CloseRefusal.LeagueChanged);
         }
 
-        // Withdrawn Teams (#21) leave the ladder, or a Team off it takes each one's place.
+        // Withdrawn Teams leave the ladder, or a Team off it takes each one's place.
         var withdrawn = divisions.SelectMany(d => d.Competitors).Where(c => c.Withdrawn).Select(c => c.TeamId).ToHashSet();
         // Checked before the map is built, which a Team named twice would throw on.
         var given = replacements ?? [];
@@ -196,7 +196,7 @@ public static class StageClose
         }
 
         // The next Stage's ladder, if there's one to open. Who moves is worked out with the withdrawn Teams still in
-        // place, so their leaving moves nobody else; then each one's landing place goes to its replacement, or goes (#21).
+        // place, so their leaving moves nobody else; then each one's landing place goes to its replacement, or goes.
         List<IReadOnlyList<Guid>>? placed = null;
         if (nextStartDate is not null && nextEndDate is not null)
         {
@@ -223,7 +223,7 @@ public static class StageClose
         }
 
         // Every refusal is behind us: only now does anything change, so a refused close leaves the context as it found
-        // it, whatever else is saved on it next (#292).
+        // it, whatever else is saved on it next.
         var now = clock.GetUtcNow();
         stage.ClosedAt = now;
         if (placed is not null && nextStartDate is { } opensOn && nextEndDate is { } endsOn)
@@ -242,7 +242,7 @@ public static class StageClose
         }
         else
         {
-            // The League has ended (#21): a request to withdraw still waiting means nothing now, so it goes,
+            // The League has ended: a request to withdraw still waiting means nothing now, so it goes,
             // as if taken back, rather than wait on the Manager for good.
             await db.WithdrawalRequests
                 .Where(r => r.LeagueId == leagueId && r.Status == WithdrawalStatus.Pending)
@@ -300,9 +300,9 @@ public enum CloseRefusal
     StandingsChanged,
     LeagueChanged,
     InvalidDates,
-    /// <summary>A replacement for a withdrawn Team that doesn't fit (#21).</summary>
+    /// <summary>A replacement for a withdrawn Team that doesn't fit.</summary>
     InvalidReplacements,
-    /// <summary>A doubles partner leaves at this close, and the Manager hasn't named the new one yet (#21 part 4).</summary>
+    /// <summary>A doubles partner leaves at this close, and the Manager hasn't named the new one yet.</summary>
     PartnersLeaving,
 }
 

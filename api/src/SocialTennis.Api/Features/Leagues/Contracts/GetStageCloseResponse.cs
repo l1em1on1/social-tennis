@@ -1,8 +1,8 @@
 namespace SocialTennis.Api.Features.Leagues.Contracts;
 
 /// <summary>
-/// Closing the current Stage, as the Manager sees it before confirming (#10;
-/// wireframe M6): its Divisions with their Standings, what still waits on
+/// Closing the current Stage, as the Manager sees it before confirming (wireframe
+/// M6): its Divisions with their Standings, what still waits on
 /// them, the Teams waiting for a place, and the next Stage's dates.
 /// </summary>
 /// <param name="LeagueEndDate">The League's last day: no Stage runs past it.</param>
@@ -15,7 +15,7 @@ namespace SocialTennis.Api.Features.Leagues.Contracts;
 /// <param name="Waiting">Teams off the ladder that can join at the bottom of the bottom Division.</param>
 /// <param name="NextStage">None when this Stage is the League's last: closing it ends the League, and nobody moves.</param>
 /// <param name="Replaceable">
-/// Teams off the ladder that can take a withdrawn Team's place in the next Stage (#21), in Foursomes too;
+/// Teams off the ladder that can take a withdrawn Team's place in the next Stage, in Foursomes too;
 /// none when this Stage is the League's last.
 /// </param>
 public record GetStageCloseResponse(

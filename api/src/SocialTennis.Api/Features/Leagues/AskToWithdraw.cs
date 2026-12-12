@@ -10,7 +10,7 @@ using SocialTennis.Api.Features.Leagues.Contracts;
 namespace SocialTennis.Api.Features.Leagues;
 
 /// <summary>
-/// A Player asks to withdraw their Team from a running League (#21). Nothing
+/// A Player asks to withdraw their Team from a running League. Nothing
 /// changes until the Manager accepts; the Player can cancel it while it waits.
 /// One waits per Team: in doubles either partner may ask, not both.
 /// </summary>

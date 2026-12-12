@@ -11,7 +11,7 @@ using SocialTennis.Api.Roles;
 namespace SocialTennis.Api.Features.Leagues;
 
 /// <summary>
-/// Takes a League from someone who runs it (#220, #341): a manager of its Club, an Admin, or another of its own
+/// Takes a League from someone who runs it: a manager of its Club, an Admin, or another of its own
 /// managers. Their role in the Club stays. A League's own manager can't take it from themselves (409
 /// <c>self-removal</c>): a manager of the Club does that. One who doesn't run it changes nothing.
 /// </summary>

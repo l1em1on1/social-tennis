@@ -12,11 +12,10 @@ namespace SocialTennis.Api.Features.Leagues;
 /// <summary>
 /// The Leagues at Clubs one of the signed-in User's Players is a member of: the
 /// ones it is in and the ones it could join, with its own Join Request on each,
-/// and a waiting request that names it as a partner (#6). Once a League has
-/// started, its current Stage and the Player's place on the ladder (#7).
+/// and a waiting request that names it as a partner. Once a League has
+/// started, its current Stage and the Player's place on the ladder.
 /// Latest start first. Another User's Player is a 404. A Player removed from a
-/// Club, or who left it, no longer sees that Club's Leagues (#109); leaving a
-/// League properly is #21.
+/// Club, or who left it, no longer sees that Club's Leagues.
 /// </summary>
 public static class GetPlayerLeagues
 {
@@ -76,9 +75,9 @@ public static class GetPlayerLeagues
                     .Select(s => new LeagueStageSummary(s.Number, s.StartDate, s.EndDate))
                     .FirstOrDefault(),
                 null,
-                // The withdrawal request that matters to the Player's Team (#21): one waiting, else a partner leaving at
+                // The withdrawal request that matters to the Player's Team: one waiting, else a partner leaving at
                 // the close, else the accepted one, else the latest declined. Only the current pair's: a request from
-                // before a partner swap (#21 part 4) was the old pair's, and the swap settled it.
+                // before a partner swap was the old pair's, and the swap settled it.
                 db.WithdrawalRequests
                     .Where(r => r.LeagueId == l.Id && l.Participants.Any(p => p.PlayerId == playerId && p.TeamId == r.TeamId)
                         && r.Status != WithdrawalStatus.PartnerSwapped
@@ -94,7 +93,7 @@ public static class GetPlayerLeagues
                 l.Stages.OrderByDescending(s => s.Number).Select(s => s.ClosedAt != null).FirstOrDefault()))
             .ToListAsync(cancellationToken);
 
-        // Where the Player is on each started League's ladder (#7): their
+        // Where the Player is on each started League's ladder: their
         // Division, and the other Teams in it, whom they play once each this
         // Stage (ADR-0031). Nothing if they aren't placed.
         var started = leagues.Where(l => l.Joined && l.Stage is not null).Select(l => l.Id).ToList();

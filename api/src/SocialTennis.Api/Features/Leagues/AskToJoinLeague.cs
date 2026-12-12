@@ -12,7 +12,7 @@ namespace SocialTennis.Api.Features.Leagues;
 
 /// <summary>
 /// One of the signed-in User's Players asks to join a League at a Club it is a
-/// member of, alone or, in a doubles League, naming a partner (#6). The request
+/// member of, alone or, in a doubles League, naming a partner. The request
 /// waits for a Manager; approving it puts a pair in as a Team.
 /// </summary>
 /// <remarks>
@@ -21,8 +21,8 @@ namespace SocialTennis.Api.Features.Leagues;
 /// 409, whatever became of the first request: a rejected Player can't ask
 /// again, though a Manager can still add them.
 /// <para>
-/// The partner doesn't agree in the app; the pair agree beforehand (owner,
-/// 2026-11-20). They may be held by the same User. A Player is in at most one
+/// The partner doesn't agree in the app; the pair agree beforehand.
+/// They may be held by the same User. A Player is in at most one
 /// waiting request per League, as asker or partner: one already named can't
 /// ask, and can't be named again, until that request is decided or taken back.
 /// A partner already in the League without a partner is fine; one in a Team

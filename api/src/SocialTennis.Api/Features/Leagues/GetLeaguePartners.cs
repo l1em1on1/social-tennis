@@ -11,12 +11,12 @@ namespace SocialTennis.Api.Features.Leagues;
 
 /// <summary>
 /// The Club members one of the signed-in User's Players could ask to join a
-/// doubles League with (#6), by name: not the Player, nobody in a Team in it,
+/// doubles League with, by name: not the Player, nobody in a Team in it,
 /// and nobody in a request still waiting there. The User's other Players are
 /// included. Asking checks again, so the list is only a guide.
 /// </summary>
 /// <remarks>
-/// Names only, never email addresses (owner, 2026-11-20). Another User's
+/// Names only, never email addresses. Another User's
 /// Player, or a League at a Club the Player isn't in, is a 404 (ADR-0017); a
 /// League that isn't doubles is a 409.
 /// </remarks>

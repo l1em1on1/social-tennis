@@ -23,7 +23,7 @@ internal static class LeagueEntry
         TennisDbContext db, Guid leagueId, CancellationToken cancellationToken) =>
         AdvisoryLocks.BeginAsync(db, AdvisoryLock.LeagueEntry, leagueId, cancellationToken);
 
-    /// <summary>Takes the League's lock in the transaction already open, as deleting a User does with several (#116).</summary>
+    /// <summary>Takes the League's lock in the transaction already open, as deleting a User does with several.</summary>
     public static Task TakeLeagueLockAsync(TennisDbContext db, Guid leagueId, CancellationToken cancellationToken) =>
         AdvisoryLocks.TakeAsync(db, AdvisoryLock.LeagueEntry, leagueId, cancellationToken);
 
@@ -40,7 +40,7 @@ internal static class LeagueEntry
 
     /// <summary>
     /// Whether a Player is in a request still waiting for a Manager, as the one
-    /// asking or as the partner named (#6). A Player is in at most one: asking,
+    /// asking or as the partner named. A Player is in at most one: asking,
     /// and being named, are refused while they are in another.
     /// </summary>
     public static Task<bool> IsInWaitingRequestAsync(
@@ -53,7 +53,7 @@ internal static class LeagueEntry
 
     /// <summary>
     /// Approves a waiting request: the Player joins, with the request time as
-    /// their join time; with a partner named, both join as a Team (#6).
+    /// their join time; with a partner named, both join as a Team.
     /// Approving and a Manager's add of the Player who asked both come here.
     /// Null when done; otherwise the 409 to return, with nothing changed.
     /// </summary>
@@ -97,7 +97,7 @@ internal static class LeagueEntry
     }
 
     /// <summary>
-    /// Takes a participant out of a League before they play (#159): their Team
+    /// Takes a participant out of a League before they play: their Team
     /// goes with them (<see cref="LeagueTeams.RemoveParticipantAsync"/>), and so
     /// does their approved Join Request, so they may ask again. A rejected one
     /// stays. False if they weren't in the League.

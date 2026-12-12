@@ -5,7 +5,7 @@ using SocialTennis.Api.Features.Leagues.Contracts;
 namespace SocialTennis.Api.Features.Leagues;
 
 /// <summary>
-/// A Manager closes the current Stage (#10; see CONTEXT.md: Stage,
+/// A Manager closes the current Stage (see CONTEXT.md: Stage,
 /// Relegation): it locks for its Players, Relegation moves each Division's
 /// first up and last down (<see cref="Relegation.Next"/>), the Teams the
 /// Manager adds join the bottom, and the next Stage opens with a Game for

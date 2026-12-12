@@ -1,6 +1,6 @@
 namespace SocialTennis.Api.Features.Leagues.Contracts;
 
-/// <summary>A Player's days in their League's current Stage (#9, #276).</summary>
+/// <summary>A Player's days in their League's current Stage.</summary>
 /// <param name="Stage">The Stage they're for: its days are the only ones that can be picked.</param>
 /// <param name="Days">The days they picked, earliest first, each with its time. A day not picked isn't free.</param>
 /// <param name="LastDay">The last day that can be picked: the Stage's end, or once the Stage is past its deadline and still open, the next week from today, never past the League's end.</param>
