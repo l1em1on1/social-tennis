@@ -1,4 +1,4 @@
-# Web CI. Four gates, all through compose so nothing runs bare on the runner
+# Web CI. Five checks, which build and test through compose, as local dev does
 # (CLAUDE.md):
 #   build — the production image (npm ci + next build inside web/Dockerfile),
 #           the same path `docker compose up --build` uses, proof that it
@@ -27,6 +27,9 @@
 # Runs on every PR and every push to main, and decides per job whether the
 # change touches it (ADR-0002). api/** counts, because the e2e job runs the
 # real API.
+#
+# Branch protection requires the checks of the build, e2e and lint jobs by name
+# (docs/architecture.md, "CI"), so renaming one means changing the setting too.
 name: web
 
 on:

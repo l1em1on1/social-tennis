@@ -1,7 +1,11 @@
 #!/usr/bin/env sh
 # Scans a locally built image for vulnerabilities and fails on a critical one
-# that has a fix (#114). CI runs it on the api and web images it builds, and it
-# runs the same way locally:
+# that has a fix (#114). Anything below critical, or with no fix yet, passes:
+# Dependabot alerts cover the app's own packages, and the monthly base-image PR
+# brings the system packages' fixes. CI runs it on the api and web images it
+# builds when that app's files change, so a vulnerability published later fails
+# the next PR that touches the app, or the next base-image PR. It runs the same
+# way locally:
 #
 #   docker compose build api && scripts/scan-image.sh social-tennis-api
 #
