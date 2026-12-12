@@ -199,7 +199,8 @@ cd "$(dirname "$0")/.."
 
 # toolbox "command" — run in the infra toolbox (infra/compose.yml), signed in to Azure.
 toolbox() { docker compose -f infra/compose.yml run --rm -T infra sh -c "$1" | tr -d '\r'; }
-# The backup job's own Postgres image (infra/modules/backup/main.tf), as scripts/restore-drill.sh uses.
+# The backup job's own Postgres image (infra/modules/backup/main.tf), as scripts/restore-drill.sh uses. Bump the
+# three together, by hand: Dependabot can't see images named in scripts (docs/architecture.md, "Pins").
 POSTGRES_IMAGE="postgres:18-alpine@sha256:b6972e1115a4ff8eba5d7f7d19184926d1e16d7d1136ae1e1a7ebf286da0f015"
 # pg "command" — run in that client, with production's address in $PGURI. Docker takes it by name from
 # this command's environment, so the password is never on a command line.

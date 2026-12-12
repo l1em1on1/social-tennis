@@ -1,6 +1,6 @@
 # Architecture
 
-> **Maintenance contract**: this document describes the system *as built* and must change in the same commit as the code that invalidates it — see `CLAUDE.md` ("`docs/architecture.md` moves with the code"). If a diagram here disagrees with the code, the document is wrong: fix it with the change that made it wrong.
+> **Maintenance contract**: this document maps the system *as built*, and a change to its shape updates it in the same commit (`CLAUDE.md`, "Docs point to the source"). It names the file that holds a fact rather than copying it. If a diagram here disagrees with the code, the document is wrong: fix it with the change that made it wrong.
 
 Technical documentation for the system as built. The **domain** lives in [CONTEXT.md](../CONTEXT.md), the **decisions and their rationale** in [docs/adr/](adr/), the **plan** in the [GitHub issues](https://github.com/l1em1on1/social-tennis/issues) (#1 is the spec; the rest are tracer-bullet tickets, grouped by milestone). This file documents the *mechanism*: what runs where, and how the pieces talk.
 
@@ -762,7 +762,7 @@ It bills the owner's Claude subscription through an OAuth token (`claude setup-t
 
 ## Pins
 
-Each version is pinned in the file that uses it, with its reason as a comment there: `web/package.json`, the `.csproj` files, the Dockerfiles, the compose files, `infra/versions.tf`, the sandbox kits (`.sbx/kits/`) and the scripts. Dependabot moves them monthly (#113), one grouped PR per ecosystem (`.github/dependabot.yml`). It can't see an image named in a script or in Terraform, a CLI extension, or `.sbx/`: each of those says beside its pin that it's bumped by hand.
+Each version is pinned in the file that uses it: `web/package.json`, the `.csproj` files, the Dockerfiles, the compose files, `infra/versions.tf`, the sandbox kits (`.sbx/kits/`) and the scripts. A pin's reason is a comment beside it, except in `web/package.json`, whose reasons are listed below. Dependabot moves them monthly (#113), one grouped PR per ecosystem (`.github/dependabot.yml`). It can't see an image named in a script or in Terraform, a CLI extension, or anything in `.sbx/`. Each of those pins says so beside it, and is bumped by hand.
 
 **Bumping a digest-pinned image** (#25). Each `FROM` in the Dockerfiles, and each compose `image:`, is `tag@sha256:digest`: the tag says what it is, the digest fixes the exact image. Compose's SDK and Node images are the Dockerfiles' own, so tests run on what builds the release. Dependabot's `docker` and `docker-compose` updates each open a PR that moves both; CI builds and tests it like any change. By hand: `docker buildx imagetools inspect <image>:<tag>` prints the current digest (the `Digest:` line); put it after the tag, then run the API and E2E suites. Keep the tag, never a digest alone, so a reader and Dependabot both know what is pinned.
 
@@ -773,8 +773,9 @@ Each version is pinned in the file that uses it, with its reason as a comment th
 - `@playwright/test` equals the Playwright image's tag in `docker-compose.yml`, where the browsers are (`.github/dependabot.yml` says how the two move).
 - `@dnd-kit/react` and `@dnd-kit/dom` are exact: before 1.0, a minor version may change the API.
 - `esbuild` is exact: it bundles the mock API, and Storybook and Vite take the same copy.
+- The other exact pins (Next.js, React and `eslint-config-next`, Storybook and Vite, msw and openapi-msw, chromatic and `@chromatic-com/playwright`, `@axe-core/playwright`, knip, pg and `@types/pg`) were added exact, with no reason recorded. Dependabot moves them as it does the rest.
 - Prettier and its plugins (ADR-0037): a new version can change the layout, so their Dependabot PR runs `npm run format`.
-- The `js-yaml` override clears a CVE in openapi-typescript's dev chain. `@typescript-eslint/typescript-estree`'s `minimatch` is overridden to 11 (no fixed 10.x, #133). Storybook's docgen plugin (`@joshwooding/vite-plugin-react-docgen-typescript`, held at 0.7.x by `@storybook/react-vite`) has its `glob` overridden to 14, which brings a fixed `minimatch`; the plugin only calls `globSync`, which 14 keeps. Each override goes once its parent ships a fixed version: for the docgen plugin, when Storybook takes its 0.9 line, which has no `glob`.
+- The `js-yaml` override clears a CVE in openapi-typescript's dev chain. `@typescript-eslint/typescript-estree`'s `minimatch` is overridden to 11 (no fixed 10.x, #133). Storybook's docgen plugin (`@joshwooding/vite-plugin-react-docgen-typescript`, held at 0.7.x by `@storybook/react-vite`) has its `glob` overridden to 14, which brings a fixed `minimatch` (Dependabot alerts 31 and 36; no fixed 13.x); the plugin only calls `globSync`, which 14 keeps. Each override goes once its parent ships a fixed version: for the docgen plugin, when Storybook takes its 0.9 line, which has no `glob`.
 
 ## Where this goes next
 
