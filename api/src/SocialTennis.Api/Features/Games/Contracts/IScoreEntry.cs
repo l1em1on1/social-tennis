@@ -3,7 +3,7 @@ using SocialTennis.Api.Domain;
 
 namespace SocialTennis.Api.Features.Games.Contracts;
 
-/// <summary>What entering, correcting and overriding a Score send alike (#38).</summary>
+/// <summary>What entering, correcting and overriding a Score send alike.</summary>
 public interface IScoreEntry
 {
     /// <summary>A calendar date in the Club's time zone, from the Stage's start to today (ADR-0016).</summary>

@@ -4,12 +4,12 @@ using SocialTennis.Api.Validation;
 
 namespace SocialTennis.Api.Features.Games.Contracts;
 
-/// <summary>A Player in a Game says when it's played, and may note where (#9).</summary>
+/// <summary>A Player in a Game says when it's played, and may note where.</summary>
 /// <param name="PlayerId">The Player saying so, one of the signed-in User's, in the Game.</param>
 /// <param name="Date">The agreed Date; none clears it.</param>
 /// <param name="StartTime">
-/// When it starts on that Date, in the Club's time zone (#276), in whole minutes: required with a Date, and only
-/// with one. A Game arranged before #276 keeps its Date with none until it's arranged again.
+/// When it starts on that Date, in the Club's time zone, in whole minutes: required with a Date, and only
+/// with one. A Game arranged before start times came in keeps its Date with none until it's arranged again.
 /// </param>
 /// <param name="Court">Where, for the Players' own reference ("6 - astro"): free text, optional.</param>
 public record ArrangeGameRequest(Guid PlayerId, DateOnly? Date, TimeOnly? StartTime, string? Court)
@@ -23,7 +23,7 @@ public record ArrangeGameRequest(Guid PlayerId, DateOnly? Date, TimeOnly? StartT
                 .Cascade(CascadeMode.Stop)
                 .Must((request, time) => time is null || request.Date is not null)
                 .WithMessage("Pick the day as well as the time.")
-                // Required with a Date from #276 part 2 on; a Game arranged before keeps its Date with none.
+                // Required with a Date; a Game arranged before start times came in keeps its Date with none.
                 .Must((request, time) => request.Date is null || time is not null)
                 .WithMessage("Give a start time with the date.")
                 .Must(time => time is not { } start || TimeRules.WholeMinutes(start))

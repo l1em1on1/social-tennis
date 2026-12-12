@@ -10,7 +10,7 @@ using SocialTennis.Api.Features.Games.Contracts;
 namespace SocialTennis.Api.Features.Games;
 
 /// <summary>
-/// Names, or changes, who stands in for a regular Player in one League Game (#11; owner, 2026-11-28): a Player on
+/// Names, or changes, who stands in for a regular Player in one League Game: a Player on
 /// that Side, or a manager of the League. It stands at once, with nothing to accept; the Team is unchanged for every
 /// other Game. Who may and when are <see cref="Substitutions"/>'s.
 /// </summary>
@@ -23,7 +23,7 @@ namespace SocialTennis.Api.Features.Games;
 /// <item>A Game with a Score, one whose Stage has closed, or one marked not played: 409 <c>already-scored</c>,
 /// <c>stage-closed</c> or <c>not-played</c>.</item>
 /// <item>A League that doesn't allow Substitutes: 409 <c>substitutes-off</c>. One already named still plays.</item>
-/// <item>A regular whose Team has withdrawn (#21): 409 <c>team-withdrawn</c>. Its Games aren't played by Substitutes.</item>
+/// <item>A regular whose Team has withdrawn: 409 <c>team-withdrawn</c>. Its Games aren't played by Substitutes.</item>
 /// <item>A Substitute already in the Game, on either Side, as a regular or standing in for someone else: 409
 /// <c>already-in-game</c>.</item>
 /// <item>A Substitute who isn't an active member of the League's Club: 400 under <c>substituteId</c>.</item>

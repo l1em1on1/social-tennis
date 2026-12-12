@@ -11,14 +11,14 @@ namespace SocialTennis.Api.Features.Games;
 
 /// <summary>
 /// A Player who played a Game corrects its Score while its Stage is open
-/// (#38; ADR-0008, Phasing): either Side, whoever entered it. The change is
+/// (ADR-0008, Phasing): either Side, whoever entered it. The change is
 /// kept in the Score's history, with the old value, for the League to see.
 /// </summary>
 /// <remarks>
 /// <list type="bullet">
 /// <item>A Player the User doesn't hold, or a Game they can't see: 404, as for entering one.</item>
 /// <item>Their Player not playing this Game: 403 <c>not-in-game</c>. Once it has a Score, who played is what it
-/// recorded (#11): a Substitute corrects it, not the Player they stood in for.</item>
+/// recorded: a Substitute corrects it, not the Player they stood in for.</item>
 /// <item>Otherwise <see cref="GameRules"/>: a Game marked not played, one with no Score yet (enter one instead), or one
 /// whose Stage has closed (only a Manager's override changes it then): 409 <c>not-played</c>, <c>not-scored</c> or
 /// <c>stage-closed</c>, in that order.</item>

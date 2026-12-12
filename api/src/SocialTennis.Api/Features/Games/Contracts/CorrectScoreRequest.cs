@@ -3,7 +3,7 @@ using SocialTennis.Api.Domain;
 
 namespace SocialTennis.Api.Features.Games.Contracts;
 
-/// <summary>A Game's Score as corrected by a Player who played it, while its Stage is open (#38).</summary>
+/// <summary>A Game's Score as corrected by a Player who played it, while its Stage is open.</summary>
 /// <param name="PlayerId">The signed-in User's Player correcting it: one who played the Game.</param>
 /// <param name="Version">The Score's version the correction was made from (ADR-0018).</param>
 public record CorrectScoreRequest(
