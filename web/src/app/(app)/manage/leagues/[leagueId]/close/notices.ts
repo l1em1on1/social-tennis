@@ -1,10 +1,10 @@
 import { notices } from "@/lib/writes/core";
 
-/** Things moved since the close screen loaded: a Score, or a Team waiting for a place. */
+/** Things moved since the close screen loaded: the Standings (a Score, a Manager's move), or the Teams waiting for a place. */
 const changed = {
   title: "The Stage didn't close",
   description:
-    "Things moved while you were looking: a score was entered or changed, or a Team waiting for a place went. Here's how it stands now. Check it and close again.",
+    "Things moved while you were looking, like a score coming in, a team moving to another division, or a team waiting for a place going. Here's how it stands now. Check it and close again.",
 };
 
 /** Why a Stage didn't close, above the close screen, by the API's type. */
