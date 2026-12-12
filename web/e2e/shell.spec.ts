@@ -52,7 +52,7 @@ test.describe("on a desktop screen", () => {
 test.describe("at the narrow end of lg, where the labels show", () => {
   test.use({ viewport: { width: 1024, height: 768 }, isMobile: false, hasTouch: false });
 
-  test("the header fits six labelled entries and a Player with a long name (#15)", async ({ page }, testInfo) => {
+  test("the header fits six labelled entries and a Player with a long name", async ({ page }, testInfo) => {
     await logIn(page, testInfo, personaEmail(testInfo, "manager-admin"));
     await addFirstPlayer(page, "Bartholomew Featherstonehaugh");
 
@@ -146,7 +146,7 @@ test("switching the acting Player survives navigation", async ({ page }, testInf
   await expectNoSeriousA11yViolations(page);
 });
 
-test("the pages are British English, and so is the browser the tests run: its time boxes are 24-hour (#275)", async ({ page }) => {
+test("the pages are British English, and so is the browser the tests run: its time boxes are 24-hour", async ({ page }) => {
   await page.goto("/login");
   await expect(page.locator("html")).toHaveAttribute("lang", "en-GB");
   // `locale` alone gives navigator.language and the page's own dates, but a native date or time box follows the

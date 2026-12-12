@@ -84,7 +84,7 @@ test("a Club's manager makes a member a League manager, who creates a League and
   await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible();
 });
 
-test("a League given to a member names them to its Players, is theirs to run, and makes them a League manager (#341)", async ({
+test("a League given to a member names them to its Players, is theirs to run, and makes them a League manager", async ({
   page,
   browser,
 }, testInfo) => {
@@ -132,7 +132,7 @@ test("a League given to a member names them to its Players, is theirs to run, an
   await expect(manager.getByRole("button", { name: `Remove ${runnerEmail} as league manager` })).toBeVisible();
 });
 
-test("a League's manager gives it to another League manager to run beside them, and takes it back, never from themselves (#341)", async ({
+test("a League's manager gives it to another League manager to run beside them, and takes it back, never from themselves", async ({
   page,
   browser,
 }, testInfo) => {

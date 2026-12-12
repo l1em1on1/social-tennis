@@ -164,7 +164,7 @@ const namesInRound = (page: Page, round: number) =>
     .getByRole("button")
     .evaluateAll((buttons) => buttons.map((button) => (button.getAttribute("aria-label") ?? "").replace(/, round \d+, Court \d+$/, "")));
 
-test("a Club's manager makes someone a Social manager, who creates a Social, changes a week, and sorts its list of players and a guest (#15)", async ({
+test("a Club's manager makes someone a Social manager, who creates a Social, changes a week, and sorts its list of players and a guest", async ({
   page,
   browser,
 }, testInfo) => {
@@ -284,7 +284,7 @@ test("a Club's manager makes someone a Social manager, who creates a Social, cha
   await expectPhoneWidth(page, "Manage");
 });
 
-test("a Club's manager changes a Social, gives it to a Social manager who opens a week early, cancels it and brings it back, then takes it back and ends it (#15)", async ({
+test("a Club's manager changes a Social, gives it to a Social manager who opens a week early, cancels it and brings it back, then takes it back and ends it", async ({
   page,
   browser,
 }, testInfo) => {
@@ -367,7 +367,7 @@ test("a Club's manager changes a Social, gives it to a Social manager who opens 
   await managerContext.close();
 });
 
-test("a Social's manager gives it to another Social manager to run beside them, and takes it back, never from themselves (#341)", async ({
+test("a Social's manager gives it to another Social manager to run beside them, and takes it back, never from themselves", async ({
   page,
 }, testInfo) => {
   test.slow();
@@ -411,7 +411,7 @@ test("a Social's manager gives it to another Social manager to run beside them, 
   await expect(managers).toContainText(owner);
 });
 
-test("members reply to a week: an In takes a place, a reply a limit refuses says so, a Maybe gets none, one more waits and moves up when someone drops out, and a limit keeps someone out (#15 PR 4b)", async ({
+test("members reply to a week: an In takes a place, a reply a limit refuses says so, a Maybe gets none, one more waits and moves up when someone drops out, and a limit keeps someone out", async ({
   browser,
 }, testInfo) => {
   test.slow();
@@ -526,7 +526,7 @@ test("members reply to a week: an In takes a place, a reply a limit refuses says
   for (const member of [dee, eve, fay, gus]) await member.close();
 });
 
-test("a Social manager makes the draw, swaps two names in a round, gives someone waiting a place, and a member reads their rounds (#16 PR 6)", async ({
+test("a Social manager makes the draw, swaps two names in a round, gives someone waiting a place, and a member reads their rounds", async ({
   page,
   browser,
 }, testInfo) => {
@@ -638,7 +638,7 @@ test("a Social manager makes the draw, swaps two names in a round, gives someone
   await ben.close();
 });
 
-test("a week of eight is drawn, one drops out with nobody waiting, and the other seven still play, with the place empty (#16 PR 6)", async ({
+test("a week of eight is drawn, one drops out with nobody waiting, and the other seven still play, with the place empty", async ({
   page,
   browser,
 }, testInfo) => {
@@ -712,7 +712,7 @@ function londonNow(): { weekday: Weekday; minutes: number } {
 
 const hhmmOf = (minutes: number) => `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
 
-test("with Keep scores, a member puts a game's score in once the week starts, the river's next round follows, and its manager corrects it (#16 PR 7)", async ({
+test("with Keep scores, a member puts a game's score in once the week starts, the river's next round follows, and its manager corrects it", async ({
   page,
   browser,
 }, testInfo) => {
@@ -813,7 +813,7 @@ test("with Keep scores, a member puts a game's score in once the week starts, th
   await kim.close();
 });
 
-test("its manager picks a week's courts in its own order, and the draw, a member's rounds and Home say its top court by number (#352)", async ({
+test("its manager picks a week's courts in its own order, and the draw, a member's rounds and Home say its top court by number", async ({
   page,
   browser,
 }, testInfo) => {
@@ -875,7 +875,7 @@ test("its manager picks a week's courts in its own order, and the draw, a member
   await gil.close();
 });
 
-test("a Club's manager adds its courts on Manage, a Social picks them, and a court closed is played without, its week's managers told (#352)", async ({
+test("a Club's manager adds its courts on Manage, a Social picks them, and a court closed is played without, its week's managers told", async ({
   page,
 }, testInfo) => {
   test.slow();
@@ -940,7 +940,7 @@ test("a Club's manager adds its courts on Manage, a Social picks them, and a cou
   await expectNoSeriousA11yViolations(page);
 });
 
-test("its manager drags a name up the list by the name, by mouse and by finger, a swipe still scrolls, on a page reached by links, and it's saved, with nothing the page's policy blocks (#343, #347)", async ({
+test("its manager drags a name up the list by the name, by mouse and by finger, a swipe still scrolls, on a page reached by links, and it's saved, with nothing the page's policy blocks", async ({
   page,
 }, testInfo) => {
   test.slow();
