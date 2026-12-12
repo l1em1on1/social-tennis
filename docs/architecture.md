@@ -423,7 +423,7 @@ flowchart LR
 
 ## Deployment (PoC)
 
-The PoC is hosted on Azure Container Apps with Neon for Postgres, both scaled to zero when idle (ADR-0019), and Terraform in `infra/` creates all of it. The topology is the compose one with the database moved out: `web` is public, `api` has internal ingress only, and nothing else is exposed.
+The PoC is hosted on Azure Container Apps with Neon for Postgres, both scaled to zero when idle (ADR-0019), and Terraform in `infra/` manages it, after the steps `scripts/setup-hosting.sh` walks a person through. The topology is the compose one with the database moved out: `web` is public, `api` has internal ingress only, and nothing else is exposed.
 
 ```mermaid
 flowchart LR
