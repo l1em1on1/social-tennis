@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
 # WorktreeCreate hook (.claude/settings.json, #185). It replaces Claude Code's
-# own worktree creation, and does the same: a new branch from origin/main, in
-# .claude/worktrees/<name>. Then it starts the language servers' restores for
-# that worktree in the background, as the SessionStart hook does for the main
-# checkout, so LSP works there with no manual step. It prints the worktree's
-# path, which is how Claude Code finds it; everything else goes to stderr.
+# own worktree creation, and does the same: a new branch from origin/main, or
+# from a pull request's head, in .claude/worktrees/<name>. It gives the
+# worktree a compose project of its own, then restores the language servers'
+# packages there, as the SessionStart hook does for the main checkout, so LSP
+# works with no manual step: dotnet's before it returns, npm's in the
+# background. It prints the worktree's path, which is how Claude Code finds it;
+# everything else goes to stderr.
 set -euo pipefail
 
 # The main checkout, also from a session already in a worktree (where

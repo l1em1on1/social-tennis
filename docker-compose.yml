@@ -5,6 +5,8 @@ x-web-healthcheck: &web-healthcheck
   interval: 10s
   timeout: 5s
   retries: 3
+  # Generous, as api's: under the dev overlay this covers `npm ci` and the
+  # first compile.
   start_period: 180s
   start_interval: 2s
 
