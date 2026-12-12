@@ -27,16 +27,24 @@ public static class SetDefaultTimes
         CancellationToken cancellationToken)
     {
         var userId = user.UserId();
-        if (!await db.Players.AnyAsync(p => p.Id == playerId && p.UserId == userId, cancellationToken))
+        if (!await HoldsAsync())
         {
             return TypedResults.NotFound();
         }
 
         await using var transaction = await DefaultTimesLock.BeginAsync(db, playerId, cancellationToken);
+        // Again under the lock: deleting the User takes it too, so a Player deleted while this waited is refused here.
+        if (!await HoldsAsync())
+        {
+            return TypedResults.NotFound();
+        }
+
         await db.DefaultTimes.Where(t => t.PlayerId == playerId).ExecuteDeleteAsync(cancellationToken);
         db.DefaultTimes.AddRange(request.Days.Select(day => new DefaultTime { PlayerId = playerId, Weekday = day.Weekday, From = day.From, To = day.To }));
         await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         return TypedResults.NoContent();
+
+        Task<bool> HoldsAsync() => db.Players.AnyAsync(p => p.Id == playerId && p.UserId == userId, cancellationToken);
     }
 }
