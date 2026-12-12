@@ -774,7 +774,7 @@ Each version is pinned in the file that uses it: `web/package.json`, the `.cspro
 - `@dnd-kit/react` and `@dnd-kit/dom` are exact: before 1.0, a minor version may change the API.
 - `esbuild` is exact: it bundles the mock API, and Storybook and Vite take the same copy.
 - The other exact pins (Next.js, React and `eslint-config-next`, Storybook and Vite, msw and openapi-msw, chromatic and `@chromatic-com/playwright`, `@axe-core/playwright`, knip, pg and `@types/pg`) were added exact, with no reason recorded. Dependabot moves them as it does the rest.
-- Prettier and its plugins (ADR-0037): a new version can change the layout, so their Dependabot PR runs `npm run format`.
+- Prettier and its plugins (ADR-0037): a new version can change the layout, so run `npm run format` on their Dependabot PR's branch: CI's lint job only checks the format.
 - The `js-yaml` override clears a CVE in openapi-typescript's dev chain. `@typescript-eslint/typescript-estree`'s `minimatch` is overridden to 11 (no fixed 10.x, #133). Storybook's docgen plugin (`@joshwooding/vite-plugin-react-docgen-typescript`, held at 0.7.x by `@storybook/react-vite`) has its `glob` overridden to 14, which brings a fixed `minimatch` (Dependabot alerts 31 and 36; no fixed 13.x); the plugin only calls `globSync`, which 14 keeps. Each override goes once its parent ships a fixed version: for the docgen plugin, when Storybook takes its 0.9 line, which has no `glob`.
 
 ## Where this goes next

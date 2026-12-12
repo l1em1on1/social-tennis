@@ -17,8 +17,9 @@
 #
 # Dependabot can't see images named in Terraform: bump both by hand, digest
 # included (docs/architecture.md, "Pins"). pg_dump's major version must be at
-# least Neon's server version, and scripts/restore-drill.sh restores with the
-# same postgres image, so bump the two together.
+# least Neon's server version, and scripts/restore-drill.sh and
+# scripts/release-fresh-database.sh use the same postgres image, so bump the
+# three together.
 
 variable "name" {
   description = "Prefix for resource names."
