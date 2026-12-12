@@ -141,8 +141,8 @@ resource "azurerm_container_app_job" "backup" {
   replica_timeout_in_seconds = 900
   replica_retry_limit        = 1
 
-  # 02:30 UTC, before the token purge at 03:00, so a dump never misses a row
-  # the purge was about to delete. The deploy workflow also starts it.
+  # 02:30 UTC, before the purge jobs (modules/compute), so a dump never misses
+  # a row a purge was about to delete. The deploy workflow also starts it.
   schedule_trigger_config {
     cron_expression = "30 2 * * *"
   }

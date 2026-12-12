@@ -344,18 +344,18 @@ flowchart LR
 
 ## Deployment (PoC)
 
-The PoC is hosted on Azure Container Apps with Neon for Postgres, both scaled to zero when idle (ADR-0019). The topology is the compose one with the database moved out: `web` is public, `api` has internal ingress only, and nothing else is exposed.
+The PoC is hosted on Azure Container Apps with Neon for Postgres, both scaled to zero when idle (ADR-0019), and Terraform in `infra/` manages it, after the steps `scripts/setup-hosting.sh` walks a person through. The topology is the compose one with the database moved out: `web` is public, `api` has internal ingress only, and nothing else is exposed.
 
 ```mermaid
 flowchart LR
     B[Browser]
     subgraph aca ["Azure Container Apps environment (UK South)"]
-        W["web<br/>public ingress, https<br/>0–1 replicas"]
-        A["api<br/>internal ingress only<br/>0–1 replicas"]
-        J["job-purge-tokens, job-auto-roll, job-purge-inactive-accounts<br/>api image, cron 03:00, 00:15 and 03:30 UTC<br/>run and exit"]
-        K["job-backup-database<br/>pg_dump, then az upload<br/>cron 02:30 UTC and before each deploy"]
+        W["web<br/>public ingress, https<br/>scales to zero"]
+        A["api<br/>internal ingress only<br/>scales to zero"]
+        J["the scheduled jobs<br/>api image, on a cron<br/>run and exit"]
+        K["job-backup-database<br/>pg_dump, then upload<br/>nightly and before each deploy"]
     end
-    S[("Backup storage<br/>Entra ID only, dumps kept 14 days")]
+    S[("Backup storage<br/>Entra ID only")]
     N[("Neon Postgres<br/>free plan, suspends when idle")]
     G[["GHCR<br/>web and api images"]]
     L[["Log Analytics"]]
@@ -370,48 +370,36 @@ flowchart LR
     K -->|"pg_dump, TLS verify-full"| N
     K -->|"managed identity"| S
     G -.->|"image pull"| W & A & J
-    W & A & J -.->|"logs"| L
+    W & A & J & K -.->|"logs"| L
     A -->|"sign-in and notification emails"| M
     M -.->|"verified against"| C
 ```
 
-- **Scale to zero.** After about five idle minutes both apps stop and Neon suspends its compute. The next request starts `web`, then `api` (which checks migrations), then the database. The first page load after idle has not been measured yet (#26).
-- **web to api over https** (#111). `API_URL` is the api app's internal address (`ingress[0].fqdn`, `api.internal.<environment domain>`) with `https://`, and the api ingress sets `allow_insecure_connections = false`, so a plain-http request is redirected rather than served. The short name `http://api` that Container Apps also resolves is plain http, so web doesn't use it (ADR-0019, amendment of 2026-11-20).
-- **Probes.** Azure probes the API on `/health`, which runs no checks, so probing never wakes the database. The startup probe allows two minutes for a cold start. `web` is probed on `/login`, which calls nothing. Web's own `/health` (`src/app/health/route.ts`) asks the API's `/health` and answers 200 or 503; anonymous visitors may open it. The deploy check uses it, not the probe, since it wakes the API.
-- **Workload profile** (#150). The environment declares Azure's `Consumption` profile, and both apps and both jobs name it (`workload_profile_name`). Azure adds both whether or not Terraform declares them (ADR-0019, amendment of 2026-11-20).
-- **Single replica.** Each app runs at most one replica (ADR-0019, amendment of 2026-11-20). `always_on = true` raises the minimum from 0 to 1. `long_cooldown = true` keeps an idle app for 30 minutes before it scales to zero, not Azure's default 5. Both are inputs of the deploy workflow, off by default, and hold only until the next deploy.
-- **Database connection.** The API uses Neon's direct endpoint, not its pooler (ADR-0019). The migration lock is taken on the app's own database (`Database__MigrationLockDatabase`).
-- **Addresses** (ADR-0021). The app is served at `https://<app_domain>`: a custom domain on `web` with an Azure-managed certificate, reached through a DNS-only A record (to the environment's static address) and an `asuid` ownership TXT record in Cloudflare. `PUBLIC_BASE_URL` and `Auth__VerifyUrlBase` are derived in Terraform: from `app_domain` once `app_domain_ready` is true, and from the environment's own domain before that or when `app_domain` is empty. Either way the address is https, so session cookies are `Secure`. The address Azure assigns keeps answering (Terraform output `default_url`). Getting there takes the same two deploys as email, with `scripts/setup-domain.sh` binding the certificate in between (ADR-0021).
-- **Email** (ADR-0020). Sign-in emails go out through Azure Communication Services from `DoNotReply@<email_domain>`. The domain's DNS is in Cloudflare, where Terraform creates the ownership, SPF, DKIM and DMARC records. It takes two deploys (ADR-0020): the first (with `email_domain` set) creates the mail resources and DNS records; `scripts/setup-domain.sh` then has Azure verify them and sets `email_domain_verified`; the second links the domain and gives the API its `Email__*` settings, the connection string as a Container Apps secret. Until that second deploy, and whenever `email_domain` is empty, the API logs sign-in links instead (README, "Hosting"). Mail to the privacy notice's address is forwarded by Cloudflare Email Routing, set up by hand; Terraform's SPF record covers both senders.
-- **Scheduled jobs** (#112, ADR-0019). Work on a timer is a Container Apps Job per job (`azurerm_container_app_job.scheduled` in `modules/compute`, cron in UTC). It starts the API image with `job <name>` (`dotnet SocialTennis.Api.dll job <name>`), which builds the API's services, runs that one job (`api/src/SocialTennis.Api/Jobs/`), and exits: 0 when it finished, 1 when it threw, 2 for an unknown name. It neither serves requests nor applies migrations, so a job that runs before the first start of a new API version can fail, and is retried once, then runs again the next day. Jobs are idempotent and read time from the injected clock (ADR-0016). There are three. `purge-tokens`, daily at 03:00 UTC, deletes used or expired sign-in links and expired or revoked sessions. `auto-roll` (#10), daily at 00:15 UTC (past midnight in London all year), closes every auto-rolling League's Stage that is past its deadline with nothing waiting on the Manager: its Standings decide the moves, and the next Stage opens on its default dates with no Team added. A Stage with a Game nobody scored, or a tie that decides who moves, stays held up for the Manager, and the tie check is made again under the close's locks. It closes through the same `StageClose.CloseAsync` as the Manager's close. `purge-inactive-accounts` (#117, ADR-0024), daily at 03:30 UTC, deletes the accounts whose last sign-in (`Users.LastSignedInAt`) is over 24 months ago, through `AccountDeletion`, as an Admin's delete does. It keeps anyone who has never signed in, and an Admin the deletion refuses; it checks the last sign-in again under the email's sign-in lock, so someone signing in as it runs stays. Then it forgets the names of guests on Social weeks dated over 24 months ago (`SocialReplies.GuestName` set to null, and `SocialRoundPlaces.GuestName` where a round with a score kept them, #16; the list and the draw say "Guest"), in the same job, so no other schedule is deployed (#15). Locally: `docker compose run --rm api job <name>`.
-- **Backups** (#137, `modules/backup`; ADR-0019, amendment of 2026-11-20). Neon's free plan keeps 6 hours of point-in-time history. A second copy, kept longer and outside Neon:
-  - **The job.** `job-backup-database` runs at 02:30 UTC, before the token purge. An init container (`postgres:18-alpine`) runs `pg_dump --format=custom --no-owner --no-privileges` into an EmptyDir volume, over the direct endpoint with `sslmode=verify-full` against the image's CA bundle (`modules/database` output `libpq_uri`). Then the Azure CLI image signs in as the job's user-assigned identity and uploads the file to `backups/dumps/<UTC time>.dump`. No image is built for it: both are public and pinned by digest.
-  - **The storage.** Its own account: Entra ID only (no shared key, no SAS, nothing public), TLS 1.2, infrastructure encryption. A lifecycle rule deletes dumps after 14 days, and blob soft delete keeps a deleted one for 7 more. Terraform manages the account through Azure Resource Manager only (`features.storage.data_plane_available = false` in `versions.tf`), so the Contributor deploy identity needs no data-plane role.
-  - **The one owner step.** The deploy identity can't grant roles, so the owner gives the job's identity Storage Blob Data Contributor on the container, once, after the deploy that creates it (README, "Backups").
-  - **Before each deploy.** The apply job signs in with `azure/login` and starts the job through Azure Resource Manager (`az rest`), waiting up to 15 minutes. A failed backup stops the deploy. `skip_backup` skips it, and on the first deploy, before the job exists, the step says so and goes on.
-  - **Restoring:** `docs/runbooks/restore-database.md`, which #52's drill follows.
-- **Cost guard.** A budget on the resource group emails when actual or forecast spend reaches the configured amount.
+Each part says what it is in its own file: a module's header, a job's class, a workflow's header. What holds across them:
+
+- **No probe wakes the database.** Once both apps have stopped and Neon has suspended, a visit wakes `web`, then `api`, which checks migrations as it starts, then Neon (ADR-0019). So Azure probes `api` on `/health`, which runs no checks, and `web` on `/login`, which calls nothing (`modules/compute`). Web's own `/health` (`web/src/app/health/route.ts`) asks the API's, so it answers 200 only when web reaches the API over production's address. The deploy's last step asks it, and so does `uptime.yml` between deploys, opening an issue when it fails; both allow for the cold start.
+- **Work on a timer is a Container Apps Job,** since nothing runs all the time (ADR-0019). Each entry in `modules/compute`'s `local.jobs` starts the API image with `job <name>`, which runs that one job and exits, serving nothing and migrating nothing (`Jobs/JobRunner.cs`). The job's class says what it does, and its entry when. Locally: README, "Run a scheduled job".
+- **Backups.** Neon's free plan keeps a few hours of point-in-time history. A dump taken nightly and before each deploy is a second copy, kept longer and outside Neon (`modules/backup`, ADR-0019's amendment), and a deploy whose backup fails deploys nothing. The owner grants the job its role on the storage, once (README, "Backups"). Restoring from either, and the drill: `docs/runbooks/restore-database.md`.
+- **The club's domain and its email** (ADR-0021, ADR-0020) each take two deploys, with `scripts/setup-domain.sh` between them, as `modules/domain` and `modules/email` set out. Until then the app answers only at the address Azure assigns, which keeps answering after (Terraform output `default_url`), and the API logs sign-in links instead of sending them.
+- **A deploy setting** is a secret of the `production-plan` and `production` environments, or a repository variable when it's public, never a repository secret (ADR-0028). It reaches Terraform through `deploy.yml`'s plan and apply jobs, the list in `infra/compose.yml` of what passes into the toolbox, and `infra/variables.tf`, so a new one is added to each. A local plan reads `infra/.env` instead, which `scripts/setup-hosting.sh` writes, but for the two API credentials, which are never in that file and come from the shell for the one command; a new credential is treated the same way (`infra/compose.yml`'s header).
 
 ### Terraform (`infra/`)
 
-| Piece | Where | Note |
+| Piece | Where | Reasons |
 |---|---|---|
-| Toolbox image | `infra/Dockerfile`, `infra/compose.yml` | Terraform + Azure CLI in one image, so neither is installed on the host (ADR-0005). The `fmt` service formats the files with Terraform alone, for the agent's sandbox, where that image can't build |
-| Root | `infra/*.tf` | Resource group, the four modules, the budget |
-| `modules/database` | Neon project, database, role | Its contract is three outputs (Npgsql connection string, the same as a libpq URI for `pg_dump`, database name; ADR-0019) |
-| `modules/compute` | Log Analytics (with the saved "API errors" query), environment, `web`, `api`, scheduled jobs | One Container Apps Job per entry in `local.jobs` |
-| `modules/domain` | Cloudflare A and `asuid` TXT records, custom domain on `web`, managed certificate | Only created when `app_domain` is set. Waits 60 seconds after creating the TXT record, since Azure checks it at once. Binding the certificate is the wizard's step |
-| `modules/backup` | Storage account and container for dumps, lifecycle rule, the job's identity, `job-backup-database` | The job's role on the container is granted by the owner, once (README, "Backups") |
-| `modules/email` | Communication Services, Email service and domain, Cloudflare DNS records | Only created when `email_domain` is set. The domain is linked, and sending switched on, only once `email_domain_verified` is true |
-| State | Azure Storage, `azurerm` backend | Account name passed by `infra/init.sh`; access by Azure AD role, no account key |
-| Providers | `infra/.terraform.lock.hcl` | Versions and checksums for `linux_amd64` and `linux_arm64`. Every `terraform init` (CI, deploy, `init.sh`) runs with `-lockfile=readonly`, so a provider that doesn't match its checksum stops the run |
-| Setup | `scripts/setup-hosting.sh` | The steps that need a person. Run by the owner against the real accounts |
+| The toolbox: Terraform and the Azure CLI in one image, and `fmt` with Terraform alone | `infra/Dockerfile`, `infra/compose.yml` | ADR-0005 |
+| The resource group, the modules, the budget alert | `infra/main.tf`, `variables.tf`, `outputs.tf` | ADR-0019 |
+| The Neon project | `modules/database` | ADR-0019 |
+| Log Analytics and its saved queries, the environment, `web`, `api`, the scheduled jobs | `modules/compute` | ADR-0019 |
+| The backup job, its identity and its storage | `modules/backup` | ADR-0019's amendment |
+| The app's address: DNS records, custom domain, certificate | `modules/domain` | ADR-0021 |
+| Email: Communication Services and its DNS records | `modules/email` | ADR-0020 |
+| The state's backend; the providers, their checksums, and how to change one | `versions.tf`, `.terraform.lock.hcl`, `init.sh` | |
+| What a person sets up, against the real accounts | `scripts/setup-hosting.sh`, then `scripts/setup-domain.sh`; README, "Hosting" | ADR-0028 |
 
-`infra.yml` checks formatting and validates the configuration on every PR, with no cloud credentials. Planning and applying against the real environment belong to the deploy workflow below, which runs on `main` only (ADR-0028).
+A pull request only checks the format and validates the configuration (`infra.yml`), with no cloud credentials. Planning and applying belong to the deploy workflow, on `main` only (ADR-0028).
 
 ### Release flow (`deploy.yml`)
-
-Why it works this way: ADR-0028.
 
 ```mermaid
 flowchart LR
@@ -420,45 +408,14 @@ flowchart LR
     PL --> AP{{"approval<br/>environment: production"}}
     AP --> BK["backup<br/>run job-backup-database, wait<br/>(skip_backup skips)"]
     BK --> A["apply<br/>terraform apply<br/>images by digest"]
-    A --> C["check<br/>GET /health (web reaches api), up to 3 minutes"]
+    A --> C["check<br/>GET /health (web reaches api)"]
 ```
 
-- **Publishing and deploying are separate.** A merge to `main` that changes `web/` or `api/` publishes images; other merges build nothing. Nothing is deployed until someone runs the workflow and approves it.
-- **Which images.** With no SHA given, the workflow walks back from the commit it runs on to the first one that has images.
-- **Only `main`, and only what was planned.** The plan job refuses a SHA that is not a commit on `main` (GitHub's compare API), then resolves the two images' tags to digests. Terraform gets `image@sha256:…`, and the apply job is handed the same digests. A plan run by hand with only `-var image_tag=SHA` still works, by tag.
-- **One mechanism.** A release is `terraform apply` with different images. **Rollback** is the same run with an earlier SHA, unless a migration has run since: the API only migrates up, so the earlier one finds a schema it doesn't know. Going back past a migration means restoring the dump its deploy took as well (`docs/runbooks/restore-database.md`), which loses what members have saved since.
-- **Credentials.** Azure trusts a short-lived OIDC token, from two identities (#111, ADR-0028).
-  - **Plan's,** `social-tennis-github-plan` (`vars.AZURE_PLAN_CLIENT_ID`), is trusted only from `production-plan` and can only read. It holds Reader, plus the custom role `social-tennis plan` on `social-tennis` for the secret reads azurerm makes, and Storage Blob Data Reader on the state container. It plans with `-lock=false`.
-  - **Apply's,** `social-tennis-github` (`vars.AZURE_CLIENT_ID`), is trusted only from `production`. It holds Reader on the subscription, Contributor on `social-tennis` and Storage Blob Data Contributor on the state container.
-  - **The resource group is created by the wizard,** and Terraform adopts it with an `import` block.
-  - Both environments deploy from `main` only, and `production` needs a reviewer.
+A release is a `terraform apply` with different images, so a change to the infrastructure takes the same path (ADR-0028, which gives the reason for each step). `deploy.yml`'s header and steps say what each job does, and `scripts/setup-hosting.sh` makes the two identities and the two environments its jobs run in.
 
-  No cloud key is stored in GitHub. The Neon API key (scoped to the one project, once `tighten` has run), the Cloudflare API token (DNS edit on the one zone), the alert email and the Admin addresses are secrets of the `production-plan` and `production` environments, never repository secrets (#104, #113). The setup wizards set them there and never write the two API credentials to `infra/.env`; a local plan or apply takes them from the shell (`infra/compose.yml`). The email domain, the app's domain, and whether each is ready are repository variables. The Terraform state account allows only Entra ID access (no shared keys), with blob versioning and 30-day soft delete.
-- **Back up, then apply.** After approval, the database is dumped first (see "Backups" above), and a failed backup means nothing is deployed.
-- **The plan is never uploaded**, so `apply` plans again.
-- **Migrations** still run when the API starts. The version before serves until the new one is ready, so for a moment it runs on the new schema.
-- **The release on an empty database** (#354, ADR-0041) is a one-off, run once after the reset merges, walked through by `scripts/release-fresh-database.sh`: a backup, then the API stopped (its active revision deactivated), production's `public` schema dropped and made again as `tennis`, and only then this workflow, with `skip_backup`, so the API that starts first is the one with `InitialCreate`. In single revision mode Azure keeps the old revision serving until the new one is ready, and keeps it if the new one fails; the old API would have migrated the empty database the old way.
-- **The check** requests web's `/health`, which answers 200 only when web reaches the API over the address production uses (#111). It allows three minutes because the first request after a deploy is a cold start of web and then the API. The database isn't touched.
-
-### Uptime (`uptime.yml`, #52)
-
-Between deploys, a scheduled workflow asks production's `/health` at 07:00, 12:00 and 18:00 UTC. That route answers 200 only when web can reach the API.
-- **The address:** the repository variable `UPTIME_URL`, else `https://<APP_DOMAIN>` once `APP_DOMAIN_READY` is `true`. It needs no Azure access.
-- **A cold start is allowed for:** like the deploy check, it retries for three minutes by the clock, with 20 seconds per attempt, well inside the job's 10-minute limit.
-- **When it fails,** it opens an issue labelled `uptime`, assigned to the repository's owner, so GitHub notifies them. A failure while one is open adds a comment. The next check that passes closes it.
-- **A manual run with "simulate a failure"** asks `/health/simulated-failure` once, which passes the sign-in gate and answers 404, to show the alert working.
-- **Why not an Azure availability test** (owner, 2026-11-28): those run every 15 minutes at the least, keeping a scale-to-zero app awake. GitHub turns off scheduled workflows in a public repository after 60 days with no activity.
-
-### Updating Terraform providers
-
-Because `init` is read-only, changing a provider version is a deliberate step. Edit the constraint in `infra/versions.tf`, then update the lock file and commit it with the change:
-
-```bash
-docker compose -f infra/compose.yml run --rm infra sh -c \
-  "terraform init -backend=false -upgrade && terraform providers lock -platform=linux_amd64 -platform=linux_arm64"
-```
-
-This needs the Terraform registry, which the Docker Sandbox can't reach. The lock file was first generated on a GitHub runner.
+- **Rollback** is the same run with an earlier published SHA, unless a migration has run since: the API only migrates up, so the version before can't be trusted on the newer schema. Going back past a migration means restoring the dump that release's deploy took as well, which loses what members have saved since (`docs/runbooks/restore-database.md`).
+- **Migrations run when the new API starts,** not in the workflow. In single revision mode Azure keeps the version before serving until the new one is ready, so for a moment the old API runs on the new schema.
+- **The release on an empty database** (ADR-0041) is a one-off, walked through by `scripts/release-fresh-database.sh`, which says why each step comes where it does.
 
 ## Database and migrations
 

@@ -1,7 +1,7 @@
 # PoC hosting (ADR-0019): Azure Container Apps + Neon Postgres, scaled to zero.
 #
 #   Browser ──https──> web (public ingress)
-#                        │ http://api, inside the Container Apps environment
+#                        │ https, to api's internal address in the environment
 #                        v
 #                      api (internal ingress only)
 #                        │ TLS, direct connection
