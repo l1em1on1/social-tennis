@@ -311,16 +311,14 @@ const withdrawForm = (
   </form>
 );
 
-/** Withdrawn already is what they wanted: like a 404, the whole app refreshes and nothing is said. */
-export const WithdrawnAlready: Story = {
-  render: () => onManagerPage(withdrawForm),
-  beforeEach: () => scriptApi({ [WITHDRAW]: { status: 409, body: { type: "already-withdrawn" } } }),
-  play: async ({ canvas, userEvent }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Withdraw from the league" }));
-    await waitFor(() => expect(revalidatePath).toHaveBeenCalledWith("/", "layout"));
-    await expect(redirect).not.toHaveBeenCalled();
-  },
-};
+/** Withdrawn already, by another manager or its own request accepted: the page says so. */
+export const WithdrawnAlready = refusedOnManagerPage({
+  form: withdrawForm,
+  press: "Withdraw from the league",
+  script: { [WITHDRAW]: { status: 409, body: { type: "already-withdrawn" } } },
+  landed: `${PAGE}?notice=withdrawals.already-withdrawn`,
+  says: /^That team has withdrawn alreadyThe lists below are up to date\.$/,
+});
 
 /** The Stage closed since the page loaded: the Team isn't on an open Stage's ladder any more. */
 export const WithdrawOffTheLadder = refusedOnManagerPage({

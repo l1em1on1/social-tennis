@@ -57,7 +57,7 @@ public static class StageClose
         Refusals.Conflict(
             RefusalCode.StandingsChanged,
             title: "The Standings have changed since the close screen loaded.",
-            detail: "A score was entered or changed in the meantime. Look at the close again.");
+            detail: "Something that ranks the Teams changed in the meantime, like a score or a move to another Division. Look at the close again.");
 
     public static ProblemHttpResult LeagueChanged() =>
         Refusals.Conflict(

@@ -76,6 +76,7 @@ export const withdrawalNotices = notices("withdrawals", {
       title: "Someone got there first",
       description: "Another manager accepted or declined it first. The lists below are up to date.",
     },
+    "already-withdrawn": { title: "That team has withdrawn already", description: "The lists below are up to date." },
     "not-on-the-ladder": {
       title: "That team can't withdraw now",
       description: "It isn't on the ladder of an open Stage any more: the Stage has closed, or the league has ended.",
