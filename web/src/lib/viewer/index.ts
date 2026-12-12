@@ -19,8 +19,8 @@ export type { PlayerGender, PlayerSummary, Viewer } from "./types";
  * with the code of the Club join link it was opening, if any.
  * Any other failure throws, so the route's error boundary shows it.
  *
- * Wrapped in React `cache`, so the layout and the page share one API round
- * trip per request.
+ * Wrapped in React `cache`, so the layout and the page share its two calls,
+ * made once per request.
  */
 export const getViewer = cache(async (): Promise<Viewer> => {
   const api = await apiWithSession();

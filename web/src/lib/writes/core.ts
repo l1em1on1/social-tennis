@@ -167,7 +167,7 @@ export interface Triage<D = unknown> {
   readonly lostRace?: readonly number[];
   /** A 409's types (ADR-0017) that mean it's already as they wanted it, or settled: the same as a lost race. */
   readonly alreadySo?: readonly RefusalCode[];
-  /** Refusal rules, tried in order; the first that matches lands, without a refresh. */
+  /** Refusal rules, tried in order; the first that matches lands, without a refresh unless `refreshRefused`. */
   readonly refused?: Refusal | readonly Refusal[];
   /**
    * A refusal refreshes too, before it lands: it means things moved under the page (a game its draw no longer has), so
@@ -233,18 +233,20 @@ export type Outcome =
   | { readonly kind: "failed"; readonly status: number };
 
 /**
- * The triage, in a fixed order (ADR-0042):
+ * The triage, in a fixed order (ADR-0042), and how `stepsOf` lands each outcome:
  *
- * 1. A 2xx went through.
- * 2. A 401: the session has gone, whatever the action declares.
+ * 1. A 2xx went through: refresh, then land where the action says, or return.
+ * 2. A 401: the session has gone, whatever the action declares. It goes to sign in, as a page load does.
  * 3. A `useActionState` form only: a 400 carrying `errors` is the form's to show, or a refusal the action gives its
- *    own words for (`inForm`).
+ *    own words for (`inForm`). The form's state, with nothing refreshed.
  * 4. A 409 the action declares already so (`alreadySo`): as a lost race.
- * 5. The action's refusal rules, in order: the first that matches.
+ * 5. The action's refusal rules, in order: the first that matches lands with its notice, without a refresh unless the
+ *    action says (`refreshRefused`).
  * 6. A 404, or a status the action tolerates, as a lost race: what it was about has gone, or someone got there first.
- * 7. Any other 409: the page the write lands on says it didn't go through (`pageNotices`), or a quiet write, which lands
- *    nowhere, is a lost race.
- * 8. Anything else failed.
+ *    Refresh, then land without the notice, or return.
+ * 7. Any other 409: the page the write lands on says it didn't go through (`pageNotices`). A quiet write, which lands
+ *    nowhere, is a lost race. Where only the API's answer would say which page (`land` a function), it failed.
+ * 8. Anything else failed: an error that names the call, for the error page.
  */
 export function outcomeOf<D>(reply: Reply, triage: Triage<D>, form: boolean): Outcome {
   if (reply.status >= 200 && reply.status < 300) return { kind: "done", data: reply.data };

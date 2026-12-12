@@ -105,9 +105,10 @@ export async function writeCall(
 }
 
 /**
- * Lands a refusal without sending anything: the form's values aren't ones the API would take, so the page says what it
- * says when the API refuses them. Pass the rule the write declares, with its code (`at(page).on(400, "name")`). It
- * never returns, since `redirect` throws: call it before the write, never inside `try`.
+ * Lands a refusal without sending anything, where the API would refuse: a form's values it wouldn't take, or a page
+ * with nothing it permits (the score form), so the page says what it says when the API refuses. Pass the rule the
+ * write declares, with its code (`at(page).on(400, "name")`). It never returns, since `redirect` throws: call it before
+ * the write, never inside `try`.
  */
 export function refuse(rule: Fallback): never {
   redirect(withNotice(rule.to, rule.slot, rule.fallback));
