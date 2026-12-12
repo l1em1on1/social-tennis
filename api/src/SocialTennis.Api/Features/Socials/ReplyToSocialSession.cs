@@ -37,7 +37,13 @@ public static class ReplyToSocialSession
         TimeProvider clock,
         CancellationToken cancellationToken)
     {
-        await using var transaction = await SocialSchedule.LockForPlayerAsync(db, socialId, playerId, cancellationToken);
+        var userId = user.UserId();
+        await using var transaction = await SocialSchedule.LockForOwnPlayerAsync(db, socialId, playerId, userId, cancellationToken);
+        if (transaction is null)
+        {
+            return TypedResults.NotFound();
+        }
+
         var schedule = await SocialSchedule.LoadAsync(db, socialId, cancellationToken);
         var now = clock.GetUtcNow();
         if (schedule is null)
@@ -45,7 +51,6 @@ public static class ReplyToSocialSession
             return TypedResults.NotFound();
         }
 
-        var userId = user.UserId();
         var player = await db.ClubMemberships
             .Where(m => m.PlayerId == playerId
                 && m.ClubId == schedule.Social.ClubId

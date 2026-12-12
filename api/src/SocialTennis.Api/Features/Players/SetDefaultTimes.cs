@@ -27,12 +27,12 @@ public static class SetDefaultTimes
         CancellationToken cancellationToken)
     {
         var userId = user.UserId();
-        await using var transaction = await DefaultTimesLock.BeginAsync(db, playerId, cancellationToken);
         if (!await db.Players.AnyAsync(p => p.Id == playerId && p.UserId == userId, cancellationToken))
         {
             return TypedResults.NotFound();
         }
 
+        await using var transaction = await DefaultTimesLock.BeginAsync(db, playerId, cancellationToken);
         await db.DefaultTimes.Where(t => t.PlayerId == playerId).ExecuteDeleteAsync(cancellationToken);
         db.DefaultTimes.AddRange(request.Days.Select(day => new DefaultTime { PlayerId = playerId, Weekday = day.Weekday, From = day.From, To = day.To }));
         await db.SaveChangesAsync(cancellationToken);
