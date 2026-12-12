@@ -1,3 +1,11 @@
+# init installs a provider only if it matches .terraform.lock.hcl (init.sh),
+# so changing a version is a deliberate step: edit its constraint here, then
+# update the lock file and commit it with the change:
+#
+#   docker compose -f infra/compose.yml run --rm infra sh -c \
+#     "terraform init -backend=false -upgrade && terraform providers lock -platform=linux_amd64 -platform=linux_arm64"
+#
+# That needs the Terraform registry, which the agent's sandbox can't reach.
 terraform {
   required_version = "~> 1.17"
 

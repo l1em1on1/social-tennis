@@ -11,14 +11,19 @@ public static class JobRunner
     /// <summary>Exit code for a name no job has.</summary>
     public const int UnknownJob = 2;
 
-    /// <summary>Registers every job. Adding one is a class beside these and a line here.</summary>
+    /// <summary>
+    /// Registers every job. Adding one is a class beside these, a line here, and its schedule in
+    /// infra/modules/compute/main.tf.
+    /// </summary>
     public static IServiceCollection AddJobs(this IServiceCollection services) =>
         services.AddScoped<IJob, PurgeTokensJob>().AddScoped<IJob, AutoRollJob>().AddScoped<IJob, PurgeInactiveAccountsJob>();
 
     /// <summary>
     /// Runs the named job in its own scope and returns the process exit code.
     /// The web host is never started: no requests are served and migrations
-    /// are not applied (the API applies them when it starts).
+    /// are not applied (the API applies them when it starts). So a new
+    /// version's job that runs before its API has first started may find the
+    /// schema behind it, and fail until it has.
     /// </summary>
     public static async Task<int> RunAsync(IServiceProvider services, string name, CancellationToken cancellationToken)
     {

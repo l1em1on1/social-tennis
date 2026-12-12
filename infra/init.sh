@@ -11,7 +11,7 @@ set -eu
 #
 # -lockfile=readonly: providers are installed only if they match the checksums
 # in .terraform.lock.hcl, and the file is never rewritten (#111). To change a
-# provider version, see "Updating Terraform providers" in docs/architecture.md.
+# provider version, see versions.tf.
 exec terraform init \
   -lockfile=readonly \
   -backend-config="resource_group_name=${TFSTATE_RESOURCE_GROUP}" \

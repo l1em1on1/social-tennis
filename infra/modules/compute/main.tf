@@ -1,8 +1,8 @@
 # The compute: a Container Apps environment with the two apps in it.
 #
 # Both apps scale to zero unless always_on is set. Neither runs more than one
-# replica: the API applies migrations on startup, which the architecture doc
-# scopes to a single instance.
+# replica: the API applies migrations on startup, which suits a single
+# instance only (ADR-0019).
 
 variable "name" {
   description = "Prefix for resource names."
@@ -395,17 +395,17 @@ resource "azurerm_container_app" "web" {
 # Scheduled jobs (ADR-0019, #112). Nothing in the PoC runs all the time, so
 # work on a timer is a Container Apps Job: it starts the API image with
 # `job <name>`, which runs that job against the database and exits. Schedules
-# are cron in UTC. Adding a job is a class in api/src/SocialTennis.Api/Jobs and
-# a line here.
+# are cron in UTC. What a job does is in its class in
+# api/src/SocialTennis.Api/Jobs; adding one is a class there, registered in
+# JobRunner.AddJobs, and a line here.
 locals {
   jobs = {
-    # Deletes used or expired sign-in links and ended sessions.
+    # After the nightly backup (modules/backup), so a dump holds what it deletes.
     "purge-tokens" = "0 3 * * *"
-    # Closes auto-rolling Stages past their deadline with nothing waiting on
-    # the Manager (#10). 00:15 UTC is past midnight in London all year.
+    # 00:15 UTC is past midnight in London all year, so a Stage that ended the
+    # day before is past its deadline (ADR-0016).
     "auto-roll" = "15 0 * * *"
-    # Deletes accounts with no sign-in for 24 months (#117, ADR-0024), as an
-    # Admin's delete does: their Players become Former players.
+    # After the nightly backup, as purge-tokens is.
     "purge-inactive-accounts" = "30 3 * * *"
   }
 }

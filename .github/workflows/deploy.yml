@@ -291,7 +291,8 @@ jobs:
       - name: The site answers and reaches the API
         # /health answers 200 only when web can reach the API over the address
         # production uses (#111). The first request after a deploy is a cold
-        # start of web, then the API (not the database). Allow three minutes.
+        # start of web, then the API, which wakes the database to check
+        # migrations. Allow three minutes.
         run: |
           url="$(docker compose -f infra/compose.yml run --rm -T infra terraform output -raw url | tr -d '\r')"
           echo "Checking ${url}/health"
