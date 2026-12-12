@@ -42,10 +42,11 @@ import {
  * fixture.ts, as the real API would answer the User signed in, typed against
  * the committed OpenAPI schema, so the mock can't drift from the contract
  * silently. It changes nothing: server.ts refuses every write but signing in
- * and out. Nor does it refuse a read: who may see what, and when, are the API's
- * rules. Where the fixture holds nothing, it answers as the API does for that.
- * Behaviour is tested against the real API; this is for the snapshots, and for
- * looking at the app without it.
+ * and out. Nor does it check who asks: who may see what is the API's rule, so
+ * a read answers anyone with the fixture's data. Where the fixture's own state
+ * has the API refuse, such as a started League's start, it answers as the API
+ * does. Behaviour is tested against the real API; this is for the snapshots,
+ * and for looking at the app without it.
  *
  * Mock sign-in has no inbox: the link goes to this server's log, any token
  * redeems, and the session is the token. A token that is an email address
@@ -460,7 +461,7 @@ export const handlers = [
   http.get("/leagues/{leagueId}/players/{playerId}/availability", ({ params, response }) => {
     const league = fixtureLeaguePages[params.leagueId];
     const ladder = fixtureLadders[params.leagueId];
-    if (!league?.participants.some((p) => p.playerId === params.playerId) || !ladder?.stage) {
+    if (!league?.participants.some((p) => p.playerId === params.playerId) || !ladder?.stage || STAGE_CLOSED[params.leagueId]) {
       return response(404).empty();
     }
     return response(200).json({
@@ -525,7 +526,7 @@ export const handlers = [
   http.get("/leagues/{leagueId}/partners", ({ request, params, response }) => {
     const playerId = new URL(request.url).searchParams.get("playerId") ?? "";
     const league = fixtureLeaguePages[params.leagueId];
-    if (!league) return response(404).empty();
+    if (!league || !isMember(playerId, league.clubId)) return response(404).empty();
     const busy = new Set([
       ...league.participants.filter((p) => p.teamId).map((p) => p.playerId),
       ...league.joinRequests.filter((r) => r.status === "Pending").flatMap((r) => [r.playerId, r.partner?.playerId ?? ""]),
@@ -945,12 +946,22 @@ export const handlers = [
     });
   }),
 
-  // Who could stand in: the Club's members not in the Game.
-  http.get("/games/{gameId}/substitute-candidates", ({ params, response }) => {
+  // Who could stand in: the Club's members not in the Game, while the Game can still have a sub.
+  http.get("/games/{gameId}/substitute-candidates", ({ params, query, response }) => {
     const found = gameById(params.gameId);
     if (!found) return response(404).empty();
     const { league, division, game } = found;
     const { regulars, plays } = lineupOf(division, game);
+    const acting = query.get("playerId");
+    const ownSide = acting ? regulars.find((side) => side.some((p) => p.playerId === acting)) : undefined;
+    const refused = (type: Schemas["RefusalCode"], title: string) => response(409).json({ type, title, status: 409 }, problemJson);
+    if (game.score) return refused("already-scored", "This game has a score, so who played it is settled.");
+    if (STAGE_CLOSED[league.id]) return refused("stage-closed", "This game's Stage has closed, so it isn't played any more.");
+    if (game.notPlayed) return refused("not-played", "A manager marked this game as not played.");
+    if (!league.substitutesAllowed) return refused("substitutes-off", "This League doesn't allow Substitutes.");
+    if (!(ownSide ?? regulars.flat()).some((p) => !p.withdrawn)) {
+      return refused("team-withdrawn", "Their Team has withdrawn from the League, so a Substitute doesn't play its games.");
+    }
     const inGame = new Set([...regulars.flat(), ...plays.flat()].map((p) => p.playerId));
     const candidates = (fixtureMembers[league.clubId]?.members ?? [])
       .filter((member) => !inGame.has(member.playerId))
