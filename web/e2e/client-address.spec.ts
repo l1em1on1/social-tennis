@@ -2,7 +2,7 @@
 import { expect, test } from "@playwright/test";
 import { clientAddress } from "../src/lib/client-address";
 
-test("the client address is the right-most forwarded entry, the one the ingress added (#108)", () => {
+test("the client address is the right-most forwarded entry, the one the ingress added", () => {
   // A browser that sends its own X-Forwarded-For still lands in the bucket of
   // the address the ingress appended.
   expect(clientAddress("198.51.100.1, 203.0.113.7")).toBe("203.0.113.7");

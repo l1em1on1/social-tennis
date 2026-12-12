@@ -5,7 +5,7 @@ using SocialTennis.Api.Features.Games.Contracts;
 namespace SocialTennis.Api.UnitTests;
 
 /// <summary>
-/// The Match read's answers (#289) on the wire: <see cref="GameRules"/>' answer to each operation, a refusal as its 409's
+/// The Match read's answers on the wire: <see cref="GameRules"/>' answer to each operation, a refusal as its 409's
 /// <c>type</c>, and none for an operation the caller has no role for. The rule itself is <see cref="GameRulesTests"/>'.
 /// </summary>
 public class GameOperationsTests

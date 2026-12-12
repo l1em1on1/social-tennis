@@ -12,8 +12,8 @@ using SocialTennis.Api.Features.Users.Contracts;
 namespace SocialTennis.Api.IntegrationTests;
 
 /// <summary>
-/// League managers (#220, ADR-0034): a role that creates Leagues, and Leagues
-/// given to run, which count only with it (#341). Who may call which route is
+/// League managers (ADR-0034): a role that creates Leagues, and Leagues
+/// given to run, which count only with it. Who may call which route is
 /// <see cref="ManagerAccessTests"/>'; this is what each gets.
 /// </summary>
 public class LeagueManagersTests(AuthTestFactory factory) : IClassFixture<AuthTestFactory>
@@ -154,7 +154,7 @@ public class LeagueManagersTests(AuthTestFactory factory) : IClassFixture<AuthTe
 
         await AssignAsync(manager, theirs, ada.UserId);
 
-        // A League counts only with the role (#341), so giving one gives it.
+        // A League counts only with the role, so giving one gives it.
         Assert.Equal([ClubRoleKind.LeagueManager], await RolesAsync(manager, clubId, ada.UserId));
         Assert.True(await ManagesAsync(ada.Client));
         Assert.Equal([theirs], await LeagueIdsAsync(ada.Client, clubId));
@@ -323,7 +323,7 @@ public class LeagueManagersTests(AuthTestFactory factory) : IClassFixture<AuthTe
 
         (await manager.DeleteAsync($"/clubs/{clubId}/league-managers/{lee.UserId}")).EnsureSuccessStatusCode();
 
-        // A member again (#341): they see their Leagues are there, and don't run them, nor are named as running them.
+        // A member again: they see their Leagues are there, and don't run them, nor are named as running them.
         Assert.False(await ManagesAsync(lee.Client));
         Assert.Equal(HttpStatusCode.Forbidden, (await lee.Client.GetAsync($"/leagues/{own}")).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await lee.Client.GetAsync($"/leagues/{given}")).StatusCode);
@@ -357,7 +357,7 @@ public class LeagueManagersTests(AuthTestFactory factory) : IClassFixture<AuthTe
 
         (await manager.DeleteAsync($"/clubs/{clubId}/league-managers/{lee.UserId}")).EnsureSuccessStatusCode();
 
-        // The League given to them is no standing in the Club without the role (#341): an outsider's answer.
+        // The League given to them is no standing in the Club without the role: an outsider's answer.
         Assert.Equal(HttpStatusCode.NotFound, (await lee.Client.GetAsync($"/leagues/{leagueId}")).StatusCode);
         Assert.False(await ManagesAsync(lee.Client));
     }

@@ -12,7 +12,7 @@ using SocialTennis.Api.Features.Players.Contracts;
 namespace SocialTennis.Api.IntegrationTests;
 
 /// <summary>
-/// Issue #7: a Manager starts a Divisional League from a proposed ladder they
+/// A Manager starts a Divisional League from a proposed ladder they
 /// may reorder, cut and split into Divisions, which opens Stage 1 with every
 /// pair in a Division playing once (ADR-0031); and what the ladder fixes
 /// afterwards.
@@ -247,7 +247,7 @@ public class LeagueStartTests(AuthTestFactory factory) : IClassFixture<AuthTestF
 
         var league = await LeagueAsync(manager, leagueId);
         Assert.Null(league.DivisionSize);
-        // Nor a Standings mode (#214): Knockout has no Standings, and Foursomes ranks by games won (#14).
+        // Nor a Standings mode: Knockout has no Standings, and Foursomes ranks by games won.
         Assert.Null(league.StandingsMode);
     }
 
@@ -675,7 +675,7 @@ public class LeagueStartTests(AuthTestFactory factory) : IClassFixture<AuthTestF
         Assert.Equal([parentId], seen.YourPlayerIds);
         Assert.DoesNotContain(childId, seen.YourPlayerIds);
 
-        // Leaving the Club doesn't take a Player out of the League (#21): they still see it, as one of theirs.
+        // Leaving the Club doesn't take a Player out of the League: they still see it, as one of theirs.
         (await parent.DeleteAsync($"/players/{parentId}/clubs/{clubId}")).EnsureSuccessStatusCode();
         var after = (await (await LadderAsync(parent, leagueId)).Content.ReadFromJsonAsync<GetLeagueLadderResponse>())!;
         Assert.Equal([parentId], after.YourPlayerIds);

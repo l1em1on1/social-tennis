@@ -3,7 +3,7 @@ using SocialTennis.Api.Domain;
 namespace SocialTennis.Api.UnitTests;
 
 /// <summary>
-/// Which Scores a League's format allows, and who won (#38). The entry
+/// Which Scores a League's format allows, and who won. The entry
 /// screen's hints give the same answers (web/src/lib/score.ts).
 /// </summary>
 public class ScoreRulesTests

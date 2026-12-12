@@ -12,7 +12,7 @@ using SocialTennis.Api.Jobs;
 namespace SocialTennis.Api.IntegrationTests;
 
 /// <summary>
-/// What happens to a week's replies when it, its Social or a member goes (#15, ADR-0024, ADR-0038): a cancelled week
+/// What happens to a week's replies when it, its Social or a member goes (ADR-0024, ADR-0038): a cancelled week
 /// keeps them; the weeks an ended Social drops go with theirs; a guest's name is forgotten 24 months after their week;
 /// and a deleted member's replies go from the weeks to come and stay as "Former player" on those started.
 /// </summary>
@@ -65,7 +65,7 @@ public partial class SocialsTests
 
         Assert.Equal(["Ann"], await InNamesAsync(ann.Client, created.Id, Today));
         Assert.Equal(HttpStatusCode.NotFound, (await ann.Client.GetAsync($"/socials/{created.Id}/sessions/{Iso(Week(1))}")).StatusCode);
-        // Gone, not just out of sight: the week's row and its names, the guests' too, and its draw (#16).
+        // Gone, not just out of sight: the week's row and its names, the guests' too, and its draw.
         Assert.Equal(0, await InDatabaseAsync(db => db.SocialReplies.CountAsync(r => r.SocialId == created.Id && r.Date == Week(1))));
         Assert.Equal(0, await InDatabaseAsync(db => db.SocialSessions.CountAsync(r => r.SocialId == created.Id && r.Date == Week(1))));
         Assert.Equal(0, await InDatabaseAsync(db => db.SocialDraws.CountAsync(r => r.SocialId == created.Id && r.Date == Week(1))));
@@ -126,7 +126,7 @@ public partial class SocialsTests
         var (clubId, manager) = await ClubAsync();
         var created = await CreatedAsync(manager, clubId);
         var ann = await MemberAsync(manager, clubId, "Ann");
-        // Opened early and replied to when the weeks ran a year ahead (#342), a week past the range.
+        // Opened early and replied to when the weeks ran a year ahead, a week past the range.
         var saved = Week(Social.WeeksAhead + 1);
         await SavedAsync(
             new SocialSession { SocialId = created.Id, Date = saved, OpenedAt = start },

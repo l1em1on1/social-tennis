@@ -12,7 +12,7 @@ const toggle = (page: Page, name: string) => page.getByRole("button", { name: ne
 
 const toggles = (page: Page) => page.getByRole("list", { name: "On the list" }).getByRole("button", { name: /, place \d/ });
 
-test("the Social list takes drag after drag while its saves are still going (#349 review)", async ({ page }) => {
+test("the Social list takes drag after drag while its saves are still going", async ({ page }) => {
   await page.goto("/iframe.html?id=socials-sociallistplanner--drag-the-whole-name&viewMode=story");
   await expect(toggle(page, "Jo Bennett")).toBeVisible();
   await page.getByRole("list", { name: "On the list" }).evaluate((list) => list.scrollIntoView({ block: "center" }));

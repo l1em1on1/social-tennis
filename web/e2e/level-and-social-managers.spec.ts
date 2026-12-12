@@ -12,7 +12,7 @@ test.use({ disableAutoSnapshot: true });
 
 const mainNav = (page: Page) => page.getByRole("navigation", { name: "Main" });
 
-test("a Club's manager gives a member a level and a rating, which the member sees but can't change (#15)", async ({
+test("a Club's manager gives a member a level and a rating, which the member sees but can't change", async ({
   page,
   browser,
 }, testInfo) => {
@@ -77,10 +77,7 @@ test("a level and rating for someone who left the club while the sheet was open 
   await expect(manager.getByRole("status").filter({ hasText: "saved" })).toHaveCount(0);
 });
 
-test("a Club's manager makes a member a Social manager and a League manager, and takes one back (#15)", async ({
-  page,
-  browser,
-}, testInfo) => {
+test("a Club's manager makes a member a Social manager and a League manager, and takes one back", async ({ page, browser }, testInfo) => {
   test.slow();
   const email = personaEmail(testInfo, "social");
   const name = uniqueName(testInfo, "Sol Social");

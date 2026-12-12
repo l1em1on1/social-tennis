@@ -12,7 +12,7 @@ using SocialTennis.Api.Jobs;
 namespace SocialTennis.Api.IntegrationTests;
 
 /// <summary>
-/// The retention job (#117, ADR-0024): an account nobody has signed in to for
+/// The retention job (ADR-0024): an account nobody has signed in to for
 /// 24 months is deleted, as an Admin's delete does it. Here because it needs
 /// a League with results, which these tests build.
 /// </summary>
@@ -53,7 +53,7 @@ public partial class ScoreTests
         var goneUser = await LastSignedInAsync(gone.Client, PurgeInactiveAccountsJob.Months + 1);
         var recent = await MemberAsync(manager, clubId, "Ray");
         var recentUser = await LastSignedInAsync(recent.Client, PurgeInactiveAccountsJob.Months - 1);
-        // Added by a Manager, never signed in (owner, 2026-11-26): kept, however long ago.
+        // Added by a Manager, never signed in: kept, however long ago.
         var neverEmail = $"never-{Guid.NewGuid():N}@example.test";
         var added = await manager.PostAsJsonAsync($"/clubs/{clubId}/players", new { name = "Nell", email = neverEmail });
         added.EnsureSuccessStatusCode();

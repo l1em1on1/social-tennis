@@ -2,7 +2,7 @@ using SocialTennis.Api.Domain;
 
 namespace SocialTennis.Api.UnitTests;
 
-/// <summary>The ladder's movement at the end of a Stage (#10, ADR-0031).</summary>
+/// <summary>The ladder's movement at the end of a Stage (ADR-0031).</summary>
 public class RelegationTests
 {
     private static readonly Guid[] T = [.. Enumerable.Range(1, 12).Select(n => new Guid($"00000000-0000-0000-0000-{n:D12}"))];

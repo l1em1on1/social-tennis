@@ -4,8 +4,8 @@ using SocialTennis.Api.Notifications;
 namespace SocialTennis.Api.UnitTests;
 
 /// <summary>
-/// The calendar file the Game-date-agreed email carries (#22) is the one the web's "Add to calendar" gives (#9,
-/// #276): the same cases as <c>web/e2e/calendar.spec.ts</c>, and whole files the web's <c>gameCalendarFile</c> made
+/// The calendar file the Game-date-agreed email carries is the one the web's "Add to calendar" gives:
+/// the same cases as <c>web/e2e/calendar.spec.ts</c>, and whole files the web's <c>gameCalendarFile</c> made
 /// (folding, escaping, a time the clocks pass twice), copied here as it printed them.
 /// </summary>
 public class GameCalendarFileTests

@@ -11,7 +11,7 @@ using SocialTennis.Api.Features.Players.Contracts;
 namespace SocialTennis.Api.IntegrationTests;
 
 /// <summary>
-/// Times of day (#276; owner, 2026-11-29): a Player's default time for each
+/// Times of day: a Player's default time for each
 /// weekday, the days they pick, each at the default or a time of its own, the
 /// times everyone in a Game shares, and the agreed start time. The Stage is
 /// July and today is 11 July; the year moves, so weekdays are worked out.

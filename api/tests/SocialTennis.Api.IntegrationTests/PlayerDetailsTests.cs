@@ -10,9 +10,9 @@ using SocialTennis.Api.Features.Players.Contracts;
 namespace SocialTennis.Api.IntegrationTests;
 
 /// <summary>
-/// The rest of issue #4: a Player's Gender, Level and Rating, and Players a
+/// A Player's Gender, Level and Rating, and Players a
 /// Manager adds for people who haven't signed in yet. Each Club gives its own
-/// Level, on the membership (#340).
+/// Level, on the membership.
 /// </summary>
 public class PlayerDetailsTests(AuthTestFactory factory) : IClassFixture<AuthTestFactory>
 {
@@ -69,7 +69,7 @@ public class PlayerDetailsTests(AuthTestFactory factory) : IClassFixture<AuthTes
     {
         using var client = await factory.CreateSignedInClientAsync();
 
-        // A Level is a Club manager's to give (#15): one sent here is ignored, like any field the request doesn't have.
+        // A Level is a Club manager's to give: one sent here is ignored, like any field the request doesn't have.
         var sam = await CreatePlayerAsync(client, new { name = "Sam", gender = "Female", level = 3 });
         await CreatePlayerAsync(client, new { name = "Alex" });
         (await factory.AskToJoinAsync(client, await factory.AClubIdAsync(), sam)).EnsureSuccessStatusCode();
@@ -182,7 +182,7 @@ public class PlayerDetailsTests(AuthTestFactory factory) : IClassFixture<AuthTes
         using var manager = await factory.CreateManagerClientAsync();
         var (client, playerId, clubId) = await MemberOfAClubAsync(manager);
         using var _ = client;
-        // Someone else's: a Player the holder added now would be in the Club at once (#164).
+        // Someone else's: a Player the holder added now would be in the Club at once.
         using var lonerClient = await factory.CreateSignedInClientAsync();
         var loner = await CreatePlayerAsync(lonerClient, new { name = "In no club" });
         var (elsewhere, otherClubsManager) = await AnotherClubAsync();
@@ -318,7 +318,7 @@ public class PlayerDetailsTests(AuthTestFactory factory) : IClassFixture<AuthTes
         Assert.Equal(HttpStatusCode.NoContent, edit.StatusCode);
     }
 
-    // #243 review: the nightly purge deletes ended sessions, and then a member read "Not signed in yet" again.
+    // The nightly purge deletes ended sessions: a member who signed in once mustn't read "Not signed in yet" again.
     [Fact]
     public async Task A_member_who_signed_out_has_still_signed_in_after_the_nightly_purge()
     {
@@ -343,7 +343,7 @@ public class PlayerDetailsTests(AuthTestFactory factory) : IClassFixture<AuthTes
         Assert.True((await MemberAsync(manager, clubId, added.PlayerId)).SignedIn);
     }
 
-    // Signed in before LastSignedInAt was recorded (#117): the session says so.
+    // Signed in before LastSignedInAt was recorded: the session says so.
     [Fact]
     public async Task A_member_signed_in_since_before_it_was_recorded_has_signed_in()
     {
@@ -376,7 +376,7 @@ public class PlayerDetailsTests(AuthTestFactory factory) : IClassFixture<AuthTes
 
         await manager.PostAsJsonAsync($"/clubs/{clubId}/players", new { name = "Pat Junior", email });
 
-        // The login is let in, as pre-approving its email would (#224): Pat joins with Pat Junior.
+        // The login is let in, as pre-approving its email would: Pat joins with Pat Junior.
         var players = await PlayersAsync(client);
         Assert.Equal(["Pat", "Pat Junior"], players.Select(player => player.Name));
         Assert.All(players, player => Assert.True(Assert.Single(player.Clubs, club => club.Id == clubId).Approved, player.Name));

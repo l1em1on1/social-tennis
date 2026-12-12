@@ -12,7 +12,7 @@ const game = {
 /** The event's start and end lines, as the file gives them. */
 const times = (file: string) => file.split("\r\n").filter((line) => /^DT(START|END)/.test(line));
 
-test("a Game with a start time is an event then, an hour for one set, given in UTC from the Club's time (#276)", () => {
+test("a Game with a start time is an event then, an hour for one set, given in UTC from the Club's time", () => {
   // London is on GMT in December.
   const file = gameCalendarFile({ ...game, date: "2030-12-12", startTime: "19:00:00", timeZone: "Europe/London", setsPerGame: 1 });
   expect(times(file)).toEqual(["DTSTART:20301212T190000Z", "DTEND:20301212T200000Z"]);

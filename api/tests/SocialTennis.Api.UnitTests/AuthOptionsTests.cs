@@ -2,7 +2,7 @@ using SocialTennis.Api.Authentication;
 
 namespace SocialTennis.Api.UnitTests;
 
-/// <summary>Auth:AdminEmails decides whether the last granted Admin may be demoted (ADR-0022, #109).</summary>
+/// <summary>Auth:AdminEmails decides whether the last granted Admin may be demoted (ADR-0022).</summary>
 public class AuthOptionsTests
 {
     [Theory]

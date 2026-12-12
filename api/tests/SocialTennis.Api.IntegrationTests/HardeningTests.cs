@@ -15,8 +15,8 @@ using SocialTennis.Api.Features.Players.Contracts;
 namespace SocialTennis.Api.IntegrationTests;
 
 /// <summary>
-/// API hardening II (#109): fixes from the 2026-11-15 review, each with a test
-/// that fails without it.
+/// The API's edges: sign-in races, input refused rather than failing, and
+/// limits, each with a test that fails without its fix.
 /// </summary>
 public class HardeningTests(AuthTestFactory factory) : IClassFixture<AuthTestFactory>
 {

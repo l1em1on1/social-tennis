@@ -22,7 +22,7 @@ public class UsersAndRolesTests(AuthTestFactory factory) : IClassFixture<AuthTes
 
     /// <summary>
     /// Finds a User by paging through the whole list: the database every test
-    /// shares holds more Users than one page (#134).
+    /// shares holds more Users than one page.
     /// </summary>
     private async Task<UserSummary> UserAsync(Guid userId)
     {
@@ -300,7 +300,7 @@ public class UsersAndRolesTests(AuthTestFactory factory) : IClassFixture<AuthTes
 
         Assert.Equal(HttpStatusCode.NotFound, (await admin.PutAsync($"/users/{me.UserId}/roles/Owner", null)).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await admin.PutAsync($"/users/{me.UserId}/roles/3", null)).StatusCode);
-        // Managers belong to a Club: there is no such role everywhere (#110).
+        // Managers belong to a Club: there is no such role everywhere.
         Assert.Equal(HttpStatusCode.NotFound, (await admin.PutAsync($"/users/{me.UserId}/roles/Manager", null)).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await admin.PutAsync($"/users/{Guid.NewGuid()}/roles/Admin", null)).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await admin.DeleteAsync($"/users/{Guid.NewGuid()}/roles/Admin")).StatusCode);

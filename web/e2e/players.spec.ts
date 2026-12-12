@@ -42,7 +42,7 @@ test("a first sign-in asks for a name; name and gender are edited in Profiles, a
   await expect(details).toBeVisible();
 });
 
-test("emails about your games are on until you turn them off on Profiles, and stay as you leave them (#22)", async ({ page }, testInfo) => {
+test("emails about your games are on until you turn them off on Profiles, and stay as you leave them", async ({ page }, testInfo) => {
   await logIn(page, testInfo, personaEmail(testInfo, "player"));
   await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Profiles" }).click();
   const emails = page.getByRole("switch", { name: "Email me about my games" });

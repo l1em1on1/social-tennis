@@ -1,7 +1,7 @@
 // No page: @playwright/test rather than Chromatic's test, which opens one.
 import { expect, test } from "@playwright/test";
 
-test("/health answers without a session, and says web can reach the API (#111)", async ({ request }) => {
+test("/health answers without a session, and says web can reach the API", async ({ request }) => {
   const response = await request.get("/health", { maxRedirects: 0 });
 
   expect(response.status()).toBe(200);

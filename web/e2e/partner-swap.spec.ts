@@ -48,7 +48,7 @@ async function startedDoubles(browser: Browser, testInfo: TestInfo, label: strin
   return { league, ann, bob, cat, dan, gus, manager, managerContext, leagueUrl };
 }
 
-test("a Manager says a doubles partner leaves at the close, the Player reads it, then the Manager names the new partner (#21 part 4)", async ({
+test("a Manager says a doubles partner leaves at the close, the Player reads it, then the Manager names the new partner", async ({
   page,
   browser,
 }, testInfo) => {
@@ -93,7 +93,7 @@ test("a Manager says a doubles partner leaves at the close, the Player reads it,
   await managerContext.close();
 });
 
-test("a Manager keeps a Team whose Player asked to leave, the ladder keeps the Game they played, and the close screen takes a leaving back (#21 part 4)", async ({
+test("a Manager keeps a Team whose Player asked to leave, the ladder keeps the Game they played, and the close screen takes a leaving back", async ({
   page,
   browser,
 }, testInfo) => {

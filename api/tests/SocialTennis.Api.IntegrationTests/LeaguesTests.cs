@@ -9,7 +9,7 @@ using SocialTennis.Api.Features.Players.Contracts;
 namespace SocialTennis.Api.IntegrationTests;
 
 /// <summary>
-/// Issue #5: a Manager creates a League; Players see it, ask to join, and a
+/// A Manager creates a League; Players see it, ask to join, and a
 /// Manager approves, rejects, or adds them directly.
 /// </summary>
 public class LeaguesTests(AuthTestFactory factory) : IClassFixture<AuthTestFactory>

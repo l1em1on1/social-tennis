@@ -3,7 +3,7 @@ using SocialTennis.Api.Domain;
 
 namespace SocialTennis.Api.UnitTests;
 
-/// <summary>The first Stage's dates come from the League alone (#7, ADR-0016).</summary>
+/// <summary>The first Stage's dates come from the League alone (ADR-0016).</summary>
 public class StageDatesTests
 {
     private static readonly DateOnly FarEnd = new(2030, 1, 1);
@@ -72,7 +72,7 @@ public class StageDatesTests
     // Before or on its deadline: to the Stage's end.
     [InlineData("2026-11-20T12:00:00Z", "2026-11-30")]
     [InlineData("2026-11-30T23:59:00Z", "2026-11-30")]
-    // Held up past it (owner, 2026-11-29): the next week from today, so its Games are played soon.
+    // Held up past it: the next week from today, so its Games are played soon.
     [InlineData("2026-12-01T00:00:00Z", "2026-12-07")]
     [InlineData("2026-12-20T12:00:00Z", "2026-12-26")]
     // Never past the League's end, which has gone by on a last Stage held up past it.

@@ -8,7 +8,7 @@ using SocialTennis.Api.Jobs;
 namespace SocialTennis.Api.IntegrationTests;
 
 /// <summary>
-/// Scores, for a Social that keeps them (#16, PR 7): games per side, entered by anyone in a game or its manager, final at
+/// Scores, for a Social that keeps them: games per side, entered by anyone in a game or its manager, final at
 /// once and correctable; a round with a score keeps who played it; and up and down the river's later rounds, worked out
 /// from the scores or added by picking players. Draws are shown as in <c>SocialsTests.Draw.cs</c>.
 /// </summary>
@@ -233,7 +233,7 @@ public partial class SocialsTests
         Assert.Equal("AH-DE | BG-CF", (await RoundsAsync(manager, socialId, Today))[1]);
 
         // B opens "Add a game" for round 2, with C in place 3. Then C is taken off, so I has place 3, and round 2's first
-        // score keeps it that way (#349 review, round 3).
+        // score keeps it that way.
         var read = (await DrawAsync(people['B'].Client, socialId, Today)).Rounds[1].PlacesVersion;
         (await TakeOffAsync(manager, socialId, Today, await EntryOfAsync(manager, socialId, Today, "C"))).EnsureSuccessStatusCode();
         await ScoredAsync(people['A'].Client, socialId, Today, await GameIdAsync(manager, socialId, Today, 2, 1), 6, 2);
@@ -243,7 +243,7 @@ public partial class SocialsTests
         Assert.Equal("AH-DE | BG-IF", (await RoundsAsync(manager, socialId, Today))[1]);
 
         // Read again, round 2 has I in place 3. Then D, who played round 2, has to go: round 2 is kept, so who played it
-        // hasn't changed, and the game goes in as B sees it (#349 review, round 4).
+        // hasn't changed, and the game goes in as B sees it.
         read = (await DrawAsync(people['B'].Client, socialId, Today)).Rounds[1].PlacesVersion;
         (await TakeOffAsync(manager, socialId, Today, await EntryOfAsync(manager, socialId, Today, "D"))).EnsureSuccessStatusCode();
         Assert.Equal(read, (await DrawAsync(people['B'].Client, socialId, Today)).Rounds[1].PlacesVersion);
@@ -285,7 +285,7 @@ public partial class SocialsTests
         Assert.Equal(((int, int)?)(6, 3), Of((await GameAsync(people['H'].Client, socialId, Today, 2, 1)).Score));
 
         // C has to go before the last round, so its manager takes C off: I, who was waiting, has C's place now. A game
-        // picked from the draw as it was before, for a round with no score, isn't saved under I's name (#349 review).
+        // picked from the draw as it was before, for a round with no score, isn't saved under I's name.
         var before = (await DrawAsync(people['A'].Client, socialId, Today)).PlacesVersion;
         (await TakeOffAsync(manager, socialId, Today, await EntryOfAsync(manager, socialId, Today, "C"))).EnsureSuccessStatusCode();
         await AssertRefusedAsync(
@@ -299,7 +299,7 @@ public partial class SocialsTests
         await AssertRefusedAsync(await AddGameAsync(people['D'].Client, socialId, Today, 2, 1, Side("AD"), Side("EH"), 6, 3), "game-scored");
 
         // Round 2 has a score, so it keeps who held its places, C among them, and says so; F adds the game they played
-        // with C in it, by the places as they were in that round (#349 review).
+        // with C in it, by the places as they were in that round.
         var draw = await DrawAsync(people['F'].Client, socialId, Today);
         Assert.Equal(("C", "I"), (draw.Rounds[1].Places[2].Name, draw.Places[2].Name));
         Assert.Equal(HttpStatusCode.Created, (await AddGameAsync(people['F'].Client, socialId, Today, 2, 2, Side("BG"), Side("CF"), 2, 6)).StatusCode);

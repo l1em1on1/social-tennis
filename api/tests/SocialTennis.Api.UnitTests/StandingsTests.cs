@@ -2,7 +2,7 @@ using SocialTennis.Api.Domain;
 
 namespace SocialTennis.Api.UnitTests;
 
-/// <summary>A Division's Standings and who would move (#10, ADR-0031).</summary>
+/// <summary>A Division's Standings and who would move (ADR-0031).</summary>
 public class StandingsTests
 {
     private static readonly Guid A = new("00000000-0000-0000-0000-00000000000a");

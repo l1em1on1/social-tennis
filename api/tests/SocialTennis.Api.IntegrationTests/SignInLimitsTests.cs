@@ -11,7 +11,7 @@ namespace SocialTennis.Api.IntegrationTests;
 
 /// <summary>
 /// Requesting a sign-in link is limited per client, and asking for a link
-/// creates no User (#108). The client is what the BFF reports in
+/// creates no User. The client is what the BFF reports in
 /// X-Client-Address.
 /// </summary>
 public class SignInLimitsTests(AuthTestFactory factory) : IClassFixture<AuthTestFactory>
@@ -200,7 +200,7 @@ public class SignInLimitsTests(AuthTestFactory factory) : IClassFixture<AuthTest
             client.PostAsJsonAsync("/auth/sessions", new { token = first }),
             client.PostAsJsonAsync("/auth/sessions", new { token = second }));
 
-        // Redeeming one link uses up the other (#109), so one of them may be a
+        // Redeeming one link uses up the other, so one of them may be a
         // 401; neither is a 500, and there is one User.
         Assert.Contains(responses, r => r.StatusCode == HttpStatusCode.OK);
         Assert.All(responses, r => Assert.True(

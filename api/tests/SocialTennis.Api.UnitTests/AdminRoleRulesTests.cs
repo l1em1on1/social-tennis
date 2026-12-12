@@ -2,7 +2,7 @@ using SocialTennis.Api.Roles;
 
 namespace SocialTennis.Api.UnitTests;
 
-/// <summary>The app must never be left with no Admin (issue #18).</summary>
+/// <summary>The app must never be left with no Admin.</summary>
 public class AdminRoleRulesTests
 {
     [Fact]

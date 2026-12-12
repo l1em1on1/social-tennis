@@ -5,7 +5,7 @@ using SocialTennis.Api.Domain;
 namespace SocialTennis.Api.UnitTests;
 
 /// <summary>
-/// A week's rounds from its places (#16, ADR-0038). Each name is a letter, A the top of the list: "AD-BC | EH-FG" is A
+/// A week's rounds from its places (ADR-0038). Each name is a letter, A the top of the list: "AD-BC | EH-FG" is A
 /// and D against B and C on court 1, and E and H against F and G on court 2. In <see cref="Ranked"/> lists A is also
 /// the strongest, B the next, and so on.
 /// </summary>
@@ -109,7 +109,7 @@ public class SocialRoundsTests
     [Fact]
     public void Neighbouring_courts_keep_names_near_their_level_and_shift_them_between_neighbouring_courts()
     {
-        // #16's worked example: 12 players, A the best, on 3 courts.
+        // ADR-0038's worked example: 12 players, A the best, on 3 courts.
         var rounds = SocialRounds.Draw(Ranked(12), Shape(SocialFormat.NeighbouringCourts, 6, 3));
 
         Assert.Equal(
@@ -202,7 +202,7 @@ public class SocialRoundsTests
     [InlineData(SocialFormat.NeighbouringCourts)]
     public void Those_who_ticked_singles_take_turns_on_it_wherever_they_are_on_the_list_and_the_two_left_over_play_doubles(SocialFormat format)
     {
-        // Ten on three courts (the owner, 2026-12-03, #120): B, E and H ticked; I and J, the last two, didn't.
+        // Ten on three courts: B, E and H ticked; I and J, the last two, didn't.
         var rounds = SocialRounds.Draw(Ranked(10, "BEH"), Shape(format, 6, 2, 1));
 
         var singles = rounds.Select(r => r.Games.Single(g => g.Side1.Count == 1)).ToList();

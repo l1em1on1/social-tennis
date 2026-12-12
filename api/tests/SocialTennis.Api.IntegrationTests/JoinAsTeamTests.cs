@@ -9,7 +9,7 @@ using SocialTennis.Api.Features.Players.Contracts;
 namespace SocialTennis.Api.IntegrationTests;
 
 /// <summary>
-/// Issue #6, part 2: a Player asks to join a doubles League with a partner,
+/// A Player asks to join a doubles League with a partner,
 /// approval puts both in as a Team, either of them can take the request back,
 /// and a Player is in at most one waiting request per League.
 /// </summary>

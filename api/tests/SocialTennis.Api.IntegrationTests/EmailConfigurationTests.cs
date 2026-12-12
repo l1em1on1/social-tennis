@@ -8,7 +8,7 @@ using SocialTennis.Api.Email;
 namespace SocialTennis.Api.IntegrationTests;
 
 /// <summary>
-/// The provider is chosen by configuration alone (#19). Nothing here sends:
+/// The provider is chosen by configuration alone. Nothing here sends:
 /// the tests only ask the host which sender it built.
 /// </summary>
 public class EmailConfigurationTests(WebApplicationFactory<Program> factory)
@@ -44,7 +44,7 @@ public class EmailConfigurationTests(WebApplicationFactory<Program> factory)
         Assert.Throws<OptionsValidationException>(() => misconfigured.Services);
     }
 
-    // #107: outside Development a missing provider must not quietly log links.
+    // Outside Development a missing provider must not quietly log links.
     [Fact]
     public void Outside_development_the_log_provider_stops_the_host_starting()
     {

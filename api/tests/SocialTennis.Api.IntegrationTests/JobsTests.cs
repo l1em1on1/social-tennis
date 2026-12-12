@@ -13,7 +13,7 @@ using SocialTennis.Api.Jobs;
 namespace SocialTennis.Api.IntegrationTests;
 
 /// <summary>
-/// Scheduled jobs (#112), run the way the Container Apps Job runs them: through
+/// Scheduled jobs, run the way the Container Apps Job runs them: through
 /// <see cref="JobRunner"/>, against the real database.
 /// </summary>
 public class JobsTests(JobsTests.Factory factory) : IClassFixture<JobsTests.Factory>

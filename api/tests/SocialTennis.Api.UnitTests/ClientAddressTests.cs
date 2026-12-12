@@ -2,7 +2,7 @@ using SocialTennis.Api.Authentication;
 
 namespace SocialTennis.Api.UnitTests;
 
-/// <summary>The key a sign-in request's client is limited by (#108).</summary>
+/// <summary>The key a sign-in request's client is limited by.</summary>
 public class ClientAddressTests
 {
     [Theory]

@@ -7,7 +7,7 @@ using SocialTennis.Api.Features.Socials.Contracts;
 namespace SocialTennis.Api.IntegrationTests;
 
 /// <summary>
-/// A week's list (#15, ADR-0038): the Ins in reply order, which the manager reorders, adds a member or a guest to, and
+/// A week's list (ADR-0038): the Ins in reply order, which the manager reorders, adds a member or a guest to, and
 /// takes anyone off; the places cut from its top by the week's courts; and who sees what of it.
 /// </summary>
 public partial class SocialsTests
@@ -210,7 +210,7 @@ public partial class SocialsTests
         Assert.Equal(HttpStatusCode.Forbidden, (await TakeOffAsync(people[1].Client, created.Id, Today, ins[1].Id)).StatusCode);
 
         // Once the week has started, members' replies close, but its manager still changes the list, on the night, until
-        // the week ends (the owner, 2026-12-03, #120): a late guest, someone who can't stay, a member come on the day.
+        // the week ends: a late guest, someone who can't stay, a member come on the day.
         factory.Clock.Now = London(Today, 19, 0);
         await AssertRefusedAsync(await ReplyAsync(people[1], created.Id, Today, "Out"), "session-started");
         var late = await MemberAsync(manager, clubId, "Late Member");
@@ -283,8 +283,7 @@ public partial class SocialsTests
     {
         var (clubId, manager) = await ClubAsync();
         var created = await CreatedAsync(manager, clubId, With(Settings("Singles Too"), ("singles", "Allowed")));
-        // Six on three courts: one court of four, and two over. Players 01 and 03 ticked, at the top; the two over didn't
-        // (the owner, 2026-12-03, #120).
+        // Six on three courts: one court of four, and two over. Players 01 and 03 ticked, at the top; the two over didn't.
         var people = await InAsync(manager, clubId, created.Id, 6, 1, 3);
 
         var list = await ListAsync(manager, created.Id, Today);

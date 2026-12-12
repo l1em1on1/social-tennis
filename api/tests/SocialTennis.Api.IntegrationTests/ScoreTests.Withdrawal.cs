@@ -10,7 +10,7 @@ using SocialTennis.Api.Features.Leagues.Contracts;
 namespace SocialTennis.Api.IntegrationTests;
 
 /// <summary>
-/// Withdrawal (#21, part 1): a Player asks to leave a running League, the
+/// Withdrawal: a Player asks to leave a running League, the
 /// Manager decides or withdraws a Team directly, and a withdrawn Team's Games
 /// not played don't cost its opponents the bonus point.
 /// </summary>
@@ -107,7 +107,7 @@ public partial class ScoreTests
         var league = await ManagedAsync(game.Manager, game.LeagueId);
         (await game.Manager.PutAsync($"/leagues/{game.LeagueId}/teams/{TeamOf(league, game.Vic.PlayerId)}/withdrawal", null)).EnsureSuccessStatusCode();
 
-        // Either Side: the Game won't be played (#289).
+        // Either Side: the Game won't be played.
         Assert.Equal("side-withdrawn", await ProblemTypeAsync(await ArrangeAsync(game.Una, game.GameId, Day(7, 21)), HttpStatusCode.Conflict));
         Assert.Equal("side-withdrawn", await ProblemTypeAsync(await ArrangeAsync(game.Vic, game.GameId, null), HttpStatusCode.Conflict));
         var seen = await GameAsync(game.Una.Client, game.GameId);
@@ -175,7 +175,7 @@ public partial class ScoreTests
         var result = await StageClose.CloseAsync(
             db, game.LeagueId, [[una, vic]], [], new DateOnly(Year, 8, 1), new DateOnly(Year, 8, 31), factory.Clock, CancellationToken.None);
 
-        // Refused before the Stage was touched (#292): whatever saves on this context next, as the auto-roll job's
+        // Refused before the Stage was touched: whatever saves on this context next, as the auto-roll job's
         // next League would if it didn't clear the tracker, can't close the Stage or open the next.
         Assert.Equal(CloseRefusal.InvalidReplacements, result.Refusal);
         Assert.False(db.ChangeTracker.HasChanges());
@@ -238,13 +238,13 @@ public partial class ScoreTests
         // Only a withdrawn Team is replaced, and only by a Team off the ladder.
         Assert.True((await ErrorsAsync(await CloseWithAsync(manager, leagueId, order, [new(teams[1], teams[6])]))).ContainsKey("replacements"));
         Assert.Equal("league-changed", await ProblemTypeAsync(await CloseWithAsync(manager, leagueId, order, [new(teams[2], teams[4])]), HttpStatusCode.Conflict));
-        // Cat named twice, or a replacement that isn't there, is a malformed request, not a server error (#272 review).
+        // Cat named twice, or a replacement that isn't there, is a malformed request, not a server error.
         Assert.True((await ErrorsAsync(await CloseWithAsync(manager, leagueId, order, [new(teams[2], teams[6]), new(teams[2], teams[5])]))).ContainsKey("replacements"));
         var holed = await manager.PostAsJsonAsync(
             $"/leagues/{leagueId}/close",
             new { divisions = order, joining = Array.Empty<Guid>(), nextStartDate = $"{Year}-08-01", nextEndDate = $"{Year}-08-31", replacements = new CloseReplacement?[] { null } });
         Assert.True((await ErrorsAsync(holed)).ContainsKey("replacements"));
-        // Gus can't both join and replace Cat: he would hold two places in the next Stage (#272 review).
+        // Gus can't both join and replace Cat: he would hold two places in the next Stage.
         Assert.Equal("league-changed", await ProblemTypeAsync(await CloseWithAsync(manager, leagueId, order, [new(teams[2], teams[6])], joining: [teams[6]]), HttpStatusCode.Conflict));
 
         // Gus takes the place Cat goes down to: the top of Division 2.
@@ -260,7 +260,7 @@ public partial class ScoreTests
         var (manager, leagueId, teams) = await CatWithdrawnAsync();
         (await manager.PutAsync($"/leagues/{leagueId}/teams/{teams[5]}/withdrawal", null)).EnsureSuccessStatusCode();
 
-        // Gus can't take both Cat's place and Fay's: he would hold two places in the next Stage (#272 review).
+        // Gus can't take both Cat's place and Fay's: he would hold two places in the next Stage.
         var twice = await CloseWithAsync(manager, leagueId, Order([.. teams[..3]], [.. teams[3..6]]), [new(teams[2], teams[6]), new(teams[5], teams[6])]);
         Assert.True((await ErrorsAsync(twice)).ContainsKey("replacements"));
     }
@@ -294,7 +294,7 @@ public partial class ScoreTests
         (await manager.PutAsync($"/leagues/{leagueId}/teams/{teams[3]}/withdrawal", null)).EnsureSuccessStatusCode();
         var order = Order([.. teams[..4]], [.. teams[4..8]]);
 
-        // Dan's side can't play, but only Dan has left: not Ann, his partner for that Game (#277 review).
+        // Dan's side can't play, but only Dan has left: not Ann, his partner for that Game.
         var annAndDan = (await GameAsync(manager, PairedGame(ladder.Divisions[0], teams, 0, 3).Id)).Sides.Single(side => side.Withdrawn);
         Assert.Equal([(players[0].PlayerId, false), (players[3].PlayerId, true)], annAndDan.Players.Select(p => (p.PlayerId, p.Withdrawn)).OrderBy(p => p.Withdrawn));
 
@@ -370,7 +370,7 @@ public partial class ScoreTests
         Assert.False((await MyLeagueAsync(players[0], leagueId)).Ended);
         (await CloseAsync(manager, leagueId, Order([teams[0], teams[1]], [teams[2], teams[3]]))).EnsureSuccessStatusCode();
         Assert.True((await LadderOfAsync(manager, leagueId)).Ended);
-        // Each Player's Leagues say so too, so nobody is offered Ask to leave an ended League (#277 review).
+        // Each Player's Leagues say so too, so nobody is offered Ask to leave an ended League.
         Assert.True((await MyLeagueAsync(players[0], leagueId)).Ended);
         Assert.Empty((await ManagedAsync(manager, leagueId)).WithdrawalRequests);
         Assert.Null(await MyWithdrawalAsync(players[2], leagueId));

@@ -11,7 +11,7 @@ using SocialTennis.Api.Features.Players.Contracts;
 namespace SocialTennis.Api.IntegrationTests;
 
 /// <summary>
-/// Substitutes (#11): a Player of the Club stands in for a Team's regular Player in one League Game.
+/// Substitutes: a Player of the Club stands in for a Team's regular Player in one League Game.
 /// A League setting the Manager decides; who plays is one rule (<c>GameLineup</c>); and the Game
 /// records who played once it has a Score.
 /// </summary>
@@ -287,7 +287,7 @@ public partial class ScoreTests
         Assert.Empty((await HomeOfAsync(three.Sam)).StandingIn);
         Assert.Equal(HttpStatusCode.OK, (await tom.Client.GetAsync($"/games/{three.UnaWes}")).StatusCode);
         Assert.Equal([three.UnaWes], (await HomeOfAsync(tom)).StandingIn.Select(g => g.GameId));
-        // Home shows a Player no Club they've left (#109): Tom stays named until a regular or a Manager takes him off.
+        // Home shows a Player no Club they've left: Tom stays named until a regular or a Manager takes him off.
         (await tom.Client.DeleteAsync($"/players/{tom.PlayerId}/clubs/{three.ClubId}")).EnsureSuccessStatusCode();
         Assert.Empty((await HomeOfAsync(tom)).StandingIn);
 
@@ -534,7 +534,7 @@ public partial class ScoreTests
         (await game.Manager.PutAsync($"/leagues/{game.LeagueId}/teams/{TeamOf(league, game.Vic.PlayerId)}/withdrawal", null)).EnsureSuccessStatusCode();
 
         Assert.Equal("team-withdrawn", await ProblemTypeAsync(await NameAsync(game.Manager, game.GameId, game.Vic.PlayerId, null, sam.PlayerId), HttpStatusCode.Conflict));
-        // The other Side isn't withdrawn, though its Game won't be played: settling that is the Manager's (#21).
+        // The other Side isn't withdrawn, though its Game won't be played: settling that is the Manager's.
         Assert.Equal(HttpStatusCode.NoContent, (await NameAsync(game.Una.Client, game.GameId, game.Una.PlayerId, game.Una.PlayerId, sam.PlayerId)).StatusCode);
         // So the Game offers it to Una and the Manager, not to Vic, whose every name would be refused.
         Assert.False((await GameAsync(game.Vic.Client, game.GameId)).CanNameSubstitutes);

@@ -5,7 +5,7 @@ using SocialTennis.Api.Features.Leagues.Contracts;
 namespace SocialTennis.Api.UnitTests;
 
 /// <summary>
-/// The shape rules for a new League (issue #5). Asserted by wire field name,
+/// The shape rules for a new League. Asserted by wire field name,
 /// as in <see cref="MagicLinkRequestValidatorTests"/>.
 /// </summary>
 public class CreateLeagueRequestValidatorTests

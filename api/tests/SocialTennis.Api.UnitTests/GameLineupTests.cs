@@ -2,7 +2,7 @@ using SocialTennis.Api.Domain;
 
 namespace SocialTennis.Api.UnitTests;
 
-/// <summary>Who plays a League Game (#11): the Teams' members, minus anyone replaced, plus Substitutes; once recorded, the record.</summary>
+/// <summary>Who plays a League Game: the Teams' members, minus anyone replaced, plus Substitutes; once recorded, the record.</summary>
 public class GameLineupTests
 {
     private static readonly Guid TeamA = Guid.NewGuid();

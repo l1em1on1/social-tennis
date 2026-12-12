@@ -3,7 +3,7 @@ using SocialTennis.Api.Domain;
 namespace SocialTennis.Api.UnitTests;
 
 /// <summary>
-/// A draw once made (#16): its places follow the list, and it says when a new one would differ. Each name is a letter:
+/// A draw once made: its places follow the list, and it says when a new one would differ. Each name is a letter:
 /// "ABCD" is A holding place 1, B place 2, and so on, and "." an empty place.
 /// </summary>
 public class SocialDrawTests

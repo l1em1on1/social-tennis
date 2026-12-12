@@ -8,7 +8,7 @@ using Answer = SocialTennis.Api.Features.Games.Contracts.GameOperationAnswer;
 namespace SocialTennis.Api.IntegrationTests;
 
 /// <summary>
-/// What a Game's Match read says the signed-in User may do with it (#289): a Player's operations to someone with a
+/// What a Game's Match read says the signed-in User may do with it: a Player's operations to someone with a
 /// Player in it, a Manager's to someone who runs its League, each as the write would answer, and nothing to anyone
 /// else. The rule is checked cell by cell in <c>GameRulesTests</c>; these check the read asks it about this Game and
 /// this User.
@@ -33,7 +33,7 @@ public partial class ScoreTests
             new GameOperations(null, null, null, null, null, null, null),
             (await GameAsync(game.Wes.Client, game.GameId)).Operations);
 
-        // Una runs the League too (#220): both.
+        // Una runs the League too: both.
         var una = (await game.Una.Client.GetFromJsonAsync<GetCurrentUserResponse>("/auth/me"))!;
         (await game.Manager.PutAsync($"/leagues/{game.LeagueId}/managers/{una.UserId}", null)).EnsureSuccessStatusCode();
         Assert.Equal(

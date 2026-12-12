@@ -13,9 +13,9 @@ namespace SocialTennis.Api.IntegrationTests;
 
 /// <summary>
 /// Logs leave the app (Log Analytics keeps them for 30 days), so no sign-in
-/// credential may appear in them (#115). The email sender is the capturing one
+/// credential may appear in them. The email sender is the capturing one
 /// here; the Log email provider writes the link on purpose and is only allowed
-/// where that is the point (#107).
+/// where that is the point.
 /// </summary>
 public class LoggingTests(AuthTestFactory factory) : IClassFixture<AuthTestFactory>
 {
@@ -61,7 +61,7 @@ public class LoggingTests(AuthTestFactory factory) : IClassFixture<AuthTestFacto
         {
             builder.UseEnvironment(Environments.Production);
             // The factory's capturing sender replaces the Log provider; this
-            // only lets the host start in Production (#107).
+            // only lets the host start in Production.
             builder.UseSetting("Email:AllowLogProvider", "true");
             builder.ConfigureLogging(logging =>
             {

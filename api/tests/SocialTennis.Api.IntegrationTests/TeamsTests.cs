@@ -13,7 +13,7 @@ using SocialTennis.Api.Features.Players.Contracts;
 namespace SocialTennis.Api.IntegrationTests;
 
 /// <summary>
-/// Issue #6, part 1: every singles participant is a Team of one, a Manager
+/// Every singles participant is a Team of one, a Manager
 /// pairs a doubles League's Players into Teams and can break them up, and a
 /// Foursomes League has no Teams.
 /// </summary>
@@ -131,7 +131,7 @@ public class TeamsTests(AuthTestFactory factory) : IClassFixture<AuthTestFactory
         var pair = await PairAsync(manager, leagueId, first, second);
 
         Assert.Equal("not-a-doubles-league", await ConflictTypeAsync(pair));
-        // Partners change every Game (#14), so each Player is a Team of one, which places them (ADR-0036).
+        // Partners change every Game, so each Player is a Team of one, which places them (ADR-0036).
         var league = await LeagueAsync(manager, leagueId);
         Assert.Equal(2, league.Teams.Count);
         Assert.All(league.Participants, p => Assert.Equal([p.PlayerId], league.Teams.Single(t => t.Id == p.TeamId).PlayerIds));

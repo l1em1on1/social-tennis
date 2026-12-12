@@ -4,7 +4,7 @@ using SocialTennis.Api.Domain;
 namespace SocialTennis.Api.IntegrationTests;
 
 /// <summary>
-/// Level per Club (#340, ADR-0038's amendment): each Club gives a Player its own Level, and a Social reads the one in
+/// Level per Club (ADR-0038's amendment): each Club gives a Player its own Level, and a Social reads the one in
 /// its own Club, for its limits, its list and its draw.
 /// </summary>
 public partial class SocialsTests
@@ -78,7 +78,7 @@ public partial class SocialsTests
 
         (await leaver.Client.DeleteAsync($"/players/{leaver.PlayerId}/clubs/{clubId}")).EnsureSuccessStatusCode();
 
-        // Their reply stays (ADR-0038, PR 3), and their Level went with the membership.
+        // Their reply stays (ADR-0038), and their Level went with the membership.
         var entry = Assert.Single(await InsAsync(manager, created.Id, Today));
         Assert.Equal(("Lee Leaver", (int?)null), (entry.Name, entry.Details!.Level));
     }

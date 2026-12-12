@@ -15,7 +15,7 @@ async function nameSub(page: Page, label: string, name: string) {
   await expect(page.getByRole("status").filter({ hasText: "All set! The sub plays this game now" })).toBeVisible();
 }
 
-test("a Player names a sub, who scores the Game for them; subs turned off still play, and can be taken out (#11)", async ({
+test("a Player names a sub, who scores the Game for them; subs turned off still play, and can be taken out", async ({
   page,
   browser,
 }, testInfo) => {

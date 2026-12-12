@@ -21,7 +21,7 @@ using SocialTennis.Api.Features.Socials.Contracts;
 namespace SocialTennis.Api.IntegrationTests;
 
 /// <summary>
-/// Who may call what (#110, ADR-0017): every operation the API has, and what
+/// Who may call what (ADR-0017): every operation the API has, and what
 /// each kind of caller gets from it. A new endpoint fails the first test until
 /// it is listed here, so leaving a route open to any signed-in User is a
 /// reviewed line in this file.
@@ -63,7 +63,7 @@ public partial class ManagerAccessTests(ManagerAccessTests.Factory factory) : IC
         ["PUT /clubs/{clubId}/join-link"] = Policies.ClubManager,
         ["POST /clubs/{clubId}/join-link/reset"] = Policies.ClubManager,
         ["DELETE /clubs/{clubId}/join-link"] = Policies.ClubManager,
-        // Its courts (#352): its managers' to list and change, and seen by whoever sees its Socials, to pick a Social's.
+        // Its courts: its managers' to list and change, and seen by whoever sees its Socials, to pick a Social's.
         ["GET /clubs/{clubId}/courts"] = Policies.SocialViewer,
         ["POST /clubs/{clubId}/courts"] = Policies.ClubManager,
         ["PUT /clubs/{clubId}/courts/{courtId}"] = Policies.ClubManager,
@@ -90,7 +90,7 @@ public partial class ManagerAccessTests(ManagerAccessTests.Factory factory) : IC
         ["GET /leagues/{leagueId}"] = Policies.LeagueManager,
         ["PUT /leagues/{leagueId}"] = Policies.LeagueManager,
         ["PUT /leagues/{leagueId}/substitutes"] = Policies.LeagueManager,
-        // Who runs it (#341): its Club's managers say, and so do its own, who add only League managers and can't take
+        // Who runs it: its Club's managers say, and so do its own, who add only League managers and can't take
         // it from themselves; the handler asks which they are.
         ["PUT /leagues/{leagueId}/managers/{userId}"] = Policies.LeagueManager,
         ["DELETE /leagues/{leagueId}/managers/{userId}"] = Policies.LeagueManager,
@@ -123,7 +123,7 @@ public partial class ManagerAccessTests(ManagerAccessTests.Factory factory) : IC
         ["DELETE /leagues/{leagueId}/join-requests/{playerId}"] = SignedIn,
         ["GET /leagues/{leagueId}/partners"] = SignedIn,
 
-        // The same three: the Game's League's Players and managers, and whoever plays it (#11).
+        // The same three: the Game's League's Players and managers, and whoever plays it.
         ["GET /games/{gameId}"] = SignedIn,
         ["PUT /games/{gameId}/date"] = SignedIn,
         ["POST /games/{gameId}/score"] = SignedIn,
@@ -137,13 +137,13 @@ public partial class ManagerAccessTests(ManagerAccessTests.Factory factory) : IC
         ["PUT /games/{gameId}/not-played"] = Policies.LeagueManager,
         ["DELETE /games/{gameId}/not-played"] = Policies.LeagueManager,
 
-        // Socials (#15): seen by the Club's members, run by its Social managers and managers.
+        // Socials: seen by the Club's members, run by its Social managers and managers.
         ["GET /clubs/{clubId}/socials"] = Policies.SocialViewer,
         ["POST /clubs/{clubId}/socials"] = Policies.SocialCreator,
         ["GET /socials/{socialId}"] = Policies.SocialViewer,
         ["PUT /socials/{socialId}"] = Policies.SocialManager,
         ["POST /socials/{socialId}/end"] = Policies.SocialManager,
-        // Who runs it (#341): its Club's managers and its own say, giving it only to Social managers.
+        // Who runs it: its Club's managers and its own say, giving it only to Social managers.
         ["PUT /socials/{socialId}/managers/{userId}"] = Policies.SocialManager,
         ["DELETE /socials/{socialId}/managers/{userId}"] = Policies.SocialManager,
         ["GET /socials/{socialId}/addable-managers"] = Policies.SocialManager,
@@ -153,7 +153,7 @@ public partial class ManagerAccessTests(ManagerAccessTests.Factory factory) : IC
         ["PUT /socials/{socialId}/sessions/{date}/cancelled"] = Policies.SocialManager,
         ["DELETE /socials/{socialId}/sessions/{date}/cancelled"] = Policies.SocialManager,
         ["PUT /socials/{socialId}/sessions/{date}/open"] = Policies.SocialManager,
-        // A Player's own reply (PR 3): one the User holds, a member of the Social's Club. The handler asks, and answers 404 to anyone else.
+        // A Player's own reply: one the User holds, a member of the Social's Club. The handler asks, and answers 404 to anyone else.
         ["PUT /socials/{socialId}/sessions/{date}/replies/{playerId}"] = SignedIn,
         // A week's list, its manager's to change: names of the Club's members to add, the order, a member or a guest added, anyone taken off.
         ["GET /socials/{socialId}/sessions/{date}/addable-players"] = Policies.SocialManager,
@@ -161,16 +161,16 @@ public partial class ManagerAccessTests(ManagerAccessTests.Factory factory) : IC
         ["PUT /socials/{socialId}/sessions/{date}/list/players/{playerId}"] = Policies.SocialManager,
         ["POST /socials/{socialId}/sessions/{date}/list/guests"] = Policies.SocialManager,
         ["DELETE /socials/{socialId}/sessions/{date}/list/{entryId}"] = Policies.SocialManager,
-        // A week's draw (#16), its manager's: made, taken away, two places swapped in a round, someone waiting given a place.
+        // A week's draw, its manager's: made, taken away, two places swapped in a round, someone waiting given a place.
         ["PUT /socials/{socialId}/sessions/{date}/draw"] = Policies.SocialManager,
         ["DELETE /socials/{socialId}/sessions/{date}/draw"] = Policies.SocialManager,
         ["POST /socials/{socialId}/sessions/{date}/draw/rounds/{round}/swaps"] = Policies.SocialManager,
         ["PUT /socials/{socialId}/sessions/{date}/draw/places/{place}"] = Policies.SocialManager,
-        // Scores (#16, PR 7): whoever sees the Social, and the handler asks who's in the game, or runs it; a 403 otherwise.
+        // Scores: whoever sees the Social, and the handler asks who's in the game, or runs it; a 403 otherwise.
         ["PUT /socials/{socialId}/sessions/{date}/games/{gameId}/score"] = Policies.SocialViewer,
         ["POST /socials/{socialId}/sessions/{date}/games"] = Policies.SocialViewer,
 
-        // Notifications (#22): the signed-in User's own switch, with no User in the path to be anyone else's.
+        // Notifications: the signed-in User's own switch, with no User in the path to be anyone else's.
         ["GET /notifications/preference"] = SignedIn,
         ["PUT /notifications/preference"] = SignedIn,
     };
@@ -236,15 +236,15 @@ public partial class ManagerAccessTests(ManagerAccessTests.Factory factory) : IC
         (Policies.Admin, _) => HttpStatusCode.Forbidden,
         (_, "the Club's manager") => Allowed,
         (Policies.AnyManager, "another Club's manager") => Allowed,
-        // Any role in the Club is standing there (#15): a Social manager's lists the Club, and no League of it.
+        // Any role in the Club is standing there: a Social manager's lists the Club, and no League of it.
         (Policies.AnyManager or Policies.ClubStaff, TheLeaguesManager or AnotherLeaguesManager or RoleHolder or SocialRoleHolder
             or TheSocialsManager or AnotherSocialsManager) => Allowed,
         // Nothing to hide: the route names nothing.
         (Policies.AnyManager, _) => HttpStatusCode.Forbidden,
-        // A League given to them came with the role (#341), which creates Leagues.
+        // A League given to them came with the role, which creates Leagues.
         (Policies.LeagueCreator, RoleHolder or TheLeaguesManager or AnotherLeaguesManager) => Allowed,
         (Policies.LeagueManager, TheLeaguesManager) => Allowed,
-        // A Club's Socials are its members', and its Social managers' (#15). A League manager gets nothing new.
+        // A Club's Socials are its members', and its Social managers'. A League manager gets nothing new.
         (Policies.SocialViewer, "a member" or SocialRoleHolder or TheSocialsManager or AnotherSocialsManager) => Allowed,
         (Policies.SocialCreator, SocialRoleHolder or TheSocialsManager or AnotherSocialsManager) => Allowed,
         (Policies.SocialManager, TheSocialsManager) => Allowed,
@@ -252,11 +252,11 @@ public partial class ManagerAccessTests(ManagerAccessTests.Factory factory) : IC
         (_, "a member" or TheLeaguesManager or AnotherLeaguesManager or RoleHolder or SocialRoleHolder or TheSocialsManager
             or AnotherSocialsManager) => HttpStatusCode.Forbidden,
         (Policies.LeagueManager, "a participant who left the Club") => HttpStatusCode.Forbidden,
-        // A League given to them counts only with the role (#341): without it, nothing of the Club is theirs to see.
+        // A League given to them counts only with the role: without it, nothing of the Club is theirs to see.
         _ => HttpStatusCode.NotFound,
     };
 
-    // Each has left the Club since, so it's the role alone that counts, and what was given to them with it (#341).
+    // Each has left the Club since, so it's the role alone that counts, and what was given to them with it.
     private const string TheLeaguesManager = "the League's manager";
     private const string RoleTaken = "the League's manager whose role was taken";
     private const string AnotherLeaguesManager = "another League's manager";
@@ -401,7 +401,7 @@ public partial class ManagerAccessTests(ManagerAccessTests.Factory factory) : IC
             });
     }
 
-    /// <summary>A member made a Social manager, who creates a Social and then leaves the Club: the role still runs it (#15).</summary>
+    /// <summary>A member made a Social manager, who creates a Social and then leaves the Club: the role still runs it.</summary>
     private async Task<(HttpClient Client, Guid SocialId, DateOnly FirstDate)> SocialManagerWhoLeftAsync(
         HttpClient manager, Guid clubId, Guid courtId, string name)
     {
