@@ -363,7 +363,7 @@ export const Moved: Story = {
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole("button", { name: "Move" }));
     await expect(await canvas.findByRole("region", { name: "Where it landed" })).toHaveTextContent(
-      /^Done! Ann Lee & Bob Ray is in Division 2 now, at the bottom, with a game against everyone there\. Its unplayed games in its old Division are gone\.$/,
+      /^Done! Ann Lee & Bob Ray is in Division 2 now, at the bottom, with a game against everyone there still playing\. Its unplayed games in its old Division are gone\.$/,
     );
     await expect(redirect).toHaveBeenCalledWith(`${PAGE}?team=${TEAM}&notice=move.moved`);
     await expect(apiCall).toHaveBeenCalledWith("POST", "/leagues/{leagueId}/moves", {
