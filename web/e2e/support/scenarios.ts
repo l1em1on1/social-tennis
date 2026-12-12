@@ -353,7 +353,7 @@ const iso = (date: Date) => date.toISOString().slice(0, 10);
 const today = () => iso(new Date());
 
 /**
- * A League's dates for `createLeague`, worked out from today, as `Common.stage` describes: a fixed date would let a
+ * A League's dates for `createLeague`, worked out from today, as `Started.stage` describes: a fixed date would let a
  * Stage's deadline pass one day, and the ladder would show it held up.
  */
 export function datesFor(stage: "under way" | "to come") {
