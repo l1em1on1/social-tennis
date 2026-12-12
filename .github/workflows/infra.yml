@@ -1,7 +1,7 @@
 # Infrastructure CI: is the Terraform in infra/ formatted and valid?
 #
-# It runs in the infra toolbox image through compose, like everything else
-# (CLAUDE.md: nothing runs bare on the runner). No cloud credentials are
+# The Terraform checks run in the infra toolbox image through compose
+# (CLAUDE.md, ADR-0005). No cloud credentials are
 # involved: `validate` checks the configuration against the providers'
 # schemas without contacting Azure or Neon. Planning against the real
 # environment happens in the deploy workflow, on main only, so a pull request
