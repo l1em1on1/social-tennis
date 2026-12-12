@@ -1,5 +1,5 @@
 # Base images are pinned by tag and digest (#25); Dependabot's docker updates
-# move both together. The bump procedure is in docs/architecture.md ("Versions").
+# move both together. The bump procedure is in docs/architecture.md ("Pins").
 FROM node:24-alpine@sha256:116b800c3754b440ee0aa3ed2f20f5bf3d99a554bfd9adeea09ea8017f6e85f5 AS build
 WORKDIR /src
 COPY package.json package-lock.json ./

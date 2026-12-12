@@ -27,9 +27,11 @@ Make and remove worktrees through Claude Code (`claude --worktree <name>`, or `"
 
 **Enter the worktree you work in.** The language servers answer for the folder the session is in. From the main checkout they read its code, so a lookup on a worktree's file finds nothing, or old code. Switch the session with the `EnterWorktree` tool and the worktree's `path` (make a new one with the create hook first). That starts both servers in the worktree. A C# server takes about 20 seconds to load, so retry an empty lookup once before falling back to grep.
 
-## `docs/architecture.md` moves with the code
+## Docs point to the source
 
-It documents the system as built: topology, request flow, contract pipeline, repo layout, runtime configuration, testing seam, version pins, and its mermaid diagrams. A change to any of these (a service or endpoint surface, how the client is generated, folders, compose or sandbox behaviour, a pinned version, how tests run) updates it in the same commit.
+A fact a file holds lives in that file: a version or pin, an endpoint and its refusals, a setting, a command, a feature's rule. A doc names the file, since a copy is a cache that goes stale. What a doc holds is what no single file shows: how the parts fit, a convention that spans files, the reason behind a choice. A pin's reason is a comment beside it; `web/package.json` takes no comments, so its pins' reasons are in `docs/architecture.md`, "Pins".
+
+`docs/architecture.md` maps the system as built: the services and how a request crosses them, the seams (the contract pipeline, the web's writes, notifications, the testing seam), where each part lives, and its mermaid diagrams. A change to that shape (a service, a seam, a folder, how builds, tests or deploys run) updates it in the same commit.
 
 ## Own the code you touch
 
