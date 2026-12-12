@@ -21,25 +21,16 @@ public class UsersAndRolesTests(AuthTestFactory factory) : IClassFixture<AuthTes
         (await client.GetFromJsonAsync<GetCurrentUserResponse>("/auth/me"))!;
 
     /// <summary>
-    /// Finds a User by paging through the whole list: the database every test
-    /// shares holds more Users than one page.
+    /// Finds a User by their whole email, which the list puts first. Paging through
+    /// every User could miss one: other tests delete Users meanwhile, and the rest
+    /// move up a page.
     /// </summary>
-    private async Task<UserSummary> UserAsync(Guid userId)
+    private async Task<UserSummary> UserAsync(GetCurrentUserResponse me)
     {
         var admin = await factory.AdminClientAsync();
-        for (var offset = 0; ; offset += 100)
-        {
-            var list = (await admin.GetFromJsonAsync<GetUsersResponse>($"/users?offset={offset}&limit=100"))!;
-            var found = list.Users.SingleOrDefault(user => user.Id == userId);
-            if (found is not null)
-            {
-                return found;
-            }
-            if (offset + list.Users.Count >= list.Page.Total)
-            {
-                throw new InvalidOperationException($"User {userId} isn't listed.");
-            }
-        }
+        return (await SearchAsync(admin, me.Email)).Users is [var first, ..] && first.Id == me.UserId
+            ? first
+            : throw new InvalidOperationException($"User {me.UserId} isn't listed.");
     }
 
     private static async Task<GetUsersResponse> SearchAsync(HttpClient admin, string query) =>
@@ -51,7 +42,7 @@ public class UsersAndRolesTests(AuthTestFactory factory) : IClassFixture<AuthTes
         var admin = await factory.AdminClientAsync();
 
         var me = await MeAsync(admin);
-        var listed = await UserAsync(me.UserId);
+        var listed = await UserAsync(me);
 
         // An Admin manages every Club, with no role in any.
         Assert.True(me is { Admin: true, Manages: true });
@@ -69,7 +60,7 @@ public class UsersAndRolesTests(AuthTestFactory factory) : IClassFixture<AuthTes
         await client.PostAsJsonAsync("/players", new { name = "Alex Junior" });
         var me = await MeAsync(client);
 
-        var listed = await UserAsync(me.UserId);
+        var listed = await UserAsync(me);
 
         Assert.Equal(me.Email, listed.Email);
         Assert.Equal(["Pat Parent", "Alex Junior"], listed.Players.Select(player => player.Name));
@@ -241,7 +232,7 @@ public class UsersAndRolesTests(AuthTestFactory factory) : IClassFixture<AuthTes
         Assert.Equal(HttpStatusCode.NoContent, again.StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await client.GetAsync($"/clubs/{clubId}/members")).StatusCode);
         Assert.True(await MeAsync(client) is { Admin: false, Manages: true });
-        var role = Assert.Single((await UserAsync(me.UserId)).Clubs);
+        var role = Assert.Single((await UserAsync(me)).Clubs);
         Assert.Equal((clubId, ClubRoleKind.Manager), (role.ClubId, role.Role));
         // A Manager is not an Admin.
         Assert.Equal(HttpStatusCode.Forbidden, (await client.GetAsync("/users")).StatusCode);
@@ -253,7 +244,7 @@ public class UsersAndRolesTests(AuthTestFactory factory) : IClassFixture<AuthTes
         Assert.Equal(HttpStatusCode.NoContent, revokedAgain.StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync($"/clubs/{clubId}/members")).StatusCode);
         Assert.False((await MeAsync(client)).Manages);
-        Assert.Empty((await UserAsync(me.UserId)).Clubs);
+        Assert.Empty((await UserAsync(me)).Clubs);
     }
 
     [Fact]
@@ -267,7 +258,7 @@ public class UsersAndRolesTests(AuthTestFactory factory) : IClassFixture<AuthTes
 
         Assert.True(await MeAsync(client) is { Admin: true, Manages: true });
         Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/users")).StatusCode);
-        var listed = await UserAsync(me.UserId);
+        var listed = await UserAsync(me);
         Assert.True(listed.Admin);
         Assert.False(listed.AdminBySetting);
 
