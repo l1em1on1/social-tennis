@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Text;
 using Microsoft.AspNetCore.Mvc;
 using SocialTennis.Api.Features.Clubs.Contracts;
 using SocialTennis.Api.Features.Players.Contracts;
@@ -48,9 +49,6 @@ public class JoinLinkTests(AuthTestFactory factory) : IClassFixture<AuthTestFact
         return (await response.Content.ReadFromJsonAsync<ClubJoinLink>())!.Code!;
     }
 
-    private static Task<HttpResponseMessage> AskAsync(HttpClient client, string code, Guid playerId) =>
-        client.PutAsync($"/join-links/{code}/members/{playerId}", null);
-
     private static async Task<bool> IsAskingAsync(HttpClient manager, Guid clubId, Guid playerId) =>
         (await manager.GetClubAsync(clubId)).PendingMembers.Any(p => p.PlayerId == playerId);
 
@@ -69,11 +67,11 @@ public class JoinLinkTests(AuthTestFactory factory) : IClassFixture<AuthTestFact
 
         using var client = await factory.CreateSignedInClientAsync();
         var playerId = await PlayerAsync(client, "Sam");
-        var club = await client.GetFromJsonAsync<GetJoinLinkClubResponse>($"/join-links/{code}");
+        var club = await (await client.LookUpJoinLinkAsync(code)).Content.ReadFromJsonAsync<GetJoinLinkClubResponse>();
         Assert.Equal(clubId, club!.ClubId);
         Assert.StartsWith("Linked ", club.ClubName, StringComparison.Ordinal);
 
-        Assert.Equal(HttpStatusCode.NoContent, (await AskAsync(client, code, playerId)).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await client.AskThroughJoinLinkAsync(code, playerId)).StatusCode);
         Assert.True(await IsAskingAsync(manager, clubId, playerId));
         (await manager.PutAsync($"/clubs/{clubId}/members/{playerId}/approval", null)).EnsureSuccessStatusCode();
         Assert.False(await IsAskingAsync(manager, clubId, playerId));
@@ -88,18 +86,18 @@ public class JoinLinkTests(AuthTestFactory factory) : IClassFixture<AuthTestFact
         var old = await TurnOnAsync(manager, clubId);
         using var client = await factory.CreateSignedInClientAsync();
         var asked = await PlayerAsync(client, "Asked before");
-        (await AskAsync(client, old, asked)).EnsureSuccessStatusCode();
+        (await client.AskThroughJoinLinkAsync(old, asked)).EnsureSuccessStatusCode();
 
         var fresh = await ResetAsync(manager, clubId);
 
         Assert.NotEqual(old, fresh);
         Assert.Equal(fresh, await CodeAsync(manager, clubId));
         var late = await PlayerAsync(client, "Asked after");
-        Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync($"/join-links/{old}")).StatusCode);
-        Assert.Equal(HttpStatusCode.NotFound, (await AskAsync(client, old, late)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await client.LookUpJoinLinkAsync(old)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await client.AskThroughJoinLinkAsync(old, late)).StatusCode);
         Assert.False(await IsAskingAsync(manager, clubId, late));
         Assert.True(await IsAskingAsync(manager, clubId, asked));
-        Assert.Equal(HttpStatusCode.NoContent, (await AskAsync(client, fresh, late)).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await client.AskThroughJoinLinkAsync(fresh, late)).StatusCode);
     }
 
     [Fact]
@@ -116,8 +114,8 @@ public class JoinLinkTests(AuthTestFactory factory) : IClassFixture<AuthTestFact
         Assert.Null(await CodeAsync(manager, clubId));
         using var client = await factory.CreateSignedInClientAsync();
         var playerId = await PlayerAsync(client, "Sam");
-        Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync($"/join-links/{old}")).StatusCode);
-        Assert.Equal(HttpStatusCode.NotFound, (await AskAsync(client, old, playerId)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await client.LookUpJoinLinkAsync(old)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await client.AskThroughJoinLinkAsync(old, playerId)).StatusCode);
         Assert.NotEqual(old, await TurnOnAsync(manager, clubId));
     }
 
@@ -146,9 +144,9 @@ public class JoinLinkTests(AuthTestFactory factory) : IClassFixture<AuthTestFact
         using var client = await factory.CreateSignedInClientAsync();
 
         var bodies = new List<string>();
-        foreach (var code in new[] { reset, off, JoinCodes.New(), "not-a-code" })
+        foreach (var code in new[] { reset, off, JoinCodes.New() })
         {
-            var response = await client.GetAsync($"/join-links/{code}");
+            var response = await client.LookUpJoinLinkAsync(code);
             Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
             // The same problem each time, but for its trace id.
             bodies.Add(System.Text.RegularExpressions.Regex.Replace(await response.Content.ReadAsStringAsync(), "\"traceId\":\"[^\"]*\"", string.Empty));
@@ -181,6 +179,28 @@ public class JoinLinkTests(AuthTestFactory factory) : IClassFixture<AuthTestFact
         Assert.Equal(HttpStatusCode.NotFound, (await manager.DeleteAsync($"/clubs/{Guid.NewGuid()}/join-link")).StatusCode);
     }
 
+    [Theory]
+    [InlineData("{}")]
+    [InlineData("""{ "code": null }""")]
+    [InlineData("""{ "code": "" }""")]
+    [InlineData("""{ "code": "not-a-code" }""")]
+    [InlineData("""{ "code": "AAAAAAAAAAAAAAAAAAAAAAA" }""")]
+    public async Task A_join_link_request_without_a_code_of_the_right_shape_is_refused(string body)
+    {
+        using var client = await factory.CreateSignedInClientAsync();
+        var playerId = await PlayerAsync(client, "Sam");
+
+        foreach (var (method, path) in new[] { (HttpMethod.Post, "/join-links/club"), (HttpMethod.Put, $"/join-links/members/{playerId}") })
+        {
+            using var request = new HttpRequestMessage(method, path) { Content = new StringContent(body, Encoding.UTF8, "application/json") };
+            var response = await client.SendAsync(request);
+
+            Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+            var problem = await response.Content.ReadFromJsonAsync<ValidationProblemDetails>();
+            Assert.Equal(["code"], problem!.Errors.Keys);
+        }
+    }
+
     [Fact]
     public async Task A_join_link_needs_a_session()
     {
@@ -188,8 +208,8 @@ public class JoinLinkTests(AuthTestFactory factory) : IClassFixture<AuthTestFact
         var code = await TurnOnAsync(manager, await NewClubAsync(manager));
         using var anonymous = factory.CreateClient();
 
-        Assert.Equal(HttpStatusCode.Unauthorized, (await anonymous.GetAsync($"/join-links/{code}")).StatusCode);
-        Assert.Equal(HttpStatusCode.Unauthorized, (await AskAsync(anonymous, code, Guid.NewGuid())).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await anonymous.LookUpJoinLinkAsync(code)).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await anonymous.AskThroughJoinLinkAsync(code, Guid.NewGuid())).StatusCode);
     }
 
     [Fact]

@@ -155,7 +155,7 @@ export async function askToJoinClub(formData: FormData) {
     return;
   }
 
-  await write((api) => api.PUT("/join-links/{code}/members/{playerId}", { params: { path: { code, ...player } } }));
+  await write((api) => api.PUT("/join-links/members/{playerId}", { params: { path: player }, body: { code } }));
 }
 
 /** One that's on already stays as it is. */

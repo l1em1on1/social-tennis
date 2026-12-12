@@ -567,9 +567,10 @@ export const handlers = [
   }),
 
   // The Club a join link is for; a link that's off, reset or unknown is a 404 alike.
-  http.get("/join-links/{code}", ({ params, response }) =>
-    params.code === FIXTURE_JOIN_CODE ? response(200).json({ clubId: CLUBS[0].id, clubName: CLUBS[0].name }) : response(404).empty(),
-  ),
+  http.post("/join-links/club", async ({ request, response }) => {
+    const { code } = await request.json();
+    return code === FIXTURE_JOIN_CODE ? response(200).json({ clubId: CLUBS[0].id, clubName: CLUBS[0].name }) : response(404).empty();
+  }),
 
   // The Clubs someone has a standing in: every one for an Admin.
   http.get("/clubs", ({ request, response }) => {

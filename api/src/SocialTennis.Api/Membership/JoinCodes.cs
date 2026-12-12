@@ -16,9 +16,11 @@ public static partial class JoinCodes
 
     /// <summary>
     /// Whether <paramref name="code"/> has a code's shape (<see cref="Club.JoinCodeLength"/>
-    /// base64url characters), for a sign-in request carrying one back to its link.
+    /// base64url characters): any request carrying one is refused without it.
     /// </summary>
     public static bool IsWellFormed(string? code) => code is not null && Shape().IsMatch(code);
+
+    public const string ShapeMessage = "A join link's code is 22 letters, digits, '-' or '_'.";
 
     // \z, not $: in .NET, $ also matches before a final newline (#223 review).
     [GeneratedRegex(@"^[A-Za-z0-9_-]{22}\z")]

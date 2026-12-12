@@ -67,8 +67,8 @@ public partial class ManagerAccessTests(ManagerAccessTests.Factory factory) : IC
         ["GET /clubs/{clubId}/courts"] = Policies.SocialViewer,
         ["POST /clubs/{clubId}/courts"] = Policies.ClubManager,
         ["PUT /clubs/{clubId}/courts/{courtId}"] = Policies.ClubManager,
-        ["GET /join-links/{code}"] = SignedIn,
-        ["PUT /join-links/{code}/members/{playerId}"] = SignedIn,
+        ["POST /join-links/club"] = SignedIn,
+        ["PUT /join-links/members/{playerId}"] = SignedIn,
 
         ["GET /players"] = SignedIn,
         ["POST /players"] = SignedIn,

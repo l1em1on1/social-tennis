@@ -12,12 +12,12 @@ namespace SocialTennis.Api.Features.Clubs;
 public static class GetJoinLinkClub
 {
     public static async Task<Results<Ok<GetJoinLinkClubResponse>, NotFound>> HandleAsync(
-        string code,
+        GetJoinLinkClubRequest request,
         TennisDbContext db,
         CancellationToken cancellationToken)
     {
         var club = await db.Clubs
-            .Where(c => c.JoinCode == code)
+            .Where(c => c.JoinCode == request.Code)
             .Select(c => new GetJoinLinkClubResponse(c.Id, c.Name))
             .SingleOrDefaultAsync(cancellationToken);
         return club is null ? TypedResults.NotFound() : TypedResults.Ok(club);

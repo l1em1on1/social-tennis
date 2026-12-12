@@ -133,12 +133,15 @@ public static class ClubsEndpoints
             .WithName(nameof(UpdateClubCourt));
 
         // A Player's side: the link names its Club, and asking through it waits for a Manager.
+        // The code travels in the body, as a sign-in token does: a path is logged, a body isn't.
         var links = app.MapGroup("/join-links");
 
-        links.MapGet("/{code}", GetJoinLinkClub.HandleAsync)
+        links.MapPost("/club", GetJoinLinkClub.HandleAsync)
+            .ValidatesBody<GetJoinLinkClubRequest, GetJoinLinkClubRequest.Validator>()
             .WithName(nameof(GetJoinLinkClub));
 
-        links.MapPut("/{code}/members/{playerId:guid}", JoinClub.HandleAsync)
+        links.MapPut("/members/{playerId:guid}", JoinClub.HandleAsync)
+            .ValidatesBody<JoinClubRequest, JoinClubRequest.Validator>()
             .WithName(nameof(JoinClub));
 
         return app;

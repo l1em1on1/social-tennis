@@ -746,7 +746,7 @@ public class PlayersAndMembershipTests(AuthTestFactory factory) : IClassFixture<
         using var client = await factory.CreateSignedInClientAsync();
         var player = await CreatePlayerAsync(client, "Sam");
 
-        var response = await client.PutAsync($"/join-links/{JoinCodes.New()}/members/{player.Id}", null);
+        var response = await client.AskThroughJoinLinkAsync(JoinCodes.New(), player.Id);
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }

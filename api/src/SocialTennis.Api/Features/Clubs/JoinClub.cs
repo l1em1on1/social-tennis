@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using SocialTennis.Api.Authentication;
 using SocialTennis.Api.Data;
 using SocialTennis.Api.Domain;
+using SocialTennis.Api.Features.Clubs.Contracts;
 using SocialTennis.Api.Membership;
 
 namespace SocialTennis.Api.Features.Clubs;
@@ -24,15 +25,15 @@ namespace SocialTennis.Api.Features.Clubs;
 public static class JoinClub
 {
     public static async Task<Results<NoContent, NotFound>> HandleAsync(
-        string code,
         Guid playerId,
+        JoinClubRequest request,
         ClaimsPrincipal user,
         TennisDbContext db,
         TimeProvider clock,
         CancellationToken cancellationToken)
     {
         var userId = user.UserId();
-        var linked = await db.Clubs.Where(c => c.JoinCode == code).Select(c => (Guid?)c.Id).SingleOrDefaultAsync(cancellationToken);
+        var linked = await db.Clubs.Where(c => c.JoinCode == request.Code).Select(c => (Guid?)c.Id).SingleOrDefaultAsync(cancellationToken);
         if (linked is not { } clubId)
         {
             return TypedResults.NotFound();

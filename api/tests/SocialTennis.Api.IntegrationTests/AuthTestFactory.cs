@@ -200,7 +200,7 @@ public class AuthTestFactory : WebApplicationFactory<Program>
 
     /// <summary>The <paramref name="client"/>'s Player asks to join the Club through its join link (#222).</summary>
     public async Task<HttpResponseMessage> AskToJoinAsync(HttpClient client, Guid clubId, Guid playerId) =>
-        await client.PutAsync($"/join-links/{await JoinCodeAsync(clubId)}/members/{playerId}", null);
+        await client.AskThroughJoinLinkAsync(await JoinCodeAsync(clubId), playerId);
 
     /// <summary>
     /// A Club for tests that need one and don't care which. There is no seeded
