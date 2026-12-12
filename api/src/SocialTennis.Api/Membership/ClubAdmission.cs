@@ -6,7 +6,7 @@ using SocialTennis.Api.Domain;
 namespace SocialTennis.Api.Membership;
 
 /// <summary>
-/// Who is in a Club without asking (#164). An invite lets in the Players its
+/// Who is in a Club without asking. An invite lets in the Players its
 /// email's User holds, and is used up as it does, so invites exist only while
 /// that User holds no Player. A User is in a Club once they hold an approved
 /// member of it; from then on every Player they add, or that asks, is a member
@@ -30,7 +30,7 @@ internal static class ClubAdmission
     /// <summary>
     /// Takes the locks of several emails in the transaction already open, in
     /// one order, so two callers naming the same people can't deadlock: asking
-    /// to join a League takes the asker's and the partner's (#228 review).
+    /// to join a League takes the asker's and the partner's.
     /// </summary>
     public static async Task TakeEmailLocksAsync(TennisDbContext db, IEnumerable<string> normalizedEmails, CancellationToken cancellationToken)
     {
@@ -40,14 +40,14 @@ internal static class ClubAdmission
         }
     }
 
-    /// <summary>Takes this email's lock in the transaction already open, as deleting a User does (#116).</summary>
+    /// <summary>Takes this email's lock in the transaction already open, as deleting a User does.</summary>
     public static Task TakeEmailLockAsync(TennisDbContext db, string normalizedEmail, CancellationToken cancellationToken) =>
         AdvisoryLocks.TakeAsync(db, AdvisoryLock.Admission, normalizedEmail, cancellationToken);
 
     /// <summary>
     /// Lets the Players this email's User holds into a Club: each one not in it
     /// joins, and each one whose request was waiting is approved. Pre-approving
-    /// an email and a Manager adding a Player both do this (#224). Call it holding
+    /// an email and a Manager adding a Player both do this. Call it holding
     /// <see cref="LockEmailAsync"/>, before saving. Returns how many Players the
     /// User holds, none if the email has no User yet.
     /// </summary>
@@ -65,7 +65,7 @@ internal static class ClubAdmission
 
         // Waiting requests become memberships in one conditional update, so a
         // Player leaving at this moment (which takes no lock) is skipped
-        // rather than failing (#109).
+        // rather than failing.
         var waiting = players.Where(p => p.IsMember).Select(p => p.Id).ToList();
         await db.ClubMemberships
             .Where(m => m.ClubId == clubId && waiting.Contains(m.PlayerId))
@@ -77,7 +77,7 @@ internal static class ClubAdmission
     /// Makes a Player the User has just been given a member of every Club that
     /// invited the User's email, and uses those invites up; and, if the User
     /// added it themselves, of every Club they already hold a member of. One a
-    /// Manager adds reaches no other Club but by that Club's own invite (#110). Call it holding
+    /// Manager adds reaches no other Club but by that Club's own invite. Call it holding
     /// <see cref="LockEmailAsync"/>, before saving. <paramref name="except"/>
     /// is a Club the caller has already added the Player to.
     /// </summary>
@@ -116,7 +116,7 @@ internal static class ClubAdmission
 
     /// <summary>
     /// The User is in this Club now, so their requests still waiting there are
-    /// approved: every path that lets a User in calls this (#164). A conditional
+    /// approved: every path that lets a User in calls this. A conditional
     /// update, so a request taken back at the same moment is skipped.
     /// </summary>
     public static Task<int> ApproveWaitingAsync(

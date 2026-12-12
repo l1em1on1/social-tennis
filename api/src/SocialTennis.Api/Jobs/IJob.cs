@@ -1,7 +1,7 @@
 namespace SocialTennis.Api.Jobs;
 
 /// <summary>
-/// A scheduled job: run once, then exit (ADR-0019, #112). The PoC is hosted
+/// A scheduled job: run once, then exit (ADR-0019). The PoC is hosted
 /// scaled to zero, so nothing runs in the background; a Container Apps Job
 /// starts the API image with <c>job &lt;name&gt;</c> on a cron schedule, and
 /// compose runs the same command by hand.

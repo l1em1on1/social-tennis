@@ -24,20 +24,20 @@ using SocialTennis.Api.Notifications;
 using SocialTennis.Api.OpenApi;
 
 // `healthcheck`: probe the running API and exit, for compose's HEALTHCHECK in
-// the shell-less runtime image (#25). Before anything else: it needs no host.
+// the shell-less runtime image. Before anything else: it needs no host.
 if (args is ["healthcheck"])
 {
     return await HealthProbe.RunAsync();
 }
 
-// `job <name>` runs one scheduled job and exits instead of serving (ADR-0019,
-// #112): `dotnet SocialTennis.Api.dll job purge-tokens`. The job's words are
-// taken off before the host reads the rest of the command line as configuration.
+// `job <name>` runs one scheduled job and exits instead of serving (ADR-0019):
+// `dotnet SocialTennis.Api.dll job purge-tokens`. The job's words are taken
+// off before the host reads the rest of the command line as configuration.
 var jobName = args is ["job", var name, ..] ? name : null;
 var builder = WebApplication.CreateBuilder(jobName is null ? args : args[2..]);
 
 // Outside Development every log event is one JSON line, so Log Analytics can
-// query its fields (#115). Scopes are included: they carry the RequestPath and
+// query its fields. Scopes are included: they carry the RequestPath and
 // TraceId that find the request behind an error. Development keeps the
 // readable console format.
 if (!builder.Environment.IsDevelopment())
@@ -63,7 +63,7 @@ builder.Services.AddHttpLogging(options =>
 
 // GSS (Kerberos) encryption off: nothing here uses Kerberos, and Npgsql's
 // default (Prefer) loads libgssapi_krb5 to try it, which the chiseled runtime
-// image doesn't have (#25), so every connection printed an error first. TLS is
+// image doesn't have, so every connection printed an error first. TLS is
 // unaffected: that is SSL Mode, set by the connection string.
 var connectionString = new NpgsqlConnectionStringBuilder(builder.Configuration.GetConnectionString("Default"))
 {
@@ -89,7 +89,7 @@ builder.Services.Configure<AuthOptions>(builder.Configuration.GetSection(AuthOpt
 // dev, a mail provider in production) is decided by the Email section alone.
 builder.Services.AddEmail(builder.Configuration);
 builder.Services.AddScoped<IMagicLinkSender, EmailMagicLinkSender>();
-// Notifications (#22, ADR-0040): features raise them, a queue carries them, and
+// Notifications (ADR-0040): features raise them, a queue carries them, and
 // channels (email, through the same IEmailSender) deliver them after the action.
 builder.Services.AddNotifications(builder.Configuration);
 builder.Services
@@ -99,7 +99,7 @@ builder.Services
 
 builder.Services.AddAccess();
 
-// Magic-link requests are limited per client (#108): the BFF reports the
+// Magic-link requests are limited per client: the BFF reports the
 // browser's address in a header (Authentication/ClientAddress.cs), and each
 // client gets its own fixed window. The ceiling across all clients is checked
 // after this, in the handler (MagicLinkCeiling), so a client refused here

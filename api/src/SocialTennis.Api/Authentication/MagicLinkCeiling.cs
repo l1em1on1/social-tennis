@@ -5,8 +5,8 @@ namespace SocialTennis.Api.Authentication;
 
 /// <summary>
 /// The ceiling on sign-in link requests across every client
-/// (Auth:MagicLinkRequestsPerMinute), a backstop behind the per-client limit
-/// (#108). It is checked in the handler, after the rate-limiting middleware
+/// (Auth:MagicLinkRequestsPerMinute), a backstop behind the per-client limit.
+/// It is checked in the handler, after the rate-limiting middleware
 /// has applied the per-client limit, so a client refused there never uses up
 /// the ceiling that every other client shares.
 /// </summary>

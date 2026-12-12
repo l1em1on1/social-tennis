@@ -2,7 +2,7 @@ namespace SocialTennis.Api;
 
 /// <summary>
 /// `dotnet SocialTennis.Api.dll healthcheck`: the container's own probe of
-/// /health/ready, for Docker's HEALTHCHECK in compose (#25). The runtime image
+/// /health/ready, for Docker's HEALTHCHECK in compose. The runtime image
 /// is chiseled, with no shell, curl or wget, so the probe is the app itself.
 /// It builds no host: one request, then exit 0 (ready) or 1 (anything else).
 /// Azure Container Apps probes over HTTP and doesn't use it.

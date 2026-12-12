@@ -10,7 +10,7 @@ public sealed record EmailButton(string Text, string Url);
 public sealed record EmailBody(string PlainText, string Html);
 
 /// <summary>
-/// The one template every email uses (the owner's review of #362, 2026-12-05): a heading, a few short paragraphs,
+/// The one template every email uses: a heading, a few short paragraphs,
 /// one button, and a footer. The only place with HTML or styles; every value is HTML-encoded here, so a name with
 /// <c>&amp;</c> or <c>&lt;</c> in it reads as written.
 /// </summary>
@@ -18,7 +18,7 @@ public sealed record EmailBody(string PlainText, string Html);
 /// In plain text each link sits on a line of its own (docs/tone-of-voice.md): mail clients turn it into a link, and
 /// the dev log and the tests read the sign-in link from there, the first address in the email. In HTML the button's
 /// address is printed beneath it too, for a mail client that shows no button. The footer always links the privacy
-/// notice (#51) and, for notifications, where to turn them off.
+/// notice and, for notifications, where to turn them off.
 /// </remarks>
 public static class EmailTemplate
 {

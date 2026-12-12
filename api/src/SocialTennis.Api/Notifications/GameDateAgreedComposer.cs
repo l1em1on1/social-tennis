@@ -7,7 +7,7 @@ using SocialTennis.Api.Features.Games;
 namespace SocialTennis.Api.Notifications;
 
 /// <summary>
-/// What a <see cref="GameDateAgreed"/> says (#22 event 4), on any channel: when the Game's on, who set it, the
+/// What a <see cref="GameDateAgreed"/> says, on any channel: when the Game's on, who set it, the
 /// match, when and where, the League and Club, a link to the Game, and its calendar file, the same file "Add to
 /// calendar" gives on the Game (<see cref="GameCalendarFile"/>).
 /// </summary>
@@ -48,7 +48,7 @@ public sealed class GameDateAgreedComposer(TennisDbContext db, TimeProvider cloc
             return null;
         }
 
-        // Who plays each Side, Substitutes in the place of those they stand in for (#11), as the Match screen names them.
+        // Who plays each Side, Substitutes in the place of those they stand in for, as the Match screen names them.
         var lineup = await GameLineups.OfAsync(db, game.Id, cancellationToken);
         IReadOnlyList<IReadOnlyList<string>> sides =
         [

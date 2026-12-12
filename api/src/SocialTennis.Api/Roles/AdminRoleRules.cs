@@ -6,7 +6,7 @@ namespace SocialTennis.Api.Roles;
 
 /// <summary>
 /// When the Admin role may be taken from a User. The app must never be left
-/// with nobody able to act (issue #18).
+/// with nobody able to act.
 /// </summary>
 public static class AdminRoleRules
 {
@@ -45,7 +45,7 @@ public static class AdminRoleRules
     public static Task<IDbContextTransaction> LockRolesAsync(TennisDbContext db, CancellationToken cancellationToken) =>
         AdvisoryLocks.BeginAsync(db, AdvisoryLock.AdminRole, cancellationToken);
 
-    /// <summary>Takes the roles lock in the transaction already open, as deleting a User does first (#116).</summary>
+    /// <summary>Takes the roles lock in the transaction already open, as deleting a User does first.</summary>
     public static Task TakeRolesLockAsync(TennisDbContext db, CancellationToken cancellationToken) =>
         AdvisoryLocks.TakeAsync(db, AdvisoryLock.AdminRole, cancellationToken);
 }

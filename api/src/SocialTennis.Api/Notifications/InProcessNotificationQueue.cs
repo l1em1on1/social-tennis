@@ -10,7 +10,7 @@ namespace SocialTennis.Api.Notifications;
 /// </summary>
 /// <remarks>
 /// <para>
-/// What it doesn't do, which #360's queue service will: keep notifications across a restart (one queued as the app
+/// What it doesn't do, and a real queue service would: keep notifications across a restart (one queued as the app
 /// stops abruptly, or crashes, is lost), retry a failed delivery, pace email under Azure's sending limits, or run
 /// in a scheduled job (a job starts no hosted service, and no job raises a notification yet).
 /// </para>
@@ -21,7 +21,7 @@ namespace SocialTennis.Api.Notifications;
 /// how many were left is logged. Asked to stop more than once, it stops once, and every caller waits for it.
 /// </para>
 /// </remarks>
-[SuppressMessage("Naming", "CA1711", Justification = "It is a queue, in the sense the issue and #360 use: not a collection type.")]
+[SuppressMessage("Naming", "CA1711", Justification = "A queue of messages to deliver, not a collection type.")]
 public sealed class InProcessNotificationQueue(IServiceScopeFactory scopes, ILogger<InProcessNotificationQueue> logger)
     : BackgroundService, INotificationQueue
 {

@@ -27,7 +27,7 @@ public class EmailOptions
     /// Lets the <see cref="EmailProvider.Log"/> provider run outside
     /// Development. That provider writes every sign-in link, token included,
     /// to the log, so outside Development it must be asked for explicitly:
-    /// a missing or misspelled Email:Provider must not turn it on (#107).
+    /// a missing or misspelled Email:Provider must not turn it on.
     /// </summary>
     public bool AllowLogProvider { get; set; }
 

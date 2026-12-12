@@ -17,7 +17,7 @@ public interface IMagicLinkSender
 /// <summary>
 /// Writes the sign-in email with <see cref="EmailTemplate"/> and hands it to <see cref="IEmailSender"/>, which
 /// is the log in dev and a mail provider in production. It links to the
-/// privacy notice on the same site (#51): a Manager may have added the person
+/// privacy notice on the same site: a Manager may have added the person
 /// before they ever signed in. It isn't a notification, so it has no link to turn emails off.
 /// </summary>
 public class EmailMagicLinkSender(IEmailSender emailSender, IOptions<AuthOptions> authOptions) : IMagicLinkSender
@@ -31,7 +31,7 @@ public class EmailMagicLinkSender(IEmailSender emailSender, IOptions<AuthOptions
         var body = EmailTemplate.Write(
             new Uri(new Uri(link), "/"),
             "Here's your sign-in link",
-            // The owner's words for this email (docs/tone-of-voice.md, #299), ending in a full stop here: the link is a
+            // The owner's words for this email (docs/tone-of-voice.md), ending in a full stop here: the link is a
             // paragraph further on, under the template's button.
             [$"Tap the link below to sign in to Hits & Giggles. It works once, for the next {minutes} minutes.", "Didn't ask for it? You can ignore this email."],
             new EmailButton("Sign in", link),
