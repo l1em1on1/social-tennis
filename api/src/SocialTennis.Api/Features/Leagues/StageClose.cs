@@ -196,7 +196,6 @@ public static class StageClose
             ? FollowsStandings(divisions, order)
             : divisions.Count == order.Count && divisions.Select((d, i) => d.Standings.Select(s => s.TeamId).SequenceEqual(order[i])).All(same => same);
 
-    /// <summary>Each replaces a Team that has withdrawn, each Team once, and with a different Team each time.</summary>
     private static bool ReplacementsFit(IReadOnlyList<CloseReplacement> given, HashSet<Guid> withdrawn) =>
         given.DistinctBy(r => r.TeamId).Count() == given.Count
         && given.All(r => withdrawn.Contains(r.TeamId))
