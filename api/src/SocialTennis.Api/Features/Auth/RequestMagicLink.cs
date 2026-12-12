@@ -12,7 +12,7 @@ namespace SocialTennis.Api.Features.Auth;
 /// <summary>
 /// Always 202: the response must not reveal whether the address has an account
 /// (no user enumeration). Asking for a link creates nothing but the link: the
-/// User is created when a link is redeemed (#108), so sign-up and login stay
+/// User is created when a link is redeemed, so sign-up and login stay
 /// the same gesture without an unanswered request leaving a User behind. An
 /// address that already holds its quota of live links gets the same 202 and
 /// no new email.
@@ -82,7 +82,7 @@ public static class RequestMagicLink
         var link = $"{options.VerifyUrlBase}?token={Uri.EscapeDataString(rawToken)}";
         if (request.Join is { } join)
         {
-            // Back to the join link that sent them here (#222); the validator checked its shape.
+            // Back to the join link that sent them here; the validator checked its shape.
             link += $"&join={Uri.EscapeDataString(join)}";
         }
 

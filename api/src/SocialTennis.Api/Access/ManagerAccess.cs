@@ -18,10 +18,10 @@ namespace SocialTennis.Api.Access;
 /// <item><b>An Admin</b> may do everything, everywhere. They are let through without a look: what isn't there is
 /// the handler's 404.</item>
 /// <item><b>A Club manager</b> runs their Club and every League in it.</item>
-/// <item><b>A League manager</b> (#220) creates Leagues in a Club whose role they hold, and runs those they create or
-/// are given while they hold it (#341): taking the role takes what they run, and giving it back gives it back. A
+/// <item><b>A League manager</b> creates Leagues in a Club whose role they hold, and runs those they create or
+/// are given while they hold it: taking the role takes what they run, and giving it back gives it back. A
 /// role needs no League.</item>
-/// <item><b>A Social manager</b> (#15) creates Socials in the Club whose role they hold, and runs those they create or
+/// <item><b>A Social manager</b> creates Socials in the Club whose role they hold, and runs those they create or
 /// are given while they hold it. The role is standing in the Club, as a League manager's is, but over nothing of its
 /// Leagues or members.</item>
 /// <item><b>The Socials of a Club</b> are seen by its members, its Social managers and its managers.</item>
@@ -134,7 +134,7 @@ public sealed class ManagerAccess(TennisDbContext db)
 
     /// <summary>
     /// Whether they run this Club: for a handler that shows its managers more, or lets them do more than a League's or a
-    /// Social's own managers may (#341).
+    /// Social's own managers may.
     /// </summary>
     public async Task<bool> RunsClubAsync(ClaimsPrincipal user, Guid clubId, CancellationToken cancellationToken) =>
         await ClubManagerAsync(user, clubId, cancellationToken) == ManagerAnswer.Allowed;
@@ -155,7 +155,7 @@ public sealed class ManagerAccess(TennisDbContext db)
             cancellationToken);
     }
 
-    /// <summary>The Socials of a Club (#15): its members see them, and so do its Social managers and its managers.</summary>
+    /// <summary>The Socials of a Club: its members see them, and so do its Social managers and its managers.</summary>
     public Task<ManagerAnswer> SocialViewerAsync(ClaimsPrincipal user, Guid clubId, CancellationToken cancellationToken)
     {
         var clubs = ClubOf(clubId);
@@ -169,7 +169,7 @@ public sealed class ManagerAccess(TennisDbContext db)
         return AnswerAsync(user, clubs, userId => SeesSocialsAsync(userId, clubs, cancellationToken), null, cancellationToken);
     }
 
-    /// <summary>A Club manager's role or a Social manager's creates Socials there (#15).</summary>
+    /// <summary>A Club manager's role or a Social manager's creates Socials there.</summary>
     public Task<ManagerAnswer> SocialCreatorAsync(ClaimsPrincipal user, Guid clubId, CancellationToken cancellationToken)
     {
         var clubs = ClubOf(clubId);
@@ -221,7 +221,7 @@ public sealed class ManagerAccess(TennisDbContext db)
 
     /// <summary>
     /// The Leagues given to them, or that they created, that count: while they hold a role that runs Leagues in the
-    /// League's Club (#341), the League manager role or a Club manager's, which covers it. Taking the role takes what
+    /// League's Club, the League manager role or a Club manager's, which covers it. Taking the role takes what
     /// they run; giving it back gives it back.
     /// </summary>
     private IQueryable<LeagueManager> GivenLeagues(Guid userId) =>
@@ -249,8 +249,8 @@ public sealed class ManagerAccess(TennisDbContext db)
     private IQueryable<Guid> ClubOf(Guid clubId) => db.Clubs.Where(c => c.Id == clubId).Select(c => c.Id);
 
     /// <summary>
-    /// The Clubs they have any standing in: a role there, of any kind (a Social manager's too, #15). A League or a
-    /// Social they're given counts only with the role, so gives none of its own (#341).
+    /// The Clubs they have any standing in: a role there, of any kind (a Social manager's too). A League or a
+    /// Social they're given counts only with the role, so gives none of its own.
     /// </summary>
     private IQueryable<Guid> StandingIn(Guid userId) =>
         db.ClubRoles.Where(r => r.UserId == userId).Select(r => r.ClubId);
@@ -259,7 +259,7 @@ public sealed class ManagerAccess(TennisDbContext db)
     private IQueryable<ClubRole> LeagueRoles =>
         db.ClubRoles.Where(r => r.Kind == ClubRoleKind.Manager || r.Kind == ClubRoleKind.LeagueManager);
 
-    /// <summary>The roles that run Socials (#15): a Club manager's and a Social manager's.</summary>
+    /// <summary>The roles that run Socials: a Club manager's and a Social manager's.</summary>
     private IQueryable<ClubRole> SocialRoles =>
         db.ClubRoles.Where(r => r.Kind == ClubRoleKind.Manager || r.Kind == ClubRoleKind.SocialManager);
 

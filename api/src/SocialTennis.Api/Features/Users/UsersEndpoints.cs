@@ -26,7 +26,6 @@ public static class UsersEndpoints
             .ProducesRefusal()
             .WithName(nameof(RevokeRole));
 
-        // Deleting a User (#116): their Players become Former players, results intact.
         group.MapDelete("/{userId:guid}", DeleteUser.HandleAsync)
             .ProducesRefusal()
             .WithName(nameof(DeleteUser));

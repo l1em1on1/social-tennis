@@ -2,7 +2,7 @@ using FluentValidation;
 
 namespace SocialTennis.Api.Features.Notifications.Contracts;
 
-/// <summary>The signed-in User's notification switch, as they set it (#22).</summary>
+/// <summary>The signed-in User's notification switch, as they set it.</summary>
 /// <param name="On">True to get notifications, false for none. Required: left out is a 400, never an off.</param>
 public record SetNotificationPreferenceRequest(bool? On)
 {
