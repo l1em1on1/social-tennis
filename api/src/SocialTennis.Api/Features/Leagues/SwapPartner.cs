@@ -11,8 +11,8 @@ using SocialTennis.Api.Membership;
 namespace SocialTennis.Api.Features.Leagues;
 
 /// <summary>
-/// The League's Manager swaps a new partner into a doubles Team on the running ladder, in place of one of its Players
-/// (#21 part 4; owner, 2026-11-28 and 2026-12-01). It's the same Team: its place, results and Standings stay, and
+/// The League's Manager swaps a new partner into a doubles Team on the running ladder, in place of one of its Players.
+/// It's the same Team: its place, results and Standings stay, and
 /// Games already scored keep who played them. The Team's Games still to play are the new partner's, and a sub named
 /// for the Player leaving in one of them goes. The Player who left leaves the League, with their free days.
 /// </summary>
@@ -30,7 +30,7 @@ namespace SocialTennis.Api.Features.Leagues;
 /// other Player, in a Game it has to play. 400 under <c>leavingPlayerId</c> for someone not in the Team, and under
 /// <c>newPlayerId</c> for someone who is.</item>
 /// <item>Locks: the new partner's admission lock, then the League's entry and results locks, as adding a Player to a
-/// League takes them (#228), so neither a deletion nor a Score crosses it.</item>
+/// League takes them, so neither a deletion nor a Score crosses it.</item>
 /// </list>
 /// </remarks>
 public static class SwapPartner
@@ -129,12 +129,12 @@ public static class SwapPartner
         }
 
         var now = clock.GetUtcNow();
-        // A sub for the Player leaving goes: the new partner plays (owner, 2026-12-01).
+        // A sub for the Player leaving goes: the new partner plays.
         await db.GameSubstitutes
             .Where(s => toPlay.Contains(s.GameId) && s.ReplacedPlayerId == leaving.PlayerId)
             .ExecuteDeleteAsync(cancellationToken);
 
-        // The Player leaving leaves the League (owner, 2026-12-01), with their approved request to join and their free
+        // The Player leaving leaves the League, with their approved request to join and their free
         // days in it. The Games they played keep them, through the record kept with each Score.
         await db.LeagueJoinRequests
             .Where(r => r.LeagueId == leagueId && r.PlayerId == leaving.PlayerId && r.Status == LeagueJoinRequestStatus.Approved)

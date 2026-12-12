@@ -10,7 +10,7 @@ namespace SocialTennis.Api.Features.Leagues;
 
 /// <summary>
 /// A request to join a League is taken back while it waits: by the Player who
-/// asked, or by the partner it names (#6). It is deleted, so the Player who
+/// asked, or by the partner it names. It is deleted, so the Player who
 /// asked may ask again, and the partner is free to.
 /// </summary>
 /// <remarks>

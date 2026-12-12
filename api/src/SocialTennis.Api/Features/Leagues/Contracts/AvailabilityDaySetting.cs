@@ -3,7 +3,7 @@ using SocialTennis.Api.Validation;
 
 namespace SocialTennis.Api.Features.Leagues.Contracts;
 
-/// <summary>A day a Player picks as free (#9, #276), with its time.</summary>
+/// <summary>A day a Player picks as free, with its time.</summary>
 /// <param name="Date">The day, inside the Stage.</param>
 /// <param name="Times">The default for its weekday, any time, or its own window.</param>
 /// <param name="From">With Window: from when.</param>

@@ -8,13 +8,13 @@ using SocialTennis.Api.Features.Leagues.Contracts;
 namespace SocialTennis.Api.Features.Leagues;
 
 /// <summary>
-/// A Manager starts a Divisional League (#7) with the ladder they confirmed:
+/// A Manager starts a Divisional League with the ladder they confirmed:
 /// Stage 1 opens (<see cref="StageDates.First"/>), each Team takes its place
 /// in that order, in the Divisions the Manager sized, and every pair in a
 /// Division gets a Game (ADR-0031). There is no Bye. Teams left out stay in
 /// the League without a place. Doubles Players still without a
 /// partner are removed, with their approved Join Requests, so they may ask
-/// again (owner, 2026-11-20).
+/// again.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -27,7 +27,7 @@ namespace SocialTennis.Api.Features.Leagues;
 /// <para>
 /// A League starts once: a second start is a 409 <c>already-started</c>. The
 /// League's lock serialises two at once, and the unique Stage number backs it.
-/// Knockout (#12) Leagues can't start yet. A Foursomes ladder (#14) is
+/// Knockout Leagues can't start yet. A Foursomes ladder is
 /// Divisions of exactly 4 Players, with no Bye: any other size is a 400.
 /// </para>
 /// </remarks>

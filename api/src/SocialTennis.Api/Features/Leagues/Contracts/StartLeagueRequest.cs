@@ -4,7 +4,7 @@ using SocialTennis.Api.Domain;
 namespace SocialTennis.Api.Features.Leagues.Contracts;
 
 /// <summary>
-/// The start the Manager confirmed (#7): the ladder as they ordered it, top
+/// The start the Manager confirmed: the ladder as they ordered it, top
 /// first, and what they saw would happen to everyone else. If the League has
 /// changed since, the start is refused rather than leave out or remove someone
 /// the Manager didn't see.

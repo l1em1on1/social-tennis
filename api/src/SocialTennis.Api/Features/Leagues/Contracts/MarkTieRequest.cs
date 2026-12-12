@@ -5,7 +5,7 @@ namespace SocialTennis.Api.Features.Leagues.Contracts;
 
 /// <summary>
 /// A Foursomes Player says who goes up, or down, of the Players level on games
-/// in their Division (#14 part 3): however they settled it, a coin toss included.
+/// in their Division: however they settled it, a coin toss included.
 /// </summary>
 /// <param name="PlayerId">The Player saying so, one of the signed-in User's, in that Division.</param>
 /// <param name="Division">The Division, 1 at the top.</param>

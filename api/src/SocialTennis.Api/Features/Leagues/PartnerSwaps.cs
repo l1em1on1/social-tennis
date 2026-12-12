@@ -7,7 +7,7 @@ using SocialTennis.Api.Domain;
 namespace SocialTennis.Api.Features.Leagues;
 
 /// <summary>
-/// What the partner swap (#21 part 4; owner, 2026-11-28 and 2026-12-01) shares. When one Player of a doubles Team
+/// What the partner swap shares. When one Player of a doubles Team
 /// leaves and the other stays, the Manager swaps in a new partner, now (<see cref="SwapPartner"/>) or at the close
 /// (<see cref="PartnerLeavesAtClose"/>). It's the same Team: its place, results and Standings stay, Games already
 /// scored keep who played them (<see cref="GamePlayed"/>), and the Player who left leaves the League.

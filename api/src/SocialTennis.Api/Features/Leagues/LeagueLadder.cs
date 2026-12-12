@@ -8,7 +8,7 @@ using SocialTennis.Api.Features.Leagues.Contracts;
 namespace SocialTennis.Api.Features.Leagues;
 
 /// <summary>
-/// The rules about a League's ladder that other endpoints share (#7): whether
+/// The rules about a League's ladder that other endpoints share: whether
 /// the League has started, whether it can, and which Teams the ladder fixes.
 /// </summary>
 internal static class LeagueLadder
@@ -19,7 +19,7 @@ internal static class LeagueLadder
 
     /// <summary>
     /// Whether a Team is on the League's ladder, or in one of its Games. Such a
-    /// Team stays together and in the League: leaving is a Withdrawal (#21).
+    /// Team stays together and in the League: leaving is a Withdrawal.
     /// Teams the Manager left out, or that came in after the start, aren't.
     /// </summary>
     public static async Task<bool> IsInPlayAsync(
@@ -29,7 +29,7 @@ internal static class LeagueLadder
 
     /// <summary>
     /// A doubles League's Players still without a partner, whom starting it
-    /// removes (owner, 2026-11-20). None in other Leagues.
+    /// removes. None in other Leagues.
     /// </summary>
     public static async Task<List<LeagueStartPlayer>> UnpairedAsync(
         TennisDbContext db, Guid leagueId, LeagueType type, CancellationToken cancellationToken) =>
@@ -51,8 +51,8 @@ internal static class LeagueLadder
 
     /// <summary>
     /// Why this League can't start, or null if it can (apart from who is in
-    /// it): a League starts once, and only a Divisional League can start for
-    /// now (Knockout is #12).
+    /// it): a League starts once, and only a Divisional League can start, as
+    /// Knockout isn't built.
     /// </summary>
     public static async Task<ProblemHttpResult?> CannotStartAsync(
         TennisDbContext db, Guid leagueId, LeagueStructure structure, CancellationToken cancellationToken)
@@ -75,21 +75,21 @@ internal static class LeagueLadder
         return null;
     }
 
-    /// <summary>A mid-Stage move (#10) of a Team that isn't on the current ladder.</summary>
+    /// <summary>A mid-Stage move of a Team that isn't on the current ladder.</summary>
     public static ProblemHttpResult NotOnTheLadder() =>
         Refusals.Conflict(
             RefusalCode.NotOnTheLadder,
             title: "This Team isn't on the ladder this Stage.",
             detail: "The Manager adds it when the Stage closes.");
 
-    /// <summary>A mid-Stage move (#10) of a Team that has withdrawn (#21): it stays in its place until the close.</summary>
+    /// <summary>A mid-Stage move of a Team that has withdrawn: it stays in its place until the close.</summary>
     public static ProblemHttpResult TeamWithdrawn() =>
         Refusals.Conflict(
             RefusalCode.TeamWithdrawn,
             title: "This Team has withdrawn, so it can't move.",
             detail: "A withdrawn Team stays in its place until the Stage closes, then leaves the ladder or a replacement takes its place.");
 
-    /// <summary>A mid-Stage move (#10) of a Team with a Score this Stage: results stay where they were played.</summary>
+    /// <summary>A mid-Stage move of a Team with a Score this Stage: results stay where they were played.</summary>
     public static ProblemHttpResult HasResults() =>
         Refusals.Conflict(
             RefusalCode.TeamHasResults,
@@ -97,8 +97,8 @@ internal static class LeagueLadder
             detail: "Results stay where they were played: it moves at the close instead.");
 
     /// <summary>
-    /// A mid-Stage move (#10) out of a Division with two Teams still playing, which would leave it one: a withdrawn
-    /// Team (#21) doesn't count, since it leaves at the close.
+    /// A mid-Stage move out of a Division with two Teams still playing, which would leave it one: a withdrawn
+    /// Team doesn't count, since it leaves at the close.
     /// </summary>
     public static ProblemHttpResult DivisionTooSmall(int division) =>
         Refusals.Conflict(

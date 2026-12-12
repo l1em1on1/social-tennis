@@ -3,7 +3,7 @@ using SocialTennis.Api.Domain;
 
 namespace SocialTennis.Api.Features.Leagues.Contracts;
 
-/// <summary>Everything a League fixes when a Manager creates it (issue #5).</summary>
+/// <summary>Everything a League fixes when a Manager creates it.</summary>
 /// <param name="StartDate">The first Stage's first day, a calendar date in the Club's time zone (ADR-0016).</param>
 /// <param name="EndDate">The League's last day. Must be after <paramref name="StartDate"/>.</param>
 /// <param name="StageRoll">
@@ -17,10 +17,10 @@ namespace SocialTennis.Api.Features.Leagues.Contracts;
 /// </param>
 /// <param name="StandingsMode">
 /// How its Standings rank, for a Divisional League of the Team-based Types;
-/// Standard when left out (#214). Refused for Knockout and Foursomes.
+/// Standard when left out. Refused for Knockout and Foursomes.
 /// </param>
 /// <param name="SubstitutesAllowed">
-/// Whether a Player may stand in for a Team's regular Player in one Game (#11); allowed when left out. The Manager
+/// Whether a Player may stand in for a Team's regular Player in one Game; allowed when left out. The Manager
 /// can change it later (<see cref="Features.Leagues.SetSubstitutesAllowed"/>).
 /// </param>
 /// <remarks>

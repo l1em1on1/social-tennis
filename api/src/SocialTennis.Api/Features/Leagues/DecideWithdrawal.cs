@@ -11,7 +11,7 @@ using SocialTennis.Api.Features.Leagues.Contracts;
 namespace SocialTennis.Api.Features.Leagues;
 
 /// <summary>
-/// The League's Manager accepts or declines a withdrawal request (#21).
+/// The League's Manager accepts or declines a withdrawal request.
 /// Accepting marks the Team Withdrawn: it stays whole and in its place until
 /// the close, so its past Games keep their names; its Games with no score
 /// stay on the to-do, for the Manager to mark not played, and those don't
@@ -58,7 +58,7 @@ public static class DecideWithdrawal
         if (decision.Accept == true)
         {
             request.Team.WithdrawnAt = now;
-            // A partner leaving at the close (#21 part 4) goes with the rest of the Team.
+            // A partner leaving at the close goes with the rest of the Team.
             foreach (var leaving in await db.WithdrawalRequests
                          .Where(r => r.TeamId == request.TeamId && r.Status == WithdrawalStatus.PartnerLeaving)
                          .ToListAsync(cancellationToken))

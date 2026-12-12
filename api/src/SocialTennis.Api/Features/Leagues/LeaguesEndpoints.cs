@@ -8,7 +8,7 @@ namespace SocialTennis.Api.Features.Leagues;
 public static class LeaguesEndpoints
 {
     /// <summary>
-    /// Leagues (issue #5). Creating, adding Players and deciding Join Requests
+    /// Leagues. Creating, adding Players and deciding Join Requests
     /// are a Manager's, by the policy each route names (ADR-0017). Asking to join, taking a
     /// request back, listing partners and listing a Player's Leagues are the
     /// Player holder's.
@@ -39,13 +39,13 @@ public static class LeaguesEndpoints
             .ValidatesBody<RenameLeagueRequest, RenameLeagueRequest.Validator>()
             .WithName(nameof(RenameLeague));
 
-        // Whether a Player may stand in for a regular in one of its Games (#11): the Manager's, at any time.
+        // Whether a Player may stand in for a regular in one of its Games: the Manager's, at any time.
         league.MapPut("/substitutes", SetSubstitutesAllowed.HandleAsync)
             .RequireAuthorization(Policies.LeagueManager)
             .ValidatesBody<SetSubstitutesAllowedRequest, SetSubstitutesAllowedRequest.Validator>()
             .WithName(nameof(SetSubstitutesAllowed));
 
-        // Who runs it (#220): a manager of its Club to say, or its own managers, who add only League managers (#341).
+        // Who runs it: a manager of its Club to say, or its own managers, who add only League managers.
         league.MapPut("/managers/{userId:guid}", AssignLeagueManager.HandleAsync)
             .RequireAuthorization(Policies.LeagueManager)
             .ProducesRefusal()
@@ -56,12 +56,10 @@ public static class LeaguesEndpoints
             .ProducesRefusal()
             .WithName(nameof(UnassignLeagueManager));
 
-        // Whom the caller could give it to (#341): the Club's members for its managers, its League managers for the rest.
         league.MapGet("/addable-managers", GetLeagueAddableManagers.HandleAsync)
             .RequireAuthorization(Policies.LeagueManager)
             .WithName(nameof(GetLeagueAddableManagers));
 
-        // Who could be added (#220): the Club's members, by name.
         league.MapGet("/addable-players", GetAddablePlayers.HandleAsync)
             .RequireAuthorization(Policies.LeagueManager)
             .WithName(nameof(GetAddablePlayers));
@@ -87,7 +85,6 @@ public static class LeaguesEndpoints
             .ProducesRefusal()
             .WithName(nameof(UnpairTeam));
 
-        // Starting a Divisional League (#7): the proposal, then the Manager's confirmed ladder.
         league.MapGet("/start", GetLeagueStart.HandleAsync)
             .RequireAuthorization(Policies.LeagueManager)
             .ProducesRefusal()
@@ -99,7 +96,6 @@ public static class LeaguesEndpoints
             .ProducesRefusal()
             .WithName(nameof(StartLeague));
 
-        // Closing the current Stage (#10): its screen, and the close.
         league.MapGet("/close", GetStageClose.HandleAsync)
             .RequireAuthorization(Policies.LeagueManager)
             .ProducesRefusal()
@@ -111,25 +107,23 @@ public static class LeaguesEndpoints
             .ProducesRefusal()
             .WithName(nameof(CloseStage));
 
-        // A Manager's mid-Stage move of a Team to another Division (#10): not Relegation's path.
         league.MapPost("/moves", MoveTeam.HandleAsync)
             .RequireAuthorization(Policies.LeagueManager)
             .ValidatesBody<MoveTeamRequest, MoveTeamRequest.Validator>()
             .ProducesRefusal()
             .WithName(nameof(MoveTeam));
 
-        // The ladder (#7): the League's Players and Managers; anyone else, a 404.
         league.MapGet("/ladder", GetLeagueLadder.HandleAsync)
             .WithName(nameof(GetLeagueLadder));
 
-        // A Foursomes tie the Division's Players settle (#14 part 3): a Player they hold, in that Division.
+        // A Foursomes tie the Division's Players settle: a Player they hold, in that Division.
         league.MapPut("/tie-marks", MarkTie.HandleAsync)
             .ValidatesBody<MarkTieRequest, MarkTieRequest.Validator>()
             .ProducesProblem(StatusCodes.Status403Forbidden)
             .ProducesRefusal()
             .WithName(nameof(MarkTie));
 
-        // Withdrawal (#21): a Player asks for a Player they hold, and cancels while it waits; the Manager decides,
+        // Withdrawal: a Player asks for a Player they hold, and cancels while it waits; the Manager decides,
         // or withdraws a Team directly.
         league.MapPost("/withdrawals", AskToWithdraw.HandleAsync)
             .ValidatesBody<AskToWithdrawRequest, AskToWithdrawRequest.Validator>()
@@ -150,7 +144,7 @@ public static class LeaguesEndpoints
             .ProducesRefusal()
             .WithName(nameof(WithdrawTeam));
 
-        // The partner swap (#21 part 4): a doubles Team keeps its place with a new partner, now or at the close.
+        // The partner swap: a doubles Team keeps its place with a new partner, now or at the close.
         league.MapPut("/teams/{teamId:guid}/partner", SwapPartner.HandleAsync)
             .RequireAuthorization(Policies.LeagueManager)
             .ValidatesBody<SwapPartnerRequest, SwapPartnerRequest.Validator>()
@@ -167,7 +161,7 @@ public static class LeaguesEndpoints
             .RequireAuthorization(Policies.LeagueManager)
             .WithName(nameof(CancelPartnerLeaving));
 
-        // A Player's free days this Stage (#9): a Player the User holds, in the League; theirs alone.
+        // A Player's free days this Stage: a Player the User holds, in the League; theirs alone.
         league.MapGet("/players/{playerId:guid}/availability", GetAvailability.HandleAsync)
             .WithName(nameof(GetAvailability));
 
@@ -182,12 +176,12 @@ public static class LeaguesEndpoints
             .ProducesRefusal()
             .WithName(nameof(AskToJoinLeague));
 
-        // Taken back by the Player who asked or the partner named (#6).
+        // Taken back by the Player who asked or the partner named.
         league.MapDelete("/join-requests/{playerId:guid}", TakeBackLeagueJoinRequest.HandleAsync)
             .ProducesRefusal()
             .WithName(nameof(TakeBackLeagueJoinRequest));
 
-        // Who a Player could ask to join a doubles League with (#6): ?playerId= names the Player.
+        // Who a Player could ask to join a doubles League with: ?playerId= names the Player.
         league.MapGet("/partners", GetLeaguePartners.HandleAsync)
             .ProducesRefusal()
             .WithName(nameof(GetLeaguePartners));
@@ -205,7 +199,7 @@ public static class LeaguesEndpoints
         app.MapGet("/players/{playerId:guid}/leagues", GetPlayerLeagues.HandleAsync)
             .WithName(nameof(GetPlayerLeagues));
 
-        // Home (#42): the Player's Games this Stage, by League.
+        // Home: the Player's Games this Stage, by League.
         app.MapGet("/players/{playerId:guid}/games", GetPlayerGames.HandleAsync)
             .WithName(nameof(GetPlayerGames));
 

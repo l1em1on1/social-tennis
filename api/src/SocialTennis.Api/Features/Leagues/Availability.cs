@@ -4,12 +4,12 @@ using SocialTennis.Api.Domain;
 
 namespace SocialTennis.Api.Features.Leagues;
 
-/// <summary>What reading and saving a Player's free days (#9) share.</summary>
+/// <summary>What reading and saving a Player's free days share.</summary>
 internal static class Availability
 {
     /// <summary>
     /// The League's current Stage, if <paramref name="playerId"/> is the User's own Player and in the League, or
-    /// stands in a Game of that Stage not yet scored or marked not played (#11: a Substitute's days count to its
+    /// stands in a Game of that Stage not yet scored or marked not played (a Substitute's days count to its
     /// shared ones, wherever they come from); null otherwise, or before the start.
     /// </summary>
     public static async Task<CurrentStage?> OpenStageAsync(

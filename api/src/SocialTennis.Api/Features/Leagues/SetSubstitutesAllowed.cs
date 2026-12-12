@@ -7,7 +7,7 @@ using SocialTennis.Api.Features.Leagues.Contracts;
 namespace SocialTennis.Api.Features.Leagues;
 
 /// <summary>
-/// A Manager allows or stops Substitutes in a League (#11), at any time, even after the start (owner, 2026-11-28).
+/// A Manager allows or stops Substitutes in a League, at any time, even after the start.
 /// Stopping them refuses new or changed ones; those already named still play, and can still be removed.
 /// </summary>
 /// <remarks>

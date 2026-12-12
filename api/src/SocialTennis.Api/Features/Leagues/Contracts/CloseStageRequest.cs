@@ -2,7 +2,7 @@ using FluentValidation;
 
 namespace SocialTennis.Api.Features.Leagues.Contracts;
 
-/// <summary>The Manager confirms closing the current Stage (#10), as the close screen showed it.</summary>
+/// <summary>The Manager confirms closing the current Stage, as the close screen showed it.</summary>
 /// <param name="Divisions">
 /// Every Division, top first, as Team ids in its final order: its Standings,
 /// with the Manager's order where a tie decides who moves.
@@ -11,7 +11,7 @@ namespace SocialTennis.Api.Features.Leagues.Contracts;
 /// <param name="NextStartDate">The next Stage's first day; none when this Stage is the League's last.</param>
 /// <param name="NextEndDate">Its last day, the deadline.</param>
 /// <param name="Replacements">
-/// Who takes each withdrawn Team's place (#21), if anyone: required in Foursomes. A withdrawn Team
+/// Who takes each withdrawn Team's place, if anyone: required in Foursomes. A withdrawn Team
 /// with none leaves the ladder.
 /// </param>
 public record CloseStageRequest(

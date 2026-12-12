@@ -10,7 +10,7 @@ namespace SocialTennis.Api.Features.Leagues;
 /// A Manager approves a Player's request to join a League. The Player becomes
 /// a participant, with the request time as their join time, and with a Team of
 /// one in a singles League (<see cref="LeagueTeams"/>). A request naming a
-/// partner puts both in as a Team (#6; <see cref="LeagueEntry.ApproveAsync"/>).
+/// partner puts both in as a Team (<see cref="LeagueEntry.ApproveAsync"/>).
 /// Approving again changes nothing; approving a rejected request is a 409.
 /// </summary>
 public static class ApproveLeagueJoinRequest

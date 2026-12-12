@@ -10,7 +10,7 @@ using SocialTennis.Api.Features.Leagues.Contracts;
 namespace SocialTennis.Api.Features.Leagues;
 
 /// <summary>
-/// The Club members a League's manager could add to it (#220), by name: every
+/// The Club members a League's manager could add to it, by name: every
 /// member who isn't in it. A League manager sees names alone, and a manager of
 /// the Club their emails too, since two members can share a name.
 /// </summary>

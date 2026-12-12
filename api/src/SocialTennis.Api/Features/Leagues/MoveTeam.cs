@@ -9,9 +9,9 @@ using SocialTennis.Api.Features.Leagues.Contracts;
 namespace SocialTennis.Api.Features.Leagues;
 
 /// <summary>
-/// A Manager moves a Team to another Division mid-Stage (#10; see CONTEXT.md,
-/// Division): the exceptional movement, say to rebalance after a Withdrawal
-/// (#21), by its own code path, not Relegation's. The Team starts at the
+/// A Manager moves a Team to another Division mid-Stage (see CONTEXT.md,
+/// Division): the exceptional movement, say to rebalance after a Withdrawal,
+/// by its own code path, not Relegation's. The Team starts at the
 /// bottom of its new Division and plays everyone there; its Games in the
 /// Division it leaves are dropped, none of them having a result.
 /// </summary>
@@ -26,10 +26,10 @@ namespace SocialTennis.Api.Features.Leagues;
 /// <list type="bullet">
 /// <item>Managers only, by the routing table's policy. No League, no Stage, or no such Team in it: 404.</item>
 /// <item>The League has ended: 409 <c>stage-closed</c>.</item>
-/// <item>A Foursomes League (#14): 409 <c>foursomes-fixed</c>. Its Divisions are always 4, and a Player's
+/// <item>A Foursomes League: 409 <c>foursomes-fixed</c>. Its Divisions are always 4, and a Player's
 /// Games are a rotation of the four, so one Player can't move alone.</item>
-/// <item>A withdrawn Team (#21): 409 <c>team-withdrawn</c>. It stays whole and in its place until the close
-/// (CONTEXT.md, Withdrawal; owner, 2026-12-05), then leaves the ladder or is replaced.</item>
+/// <item>A withdrawn Team: 409 <c>team-withdrawn</c>. It stays whole and in its place until the close
+/// (CONTEXT.md, Withdrawal), then leaves the ladder or is replaced.</item>
 /// <item>A Team off the ladder: 409 <c>not-on-the-ladder</c>.</item>
 /// <item>A Division the ladder hasn't got, or the one it's in: 400 under <c>toDivision</c>.</item>
 /// <item>A Score this Stage: 409 <c>team-has-results</c>. Leaving a Division with two Teams still playing: 409
@@ -111,7 +111,7 @@ public static class MoveTeam
         }
 
         // Only Teams still playing count toward the two a Division keeps: a withdrawn one leaves at the close, as the
-        // close's own floor counts it (#292). The Team moving hasn't withdrawn, so it's one of them.
+        // close's own floor counts it. The Team moving hasn't withdrawn, so it's one of them.
         if (places.Count(p => p.Division == place.Division && !p.Withdrawn) <= League.MinDivisionSize)
         {
             return LeagueLadder.DivisionTooSmall(place.Division);

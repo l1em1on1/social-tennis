@@ -6,7 +6,7 @@ using SocialTennis.Api.Domain;
 
 namespace SocialTennis.Api.Features.Leagues;
 
-/// <summary>What the withdrawal endpoints (#21) share.</summary>
+/// <summary>What the withdrawal endpoints share.</summary>
 internal static class Withdrawals
 {
     /// <summary>

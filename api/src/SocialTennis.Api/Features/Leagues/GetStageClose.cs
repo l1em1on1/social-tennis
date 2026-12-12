@@ -7,7 +7,7 @@ using SocialTennis.Api.Features.Leagues.Contracts;
 namespace SocialTennis.Api.Features.Leagues;
 
 /// <summary>
-/// The close screen (#10, wireframe M6): the current Stage's Divisions and
+/// The close screen (wireframe M6): the current Stage's Divisions and
 /// Standings, what waits before it can close, the Teams waiting for a place,
 /// and the next Stage's proposed dates.
 /// </summary>

@@ -10,7 +10,7 @@ using SocialTennis.Api.Features.Leagues.Contracts;
 namespace SocialTennis.Api.Features.Leagues;
 
 /// <summary>
-/// A Club's manager, or someone with the League manager role there (#220), creates
+/// A Club's manager, or someone with the League manager role there, creates
 /// a League for it. Its Type, Structure, Stage length,
 /// roll mode and Score format are fixed here; the request's validator has
 /// already refused Foursomes + Knockout and a Match Tiebreak on a one-Set Game.
@@ -58,7 +58,7 @@ public static class CreateLeague
         db.Leagues.Add(league);
         if (!await access.RunsClubAsync(user, clubId, cancellationToken))
         {
-            // A League manager runs what they create (#220). A Club's manager needs no assignment, so isn't given one.
+            // A League manager runs what they create. A Club's manager needs no assignment, so isn't given one.
             db.LeagueManagers.Add(new LeagueManager { LeagueId = league.Id, UserId = user.UserId(), AssignedAt = league.CreatedAt });
         }
 
