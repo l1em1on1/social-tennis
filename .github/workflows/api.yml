@@ -1,11 +1,15 @@
-# API CI — every step runs through Docker Compose with the same images and
-# invocations as local dev (CLAUDE.md: nothing runs bare on the runner).
+# API CI — the builds and tests run through Docker Compose with the same images
+# and invocations as local dev (CLAUDE.md: nothing runs bare on the runner).
 #
 # Runs on every PR and every push to main, and decides per job whether the
 # change touches it (ADR-0002: the two halves of the repo are built separately).
-# The drift job also watches web's package files and the generated client,
-# since those are inputs/outputs of the contract. The image scan builds the
+# Web's package files and the generated client count too, for the drift job:
+# they are the contract's inputs and output. The image scan builds the
 # production api image and fails on a fixable critical vulnerability (#114).
+#
+# Branch protection requires the checks of the format, integration-tests and
+# client-drift jobs by name (docs/architecture.md, "CI"), so renaming one means
+# changing the setting too.
 name: api
 
 on:

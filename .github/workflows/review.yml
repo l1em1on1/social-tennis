@@ -1,6 +1,7 @@
-# Code review on request. When the owner adds the `claude-review` label to a
-# pull request, Claude (Opus, at high effort) reads it and comments on it
-# directly: on the changed lines a finding is about, plus one summary comment.
+# Code review on request. When the `claude-review` label is added to a pull
+# request (by the owner, or by the agent when asked: ADR-0029), Claude (Opus,
+# at high effort) reads it and comments on it directly: on the changed lines a
+# finding is about, plus one summary comment.
 # (#105, #170; high effort was the owner's choice on #172)
 #
 # It is advice, not a gate. The job never fails a PR over what it finds, and

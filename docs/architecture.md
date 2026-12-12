@@ -614,57 +614,58 @@ The test host runs the real `Program.cs` — including startup migration — aga
 
 ## CI
 
-Seven GitHub Actions workflows: `api.yml` and `web.yml`, one per half of the repo (ADR-0002); `infra.yml` for Terraform; `review.yml`, Claude's review on request; `pages.yml` for the how-to guides and wireframes; `deploy.yml`, the release flow above; and `uptime.yml`, the uptime check (#52). In the three check workflows (`api`, `web`, `infra`) every step is a `docker compose` invocation with the same images and commands as local dev — nothing runs bare on the runner. They run on every PR and every push to `main`; a first `changed paths` job in each decides whether the others have anything to do:
+There are seven GitHub Actions workflows, and each says in its header what it does and why. The three that check a change, `api.yml` and `web.yml` (one per half of the repo, ADR-0002) and `infra.yml`, run on every pull request and every push to `main`. Their builds, tests and checks run in containers, with the same images and commands as local dev (ADR-0005):
 
 ```mermaid
 flowchart LR
-    subgraph apiwf ["api.yml — api/**, compose, contract inputs"]
+    subgraph apiwf ["api.yml"]
         T0["format<br/>dotnet format --verify-no-changes"]
-        T1["integration-tests<br/>docker compose run --rm api-tests<br/>+ list the changed lines no test reached"]
+        T1["integration-tests<br/>docker compose run --rm api-tests, with coverage<br/>+ list the changed lines no test reached"]
         T2["client-drift<br/>up api → regen client → git diff --exit-code"]
         T6["image-scan<br/>docker compose build api<br/>→ scripts/scan-image.sh (Trivy)"]
     end
-    subgraph webwf ["web.yml — web/**, api/**, compose"]
+    subgraph webwf ["web.yml"]
         T5["lint<br/>npm run lint (eslint)<br/>+ npm run dead-code (knip)<br/>+ npm run format:check (prettier)"]
         T3["build<br/>docker compose build web<br/>+ assert no mock code in the image<br/>+ size of the browser files<br/>+ scripts/scan-image.sh (Trivy)"]
         T4["e2e<br/>tsc over the specs, then<br/>docker compose --profile e2e run --rm e2e<br/>keeps the screens' archives (artifact)<br/>report uploaded on failure"]
-        T7["storybook<br/>build-storybook + tsc + axe on every story, in the storybook service<br/>keeps the build (artifact)"]
-        T9["chromatic, after e2e + storybook pass<br/>on a PR: waits for approval (chromatic-review)<br/>chromatic --ci --playwright; chromatic --ci --storybook-build-dir --only-changed"]
+        T7["storybook<br/>build-storybook + tsc + axe on every story + the drags, in the storybook service<br/>keeps the build (artifact)"]
+        T9["chromatic, after e2e + storybook pass, not on Dependabot PRs<br/>on a PR: waits for approval (chromatic-review)<br/>chromatic --ci --playwright; chromatic --ci --storybook-build-dir --only-changed"]
+        T10["chromatic-skip, when changed paths finds nothing to do<br/>chromatic --ci --skip, for each project"]
+        T11["ui-tests-dependabot, on a Dependabot PR, after storybook passes<br/>reports both UI Tests checks as not run"]
         T4 & T7 --> T9
+        T7 --> T11
     end
-    subgraph infrawf ["infra.yml — infra/**"]
+    subgraph infrawf ["infra.yml"]
         T8["validate<br/>terraform fmt -check, init, validate<br/>in the infra toolbox image"]
     end
-    subgraph reviewwf ["review.yml — on request"]
+    subgraph reviewwf ["review.yml"]
         R1["review<br/>Claude reads the PR and comments"]
     end
-    PR[Pull request / push to main] --> apiwf & webwf & infrawf
+    PR["Pull request / push to main<br/>each workflow's changed paths job decides what runs"] --> apiwf & webwf & infrawf
     LBL["claude-review label on a PR"] --> reviewwf
 ```
 
-**Every check reports on every PR** (ADR-0029). The three check workflows have no `paths` filter: each job is skipped with `if`, which reports as skipped and satisfies a required check. So the `api`, `web` and `infra` job names above are safe to make required checks on `main`. The jobs run unless `changed paths` explicitly says there is nothing to do, so a failed or cancelled detector runs everything. And when e2e is skipped, a `chromatic-skip` job runs `chromatic --skip` for each Chromatic project that has a token, so Chromatic's "UI Tests: <project>" checks still report.
+### Where each part lives
 
-**Merging to `main`.** Branch protection requires eight checks of everyone but admins: `format and analyzers (dotnet format)`, `integration tests (HTTP vs real Postgres)`, `OpenAPI client drift`, `lint (eslint)`, `production image build (next build)`, `e2e (Playwright, mocked + real API)`, `UI Tests: social-tennis` and `UI Tests: social-tennis_storybook`. A ruleset on the default branch adds the rest: changes arrive by pull request with a code owner's approval and are squash-merged; the branch can't be deleted or force-pushed; and a CodeQL alert at error level, or a security alert of high severity or above, blocks the merge. `.github/CODEOWNERS` names the owner for every file. CodeQL runs as GitHub's default setup (no workflow file), on Actions, C# and JavaScript/TypeScript. Default setup also reads the model packs in `.github/codeql/extensions/`, which tell its queries what they can't see for themselves: `csharp-models` makes `LoggingEmailSender.MaskAddress` a barrier (`barrierModel`, kind `file-content-store`, the only kind `cs/exposure-of-sensitive-information` reads), so the masked address in the dev email log isn't reported as the address (CodeQL alerts #3, #4).
+| What | Where | Reasons |
+|---|---|---|
+| The checks, job by job | `.github/workflows/api.yml`, `web.yml`, `infra.yml` | ADR-0002, ADR-0015, ADR-0029 |
+| Claude's review on request, and its one-time setup | `.github/workflows/review.yml` | ADR-0029 |
+| The how-to guides and wireframes, on GitHub Pages | `.github/workflows/pages.yml` | |
+| Releases, and the uptime check | `deploy.yml`, `uptime.yml`: "Deployment (PoC)", above | |
+| The image scan, and the findings it accepts | `scripts/scan-image.sh`, `.trivyignore.yaml` | ADR-0029 |
+| The changed lines no test reached | `scripts/untested-lines.sh`, `api/coverage.runsettings` | |
+| The C# build: warnings as errors, style, dead code | `api/Directory.Build.props`, `api/.editorconfig` | ADR-0043 |
+| The web's lint, dead code and layout | `web/eslint.config.mjs`, `web/knip.json`, `web/prettier.config.mjs` | ADR-0037 |
+| Dependency updates | `.github/dependabot.yml`; "Pins", below | |
+| CodeQL's model packs, and whose approval merges | `.github/codeql/extensions/`, `.github/CODEOWNERS` | |
 
-**Image scan** (#114). Both production images are scanned as CI builds them: `web` in the build job, `api` in its own `image-scan` job. `scripts/scan-image.sh` runs Trivy from its official image, pinned by digest (ADR-0029). It fails on a **critical** vulnerability **that has a fix**; anything without a fix, or below critical, is reported only by Dependabot alerts and the monthly base-image PRs. An accepted finding goes in `.trivyignore.yaml` with a statement and an `expired_at` review date, after which Trivy stops honouring it and the scan fails again. The scan runs when its app's files change, so a vulnerability published later shows up on the next PR that touches that app, or the next base-image PR. Locally: `docker compose build api && scripts/scan-image.sh social-tennis-api`.
+What ties them together:
 
-**Infrastructure.** `infra.yml` runs `terraform fmt -check` and `terraform validate` in the toolbox image when `infra/` changes, with the same always-reports structure as the other two.
+- **Every check reports on every PR** (ADR-0029). The check workflows have no `paths` filter. Each one's first job, `changed paths`, decides whether the rest have anything to do, and they skip themselves with `if`, which satisfies a required check; they run unless it says there's nothing to do, so a broken detector runs everything. Chromatic's checks report too: `chromatic-skip` skips its builds when the web's jobs don't run, and `ui-tests-dependabot` reports them on Dependabot's PRs, which get no Chromatic token (ADR-0015).
+- **Actions are pinned by commit SHA,** with the version in a comment (`uses: actions/checkout@<sha> # v5.1.0`; ADR-0029), and Dependabot moves both.
 
-**How-to guides and wireframes on GitHub Pages.** `pages.yml` publishes `docs/ui/` to <https://l1em1on1.github.io/social-tennis/> on every push to `main` that changes that folder: the guides (#251) from the root, and the wireframes at `phase-1-wireframes.html`. It copies static files and builds nothing: one job uploads them, and a second deploys them, since a deploy in the same job could look for the upload before GitHub listed it. It reports no check on pull requests.
-
-**Code review.** `review.yml` has Claude (Opus at high effort, through `anthropics/claude-code-action`, pinned by commit SHA) review a pull request when someone with write access adds the `claude-review` label (the owner, or the agent when asked), and comment on it directly (ADR-0029). It reviews against `CLAUDE.md` and the documents it points to: bugs and security first, then the project's rules, the clean-code rules (`docs/agents/clean-code.md`, ADR-0043) among them on the lines the PR changes, then tests. A finding on a line the PR changed is a comment on that line. Every other finding is listed with its `path:line` in the single summary comment. The job removes the label as it starts, so adding it again asks for a re-review. A step before the review writes the PR's earlier line comments (the bot's and collaborators') to `pr-context/`, so a re-review doesn't repeat open findings. It is advice, not a gate: its check should not be required, a run that fails (a usage limit, or a rejected token) ends green with a comment giving Claude's error and what to do about it, and it builds and runs nothing from the repository. `AGENTS.md` gives Codex, ChatGPT's reviewer, its rules, for a review asked for in a comment; it isn't part of `review.yml`.
-
-It bills the owner's Claude subscription through an OAuth token (`claude setup-token`), never API credits. Each run reports what it used (#176). The job summary gets a table of tokens per model, from the result message's `modelUsage`, which unlike `usage` counts subagents and compaction. It also shows the turns and the duration. Claude's summary comment from that run gets a one-line footer with the totals. The dollar figure in the table and the footer is what those tokens would cost at API prices, not a charge. A review that ends without a summary says so on the PR, with the number of line comments it left, the run's link, and the footer when Claude Code recorded usage, so a passed check alone is never taken for a clean review (#361). If GitHub can't list the PR's comments, the step warns in the job and says nothing on the PR, so a failed lookup never reads as a review that posted nothing. A review that fails has its own comment. Only these numbers are read from the run's output. The token is a secret of the `review` environment, deployable from `main` only. The workflow runs on `pull_request_target`, so its definition and Claude's configuration (`.claude/`, `CLAUDE.md`) always come from `main`. The PR's files are checked out, without credentials, into `pr-head/` for Claude to read. It runs only for branches of this repository (not forks, not Dependabot's PRs, not drafts), with tools limited to reading files, reading the PR and commenting, and it posts with the workflow's own token. Until the token is set, it says so and passes. Since 2026-12-02 GitHub runs `pull_request_target` in a public repository only where an Actions policy allows it, so a repository policy allows it for `review.yml` alone (ADR-0029). The one-time setup, that policy included, is in the workflow's header.
-
-**Build hygiene.** `api/Directory.Build.props` turns warnings into errors with the recommended analyzers, and `api/.editorconfig` holds the C# style rules `dotnet format` checks, and the rules that make an unused private member or parameter a build error. It lives under `api/` because the compose services mount `./api` alone. EF Core's generated migrations are marked `generated_code`. ESLint runs in its own job because `next build` no longer lints, and a warning fails it, an unused variable's included. The same job runs Knip (`npm run dead-code`, `web/knip.json`), which fails on a file, an export or a dependency nothing uses, and checks the web code's layout with Prettier (`npm run format:check`, ADR-0037): width 140, Tailwind classes sorted by `prettier-plugin-tailwindcss` from `src/app/globals.css`, and `eslint-config-prettier` last in `eslint.config.mjs`. `npm run format` fixes it, in the `web` compose service, after `npm ci`. The generated client is left alone (`web/.prettierignore`). The one-off reformat is listed in `.git-blame-ignore-revs`, which GitHub's blame reads; locally, `git config blame.ignoreRevsFile .git-blame-ignore-revs`.
-
-**What a job summary adds.** The API tests run with coverage, and `scripts/untested-lines.sh` lists the lines a change adds or edits that no test reached. `api/coverage.runsettings` leaves out the migrations, and the Social draw's search, which coverage would slow past its test's time limit. The web build gives the gzipped size of the JavaScript and CSS browsers can download. Both are there to read: neither fails the job.
-
-**A flaky e2e test fails the run.** CI retries a failed test once, to tell a flaky test from a broken one, and `failOnFlakyTests` fails the run either way.
-
-**Dependency updates.** Dependabot (`.github/dependabot.yml`) opens monthly grouped PRs, minor and patch versions only, for npm, NuGet, GitHub Actions, the Docker base images, the Terraform providers and the compose images (#113). Major versions are ignored and taken by hand; a vulnerability still raises a Dependabot alert. The Playwright image is excluded, because its tag must equal the `@playwright/test` version: bump it, and its digest, by hand on the npm PR.
-
-**Actions are pinned by commit SHA**, with the version in a comment (`uses: actions/checkout@<sha> # v5.1.0`; ADR-0029); Dependabot updates both. The post-deploy check uses the runner's own `curl`.
+**Merging to `main`** is set in GitHub, not in a file. Branch protection requires eight checks of everyone but admins: `format and analyzers (dotnet format)`, `integration tests (HTTP vs real Postgres)`, `OpenAPI client drift`, `lint (eslint)`, `production image build (next build)`, `e2e (Playwright, mocked + real API)`, `UI Tests: social-tennis` and `UI Tests: social-tennis_storybook`. A failed `storybook` job holds the merge as well, since it leaves `UI Tests: social-tennis_storybook` unreported; Claude's review is advice, and never required (ADR-0029). A ruleset on the default branch adds the rest: changes arrive by pull request with a code owner's approval and are squash-merged; the branch can't be deleted or force-pushed; and a CodeQL alert at error level, or a security alert of high severity or above, blocks the merge. CodeQL runs as GitHub's default setup, with no workflow file, on Actions, C# and JavaScript/TypeScript, and reads the model packs on its own.
 
 ## Pins
 
