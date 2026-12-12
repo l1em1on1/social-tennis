@@ -8,7 +8,7 @@ import { expectNoSeriousA11yViolations } from "./support/axe";
 import { expectButtonsApart } from "./support/spacing";
 import { cspViolations, recordCspViolations } from "./support/csp";
 import { addClubPlayer, createLeague } from "./support/league";
-import { shortDate, startedLeague, unstartedLeague, type Player } from "./support/scenarios";
+import { datesFor, shortDate, startedLeague, unstartedLeague, type Player } from "./support/scenarios";
 
 test("a Manager creates a League; a Player asks to join and is in once approved", async ({ page, browser }, testInfo) => {
   // Three sign-ins and several round trips: over the default timeout on a busy real-API run.
@@ -1081,8 +1081,7 @@ test("a Manager starts a Foursomes League in Divisions of 4, and each Player ban
 
   await logIn(page, testInfo, personaEmail(testInfo, "manager"));
   for (const { name, email } of players) await addClubPlayer(page, name, email);
-  // Its Stage runs a year, so its deadline is far off (see createLeague).
-  await createLeague(page, league, "Foursomes", { starts: "2026-11-01", ends: "2030-12-31", stageMonths: 12 });
+  await createLeague(page, league, "Foursomes", datesFor("under way"));
   for (const { name, email } of players) {
     await page.getByLabel("Player", { exact: true }).selectOption({ label: `${name} (${email})` });
     await page.getByRole("button", { name: "Add to league" }).click();

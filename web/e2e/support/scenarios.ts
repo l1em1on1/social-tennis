@@ -352,7 +352,11 @@ const iso = (date: Date) => date.toISOString().slice(0, 10);
 /** Today in UTC: never after the Club's today, as London is UTC or an hour ahead. */
 const today = () => iso(new Date());
 
-function datesFor(stage: "under way" | "to come") {
+/**
+ * A League's dates for `createLeague`, worked out from today, as `Common.stage` describes: a fixed date would let a
+ * Stage's deadline pass one day, and the ladder would show it held up.
+ */
+export function datesFor(stage: "under way" | "to come") {
   const now = new Date();
   const [year, month] = [now.getUTCFullYear(), now.getUTCMonth()];
   if (stage === "to come") {
