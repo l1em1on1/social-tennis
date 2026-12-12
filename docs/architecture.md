@@ -631,7 +631,7 @@ flowchart LR
         T7["storybook<br/>build-storybook + tsc + axe on every story + the drags, in the storybook service<br/>keeps the build (artifact)"]
         T9["chromatic, after e2e + storybook pass, not on Dependabot PRs<br/>on a PR: waits for approval (chromatic-review)<br/>chromatic --ci --playwright; chromatic --ci --storybook-build-dir --only-changed"]
         T10["chromatic-skip, when changed paths finds nothing to do<br/>chromatic --ci --skip, for each project"]
-        T11["ui-tests-dependabot, on a Dependabot PR, after storybook passes<br/>reports both UI Tests checks as not run"]
+        T11["ui-tests-dependabot, on a Dependabot PR, after storybook passes or is skipped<br/>reports both UI Tests checks as not run"]
         T4 & T7 --> T9
         T7 --> T11
     end

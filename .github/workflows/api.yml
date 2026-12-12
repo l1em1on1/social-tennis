@@ -1,5 +1,5 @@
 # API CI — the builds and tests run through Docker Compose with the same images
-# and invocations as local dev (CLAUDE.md: nothing runs bare on the runner).
+# and invocations as local dev (CLAUDE.md, ADR-0005).
 #
 # Runs on every PR and every push to main, and decides per job whether the
 # change touches it (ADR-0002: the two halves of the repo are built separately).
