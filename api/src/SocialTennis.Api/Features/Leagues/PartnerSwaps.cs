@@ -15,28 +15,24 @@ namespace SocialTennis.Api.Features.Leagues;
 internal static class PartnerSwaps
 {
     /// <summary>
-    /// The Teams on <paramref name="stageId"/>'s ladder, not withdrawn, whose partner leaves at the close: the Stage
-    /// can't close until the Manager names each one's new partner, takes it back or withdraws the Team. None once the
-    /// Stage has closed: a request is the Team's, not the Stage's, and an earlier Stage closed without one.
+    /// The Teams on each of <paramref name="stageIds"/>' ladders, by Stage, top first, not withdrawn, whose partner
+    /// leaves at the close: the Stage can't close until the Manager names each one's new partner, takes it back or
+    /// withdraws the Team. None once the Stage has closed: a request is the Team's, not the Stage's, and an earlier
+    /// Stage closed without one.
     /// </summary>
     /// <remarks>
     /// Never on the League's last Stage: <see cref="PartnerLeavesAtClose"/> refuses there, and a Stage with one can't
     /// close, so none is carried on to it.
     /// </remarks>
-    public static async Task<IReadOnlyList<Guid>> LeavingAtCloseAsync(TennisDbContext db, Guid stageId, CancellationToken cancellationToken)
-    {
-        if (!await db.Stages.AnyAsync(s => s.Id == stageId && s.ClosedAt == null, cancellationToken))
-        {
-            return [];
-        }
-
-        return await db.LadderPlaces
-            .Where(p => p.StageId == stageId && p.Team.WithdrawnAt == null
+    public static async Task<ILookup<Guid, Guid>> LeavingAtCloseAsync(
+        TennisDbContext db, IReadOnlyCollection<Guid> stageIds, CancellationToken cancellationToken) =>
+        (await db.LadderPlaces
+            .Where(p => stageIds.Contains(p.StageId) && p.Stage.ClosedAt == null && p.Team.WithdrawnAt == null
                 && db.WithdrawalRequests.Any(r => r.TeamId == p.TeamId && r.Status == WithdrawalStatus.PartnerLeaving))
             .OrderBy(p => p.Position)
-            .Select(p => p.TeamId)
-            .ToListAsync(cancellationToken);
-    }
+            .Select(p => new { p.StageId, p.TeamId })
+            .ToListAsync(cancellationToken))
+        .ToLookup(p => p.StageId, p => p.TeamId);
 
     public static ProblemHttpResult NotDoubles() =>
         Refusals.Conflict(

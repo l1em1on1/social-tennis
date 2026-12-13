@@ -26,6 +26,22 @@ namespace SocialTennis.Api.Features.Leagues;
 /// </remarks>
 public static class GetPlayerGames
 {
+    /// <summary>A Game the Player may stand in, as read: whether they do, and for whom, is its lineup's to say.</summary>
+    private sealed record SubbedGame(
+        Guid Id,
+        Guid LeagueId,
+        string LeagueName,
+        string ClubName,
+        LeagueStageSummary Stage,
+        LadderGameScore? Score,
+        bool NotPlayed,
+        DateOnly? Date,
+        TimeOnly? StartTime,
+        string? Court);
+
+    /// <summary>One of the Player's Games on a ladder, with each Side's Teams.</summary>
+    private sealed record OwnGame(LadderGame Game, Guid[] First, Guid[] Second);
+
     public static async Task<Results<Ok<GetPlayerGamesResponse>, NotFound>> HandleAsync(
         Guid playerId,
         ClaimsPrincipal user,
@@ -55,75 +71,93 @@ public static class GetPlayerGames
                     .FirstOrDefault(),
             })
             .Where(l => l.Stage != null && !l.Stage.Closed)
+            .OrderBy(l => l.Stage!.EndDate)
+            .ThenBy(l => l.Name)
+            .ThenBy(l => l.LeagueId)
             .ToListAsync(cancellationToken);
+        var standingIn = await StandingInAsync(db, playerId, cancellationToken);
+        var ladders = await StageLadder.BuildAsync(db, [.. leagues.Select(l => l.Stage!.Id)], cancellationToken);
+        var listed = leagues
+            .Select(league =>
+            {
+                var ladder = ladders[league.Stage!.Id];
+                var division = league.TeamId is { } teamId
+                    ? ladder.Divisions.FirstOrDefault(d => d.Competitors.Any(c => c.TeamId == teamId))
+                    : null;
+                var own = division is null ? [] : OwnGames(division, league.TeamId!.Value, ladder.RegularsThen, playerId);
+                return (League: league, Ladder: ladder, Division: division, Own: own);
+            })
+            .ToList();
+        // Who stands in for whom, in every one of these Games at once: the ladder names only the Teams' regulars.
+        var lineups = await GameLineups.OfAsync(
+            db, [.. listed.SelectMany(l => l.Own.Select(g => g.Game.Id)), .. standingIn.Select(g => g.Id)], cancellationToken);
 
-        var items = new List<PlayerGamesLeague>();
-        foreach (var league in leagues.OrderBy(l => l.Stage!.EndDate).ThenBy(l => l.Name))
-        {
-            var stage = league.Stage!;
-            var (divisions, awaiting, regularsThen) = await StageLadder.BuildAsync(db, stage.Id, cancellationToken);
-            var division = league.TeamId is { } teamId
-                ? divisions.FirstOrDefault(d => d.Competitors.Any(c => c.TeamId == teamId))
-                : null;
-            var own = division is null
-                ? []
-                : division.Games
-                    .Select(g => (Game: g, First: SideOf(g.FirstTeamId, g.FirstPartnerTeamId), Second: SideOf(g.SecondTeamId, g.SecondPartnerTeamId)))
-                    .Where(g => g.First.Contains(league.TeamId!.Value) || g.Second.Contains(league.TeamId!.Value))
-                    .ToList();
-            // A scored Game's regulars as they were when it was played, from the ladder. After a partner swap the Team
-            // has a new pair, and its earlier results are the old pair's: they're shown to those who played them, with
-            // their partners.
-            own = [.. own.Where(g => g.Game.Score is null || regularsThen[g.Game.Id].Any(p => p.PlayerId == playerId))];
-            // Who stands in for whom in each: the ladder names the Teams' regulars.
-            var lineups = await GameLineups.OfAsync(db, [.. own.Select(g => g.Game.Id)], cancellationToken);
-            var games = own
-                .Select(g =>
-                {
-                    // A Side is one Team, or in Foursomes two Players' Teams of one (ADR-0036): partners are the rest of yours.
-                    var yourSide = g.First.Contains(league.TeamId!.Value) ? 1 : 2;
-                    var (ours, theirs) = yourSide == 1 ? (g.First, g.Second) : (g.Second, g.First);
-                    var players = (IEnumerable<Guid> teams) =>
-                        teams.SelectMany(team => division!.Competitors.Single(c => c.TeamId == team).Players);
-                    // A scored Game names the regulars it was played by; one still to play, the Teams as they are.
-                    var then = (int side) => regularsThen[g.Game.Id].Where(p => p.Side == side).OrderBy(p => p.Name).Select(p => (p.PlayerId, p.Name));
-                    var (partners, opponents) = g.Game.Score is null
-                        ? (players(ours).Select(p => (p.PlayerId, p.Name)), players(theirs).Select(p => (p.PlayerId, p.Name)))
-                        : (then(yourSide), then(3 - yourSide));
-                    return new PlayerGame(
-                        g.Game.Id,
-                        yourSide,
-                        [.. partners.Where(p => p.PlayerId != playerId).Select(p => p.Name)],
-                        [.. opponents.Select(p => p.Name)],
-                        g.Game.Score,
-                        g.Game.NotPlayed,
-                        g.Game.Date,
-                        g.Game.StartTime,
-                        g.Game.Court,
-                        [.. lineups[g.Game.Id].Substitutes.Select(e => new PlayerGameSubstitute(e.Name, e.SubForPlayerId!.Value, e.SubFor!))]);
-                })
-                .ToList();
-            items.Add(new PlayerGamesLeague(
-                league.LeagueId,
-                league.Name,
-                league.ClubName,
-                new LeagueStageSummary(stage.Number, stage.StartDate, stage.EndDate),
-                division?.Number,
-                StageDates.DeadlinePassed(stage.EndDate, league.TimeZone, clock),
-                awaiting.UnscoredGameIds.Count,
-                awaiting.Ties.Count,
-                games,
-                awaiting.PartnersLeaving.Count));
-        }
-
-        return TypedResults.Ok(new GetPlayerGamesResponse(items, await StandingInAsync(db, playerId, cancellationToken), new PageInfo(items.Count)));
+        List<PlayerGamesLeague> items =
+        [
+            .. listed.Select(l => new PlayerGamesLeague(
+                l.League.LeagueId,
+                l.League.Name,
+                l.League.ClubName,
+                new LeagueStageSummary(l.League.Stage!.Number, l.League.Stage.StartDate, l.League.Stage.EndDate),
+                l.Division?.Number,
+                StageDates.DeadlinePassed(l.League.Stage.EndDate, l.League.TimeZone, clock),
+                l.Ladder.Awaiting.UnscoredGameIds.Count,
+                l.Ladder.Awaiting.Ties.Count,
+                [.. l.Own.Select(g => PlayerGameOf(g, l.League.TeamId!.Value, l.Division!, l.Ladder.RegularsThen, lineups[g.Game.Id], playerId))],
+                l.Ladder.Awaiting.PartnersLeaving.Count)),
+        ];
+        return TypedResults.Ok(new GetPlayerGamesResponse(items, StandingIn(standingIn, lineups, playerId), new PageInfo(items.Count)));
     }
 
     /// <summary>
-    /// The Games the Player plays as a Substitute whose Stage is open, in Leagues of Clubs they're an active
-    /// member of: named for one not yet scored, or recorded as having played one.
+    /// The Team's Games in its Division, a scored one only if the Player played it, by the regulars the ladder
+    /// recorded when it was played. After a partner swap the Team has a new pair, and its earlier results are the old
+    /// pair's: they're shown to those who played them, with their partners.
     /// </summary>
-    private static async Task<IReadOnlyList<StandingInGame>> StandingInAsync(TennisDbContext db, Guid playerId, CancellationToken cancellationToken)
+    private static List<OwnGame> OwnGames(LadderDivision division, Guid teamId, ILookup<Guid, StageLadder.RegularThen> regularsThen, Guid playerId) =>
+    [
+        .. division.Games
+            .Select(g => new OwnGame(g, SideOf(g.FirstTeamId, g.FirstPartnerTeamId), SideOf(g.SecondTeamId, g.SecondPartnerTeamId)))
+            .Where(g => g.First.Contains(teamId) || g.Second.Contains(teamId))
+            .Where(g => g.Game.Score is null || regularsThen[g.Game.Id].Any(p => p.PlayerId == playerId)),
+    ];
+
+    private static PlayerGame PlayerGameOf(
+        OwnGame game,
+        Guid teamId,
+        LadderDivision division,
+        ILookup<Guid, StageLadder.RegularThen> regularsThen,
+        GameLineup lineup,
+        Guid playerId)
+    {
+        // A Side is one Team, or in Foursomes two Players' Teams of one (ADR-0036): partners are the rest of yours.
+        var yourSide = game.First.Contains(teamId) ? 1 : 2;
+        var (ours, theirs) = yourSide == 1 ? (game.First, game.Second) : (game.Second, game.First);
+        IEnumerable<(Guid PlayerId, string Name)> Players(IEnumerable<Guid> teams) =>
+            teams.SelectMany(team => division.Competitors.Single(c => c.TeamId == team).Players).Select(p => (p.PlayerId, p.Name));
+        IEnumerable<(Guid PlayerId, string Name)> Then(int side) =>
+            regularsThen[game.Game.Id].Where(p => p.Side == side).Select(p => (p.PlayerId, p.Name));
+        // A scored Game names the regulars it was played by; one still to play, the Teams as they are.
+        var (partners, opponents) = game.Game.Score is null ? (Players(ours), Players(theirs)) : (Then(yourSide), Then(3 - yourSide));
+        return new PlayerGame(
+            game.Game.Id,
+            yourSide,
+            [.. partners.Where(p => p.PlayerId != playerId).Select(p => p.Name)],
+            [.. opponents.Select(p => p.Name)],
+            game.Game.Score,
+            game.Game.NotPlayed,
+            game.Game.Date,
+            game.Game.StartTime,
+            game.Game.Court,
+            [.. lineup.Substitutes.Select(e => new PlayerGameSubstitute(e.Name, e.SubForPlayerId!.Value, e.SubFor!))]);
+    }
+
+    /// <summary>
+    /// The Games the Player may play as a Substitute whose Stage is open, in Leagues of Clubs they're an active
+    /// member of: named for one not yet scored, or recorded as having played one. The earliest agreed Date first, then
+    /// those with none.
+    /// </summary>
+    private static async Task<List<SubbedGame>> StandingInAsync(TennisDbContext db, Guid playerId, CancellationToken cancellationToken)
     {
         var members = ClubMembers.Active(db);
         var games = await db.Games
@@ -131,6 +165,13 @@ public static class GetPlayerGames
                 && members.Any(m => m.ClubId == g.Stage.League.ClubId && m.PlayerId == playerId)
                 && (db.GamesPlayed.Any(p => p.GameId == g.Id && p.PlayerId == playerId && p.ReplacedPlayerId != null)
                     || (g.Score == null && db.GameSubstitutes.Any(s => s.GameId == g.Id && s.SubstitutePlayerId == playerId))))
+            .OrderBy(g => g.Date == null)
+            .ThenBy(g => g.Date)
+            // On its Date, a Game with no start time first: Postgres would put it last (Npgsql's NullSortOrder).
+            .ThenBy(g => g.StartTime != null)
+            .ThenBy(g => g.StartTime)
+            .ThenBy(g => g.Stage.League.Name)
+            .ThenBy(g => g.Id)
             .Select(g => new
             {
                 g.Id,
@@ -146,35 +187,45 @@ public static class GetPlayerGames
                 g.Court,
             })
             .ToListAsync(cancellationToken);
-        var lineups = await GameLineups.OfAsync(db, [.. games.Select(g => g.Id)], cancellationToken);
         return
         [
-            .. games
-                .Select(g => (Game: g, Lineup: lineups[g.Id], You: lineups[g.Id].Plays.FirstOrDefault(e => e.PlayerId == playerId)))
-                .Where(g => g.You?.SubForPlayerId is not null)
-                .OrderBy(g => g.Game.Date is null)
-                .ThenBy(g => g.Game.Date)
-                .ThenBy(g => g.Game.StartTime)
-                .ThenBy(g => g.Game.LeagueName)
-                .ThenBy(g => g.Game.Id)
-                .Select(g => new StandingInGame(
-                    g.Game.Id,
-                    g.Game.LeagueId,
-                    g.Game.LeagueName,
-                    g.Game.ClubName,
-                    g.Game.Stage,
-                    g.You!.Side,
-                    g.You.SubForPlayerId!.Value,
-                    g.You.SubFor!,
-                    [.. g.Lineup.Plays.Where(e => e.Side == g.You.Side && e.PlayerId != playerId).Select(e => e.Name)],
-                    [.. g.Lineup.Plays.Where(e => e.Side != g.You.Side).Select(e => e.Name)],
-                    g.Game.Score is { } score ? new LadderGameScore(score.Winner, score.Retired, SetScore.Of(g.Game.ScoreFormat, score.Sets)) : null,
-                    g.Game.NotPlayed,
-                    g.Game.Date,
-                    g.Game.StartTime,
-                    g.Game.Court)),
+            .. games.Select(g => new SubbedGame(
+                g.Id,
+                g.LeagueId,
+                g.LeagueName,
+                g.ClubName,
+                g.Stage,
+                g.Score is { } score ? new LadderGameScore(score.Winner, score.Retired, SetScore.Of(g.ScoreFormat, score.Sets)) : null,
+                g.NotPlayed,
+                g.Date,
+                g.StartTime,
+                g.Court)),
         ];
     }
+
+    /// <summary>The Games the Player stands in, by their lineups: those that name them for someone.</summary>
+    private static List<StandingInGame> StandingIn(IReadOnlyList<SubbedGame> games, IReadOnlyDictionary<Guid, GameLineup> lineups, Guid playerId) =>
+    [
+        .. games
+            .Select(g => (Game: g, Lineup: lineups[g.Id], You: lineups[g.Id].Plays.FirstOrDefault(e => e.PlayerId == playerId)))
+            .Where(g => g.You?.SubForPlayerId is not null)
+            .Select(g => new StandingInGame(
+                g.Game.Id,
+                g.Game.LeagueId,
+                g.Game.LeagueName,
+                g.Game.ClubName,
+                g.Game.Stage,
+                g.You!.Side,
+                g.You.SubForPlayerId!.Value,
+                g.You.SubFor!,
+                [.. g.Lineup.Plays.Where(e => e.Side == g.You.Side && e.PlayerId != playerId).Select(e => e.Name)],
+                [.. g.Lineup.Plays.Where(e => e.Side != g.You.Side).Select(e => e.Name)],
+                g.Game.Score,
+                g.Game.NotPlayed,
+                g.Game.Date,
+                g.Game.StartTime,
+                g.Game.Court)),
+    ];
 
     private static Guid[] SideOf(Guid team, Guid? partner) => partner is { } other ? [team, other] : [team];
 }

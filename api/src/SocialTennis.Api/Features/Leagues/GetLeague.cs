@@ -95,20 +95,13 @@ public static class GetLeague
 
         var runsClub = await access.RunsClubAsync(user, league.ClubId, cancellationToken);
         var managers = await LeagueManagerList.OfAsync(db, leagueId, cancellationToken);
-        league = league with
-        {
-            Managers = [.. managers.Select(m => new LeagueManagerSummary(m.UserId, m.Name, runsClub ? m.Email : null))],
-            RunsClub = runsClub,
-        };
+        // The Teams' places on the current Stage's ladder: none before the start.
+        var places = league.Stage is null
+            ? new Dictionary<Guid, (int Position, int Division)>()
+            : await db.LadderPlaces
+                .Where(p => p.LeagueId == leagueId && p.Stage.Number == league.Stage.Number)
+                .ToDictionaryAsync(p => p.TeamId, p => (p.Position, p.Division), cancellationToken);
 
-        if (league.Stage is null)
-        {
-            return TypedResults.Ok(league);
-        }
-
-        var places = await db.LadderPlaces
-            .Where(p => p.LeagueId == leagueId && p.Stage.Number == league.Stage.Number)
-            .ToDictionaryAsync(p => p.TeamId, p => (p.Position, p.Division), cancellationToken);
         return TypedResults.Ok(league with
         {
             Teams =
@@ -117,6 +110,8 @@ public static class GetLeague
                     ? team with { Position = place.Position, Division = place.Division }
                     : team),
             ],
+            Managers = [.. managers.Select(m => new LeagueManagerSummary(m.UserId, m.Name, runsClub ? m.Email : null))],
+            RunsClub = runsClub,
         });
     }
 }

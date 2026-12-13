@@ -52,6 +52,10 @@ public static class GetLeagueStart
                     .ToList(),
             })
             .ToListAsync(cancellationToken);
+        var unpaired = await LeagueLadder.UnpairedAsync(db, leagueId, league.Type, cancellationToken);
+        var pendingRequests = await db.LeagueJoinRequests.CountAsync(
+            r => r.LeagueId == leagueId && r.Status == LeagueJoinRequestStatus.Pending, cancellationToken);
+
         var competitors = teams
             .Where(t => t.Players.Count > 0)
             .Select(t => new LeagueStartCompetitor(
@@ -71,9 +75,8 @@ public static class GetLeagueStart
             competitors,
             size,
             format.ProposeDivisions(competitors.Count, size),
-            await LeagueLadder.UnpairedAsync(db, leagueId, league.Type, cancellationToken),
-            await db.LeagueJoinRequests.CountAsync(
-                r => r.LeagueId == leagueId && r.Status == LeagueJoinRequestStatus.Pending, cancellationToken),
+            unpaired,
+            pendingRequests,
             new LeagueStageSummary(1, start, end)));
     }
 }
