@@ -29,10 +29,28 @@ export function ErrorState({ title, description, action }: StateProps) {
   );
 }
 
-/** Something went through. `role="status"`, so a screen reader says it without breaking in. */
-export function DoneState({ children }: { children: ReactNode }) {
+const doneTones = {
+  neutral: "border-border bg-surface-muted",
+  success: "border-success bg-success-muted",
+  accent: "border-accent bg-accent-muted",
+};
+
+/**
+ * How things stand after a write, or where the reader stands. `role="status"`, so a screen reader says it without
+ * breaking in. Its `tone` is its edge and fill: neutral, success, or accent for the reader's own place. `compact` is the
+ * smaller box, for inside a Card.
+ */
+export function DoneState({
+  tone = "neutral",
+  compact = false,
+  children,
+}: {
+  tone?: keyof typeof doneTones;
+  compact?: boolean;
+  children: ReactNode;
+}) {
   return (
-    <p role="status" className="rounded-md border border-border bg-surface-muted px-4 py-3 text-sm">
+    <p role="status" className={cx("rounded-md border", doneTones[tone], compact ? "px-3 py-2" : "px-4 py-3", "text-sm")}>
       {children}
     </p>
   );

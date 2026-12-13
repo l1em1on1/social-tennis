@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { Button } from "./button";
-import { EmptyState, ErrorState, Skeleton, SkeletonGroup } from "./states";
+import { DoneState, EmptyState, ErrorState, Skeleton, SkeletonGroup } from "./states";
 
 const meta = {
   title: "UI/States",
@@ -21,6 +21,23 @@ export const ErrorMessage: Story = {
       description="Search with letters, numbers, spaces and punctuation."
       action={<Button variant="secondary">Try again</Button>}
     />
+  ),
+};
+
+/** Each tone, and the compact box a Card holds. */
+export const Done: Story = {
+  render: () => (
+    <div className="flex flex-col gap-3">
+      <DoneState>Got it! Your game&apos;s in, score and all.</DoneState>
+      <DoneState tone="success">Done! They stay, and nothing waits on the close for them.</DoneState>
+      <DoneState tone="accent">
+        You&apos;re in <strong>Division 2</strong>. You play <strong>Jo Bennett and Nia Brooks</strong> by 30 Jun 2026: arrange each game
+        between you.
+      </DoneState>
+      <DoneState tone="success" compact>
+        Done! Players can bring in a sub now.
+      </DoneState>
+    </div>
   ),
 };
 

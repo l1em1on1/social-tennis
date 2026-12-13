@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { DefaultTimesForm } from "@/components/default-times-form";
 import { PageColumn } from "@/components/shell/page-column";
 import { ButtonLink } from "@/components/ui/button";
-import { ErrorState } from "@/components/ui/states";
+import { DoneState, ErrorState } from "@/components/ui/states";
 import { apiWithSession } from "@/lib/api/server";
 import { isId } from "@/lib/ids";
 import { getViewer } from "@/lib/viewer";
@@ -45,11 +45,7 @@ export default async function DefaultTimesPage({ params, searchParams }: PagePro
         When can you usually play? Set your times for each day and we&apos;ll use them whenever you pick days in a league. You can always
         change a single day.
       </p>
-      {notice?.kind === "done" && (
-        <p role="status" className="rounded-md border border-success bg-success-muted px-4 py-3 text-sm">
-          {notice.words}
-        </p>
-      )}
+      {notice?.kind === "done" && <DoneState tone="success">{notice.words}</DoneState>}
       {notice?.kind === "refused" && <ErrorState {...notice.words} />}
       <DefaultTimesForm
         key={data.days.map((day) => `${day.weekday}|${day.from}|${day.to}`).join(",")}

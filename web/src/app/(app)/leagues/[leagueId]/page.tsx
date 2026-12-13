@@ -10,7 +10,7 @@ import { tieNotices } from "@/components/tie-mark-notices";
 import { Badge } from "@/components/ui/badge";
 import { ButtonLink } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { EmptyState, ErrorState } from "@/components/ui/states";
+import { DoneState, EmptyState, ErrorState } from "@/components/ui/states";
 import { apiWithSession } from "@/lib/api/server";
 import type { components } from "@/lib/api/schema";
 import { cx } from "@/lib/cx";
@@ -147,7 +147,7 @@ export default async function LadderPage({ params, searchParams }: PageProps<"/l
       {tieNotice && <ErrorState {...tieNotice.words} />}
 
       {mine ? (
-        <p role="status" className="rounded-md border border-accent bg-accent-muted px-4 py-3 text-sm">
+        <DoneState tone="accent">
           You&apos;re in <strong>Division {mine.number}</strong>.{" "}
           {foursomes ? (
             <>
@@ -159,20 +159,18 @@ export default async function LadderPage({ params, searchParams }: PageProps<"/l
               You play <strong>{list}</strong> by {formatDate(stage.endDate)}: arrange each game between you.
             </>
           )}
-        </p>
+        </DoneState>
       ) : actingInLeague ? (
-        <p role="status" className="rounded-md border border-border bg-surface-muted px-4 py-3 text-sm">
-          {viewer.actingPlayer?.name} isn&apos;t on the ladder this Stage. If that&apos;s a mistake, ask the manager.
-        </p>
+        <DoneState>{viewer.actingPlayer?.name} isn&apos;t on the ladder this Stage. If that&apos;s a mistake, ask the manager.</DoneState>
       ) : (
         // Not in this League: another of the login's Players is, or a Manager is looking.
         viewer.actingPlayer && (
-          <p role="status" className="rounded-md border border-border bg-surface-muted px-4 py-3 text-sm">
+          <DoneState>
             {viewer.actingPlayer.name} isn&apos;t in this league.{" "}
             <Link href="/leagues" className="font-medium text-accent underline">
               See {viewer.actingPlayer.name}&apos;s leagues
             </Link>
-          </p>
+          </DoneState>
         )
       )}
 

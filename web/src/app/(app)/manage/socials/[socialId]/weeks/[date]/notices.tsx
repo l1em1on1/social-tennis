@@ -1,4 +1,4 @@
-import { ErrorState } from "@/components/ui/states";
+import { DoneState, ErrorState } from "@/components/ui/states";
 import { SOCIAL_ENDED, THINGS_MOVED } from "@/lib/social";
 import { notices, type Query } from "@/lib/writes/core";
 
@@ -133,9 +133,5 @@ export function WeekNotice({ query, ins }: { query: Query; ins: readonly { playe
     if (typeof name !== "string") return null;
     said = notice.words(name);
   }
-  return (
-    <p role="status" className="rounded-md border border-border bg-surface-muted px-4 py-3 text-sm">
-      {said}
-    </p>
-  );
+  return <DoneState>{said}</DoneState>;
 }

@@ -1,4 +1,4 @@
-import { ErrorState } from "@/components/ui/states";
+import { DoneState, ErrorState } from "@/components/ui/states";
 import { scoreText, sideNames, type SocialDraw } from "@/lib/social";
 import { notices, type Query } from "@/lib/writes/core";
 
@@ -80,9 +80,5 @@ export function SocialScoreNotice({ query, draw }: { query: Query; draw: SocialD
   if (notice.kind === "refused") return <ErrorState {...notice.words} />;
   const said = notice.code === "saved" ? notice.words(draw, query.game) : notice.words;
   if (!said) return null;
-  return (
-    <p role="status" className="rounded-md border border-border bg-surface-muted px-4 py-3 text-sm">
-      {said}
-    </p>
-  );
+  return <DoneState>{said}</DoneState>;
 }

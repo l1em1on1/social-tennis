@@ -6,6 +6,7 @@ import { ButtonLink } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Field, Input } from "@/components/ui/field";
 import { Sheet } from "@/components/ui/sheet";
+import { DoneState } from "@/components/ui/states";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { renameLeague, setSubstitutesAllowed } from "@/lib/actions";
 import { apiWithSession } from "@/lib/api/server";
@@ -132,23 +133,15 @@ function LeagueMessages({ league, ladder, query }: { league: League; ladder: Lad
   return (
     <>
       {stageNotice && ladder?.stage && (
-        <p role="status" className="rounded-md border border-success bg-success-muted px-4 py-3 text-sm">
-          {stageNotice.words({ ended: ladder.ended, stage: ladder.stage })}
-        </p>
+        <DoneState tone="success">{stageNotice.words({ ended: ladder.ended, stage: ladder.stage })}</DoneState>
       )}
       {leagueNotice?.code === "started" && league.stage && (
-        <p role="status" className="rounded-md border border-border bg-surface-muted px-4 py-3 text-sm">
-          {leagueNotice.words({ name: league.name, endDate: league.stage.endDate })}
-        </p>
+        <DoneState>{leagueNotice.words({ name: league.name, endDate: league.stage.endDate })}</DoneState>
       )}
 
       <PartnerMessages query={query} />
 
-      {leagueNotice?.code === "created" && (
-        <p role="status" className="rounded-md border border-border bg-surface-muted px-4 py-3 text-sm">
-          {leagueNotice.words(league.name)}
-        </p>
-      )}
+      {leagueNotice?.code === "created" && <DoneState>{leagueNotice.words(league.name)}</DoneState>}
       <LeagueRefusal query={query} />
     </>
   );
@@ -179,9 +172,9 @@ function SubsCard({ league, query }: { league: League; query: Query }) {
     >
       <div className="flex flex-col gap-3">
         {notice && (
-          <p role="status" className="rounded-md border border-success bg-success-muted px-3 py-2 text-sm">
+          <DoneState tone="success" compact>
             {notice.words}
-          </p>
+          </DoneState>
         )}
         <p className="text-sm text-fg-muted">
           {league.substitutesAllowed

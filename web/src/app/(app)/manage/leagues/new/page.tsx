@@ -1,25 +1,21 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { LeagueSetupForm } from "@/components/league-setup-form";
-import { apiWithSession } from "@/lib/api/server";
-import { getViewer } from "@/lib/viewer";
 import { PageColumn } from "@/components/shell/page-column";
+import { managedClubs } from "@/lib/managed-clubs";
+import { getViewer } from "@/lib/viewer";
 
 export const metadata: Metadata = { title: "New league" };
 
 /** League setup (wireframe M2), for the Club named in `?club=`. */
 export default async function NewLeaguePage({ searchParams }: PageProps<"/manage/leagues/new">) {
-  const [viewer, api, { club: clubId }] = await Promise.all([getViewer(), apiWithSession(), searchParams]);
+  const [viewer, { club: clubId }] = await Promise.all([getViewer(), searchParams]);
   if (!viewer.manages) {
     notFound();
   }
 
-  const { data: clubList } = await api.GET("/clubs");
-  if (!clubList) {
-    throw new Error("GET /clubs failed");
-  }
   // Someone who only runs a League there can't create another: the API would refuse the form.
-  const club = clubList.clubs.find((candidate) => candidate.id === clubId);
+  const club = (await managedClubs()).find(({ id }) => id === clubId);
   if (!club?.canCreateLeagues) {
     notFound();
   }
