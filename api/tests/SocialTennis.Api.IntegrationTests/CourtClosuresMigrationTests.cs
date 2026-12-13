@@ -38,12 +38,17 @@ public class CourtClosuresMigrationTests
         await migrator.MigrateAsync();
         var closures = await db.CourtClosures.ToListAsync();
         Assert.Equal([(disabled, new DateOnly(2026, 7, 11), null)], closures.Select(c => (c.CourtId, c.FirstDay, c.LastDay)));
+        // The old column stays for the revision before, which reads it until the new one is ready (#505).
+        Assert.Equal([null, disabledAt], await DisabledAtAsync(db));
 
         // Taken back down, it's disabled from the start of that day where its Club is.
         await migrator.MigrateAsync(Before);
-        var back = await db.Database.SqlQuery<DateTimeOffset?>($"""SELECT "DisabledAt" AS "Value" FROM "Courts" ORDER BY "Number" """).ToListAsync();
-        Assert.Equal([null, new DateTimeOffset(2026, 7, 10, 23, 0, 0, TimeSpan.Zero)], back);
+        Assert.Equal([null, new DateTimeOffset(2026, 7, 10, 23, 0, 0, TimeSpan.Zero)], await DisabledAtAsync(db));
 
         await db.Database.EnsureDeletedAsync();
     }
+
+    /// <summary>Each court's <c>DisabledAt</c>, by number: the column the model no longer maps.</summary>
+    private static async Task<List<DateTimeOffset?>> DisabledAtAsync(TennisDbContext db) =>
+        await db.Database.SqlQuery<DateTimeOffset?>($"""SELECT "DisabledAt" AS "Value" FROM "Courts" ORDER BY "Number" """).ToListAsync();
 }

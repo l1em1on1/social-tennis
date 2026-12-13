@@ -39,7 +39,7 @@ namespace SocialTennis.Api.Migrations
                 column: "CourtId");
 
             // A court disabled now is closed from the day it was disabled, where its Club is, until further notice
-            // (ADR-0045). Before its column goes.
+            // (ADR-0045).
             migrationBuilder.Sql(
                 """
                 INSERT INTO "CourtClosures" ("Id", "CourtId", "FirstDay", "LastDay")
@@ -49,31 +49,16 @@ namespace SocialTennis.Api.Migrations
                 WHERE court."DisabledAt" IS NOT NULL;
                 """);
 
-            migrationBuilder.DropColumn(
-                name: "PlayedWithout",
-                table: "SocialSessions");
-
-            migrationBuilder.DropColumn(
-                name: "DisabledAt",
-                table: "Courts");
+            // Courts."DisabledAt" and SocialSessions."PlayedWithout" stay, unmapped, for one release: the revision before
+            // this one reads them while it still serves on this schema (docs/architecture.md, "Release flow"). Both are
+            // nullable, so nothing that writes these tables now needs them. A later migration drops them (#505).
         }
 
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.AddColumn<List<Guid>>(
-                name: "PlayedWithout",
-                table: "SocialSessions",
-                type: "uuid[]",
-                nullable: true);
-
-            migrationBuilder.AddColumn<DateTimeOffset>(
-                name: "DisabledAt",
-                table: "Courts",
-                type: "timestamp with time zone",
-                nullable: true);
-
-            // A court closed until further notice is disabled again, from the start of its first day where its Club is.
+            // A court closed until further notice is disabled again, from the start of its first day where its Club is,
+            // and no other: one whose closure was removed since is open again.
             migrationBuilder.Sql(
                 """
                 UPDATE "Courts" court
