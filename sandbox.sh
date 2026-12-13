@@ -27,7 +27,7 @@ usage() {
   local services; services=$(printf ' | %s' "${SECRETS[@]}"); services=${services:3}
   cat <<USAGE
 Usage: ./sandbox.sh [--name NAME] [--any-kits] [--debug] [--no-attach]
-                    [--no-remote-control] [--install-service]
+                    [--no-create] [--no-remote-control] [--install-service]
                     [--set-secret SERVICE] [--help]
 
 Create the "$NAME" Docker Sandbox if it doesn't exist, and start it
@@ -44,10 +44,16 @@ Options:
   --debug               create with sbx's debug output (\`sbx -D\`): each kit
                         install hook's output, and the startup log
   --no-attach           start everything, then exit instead of attaching
+  --no-create           start an existing sandbox only, and fail if there is
+                        none: creating is the one step that reads the
+                        checkout (the boot service runs with this)
   --install-service     Linux with systemd: start the sandbox at boot, with
-                        no login (a user unit running this script with
-                        --no-attach, plus any --no-remote-control or
-                        --debug given here, and lingering), then exit
+                        no login, then exit. Copies this script to
+                        ~/.local/share/sbx-NAME/, outside the checkout, and
+                        writes a user unit that runs the copy with
+                        --no-attach --no-create, plus any --no-remote-control
+                        or --debug given here, and turns on lingering. Run
+                        it again after this script changes on main
   --no-remote-control   no Remote Control server, attach without Remote
                         Control, and leave sbx's claude.remoteControl
                         setting as it is
@@ -79,6 +85,7 @@ secret_label() {
 REMOTE_CONTROL=true
 ATTACH=true
 INSTALL_SERVICE=false
+CREATE=true
 ANY_KITS=false
 SBX_FLAGS=()
 SET_SECRET=""
@@ -91,6 +98,7 @@ while (($#)); do
       shift ;;
     --no-remote-control) REMOTE_CONTROL=false ;;
     --no-attach) ATTACH=false ;;
+    --no-create) CREATE=false ;;
     --any-kits) ANY_KITS=true ;;
     --install-service) INSTALL_SERVICE=true ;;
     --debug) SBX_FLAGS=(-D) ;;
@@ -102,6 +110,10 @@ while (($#)); do
   esac
   shift
 done
+
+# Where --install-service puts the copy the boot service runs: outside the
+# checkout, which the sandbox can write (ADR-0025, "Starting at boot").
+INSTALL_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/sbx-$NAME"
 
 # --- sbx version: v3 kits need 0.51 ------------------------------------------
 # An older sbx reads the kits' schemaVersion "3" as unknown and refuses them.
@@ -131,6 +143,8 @@ have_secret() {
 store_secret() {
   local service=$1 label value
   label=$(secret_label "$service")
+  [[ -t 0 ]] ||
+    { echo "No ${service} secret is stored, and there is no terminal to ask for it: run ./sandbox.sh --set-secret ${service}" >&2; exit 1; }
   read -rsp "${label}: " value; echo
   [[ -n "$value" ]] || { echo "${label} is required." >&2; exit 1; }
   have_secret "$service" && sbx secret rm "$service" -f
@@ -157,6 +171,11 @@ for s in "${SECRETS[@]}"; do have_secret "$s" || store_secret "$s"; done
 # Moving the daemon out with `systemd-run --scope` was tried and rejected: at
 # shutdown the scope can stop before ExecStop runs, so `sbx stop` finds no
 # daemon.
+# The unit runs a copy of this script installed outside the checkout, with
+# --no-create: the sandbox can write the checkout, so nothing the host runs
+# unattended comes from it (ADR-0025). The copy is this file as it is now, so
+# a changed script reaches the boot service only when it's installed again;
+# a run from the checkout warns when the two differ (below).
 # Lingering starts the user's systemd at boot without a login, and keeps it
 # running after logout. The secrets are asked for above, in this terminal:
 # the service has none to answer with. Restart=on-failure is valid for a
@@ -176,10 +195,12 @@ if $INSTALL_SERVICE; then
   ((${#SBX_FLAGS[@]} == 0)) || svc_flags+=" --debug"
   description="Docker Sandbox $NAME, detached"
   $REMOTE_CONTROL && description+=", with a Remote Control server"
-  mkdir -p "$unit_dir"
+  installed="$INSTALL_DIR/sandbox.sh"
+  mkdir -p "$unit_dir" "$INSTALL_DIR"
+  [[ sandbox.sh -ef "$installed" ]] || cp sandbox.sh "$installed"
   cat > "$unit_dir/$unit" <<UNIT
 # Written by sandbox.sh --install-service (#180). Undo (stops $NAME only):
-#   systemctl --user disable --now $unit && rm "$unit_dir/$unit"
+#   systemctl --user disable --now $unit && rm "$unit_dir/$unit" && rm -r "$INSTALL_DIR"
 [Unit]
 Description=$description
 Documentation=https://github.com/l1em1on1/social-tennis/blob/main/.sbx/README.md
@@ -191,8 +212,9 @@ RemainAfterExit=yes
 # script, if it is still running: ExecStop stops $NAME, and the daemon and
 # other sandboxes run on.
 KillMode=process
-# Through bash, so the script's file mode doesn't matter.
-ExecStart="$(esc "$(command -v bash)")" "$(esc "$PWD/sandbox.sh")" --name "$(esc "$NAME")" --no-attach$svc_flags
+# Through bash, so the script's file mode doesn't matter. The copy installed
+# outside the checkout, which only starts the sandbox (ADR-0025).
+ExecStart="$(esc "$(command -v bash)")" "$(esc "$installed")" --name "$(esc "$NAME")" --no-attach --no-create$svc_flags
 ExecStop="$(esc "$(command -v sbx)")" stop "$(esc "$NAME")"
 # The first start builds the kits, which takes minutes.
 TimeoutStartSec=20min
@@ -222,9 +244,15 @@ UNIT
     export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"
   systemctl --user daemon-reload
   systemctl --user enable --now "$unit"
-  echo "Installed $unit_dir/$unit: $NAME starts at boot, with no login."
+  echo "Installed $unit_dir/$unit: $NAME starts at boot, with no login, from the copy in $INSTALL_DIR."
   echo "Logs: journalctl --user -u $unit. Undo: systemctl --user disable --now $unit (stops $NAME only)"
   exit 0
+fi
+
+# A run from the checkout says when the boot service's copy is another
+# version, so it isn't left running an old one after a pull.
+if [[ -f "$INSTALL_DIR/sandbox.sh" ]] && ! cmp -s sandbox.sh "$INSTALL_DIR/sandbox.sh"; then
+  echo "warning: the boot service runs another version of this script ($INSTALL_DIR/sandbox.sh). To update it from this checkout: ./sandbox.sh --name $NAME --install-service" >&2
 fi
 
 # --- sandbox: create if missing, then run ---------------------------------
@@ -232,6 +260,8 @@ fi
 # sbx builds the local kits itself at creation (the toolchain kit's image takes
 # a few minutes the first time), so there is no template to build here.
 if ! sbx ls 2>/dev/null | awk -v n="$NAME" '$1 == n { found=1 } END { exit !found }'; then
+  $CREATE ||
+    { echo "There is no sandbox $NAME, and --no-create doesn't make one: run ./sandbox.sh --name $NAME from the checkout." >&2; exit 1; }
   # sbx builds the kits from this checkout, whatever branch it is on, and a
   # sandbox keeps the ones it was created with. An old branch's would leave it
   # without what main's settings rely on.

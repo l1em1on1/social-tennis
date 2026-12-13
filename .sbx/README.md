@@ -163,14 +163,23 @@ exit.
 **At boot, with no login** (#180, Linux with systemd):
 `../sandbox.sh --install-service` writes a systemd user unit,
 `~/.config/systemd/user/sbx-social-tennis.service`, and enables it. The unit
-is a oneshot that runs `sandbox.sh --no-attach` at boot, adding
-`--no-remote-control` and `--debug` when you pass them with
+is a oneshot that runs a copy of `sandbox.sh` with `--no-attach --no-create`
+at boot, adding `--no-remote-control` and `--debug` when you pass them with
 `--install-service`. sbx starts its daemon on demand, and
 `RemainAfterExit=yes` leaves the daemon running in the unit's cgroup after the
 script exits. The option also runs `loginctl enable-linger`, so your user's
 systemd starts at boot without a login and keeps running after logout. The
 secrets are asked for in your terminal first, because the service has no one
 to ask. The unit retries every 30 seconds if the script fails.
+
+**The unit runs a copy, installed outside the checkout.** The sandbox can
+write the checkout, so `--install-service` copies `sandbox.sh` to
+`~/.local/share/sbx-social-tennis/` and the unit runs that (ADR-0025). With
+`--no-create` it only starts the existing sandbox: if there is none, it fails
+and says to run `./sandbox.sh` from the checkout, since creating is the one
+step that reads the checkout. The copy is the script as it was when you
+installed it, so install from `main` after a pull. A run from the checkout
+warns while the two differ.
 
 **Stopping the unit stops this sandbox only.** The unit sets
 `KillMode=process` (ADR-0025). Stopping it runs
@@ -183,12 +192,15 @@ a stop and "Found left-over process" on the next start. Both are expected.
 ```bash
 ../sandbox.sh --install-service                  # or --name <name> --install-service
 journalctl --user -u sbx-social-tennis           # what it did at boot
-systemctl --user disable --now sbx-social-tennis # undo (stops this sandbox only)
+systemctl --user disable --now sbx-social-tennis # undo (stops this sandbox only),
+rm -r ~/.local/share/sbx-social-tennis           # then remove the copy
 ```
 
-A unit written before `KillMode=process` (#180) kills the daemon on a stop.
-After `git pull`, run `--install-service` again to rewrite it. That takes
-effect at once and doesn't restart the sandbox.
+After a pull that changes `sandbox.sh`, run `--install-service` again to
+update the copy and rewrite the unit. That takes effect at once and doesn't
+restart the sandbox. A unit written before this runs the checkout's script,
+and one written before `KillMode=process` (#180) kills the daemon on a stop:
+both are replaced the same way.
 
 There is no kit for it and no extra egress (ADR-0025).
 
