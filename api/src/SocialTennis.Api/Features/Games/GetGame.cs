@@ -44,17 +44,18 @@ public static class GetGame
             return TypedResults.NotFound();
         }
 
+        var managers = await LeagueManagerList.NamesAsync(db, game.LeagueId, cancellationToken);
+        var history = await HistoryAsync(db, game, cancellationToken);
+
         // Only the User's Players who count for it: one who left the Club plays on, but isn't theirs to act as here.
         var manages = viewer.RunsLeague;
         var yours = lineup.Plays.Where(e => viewer.Counted.Contains(e.PlayerId)).Select(e => e.PlayerId).ToList();
         var yourRegulars = lineup.Regulars.Where(e => viewer.Counted.Contains(e.PlayerId)).Select(e => e.PlayerId).ToList();
-        var managers = await LeagueManagerList.NamesAsync(db, game.LeagueId, cancellationToken);
         var today = ClubCalendar.Today(game.TimeZone, clock);
-        // For the Game's own Players, while there's still a Stage to play it in.
+        // The last read, as only the Game's own Players need it, while there's still a Stage to play it in.
         var availability = yours.Count > 0 && !game.Stage.Closed
             ? await SharedDaysAsync(db, game, lineup, today, clock, cancellationToken)
             : null;
-        var history = await HistoryAsync(db, game, cancellationToken);
         var score = game.Score is { } s
             ? new GameScore(s.PlayedOn, SetScore.Of(game.ScoreFormat, s.Sets), s.Winner, s.Retired, s.SubmittedBy, s.RecordedByManager, s.SubmittedAt, s.Version)
             : null;
@@ -121,7 +122,8 @@ public static class GetGame
                 StartTime = g.StartTime,
                 Court = g.Court,
                 DateSetBy = g.DateSetBy == null ? null : g.DateSetBy.Name,
-                // A Side is one Team, or in Foursomes two Players' Teams of one (ADR-0036), grouped by SidesOf.
+                // A Side is one Team, or in Foursomes two Players' Teams of one (ADR-0036), grouped by SidesOf, which keeps
+                // this order.
                 Sides = g.Sides
                     .Select(s => new SideRow
                     {
@@ -130,6 +132,9 @@ public static class GetGame
                         Place = db.LadderPlaces.Where(p => p.StageId == g.StageId && p.TeamId == s.TeamId).Select(p => p.Position).FirstOrDefault(),
                         Withdrawn = s.Team.WithdrawnAt != null,
                     })
+                    .OrderBy(s => s.Side)
+                    .ThenBy(s => s.Place)
+                    .ThenBy(s => s.TeamId)
                     .ToList(),
                 Score = g.Score == null
                     ? null
@@ -204,13 +209,15 @@ public static class GetGame
         return [.. changes.Select(c => new ScoreHistoryEntry(c.Kind, c.By, c.At, c.Before is { } before ? snapshot(before) : null, snapshot(c.After)))];
     }
 
-    /// <summary>Its two Sides, Side 1 first, each with its Team or, in Foursomes, its two, the higher on the ladder first.</summary>
+    /// <summary>
+    /// Its two Sides, each with its Team or, in Foursomes, its two, in the order read: grouping keeps the order of the
+    /// groups and of the Teams in each.
+    /// </summary>
     private static List<GameSideSummary> SidesOf(GameRow game, GameLineup lineup) =>
     [
         .. game.Sides
             .GroupBy(s => s.Side)
-            .OrderBy(side => side.Key)
-            .Select(side => side.OrderBy(s => s.Place).ThenBy(s => s.TeamId).ToList())
+            .Select(side => side.ToList())
             .Select(teams => new GameSideSummary(
                 teams[0].Side,
                 teams[0].TeamId,
