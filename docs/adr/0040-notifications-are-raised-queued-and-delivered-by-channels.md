@@ -20,6 +20,8 @@ Players and Managers should hear what happened without opening the app (#22). Th
 - **Emails link to the web app** at the sign-in link's site (`Auth:VerifyUrlBase`), so there's no second address to keep in step.
 - **A Game's Date agreed** is raised by `PUT /games/{gameId}/date` when a Date is set or moved (a new Date or start time), for the Game's other Players: who plays it, Substitutes included (#11), not the Player who set it. Clearing a Date, saving it unchanged, or changing only the Court raises nothing.
 
+**Amended (2026-12-13): only Players still in the Club hear of it.** The audience names the Club it happened in too (`NotificationAudience.ClubId`), and the dispatcher tells a User only for a Player who is in that Club as it's delivered. A Player removed from the Club, or who left, sees none of its League's pages (#484), so they hear nothing of its Games either.
+
 ## What this accepts, until #360
 
 - **Nothing survives a restart.** A notification queued when the app crashes or is stopped abruptly is lost. #360's queue service keeps them (an outbox written in the action's transaction, or a queue in Azure).

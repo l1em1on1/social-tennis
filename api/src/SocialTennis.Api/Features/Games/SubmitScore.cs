@@ -53,7 +53,7 @@ public static class SubmitScore
         }
 
         var lineup = await GameLineups.OfAsync(db, gameId, cancellationToken);
-        if (!await GameAccess.SeesAsync(db, access, user, game.LeagueId, lineup, cancellationToken))
+        if (!await GameAccess.SeesAsync(db, access, user, game.LeagueId, lineup, request.PlayerId, cancellationToken))
         {
             return TypedResults.NotFound();
         }

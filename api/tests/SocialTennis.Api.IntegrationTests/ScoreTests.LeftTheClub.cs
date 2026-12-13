@@ -1,5 +1,7 @@
 using System.Net;
+using System.Net.Http.Json;
 using SocialTennis.Api.Features.Clubs.Contracts;
+using SocialTennis.Api.Features.Players.Contracts;
 
 namespace SocialTennis.Api.IntegrationTests;
 
@@ -145,5 +147,72 @@ public partial class ScoreTests
         (await manager.DeleteAsync($"/clubs/{clubId}/members/{una.PlayerId}")).EnsureSuccessStatusCode();
 
         Assert.Equal([underWay], (await PlacesHeldAsync(manager, clubId)).Select(l => l.Id));
+    }
+
+    [Fact]
+    public async Task The_places_held_are_listed_latest_League_first_and_its_Players_A_to_Z()
+    {
+        var (manager, clubId) = await ClubAsync();
+        var vic = await MemberAsync(manager, clubId, "Vic");
+        var una = await MemberAsync(manager, clubId, "Una");
+        async Task<Guid> LeagueFromAsync(string startDate, params (HttpClient Client, Guid PlayerId)[] players)
+        {
+            var leagueId = await LeagueAsync(manager, clubId, OneSetOf6, startDate: startDate);
+            foreach (var player in players)
+            {
+                (await manager.PutAsync($"/leagues/{leagueId}/participants/{player.PlayerId}", null)).EnsureSuccessStatusCode();
+            }
+
+            var other = await ParticipantAsync(manager, clubId, leagueId, "Other");
+            var teams = await ManagedAsync(manager, leagueId);
+            await StartAsync(manager, leagueId, [.. players.Append(other).Select(p => TeamOf(teams, p.PlayerId))]);
+            return leagueId;
+        }
+
+        // Made in the other order from the one listed: the earlier League first, and Vic before Una.
+        var earlier = await LeagueFromAsync($"{Year}-06-01", una);
+        var later = await LeagueFromAsync($"{Year}-07-01", vic, una);
+
+        (await manager.DeleteAsync($"/clubs/{clubId}/members/{vic.PlayerId}")).EnsureSuccessStatusCode();
+        (await manager.DeleteAsync($"/clubs/{clubId}/members/{una.PlayerId}")).EnsureSuccessStatusCode();
+
+        Assert.Equal(
+            [(later, "Una, Vic"), (earlier, "Una")],
+            (await PlacesHeldAsync(manager, clubId)).Select(l => (l.Id, string.Join(", ", l.Players))));
+    }
+
+    [Fact]
+    public async Task A_User_acts_only_as_their_Players_still_in_the_Club_not_one_who_has_left_it()
+    {
+        var (manager, clubId) = await ClubAsync();
+        var leagueId = await LeagueAsync(manager, clubId, OneSetOf6);
+        var una = await ParticipantAsync(manager, clubId, leagueId, "Una");
+        // Kid, a second Player of Una's User: let in at once, as she's in the Club already.
+        var created = await una.Client.PostAsJsonAsync("/players", new { name = "Kid" });
+        (HttpClient Client, Guid PlayerId) kid = (una.Client, (await created.Content.ReadFromJsonAsync<CreatePlayerResponse>())!.Id);
+        (await factory.AskToJoinAsync(una.Client, clubId, kid.PlayerId)).EnsureSuccessStatusCode();
+        (await manager.PutAsync($"/leagues/{leagueId}/participants/{kid.PlayerId}", null)).EnsureSuccessStatusCode();
+        var vic = await ParticipantAsync(manager, clubId, leagueId, "Vic");
+        var league = await ManagedAsync(manager, leagueId);
+        var (unaTeam, kidTeam, vicTeam) = (TeamOf(league, una.PlayerId), TeamOf(league, kid.PlayerId), TeamOf(league, vic.PlayerId));
+        await StartAsync(manager, leagueId, [unaTeam, kidTeam, vicTeam]);
+        var games = (await LadderOfAsync(manager, leagueId)).Divisions.Single().Games;
+        Guid Between(Guid first, Guid second) => games.Single(g => g.FirstTeamId == first && g.SecondTeamId == second).Id;
+        var (unaKid, kidVic) = (Between(unaTeam, kidTeam), Between(kidTeam, vicTeam));
+        (await SubmitAsync(una.Client, unaKid, una.PlayerId, [Set(6, 3)])).EnsureSuccessStatusCode();
+        var version = (await GameAsync(una.Client, unaKid)).Score!.Version;
+
+        (await manager.DeleteAsync($"/clubs/{clubId}/members/{kid.PlayerId}")).EnsureSuccessStatusCode();
+
+        // Una still reads her League's Games, but nothing is done as Kid there, and nothing is offered as Kid.
+        Assert.Equal(HttpStatusCode.NotFound, (await SubmitAsync(una.Client, kidVic, kid.PlayerId, [Set(6, 2)])).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await ArrangeAsync(kid, kidVic, Day(7, 20))).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await CandidatesAsync(una.Client, kidVic, kid.PlayerId)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await CorrectAsync(una.Client, unaKid, kid.PlayerId, version, [Set(6, 4)])).StatusCode);
+        var kids = await GameAsync(una.Client, kidVic);
+        Assert.Equal((0, 0, false), (kids.YourPlayerIds.Count, kids.YourRegularPlayerIds.Count, kids.CanNameSubstitutes));
+        Assert.Equal([una.PlayerId], (await GameAsync(una.Client, unaKid)).YourPlayerIds);
+        // As Una, as before.
+        (await CorrectAsync(una.Client, unaKid, una.PlayerId, version, [Set(6, 4)])).EnsureSuccessStatusCode();
     }
 }

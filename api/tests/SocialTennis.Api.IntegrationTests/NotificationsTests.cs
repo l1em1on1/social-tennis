@@ -252,7 +252,7 @@ public class NotificationsTests
         [
             .. Enumerable.Range(20, 3).Select(day => new QueuedNotification(
                 new GameDateAgreed(game.GameId, una.PlayerId, new DateOnly(Year, 7, day), null, null),
-                NotificationAudience.HoldersOf([vic.PlayerId], una.UserId))),
+                NotificationAudience.HoldersOf([vic.PlayerId], game.ClubId, una.UserId))),
         ];
     }
 
@@ -386,6 +386,28 @@ public class NotificationsTests
     }
 
     [Fact]
+    public async Task A_Player_no_longer_in_the_Club_hears_nothing_of_its_Games_as_it_is_delivered()
+    {
+        var channel = new RecordingChannel();
+        await using var factory = new Factory(true, channel);
+        var game = await GameAsync(factory, doubles: true);
+        var (ann, bob, cat, dan) = (game.Members[0], game.Members[1], game.Members[2], game.Members[3]);
+        // Bob is removed, and Cat leaves: the parent still holds Dan, in the Club and in the Game.
+        (await game.Manager.DeleteAsync($"/clubs/{game.ClubId}/members/{bob.PlayerId}")).EnsureSuccessStatusCode();
+        (await cat.Client.DeleteAsync($"/players/{cat.PlayerId}/clubs/{game.ClubId}")).EnsureSuccessStatusCode();
+
+        // Ann sets it: the parent, for Dan, and not Bob.
+        (await ArrangeAsync(ann, game.GameId, Day(7, 20))).EnsureSuccessStatusCode();
+        // Dan is removed too: Ann moves it, and nobody's left to tell.
+        await channel.WaitForAsync(1);
+        (await game.Manager.DeleteAsync($"/clubs/{game.ClubId}/members/{dan.PlayerId}")).EnsureSuccessStatusCode();
+        (await ArrangeAsync(ann, game.GameId, Day(7, 21))).EnsureSuccessStatusCode();
+        await factory.DisposeAsync();
+
+        Assert.Equal(Users(dan), UsersOf(Assert.Single(channel.Deliveries).Recipients));
+    }
+
+    [Fact]
     public async Task Turned_off_in_configuration_nothing_is_sent_and_the_Date_still_saves()
     {
         var channel = new RecordingChannel();
@@ -491,7 +513,7 @@ public class NotificationsTests
         using var queue = QueueOf(factory);
         await queue.StartAsync(CancellationToken.None);
 
-        queue.Enqueue(new QueuedNotification(new Unwritten(), NotificationAudience.HoldersOf([vic.PlayerId], una.UserId)));
+        queue.Enqueue(new QueuedNotification(new Unwritten(), NotificationAudience.HoldersOf([vic.PlayerId], game.ClubId, una.UserId)));
         await queue.StopAsync(CancellationToken.None).WaitAsync(TimeSpan.FromSeconds(30));
 
         Assert.Empty(channel.Deliveries);

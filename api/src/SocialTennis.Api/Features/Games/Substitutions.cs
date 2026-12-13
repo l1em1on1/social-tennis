@@ -62,7 +62,7 @@ public static class Substitutions
         }
 
         var lineup = await GameLineups.OfAsync(db, gameId, cancellationToken);
-        if (!await GameAccess.SeesAsync(db, access, user, game.LeagueId, lineup, cancellationToken)
+        if (!await GameAccess.SeesAsync(db, access, user, game.LeagueId, lineup, actingPlayerId, cancellationToken)
             || (replacedPlayerId is { } replaced && !lineup.IsRegular(replaced)))
         {
             return new Outcome(game, lineup, NotFound: true);

@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using SocialTennis.Api.Data;
+using SocialTennis.Api.Membership;
 
 namespace SocialTennis.Api.Notifications;
 
@@ -68,15 +69,16 @@ public sealed class NotificationDispatcher(
 
     /// <summary>
     /// The Users holding the audience's Players, each once: a User holding two of them (a parent and a child in one
-    /// Game) is told once. Not a Former player's (held by nobody), not the User who raised it, and not a User who
-    /// turned notifications off.
+    /// Game) is told once. Only for a Player still in the audience's Club, read as it's delivered; not a Former
+    /// player's (held by nobody), not the User who raised it, and not a User who turned notifications off.
     /// </summary>
     private async Task<IReadOnlyList<NotificationRecipient>> RecipientsAsync(NotificationAudience audience, CancellationToken cancellationToken)
     {
-        var playerIds = audience.PlayerIds;
-        var raisedBy = audience.RaisedBy;
+        var (playerIds, clubId, raisedBy) = audience;
+        var members = ClubMembers.Active(db).Where(m => m.ClubId == clubId);
         var users = await db.Players
-            .Where(p => playerIds.Contains(p.Id) && p.User != null && !p.User.NotificationsOff && p.UserId != raisedBy)
+            .Where(p => playerIds.Contains(p.Id) && members.Any(m => m.PlayerId == p.Id))
+            .Where(p => p.User != null && !p.User.NotificationsOff && p.UserId != raisedBy)
             .Select(p => new { p.User!.Id, p.User.Email })
             .Distinct()
             .ToListAsync(cancellationToken);

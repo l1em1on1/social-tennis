@@ -58,7 +58,7 @@ public static class ArrangeGame
         }
 
         var lineup = await GameLineups.OfAsync(db, gameId, cancellationToken);
-        if (!await GameAccess.SeesAsync(db, access, user, game.LeagueId, lineup, cancellationToken))
+        if (!await GameAccess.SeesAsync(db, access, user, game.LeagueId, lineup, request.PlayerId, cancellationToken))
         {
             return TypedResults.NotFound();
         }
@@ -97,7 +97,7 @@ public static class ArrangeGame
         {
             notifier.Raise(
                 new GameDateAgreed(gameId, request.PlayerId, agreed, startTime, string.IsNullOrEmpty(court) ? null : court),
-                NotificationAudience.HoldersOf(lineup.Plays.Select(e => e.PlayerId).Where(id => id != request.PlayerId), userId));
+                NotificationAudience.HoldersOf(lineup.Plays.Select(e => e.PlayerId).Where(id => id != request.PlayerId), game.ClubId, userId));
         }
 
         return TypedResults.NoContent();
