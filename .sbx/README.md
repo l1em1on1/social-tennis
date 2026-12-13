@@ -72,7 +72,8 @@ cd <your clone> && git switch main && git pull
 ```
 
 The script then reads the kits and runs git in your clone, and the sandbox
-mounts the agent's checkout. Look at the agent's work on GitHub, or fetch its
+mounts the agent's checkout. Run without `--workspace`, it uses the checkout
+it's in, as before, and warns. Look at the agent's work on GitHub, or fetch its
 branches into your clone; run nothing from its checkout. A sandbox keeps the
 workspace it was created with, so an existing one needs no change: run it from
 your clone with `--workspace` from now on, and install the boot service from

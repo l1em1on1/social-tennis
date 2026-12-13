@@ -98,6 +98,7 @@ ANY_KITS=false
 SBX_FLAGS=()
 SET_SECRET=""
 WORKSPACE=""
+WORKSPACE_GIVEN=false
 while (($#)); do
   case "$1" in
     -h|--help) usage; exit 0 ;;
@@ -109,6 +110,7 @@ while (($#)); do
       # Not empty: bash before 5.3 takes `cd ""` as staying where it is, which
       # would be the caller's own clone.
       [[ -n "${2:-}" ]] || { echo "--workspace needs a directory" >&2; exit 2; }
+      WORKSPACE_GIVEN=true
       # CDPATH cleared: it would look elsewhere, and print what it finds.
       WORKSPACE=$(cd "$CALLER_DIR" && CDPATH='' cd -- "$2" 2>/dev/null && pwd) ||
         { echo "--workspace needs a directory: $2" >&2; exit 2; }
@@ -179,6 +181,12 @@ if [[ -n "$SET_SECRET" ]]; then
   echo "Stored $SET_SECRET."
   exit 0
 fi
+
+# Run without --workspace, the script mounts its own checkout. If that's the
+# one the sandbox has, the host is running a script and git config the
+# sandbox can change: say so, and go on (owner's decision, 2026-12-13).
+$WORKSPACE_GIVEN ||
+  echo "warning: no --workspace, so this uses the checkout it's in ($WORKSPACE) as the sandbox's. If the sandbox mounts this checkout, run the script from your own clone instead, with --workspace $(printf '%q' "$WORKSPACE") (.sbx/README.md, \"Two clones\")." >&2
 
 # Missing at boot, say, there is no one to ask. --set-secret, above, also
 # takes a value piped in.
