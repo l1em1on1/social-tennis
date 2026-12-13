@@ -106,9 +106,12 @@ while (($#)); do
       [[ -n "$NAME" ]] || { echo "--name needs a sandbox name" >&2; exit 2; }
       shift ;;
     --workspace)
+      # Not empty: bash before 5.3 takes `cd ""` as staying where it is, which
+      # would be the caller's own clone.
+      [[ -n "${2:-}" ]] || { echo "--workspace needs a directory" >&2; exit 2; }
       # CDPATH cleared: it would look elsewhere, and print what it finds.
-      WORKSPACE=$(cd "$CALLER_DIR" && CDPATH='' cd -- "${2:-}" 2>/dev/null && pwd) ||
-        { echo "--workspace needs a directory: ${2:-}" >&2; exit 2; }
+      WORKSPACE=$(cd "$CALLER_DIR" && CDPATH='' cd -- "$2" 2>/dev/null && pwd) ||
+        { echo "--workspace needs a directory: $2" >&2; exit 2; }
       shift ;;
     --no-remote-control) REMOTE_CONTROL=false ;;
     --no-attach) ATTACH=false ;;
