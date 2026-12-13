@@ -22,6 +22,7 @@ const league = (n: number, facts: Partial<ClubLeague>): ClubLeague => ({
   participantCount: 8,
   pendingRequestCount: 0,
   stage: null,
+  ended: false,
   ...facts,
 });
 
@@ -37,20 +38,34 @@ const AUTUMN = league(3, {
   startDate: "2026-10-01",
   endDate: "2026-10-31",
   stage: { number: 1, startDate: "2026-10-01", endDate: "2026-10-31" },
+  ended: true,
+});
+/** Ended, with someone asking to join: it stays with the others, where its request shows. */
+const ASKED = league(4, {
+  name: "Autumn Doubles",
+  startDate: "2026-10-01",
+  endDate: "2026-10-31",
+  stage: { number: 1, startDate: "2026-10-01", endDate: "2026-10-31" },
+  ended: true,
+  pendingRequestCount: 1,
 });
 
 const meta = {
   title: "Manage/ClubLeagues",
   component: ClubLeagues,
-  args: { club: CLUB, leagues: [WINTER, SUMMER], endedCount: 1 },
+  args: { club: CLUB, leagues: [WINTER, SUMMER, ASKED], endedCount: 1 },
 } satisfies Meta<typeof ClubLeagues>;
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** A Club's Leagues still to end, and the link to the one that has. */
+/** A Club's Leagues that still need its managers, an ended one with someone asking among them, and the link to the rest. */
 export const StillToEnd: Story = {
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole("heading", { name: "Leagues (2)" })).toBeVisible();
+    await expect(canvas.getByRole("heading", { name: "Leagues (3)" })).toBeVisible();
+    const asked = canvas.getByRole("link", { name: "Autumn Doubles" }).closest("li")!;
+    await expect(asked).toHaveTextContent("Ended");
+    await expect(asked).toHaveTextContent("1 asking");
+    await expect(asked).not.toHaveTextContent("Started");
     await expect(canvas.getByRole("link", { name: "Ended leagues (1)" })).toHaveAttribute("href", `/manage/clubs/${CLUB.id}/ended-leagues`);
   },
 };
@@ -72,11 +87,12 @@ export const NoneEnded: Story = {
   },
 };
 
-/** The ended page's rows: no "Started" on a League whose last Stage has closed. */
+/** The ended page's rows: "Ended", not "Started", on a League whose last Stage has closed. */
 export const EndedRows: Story = {
-  render: () => <LeagueRows leagues={[AUTUMN]} ended />,
+  render: () => <LeagueRows leagues={[AUTUMN]} />,
   play: async ({ canvas }) => {
     await expect(canvas.getByRole("link", { name: "Autumn Singles" })).toBeVisible();
+    await expect(canvas.getByText("Ended")).toBeVisible();
     await expect(canvas.queryByText("Started")).toBeNull();
   },
 };

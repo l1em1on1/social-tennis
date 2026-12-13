@@ -79,9 +79,9 @@ test("a Club's ended Leagues, from fixed data", async ({ page }, testInfo) => {
 
   await expect(page.getByRole("heading", { name: "Ended leagues", level: 1 })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Ended (1)" })).toBeVisible();
-  // Its last Stage has closed: no "Started" on it.
+  // Its last Stage has closed: "Ended" on it, not "Started".
   const autumn = page.getByRole("listitem").filter({ has: page.getByRole("link", { name: "Autumn Singles" }) });
-  await expect(autumn).toHaveCount(1);
+  await expect(autumn.getByText("Ended", { exact: true })).toBeVisible();
   await expect(autumn.getByText("Started")).toHaveCount(0);
   await expectPhoneWidth(page, "Ended leagues");
   await expectNoSeriousA11yViolations(page);

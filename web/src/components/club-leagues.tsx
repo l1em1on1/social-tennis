@@ -42,8 +42,8 @@ export function ClubLeagues({
   );
 }
 
-/** Leagues, each opening its own page: "Started" on one under way, unless they've all `ended`. */
-export function LeagueRows({ leagues, ended = false }: { leagues: ClubLeague[]; ended?: boolean }) {
+/** Leagues, each opening its own page, and "Ended" on one that has, or "Started" on one under way. */
+export function LeagueRows({ leagues }: { leagues: ClubLeague[] }) {
   return (
     <ul className="divide-y divide-border">
       {leagues.map((league) => (
@@ -53,7 +53,7 @@ export function LeagueRows({ leagues, ended = false }: { leagues: ClubLeague[]; 
               {league.name}
             </Link>
             <div className="flex gap-1">
-              {!ended && league.stage && <Badge tone="success">Started</Badge>}
+              {league.ended ? <Badge>Ended</Badge> : league.stage && <Badge tone="success">Started</Badge>}
               {Number(league.pendingRequestCount) > 0 && <Badge tone="warning">{`${league.pendingRequestCount} asking`}</Badge>}
             </div>
           </div>

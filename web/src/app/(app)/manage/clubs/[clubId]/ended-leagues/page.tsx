@@ -39,7 +39,7 @@ export default async function EndedLeaguesPage({ params }: PageProps<"/manage/cl
         {leagueList.leagues.length === 0 ? (
           <p className="text-sm text-fg-muted">None has ended yet.</p>
         ) : (
-          <LeagueRows leagues={leagueList.leagues} ended />
+          <LeagueRows leagues={leagueList.leagues} />
         )}
       </Card>
 

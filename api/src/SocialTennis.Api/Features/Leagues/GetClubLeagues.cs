@@ -1,4 +1,3 @@
-using System.Linq.Expressions;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
@@ -31,43 +30,44 @@ public static class GetClubLeagues
             return TypedResults.NotFound();
         }
 
-        var run = access.LeaguesRunIn(user, clubId);
+        // Each League with whether it has ended, and whether it's done with: ended, with no Join Request waiting. One has
+        // ended once its last Stage has closed, which leaves it Stages and none open, since closing the last opens no
+        // other (StageClose). One not started has none. An ended one someone is asking to join still needs its managers,
+        // so it stays with the others, where its request shows.
+        var run = access.LeaguesRunIn(user, clubId)
+            .Select(l => new
+            {
+                League = l,
+                Ended = l.Stages.Any() && l.Stages.All(s => s.ClosedAt != null),
+                Waiting = l.JoinRequests.Any(r => r.Status == LeagueJoinRequestStatus.Pending),
+            })
+            .Select(x => new { x.League, x.Ended, Done = x.Ended && !x.Waiting });
         var leagues = await run
-            .Where(Ended(ended))
-            .OrderByDescending(l => l.StartDate)
-            .ThenBy(l => l.Name)
-            .Select(l => new ClubLeague(
-                l.Id,
-                l.Name,
-                l.Type,
-                l.Structure,
-                l.StartDate,
-                l.EndDate,
-                l.StageLength,
-                l.StageRoll,
-                l.ScoreFormat,
-                l.DivisionSize,
-                l.StandingsMode,
-                l.Participants.Count,
-                l.JoinRequests.Count(r => r.Status == LeagueJoinRequestStatus.Pending),
-                l.Stages
+            .Where(x => x.Done == ended)
+            .OrderByDescending(x => x.League.StartDate)
+            .ThenBy(x => x.League.Name)
+            .Select(x => new ClubLeague(
+                x.League.Id,
+                x.League.Name,
+                x.League.Type,
+                x.League.Structure,
+                x.League.StartDate,
+                x.League.EndDate,
+                x.League.StageLength,
+                x.League.StageRoll,
+                x.League.ScoreFormat,
+                x.League.DivisionSize,
+                x.League.StandingsMode,
+                x.League.Participants.Count,
+                x.League.JoinRequests.Count(r => r.Status == LeagueJoinRequestStatus.Pending),
+                x.League.Stages
                     .OrderByDescending(s => s.Number)
                     .Select(s => new LeagueStageSummary(s.Number, s.StartDate, s.EndDate))
-                    .FirstOrDefault()))
+                    .FirstOrDefault(),
+                x.Ended))
             .ToListAsync(cancellationToken);
-        var endedCount = ended ? leagues.Count : await run.CountAsync(Ended(true), cancellationToken);
+        var endedCount = ended ? leagues.Count : await run.CountAsync(x => x.Done, cancellationToken);
 
         return TypedResults.Ok(new GetClubLeaguesResponse(leagues, new PageInfo(leagues.Count), endedCount));
     }
-
-    /// <summary>
-    /// The Leagues that have ended with no Join Request waiting, or the others. One has ended once its last Stage has
-    /// closed, which leaves it Stages and none open, since closing the last opens no other (<see cref="StageClose"/>).
-    /// One not started has none. An ended one someone is asking to join still needs its managers, so it stays with the
-    /// others, where its request shows.
-    /// </summary>
-    private static Expression<Func<League, bool>> Ended(bool ended) =>
-        l => (l.Stages.Any()
-              && l.Stages.All(s => s.ClosedAt != null)
-              && !l.JoinRequests.Any(r => r.Status == LeagueJoinRequestStatus.Pending)) == ended;
 }

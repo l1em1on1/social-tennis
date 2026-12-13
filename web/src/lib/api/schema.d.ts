@@ -1622,6 +1622,7 @@ export interface components {
             /** Format: int32 */
             pendingRequestCount: number | string;
             stage: null | components["schemas"]["LeagueStageSummary"];
+            ended: boolean;
         };
         ClubMember: {
             /** Format: uuid */

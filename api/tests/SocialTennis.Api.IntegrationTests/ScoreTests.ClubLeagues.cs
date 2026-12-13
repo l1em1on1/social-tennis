@@ -60,10 +60,13 @@ public partial class ScoreTests
         (await manager.PutAsync($"/leagues/{ended}/managers/{joId}", null)).EnsureSuccessStatusCode();
 
         // Latest start first, then by name: these all start on 1 July.
+        // Each says whether it has ended, the one kept back by its request too.
+        Guid[] hasEnded = [ended, endedToo, asked];
         async Task AssertListAsync(HttpClient client, string query, Guid[] leagues, int endedCount)
         {
             var list = (await client.GetFromJsonAsync<GetClubLeaguesResponse>($"/clubs/{clubId}/leagues{query}"))!;
             Assert.Equal(leagues, list.Leagues.Select(l => l.Id));
+            Assert.Equal(leagues.Select(hasEnded.Contains), list.Leagues.Select(l => l.Ended));
             Assert.Equal((leagues.Length, endedCount), (list.Page.Total, list.EndedCount));
         }
         await AssertListAsync(manager, "", [notStarted, underWay, asked], 2);
