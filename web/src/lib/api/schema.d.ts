@@ -308,6 +308,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/clubs/{clubId}/courts/{courtId}/closures": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["AddCourtClosure"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/clubs/{clubId}/courts/{courtId}/closures/{closureId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["UpdateCourtClosure"];
+        post?: never;
+        delete: operations["RemoveCourtClosure"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/join-links/club": {
         parameters: {
             query?: never;
@@ -1442,6 +1474,16 @@ export interface components {
             playerId: string;
             name: string;
         };
+        AddCourtClosureRequest: {
+            /** Format: date */
+            firstDay: string;
+            /** Format: date */
+            lastDay: null | string;
+        };
+        AddCourtClosureResponse: {
+            /** Format: uuid */
+            id: string;
+        };
         AddGuestToSocialListRequest: {
             name: string;
             /** Format: int32 */
@@ -1539,7 +1581,15 @@ export interface components {
             number: number | string;
             surface: components["schemas"]["CourtSurface"];
             lights: boolean;
-            disabled: boolean;
+            closures: components["schemas"]["ClubCourtClosure"][];
+        };
+        ClubCourtClosure: {
+            /** Format: uuid */
+            id: string;
+            /** Format: date */
+            firstDay: string;
+            /** Format: date */
+            lastDay: null | string;
         };
         ClubInviteSummary: {
             /** Format: uuid */
@@ -2509,7 +2559,7 @@ export interface components {
             expiresAt: string;
         };
         /** @enum {unknown} */
-        RefusalCode: "admin-by-setting" | "already-asked" | "already-decided" | "already-in-a-team" | "already-in-game" | "already-in-league" | "already-leaving" | "already-scored" | "already-started" | "already-withdrawn" | "court-number-taken" | "division-too-small" | "draw-changed" | "foursomes-fixed" | "game-scored" | "in-a-request" | "in-a-team" | "join-request-decided" | "knockout-not-yet" | "last-admin" | "last-stage" | "league-changed" | "list-changed" | "named-as-partner" | "no-courts" | "no-draw" | "no-level" | "no-player-in-club" | "no-scores" | "no-tie-to-mark" | "not-a-club-member" | "not-a-doubles-league" | "not-a-league-manager" | "not-a-social-manager" | "not-doubles" | "not-in-division" | "not-in-game" | "not-in-the-draw" | "not-on-side" | "not-on-the-ladder" | "not-played" | "not-scored" | "not-the-asker" | "not-the-river" | "not-unpaired" | "not-waiting" | "on-the-ladder" | "other-gender" | "outside-levels" | "own-account" | "partner-in-a-request" | "partner-in-a-team" | "partner-leaving" | "partner-not-a-club-member" | "player-limit" | "score-changed" | "self-removal" | "session-cancelled" | "session-ended" | "session-not-open" | "session-not-started" | "session-off" | "session-started" | "side-withdrawn" | "social-ended" | "stage-closed" | "stage-queue-not-empty" | "standings-changed" | "substitutes-off" | "team-has-results" | "team-withdrawn" | "too-few-to-draw";
+        RefusalCode: "admin-by-setting" | "already-asked" | "already-decided" | "already-in-a-team" | "already-in-game" | "already-in-league" | "already-leaving" | "already-scored" | "already-started" | "already-withdrawn" | "court-number-taken" | "division-too-small" | "draw-changed" | "foursomes-fixed" | "game-scored" | "in-a-request" | "in-a-team" | "join-request-decided" | "knockout-not-yet" | "last-admin" | "last-stage" | "league-changed" | "list-changed" | "named-as-partner" | "no-draw" | "no-level" | "no-player-in-club" | "no-scores" | "no-tie-to-mark" | "not-a-club-member" | "not-a-doubles-league" | "not-a-league-manager" | "not-a-social-manager" | "not-doubles" | "not-in-division" | "not-in-game" | "not-in-the-draw" | "not-on-side" | "not-on-the-ladder" | "not-played" | "not-scored" | "not-the-asker" | "not-the-river" | "not-unpaired" | "not-waiting" | "on-the-ladder" | "other-gender" | "outside-levels" | "own-account" | "partner-in-a-request" | "partner-in-a-team" | "partner-leaving" | "partner-not-a-club-member" | "player-limit" | "score-changed" | "self-removal" | "session-cancelled" | "session-ended" | "session-not-open" | "session-not-started" | "session-off" | "session-started" | "side-withdrawn" | "social-ended" | "stage-closed" | "stage-queue-not-empty" | "standings-changed" | "substitutes-off" | "team-has-results" | "team-withdrawn" | "too-few-to-draw";
         RefusalProblem: {
             type: components["schemas"]["RefusalCode"];
             title: string;
@@ -2636,7 +2686,13 @@ export interface components {
             number: number | string;
             surface: components["schemas"]["CourtSurface"];
             lights: boolean;
-            closed: boolean;
+            closure: null | components["schemas"]["SocialCourtClosure"];
+        };
+        SocialCourtClosure: {
+            /** Format: date */
+            firstDay: string;
+            /** Format: date */
+            lastDay: null | string;
         };
         SocialDrawGame: {
             /** Format: uuid */
@@ -2863,7 +2919,12 @@ export interface components {
             number: number | string;
             surface: components["schemas"]["CourtSurface"];
             lights: boolean;
-            disabled: boolean;
+        };
+        UpdateCourtClosureRequest: {
+            /** Format: date */
+            firstDay: string;
+            /** Format: date */
+            lastDay: null | string;
         };
         UpdatePlayerRequest: {
             name: string;
@@ -4338,6 +4399,174 @@ export interface operations {
                 content: {
                     "application/problem+json": components["schemas"]["RefusalProblem"];
                 };
+            };
+        };
+    };
+    AddCourtClosure: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                clubId: string;
+                courtId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddCourtClosureRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AddCourtClosureResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    UpdateCourtClosure: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                clubId: string;
+                courtId: string;
+                closureId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateCourtClosureRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    RemoveCourtClosure: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                clubId: string;
+                courtId: string;
+                closureId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

@@ -9,7 +9,7 @@ import { ButtonLink } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { apiWithSession } from "@/lib/api/server";
 import { isId } from "@/lib/ids";
-import { drawPlaces, formatWeekDate, isOver, isWeekDate, playingCourts } from "@/lib/social";
+import { drawPlaces, formatWeekDate, isOver, isWeekDate } from "@/lib/social";
 import { hhmm } from "@/lib/times";
 import { ReplyNotice } from "./notices";
 
@@ -82,7 +82,7 @@ export default async function MemberWeekPage({ params, searchParams }: PageProps
           <Card title={`The list (${ins.length})`}>
             <SocialList
               date={week.date}
-              courts={playingCourts(week.courts).length}
+              courts={week.courts.length}
               singles={week.singles}
               ins={ins}
               maybes={list.maybes}

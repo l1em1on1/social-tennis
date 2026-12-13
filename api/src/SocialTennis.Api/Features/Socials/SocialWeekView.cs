@@ -87,7 +87,7 @@ internal static class SocialWeekView
     }
 
     /// <summary>One week, from what <see cref="ReadAsync"/> read for it.</summary>
-    /// <param name="courts">The Social's Club's courts by id.</param>
+    /// <param name="courts">The Social's Club's courts by id, with their closures.</param>
     /// <param name="runs">Whether the caller runs the Social.</param>
     public static GetSocialSessionResponse View(
         Stored stored, Social social, IReadOnlyDictionary<Guid, Court> courts, SocialWeek week, bool runs)
@@ -118,7 +118,7 @@ internal static class SocialWeekView
             week.Date,
             settings.StartTime,
             settings.EndTime,
-            SocialCourt.OfWeek(week, courts),
+            SocialCourt.OfWeek(week, courts, runs),
             settings.Format,
             settings.RiverStart,
             settings.Singles,

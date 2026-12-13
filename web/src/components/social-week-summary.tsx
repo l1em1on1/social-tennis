@@ -12,11 +12,11 @@ import type { components } from "@/lib/api/schema";
 import {
   WEEK_STATUS,
   courtCount,
-  describeClosed,
+  courtName,
+  describeClosure,
   describeCourts,
   describeFormat,
   drawPlaces,
-  playingCourts,
   roundsIn,
   waitingForDraw,
 } from "@/lib/social";
@@ -35,7 +35,7 @@ function pillsOf(week: Week): Pill[] {
     { key: "status", label: WEEK_STATUS[status].label, tone: WEEK_STATUS[status].tone },
     {
       key: "courts",
-      label: `${courtCount(playingCourts(week.courts).length)} · ${rounds} ${rounds === 1 ? "round" : "rounds"}`,
+      label: `${courtCount(week.courts.length)} · ${rounds} ${rounds === 1 ? "round" : "rounds"}`,
       tone: "court",
     },
   ];
@@ -74,8 +74,8 @@ export function SocialWeekSummary({
   const heading = `week-${week.date}`;
   const panel = `week-change-${week.date}`;
   const changeable = weekChangeable(week.status, ended);
-  // A court closed before the week started: its managers can pick another until it starts.
-  const closed = describeClosed(week.courts);
+  // A heads-up only (ADR-0045): the week plays on its closed courts unless its managers pick others, until it starts.
+  const closed = changeable ? week.courts.flatMap((court) => (court.closure ? [{ court, closure: court.closure }] : [])) : [];
 
   return (
     <section aria-labelledby={heading} className="flex flex-col gap-3">
@@ -96,16 +96,22 @@ export function SocialWeekSummary({
             </Button>
           </div>
           <p className="text-sm text-fg-muted">{weekNow(week.status, ended, week.draw !== null)}</p>
-          {closed && (
-            <p className="rounded-md border border-warning bg-warning-muted px-3 py-2 text-sm text-fg">
-              <strong>{closed}</strong>, so this week {week.status === "Ended" ? "was played" : "plays"} without{" "}
-              {week.courts.filter((court) => court.closed).length === 1 ? "it" : "them"}.{" "}
-              {changeable && (
+          {closed.length > 0 && (
+            <div className="flex flex-col gap-1 rounded-md border border-warning bg-warning-muted px-3 py-2 text-sm text-fg">
+              {closed.map(({ court, closure }) => (
+                <p key={court.id}>
+                  <strong>
+                    Heads-up: {courtName(court.number)} is closed {describeClosure(closure)}.
+                  </strong>
+                </p>
+              ))}
+              <p>
+                This week still plays on {closed.length === 1 ? "it, unless you pick another" : "them, unless you pick others"}.{" "}
                 <Link href={`/manage/socials/${socialId}/weeks/${week.date}/edit`} className="font-semibold underline">
-                  Pick another court
+                  {closed.length === 1 ? "Pick another court" : "Pick other courts"}
                 </Link>
-              )}
-            </p>
+              </p>
+            </div>
           )}
           <div id={panel} hidden={!open} className="border-t border-border pt-4">
             <div className="flex flex-col gap-4">

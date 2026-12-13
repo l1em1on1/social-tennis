@@ -73,7 +73,6 @@ const notMade = (description: string) => ({ title: "The draw wasn't made", descr
 export const drawNotices = notices("draw", {
   refused: {
     "too-few-to-draw": notMade("There aren't enough in for a court yet, so there's nothing to draw."),
-    "no-courts": notMade("This week has no court to play on, so there's nothing to draw. Pick one for it first."),
     "session-not-open": notMade("This week isn't open yet, so there's nobody to draw."),
     "session-off": notMade("This week's social is off, so there's no draw to make."),
     "session-started": notMade("This week's social has started, so the draw can't be made again. You can still swap names."),

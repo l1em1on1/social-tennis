@@ -229,7 +229,7 @@ function drawOf(
 ): Schemas["SocialSessionDraw"] | null {
   if (!fixed) return null;
   // The courts the week plays on now: the draw's court 1 is the first, and one past them has none.
-  const playing = week.courts.filter((court) => !court.closed);
+  const playing = week.courts;
   const scoring = week.keepScores && (week.status === "Started" || week.status === "Ended");
   const yours = (places: Schemas["SocialGamePlace"][]) => places.some((place) => place.playerId && caller.players.has(place.playerId));
   const ins = new Map([...list.playing, ...list.waiting].map((entry) => [entry.id, entry]));

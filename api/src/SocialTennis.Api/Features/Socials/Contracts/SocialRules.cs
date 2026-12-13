@@ -55,7 +55,7 @@ internal static class SocialRules
             .WithMessage("A social ends after it starts, on the same day.")
             .OverridePropertyName("endTime");
 
-        // Which courts there are, and which are disabled, is the Club's: the handler asks (SocialSchedule.CourtsRefused).
+        // Which courts there are is the Club's: the handler asks (SocialSchedule.CourtsRefused).
         validator.RuleFor(request => request.CourtIds)
             .Cascade(CascadeMode.Stop)
             .Must(ids => ids is { Count: > 0 })

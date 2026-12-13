@@ -31,8 +31,7 @@ public static class CreateSocial
             return TypedResults.NotFound();
         }
 
-        // Its courts are the Club's, and enabled.
-        if (SocialSchedule.CourtsRefused(request.CourtIds, await SocialSchedule.CourtsAsync(db, clubId, cancellationToken), []) is { } refused)
+        if (SocialSchedule.CourtsRefused(request.CourtIds, await SocialSchedule.CourtsAsync(db, clubId, cancellationToken)) is { } refused)
         {
             return refused;
         }

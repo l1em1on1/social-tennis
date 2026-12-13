@@ -32,8 +32,8 @@ public class SocialDraw
     public int Rounds { get; set; }
 
     /// <summary>
-    /// How many courts the week played on when it was made: those picked, less any disabled. Its games' court
-    /// numbers are places in the week's courts, court 1 the first picked.
+    /// How many courts the week played on when it was made: those it picked. Its games' court numbers are places in
+    /// the week's courts, court 1 the first picked.
     /// </summary>
     public int Courts { get; set; }
 

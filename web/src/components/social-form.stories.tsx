@@ -6,7 +6,7 @@ import { SocialNotice } from "@/app/(app)/manage/socials/[socialId]/notices";
 import { WeekNotice } from "@/app/(app)/manage/socials/[socialId]/weeks/[date]/notices";
 import { apiCall, scriptApi, type ApiScript } from "@/lib/api/__mocks__/scripted";
 import { SocialForm, type SocialSettings } from "./social-form";
-import { CLUB_COURTS, OUT_OF_DATE_COURTS, courtsOf } from "./social-story-data";
+import { CLUB_COURTS, courtsOf } from "./social-story-data";
 
 const SOCIAL_ID = "00000000-0000-4000-8000-000000000051";
 /** A new Social's: each story names its own, since the form's props differ by mode. */
@@ -42,9 +42,10 @@ export const New: Story = {
     await expect(canvas.getByRole("checkbox", { name: /Keep scores/ })).not.toBeChecked();
     // Round 1's start is only for the river.
     await expect(canvas.queryByRole("group", { name: "Round 1" })).toBeNull();
-    // No court picked yet; a closed one can't be.
+    // No court picked yet; a closed one can be, its days beside it.
     await expect(canvas.queryByRole("list", { name: "Picked, the top court first" })).toBeNull();
-    await expect(canvas.getByRole("checkbox", { name: /^Court 6 · Astro/ })).toBeDisabled();
+    await expect(canvas.getByRole("checkbox", { name: "Court 6 · Astro" })).toBeEnabled();
+    await expect(canvas.getByRole("checkbox", { name: "Court 6 · Astro" })).toHaveAccessibleDescription("Closed 14–20 December");
     // Picked, they go in number order.
     await userEvent.click(canvas.getByRole("checkbox", { name: "Court 4 · Astro · Lights" }));
     await userEvent.click(canvas.getByRole("checkbox", { name: "Court 3 · Astro · Lights" }));
@@ -162,20 +163,17 @@ export const CourtOrder: Story = {
 };
 
 /**
- * A usual court closed since it was picked: it stays, marked closed, and the weeks still to start play without it, so
- * the summary counts the rest.
+ * A usual court that's closed for some days: it stays picked, with its days beside it and a heads-up that it's still
+ * played on, and the summary counts it.
  */
 export const ClosedCourt: Story = {
   args: { mode: "edit", clubCourts: CLUB_COURTS, socialId: SOCIAL_ID, social: { ...FRIDAY_MORNINGS, courts: courtsOf(3, 6) } },
   play: async ({ canvas, canvasElement }) => {
-    await expect(picked(canvasElement)).toEqual([
-      "Court 3 · Astro · Lights",
-      "Court 6 · AstroClosed. A closed court stays picked, and weeks still to start play without it until it's open again.",
-    ]);
-    await expect(canvas.getByRole("checkbox", { name: /^Court 6 · Astro/ })).toBeChecked();
-    await expect(canvas.getByRole("checkbox", { name: /^Court 6 · Astro/ })).toBeEnabled();
+    await expect(picked(canvasElement)).toEqual(["Court 3 · Astro · Lights", "Court 6 · AstroClosed 14–20 December"]);
+    await expect(canvas.getByRole("checkbox", { name: "Court 6 · Astro" })).toBeChecked();
+    await expect(canvas.getByText("Heads-up: a closed court you keep picked is still played on.")).toBeVisible();
     await expect(sent(canvasElement)).toEqual([3, 6]);
-    await expect(canvas.getByText(/on 1 court, for up to 4 players/)).toBeVisible();
+    await expect(canvas.getByText(/on 2 courts, for up to 8 players/)).toBeVisible();
   },
 };
 
@@ -208,13 +206,18 @@ export const Week: Story = {
     await expect(canvas.queryByLabelText("Name")).toBeNull();
     await expect(canvas.getByLabelText("Note for this week (optional)")).toHaveValue("Just court 3 this week: the juniors have the rest.");
     await expect(canvas.getByText(/4 rounds of 30 minutes, on 1 court, for up to 4 players/)).toHaveTextContent(/^This week:/);
+    // Court 6's closure is a later week's.
+    await expect(canvas.getByRole("checkbox", { name: "Court 6 · Astro" })).not.toHaveAccessibleDescription();
     await userEvent.click(canvas.getByRole("button", { name: "Save this week" }));
     await canvas.findByText("That didn't save");
     await expect(canvas.getByLabelText("Starts")).toHaveAccessibleDescription("That time has gone already. Pick one still to come.");
   },
 };
 
-/** A week with a court closed before it started: it plays without it, and its manager can pick another. */
+/**
+ * A week on a court that's closed that day: a heads-up beside it, and the week still plays on it. Its manager picks
+ * another instead, and the heads-up goes.
+ */
 export const WeekWithAClosedCourt: Story = {
   args: {
     mode: "week",
@@ -224,7 +227,7 @@ export const WeekWithAClosedCourt: Story = {
     week: {
       startTime: "19:00:00",
       endTime: "20:00:00",
-      courts: OUT_OF_DATE_COURTS,
+      courts: courtsOf(3, 6),
       format: "FullRedraw",
       riverStart: null,
       singles: "Allowed",
@@ -232,11 +235,15 @@ export const WeekWithAClosedCourt: Story = {
     },
     roundMinutes: 30,
   },
-  play: async ({ canvas, userEvent }) => {
-    await expect(canvas.getByText(/^This week plays without a closed court/)).toBeVisible();
-    await expect(canvas.getByText(/on 1 court, for up to 4 players/)).toBeVisible();
-    await userEvent.click(canvas.getByRole("checkbox", { name: "Court 4 · Astro · Lights" }));
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    const heads = "Heads-up: a closed court you keep picked is still played on.";
+    await expect(canvas.getByRole("checkbox", { name: "Court 6 · Astro" })).toHaveAccessibleDescription("Closed 14–20 December");
+    await expect(canvas.getByText(heads)).toBeVisible();
     await expect(canvas.getByText(/on 2 courts, for up to 8 players/)).toBeVisible();
+    await userEvent.click(canvas.getByRole("checkbox", { name: "Court 6 · Astro" }));
+    await userEvent.click(canvas.getByRole("checkbox", { name: "Court 4 · Astro · Lights" }));
+    await expect(sent(canvasElement)).toEqual([3, 4]);
+    await expect(canvas.queryByText(heads)).toBeNull();
   },
 };
 

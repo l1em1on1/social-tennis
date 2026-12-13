@@ -63,18 +63,15 @@ async function ensureAClub() {
 
 /**
  * The suite's Club's courts, for its Socials to pick: any missing is added, and any not as `SUITE_COURTS` says
- * (closed, say, by a run stopped part way) is put back, since the database outlives a run.
+ * (changed, say, by a run stopped part way) is put back, since the database outlives a run.
  */
 async function ensureCourts(admin: Api, clubId: string) {
   const { courts } = (await admin.GET("/clubs/{clubId}/courts", { params: { path: { clubId } } })).data!;
   for (const court of SUITE_COURTS) {
     const there = courts.find((each) => Number(each.number) === court.number);
-    if (there && there.surface === court.surface && there.lights === court.lights && !there.disabled) continue;
+    if (there && there.surface === court.surface && there.lights === court.lights) continue;
     if (there) {
-      await admin.PUT("/clubs/{clubId}/courts/{courtId}", {
-        params: { path: { clubId, courtId: there.id } },
-        body: { ...court, disabled: false },
-      });
+      await admin.PUT("/clubs/{clubId}/courts/{courtId}", { params: { path: { clubId, courtId: there.id } }, body: court });
     } else {
       await admin.POST("/clubs/{clubId}/courts", { params: { path: { clubId } }, body: court });
     }

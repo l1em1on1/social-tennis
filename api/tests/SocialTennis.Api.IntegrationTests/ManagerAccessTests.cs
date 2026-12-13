@@ -63,10 +63,13 @@ public partial class ManagerAccessTests(ManagerAccessTests.Factory factory) : IC
         ["PUT /clubs/{clubId}/join-link"] = Policies.ClubManager,
         ["POST /clubs/{clubId}/join-link/reset"] = Policies.ClubManager,
         ["DELETE /clubs/{clubId}/join-link"] = Policies.ClubManager,
-        // Its courts: its managers' to list and change, and seen by whoever sees its Socials, to pick a Social's.
+        // Its courts: its managers' to list, change and close, and seen by whoever sees its Socials, to pick a Social's.
         ["GET /clubs/{clubId}/courts"] = Policies.SocialViewer,
         ["POST /clubs/{clubId}/courts"] = Policies.ClubManager,
         ["PUT /clubs/{clubId}/courts/{courtId}"] = Policies.ClubManager,
+        ["POST /clubs/{clubId}/courts/{courtId}/closures"] = Policies.ClubManager,
+        ["PUT /clubs/{clubId}/courts/{courtId}/closures/{closureId}"] = Policies.ClubManager,
+        ["DELETE /clubs/{clubId}/courts/{courtId}/closures/{closureId}"] = Policies.ClubManager,
         ["POST /join-links/club"] = SignedIn,
         ["PUT /join-links/members/{playerId}"] = SignedIn,
 

@@ -10,10 +10,12 @@ export type SocialSingles = Schemas["SocialSingles"];
 export type SocialGender = NonNullable<Schemas["PlayerGender"]>;
 export type SocialWeekStatus = Schemas["SocialSessionStatus"];
 export type CourtSurface = Schemas["CourtSurface"];
-/** A court a Social or a week picks, the top court first: closed, for a Social, while it's disabled, and for a week, if it plays without it. */
+/** A court a Social or a week picks, the top court first: for a week, to its managers, with the closure it's in that day. */
 export type SocialCourt = Schemas["SocialCourt"];
-/** One of a Club's courts, as its managers list them. */
+/** One of a Club's courts, as its managers list them, with its closures not over yet. */
 export type ClubCourt = Schemas["ClubCourt"];
+/** Days a court is closed: from the first, until the last or until further notice. A heads-up only (ADR-0045). */
+type Closure = Schemas["SocialCourtClosure"];
 
 /** The API's limits (Social.NameMaxLength, MaxCourts, MinRoundMinutes, MaxRoundMinutes, SocialSession.NoteMaxLength). */
 export const SOCIAL_LIMITS = {
@@ -39,21 +41,30 @@ export const courtName = (number: number | string) => `Court ${Number(number)}`;
 export const describeCourt = (court: { number: number | string; surface: CourtSurface; lights: boolean }) =>
   [courtName(court.number), court.surface, ...(court.lights ? ["Lights"] : [])].join(" · ");
 
-/** The courts a week plays on: those it picks that aren't closed, the top court first. */
-export const playingCourts = <Court extends { closed: boolean }>(courts: readonly Court[]) => courts.filter((court) => !court.closed);
-
 /** "Courts 6, 2 and 5", or "Court 6": the courts a week plays on, or a Social's usual ones, the top court first. */
 export function describeCourts(courts: readonly SocialCourt[]): string {
-  const numbers = playingCourts(courts).map((court) => String(Number(court.number)));
+  const numbers = courts.map((court) => String(Number(court.number)));
   if (numbers.length === 0) return "No courts";
   return numbers.length === 1 ? courtName(numbers[0]) : `Courts ${andList(numbers)}`;
 }
 
-/** "Court 6 is closed", or "Courts 6 and 2 are closed": a week's picks it plays without, or null for none. */
-export function describeClosed(courts: readonly SocialCourt[]): string | null {
-  const numbers = courts.filter((court) => court.closed).map((court) => String(Number(court.number)));
-  if (numbers.length === 0) return null;
-  return numbers.length === 1 ? `${courtName(numbers[0])} is closed` : `Courts ${andList(numbers)} are closed`;
+/** A closure's days: "3–10 March", "3 March", or "from 3 March" until further notice. */
+export function describeClosure({ firstDay, lastDay }: Closure): string {
+  const day = (date: string) => sayDate(date, { day: "numeric", month: "long" });
+  if (lastDay === null) return `from ${day(firstDay)}`;
+  if (lastDay === firstDay) return day(firstDay);
+  const sameMonth = firstDay.slice(0, 7) === lastDay.slice(0, 7);
+  return `${sameMonth ? sayDate(firstDay, { day: "numeric" }) : day(firstDay)}–${day(lastDay)}`;
+}
+
+/**
+ * The closure a court is in on a day, of those given: the one that ends last, and of those the one that began first,
+ * as the API picks for a week (`CourtClosure.On`).
+ */
+export function closureOn<C extends Closure>(closures: readonly C[], date: string): C | null {
+  const ends = (closure: Closure) => closure.lastDay ?? "9999-12-31";
+  const on = closures.filter((closure) => closure.firstDay <= date && date <= ends(closure));
+  return on.sort((a, b) => ends(b).localeCompare(ends(a)) || a.firstDay.localeCompare(b.firstDay))[0] ?? null;
 }
 
 /** How the games are drawn, with what each means, in the club-mate voice. */
@@ -372,7 +383,7 @@ export function placeOf(
     return line >= 0 ? { kind: "waiting", line: line + 1 } : { kind: "filling" };
   }
   if (list.playing.some((entry) => entry.playerId === player.playerId)) return { kind: "playing" };
-  const full = Number(list.doublesCourts) + Number(list.singlesCourts) >= playingCourts(week.courts).length;
+  const full = Number(list.doublesCourts) + Number(list.singlesCourts) >= week.courts.length;
   const line = list.waiting.findIndex((entry) => entry.playerId === player.playerId);
   return full && line >= 0 ? { kind: "waiting", line: line + 1 } : { kind: "filling" };
 }

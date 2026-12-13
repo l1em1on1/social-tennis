@@ -17,7 +17,7 @@ internal static class ClubSocials
             .ThenBy(s => s.Id);
 
     /// <param name="next">Its next week, if it has one to come.</param>
-    /// <param name="courts">The Club's courts by id.</param>
+    /// <param name="courts">The Club's courts by id, with their closures.</param>
     /// <param name="runs">The caller runs it.</param>
     public static ClubSocial Row(Social social, SocialWeek? next, IReadOnlyDictionary<Guid, Court> courts, bool runs) =>
         new(
@@ -35,6 +35,6 @@ internal static class ClubSocials
             social.Gender,
             social.KeepScores,
             social.EndedAt,
-            next is null ? null : SocialSessionSummary.Of(next, courts),
+            next is null ? null : SocialSessionSummary.Of(next, courts, runs),
             runs);
 }

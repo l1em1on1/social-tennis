@@ -39,8 +39,9 @@ One line per ADR, by area. All are accepted; a note says where a later one repla
 
 ## Socials, courts and notifications
 
-- [ADR-0038](0038-socials-are-weekly-series-run-by-social-managers.md): Socials are weekly series, run by Social managers, with a draw per session. Replaced for courts by [ADR-0039](0039-clubs-have-courts-and-socials-pick-theirs.md), and for whose Rating it is by [ADR-0044](0044-rating-is-worked-out-from-results-in-each-club.md).
-- [ADR-0039](0039-clubs-have-courts-and-socials-pick-theirs.md): Clubs have courts, and Socials pick theirs.
+- [ADR-0038](0038-socials-are-weekly-series-run-by-social-managers.md): Socials are weekly series, run by Social managers, with a draw per session. Replaced for courts by [ADR-0039](0039-clubs-have-courts-and-socials-pick-theirs.md), for a closed court's refusal by [ADR-0045](0045-a-courts-closures-tell-managers-and-change-no-week.md), and for whose Rating it is by [ADR-0044](0044-rating-is-worked-out-from-results-in-each-club.md).
+- [ADR-0039](0039-clubs-have-courts-and-socials-pick-theirs.md): Clubs have courts, and Socials pick theirs. Replaced for a closed court by [ADR-0045](0045-a-courts-closures-tell-managers-and-change-no-week.md).
+- [ADR-0045](0045-a-courts-closures-tell-managers-and-change-no-week.md): A court's closures tell its managers, and change no week.
 - [ADR-0006](0006-clubspark-court-availability-deferred.md): Court availability via ClubSpark API deferred to a later phase. Replaced for Socials by [ADR-0039](0039-clubs-have-courts-and-socials-pick-theirs.md).
 - [ADR-0040](0040-notifications-are-raised-queued-and-delivered-by-channels.md): Notifications are raised by features, queued, and delivered by channels.
 

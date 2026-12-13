@@ -35,8 +35,7 @@ public static class GetMemberSocials
         var socials = await ClubSocials.InOrder(db.Socials.AsNoTracking().Where(s => clubIds.Contains(s.ClubId))).ToListAsync(cancellationToken);
         var rows = (await db.SocialSessions.AsNoTracking().Where(r => clubIds.Contains(r.Social.ClubId)).ToListAsync(cancellationToken))
             .ToLookup(r => r.SocialId);
-        var courts = (await db.Courts.AsNoTracking().Where(c => clubIds.Contains(c.ClubId)).ToListAsync(cancellationToken))
-            .ToLookup(c => c.ClubId);
+        var courts = (await SocialSchedule.InClubs(db, clubIds).ToListAsync(cancellationToken)).ToLookup(c => c.ClubId);
         var runs = (await access.SocialsRunIn(user, clubIds).Select(s => s.Id).ToListAsync(cancellationToken)).ToHashSet();
 
         var now = clock.GetUtcNow();

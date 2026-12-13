@@ -46,8 +46,7 @@ public class Social
     /// <summary>
     /// Its usual courts, picked from the Club's (<see cref="Court"/>), the top court first
     /// (<see cref="CourtPicks"/>). A week can change them for itself. Places are cut from the top of a week's list by
-    /// how many it plays on: those picked, less any disabled before it started. A disabled court stays picked, so it
-    /// comes back when it's enabled.
+    /// how many it picks, closed or not (ADR-0045).
     /// </summary>
     public List<Guid> CourtIds { get; set; } = [];
 

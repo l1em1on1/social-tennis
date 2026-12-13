@@ -970,27 +970,33 @@ test("the guides' screenshots", async ({ browser }) => {
   // Tom can't come after all: the next one waiting, Zoe, takes his place in every round.
   await reply(clubNightId, night, tom, "Out");
 
-  // ---- Club manager: court 3 closes for its lights to be fixed. Club Night plays without it, and its draw's out of date.
+  // ---- Club manager: court 3 closes on the night, for its lights to be fixed. Club Night still plays on it.
   await openManage(morgan);
   await morgan.getByRole("button", { name: "Change Court 3" }).click();
   const courtThree = morgan.getByRole("dialog", { name: "Court 3", exact: true });
-  await courtThree.getByRole("checkbox", { name: /^Closed/ }).check();
-  await shot(morgan, "club-19-close-court", { ring: courtThree.getByRole("button", { name: "Save Court 3" }) });
-  await courtThree.getByRole("button", { name: "Save Court 3" }).click();
-  await expect(morgan.getByRole("status").filter({ hasText: "Got it! Court 3 is saved." })).toBeVisible();
+  const closing = courtThree.getByRole("group", { name: "Close it", exact: true });
+  await closing.getByLabel("First day").fill(night);
+  await closing.getByLabel("Last day").fill(night);
+  await shot(morgan, "club-19-close-court", { top: closing, ring: closing.getByRole("button", { name: "Close Court 3" }) });
+  await closing.getByRole("button", { name: "Close Court 3" }).click();
+  await expect(morgan.getByRole("status").filter({ hasText: "Got it! Court 3's closure is saved." })).toBeVisible();
   await shot(morgan, "club-20-closed", {
     top: morgan.getByRole("region", { name: "Courts (4)", exact: true }),
     ring: morgan.getByRole("button", { name: "Change Court 3" }),
   });
 
-  // ---- Social manager: the week tells her, and she picks court 4 in its place.
+  // ---- Social manager: the week gives her a heads-up. She takes court 3 off it, and the draw's out of date; then
+  // she picks court 4 in its place.
   await niaPage.goto(`${clubNightPath}/weeks/${night}`);
-  await expect(niaPage.getByRole("main")).toContainText("Court 3 is closed, so this week plays without it.");
+  await expect(niaPage.getByRole("main")).toContainText("Heads-up: Court 3 is closed");
   await shot(niaPage, "social-17-court-closed", { ring: niaPage.getByRole("link", { name: "Pick another court" }) });
-  await shot(niaPage, "social-18-out-of-date", { top: card(niaPage, "The draw") });
   await niaPage.getByRole("link", { name: "Pick another court" }).click();
   const weekCourts = niaPage.getByRole("group", { name: "Courts", exact: true });
-  await weekCourts.getByRole("checkbox", { name: new RegExp(`^${courtLabel(courts[2])}`) }).uncheck();
+  await weekCourts.getByRole("checkbox", { name: courtLabel(courts[2]), exact: true }).uncheck();
+  await niaPage.getByRole("button", { name: "Save this week" }).click();
+  await expect(niaPage.getByRole("status").filter({ hasText: "This week's changes are saved" })).toBeVisible();
+  await shot(niaPage, "social-18-out-of-date", { top: card(niaPage, "The draw") });
+  await niaPage.goto(`${clubNightPath}/weeks/${night}/edit`);
   await weekCourts.getByRole("checkbox", { name: "Court 4 · Acrylic · Lights", exact: true }).check();
   await shot(niaPage, "social-19-pick-court", {
     top: weekCourts,
@@ -1005,11 +1011,10 @@ test("the guides' screenshots", async ({ browser }) => {
     await expect(niaPage.getByText("The draw's out of date")).toHaveCount(0);
   }
 
-  // ---- Club manager: court 3 is open again.
+  // ---- Club manager: court 3's lights are fixed early, so its closure goes.
   await morgan.getByRole("button", { name: "Change Court 3" }).click();
-  await courtThree.getByRole("checkbox", { name: /^Closed/ }).uncheck();
-  await courtThree.getByRole("button", { name: "Save Court 3" }).click();
-  await expect(morgan.getByRole("status").filter({ hasText: "Got it! Court 3 is saved." })).toBeVisible();
+  await courtThree.getByRole("button", { name: /^Remove the closure/ }).click();
+  await expect(morgan.getByRole("status").filter({ hasText: "Done! Court 3's closure is gone." })).toBeVisible();
 
   // ---- Member: Alex's evening at Club Night, and the board.
   await alex.goto(`/socials/${clubNightId}/weeks/${night}`);

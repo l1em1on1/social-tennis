@@ -48,6 +48,7 @@ public static class GetSocial
                 runsClub ? m.User.Email : null))
             .ToListAsync(cancellationToken);
         var next = schedule.Weeks.Next(clock.GetUtcNow());
+        var runs = await access.RunsSocialAsync(user, socialId, cancellationToken);
 
         return TypedResults.Ok(new GetSocialResponse(
             social.Id,
@@ -68,9 +69,9 @@ public static class GetSocial
             social.KeepScores,
             social.FirstDate,
             social.EndedAt,
-            next is null ? null : SocialSessionSummary.Of(next, schedule.Courts),
+            next is null ? null : SocialSessionSummary.Of(next, schedule.Courts, runs),
             managers,
-            await access.RunsSocialAsync(user, socialId, cancellationToken),
+            runs,
             runsClub));
     }
 }

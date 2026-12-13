@@ -21,7 +21,7 @@ import { availabilityNotices } from "@/app/(app)/leagues/[leagueId]/availability
 import { joinNotices } from "@/app/(app)/leagues/notices";
 import { clubNotices, removalNotices, roleNotices } from "@/app/(app)/admin/notices";
 import { levelNotices } from "@/app/(app)/manage/clubs/[clubId]/members/notices";
-import { addNotices, courtNotices } from "@/app/(app)/manage/clubs/[clubId]/notices";
+import { addNotices, closureNotices, courtNotices } from "@/app/(app)/manage/clubs/[clubId]/notices";
 import { closeNotices } from "@/app/(app)/manage/leagues/[leagueId]/close/notices";
 import {
   entryNotices,
@@ -338,17 +338,81 @@ export async function addClubCourt(formData: FormData) {
   await write((api) => api.POST("/clubs/{clubId}/courts", { params: { path }, body: court }), backFromCourt(path.clubId, court.number));
 }
 
-/**
- * A Club's manager changes one of its courts, or closes it while it can't be played on, or opens it again. Closed, its
- * Socials' weeks still to start play without it.
- */
+/** A Club's manager changes one of its courts: its number, surface and lights. */
 export async function updateClubCourt(formData: FormData) {
   const path = ids(formData, "clubId", "courtId");
   if (!path) return;
   const court = courtFromForm(formData);
   if (!court) refuse(courtRefused(path.clubId));
-  const body = { ...court, disabled: formData.get("disabled") === "on" };
-  await write((api) => api.PUT("/clubs/{clubId}/courts/{courtId}", { params: { path }, body }), backFromCourt(path.clubId, court.number));
+  await write(
+    (api) => api.PUT("/clubs/{clubId}/courts/{courtId}", { params: { path }, body: court }),
+    backFromCourt(path.clubId, court.number),
+  );
+}
+
+/** A closure's days from its form: a first day, and a last day or none. Null if they aren't whole days, in order. */
+function closureFromForm(formData: FormData) {
+  const firstDay = formData.get("firstDay");
+  const lastDay = formData.get("lastDay") || null;
+  if (!isDay(firstDay) || (lastDay !== null && (!isDay(lastDay) || lastDay < firstDay))) return null;
+  return { firstDay, lastDay };
+}
+
+/** A closure form's court: the path's ids, and the court's number, which the landing names. Null if either isn't one. */
+function closureCourt<const K extends string>(formData: FormData, ...names: K[]) {
+  const path = ids(formData, ...names);
+  const number = formData.get("number");
+  return path && typeof number === "string" && /^\d{1,2}$/.test(number) ? { path, number } : null;
+}
+
+/** A closure's form refused: its days aren't ones the form offers, or the API's. */
+const closureRefused = (clubId: string) => closureNotices.at(clubHref(clubId)).on(400, "invalid");
+
+/** Back to its Club's page from a court's closure, naming the court: saved or removed, or refused. */
+const backFromClosure = (clubId: string, number: string, done: "saved" | "removed"): Triage => ({
+  refresh: clubHref(clubId),
+  refused: closureRefused(clubId),
+  land: closureNotices.at(`${clubHref(clubId)}?court=${number}`).done(done),
+});
+
+/**
+ * A Club's manager closes one of its courts for some days, or until further notice. A heads-up for its Socials'
+ * managers: their weeks still play on it (ADR-0045).
+ */
+export async function addCourtClosure(formData: FormData) {
+  const court = closureCourt(formData, "clubId", "courtId");
+  if (!court) return;
+  const body = closureFromForm(formData);
+  if (!body) refuse(closureRefused(court.path.clubId));
+  await write(
+    (api) => api.POST("/clubs/{clubId}/courts/{courtId}/closures", { params: { path: court.path }, body }),
+    backFromClosure(court.path.clubId, court.number, "saved"),
+  );
+}
+
+/** A Club's manager changes the days a court is closed. */
+export async function updateCourtClosure(formData: FormData) {
+  const court = closureCourt(formData, "clubId", "courtId", "closureId");
+  if (!court) return;
+  const body = closureFromForm(formData);
+  if (!body) refuse(closureRefused(court.path.clubId));
+  await write(
+    (api) => api.PUT("/clubs/{clubId}/courts/{courtId}/closures/{closureId}", { params: { path: court.path }, body }),
+    backFromClosure(court.path.clubId, court.number, "saved"),
+  );
+}
+
+/**
+ * A Club's manager removes a court's closure: set by mistake, or called off. One gone already (another manager removed
+ * it) is a lost race: the page comes back, saying nothing.
+ */
+export async function removeCourtClosure(formData: FormData) {
+  const court = closureCourt(formData, "clubId", "courtId", "closureId");
+  if (!court) return;
+  await write(
+    (api) => api.DELETE("/clubs/{clubId}/courts/{courtId}/closures/{closureId}", { params: { path: court.path } }),
+    backFromClosure(court.path.clubId, court.number, "removed"),
+  );
 }
 
 /** The League's Manager page, where its Manager's writes land. */

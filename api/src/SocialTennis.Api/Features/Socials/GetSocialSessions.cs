@@ -1,5 +1,7 @@
+using System.Security.Claims;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
+using SocialTennis.Api.Access;
 using SocialTennis.Api.Contracts;
 using SocialTennis.Api.Data;
 using SocialTennis.Api.Features.Socials.Contracts;
@@ -23,7 +25,9 @@ public static class GetSocialSessions
     /// <param name="limit">How many to return, 1 to <see cref="MaxLimit"/>.</param>
     public static async Task<Results<Ok<GetSocialSessionsResponse>, NotFound, ValidationProblem>> HandleAsync(
         Guid socialId,
+        ClaimsPrincipal user,
         TennisDbContext db,
+        ManagerAccess access,
         TimeProvider clock,
         [FromQuery] bool past = false,
         [FromQuery] int offset = 0,
@@ -45,8 +49,9 @@ public static class GetSocialSessions
 
         var now = clock.GetUtcNow();
         var weeks = past ? schedule.Weeks.Past(now) : schedule.Weeks.Upcoming(now);
+        var runs = await access.RunsSocialAsync(user, socialId, cancellationToken);
         return TypedResults.Ok(new GetSocialSessionsResponse(
-            [.. weeks.Skip(offset).Take(limit).Select(week => SocialSessionSummary.Of(week, schedule.Courts))],
+            [.. weeks.Skip(offset).Take(limit).Select(week => SocialSessionSummary.Of(week, schedule.Courts, runs))],
             new PageInfo(weeks.Count, offset, limit)));
     }
 }

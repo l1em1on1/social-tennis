@@ -3,13 +3,12 @@ import { Field, Input } from "@/components/ui/field";
 import { Select } from "@/components/ui/select";
 import { Sheet } from "@/components/ui/sheet";
 import { SubmitButton } from "@/components/ui/submit-button";
-import { addClubCourt, updateClubCourt } from "@/lib/actions";
-import { COURT_NUMBERS, COURT_SURFACES, courtName, describeCourt, type ClubCourt } from "@/lib/social";
+import { addClubCourt, addCourtClosure, removeCourtClosure, updateClubCourt, updateCourtClosure } from "@/lib/actions";
+import { COURT_NUMBERS, COURT_SURFACES, courtName, describeClosure, describeCourt, type ClubCourt } from "@/lib/social";
 
-/**
- * A court's form: its number at the Club, its surface and its lights, and, for one there is, whether it's closed. A
- * new court is open. The API says what's wrong, and Manage shows it at the top.
- */
+type Closure = ClubCourt["closures"][number];
+
+/** A court's form: its number at the Club, its surface and its lights. The API says what's wrong, and Manage shows it at the top. */
 function CourtForm({ clubId, court }: { clubId: string; court?: ClubCourt }) {
   const id = `court-${court?.id ?? `new-${clubId}`}`;
   return (
@@ -50,17 +49,6 @@ function CourtForm({ clubId, court }: { clubId: string; court?: ClubCourt }) {
           <span className="block text-sm text-fg-muted">Members see it has them.</span>
         </span>
       </label>
-      {court && (
-        <label className="flex items-start gap-3 rounded-md border border-border p-3">
-          <input type="checkbox" name="disabled" defaultChecked={court.disabled} className="mt-1 size-5 accent-[var(--color-accent)]" />
-          <span>
-            <span className="block font-medium">Closed</span>
-            <span className="block text-sm text-fg-muted">
-              Socials can&apos;t pick it, and their weeks still to start play without it. Weeks under way or played keep it.
-            </span>
-          </span>
-        </label>
-      )}
       <SubmitButton fullWidth pendingLabel="Saving…">
         {court ? "Save" : "Add the court"}
         {court && <span className="sr-only"> {courtName(court.number)}</span>}
@@ -70,10 +58,75 @@ function CourtForm({ clubId, court }: { clubId: string; court?: ClubCourt }) {
 }
 
 /**
+ * One of a court's closures, or a new one: its first day, and its last or none, with a way to remove one there is. The
+ * API says what's wrong, and Manage shows it at the top.
+ */
+function ClosureForm({ clubId, court, closure }: { clubId: string; court: ClubCourt; closure?: Closure }) {
+  const id = `closure-${closure?.id ?? `new-${court.id}`}`;
+  const days = closure && describeClosure(closure);
+  const which = (
+    <>
+      <input type="hidden" name="clubId" value={clubId} />
+      <input type="hidden" name="courtId" value={court.id} />
+      <input type="hidden" name="number" value={Number(court.number)} />
+      {closure && <input type="hidden" name="closureId" value={closure.id} />}
+    </>
+  );
+  return (
+    <fieldset className="flex flex-col gap-3 rounded-md border border-border p-3">
+      <legend className="px-1 font-medium">{days ? `Closed ${days}` : "Close it"}</legend>
+      <form action={closure ? updateCourtClosure : addCourtClosure} className="flex flex-col gap-3">
+        {which}
+        <Field id={`${id}-first`} label="First day">
+          {(control) => <Input {...control} name="firstDay" type="date" required defaultValue={closure?.firstDay} className="w-44" />}
+        </Field>
+        <Field id={`${id}-last`} label="Last day" hint="Leave it empty until further notice.">
+          {(control) => <Input {...control} name="lastDay" type="date" defaultValue={closure?.lastDay ?? undefined} className="w-44" />}
+        </Field>
+        <SubmitButton pendingLabel="Saving…">
+          {days ? "Save" : `Close ${courtName(court.number)}`}
+          {days && <span className="sr-only"> the closure, {days}</span>}
+        </SubmitButton>
+      </form>
+      {days && (
+        <form action={removeCourtClosure}>
+          {which}
+          <SubmitButton variant="secondary" fullWidth pendingLabel="Removing…">
+            Remove<span className="sr-only"> the closure, {days}</span>
+          </SubmitButton>
+        </form>
+      )}
+    </fieldset>
+  );
+}
+
+/**
+ * When a court is closed (works, repairs), as periods of whole days: a heads-up for the Socials' managers, whose weeks
+ * still play on it unless they pick another (ADR-0045). Closures over by today aren't listed.
+ */
+function CourtClosures({ clubId, court }: { clubId: string; court: ClubCourt }) {
+  const headingId = `closures-${court.id}`;
+  return (
+    <section aria-labelledby={headingId} className="flex flex-col gap-3 border-t border-border pt-4">
+      <h4 id={headingId} className="font-semibold">
+        When it&apos;s closed
+      </h4>
+      <p className="text-sm text-fg-muted">
+        Socials&apos; managers see it as a heads-up. Their weeks still play on it unless they pick another court.
+      </p>
+      {court.closures.map((closure) => (
+        <ClosureForm key={closure.id} clubId={clubId} court={court} closure={closure} />
+      ))}
+      <ClosureForm clubId={clubId} court={court} />
+    </section>
+  );
+}
+
+/**
  * A Club's courts on Manage, for its managers: each by number, its surface and lights ("Court 6 · Astro · Lights"),
- * and whether it's closed. They add one, change one, or close it while it can't be played on and open it again. None
- * is deleted: one gone for good stays closed, so the weeks played on it still show it. Its Socials pick theirs from
- * these.
+ * and when it's closed. They add one, change one, and close it for some days or until further notice. None is
+ * deleted: one gone for good is closed until further notice, so the weeks played on it still show it. Its Socials
+ * pick theirs from these.
  */
 export function ClubCourts({ club }: { club: { id: string; name: string; courts: readonly ClubCourt[] } }) {
   const headingId = `courts-${club.id}`;
@@ -89,11 +142,18 @@ export function ClubCourts({ club }: { club: { id: string; name: string; courts:
           {club.courts.map((court) => (
             <li key={court.id} className="flex min-h-11 items-center justify-between gap-3 py-1">
               <span className="flex min-w-0 flex-wrap items-center gap-2">
-                <span className={court.disabled ? "text-fg-muted" : undefined}>{describeCourt(court)}</span>
-                {court.disabled && <Badge tone="warning">Closed</Badge>}
+                <span>{describeCourt(court)}</span>
+                {court.closures.map((closure) => (
+                  <Badge key={closure.id} tone="warning">
+                    Closed {describeClosure(closure)}
+                  </Badge>
+                ))}
               </span>
               <Sheet title={courtName(court.number)} triggerIcon="pencil" trigger={`Change ${courtName(court.number)}`}>
-                <CourtForm clubId={club.id} court={court} />
+                <div className="flex flex-col gap-5">
+                  <CourtForm clubId={club.id} court={court} />
+                  <CourtClosures clubId={club.id} court={court} />
+                </div>
               </Sheet>
             </li>
           ))}

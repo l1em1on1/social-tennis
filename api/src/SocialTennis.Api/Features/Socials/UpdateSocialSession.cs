@@ -59,8 +59,7 @@ public static class UpdateSocialSession
             return TypedResults.ValidationProblem(errors);
         }
 
-        // A court disabled that the week or the Social picks already stays, so a week set back to the Social's follows it.
-        if (SocialSchedule.CourtsRefused(request.CourtIds, schedule.Courts, week.Settings.Courts.Ids.Concat(schedule.Social.CourtIds)) is { } refused)
+        if (SocialSchedule.CourtsRefused(request.CourtIds, schedule.Courts) is { } refused)
         {
             return refused;
         }

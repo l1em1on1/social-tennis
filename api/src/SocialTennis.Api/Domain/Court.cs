@@ -6,8 +6,8 @@ namespace SocialTennis.Api.Domain;
 /// don't: their court stays a note the Players may set (ADR-0006).
 /// </summary>
 /// <remarks>
-/// A court is never deleted, so past weeks still show the courts they were played on: one gone for good stays disabled.
-/// While it's disabled, weeks still to start play without it, and a week under way or played keeps it (<see cref="SocialWeeks"/>).
+/// A court is never deleted, so past weeks still show the courts they were played on: one gone for good has a closure
+/// with no last day. Its closures are its managers' heads-up, and change no week (<see cref="CourtClosure"/>).
 /// </remarks>
 public class Court
 {
@@ -29,9 +29,6 @@ public class Court
     /// <summary>Whether it has lights installed. Shown only: nothing checks it against a week's times.</summary>
     public bool Lights { get; set; }
 
-    /// <summary>
-    /// When a Manager disabled it, while it can't be played on (works, repairs); none while it can. A week that starts
-    /// after this plays without it; one that had started by then keeps it.
-    /// </summary>
-    public DateTimeOffset? DisabledAt { get; set; }
+    /// <summary>The times it's closed, in no order: gone with it.</summary>
+    public List<CourtClosure> Closures { get; set; } = [];
 }
