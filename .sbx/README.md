@@ -278,12 +278,10 @@ stdin. A stored token is never asked for again; to replace it, run
 Create the token signed in as `l1em1on1-claude`, at
 [github.com/settings/tokens](https://github.com/settings/tokens):
 
-- **Fine-grained**, if its Resource owner list offers `l1em1on1`: only
-  `l1em1on1/social-tennis`; Contents, Issues, Pull requests and Workflows —
-  read and write. Metadata — read is added automatically.
-- **Classic** otherwise (ADR-0025): scopes
-  `repo` and `workflow` (`workflow` is needed to push changes under
-  `.github/workflows/`).
+- **Classic**, with the scopes `repo`, `workflow` and `read:org`
+  (`workflow` is needed to push changes under `.github/workflows/`, and
+  `gh pr edit` fails without `read:org`). A fine-grained token can't reach
+  this repo, which the account only collaborates on (ADR-0025).
 - **Expiration:** set one. When it lapses, `gh` and `git push` start failing
   with 401; run `../sandbox.sh --set-secret github` and paste a new token.
 
