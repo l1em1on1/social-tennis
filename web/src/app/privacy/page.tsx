@@ -166,6 +166,13 @@ export default async function PrivacyPage() {
         </p>
       </Section>
 
+      <Section title="Objecting">
+        <p>
+          You can object to how we use your data, your rating included. Email {contact} and tell us why. We&apos;ll weigh it up and tell you
+          what we decide.
+        </p>
+      </Section>
+
       <Link href="/" className="text-accent underline">
         Back to the app
       </Link>
