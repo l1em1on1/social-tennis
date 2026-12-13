@@ -1,4 +1,4 @@
-import { ErrorState } from "@/components/ui/states";
+import { DoneState, ErrorState } from "@/components/ui/states";
 import type { SocialAnswer } from "@/lib/social";
 import { notices, type Query } from "@/lib/writes/core";
 
@@ -52,9 +52,5 @@ export function ReplyNotice({
   const player = players.find((each) => each.playerId === query.player);
   if (notice.kind === "refused") return <ErrorState {...notice.words(player?.name)} />;
   if (!player?.answer) return null;
-  return (
-    <p role="status" className="rounded-md border border-border bg-surface-muted px-4 py-3 text-sm">
-      {notice.words(player.name, player.answer)}
-    </p>
-  );
+  return <DoneState>{notice.words(player.name, player.answer)}</DoneState>;
 }

@@ -6,7 +6,7 @@ import { ButtonLink } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Field } from "@/components/ui/field";
 import { Select } from "@/components/ui/select";
-import { ErrorState } from "@/components/ui/states";
+import { DoneState, ErrorState } from "@/components/ui/states";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { moveTeam } from "@/lib/actions";
 import { formatDates, gameLabel } from "@/lib/league";
@@ -163,9 +163,9 @@ function MoveTeamCard({ ladder, notice, moved }: { ladder: Ladder; notice?: Noti
     <Card title="Move a Team" aria-label="Move a Team">
       <div className="flex flex-col gap-3">
         {notice?.code === "moved" && movedTeam && (
-          <p role="status" className="rounded-md border border-success bg-success-muted px-3 py-2 text-sm">
+          <DoneState tone="success" compact>
             {notice.words(movedTeam)}
-          </p>
+          </DoneState>
         )}
         {notice?.kind === "refused" && <ErrorState {...notice.words} />}
         <p className="text-sm text-fg-muted">

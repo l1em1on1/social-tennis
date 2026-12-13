@@ -1,3 +1,4 @@
+import { DoneState } from "@/components/ui/states";
 import { notices, type Query } from "@/lib/writes/core";
 
 /**
@@ -65,10 +66,9 @@ export const subNotices = notices("sub", {
 export function GameNotice({ query, stage }: { query: Query; stage: string }) {
   const notice = scoreNotices.read(query) ?? arrangementNotices.read(query) ?? subNotices.read(query);
   if (!notice) return null;
-  const tone = notice.kind === "done" ? "border-success bg-success-muted" : "border-border bg-surface-muted";
   return (
-    <p role="status" className={`rounded-md border ${tone} px-4 py-3 text-sm`}>
+    <DoneState tone={notice.kind === "done" ? "success" : "neutral"}>
       {typeof notice.words === "function" ? notice.words(stage) : notice.words}
-    </p>
+    </DoneState>
   );
 }

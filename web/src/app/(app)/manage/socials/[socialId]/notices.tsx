@@ -1,4 +1,4 @@
-import { ErrorState } from "@/components/ui/states";
+import { DoneState, ErrorState } from "@/components/ui/states";
 import type { components } from "@/lib/api/schema";
 import { formatDate } from "@/lib/league";
 import { THINGS_MOVED } from "@/lib/social";
@@ -48,9 +48,5 @@ export function SocialNotice({ query, social }: { query: Query; social: Social }
   const done = socialNotices.read(query);
   // A Social says it has ended only once it has.
   if (!done || (done.code === "ended" && social.endedAt === null)) return null;
-  return (
-    <p role="status" className="rounded-md border border-border bg-surface-muted px-4 py-3 text-sm">
-      {done.words(social)}
-    </p>
-  );
+  return <DoneState>{done.words(social)}</DoneState>;
 }

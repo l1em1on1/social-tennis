@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { PageColumn } from "@/components/shell/page-column";
 import { SocialForm } from "@/components/social-form";
 import { apiWithSession } from "@/lib/api/server";
+import { managedClubs } from "@/lib/managed-clubs";
 import { getViewer } from "@/lib/viewer";
 
 export const metadata: Metadata = { title: "New social" };
@@ -14,12 +15,8 @@ export default async function NewSocialPage({ searchParams }: PageProps<"/manage
     notFound();
   }
 
-  const { data: clubList } = await api.GET("/clubs");
-  if (!clubList) {
-    throw new Error("GET /clubs failed");
-  }
   // A League manager there can't create one: the API would refuse the form.
-  const club = clubList.clubs.find((candidate) => candidate.id === clubId);
+  const club = (await managedClubs()).find(({ id }) => id === clubId);
   if (!club?.canCreateSocials) {
     notFound();
   }

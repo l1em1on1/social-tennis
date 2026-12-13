@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { AvailabilityForm } from "@/components/availability-form";
 import { PageColumn } from "@/components/shell/page-column";
 import { ButtonLink } from "@/components/ui/button";
-import { ErrorState } from "@/components/ui/states";
+import { DoneState, ErrorState } from "@/components/ui/states";
 import { apiWithSession } from "@/lib/api/server";
 import { isId } from "@/lib/ids";
 import { firstPickableDay, formatDates } from "@/lib/league";
@@ -73,11 +73,7 @@ export default async function AvailabilityPage({ params, searchParams }: PagePro
         </div>
         <p className="text-fg-muted">{summariseDefaults(week.data.days)}</p>
       </div>
-      {notice?.kind === "done" && (
-        <p role="status" className="rounded-md border border-success bg-success-muted px-4 py-3 text-sm">
-          {notice.words}
-        </p>
-      )}
+      {notice?.kind === "done" && <DoneState tone="success">{notice.words}</DoneState>}
       {notice?.kind === "refused" && <ErrorState {...notice.words} />}
       <AvailabilityForm
         // A save starts it afresh, so its list can't outlive what was saved.

@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import type { AtClose, SwapCandidate } from "@/components/partner-swap-form";
 import type { PartnerTeam } from "@/components/partner-sheet";
 import { Badge } from "@/components/ui/badge";
-import { ErrorState } from "@/components/ui/states";
+import { DoneState, ErrorState } from "@/components/ui/states";
 import type { components } from "@/lib/api/schema";
 import { notices, type Query } from "@/lib/writes/core";
 
@@ -49,11 +49,7 @@ export function PartnerMessages({ query }: { query: Query }) {
   const notice = partnerNotices.read(query);
   if (!notice) return null;
   if (notice.kind === "refused") return <ErrorState {...notice.words} />;
-  return (
-    <p role="status" className="rounded-md border border-success bg-success-muted px-4 py-3 text-sm">
-      {notice.words}
-    </p>
-  );
+  return <DoneState tone="success">{notice.words}</DoneState>;
 }
 
 /**
