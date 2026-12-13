@@ -121,6 +121,24 @@ public partial class SocialsTests
     }
 
     [Fact]
+    public async Task Deleting_an_account_goes_by_each_of_its_Socials_own_weeks()
+    {
+        var (clubId, manager) = await ClubAsync();
+        var early = await CreatedAsync(manager, clubId);
+        var late = await CreatedAsync(manager, clubId, With(Settings("Late Social"), ("startTime", "20:00"), ("endTime", "22:00")));
+        var ann = await MemberAsync(manager, clubId, "Ann");
+        await RepliedAsync(ann, early.Id, Today, "In");
+        await RepliedAsync(ann, late.Id, Today, "In");
+
+        // At 19:30 the early one's week has started, and the late one's hasn't.
+        factory.Clock.Now = London(Today, 19, 30);
+        Assert.Equal(HttpStatusCode.NoContent, (await (await factory.AdminClientAsync()).DeleteAsync($"/users/{ann.UserId}")).StatusCode);
+
+        Assert.Equal(["Former player"], await InNamesAsync(manager, early.Id, Today));
+        Assert.Empty(await InNamesAsync(manager, late.Id, Today));
+    }
+
+    [Fact]
     public async Task Deleting_an_account_takes_its_reply_to_a_week_saved_past_the_range()
     {
         var (clubId, manager) = await ClubAsync();

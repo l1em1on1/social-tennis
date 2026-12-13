@@ -68,30 +68,44 @@ internal sealed record SocialSchedule(Social Social, SocialWeeks Weeks, IReadOnl
         AdvisoryLocks.TakeAsync(db, AdvisoryLock.Social, socialId, cancellationToken);
 
     /// <summary>The Social and every week of it with a row, tracked to change them; none if it isn't there.</summary>
-    public static Task<SocialSchedule?> LoadAsync(TennisDbContext db, Guid socialId, CancellationToken cancellationToken) =>
-        LoadAsync(db, socialId, tracked: true, cancellationToken);
-
-    /// <summary>
-    /// The same, as it is in the database now and untracked: for a caller that changes nothing on them and may read
-    /// again in the same context, as account deletion does for one account after another in the retention job. A
-    /// tracked read would give back the entities of the first read, as they were then.
-    /// </summary>
-    public static Task<SocialSchedule?> ReadAsync(TennisDbContext db, Guid socialId, CancellationToken cancellationToken) =>
-        LoadAsync(db, socialId, tracked: false, cancellationToken);
-
-    private static async Task<SocialSchedule?> LoadAsync(TennisDbContext db, Guid socialId, bool tracked, CancellationToken cancellationToken)
+    public static async Task<SocialSchedule?> LoadAsync(TennisDbContext db, Guid socialId, CancellationToken cancellationToken)
     {
-        var socials = tracked ? db.Socials : db.Socials.AsNoTracking();
-        var social = await socials.Include(s => s.Club).SingleOrDefaultAsync(s => s.Id == socialId, cancellationToken);
+        var social = await db.Socials.Include(s => s.Club).SingleOrDefaultAsync(s => s.Id == socialId, cancellationToken);
         if (social is null)
         {
             return null;
         }
 
-        var sessions = tracked ? db.SocialSessions : db.SocialSessions.AsNoTracking();
-        var rows = await sessions.Where(r => r.SocialId == socialId).ToListAsync(cancellationToken);
+        var rows = await db.SocialSessions.Where(r => r.SocialId == socialId).ToListAsync(cancellationToken);
         var courts = await CourtsAsync(db, social.ClubId, cancellationToken);
         return new SocialSchedule(social, new SocialWeeks(social, rows, social.Club.TimeZone, courts), courts);
+    }
+
+    /// <summary>
+    /// These Socials and their weeks, by id, as they are in the database now and untracked, in three commands whatever
+    /// their number: for a caller that changes nothing on them and may read again in the same context, as account
+    /// deletion does for one account after another in the retention job. A tracked read would give back the entities
+    /// of the first read, as they were then. A Social that isn't there is left out.
+    /// </summary>
+    public static async Task<IReadOnlyDictionary<Guid, SocialSchedule>> ReadAsync(
+        TennisDbContext db,
+        IReadOnlyCollection<Guid> socialIds,
+        CancellationToken cancellationToken)
+    {
+        var socials = await db.Socials.AsNoTracking().Include(s => s.Club).Where(s => socialIds.Contains(s.Id)).ToListAsync(cancellationToken);
+        var rows = (await db.SocialSessions.AsNoTracking().Where(r => socialIds.Contains(r.SocialId)).ToListAsync(cancellationToken))
+            .ToLookup(r => r.SocialId);
+        var clubIds = socials.Select(s => s.ClubId).Distinct().ToList();
+        var courtsOf = (await InClubs(db, clubIds).ToListAsync(cancellationToken))
+            .GroupBy(c => c.ClubId)
+            .ToDictionary(club => club.Key, IReadOnlyDictionary<Guid, Court> (club) => club.ToDictionary(c => c.Id));
+        return socials.ToDictionary(
+            s => s.Id,
+            s =>
+            {
+                var courts = courtsOf.GetValueOrDefault(s.ClubId) ?? new Dictionary<Guid, Court>();
+                return new SocialSchedule(s, new SocialWeeks(s, rows[s.Id], s.Club.TimeZone, courts), courts);
+            });
     }
 
     /// <summary>A Club's courts by id, with their closures, untracked: what its Socials pick from, and show.</summary>

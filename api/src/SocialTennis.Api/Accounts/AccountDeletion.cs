@@ -187,26 +187,7 @@ public static class AccountDeletion
             .Where(s => players.Contains(s.SubstitutePlayerId) && s.Game.Score == null)
             .ExecuteDeleteAsync(cancellationToken);
 
-        // A Former player won't come to a Social: their replies to the weeks still to start go, so the next one waiting
-        // moves up, those past the range too. Those to weeks started stay, as Former player's.
-        foreach (var socialId in socials)
-        {
-            // Untracked: the retention job deletes one account after another in one context, and the Social may change between.
-            var schedule = (await SocialSchedule.ReadAsync(db, socialId, cancellationToken))!;
-            var toCome = schedule.Weeks.ToStart(now).Select(w => w.Date).ToList();
-            await db.SocialReplies
-                .Where(r => r.SocialId == socialId && toCome.Contains(r.Date) && r.PlayerId != null && players.Contains(r.PlayerId.Value))
-                .ExecuteDeleteAsync(cancellationToken);
-            // Their place in a week's draw emptied with the reply; the next one waiting takes it, in every round.
-            var drawn = await db.SocialDraws
-                .Where(d => d.SocialId == socialId && toCome.Contains(d.Date))
-                .Select(d => d.Date)
-                .ToListAsync(cancellationToken);
-            foreach (var date in drawn)
-            {
-                await SocialDrawing.FollowAsync(db, socialId, date, cancellationToken);
-            }
-        }
+        await LeaveSocialsAsync(db, socials, players, now, cancellationToken);
 
         await db.MagicLinkTokens.Where(t => t.Email == user.Email).ExecuteDeleteAsync(cancellationToken);
         await db.ClubInvites.Where(i => i.Email == user.Email).ExecuteDeleteAsync(cancellationToken);
@@ -215,5 +196,47 @@ public static class AccountDeletion
 
         await transaction.CommitAsync(cancellationToken);
         return Outcome.Deleted;
+    }
+
+    /// <summary>
+    /// A Former player won't come to a Social: their replies to the weeks still to start go, so the next one waiting
+    /// moves up, those past the range too. Those to weeks started stay, as Former player's.
+    /// </summary>
+    private static async Task LeaveSocialsAsync(
+        TennisDbContext db,
+        List<Guid> socials,
+        List<Guid> players,
+        DateTimeOffset now,
+        CancellationToken cancellationToken)
+    {
+        // Most accounts the retention job deletes never replied to a Social: nothing to read for them.
+        if (socials.Count == 0)
+        {
+            return;
+        }
+
+        // Untracked: the retention job deletes one account after another in one context, and a Social may change between.
+        var schedules = await SocialSchedule.ReadAsync(db, socials, cancellationToken);
+        var toCome = socials.ToDictionary(id => id, id => schedules[id].Weeks.ToStart(now).Select(w => w.Date).ToList());
+        // A draw hangs off its week, not its replies, so the weeks drawn are the same before the replies go.
+        var dates = toCome.Values.SelectMany(weeks => weeks).Distinct().ToList();
+        var drawn = (await db.SocialDraws
+                .Where(d => socials.Contains(d.SocialId) && dates.Contains(d.Date))
+                .Select(d => new { d.SocialId, d.Date })
+                .ToListAsync(cancellationToken))
+            .Where(d => toCome[d.SocialId].Contains(d.Date))
+            .ToLookup(d => d.SocialId, d => d.Date);
+        foreach (var socialId in socials)
+        {
+            var weeks = toCome[socialId];
+            await db.SocialReplies
+                .Where(r => r.SocialId == socialId && weeks.Contains(r.Date) && r.PlayerId != null && players.Contains(r.PlayerId.Value))
+                .ExecuteDeleteAsync(cancellationToken);
+            // Their place in a week's draw emptied with the reply; the next one waiting takes it, in every round.
+            foreach (var date in drawn[socialId].Order())
+            {
+                await SocialDrawing.FollowAsync(db, socialId, date, cancellationToken);
+            }
+        }
     }
 }
