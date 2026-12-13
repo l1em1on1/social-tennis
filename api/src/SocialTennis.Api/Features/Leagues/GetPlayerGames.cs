@@ -27,7 +27,7 @@ namespace SocialTennis.Api.Features.Leagues;
 public static class GetPlayerGames
 {
     /// <summary>A Game the Player may stand in, as read: whether they do, and for whom, is its lineup's to say.</summary>
-    private sealed record SubbedGame(
+    private sealed record SubstituteGame(
         Guid Id,
         Guid LeagueId,
         string LeagueName,
@@ -157,7 +157,7 @@ public static class GetPlayerGames
     /// member of: named for one not yet scored, or recorded as having played one. The earliest agreed Date first, then
     /// those with none.
     /// </summary>
-    private static async Task<List<SubbedGame>> StandingInAsync(TennisDbContext db, Guid playerId, CancellationToken cancellationToken)
+    private static async Task<List<SubstituteGame>> StandingInAsync(TennisDbContext db, Guid playerId, CancellationToken cancellationToken)
     {
         var members = ClubMembers.Active(db);
         var games = await db.Games
@@ -189,7 +189,7 @@ public static class GetPlayerGames
             .ToListAsync(cancellationToken);
         return
         [
-            .. games.Select(g => new SubbedGame(
+            .. games.Select(g => new SubstituteGame(
                 g.Id,
                 g.LeagueId,
                 g.LeagueName,
@@ -204,7 +204,7 @@ public static class GetPlayerGames
     }
 
     /// <summary>The Games the Player stands in, by their lineups: those that name them for someone.</summary>
-    private static List<StandingInGame> StandingIn(IReadOnlyList<SubbedGame> games, IReadOnlyDictionary<Guid, GameLineup> lineups, Guid playerId) =>
+    private static List<StandingInGame> StandingIn(IReadOnlyList<SubstituteGame> games, IReadOnlyDictionary<Guid, GameLineup> lineups, Guid playerId) =>
     [
         .. games
             .Select(g => (Game: g, Lineup: lineups[g.Id], You: lineups[g.Id].Plays.FirstOrDefault(e => e.PlayerId == playerId)))

@@ -197,6 +197,44 @@ public partial class ScoreTests
     }
 
     [Fact]
+    public async Task Home_gives_each_League_its_own_ladder_when_the_Player_is_in_several()
+    {
+        // One League with a Game scored and a partner leaving at the close; another, in the same Club, with neither.
+        var first = await SwapDoublesAsync();
+        var (ann, bob, cat, gus) = (first.Players["Ann"], first.Players["Bob"], first.Players["Cat"], first.Players["Gus"]);
+        (await AskToWithdrawAsync(bob, first.LeagueId)).EnsureSuccessStatusCode();
+        (await LeavingAtCloseAsync(first.Manager, first.LeagueId, first.AnnBob, bob.PlayerId)).EnsureSuccessStatusCode();
+        var scored = await GameBetweenAsync(first, first.CatDan, first.EveFay);
+        (await RecordAsync(first.Manager, scored.Id, [Set(6, 3)])).EnsureSuccessStatusCode();
+        var second = await LeagueAsync(first.Manager, first.ClubId, OneSetOf6, "DoublesMix");
+        var pairs = new List<Guid>();
+        foreach (var (one, other) in new[] { (ann, cat), (first.Players["Eve"], gus) })
+        {
+            (await first.Manager.PutAsync($"/leagues/{second}/participants/{one.PlayerId}", null)).EnsureSuccessStatusCode();
+            (await first.Manager.PutAsync($"/leagues/{second}/participants/{other.PlayerId}", null)).EnsureSuccessStatusCode();
+            var paired = await first.Manager.PostAsJsonAsync(
+                $"/leagues/{second}/teams", new { firstPlayerId = one.PlayerId, secondPlayerId = other.PlayerId });
+            pairs.Add((await paired.Content.ReadFromJsonAsync<PairTeamResponse>())!.Id);
+        }
+
+        await StartAsync(first.Manager, second, [.. pairs]);
+
+        var home = (await ann.Client.GetFromJsonAsync<GetPlayerGamesResponse>($"/players/{ann.PlayerId}/games"))!.Leagues;
+        Assert.Equal(2, home.Count);
+        foreach (var (leagueId, unscored, leaving) in new[] { (first.LeagueId, 2, 1), (second, 1, 0) })
+        {
+            var league = home.Single(l => l.LeagueId == leagueId);
+            var ladder = await LadderOfAsync(ann.Client, leagueId);
+            Assert.Equal((unscored, leaving), (league.UnscoredGames, league.PartnersLeaving));
+            Assert.Equal((ladder.Awaiting.UnscoredGameIds.Count, ladder.Awaiting.PartnersLeaving.Count), (league.UnscoredGames, league.PartnersLeaving));
+            var annsTeam = leagueId == first.LeagueId ? first.AnnBob : pairs[0];
+            Assert.Equal(
+                ladder.Divisions.Single().Games.Where(g => g.FirstTeamId == annsTeam || g.SecondTeamId == annsTeam).Select(g => g.Id).Order(),
+                league.Games.Select(g => g.GameId).Order());
+        }
+    }
+
+    [Fact]
     public async Task A_partner_leaving_at_the_close_holds_the_close_until_the_Manager_names_the_new_partner()
     {
         var league = await SwapDoublesAsync();
