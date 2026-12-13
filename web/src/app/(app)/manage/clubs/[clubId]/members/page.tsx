@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { LevelRatingButton, LevelRatingSheet } from "@/components/level-rating-sheet";
+import { MemberSheets, RemoveButton, RoleButton } from "@/components/member-sheets";
 import { Badge } from "@/components/ui/badge";
 import { ButtonLink } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -10,10 +11,8 @@ import { SubmitIconButton } from "@/components/ui/icon-button";
 import { Pager, pageRange } from "@/components/ui/pager";
 import { SearchForm } from "@/components/ui/search-form";
 import { Select } from "@/components/ui/select";
-import { Sheet } from "@/components/ui/sheet";
 import { ErrorState } from "@/components/ui/states";
-import { SubmitButton } from "@/components/ui/submit-button";
-import { grantLeagueManagerRole, grantSocialManagerRole, removeClubMember, withdrawClubInvite } from "@/lib/actions";
+import { withdrawClubInvite } from "@/lib/actions";
 import type { components } from "@/lib/api/schema";
 import { apiWithSession } from "@/lib/api/server";
 import { GENDERS, LEVELS, ROLE_NAMES, clubHref, membersHref, membersQuery, membersView, type MembersView } from "@/lib/club";
@@ -138,13 +137,15 @@ function MemberResults({ club, view, members, total }: { club: Club; view: Membe
           </>
         )}
       </p>
-      {/* One sheet for them all, which each member's pencil opens. */}
+      {/* One sheet of each kind for them all, which each member's buttons open. */}
       <LevelRatingSheet view={membersQuery(view)}>
-        <ul className="divide-y divide-border">
-          {groupByEmail(members).map(([email, held]) => (
-            <Login key={email} club={club} email={email} held={held} />
-          ))}
-        </ul>
+        <MemberSheets club={{ id: club.id, name: club.name }}>
+          <ul className="divide-y divide-border">
+            {groupByEmail(members).map(([email, held]) => (
+              <Login key={email} clubId={club.id} email={email} held={held} />
+            ))}
+          </ul>
+        </MemberSheets>
       </LevelRatingSheet>
       <div className="mt-4">
         <Pager label="members" previousHref={pageAt(previous)} nextHref={pageAt(next)} />
@@ -174,8 +175,8 @@ function groupByEmail(members: Member[]): [string, Member[]][] {
 }
 
 /** A login and the Players it holds: a parent and their children sit together. */
-function Login({ club, email, held }: { club: Club; email: string; held: Member[] }) {
-  const [{ signedIn, roles }] = held;
+function Login({ clubId, email, held }: { clubId: string; email: string; held: Member[] }) {
+  const [{ userId, signedIn, roles }] = held;
   return (
     <li className="flex flex-col py-2">
       <div className="flex items-center gap-2">
@@ -191,7 +192,7 @@ function Login({ club, email, held }: { club: Club; email: string; held: Member[
             ))}
           </div>
         )}
-        <RoleSheet club={club} email={email} held={held} />
+        <RoleButton login={{ email, userId, roles, names: held.map((member) => member.name) }} />
       </div>
       <ul aria-label={`Players of ${email}`} className="flex flex-col">
         {held.map((member) => (
@@ -204,68 +205,12 @@ function Login({ club, email, held }: { club: Club; email: string; held: Member[
                   "No level or gender yet"}
               </span>
             </p>
-            <LevelRatingButton member={{ ...member, clubId: club.id }} />
-            <RemoveSheet club={club} member={member} />
+            <LevelRatingButton member={{ ...member, clubId }} />
+            <RemoveButton member={member} />
           </li>
         ))}
       </ul>
     </li>
-  );
-}
-
-/** Makes whoever holds a login a League or Social manager. Nothing for a Club manager, whose role covers both. */
-function RoleSheet({ club, email, held }: { club: Club; email: string; held: Member[] }) {
-  const [{ userId, roles }] = held;
-  if (roles.includes("Manager") || (roles.includes("LeagueManager") && roles.includes("SocialManager"))) return null;
-  const ofWhom = (
-    <span className="sr-only">
-      {" "}
-      of {club.name} ({email})
-    </span>
-  );
-  return (
-    <Sheet title={`Role for ${held.map((member) => member.name).join(", ")}`} triggerIcon="more" trigger={`Role for ${email}`}>
-      <p className="text-fg-muted">
-        A league manager creates leagues at {club.name}, and runs those they create or are given. A social manager does the same for its
-        socials. Neither manages the club or its members.
-      </p>
-      {!roles.includes("LeagueManager") && (
-        <form action={grantLeagueManagerRole}>
-          <input type="hidden" name="clubId" value={club.id} />
-          <input type="hidden" name="userId" value={userId} />
-          <SubmitButton fullWidth pendingLabel="Saving…">
-            Make league manager{ofWhom}
-          </SubmitButton>
-        </form>
-      )}
-      {!roles.includes("SocialManager") && (
-        <form action={grantSocialManagerRole}>
-          <input type="hidden" name="clubId" value={club.id} />
-          <input type="hidden" name="userId" value={userId} />
-          <SubmitButton variant="secondary" fullWidth pendingLabel="Saving…">
-            Make social manager{ofWhom}
-          </SubmitButton>
-        </form>
-      )}
-    </Sheet>
-  );
-}
-
-/** Behind a sheet, so a slip on a name in a list removes no one. */
-function RemoveSheet({ club, member }: { club: Club; member: Member }) {
-  return (
-    <Sheet title={`Remove ${member.name}?`} triggerIcon="trash" triggerTone="danger" trigger={`Remove ${member.name}`}>
-      <p className="text-fg-muted">
-        {member.name} won&apos;t be a member of {club.name} any more. They can ask to join again.
-      </p>
-      <form action={removeClubMember}>
-        <input type="hidden" name="clubId" value={club.id} />
-        <input type="hidden" name="playerId" value={member.playerId} />
-        <SubmitButton variant="danger" fullWidth pendingLabel="Removing…">
-          Remove from club
-        </SubmitButton>
-      </form>
-    </Sheet>
   );
 }
 

@@ -1,7 +1,6 @@
 "use client";
 
 import { type KeyboardEvent, useEffect, useOptimistic, useRef, useState, useTransition } from "react";
-import { flushSync } from "react-dom";
 import { useRouter } from "next/navigation";
 import { DragDropProvider } from "@dnd-kit/react";
 import { isSortable, useSortable } from "@dnd-kit/react/sortable";
@@ -10,7 +9,7 @@ import { DRAG_SENSORS, SortToggle, useDragSort } from "@/components/ui/drag-sort
 import { IconButton } from "@/components/ui/icon-button";
 import { Icon } from "@/components/ui/icons";
 import { PickBar } from "@/components/ui/pick-bar";
-import { SheetDialog } from "@/components/ui/sheet";
+import { SheetDialog, useSheetFor } from "@/components/ui/sheet";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { removeFromSocialList, reorderSocialList } from "@/lib/actions";
 import type { components } from "@/lib/api/schema";
@@ -183,8 +182,7 @@ export function SocialListPlanner({
   const drag = useDragSort();
   const cancelButton = useRef<HTMLButtonElement>(null);
   const statusId = `list-status-${date}`;
-  const sheet = useRef<HTMLDialogElement>(null);
-  const [leaving, setLeaving] = useState<Entry | null>(null);
+  const { dialogRef: sheet, chosen: leaving, open: takeOff } = useSheetFor<Entry>();
   const router = useRouter();
 
   const byId = new Map(ins.map((entry) => [entry.id, entry]));
@@ -279,12 +277,6 @@ export function SocialListPlanner({
     if (event.key !== "Escape" || pickedAt < 0) return;
     if (event.target === cancelButton.current) cancel();
     else unpick();
-  }
-
-  function takeOff(entry: Entry) {
-    // The sheet shows the chosen name before it opens, not the one before (react.dev, "flushSync").
-    flushSync(() => setLeaving(entry));
-    sheet.current?.showModal();
   }
 
   return (
