@@ -415,8 +415,8 @@ A pull request only checks the format and validates the configuration (`infra.ym
 
 ```mermaid
 flowchart LR
-    M["merge to main<br/>that changes web/ or api/"] --> P["publish<br/>web and api images to GHCR<br/>tagged with the commit SHA"]
-    D["Run workflow<br/>(default: newest published images)"] --> PL["plan<br/>environment: production-plan<br/>SHA on main? tag → digests<br/>terraform plan, printed to the log"]
+    M["merge to main<br/>that changes web/ or api/"] --> P["publish<br/>web and api images to GHCR<br/>tagged with the commit SHA<br/>each attested"]
+    D["Run workflow<br/>(default: newest published images)"] --> PL["plan<br/>environment: production-plan<br/>SHA on main? tag → digests<br/>attested by publish, from main?<br/>terraform plan, printed to the log"]
     PL --> AP{{"approval<br/>environment: production"}}
     AP --> BK["backup<br/>run job-backup-database, wait<br/>(skip_backup skips)"]
     BK --> A["apply<br/>terraform apply<br/>images by digest"]

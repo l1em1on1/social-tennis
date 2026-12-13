@@ -20,3 +20,7 @@ The release flow (`deploy.yml`, #27, #104, #111, #113, #137) is described in `do
   - **Grants stay with the owner:** apply can't grant roles, so the backup job's storage role remains an owner step.
   - **Neon:** its key is one scoped to the app's project, since Neon has no read-only key.
 - **Back up, then apply** (#137). A failed backup means nothing is deployed.
+
+**Amended (2026-12-13): only attested images are deployed.** The publish job attests each image it pushes, with `actions/attest`: SLSA build provenance that names the workflow, the commit, the ref and the runner, signed with the run's short-lived OIDC identity. The plan job runs `gh attestation verify` on each digest it resolved, and refuses an image unless `deploy.yml` attested it from `main` on a GitHub-hosted runner.
+- **Why GitHub's attestations, not cosign with a key:** no signing key to store or rotate, and the checks are the workflow and the ref rather than a key's owner. `gh` is already on the runners, so the plan installs nothing. A public repository's attestations are free, and they go to Sigstore's public log, which shows no more than the repository already does.
+- **What it costs:** images published before this have no attestation, so a rollback can only go back to images published since.

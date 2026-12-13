@@ -1,10 +1,11 @@
 # Release pipeline for the PoC hosting (ADR-0019, issue #27).
 #
 #   push to main that  → publish: build both images, push to GHCR tagged with
-#   changes web/ or api/  the commit SHA. Nothing is deployed. A merge that
-#                        touches neither builds nothing: the newest images
-#                        already hold that code.
-#   "Run workflow"     → plan:  show what Terraform would change (main only).
+#   changes web/ or api/  the commit SHA, and attest each. Nothing is deployed.
+#                        A merge that touches neither builds nothing: the
+#                        newest images already hold that code.
+#   "Run workflow"     → plan:  check the images' attestations, and show what
+#                               Terraform would change (main only).
 #                        apply: wait for approval, then apply it and check
 #                               the site answers.
 #
@@ -19,6 +20,13 @@
 # (vars.AZURE_CLIENT_ID, `production`, after approval) can change the app's
 # resource group and nothing outside it. scripts/setup-hosting.sh creates
 # both. No cloud key is stored in GitHub.
+#
+# Each published image is attested (actions/attest): a signed statement of the
+# workflow, commit and runner that built it, signed with the run's short-lived
+# OIDC identity, so no signing key is stored. The plan job deploys only images
+# whose attestation says this workflow built them from main on a GitHub-hosted
+# runner (ADR-0028's amendment). Images published before attesting began have
+# none, so they can't be deployed again.
 #
 # Before applying, the apply job backs the database up (#137) by starting the
 # backup job and waiting for it; a failed backup stops the deploy. The
@@ -76,17 +84,40 @@ jobs:
     permissions:
       contents: read
       packages: write
+      # For actions/attest: the run's OIDC token signs, and the attestation is
+      # stored with GitHub, in GHCR beside the image, and as a storage record.
+      id-token: write
+      attestations: write
+      artifact-metadata: write
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
       - name: Sign in to GHCR
         run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
       - name: Build and push web and api, tagged with this commit
+        id: push
         run: |
           for service in web api; do
             image="${IMAGE_PREFIX}-${service}:${GITHUB_SHA}"
             docker build --tag "$image" "./${service}"
             docker push "$image"
+            # What the tag points to now, read as the plan job reads it: the
+            # digest the attestation names.
+            digest="$(docker buildx imagetools inspect "$image" --format '{{.Manifest.Digest}}')"
+            echo "$digest" | grep -qE '^sha256:[0-9a-f]{64}$' || { echo "::error::Could not read the digest of ${image}."; exit 1; }
+            echo "${service}_digest=${digest}" >> "$GITHUB_OUTPUT"
           done
+      - name: Attest the web image
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-name: ${{ env.IMAGE_PREFIX }}-web
+          subject-digest: ${{ steps.push.outputs.web_digest }}
+          push-to-registry: true
+      - name: Attest the api image
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-name: ${{ env.IMAGE_PREFIX }}-api
+          subject-digest: ${{ steps.push.outputs.api_digest }}
+          push-to-registry: true
 
   plan:
     name: plan
@@ -97,6 +128,7 @@ jobs:
       contents: read
       id-token: write
       packages: read
+      attestations: read
     outputs:
       image_tag: ${{ steps.image.outputs.tag }}
       web_digest: ${{ steps.image.outputs.web_digest }}
@@ -174,6 +206,19 @@ jobs:
             echo "$d" | grep -qE '^sha256:[0-9a-f]{64}$' || { echo "::error::Could not resolve the digests of the ${tag} images."; exit 1; }
           done
 
+          # Only images the publish job built and attested: this workflow, from
+          # main, on a GitHub-hosted runner (ADR-0028's amendment).
+          attested() {
+            gh attestation verify "oci://${IMAGE_PREFIX}-$1@$2" \
+              --repo "$GITHUB_REPOSITORY" \
+              --signer-workflow "${GITHUB_REPOSITORY}/.github/workflows/deploy.yml" \
+              --source-ref refs/heads/main \
+              --deny-self-hosted-runners >/dev/null ||
+              { echo "::error::The ${1} image of ${tag} has no attestation from this workflow on main, so it isn't deployed."; exit 1; }
+          }
+          attested web "$web_digest"
+          attested api "$api_digest"
+
           echo "Deploying images tagged ${tag}: web ${web_digest}, api ${api_digest}"
           {
             echo "tag=${tag}"
@@ -186,7 +231,7 @@ jobs:
             echo "TF_VAR_api_image_digest=${api_digest}"
           } >> "$GITHUB_ENV"
           {
-            echo "Images: \`${tag}\`"
+            echo "Images: \`${tag}\`, both attested"
             echo "- web: \`${web_digest}\`"
             echo "- api: \`${api_digest}\`"
           } >> "$GITHUB_STEP_SUMMARY"
