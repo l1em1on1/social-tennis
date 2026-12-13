@@ -8,8 +8,8 @@ namespace SocialTennis.Api.Notifications;
 /// <summary>
 /// Delivers one queued notification (ADR-0040): the one place that decides who hears of it and what it says, and
 /// the only part that knows the channels. In order: the global switch, then the Users holding the audience's Players
-/// (each once, not the one who raised it, and none who turned notifications off), then the message, written once by
-/// the composer for the notification's kind, then every channel in turn.
+/// still in its Club (each once, not the one who raised it, and none who turned notifications off), then the message,
+/// written once by the composer for the notification's kind, then every channel in turn.
 /// </summary>
 /// <remarks>
 /// One channel failing is logged and the others still go. A kind with no composer is an error, logged, and sends
