@@ -8,7 +8,10 @@ using SocialTennis.Api.Features.Leagues.Contracts;
 
 namespace SocialTennis.Api.Features.Leagues;
 
-/// <summary>A League as a Manager runs it: format, participants, Join Requests and Teams.</summary>
+/// <summary>
+/// A League as a Manager runs it: format, participants, Join Requests and Teams. Each Player's Rating is the one in the
+/// League's Club: 1 for a Player who has left it, whose Rating went with the membership.
+/// </summary>
 public static class GetLeague
 {
     public static async Task<Results<Ok<GetLeagueResponse>, NotFound>> HandleAsync(
@@ -39,7 +42,13 @@ public static class GetLeague
                     .OrderBy(p => p.JoinedAt)
                     .ThenBy(p => p.Player.Name)
                     .Select(p => new LeagueParticipantSummary(
-                        p.PlayerId, p.Player.Name, p.Player.User != null ? p.Player.User.Email : null, p.Player.Rating, p.JoinedAt, p.Player.Gender, p.TeamId))
+                        p.PlayerId,
+                        p.Player.Name,
+                        p.Player.User != null ? p.Player.User.Email : null,
+                        p.Player.Memberships.Where(m => m.ClubId == l.ClubId).Select(m => (int?)m.Rating).FirstOrDefault() ?? Player.DefaultRating,
+                        p.JoinedAt,
+                        p.Player.Gender,
+                        p.TeamId))
                     .ToList(),
                 l.JoinRequests
                     .OrderBy(r => r.Status != LeagueJoinRequestStatus.Pending)
@@ -50,12 +59,17 @@ public static class GetLeague
                         r.Player.Name,
                         // A Former player's own requests are deleted with their User.
                         r.Player.User!.Email,
-                        r.Player.Rating,
+                        r.Player.Memberships.Where(m => m.ClubId == l.ClubId).Select(m => (int?)m.Rating).FirstOrDefault() ?? Player.DefaultRating,
                         r.Player.Gender,
                         r.Partner == null
                             ? null
                             : new LeagueJoinRequestPartner(
-                                r.Partner.Id, r.Partner.Name, r.Partner.User != null ? r.Partner.User.Email : null, r.Partner.Rating, r.Partner.Gender),
+                                r.Partner.Id,
+                                r.Partner.Name,
+                                r.Partner.User != null ? r.Partner.User.Email : null,
+                                r.Partner.Memberships.Where(m => m.ClubId == l.ClubId).Select(m => (int?)m.Rating).FirstOrDefault()
+                                    ?? Player.DefaultRating,
+                                r.Partner.Gender),
                         r.Status,
                         r.RequestedAt,
                         r.DecidedAt))
@@ -66,7 +80,9 @@ public static class GetLeague
                     .Select(t => new LeagueTeamSummary(
                         t.Id,
                         t.Members.OrderBy(m => m.JoinedAt).ThenBy(m => m.PlayerId).Select(m => m.PlayerId).ToList(),
-                        t.Members.Average(m => (double)m.Player.Rating),
+                        t.Members.Average(m =>
+                            (double)(m.Player.Memberships.Where(c => c.ClubId == l.ClubId).Select(c => (int?)c.Rating).FirstOrDefault()
+                                ?? Player.DefaultRating)),
                         null,
                         null,
                         t.WithdrawnAt != null,

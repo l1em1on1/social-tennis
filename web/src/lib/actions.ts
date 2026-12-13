@@ -258,10 +258,10 @@ const MAX_RATING = 10_000;
 
 /**
  * A Club's manager gives a member a Level and a Rating, on its Members page,
- * and comes back to the same view of it. Level is that Club's own: it says who
- * its Socials are for, 1 to 5 with 5 the strongest, or none. Rating is the
- * Player's, and evens out games. Each has its own route, so the two go one after
- * the other, the Rating only once the Level is saved.
+ * and comes back to the same view of it. Both are that Club's own. Level says
+ * who its Socials are for, 1 to 5 with 5 the strongest, or none. Rating evens
+ * out games. Each has its own route, so the two go one after the other, the
+ * Rating only once the Level is saved.
  */
 export async function setLevelAndRating(formData: FormData) {
   const path = ids(formData, "clubId", "playerId");
@@ -292,8 +292,7 @@ export async function setLevelAndRating(formData: FormData) {
     triage,
   );
   await write(
-    (api) =>
-      api.PUT("/players/{playerId}/rating", { params: { path: { playerId: path.playerId } }, body: { rating: Number(rating.trim()) } }),
+    (api) => api.PUT("/clubs/{clubId}/members/{playerId}/rating", { params: { path }, body: { rating: Number(rating.trim()) } }),
     { ...triage, land: levelNotices.at(`${page}${page.includes("?") ? "&" : "?"}name=${encodeURIComponent(name)}`).done("saved") },
   );
 }

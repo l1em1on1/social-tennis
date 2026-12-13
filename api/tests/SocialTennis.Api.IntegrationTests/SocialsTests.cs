@@ -86,8 +86,9 @@ public partial class SocialsTests(SocialsTests.Factory factory) : IClassFixture<
         return response.IsSuccessStatusCode ? (await response.Content.ReadFromJsonAsync<GetSocialResponse>())!.ClubId : null;
     }
 
-    /// <summary>A member with a Player of that name, its gender as they give it, and the Level a Club manager gives it.</summary>
-    private async Task<Person> MemberAsync(HttpClient manager, Guid clubId, string name, PlayerGender? gender = null, int? level = null)
+    /// <summary>A member with a Player of that name, its gender as they give it, and the Level and Rating a Club manager gives it.</summary>
+    private async Task<Person> MemberAsync(
+        HttpClient manager, Guid clubId, string name, PlayerGender? gender = null, int? level = null, int? rating = null)
     {
         var client = await factory.CreateSignedInClientAsync();
         var created = await client.PostAsJsonAsync("/players", new { name, gender = gender?.ToString() });
@@ -97,6 +98,11 @@ public partial class SocialsTests(SocialsTests.Factory factory) : IClassFixture<
         if (level is not null)
         {
             (await manager.PutAsJsonAsync($"/clubs/{clubId}/members/{playerId}/level", new { level })).EnsureSuccessStatusCode();
+        }
+
+        if (rating is not null)
+        {
+            (await manager.PutAsJsonAsync($"/clubs/{clubId}/members/{playerId}/rating", new { rating })).EnsureSuccessStatusCode();
         }
 
         var me = (await client.GetFromJsonAsync<GetCurrentUserResponse>("/auth/me"))!;

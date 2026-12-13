@@ -202,7 +202,7 @@ A feature's routes, refusals and rules are in its handlers' and contracts' doc c
 
 | Feature | API | Web | Reasons |
 |---|---|---|---|
-| Clubs: members, Level and Rating, joining, courts | `Features/Clubs/`, `Membership/` | `app/(app)/manage/clubs/`, `app/(app)/join/` | ADR-0007, ADR-0032, ADR-0038's amendment, ADR-0039, ADR-0045 |
+| Clubs: members, Level and Rating, joining, courts | `Features/Clubs/`, `Membership/` | `app/(app)/manage/clubs/`, `app/(app)/join/` | ADR-0007, ADR-0032, ADR-0038's amendment, ADR-0039, ADR-0044, ADR-0045 |
 | Players and their default times | `Features/Players/` | `app/(app)/profiles/` | |
 | Leagues: Teams, the start, the ladder and Standings, closing a Stage, moves, Withdrawal, the partner swap | `Features/Leagues/`; `Domain/Ladder.cs`, `Standings.cs`, `Relegation.cs` | `app/(app)/leagues/`, `app/(app)/manage/leagues/` | ADR-0013, ADR-0030, ADR-0031, ADR-0035, ADR-0036 |
 | Games: Scores, who plays, Substitutes, arranging, corrections, settling | `Features/Games/`; `Domain/GameRules.cs`, `ScoreRules.cs`, `GameLineup.cs` | `app/(app)/games/` | ADR-0006, ADR-0008, ADR-0017, ADR-0018 |

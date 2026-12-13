@@ -14,10 +14,10 @@ namespace SocialTennis.Api.Features.Socials;
 internal static class SocialList
 {
     /// <summary>
-    /// A name on a week as it's stored, with its Player's name, Level in the Social's Club, gender and Rating: a guest
-    /// has no Player, and none of those.
+    /// A name on a week as it's stored, with its Player's name, membership of the Social's Club and gender: a guest has
+    /// no Player, and none of those.
     /// </summary>
-    /// <param name="Level">None for a Player who has left the Club since, whose reply stays.</param>
+    /// <param name="InClub">None for a Player who has left the Club since, whose reply stays.</param>
     /// <param name="Held">Whether a User holds the Player: a Former player is held by nobody, and deleting the account cleared their gender.</param>
     internal sealed record Name(
         Guid Id,
@@ -29,10 +29,12 @@ internal static class SocialList
         string? GuestName,
         int? GuestRating,
         string? PlayerName,
-        int? Level,
+        InClub? InClub,
         PlayerGender? Gender,
-        int? Rating,
         bool Held);
+
+    /// <summary>A Player's Level and Rating in the Social's Club.</summary>
+    internal sealed record InClub(int? Level, int Rating);
 
     /// <summary>
     /// The names on these Socials' weeks on these dates, those Out left off, by week: each week's in the list's order.
@@ -57,10 +59,9 @@ internal static class SocialList
                 r.Player!.Name,
                 db.ClubMemberships
                     .Where(m => m.PlayerId == r.PlayerId && db.Socials.Any(s => s.Id == r.SocialId && s.ClubId == m.ClubId))
-                    .Select(m => m.Level)
+                    .Select(m => new InClub(m.Level, m.Rating))
                     .FirstOrDefault(),
                 r.Player.Gender,
-                (int?)r.Player.Rating,
                 r.Player.UserId != null))
             .ToListAsync(cancellationToken))
         .ToLookup(n => (n.SocialId, n.Date));
@@ -83,9 +84,10 @@ internal static class SocialList
                 name.HappyToPlaySingles,
                 details
                     ? new SocialListDetails(
-                        name.Level,
+                        name.InClub?.Level,
                         name.Gender,
-                        name.Rating ?? name.GuestRating ?? Player.DefaultRating,
+                        // One who has left the Club since reads as anyone new does.
+                        name.InClub?.Rating ?? name.GuestRating ?? Player.DefaultRating,
                         name.Held && name.Gender is null && social.Gender is not null)
                     : null);
         }

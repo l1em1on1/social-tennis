@@ -57,7 +57,7 @@ public partial class SocialsTests
         for (var i = 0; i < letters.Length; i++)
         {
             var person = await MemberAsync(manager, clubId, letters[i].ToString());
-            (await manager.PutAsJsonAsync($"/players/{person.PlayerId}/rating", new { rating = 100 - i })).EnsureSuccessStatusCode();
+            (await manager.PutAsJsonAsync($"/clubs/{clubId}/members/{person.PlayerId}/rating", new { rating = 100 - i })).EnsureSuccessStatusCode();
             await RepliedAsync(person, socialId, Today, "In", singles: ticks.Contains(letters[i], StringComparison.Ordinal));
             people[letters[i]] = person;
         }

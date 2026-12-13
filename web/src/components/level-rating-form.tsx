@@ -9,7 +9,7 @@ const MIN_RATING = 1;
 const MAX_RATING = 10_000;
 
 /**
- * A Club manager's form for a member's Level and Rating, on its Members page. Level is the Club's own for them, and
+ * A Club manager's form for a member's Level and Rating, on its Members page. Both are the Club's own for them: Level
  * says who its Socials are for; Rating evens out games.
  */
 export function LevelRatingForm({

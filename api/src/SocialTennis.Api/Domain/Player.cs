@@ -29,7 +29,10 @@ public class Player
     /// </summary>
     public const int MaxPerUser = 10;
 
-    /// <summary>Every new Player's Rating: nobody is unrated (ADR-0007).</summary>
+    /// <summary>
+    /// Where every Rating starts: nobody is unrated (ADR-0007). Rating isn't the Player's: each Club gives its own, on
+    /// the membership (<see cref="ClubMembership.Rating"/>).
+    /// </summary>
     public const int DefaultRating = 1;
 
     public const int MinRating = 1;
@@ -42,12 +45,6 @@ public class Player
 
     /// <summary>Not asked at first sign-in, so it may be unset.</summary>
     public PlayerGender? Gender { get; set; }
-
-    /// <summary>
-    /// Player Rating: set by hand by a Manager, never by the holder, and never
-    /// derived from Level or results (ADR-0007).
-    /// </summary>
-    public int Rating { get; set; } = DefaultRating;
 
     /// <summary>
     /// The User holding this Player; none once that User is deleted:

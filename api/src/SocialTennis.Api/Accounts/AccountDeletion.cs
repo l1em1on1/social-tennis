@@ -24,9 +24,9 @@ namespace SocialTennis.Api.Accounts;
 /// nobody. Places on ladders, Teams, Games, Scores and their history stay, so nobody else's
 /// results change. A running ladder still gives them Games at the next Stage: the Manager withdraws
 /// their Team, or marks each Game not played.</item>
-/// <item><b>Memberships and requests go:</b> the Players leave their Clubs, with the Level each Club gave
-/// them, and their League join requests go, with waiting requests that name one of them as
-/// partner.</item>
+/// <item><b>Memberships and requests go:</b> the Players leave their Clubs, with the Level and Rating
+/// each Club gave them, and their League join requests go, with waiting requests that name one of
+/// them as partner.</item>
 /// <item><b>Substitutes:</b> one of their Players named to stand in a Game not yet played is taken
 /// off it, so its regular plays again; who played a Game already scored stays recorded.</item>
 /// <item><b>Replies to Socials:</b> their Players' replies to the weeks still to start go, so the next one

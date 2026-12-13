@@ -78,6 +78,12 @@ public static class ClubsEndpoints
             .ValidatesBody<SetClubMemberLevelRequest, SetClubMemberLevelRequest.Validator>()
             .WithName(nameof(SetClubMemberLevel));
 
+        // A member's Rating in this Club: each Club rates its own members (ADR-0044).
+        group.MapPut("/{clubId:guid}/members/{playerId:guid}/rating", SetClubMemberRating.HandleAsync)
+            .RequireAuthorization(Policies.ClubManager)
+            .ValidatesBody<SetClubMemberRatingRequest, SetClubMemberRatingRequest.Validator>()
+            .WithName(nameof(SetClubMemberRating));
+
         group.MapPost("/{clubId:guid}/players", AddClubPlayer.HandleAsync)
             .RequireAuthorization(Policies.ClubManager)
             .ValidatesBody<AddClubPlayerRequest, AddClubPlayerRequest.Validator>()

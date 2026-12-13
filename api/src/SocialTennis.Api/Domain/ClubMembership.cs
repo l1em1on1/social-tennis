@@ -26,4 +26,12 @@ public class ClubMembership
     /// or is removed, and comes back starts without one.
     /// </summary>
     public int? Level { get; set; }
+
+    /// <summary>
+    /// The Player's Rating in this Club, <see cref="Player.MinRating"/> to <see cref="Player.MaxRating"/>, the higher the
+    /// stronger: set by hand by its managers, never by the holder, and never derived from Level or results (ADR-0007).
+    /// Each Club rates its own members, so a Player in two Clubs may have two (ADR-0044). It goes with the membership: a
+    /// Player who leaves, or is removed, and comes back starts at <see cref="Player.DefaultRating"/> again.
+    /// </summary>
+    public int Rating { get; set; } = Player.DefaultRating;
 }

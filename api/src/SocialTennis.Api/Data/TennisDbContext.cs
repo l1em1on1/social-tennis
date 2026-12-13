@@ -250,8 +250,6 @@ public class TennisDbContext(DbContextOptions<TennisDbContext> options) : DbCont
         modelBuilder.Entity<Player>(player =>
         {
             player.Property(p => p.Name).HasMaxLength(Player.NameMaxLength);
-            // Rows that predate the column are Players too, and none is unrated.
-            player.Property(p => p.Rating).HasDefaultValue(Player.DefaultRating);
             // Restrict: a User is deleted only through AccountDeletion, which first makes its Players Former players.
             player.HasOne(p => p.User).WithMany().HasForeignKey(p => p.UserId).OnDelete(DeleteBehavior.Restrict);
         });
@@ -259,6 +257,9 @@ public class TennisDbContext(DbContextOptions<TennisDbContext> options) : DbCont
         modelBuilder.Entity<ClubMembership>(membership =>
         {
             membership.HasKey(m => new { m.PlayerId, m.ClubId });
+            // Nobody is unrated (ADR-0007): a membership inserted without a Rating starts at 1 too, as the revision before
+            // inserts them while it still serves on a new schema (docs/architecture.md, "Release flow").
+            membership.Property(m => m.Rating).HasDefaultValue(Player.DefaultRating);
             membership.HasOne(m => m.Player).WithMany(p => p.Memberships).OnDelete(DeleteBehavior.Cascade);
             membership.HasOne(m => m.Club).WithMany().OnDelete(DeleteBehavior.Cascade);
         });

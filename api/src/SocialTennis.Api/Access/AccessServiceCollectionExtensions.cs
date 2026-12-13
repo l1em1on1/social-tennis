@@ -13,7 +13,6 @@ public static class AccessServiceCollectionExtensions
         [Policies.ClubStaff] = ManagerStanding.ClubStaff,
         [Policies.LeagueCreator] = ManagerStanding.LeagueCreator,
         [Policies.LeagueManager] = ManagerStanding.LeagueManager,
-        [Policies.PlayerManager] = ManagerStanding.PlayerManager,
         [Policies.SocialViewer] = ManagerStanding.SocialViewer,
         [Policies.SocialCreator] = ManagerStanding.SocialCreator,
         [Policies.SocialManager] = ManagerStanding.SocialManager,

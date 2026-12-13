@@ -2,7 +2,7 @@ namespace SocialTennis.Api.Authentication;
 
 /// <summary>
 /// Named authorization policies, attached in each feature's routing table
-/// (ADR-0017). Each manager policy is about the Club, League, Game or Player
+/// (ADR-0017). Each manager policy is about the Club, League, Game or Social
 /// its route names (<see cref="Access.ManagerAccess"/>); an Admin passes them all.
 /// </summary>
 public static class Policies
@@ -26,9 +26,6 @@ public static class Policies
     /// they hold the role.
     /// </summary>
     public const string LeagueManager = "LeagueManager";
-
-    /// <summary>Runs a Club the Player in the route is a member of.</summary>
-    public const string PlayerManager = "PlayerManager";
 
     /// <summary>
     /// Sees the Socials of the Club in the route, or the Social in it: the Club's members, its Social managers

@@ -3,7 +3,7 @@ namespace SocialTennis.Api.Features.Leagues.Contracts;
 /// <summary>A Team in a League, as a Manager sees it, and its place on the current Stage's ladder.</summary>
 /// <param name="PlayerIds">Its Players, as in the League's participants: one in singles, two in doubles.</param>
 /// <param name="Rating">
-/// The average of its Players' Ratings, worked out on read; a Team has no
+/// The average of its Players' Ratings in the League's Club, worked out on read; a Team has no
 /// Rating of its own (CONTEXT.md, Team).
 /// </param>
 /// <param name="Position">Its place on the current Stage's ladder, 1 at the top; null if it isn't on it (left out, or came in after the start) or the League hasn't started.</param>
