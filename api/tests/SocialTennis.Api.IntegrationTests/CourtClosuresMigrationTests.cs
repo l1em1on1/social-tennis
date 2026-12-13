@@ -38,7 +38,7 @@ public class CourtClosuresMigrationTests
         await migrator.MigrateAsync();
         var closures = await db.CourtClosures.ToListAsync();
         Assert.Equal([(disabled, new DateOnly(2026, 7, 11), null)], closures.Select(c => (c.CourtId, c.FirstDay, c.LastDay)));
-        // The old column stays for the revision before, which reads it until the new one is ready (#505).
+        // The old column stays for the revision before, which reads it until the new one is ready (ADR-0045).
         Assert.Equal([null, disabledAt], await DisabledAtAsync(db));
 
         // Taken back down, it's disabled from the start of that day where its Club is.
