@@ -1622,6 +1622,7 @@ export interface components {
             /** Format: int32 */
             pendingRequestCount: number | string;
             stage: null | components["schemas"]["LeagueStageSummary"];
+            ended: boolean;
         };
         ClubMember: {
             /** Format: uuid */
@@ -1859,6 +1860,8 @@ export interface components {
         GetClubLeaguesResponse: {
             leagues: components["schemas"]["ClubLeague"][];
             page: components["schemas"]["PageInfo"];
+            /** Format: int32 */
+            endedCount: number | string;
         };
         GetClubMembersResponse: {
             members: components["schemas"]["ClubMember"][];
@@ -5334,7 +5337,9 @@ export interface operations {
     };
     GetClubLeagues: {
         parameters: {
-            query?: never;
+            query?: {
+                ended?: boolean;
+            };
             header?: never;
             path: {
                 clubId: string;

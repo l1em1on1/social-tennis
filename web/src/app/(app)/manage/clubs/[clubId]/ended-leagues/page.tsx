@@ -1,0 +1,51 @@
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { LeagueRows } from "@/components/club-leagues";
+import { ButtonLink } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { apiWithSession } from "@/lib/api/server";
+import { clubHref } from "@/lib/club";
+import { managedClubs } from "@/lib/managed-clubs";
+import { getViewer } from "@/lib/viewer";
+
+export const metadata: Metadata = { title: "Ended leagues" };
+
+/**
+ * A Club's Leagues that have ended, linked from its page: all of them for its managers, and their own for a League
+ * manager, as the API gives them.
+ */
+export default async function EndedLeaguesPage({ params }: PageProps<"/manage/clubs/[clubId]/ended-leagues">) {
+  const [viewer, api, { clubId }] = await Promise.all([getViewer(), apiWithSession(), params]);
+  if (!viewer.manages) {
+    notFound();
+  }
+  const club = (await managedClubs()).find(({ id }) => id === clubId);
+  if (!club) {
+    notFound();
+  }
+  const { data: leagueList } = await api.GET("/clubs/{clubId}/leagues", { params: { path: { clubId }, query: { ended: true } } });
+  if (!leagueList) {
+    throw new Error(`GET /clubs/${clubId}/leagues?ended=true failed`);
+  }
+
+  return (
+    <>
+      <div>
+        <h1 className="text-4xl leading-none font-black">Ended leagues</h1>
+        <p className="text-fg-muted">{club.name}</p>
+      </div>
+
+      <Card title={`Ended (${leagueList.leagues.length})`}>
+        {leagueList.leagues.length === 0 ? (
+          <p className="text-sm text-fg-muted">None has ended yet.</p>
+        ) : (
+          <LeagueRows leagues={leagueList.leagues} />
+        )}
+      </Card>
+
+      <ButtonLink href={clubHref(club.id)} variant="ghost" className="md:self-start">
+        Back to Manage
+      </ButtonLink>
+    </>
+  );
+}

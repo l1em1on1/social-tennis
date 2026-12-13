@@ -7,6 +7,7 @@ namespace SocialTennis.Api.Features.Leagues.Contracts;
 /// <param name="StandingsMode">How its Standings rank, for a Divisional League of Teams; null otherwise.</param>
 /// <param name="PendingRequestCount">Join Requests waiting for a Manager's decision.</param>
 /// <param name="Stage">The current Stage; null until the League starts.</param>
+/// <param name="Ended">Its last Stage has closed (<see cref="GetClubLeagues"/>).</param>
 public record ClubLeague(
     Guid Id,
     string Name,
@@ -21,4 +22,5 @@ public record ClubLeague(
     StandingsMode? StandingsMode,
     int ParticipantCount,
     int PendingRequestCount,
-    LeagueStageSummary? Stage);
+    LeagueStageSummary? Stage,
+    bool Ended);

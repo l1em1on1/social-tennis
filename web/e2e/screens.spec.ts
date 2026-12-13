@@ -644,6 +644,8 @@ test.describe("a League manager who plays too", () => {
   test("Manage, as a League manager", async ({ page }, testInfo) => {
     await as(page, testInfo, FIXTURE_LEAGUE_MANAGER, "/manage");
     await expect(page.getByRole("link", { name: "Summer Ladder" })).toBeVisible();
+    // Jo's other League, Autumn Singles, has ended.
+    await expect(page.getByRole("link", { name: "Ended leagues (1)" })).toBeVisible();
   });
 
   test("a new League", async ({ page }, testInfo) => {
