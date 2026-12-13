@@ -163,8 +163,9 @@ have_secret() {
 store_secret() {
   local service=$1 label value
   label=$(secret_label "$service")
-  # A value piped in without a final newline still counts: read says EOF.
-  read -rsp "${label}: " value || [[ -n "$value" ]]; echo
+  # A value piped in without a final newline still counts (read says EOF);
+  # an empty one is refused below, with its message.
+  read -rsp "${label}: " value || true; echo
   [[ -n "$value" ]] || { echo "${label} is required." >&2; exit 1; }
   have_secret "$service" && sbx secret rm "$service" -f
   printf '%s' "$value" | sbx secret set "$service"
