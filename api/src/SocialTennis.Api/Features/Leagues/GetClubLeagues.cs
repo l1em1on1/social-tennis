@@ -13,11 +13,11 @@ namespace SocialTennis.Api.Features.Leagues;
 
 /// <summary>
 /// The Leagues of a Club the caller runs, latest start first: all of them for its managers, and their own for a League
-/// manager. Those still to end, or with <c>ended</c>, those that have.
+/// manager. Those that still need their managers, or with <c>ended</c>, those that have ended and don't.
 /// </summary>
 public static class GetClubLeagues
 {
-    /// <param name="ended">The Leagues that have ended, not those still to.</param>
+    /// <param name="ended">The Leagues that have ended with no Join Request waiting, not the others.</param>
     public static async Task<Results<Ok<GetClubLeaguesResponse>, NotFound>> HandleAsync(
         Guid clubId,
         ClaimsPrincipal user,
@@ -61,9 +61,13 @@ public static class GetClubLeagues
     }
 
     /// <summary>
-    /// The Leagues that have ended, or those still to. One has ended once its last Stage has closed, which leaves it
-    /// Stages and none open, since closing the last opens no other (<see cref="StageClose"/>). One not started has none.
+    /// The Leagues that have ended with no Join Request waiting, or the others. One has ended once its last Stage has
+    /// closed, which leaves it Stages and none open, since closing the last opens no other (<see cref="StageClose"/>).
+    /// One not started has none. An ended one someone is asking to join still needs its managers, so it stays with the
+    /// others, where its request shows.
     /// </summary>
     private static Expression<Func<League, bool>> Ended(bool ended) =>
-        l => (l.Stages.Any() && l.Stages.All(s => s.ClosedAt != null)) == ended;
+        l => (l.Stages.Any()
+              && l.Stages.All(s => s.ClosedAt != null)
+              && !l.JoinRequests.Any(r => r.Status == LeagueJoinRequestStatus.Pending)) == ended;
 }

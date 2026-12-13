@@ -711,13 +711,14 @@ export const handlers = [
     return response(200).json({ courts, page: wholeList(courts.length) });
   }),
 
-  // A Club's Leagues: all of them for its managers, the ones they run for a League manager. Those still to end, or with
-  // `ended`, those whose ladder says they have; each list counts the ended ones.
+  // A Club's Leagues: all of them for its managers, the ones they run for a League manager. Those that still need their
+  // managers, or with `ended`, those whose ladder says they've ended and nobody's asking to join; each list counts those.
   http.get("/clubs/{clubId}/leagues", ({ request, params, response }) => {
     if (!isClub(params.clubId)) return response(404).empty();
     const roles = rolesOf(emailOf(request) ?? "");
     const run = LEAGUES_BY_START.filter((league) => league.clubId === params.clubId && roles.runs(league));
-    const hasEnded = (league: (typeof run)[number]) => fixtureLadders[league.id]?.ended === true;
+    const hasEnded = (league: (typeof run)[number]) =>
+      fixtureLadders[league.id]?.ended === true && !league.joinRequests.some((r) => r.status === "Pending");
     const ended = new URL(request.url).searchParams.get("ended") === "true";
     const leagues = run
       .filter((league) => hasEnded(league) === ended)

@@ -8,9 +8,9 @@ import { describeStructure, formatDates, typeLabel } from "@/lib/league";
 type ClubLeague = components["schemas"]["ClubLeague"];
 
 /**
- * A Club's Leagues on Manage, those still to end: each opening its own page, a link to those that have ended, and "New
- * league" for whoever may create one there. A Club's managers run every League; a League manager the ones they created
- * or were given.
+ * A Club's Leagues on Manage that still need their managers, ended ones someone's asking to join among them: each
+ * opening its own page, a link to the others, which have ended, and "New league" for whoever may create one there. A
+ * Club's managers run every League; a League manager the ones they created or were given.
  */
 export function ClubLeagues({
   club,

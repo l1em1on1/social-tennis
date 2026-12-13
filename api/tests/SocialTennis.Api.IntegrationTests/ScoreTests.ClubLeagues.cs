@@ -11,7 +11,8 @@ public partial class ScoreTests
     public async Task A_Clubs_Leagues_are_those_still_to_end_or_those_ended_each_counting_the_ended()
     {
         var (manager, clubId) = await ClubAsync();
-        // Each a month, July: one not started, one whose last Stage is under way, and two whose last Stage has closed.
+        // Each a month, July: one not started, one whose last Stage is under way, and three whose last Stage has closed,
+        // one of them with someone asking to join, which still needs its managers.
         async Task<Guid> LeagueAsync(string name, bool start = true, bool end = false)
         {
             var response = await manager.PostAsJsonAsync($"/clubs/{clubId}/leagues", new
@@ -47,6 +48,9 @@ public partial class ScoreTests
         var underWay = await LeagueAsync("Baseline");
         var ended = await LeagueAsync("Court", end: true);
         var endedToo = await LeagueAsync("Deuce", end: true);
+        var asked = await LeagueAsync("Ends", end: true);
+        var eve = await MemberAsync(manager, clubId, "Eve");
+        (await eve.Client.PostAsJsonAsync($"/leagues/{asked}/join-requests", new { playerId = eve.PlayerId })).EnsureSuccessStatusCode();
 
         // Jo, a League manager, runs one still to end and one ended.
         var jo = await MemberAsync(manager, clubId, "Jo");
@@ -62,7 +66,7 @@ public partial class ScoreTests
             Assert.Equal(leagues, list.Leagues.Select(l => l.Id));
             Assert.Equal((leagues.Length, endedCount), (list.Page.Total, list.EndedCount));
         }
-        await AssertListAsync(manager, "", [notStarted, underWay], 2);
+        await AssertListAsync(manager, "", [notStarted, underWay, asked], 2);
         await AssertListAsync(manager, "?ended=true", [ended, endedToo], 2);
         await AssertListAsync(jo.Client, "", [underWay], 1);
         await AssertListAsync(jo.Client, "?ended=true", [ended], 1);
