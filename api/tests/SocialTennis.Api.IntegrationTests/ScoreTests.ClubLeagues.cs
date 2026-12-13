@@ -12,7 +12,8 @@ public partial class ScoreTests
     {
         var (manager, clubId) = await ClubAsync();
         // Each a month, July: one not started, one whose last Stage is under way, and three whose last Stage has closed,
-        // one of them with someone asking to join, which still needs its managers.
+        // one of them with someone asking to join, which still needs its managers: a request from before last closes
+        // deleted those waiting.
         async Task<Guid> LeagueAsync(string name, bool start = true, bool end = false)
         {
             var response = await manager.PostAsJsonAsync($"/clubs/{clubId}/leagues", new
@@ -50,7 +51,7 @@ public partial class ScoreTests
         var endedToo = await LeagueAsync("Deuce", end: true);
         var asked = await LeagueAsync("Ends", end: true);
         var eve = await MemberAsync(manager, clubId, "Eve");
-        (await eve.Client.PostAsJsonAsync($"/leagues/{asked}/join-requests", new { playerId = eve.PlayerId })).EnsureSuccessStatusCode();
+        await WaitingJoinRequestAsync(asked, eve.PlayerId);
 
         // Jo, a League manager, runs one still to end and one ended.
         var jo = await MemberAsync(manager, clubId, "Jo");

@@ -33,6 +33,7 @@ public enum RefusalCode
     LastAdmin,
     LastStage,
     LeagueChanged,
+    LeagueEnded,
     ListChanged,
     NamedAsPartner,
     NoDraw,

@@ -12,8 +12,9 @@ namespace SocialTennis.Api.Features.Leagues;
 
 /// <summary>
 /// The Leagues at Clubs one of the signed-in User's Players is a member of: the
-/// ones it is in and the ones it could join, with its own Join Request on each,
-/// and a waiting request that names it as a partner. Once a League has
+/// ones it is in and the ones it could join, which an ended League isn't, with
+/// its own Join Request on each, and a waiting request that names it as a
+/// partner. Once a League has
 /// started, its current Stage and the Player's place on the ladder.
 /// Latest start first. Another User's Player is a 404. A Player removed from a
 /// Club, or who left it, no longer sees that Club's Leagues.
@@ -33,8 +34,14 @@ public static class GetPlayerLeagues
         }
 
         var members = ClubMembers.Active(db);
+        var endedLeagues = LeagueEnd.Ended(db);
         var leagues = await db.Leagues
             .Where(l => members.Any(m => m.ClubId == l.ClubId && m.PlayerId == playerId))
+            // An ended League is nothing to join: it's listed only for a Player in it, or with a request on it, to see
+            // what became of asking. A waiting one naming them as partner is theirs too, until it's taken back.
+            .Where(l => !endedLeagues.Any(e => e.Id == l.Id)
+                || l.Participants.Any(p => p.PlayerId == playerId)
+                || l.JoinRequests.Any(r => r.PlayerId == playerId || (r.PartnerId == playerId && r.Status == LeagueJoinRequestStatus.Pending)))
             .OrderByDescending(l => l.StartDate)
             .ThenBy(l => l.Name)
             .Select(l => new PlayerLeague(
@@ -90,8 +97,7 @@ public static class GetPlayerLeagues
                     .ThenByDescending(r => r.RequestedAt)
                     .Select(r => new PlayerLeagueWithdrawal(r.Status, r.RequestedAt, r.DecidedAt, r.PlayerId))
                     .FirstOrDefault(),
-                // As the ladder says it: the latest Stage is closed, so the League has ended.
-                l.Stages.OrderByDescending(s => s.Number).Select(s => s.ClosedAt != null).FirstOrDefault()))
+                endedLeagues.Any(e => e.Id == l.Id)))
             .ToListAsync(cancellationToken);
 
         // Where the Player is on each started League's ladder: their
