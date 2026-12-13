@@ -99,11 +99,12 @@ jobs:
           for service in web api; do
             image="${IMAGE_PREFIX}-${service}:${GITHUB_SHA}"
             docker build --tag "$image" "./${service}"
-            docker push "$image"
-            # What the tag points to now, read as the plan job reads it: the
-            # digest the attestation names.
-            digest="$(docker buildx imagetools inspect "$image" --format '{{.Manifest.Digest}}')"
-            echo "$digest" | grep -qE '^sha256:[0-9a-f]{64}$' || { echo "::error::Could not read the digest of ${image}."; exit 1; }
+            pushed="$(docker push "$image")"
+            echo "$pushed"
+            # The digest of what this push sent, which the attestation names:
+            # from the push itself, not from the tag read back afterwards.
+            digest="$(echo "$pushed" | sed -n 's/.*digest: \(sha256:[0-9a-f]\{64\}\).*/\1/p' | tail -n 1)"
+            [ -n "$digest" ] || { echo "::error::The push of ${image} reported no digest."; exit 1; }
             echo "${service}_digest=${digest}" >> "$GITHUB_OUTPUT"
           done
       - name: Attest the web image
@@ -206,13 +207,15 @@ jobs:
             echo "$d" | grep -qE '^sha256:[0-9a-f]{64}$' || { echo "::error::Could not resolve the digests of the ${tag} images."; exit 1; }
           done
 
-          # Only images the publish job built and attested: this workflow, from
-          # main, on a GitHub-hosted runner (ADR-0028's amendment).
+          # Only images the publish job built and attested from this very
+          # commit: this workflow, from main, on a GitHub-hosted runner
+          # (ADR-0028's amendment).
           attested() {
             gh attestation verify "oci://${IMAGE_PREFIX}-$1@$2" \
               --repo "$GITHUB_REPOSITORY" \
               --signer-workflow "${GITHUB_REPOSITORY}/.github/workflows/deploy.yml" \
               --source-ref refs/heads/main \
+              --source-digest "$tag" \
               --deny-self-hosted-runners >/dev/null ||
               { echo "::error::The ${1} image of ${tag} has no attestation from this workflow on main, so it isn't deployed."; exit 1; }
           }
