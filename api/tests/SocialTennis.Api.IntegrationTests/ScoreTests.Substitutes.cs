@@ -297,6 +297,30 @@ public partial class ScoreTests
     }
 
     [Fact]
+    public async Task Home_lists_the_Games_stood_in_by_Date_one_with_no_start_time_first_on_its_Date_then_those_with_none()
+    {
+        var three = await ThreeAsync();
+        var sam = three.Sam;
+        (await NameAsync(three.Una.Client, three.UnaVic, three.Una.PlayerId, three.Una.PlayerId, sam.PlayerId)).EnsureSuccessStatusCode();
+        (await NameAsync(three.Una.Client, three.UnaWes, three.Una.PlayerId, three.Una.PlayerId, sam.PlayerId)).EnsureSuccessStatusCode();
+        (await NameAsync(three.Vic.Client, three.VicWes, three.Vic.PlayerId, three.Vic.PlayerId, sam.PlayerId)).EnsureSuccessStatusCode();
+
+        // The ladder's order reversed: Una and Vic's Game has no Date; Una and Wes's is at 18:00 on the Date Vic and
+        // Wes's has with no start time. A Date now needs one, so that is a Game arranged before it did, as the
+        // database may still hold.
+        (await ArrangeAsync(sam, three.UnaWes, Day(7, 20))).EnsureSuccessStatusCode();
+        (await ArrangeAsync(sam, three.VicWes, Day(7, 20))).EnsureSuccessStatusCode();
+        using (var scope = factory.Services.CreateScope())
+        {
+            await scope.ServiceProvider.GetRequiredService<TennisDbContext>().Games
+                .Where(g => g.Id == three.VicWes)
+                .ExecuteUpdateAsync(set => set.SetProperty(g => g.StartTime, (TimeOnly?)null));
+        }
+
+        Assert.Equal([three.VicWes, three.UnaWes, three.UnaVic], (await HomeOfAsync(sam)).StandingIn.Select(g => g.GameId));
+    }
+
+    [Fact]
     public async Task Shared_days_count_the_Substitutes_days_and_not_the_replaced_Players()
     {
         var game = await SinglesAsync(OneSetOf6);

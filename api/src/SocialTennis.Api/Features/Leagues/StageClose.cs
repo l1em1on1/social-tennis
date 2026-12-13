@@ -12,14 +12,11 @@ namespace SocialTennis.Api.Features.Leagues;
 public static class StageClose
 {
     /// <summary>
-    /// Teams in the League but off the current ladder, complete for its Type
-    /// (a doubles Team of two), which the Manager can add at close. None in
-    /// Foursomes: nobody joins a running ladder. A
-    /// Player leaving for good is replaced in their place instead.
+    /// Of the Teams off the current ladder (<see cref="OffLadderAsync"/>), those the Manager can add at close. None in
+    /// Foursomes: nobody joins a running ladder. A Player leaving for good is replaced in their place instead.
     /// </summary>
-    public static async Task<List<CloseWaitingTeam>> WaitingAsync(
-        TennisDbContext db, Guid leagueId, Guid stageId, LeagueType type, CancellationToken cancellationToken) =>
-        LeagueFormat.Of(type).FixedDivisionSize is not null ? [] : await OffLadderAsync(db, leagueId, stageId, type, cancellationToken);
+    public static List<CloseWaitingTeam> Waiting(LeagueType type, List<CloseWaitingTeam> offLadder) =>
+        LeagueFormat.Of(type).FixedDivisionSize is not null ? [] : offLadder;
 
     /// <summary>
     /// Teams in the League, complete for its Type and off the current ladder, that haven't withdrawn:
@@ -119,7 +116,8 @@ public static class StageClose
         }
 
         var next = StageDates.Next(stage.EndDate, league.EndDate, league.StageLength);
-        var waiting = next is null ? [] : await WaitingAsync(db, leagueId, stage.Id, league.Type, cancellationToken);
+        var offLadder = next is null ? [] : await OffLadderAsync(db, leagueId, stage.Id, league.Type, cancellationToken);
+        var waiting = Waiting(league.Type, offLadder);
         if (joining.Distinct().Count() != joining.Count
             || !joining.All(team => waiting.Any(w => w.TeamId == team)))
         {
@@ -137,13 +135,9 @@ public static class StageClose
 
         var replacing = given.ToDictionary(r => r.TeamId, r => r.ReplacementTeamId);
 
-        if (next is not null && replacing.Count > 0)
+        if (next is not null && replacing.Values.Any(team => joining.Contains(team) || !offLadder.Any(c => c.TeamId == team)))
         {
-            var candidates = await OffLadderAsync(db, leagueId, stage.Id, league.Type, cancellationToken);
-            if (replacing.Values.Any(team => joining.Contains(team) || !candidates.Any(c => c.TeamId == team)))
-            {
-                return new CloseResult(CloseRefusal.LeagueChanged);
-            }
+            return new CloseResult(CloseRefusal.LeagueChanged);
         }
 
         if (DateErrors(stage.EndDate, league.EndDate, last: next is null, nextStartDate, nextEndDate) is { Count: > 0 } errors)

@@ -53,7 +53,8 @@ public partial class ScoreTests
     [Fact]
     public async Task The_busiest_reads_send_no_more_database_commands_in_a_big_Club()
     {
-        var (manager, clubId, leagueId, ann) = await BigClubAsync();
+        var (manager, clubId, leagueId, topDivision) = await BigClubAsync();
+        var ann = topDivision[0];
         var annsTeam = TeamOf(await ManagedAsync(manager, leagueId), ann.PlayerId);
         var annsGame = (await LadderOfAsync(manager, leagueId)).Divisions[0].Games
             .First(g => g.FirstTeamId == annsTeam || g.SecondTeamId == annsTeam).Id;
@@ -64,8 +65,15 @@ public partial class ScoreTests
 
         // Every page asks who's signed in, and what they run.
         await AssertAtMostAsync(2, ann.Client, "/auth/me");
-        await AssertAtMostAsync(31, ann.Client, $"/players/{ann.PlayerId}/games");
-        await AssertAtMostAsync(9, ann.Client, $"/leagues/{leagueId}/ladder");
+        // Home: each League's ladder, and its Games' lineups, in as many commands for one League as for several.
+        var inOne = await AssertAtMostAsync(11, ann.Client, $"/players/{ann.PlayerId}/games");
+        for (var i = 1; i < AnnsLeagues; i++)
+        {
+            await AnotherLeagueAsync(manager, clubId, topDivision);
+        }
+
+        Assert.Equal(inOne, await AssertAtMostAsync(11, ann.Client, $"/players/{ann.PlayerId}/games"));
+        await AssertAtMostAsync(8, ann.Client, $"/leagues/{leagueId}/ladder");
         await AssertAtMostAsync(5, manager, $"/clubs/{clubId}/members");
         // A Match screen: its Player's, who must still be in the League's Club, and a Manager's, whose rights it asks
         // about twice.
@@ -98,10 +106,10 @@ public partial class ScoreTests
     }
 
     /// <summary>
-    /// A Club of 16 in one League, four to a Division, every Game of the top Division scored; its first Player, Ann,
-    /// is in two more.
+    /// A Club of 16 in one League, four to a Division, every Game of the top Division scored; and that Division's
+    /// Players, Ann first.
     /// </summary>
-    private async Task<(HttpClient Manager, Guid ClubId, Guid LeagueId, (HttpClient Client, Guid PlayerId) Ann)> BigClubAsync()
+    private async Task<(HttpClient Manager, Guid ClubId, Guid LeagueId, IReadOnlyList<(HttpClient Client, Guid PlayerId)> TopDivision)> BigClubAsync()
     {
         var (manager, clubId) = await ClubAsync();
         var leagueId = await LeagueAsync(manager, clubId, OneSetOf6);
@@ -117,19 +125,19 @@ public partial class ScoreTests
             (await RecordAsync(manager, game.Id, [Set(6, 3)])).EnsureSuccessStatusCode();
         }
 
-        var topDivision = players[..PlayersPerDivision];
-        for (var i = 1; i < AnnsLeagues; i++)
-        {
-            var another = await LeagueAsync(manager, clubId, OneSetOf6);
-            foreach (var player in topDivision)
-            {
-                (await manager.PutAsync($"/leagues/{another}/participants/{player.PlayerId}", null)).EnsureSuccessStatusCode();
-            }
+        return (manager, clubId, leagueId, players[..PlayersPerDivision]);
+    }
 
-            await StartWithAsync(manager, another, topDivision, [PlayersPerDivision]);
+    /// <summary>Another League of the Club, started with <paramref name="players"/> in one Division.</summary>
+    private static async Task AnotherLeagueAsync(HttpClient manager, Guid clubId, IReadOnlyList<(HttpClient Client, Guid PlayerId)> players)
+    {
+        var another = await LeagueAsync(manager, clubId, OneSetOf6);
+        foreach (var player in players)
+        {
+            (await manager.PutAsync($"/leagues/{another}/participants/{player.PlayerId}", null)).EnsureSuccessStatusCode();
         }
 
-        return (manager, clubId, leagueId, players[0]);
+        await StartWithAsync(manager, another, players, [players.Count]);
     }
 
     private static async Task<Guid> CourtAsync(HttpClient manager, Guid clubId)

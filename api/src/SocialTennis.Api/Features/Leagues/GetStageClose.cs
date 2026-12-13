@@ -46,14 +46,16 @@ public static class GetStageClose
 
         var (divisions, awaiting, _) = await StageLadder.BuildAsync(db, stage.Id, cancellationToken);
         var next = StageDates.Next(stage.EndDate, league.EndDate, league.StageLength);
+        var offLadder = next is null ? [] : await StageClose.OffLadderAsync(db, leagueId, stage.Id, league.Type, cancellationToken);
+
         return TypedResults.Ok(new GetStageCloseResponse(
             new LeagueStageSummary(stage.Number, stage.StartDate, stage.EndDate),
             league.EndDate,
             StageDates.DeadlinePassed(stage.EndDate, league.TimeZone, clock),
             divisions,
             awaiting,
-            next is null ? [] : await StageClose.WaitingAsync(db, leagueId, stage.Id, league.Type, cancellationToken),
+            StageClose.Waiting(league.Type, offLadder),
             next is { } dates ? new CloseNextStage(dates.Start, dates.End) : null,
-            next is null ? [] : await StageClose.OffLadderAsync(db, leagueId, stage.Id, league.Type, cancellationToken)));
+            offLadder));
     }
 }
