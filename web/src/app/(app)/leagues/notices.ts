@@ -2,7 +2,7 @@ import { notices } from "@/lib/writes/core";
 
 const didntGoThrough = (description: string) => ({ title: "That request didn't go through", description });
 
-/** Why asking to join a League with a partner didn't go through, above the Leagues page, by the API's type. */
+/** Why asking to join a League, mostly with a partner, didn't go through, above the Leagues page, by the API's type. */
 export const joinNotices = notices("join", {
   refused: {
     "partner-in-a-team": didntGoThrough("That partner's got a partner in this league already. Pick someone else, or ask alone."),
@@ -14,5 +14,7 @@ export const joinNotices = notices("join", {
     ),
     // The partner left the Club since the page loaded: the API answers 404.
     "partner-gone": didntGoThrough("That partner isn't a member of the club any more. Pick someone else."),
+    // Its last Stage closed since the page loaded (#519).
+    "league-ended": didntGoThrough("That league has finished, so there's nothing left to join. Look out for the next one."),
   },
 });

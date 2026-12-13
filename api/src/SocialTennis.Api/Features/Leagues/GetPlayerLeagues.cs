@@ -12,8 +12,9 @@ namespace SocialTennis.Api.Features.Leagues;
 
 /// <summary>
 /// The Leagues at Clubs one of the signed-in User's Players is a member of: the
-/// ones it is in and the ones it could join, with its own Join Request on each,
-/// and a waiting request that names it as a partner. Once a League has
+/// ones it is in and the ones it could join, which an ended League isn't, with
+/// its own Join Request on each, and a waiting request that names it as a
+/// partner. Once a League has
 /// started, its current Stage and the Player's place on the ladder.
 /// Latest start first. Another User's Player is a 404. A Player removed from a
 /// Club, or who left it, no longer sees that Club's Leagues.
@@ -35,6 +36,11 @@ public static class GetPlayerLeagues
         var members = ClubMembers.Active(db);
         var leagues = await db.Leagues
             .Where(l => members.Any(m => m.ClubId == l.ClubId && m.PlayerId == playerId))
+            // An ended League is nothing to join (#519): only one the Player is in, or with a request they're in
+            // still waiting from before last closes deleted them, so they can take it back.
+            .Where(l => l.Participants.Any(p => p.PlayerId == playerId)
+                || !l.Stages.OrderByDescending(s => s.Number).Select(s => s.ClosedAt != null).FirstOrDefault()
+                || l.JoinRequests.Any(r => r.Status == LeagueJoinRequestStatus.Pending && (r.PlayerId == playerId || r.PartnerId == playerId)))
             .OrderByDescending(l => l.StartDate)
             .ThenBy(l => l.Name)
             .Select(l => new PlayerLeague(

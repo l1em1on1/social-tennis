@@ -443,7 +443,7 @@ const AskWithBob = () => (
   </div>
 );
 
-/** Refused about the partner: back to the Leagues page, unrefreshed, saying why. */
+/** Refused, about the partner or the League: back to the Leagues page, unrefreshed, saying why. */
 const askRefused = (reply: { status: number; body?: unknown }, notice: string, says: RegExp): Story => ({
   render: () => <AskWithBob />,
   beforeEach: () => scriptApi({ ...ANN_SIGNED_IN, [ASK]: reply }),
@@ -474,6 +474,13 @@ export const NamedAsPartner = askRefused(
   { status: 409, body: { type: "named-as-partner" } },
   "named-as-partner",
   /^That request didn't go throughSomeone's already asked to join this league with you\./,
+);
+
+/** The League's last Stage closed since the page loaded, so it has ended (#519). */
+export const LeagueEnded = askRefused(
+  { status: 409, body: { type: "league-ended" } },
+  "league-ended",
+  /^That request didn't go throughThat league has finished, so there's nothing left to join\. Look out for the next one\.$/,
 );
 
 /** Bob left the Club since the page loaded: the API doesn't know him (404). */

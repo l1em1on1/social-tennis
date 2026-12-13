@@ -578,8 +578,13 @@ export const handlers = [
   http.get("/players/{playerId}/leagues", ({ params, response }) => {
     if (!isFixturePlayer(params.playerId)) return response(404).empty();
     const playerId = params.playerId;
+    // An ended League is nothing to join: only one the Player is in, or with a request they're in still waiting (#519).
+    const listed = (league: (typeof LEAGUES_BY_START)[number]) =>
+      fixtureLadders[league.id]?.ended !== true ||
+      league.participants.some((p) => p.playerId === playerId) ||
+      league.joinRequests.some((r) => r.status === "Pending" && (r.playerId === playerId || r.partner?.playerId === playerId));
     const leagues = LEAGUES_BY_START.filter(
-      (league) => isMember(playerId, league.clubId) || league.participants.some((p) => p.playerId === playerId),
+      (league) => (isMember(playerId, league.clubId) || league.participants.some((p) => p.playerId === playerId)) && listed(league),
     ).map((league) => {
       const joinRequest = league.joinRequests.find((candidate) => candidate.playerId === playerId);
       const namedIn = league.joinRequests.find((candidate) => candidate.partner?.playerId === playerId && candidate.status === "Pending");
