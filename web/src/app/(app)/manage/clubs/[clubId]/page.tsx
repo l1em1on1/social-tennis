@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { ClubCourts } from "@/components/club-courts";
+import { ClubLeagues } from "@/components/club-leagues";
 import { ClubPlayersGone } from "@/components/club-players-gone";
 import { ClubSocials } from "@/components/club-socials";
 import { CopyField } from "@/components/copy-field";
@@ -27,7 +28,6 @@ import type { components } from "@/lib/api/schema";
 import { apiWithSession } from "@/lib/api/server";
 import { ROLE_NAMES, clubHref, membersHref } from "@/lib/club";
 import { joinPath } from "@/lib/join";
-import { describeStructure, formatDates, typeLabel } from "@/lib/league";
 import { managedClubs } from "@/lib/managed-clubs";
 import { publicUrl } from "@/lib/session";
 import { getViewer } from "@/lib/viewer";
@@ -105,7 +105,7 @@ async function ClubForItsManagers({ club }: { club: Club }) {
       <div className="flex flex-col gap-5 md:grid md:grid-cols-2 md:gap-x-8">
         <div className="flex flex-col gap-5">
           {people.leaguesWithPlayersGone.length > 0 && <ClubPlayersGone leagues={people.leaguesWithPlayersGone} />}
-          <ClubLeagues club={club} leagues={leagueList.leagues} />
+          <ClubLeagues club={club} leagues={leagueList.leagues} endedCount={Number(leagueList.endedCount)} />
           <ClubSocials club={{ ...club, socials: socialList.socials }} />
           <ClubCourts club={{ ...club, courts: courtList.courts }} />
           <JoinLink club={club} code={joinLink.code ?? null} />
@@ -135,7 +135,9 @@ async function ClubForItsHelpers({ club }: { club: Club }) {
 
   return (
     <div className="flex flex-col gap-5">
-      {(club.canCreateLeagues || leagueList.leagues.length > 0) && <ClubLeagues club={club} leagues={leagueList.leagues} />}
+      {(club.canCreateLeagues || leagueList.leagues.length > 0 || Number(leagueList.endedCount) > 0) && (
+        <ClubLeagues club={club} leagues={leagueList.leagues} endedCount={Number(leagueList.endedCount)} />
+      )}
       {socialList?.data && <ClubSocials club={{ ...club, socials: socialList.data.socials }} />}
     </div>
   );
@@ -161,47 +163,6 @@ function ClubNumbers({ clubId, people }: { clubId: string; people: Schemas["GetC
         See the members
       </ButtonLink>
     </div>
-  );
-}
-
-/** The Leagues of a Club the caller runs, each opening its own page, and a new one for whoever may create it. */
-function ClubLeagues({ club, leagues }: { club: Club; leagues: Schemas["ClubLeague"][] }) {
-  return (
-    <section aria-labelledby="leagues" className="flex flex-col gap-2">
-      <h3 id="leagues" className="font-semibold">
-        Leagues ({leagues.length})
-      </h3>
-      {leagues.length === 0 ? (
-        <p className="text-sm text-fg-muted">{club.canManage ? "No leagues yet." : "You don't run a league here yet."}</p>
-      ) : (
-        <ul className="divide-y divide-border">
-          {leagues.map((league) => (
-            <li key={league.id} className="flex flex-col gap-1 py-3">
-              <div className="flex items-center justify-between gap-3">
-                <Link href={`/manage/leagues/${league.id}`} className="font-medium text-accent underline">
-                  {league.name}
-                </Link>
-                <div className="flex gap-1">
-                  {league.stage && <Badge tone="success">Started</Badge>}
-                  {Number(league.pendingRequestCount) > 0 && <Badge tone="warning">{`${league.pendingRequestCount} asking`}</Badge>}
-                </div>
-              </div>
-              <p className="text-sm text-fg-muted">
-                {typeLabel(league.type)} · {describeStructure(league)}
-              </p>
-              <p className="text-sm text-fg-muted">
-                {formatDates(league.startDate, league.endDate)} · {league.participantCount} in
-              </p>
-            </li>
-          ))}
-        </ul>
-      )}
-      {club.canCreateLeagues && (
-        <ButtonLink href={`/manage/leagues/new?club=${club.id}`} variant="secondary">
-          New league
-        </ButtonLink>
-      )}
-    </section>
   );
 }
 

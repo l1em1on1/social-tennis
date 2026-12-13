@@ -711,17 +711,23 @@ export const handlers = [
     return response(200).json({ courts, page: wholeList(courts.length) });
   }),
 
-  // A Club's Leagues: all of them for its managers, the ones they run for a League manager.
+  // A Club's Leagues: all of them for its managers, the ones they run for a League manager. Those still to end, or with
+  // `ended`, those whose ladder says they have; each list counts the ended ones.
   http.get("/clubs/{clubId}/leagues", ({ request, params, response }) => {
     if (!isClub(params.clubId)) return response(404).empty();
     const roles = rolesOf(emailOf(request) ?? "");
-    const leagues = LEAGUES_BY_START.filter((league) => league.clubId === params.clubId && roles.runs(league)).map((league) => ({
-      ...leagueFacts(league),
-      participantCount: league.participants.length,
-      pendingRequestCount: league.joinRequests.filter((r) => r.status === "Pending").length,
-      stage: league.stage,
-    }));
-    return response(200).json({ leagues, page: wholeList(leagues.length) });
+    const run = LEAGUES_BY_START.filter((league) => league.clubId === params.clubId && roles.runs(league));
+    const hasEnded = (league: (typeof run)[number]) => fixtureLadders[league.id]?.ended === true;
+    const ended = new URL(request.url).searchParams.get("ended") === "true";
+    const leagues = run
+      .filter((league) => hasEnded(league) === ended)
+      .map((league) => ({
+        ...leagueFacts(league),
+        participantCount: league.participants.length,
+        pendingRequestCount: league.joinRequests.filter((r) => r.status === "Pending").length,
+        stage: league.stage,
+      }));
+    return response(200).json({ leagues, page: wholeList(leagues.length), endedCount: run.filter(hasEnded).length });
   }),
 
   // A Club's Socials: each says whether the caller runs it.

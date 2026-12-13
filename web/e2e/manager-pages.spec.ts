@@ -50,6 +50,10 @@ test("a Club's page, from fixed data", async ({ page }, testInfo) => {
   await expect(page.getByRole("term")).toHaveText(["Members", "Asking to join", "Pre-approved"]);
   await expect(page.getByRole("definition")).toHaveText(["6", "2", "2"]);
   await expect(page.getByRole("link", { name: "Winter Singles" })).toBeVisible();
+  // Its Leagues still to end: Autumn Singles has ended, so it's behind the link.
+  await expect(page.getByRole("heading", { name: "Leagues (6)" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Autumn Singles" })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Ended leagues (1)" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Approve Priya Shah" })).toBeVisible();
   // A Club's manager runs every Social, the ended one too.
   await expect(page.getByRole("heading", { name: "Socials (3)" })).toBeVisible();
@@ -65,6 +69,25 @@ test("a Club's page, from fixed data", async ({ page }, testInfo) => {
   await expectButtonsApart(page, "Manage");
   await expectPhoneWidth(page, "Manage");
   await expectNoSeriousA11yViolations(page);
+});
+
+test("a Club's ended Leagues, from fixed data", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== "mock", "the fixed data is the mock's");
+  await logIn(page, testInfo, FIXTURE_MANAGER);
+  await page.goto("/manage");
+  await page.getByRole("link", { name: "Ended leagues (1)" }).click();
+
+  await expect(page.getByRole("heading", { name: "Ended leagues", level: 1 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Ended (1)" })).toBeVisible();
+  // Its last Stage has closed: no "Started" on it.
+  const autumn = page.getByRole("listitem").filter({ has: page.getByRole("link", { name: "Autumn Singles" }) });
+  await expect(autumn).toHaveCount(1);
+  await expect(autumn.getByText("Started")).toHaveCount(0);
+  await expectPhoneWidth(page, "Ended leagues");
+  await expectNoSeriousA11yViolations(page);
+
+  await page.getByRole("link", { name: "Back to Manage" }).click();
+  await expect(page.getByRole("heading", { name: "Leagues (6)" })).toBeVisible();
 });
 
 test("a Club's members, from fixed data", async ({ page }, testInfo) => {

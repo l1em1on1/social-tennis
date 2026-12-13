@@ -1,0 +1,70 @@
+import Link from "next/link";
+import { Badge } from "@/components/ui/badge";
+import { ButtonLink } from "@/components/ui/button";
+import type { components } from "@/lib/api/schema";
+import { endedLeaguesHref } from "@/lib/club";
+import { describeStructure, formatDates, typeLabel } from "@/lib/league";
+
+type ClubLeague = components["schemas"]["ClubLeague"];
+
+/**
+ * A Club's Leagues on Manage, those still to end: each opening its own page, a link to those that have ended, and "New
+ * league" for whoever may create one there. A Club's managers run every League; a League manager the ones they created
+ * or were given.
+ */
+export function ClubLeagues({
+  club,
+  leagues,
+  endedCount,
+}: {
+  club: { id: string; canManage: boolean; canCreateLeagues: boolean };
+  leagues: ClubLeague[];
+  endedCount: number;
+}) {
+  const none = endedCount > 0 ? "None running or still to start." : club.canManage ? "No leagues yet." : "You don't run a league here yet.";
+  return (
+    <section aria-labelledby="leagues" className="flex flex-col gap-2">
+      <h3 id="leagues" className="font-semibold">
+        Leagues ({leagues.length})
+      </h3>
+      {leagues.length === 0 ? <p className="text-sm text-fg-muted">{none}</p> : <LeagueRows leagues={leagues} />}
+      {endedCount > 0 && (
+        <Link href={endedLeaguesHref(club.id)} className="inline-flex min-h-11 items-center self-start font-medium text-accent underline">
+          Ended leagues ({endedCount})
+        </Link>
+      )}
+      {club.canCreateLeagues && (
+        <ButtonLink href={`/manage/leagues/new?club=${club.id}`} variant="secondary">
+          New league
+        </ButtonLink>
+      )}
+    </section>
+  );
+}
+
+/** Leagues, each opening its own page: "Started" on one under way, unless they've all `ended`. */
+export function LeagueRows({ leagues, ended = false }: { leagues: ClubLeague[]; ended?: boolean }) {
+  return (
+    <ul className="divide-y divide-border">
+      {leagues.map((league) => (
+        <li key={league.id} className="flex flex-col gap-1 py-3">
+          <div className="flex items-center justify-between gap-3">
+            <Link href={`/manage/leagues/${league.id}`} className="font-medium text-accent underline">
+              {league.name}
+            </Link>
+            <div className="flex gap-1">
+              {!ended && league.stage && <Badge tone="success">Started</Badge>}
+              {Number(league.pendingRequestCount) > 0 && <Badge tone="warning">{`${league.pendingRequestCount} asking`}</Badge>}
+            </div>
+          </div>
+          <p className="text-sm text-fg-muted">
+            {typeLabel(league.type)} · {describeStructure(league)}
+          </p>
+          <p className="text-sm text-fg-muted">
+            {formatDates(league.startDate, league.endDate)} · {league.participantCount} in
+          </p>
+        </li>
+      ))}
+    </ul>
+  );
+}

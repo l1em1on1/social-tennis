@@ -1859,6 +1859,8 @@ export interface components {
         GetClubLeaguesResponse: {
             leagues: components["schemas"]["ClubLeague"][];
             page: components["schemas"]["PageInfo"];
+            /** Format: int32 */
+            endedCount: number | string;
         };
         GetClubMembersResponse: {
             members: components["schemas"]["ClubMember"][];
@@ -5334,7 +5336,9 @@ export interface operations {
     };
     GetClubLeagues: {
         parameters: {
-            query?: never;
+            query?: {
+                ended?: boolean;
+            };
             header?: never;
             path: {
                 clubId: string;

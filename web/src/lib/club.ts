@@ -17,6 +17,9 @@ export const GENDERS: NonNullable<Schemas["PlayerGender"]>[] = ["Male", "Female"
 
 export const clubHref = (clubId: string) => `/manage/clubs/${clubId}`;
 
+/** The page of a Club's Leagues that have ended, linked from its own. */
+export const endedLeaguesHref = (clubId: string) => `${clubHref(clubId)}/ended-leagues`;
+
 export interface MembersView {
   search: string;
   level?: number;
