@@ -38,6 +38,9 @@ public sealed class GameDateAgreedComposer(TennisDbContext db, TimeProvider cloc
                         s.TeamId,
                         Place = db.LadderPlaces.Where(p => p.StageId == g.StageId && p.TeamId == s.TeamId).Select(p => p.Position).FirstOrDefault(),
                     })
+                    .OrderBy(s => s.Side)
+                    .ThenBy(s => s.Place)
+                    .ThenBy(s => s.TeamId)
                     .ToList(),
                 SetBy = db.Players.Where(p => p.Id == agreed.SetById).Select(p => p.Name).FirstOrDefault(),
             })
@@ -48,16 +51,15 @@ public sealed class GameDateAgreedComposer(TennisDbContext db, TimeProvider cloc
         }
 
         // Who plays each Side, Substitutes in the place of those they stand in for, as the Match screen names them.
+        // Grouping keeps the read's order, of the Sides and of the Teams on each.
         var lineup = await GameLineups.OfAsync(db, game.Id, cancellationToken);
         IReadOnlyList<IReadOnlyList<string>> sides =
         [
             .. game.Sides
                 .GroupBy(s => s.Side)
-                .OrderBy(side => side.Key)
                 .Select(side => (IReadOnlyList<string>)
                 [
-                    .. side.OrderBy(s => s.Place).ThenBy(s => s.TeamId)
-                        .SelectMany(team => lineup.Plays.Where(e => e.TeamId == team.TeamId).Select(e => e.Name)),
+                    .. side.SelectMany(team => lineup.Plays.Where(e => e.TeamId == team.TeamId).Select(e => e.Name)),
                 ]),
         ];
         var calendar = GameCalendarFile.Write(

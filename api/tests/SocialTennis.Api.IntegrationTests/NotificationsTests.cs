@@ -173,9 +173,11 @@ public class NotificationsTests
 
     /// <summary>
     /// A started League of one Game, its Players in Side order: Una v Vic in singles, or with <paramref name="doubles"/>
-    /// Ann &amp; Bob v Cat &amp; Dan, Cat and Dan held by one User (a parent and a child).
+    /// Ann &amp; Bob v Cat &amp; Dan, Cat and Dan held by one User (a parent and a child). With
+    /// <paramref name="foursomes"/>, Ann, Bob, Cat and Dan each have a Team of one, on the ladder in that order, and the
+    /// Game is the Division's first: Ann &amp; Bob v Cat &amp; Dan.
     /// </summary>
-    private static async Task<Arranged> GameAsync(Factory factory, bool doubles = false)
+    private static async Task<Arranged> GameAsync(Factory factory, bool doubles = false, bool foursomes = false)
     {
         var admin = await factory.AdminClientAsync();
         var created = await admin.PostAsJsonAsync("/clubs", new { name = $"Notify Club {Guid.NewGuid():N}" });
@@ -186,7 +188,7 @@ public class NotificationsTests
         var league = await manager.PostAsJsonAsync($"/clubs/{clubId}/leagues", new
         {
             name = "Summer Ladder",
-            type = doubles ? "DoublesMix" : "SinglesMixed",
+            type = foursomes ? "Foursomes" : doubles ? "DoublesMix" : "SinglesMixed",
             structure = "Divisional",
             startDate = Day(7, 1),
             endDate = Day(9, 30),
@@ -198,7 +200,7 @@ public class NotificationsTests
         var leagueId = (await league.Content.ReadFromJsonAsync<CreateLeagueResponse>())!.Id;
 
         var members = new List<Member>();
-        foreach (var name in doubles ? new[] { "Ann", "Bob", "Cat" } : ["Una", "Vic"])
+        foreach (var name in foursomes ? new[] { "Ann", "Bob", "Cat", "Dan" } : doubles ? ["Ann", "Bob", "Cat"] : ["Una", "Vic"])
         {
             members.Add(await MemberAsync(factory, manager, clubId, name));
         }
@@ -235,8 +237,9 @@ public class NotificationsTests
             $"/leagues/{leagueId}/start",
             new { ladder, divisions = new[] { ladder.Length }, leftOut = Array.Empty<Guid>(), removed = Array.Empty<Guid>() }))
             .EnsureSuccessStatusCode();
-        var gameId = (await members[0].Client.GetFromJsonAsync<GetLeagueLadderResponse>($"/leagues/{leagueId}/ladder"))!
-            .Divisions.Single().Games.Single().Id;
+        var games = (await members[0].Client.GetFromJsonAsync<GetLeagueLadderResponse>($"/leagues/{leagueId}/ladder"))!
+            .Divisions.Single().Games;
+        var gameId = (foursomes ? games[0] : games.Single()).Id;
         return new Arranged(manager, clubId, leagueId, gameId, members);
     }
 
@@ -383,6 +386,23 @@ public class NotificationsTests
                 Assert.Equal(["Cat set the date for your game.", match, $"{When(7, 20, "19:00")} · 6 - astro"], moved.Message.Lines.Take(3));
                 Assert.Equal(Users(ann, bob), UsersOf(moved.Recipients));
             });
+    }
+
+    [Fact]
+    public async Task In_Foursomes_it_names_each_Sides_Players_as_the_Match_screen_does()
+    {
+        var channel = new RecordingChannel();
+        await using var factory = new Factory(true, channel);
+        var game = await GameAsync(factory, foursomes: true);
+
+        (await ArrangeAsync(game.Members[0], game.GameId, Day(7, 20))).EnsureSuccessStatusCode();
+        var match = string.Join(" v ", (await GameOfAsync(game.Members[0], game.GameId)).Sides.Select(side => string.Join(" & ", side.Players.Select(p => p.Name))));
+        await channel.WaitForAsync(1);
+        await factory.DisposeAsync();
+
+        // Each Side's two Teams, the higher on the ladder first.
+        Assert.Equal("Ann & Bob v Cat & Dan", match);
+        Assert.Equal(match, Assert.Single(channel.Deliveries).Message.Lines[1]);
     }
 
     [Fact]
