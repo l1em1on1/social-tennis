@@ -57,11 +57,14 @@ export function describeClosure({ firstDay, lastDay }: Closure): string {
   return `${sameMonth ? sayDate(firstDay, { day: "numeric" }) : day(firstDay)}–${day(lastDay)}`;
 }
 
-/** The closure a court is in on a day, of those given: the one that ends last, as the API picks for a week. */
+/**
+ * The closure a court is in on a day, of those given: the one that ends last, and of those the one that began first,
+ * as the API picks for a week (`CourtClosure.On`).
+ */
 export function closureOn<C extends Closure>(closures: readonly C[], date: string): C | null {
   const ends = (closure: Closure) => closure.lastDay ?? "9999-12-31";
   const on = closures.filter((closure) => closure.firstDay <= date && date <= ends(closure));
-  return on.sort((a, b) => ends(b).localeCompare(ends(a)))[0] ?? null;
+  return on.sort((a, b) => ends(b).localeCompare(ends(a)) || a.firstDay.localeCompare(b.firstDay))[0] ?? null;
 }
 
 /** How the games are drawn, with what each means, in the club-mate voice. */

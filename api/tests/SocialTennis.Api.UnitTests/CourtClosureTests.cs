@@ -24,6 +24,22 @@ public class CourtClosureTests
             new[] { March3.AddDays(-1), March3, March3.AddYears(5) }.Select(new CourtClosure { FirstDay = March3 }.Covers));
 
     [Fact]
+    public void On_a_day_is_the_closure_that_ends_last_and_of_those_the_one_that_began_first()
+    {
+        var day = new DateOnly(2027, 3, 15);
+        var longer = new CourtClosure { FirstDay = new(2027, 3, 1), LastDay = new(2027, 3, 20) };
+        var later = new CourtClosure { FirstDay = new(2027, 3, 10), LastDay = new(2027, 3, 20) };
+        var shorter = new CourtClosure { FirstDay = March3, LastDay = new(2027, 3, 16) };
+        var over = new CourtClosure { FirstDay = March3, LastDay = new(2027, 3, 14) };
+        var open = new CourtClosure { FirstDay = new(2027, 3, 12) };
+
+        Assert.Same(longer, CourtClosure.On([shorter, later, longer, over], day));
+        Assert.Same(longer, CourtClosure.On([longer, later], day));
+        Assert.Same(open, CourtClosure.On([longer, open], day));
+        Assert.Null(CourtClosure.On([over], day));
+    }
+
+    [Fact]
     public void Takes_a_last_day_on_or_after_its_first_or_none()
     {
         var validator = new AddCourtClosureRequest.Validator();

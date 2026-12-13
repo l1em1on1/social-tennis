@@ -28,9 +28,5 @@ public record SocialCourt(Guid Id, int Number, CourtSurface Surface, bool Lights
         Of(week.Courts, courts, c => runs ? ClosureOn(c, week.Date) : null);
 
     private static SocialCourtClosure? ClosureOn(Court court, DateOnly date) =>
-        court.Closures
-            .Where(c => c.Covers(date))
-            .OrderBy(c => c.LastDay ?? DateOnly.MaxValue)
-            .Select(c => new SocialCourtClosure(c.FirstDay, c.LastDay))
-            .LastOrDefault();
+        CourtClosure.On(court.Closures, date) is { } closure ? new SocialCourtClosure(closure.FirstDay, closure.LastDay) : null;
 }
