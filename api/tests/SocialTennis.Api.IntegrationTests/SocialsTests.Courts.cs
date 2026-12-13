@@ -10,9 +10,9 @@ using SocialTennis.Api.Features.Socials.Contracts;
 namespace SocialTennis.Api.IntegrationTests;
 
 /// <summary>
-/// Club courts: a Club's Managers list its courts, and disable one while it can't be played on; a Social picks
-/// its usual courts from them, and a week its own; the draw's courts are the week's, by number; and a disabled court
-/// is played without by the weeks still to start, and kept by those under way or played.
+/// Club courts: a Club's Managers list its courts, and close one for some days or until further notice; a Social picks
+/// its usual courts from them, and a week its own; the draw's courts are the week's, by number; and a closure changes no
+/// week, draw or pick, but tells the weeks' managers (ADR-0045).
 /// </summary>
 public partial class SocialsTests
 {
@@ -20,62 +20,30 @@ public partial class SocialsTests
         await client.PostAsJsonAsync($"/clubs/{clubId}/courts", new { number, surface, lights });
 
     private static async Task<HttpResponseMessage> ChangeCourtAsync(
-        HttpClient client, Guid clubId, Guid courtId, int number, string surface = "Astro", bool lights = false, bool disabled = false) =>
-        await client.PutAsJsonAsync($"/clubs/{clubId}/courts/{courtId}", new { number, surface, lights, disabled });
+        HttpClient client, Guid clubId, Guid courtId, int number, string surface = "Astro", bool lights = false) =>
+        await client.PutAsJsonAsync($"/clubs/{clubId}/courts/{courtId}", new { number, surface, lights });
 
-    /// <summary>Disables, or enables, one of the Club's courts by number, as it is otherwise.</summary>
-    private static async Task SetDisabledAsync(HttpClient manager, Guid clubId, int number, bool disabled)
+    private static async Task<HttpResponseMessage> CloseCourtAsync(HttpClient client, Guid clubId, Guid courtId, DateOnly firstDay, DateOnly? lastDay) =>
+        await client.PostAsJsonAsync($"/clubs/{clubId}/courts/{courtId}/closures", new { firstDay, lastDay });
+
+    /// <summary>Closes one of the Club's courts, by number, for these days: the closure's id.</summary>
+    private static async Task<Guid> ClosedAsync(HttpClient manager, Guid clubId, int number, DateOnly firstDay, DateOnly? lastDay)
     {
-        var court = (await CourtsOfAsync(manager, clubId)).Single(c => c.Number == number);
-        var response = await ChangeCourtAsync(manager, clubId, court.Id, court.Number, court.Surface.ToString(), court.Lights, disabled);
-        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+        var court = (await CourtIdsAsync(manager, clubId, number))[0];
+        var response = await CloseCourtAsync(manager, clubId, court, firstDay, lastDay);
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        return (await response.Content.ReadFromJsonAsync<AddCourtClosureResponse>())!.Id;
     }
 
     private static int[] Numbers(IEnumerable<SocialCourt> courts) => [.. courts.Select(c => c.Number)];
 
-    /// <summary>The courts a week plays on, by number: those it picks that aren't closed.</summary>
-    private static int[] PlayedOn(GetSocialSessionResponse week) => Numbers(week.Courts.Where(c => !c.Closed));
+    /// <summary>A court's closures as the caller sees them, by their days.</summary>
+    private static async Task<(DateOnly, DateOnly?)[]> ClosuresOfAsync(HttpClient client, Guid clubId, int number) =>
+        [.. (await CourtsOfAsync(client, clubId)).Single(c => c.Number == number).Closures.Select(c => (c.FirstDay, c.LastDay))];
 
-    private static int[] ClosedIn(GetSocialSessionResponse week) => Numbers(week.Courts.Where(c => c.Closed));
-
-    /// <summary>A week's courts as "1 3 | 2": those it plays on, then those closed.</summary>
-    private static async Task<string> CourtsOfWeekAsync(HttpClient client, Guid socialId, DateOnly date)
-    {
-        var week = await SessionAsync(client, socialId, date);
-        return $"{string.Join(' ', PlayedOn(week))} | {string.Join(' ', ClosedIn(week))}";
-    }
-
-    /// <summary>A week's courts, as <see cref="CourtsOfWeekAsync"/> says them, and whether it's a week of its own.</summary>
-    private static async Task<(string Courts, bool Changed)> CourtsAndChangedAsync(HttpClient client, Guid socialId, DateOnly date) =>
-        (await CourtsOfWeekAsync(client, socialId, date), (await SessionAsync(client, socialId, date)).Changed);
-
-    /// <summary>
-    /// A court's change made while something else holds the Social's lock, as a draw or a change to its weeks does: the
-    /// change waits for it, and <paramref name="meanwhile"/> happens before it's let go.
-    /// </summary>
-    private async Task<HttpResponseMessage> WhileSocialLockedAsync(Guid socialId, Func<Task<HttpResponseMessage>> change, Action meanwhile)
-    {
-        using var scope = factory.Services.CreateScope();
-        var db = scope.ServiceProvider.GetRequiredService<TennisDbContext>();
-        await using var holding = await db.Database.BeginTransactionAsync();
-        await AdvisoryLocks.TakeAsync(db, AdvisoryLock.Social, socialId, CancellationToken.None);
-        var changing = change();
-        await Task.Delay(500);
-        Assert.False(changing.IsCompleted, "The court's change didn't wait for the Social's lock.");
-        meanwhile();
-        await holding.CommitAsync();
-        return await changing;
-    }
-
-    private async Task<HttpResponseMessage> SetDisabledWhileSocialLockedAsync(
-        HttpClient manager, Guid clubId, Guid socialId, int number, bool disabled, Action meanwhile)
-    {
-        var court = (await CourtsOfAsync(manager, clubId)).Single(c => c.Number == number);
-        return await WhileSocialLockedAsync(
-            socialId,
-            () => ChangeCourtAsync(manager, clubId, court.Id, court.Number, court.Surface.ToString(), court.Lights, disabled),
-            meanwhile);
-    }
+    /// <summary>A week's closed courts, as "2: 11 July–18 July", or "2: 11 July–" until further notice.</summary>
+    private static string[] ClosedIn(IEnumerable<SocialCourt> courts) =>
+        [.. courts.Where(c => c.Closure is not null).Select(c => $"{c.Number}: {c.Closure!.FirstDay:d MMMM}–{c.Closure.LastDay:d MMMM}")];
 
     [Fact]
     public async Task A_Clubs_manager_adds_and_changes_its_courts_and_its_members_see_them()
@@ -83,8 +51,8 @@ public partial class SocialsTests
         var (clubId, manager) = await ClubAsync();
         var courts = await CourtsOfAsync(manager, clubId);
         Assert.Equal(Enumerable.Range(1, ClubCourts), courts.Select(c => c.Number));
-        Assert.Equal((CourtSurface.Astro, false, false), (courts[0].Surface, courts[0].Lights, courts[0].Disabled));
-        Assert.Equal((CourtSurface.Acrylic, true, false), (courts[1].Surface, courts[1].Lights, courts[1].Disabled));
+        Assert.Equal((CourtSurface.Astro, false), (courts[0].Surface, courts[0].Lights));
+        Assert.Equal((CourtSurface.Acrylic, true), (courts[1].Surface, courts[1].Lights));
 
         var added = await AddCourtAsync(manager, clubId, 12, "Acrylic", lights: true);
         Assert.Equal(HttpStatusCode.Created, added.StatusCode);
@@ -97,13 +65,9 @@ public partial class SocialsTests
         taken = await ChangeCourtAsync(manager, clubId, id, 3);
         Assert.Equal((HttpStatusCode.Conflict, "court-number-taken"), (taken.StatusCode, await ProblemTypeAsync(taken)));
 
-        // Changed, then disabled, then enabled again: it keeps its number.
+        // Changed: courts are listed by number.
         Assert.Equal(HttpStatusCode.NoContent, (await ChangeCourtAsync(manager, clubId, id, 10, "Astro", lights: false)).StatusCode);
-        Assert.Equal(HttpStatusCode.NoContent, (await ChangeCourtAsync(manager, clubId, id, 10, disabled: true)).StatusCode);
-        Assert.Equal((10, CourtSurface.Astro, false, true), (await CourtsOfAsync(manager, clubId)).Where(c => c.Id == id).Select(c => (c.Number, c.Surface, c.Lights, c.Disabled)).Single());
-        await SetDisabledAsync(manager, clubId, 10, disabled: false);
-        Assert.False((await CourtsOfAsync(manager, clubId)).Single(c => c.Id == id).Disabled);
-        // Courts are listed by number.
+        Assert.Equal((10, CourtSurface.Astro, false), (await CourtsOfAsync(manager, clubId)).Where(c => c.Id == id).Select(c => (c.Number, c.Surface, c.Lights)).Single());
         Assert.Equal([1, 2, 3, 4, 5, 6, 7, 8, 10], (await CourtsOfAsync(manager, clubId)).Select(c => c.Number));
 
         Assert.Equal(["number"], await ErrorKeysAsync(await AddCourtAsync(manager, clubId, 0)));
@@ -124,14 +88,72 @@ public partial class SocialsTests
         {
             Assert.Equal(sees, (await client.GetAsync($"/clubs/{clubId}/courts")).StatusCode);
             Assert.Equal(changes, (await AddCourtAsync(client, clubId, 11)).StatusCode);
-            Assert.Equal(changes, (await ChangeCourtAsync(client, clubId, id, 10, disabled: true)).StatusCode);
+            Assert.Equal(changes, (await ChangeCourtAsync(client, clubId, id, 11)).StatusCode);
         }
 
-        Assert.False((await CourtsOfAsync(manager, clubId)).Single(c => c.Id == id).Disabled);
+        Assert.Equal(10, (await CourtsOfAsync(manager, clubId)).Single(c => c.Id == id).Number);
         // Another Club's court, or none, isn't this Club's to change.
         var theirs = (await CourtsOfAsync(elsewhere, elsewhereId))[0];
         Assert.Equal(HttpStatusCode.NotFound, (await ChangeCourtAsync(manager, clubId, theirs.Id, 30)).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await ChangeCourtAsync(manager, clubId, Guid.NewGuid(), 30)).StatusCode);
+    }
+
+    [Fact]
+    public async Task A_Clubs_managers_close_a_court_for_some_days_or_until_further_notice_and_change_or_remove_it()
+    {
+        var (clubId, manager) = await ClubAsync();
+        var six = (await CourtIdsAsync(manager, clubId, 6))[0];
+        Assert.Empty((await CourtsOfAsync(manager, clubId)).Single(c => c.Id == six).Closures);
+
+        // Ahead, for a week; and from today, until further notice. They're listed by their first day, and may overlap.
+        var works = await ClosedAsync(manager, clubId, 6, Week(2), Week(3));
+        var gone = await ClosedAsync(manager, clubId, 6, Today, null);
+        Assert.Equal([(Today, null), (Week(2), Week(3))], await ClosuresOfAsync(manager, clubId, 6));
+
+        // Changed: the works start a day later and end sooner. A closure over by today isn't listed, as it changes nothing.
+        var closures = $"/clubs/{clubId}/courts/{six}/closures";
+        Assert.Equal(HttpStatusCode.NoContent, (await manager.PutAsJsonAsync($"{closures}/{works}", new { firstDay = Week(2).AddDays(1), lastDay = Week(2).AddDays(3) })).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await manager.PutAsJsonAsync($"{closures}/{gone}", new { firstDay = Today.AddDays(-7), lastDay = Today.AddDays(-1) })).StatusCode);
+        Assert.Equal([(Week(2).AddDays(1), Week(2).AddDays(3))], await ClosuresOfAsync(manager, clubId, 6));
+        Assert.Equal(HttpStatusCode.NoContent, (await manager.PutAsJsonAsync($"{closures}/{gone}", new { firstDay = Today.AddDays(-7), lastDay = Today })).StatusCode);
+        Assert.Equal([(Today.AddDays(-7), Today), (Week(2).AddDays(1), Week(2).AddDays(3))], await ClosuresOfAsync(manager, clubId, 6));
+
+        // Removed.
+        Assert.Equal(HttpStatusCode.NoContent, (await manager.DeleteAsync($"{closures}/{works}")).StatusCode);
+        Assert.Equal([(Today.AddDays(-7), Today)], await ClosuresOfAsync(manager, clubId, 6));
+
+        // Its last day is on or after its first, and it has a first.
+        Assert.Equal(["lastDay"], await ErrorKeysAsync(await CloseCourtAsync(manager, clubId, six, Today, Today.AddDays(-1))));
+        Assert.Equal(["lastDay"], await ErrorKeysAsync(await manager.PutAsJsonAsync($"{closures}/{gone}", new { firstDay = Today, lastDay = Today.AddDays(-1) })));
+        Assert.Equal(["firstDay"], await ErrorKeysAsync(await manager.PostAsJsonAsync(closures, new { lastDay = Today })));
+
+        // Another Club's court or closure, a closure of another court, or none, isn't this Club's to change.
+        var (elsewhereId, elsewhere) = await ClubAsync();
+        var theirs = (await CourtIdsAsync(elsewhere, elsewhereId, 1))[0];
+        var theirClosure = await ClosedAsync(elsewhere, elsewhereId, 1, Today, null);
+        var five = (await CourtIdsAsync(manager, clubId, 5))[0];
+        Assert.Equal(HttpStatusCode.NotFound, (await CloseCourtAsync(manager, clubId, theirs, Today, null)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await CloseCourtAsync(manager, clubId, Guid.NewGuid(), Today, null)).StatusCode);
+        foreach (var path in new[] { $"/clubs/{clubId}/courts/{theirs}/closures/{theirClosure}", $"/clubs/{clubId}/courts/{five}/closures/{gone}", $"{closures}/{Guid.NewGuid()}" })
+        {
+            Assert.Equal(HttpStatusCode.NotFound, (await manager.PutAsJsonAsync(path, new { firstDay = Today, lastDay = (DateOnly?)null })).StatusCode);
+            Assert.Equal(HttpStatusCode.NotFound, (await manager.DeleteAsync(path)).StatusCode);
+        }
+
+        Assert.Equal([(Today, (DateOnly?)null)], await ClosuresOfAsync(elsewhere, elsewhereId, 1));
+
+        // Only its managers change them. A Social manager, who picks courts, sees them; a member doesn't.
+        var member = await MemberAsync(manager, clubId, "Mo Member");
+        var sam = await SocialManagerAsync(manager, clubId, "Sam Social");
+        foreach (var client in new[] { member.Client, sam.Client })
+        {
+            Assert.Equal(HttpStatusCode.Forbidden, (await CloseCourtAsync(client, clubId, six, Today, null)).StatusCode);
+            Assert.Equal(HttpStatusCode.Forbidden, (await client.PutAsJsonAsync($"{closures}/{gone}", new { firstDay = Today, lastDay = (DateOnly?)null })).StatusCode);
+            Assert.Equal(HttpStatusCode.Forbidden, (await client.DeleteAsync($"{closures}/{gone}")).StatusCode);
+        }
+
+        Assert.Equal([(Today.AddDays(-7), Today)], await ClosuresOfAsync(sam.Client, clubId, 6));
+        Assert.All(await CourtsOfAsync(member.Client, clubId), court => Assert.Empty(court.Closures));
     }
 
     [Fact]
@@ -143,7 +165,7 @@ public partial class SocialsTests
 
         var social = await SocialAsync(manager, created.Id);
         Assert.Equal([6, 2, 5], Numbers(social.Courts));
-        Assert.Equal((CourtSurface.Acrylic, true, false), (social.Courts[0].Surface, social.Courts[0].Lights, social.Courts[0].Closed));
+        Assert.Equal((CourtSurface.Acrylic, true), (social.Courts[0].Surface, social.Courts[0].Lights));
         Assert.Equal([6, 2, 5], Numbers(social.NextSession!.Courts));
         var week = await SessionAsync(manager, created.Id, Week(1));
         Assert.Equal([6, 2, 5], Numbers(week.Courts));
@@ -169,16 +191,16 @@ public partial class SocialsTests
         social = await SocialAsync(manager, created.Id);
         Assert.Equal([1, 2], Numbers(social.Courts));
         week = await SessionAsync(manager, created.Id, Today);
-        Assert.Equal([6, 2, 5], PlayedOn(week));
+        Assert.Equal([6, 2, 5], Numbers(week.Courts));
         week = await SessionAsync(manager, created.Id, Week(1));
-        Assert.Equal([1, 2], PlayedOn(week));
+        Assert.Equal([1, 2], Numbers(week.Courts));
         week = await SessionAsync(manager, created.Id, Week(2));
-        Assert.Equal([2, 6, 5], PlayedOn(week));
+        Assert.Equal([2, 6, 5], Numbers(week.Courts));
         Assert.Equal([1, 2], (await SessionsAsync(manager, created.Id)).Sessions.Single(s => s.Date == Week(3)).Courts.Select(c => c.Number));
     }
 
     [Fact]
-    public async Task A_Social_or_a_week_picks_one_of_its_Clubs_enabled_courts_at_least_each_once()
+    public async Task A_Social_or_a_week_picks_one_of_its_Clubs_courts_at_least_each_once_closed_or_not()
     {
         var (clubId, manager) = await ClubAsync();
         var (elsewhereId, elsewhere) = await ClubAsync();
@@ -201,22 +223,16 @@ public partial class SocialsTests
         missing.Remove("courts");
         Assert.Equal(["courtIds"], await ErrorKeysAsync(await manager.PostAsJsonAsync($"/clubs/{clubId}/socials", missing)));
 
-        // A disabled court can't be picked anew. One picked already stays, so it comes back when it's enabled: by the
-        // Social, and by a week of its own, or one set back to the Social's.
-        await SetDisabledAsync(manager, clubId, 3, disabled: true);
-        await SetDisabledAsync(manager, clubId, 4, disabled: true);
+        // A closed court is picked like any other: by a new Social, a Social, and a week.
+        await ClosedAsync(manager, clubId, 4, Today, null);
         var withFour = await CourtIdsAsync(manager, clubId, 1, 4);
-        Assert.Equal(["courtIds"], await ErrorKeysAsync(await CreateAsync(manager, clubId, With(Settings(), ("courtIds", withFour)))));
-        Assert.Equal(["courtIds"], await ErrorKeysAsync(await UpdateAsync(manager, created.Id, With(Settings(), ("courtIds", withFour)))));
-        Assert.Equal(["courtIds"], await ErrorKeysAsync(await EditWeekAsync(manager, created.Id, Week(1), With(WeekSettings(), ("courtIds", withFour)))));
-        Assert.Equal(HttpStatusCode.NoContent, (await UpdateAsync(manager, created.Id, Settings())).StatusCode);
+        Assert.Equal(HttpStatusCode.Created, (await CreateAsync(manager, clubId, With(Settings(), ("courtIds", withFour)))).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await UpdateAsync(manager, created.Id, With(Settings(), ("courtIds", withFour)))).StatusCode);
         Assert.Equal(
             HttpStatusCode.NoContent,
-            (await EditWeekAsync(manager, created.Id, Week(1), With(WeekSettings(), ("courtIds", await CourtIdsAsync(manager, clubId, 3, 1))))).StatusCode);
-        Assert.Equal(HttpStatusCode.NoContent, (await EditWeekAsync(manager, created.Id, Week(1), WeekSettings())).StatusCode);
-        Assert.Equal("1 2 | 3", await CourtsOfWeekAsync(manager, created.Id, Week(1)));
-        Assert.False((await SessionAsync(manager, created.Id, Week(1))).Changed);
-        Assert.True((await SocialAsync(manager, created.Id)).Courts[2].Closed);
+            (await EditWeekAsync(manager, created.Id, Week(1), With(WeekSettings(), ("courtIds", await CourtIdsAsync(manager, clubId, 4, 2))))).StatusCode);
+        var week = await SessionAsync(manager, created.Id, Week(1));
+        Assert.Equal([4, 2], Numbers(week.Courts));
     }
 
     [Fact]
@@ -240,107 +256,6 @@ public partial class SocialsTests
     }
 
     [Fact]
-    public async Task A_disabled_court_is_played_without_by_the_weeks_still_to_start_and_kept_by_those_under_way_or_played()
-    {
-        // Twelve on courts 1, 2 and 3, drawn.
-        var (clubId, manager, socialId, _) = await DrawingAsync("ABCDEFGHIJKL");
-        await MadeDrawAsync(manager, socialId, Today);
-
-        // Court 2 closes before tonight: tonight and the weeks to come play on 1 and 3, and tell their managers. Tonight's
-        // places follow, and its draw is out of date, its third court without one now.
-        factory.Clock.Now = London(Today, 18, 0);
-        await SetDisabledAsync(manager, clubId, 2, disabled: true);
-        Assert.Equal("1 3 | 2", await CourtsOfWeekAsync(manager, socialId, Today));
-        var tonight = await SessionAsync(manager, socialId, Today);
-        Assert.False(tonight.Changed);
-        Assert.Equal((8, 4, 2), (tonight.List.Playing.Count, tonight.List.Waiting.Count, tonight.List.DoublesCourts));
-        Assert.Equal((true, 3), (tonight.Draw!.OutOfDate, tonight.Draw.DoublesCourts));
-        Assert.Equal(["I", "J", "K", "L"], tonight.Draw.NowOut.Select(e => e.Name));
-        Assert.Equal([1, 3, null], tonight.Draw.Rounds[0].Games.Select(g => g.CourtNumber));
-        Assert.Equal("1 3 | 2", await CourtsOfWeekAsync(manager, socialId, Week(1)));
-        // The Social keeps it among its usual courts.
-        var social = await SocialAsync(manager, socialId);
-        Assert.Equal([1, 2, 3], Numbers(social.Courts));
-        Assert.True(social.Courts[1].Closed);
-        await MadeDrawAsync(manager, socialId, Today);
-        Assert.Equal([1, 3], (await DrawAsync(manager, socialId, Today)).Rounds[0].Games.Select(g => g.CourtNumber!.Value));
-
-        // Enabled again once tonight is under way: tonight was played without it, and the weeks to come have it back.
-        factory.Clock.Now = London(Today, 19, 30);
-        await SetDisabledAsync(manager, clubId, 2, disabled: false);
-        Assert.Equal("1 3 | ", await CourtsOfWeekAsync(manager, socialId, Today));
-        Assert.False((await DrawAsync(manager, socialId, Today)).OutOfDate);
-        Assert.Equal("1 2 3 | ", await CourtsOfWeekAsync(manager, socialId, Week(1)));
-
-        // Court 3 closes while tonight is under way: tonight keeps it, and next week plays without it.
-        factory.Clock.Now = London(Today, 19, 40);
-        await SetDisabledAsync(manager, clubId, 3, disabled: true);
-        Assert.Equal("1 3 | ", await CourtsOfWeekAsync(manager, socialId, Today));
-        Assert.Equal("1 2 | 3", await CourtsOfWeekAsync(manager, socialId, Week(1)));
-
-        // Next week is played without it, then it's enabled: that week stays as it was played, and the one after has it.
-        factory.Clock.Now = London(Week(1), 21, 30);
-        await SetDisabledAsync(manager, clubId, 3, disabled: false);
-        Assert.Equal("1 3 | ", await CourtsOfWeekAsync(manager, socialId, Today));
-        Assert.Equal("1 2 | ", await CourtsOfWeekAsync(manager, socialId, Week(1)));
-        Assert.Equal("1 2 3 | ", await CourtsOfWeekAsync(manager, socialId, Week(2)));
-    }
-
-    [Fact]
-    public async Task Enabling_a_court_again_changes_nothing_else_about_a_week_played_without_it()
-    {
-        // Courts 2 and 3 close before tonight, which is played on court 1 alone.
-        var (clubId, manager, socialId, _) = await DrawingAsync("ABCD");
-        factory.Clock.Now = London(Today, 18, 0);
-        await SetDisabledAsync(manager, clubId, 2, disabled: true);
-        await SetDisabledAsync(manager, clubId, 3, disabled: true);
-        factory.Clock.Now = London(Today, 21, 30);
-        Assert.Equal("1 | 2 3", await CourtsOfWeekAsync(manager, socialId, Today));
-
-        // Court 2 opens again: tonight was played without it, and court 3 is still closed for it. Nobody changed tonight.
-        await SetDisabledAsync(manager, clubId, 2, disabled: false);
-        Assert.Equal(("1 | 3", false), await CourtsAndChangedAsync(manager, socialId, Today));
-        await SetDisabledAsync(manager, clubId, 3, disabled: false);
-        Assert.Equal(("1 | ", false), await CourtsAndChangedAsync(manager, socialId, Today));
-        Assert.Equal("1 2 3 | ", await CourtsOfWeekAsync(manager, socialId, Week(1)));
-
-        // A change to the Social since leaves it as it was played.
-        (await UpdateAsync(manager, socialId, With(Settings(), ("courts", 2)))).EnsureSuccessStatusCode();
-        Assert.Equal("1 | ", await CourtsOfWeekAsync(manager, socialId, Today));
-        Assert.Equal("1 2 | ", await CourtsOfWeekAsync(manager, socialId, Week(1)));
-    }
-
-    [Fact]
-    public async Task A_week_that_starts_while_its_court_waits_to_be_enabled_is_played_without_it()
-    {
-        var (clubId, manager, socialId, _) = await DrawingAsync("ABCD");
-        factory.Clock.Now = London(Today, 18, 0);
-        await SetDisabledAsync(manager, clubId, 2, disabled: true);
-
-        // Enabled at 18:59, while a change to the Social holds its lock until tonight has started.
-        factory.Clock.Now = London(Today, 18, 59);
-        var enabled = await SetDisabledWhileSocialLockedAsync(manager, clubId, socialId, 2, disabled: false, () => factory.Clock.Now = London(Today, 19, 0));
-
-        Assert.Equal(HttpStatusCode.NoContent, enabled.StatusCode);
-        Assert.Equal("1 3 | ", await CourtsOfWeekAsync(manager, socialId, Today));
-        Assert.Equal("1 2 3 | ", await CourtsOfWeekAsync(manager, socialId, Week(1)));
-    }
-
-    [Fact]
-    public async Task Disabling_a_court_waits_for_a_change_to_a_Social_that_picks_it()
-    {
-        // Twelve on courts 1, 2 and 3: a draw made while court 3 closes is made on the courts as they are once it has.
-        var (clubId, manager, socialId, _) = await DrawingAsync("ABCDEFGHIJKL");
-        var disabled = await SetDisabledWhileSocialLockedAsync(manager, clubId, socialId, 3, disabled: true, () => { });
-        Assert.Equal(HttpStatusCode.NoContent, disabled.StatusCode);
-
-        await MadeDrawAsync(manager, socialId, Today);
-        var tonight = await SessionAsync(manager, socialId, Today);
-        Assert.Equal("1 2 | 3", await CourtsOfWeekAsync(manager, socialId, Today));
-        Assert.Equal((false, 2), (tonight.Draw!.OutOfDate, tonight.Draw.DoublesCourts));
-    }
-
-    [Fact]
     public async Task A_picked_id_that_isnt_one_of_the_Clubs_courts_is_left_out_of_the_week_and_its_draw()
     {
         // Eight on courts 1 and 2, and an id first among the Social's picks that is none of the Club's courts, as no
@@ -355,7 +270,7 @@ public partial class SocialsTests
 
         await MadeDrawAsync(manager, socialId, Today);
         var week = await SessionAsync(manager, socialId, Today);
-        Assert.Equal("1 2 | ", await CourtsOfWeekAsync(manager, socialId, Today));
+        Assert.Equal([1, 2], Numbers(week.Courts));
         Assert.Equal((8, 2), (week.List.Playing.Count, week.List.DoublesCourts));
         Assert.Equal([1, 2], week.Draw!.Rounds[0].Games.Select(g => g.CourtNumber!.Value));
         Assert.False(week.Draw.OutOfDate);
@@ -364,15 +279,62 @@ public partial class SocialsTests
     }
 
     [Fact]
-    public async Task A_week_whose_courts_are_all_closed_has_nobody_to_draw()
+    public async Task A_closure_changes_no_week_or_draw_and_tells_the_weeks_managers_on_the_days_it_covers()
+    {
+        // Twelve on courts 1, 2 and 3, drawn.
+        var (clubId, manager, socialId, people) = await DrawingAsync("ABCDEFGHIJKL");
+        await MadeDrawAsync(manager, socialId, Today);
+
+        // Court 2 closes from tonight to next week's. Tonight still plays on it: its places and its draw stay as they were.
+        factory.Clock.Now = London(Today, 18, 0);
+        var works = await ClosedAsync(manager, clubId, 2, Today, Week(1));
+        var tonight = await SessionAsync(manager, socialId, Today);
+        Assert.Equal([1, 2, 3], Numbers(tonight.Courts));
+        Assert.Equal((12, 0, 3), (tonight.List.Playing.Count, tonight.List.Waiting.Count, tonight.List.DoublesCourts));
+        Assert.False(tonight.Draw!.OutOfDate);
+        Assert.Equal([1, 2, 3], tonight.Draw.Rounds[0].Games.Select(g => g.CourtNumber!.Value));
+        await MadeDrawAsync(manager, socialId, Today);
+        Assert.Equal([1, 2, 3], (await DrawAsync(manager, socialId, Today)).Rounds[0].Games.Select(g => g.CourtNumber!.Value));
+
+        // Its managers are told, on each week it covers: tonight's and next week's, on the week, its summary and the
+        // Social's next. Not the week after, nor the Social's usual courts, which have no date.
+        Assert.Equal(["2: 11 July–18 July"], ClosedIn(tonight.Courts));
+        Assert.Equal(["2: 11 July–18 July"], ClosedIn((await SessionAsync(manager, socialId, Week(1))).Courts));
+        Assert.Empty(ClosedIn((await SessionAsync(manager, socialId, Week(2))).Courts));
+        var weeks = (await SessionsAsync(manager, socialId)).Sessions;
+        Assert.Equal(["2: 11 July–18 July"], ClosedIn(weeks.Single(w => w.Date == Week(1)).Courts));
+        var social = await SocialAsync(manager, socialId);
+        Assert.Equal(["2: 11 July–18 July"], ClosedIn(social.NextSession!.Courts));
+        Assert.Empty(ClosedIn(social.Courts));
+
+        // Of two it's in, the one that ends last: until further notice.
+        await ClosedAsync(manager, clubId, 2, Week(1), null);
+        Assert.Equal(["2: 18 July–"], ClosedIn((await SessionAsync(manager, socialId, Week(1))).Courts));
+        Assert.Equal(["2: 18 July–"], ClosedIn((await SessionAsync(manager, socialId, Week(2))).Courts));
+        Assert.Equal(["2: 11 July–18 July"], ClosedIn((await SessionAsync(manager, socialId, Today)).Courts));
+
+        // Its members aren't told.
+        var member = people['A'].Client;
+        var theirs = await SessionAsync(member, socialId, Today);
+        Assert.Equal([1, 2, 3], Numbers(theirs.Courts));
+        Assert.Empty(ClosedIn(theirs.Courts));
+        Assert.Empty(ClosedIn((await SessionsAsync(member, socialId)).Sessions.SelectMany(w => w.Courts)));
+        Assert.Empty(ClosedIn((await SocialAsync(member, socialId)).NextSession!.Courts));
+
+        // Removed, it tells nobody.
+        Assert.Equal(HttpStatusCode.NoContent, (await manager.DeleteAsync($"/clubs/{clubId}/courts/{(await CourtIdsAsync(manager, clubId, 2))[0]}/closures/{works}")).StatusCode);
+        Assert.Empty(ClosedIn((await SessionAsync(manager, socialId, Today)).Courts));
+    }
+
+    [Fact]
+    public async Task A_week_whose_every_court_is_closed_is_drawn_on_them()
     {
         var (clubId, manager, socialId, _) = await DrawingAsync("ABCD", "", ("courts", 1));
-        await SetDisabledAsync(manager, clubId, 1, disabled: true);
+        await ClosedAsync(manager, clubId, 1, Today, null);
 
-        Assert.Equal(" | 1", await CourtsOfWeekAsync(manager, socialId, Today));
         var week = await SessionAsync(manager, socialId, Today);
-        Assert.Equal((0, 4), (week.List.Playing.Count, week.List.Waiting.Count));
-        var refused = await MakeDrawAsync(manager, socialId, Today);
-        Assert.Equal((HttpStatusCode.Conflict, "no-courts"), (refused.StatusCode, await ProblemTypeAsync(refused)));
+        Assert.Equal((4, 0), (week.List.Playing.Count, week.List.Waiting.Count));
+        await MadeDrawAsync(manager, socialId, Today);
+        Assert.Equal([1], (await DrawAsync(manager, socialId, Today)).Rounds[0].Games.Select(g => g.CourtNumber!.Value));
     }
 }

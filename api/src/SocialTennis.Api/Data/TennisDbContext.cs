@@ -9,6 +9,8 @@ public class TennisDbContext(DbContextOptions<TennisDbContext> options) : DbCont
 
     public DbSet<Court> Courts => Set<Court>();
 
+    public DbSet<CourtClosure> CourtClosures => Set<CourtClosure>();
+
     public DbSet<User> Users => Set<User>();
 
     public DbSet<ExternalLogin> ExternalLogins => Set<ExternalLogin>();
@@ -206,15 +208,20 @@ public class TennisDbContext(DbContextOptions<TennisDbContext> options) : DbCont
             club.HasIndex(c => c.JoinCode).IsUnique();
         });
 
-        // A Club's courts: never deleted, so past weeks still show them, but gone with the Club. Two can't share a
-        // number. A Social's picks are ids in an array of its own (Social.CourtIds), checked against the Club's on write.
+        // A Club's courts: never deleted, so past weeks still show them, but gone with the Club, as their closures are
+        // with them. Two can't share a number. A Social's picks are ids in an array of its own (Social.CourtIds), checked
+        // against the Club's on write.
         modelBuilder.Entity<Court>(court =>
         {
             court.HasOne(c => c.Club).WithMany().OnDelete(DeleteBehavior.Cascade);
             court.HasIndex(c => new { c.ClubId, c.Number }).IsUnique();
             court.ToTable(table => table.HasCheckConstraint(
                 "CK_Courts_Number", $"\"Number\" BETWEEN {Court.MinNumber} AND {Court.MaxNumber}"));
+            court.HasMany(c => c.Closures).WithOne().HasForeignKey(c => c.CourtId).OnDelete(DeleteBehavior.Cascade);
         });
+
+        modelBuilder.Entity<CourtClosure>(closure => closure.ToTable(table => table.HasCheckConstraint(
+            "CK_CourtClosures_Days", "\"LastDay\" IS NULL OR \"LastDay\" >= \"FirstDay\"")));
 
         modelBuilder.Entity<User>(user =>
         {

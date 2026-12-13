@@ -18,7 +18,7 @@ namespace SocialTennis.Api.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.15")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -166,9 +166,6 @@ namespace SocialTennis.Api.Migrations
                     b.Property<Guid>("ClubId")
                         .HasColumnType("uuid");
 
-                    b.Property<DateTimeOffset?>("DisabledAt")
-                        .HasColumnType("timestamp with time zone");
-
                     b.Property<bool>("Lights")
                         .HasColumnType("boolean");
 
@@ -186,6 +183,31 @@ namespace SocialTennis.Api.Migrations
                     b.ToTable("Courts", t =>
                         {
                             t.HasCheckConstraint("CK_Courts_Number", "\"Number\" BETWEEN 1 AND 99");
+                        });
+                });
+
+            modelBuilder.Entity("SocialTennis.Api.Domain.CourtClosure", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("CourtId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateOnly>("FirstDay")
+                        .HasColumnType("date");
+
+                    b.Property<DateOnly?>("LastDay")
+                        .HasColumnType("date");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CourtId");
+
+                    b.ToTable("CourtClosures", t =>
+                        {
+                            t.HasCheckConstraint("CK_CourtClosures_Days", "\"LastDay\" IS NULL OR \"LastDay\" >= \"FirstDay\"");
                         });
                 });
 
@@ -1138,9 +1160,6 @@ namespace SocialTennis.Api.Migrations
                     b.Property<DateTimeOffset?>("OpenedAt")
                         .HasColumnType("timestamp with time zone");
 
-                    b.PrimitiveCollection<List<Guid>>("PlayedWithout")
-                        .HasColumnType("uuid[]");
-
                     b.Property<int?>("RiverStart")
                         .HasColumnType("integer");
 
@@ -1400,6 +1419,15 @@ namespace SocialTennis.Api.Migrations
                         .IsRequired();
 
                     b.Navigation("Club");
+                });
+
+            modelBuilder.Entity("SocialTennis.Api.Domain.CourtClosure", b =>
+                {
+                    b.HasOne("SocialTennis.Api.Domain.Court", null)
+                        .WithMany("Closures")
+                        .HasForeignKey("CourtId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("SocialTennis.Api.Domain.DefaultTime", b =>
@@ -1903,6 +1931,11 @@ namespace SocialTennis.Api.Migrations
                     b.Navigation("Player");
 
                     b.Navigation("Team");
+                });
+
+            modelBuilder.Entity("SocialTennis.Api.Domain.Court", b =>
+                {
+                    b.Navigation("Closures");
                 });
 
             modelBuilder.Entity("SocialTennis.Api.Domain.Game", b =>

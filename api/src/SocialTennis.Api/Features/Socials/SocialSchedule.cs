@@ -94,27 +94,22 @@ internal sealed record SocialSchedule(Social Social, SocialWeeks Weeks, IReadOnl
         return new SocialSchedule(social, new SocialWeeks(social, rows, social.Club.TimeZone, courts), courts);
     }
 
-    /// <summary>A Club's courts by id, untracked: what its Socials pick from, and show.</summary>
+    /// <summary>A Club's courts by id, with their closures, untracked: what its Socials pick from, and show.</summary>
     public static async Task<IReadOnlyDictionary<Guid, Court>> CourtsAsync(TennisDbContext db, Guid clubId, CancellationToken cancellationToken) =>
-        await db.Courts.AsNoTracking().Where(c => c.ClubId == clubId).ToDictionaryAsync(c => c.Id, cancellationToken);
+        await InClubs(db, [clubId]).ToDictionaryAsync(c => c.Id, cancellationToken);
+
+    /// <summary>These Clubs' courts, with their closures, untracked.</summary>
+    public static IQueryable<Court> InClubs(TennisDbContext db, IReadOnlyCollection<Guid> clubIds) =>
+        db.Courts.AsNoTracking().Include(c => c.Closures).Where(c => clubIds.Contains(c.ClubId));
 
     /// <summary>
-    /// Why these courts can't be picked, for the request's <c>courtIds</c>: one isn't the Club's, or is disabled
-    /// and wasn't picked already. A disabled court stays where it was picked (<paramref name="picked"/>), so it comes
-    /// back when it's enabled, but can't be picked anew. The forms send back every court picked, a closed one too, so
-    /// refusing one already picked would refuse every other change. None if they can.
+    /// Why these courts can't be picked, for the request's <c>courtIds</c>: one isn't the Club's. A closed one can be
+    /// (ADR-0045). None if they can.
     /// </summary>
-    public static ValidationProblem? CourtsRefused(
-        IReadOnlyList<Guid> wanted, IReadOnlyDictionary<Guid, Court> courts, IEnumerable<Guid> picked)
-    {
-        var already = picked.ToHashSet();
-        string? why = wanted.Any(id => !courts.ContainsKey(id))
-            ? "Pick from this club's courts."
-            : wanted.Select(id => courts[id]).FirstOrDefault(c => c.DisabledAt is not null && !already.Contains(c.Id)) is { } closed
-                ? $"Court {closed.Number} is closed, so it can't be picked. Pick another."
-                : null;
-        return why is null ? null : TypedResults.ValidationProblem(new Dictionary<string, string[]> { ["courtIds"] = [why] });
-    }
+    public static ValidationProblem? CourtsRefused(IReadOnlyList<Guid> wanted, IReadOnlyDictionary<Guid, Court> courts) =>
+        wanted.All(courts.ContainsKey)
+            ? null
+            : TypedResults.ValidationProblem(new Dictionary<string, string[]> { ["courtIds"] = ["Pick from this club's courts."] });
 
     /// <summary>The row of a week, made if it has none yet.</summary>
     public static async Task<SocialSession> RowAsync(TennisDbContext db, Guid socialId, DateOnly date, CancellationToken cancellationToken)

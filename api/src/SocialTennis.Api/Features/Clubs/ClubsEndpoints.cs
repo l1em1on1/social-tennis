@@ -130,6 +130,21 @@ public static class ClubsEndpoints
             .ProducesRefusal()
             .WithName(nameof(UpdateClubCourt));
 
+        // When a court is closed: its managers' to say, a heads-up for whoever picks courts (ADR-0045).
+        group.MapPost("/{clubId:guid}/courts/{courtId:guid}/closures", AddCourtClosure.HandleAsync)
+            .RequireAuthorization(Policies.ClubManager)
+            .ValidatesBody<AddCourtClosureRequest, AddCourtClosureRequest.Validator>()
+            .WithName(nameof(AddCourtClosure));
+
+        group.MapPut("/{clubId:guid}/courts/{courtId:guid}/closures/{closureId:guid}", UpdateCourtClosure.HandleAsync)
+            .RequireAuthorization(Policies.ClubManager)
+            .ValidatesBody<UpdateCourtClosureRequest, UpdateCourtClosureRequest.Validator>()
+            .WithName(nameof(UpdateCourtClosure));
+
+        group.MapDelete("/{clubId:guid}/courts/{courtId:guid}/closures/{closureId:guid}", RemoveCourtClosure.HandleAsync)
+            .RequireAuthorization(Policies.ClubManager)
+            .WithName(nameof(RemoveCourtClosure));
+
         // A join link's code travels in the body, as a sign-in token does: a path is logged, a body isn't.
         var links = app.MapGroup("/join-links");
 

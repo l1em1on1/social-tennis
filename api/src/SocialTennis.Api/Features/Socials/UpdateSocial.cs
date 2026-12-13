@@ -32,8 +32,7 @@ public static class UpdateSocial
             return SocialSchedule.Ended();
         }
 
-        // A court disabled since the Social picked it stays, so it comes back when it's enabled.
-        if (SocialSchedule.CourtsRefused(request.CourtIds, schedule.Courts, schedule.Social.CourtIds) is { } refused)
+        if (SocialSchedule.CourtsRefused(request.CourtIds, schedule.Courts) is { } refused)
         {
             return refused;
         }

@@ -1,5 +1,5 @@
 ---
-status: accepted
+status: accepted, superseded in part by ADR-0045
 ---
 
 # Clubs have courts, and Socials pick theirs

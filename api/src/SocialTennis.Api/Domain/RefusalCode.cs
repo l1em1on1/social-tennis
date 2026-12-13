@@ -35,7 +35,6 @@ public enum RefusalCode
     LeagueChanged,
     ListChanged,
     NamedAsPartner,
-    NoCourts,
     NoDraw,
     NoLevel,
     NoPlayerInClub,
