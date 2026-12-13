@@ -77,7 +77,8 @@ branches into your clone; run nothing from its checkout. A sandbox keeps the
 workspace it was created with, so an existing one needs no change: run it from
 your clone with `--workspace` from now on, and install the boot service from
 there. The examples below say `../sandbox.sh`, from `.sbx/`; add
-`--workspace` when you run them from your clone.
+`--workspace` when you run them from your clone. Install the boot service
+after the sandbox exists: it only starts one.
 
 `../sandbox.sh` does all of this. It needs sbx 0.51 or later, and checks the
 version. If creating fails, `../sandbox.sh --debug` passes sbx's `-D`, which
@@ -119,7 +120,7 @@ set.
 ```bash
 sbx create --name social-tennis \
   --kit ./.sbx/kits/toolchain --kit ./.sbx/kits/context7 --kit ./.sbx/kits/github \
-  --kit ./.sbx/kits/nuget --kit ./.sbx/kits/rtk claude .
+  --kit ./.sbx/kits/nuget --kit ./.sbx/kits/rtk claude <the agent's checkout>
 sbx settings set claude.remoteControl true       # see Remote Control below
 sbx run --name social-tennis -- --remote-control
 ```

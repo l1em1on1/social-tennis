@@ -178,6 +178,13 @@ fi
 
 for s in "${SECRETS[@]}"; do have_secret "$s" || store_secret "$s"; done
 
+# Exact match on the name column: `grep -w` would also match claude-$NAME.
+sandbox_exists() {
+  sbx ls 2>/dev/null | awk -v n="$NAME" '$1 == n { found=1 } END { exit !found }'
+}
+# The command that runs this script by hand for the same sandbox and workspace.
+by_hand="./sandbox.sh --name $NAME --workspace $(printf '%q' "$WORKSPACE")"
+
 # --- boot service: start at boot, with no login (#180) ---------------------
 # A systemd user unit that runs this script with --no-attach at boot, plus
 # --no-remote-control and --debug when they are given here. sbx starts its
@@ -204,6 +211,9 @@ if $INSTALL_SERVICE; then
     { echo "--install-service needs systemd (Linux)" >&2; exit 1; }
   [[ $EUID -ne 0 ]] ||
     { echo "--install-service sets up your own user's service: run it as yourself, not as root or with sudo" >&2; exit 1; }
+  # The unit only starts a sandbox (--no-create), so there has to be one.
+  sandbox_exists ||
+    { echo "There is no sandbox $NAME yet, and the boot service only starts one: create it first with $by_hand, then install." >&2; exit 1; }
   # In unit files % starts a specifier, so a literal one is %%.
   esc() { printf '%s' "${1//%/%%}"; }
   # The options that change what a run does hold at boot too.
@@ -236,7 +246,8 @@ KillMode=process
 # outside the checkout, which only starts the sandbox (ADR-0025).
 ExecStart="$(esc "$(command -v bash)")" "$(esc "$installed")" --name "$(esc "$NAME")" --workspace "$(esc "$WORKSPACE")" --no-attach --no-create$svc_flags
 ExecStop="$(esc "$(command -v sbx)")" stop "$(esc "$NAME")"
-# The first start builds the kits, which takes minutes.
+# Starting the sandbox and updating Claude Code, on a network that may still
+# be coming up at boot.
 TimeoutStartSec=20min
 Restart=on-failure
 RestartSec=30
@@ -285,12 +296,11 @@ if [[ -f "$INSTALL_DIR/sandbox.sh" ]] && ! cmp -s sandbox.sh "$INSTALL_DIR/sandb
 fi
 
 # --- sandbox: create if missing, then run ---------------------------------
-# Exact match on the name column: `grep -w` would also match claude-$NAME.
 # sbx builds the local kits itself at creation (the toolchain kit's image takes
 # a few minutes the first time), so there is no template to build here.
-if ! sbx ls 2>/dev/null | awk -v n="$NAME" '$1 == n { found=1 } END { exit !found }'; then
+if ! sandbox_exists; then
   $CREATE ||
-    { echo "There is no sandbox $NAME, and --no-create doesn't make one: run ./sandbox.sh --name $NAME by hand to create it." >&2; exit 1; }
+    { echo "There is no sandbox $NAME, and --no-create doesn't make one: create it by hand, from your own clone, with $by_hand" >&2; exit 1; }
   # sbx builds the kits from this checkout, whatever branch it is on, and a
   # sandbox keeps the ones it was created with. An old branch's would leave it
   # without what main's settings rely on.
