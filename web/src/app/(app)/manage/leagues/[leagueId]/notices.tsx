@@ -122,7 +122,7 @@ export const moveNotices = notices("move", {
   },
   done: {
     moved: ({ name, division }: { name: string; division: number }) =>
-      `Done! ${name} is in Division ${division} now, at the bottom, with a game against everyone there. Its unplayed games in its old Division are gone.`,
+      `Done! ${name} is in Division ${division} now, at the bottom, with a game against everyone there still playing. Its unplayed games in its old Division are gone.`,
   },
 });
 

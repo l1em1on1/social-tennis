@@ -144,7 +144,7 @@ function ToDo({ ladder, swap }: { ladder: Ladder; swap: PartnerSwap }) {
 
 /**
  * The exceptional movement, by a path of its own and not the close's Relegation: the Team starts at the bottom of the
- * Division it's moved to and plays everyone there, and its Games in the one it leaves are dropped. A move sends the
+ * Division it's moved to and plays everyone there still playing, and its Games in the one it leaves are dropped. A move sends the
  * page back with its notice, and the Team it moved beside it.
  */
 function MoveTeamCard({ ladder, notice, moved }: { ladder: Ladder; notice?: Notice<typeof moveNotices.words>; moved?: string }) {
