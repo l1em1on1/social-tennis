@@ -25,34 +25,55 @@ internal static class SocialDrawing
     /// <summary>An empty place's strength in the river's next round: the weakest, and no tick for singles.</summary>
     private static readonly DrawEntrant Nobody = new(0, null, false);
 
-    /// <summary>The week's draw, untracked; none if it hasn't been made.</summary>
-    public static async Task<Stored?> ReadAsync(TennisDbContext db, Guid socialId, DateOnly date, CancellationToken cancellationToken)
+    /// <summary>
+    /// The draws of these Socials' weeks on these dates, untracked, by week: none for a week whose draw hasn't been
+    /// made. One command if none has, four however many have.
+    /// </summary>
+    public static async Task<IReadOnlyDictionary<(Guid SocialId, DateOnly Date), Stored>> ReadAsync(
+        TennisDbContext db, IReadOnlyCollection<Guid> socialIds, IReadOnlyCollection<DateOnly> dates, CancellationToken cancellationToken)
     {
-        var draw = await db.SocialDraws.AsNoTracking().SingleOrDefaultAsync(d => d.SocialId == socialId && d.Date == date, cancellationToken);
-        if (draw is null)
+        var draws = await db.SocialDraws.AsNoTracking()
+            .Where(d => socialIds.Contains(d.SocialId) && dates.Contains(d.Date))
+            .ToListAsync(cancellationToken);
+        if (draws.Count == 0)
         {
-            return null;
+            return new Dictionary<(Guid, DateOnly), Stored>();
         }
 
-        var places = await db.SocialDrawPlaces.AsNoTracking()
-            .Where(p => p.SocialId == socialId && p.Date == date)
+        var places = (await db.SocialDrawPlaces.AsNoTracking()
+            .Where(p => socialIds.Contains(p.SocialId) && dates.Contains(p.Date))
             .OrderBy(p => p.Place)
-            .ToListAsync(cancellationToken);
-        var games = await db.SocialGames.AsNoTracking()
-            .Where(g => g.SocialId == socialId && g.Date == date)
+            .ToListAsync(cancellationToken))
+            .ToLookup(p => (p.SocialId, p.Date));
+        var games = (await db.SocialGames.AsNoTracking()
+            .Where(g => socialIds.Contains(g.SocialId) && dates.Contains(g.Date))
             .OrderBy(g => g.Round)
             .ThenBy(g => g.Court)
-            .ToListAsync(cancellationToken);
-        var kept = await db.SocialRoundPlaces.AsNoTracking()
-            .Where(k => k.SocialId == socialId && k.Date == date)
-            .Select(k => new { k.Round, k.Place, k.EntryId, k.PlayerId, PlayerName = k.Player != null ? k.Player.Name : null, k.GuestName })
-            .ToListAsync(cancellationToken);
-        return new Stored(
-            draw,
-            places,
-            games,
-            [.. kept.Select(k => new Kept(
-                k.Round, k.Place, k.EntryId, k.PlayerId, k.PlayerName ?? k.GuestName ?? SocialReply.ForgottenGuestName, k.PlayerId is null))]);
+            .ToListAsync(cancellationToken))
+            .ToLookup(g => (g.SocialId, g.Date));
+        var kept = (await db.SocialRoundPlaces.AsNoTracking()
+            .Where(k => socialIds.Contains(k.SocialId) && dates.Contains(k.Date))
+            .Select(k => new
+            {
+                k.SocialId,
+                k.Date,
+                k.Round,
+                k.Place,
+                k.EntryId,
+                k.PlayerId,
+                PlayerName = k.Player != null ? k.Player.Name : null,
+                k.GuestName,
+            })
+            .ToListAsync(cancellationToken))
+            .ToLookup(k => (k.SocialId, k.Date));
+        return draws.ToDictionary(
+            d => (d.SocialId, d.Date),
+            d => new Stored(
+                d,
+                [.. places[(d.SocialId, d.Date)]],
+                [.. games[(d.SocialId, d.Date)]],
+                [.. kept[(d.SocialId, d.Date)].Select(k => new Kept(
+                    k.Round, k.Place, k.EntryId, k.PlayerId, k.PlayerName ?? k.GuestName ?? SocialReply.ForgottenGuestName, k.PlayerId is null))]));
     }
 
     /// <summary>

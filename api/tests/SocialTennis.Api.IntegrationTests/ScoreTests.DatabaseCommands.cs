@@ -1,15 +1,19 @@
 using System.Data.Common;
+using System.Net.Http.Json;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 using SocialTennis.Api.Data;
+using SocialTennis.Api.Domain;
+using SocialTennis.Api.Features.Clubs.Contracts;
+using SocialTennis.Api.Features.Socials.Contracts;
 
 namespace SocialTennis.Api.IntegrationTests;
 
 /// <summary>
-/// How many database commands the busiest reads send, in a Club big enough that one per Player, Division or Game
-/// would show.
+/// How many database commands the busiest reads send, in a Club big enough that one per Player, Division, Game or
+/// Social would show.
 /// </summary>
 public partial class ScoreTests
 {
@@ -18,6 +22,8 @@ public partial class ScoreTests
     private const int PlayersPerDivision = 4;
 
     private const int AnnsLeagues = 3;
+
+    private const int RunningSocials = 4;
 
     private sealed class CommandCounter : DbCommandInterceptor
     {
@@ -65,7 +71,19 @@ public partial class ScoreTests
         await AssertAtMostAsync(11, ann.Client, $"/games/{annsGame}");
         await AssertAtMostAsync(10, manager, $"/games/{annsGame}");
 
-        async Task AssertAtMostAsync(int cap, HttpClient signedIn, string path)
+        // The Socials tab: each running Social's next week, with its list and its draw, in as many commands for one
+        // Social as for several.
+        var courtId = await CourtAsync(manager, clubId);
+        await DrawnSocialAsync(manager, clubId, courtId, ann);
+        var forOne = await AssertAtMostAsync(12, ann.Client, "/socials");
+        for (var i = 1; i < RunningSocials; i++)
+        {
+            await DrawnSocialAsync(manager, clubId, courtId, ann);
+        }
+
+        Assert.Equal(forOne, await AssertAtMostAsync(12, ann.Client, "/socials"));
+
+        async Task<int> AssertAtMostAsync(int cap, HttpClient signedIn, string path)
         {
             client.DefaultRequestHeaders.Authorization = signedIn.DefaultRequestHeaders.Authorization;
             var before = counter.Commands;
@@ -74,6 +92,7 @@ public partial class ScoreTests
 
             var sent = counter.Commands - before;
             Assert.True(sent > 0 && sent <= cap, $"GET {path} sent {sent} database commands, not from 1 to its cap of {cap}.");
+            return sent;
         }
     }
 
@@ -110,6 +129,43 @@ public partial class ScoreTests
         }
 
         return (manager, clubId, leagueId, players[0]);
+    }
+
+    private static async Task<Guid> CourtAsync(HttpClient manager, Guid clubId)
+    {
+        var added = await manager.PostAsJsonAsync($"/clubs/{clubId}/courts", new { number = 1, surface = "Astro", lights = false });
+        added.EnsureSuccessStatusCode();
+        return (await added.Content.ReadFromJsonAsync<AddClubCourtResponse>())!.Id;
+    }
+
+    /// <summary>
+    /// A Social on the court, on today's weekday, its first week open and drawn: Ann and three guests on the court's
+    /// doubles.
+    /// </summary>
+    private static async Task DrawnSocialAsync(HttpClient manager, Guid clubId, Guid courtId, (HttpClient Client, Guid PlayerId) ann)
+    {
+        var created = await manager.PostAsJsonAsync($"/clubs/{clubId}/socials", new
+        {
+            name = "Summer Social",
+            weekday = Weekdays.Of(new DateOnly(Year, 7, 11)).ToString(),
+            startTime = "19:00",
+            endTime = "21:00",
+            roundMinutes = 20,
+            courtIds = new[] { courtId },
+            format = "FullRedraw",
+            riverStart = (string?)null,
+            singles = "None",
+        });
+        created.EnsureSuccessStatusCode();
+        var week = $"/socials/{(await created.Content.ReadFromJsonAsync<CreateSocialResponse>())!.Id}/sessions/{Today}";
+        (await ann.Client.PutAsJsonAsync($"{week}/replies/{ann.PlayerId}", new { answer = "In", happyToPlaySingles = false }))
+            .EnsureSuccessStatusCode();
+        for (var guest = 1; guest <= 3; guest++)
+        {
+            (await manager.PostAsJsonAsync($"{week}/list/guests", new { name = $"Guest {guest}" })).EnsureSuccessStatusCode();
+        }
+
+        (await manager.PutAsync($"{week}/draw", null)).EnsureSuccessStatusCode();
     }
 
     private static async Task StartWithAsync(

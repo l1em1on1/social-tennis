@@ -27,6 +27,8 @@ public static class GetSocialSession
             return TypedResults.NotFound();
         }
 
-        return TypedResults.Ok(await SocialWeekView.ReadAsync(db, access, user, schedule.Social, schedule.Courts, week, cancellationToken));
+        var runs = await access.RunsSocialAsync(user, socialId, cancellationToken);
+        var stored = await SocialWeekView.ReadAsync(db, user, [(schedule.Social, week)], cancellationToken);
+        return TypedResults.Ok(SocialWeekView.View(stored, schedule.Social, schedule.Courts, week, runs));
     }
 }
