@@ -31,6 +31,7 @@ public static class GetSocial
 
         var social = schedule.Social;
         var runsClub = await access.RunsClubAsync(user, social.ClubId, cancellationToken);
+        var runs = await access.RunsSocialAsync(user, socialId, cancellationToken);
         // Those it's given to who hold the role, so run it: the others get it back with the role.
         var managers = await db.SocialManagers
             .Where(m => m.SocialId == socialId
@@ -48,7 +49,6 @@ public static class GetSocial
                 runsClub ? m.User.Email : null))
             .ToListAsync(cancellationToken);
         var next = schedule.Weeks.Next(clock.GetUtcNow());
-        var runs = await access.RunsSocialAsync(user, socialId, cancellationToken);
 
         return TypedResults.Ok(new GetSocialResponse(
             social.Id,

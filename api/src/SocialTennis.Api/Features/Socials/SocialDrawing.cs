@@ -416,6 +416,7 @@ internal static class SocialDrawing
         }
 
         var week = db.SocialGames.Where(g => g.SocialId == draw.SocialId && g.Date == draw.Date);
+        // In no order: RiverNext orders a round's games by court itself, and Whole compares the courts sorted.
         var games = await week.AsNoTracking().Where(g => g.Round <= round + 1).ToListAsync(cancellationToken);
         var next = games.Where(g => g.Round == round + 1).ToList();
         if (next.Any(g => g.Scored) || (next.Count > 0 && !winnerChanged))
@@ -429,7 +430,7 @@ internal static class SocialDrawing
             .Select(p => p.EntryId)
             .ToListAsync(cancellationToken);
         var played = Enumerable.Range(1, round)
-            .Select(r => (IReadOnlyList<PlayedGame>)[.. games.Where(g => g.Round == r).OrderBy(g => g.Court).Select(PlayedOf)])
+            .Select(r => (IReadOnlyList<PlayedGame>)[.. games.Where(g => g.Round == r).Select(PlayedOf)])
             .ToList();
         await week.Where(g => g.Round == round + 1).ExecuteDeleteAsync(cancellationToken);
         if (!Whole(draw, holders.Count, played[^1]))
