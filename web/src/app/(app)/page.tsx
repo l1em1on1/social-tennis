@@ -1,6 +1,6 @@
 import { NextSocialCard } from "@/components/next-social-card";
 import { PlayerForm } from "@/components/player-form";
-import { HeldUpNotice, owedGames, owedStandingIn, PlayerLeagueGames, StandingInGames } from "@/components/player-league-games";
+import { HeldUpNotice, owedGames, owedStandingIn, PlayerGames, PlayerLeagueCard, StandingInGames } from "@/components/player-league-games";
 import { ButtonLink } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { EmptyState, ErrorState } from "@/components/ui/states";
@@ -10,13 +10,14 @@ import { getViewer } from "@/lib/viewer";
 import { welcomeNotices } from "./notices";
 
 /**
- * Home (wireframe P2): the Acting Player's Games this Stage in each of their
- * Leagues, the Scores they still owe, the deadlines, any Stage held up, and
- * the Games they stand in for as a sub, with their next social, the soonest
- * week they've said In or Maybe to. It is also where a new User says who they
- * are. There's no list of Clubs to join: a Player asks through their Club's
- * join link, or a Manager adds them, so a Player in no Club yet is told how to
- * get in.
+ * Home (wireframe P2): the Acting Player's Games this Stage across their
+ * Leagues, by agreed date, with those still to arrange apart; the Scores they
+ * still owe; the Games they stand in for as a sub; each League's Division with
+ * where they stand in it and the deadline; any Stage held up; and their next
+ * social, the soonest week they've said In or Maybe to. It is also where a new
+ * User says who they are. There's no list of Clubs to join: a Player asks
+ * through their Club's join link, or a Manager adds them, so a Player in no
+ * Club yet is told how to get in.
  */
 export default async function Home({ searchParams }: PageProps<"/">) {
   const [viewer, api, query] = await Promise.all([getViewer(), apiWithSession(), searchParams]);
@@ -37,10 +38,15 @@ export default async function Home({ searchParams }: PageProps<"/">) {
   // Socials that didn't load leave the card out: Home is still about the Games.
   const nextSocial = actingPlayer && socials ? nextAnswered(socials, actingPlayer.id) : null;
   const owed =
-    (games?.leagues ?? []).flatMap((league) => (actingPlayer ? owedGames(league, actingPlayer.id) : [])).length +
-    owedStandingIn(games?.standingIn ?? []).length;
+    (actingPlayer
+      ? owedGames(
+          (games?.leagues ?? []).flatMap((league) => league.games),
+          actingPlayer.id,
+        ).length
+      : 0) + owedStandingIn(games?.standingIn ?? []).length;
   // Games they stand in for, in Leagues they may not be in.
   const standingIn = games?.standingIn ?? [];
+  const anyGames = standingIn.length > 0 || (games?.leagues ?? []).some((league) => league.games.length > 0);
 
   return (
     <>
@@ -118,17 +124,22 @@ export default async function Home({ searchParams }: PageProps<"/">) {
           />
         ) : (
           <>
-            {/* A flex column below md: a bare grid would let a long word widen it. */}
+            {/* The Games first: what to play or score next. A flex column below md: a bare grid would let a long word widen it. */}
+            {anyGames && (
+              <div className="flex flex-col gap-3 md:grid md:grid-cols-2 md:items-start">
+                <PlayerGames leagues={games.leagues} playerId={actingPlayer.id} />
+                {standingIn.length > 0 && <StandingInGames games={standingIn} />}
+              </div>
+            )}
             {games.leagues.length > 0 && (
               <ul aria-label="Your leagues" className="flex flex-col gap-3 md:grid md:grid-cols-2 md:items-start">
                 {games.leagues.map((league) => (
                   <li key={league.leagueId}>
-                    <PlayerLeagueGames league={league} playerId={actingPlayer.id} />
+                    <PlayerLeagueCard league={league} />
                   </li>
                 ))}
               </ul>
             )}
-            {standingIn.length > 0 && <StandingInGames games={standingIn} />}
           </>
         ))}
 

@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, within } from "storybook/test";
-import { HeldUpNotice, PlayerLeagueGames, StandingInGames } from "./player-league-games";
+import { HeldUpNotice, PlayerGames, PlayerLeagueCard, StandingInGames } from "./player-league-games";
 
 const set = (first: number, second: number) => ({ first, second, firstTiebreak: null, secondTiebreak: null, matchTiebreak: false });
 const game = (gameId: string, opponents: string[], extra: Record<string, unknown> = {}) => ({
@@ -20,69 +20,194 @@ const game = (gameId: string, opponents: string[], extra: Record<string, unknown
 /** The Player the page is for. */
 const YOU = "00000000-0000-4000-8000-0000000000a1";
 
+/** Third of five in Division 3: a Game agreed, one won, one still to arrange. Listed first: its deadline is sooner. */
+const winterSingles = {
+  leagueId: "00000000-0000-4000-8000-000000000001",
+  leagueName: "Winter Singles",
+  clubName: "Riverside Tennis Club",
+  stage: { number: 2, startDate: "2026-11-01", endDate: "2026-11-30" },
+  division: 3,
+  standing: { rank: 3, tied: false, of: 5 },
+  heldUp: false,
+  unscoredGames: 4,
+  openTies: 0,
+  partnersLeaving: 0,
+  games: [
+    game("g1", ["Dev Shah"], { date: "2026-11-21", startTime: "19:00:00", court: "Court 2" }),
+    // Won from Side 2: shown with the Player's games first.
+    game("g2", ["Ravi Rao"], { yourSide: 2, date: "2026-11-12", score: { winner: 2, retired: false, sets: [set(4, 6), set(3, 6)] } }),
+    game("g3", ["Liam Moss"]),
+  ],
+};
+
+/** Level with another Team for 2nd of 4: two Games agreed, one still to arrange, one not played. */
+const mixedDoubles = {
+  ...winterSingles,
+  leagueId: "00000000-0000-4000-8000-000000000002",
+  leagueName: "Mixed Doubles",
+  stage: { number: 1, startDate: "2026-11-05", endDate: "2026-12-04" },
+  division: 1,
+  standing: { rank: 2, tied: true, of: 4 },
+  games: [
+    // On the same day as Winter Singles' Game with Dev: with no start time, it comes first.
+    game("g4", ["Cara Diaz", "Ed Fox"], { partners: ["Anna Price"], date: "2026-11-21" }),
+    // Its day has passed, and nobody has entered the score.
+    game("g5", ["Bea Moss", "Tom Hill"], { partners: ["Anna Price"], date: "2026-11-14", startTime: "18:00:00" }),
+    game("g6", ["Jo Bell", "Kit Lane"], { partners: ["Anna Price"] }),
+    game("g7", ["Gus Ray", "Ivy Ray"], { partners: ["Anna Price"], notPlayed: true }),
+  ],
+};
+
 const meta = {
   title: "Home/PlayerLeagueGames",
-  component: PlayerLeagueGames,
-  args: {
-    playerId: YOU,
-    league: {
-      leagueId: "00000000-0000-4000-8000-000000000001",
-      leagueName: "Winter Singles",
-      clubName: "Riverside Tennis Club",
-      stage: { number: 2, startDate: "2026-11-05", endDate: "2026-12-04" },
-      division: 3,
-      standing: null,
-      heldUp: false,
-      unscoredGames: 4,
-      openTies: 0,
-      partnersLeaving: 0,
-      games: [
-        game("g1", ["Dev Shah"]),
-        // Won from Side 2: shown with the Player's games first.
-        game("g2", ["Ravi Rao"], { yourSide: 2, score: { winner: 2, retired: false, sets: [set(4, 6), set(3, 6)] } }),
-        game("g3", ["Liam Moss"], { notPlayed: true }),
-      ],
-    },
-  },
-} satisfies Meta<typeof PlayerLeagueGames>;
+  component: PlayerGames,
+  args: { playerId: YOU, leagues: [winterSingles, mixedDoubles] },
+  // Spaced as Home spaces its cards.
+  decorators: [
+    (Story) => (
+      <div className="flex flex-col gap-3">
+        <Story />
+      </div>
+    ),
+  ],
+} satisfies Meta<typeof PlayerGames>;
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** Mid-Stage: one Game to play, one won, one not played, and the deadline. */
-export const MidStage: Story = {
+/**
+ * In two Leagues: one list of the Games with a date, the soonest first whatever their League, each naming it, then one
+ * not played; and those still to arrange, apart. Each list's Games owing a score open the first's Match screen.
+ */
+export const TwoLeagues: Story = {
   play: async ({ canvas }) => {
-    const games = within(canvas.getByRole("list", { name: "Your games in Winter Singles" })).getAllByRole("listitem");
-    await expect(games[0]).toHaveTextContent("v Dev ShahScore needed");
-    await expect(games[1]).toHaveTextContent("v Ravi RaoWon 6–4 6–3Played");
-    await expect(games[2]).toHaveTextContent("v Liam MossVoid");
-    await expect(canvas.getByText(/play by/)).toHaveTextContent("Stage 2 · play by 4 Dec 2026");
-    // The one Game owing a Score goes straight to its entry.
-    await expect(canvas.getByRole("link", { name: "Enter score" })).toHaveAttribute("href", "/games/g1/score");
+    const dated = within(canvas.getByRole("list", { name: "Your games by date" })).getAllByRole("listitem");
+    await expect(dated).toHaveLength(5);
+    await expect(dated[0]).toHaveTextContent("v Ravi RaoWinter SinglesWon 6–4 6–3Played");
+    await expect(dated[1]).toHaveTextContent("With Anna Price v Bea Moss & Tom HillMixed DoublesAgreed for Sat 14 Nov, 18:00Score needed");
+    await expect(dated[2]).toHaveTextContent("With Anna Price v Cara Diaz & Ed FoxMixed DoublesAgreed for Sat 21 NovScore needed");
+    await expect(dated[3]).toHaveTextContent("v Dev ShahWinter SinglesAgreed for Sat 21 Nov, 19:00 · Court 2Score needed");
+    await expect(dated[4]).toHaveTextContent("With Anna Price v Gus Ray & Ivy RayMixed DoublesVoid");
+    const yourGames = canvas.getByRole("region", { name: "Your games" });
+    await expect(within(yourGames).getByRole("link", { name: "Enter a score" })).toHaveAttribute("href", "/games/g5");
+
+    const toArrange = within(canvas.getByRole("list", { name: "Games still to arrange" })).getAllByRole("listitem");
+    await expect(toArrange).toHaveLength(2);
+    await expect(toArrange[0]).toHaveTextContent("v Liam MossWinter SinglesScore needed");
+    await expect(toArrange[1]).toHaveTextContent("With Anna Price v Jo Bell & Kit LaneMixed DoublesScore needed");
+    await expect(within(toArrange[0]).getByRole("link")).toHaveAttribute("href", "/games/g3");
+    const stillToArrange = canvas.getByRole("region", { name: "Still to arrange" });
+    await expect(within(stillToArrange).getByRole("link", { name: "Enter a score" })).toHaveAttribute("href", "/games/g3");
   },
 };
 
-/** Every Game scored: nothing to enter, just the ladder. */
-export const AllScored: Story = {
-  args: { league: { ...meta.args.league, games: [meta.args.league.games[1]] } },
+/** Nothing agreed yet in either League: only the Games still to arrange. */
+export const NothingAgreedYet: Story = {
+  args: {
+    leagues: [
+      { ...winterSingles, standing: null, games: [game("g1", ["Dev Shah"]), game("g3", ["Liam Moss"])] },
+      { ...mixedDoubles, standing: null, games: [game("g6", ["Jo Bell", "Kit Lane"], { partners: ["Anna Price"] })] },
+    ],
+  },
   play: async ({ canvas }) => {
+    await expect(canvas.queryByRole("region", { name: "Your games" })).toBeNull();
+    const toArrange = within(canvas.getByRole("list", { name: "Games still to arrange" })).getAllByRole("listitem");
+    await expect(toArrange).toHaveLength(3);
+    await expect(toArrange[0]).toHaveTextContent("v Dev ShahWinter SinglesScore needed");
+    await expect(toArrange[1]).toHaveTextContent("v Liam MossWinter SinglesScore needed");
+    await expect(toArrange[2]).toHaveTextContent("With Anna Price v Jo Bell & Kit LaneMixed DoublesScore needed");
+  },
+};
+
+/** Every Game scored: nothing to arrange, and nothing to enter. */
+export const AllScored: Story = {
+  args: { leagues: [{ ...winterSingles, games: [winterSingles.games[1]] }] },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole("list", { name: "Your games by date" })).toHaveTextContent("Won 6–4 6–3");
+    await expect(canvas.queryByRole("region", { name: "Still to arrange" })).toBeNull();
     await expect(canvas.queryByRole("link", { name: /Enter/ })).toBeNull();
-    await expect(canvas.getByRole("link", { name: "Ladder" })).toBeVisible();
+  },
+};
+
+/**
+ * Subs: one plays for the Player, so that Game isn't theirs to score; another plays for an opponent, named as a sub
+ * for them.
+ */
+export const WithSubs: Story = {
+  args: {
+    leagues: [
+      {
+        ...winterSingles,
+        games: [
+          game("g6", ["Dev Shah"], { substitutes: [{ name: "Sam Lee", subForPlayerId: YOU, subFor: "Alex Hart" }] }),
+          game("g7", ["Ravi Rao"], {
+            substitutes: [{ name: "Nia Patel", subForPlayerId: "00000000-0000-4000-8000-0000000000b2", subFor: "Ravi Rao" }],
+          }),
+        ],
+      },
+    ],
+  },
+  play: async ({ canvas }) => {
+    const games = within(canvas.getByRole("list", { name: "Games still to arrange" })).getAllByRole("listitem");
+    await expect(games[0]).toHaveTextContent("v Dev ShahSam Lee is playing for you");
+    await expect(games[1]).toHaveTextContent("v Ravi RaoNia Patel, sub for Ravi Rao");
+    // Only the second is the Player's to score.
+    await expect(canvas.getByRole("link", { name: "Enter score" })).toHaveAttribute("href", "/games/g7/score");
+  },
+};
+
+/** A League's card: the Division with the Player's place in it so far, and the deadline. */
+export const PlaceInTheDivision: Story = {
+  render: () => <PlayerLeagueCard league={winterSingles} />,
+  play: async ({ canvas }) => {
+    const card = canvas.getByRole("region", { name: "Winter Singles" });
+    await expect(card).toHaveTextContent("Division 3 · 3rd of 5");
+    await expect(card).toHaveTextContent("Stage 2 · play by 30 Nov 2026");
+    await expect(within(card).getByRole("link", { name: "Ladder" })).toHaveAttribute(
+      "href",
+      "/leagues/00000000-0000-4000-8000-000000000001",
+    );
+  },
+};
+
+/** Level with another Team, as the ladder's "=2": the place is shared. */
+export const PlaceShared: Story = {
+  render: () => <PlayerLeagueCard league={mixedDoubles} />,
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole("region", { name: "Mixed Doubles" })).toHaveTextContent("Division 1 · Joint 2nd of 4");
+  },
+};
+
+/** No score in the Division yet: nobody has a place, so just the Division. */
+export const NoPlaceYet: Story = {
+  render: () => <PlayerLeagueCard league={{ ...winterSingles, standing: null }} />,
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText("Division 3")).toBeVisible();
+  },
+};
+
+/** In the League but left off this Stage's ladder. */
+export const OffTheLadder: Story = {
+  render: () => <PlayerLeagueCard league={{ ...winterSingles, division: null, standing: null, games: [] }} />,
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText(/not on the ladder this Stage/)).toBeVisible();
   },
 };
 
 /** Past the deadline with things unsettled: held up, and on what, above the card as on Home. */
 export const HeldUp: Story = {
-  args: { league: { ...meta.args.league, heldUp: true, unscoredGames: 2, openTies: 1 } },
-  render: (args) => (
-    <div className="flex flex-col gap-3">
-      <HeldUpNotice league={args.league} />
-      <PlayerLeagueGames league={args.league} playerId={args.playerId} />
-    </div>
-  ),
+  render: () => {
+    const league = { ...winterSingles, heldUp: true, unscoredGames: 2, openTies: 1 };
+    return (
+      <>
+        <HeldUpNotice league={league} />
+        <PlayerLeagueCard league={league} />
+      </>
+    );
+  },
   play: async ({ canvas }) => {
     const notice = canvas.getByRole("region", { name: "Winter Singles: Stage held up" });
     await expect(notice).toHaveTextContent(
-      "Winter Singles: Stage 2 ended on 4 Dec 2026 and is held up2 games have no score, and 1 tie decides who moves.",
+      "Winter Singles: Stage 2 ended on 30 Nov 2026 and is held up2 games have no score, and 1 tie decides who moves.",
     );
     await expect(within(notice).getByRole("link", { name: "See what's waiting" })).toHaveAttribute(
       "href",
@@ -93,8 +218,7 @@ export const HeldUp: Story = {
 
 /** Held up on a doubles partner leaving at the close too: the manager names the new partner. */
 export const HeldUpOnANewPartner: Story = {
-  args: { league: { ...meta.args.league, heldUp: true, unscoredGames: 1, openTies: 1, partnersLeaving: 1 } },
-  render: (args) => <HeldUpNotice league={args.league} />,
+  render: () => <HeldUpNotice league={{ ...winterSingles, heldUp: true, unscoredGames: 1, openTies: 1, partnersLeaving: 1 }} />,
   play: async ({ canvas }) => {
     await expect(canvas.getByRole("region")).toHaveTextContent(
       "1 game has no score, 1 tie decides who moves, and 1 team needs a new partner. Your manager settles them",
@@ -104,61 +228,9 @@ export const HeldUpOnANewPartner: Story = {
 
 /** Held up with nothing left to settle: the manager closes it next. */
 export const HeldUpSettled: Story = {
-  args: { league: { ...meta.args.league, heldUp: true, unscoredGames: 0, openTies: 0 } },
-  render: (args) => <HeldUpNotice league={args.league} />,
+  render: () => <HeldUpNotice league={{ ...winterSingles, heldUp: true, unscoredGames: 0, openTies: 0 }} />,
   play: async ({ canvas }) => {
     await expect(canvas.getByRole("region")).toHaveTextContent("Everything is settled: your manager closes it next.");
-  },
-};
-
-/** Doubles: the partner, and both opponents; two Games to score open the first's Match screen. */
-export const Doubles: Story = {
-  args: {
-    league: {
-      ...meta.args.league,
-      leagueName: "Mixed Doubles",
-      games: [
-        game("g4", ["Cara Diaz", "Ed Fox"], { partners: ["Anna Price"] }),
-        game("g5", ["Anna Price", "Ed Fox"], { partners: ["Cara Diaz"] }),
-      ],
-    },
-  },
-  play: async ({ canvas }) => {
-    await expect(canvas.getAllByRole("listitem")[0]).toHaveTextContent("With Anna Price v Cara Diaz & Ed Fox");
-    await expect(canvas.getByRole("link", { name: "Enter a score" })).toHaveAttribute("href", "/games/g4");
-  },
-};
-
-/** In the League but left off this Stage's ladder. */
-export const OffTheLadder: Story = {
-  args: { league: { ...meta.args.league, division: null, games: [] } },
-  play: async ({ canvas }) => {
-    await expect(canvas.getByText(/not on the ladder this Stage/)).toBeVisible();
-  },
-};
-
-/**
- * Subs: one plays for the Player, so that Game isn't theirs to score; another plays for an opponent, named as a sub
- * for them.
- */
-export const WithSubs: Story = {
-  args: {
-    league: {
-      ...meta.args.league,
-      games: [
-        game("g6", ["Dev Shah"], { substitutes: [{ name: "Sam Lee", subForPlayerId: YOU, subFor: "Alex Hart" }] }),
-        game("g7", ["Ravi Rao"], {
-          substitutes: [{ name: "Nia Patel", subForPlayerId: "00000000-0000-4000-8000-0000000000b2", subFor: "Ravi Rao" }],
-        }),
-      ],
-    },
-  },
-  play: async ({ canvas }) => {
-    const games = within(canvas.getByRole("list", { name: "Your games in Winter Singles" })).getAllByRole("listitem");
-    await expect(games[0]).toHaveTextContent("v Dev ShahSam Lee is playing for you");
-    await expect(games[1]).toHaveTextContent("v Ravi RaoNia Patel, sub for Ravi Rao");
-    // Only the second is the Player's to score.
-    await expect(canvas.getByRole("link", { name: "Enter score" })).toHaveAttribute("href", "/games/g7/score");
   },
 };
 

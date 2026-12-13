@@ -585,13 +585,14 @@ test("a Player enters a Game's score set by set, and the League sees it on the G
   const league = scoring.name;
   const [una, vic] = scoring.players;
 
-  // Una lands on Home: her Game, owing a score, and the deadline.
+  // Una lands on Home: her Game, still to arrange and owing a score, and the deadline. Nothing's scored, so no place yet.
   await una.signIn(page);
   await page.goto("/");
   const home = page.getByRole("region", { name: league, exact: true });
-  const homeGames = home.getByRole("list", { name: `Your games in ${league}` });
-  await expect(homeGames.getByRole("listitem")).toHaveText([new RegExp(`v ${vic.name}.*Score needed`)]);
+  const homeGames = page.getByRole("list", { name: "Games still to arrange" });
+  await expect(homeGames.getByRole("listitem")).toHaveText([new RegExp(`v ${vic.name}${league}Score needed`)]);
   await expect(home).toContainText(`Stage 1 · play by ${shortDate(scoring.stage.ends)}`);
+  await expect(home.getByText("Division 1", { exact: true })).toBeVisible();
   await expect(page.getByText("1 score needed")).toBeVisible();
   await expectNoSeriousA11yViolations(page);
 
@@ -643,13 +644,11 @@ test("a Player enters a Game's score set by set, and the League sees it on the G
   const vicPage = await vicContext.newPage();
   await vic.signIn(vicPage);
   await vicPage.goto("/");
-  // On Vic's Home it's from his side: a loss, his games first.
-  await expect(
-    vicPage
-      .getByRole("region", { name: league, exact: true })
-      .getByRole("list", { name: `Your games in ${league}` })
-      .getByRole("listitem"),
-  ).toHaveText([new RegExp(`v ${una.name}.*Lost 3–6.*Played`)]);
+  // On Vic's Home it's from his side: a loss, his games first. And his place, as the ladder ranks him.
+  await expect(vicPage.getByRole("list", { name: "Your games by date" }).getByRole("listitem")).toHaveText([
+    new RegExp(`v ${una.name}.*Lost 3–6.*Played`),
+  ]);
+  await expect(vicPage.getByRole("region", { name: league, exact: true })).toContainText("Division 1 · 2nd of 2");
   await expect(vicPage.getByText("no scores owed")).toBeVisible();
   await vicPage.goto(ladderUrl);
   await vicPage.getByRole("list", { name: "Division 1 Games" }).getByRole("link").click();
@@ -765,11 +764,11 @@ test.describe("with a Player whose name is one long word", () => {
     const league = narrow.name;
     const [una, long] = narrow.players;
 
-    // Home: her Game's opponent wraps inside the card, so nothing is wider than the screen.
+    // Home: her Game's opponent wraps inside its card, so nothing is wider than the screen.
     await una.signIn(page);
     await page.goto("/");
     const home = page.getByRole("region", { name: league, exact: true });
-    await expect(home).toContainText(long.name);
+    await expect(page.getByRole("list", { name: "Games still to arrange" })).toContainText(long.name);
     await expectNoSidewaysScroll(page, "Home");
     // "Your availability": a line of its own below the Stage's deadline, so a phone doesn't break it in two beside it.
     const deadline = (await home.locator("p", { hasText: "play by" }).boundingBox())!;
@@ -1339,8 +1338,8 @@ test("two Players say when they're free, see the time that suits both, and agree
 
   // Una sees it on Home and on the ladder.
   await unaPage.goto("/");
-  await expect(unaPage.getByRole("list", { name: `Your games in ${league}` })).toContainText(
-    `Agreed for ${short(thu)}, 19:00 · 6; astro, back`,
+  await expect(unaPage.getByRole("list", { name: "Your games by date" })).toContainText(
+    `${league}Agreed for ${short(thu)}, 19:00 · 6; astro, back`,
   );
   await unaPage.goto(ladder);
   await expect(unaPage.getByRole("list", { name: "Division 1 Games" })).toContainText(`Agreed for ${short(thu)}, 19:00 · 6; astro, back`);
