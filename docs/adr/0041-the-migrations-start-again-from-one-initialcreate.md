@@ -8,6 +8,8 @@ By 2026-12-05 the API had 41 EF Core migrations, from `InitialCreate` on 2026-08
 
 The owner decided on 2026-12-04, on #354: "Reset the EF Core schema to the current state after merging all the PRs … then we will release with fresh db." Production's data goes. The owner said "go" on 2026-12-05.
 
+**Amended (2026-12-13): no restore of a dump from before the reset, from 2026-12-20.** Restoring one meant deploying a commit from before the reset (Decision, "The dumps taken before the release"), and ADR-0028's amendment of 2026-12-13 deploys only images published since attesting began, which none of those commits has. That amendment takes effect once the last of those dumps has expired, on 2026-12-20, and `docs/runbooks/restore-database.md` no longer describes the path.
+
 ## Decision
 
 - **One migration, `InitialCreate`, made from the model,** as EF Core's docs reset migrations ("Resetting all migrations", `managing-schemas/migrations/managing.md`): delete the Migrations folder, and a new initial migration "will contain your entire current schema". `Migrations/` holds it, its designer file, the model snapshot, and the `.editorconfig` that marks them generated code. The snapshot came out the same as before, byte for byte, and `dotnet ef migrations has-pending-model-changes` finds nothing.
