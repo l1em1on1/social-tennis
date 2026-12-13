@@ -425,7 +425,7 @@ flowchart LR
 
 A release is a `terraform apply` with different images, so a change to the infrastructure takes the same path (ADR-0028, which gives the reason for each step). `deploy.yml`'s header and steps say what each job does, and `scripts/setup-hosting.sh` makes the two identities and the two environments its jobs run in.
 
-- **Rollback** is the same run with an earlier published SHA, unless a migration has run since: the API only migrates up, so the version before can't be trusted on the newer schema. Going back past a migration means restoring the dump that release's deploy took as well, which loses what members have saved since (`docs/runbooks/restore-database.md`).
+- **Rollback** is the same run with an earlier attested SHA (published since attesting began), unless a migration has run since: the API only migrates up, so the version before can't be trusted on the newer schema. Going back past a migration means restoring the dump that release's deploy took as well, which loses what members have saved since (`docs/runbooks/restore-database.md`).
 - **Migrations run when the new API starts,** not in the workflow. In single revision mode Azure keeps the version before serving until the new one is ready, so for a moment the old API runs on the new schema.
 - **The release on an empty database** (ADR-0041) is a one-off, walked through by `scripts/release-fresh-database.sh`, which says why each step comes where it does.
 

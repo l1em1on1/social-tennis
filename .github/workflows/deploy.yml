@@ -12,7 +12,7 @@
 # Deploying is always a person's decision: run the workflow, read the plan,
 # approve. By default it deploys the newest published images: the first commit,
 # walking back from the one the run is on, that has images. Rolling back is the
-# same run with an earlier published SHA.
+# same run with an earlier attested SHA (published since attesting began).
 #
 # Azure access is OIDC: a short-lived token per run. There are two identities,
 # each trusted by Azure from one environment of this repo (#111): plan's
@@ -85,10 +85,9 @@ jobs:
       contents: read
       packages: write
       # For actions/attest: the run's OIDC token signs, and the attestation is
-      # stored with GitHub, in GHCR beside the image, and as a storage record.
+      # stored with GitHub and in GHCR beside the image.
       id-token: write
       attestations: write
-      artifact-metadata: write
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
       - name: Sign in to GHCR
@@ -113,12 +112,16 @@ jobs:
           subject-name: ${{ env.IMAGE_PREFIX }}-web
           subject-digest: ${{ steps.push.outputs.web_digest }}
           push-to-registry: true
+          # Storage records are for organisations' repos; this one is a user's.
+          create-storage-record: false
       - name: Attest the api image
         uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
         with:
           subject-name: ${{ env.IMAGE_PREFIX }}-api
           subject-digest: ${{ steps.push.outputs.api_digest }}
           push-to-registry: true
+          # Storage records are for organisations' repos; this one is a user's.
+          create-storage-record: false
 
   plan:
     name: plan
