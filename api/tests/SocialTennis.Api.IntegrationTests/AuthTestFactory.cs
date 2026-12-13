@@ -4,9 +4,12 @@ using System.Net.Http.Json;
 using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Npgsql;
+using SocialTennis.Api.Data;
 using SocialTennis.Api.Email;
 using SocialTennis.Api.Features.Auth.Contracts;
 using SocialTennis.Api.Features.Clubs.Contracts;
@@ -80,6 +83,11 @@ public class AuthTestFactory : WebApplicationFactory<Program>
         {
             services.RemoveAll<IEmailSender>();
             services.AddSingleton<IEmailSender>(Sender);
+            // A query that loads more than one collection says whether it's split (docs/agents/api-endpoints.md,
+            // "Queries"): EF Core's warning for one that doesn't fails the test. ConfigureDbContext adds to the app's
+            // own options (EF Core docs, "DbContext configuration").
+            services.ConfigureDbContext<TennisDbContext>(options =>
+                options.ConfigureWarnings(warnings => warnings.Throw(RelationalEventId.MultipleCollectionIncludeWarning)));
         });
         builder.UseSetting("Auth:AdminEmails", $"someone@example.test, {AdminEmail}");
         // Test clients send no client address, so every test is one client to

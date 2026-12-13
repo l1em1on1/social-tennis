@@ -150,7 +150,6 @@ public static class GetGame
                         Version = g.Score.Version,
                     },
             })
-            .AsSplitQuery()
             .SingleOrDefaultAsync(cancellationToken);
 
     /// <summary>

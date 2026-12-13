@@ -41,7 +41,6 @@ public sealed class GameDateAgreedComposer(TennisDbContext db, TimeProvider cloc
                     .ToList(),
                 SetBy = db.Players.Where(p => p.Id == agreed.SetById).Select(p => p.Name).FirstOrDefault(),
             })
-            .AsSplitQuery()
             .SingleOrDefaultAsync(cancellationToken);
         if (game is null)
         {
