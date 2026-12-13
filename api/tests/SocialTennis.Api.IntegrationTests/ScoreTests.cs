@@ -1257,6 +1257,33 @@ public partial class ScoreTests(ScoreTests.Factory factory) : IClassFixture<Scor
     }
 
     [Fact]
+    public async Task Home_ranks_the_Player_in_their_Division_as_the_ladder_does_a_tie_shared()
+    {
+        var (manager, leagueId, players, teams) = await FiveAsync();
+        async Task<PlayerGamesStanding?> StandingOfAsync(int player) =>
+            (await HomeAsync(players[player].Client, players[player].PlayerId)).Leagues.Single().Standing;
+        // Before a Score in Division 2, nobody there has a rank.
+        Assert.Null(await StandingOfAsync(2));
+
+        // Cal beats Dee and Eve, who haven't played each other: level on wins and games, so they share 2nd.
+        var divisionTwo = (await LadderOfAsync(manager, leagueId)).Divisions[1];
+        foreach (var game in divisionTwo.Games.Where(g => g.FirstTeamId == teams[2]))
+        {
+            (await RecordAsync(manager, game.Id, [Set(6, 2)])).EnsureSuccessStatusCode();
+        }
+
+        Assert.Equal(new PlayerGamesStanding(1, false, 3), await StandingOfAsync(2));
+        Assert.Equal(new PlayerGamesStanding(2, true, 3), await StandingOfAsync(3));
+        Assert.Equal(new PlayerGamesStanding(2, true, 3), await StandingOfAsync(4));
+        // As the ladder ranks them.
+        Assert.Equal(
+            [(teams[2], 1, false), (teams[3], 2, true), (teams[4], 2, true)],
+            (await LadderOfAsync(manager, leagueId)).Divisions[1].Standings.Select(s => (s.TeamId, s.Rank, s.Tied)));
+        // Division 1 has no Score yet.
+        Assert.Null(await StandingOfAsync(0));
+    }
+
+    [Fact]
     public async Task Home_names_a_doubles_Players_partner_and_both_opponents()
     {
         var (manager, clubId) = await ClubAsync();

@@ -344,6 +344,13 @@ function gameById(gameId: string) {
   return undefined;
 }
 
+/** Where a Team stands in its Division, as the API gives Home it: none before a Game in the Division has a Score. */
+function standingOf(division: Schemas["LadderDivision"], teamId: string): Schemas["PlayerGamesStanding"] | null {
+  if (division.standings.every((standing) => Number(standing.played) === 0)) return null;
+  const { rank, tied } = division.standings.find((standing) => standing.teamId === teamId)!;
+  return { rank, tied, of: division.standings.length };
+}
+
 const namesOf = (division: Schemas["LadderDivision"], teamId: string) =>
   division.competitors.find((competitor) => competitor.teamId === teamId)?.players ?? [];
 
@@ -464,7 +471,7 @@ export const handlers = [
     return response(200).json({ players, page: wholeList(players.length) });
   }),
 
-  // The Player's Leagues with an open Stage: their Division, their Games, and what holds the Stage up.
+  // The Player's Leagues with an open Stage: their Division and where they stand in it, their Games, and what holds the Stage up.
   http.get("/players/{playerId}/games", ({ params, response }) => {
     if (!isFixturePlayer(params.playerId)) return response(404).empty();
     const leagues = Object.entries(fixtureLadders)
@@ -481,6 +488,7 @@ export const handlers = [
             clubName: ladder.clubName,
             stage: ladder.stage!,
             division: division.number,
+            standing: standingOf(division, teamId),
             heldUp: ladder.heldUp,
             unscoredGames: ladder.awaiting.unscoredGameIds.length,
             openTies: ladder.awaiting.ties.length,

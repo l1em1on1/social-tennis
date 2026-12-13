@@ -1,5 +1,6 @@
 import type { components } from "@/lib/api/schema";
 import { sayDate } from "@/lib/dates";
+import { ordinal } from "@/lib/ordinal";
 import { hhmm, type Weekday } from "@/lib/times";
 
 type Schemas = components["schemas"];
@@ -344,14 +345,6 @@ export function whoMovesIfRedrawn(draw: Pick<SocialDraw, "nowIn" | "nowOut">): s
 
 /** The three replies a member gives (CONTEXT.md's RSVP), in the order the buttons show them. */
 export const SOCIAL_ANSWERS: SocialAnswer[] = ["In", "Maybe", "Out"];
-
-/** "1st", "2nd", "3rd", "4th", "11th", "22nd": a place in line. */
-function ordinal(n: number): string {
-  const tens = n % 100;
-  if (tens >= 11 && tens <= 13) return `${n}th`;
-  const suffix: Record<number, string> = { 1: "st", 2: "nd", 3: "rd" };
-  return `${n}${suffix[n % 10] ?? "th"}`;
-}
 
 /**
  * Where one of a member's Players stands on a week:

@@ -50,7 +50,7 @@ test("a Player names a sub, who scores the Game for them; subs turned off still 
   // Una can't make her Game: she picks Sam, who plays it at once.
   await logIn(page, testInfo, una.email);
   await page
-    .getByRole("list", { name: `Your games in ${league}` })
+    .getByRole("list", { name: "Games still to arrange" })
     .getByRole("link", { name: new RegExp(`v ${vic.name}`) })
     .click();
   await expect(page.getByRole("region", { name: "Subs" })).toContainText("Someone from the club can play this game for you.");
@@ -84,7 +84,7 @@ test("a Player names a sub, who scores the Game for them; subs turned off still 
   );
   // Her Home says so, and owes nothing.
   await page.goto("/");
-  await expect(page.getByRole("list", { name: `Your games in ${league}` })).toContainText(`${sam.name} is playing for you`);
+  await expect(page.getByRole("list", { name: "Games still to arrange" })).toContainText(`${sam.name} is playing for you`);
   await expect(page.getByText("no scores owed")).toBeVisible();
 
   // The Manager turns subs off: Sam still plays, nobody new can be named, and Una can still take Sam out.

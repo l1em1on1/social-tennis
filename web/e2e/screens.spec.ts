@@ -128,7 +128,19 @@ test.describe("someone new", () => {
 test.describe("a member, with a child on the same login", () => {
   test("Home with games to score", async ({ page }, testInfo) => {
     await as(page, testInfo, FIXTURE_MEMBER, "/");
-    await expect(page.getByRole("list", { name: "Your games in Summer Ladder" })).toBeVisible();
+    // Alex's Games in both Leagues: the one with a date first, then those played without one; one still to arrange.
+    await expect(page.getByRole("list", { name: "Your games by date" }).getByRole("listitem")).toHaveText([
+      /^v Chris LeeSummer LadderAgreed for Thu 19 Nov, 18:30 · 6 - astroScore needed$/,
+      /^v Sam MorganSummer LadderLost/,
+      /^With Ella Grant v Jo Bennett & Nia BrooksThursday FoursomesLost/,
+      /^With Nia Brooks v Jo Bennett & Ella GrantThursday FoursomesWon/,
+    ]);
+    await expect(page.getByRole("list", { name: "Games still to arrange" }).getByRole("listitem")).toHaveText([
+      /^With Jo Bennett v Nia Brooks & Ella GrantThursday FoursomesScore needed$/,
+    ]);
+    // Each League's Division, with Alex's standing in it, as its ladder ranks it.
+    await expect(page.getByRole("region", { name: "Summer Ladder", exact: true })).toContainText("Division 2 · 3rd of 3");
+    await expect(page.getByRole("region", { name: "Thursday Foursomes", exact: true })).toContainText("Division 1 · 2nd of 4");
     // Alex's next social: Friday Mornings, under way today, where Alex plays, and starts on court 1.
     const social = page.getByRole("region", { name: "Your next social" });
     await expect(social).toContainText("Friday Mornings");
@@ -732,7 +744,7 @@ test.describe("on a desktop screen", () => {
 
   test("Home with games to score, on a desktop", async ({ page }, testInfo) => {
     await as(page, testInfo, FIXTURE_MEMBER, "/");
-    await expect(page.getByRole("list", { name: "Your games in Summer Ladder" })).toBeVisible();
+    await expect(page.getByRole("list", { name: "Your games by date" })).toBeVisible();
   });
 
   test("the Socials page, on a desktop", async ({ page }, testInfo) => {
