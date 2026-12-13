@@ -83,12 +83,12 @@ export default async function PrivacyPage() {
         <p>
           It starts at the level your club&apos;s managers give you. Then your results move it: scored league games, games at socials that
           keep scores, and past results the club gives us. A win moves it up and a loss moves it down. A surprise moves it further, like
-          beating stronger players, and so does a one-sided score. A social&apos;s managers can make its games count for less. We work it
-          out afresh every night.
+          beating stronger players, and so does a one-sided score. A social&apos;s games count for half, unless its managers pick full or
+          none. We work it out afresh every night.
         </p>
         <p>
           Only managers see it: your club&apos;s, a league&apos;s for the players in it or asking to join, and a social&apos;s for the
-          players on its lists. Members don&apos;t see it, not even their own.
+          players on its lists. Members don&apos;t see it in the app, not even their own, but you can ask us for yours: see below.
         </p>
       </Section>
 
@@ -163,6 +163,13 @@ export default async function PrivacyPage() {
           Email {contact}, and we&apos;ll do it. When an account is deleted, its login goes, and its players are kept as &ldquo;Former
           player&rdquo;, so other members&apos; results stay correct. The days they picked and their usual week go, and so do their replies
           to socials still to come; on socials already played they stay, as &ldquo;Former player&rdquo;.
+        </p>
+      </Section>
+
+      <Section title="Objecting">
+        <p>
+          You can object to how we use your data, your rating included. Email {contact} and tell us why. We&apos;ll stop, unless we have a
+          compelling reason to carry on that outweighs yours.
         </p>
       </Section>
 
