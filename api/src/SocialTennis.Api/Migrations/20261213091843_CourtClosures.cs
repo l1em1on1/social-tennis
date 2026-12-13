@@ -51,7 +51,7 @@ namespace SocialTennis.Api.Migrations
 
             // Courts."DisabledAt" and SocialSessions."PlayedWithout" stay, unmapped, for one release: the revision before
             // this one reads them while it still serves on this schema (docs/architecture.md, "Release flow"). Both are
-            // nullable, so nothing that writes these tables now needs them. A later migration drops them (ADR-0045).
+            // nullable, so nothing that writes these tables now needs them. DropReplacedCourtColumns drops them (ADR-0045).
         }
 
         /// <inheritdoc />
