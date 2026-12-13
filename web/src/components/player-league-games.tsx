@@ -43,9 +43,9 @@ function byDate({ game: a }: LeagueGame, { game: b }: LeagueGame) {
   return a.date.localeCompare(b.date) || (a.startTime ?? "").localeCompare(b.startTime ?? "");
 }
 
-/** "3rd of 5", or "Joint 2nd of 5" where the tie-breaks don't separate them: the rank the ladder's Standings show as "=2". */
+/** "3rd of 5", or "=2nd of 5" where the tie-breaks don't separate them, marked as the ladder's Standings mark it ("=2"). */
 const describeStanding = ({ rank, tied, of }: components["schemas"]["PlayerGamesStanding"]) =>
-  `${tied ? "Joint " : ""}${ordinal(Number(rank))} of ${Number(of)}`;
+  `${tied ? "=" : ""}${ordinal(Number(rank))} of ${Number(of)}`;
 
 /** A Score from the side the Player plays: their games first, and whether they won. */
 function fromSide(score: Game["score"], yourSide: Game["yourSide"]) {

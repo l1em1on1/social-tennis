@@ -175,7 +175,7 @@ export const StandingInTheDivision: Story = {
 export const StandingShared: Story = {
   render: () => <PlayerLeagueCard league={mixedDoubles} />,
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole("region", { name: "Mixed Doubles" })).toHaveTextContent("Division 1 · Joint 2nd of 4");
+    await expect(canvas.getByRole("region", { name: "Mixed Doubles" })).toHaveTextContent("Division 1 · =2nd of 4");
   },
 };
 
