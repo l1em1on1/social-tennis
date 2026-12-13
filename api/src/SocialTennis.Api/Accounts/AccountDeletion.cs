@@ -187,8 +187,34 @@ public static class AccountDeletion
             .Where(s => players.Contains(s.SubstitutePlayerId) && s.Game.Score == null)
             .ExecuteDeleteAsync(cancellationToken);
 
-        // A Former player won't come to a Social: their replies to the weeks still to start go, so the next one waiting
-        // moves up, those past the range too. Those to weeks started stay, as Former player's.
+        await LeaveSocialsAsync(db, socials, players, now, cancellationToken);
+
+        await db.MagicLinkTokens.Where(t => t.Email == user.Email).ExecuteDeleteAsync(cancellationToken);
+        await db.ClubInvites.Where(i => i.Email == user.Email).ExecuteDeleteAsync(cancellationToken);
+        // Sessions, external logins and roles in Clubs go with the User (cascade).
+        await db.Users.Where(u => u.Id == userId).ExecuteDeleteAsync(cancellationToken);
+
+        await transaction.CommitAsync(cancellationToken);
+        return Outcome.Deleted;
+    }
+
+    /// <summary>
+    /// A Former player won't come to a Social: their replies to the weeks still to start go, so the next one waiting
+    /// moves up, those past the range too. Those to weeks started stay, as Former player's.
+    /// </summary>
+    private static async Task LeaveSocialsAsync(
+        TennisDbContext db,
+        List<Guid> socials,
+        List<Guid> players,
+        DateTimeOffset now,
+        CancellationToken cancellationToken)
+    {
+        // Most accounts the retention job deletes never replied to a Social: nothing to read for them.
+        if (socials.Count == 0)
+        {
+            return;
+        }
+
         // Untracked: the retention job deletes one account after another in one context, and a Social may change between.
         var schedules = await SocialSchedule.ReadAsync(db, socials, cancellationToken);
         var toCome = socials.ToDictionary(id => id, id => schedules[id].Weeks.ToStart(now).Select(w => w.Date).ToList());
@@ -212,13 +238,5 @@ public static class AccountDeletion
                 await SocialDrawing.FollowAsync(db, socialId, date, cancellationToken);
             }
         }
-
-        await db.MagicLinkTokens.Where(t => t.Email == user.Email).ExecuteDeleteAsync(cancellationToken);
-        await db.ClubInvites.Where(i => i.Email == user.Email).ExecuteDeleteAsync(cancellationToken);
-        // Sessions, external logins and roles in Clubs go with the User (cascade).
-        await db.Users.Where(u => u.Id == userId).ExecuteDeleteAsync(cancellationToken);
-
-        await transaction.CommitAsync(cancellationToken);
-        return Outcome.Deleted;
     }
 }
