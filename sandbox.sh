@@ -306,6 +306,9 @@ fi
 unit_file="$UNIT_DIR/$UNIT"
 if [[ -f "$unit_file" ]]; then
   unit_workspace=$(sed -n 's/.* --workspace "\([^"]*\)".*/\1/p' "$unit_file" | head -n 1)
+  # A unit from before --workspace ran the mounted checkout's own script.
+  [[ -n "$unit_workspace" ]] ||
+    unit_workspace=$(sed -n 's/^ExecStart="[^"]*" "\(.*\)\/sandbox\.sh" .*/\1/p' "$unit_file" | head -n 1)
   # The unit file writes % as %%.
   unit_workspace=${unit_workspace//%%/%}
   again="./sandbox.sh --name $NAME --workspace $(printf '%q' "${unit_workspace:-$WORKSPACE}") --install-service"
