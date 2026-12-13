@@ -585,7 +585,7 @@ test("a Player enters a Game's score set by set, and the League sees it on the G
   const league = scoring.name;
   const [una, vic] = scoring.players;
 
-  // Una lands on Home: her Game, still to arrange and owing a score, and the deadline. Nothing's scored, so no place yet.
+  // Una lands on Home: her Game, still to arrange and owing a score, and the deadline. Nothing's scored, so no standing yet.
   await una.signIn(page);
   await page.goto("/");
   const home = page.getByRole("region", { name: league, exact: true });
@@ -644,7 +644,7 @@ test("a Player enters a Game's score set by set, and the League sees it on the G
   const vicPage = await vicContext.newPage();
   await vic.signIn(vicPage);
   await vicPage.goto("/");
-  // On Vic's Home it's from his side: a loss, his games first. And his place, as the ladder ranks him.
+  // On Vic's Home it's from his side: a loss, his games first. And his standing, as the ladder ranks him.
   await expect(vicPage.getByRole("list", { name: "Your games by date" }).getByRole("listitem")).toHaveText([
     new RegExp(`v ${una.name}.*Lost 3–6.*Played`),
   ]);

@@ -138,7 +138,7 @@ test.describe("a member, with a child on the same login", () => {
     await expect(page.getByRole("list", { name: "Games still to arrange" }).getByRole("listitem")).toHaveText([
       /^With Jo Bennett v Nia Brooks & Ella GrantThursday FoursomesScore needed$/,
     ]);
-    // Each League's Division, with Alex's place in it, as its ladder ranks it.
+    // Each League's Division, with Alex's standing in it, as its ladder ranks it.
     await expect(page.getByRole("region", { name: "Summer Ladder", exact: true })).toContainText("Division 2 · 3rd of 3");
     await expect(page.getByRole("region", { name: "Thursday Foursomes", exact: true })).toContainText("Division 1 · 2nd of 4");
     // Alex's next social: Friday Mornings, under way today, where Alex plays, and starts on court 1.

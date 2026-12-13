@@ -75,17 +75,19 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 /**
- * In two Leagues: one list of the Games with a date, the soonest first whatever their League, each naming it, then one
- * not played; and those still to arrange, apart. Each list's Games owing a score open the first's Match screen.
+ * In two Leagues: one list of the Games to play with a date, the soonest first whatever their League, each naming it,
+ * then those over, played on an earlier date or not played; and those still to arrange, apart. Each list's Games owing
+ * a score open the first's Match screen.
  */
 export const TwoLeagues: Story = {
   play: async ({ canvas }) => {
     const dated = within(canvas.getByRole("list", { name: "Your games by date" })).getAllByRole("listitem");
     await expect(dated).toHaveLength(5);
-    await expect(dated[0]).toHaveTextContent("v Ravi RaoWinter SinglesWon 6–4 6–3Played");
-    await expect(dated[1]).toHaveTextContent("With Anna Price v Bea Moss & Tom HillMixed DoublesAgreed for Sat 14 Nov, 18:00Score needed");
-    await expect(dated[2]).toHaveTextContent("With Anna Price v Cara Diaz & Ed FoxMixed DoublesAgreed for Sat 21 NovScore needed");
-    await expect(dated[3]).toHaveTextContent("v Dev ShahWinter SinglesAgreed for Sat 21 Nov, 19:00 · Court 2Score needed");
+    await expect(dated[0]).toHaveTextContent("With Anna Price v Bea Moss & Tom HillMixed DoublesAgreed for Sat 14 Nov, 18:00Score needed");
+    await expect(dated[1]).toHaveTextContent("With Anna Price v Cara Diaz & Ed FoxMixed DoublesAgreed for Sat 21 NovScore needed");
+    await expect(dated[2]).toHaveTextContent("v Dev ShahWinter SinglesAgreed for Sat 21 Nov, 19:00 · Court 2Score needed");
+    // Played on 12 Nov, before the others' dates: over, so after every Game still to play.
+    await expect(dated[3]).toHaveTextContent("v Ravi RaoWinter SinglesWon 6–4 6–3Played");
     await expect(dated[4]).toHaveTextContent("With Anna Price v Gus Ray & Ivy RayMixed DoublesVoid");
     const yourGames = canvas.getByRole("region", { name: "Your games" });
     await expect(within(yourGames).getByRole("link", { name: "Enter a score" })).toHaveAttribute("href", "/games/g5");
@@ -155,8 +157,8 @@ export const WithSubs: Story = {
   },
 };
 
-/** A League's card: the Division with the Player's place in it so far, and the deadline. */
-export const PlaceInTheDivision: Story = {
+/** A League's card: the Division with where the Player stands in it so far, and the deadline. */
+export const StandingInTheDivision: Story = {
   render: () => <PlayerLeagueCard league={winterSingles} />,
   play: async ({ canvas }) => {
     const card = canvas.getByRole("region", { name: "Winter Singles" });
@@ -169,16 +171,16 @@ export const PlaceInTheDivision: Story = {
   },
 };
 
-/** Level with another Team, as the ladder's "=2": the place is shared. */
-export const PlaceShared: Story = {
+/** Level with another Team, as the ladder's "=2": the standing is shared. */
+export const StandingShared: Story = {
   render: () => <PlayerLeagueCard league={mixedDoubles} />,
   play: async ({ canvas }) => {
     await expect(canvas.getByRole("region", { name: "Mixed Doubles" })).toHaveTextContent("Division 1 · Joint 2nd of 4");
   },
 };
 
-/** No score in the Division yet: nobody has a place, so just the Division. */
-export const NoPlaceYet: Story = {
+/** No score in the Division yet: nobody has a standing, so just the Division. */
+export const NoStandingYet: Story = {
   render: () => <PlayerLeagueCard league={{ ...winterSingles, standing: null }} />,
   play: async ({ canvas }) => {
     await expect(canvas.getByText("Division 3")).toBeVisible();

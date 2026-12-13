@@ -28,14 +28,17 @@ export const owedGames = (games: Game[], playerId: string) =>
 /** The Games the Player stands in for still owing a Score: theirs to enter. */
 export const owedStandingIn = (games: StandingIn[]) => games.filter((game) => !game.score && !game.notPlayed);
 
-/** No agreed date yet, and still to play: not scored, and not marked not played. */
-const toArrange = (game: Game) => !game.date && !game.score && !game.notPlayed;
+const over = (game: Game) => Boolean(game.score) || game.notPlayed;
+
+const toArrange = (game: Game) => !game.date && !over(game);
 
 /**
- * The soonest agreed date first, a Game with no start time first on its day, as the Games the Player stands in for
- * are; then those with no date, played or marked not played. Otherwise as listed: by League, then ladder order.
+ * The Games still to play first, so the next one to play stays at the top: the soonest agreed date first, a Game with
+ * no start time first on its day, as the Games the Player stands in for are. Then those over, played or marked not
+ * played, by date, those with none last. Otherwise as listed: by League, then ladder order.
  */
 function byDate({ game: a }: LeagueGame, { game: b }: LeagueGame) {
+  if (over(a) !== over(b)) return Number(over(a)) - Number(over(b));
   if (!a.date || !b.date) return Number(!a.date) - Number(!b.date);
   return a.date.localeCompare(b.date) || (a.startTime ?? "").localeCompare(b.startTime ?? "");
 }
