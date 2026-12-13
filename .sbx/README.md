@@ -59,6 +59,28 @@ with `env:`, the spec's way to set the container's environment.
 
 ## Running
 
+**Two clones.** The sandbox mounts one checkout, the agent's, and can write
+all of it, `.git/` included. Keep a second clone for yourself, which the
+sandbox never mounts. Do your own git work there (pull, review, try a branch),
+and run `sandbox.sh` from it, naming the agent's checkout with `--workspace`
+(ADR-0025):
+
+```bash
+git clone https://github.com/l1em1on1/social-tennis.git <your clone>   # once
+cd <your clone> && git switch main && git pull
+./sandbox.sh --workspace <the agent's checkout>
+```
+
+The script then reads the kits and runs git in your clone, and the sandbox
+mounts the agent's checkout. Run without `--workspace`, it uses the checkout
+it's in, as before, and warns. Look at the agent's work on GitHub, or fetch its
+branches into your clone; run nothing from its checkout. A sandbox keeps the
+workspace it was created with, so an existing one needs no change: run it from
+your clone with `--workspace` from now on, and install the boot service from
+there. The examples below say `../sandbox.sh`, from `.sbx/`; add
+`--workspace` when you run them from your clone. Install the boot service
+after the sandbox exists: it only starts one.
+
 `../sandbox.sh` does all of this. It needs sbx 0.51 or later, and checks the
 version. If creating fails, `../sandbox.sh --debug` passes sbx's `-D`, which
 prints each kit install hook's output and the startup log. In a sandbox that
@@ -99,7 +121,7 @@ set.
 ```bash
 sbx create --name social-tennis \
   --kit ./.sbx/kits/toolchain --kit ./.sbx/kits/context7 --kit ./.sbx/kits/github \
-  --kit ./.sbx/kits/nuget --kit ./.sbx/kits/rtk claude .
+  --kit ./.sbx/kits/nuget --kit ./.sbx/kits/rtk claude <the agent's checkout>
 sbx settings set claude.remoteControl true       # see Remote Control below
 sbx run --name social-tennis -- --remote-control
 ```
@@ -163,14 +185,24 @@ exit.
 **At boot, with no login** (#180, Linux with systemd):
 `../sandbox.sh --install-service` writes a systemd user unit,
 `~/.config/systemd/user/sbx-social-tennis.service`, and enables it. The unit
-is a oneshot that runs `sandbox.sh --no-attach` at boot, adding
-`--no-remote-control` and `--debug` when you pass them with
+is a oneshot that runs a copy of `sandbox.sh` with `--no-attach --no-create`
+at boot, adding `--no-remote-control` and `--debug` when you pass them with
 `--install-service`. sbx starts its daemon on demand, and
 `RemainAfterExit=yes` leaves the daemon running in the unit's cgroup after the
 script exits. The option also runs `loginctl enable-linger`, so your user's
 systemd starts at boot without a login and keeps running after logout. The
 secrets are asked for in your terminal first, because the service has no one
 to ask. The unit retries every 30 seconds if the script fails.
+
+**The unit runs a copy, installed outside the checkout.** The sandbox can
+write the checkout, so `--install-service` copies `sandbox.sh` to
+`~/.local/share/sbx-social-tennis/` and the unit runs that (ADR-0025). With
+`--no-create` it only starts the existing sandbox: if there is none, it fails
+and says to create it by hand, since creating is the one step that reads a
+checkout. The copy is the script as it was when you installed it, so install
+from your clone ("Two clones"), on `main` after a pull. The unit keeps the
+`--workspace` you install with. A run by hand warns while the copy differs,
+and prints the command that updates it with the same workspace and options.
 
 **Stopping the unit stops this sandbox only.** The unit sets
 `KillMode=process` (ADR-0025). Stopping it runs
@@ -181,14 +213,17 @@ in the unit's cgroup, the journal says "remains running after unit stopped" on
 a stop and "Found left-over process" on the next start. Both are expected.
 
 ```bash
-../sandbox.sh --install-service                  # or --name <name> --install-service
+./sandbox.sh --workspace <the agent's checkout> --install-service   # from your clone
 journalctl --user -u sbx-social-tennis           # what it did at boot
-systemctl --user disable --now sbx-social-tennis # undo (stops this sandbox only)
+systemctl --user disable --now sbx-social-tennis # undo (stops this sandbox only),
+rm -r ~/.local/share/sbx-social-tennis           # then remove the copy
 ```
 
-A unit written before `KillMode=process` (#180) kills the daemon on a stop.
-After `git pull`, run `--install-service` again to rewrite it. That takes
-effect at once and doesn't restart the sandbox.
+After a pull that changes `sandbox.sh`, run `--install-service` again to
+update the copy and rewrite the unit. That takes effect at once and doesn't
+restart the sandbox. A unit written before this runs the checkout's script,
+and one written before `KillMode=process` (#180) kills the daemon on a stop:
+both are replaced the same way.
 
 There is no kit for it and no extra egress (ADR-0025).
 

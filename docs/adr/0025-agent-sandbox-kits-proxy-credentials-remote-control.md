@@ -8,6 +8,10 @@ Agents work in a Docker Sandbox (`sbx`), which carries the toolchain so the host
 
 **Amended (2026-12-12): the token has `read:org` too.** Since 2026-12-11 the GitHub token holds `read:org` besides `repo` and `workflow`, as `gh pr edit` fails without it. It reads, and never writes, the organisations the account is in: their membership, teams and projects. `l1em1on1-claude` is in none, so the token still reaches only this repository.
 
+**Amended (2026-12-13): the host runs nothing from the checkout the sandbox mounts.** The workspace is a read-write bind mount, so the sandbox can write the whole checkout, `.git/` included.
+- **By hand:** the owner keeps a second clone the sandbox never mounts, and does their own git work there. `sandbox.sh` runs from that clone and names the mounted checkout with `--workspace`. So the kits a sandbox is created from, and the git commands that check them, are the owner's clone's (owner's decision, 2026-12-13).
+- **At boot:** `--install-service` copies `sandbox.sh` to `~/.local/share/sbx-<name>/`, and the unit runs that copy with the workspace and `--no-create`, so it only starts the existing sandbox. A changed script reaches the unit only when it's installed again, and a run by hand warns while the two differ.
+
 ## Kits
 
 - **The wiring lives in the repo.** Each integration is a kit: egress, credentials, install hooks and agent instructions are declared in `.sbx/kits/`. The only step left for each machine is storing the secret values.

@@ -32,5 +32,8 @@ fi
 
 said="This sandbox is out of date: ${problems[0]}"
 [ ${#problems[@]} -eq 1 ] || said+="; and ${problems[1]}"
-said+=". To recreate it, on the host, from an up-to-date main: sbx rm $SANDBOX_NAME, then ./sandbox.sh --name $SANDBOX_NAME. That deletes the agent's memory notes."
+# Quoted, so the command can be pasted as it is; sbx sets WORKSPACE_DIR.
+workspace="<this checkout>"
+[ -z "${WORKSPACE_DIR:-}" ] || workspace=$(printf '%q' "$WORKSPACE_DIR")
+said+=". To recreate it, on the host, in your own clone on an up-to-date main (.sbx/README.md, \"Two clones\"): sbx rm $SANDBOX_NAME, then ./sandbox.sh --name $SANDBOX_NAME --workspace $workspace. That deletes the agent's memory notes."
 jq -cn --arg said "$said" '{systemMessage: $said, hookSpecificOutput: {hookEventName: "SessionStart", additionalContext: $said}}'

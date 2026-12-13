@@ -4,6 +4,8 @@
 # Runs on the HOST. Needs `sbx` 0.51 or later. Options: see usage() or --help.
 #
 set -euo pipefail
+# A relative --workspace is from where the script was called.
+CALLER_DIR=$PWD
 cd "$(dirname "${BASH_SOURCE[0]}")"
 
 NAME=social-tennis
@@ -26,9 +28,9 @@ SECRETS=(github context7)
 usage() {
   local services; services=$(printf ' | %s' "${SECRETS[@]}"); services=${services:3}
   cat <<USAGE
-Usage: ./sandbox.sh [--name NAME] [--any-kits] [--debug] [--no-attach]
-                    [--no-remote-control] [--install-service]
-                    [--set-secret SERVICE] [--help]
+Usage: ./sandbox.sh [--name NAME] [--workspace DIR] [--any-kits] [--debug]
+                    [--no-attach] [--no-create] [--no-remote-control]
+                    [--install-service] [--set-secret SERVICE] [--help]
 
 Create the "$NAME" Docker Sandbox if it doesn't exist, and start it
 detached, so it keeps running after this terminal closes or you log out.
@@ -39,15 +41,27 @@ Control on. Runs on the host; needs sbx $SBX_MIN_VERSION or later.
 Options:
   --name NAME           use the sandbox NAME instead of "$NAME", e.g. to
                         create a new one beside an existing sandbox
+  --workspace DIR       the checkout the sandbox mounts, when it isn't this
+                        script's own: run the script from a clone the sandbox
+                        doesn't mount, and name the agent's checkout here
+                        (.sbx/README.md, "Two clones"). Used when creating the
+                        sandbox, and where the Remote Control server starts
   --any-kits            create from this checkout's kits even where they aren't
                         origin/main's, e.g. to try a changed kit
   --debug               create with sbx's debug output (\`sbx -D\`): each kit
                         install hook's output, and the startup log
   --no-attach           start everything, then exit instead of attaching
+  --no-create           start an existing sandbox only, and fail if there is
+                        none: creating is the one step that reads the
+                        checkout (the boot service runs with this)
   --install-service     Linux with systemd: start the sandbox at boot, with
-                        no login (a user unit running this script with
-                        --no-attach, plus any --no-remote-control or
-                        --debug given here, and lingering), then exit
+                        no login, then exit. Copies this script to
+                        ~/.local/share/sbx-NAME/, outside the checkout, and
+                        writes a user unit that runs the copy with
+                        --no-attach --no-create and the workspace, plus any
+                        --no-remote-control or --debug given here, and turns
+                        on lingering. Run it again after this script changes
+                        on main
   --no-remote-control   no Remote Control server, attach without Remote
                         Control, and leave sbx's claude.remoteControl
                         setting as it is
@@ -79,9 +93,12 @@ secret_label() {
 REMOTE_CONTROL=true
 ATTACH=true
 INSTALL_SERVICE=false
+CREATE=true
 ANY_KITS=false
 SBX_FLAGS=()
 SET_SECRET=""
+WORKSPACE=""
+WORKSPACE_GIVEN=false
 while (($#)); do
   case "$1" in
     -h|--help) usage; exit 0 ;;
@@ -89,8 +106,18 @@ while (($#)); do
       NAME=${2:-}
       [[ -n "$NAME" ]] || { echo "--name needs a sandbox name" >&2; exit 2; }
       shift ;;
+    --workspace)
+      # Not empty: bash before 5.3 takes `cd ""` as staying where it is, which
+      # would be the caller's own clone.
+      [[ -n "${2:-}" ]] || { echo "--workspace needs a directory" >&2; exit 2; }
+      WORKSPACE_GIVEN=true
+      # CDPATH cleared: it would look elsewhere, and print what it finds.
+      WORKSPACE=$(cd "$CALLER_DIR" && CDPATH='' cd -- "$2" 2>/dev/null && pwd) ||
+        { echo "--workspace needs a directory: $2" >&2; exit 2; }
+      shift ;;
     --no-remote-control) REMOTE_CONTROL=false ;;
     --no-attach) ATTACH=false ;;
+    --no-create) CREATE=false ;;
     --any-kits) ANY_KITS=true ;;
     --install-service) INSTALL_SERVICE=true ;;
     --debug) SBX_FLAGS=(-D) ;;
@@ -102,6 +129,16 @@ while (($#)); do
   esac
   shift
 done
+
+# The checkout the sandbox mounts: this script's own unless --workspace names
+# another (.sbx/README.md, "Two clones").
+WORKSPACE=${WORKSPACE:-$PWD}
+# Where --install-service puts the copy the boot service runs: outside the
+# checkout, which the sandbox can write (ADR-0025, "Starting at boot"), and
+# the unit that runs it.
+INSTALL_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/sbx-$NAME"
+UNIT="sbx-$NAME.service"
+UNIT_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user"
 
 # --- sbx version: v3 kits need 0.51 ------------------------------------------
 # An older sbx reads the kits' schemaVersion "3" as unknown and refuses them.
@@ -131,7 +168,9 @@ have_secret() {
 store_secret() {
   local service=$1 label value
   label=$(secret_label "$service")
-  read -rsp "${label}: " value; echo
+  # A value piped in without a final newline still counts (read says EOF);
+  # an empty one is refused below, with its message.
+  read -rsp "${label}: " value || true; echo
   [[ -n "$value" ]] || { echo "${label} is required." >&2; exit 1; }
   have_secret "$service" && sbx secret rm "$service" -f
   printf '%s' "$value" | sbx secret set "$service"
@@ -143,7 +182,27 @@ if [[ -n "$SET_SECRET" ]]; then
   exit 0
 fi
 
-for s in "${SECRETS[@]}"; do have_secret "$s" || store_secret "$s"; done
+# Run without --workspace, the script mounts its own checkout. If that's the
+# one the sandbox has, the host is running a script and git config the
+# sandbox can change: say so, and go on (owner's decision, 2026-12-13).
+$WORKSPACE_GIVEN ||
+  echo "warning: no --workspace, so this uses the checkout it's in ($WORKSPACE) as the sandbox's. If the sandbox mounts this checkout, run the script from your own clone instead, with --workspace $(printf '%q' "$WORKSPACE") (.sbx/README.md, \"Two clones\")." >&2
+
+# Missing at boot, say, there is no one to ask. --set-secret, above, also
+# takes a value piped in.
+for s in "${SECRETS[@]}"; do
+  have_secret "$s" && continue
+  [[ -t 0 ]] ||
+    { echo "No ${s} secret is stored, and there is no terminal to ask for it: run ./sandbox.sh --set-secret ${s}" >&2; exit 1; }
+  store_secret "$s"
+done
+
+# Exact match on the name column: `grep -w` would also match claude-$NAME.
+sandbox_exists() {
+  sbx ls 2>/dev/null | awk -v n="$NAME" '$1 == n { found=1 } END { exit !found }'
+}
+# The command that runs this script by hand for the same sandbox and workspace.
+by_hand="./sandbox.sh --name $NAME --workspace $(printf '%q' "$WORKSPACE")"
 
 # --- boot service: start at boot, with no login (#180) ---------------------
 # A systemd user unit that runs this script with --no-attach at boot, plus
@@ -157,6 +216,11 @@ for s in "${SECRETS[@]}"; do have_secret "$s" || store_secret "$s"; done
 # Moving the daemon out with `systemd-run --scope` was tried and rejected: at
 # shutdown the scope can stop before ExecStop runs, so `sbx stop` finds no
 # daemon.
+# The unit runs a copy of this script installed outside the checkout, with
+# --no-create: the sandbox can write the checkout, so nothing the host runs
+# unattended comes from it (ADR-0025). The copy is this file as it is now, so
+# a changed script reaches the boot service only when it's installed again;
+# a run from the checkout warns when the two differ (below).
 # Lingering starts the user's systemd at boot without a login, and keeps it
 # running after logout. The secrets are asked for above, in this terminal:
 # the service has none to answer with. Restart=on-failure is valid for a
@@ -166,8 +230,9 @@ if $INSTALL_SERVICE; then
     { echo "--install-service needs systemd (Linux)" >&2; exit 1; }
   [[ $EUID -ne 0 ]] ||
     { echo "--install-service sets up your own user's service: run it as yourself, not as root or with sudo" >&2; exit 1; }
-  unit="sbx-$NAME.service"
-  unit_dir="${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user"
+  # The unit only starts a sandbox (--no-create), so there has to be one.
+  sandbox_exists ||
+    { echo "There is no sandbox $NAME yet, and the boot service only starts one: create it first with $by_hand, then install." >&2; exit 1; }
   # In unit files % starts a specifier, so a literal one is %%.
   esc() { printf '%s' "${1//%/%%}"; }
   # The options that change what a run does hold at boot too.
@@ -176,10 +241,15 @@ if $INSTALL_SERVICE; then
   ((${#SBX_FLAGS[@]} == 0)) || svc_flags+=" --debug"
   description="Docker Sandbox $NAME, detached"
   $REMOTE_CONTROL && description+=", with a Remote Control server"
-  mkdir -p "$unit_dir"
-  cat > "$unit_dir/$unit" <<UNIT
+  installed="$INSTALL_DIR/sandbox.sh"
+  mkdir -p "$UNIT_DIR" "$INSTALL_DIR"
+  # A new file moved over the old one, never rewritten in place: bash reads a
+  # script as it runs it, so a start still running the copy keeps the old one.
+  [[ sandbox.sh -ef "$installed" ]] ||
+    { cp sandbox.sh "$installed.new" && mv -f "$installed.new" "$installed"; }
+  cat > "$UNIT_DIR/$UNIT" <<UNIT
 # Written by sandbox.sh --install-service (#180). Undo (stops $NAME only):
-#   systemctl --user disable --now $unit && rm "$unit_dir/$unit"
+#   systemctl --user disable --now $UNIT && rm "$UNIT_DIR/$UNIT" && rm -r "$INSTALL_DIR"
 [Unit]
 Description=$description
 Documentation=https://github.com/l1em1on1/social-tennis/blob/main/.sbx/README.md
@@ -191,10 +261,12 @@ RemainAfterExit=yes
 # script, if it is still running: ExecStop stops $NAME, and the daemon and
 # other sandboxes run on.
 KillMode=process
-# Through bash, so the script's file mode doesn't matter.
-ExecStart="$(esc "$(command -v bash)")" "$(esc "$PWD/sandbox.sh")" --name "$(esc "$NAME")" --no-attach$svc_flags
+# Through bash, so the script's file mode doesn't matter. The copy installed
+# outside the checkout, which only starts the sandbox (ADR-0025).
+ExecStart="$(esc "$(command -v bash)")" "$(esc "$installed")" --name "$(esc "$NAME")" --workspace "$(esc "$WORKSPACE")" --no-attach --no-create$svc_flags
 ExecStop="$(esc "$(command -v sbx)")" stop "$(esc "$NAME")"
-# The first start builds the kits, which takes minutes.
+# Starting the sandbox and updating Claude Code, on a network that may still
+# be coming up at boot.
 TimeoutStartSec=20min
 Restart=on-failure
 RestartSec=30
@@ -221,17 +293,41 @@ UNIT
   [[ -n "${DBUS_SESSION_BUS_ADDRESS:-}" ]] ||
     export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"
   systemctl --user daemon-reload
-  systemctl --user enable --now "$unit"
-  echo "Installed $unit_dir/$unit: $NAME starts at boot, with no login."
-  echo "Logs: journalctl --user -u $unit. Undo: systemctl --user disable --now $unit (stops $NAME only)"
+  systemctl --user enable --now "$UNIT"
+  echo "Installed $UNIT_DIR/$UNIT: $NAME starts at boot, with no login, from the copy in $INSTALL_DIR."
+  echo "Logs: journalctl --user -u $UNIT. Undo: systemctl --user disable --now $UNIT (stops $NAME only)"
   exit 0
 fi
 
+# A run by hand says when the boot service needs installing again: its unit
+# runs a script from a checkout (one written before the installed copy), or
+# its copy is another version, as after a pull. The command it gives keeps the
+# unit's workspace and options, so updating changes nothing else.
+unit_file="$UNIT_DIR/$UNIT"
+if [[ -f "$unit_file" ]]; then
+  unit_workspace=$(sed -n 's/.* --workspace "\([^"]*\)".*/\1/p' "$unit_file" | head -n 1)
+  # A unit from before --workspace ran the mounted checkout's own script.
+  [[ -n "$unit_workspace" ]] ||
+    unit_workspace=$(sed -n 's/^ExecStart="[^"]*" "\(.*\)\/sandbox\.sh" .*/\1/p' "$unit_file" | head -n 1)
+  # The unit file writes % as %%.
+  unit_workspace=${unit_workspace//%%/%}
+  again="./sandbox.sh --name $NAME --workspace $(printf '%q' "${unit_workspace:-$WORKSPACE}") --install-service"
+  grep -q -- ' --no-remote-control' "$unit_file" && again+=" --no-remote-control"
+  grep -q -- ' --debug' "$unit_file" && again+=" --debug"
+  from_clone="from your own clone on an up-to-date main (.sbx/README.md, \"Two clones\"): $again"
+  if ! grep -qF -- "\"${INSTALL_DIR//%/%%}/sandbox.sh\"" "$unit_file"; then
+    echo "warning: the boot service runs a script from a checkout, not an installed copy. Install it again, $from_clone" >&2
+  elif ! cmp -s sandbox.sh "$INSTALL_DIR/sandbox.sh"; then
+    echo "warning: the boot service runs another version of this script ($INSTALL_DIR/sandbox.sh). To update it, $from_clone" >&2
+  fi
+fi
+
 # --- sandbox: create if missing, then run ---------------------------------
-# Exact match on the name column: `grep -w` would also match claude-$NAME.
 # sbx builds the local kits itself at creation (the toolchain kit's image takes
 # a few minutes the first time), so there is no template to build here.
-if ! sbx ls 2>/dev/null | awk -v n="$NAME" '$1 == n { found=1 } END { exit !found }'; then
+if ! sandbox_exists; then
+  $CREATE ||
+    { echo "There is no sandbox $NAME, and --no-create doesn't make one: create it by hand, from your own clone, with $by_hand" >&2; exit 1; }
   # sbx builds the kits from this checkout, whatever branch it is on, and a
   # sandbox keeps the ones it was created with. An old branch's would leave it
   # without what main's settings rely on.
@@ -260,7 +356,7 @@ if ! sbx ls 2>/dev/null | awk -v n="$NAME" '$1 == n { found=1 } END { exit !foun
     fi
   fi
   kit_args=(); for k in "${KITS[@]}"; do kit_args+=(--kit "$k"); done
-  sbx ${SBX_FLAGS[@]+"${SBX_FLAGS[@]}"} create --name "$NAME" "${kit_args[@]}" claude .
+  sbx ${SBX_FLAGS[@]+"${SBX_FLAGS[@]}"} create --name "$NAME" "${kit_args[@]}" claude "$WORKSPACE"
   # One made from other kits on purpose was never main's to fall behind.
   $ANY_KITS || created_from=$kits
 fi
@@ -326,7 +422,9 @@ sbx exec ${exec_tty[@]+"${exec_tty[@]}"} "$NAME" claude update ||
 # wording changes, nothing is typed and the server waits as before: answer
 # it in the tmux session.
 RC_SESSION=remote-control
-rc_loop="cd \"\${WORKSPACE_DIR:-$PWD}\" || exit 1
+# sbx sets WORKSPACE_DIR to the workspace path; the fallback is the one this
+# script created it with.
+rc_loop="cd \"\${WORKSPACE_DIR:-$WORKSPACE}\" || exit 1
 export PATH=\"\$HOME/.local/bin:\$PATH\"
 while :; do
   (n=0; while [ \$n -lt 120 ] && sleep 1; do
