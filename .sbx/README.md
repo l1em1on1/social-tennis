@@ -59,6 +59,26 @@ with `env:`, the spec's way to set the container's environment.
 
 ## Running
 
+**Two clones.** The sandbox mounts one checkout, the agent's, and can write
+all of it, `.git/` included. Keep a second clone for yourself, which the
+sandbox never mounts. Do your own git work there (pull, review, try a branch),
+and run `sandbox.sh` from it, naming the agent's checkout with `--workspace`
+(ADR-0025):
+
+```bash
+git clone https://github.com/l1em1on1/social-tennis.git <your clone>   # once
+cd <your clone> && git switch main && git pull
+./sandbox.sh --workspace <the agent's checkout>
+```
+
+The script then reads the kits and runs git in your clone, and the sandbox
+mounts the agent's checkout. Look at the agent's work on GitHub, or fetch its
+branches into your clone; run nothing from its checkout. A sandbox keeps the
+workspace it was created with, so an existing one needs no change: run it from
+your clone with `--workspace` from now on, and install the boot service from
+there. The examples below say `../sandbox.sh`, from `.sbx/`; add
+`--workspace` when you run them from your clone.
+
 `../sandbox.sh` does all of this. It needs sbx 0.51 or later, and checks the
 version. If creating fails, `../sandbox.sh --debug` passes sbx's `-D`, which
 prints each kit install hook's output and the startup log. In a sandbox that
@@ -176,10 +196,11 @@ to ask. The unit retries every 30 seconds if the script fails.
 write the checkout, so `--install-service` copies `sandbox.sh` to
 `~/.local/share/sbx-social-tennis/` and the unit runs that (ADR-0025). With
 `--no-create` it only starts the existing sandbox: if there is none, it fails
-and says to run `./sandbox.sh` from the checkout, since creating is the one
-step that reads the checkout. The copy is the script as it was when you
-installed it, so install from `main` after a pull. A run from the checkout
-warns while the two differ.
+and says to create it by hand, since creating is the one step that reads a
+checkout. The copy is the script as it was when you installed it, so install
+from your clone ("Two clones"), on `main` after a pull. The unit keeps the
+`--workspace` you install with. A run by hand warns while the copy differs,
+and prints the command that updates it with the same workspace and options.
 
 **Stopping the unit stops this sandbox only.** The unit sets
 `KillMode=process` (ADR-0025). Stopping it runs
@@ -190,7 +211,7 @@ in the unit's cgroup, the journal says "remains running after unit stopped" on
 a stop and "Found left-over process" on the next start. Both are expected.
 
 ```bash
-../sandbox.sh --install-service                  # or --name <name> --install-service
+./sandbox.sh --workspace <the agent's checkout> --install-service   # from your clone
 journalctl --user -u sbx-social-tennis           # what it did at boot
 systemctl --user disable --now sbx-social-tennis # undo (stops this sandbox only),
 rm -r ~/.local/share/sbx-social-tennis           # then remove the copy
