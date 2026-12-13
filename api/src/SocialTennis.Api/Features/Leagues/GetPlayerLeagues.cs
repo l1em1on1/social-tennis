@@ -116,7 +116,8 @@ public static class GetPlayerLeagues
                             other.Team.Members.OrderBy(m => m.JoinedAt).ThenBy(m => m.PlayerId).Select(m => m.Player.Name).ToList()))
                         .ToList(),
                 })
-                .AsSplitQuery()
+                // The opponents' Players nest within the opponents: one query multiplies no rows (docs/agents/api-endpoints.md, "Queries").
+                .AsSingleQuery()
                 .ToListAsync(cancellationToken);
             var places = mine.ToDictionary(p => p.LeagueId);
             leagues =

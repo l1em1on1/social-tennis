@@ -106,6 +106,10 @@ The API denies by default (ADR-0017): every route needs a signed-in User, and it
 - **Every new operation** is added to the table in `ManagerAccessTests`, which says who may call it.
 - **A status the `Results<>` union doesn't describe** is declared with `.Produces(...)`, as `RedeemMagicLink` does for 401.
 
+## Queries
+
+- **A query that loads more than one collection says how,** as a single query or split: `AsSplitQuery()` when two of its collections are siblings, `AsSingleQuery()` when they only nest. A query with one collection says neither. Siblings in one query multiply each other's rows, while nested ones don't. A split query costs a round trip per collection (EF Core docs, "Single vs. Split Queries"). The integration tests turn EF Core's warning for a query that says neither into an error (`AuthTestFactory`).
+
 ## Time
 
 Take `TimeProvider` as a parameter and call `GetUtcNow()` (ADR-0016), so a test can set the clock.

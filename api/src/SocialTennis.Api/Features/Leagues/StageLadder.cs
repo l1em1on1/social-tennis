@@ -127,7 +127,6 @@ public static class StageLadder
                 g.StartTime,
                 g.Court,
             })
-            .AsSplitQuery()
             .ToListAsync(cancellationToken);
 
         var positionOf = places.ToDictionary(p => p.Competitor.TeamId, p => p.Competitor.Position);

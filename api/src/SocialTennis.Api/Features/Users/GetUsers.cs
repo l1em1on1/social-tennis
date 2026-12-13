@@ -98,6 +98,9 @@ public static class GetUsers
                     .Select(p => new UserPlayer(p.Id, p.Name))
                     .ToList(),
             })
+            // Two sibling collections (docs/agents/api-endpoints.md, "Queries"). The page's order ends on the unique Id,
+            // so each split query pages alike.
+            .AsSplitQuery()
             .ToListAsync(cancellationToken);
 
         // Across every User, not just this page: whether an Admin is the last

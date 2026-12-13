@@ -37,7 +37,6 @@ public static class StageClose
             .Select(t => new CloseWaitingTeam(
                 t.Id,
                 t.Members.OrderBy(m => m.JoinedAt).ThenBy(m => m.PlayerId).Select(m => new LadderPlayer(m.PlayerId, m.Player.Name)).ToList()))
-            .AsSplitQuery()
             .ToListAsync(cancellationToken);
     }
 
