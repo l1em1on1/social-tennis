@@ -33,7 +33,7 @@ This supersedes ADR-0039's "A disabled court" and the parts of its decision, opt
 
 ## Consequences
 
-- A disabled court becomes a closure from the day it was disabled, where its Club is, until further notice (the `CourtClosures` migration). `PlayedWithout` goes with nothing carried over, so a week played without a court it picked now reads as played on every court it picked, and its draw's games are numbered on them.
+- A disabled court becomes a closure from the day it was disabled, where its Club is, until further notice (the `CourtClosures` migration). `PlayedWithout` goes with nothing carried over, so a week played without a court it picked now reads as played on every court it picked, and its draw's games are numbered on them. So does a week still to start that picks a court disabled at the release: its places count that court again, and a draw already made for it numbers its games over every court picked, so games shown on one court may now read another. Nobody is told. The app had no members at the release, so this was taken over carrying the old rule into the new data.
 - The `no-courts` refusal goes. A week with no court left to count, which only a Social made before ADR-0039 can be, now gets `too-few-to-draw`.
 - Changing a court takes no lock: its number's uniqueness is the database's to hold, and a closure has no rule to guard.
 - #498 (a heads-up when another Social has the same court) builds on the same heads-up.

@@ -37,6 +37,10 @@ public partial class SocialsTests
 
     private static int[] Numbers(IEnumerable<SocialCourt> courts) => [.. courts.Select(c => c.Number)];
 
+    /// <summary>The Social as the Club's list of Socials gives it to the caller.</summary>
+    private static async Task<ClubSocial> ClubSocialAsync(HttpClient client, Guid clubId, Guid socialId) =>
+        (await client.GetFromJsonAsync<GetClubSocialsResponse>($"/clubs/{clubId}/socials"))!.Socials.Single(s => s.Id == socialId);
+
     /// <summary>A court's closures as the caller sees them, by their days.</summary>
     private static async Task<(DateOnly, DateOnly?)[]> ClosuresOfAsync(HttpClient client, Guid clubId, int number) =>
         [.. (await CourtsOfAsync(client, clubId)).Single(c => c.Number == number).Closures.Select(c => (c.FirstDay, c.LastDay))];
@@ -320,6 +324,13 @@ public partial class SocialsTests
         Assert.Empty(ClosedIn(theirs.Courts));
         Assert.Empty(ClosedIn((await SessionsAsync(member, socialId)).Sessions.SelectMany(w => w.Courts)));
         Assert.Empty(ClosedIn((await SocialAsync(member, socialId)).NextSession!.Courts));
+
+        // On the Socials lists too: the Club's tells its managers, and neither it nor their Socials tab tells a member.
+        Assert.Equal(["2: 11 July–18 July"], ClosedIn((await ClubSocialAsync(manager, clubId, socialId)).NextSession!.Courts));
+        Assert.Empty(ClosedIn((await ClubSocialAsync(member, clubId, socialId)).NextSession!.Courts));
+        var tab = (await member.GetFromJsonAsync<GetMemberSocialsResponse>("/socials"))!.Clubs.SelectMany(c => c.Socials).Single(s => s.Social.Id == socialId);
+        Assert.Empty(ClosedIn(tab.Social.NextSession!.Courts));
+        Assert.Empty(ClosedIn(tab.Week!.Courts));
 
         // Removed, it tells nobody.
         Assert.Equal(HttpStatusCode.NoContent, (await manager.DeleteAsync($"/clubs/{clubId}/courts/{(await CourtIdsAsync(manager, clubId, 2))[0]}/closures/{works}")).StatusCode);
