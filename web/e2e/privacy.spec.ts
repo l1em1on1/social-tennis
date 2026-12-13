@@ -13,9 +13,9 @@ test("the privacy notice opens from the login page without signing in", async ({
   await expect(page).toHaveURL(/\/privacy$/);
   await expect(page.getByRole("heading", { name: "Privacy notice", level: 1 })).toBeVisible();
   // From configuration: compose sets this address for the e2e builds. Shown
-  // under "Who we are", under deleting your data and under objecting.
+  // under "Who we are" and under deleting your data.
   const contact = page.getByRole("link", { name: "privacy@example.com" });
-  await expect(contact).toHaveCount(3);
+  await expect(contact).toHaveCount(2);
   await expect(contact.first()).toHaveAttribute("href", "mailto:privacy@example.com");
   await expect(page.getByText("If you email us about your data, it reaches us through Cloudflare.")).toBeVisible();
   await expectNoSeriousA11yViolations(page);
