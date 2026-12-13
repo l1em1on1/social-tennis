@@ -299,19 +299,24 @@ UNIT
   exit 0
 fi
 
-# A run from the checkout says when the boot service's copy is another
-# version, so it isn't left running an old one after a pull. The command it
-# gives keeps the unit's workspace and options, so updating changes nothing
-# else.
-if [[ -f "$INSTALL_DIR/sandbox.sh" ]] && ! cmp -s sandbox.sh "$INSTALL_DIR/sandbox.sh"; then
-  unit_file="$UNIT_DIR/$UNIT"
-  unit_workspace=$(sed -n 's/.* --workspace "\([^"]*\)".*/\1/p' "$unit_file" 2>/dev/null | head -n 1)
+# A run by hand says when the boot service needs installing again: its unit
+# runs a script from a checkout (one written before the installed copy), or
+# its copy is another version, as after a pull. The command it gives keeps the
+# unit's workspace and options, so updating changes nothing else.
+unit_file="$UNIT_DIR/$UNIT"
+if [[ -f "$unit_file" ]]; then
+  unit_workspace=$(sed -n 's/.* --workspace "\([^"]*\)".*/\1/p' "$unit_file" | head -n 1)
   # The unit file writes % as %%.
   unit_workspace=${unit_workspace//%%/%}
   again="./sandbox.sh --name $NAME --workspace $(printf '%q' "${unit_workspace:-$WORKSPACE}") --install-service"
-  grep -q -- ' --no-remote-control' "$unit_file" 2>/dev/null && again+=" --no-remote-control"
-  grep -q -- ' --debug' "$unit_file" 2>/dev/null && again+=" --debug"
-  echo "warning: the boot service runs another version of this script ($INSTALL_DIR/sandbox.sh). To update it, from your own clone on an up-to-date main (.sbx/README.md, \"Two clones\"): $again" >&2
+  grep -q -- ' --no-remote-control' "$unit_file" && again+=" --no-remote-control"
+  grep -q -- ' --debug' "$unit_file" && again+=" --debug"
+  from_clone="from your own clone on an up-to-date main (.sbx/README.md, \"Two clones\"): $again"
+  if ! grep -qF -- "\"${INSTALL_DIR//%/%%}/sandbox.sh\"" "$unit_file"; then
+    echo "warning: the boot service runs a script from a checkout, not an installed copy. Install it again, $from_clone" >&2
+  elif ! cmp -s sandbox.sh "$INSTALL_DIR/sandbox.sh"; then
+    echo "warning: the boot service runs another version of this script ($INSTALL_DIR/sandbox.sh). To update it, $from_clone" >&2
+  fi
 fi
 
 # --- sandbox: create if missing, then run ---------------------------------
