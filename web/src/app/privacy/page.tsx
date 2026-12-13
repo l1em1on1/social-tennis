@@ -78,7 +78,7 @@ export default async function PrivacyPage() {
       <Section title="Ratings">
         <p>
           Each club works out a rating for each of its members from their results. Once the club switches it on, it balances a social&apos;s
-          draw and sets the order a league starts in.
+          draw and suggests the order a league starts in.
         </p>
         <p>
           It starts at the level your club&apos;s managers give you. Then your results move it: scored league games, games at socials that
@@ -168,8 +168,8 @@ export default async function PrivacyPage() {
 
       <Section title="Objecting">
         <p>
-          You can object to how we use your data, your rating included. Email {contact} and tell us why. We&apos;ll stop, unless we have a
-          compelling reason to carry on that outweighs yours.
+          You can object to how we use your data, your rating included. Email {contact} and tell us why. We&apos;ll weigh it up and tell you
+          what we decide.
         </p>
       </Section>
 
