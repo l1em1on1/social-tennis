@@ -50,6 +50,7 @@ export default async function PrivacyPage() {
           </li>
           <li>
             For each of your players: name, gender, rating, and a level in each club. Your club&apos;s managers set the level and rating.
+            Each club also works out a rating from results: see Ratings, below.
           </li>
           <li>
             Which clubs and leagues each player is in or has asked to join or leave, the answers, and their games and scores: the days they
@@ -71,6 +72,23 @@ export default async function PrivacyPage() {
         <p>
           To run the leagues and socials you take part in. That is our legitimate interest, so we don&apos;t ask for consent. We send
           sign-in emails, and emails about your games, such as when someone sets a game&apos;s date. You can turn those off in Profiles.
+        </p>
+      </Section>
+
+      <Section title="Ratings">
+        <p>
+          Each club works out a rating for each of its members from their results. Once the club switches it on, it balances a social&apos;s
+          draw and sets the order a league starts in.
+        </p>
+        <p>
+          It starts at the level your club&apos;s managers give you. Then your results move it: scored league games, games at socials that
+          keep scores, and past results the club gives us. A win moves it up and a loss moves it down. A surprise moves it further, like
+          beating stronger players, and so does a one-sided score. A social&apos;s managers can make its games count for less. We work it
+          out afresh every night.
+        </p>
+        <p>
+          Only managers see it: your club&apos;s, a league&apos;s for the players in it or asking to join, and a social&apos;s for the
+          players on its lists. Members don&apos;t see it, not even their own.
         </p>
       </Section>
 
