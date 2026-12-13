@@ -106,7 +106,8 @@ while (($#)); do
       [[ -n "$NAME" ]] || { echo "--name needs a sandbox name" >&2; exit 2; }
       shift ;;
     --workspace)
-      WORKSPACE=$(cd "$CALLER_DIR" && cd "${2:-}" 2>/dev/null && pwd) ||
+      # CDPATH cleared: it would look elsewhere, and print what it finds.
+      WORKSPACE=$(cd "$CALLER_DIR" && CDPATH='' cd -- "${2:-}" 2>/dev/null && pwd) ||
         { echo "--workspace needs a directory: ${2:-}" >&2; exit 2; }
       shift ;;
     --no-remote-control) REMOTE_CONTROL=false ;;
@@ -162,9 +163,8 @@ have_secret() {
 store_secret() {
   local service=$1 label value
   label=$(secret_label "$service")
-  [[ -t 0 ]] ||
-    { echo "No ${service} secret is stored, and there is no terminal to ask for it: run ./sandbox.sh --set-secret ${service}" >&2; exit 1; }
-  read -rsp "${label}: " value; echo
+  # A value piped in without a final newline still counts: read says EOF.
+  read -rsp "${label}: " value || [[ -n "$value" ]]; echo
   [[ -n "$value" ]] || { echo "${label} is required." >&2; exit 1; }
   have_secret "$service" && sbx secret rm "$service" -f
   printf '%s' "$value" | sbx secret set "$service"
@@ -176,7 +176,14 @@ if [[ -n "$SET_SECRET" ]]; then
   exit 0
 fi
 
-for s in "${SECRETS[@]}"; do have_secret "$s" || store_secret "$s"; done
+# Missing at boot, say, there is no one to ask. --set-secret, above, also
+# takes a value piped in.
+for s in "${SECRETS[@]}"; do
+  have_secret "$s" && continue
+  [[ -t 0 ]] ||
+    { echo "No ${s} secret is stored, and there is no terminal to ask for it: run ./sandbox.sh --set-secret ${s}" >&2; exit 1; }
+  store_secret "$s"
+done
 
 # Exact match on the name column: `grep -w` would also match claude-$NAME.
 sandbox_exists() {
