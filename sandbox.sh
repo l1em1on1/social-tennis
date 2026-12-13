@@ -311,7 +311,7 @@ if [[ -f "$INSTALL_DIR/sandbox.sh" ]] && ! cmp -s sandbox.sh "$INSTALL_DIR/sandb
   again="./sandbox.sh --name $NAME --workspace $(printf '%q' "${unit_workspace:-$WORKSPACE}") --install-service"
   grep -q -- ' --no-remote-control' "$unit_file" 2>/dev/null && again+=" --no-remote-control"
   grep -q -- ' --debug' "$unit_file" 2>/dev/null && again+=" --debug"
-  echo "warning: the boot service runs another version of this script ($INSTALL_DIR/sandbox.sh). To update it from here: $again" >&2
+  echo "warning: the boot service runs another version of this script ($INSTALL_DIR/sandbox.sh). To update it, from your own clone on an up-to-date main (.sbx/README.md, \"Two clones\"): $again" >&2
 fi
 
 # --- sandbox: create if missing, then run ---------------------------------
