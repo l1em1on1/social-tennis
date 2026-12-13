@@ -38,16 +38,16 @@ public static class GetGame
 
         // Who plays: each Side's Players, the ones the signed-in User holds, and whose free days make the shared ones.
         var lineup = await GameLineups.OfAsync(db, gameId, cancellationToken);
-        // Who sees it, as GameAccess.SeesAsync decides: the User's Players still in the Club, who then count as theirs here.
-        var counted = await GameAccess.YoursAsync(db, user, game.LeagueId, lineup, cancellationToken);
-        var manages = await access.RunsLeagueAsync(user, game.LeagueId, cancellationToken);
-        if (counted.Count == 0 && !manages)
+        var viewer = await GameAccess.ViewerAsync(db, access, user, game.LeagueId, lineup, cancellationToken);
+        if (!viewer.Sees)
         {
             return TypedResults.NotFound();
         }
 
-        var yours = lineup.Plays.Where(e => counted.Contains(e.PlayerId)).Select(e => e.PlayerId).ToList();
-        var yourRegulars = lineup.Regulars.Where(e => counted.Contains(e.PlayerId)).Select(e => e.PlayerId).ToList();
+        // Only the User's Players who count for it: one who left the Club plays on, but isn't theirs to act as here.
+        var manages = viewer.RunsLeague;
+        var yours = lineup.Plays.Where(e => viewer.Counted.Contains(e.PlayerId)).Select(e => e.PlayerId).ToList();
+        var yourRegulars = lineup.Regulars.Where(e => viewer.Counted.Contains(e.PlayerId)).Select(e => e.PlayerId).ToList();
         var managers = await LeagueManagerList.NamesAsync(db, game.LeagueId, cancellationToken);
         var today = ClubCalendar.Today(game.TimeZone, clock);
         // For the Game's own Players, while there's still a Stage to play it in.

@@ -22,7 +22,7 @@ namespace SocialTennis.Api.Features.Games;
 /// <list type="bullet">
 /// <item>A Player the signed-in User doesn't hold, or a Game they can't see: 404, as for its Match screen.</item>
 /// <item>The User's Player, but not playing this Game (<see cref="Domain.GameLineup"/>: a Substitute arranges it, not the
-/// Player they stand in for): 403 <c>not-in-game</c>.</item>
+/// Player they stand in for), or no longer in the Club: 403 <c>not-in-game</c>.</item>
 /// <item>Otherwise <see cref="GameRules"/>: a Game marked not played, one with a Score (it's been played), one
 /// with a Side that has withdrawn from the League (it won't be played), or one whose Stage has closed: 409
 /// <c>not-played</c>, <c>already-scored</c>, <c>side-withdrawn</c> or <c>stage-closed</c>, in that order.</item>
@@ -58,12 +58,13 @@ public static class ArrangeGame
         }
 
         var lineup = await GameLineups.OfAsync(db, gameId, cancellationToken);
-        if (!await GameAccess.SeesAsync(db, access, user, game.LeagueId, lineup, request.PlayerId, cancellationToken))
+        var viewer = await GameAccess.ViewerAsync(db, access, user, game.LeagueId, lineup, cancellationToken);
+        if (!viewer.Sees)
         {
             return TypedResults.NotFound();
         }
 
-        var answer = GameRules.For(GameOperation.Arrange, game.State, GameCaller.Player(lineup.PlaysIn(request.PlayerId)));
+        var answer = GameRules.For(GameOperation.Arrange, game.State, GameCaller.Player(viewer.Plays(request.PlayerId)));
         if (answer.Verdict is not GameVerdict.Permitted)
         {
             return Refused(answer);

@@ -204,15 +204,46 @@ public partial class ScoreTests
 
         (await manager.DeleteAsync($"/clubs/{clubId}/members/{kid.PlayerId}")).EnsureSuccessStatusCode();
 
-        // Una still reads her League's Games, but nothing is done as Kid there, and nothing is offered as Kid.
-        Assert.Equal(HttpStatusCode.NotFound, (await SubmitAsync(una.Client, kidVic, kid.PlayerId, [Set(6, 2)])).StatusCode);
-        Assert.Equal(HttpStatusCode.NotFound, (await ArrangeAsync(kid, kidVic, Day(7, 20))).StatusCode);
-        Assert.Equal(HttpStatusCode.NotFound, (await CandidatesAsync(una.Client, kidVic, kid.PlayerId)).StatusCode);
-        Assert.Equal(HttpStatusCode.NotFound, (await CorrectAsync(una.Client, unaKid, kid.PlayerId, version, [Set(6, 4)])).StatusCode);
+        // Una still reads her League's Games, but Kid plays in none of them for her, and nothing is offered as Kid.
+        Assert.Equal("not-in-game", await ProblemTypeAsync(await SubmitAsync(una.Client, kidVic, kid.PlayerId, [Set(6, 2)]), HttpStatusCode.Forbidden));
+        Assert.Equal("not-in-game", await ProblemTypeAsync(await ArrangeAsync(kid, kidVic, Day(7, 20)), HttpStatusCode.Forbidden));
+        Assert.Equal("not-on-side", await ProblemTypeAsync(await CandidatesAsync(una.Client, kidVic, kid.PlayerId), HttpStatusCode.Forbidden));
+        Assert.Equal(
+            "not-in-game",
+            await ProblemTypeAsync(await CorrectAsync(una.Client, unaKid, kid.PlayerId, version, [Set(6, 4)]), HttpStatusCode.Forbidden));
         var kids = await GameAsync(una.Client, kidVic);
         Assert.Equal((0, 0, false), (kids.YourPlayerIds.Count, kids.YourRegularPlayerIds.Count, kids.CanNameSubstitutes));
         Assert.Equal([una.PlayerId], (await GameAsync(una.Client, unaKid)).YourPlayerIds);
         // As Una, as before.
         (await CorrectAsync(una.Client, unaKid, una.PlayerId, version, [Set(6, 4)])).EnsureSuccessStatusCode();
+    }
+
+    [Fact]
+    public async Task A_manager_acts_as_their_own_Player_only_while_it_is_in_the_Club()
+    {
+        var (manager, clubId) = await ClubAsync();
+        var leagueId = await LeagueAsync(manager, clubId, OneSetOf6);
+        // Mo, the manager's own Player, plays in the League.
+        var created = await manager.PostAsJsonAsync("/players", new { name = "Mo" });
+        (HttpClient Client, Guid PlayerId) mo = (manager, (await created.Content.ReadFromJsonAsync<CreatePlayerResponse>())!.Id);
+        (await factory.AskToJoinAsync(manager, clubId, mo.PlayerId)).EnsureSuccessStatusCode();
+        (await manager.PutAsync($"/clubs/{clubId}/members/{mo.PlayerId}/approval", null)).EnsureSuccessStatusCode();
+        (await manager.PutAsync($"/leagues/{leagueId}/participants/{mo.PlayerId}", null)).EnsureSuccessStatusCode();
+        var vic = await ParticipantAsync(manager, clubId, leagueId, "Vic");
+        var league = await ManagedAsync(manager, leagueId);
+        await StartAsync(manager, leagueId, [TeamOf(league, mo.PlayerId), TeamOf(league, vic.PlayerId)]);
+        var gameId = (await LadderOfAsync(manager, leagueId)).Divisions.Single().Games.Single().Id;
+        (await ArrangeAsync(mo, gameId, Day(7, 20))).EnsureSuccessStatusCode();
+
+        (await manager.DeleteAsync($"/players/{mo.PlayerId}/clubs/{clubId}")).EnsureSuccessStatusCode();
+
+        // Still the manager: they see the Game and run it, but nothing is done as Mo.
+        var game = await GameAsync(manager, gameId);
+        Assert.Equal((0, true, true), (game.YourPlayerIds.Count, game.CanManage, game.CanNameSubstitutes));
+        Assert.Equal("not-in-game", await ProblemTypeAsync(await SubmitAsync(manager, gameId, mo.PlayerId, [Set(6, 2)]), HttpStatusCode.Forbidden));
+        Assert.Equal("not-in-game", await ProblemTypeAsync(await ArrangeAsync(mo, gameId, Day(7, 21)), HttpStatusCode.Forbidden));
+        Assert.Equal("not-on-side", await ProblemTypeAsync(await CandidatesAsync(manager, gameId, mo.PlayerId), HttpStatusCode.Forbidden));
+        // As the manager, with no Player named, as before.
+        Assert.Equal(HttpStatusCode.OK, (await CandidatesAsync(manager, gameId, null)).StatusCode);
     }
 }

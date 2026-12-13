@@ -17,7 +17,7 @@ namespace SocialTennis.Api.Features.Games;
 /// <remarks>
 /// <list type="bullet">
 /// <item>A Player the User doesn't hold, or a Game they can't see: 404, as for entering one.</item>
-/// <item>Their Player not playing this Game: 403 <c>not-in-game</c>. Once it has a Score, who played is what it
+/// <item>Their Player not playing this Game, or no longer in the Club: 403 <c>not-in-game</c>. Once it has a Score, who played is what it
 /// recorded: a Substitute corrects it, not the Player they stood in for.</item>
 /// <item>Otherwise <see cref="GameRules"/>: a Game marked not played, one with no Score yet (enter one instead), or one
 /// whose Stage has closed (only a Manager's override changes it then): 409 <c>not-played</c>, <c>not-scored</c> or
@@ -52,12 +52,13 @@ public static class CorrectScore
         }
 
         var lineup = await GameLineups.OfAsync(db, gameId, cancellationToken);
-        if (!await GameAccess.SeesAsync(db, access, user, game.LeagueId, lineup, request.PlayerId, cancellationToken))
+        var viewer = await GameAccess.ViewerAsync(db, access, user, game.LeagueId, lineup, cancellationToken);
+        if (!viewer.Sees)
         {
             return TypedResults.NotFound();
         }
 
-        var answer = GameRules.For(GameOperation.CorrectScore, game.State, GameCaller.Player(lineup.PlaysIn(request.PlayerId)));
+        var answer = GameRules.For(GameOperation.CorrectScore, game.State, GameCaller.Player(viewer.Plays(request.PlayerId)));
         if (answer.Verdict is not GameVerdict.Permitted)
         {
             return GameScores.Refused(answer);
