@@ -2443,6 +2443,7 @@ export interface components {
             stage: components["schemas"]["LeagueStageSummary"];
             /** Format: int32 */
             division: null | number | string;
+            standing: null | components["schemas"]["PlayerGamesStanding"];
             heldUp: boolean;
             /** Format: int32 */
             unscoredGames: number | string;
@@ -2454,6 +2455,13 @@ export interface components {
              * @default 0
              */
             partnersLeaving: number | string;
+        };
+        PlayerGamesStanding: {
+            /** Format: int32 */
+            rank: number | string;
+            tied: boolean;
+            /** Format: int32 */
+            of: number | string;
         };
         PlayerGameSubstitute: {
             name: string;

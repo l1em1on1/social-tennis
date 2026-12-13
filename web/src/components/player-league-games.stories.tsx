@@ -31,6 +31,7 @@ const meta = {
       clubName: "Riverside Tennis Club",
       stage: { number: 2, startDate: "2026-11-05", endDate: "2026-12-04" },
       division: 3,
+      standing: null,
       heldUp: false,
       unscoredGames: 4,
       openTies: 0,

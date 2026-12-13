@@ -13,10 +13,11 @@ namespace SocialTennis.Api.Features.Leagues;
 
 /// <summary>
 /// A Player's Games this Stage, by League: each League they're in whose
-/// current Stage is open, with its deadline, their Division and their Games
-/// with any Score and who stands in for whom, and whether the Stage is
-/// held up and on what; and the Games they stand in, in any League. Home
-/// shows it; it reads each ladder as the ladder does (<see cref="StageLadder"/>).
+/// current Stage is open, with its deadline, their Division and where they
+/// stand in it, their Games with any Score and who stands in for whom, and whether
+/// the Stage is held up and on what; and the Games they stand in, in any
+/// League. Home shows it; it reads each ladder as the ladder does
+/// (<see cref="StageLadder"/>).
 /// </summary>
 /// <remarks>
 /// The holder's only: another User's Player is a 404, as for their Leagues
@@ -100,6 +101,7 @@ public static class GetPlayerGames
                 l.League.ClubName,
                 new LeagueStageSummary(l.League.Stage!.Number, l.League.Stage.StartDate, l.League.Stage.EndDate),
                 l.Division?.Number,
+                l.Division is null ? null : StandingOf(l.Division, l.League.TeamId!.Value),
                 StageDates.DeadlinePassed(l.League.Stage.EndDate, l.League.TimeZone, clock),
                 l.Ladder.Awaiting.UnscoredGameIds.Count,
                 l.Ladder.Awaiting.Ties.Count,
@@ -107,6 +109,21 @@ public static class GetPlayerGames
                 l.Ladder.Awaiting.PartnersLeaving.Count)),
         ];
         return TypedResults.Ok(new GetPlayerGamesResponse(items, StandingIn(standingIn, lineups, playerId), new PageInfo(items.Count)));
+    }
+
+    /// <summary>
+    /// The Team's rank in its Division's Standings, as the ladder shows it. None before a Game in the Division has a
+    /// Score, when every Team is level: the ladder shows no ranks then, and moves nobody (<see cref="Standings.MoveOf"/>).
+    /// </summary>
+    private static PlayerGamesStanding? StandingOf(LadderDivision division, Guid teamId)
+    {
+        if (division.Standings.All(s => s.Played == 0))
+        {
+            return null;
+        }
+
+        var standing = division.Standings.Single(s => s.TeamId == teamId);
+        return new PlayerGamesStanding(standing.Rank, standing.Tied, division.Standings.Count);
     }
 
     /// <summary>
