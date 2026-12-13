@@ -1372,7 +1372,7 @@ test("a Player asks to leave and takes it back, a Manager declines one and accep
   page,
   browser,
 }) => {
-  // Four sign-ins and several page loads: over the default timeout on a busy real-API run.
+  // Three sign-ins and several page loads: over the default timeout on a busy real-API run.
   test.slow();
   const leaving = await startedLeague({ name: "Leaving Ladder", players: ["Una Leaves", "Vic Leaves", "Wes Leaves", "Xan Leaves"] });
   const league = leaving.name;
