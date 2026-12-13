@@ -580,6 +580,8 @@ test("a Manager starts a League, reordering and leaving one out; each Player see
 });
 
 test("a Player enters a Game's score set by set, and the League sees it on the Game and the ladder", async ({ page, browser }) => {
+  // Three sign-ins and several page loads: over the default timeout on a busy real-API run.
+  test.slow();
   // Started last month, so its Game can have been played by now; Una above Vic. Starting it is the test above's.
   const scoring = await startedLeague({ name: "Scoring Ladder", players: ["Una Scores", "Vic Scores"] });
   const league = scoring.name;
@@ -1209,6 +1211,8 @@ test("two Players say when they're free, see the time that suits both, and agree
   page,
   browser,
 }) => {
+  // Three sign-ins and several page loads: over the default timeout on a busy real-API run.
+  test.slow();
   // Its one Stage is the next December wholly ahead: every day of it is still to come, whenever this runs, and on
   // Greenwich time, so 19:00 there is 19:00 UTC in a calendar file.
   const arranging = await startedLeague({ name: "Arranging", players: ["Una Arr", "Vic Arr"], stage: "to come" });
@@ -1368,6 +1372,8 @@ test("a Player asks to leave and takes it back, a Manager declines one and accep
   page,
   browser,
 }) => {
+  // Three sign-ins and several page loads: over the default timeout on a busy real-API run.
+  test.slow();
   const leaving = await startedLeague({ name: "Leaving Ladder", players: ["Una Leaves", "Vic Leaves", "Wes Leaves", "Xan Leaves"] });
   const league = leaving.name;
   const [una, vic, wes, xan] = leaving.players;
