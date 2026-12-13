@@ -644,8 +644,9 @@ export interface CreateLeagueState {
  * A Player asks to join a League, alone or, in a doubles League, with the
  * partner picked by name. The Player comes from the form and is checked
  * against this login's, as for `askToJoinClub`; the partner is checked by the API.
- * A refusal about the partner goes back to the Leagues page by its type; asked
- * already, or already in, the refreshed page shows.
+ * A refusal about the partner, or one because the League has ended, goes back
+ * to the Leagues page by its type; asked already, or already in, the refreshed
+ * page shows.
  */
 export async function askToJoinLeague(formData: FormData) {
   const path = ids(formData, "leagueId", "playerId");
