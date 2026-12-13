@@ -135,9 +135,7 @@ async function ClubForItsHelpers({ club }: { club: Club }) {
 
   return (
     <div className="flex flex-col gap-5">
-      {(club.canCreateLeagues || leagueList.leagues.length > 0 || Number(leagueList.endedCount) > 0) && (
-        <ClubLeagues club={club} leagues={leagueList.leagues} endedCount={Number(leagueList.endedCount)} />
-      )}
+      <ClubLeagues club={club} leagues={leagueList.leagues} endedCount={Number(leagueList.endedCount)} />
       {socialList?.data && <ClubSocials club={{ ...club, socials: socialList.data.socials }} />}
     </div>
   );

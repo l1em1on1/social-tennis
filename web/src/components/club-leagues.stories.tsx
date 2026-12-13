@@ -79,6 +79,24 @@ export const AllEnded: Story = {
   },
 };
 
+/** Someone who runs a League there but can't create one, whose Leagues have all ended: the link to them. */
+export const RunsOnlyEnded: Story = {
+  args: { club: { ...CLUB, canManage: false, canCreateLeagues: false }, leagues: [], endedCount: 1 },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText("None running or still to start.")).toBeVisible();
+    await expect(canvas.getByRole("link", { name: "Ended leagues (1)" })).toBeVisible();
+    await expect(canvas.queryByRole("link", { name: "New league" })).toBeNull();
+  },
+};
+
+/** Someone who helps run the Club, runs no League there and can't create one: nothing. */
+export const RunsNone: Story = {
+  args: { club: { ...CLUB, canManage: false, canCreateLeagues: false }, leagues: [], endedCount: 0 },
+  play: async ({ canvas }) => {
+    await expect(canvas.queryByRole("heading", { name: /^Leagues/ })).toBeNull();
+  },
+};
+
 /** None ended yet: no link. */
 export const NoneEnded: Story = {
   args: { endedCount: 0 },

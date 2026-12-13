@@ -10,7 +10,8 @@ type ClubLeague = components["schemas"]["ClubLeague"];
 /**
  * A Club's Leagues on Manage that still need their managers, ended ones someone's asking to join among them: each
  * opening its own page, a link to the others, which have ended, and "New league" for whoever may create one there. A
- * Club's managers run every League; a League manager the ones they created or were given.
+ * Club's managers run every League; a League manager the ones they created or were given. Nothing for someone who
+ * helps run the Club but runs no League there and can't create one.
  */
 export function ClubLeagues({
   club,
@@ -21,6 +22,7 @@ export function ClubLeagues({
   leagues: ClubLeague[];
   endedCount: number;
 }) {
+  if (!club.canManage && !club.canCreateLeagues && leagues.length === 0 && endedCount === 0) return null;
   const none = endedCount > 0 ? "None running or still to start." : club.canManage ? "No leagues yet." : "You don't run a league here yet.";
   return (
     <section aria-labelledby="leagues" className="flex flex-col gap-2">
