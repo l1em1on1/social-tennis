@@ -122,8 +122,8 @@ public static class GetGame
                 StartTime = g.StartTime,
                 Court = g.Court,
                 DateSetBy = g.DateSetBy == null ? null : g.DateSetBy.Name,
-                // A Side is one Team, or in Foursomes two Players' Teams of one (ADR-0036), grouped by SidesOf:
-                // Side 1 first, and on a Side the higher on the ladder first.
+                // A Side is one Team, or in Foursomes two Players' Teams of one (ADR-0036), grouped by SidesOf, which keeps
+                // this order.
                 Sides = g.Sides
                     .Select(s => new SideRow
                     {
