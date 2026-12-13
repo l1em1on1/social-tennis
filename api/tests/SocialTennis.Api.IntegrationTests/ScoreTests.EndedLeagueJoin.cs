@@ -8,7 +8,7 @@ using SocialTennis.Api.Features.Leagues.Contracts;
 
 namespace SocialTennis.Api.IntegrationTests;
 
-/// <summary>A League that has ended is nothing to join: its last close deletes the Join Requests still waiting, and asking after it is refused (#519).</summary>
+/// <summary>A League that has ended is nothing to join: its last close deletes the Join Requests still waiting, and asking after it is refused.</summary>
 public partial class ScoreTests
 {
     /// <summary>A doubles League from 1 July to <paramref name="endDate"/>, in monthly Stages: Ann and Bob over Cat and Dan, their Game not played.</summary>
@@ -49,8 +49,8 @@ public partial class ScoreTests
     }
 
     /// <summary>
-    /// A Join Request waiting on a League that has ended, as one made before its last close deleted those still
-    /// waiting (#519): the API makes none now.
+    /// A Join Request waiting on a League that has ended, as one made before last closes deleted those still waiting:
+    /// the API makes none now.
     /// </summary>
     private async Task WaitingJoinRequestAsync(Guid leagueId, Guid playerId)
     {
@@ -94,11 +94,12 @@ public partial class ScoreTests
         Assert.Equal(
             [.. new[] { (hal.PlayerId, LeagueJoinRequestStatus.Rejected), (ivy.PlayerId, LeagueJoinRequestStatus.Approved) }.Order()],
             await JoinRequestsAsync(leagueId));
-        // Nobody who isn't in it is offered it now, the one turned down included. Ivy is in it, so it's still hers.
-        foreach (var player in new[] { eve, fay, gil, hal })
+        // Nobody whose request went is offered it now. Hal, turned down, still sees what became of asking, and Ivy is in it.
+        foreach (var player in new[] { eve, fay, gil })
         {
             Assert.DoesNotContain(leagueId, await LeagueIdsAsync(player));
         }
+        Assert.Equal(LeagueJoinRequestStatus.Rejected, (await MyLeagueAsync(hal, leagueId)).JoinRequest!.Status);
         Assert.True((await MyLeagueAsync(ivy, leagueId)).Ended);
         // Asking now is refused, alone or with a partner.
         Assert.Equal("league-ended", await ProblemTypeAsync(await AskToJoinAsync(gil, leagueId), HttpStatusCode.Conflict));

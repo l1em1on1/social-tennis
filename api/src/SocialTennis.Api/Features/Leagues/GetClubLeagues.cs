@@ -30,15 +30,15 @@ public static class GetClubLeagues
             return TypedResults.NotFound();
         }
 
-        // Each League with whether it has ended, and whether it's done with: ended, with no Join Request waiting. As the
-        // ladder says it: the latest Stage is closed, so the League has ended, since closing the last opens no other
-        // (StageClose). One not started has no Stage. An ended one someone is asking to join still needs its managers,
-        // so it stays with the others, where its request shows.
+        // Each League with whether it has ended, and whether it's done with: ended, with no Join Request waiting. An
+        // ended one someone is asking to join still needs its managers, so it stays with the others, where its request
+        // shows.
+        var endedLeagues = LeagueEnd.Ended(db);
         var run = access.LeaguesRunIn(user, clubId)
             .Select(l => new
             {
                 League = l,
-                Ended = l.Stages.OrderByDescending(s => s.Number).Select(s => s.ClosedAt != null).FirstOrDefault(),
+                Ended = endedLeagues.Any(e => e.Id == l.Id),
                 Waiting = l.JoinRequests.Any(r => r.Status == LeagueJoinRequestStatus.Pending),
             })
             .Select(x => new { x.League, x.Ended, Done = x.Ended && !x.Waiting });

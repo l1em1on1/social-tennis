@@ -476,7 +476,7 @@ export const NamedAsPartner = askRefused(
   /^That request didn't go throughSomeone's already asked to join this league with you\./,
 );
 
-/** The League's last Stage closed since the page loaded, so it has ended (#519). */
+/** The League's last Stage closed since the page loaded, so it has ended. */
 export const LeagueEnded = askRefused(
   { status: 409, body: { type: "league-ended" } },
   "league-ended",

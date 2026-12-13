@@ -12,8 +12,8 @@ public partial class ScoreTests
     {
         var (manager, clubId) = await ClubAsync();
         // Each a month, July: one not started, one whose last Stage is under way, and three whose last Stage has closed,
-        // one of them with someone asking to join, which still needs its managers: a request from before a last close
-        // deleted those waiting (#519).
+        // one of them with someone asking to join, which still needs its managers: a request from before last closes
+        // deleted those waiting.
         async Task<Guid> LeagueAsync(string name, bool start = true, bool end = false)
         {
             var response = await manager.PostAsJsonAsync($"/clubs/{clubId}/leagues", new

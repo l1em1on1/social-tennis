@@ -14,7 +14,7 @@ export const joinNotices = notices("join", {
     ),
     // The partner left the Club since the page loaded: the API answers 404.
     "partner-gone": didntGoThrough("That partner isn't a member of the club any more. Pick someone else."),
-    // Its last Stage closed since the page loaded (#519).
+    // Its last Stage closed since the page loaded.
     "league-ended": didntGoThrough("That league has finished, so there's nothing left to join. Look out for the next one."),
   },
 });

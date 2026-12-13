@@ -18,7 +18,7 @@ namespace SocialTennis.Api.Features.Leagues;
 /// <remarks>
 /// A League at a Club the Player isn't in is a 404, as if it weren't there
 /// (ADR-0017), and so is a partner who isn't a member of it. A League that has
-/// ended is a 409: its last close deleted the requests still waiting (#519).
+/// ended is a 409: its last close deleted the requests still waiting.
 /// Asking twice is a 409, whatever became of the first request: a rejected
 /// Player can't ask again, though a Manager can still add them.
 /// <para>
@@ -64,15 +64,10 @@ public static class AskToJoinLeague
             return TypedResults.NotFound();
         }
 
+        var endedLeagues = LeagueEnd.Ended(db);
         var league = await db.Leagues
             .Where(l => l.Id == leagueId)
-            .Select(l => new
-            {
-                l.ClubId,
-                l.Type,
-                // As the ladder says it: the latest Stage is closed, so the League has ended.
-                Ended = l.Stages.OrderByDescending(s => s.Number).Select(s => s.ClosedAt != null).FirstOrDefault(),
-            })
+            .Select(l => new { l.ClubId, l.Type, Ended = endedLeagues.Any(e => e.Id == l.Id) })
             .SingleOrDefaultAsync(cancellationToken);
         if (league is null || !await LeagueEntry.IsClubMemberAsync(db, league.ClubId, playerId, cancellationToken))
         {

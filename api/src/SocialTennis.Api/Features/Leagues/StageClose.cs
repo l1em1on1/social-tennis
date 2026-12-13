@@ -278,7 +278,7 @@ public static class StageClose
         else
         {
             // A request to withdraw, or to join, still waiting means nothing now, so it goes, as if taken back, rather
-            // than wait on the Manager for good. Nobody is told (owner, 2026-12-13, #519).
+            // than wait on the Manager for good. Nobody is told.
             await db.WithdrawalRequests
                 .Where(r => r.LeagueId == leagueId && r.Status == WithdrawalStatus.Pending)
                 .ExecuteDeleteAsync(cancellationToken);

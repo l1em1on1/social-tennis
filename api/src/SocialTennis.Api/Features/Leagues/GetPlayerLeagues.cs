@@ -34,13 +34,14 @@ public static class GetPlayerLeagues
         }
 
         var members = ClubMembers.Active(db);
+        var endedLeagues = LeagueEnd.Ended(db);
         var leagues = await db.Leagues
             .Where(l => members.Any(m => m.ClubId == l.ClubId && m.PlayerId == playerId))
-            // An ended League is nothing to join (#519): only one the Player is in, or with a request they're in
-            // still waiting from before last closes deleted them, so they can take it back.
-            .Where(l => l.Participants.Any(p => p.PlayerId == playerId)
-                || !l.Stages.OrderByDescending(s => s.Number).Select(s => s.ClosedAt != null).FirstOrDefault()
-                || l.JoinRequests.Any(r => r.Status == LeagueJoinRequestStatus.Pending && (r.PlayerId == playerId || r.PartnerId == playerId)))
+            // An ended League is nothing to join: it's listed only for a Player in it, or with a request on it, to see
+            // what became of asking. A waiting one naming them as partner is theirs too, until it's taken back.
+            .Where(l => !endedLeagues.Any(e => e.Id == l.Id)
+                || l.Participants.Any(p => p.PlayerId == playerId)
+                || l.JoinRequests.Any(r => r.PlayerId == playerId || (r.PartnerId == playerId && r.Status == LeagueJoinRequestStatus.Pending)))
             .OrderByDescending(l => l.StartDate)
             .ThenBy(l => l.Name)
             .Select(l => new PlayerLeague(
@@ -96,8 +97,7 @@ public static class GetPlayerLeagues
                     .ThenByDescending(r => r.RequestedAt)
                     .Select(r => new PlayerLeagueWithdrawal(r.Status, r.RequestedAt, r.DecidedAt, r.PlayerId))
                     .FirstOrDefault(),
-                // As the ladder says it: the latest Stage is closed, so the League has ended.
-                l.Stages.OrderByDescending(s => s.Number).Select(s => s.ClosedAt != null).FirstOrDefault()))
+                endedLeagues.Any(e => e.Id == l.Id)))
             .ToListAsync(cancellationToken);
 
         // Where the Player is on each started League's ladder: their
