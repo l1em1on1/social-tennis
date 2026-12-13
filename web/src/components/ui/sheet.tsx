@@ -1,6 +1,7 @@
 "use client";
 
-import { useId, useRef, type ReactNode, type RefObject } from "react";
+import { useId, useRef, useState, type ReactNode, type RefObject } from "react";
+import { flushSync } from "react-dom";
 import { cx } from "@/lib/cx";
 import { buttonClasses, type ButtonVariant } from "./button";
 import { IconButtonContent, iconButtonClasses, type IconButtonTone } from "./icon-button";
@@ -75,8 +76,23 @@ export function Sheet(props: SheetProps) {
 }
 
 /**
+ * One sheet that many buttons open, each with its own value: a page of rows has one dialog, not one a row, which
+ * makes a long page heavy enough to slow under load. Pass `dialogRef` to a `SheetDialog`, and show `chosen` in it.
+ */
+export function useSheetFor<T>() {
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const [chosen, setChosen] = useState<T | null>(null);
+  const open = (value: T) => {
+    // The sheet shows the value chosen before it opens, not the one before (react.dev, "flushSync").
+    flushSync(() => setChosen(value));
+    dialogRef.current?.showModal();
+  };
+  return { dialogRef, chosen, open };
+}
+
+/**
  * The sheet itself, without its button: for a component that opens one sheet
- * from many places (`LevelRatingSheet`), with `showModal()` on `dialogRef`.
+ * from many places (`useSheetFor`), with `showModal()` on `dialogRef`.
  */
 export function SheetDialog({
   dialogRef: ref,
