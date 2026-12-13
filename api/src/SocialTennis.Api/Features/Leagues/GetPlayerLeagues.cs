@@ -6,6 +6,7 @@ using SocialTennis.Api.Contracts;
 using SocialTennis.Api.Data;
 using SocialTennis.Api.Domain;
 using SocialTennis.Api.Features.Leagues.Contracts;
+using SocialTennis.Api.Membership;
 
 namespace SocialTennis.Api.Features.Leagues;
 
@@ -31,9 +32,9 @@ public static class GetPlayerLeagues
             return TypedResults.NotFound();
         }
 
+        var members = ClubMembers.Active(db);
         var leagues = await db.Leagues
-            .Where(l => db.ClubMemberships.Any(m =>
-                m.ClubId == l.ClubId && m.PlayerId == playerId && m.Status == ClubMembershipStatus.Active))
+            .Where(l => members.Any(m => m.ClubId == l.ClubId && m.PlayerId == playerId))
             .OrderByDescending(l => l.StartDate)
             .ThenBy(l => l.Name)
             .Select(l => new PlayerLeague(

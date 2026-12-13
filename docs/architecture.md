@@ -150,12 +150,12 @@ sequenceDiagram
     participant E as IEmailSender
 
     H->>P: save the action, commit
-    H->>N: Raise(GameDateAgreed, audience: Players, raised by User)
+    H->>N: Raise(GameDateAgreed, audience: Players, their Club, raised by User)
     N->>Q: Enqueue (returns at once, never throws)
     H-->>H: 204 to the caller
     Q->>D: one at a time, after the request
     D->>D: Notifications:Enabled? (off: stop)
-    D->>P: Players → their Users, each once, not the one who raised it, none switched off
+    D->>P: Players still in the Club → their Users, each once, not the one who raised it, none switched off
     D->>M: ComposeAsync(notification), the composer for its type
     M->>P: the Game's details
     M-->>D: NotificationMessage: title, lines, link, calendar file
@@ -182,7 +182,7 @@ Each part says in its own file what it does and its limits.
 What ties them together:
 
 - **Raised after the commit, delivered after the request.** A handler raises once its transaction has committed, so nobody hears of a change that was rolled back, and `Raise` returns at once and never throws. The queue's background service delivers it later, in a scope of its own.
-- **Decided at delivery, in one place.** The dispatcher reads both switches and turns the audience's Players into Users as it delivers, so a switch turned off stops what is queued too.
+- **Decided at delivery, in one place.** The dispatcher reads both switches, and turns the audience's Players still in its Club into Users, as it delivers. So a switch turned off, or a Player who leaves the Club, stops what is queued too.
 - **Kinds and channels meet only in `NotificationMessage`.** A composer writes what its kind says, the same for every channel, and a channel renders any message. So a new kind is a record, its composer and a line in `AddNotifications`, raised by its handler after the commit (`NotificationComposersTests` fails on a kind with no composer). A new channel is a class and a line there, and a real queue service replaces the queue's registrations there; the features that raise notifications change for neither.
 - **Email goes the sign-in email's way** ("Authentication"): `EmailChannel` writes with `EmailTemplate` and sends through `IEmailSender`, so `Email:Provider` picks who carries both.
 - **A scheduled job raises nothing yet.** A job starts no hosted service, so nothing would deliver what it raised (`InProcessNotificationQueue`, ADR-0040).

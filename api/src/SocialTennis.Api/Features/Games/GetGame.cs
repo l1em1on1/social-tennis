@@ -15,8 +15,8 @@ namespace SocialTennis.Api.Features.Games;
 /// and who stands in for whom, its Score once entered with every change
 /// to it, which of the signed-in User's Players play in it or are on its Teams, and what
 /// the User may do with it, as <see cref="GameRules"/> answers each write. Seen by
-/// whoever can see its League's ladder, the League's Players and Managers, and
-/// by whoever plays it (<see cref="GameAccess"/>): a Substitute from outside the
+/// whoever can see its League's ladder, the League's Players in its Club and its Managers, and
+/// by whoever in the Club plays it (<see cref="GameAccess"/>): a Substitute from outside the
 /// League sees this Game alone.
 /// </summary>
 /// <remarks>Anyone else gets a 404, as if the Game weren't there (ADR-0017).</remarks>
@@ -38,15 +38,16 @@ public static class GetGame
 
         // Who plays: each Side's Players, the ones the signed-in User holds, and whose free days make the shared ones.
         var lineup = await GameLineups.OfAsync(db, gameId, cancellationToken);
-        if (!await GameAccess.SeesAsync(db, access, user, game.LeagueId, lineup, cancellationToken))
+        var viewer = await GameAccess.ViewerAsync(db, access, user, game.LeagueId, lineup, cancellationToken);
+        if (!viewer.Sees)
         {
             return TypedResults.NotFound();
         }
 
-        var userId = user.UserId();
-        var manages = await access.RunsLeagueAsync(user, game.LeagueId, cancellationToken);
-        var yours = lineup.Plays.Where(e => e.UserId == userId).Select(e => e.PlayerId).ToList();
-        var yourRegulars = lineup.Regulars.Where(e => e.UserId == userId).Select(e => e.PlayerId).ToList();
+        // Only the User's Players who count for it: one who left the Club plays on, but isn't theirs to act as here.
+        var manages = viewer.RunsLeague;
+        var yours = lineup.Plays.Where(e => viewer.Counted.Contains(e.PlayerId)).Select(e => e.PlayerId).ToList();
+        var yourRegulars = lineup.Regulars.Where(e => viewer.Counted.Contains(e.PlayerId)).Select(e => e.PlayerId).ToList();
         var managers = await LeagueManagerList.NamesAsync(db, game.LeagueId, cancellationToken);
         var today = ClubCalendar.Today(game.TimeZone, clock);
         // For the Game's own Players, while there's still a Stage to play it in.
@@ -86,7 +87,7 @@ public static class GetGame
             manages,
             operations,
             game.SubstitutesAllowed,
-            MayNameSubstitute(game, lineup, userId, manages),
+            MayNameSubstitute(game, lineup, yourRegulars, manages),
             managers,
             game.TimeZone,
             today,
@@ -228,8 +229,8 @@ public static class GetGame
     /// to offer it: a regular names only for their own Side, and only while someone on it hasn't withdrawn; a Manager
     /// names for either Side.
     /// </summary>
-    private static bool MayNameSubstitute(GameRow game, GameLineup lineup, Guid userId, bool manages) =>
-        (lineup.Regulars.Any(e => e.UserId == userId && lineup.CanNameOnSideOf(e.PlayerId)) || (manages && lineup.AnyoneToNameFor))
+    private static bool MayNameSubstitute(GameRow game, GameLineup lineup, List<Guid> yourRegulars, bool manages) =>
+        (yourRegulars.Any(lineup.CanNameOnSideOf) || (manages && lineup.AnyoneToNameFor))
         && game.SubstitutesAllowed && game.Score is null && !game.NotPlayed && !game.Stage.Closed;
 
     private sealed class GameRow

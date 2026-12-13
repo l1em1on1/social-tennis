@@ -54,6 +54,7 @@ public static class GameScores
                 .Select(g => new
                 {
                     g.LeagueId,
+                    g.Stage.League.ClubId,
                     g.Stage.Number,
                     g.Stage.StartDate,
                     LeagueEndDate = g.Stage.League.EndDate,
@@ -77,6 +78,7 @@ public static class GameScores
             {
                 Id = gameId,
                 LeagueId = game.LeagueId,
+                ClubId = game.ClubId,
                 StageNumber = game.Number,
                 StageStart = game.StartDate,
                 LeagueEnd = game.LeagueEndDate,
@@ -103,6 +105,9 @@ public static class GameScores
         public required Guid Id { get; init; }
 
         public required Guid LeagueId { get; init; }
+
+        /// <summary>The League's.</summary>
+        public required Guid ClubId { get; init; }
 
         public required int StageNumber { get; init; }
 

@@ -7,6 +7,7 @@ using SocialTennis.Api.Data;
 using SocialTennis.Api.Domain;
 using SocialTennis.Api.Features.Games;
 using SocialTennis.Api.Features.Leagues.Contracts;
+using SocialTennis.Api.Membership;
 
 namespace SocialTennis.Api.Features.Leagues;
 
@@ -38,9 +39,9 @@ public static class GetPlayerGames
             return TypedResults.NotFound();
         }
 
+        var members = ClubMembers.Active(db);
         var leagues = await db.LeagueParticipants
-            .Where(p => p.PlayerId == playerId
-                && db.ClubMemberships.Any(m => m.ClubId == p.League.ClubId && m.PlayerId == playerId && m.Status == ClubMembershipStatus.Active))
+            .Where(p => p.PlayerId == playerId && members.Any(m => m.ClubId == p.League.ClubId && m.PlayerId == playerId))
             .Select(p => new
             {
                 p.LeagueId,
@@ -124,9 +125,10 @@ public static class GetPlayerGames
     /// </summary>
     private static async Task<IReadOnlyList<StandingInGame>> StandingInAsync(TennisDbContext db, Guid playerId, CancellationToken cancellationToken)
     {
+        var members = ClubMembers.Active(db);
         var games = await db.Games
             .Where(g => g.Stage.ClosedAt == null
-                && db.ClubMemberships.Any(m => m.ClubId == g.Stage.League.ClubId && m.PlayerId == playerId && m.Status == ClubMembershipStatus.Active)
+                && members.Any(m => m.ClubId == g.Stage.League.ClubId && m.PlayerId == playerId)
                 && (db.GamesPlayed.Any(p => p.GameId == g.Id && p.PlayerId == playerId && p.ReplacedPlayerId != null)
                     || (g.Score == null && db.GameSubstitutes.Any(s => s.GameId == g.Id && s.SubstitutePlayerId == playerId))))
             .Select(g => new

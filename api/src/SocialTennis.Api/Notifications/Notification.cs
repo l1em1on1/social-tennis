@@ -14,13 +14,16 @@ public abstract record Notification;
 
 /// <summary>
 /// Who a <see cref="Notification"/> is for: the Users holding these Players (CONTEXT.md, User and Player), each
-/// once, however many of the Players they hold. A Former player, held by nobody, is told nothing.
+/// once, however many of the Players they hold, while the Players are in the Club it happened in. A Former player,
+/// held by nobody, is told nothing, nor is a Player removed from the Club, or who left: what happens there isn't
+/// theirs to see.
 /// </summary>
 /// <param name="PlayerIds">The Players it concerns.</param>
+/// <param name="ClubId">The Club it happened in.</param>
 /// <param name="RaisedBy">The User whose action raised it, who is never told: they know already.</param>
-public sealed record NotificationAudience(IReadOnlyList<Guid> PlayerIds, Guid? RaisedBy)
+public sealed record NotificationAudience(IReadOnlyList<Guid> PlayerIds, Guid ClubId, Guid? RaisedBy)
 {
-    /// <summary>The Users holding these Players, but the one who raised it.</summary>
-    public static NotificationAudience HoldersOf(IEnumerable<Guid> playerIds, Guid? raisedBy) =>
-        new([.. playerIds.Distinct()], raisedBy);
+    /// <summary>The Users holding these Players while they're in the Club, but the one who raised it.</summary>
+    public static NotificationAudience HoldersOf(IEnumerable<Guid> playerIds, Guid clubId, Guid? raisedBy) =>
+        new([.. playerIds.Distinct()], clubId, raisedBy);
 }

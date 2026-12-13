@@ -67,8 +67,9 @@ public partial class ScoreTests
         await AssertAtMostAsync(34, ann.Client, $"/players/{ann.PlayerId}/games");
         await AssertAtMostAsync(10, ann.Client, $"/leagues/{leagueId}/ladder");
         await AssertAtMostAsync(5, manager, $"/clubs/{clubId}/members");
-        // A Match screen: its Player's, and a Manager's, whose rights it asks about twice.
-        await AssertAtMostAsync(11, ann.Client, $"/games/{annsGame}");
+        // A Match screen: its Player's, who must still be in the League's Club, and a Manager's, whose rights it asks
+        // about twice.
+        await AssertAtMostAsync(12, ann.Client, $"/games/{annsGame}");
         await AssertAtMostAsync(10, manager, $"/games/{annsGame}");
 
         // The Socials tab: each running Social's next week, with its list and its draw, in as many commands for one

@@ -5,10 +5,15 @@ namespace SocialTennis.Api.Features.Clubs.Contracts;
 /// <param name="InviteCount">How many emails it has pre-approved: <see cref="GetClubInvites"/> lists them.</param>
 /// <param name="PendingMembers">Who is asking to join, oldest first: the list itself, since it waits for a manager.</param>
 /// <param name="Roles">Who manages it, its Leagues and its Socials.</param>
+/// <param name="LeaguesWithPlayersGone">
+/// Its Leagues where a place on the ladder is held by a Player no longer in it, latest start first: the list itself,
+/// since nothing withdraws their Team by itself.
+/// </param>
 public record GetClubResponse(
     Guid Id,
     string Name,
     int MemberCount,
     int InviteCount,
     IReadOnlyList<PendingClubMember> PendingMembers,
-    IReadOnlyList<ClubRoleSummary> Roles);
+    IReadOnlyList<ClubRoleSummary> Roles,
+    IReadOnlyList<LeagueWithPlayersGone> LeaguesWithPlayersGone);

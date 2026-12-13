@@ -52,14 +52,21 @@ public partial class ScoreTests(ScoreTests.Factory factory) : IClassFixture<Scor
     }
 
     private static async Task<Guid> LeagueAsync(
-        HttpClient manager, Guid clubId, object scoreFormat, string type = "SinglesMixed", string? endDate = null, string stageRoll = "Manual", string? standingsMode = null)
+        HttpClient manager,
+        Guid clubId,
+        object scoreFormat,
+        string type = "SinglesMixed",
+        string? endDate = null,
+        string stageRoll = "Manual",
+        string? standingsMode = null,
+        string? startDate = null)
     {
         var response = await manager.PostAsJsonAsync($"/clubs/{clubId}/leagues", new
         {
             name = $"Summer {type}",
             type,
             structure = "Divisional",
-            startDate = $"{Year}-07-01",
+            startDate = startDate ?? $"{Year}-07-01",
             endDate = endDate ?? $"{Year}-09-30",
             stageLength = new { count = 1, unit = "Months" },
             stageRoll,

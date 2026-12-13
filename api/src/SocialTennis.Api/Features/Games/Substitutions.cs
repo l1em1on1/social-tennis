@@ -62,16 +62,16 @@ public static class Substitutions
         }
 
         var lineup = await GameLineups.OfAsync(db, gameId, cancellationToken);
-        if (!await GameAccess.SeesAsync(db, access, user, game.LeagueId, lineup, cancellationToken)
-            || (replacedPlayerId is { } replaced && !lineup.IsRegular(replaced)))
+        var viewer = await GameAccess.ViewerAsync(db, access, user, game.LeagueId, lineup, cancellationToken);
+        if (!viewer.Sees || (replacedPlayerId is { } replaced && !lineup.IsRegular(replaced)))
         {
             return new Outcome(game, lineup, NotFound: true);
         }
 
         var side = replacedPlayerId is { } id ? lineup.RegularSideOf(id) : null;
         var may = actingPlayerId is { } acting
-            ? lineup.RegularSideOf(acting) is { } own && (side is null || own == side)
-            : await access.RunsLeagueAsync(user, game.LeagueId, cancellationToken);
+            ? viewer.ActsAs(acting) && lineup.RegularSideOf(acting) is { } own && (side is null || own == side)
+            : viewer.RunsLeague;
         if (!may)
         {
             return new Outcome(game, lineup, Refusal: NotOnSide());

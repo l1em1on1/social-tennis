@@ -14,9 +14,10 @@ namespace SocialTennis.Api.Features.Players;
 /// <remarks>
 /// Coming back means asking again: an invite was used up when it let the
 /// Player in. An unused invite for another Club is left alone. A Player who
-/// leaves stays named as a Substitute in any Game they were to stand in,
-/// though Home stops showing it: a regular on that Side, or a manager of its
-/// League, takes them out.
+/// leaves keeps their Teams' places in the Club's Leagues, which its managers
+/// see on the Club (<see cref="Clubs.GetClub"/>), but no longer sees those
+/// Leagues, nor any Game they were to stand in, where they stay named until a
+/// regular on that Side, or a manager of its League, takes them out.
 /// </remarks>
 public static class LeaveClub
 {

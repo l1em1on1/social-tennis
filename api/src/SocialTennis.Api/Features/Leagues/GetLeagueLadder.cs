@@ -6,6 +6,7 @@ using SocialTennis.Api.Authentication;
 using SocialTennis.Api.Data;
 using SocialTennis.Api.Domain;
 using SocialTennis.Api.Features.Leagues.Contracts;
+using SocialTennis.Api.Membership;
 
 namespace SocialTennis.Api.Features.Leagues;
 
@@ -13,12 +14,12 @@ namespace SocialTennis.Api.Features.Leagues;
 /// A League's ladder in its current Stage: the Divisions from the top,
 /// each with its Teams and every Game between them (ADR-0031), with its Score
 /// once entered, and its Standings from those Scores. The Players in
-/// the League see it, whether or not they are on the ladder, and so do Managers.
+/// the League see it while they're in its Club, whether or not they are on the ladder, and so do Managers.
 /// </summary>
 /// <remarks>
 /// Anyone else gets a 404, as if the League weren't there (ADR-0017): a Player
-/// who isn't in the League can't see its ladder or fixtures. Before the start
-/// the ladder is empty and <c>stage</c> is null.
+/// who isn't in the League can't see its ladder or fixtures, and nor can one removed from its Club, or who left,
+/// though their Team keeps its place. Before the start the ladder is empty and <c>stage</c> is null.
 /// </remarks>
 public static class GetLeagueLadder
 {
@@ -31,6 +32,7 @@ public static class GetLeagueLadder
         CancellationToken cancellationToken)
     {
         var userId = user.UserId();
+        var members = ClubMembers.Active(db);
         var league = await db.Leagues
             .Where(l => l.Id == leagueId)
             .Select(l => new
@@ -39,7 +41,10 @@ public static class GetLeagueLadder
                 ClubName = l.Club.Name,
                 l.Type,
                 l.Club.TimeZone,
-                Yours = l.Participants.Where(p => p.Player.UserId == userId).Select(p => p.PlayerId).ToList(),
+                Yours = l.Participants
+                    .Where(p => p.Player.UserId == userId && members.Any(m => m.ClubId == l.ClubId && m.PlayerId == p.PlayerId))
+                    .Select(p => p.PlayerId)
+                    .ToList(),
                 Stage = l.Stages.OrderByDescending(s => s.Number).Select(s => new { s.Id, s.Number, s.StartDate, s.EndDate, Closed = s.ClosedAt != null }).FirstOrDefault(),
             })
             .SingleOrDefaultAsync(cancellationToken);

@@ -18,8 +18,8 @@ namespace SocialTennis.Api.Features.Games;
 /// Who may, and what answers otherwise:
 /// <list type="bullet">
 /// <item>A Player the signed-in User doesn't hold: 404.</item>
-/// <item>A Game the User can't see (<see cref="GameAccess"/>: none of their Players is in its League or plays it, and they aren't a Manager): 404, as for its Match screen.</item>
-/// <item>The User's Player, in the League or a Manager, but not playing this Game: 403 <c>not-in-game</c>. Who plays is its
+/// <item>A Game the User can't see (<see cref="GameAccess"/>: none of their Players in its Club is in its League or plays it, and they aren't a Manager): 404, as for its Match screen.</item>
+/// <item>The User's Player, in the League or a Manager, but not playing this Game, or no longer in the Club: 403 <c>not-in-game</c>. Who plays is its
 /// <see cref="Domain.GameLineup"/>: a Substitute enters it, not the Player they stand in for. A Manager changes a Score only by overriding one (<see cref="OverrideScore"/>).</item>
 /// <item>Otherwise <see cref="GameRules"/>: a Game marked not played, one with a Score (also when two are entered at
 /// once), or one whose Stage has closed (what's missing then is the Manager's to resolve): 409 <c>not-played</c>,
@@ -53,12 +53,13 @@ public static class SubmitScore
         }
 
         var lineup = await GameLineups.OfAsync(db, gameId, cancellationToken);
-        if (!await GameAccess.SeesAsync(db, access, user, game.LeagueId, lineup, cancellationToken))
+        var viewer = await GameAccess.ViewerAsync(db, access, user, game.LeagueId, lineup, cancellationToken);
+        if (!viewer.Sees)
         {
             return TypedResults.NotFound();
         }
 
-        var answer = GameRules.For(GameOperation.EnterScore, game.State, GameCaller.Player(lineup.PlaysIn(request.PlayerId)));
+        var answer = GameRules.For(GameOperation.EnterScore, game.State, GameCaller.Player(viewer.Plays(request.PlayerId)));
         if (answer.Verdict is not GameVerdict.Permitted)
         {
             return GameScores.Refused(answer);

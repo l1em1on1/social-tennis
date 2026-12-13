@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using SocialTennis.Api.Data;
 using SocialTennis.Api.Domain;
+using SocialTennis.Api.Membership;
 
 namespace SocialTennis.Api.Features.Leagues;
 
@@ -8,15 +9,18 @@ namespace SocialTennis.Api.Features.Leagues;
 internal static class Availability
 {
     /// <summary>
-    /// The League's current Stage, if <paramref name="playerId"/> is the User's own Player and in the League, or
-    /// stands in a Game of that Stage not yet scored or marked not played (a Substitute's days count to its
-    /// shared ones, wherever they come from); null otherwise, or before the start.
+    /// The League's current Stage, if <paramref name="playerId"/> is the User's own Player, in the League's Club, and
+    /// in the League, or stands in a Game of that Stage not yet scored or marked not played (a Substitute's days count
+    /// to its shared ones, wherever they come from); null otherwise, or before the start.
     /// </summary>
     public static async Task<CurrentStage?> OpenStageAsync(
         TennisDbContext db, Guid leagueId, Guid playerId, Guid userId, CancellationToken cancellationToken)
     {
+        var members = ClubMembers.Active(db);
         var stage = await db.Leagues
-            .Where(l => l.Id == leagueId && db.Players.Any(p => p.Id == playerId && p.UserId == userId))
+            .Where(l => l.Id == leagueId
+                && db.Players.Any(p => p.Id == playerId && p.UserId == userId)
+                && members.Any(m => m.ClubId == l.ClubId && m.PlayerId == playerId))
             .Select(l => l.Stages
                 .OrderByDescending(s => s.Number)
                 .Select(s => new CurrentStage(s.Id, s.Number, s.StartDate, s.EndDate, s.ClosedAt != null, l.EndDate, l.Club.TimeZone))

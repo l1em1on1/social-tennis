@@ -16,10 +16,10 @@ public static class GamesEndpoints
     {
         var game = app.MapGroup("/games/{gameId:guid}");
 
-        // Its Match screen: the League's Players and Managers; anyone else, a 404. It says what the User may do with the
-        // Game: for each of the seven writes below that change its result or arrangement, the answer the write
-        // would give, a refusal as its 409's type. Each of the seven names those types in the contract (ADR-0017), in
-        // GameRules' order, then the version check's.
+        // Its Match screen: the League's Players in its Club, and its Managers; anyone else, a 404. It says what the
+        // User may do with the Game: for each of the seven writes below that change its result or arrangement, the
+        // answer the write would give, a refusal as its 409's type. Each of the seven names those types in the contract
+        // (ADR-0017), in GameRules' order, then the version check's.
         game.MapGet("", GetGame.HandleAsync)
             .WithName(nameof(GetGame));
 
