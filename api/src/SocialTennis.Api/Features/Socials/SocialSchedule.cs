@@ -91,8 +91,36 @@ internal sealed record SocialSchedule(Social Social, SocialWeeks Weeks, IReadOnl
         var sessions = tracked ? db.SocialSessions : db.SocialSessions.AsNoTracking();
         var rows = await sessions.Where(r => r.SocialId == socialId).ToListAsync(cancellationToken);
         var courts = await CourtsAsync(db, social.ClubId, cancellationToken);
-        return new SocialSchedule(social, new SocialWeeks(social, rows, social.Club.TimeZone, courts), courts);
+        return Of(social, rows, courts);
     }
+
+    /// <summary>
+    /// The Club's Socials with these ids, in id order, each as <see cref="LoadAsync(TennisDbContext, Guid, CancellationToken)"/>
+    /// gives one. The Socials, their weeks' rows and the Club's courts are read once each, however many Socials there
+    /// are, and not at all for no ids.
+    /// </summary>
+    public static async Task<IReadOnlyList<SocialSchedule>> LoadManyAsync(
+        TennisDbContext db, Guid clubId, IReadOnlyCollection<Guid> socialIds, CancellationToken cancellationToken)
+    {
+        if (socialIds.Count == 0)
+        {
+            return [];
+        }
+
+        var socials = await db.Socials
+            .Include(s => s.Club)
+            .Where(s => s.ClubId == clubId && socialIds.Contains(s.Id))
+            .OrderBy(s => s.Id)
+            .ToListAsync(cancellationToken);
+        var found = socials.Select(s => s.Id).ToList();
+        var rows = (await db.SocialSessions.Where(r => found.Contains(r.SocialId)).ToListAsync(cancellationToken))
+            .ToLookup(r => r.SocialId);
+        var courts = await CourtsAsync(db, clubId, cancellationToken);
+        return [.. socials.Select(s => Of(s, rows[s.Id], courts))];
+    }
+
+    private static SocialSchedule Of(Social social, IEnumerable<SocialSession> rows, IReadOnlyDictionary<Guid, Court> courts) =>
+        new(social, new SocialWeeks(social, rows, social.Club.TimeZone, courts), courts);
 
     /// <summary>A Club's courts by id, untracked: what its Socials pick from, and show.</summary>
     public static async Task<IReadOnlyDictionary<Guid, Court>> CourtsAsync(TennisDbContext db, Guid clubId, CancellationToken cancellationToken) =>

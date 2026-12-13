@@ -52,9 +52,8 @@ public static class UpdateClubCourt
         var now = clock.GetUtcNow();
         if (enabling)
         {
-            foreach (var socialId in socialIds)
+            foreach (var schedule in await SocialSchedule.LoadManyAsync(db, clubId, socialIds, cancellationToken))
             {
-                var schedule = (await SocialSchedule.LoadAsync(db, socialId, cancellationToken))!;
                 db.SocialSessions.AddRange(schedule.Weeks.KeepCourts(now, courtId));
             }
         }

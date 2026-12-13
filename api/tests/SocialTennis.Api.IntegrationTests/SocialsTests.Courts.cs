@@ -310,6 +310,64 @@ public partial class SocialsTests
         Assert.Equal("1 2 | ", await CourtsOfWeekAsync(manager, socialId, Week(1)));
     }
 
+    /// <summary>
+    /// The cap is what enabling a court for one Social sends today, its sign-in check included. A change that needs
+    /// another command on purpose raises it.
+    /// </summary>
+    [Fact]
+    public async Task Enabling_a_court_reads_the_Socials_that_pick_it_all_at_once()
+    {
+        // Two Clubs, one with a Social on courts 1, 2 and 3 and one with three; court 2 closes before tonight in both.
+        var clubs = new List<(Guid ClubId, HttpClient Manager, List<Guid> SocialIds)>();
+        foreach (var socials in new[] { 1, 3 })
+        {
+            var (clubId, manager) = await ClubAsync();
+            var socialIds = new List<Guid>();
+            for (var i = 1; i <= socials; i++)
+            {
+                socialIds.Add((await CreatedAsync(manager, clubId, Settings($"Social {i}"))).Id);
+            }
+
+            clubs.Add((clubId, manager, socialIds));
+        }
+
+        factory.Clock.Now = London(Today, 18, 0);
+        foreach (var (clubId, manager, _) in clubs)
+        {
+            await SetDisabledAsync(manager, clubId, 2, disabled: true);
+        }
+
+        // Enabled again once tonight is under way, through a host that counts the commands each Club's change sends.
+        factory.Clock.Now = London(Today, 19, 30);
+        var counter = new CommandCounter();
+        using var host = counter.Counting(factory);
+        using var client = host.CreateClient();
+        var sent = new List<int>();
+        foreach (var (clubId, manager, _) in clubs)
+        {
+            var court = (await CourtsOfAsync(manager, clubId)).Single(c => c.Number == 2);
+            client.DefaultRequestHeaders.Authorization = manager.DefaultRequestHeaders.Authorization;
+            var before = counter.Commands;
+            var enabled = await ChangeCourtAsync(client, clubId, court.Id, court.Number, court.Surface.ToString(), court.Lights, disabled: false);
+            Assert.Equal(HttpStatusCode.NoContent, enabled.StatusCode);
+            sent.Add(counter.Commands - before);
+        }
+
+        // Every Social's tonight was played without it, and its weeks to come have it back.
+        foreach (var (_, manager, socialIds) in clubs)
+        {
+            foreach (var socialId in socialIds)
+            {
+                Assert.Equal("1 3 | ", await CourtsOfWeekAsync(manager, socialId, Today));
+                Assert.Equal("1 2 3 | ", await CourtsOfWeekAsync(manager, socialId, Week(1)));
+            }
+        }
+
+        // Each Social's lock is a command of its own; the Socials, their weeks and the courts are read once for them all.
+        Assert.InRange(sent[0], 1, 11);
+        Assert.Equal(sent[0] + 2, sent[1]);
+    }
+
     [Fact]
     public async Task A_week_that_starts_while_its_court_waits_to_be_enabled_is_played_without_it()
     {

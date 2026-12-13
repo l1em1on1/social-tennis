@@ -1,10 +1,3 @@
-using System.Data.Common;
-using Microsoft.AspNetCore.Hosting;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Diagnostics;
-using Microsoft.Extensions.DependencyInjection;
-using SocialTennis.Api.Data;
-
 namespace SocialTennis.Api.IntegrationTests;
 
 /// <summary>
@@ -19,27 +12,6 @@ public partial class ScoreTests
 
     private const int AnnsLeagues = 3;
 
-    private sealed class CommandCounter : DbCommandInterceptor
-    {
-        private int commands;
-
-        public int Commands => commands;
-
-        public override ValueTask<InterceptionResult<DbDataReader>> ReaderExecutingAsync(
-            DbCommand command, CommandEventData eventData, InterceptionResult<DbDataReader> result, CancellationToken cancellationToken = default)
-        {
-            Interlocked.Increment(ref commands);
-            return base.ReaderExecutingAsync(command, eventData, result, cancellationToken);
-        }
-
-        public override ValueTask<InterceptionResult<int>> NonQueryExecutingAsync(
-            DbCommand command, CommandEventData eventData, InterceptionResult<int> result, CancellationToken cancellationToken = default)
-        {
-            Interlocked.Increment(ref commands);
-            return base.NonQueryExecutingAsync(command, eventData, result, cancellationToken);
-        }
-    }
-
     /// <summary>
     /// The caps are what each read sends today, its sign-in check included. A change that needs another command on
     /// purpose raises its cap.
@@ -52,8 +24,7 @@ public partial class ScoreTests
         var annsGame = (await LadderOfAsync(manager, leagueId)).Divisions[0].Games
             .First(g => g.FirstTeamId == annsTeam || g.SecondTeamId == annsTeam).Id;
         var counter = new CommandCounter();
-        using var host = factory.WithWebHostBuilder(builder => builder.ConfigureServices(services =>
-            services.ConfigureDbContext<TennisDbContext>(options => options.AddInterceptors(counter))));
+        using var host = counter.Counting(factory);
         using var client = host.CreateClient();
 
         // Every page asks who's signed in, and what they run.
