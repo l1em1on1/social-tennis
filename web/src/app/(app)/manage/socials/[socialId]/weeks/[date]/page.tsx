@@ -10,7 +10,7 @@ import { Card } from "@/components/ui/card";
 import { Icon } from "@/components/ui/icons";
 import { apiWithSession } from "@/lib/api/server";
 import { isId } from "@/lib/ids";
-import { drawPlaces, formatWeekDate, isOver, isWeekDate, playingCourts } from "@/lib/social";
+import { drawPlaces, formatWeekDate, isOver, isWeekDate } from "@/lib/social";
 import { hhmm } from "@/lib/times";
 import { getViewer } from "@/lib/viewer";
 import { WeekNotice } from "./notices";
@@ -91,7 +91,7 @@ export default async function SocialWeekPage({ params, searchParams }: PageProps
                 .join()}
               socialId={socialId}
               date={week.date}
-              courts={playingCourts(week.courts).length}
+              courts={week.courts.length}
               singles={week.singles}
               ins={ins}
               maybes={list.maybes}

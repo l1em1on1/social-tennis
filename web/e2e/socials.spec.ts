@@ -875,7 +875,7 @@ test("its manager picks a week's courts in its own order, and the draw, a member
   await gil.close();
 });
 
-test("a Club's manager adds its courts on Manage, a Social picks them, and a court closed is played without, its week's managers told", async ({
+test("a Club's manager adds its courts on Manage, a Social picks them, and a court closed for its week is still played on, its managers told", async ({
   page,
 }, testInfo) => {
   test.slow();
@@ -919,24 +919,29 @@ test("a Club's manager adds its courts on Manage, a Social picks them, and a cou
   ]);
   await expect(page.getByText("Court 4 · Acrylic · Lights", { exact: true })).toBeVisible();
 
-  // Court 4 closes. It stays the Social's, and its week still to start plays without it: its managers are told, with
-  // the way to pick another.
+  // Court 4 closes on the week's day. It stays the Social's, and the week still plays on it: its managers get a
+  // heads-up, with the way to pick another.
   await mainNav(page).getByRole("link", { name: "Manage" }).click();
   await page.getByRole("button", { name: "Change Court 4" }).click();
   const four = page.getByRole("dialog", { name: "Court 4", exact: true });
   await expect(four.getByLabel("Number")).toHaveValue("4");
-  await four.getByRole("checkbox", { name: /^Closed/ }).check();
-  await four.getByRole("button", { name: "Save Court 4" }).click();
-  await expect(page.getByRole("status").filter({ hasText: "Got it! Court 4 is saved." })).toBeVisible();
-  // Marked closed: each court's form is in its sheet, so the one "Closed" seen is the badge.
+  const closing = four.getByRole("group", { name: "Close it", exact: true });
+  await closing.getByLabel("First day").fill(date);
+  await closing.getByLabel("Last day").fill(date);
+  await expectNoSeriousA11yViolations(page);
+  await closing.getByRole("button", { name: "Close Court 4" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Got it! Court 4's closure is saved." })).toBeVisible();
+  // Each court's closures are in its sheet, so the one seen is the badge.
   const courts = page.getByRole("region", { name: "Courts (2)", exact: true });
-  await expect(courts.getByText("Closed", { exact: true }).filter({ visible: true })).toHaveCount(1);
+  await expect(courts.getByText(/^Closed /).filter({ visible: true })).toHaveCount(1);
   await page.goto(`/manage/socials/${socialId}/weeks/${date}`);
-  await expect(page.getByText(/^Open · Court 5 · /)).toBeVisible();
-  await expect(page.getByRole("main")).toContainText("Court 4 is closed, so this week plays without it.");
+  await expect(page.getByText(/^Open · Courts 4 and 5 · /)).toBeVisible();
+  await expect(page.getByRole("main")).toContainText(/Heads-up: Court 4 is closed \d+ \w+\./);
+  await expect(page.getByRole("main")).toContainText("This week still plays on it, unless you pick another.");
   await page.getByRole("link", { name: "Pick another court" }).click();
-  await expect(page.getByRole("checkbox", { name: /^Court 4 · Acrylic · Lights/ })).toBeChecked();
-  await expect(page.getByText(/^This week plays without a closed court/)).toBeVisible();
+  await expect(page.getByRole("checkbox", { name: "Court 4 · Acrylic · Lights", exact: true })).toBeChecked();
+  await expect(page.getByRole("checkbox", { name: "Court 4 · Acrylic · Lights", exact: true })).toHaveAccessibleDescription(/^Closed /);
+  await expect(page.getByText("Heads-up: a closed court you keep picked is still played on.")).toBeVisible();
   await expectNoSeriousA11yViolations(page);
 });
 

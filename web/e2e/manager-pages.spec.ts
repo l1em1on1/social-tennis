@@ -54,12 +54,12 @@ test("a Club's page, from fixed data", async ({ page }, testInfo) => {
   // A Club's manager runs every Social, the ended one too.
   await expect(page.getByRole("heading", { name: "Socials (3)" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Summer Evenings" })).toBeVisible();
-  // Its courts, each by number, surface and lights, court 6 closed while it's resurfaced. Each court's form is in its
-  // sheet, so the one "Closed" seen is the badge.
+  // Its courts, each by number, surface and lights, court 6 closed for a week while it's resurfaced. Each court's
+  // closures are in its sheet, so the one seen is the badge.
   const courts = page.getByRole("region", { name: "Courts (6)", exact: true });
   await expect(courts.getByText("Court 3 · Astro · Lights", { exact: true })).toBeVisible();
   await expect(courts.getByText("Court 6 · Astro", { exact: true })).toBeVisible();
-  await expect(courts.getByText("Closed", { exact: true }).filter({ visible: true })).toHaveCount(1);
+  await expect(courts.getByText("Closed 14–20 December", { exact: true }).filter({ visible: true })).toHaveCount(1);
   await expect(page.getByRole("button", { name: "Change Court 6" })).toBeVisible();
   await expect(page.getByRole("button", { name: `Add a court to ${RIVERSIDE.name}` })).toBeVisible();
   await expectButtonsApart(page, "Manage");
@@ -140,11 +140,11 @@ test("a new social, from fixed data", async ({ page }, testInfo) => {
   await page.goto(`/manage/socials/new?club=${RIVERSIDE.id}`);
 
   await expect(page.getByRole("heading", { name: "New social", level: 1 })).toBeVisible();
-  // Its courts, picked from the Club's: none yet, and court 6, closed, can't be.
+  // Its courts, picked from the Club's: none yet. Court 6 can be, with a heads-up of the days it's closed.
   const courts = page.getByRole("group", { name: "Courts", exact: true });
   await expect(courts.getByRole("checkbox")).toHaveCount(6);
   await expect(courts.getByRole("checkbox", { name: "Court 3 · Astro · Lights", exact: true })).not.toBeChecked();
-  await expect(courts.getByRole("checkbox", { name: /^Court 6 · Astro/ })).toBeDisabled();
+  await expect(courts.getByRole("checkbox", { name: "Court 6 · Astro", exact: true })).toHaveAccessibleDescription("Closed 14–20 December");
   await expect(page.getByRole("button", { name: "Create social" })).toBeVisible();
   await expectButtonsApart(page, "a new social");
   await expectNoSeriousA11yViolations(page);
@@ -339,15 +339,9 @@ test("a week whose draw is out of date, from fixed data", async ({ page }, testI
   await logIn(page, testInfo, FIXTURE_MANAGER);
   await page.goto(`/manage/socials/${FIXTURE_SOCIAL_ID}/weeks/${FIXTURE_OUT_OF_DATE_WEEK}`);
 
-  // Drawn on courts 3 and 6, with a singles court, then court 6 closed: it says why, and who'd wait. Its managers are
-  // told the week plays without court 6, with the way to pick another.
+  // Drawn on courts 3 and 6, with a singles court, then court 6 dropped from it: it says why, and who'd wait.
   await expect(page.getByRole("heading", { name: "Thursday 17 December 2026", level: 1 })).toBeVisible();
   await expect(page.getByText("Open · Court 3 · Full redraw")).toBeVisible();
-  await expect(page.getByRole("main")).toContainText("Court 6 is closed, so this week plays without it.");
-  await expect(page.getByRole("link", { name: "Pick another court" })).toHaveAttribute(
-    "href",
-    `/manage/socials/${FIXTURE_SOCIAL_ID}/weeks/${FIXTURE_OUT_OF_DATE_WEEK}/edit`,
-  );
   await expect(page.getByText("Out of date", { exact: true })).toBeVisible();
   await expect(page.getByText("It's on 1 doubles court and a singles court, and the list fills 1 doubles court now.")).toBeVisible();
   await expect(page.getByText("Made again, Ella Grant and Chris Lee would wait.")).toBeVisible();
@@ -362,24 +356,22 @@ test("a week whose draw is out of date, from fixed data", async ({ page }, testI
   await expectNoSeriousA11yViolations(page);
 });
 
-test("changing a week that picked a court closed since, from fixed data", async ({ page }, testInfo) => {
+test("changing a week, with a court closed that day, from fixed data", async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== "mock", "the fixed data is the mock's");
   await logIn(page, testInfo, FIXTURE_MANAGER);
   await page.goto(`/manage/socials/${FIXTURE_SOCIAL_ID}/weeks/${FIXTURE_OUT_OF_DATE_WEEK}/edit`);
 
   await expect(page.getByRole("heading", { name: "Change Thursday 17 December 2026", level: 1 })).toBeVisible();
-  // Courts 3 and 6, the top court first. Court 6, closed, stays picked until it's unticked, and the form says
-  // what that means; any other open court can be picked instead.
+  // Court 3 alone. Court 6 is closed that day: it says so beside it, and picked, it's played on, with a heads-up.
   const courts = page.getByRole("group", { name: "Courts", exact: true });
-  await expect(courts.getByRole("list", { name: "Picked, the top court first" }).getByRole("listitem")).toHaveCount(2);
-  const six = courts.getByRole("checkbox", { name: /^Court 6 · Astro/ });
-  await expect(six).toBeChecked();
-  await expect(six).toBeEnabled();
-  await expect(courts.getByText(/^This week plays without a closed court/)).toBeVisible();
+  await expect(courts.getByRole("list", { name: "Picked, the top court first" }).getByRole("listitem")).toHaveCount(1);
+  const six = courts.getByRole("checkbox", { name: "Court 6 · Astro", exact: true });
+  await expect(six).toHaveAccessibleDescription("Closed 14–20 December");
+  await six.check();
+  await expect(courts.getByText("Heads-up: a closed court you keep picked is still played on.")).toBeVisible();
   await expect(courts.getByRole("button", { name: "Move Court 6 up" })).toBeEnabled();
-  await expect(courts.getByRole("checkbox", { name: "Court 5 · Astro", exact: true })).toBeEnabled();
-  await expectButtonsApart(page, "changing a week that picked a court closed since");
-  await expectPhoneWidth(page, "changing a week that picked a court closed since");
+  await expectButtonsApart(page, "changing a week, with a court closed that day");
+  await expectPhoneWidth(page, "changing a week, with a court closed that day");
   await expectNoSeriousA11yViolations(page);
 });
 

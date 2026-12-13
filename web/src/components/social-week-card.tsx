@@ -5,7 +5,7 @@ import type { components } from "@/lib/api/schema";
 import { WEEK_STATUS, describeFormat, describeSingles, roundsIn } from "@/lib/social";
 import { hhmm } from "@/lib/times";
 
-/** A week, its courts each closed if it plays without it. */
+/** A week, its courts each with the closure it's in that day, for its managers. */
 type Week = components["schemas"]["SocialSessionSummary"];
 
 /**

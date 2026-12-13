@@ -86,6 +86,34 @@ export const AnEmptyPlace: Story = {
   },
 };
 
+/**
+ * A week on courts closed that day, for its managers: a heads-up naming each and its days, and the week still plays
+ * on them, with a way to pick others. Members aren't told.
+ */
+export const ClosedCourts: Story = {
+  args: {
+    week: weekOf({
+      canManage: true,
+      date: "2026-12-17",
+      courts: CLUB_NIGHT_COURTS.map((court) => ({
+        ...court,
+        closure: court.number === 3 ? { firstDay: "2026-12-14", lastDay: "2026-12-20" } : { firstDay: "2026-12-01", lastDay: null },
+      })),
+    }),
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText("Heads-up: Court 3 is closed 14–20 December.")).toBeVisible();
+    await expect(canvas.getByText("Heads-up: Court 4 is closed from 1 December.")).toBeVisible();
+    await expect(canvas.getByText(/^This week still plays on them, unless you pick others\./)).toBeVisible();
+    await expect(canvas.getByRole("link", { name: "Pick other courts" })).toHaveAttribute(
+      "href",
+      `/manage/socials/${CLUB_NIGHT_ID}/weeks/2026-12-17/edit`,
+    );
+    // Counted: the week plays on them.
+    await expect(pills(canvas)[1]).toBe("2 courts · 4 rounds");
+  },
+};
+
 /** A week that's off: bring it back; its pills count the list kept for it, since nobody plays. */
 export const Cancelled: Story = {
   args: { week: weekOf({ canManage: true, status: "Cancelled", draw: CLUB_NIGHT_DRAW }) },

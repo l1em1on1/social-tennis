@@ -3,7 +3,7 @@
 import { useEffect, useRef } from "react";
 import { Badge } from "@/components/ui/badge";
 import { IconButton } from "@/components/ui/icon-button";
-import { courtName, describeCourt, type ClubCourt } from "@/lib/social";
+import { closureOn, courtName, describeClosure, describeCourt, type ClubCourt } from "@/lib/social";
 
 /** Whether courts are in number order, so a court picked joins them in it. */
 const inNumberOrder = (courts: readonly ClubCourt[]) =>
@@ -32,27 +32,27 @@ function moveCourt(picked: readonly string[], index: number, by: -1 | 1): string
 /**
  * A Social's or a week's courts, picked from its Club's, in order: the first is the top court, where the draw's court
  * 1 is, and a singles court comes after the doubles. Picked, a court goes in number order while the picks are, and
- * its up and down buttons move it. A closed court can't be picked; one picked already stays until it's unticked,
- * marked closed, and is played without. The form sends the picks as `courtIds`, in order.
+ * its up and down buttons move it. Each says when it's closed, as a heads-up: a closed court can be picked, and is
+ * played on (ADR-0045). The form sends the picks as `courtIds`, in order.
  */
 export function CourtPicker({
   id,
   courts,
+  date,
   picked,
   onChange,
   hint,
-  closedNote,
   error,
 }: {
   id: string;
-  /** The Club's courts, in number order. */
+  /** The Club's courts, in number order, with their closures not over yet. */
   courts: readonly ClubCourt[];
+  /** A week's date, for the closure each court is in that day. Without one, for a Social, every closure. */
+  date?: string;
   /** The courts picked, by id, the top court first. */
   picked: readonly string[];
   onChange: (picked: string[]) => void;
   hint?: string;
-  /** What a closed court picked means: for a Social, its weeks still to start play without it. */
-  closedNote: string;
   error?: string;
 }) {
   const byId = new Map(courts.map((court) => [court.id, court]));
@@ -81,32 +81,40 @@ export function CourtPicker({
   };
   const toggle = (courtId: string, checked: boolean) =>
     onChange(checked ? pickCourt(pickedIds, courtId, courts) : pickedIds.filter((other) => other !== courtId));
+  const closuresOf = (court: ClubCourt) => {
+    if (date === undefined) return court.closures;
+    const on = closureOn(court.closures, date);
+    return on ? [on] : [];
+  };
 
   const row = (court: ClubCourt, index: number | null) => {
     const checked = index !== null;
     const name = courtName(court.number);
     const closedId = `${id}-${court.id}-closed`;
+    const closures = closuresOf(court);
     return (
       <li key={court.id} className="flex min-h-11 items-center justify-between gap-2 py-1">
-        <label className="flex min-w-0 flex-1 items-center gap-3">
-          <input
-            type="checkbox"
-            checked={checked}
-            disabled={!checked && court.disabled}
-            onChange={(event) => toggle(court.id, event.target.checked)}
-            aria-describedby={court.disabled ? closedId : undefined}
-            className="size-5 shrink-0 accent-[var(--color-accent)]"
-          />
-          <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-            <span className={court.disabled ? "text-fg-muted" : undefined}>{describeCourt(court)}</span>
-            {court.disabled && (
-              <span id={closedId}>
-                <Badge tone="warning">Closed</Badge>
-                {checked && <span className="sr-only">. {closedNote}</span>}
-              </span>
-            )}
-          </span>
-        </label>
+        <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1">
+          <label className="flex min-w-0 items-center gap-3">
+            <input
+              type="checkbox"
+              checked={checked}
+              onChange={(event) => toggle(court.id, event.target.checked)}
+              aria-describedby={closures.length > 0 ? closedId : undefined}
+              className="size-5 shrink-0 accent-[var(--color-accent)]"
+            />
+            <span>{describeCourt(court)}</span>
+          </label>
+          {closures.length > 0 && (
+            <span id={closedId} className="flex flex-wrap gap-1">
+              {closures.map((closure) => (
+                <Badge key={closure.id} tone="warning">
+                  Closed {describeClosure(closure)}
+                </Badge>
+              ))}
+            </span>
+          )}
+        </span>
         {checked && pickedIds.length > 1 && (
           <span className="flex shrink-0 gap-1">
             <IconButton
@@ -154,7 +162,9 @@ export function CourtPicker({
               {pickedCourts.map((court, index) => row(court, index))}
             </ol>
           )}
-          {pickedCourts.some((court) => court.disabled) && <p className="text-sm text-fg-muted">{closedNote}</p>}
+          {pickedCourts.some((court) => closuresOf(court).length > 0) && (
+            <p className="text-sm text-fg-muted">Heads-up: a closed court you keep picked is still played on.</p>
+          )}
           {others.length > 0 && (
             <ul
               aria-label={pickedCourts.length > 0 ? "Not picked" : "The club's courts"}

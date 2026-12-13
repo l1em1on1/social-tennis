@@ -11,21 +11,27 @@ const id = (kind: string, n: number) => `00000000-0000-4000-8000-000000${kind}${
 
 export const CLUB_NIGHT_ID = id("51", 1);
 
-/** Riverside's courts, as the mock API has them: court 6 is closed while it's resurfaced. */
+/** Riverside's courts, as the mock API has them: court 6 is closed for a week while it's resurfaced. */
 export const CLUB_COURTS: Schemas["ClubCourt"][] = [
-  { id: id("c7", 1), number: 1, surface: "Acrylic", lights: true, disabled: false },
-  { id: id("c7", 2), number: 2, surface: "Acrylic", lights: true, disabled: false },
-  { id: id("c7", 3), number: 3, surface: "Astro", lights: true, disabled: false },
-  { id: id("c7", 4), number: 4, surface: "Astro", lights: true, disabled: false },
-  { id: id("c7", 5), number: 5, surface: "Astro", lights: false, disabled: false },
-  { id: id("c7", 6), number: 6, surface: "Astro", lights: false, disabled: true },
+  { id: id("c7", 1), number: 1, surface: "Acrylic", lights: true, closures: [] },
+  { id: id("c7", 2), number: 2, surface: "Acrylic", lights: true, closures: [] },
+  { id: id("c7", 3), number: 3, surface: "Astro", lights: true, closures: [] },
+  { id: id("c7", 4), number: 4, surface: "Astro", lights: true, closures: [] },
+  { id: id("c7", 5), number: 5, surface: "Astro", lights: false, closures: [] },
+  {
+    id: id("c7", 6),
+    number: 6,
+    surface: "Astro",
+    lights: false,
+    closures: [{ id: id("c8", 1), firstDay: "2026-12-14", lastDay: "2026-12-20" }],
+  },
 ];
 
-/** Courts a Social or a week picks, by their numbers, the top court first: each closed while it's disabled. */
+/** Courts a Social or a week picks, by their numbers, the top court first: none closed on the week. */
 export const courtsOf = (...numbers: number[]): Schemas["SocialCourt"][] =>
   numbers
     .flatMap((n) => CLUB_COURTS.filter((court) => court.number === n))
-    .map(({ disabled, ...court }) => ({ ...court, closed: disabled }));
+    .map(({ id, number, surface, lights }) => ({ id, number, surface, lights, closure: null }));
 export const FRIDAY_ID = id("51", 2);
 
 export const PLAYERS = {
@@ -261,7 +267,7 @@ export const EMPTY_PLACE_DRAW = drawOf(
 
 /**
  * A week drawn on its two courts, 3 and 6, four doubles and a singles court in turns among those who ticked it, then
- * court 6 closed: out of date, the singles court with no court now, and Ella and Chris, on it, waiting by the list
+ * court 6 dropped from it: out of date, the singles court with no court now, and Ella and Chris, on it, waiting by the list
  * now.
  */
 export const OUT_OF_DATE_LIST: Schemas["SocialSessionList"] = {
@@ -287,8 +293,8 @@ export const OUT_OF_DATE_DRAW = drawOf(
   { courts: [3] },
 );
 
-/** The out-of-date week's courts: court 3, and court 6, closed since the draw was made. */
-export const OUT_OF_DATE_COURTS = courtsOf(3, 6);
+/** The out-of-date week's courts: court 3 alone, court 6 dropped since the draw was made. */
+export const OUT_OF_DATE_COURTS = courtsOf(3);
 
 /**
  * Club Night on its two courts: court 3, the top court, and court 4 for singles. Six in, and Nia, Ella and Chris

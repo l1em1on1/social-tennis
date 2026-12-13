@@ -283,8 +283,8 @@ export const EmptyPlaceForMembers: Story = {
 };
 
 /**
- * The week changed under the draw: court 6 closed, so its singles court has no court now. It says why, who would wait
- * if it's made again, and offers to, behind a sheet, since names swapped in it go back.
+ * The week changed under the draw: court 6 dropped from it, so its singles court has no court now. It says why, who
+ * would wait if it's made again, and offers to, behind a sheet, since names swapped in it go back.
  */
 export const OutOfDate: Story = {
   args: { week: weekOf({ courts: OUT_OF_DATE_COURTS, endTime: "20:00:00", list: OUT_OF_DATE_LIST, draw: OUT_OF_DATE_DRAW }) },

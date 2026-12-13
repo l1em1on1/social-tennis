@@ -933,7 +933,8 @@ export const TIME_ZONE = "Europe/London";
  * Sam by having no level. Five weeks have a draw: a full redraw, the river under way with round 1's score in and round
  * 2 from it, the river played last week with every score in, one with an empty place, and one out of date with a
  * singles court (`fixtureSocialDraws`). Club Night plays on courts 3 and 4, so its draws say "Court 3", and its
- * out-of-date week picked court 6, closed now; Friday Mornings plays on courts 1 and 2, and keeps scores.
+ * out-of-date week was drawn on courts 3 and 6, then dropped court 6; Friday Mornings plays on courts 1 and 2, and
+ * keeps scores.
  */
 
 /** Thursday Club Night: an open week whose list has every kind of name, a cancelled week, and past weeks. */
@@ -963,22 +964,22 @@ export const FIXTURE_FRIDAY_OPEN_WEEK = "2026-11-27";
 export const FIXTURE_EMPTY_PLACE_WEEK = "2026-12-10";
 /**
  * Club Night's week opened early, drawn with a singles court beside the doubles on its courts 3 and 6, then court 6
- * closed: the draw's out of date, and Ella and Chris, on its singles court, would wait if it's made again.
+ * dropped from it: the draw's out of date, and Ella and Chris, on its singles court, would wait if it's made again.
  */
 export const FIXTURE_OUT_OF_DATE_WEEK = "2026-12-17";
 /** Nia Brooks: a Social manager of Riverside and nothing else. Runs Friday Mornings. */
 export const FIXTURE_SOCIAL_MANAGER = nia.email!;
 
-const clubCourt = (n: number, surface: Schemas["CourtSurface"], lights: boolean, disabled = false): Schemas["ClubCourt"] => ({
-  id: id("7", n),
-  number: n,
-  surface,
-  lights,
-  disabled,
-});
+const clubCourt = (
+  n: number,
+  surface: Schemas["CourtSurface"],
+  lights: boolean,
+  closures: Schemas["ClubCourtClosure"][] = [],
+): Schemas["ClubCourt"] => ({ id: id("7", n), number: n, surface, lights, closures });
 
 /**
- * Each Club's courts, by number: Riverside's six, court 6 closed while it's resurfaced; Hillside hasn't added any yet.
+ * Each Club's courts, by number: Riverside's six, court 6 to be closed for a week while it's resurfaced; Hillside
+ * hasn't added any yet.
  */
 export const fixtureCourts: Record<string, Schemas["ClubCourt"][]> = {
   [RIVERSIDE.id]: [
@@ -987,19 +988,16 @@ export const fixtureCourts: Record<string, Schemas["ClubCourt"][]> = {
     clubCourt(3, "Astro", true),
     clubCourt(4, "Astro", true),
     clubCourt(5, "Astro", false),
-    clubCourt(6, "Astro", false, true),
+    clubCourt(6, "Astro", false, [{ id: id("8", 1), firstDay: "2026-12-14", lastDay: "2026-12-20" }]),
   ],
   [HILLSIDE.id]: [],
 };
 
-/**
- * Courts a Social or a week picks, by their numbers at Riverside, the top court first: each closed while it's disabled,
- * as for a week still to start. No week played here picked court 6.
- */
+/** Courts a Social or a week picks, by their numbers at Riverside, the top court first. None is closed on its weeks. */
 const riversideCourts = (...numbers: number[]): Schemas["SocialCourt"][] =>
   numbers
     .flatMap((n) => fixtureCourts[RIVERSIDE.id].filter((court) => court.number === n))
-    .map(({ disabled, ...court }) => ({ ...court, closed: disabled }));
+    .map(({ id, number, surface, lights }) => ({ id, number, surface, lights, closure: null }));
 
 type SocialFacts = Omit<Schemas["GetSocialResponse"], "managers" | "canManage" | "runsClub" | "nextSession">;
 
@@ -1081,10 +1079,10 @@ const ownWeeks: Record<string, Record<string, Partial<Schemas["SocialSessionSumm
     [FIXTURE_OPEN_WEEK]: { courts: riversideCourts(3), note: "Just court 3 this week: the juniors have the rest.", changed: true },
     [FIXTURE_CANCELLED_WEEK]: { status: "Cancelled", note: "Off for the club's Christmas party." },
     [FIXTURE_EMPTY_PLACE_WEEK]: { status: "Open" },
-    // Picked court 6 before it closed: the week plays without it, on court 3 alone.
+    // Drawn on courts 3 and 6, then court 6 dropped: the week plays on court 3 alone.
     [FIXTURE_OUT_OF_DATE_WEEK]: {
       status: "Open",
-      courts: riversideCourts(3, 6),
+      courts: riversideCourts(3),
       note: "Bring a towel: court 3's still wet.",
       changed: true,
     },

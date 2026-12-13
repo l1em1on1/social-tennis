@@ -116,11 +116,11 @@ export function SocialForm(props: SocialFormProps) {
   const social = props.mode !== "week";
   const prefix = props.mode === "week" ? "week" : "social";
 
-  // What a week makes: rounds are its length over the round's, and places the courts played on × 4, or × 2 for
-  // singles only: a closed court picked is played without.
+  // What a week makes: rounds are its length over the round's, and places the courts picked × 4, or × 2 for singles
+  // only, closed or not.
   const round = Number(roundMinutes);
   const rounds = roundsIn(startTime, endTime, round);
-  const courts = courtIds.filter((courtId) => props.clubCourts.some((court) => court.id === courtId && !court.disabled)).length;
+  const courts = courtIds.filter((courtId) => props.clubCourts.some((court) => court.id === courtId)).length;
   const places = courts * (singles === "Only" ? 2 : 4);
 
   return (
@@ -217,17 +217,13 @@ export function SocialForm(props: SocialFormProps) {
       <CourtPicker
         id={`${prefix}-courts`}
         courts={props.clubCourts}
+        date={props.mode === "week" ? props.date : undefined}
         picked={courtIds}
         onChange={setCourtIds}
         hint={
           social
             ? "Played in this order: the first is the top court, and a singles court comes after the doubles. You can change any week's, up to its start."
             : "Played in this order: the first is the top court, and a singles court comes after the doubles."
-        }
-        closedNote={
-          social
-            ? "A closed court stays picked, and weeks still to start play without it until it's open again."
-            : "This week plays without a closed court, unless it's open again before the week starts. You can pick another."
         }
         error={error("courtIds")}
       />
