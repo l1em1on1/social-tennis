@@ -22,7 +22,7 @@ It's small (`df -h /var/lib/docker`), and other sessions share it.
 
 ## Playwright
 
-- **Run it with `scripts/e2e.sh`,** which builds the images and starts a fresh mock API: that one keeps state between runs, and the leftovers look like failures. Arguments go to Playwright; `--reset-db` resets the `tennis` database first.
+- **Run it with `scripts/e2e.sh`,** which builds the images and starts the stack. Arguments go to Playwright; `--reset-db` resets the `tennis` database first.
 - **`personaEmail` returns a new address on every call.** Compute each persona's once and reuse it.
 
 ## Out of reach

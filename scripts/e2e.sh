@@ -35,9 +35,6 @@ if "$reset_db"; then
   compose exec -T postgres psql -U tennis -d postgres -c 'DROP DATABASE IF EXISTS tennis WITH (FORCE)'
 fi
 
-# It keeps state between runs, and the leftovers look like failures.
-compose rm --stop --force mock-api
-
 compose up --detach --wait web-e2e web-mock
 # The expansion is for macOS's bash 3.2, where `set -u` refuses an empty array.
 compose run --rm e2e npx playwright test ${playwright_args[@]+"${playwright_args[@]}"}
