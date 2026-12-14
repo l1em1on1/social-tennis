@@ -2,7 +2,7 @@ import { randomBytes } from "node:crypto";
 import { test, type Page } from "@playwright/test";
 import type { components } from "../../src/lib/api/schema";
 import { api, asAdmin, type Api } from "./api";
-import { signInThroughApi } from "./auth";
+import { signInThroughApi, userIdOf } from "./auth";
 
 /**
  * What a test starts from, asked for by name and arranged through the real API (ADR-0014): a test clicks only through
@@ -230,14 +230,14 @@ export async function user(email = fresh("user")): Promise<Persona> {
 /** An Admin: a User the suite's Admin gave the role. */
 export async function admin(): Promise<Persona> {
   const made = await user(fresh("admin"));
-  await asAdmin().PUT("/users/{userId}/roles/{role}", { params: { path: { userId: await userIdOf(made), role: "Admin" } } });
+  await asAdmin().PUT("/users/{userId}/roles/{role}", { params: { path: { userId: await userIdOf(made.email), role: "Admin" } } });
   return made;
 }
 
 /** A manager of a Club, the suite's unless another is given: a User the suite's Admin gave the role. */
 export async function clubManager(clubId = suiteClub()): Promise<Persona> {
   const made = await user(fresh("manager"));
-  await asAdmin().PUT("/clubs/{clubId}/managers/{userId}", { params: { path: { clubId, userId: await userIdOf(made) } } });
+  await asAdmin().PUT("/clubs/{clubId}/managers/{userId}", { params: { path: { clubId, userId: await userIdOf(made.email) } } });
   return made;
 }
 
@@ -350,7 +350,7 @@ async function readBack(made: Made): Promise<League> {
   };
 }
 
-/** Someone who signs in through the API when first asked to, or has already (the Manager). */
+/** Someone who signs in through the API when first asked to (a `clubPlayer`), or has already (a `user`, and so an `admin` or a `clubManager`). */
 function persona(email: string, session?: Session): Persona {
   let signedIn: Promise<Session> | undefined = session && Promise.resolve(session);
   const sessionOf = () => (signedIn ??= signInThroughApi(email));
@@ -369,9 +369,8 @@ function persona(email: string, session?: Session): Persona {
   };
 }
 
-const userIdOf = async (who: Persona) => (await (await who.api()).GET("/auth/me")).data!.userId;
-
-const suiteClub = () => process.env.E2E_CLUB_ID!;
+/** The suite's Club (global-setup.ts), which every test's members and Leagues are in. */
+export const suiteClub = () => process.env.E2E_CLUB_ID!;
 
 const appUrl = () => test.info().project.use.baseURL ?? process.env.E2E_REAL_URL ?? "http://web-e2e:3000";
 

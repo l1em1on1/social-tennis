@@ -6,13 +6,12 @@ import { uniqueName, userIdOf } from "./support/auth";
 import { expectNoSeriousA11yViolations } from "./support/axe";
 import { createLeague } from "./support/league";
 import { openMember } from "./support/members";
-import { clubManager, clubPlayer, unstartedLeague, type Player } from "./support/scenarios";
+import { clubManager, clubPlayer, suiteClub, unstartedLeague, type Player } from "./support/scenarios";
 
 test.use({ disableAutoSnapshot: true });
 
 const mainNav = (page: Page) => page.getByRole("navigation", { name: "Main" });
 const pathOf = (page: Page) => new URL(page.url()).pathname;
-const clubId = () => process.env.E2E_CLUB_ID!;
 
 test("a Club's manager makes a member a League manager, who creates a League and runs that alone", async ({ page, browser }, testInfo) => {
   // Three axe scans, and a League created on screen: over the default timeout on a busy real-API run.
@@ -132,7 +131,7 @@ test("a League's manager gives it to another League manager to run beside them, 
   await clubsManager.PUT("/leagues/{leagueId}/managers/{userId}", {
     params: { path: { leagueId: shared.id, userId: await userIdOf(rae.email) } },
   });
-  const helperRole = { params: { path: { clubId: clubId(), userId: await userIdOf(hal.email) } } };
+  const helperRole = { params: { path: { clubId: suiteClub(), userId: await userIdOf(hal.email) } } };
   await clubsManager.PUT("/clubs/{clubId}/league-managers/{userId}", helperRole);
 
   // The runner offers the club's league managers alone, by name: a member who isn't one isn't there.
@@ -176,7 +175,7 @@ test("giving a League to someone who has just left the Club says so, and gives n
   // Meanwhile another of the Club's managers takes them out of it.
   const other = await (await clubManager()).api();
   const takeOut = (who: Player) =>
-    other.DELETE("/clubs/{clubId}/members/{playerId}", { params: { path: { clubId: clubId(), playerId: who.playerId } } });
+    other.DELETE("/clubs/{clubId}/members/{playerId}", { params: { path: { clubId: suiteClub(), playerId: who.playerId } } });
   await takeOut(lena);
 
   await page.getByRole("button", { name: "Make league manager" }).click();
@@ -213,7 +212,7 @@ test("a League manager who isn't in the Club is told how to get in, not to pre-a
   const manager = await clubManager();
   const lee = await clubPlayer(manager, "Lee Outside");
   const clubsManager = await manager.api();
-  const inClub = { clubId: clubId() };
+  const inClub = { clubId: suiteClub() };
   await clubsManager.PUT("/clubs/{clubId}/league-managers/{userId}", {
     params: { path: { ...inClub, userId: await userIdOf(lee.email) } },
   });
