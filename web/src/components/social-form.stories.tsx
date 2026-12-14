@@ -177,6 +177,38 @@ export const ClosedCourt: Story = {
   },
 };
 
+/** A court another Social of the Club has at the same time, by its number. */
+const clash = (number: number, socialName: string) => ({ courtId: courtsOf(number)[0].id, socialName });
+
+/**
+ * Usual courts other Socials have on Friday mornings too: a heads-up beside each picked, naming them, that follows
+ * the picks before they're saved, and stops none.
+ */
+export const ClashingCourt: Story = {
+  args: {
+    mode: "edit",
+    clubCourts: CLUB_COURTS,
+    courtClashes: [clash(2, "Friday Juniors"), clash(5, "Friday Juniors"), clash(5, "Cardio Tennis")],
+    socialId: SOCIAL_ID,
+    social: FRIDAY_MORNINGS,
+  },
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    await expect(canvas.getByRole("checkbox", { name: "Court 1 · Acrylic · Lights" })).not.toHaveAccessibleDescription();
+    await expect(canvas.getByRole("checkbox", { name: "Court 2 · Acrylic · Lights" })).toHaveAccessibleDescription(
+      "Heads-up: Friday Juniors has Court 2 then too.",
+    );
+    // Court 5 says nothing until it's picked, then names both.
+    await expect(canvas.getByRole("checkbox", { name: "Court 5 · Astro" })).not.toHaveAccessibleDescription();
+    await userEvent.click(canvas.getByRole("checkbox", { name: "Court 5 · Astro" }));
+    await expect(canvas.getByText("Heads-up: Friday Juniors and Cardio Tennis have Court 5 then too.")).toBeVisible();
+    // Unpicked, court 2's goes.
+    await userEvent.click(canvas.getByRole("checkbox", { name: "Court 2 · Acrylic · Lights" }));
+    await expect(canvas.queryByText(/Court 2 then too/)).toBeNull();
+    await expect(sent(canvasElement)).toEqual([1, 5]);
+    await expect(canvas.getByRole("button", { name: "Save the settings" })).toBeEnabled();
+  },
+};
+
 /** One week: its times, courts, draw and singles, and a note, for that week alone; a start gone already is refused. */
 export const Week: Story = {
   args: {
@@ -244,6 +276,42 @@ export const WeekWithAClosedCourt: Story = {
     await userEvent.click(canvas.getByRole("checkbox", { name: "Court 4 · Astro · Lights" }));
     await expect(sent(canvasElement)).toEqual([3, 4]);
     await expect(canvas.queryByText(heads)).toBeNull();
+  },
+};
+
+/**
+ * A week on a court another Social has that evening: a heads-up beside it, naming it. Unpicked, it goes; picked again,
+ * it's back.
+ */
+export const WeekWithAClashingCourt: Story = {
+  args: {
+    mode: "week",
+    clubCourts: CLUB_COURTS,
+    courtClashes: [clash(4, "Thursday Juniors")],
+    socialId: SOCIAL_ID,
+    date: "2026-11-26",
+    week: {
+      startTime: "19:00:00",
+      endTime: "21:00:00",
+      courts: courtsOf(3, 4),
+      format: "FullRedraw",
+      riverStart: null,
+      singles: "Allowed",
+      note: null,
+    },
+    roundMinutes: 30,
+  },
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    const heads = "Heads-up: Thursday Juniors has Court 4 then too.";
+    const four = canvas.getByRole("checkbox", { name: "Court 4 · Astro · Lights" });
+    await expect(four).toHaveAccessibleDescription(heads);
+    await userEvent.click(four);
+    await expect(canvas.queryByText(heads)).toBeNull();
+    await userEvent.click(canvas.getByRole("checkbox", { name: "Court 5 · Astro" }));
+    await userEvent.click(canvas.getByRole("checkbox", { name: "Court 4 · Astro · Lights" }));
+    await expect(sent(canvasElement)).toEqual([3, 4, 5]);
+    await expect(canvas.getByText(heads)).toBeVisible();
+    await expect(canvas.getByRole("button", { name: "Save this week" })).toBeEnabled();
   },
 };
 

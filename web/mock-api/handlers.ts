@@ -193,6 +193,8 @@ function socialWeekOf(
     socialName: social.name,
     clubId: social.clubId,
     canManage: runs,
+    // No two of the fixture's Socials have a court at the same time.
+    courtClashes: [],
     list: { ...list, playing: names(list.playing), waiting: names(list.waiting), maybes: names(list.maybes) },
     draw: draw && { ...draw, nowIn: names(draw.nowIn), nowOut: names(draw.nowOut) },
     yourPlayers: playersOf(email)
@@ -777,6 +779,8 @@ export const handlers = [
       })),
       canManage: roles.runsSocial(social),
       runsClub: clubManager,
+      // No two of the fixture's Socials have a court at the same time.
+      courtClashes: [],
     });
   }),
 

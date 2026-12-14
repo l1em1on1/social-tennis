@@ -50,7 +50,7 @@ public static class GetMemberSocials
         var stored = await SocialWeekView.ReadAsync(db, user, running, cancellationToken);
         var weeks = running.ToDictionary(
             w => w.Social.Id,
-            w => SocialWeekView.View(stored, w.Social, courtsOf[w.Social.ClubId], w.Week, runs.Contains(w.Social.Id)));
+            w => SocialWeekView.View(stored, w.Social, courtsOf[w.Social.ClubId], w.Week, runs.Contains(w.Social.Id), clashes: []));
 
         var read = clubs
             .Select(club => new MemberClubSocials(

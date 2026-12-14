@@ -85,6 +85,8 @@ export function weekOf(own: Partial<Schemas["GetSocialSessionResponse"]> = {}): 
     endTime: "21:00:00",
     // Club Night's courts are 3 and 4, and this week plays on court 3 alone.
     courts: courtsOf(3),
+    // A member is told of no other Social's courts.
+    courtClashes: [],
     format: "FullRedraw",
     riverStart: null,
     singles: "Allowed",

@@ -999,7 +999,7 @@ const riversideCourts = (...numbers: number[]): Schemas["SocialCourt"][] =>
     .flatMap((n) => fixtureCourts[RIVERSIDE.id].filter((court) => court.number === n))
     .map(({ id, number, surface, lights }) => ({ id, number, surface, lights, closure: null }));
 
-type SocialFacts = Omit<Schemas["GetSocialResponse"], "managers" | "canManage" | "runsClub" | "nextSession">;
+type SocialFacts = Omit<Schemas["GetSocialResponse"], "managers" | "canManage" | "runsClub" | "nextSession" | "courtClashes">;
 
 const socialOf = (n: number, facts: Omit<SocialFacts, "id" | "clubId" | "clubName">): SocialFacts => ({
   id: id("5", n),
