@@ -17,7 +17,7 @@ namespace SocialTennis.Api.Domain;
 /// a Side's Rating being its Players' average; the margin is 1 + 2 × (the winner's share of the games − ½), at least 1,
 /// so it's 1 to 2. Both Players of a Side move by its amount, so no game moves a Rating 2 × <see cref="K"/> or more.</item>
 /// <item><b>What counts</b> (<see cref="Counts"/>): a game played to its end. A Retirement doesn't, nor a game with no
-/// games played, as a Walkover's.</item>
+/// games played, as a Social's scored 0–0. A Walkover takes no Score, so it never comes in.</item>
 /// </list>
 /// </remarks>
 public static class RatingReplay

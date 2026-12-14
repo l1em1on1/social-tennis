@@ -114,17 +114,17 @@ public class RatingReplayTests
     }
 
     [Fact]
-    public void A_Retirement_and_a_Walkover_dont_count()
+    public void A_Retirement_and_a_game_with_no_games_played_dont_count()
     {
         var retired = Beat(A, B, 7, 3, retired: true);
-        // A Walkover awards the result with no games played.
-        var walkover = Beat(C, D, 0, 0);
+        // A Social's game can be scored 0–0. A Walkover takes no Score, so the job never reads one.
+        var noGames = Beat(C, D, 0, 0);
 
-        var ratings = Replay([retired, walkover]);
+        var ratings = Replay([retired, noGames]);
 
         Assert.All(ratings.Values, rating => Assert.Equal(1_000, rating));
         Assert.False(RatingReplay.Counts(retired));
-        Assert.False(RatingReplay.Counts(walkover));
+        Assert.False(RatingReplay.Counts(noGames));
         Assert.True(RatingReplay.Counts(Beat(A, B)));
     }
 
