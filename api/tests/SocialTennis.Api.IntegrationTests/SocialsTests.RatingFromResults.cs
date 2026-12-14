@@ -146,6 +146,31 @@ public partial class SocialsTests
     }
 
     [Fact]
+    public async Task A_Level_saved_while_the_nightly_run_works_keeps_the_Rating_that_save_fitted()
+    {
+        var (clubId, manager) = await ClubAsync();
+        var mo = await MemberAsync(manager, clubId, "Mo", level: 2);
+
+        // A save, as another request would make it, holds the row: it lowers Mo to Level 1, fitted to 1,000.
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<TennisDbContext>();
+        await using (var save = await db.Database.BeginTransactionAsync())
+        {
+            await db.Database.ExecuteSqlAsync(
+                $"""UPDATE "ClubMemberships" SET "Level" = 1, "WorkedOutRating" = 1000 WHERE "ClubId" = {clubId} AND "PlayerId" = {mo.PlayerId}""");
+            var holder = await db.Database.SqlQuery<int>($"""SELECT pg_backend_pid() AS "Value" """).SingleAsync();
+            // The run reads Level 2, replays Mo to its start, 1,400, and waits for the row to write it.
+            var run = WorkOutRatingsAsync();
+            await factory.WaitingOnAsync(holder);
+            await save.CommitAsync();
+            Assert.Equal(JobRunner.Succeeded, await run);
+        }
+
+        // The save's, not the run's 1,400 from Level 2: the next run replays the new Level.
+        Assert.Equal(1_000, (await WorkedOutAsync(manager, clubId))[mo.PlayerId]);
+    }
+
+    [Fact]
     public async Task A_Player_in_two_Clubs_gets_a_Rating_worked_out_in_each_from_that_Clubs_games_and_Level()
     {
         // Pat is at Level 4 at Riverside, and plays nothing there. At Hillside, with no Level, Pat beats Quin 6–4 6–4.

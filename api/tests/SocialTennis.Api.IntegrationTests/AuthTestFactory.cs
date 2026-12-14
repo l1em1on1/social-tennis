@@ -223,6 +223,30 @@ public class AuthTestFactory : WebApplicationFactory<Program>
     }
 
     /// <summary>
+    /// Until a statement waits for a lock that this Postgres backend's transaction holds, for up to 30 seconds: a job
+    /// works through every Club before it reaches the one a test holds.
+    /// </summary>
+    public async Task WaitingOnAsync(int holder)
+    {
+        using var scope = Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<TennisDbContext>();
+        for (var tries = 0; tries < 600; tries++)
+        {
+            var waiting = await db.Database
+                .SqlQuery<int>($"""SELECT count(*)::int AS "Value" FROM pg_stat_activity WHERE {holder} = ANY(pg_blocking_pids(pid))""")
+                .SingleAsync();
+            if (waiting > 0)
+            {
+                return;
+            }
+
+            await Task.Delay(50);
+        }
+
+        Assert.Fail("Nothing waited for the row.");
+    }
+
+    /// <summary>
     /// A Club for tests that need one and don't care which. There is no seeded
     /// Club; the Admin creates this one, once per factory.
     /// </summary>

@@ -35,9 +35,11 @@ public sealed class WorkOutRatingsJob(TennisDbContext db, ILogger<WorkOutRatings
         var rated = 0;
         foreach (var club in clubs)
         {
-            // Each member's Level before their history is read: a Level saved after this isn't in the replay.
+            // Each member's Level as it is now: one saved after this read no longer matches, so the update below leaves
+            // the Rating that save fitted.
             var levels = await db.ClubMemberships
                 .Where(m => m.ClubId == club.Id && m.Status == ClubMembershipStatus.Active)
+                .Select(m => new { m.PlayerId, m.Level })
                 .ToDictionaryAsync(m => m.PlayerId, m => m.Level, cancellationToken);
             var games = (await LeagueGamesAsync(club.Id, cancellationToken)).Concat(await SocialGamesAsync(club.Id, cancellationToken));
             var ratings = RatingReplay.Replay(levels.Keys, games, await LevelsAsync(club.Id, club.TimeZone, cancellationToken));

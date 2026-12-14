@@ -269,7 +269,7 @@ public class PlayerDetailsTests(AuthTestFactory factory) : IClassFixture<AuthTes
             var holder = await db.Database.SqlQuery<int>($"""SELECT pg_backend_pid() AS "Value" """).SingleAsync();
             // The second raises them to 3, and waits for the row.
             var second = manager.PutAsJsonAsync(LevelPath(clubId, playerId), new { level = 3 });
-            await WaitingOnAsync(holder);
+            await factory.WaitingOnAsync(holder);
             await first.CommitAsync();
             (await second).EnsureSuccessStatusCode();
         }
@@ -278,27 +278,6 @@ public class PlayerDetailsTests(AuthTestFactory factory) : IClassFixture<AuthTes
         // have read without waiting, it would have stayed at 2,250.
         var member = await MemberAsync(manager, clubId, playerId);
         Assert.Equal((3, 1_800), (member.Level, member.WorkedOutRating));
-    }
-
-    /// <summary>Until a statement waits for a lock that this Postgres backend's transaction holds.</summary>
-    private async Task WaitingOnAsync(int holder)
-    {
-        using var scope = factory.Services.CreateScope();
-        var db = scope.ServiceProvider.GetRequiredService<TennisDbContext>();
-        for (var tries = 0; tries < 200; tries++)
-        {
-            var waiting = await db.Database
-                .SqlQuery<int>($"""SELECT count(*)::int AS "Value" FROM pg_stat_activity WHERE {holder} = ANY(pg_blocking_pids(pid))""")
-                .SingleAsync();
-            if (waiting > 0)
-            {
-                return;
-            }
-
-            await Task.Delay(50);
-        }
-
-        Assert.Fail("Nothing waited for the row.");
     }
 
     [Fact]
