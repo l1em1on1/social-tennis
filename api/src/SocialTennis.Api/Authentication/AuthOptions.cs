@@ -77,4 +77,27 @@ public class AuthOptions
     /// so many clients together still can't mail-bomb an address.
     /// </summary>
     public int MaxLiveMagicLinksPerAddress { get; set; } = 10;
+
+    /// <summary>
+    /// The setting that can't work, or null when each can: the sign-in link needs a web address to be built on, and a
+    /// lifetime or limit of zero or less would let nobody sign in, or stay signed in.
+    /// </summary>
+    public string? Problem()
+    {
+        if (!Uri.TryCreate(VerifyUrlBase, UriKind.Absolute, out var verify) || (verify.Scheme != Uri.UriSchemeHttp && verify.Scheme != Uri.UriSchemeHttps))
+        {
+            return "Auth:VerifyUrlBase must be the full web address of the web app's verify route, such as https://example.org/auth/verify. Set Auth__VerifyUrlBase.";
+        }
+
+        (string Name, int Value)[] counts =
+        [
+            (nameof(MagicLinkLifetimeMinutes), MagicLinkLifetimeMinutes),
+            (nameof(SessionLifetimeDays), SessionLifetimeDays),
+            (nameof(MagicLinkRequestsPerClientPerMinute), MagicLinkRequestsPerClientPerMinute),
+            (nameof(MagicLinkRequestsPerMinute), MagicLinkRequestsPerMinute),
+            (nameof(MaxLiveMagicLinksPerAddressAndClient), MaxLiveMagicLinksPerAddressAndClient),
+            (nameof(MaxLiveMagicLinksPerAddress), MaxLiveMagicLinksPerAddress),
+        ];
+        return counts.Where(count => count.Value <= 0).Select(count => $"Auth:{count.Name} must be 1 or more. Set Auth__{count.Name}.").FirstOrDefault();
+    }
 }

@@ -84,7 +84,11 @@ builder.Services.AddProblemDetails();
 // Tagged, so /health/ready runs it and /health doesn't (see the mappings below).
 builder.Services.AddHealthChecks().AddDbContextCheck<TennisDbContext>(tags: [ReadyTag]);
 
-builder.Services.Configure<AuthOptions>(builder.Configuration.GetSection(AuthOptions.SectionName));
+// Checked at startup, as the Email section is: a host whose sign-in settings can't work fails to start.
+builder.Services.AddOptions<AuthOptions>()
+    .Bind(builder.Configuration.GetSection(AuthOptions.SectionName))
+    .ValidateOnStart();
+builder.Services.AddSingleton<IValidateOptions<AuthOptions>, AuthOptionsValidator>();
 // The magic link goes out as an email; which provider carries it (the log in
 // dev, a mail provider in production) is decided by the Email section alone.
 builder.Services.AddEmail(builder.Configuration);
