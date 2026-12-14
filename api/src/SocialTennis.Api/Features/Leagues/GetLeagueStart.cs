@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using SocialTennis.Api.Data;
 using SocialTennis.Api.Domain;
 using SocialTennis.Api.Features.Leagues.Contracts;
+using SocialTennis.Api.Membership;
 
 namespace SocialTennis.Api.Features.Leagues;
 
@@ -49,18 +50,11 @@ public static class GetLeagueStart
                 Players = t.Members
                     .OrderBy(m => m.JoinedAt)
                     .ThenBy(m => m.PlayerId)
-                    .Select(m => new
-                    {
-                        m.PlayerId,
-                        m.Player.Name,
-                        // The Rating in the League's Club: 1 for a Player who has left it, as for anyone new.
-                        Rating = m.Player.Memberships.Where(c => c.ClubId == league.ClubId).Select(c => (int?)c.Rating).FirstOrDefault()
-                            ?? Player.DefaultRating,
-                        m.JoinedAt,
-                    })
+                    .Select(m => new { m.PlayerId, m.Player.Name, m.JoinedAt })
                     .ToList(),
             })
             .ToListAsync(cancellationToken);
+        var ratings = await ClubRatings.ReadAsync(db, league.ClubId, teams.SelectMany(t => t.Players.Select(p => p.PlayerId)), cancellationToken);
         var unpaired = await LeagueLadder.UnpairedAsync(db, leagueId, league.Type, cancellationToken);
         var pendingRequests = await db.LeagueJoinRequests.CountAsync(
             r => r.LeagueId == leagueId && r.Status == LeagueJoinRequestStatus.Pending, cancellationToken);
@@ -70,7 +64,7 @@ public static class GetLeagueStart
             .Select(t => new LeagueStartCompetitor(
                 t.Id,
                 [.. t.Players.Select(p => new LeagueStartPlayer(p.PlayerId, p.Name))],
-                t.Players.Average(p => (double)p.Rating),
+                ratings.AverageOf(t.Players.Select(p => p.PlayerId)),
                 t.Players.Min(p => p.JoinedAt)))
             .OrderByDescending(c => c.Rating)
             .ThenBy(c => c.JoinedAt)

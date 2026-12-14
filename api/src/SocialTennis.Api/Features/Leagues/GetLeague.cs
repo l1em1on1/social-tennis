@@ -5,12 +5,13 @@ using SocialTennis.Api.Access;
 using SocialTennis.Api.Data;
 using SocialTennis.Api.Domain;
 using SocialTennis.Api.Features.Leagues.Contracts;
+using SocialTennis.Api.Membership;
 
 namespace SocialTennis.Api.Features.Leagues;
 
 /// <summary>
 /// A League as a Manager runs it: format, participants, Join Requests and Teams. Each Player's Rating is the one in the
-/// League's Club: 1 for a Player who has left it, whose Rating went with the membership.
+/// League's Club (<see cref="ClubRatings"/>): 1 for a Player who has left it, whose Rating went with the membership.
 /// </summary>
 public static class GetLeague
 {
@@ -45,7 +46,8 @@ public static class GetLeague
                         p.PlayerId,
                         p.Player.Name,
                         p.Player.User != null ? p.Player.User.Email : null,
-                        p.Player.Memberships.Where(m => m.ClubId == l.ClubId).Select(m => (int?)m.Rating).FirstOrDefault() ?? Player.DefaultRating,
+                        // Ratings are filled in below, from the League's Club.
+                        0,
                         p.JoinedAt,
                         p.Player.Gender,
                         p.TeamId))
@@ -59,7 +61,7 @@ public static class GetLeague
                         r.Player.Name,
                         // A Former player's own requests are deleted with their User.
                         r.Player.User!.Email,
-                        r.Player.Memberships.Where(m => m.ClubId == l.ClubId).Select(m => (int?)m.Rating).FirstOrDefault() ?? Player.DefaultRating,
+                        0,
                         r.Player.Gender,
                         r.Partner == null
                             ? null
@@ -67,8 +69,7 @@ public static class GetLeague
                                 r.Partner.Id,
                                 r.Partner.Name,
                                 r.Partner.User != null ? r.Partner.User.Email : null,
-                                r.Partner.Memberships.Where(m => m.ClubId == l.ClubId).Select(m => (int?)m.Rating).FirstOrDefault()
-                                    ?? Player.DefaultRating,
+                                0,
                                 r.Partner.Gender),
                         r.Status,
                         r.RequestedAt,
@@ -80,9 +81,7 @@ public static class GetLeague
                     .Select(t => new LeagueTeamSummary(
                         t.Id,
                         t.Members.OrderBy(m => m.JoinedAt).ThenBy(m => m.PlayerId).Select(m => m.PlayerId).ToList(),
-                        t.Members.Average(m =>
-                            (double)(m.Player.Memberships.Where(c => c.ClubId == l.ClubId).Select(c => (int?)c.Rating).FirstOrDefault()
-                                ?? Player.DefaultRating)),
+                        0,
                         null,
                         null,
                         t.WithdrawnAt != null,
@@ -118,13 +117,32 @@ public static class GetLeague
                 .Where(p => p.LeagueId == leagueId && p.Stage.Number == league.Stage.Number)
                 .ToDictionaryAsync(p => p.TeamId, p => (p.Position, p.Division), cancellationToken);
 
+        var ratings = await ClubRatings.ReadAsync(
+            db,
+            league.ClubId,
+            [
+                .. league.Participants.Select(p => p.PlayerId),
+                .. league.JoinRequests.Select(r => r.PlayerId),
+                .. league.JoinRequests.Where(r => r.Partner is not null).Select(r => r.Partner!.PlayerId),
+            ],
+            cancellationToken);
+
         return TypedResults.Ok(league with
         {
+            Participants = [.. league.Participants.Select(p => p with { Rating = ratings.Of(p.PlayerId) })],
+            JoinRequests =
+            [
+                .. league.JoinRequests.Select(r => r with
+                {
+                    Rating = ratings.Of(r.PlayerId),
+                    Partner = r.Partner is null ? null : r.Partner with { Rating = ratings.Of(r.Partner.PlayerId) },
+                }),
+            ],
             Teams =
             [
-                .. league.Teams.Select(team => places.TryGetValue(team.Id, out var place)
+                .. league.Teams.Select(team => (places.TryGetValue(team.Id, out var place)
                     ? team with { Position = place.Position, Division = place.Division }
-                    : team),
+                    : team) with { Rating = ratings.AverageOf(team.PlayerIds) }),
             ],
             Managers = [.. managers.Select(m => new LeagueManagerSummary(m.UserId, m.Name, runsClub ? m.Email : null))],
             RunsClub = runsClub,
