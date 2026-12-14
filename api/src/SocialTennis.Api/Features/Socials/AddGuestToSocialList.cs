@@ -6,9 +6,10 @@ using SocialTennis.Api.Features.Socials.Contracts;
 namespace SocialTennis.Api.Features.Socials;
 
 /// <summary>
-/// Its manager adds a guest to a week's list (CONTEXT.md Guest): someone with no account, by name, with a Rating
-/// for the draw (1 if none is given), In at the end. While the week is open, and on the night too, until it ends. The name is kept with the
-/// week for 24 months, then forgotten (<see cref="Jobs.PurgeInactiveAccountsJob"/>, ADR-0024).
+/// Its manager adds a guest to a week's list (CONTEXT.md Guest): someone with no account, by name, with a Rating for
+/// the draw (1 if none is given), and perhaps a Level, which the draw reads instead once the Club uses the worked-out
+/// Rating. In at the end. While the week is open, and on the night too, until it ends. The name is kept with
+/// the week for 24 months, then forgotten (<see cref="Jobs.PurgeInactiveAccountsJob"/>, ADR-0024).
 /// </summary>
 public static class AddGuestToSocialList
 {
@@ -42,6 +43,7 @@ public static class AddGuestToSocialList
             Date = date,
             GuestName = request.Name.Trim(),
             GuestRating = request.Rating ?? Player.DefaultRating,
+            GuestLevel = request.Level,
             Answer = SocialAnswer.In,
             Position = await SocialList.NextPositionAsync(db, socialId, date, cancellationToken),
             RepliedAt = now,

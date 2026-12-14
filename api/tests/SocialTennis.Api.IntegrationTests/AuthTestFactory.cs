@@ -210,6 +210,19 @@ public class AuthTestFactory : WebApplicationFactory<Program>
         await client.AskThroughJoinLinkAsync(await JoinCodeAsync(clubId), playerId);
 
     /// <summary>
+    /// A member's Rating worked out from results, as a night's run would leave it: for a test of what reads it, without
+    /// the games behind it.
+    /// </summary>
+    public async Task WorkedOutAsync(Guid clubId, Guid playerId, int rating)
+    {
+        using var scope = Services.CreateScope();
+        var updated = await scope.ServiceProvider.GetRequiredService<TennisDbContext>().ClubMemberships
+            .Where(m => m.ClubId == clubId && m.PlayerId == playerId)
+            .ExecuteUpdateAsync(set => set.SetProperty(m => m.WorkedOutRating, rating));
+        Assert.Equal(1, updated);
+    }
+
+    /// <summary>
     /// A Club for tests that need one and don't care which. There is no seeded
     /// Club; the Admin creates this one, once per factory.
     /// </summary>

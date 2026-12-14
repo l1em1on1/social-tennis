@@ -31,4 +31,11 @@ public class Club
     /// working.
     /// </summary>
     public string? JoinCode { get; set; }
+
+    /// <summary>
+    /// Whether its Social draws and its League starts' proposed ladders read each member's Rating worked out from
+    /// results, not the typed one (ADR-0044): off until its managers switch it on, once they trust it. Which one counts
+    /// for whom is <c>ClubRatings.InUse</c>.
+    /// </summary>
+    public bool UsesWorkedOutRating { get; set; }
 }

@@ -14,6 +14,7 @@ const meta = {
     socialId: "00000000-0000-4000-8000-000000000051",
     date: "2026-11-26",
     clubName: "Riverside Tennis Club",
+    guestsByLevel: false,
     addable: [
       { playerId: "00000000-0000-4000-8000-0000000000b2", name: "Sam Morgan", email: "alex.morgan@example.com" },
       { playerId: "00000000-0000-4000-8000-0000000000b9", name: "Tom Okafor", email: "tom.okafor@example.com" },
@@ -39,6 +40,23 @@ export const MembersAndGuests: Story = {
     await context.userEvent.type(sheet.getByLabelText("A guest's name"), "Pat Visitor");
     await expect(sheet.getByLabelText("Their rating (optional)")).not.toBeRequired();
     await expect(sheet.getByRole("button", { name: "Add the guest" })).toBeVisible();
+  },
+};
+
+/** The club uses ratings from results: a guest gets a level, if you know it, in place of a rating. */
+export const GuestsByLevel: Story = {
+  args: { guestsByLevel: true },
+  play: async (context) => {
+    const sheet = await openSheet(context);
+    await expect(sheet.queryByLabelText("Their rating (optional)")).toBeNull();
+    const level = sheet.getByLabelText("Their level (optional)");
+    await expect(level).toHaveValue("");
+    await expect(level).toHaveAccessibleDescription(/Not sure\? They count as level 1\./);
+    await expect(
+      within(level)
+        .getAllByRole("option")
+        .map((option) => option.textContent),
+    ).toEqual(["Not sure", "1", "2", "3", "4", "5"]);
   },
 };
 
@@ -96,6 +114,13 @@ async function addPat(context: Context) {
   await context.userEvent.click(sheet.getByRole("button", { name: "Add the guest" }));
 }
 
+async function addPatByLevel(context: Context) {
+  const sheet = await openSheet(context);
+  await context.userEvent.type(sheet.getByLabelText("A guest's name"), "Pat Visitor");
+  await context.userEvent.selectOptions(sheet.getByLabelText("Their level (optional)"), "3");
+  await context.userEvent.click(sheet.getByRole("button", { name: "Add the guest" }));
+}
+
 /** A member added: the whole app refreshes, and the page names them, from its list. */
 export const MemberAdded: Story = {
   parameters: noSnapshot,
@@ -133,6 +158,24 @@ export const GuestAdded: Story = {
   },
 };
 
+/** A guest added by level: only the level goes, no rating. */
+export const GuestAddedByLevel: Story = {
+  args: { guestsByLevel: true },
+  parameters: noSnapshot,
+  render: landing,
+  beforeEach: () => scriptApi({ [ADD_GUEST]: { status: 201, body: { id: "00000000-0000-4000-8000-000000000601" } } }),
+  play: async (context) => {
+    await addPatByLevel(context);
+    await expect(await context.canvas.findByRole("region", { name: "Where it landed" })).toHaveTextContent(
+      /^Done! Pat Visitor is on the list, at the end\.$/,
+    );
+    await expect(apiCall).toHaveBeenCalledWith("POST", "/socials/{socialId}/sessions/{date}/list/guests", {
+      params: { path: { socialId, date } },
+      body: { name: "Pat Visitor", level: 3 },
+    });
+  },
+};
+
 /** The member, or the week, is gone: a lost race, back to the page, refreshed, saying nothing. */
 export const MemberGone: Story = {
   parameters: noSnapshot,
@@ -166,6 +209,17 @@ export const GuestRefused = addRefused(
   "guest",
   /^That guest wasn't addedGive them a name of up to 100 characters, and a rating from 1 to 10,000, or none\.$/,
 );
+
+/** The API wouldn't take the guest's level: the page says what it takes, a level rather than a rating. */
+export const GuestRefusedByLevel: Story = {
+  ...addRefused(
+    addPatByLevel,
+    { [ADD_GUEST]: { status: 400, body: { errors: { level: ["A level is between 1 and 5."] } } } },
+    "guest-level",
+    /^That guest wasn't addedGive them a name of up to 100 characters, and a level from 1 to 5, or none\.$/,
+  ),
+  args: { guestsByLevel: true },
+};
 
 /** Another manager called the week off meanwhile: the API's type has words of its own. */
 export const AddRefused = addRefused(

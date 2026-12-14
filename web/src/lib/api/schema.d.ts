@@ -212,6 +212,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/clubs/{clubId}/rating-switch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["SetClubRatingSwitch"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/clubs/{clubId}/players": {
         parameters: {
             query?: never;
@@ -1488,6 +1504,8 @@ export interface components {
             name: string;
             /** Format: int32 */
             rating?: null | number | string;
+            /** Format: int32 */
+            level?: null | number | string;
         };
         AddGuestToSocialListResponse: {
             /** Format: uuid */
@@ -1881,6 +1899,7 @@ export interface components {
             pendingMembers: components["schemas"]["PendingClubMember"][];
             roles: components["schemas"]["ClubRoleSummary"][];
             leaguesWithPlayersGone: components["schemas"]["LeagueWithPlayersGone"][];
+            usesWorkedOutRating: boolean;
         };
         GetClubSocialsResponse: {
             socials: components["schemas"]["ClubSocial"][];
@@ -2030,6 +2049,7 @@ export interface components {
         GetSocialAddablePlayersResponse: {
             players: components["schemas"]["SocialAddablePlayer"][];
             page: components["schemas"]["PageInfo"];
+            usesWorkedOutRating: boolean;
         };
         GetSocialResponse: {
             /** Format: uuid */
@@ -2653,6 +2673,9 @@ export interface components {
         SetClubMemberRatingRequest: {
             /** Format: int32 */
             rating: number | string;
+        };
+        SetClubRatingSwitchRequest: {
+            usesWorkedOutRating: null | boolean;
         };
         SetDefaultTimesRequest: {
             days: components["schemas"]["WeekdayTimes"][];
@@ -3851,6 +3874,64 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["SetClubMemberRatingRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    SetClubRatingSwitch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                clubId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetClubRatingSwitchRequest"];
             };
         };
         responses: {

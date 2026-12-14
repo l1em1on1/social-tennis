@@ -200,32 +200,17 @@ internal static class SocialDrawing
     }
 
     /// <summary>
-    /// Each place's holder as a name to draw: its Rating (a guest's own), Level and singles tick, in the order
-    /// given; an empty place as <see cref="Nobody"/>. The one read of strength for the draw, made or carried on.
+    /// Each place's holder as a name to draw: its Rating and Level as the list reads them (<see cref="SocialList.Name"/>),
+    /// and its singles tick, in the order given; an empty place as <see cref="Nobody"/>. The one read of strength for
+    /// the draw, made or carried on.
     /// </summary>
     public static async Task<List<DrawEntrant>> EntrantsAsync(TennisDbContext db, IReadOnlyList<Guid?> entryIds, CancellationToken cancellationToken)
     {
-        var ids = entryIds.OfType<Guid>().ToList();
-        var names = await db.SocialReplies.AsNoTracking()
-            .Where(r => ids.Contains(r.Id))
-            // A guest has no Player: their own Rating, and no Level. A Player's Rating and Level are the ones in the
-            // Social's Club: 1 and none if they've left it since, as for anyone new.
-            .Select(r => new
-            {
-                r.Id,
-                r.HappyToPlaySingles,
-                r.GuestRating,
-                Membership = db.ClubMemberships
-                    .Where(m => m.PlayerId == r.PlayerId && db.Socials.Any(s => s.Id == r.SocialId && s.ClubId == m.ClubId))
-                    .Select(m => new { m.Rating, m.Level })
-                    .FirstOrDefault(),
-            })
-            .ToDictionaryAsync(r => r.Id, cancellationToken);
+        var names = await SocialList.ByIdAsync(db, [.. entryIds.OfType<Guid>()], cancellationToken);
         return
         [
             .. entryIds.Select(id => id is { } entry && names.TryGetValue(entry, out var name)
-                ? new DrawEntrant(
-                    name.Membership?.Rating ?? name.GuestRating ?? Player.DefaultRating, name.Membership?.Level, name.HappyToPlaySingles)
+                ? new DrawEntrant(name.Rating, name.Level, name.HappyToPlaySingles)
                 : Nobody),
         ];
     }

@@ -77,6 +77,11 @@ namespace SocialTennis.Api.Migrations
                         .HasColumnType("character varying(64)")
                         .HasDefaultValue("Europe/London");
 
+                    b.Property<bool>("UsesWorkedOutRating")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false);
+
                     b.HasKey("Id");
 
                     b.HasIndex("JoinCode")
@@ -1091,6 +1096,9 @@ namespace SocialTennis.Api.Migrations
                     b.Property<DateOnly>("Date")
                         .HasColumnType("date");
 
+                    b.Property<int?>("GuestLevel")
+                        .HasColumnType("integer");
+
                     b.Property<string>("GuestName")
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
@@ -1122,7 +1130,7 @@ namespace SocialTennis.Api.Migrations
 
                     b.ToTable("SocialReplies", t =>
                         {
-                            t.HasCheckConstraint("CK_SocialReplies_Guest", "(\"PlayerId\" IS NULL) = (\"GuestRating\" IS NOT NULL) AND (\"PlayerId\" IS NOT NULL OR \"Answer\" = 1) AND (\"PlayerId\" IS NULL OR \"GuestName\" IS NULL)");
+                            t.HasCheckConstraint("CK_SocialReplies_Guest", "(\"PlayerId\" IS NULL) = (\"GuestRating\" IS NOT NULL) AND (\"PlayerId\" IS NOT NULL OR \"Answer\" = 1) AND (\"PlayerId\" IS NULL OR (\"GuestName\" IS NULL AND \"GuestLevel\" IS NULL))");
                         });
                 });
 

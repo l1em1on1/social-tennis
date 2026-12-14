@@ -84,6 +84,12 @@ public static class ClubsEndpoints
             .ValidatesBody<SetClubMemberRatingRequest, SetClubMemberRatingRequest.Validator>()
             .WithName(nameof(SetClubMemberRating));
 
+        // Which Rating its draws and proposed ladders read: the typed one, or the one worked out from results (ADR-0044).
+        group.MapPut("/{clubId:guid}/rating-switch", SetClubRatingSwitch.HandleAsync)
+            .RequireAuthorization(Policies.ClubManager)
+            .ValidatesBody<SetClubRatingSwitchRequest, SetClubRatingSwitchRequest.Validator>()
+            .WithName(nameof(SetClubRatingSwitch));
+
         group.MapPost("/{clubId:guid}/players", AddClubPlayer.HandleAsync)
             .RequireAuthorization(Policies.ClubManager)
             .ValidatesBody<AddClubPlayerRequest, AddClubPlayerRequest.Validator>()

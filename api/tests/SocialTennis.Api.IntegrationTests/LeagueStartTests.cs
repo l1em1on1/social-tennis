@@ -180,6 +180,38 @@ public class LeagueStartTests(AuthTestFactory factory) : IClassFixture<AuthTestF
     }
 
     [Fact]
+    public async Task The_proposal_reads_the_typed_Rating_until_the_Club_switches_to_the_worked_out_one_or_the_Levels_start_for_none_yet()
+    {
+        using var manager = await factory.CreateManagerClientAsync();
+        var clubId = await NewClubAsync(manager);
+        var leagueId = await CreateLeagueAsync(manager, clubId);
+        // Typed, Best leads, then Alex, then Cal. Worked out, Alex leads, then Cal, who has none yet and counts as Level
+        // 2's 1,400, then Best. Dee has left the Club since joining the League, so reads as anyone new: 1 typed, last
+        // by join time, and 1,000 worked out.
+        var (_, best) = await ParticipantAsync(manager, clubId, leagueId, "Best", rating: 3);
+        var (_, alex) = await ParticipantAsync(manager, clubId, leagueId, "Alex", rating: 2);
+        var (_, cal) = await ParticipantAsync(manager, clubId, leagueId, "Cal", rating: 1);
+        var (deeClient, dee) = await ParticipantAsync(manager, clubId, leagueId, "Dee", rating: 5);
+        (await deeClient.DeleteAsync($"/players/{dee}/clubs/{clubId}")).EnsureSuccessStatusCode();
+        (await manager.PutAsJsonAsync($"/clubs/{clubId}/members/{cal}/level", new { level = 2 })).EnsureSuccessStatusCode();
+        await factory.WorkedOutAsync(clubId, best, 1_100);
+        await factory.WorkedOutAsync(clubId, alex, 1_500);
+
+        async Task<List<(Guid PlayerId, double Rating)>> LadderAsync() =>
+            [.. (await ProposalAsync(manager, leagueId)).Competitors.Select(c => (Assert.Single(c.Players).PlayerId, c.Rating))];
+
+        List<(Guid, double)> typed = [(best, 3), (alex, 2), (cal, 1), (dee, 1)];
+        Assert.Equal(typed, await LadderAsync());
+
+        (await manager.PutAsJsonAsync($"/clubs/{clubId}/rating-switch", new { usesWorkedOutRating = true })).EnsureSuccessStatusCode();
+
+        List<(Guid, double)> workedOut = [(alex, 1_500), (cal, 1_400), (best, 1_100), (dee, 1_000)];
+        Assert.Equal(workedOut, await LadderAsync());
+        // The League's page shows the same, a Team's Rating included.
+        Assert.Equal(1_400, (await LeagueAsync(manager, leagueId)).Teams.Single(t => t.PlayerIds.Contains(cal)).Rating);
+    }
+
+    [Fact]
     public async Task A_partner_named_on_a_Join_Request_reads_as_their_Rating_in_the_Leagues_own_Club()
     {
         using var manager = await factory.CreateManagerClientAsync();

@@ -4,24 +4,29 @@ import { Sheet } from "@/components/ui/sheet";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { addGuestToSocialList, addPlayerToSocialList } from "@/lib/actions";
 import type { components } from "@/lib/api/schema";
+import { LEVELS } from "@/lib/club";
 import { SOCIAL_LIMITS } from "@/lib/social";
 
 /**
  * Its managers add to a week's list while it's open, and on the night: a member of the Club who isn't In, whatever
- * the Social's limits, or a guest with no account, by name with an optional Rating. Either goes In, at the end. One
- * button under the list opens both forms in a sheet; the page says who was added.
+ * the Social's limits, or a guest with no account, by name with an optional Rating, or an optional Level once the Club
+ * uses ratings from results (ADR-0044). Either goes In, at the end. One button under the list opens both forms in a
+ * sheet; the page says who was added.
  */
 export function SocialListAdd({
   socialId,
   date,
   clubName,
   addable,
+  guestsByLevel,
 }: {
   socialId: string;
   date: string;
   clubName: string;
   /** The Club's members not In that week, by name; with emails for a Club manager. */
   addable: components["schemas"]["SocialAddablePlayer"][];
+  /** The Club uses ratings from results, so a guest gets a Level, not a Rating. */
+  guestsByLevel: boolean;
 }) {
   return (
     <Sheet
@@ -66,29 +71,54 @@ export function SocialListAdd({
           <Field id="add-guest" label="A guest's name" hint="Someone without an account. We keep their name with this week for 24 months.">
             {(control) => <Input {...control} name="name" required maxLength={SOCIAL_LIMITS.guestName} autoComplete="off" />}
           </Field>
-          <Field
-            id="add-guest-rating"
-            label="Their rating (optional)"
-            hint="For even games: the higher, the stronger. 1 if you leave it blank."
-          >
-            {(control) => (
-              <Input
-                {...control}
-                name="rating"
-                type="number"
-                inputMode="numeric"
-                min={SOCIAL_LIMITS.rating.min}
-                max={SOCIAL_LIMITS.rating.max}
-                step={1}
-                className="w-28"
-              />
-            )}
-          </Field>
+          {guestsByLevel ? <GuestLevel /> : <GuestRating />}
           <SubmitButton variant="secondary" pendingLabel="Adding…">
             Add the guest
           </SubmitButton>
         </form>
       </div>
     </Sheet>
+  );
+}
+
+/** While the Club uses the ratings its managers give: 1, as anyone new, if none is given. */
+function GuestRating() {
+  return (
+    <Field id="add-guest-rating" label="Their rating (optional)" hint="For even games: the higher, the stronger. 1 if you leave it blank.">
+      {(control) => (
+        <Input
+          {...control}
+          name="rating"
+          type="number"
+          inputMode="numeric"
+          min={SOCIAL_LIMITS.rating.min}
+          max={SOCIAL_LIMITS.rating.max}
+          step={1}
+          className="w-28"
+        />
+      )}
+    </Field>
+  );
+}
+
+/** While the Club uses ratings from results: they count from their level's start, as a member does before any results. */
+function GuestLevel() {
+  return (
+    <Field
+      id="add-guest-level"
+      label="Their level (optional)"
+      hint="For even games: 1 to 5, and 5 is the strongest. Not sure? They count as level 1."
+    >
+      {(control) => (
+        <Select {...control} name="level" defaultValue="" className="w-28">
+          <option value="">Not sure</option>
+          {LEVELS.map((level) => (
+            <option key={level} value={level}>
+              {level}
+            </option>
+          ))}
+        </Select>
+      )}
+    </Field>
   );
 }

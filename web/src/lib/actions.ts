@@ -179,6 +179,16 @@ export async function turnOffJoinLink(formData: FormData) {
   await write((api) => api.DELETE("/clubs/{clubId}/join-link", { params: { path } }), { refresh: clubHref(path.clubId) });
 }
 
+/** Social draws and league starts read the rating worked out from results (ADR-0044), or go back to the one given. */
+export async function setClubRatingSwitch(formData: FormData) {
+  const path = ids(formData, "clubId");
+  const uses = formData.get("usesWorkedOutRating");
+  if (!path || (uses !== "true" && uses !== "false")) return;
+  await write((api) => api.PUT("/clubs/{clubId}/rating-switch", { params: { path }, body: { usesWorkedOutRating: uses === "true" } }), {
+    refresh: clubHref(path.clubId),
+  });
+}
+
 export async function approveClubMember(formData: FormData) {
   const path = ids(formData, "clubId", "playerId");
   if (!path) return;
@@ -1580,20 +1590,27 @@ export async function addPlayerToSocialList(formData: FormData) {
   );
 }
 
-/** Its manager adds a guest to a week's list: someone with no account, by name, In at the end, Rating 1 unless given. */
+/** Its manager adds a guest to a week's list: someone with no account, by name, In at the end, with a Rating or a Level if given. */
 export async function addGuestToSocialList(formData: FormData) {
   const path = socialAndWeek(formData);
   const name = formData.get("name");
+  // The form asks for a level while the Club uses ratings from results (ADR-0044), and for a rating otherwise.
+  const byLevel = formData.has("level");
   const rating = wholeOrBlank(formData.get("rating"));
+  const level = wholeOrBlank(formData.get("level"));
   if (!path) return;
   const page = weekPage(path);
   const list = listNotices.at(page);
-  const guest = list.on(400, "guest");
-  if (typeof name !== "string" || Number.isNaN(rating)) refuse(guest);
-  await write((api) => api.POST("/socials/{socialId}/sessions/{date}/list/guests", { params: { path }, body: { name, rating } }), {
-    refused: [guest, list.on(409, "changed")],
-    land: listNotices.at(`${page}?name=${encodeURIComponent(name.trim())}`).done("guest-added"),
-  });
+  const guest = list.on(400, byLevel ? "guest-level" : "guest");
+  if (typeof name !== "string" || Number.isNaN(rating) || Number.isNaN(level)) refuse(guest);
+  await write(
+    (api) =>
+      api.POST("/socials/{socialId}/sessions/{date}/list/guests", { params: { path }, body: byLevel ? { name, level } : { name, rating } }),
+    {
+      refused: [guest, list.on(409, "changed")],
+      land: listNotices.at(`${page}?name=${encodeURIComponent(name.trim())}`).done("guest-added"),
+    },
+  );
 }
 
 /** A week's page for members, where they reply. */

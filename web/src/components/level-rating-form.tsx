@@ -11,7 +11,7 @@ const MAX_RATING = 10_000;
 /**
  * A Club manager's form for a member's Level and Rating, on its Members page. Both are the Club's own for them: Level
  * says who its Socials are for; Rating evens out games. Beside the Rating they give, the one worked out from results
- * (ADR-0044), which they read and nothing uses yet.
+ * (ADR-0044), which draws and proposed ladders read once the Club switches to it.
  */
 export function LevelRatingForm({
   member,
@@ -72,13 +72,15 @@ export function LevelRatingForm({
   );
 }
 
-/** The member's Rating worked out from results each night, to read beside the one given: none before its first run. */
+/** The member's Rating worked out from results each night, beside the one given: none before its first run. */
 function WorkedOutRating({ rating }: { rating: number | string | null }) {
   return (
     <dl className="flex flex-col gap-1.5">
       <dt className="text-sm font-medium">Rating from results</dt>
       <dd className="tabular-nums">{rating === null ? "Not worked out yet" : Number(rating).toLocaleString("en-GB")}</dd>
-      <dd className="text-sm text-fg-muted">We work it out each night from their games, starting at their level. Nothing uses it yet.</dd>
+      <dd className="text-sm text-fg-muted">
+        We work it out each night from their games, starting at their level. Draws and league starts use it once you switch to it on Manage.
+      </dd>
     </dl>
   );
 }

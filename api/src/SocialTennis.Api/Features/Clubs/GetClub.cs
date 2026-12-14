@@ -10,7 +10,7 @@ namespace SocialTennis.Api.Features.Clubs;
 /// <summary>
 /// A Club as its managers run it: how many are in it and how many emails it
 /// has pre-approved, who is asking to join (oldest first), who holds which
-/// role there, and where Players no longer in it hold a place on a League's ladder.
+/// role there, where Players no longer in it hold a place on a League's ladder, and which Rating it uses.
 /// Who is in it is <see cref="GetClubMembers"/>, a page at a time.
 /// </summary>
 public static class GetClub
@@ -29,6 +29,7 @@ public static class GetClub
                 c.Name,
                 Members = members.Count(m => m.ClubId == c.Id),
                 Invites = db.ClubInvites.Count(i => i.ClubId == c.Id),
+                c.UsesWorkedOutRating,
             })
             .SingleOrDefaultAsync(cancellationToken);
         if (club is null)
@@ -53,7 +54,8 @@ public static class GetClub
             .ToListAsync(cancellationToken);
 
         var gone = await LeaguesWithPlayersGoneAsync(db, clubId, cancellationToken);
-        return TypedResults.Ok(new GetClubResponse(club.Id, club.Name, club.Members, club.Invites, pending, roles, gone));
+        return TypedResults.Ok(new GetClubResponse(
+            club.Id, club.Name, club.Members, club.Invites, pending, roles, gone, club.UsesWorkedOutRating));
     }
 
     /// <summary>

@@ -127,10 +127,10 @@ public class TennisDbContext(DbContextOptions<TennisDbContext> options) : DbCont
             reply.Property(r => r.GuestName).HasMaxLength(SocialReply.GuestNameMaxLength);
             reply.ToTable(table =>
             {
-                // A Player, or a guest with a Rating, who is always In.
+                // A Player, or a guest with a Rating and perhaps a Level, who is always In.
                 table.HasCheckConstraint(
                     "CK_SocialReplies_Guest",
-                    """("PlayerId" IS NULL) = ("GuestRating" IS NOT NULL) AND ("PlayerId" IS NOT NULL OR "Answer" = 1) AND ("PlayerId" IS NULL OR "GuestName" IS NULL)""");
+                    """("PlayerId" IS NULL) = ("GuestRating" IS NOT NULL) AND ("PlayerId" IS NOT NULL OR "Answer" = 1) AND ("PlayerId" IS NULL OR ("GuestName" IS NULL AND "GuestLevel" IS NULL))""");
             });
         });
         // A week's draw: on the week's row, and gone with it, with its places and games.
@@ -212,6 +212,9 @@ public class TennisDbContext(DbContextOptions<TennisDbContext> options) : DbCont
             // A link names one Club. Postgres lets any number of Clubs have none.
             club.Property(c => c.JoinCode).HasMaxLength(Club.JoinCodeLength);
             club.HasIndex(c => c.JoinCode).IsUnique();
+            // Off for a Club inserted without it too, as the revision before inserts them while it still serves on a new
+            // schema (docs/architecture.md, "Release flow").
+            club.Property(c => c.UsesWorkedOutRating).HasDefaultValue(false);
         });
 
         // A Club's courts: never deleted, so past weeks still show them, but gone with the Club, as their closures are

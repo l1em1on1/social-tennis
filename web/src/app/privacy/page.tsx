@@ -61,7 +61,10 @@ export default async function PrivacyPage() {
             week&apos;s list, in order, and its draw: who plays with and against whom. Where a social keeps scores, each game&apos;s score,
             and who played it.
           </li>
-          <li>The name and rating of a guest a social&apos;s manager adds to a week, for someone without an account.</li>
+          <li>
+            The name of a guest a social&apos;s manager adds to a week, for someone without an account, and the rating or level they give
+            them.
+          </li>
           <li>An email address a Manager pre-approves for a club, before that person has signed in.</li>
           <li>Each sign-in link, with the address it went to, until the nightly clean-up after it&apos;s used or expires.</li>
         </ul>

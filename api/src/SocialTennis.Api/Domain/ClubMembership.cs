@@ -37,8 +37,9 @@ public class ClubMembership
 
     /// <summary>
     /// The Player's Rating in this Club worked out from results, beside the typed <see cref="Rating"/>: each night's run
-    /// (<c>WorkOutRatingsJob</c>, ADR-0044) replaces the last. None until the first run after they joined. Only the
-    /// Club's managers see it, and nothing uses it yet.
+    /// (<c>WorkOutRatingsJob</c>, ADR-0044) replaces the last. None until the first run after they joined. The Club's
+    /// managers see it beside the typed one, and once the Club uses it (<see cref="Club.UsesWorkedOutRating"/>), it's the
+    /// Rating its draws and proposed ladders read, and its managers' screens show.
     /// </summary>
     public int? WorkedOutRating { get; set; }
 }

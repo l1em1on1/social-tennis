@@ -14,7 +14,8 @@ namespace SocialTennis.Api.Jobs;
 /// <list type="bullet">
 /// <item><b>Who played</b> is what each Score kept: a League Game's Players as recorded with its Score, a Substitute
 /// included (<see cref="GamePlayed"/>), and a Social round's holders once it had a score (<see cref="SocialRoundPlace"/>),
-/// a guest by their name on the week's list. A guest whose name has since been taken off is someone new at 1,000.</item>
+/// a guest by their name on the week's list, from the Level given them there, if any. A guest whose name has since been
+/// taken off is someone new at 1,000.</item>
 /// <item><b>Within a date,</b> League Games go first, by id, then each Social's games by round and court, so the same
 /// results always give the same Ratings.</item>
 /// <item><b>A Social's games</b> count by its weight, as its managers set it (<see cref="RatingReplay.WeightOf"/>); one
@@ -116,7 +117,11 @@ public sealed class WorkOutRatingsJob(TennisDbContext db, ILogger<WorkOutRatings
         ];
     }
 
-    /// <summary>Each Level the Club's managers gave, on its date in the Club's calendar, in the order given.</summary>
+    /// <summary>
+    /// Each Level the Club's managers gave, on its date in the Club's calendar, in the order given; then each Level given
+    /// a guest on a week of its Socials, as given before every game, by their name's id there, as their games know them
+    /// (<see cref="SocialDrawing.HolderKey"/>).
+    /// </summary>
     private async Task<List<RatingLevel>> LevelsAsync(Guid clubId, string timeZone, CancellationToken cancellationToken) =>
         [
             .. (await db.LevelChanges
@@ -126,5 +131,10 @@ public sealed class WorkOutRatingsJob(TennisDbContext db, ILogger<WorkOutRatings
                 .Select(c => new { c.PlayerId, c.Level, c.ChangedAt })
                 .ToListAsync(cancellationToken))
             .Select(c => new RatingLevel(c.PlayerId, c.Level, c.ChangedAt is { } at ? ClubCalendar.DateOf(at, timeZone) : null)),
+            .. await db.SocialReplies
+                .Where(r => r.GuestLevel != null && r.Session.Social.ClubId == clubId)
+                .OrderBy(r => r.Id)
+                .Select(r => new RatingLevel(r.Id, r.GuestLevel, null))
+                .ToListAsync(cancellationToken),
         ];
 }
