@@ -9,10 +9,10 @@
 #                      Neon Postgres
 #
 # The app can also be served at the club's own domain, with DNS in Cloudflare
-# and a certificate managed by Azure (ADR-0021).
+# and a certificate managed by Azure.
 #
 # The api also sends the sign-in emails, through Azure Communication Services,
-# once email_domain is set and verified (ADR-0020).
+# once email_domain is set and verified.
 
 locals {
   name = "social-tennis"

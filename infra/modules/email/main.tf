@@ -1,4 +1,4 @@
-# Email (ADR-0020): Azure Communication Services sends the sign-in emails from
+# Email (ADR-0019): Azure Communication Services sends the sign-in emails from
 # the club's own domain, and the DNS records that prove the domain is ours are
 # created in its Cloudflare zone.
 #
@@ -105,7 +105,7 @@ resource "cloudflare_dns_record" "domain_verification" {
 
 # SPF: Azure's servers may send as this domain, and so may Cloudflare's, which
 # forward the privacy address's mail (Email Routing, turned on by hand:
-# ADR-0020). A domain may have only one SPF record: a further sender goes in
+# ADR-0019). A domain may have only one SPF record: a further sender goes in
 # here too. Azure's value ends in -all, and has to: its check fails on ~all,
 # which Cloudflare's own examples use.
 # https://learn.microsoft.com/en-us/azure/communication-services/concepts/email/email-domain-configuration-troubleshooting
@@ -122,7 +122,7 @@ resource "cloudflare_dns_record" "spf" {
   lifecycle {
     precondition {
       condition     = endswith(local.records.spf[0].value, " -all")
-      error_message = "Azure's SPF value no longer ends in \" -all\", so Cloudflare's include can't be added to it. Change the spf record in infra/modules/email/main.tf (ADR-0020)."
+      error_message = "Azure's SPF value no longer ends in \" -all\", so Cloudflare's include can't be added to it. Change the spf record in infra/modules/email/main.tf (ADR-0019)."
     }
   }
 }

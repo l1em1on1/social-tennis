@@ -181,7 +181,7 @@ finish() {
 
 # ──────────────────────────────────────────────────────────────────────────
 # STAGES — one-time setup for the club's own domain: the app's address, over
-# https (ADR-0021), and sign-in emails sent from it (ADR-0020, issue #19).
+# https, and sign-in emails sent from it (ADR-0019, issue #19).
 #
 # Run from the repo root, after scripts/setup-hosting.sh:
 #

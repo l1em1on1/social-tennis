@@ -38,7 +38,7 @@ services:
       # slow to write across that mount.
       - web_node_modules:/src/node_modules
     environment:
-      # Web alone, against the mock API (ADR-0033):
+      # Web alone, against the mock API (ADR-0009):
       #   API_URL=http://mock-api:8080 docker compose -f docker-compose.yml -f docker-compose.dev.yml up --no-deps web mock-api
       API_URL: ${API_URL:-http://api:8080}
       PUBLIC_BASE_URL: http://localhost:3000

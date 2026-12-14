@@ -2,7 +2,7 @@
 # (CLAUDE.md):
 #   build — the production image (npm ci + next build inside web/Dockerfile),
 #           the same path `docker compose up --build` uses, proof that it
-#           holds no mock code (ADR-0033), and a scan that fails on a fixable
+#           holds no mock code (ADR-0009), and a scan that fails on a fixable
 #           critical vulnerability (#114).
 #   e2e   — Playwright: what the app does against the real stack, and each
 #           screen against the mock's fixed data (ADR-0014, #234), after
@@ -10,7 +10,7 @@
 #           screens' DOM snapshots for the publish job.
 #
 #   lint  — ESLint, then Knip's check for dead code, then Prettier's of the
-#           layout (ADR-0037). `next build` stopped linting in Next.js 16, so
+#           layout. `next build` stopped linting in Next.js 16, so
 #           nothing else runs it. The job keeps its name: branch protection
 #           requires "lint (eslint)".
 #
@@ -19,13 +19,13 @@
 #           Social list's story, and keeps the build for the publish job.
 #
 #   chromatic — sends the screens and the stories to Chromatic for visual
-#           review (ADR-0015, #46). On a PR it waits for the owner's approval
+#           review (ADR-0009, #46). On a PR it waits for the owner's approval
 #           (the chromatic-review environment), so a push that isn't ready for
 #           review spends no snapshots; on main it runs at once. Skipped while
 #           the projects' tokens are unset.
 #
 # Runs on every PR and every push to main, and decides per job whether the
-# change touches it (ADR-0002). api/** counts, because the e2e job runs the
+# change touches it (ADR-0001). api/** counts, because the e2e job runs the
 # real API; but not for the storybook job, whose stories know the API only
 # through web/src/lib/api/schema.d.ts.
 #
@@ -44,7 +44,7 @@ permissions:
 # A newer push cancels the run still going for the same PR, or on main
 # (owner, 2026-12-01): merging several PRs in a row tests and publishes only
 # the last, which saves runner time and Chromatic snapshots. Its build
-# accepts everything since the last accepted one (ADR-0015). A commit whose
+# accepts everything since the last accepted one (ADR-0009). A commit whose
 # run was cancelled has no Chromatic build, so a PR based on exactly it is
 # compared against an older build until it takes a newer main.
 #
@@ -269,7 +269,7 @@ jobs:
   # (`--auto-accept-changes main` when AUTO_ACCEPT): a squash merge's commit
   # isn't a descendant of the PR's, so the baselines accepted on the PR don't
   # carry to main otherwise (Chromatic docs, "GitHub squash/rebase merge and
-  # the main branch"; ADR-0015). In CI only, so a local publish from main is
+  # the main branch"; ADR-0009). In CI only, so a local publish from main is
   # never accepted unreviewed; nor is a Dependabot merge, whose PR had no
   # visual review.
   #
@@ -294,7 +294,7 @@ jobs:
       CHROMATIC_BRANCH: ${{ github.event.pull_request.head.ref || github.ref_name }}
       CHROMATIC_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
       CHROMATIC_SLUG: ${{ github.repository }}
-      # On main, accepted automatically (ADR-0015), unless Dependabot's
+      # On main, accepted automatically (ADR-0009), unless Dependabot's
       # merge: its PR had no visual review (#158), so its build waits in
       # Chromatic to be reviewed there, before anything else is merged.
       AUTO_ACCEPT: ${{ github.event_name == 'push' && github.event.head_commit.author.name != 'dependabot[bot]' }}
@@ -338,7 +338,7 @@ jobs:
           # graph, so a change there re-tests them all. So do the stories' mocks (`sb.mock` in preview.tsx swaps
           # them in at run time, so they aren't in the graph either; #311 review). --untraced: half the stories
           # import the server actions, which draw nothing, so a change to those, or to what only they import, re-tests
-          # none (ADR-0015).
+          # none (ADR-0009).
           # --storybook-base-dir: the stats file's paths are relative to web/, and git's to the repository root.
           docker compose --profile storybook run --rm --no-deps chromatic \
             npx chromatic --ci --storybook-build-dir storybook-static --exit-zero-on-changes \
@@ -386,7 +386,7 @@ jobs:
           CHROMATIC_SLUG: ${{ github.repository }}
         run: docker compose --profile storybook run --rm --no-deps chromatic npx chromatic --ci --skip
 
-  # Dependabot PRs get no visual review (owner's decision, #158; ADR-0015).
+  # Dependabot PRs get no visual review (owner's decision, #158; ADR-0009).
   # They see only Dependabot's own secrets, so Chromatic never runs on them and
   # never reports its checks, which `main` requires: the PR would wait forever.
   # This reports each as passed, saying it was not run. A required check

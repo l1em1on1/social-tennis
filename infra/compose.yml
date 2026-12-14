@@ -42,7 +42,7 @@ services:
       - NEON_API_KEY
       - TF_VAR_neon_org_id
       # The club's domain, with its DNS in Cloudflare: sending email
-      # (ADR-0020) and the app's address (ADR-0021).
+      # and the app's address (ADR-0019).
       - CLOUDFLARE_API_TOKEN
       - TF_VAR_email_domain
       - TF_VAR_email_domain_verified

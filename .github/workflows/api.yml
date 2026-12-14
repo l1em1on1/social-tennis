@@ -2,7 +2,7 @@
 # and invocations as local dev (CLAUDE.md, ADR-0005).
 #
 # Runs on every PR and every push to main, and decides per job whether the
-# change touches it (ADR-0002: the two halves of the repo are built separately).
+# change touches it (ADR-0001: the two halves of the repo are built separately).
 # Web's package files and the generated client count too, for the drift job:
 # they are the contract's inputs and output. The image scan builds the
 # production api image and fails on a fixable critical vulnerability (#114).

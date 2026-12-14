@@ -17,7 +17,7 @@ docker compose up --build
 
 Postgres, the API, and the web app start together; migrations apply automatically. Open http://localhost:3000.
 
-A new database has no Club. Sign in as `admin@example.com`, which the compose file names as an Admin (`Auth__AdminEmails`, ADR-0022): the sign-in link is printed in the api container's log. Then create the Club on the Admin tab. In production the Admins are the addresses in the `ADMIN_EMAILS` GitHub secret.
+A new database has no Club. Sign in as `admin@example.com`, which the compose file names as an Admin (`Auth__AdminEmails`, ADR-0003): the sign-in link is printed in the api container's log. Then create the Club on the Admin tab. In production the Admins are the addresses in the `ADMIN_EMAILS` GitHub secret.
 
 ## Develop (hot reload)
 
@@ -33,7 +33,7 @@ Source is bind-mounted: the API restarts on change (`dotnet watch`), the web app
 API_URL=http://mock-api:8080 docker compose -f docker-compose.yml -f docker-compose.dev.yml up --no-deps web mock-api
 ```
 
-The web app runs as always, with the mock API (`web/mock-api/`, ADR-0033) at its `API_URL`. No api or Postgres is needed. The mock serves a fixed club and changes nothing (#234): every screen can be looked at, and anything that saves fails. To click through what the app does, run the whole stack above. The sign-in link is in the mock's log (`docker compose logs mock-api`); sign in as one of the people in `web/mock-api/fixture.ts`, such as `alex.morgan@example.com` (a member with a child), `jo.bennett@example.com` (a League manager), `snapshot-manager@example.com` or `snapshot-admin@example.com`. After changing the mock, add `--build`. Every primitive is shown in Storybook (see Tests).
+The web app runs as always, with the mock API (`web/mock-api/`, ADR-0009) at its `API_URL`. No api or Postgres is needed. The mock serves a fixed club and changes nothing (#234): every screen can be looked at, and anything that saves fails. To click through what the app does, run the whole stack above. The sign-in link is in the mock's log (`docker compose logs mock-api`); sign in as one of the people in `web/mock-api/fixture.ts`, such as `alex.morgan@example.com` (a member with a child), `jo.bennett@example.com` (a League manager), `snapshot-manager@example.com` or `snapshot-admin@example.com`. After changing the mock, add `--build`. Every primitive is shown in Storybook (see Tests).
 
 ## Tests
 
@@ -51,7 +51,7 @@ scripts/e2e.sh
 
 It builds the images first. The HTML report lands in `web/playwright-report/`. Arguments go to Playwright, e.g. `scripts/e2e.sh --project=mock`; `--reset-db` empties the local database first.
 
-The screens' run (the `mock` project) also leaves DOM snapshots in `web/test-results/chromatic-archives` for visual review in Chromatic (ADR-0015). CI publishes them when the `CHROMATIC_PROJECT_TOKEN` secret is set: on a PR once the owner approves the `chromatic` job (the `chromatic-review` environment), on `main` at once. To publish a local run:
+The screens' run (the `mock` project) also leaves DOM snapshots in `web/test-results/chromatic-archives` for visual review in Chromatic (ADR-0009). CI publishes them when the `CHROMATIC_PROJECT_TOKEN` secret is set: on a PR once the owner approves the `chromatic` job (the `chromatic-review` environment), on `main` at once. To publish a local run:
 
 ```sh
 CHROMATIC_PROJECT_TOKEN=<token> docker compose --profile e2e run --rm --no-deps chromatic
@@ -200,7 +200,7 @@ By hand, `terraform apply` with the same arguments deploys that image tag. `-var
 
 ### The club's domain: address and email
 
-The app is served at `https://hitsandgiggles.co.uk` with a certificate Azure manages (ADR-0021), and sign-in links are emailed from that domain through Azure Communication Services (ADR-0020). The domain's DNS is in Cloudflare. Terraform creates the DNS records, the mail resources and the certificate; one more wizard covers what it can't (the Cloudflare token, having Azure verify the domain for email, binding the certificate), between two deploys:
+The app is served at `https://hitsandgiggles.co.uk` with a certificate Azure manages, and sign-in links are emailed from that domain through Azure Communication Services (ADR-0019). The domain's DNS is in Cloudflare. Terraform creates the DNS records, the mail resources and the certificate; one more wizard covers what it can't (the Cloudflare token, having Azure verify the domain for email, binding the certificate), between two deploys:
 
 ```sh
 bash scripts/setup-domain.sh

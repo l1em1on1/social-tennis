@@ -2,7 +2,7 @@
 
 > **Maintenance contract**: this document maps the system *as built*, and a change to its shape updates it in the same commit (`CLAUDE.md`, "Docs point to the source"). It names the file that holds a fact rather than copying it. If a diagram here disagrees with the code, the document is wrong: fix it with the change that made it wrong.
 
-Technical documentation for the system as built. The **domain** lives in [CONTEXT.md](../CONTEXT.md), the **decisions and their rationale** in [docs/adr/](adr/), the **plan** in the [GitHub issues](https://github.com/l1em1on1/social-tennis/issues) (#1 is the spec; the rest are tracer-bullet tickets, grouped by milestone). This file documents the *mechanism*: what runs where, and how the pieces talk.
+Technical documentation for the system as built. The **domain** lives in [CONTEXT.md](../CONTEXT.md), the few **crucial decisions and their reasons** in [docs/adr/](adr/README.md), the **plan** in the [GitHub issues](https://github.com/l1em1on1/social-tennis/issues) (#1 is the spec; the rest are tracer-bullet tickets, grouped by milestone). This file documents the *mechanism*: what runs where, and how the pieces talk.
 
 ## System topology
 
@@ -47,7 +47,7 @@ sequenceDiagram
 
 ### Writes: one module sends, triages and lands them (ADR-0042)
 
-A form's write is a server action in `lib/actions.ts`, the one `"use server"` file, and a plain form works without script. Every action that writes sends it through `lib/writes/`, except signing out, acting as another Player, and the notifications switch, which says itself whether it saved. `writes/index.ts` says which sender each kind of form or call uses, and `writes/core.ts`, pure, holds the triage and the notices. What ties them together:
+A form's write is a server action in `lib/actions.ts`, and a plain form works without script. Every action there that writes sends it through `lib/writes/`, except signing out, acting as another Player, and the notifications switch, which says itself whether it saved. Signing in has two actions of its own, inline in `app/login/page.tsx` and `app/auth/verify/page.tsx`, which land on `/login?error=…`. `writes/index.ts` says which sender each kind of form or call uses, and `writes/core.ts`, pure, holds the triage and the notices. What ties them together:
 
 - **One seam.** A write is one call on `apiWithSession()`, which stories swap for a scripted client ("Testing seam").
 - **The triage's order is fixed** (`outcomeOf`, `writes/core.ts`, which says how each lands): a 2xx; a 401, to sign in, as `getViewer` sends a page load; what a `useActionState` form shows itself; a 409 the action declares already so; the action's refusal rules, in order; a 404 or another lost race; any other 409; anything else, to the error page.
@@ -72,7 +72,7 @@ sequenceDiagram
 
 ## Authentication
 
-Passwordless magic-link login (ADR-0004), with the session held as an **opaque, revocable API credential** (ADR-0026); logout is a row update and takes effect immediately.
+Passwordless magic-link login, with the session held as an **opaque, revocable API credential** (ADR-0004); logout is a row update and takes effect immediately.
 
 ```mermaid
 sequenceDiagram
@@ -107,11 +107,11 @@ Each part says in its own file what it does, its limits, and its settings and th
 
 | Part | API | Web | Reasons |
 |---|---|---|---|
-| Asking for a link: the limits, the address's quota | `Features/Auth/RequestMagicLink.cs`; `Authentication/ClientAddress.cs`, `MagicLinkCeiling.cs`; the per-client limiter in `Program.cs` | `src/app/login/`, `src/lib/client-address.ts` | ADR-0026 |
-| Redeeming it: used once, a User for a new address, the session | `Features/Auth/RedeemMagicLink.cs`; `Authentication/UserAccounts.cs`, `Tokens.cs` | `src/app/auth/verify/` | ADR-0026, ADR-0024 |
-| The session on every call, and logging out | `Authentication/SessionTokenAuthenticationHandler.cs`, `Features/Auth/Logout.cs` | `src/lib/session.ts`, `src/lib/api/server.ts`, `logout` in `src/lib/actions.ts` | ADR-0026 |
-| The sign-in email | `Authentication/IMagicLinkSender.cs`, `Email/` | | ADR-0020, ADR-0040 |
-| The browser's hardening: the CSP and the other headers | | `src/proxy.ts`, `src/lib/security-headers.ts`, `next.config.ts`; `e2e/security-headers.spec.ts`, `csp-injection.spec.ts` | ADR-0027 |
+| Asking for a link: the limits, the address's quota | `Features/Auth/RequestMagicLink.cs`; `Authentication/ClientAddress.cs`, `MagicLinkCeiling.cs`; the per-client limiter in `Program.cs` | `src/app/login/`, `src/lib/client-address.ts` | ADR-0004 |
+| Redeeming it: used once, a User for a new address, the session | `Features/Auth/RedeemMagicLink.cs`; `Authentication/UserAccounts.cs`, `Tokens.cs` | `src/app/auth/verify/` | ADR-0004, ADR-0024 |
+| The session on every call, and logging out | `Authentication/SessionTokenAuthenticationHandler.cs`, `Features/Auth/Logout.cs` | `src/lib/session.ts`, `src/lib/api/server.ts`, `logout` in `src/lib/actions.ts` | ADR-0004 |
+| The sign-in email | `Authentication/IMagicLinkSender.cs`, `Email/` | | ADR-0019, ADR-0040 |
+| The browser's hardening: the CSP and the other headers | | `src/proxy.ts`, `src/lib/security-headers.ts`, `next.config.ts`; `e2e/security-headers.spec.ts`, `csp-injection.spec.ts` | ADR-0004 |
 | Settings | `Authentication/AuthOptions.cs`, `Email/EmailOptions.cs`, `appsettings.json`; overridden in `docker-compose.yml` and `infra/modules/compute/main.tf` | `PUBLIC_BASE_URL`, set in the same two | |
 | A second way in, later | `Domain/ExternalLogin.cs`: no provider yet | | ADR-0004 |
 
@@ -121,9 +121,9 @@ What ties them together:
 - **Two gates.** `src/proxy.ts` sends a visitor with no session cookie to `/login`, except on the few public pages it names, and only checks that the cookie is there. The API checks the session on every call, and its 401 sends a page load (`getViewer`, `src/lib/viewer/`) or a write (`src/lib/writes/`) back to sign in.
 - **Deny by default** (ADR-0017). The fallback policy in `Access/AccessServiceCollectionExtensions.cs` requires a session on every API endpoint, so one open to anyone says `AllowAnonymous()` where it is mapped. `OpenApiContractTests` holds the list of the contract's anonymous operations, and fails on any other that answers without a session.
 - **The browser's address crosses to the API in one header.** The API sees only the BFF, so the login action sends the right-most `X-Forwarded-For` entry (`src/lib/client-address.ts`) as `X-Client-Address`, the only header the API reads it from (`Authentication/ClientAddress.cs`). The limits on asking for a link go in the diagram's order: per client, then across every client (both 429), then the address's quota (the usual 202, and no email).
-- **The public address is `PUBLIC_BASE_URL`** (ADR-0026). The proxy builds its redirect to `/login` from it (`publicUrl()`), and whether it is https, never `NODE_ENV`, decides the cookie's `Secure` flag and `__Host-` name, HSTS and `upgrade-insecure-requests` (`secureCookies()`, `src/lib/session.ts`).
+- **The public address is `PUBLIC_BASE_URL`** (ADR-0004). The proxy builds its redirect to `/login` from it (`publicUrl()`), and whether it is https, never `NODE_ENV`, decides the cookie's `Secure` flag and `__Host-` name, HSTS and `upgrade-insecure-requests` (`secureCookies()`, `src/lib/session.ts`).
 - **One way out for email.** `IMagicLinkSender` writes the sign-in email with `EmailTemplate` and hands it to `IEmailSender`, which every email goes through, notifications too (below). `Email:Provider` alone picks who carries it (`Email/EmailServiceCollectionExtensions.cs`), and the tests put a capturing sender in its place (`AuthTestFactory.cs`).
-- **An id is a UUID before it goes into an API path** (`isId`, `src/lib/ids.ts`; ADR-0027), whether it came from a form or the URL.
+- **An id is a UUID before it goes into an API path** (`isId`, `src/lib/ids.ts`; ADR-0004), whether it came from a form or the URL.
 
 ## Errors, health and time
 
@@ -191,41 +191,43 @@ What ties them together:
 
 The web UI is built on one foundation (ADR-0014), so a feature adds screens, not plumbing. Each part says what it is in its own file. What holds across them:
 
-- **Tokens only.** Screens colour with the semantic tokens in `src/app/globals.css`, which clears Tailwind's default palette, so a raw colour utility doesn't exist. The fonts are set in `src/app/layout.tsx`, and the Hard court look is ADR-0014's amendment.
+- **Tokens only.** Screens colour with the semantic tokens in `src/app/globals.css`, which clears Tailwind's default palette, so a raw colour utility doesn't exist. The fonts are set in `src/app/layout.tsx`; together they are the Hard court look.
 - **Owned primitives.** Screens build from `src/components/ui/`, and every interaction shows it's working: a form with a server action submits through `SubmitButton` (`SubmitIconButton` on a list row), a link shaped like a button is a `ButtonLink`, and the navigation uses `LinkPending`. Each shows a Spinner until the action, or the next page, is done. Tap targets are at least 44px (ADR-0014).
 - **One shell.** The `(app)` route group's layout holds the header, the navigation (`components/shell/`) and the "Playing as" switcher. Content is a phone's width below `md` and up to `max-w-5xl` above it, where pages lay out in columns; forms and pages about one thing stay a centred column (`components/shell/page-column.tsx`). Each segment streams its `loading.tsx` and catches with its `error.tsx`. `app/error.tsx` catches what the shell layout itself throws, since a segment's boundary sits inside its layout, and `app/not-found.tsx` also answers pages a role refuses.
 - **The Acting Player** is the `st_player` cookie, set only by `switchActingPlayer` (`lib/actions.ts`) to a Player the User holds, and read by `getViewer()` (`lib/viewer/`), which falls back to the first Player.
 
 ### Where each feature lives
 
-A feature's routes, refusals and rules are in its handlers' and contracts' doc comments, its screens in their components, its words in `CONTEXT.md`, and its reasons in the ADRs. Signing in and notifications have sections of their own, above.
+A feature's routes, refusals and rules are in its handlers' and contracts' doc comments, its screens in their components, and its words in `CONTEXT.md`. Signing in and notifications have sections of their own, above.
 
-| Feature | API | Web | Reasons |
-|---|---|---|---|
-| Clubs: members, Level and Rating, joining, courts | `Features/Clubs/`, `Membership/` | `app/(app)/manage/clubs/`, `app/(app)/join/` | ADR-0007, ADR-0032, ADR-0038's amendment, ADR-0039, ADR-0044, ADR-0045 |
-| The Rating worked out from results: the nightly replay of a Club's games, and the Level changes it reads, each applied at once as it's saved; the Club's switch to it from Levels, and the one rule for which Rating counts | `Jobs/WorkOutRatingsJob.cs`; `Domain/RatingReplay.cs`, `LevelChange.cs`; `Features/Clubs/SetClubMemberLevel.cs`, `SetClubRatingSwitch.cs`; `Membership/ClubRatings.cs` | `components/level-form.tsx`, `club-rating-switch.tsx` | ADR-0044 and its amendments |
-| Players and their default times | `Features/Players/` | `app/(app)/profiles/` | |
-| Leagues: Teams, the start, the ladder and Standings, closing a Stage, moves, Withdrawal, the partner swap | `Features/Leagues/`; `Domain/Ladder.cs`, `Standings.cs`, `Relegation.cs` | `app/(app)/leagues/`, `app/(app)/manage/leagues/` | ADR-0013, ADR-0030, ADR-0031, ADR-0035, ADR-0036 |
-| Games: Scores, who plays, Substitutes, arranging, corrections, settling | `Features/Games/`; `Domain/GameRules.cs`, `ScoreRules.cs`, `GameLineup.cs` | `app/(app)/games/` | ADR-0006, ADR-0008, ADR-0017, ADR-0018 |
-| Home | `Features/Leagues/GetPlayerGames.cs`, and the Socials reads | `app/(app)/page.tsx` | |
-| Socials: weeks, replies, the list, the draw, scores | `Features/Socials/`; `Domain/SocialWeeks.cs`, `SocialPlaces.cs`, `SocialDraw.cs`, `SocialRounds.cs` | `app/(app)/socials/`, `app/(app)/manage/socials/` | ADR-0038, ADR-0039 |
-| Roles and Admin | `Access/`, `Features/Users/`, the role routes in `Features/Clubs/` | `app/(app)/admin/`, `app/(app)/manage/` | ADR-0022, ADR-0034 |
+| Feature | API | Web |
+|---|---|---|
+| Clubs: members, Level and Rating, joining, courts | `Features/Clubs/`, `Membership/` | `app/(app)/manage/clubs/`, `app/(app)/join/` |
+| The Rating worked out from results: the nightly replay of a Club's games, and the Level changes it reads, each applied at once as it's saved; the Club's switch to it from Levels, and the one rule for which Rating counts | `Jobs/WorkOutRatingsJob.cs`; `Domain/RatingReplay.cs`, `LevelChange.cs`; `Features/Clubs/SetClubMemberLevel.cs`, `SetClubRatingSwitch.cs`; `Membership/ClubRatings.cs` | `components/level-form.tsx`, `club-rating-switch.tsx` |
+| Players and their default times | `Features/Players/` | `app/(app)/profiles/` |
+| Leagues: Teams, the start, the ladder and Standings, closing a Stage, moves, Withdrawal, the partner swap | `Features/Leagues/`; `Domain/Ladder.cs`, `Standings.cs`, `Relegation.cs` | `app/(app)/leagues/`, `app/(app)/manage/leagues/` |
+| Games: Scores, who plays, Substitutes, arranging, corrections, settling | `Features/Games/`; `Domain/GameRules.cs`, `ScoreRules.cs`, `GameLineup.cs` | `app/(app)/games/` |
+| Home | `Features/Leagues/GetPlayerGames.cs`, and the Socials reads | `app/(app)/page.tsx` |
+| Socials: weeks, replies, the list, the draw, scores | `Features/Socials/`; `Domain/SocialWeeks.cs`, `SocialPlaces.cs`, `SocialDraw.cs`, `SocialRounds.cs` | `app/(app)/socials/`, `app/(app)/manage/socials/` |
+| Roles and Admin | `Access/`, `Features/Users/`, the role routes in `Features/Clubs/` | `app/(app)/admin/`, `app/(app)/manage/` |
 
 What ties them together:
 
-- **Rights are the API's.** Each response says what the caller may do with what it returns (`canManage`, `runsClub`, `canScore`, a Game's operations), and the pages read that and never work out rights themselves. `Access/ManagerAccess.cs` decides them (ADR-0017, ADR-0034): the named policies on the routing tables ask it, and so do the handlers whose routes are for a League's Players as well as its managers.
+- **Rights are the API's.** Each response says what the caller may do with what it returns (`canManage`, `runsClub`, `canScore`, a Game's operations), and the pages read that and never work out rights themselves. `Access/ManagerAccess.cs` decides them (ADR-0017, ADR-0003): the named policies on the routing tables ask it, and so do the handlers whose routes are for a League's Players as well as its managers.
 - **Refusals reach the page in its URL** (ADR-0042; "Writes", above).
 - **Where the web previews a rule, it keeps a copy of the API's, and each names the other:** a Score's rules (`lib/score.ts`, `Domain/ScoreRules.cs`), where each Team goes at a close (`relegate` in `lib/league.ts`, `Domain/Relegation.cs`), a week's places (`placesOf` in `lib/social.ts`, `Domain/SocialPlaces.cs`), a Game's calendar file (`lib/calendar.ts`, `Notifications/GameCalendarFile.cs`), the League setup form (`components/league-setup-form.tsx`, `CreateLeagueRequest.Validator`), and the close screen's checks on replacements (`components/stage-close-form.tsx`, `StageClose.CloseAsync`). Change one, change the other.
 - **One ladder build.** `StageLadder.BuildAsync` builds the ladder for its page, the close screen, the close itself, the auto-roll job and Home, so they all rank alike, by the League's Standings mode. Its `awaiting` (Games nobody scored, ties that decide who moves, partners leaving at the close) is what holds a close up, and what the held-up banner, the To do card, the close screen and Home show.
 - **Who played is kept with each Score** (`GamesPlayed`), so the ladder, Home and the Game show a Team as it was when the Game was played, after a Substitute or a partner swap.
-- **Locks.** Every advisory lock is in `Data/AdvisoryLocks.cs`, and the class that takes one says what it protects. A League's results lock puts its Game writes, the close and a Manager's move in turn. Locks taken together go in one order, which `AdvisoryLocks.cs` gives, so none deadlocks against another.
+- **Social Games are stored apart from League Games.** A League Game belongs to a Stage and a Division, its Sides are Teams and its Score follows the League's format. A Social Game is places in a draw for one round, with two numbers for a score. One table would make every League query filter Socials out, and most columns nullable.
+- **A Social's weeks and a week's places are worked out on read; its draw follows the list on write.** A week has a row only once it has something of its own, and nothing runs in the background. The draw's places are saved, since only the order things happened in says who was handed which.
+- **Locks** (ADR-0018). Every advisory lock is in `Data/AdvisoryLocks.cs`, and the class that takes one says what it protects. A League's results lock puts its Game writes, the close and a Manager's move in turn. Locks taken together go in one order, which `AdvisoryLocks.cs` gives, so none deadlocks against another.
 - **One way to sort a list:** tap to pick and tap where it goes, or drag, with a save per change (`components/ui/drag-sort.tsx`, `pick-bar.tsx`). A League's start ladder and a Social week's list share it, and the draw swaps two names by the same tap to pick.
 
-### One app for every environment, and the mock API (ADR-0033, ADR-0009)
+### One app for every environment, and the mock API (ADR-0009)
 
 The web app is the same code and the same image everywhere. It never asks which environment it is in, and what differs comes from its settings (`API_URL`, `PUBLIC_BASE_URL`, `PRIVACY_*`). An ESLint rule holds `src/` and `next.config.ts` to that: no `NODE_ENV` or `MOCK_API`, and no import of MSW or the mock. The one exception is `proxy.ts`, which allows `eval` in the Content-Security-Policy under `next dev` only.
 
-The mock API is a server of its own, `web/mock-api/`, which answers reads from a fixed world, as the real API would for the User signed in, and changes nothing (#234). All API calls happen server-side in the BFF, so pointing `API_URL` at it is the whole switch.
+The mock API is a server of its own, `web/mock-api/`, which answers reads from a fixed world, as the real API would for the User signed in, and changes nothing. All API calls happen server-side in the BFF, so pointing `API_URL` at it is the whole switch.
 
 ```mermaid
 flowchart LR
@@ -238,7 +240,7 @@ flowchart LR
 - **Served by MSW's `getResponse`** over Node's `http`, bundled into one file by esbuild (`mock-api/Dockerfile`, built from `web/` with an ignore file of its own). It publishes no port and is in neither the release nor the infrastructure. `web/.dockerignore` keeps it out of the web image's build, and CI's `build` job checks that image for it.
 - **Typed handlers.** `createOpenApiHttp<paths>` rejects a path, body, or status the contract doesn't declare. The one untyped handler is `/health`, which isn't in the contract, so that web's own `/health` runs for real.
 - **A gap fails loudly.** A read with no handler, or a handler that throws, is logged and its connection dropped, so the page's fetch fails rather than seeing an answer the API never gave. Every write but signing in and out answers 501 `fixed-data`.
-- **It doesn't check who asks.** Who may see what is the API's rule, tested against it (ADR-0033): a read the API would refuse the caller gets the fixture's answer. Where the fixture's own state would make the API refuse, it refuses as the API does (`handlers.ts`). With no session, `/auth/me` and `/notifications/preference` are a 401: signing in is the mock's own job.
+- **It doesn't check who asks.** Who may see what is the API's rule, tested against it (ADR-0009): a read the API would refuse the caller gets the fixture's answer. Where the fixture's own state would make the API refuse, it refuses as the API does (`handlers.ts`). With no session, `/auth/me` and `/notifications/preference` are a 401: signing in is the mock's own job.
 - **Sign-in links** go to its log (`[mock-api] Sign-in link: …`), as the real API's `Log` email provider writes them.
 - **Mock auth** accepts any magic-link token and keeps it base64url-encoded in the session token. When the token is an email address, the session is that User's. `mock-api/fixture.ts` is the whole world: its header lists who can sign in and what each sees, and its day is fixed (`FIXTURE_TODAY`).
 - **The privacy notice** (`src/app/privacy/page.tsx`, ADR-0024) takes its controller and contact address from `PRIVACY_CONTROLLER` and `PRIVACY_CONTACT_EMAIL` (`src/lib/privacy.ts`). Production's address is a repository variable that Terraform passes on (`privacy_contact_email`), and the plan fails without it.
@@ -264,7 +266,7 @@ The document says what the API does, so the client's types can't disagree with i
 - **What the middleware answers,** not a handler: authorization's 401, 403 and 404, which `OpenApi/AuthorizationResponseTransformer` declares from the metadata the middleware reads.
 - **A refusal's code** (ADR-0017): a value of `Domain/RefusalCode`, sent through `Contracts/Refusals` and declared with `.ProducesRefusal()` (`OpenApi/ProducesRefusalExtensions`), so the client has every code as one union, and the web's notices are checked against it (ADR-0042).
 
-`OpenApiContractTests` checks the document for what no type can express: list envelopes (ADR-0012), a 401 declared and answered by every operation it doesn't list as anonymous, and every 409 a refusal.
+`OpenApiContractTests` checks the document for what no type can express: list envelopes (ADR-0010), a 401 declared and answered by every operation it doesn't list as anonymous, and every 409 a refusal.
 
 ## Repository layout
 
@@ -276,10 +278,10 @@ Each folder says what it is in its own files: a README where it has one, otherwi
 ├── AGENTS.md                   the rules ChatGPT's code reviewer (Codex) reviews by
 ├── CONTEXT.md                  the domain's words
 ├── docs/
-│   ├── adr/                    the decisions; README.md lists them by area
+│   ├── adr/                    the crucial decisions; README.md lists them, and says what earns one
 │   ├── agents/                 how agents work here (CLAUDE.md says when to read each)
 │   ├── runbooks/               restoring the database
-│   ├── ui/                     the how-to guides for members and managers, and the Phase 1 wireframes, on GitHub Pages
+│   ├── ui/                     the how-to guides for members and managers, and the Phase 1 wireframes (history), on GitHub Pages
 │   └── *.md                    this map, the tone of voice for words members read, and Phase 1's plan, kept as a record
 ├── docker-compose.yml          the stack, and its runners for tests, e2e and Storybook ("Runtime configurations")
 ├── docker-compose.dev.yml      the dev overlay
@@ -313,7 +315,7 @@ Each folder says what it is in its own files: a README where it has one, otherwi
 
 ## Runtime configurations
 
-One compose file is the truth for topology; overlays change *how* services run, never *what* they are (ADR-0005 as amended: nothing on the host but Docker).
+One compose file is the truth for topology; overlays change *how* services run, never *what* they are (ADR-0005: nothing on the host but Docker).
 
 | | Base (`docker compose up`) | Dev overlay (`-f docker-compose.dev.yml`) | Docker Sandbox (`./sandbox.sh`) |
 |---|---|---|---|
@@ -326,11 +328,11 @@ The dev overlay replaces api's and web's image, command, mounts and settings, an
 
 ### Docker Sandbox
 
-Where agents run: Claude Code inside a [Docker Sandbox](https://docs.docker.com/ai/sandboxes/) (`sbx`), put together as ADR-0025 records. It meets ADR-0005's rule (nothing on the host but Docker and `sbx`). Network egress is **deny-by-default**, and **credentials never enter the container**. The workspace is bind-mounted, so the sandbox edits the real repo. [`.sbx/README.md`](../.sbx/README.md) is the canonical reference for commands and setup. This section covers the mechanism; the files it names hold the details.
+Where agents run: Claude Code inside a [Docker Sandbox](https://docs.docker.com/ai/sandboxes/) (`sbx`), and it meets ADR-0005's rule (nothing on the host but Docker and `sbx`). Network egress is **deny-by-default**, and **credentials never enter the container**. The workspace is bind-mounted, so the sandbox edits the real repo. [`.sbx/README.md`](../.sbx/README.md) is the canonical reference for commands and setup. This section covers the mechanism; the files it names hold the details.
 
-- **Kits.** The sandbox is sbx's built-in `claude` agent plus the five v3 mixin kits in `.sbx/kits/` (why v3: ADR-0005's amendment of 2026-11-17). A kit's descriptor, `<kit>.yaml`, declares capabilities: the egress it allows, a credential the proxy holds, install hooks, and instructions for the agent, which sbx writes into the sandbox's own `~/.claude/CLAUDE.md`. The `toolchain` and `rtk` kits also have image content, `<kit>.dockerfile`, which sbx builds and layers over the agent's image. The wiring lives in the repo, and the only step for each machine is storing the secret values.
+- **Kits.** The sandbox is sbx's built-in `claude` agent plus the five v3 mixin kits in `.sbx/kits/`. A kit's descriptor, `<kit>.yaml`, declares capabilities: the egress it allows, a credential the proxy holds, install hooks, and instructions for the agent, which sbx writes into the sandbox's own `~/.claude/CLAUDE.md`. The `toolchain` and `rtk` kits also have image content, `<kit>.dockerfile`, which sbx builds and layers over the agent's image. The wiring lives in the repo, and the only step for each machine is storing the secret values.
 - **Credentials.** A kit's `credential@1` names a service in sbx's secret store on the host. Inside the sandbox its variable holds a sentinel, and the proxy puts the real value in the `Authorization` header of requests to the kit's domains.
-- **`sandbox.sh`**, on the host, sets the sandbox up and keeps it running, and is safe to run again: it checks sbx's version, asks for any missing secret, creates the sandbox from `origin/main`'s kits if there is none, turns on sbx's Remote Control setting, starts the sandbox detached, updates Claude Code, starts a Remote Control server unless one is running, and attaches. Kits attach only at creation, so a changed kit means `sbx rm` and a re-run. Its comments give each step's reasons, and `--help` its options. It runs from the owner's own clone, which the sandbox doesn't mount, and names the mounted checkout with `--workspace`. Starting at boot runs a copy installed outside both, which never creates a sandbox (ADR-0025).
+- **`sandbox.sh`**, on the host, sets the sandbox up and keeps it running, and is safe to run again: it checks sbx's version, asks for any missing secret, creates the sandbox from `origin/main`'s kits if there is none, turns on sbx's Remote Control setting, starts the sandbox detached, updates Claude Code, starts a Remote Control server unless one is running, and attaches. Kits attach only at creation, so a changed kit means `sbx rm` and a re-run. Its comments give each step's reasons, and `--help` its options. It runs from the owner's own clone, which the sandbox doesn't mount, and names the mounted checkout with `--workspace`. Starting at boot runs a copy installed outside both, which never creates a sandbox.
 - **Hooks** (`.claude/settings.json`, `.claude/hooks/`). At session start, `lsp-restore.sh` restores what the language servers read, and `sandbox-check.sh` says when the sandbox lacks a plugin or `main`'s kits have moved on. `worktree-create.sh` gives a new worktree the same restores. They feed the language servers only: builds, tests and package changes stay in compose, whose .NET services build into `obj/container/`, so they never overwrite those restores (`api/Directory.Build.props`).
 
 ```mermaid
@@ -392,8 +394,8 @@ Each part says what it is in its own file: a module's header, a job's class, a w
 
 - **No probe wakes the database.** Once both apps have stopped and Neon has suspended, a visit wakes `web`, then `api`, which checks migrations as it starts, then Neon (ADR-0019). So Azure probes `api` on `/health`, which runs no checks, and `web` on `/login`, which calls nothing (`modules/compute`). Web's own `/health` (`web/src/app/health/route.ts`) asks the API's, so it answers 200 only when web reaches the API over production's address. The deploy's last step asks it, and so does `uptime.yml` between deploys, opening an issue when it fails; both allow for the cold start.
 - **Work on a timer is a Container Apps Job,** since nothing runs all the time (ADR-0019). Each entry in `modules/compute`'s `local.jobs` starts the API image with `job <name>`, which runs that one job and exits, serving nothing and migrating nothing (`Jobs/JobRunner.cs`). The job's class says what it does, and its entry when. Locally: README, "Run a scheduled job".
-- **Backups.** Neon's free plan keeps a few hours of point-in-time history. A dump taken nightly and before each deploy is a second copy, kept longer and outside Neon (`modules/backup`, ADR-0019's amendment), and a deploy whose backup fails deploys nothing. The owner grants the job its role on the storage, once (README, "Backups"). Restoring from either, and the drill: `docs/runbooks/restore-database.md`.
-- **The club's domain and its email** (ADR-0021, ADR-0020) each take two deploys, with `scripts/setup-domain.sh` between them, as `modules/domain` and `modules/email` set out. Until then the app answers only at the address Azure assigns, which keeps answering after (Terraform output `default_url`), and the API logs sign-in links instead of sending them.
+- **Backups.** Neon's free plan keeps a few hours of point-in-time history. A dump taken nightly and before each deploy is a second copy, kept longer and outside Neon (`modules/backup`, ADR-0019), and a deploy whose backup fails deploys nothing. The owner grants the job its role on the storage, once (README, "Backups"). Restoring from either, and the drill: `docs/runbooks/restore-database.md`.
+- **The club's domain and its email** (ADR-0019) each take two deploys, with `scripts/setup-domain.sh` between them, as `modules/domain` and `modules/email` set out. Until then the app answers only at the address Azure assigns, which keeps answering after (Terraform output `default_url`), and the API logs sign-in links instead of sending them.
 - **A deploy setting** is a secret of the `production-plan` and `production` environments, or a repository variable when it's public, never a repository secret (ADR-0028). It reaches Terraform through `deploy.yml`'s plan and apply jobs, the list in `infra/compose.yml` of what passes into the toolbox, and `infra/variables.tf`, so a new one is added to each. A local plan reads `infra/.env` instead, which `scripts/setup-hosting.sh` writes, but for the two API credentials, which are never in that file and come from the shell for the one command; a new credential is treated the same way (`infra/compose.yml`'s header).
 
 ### Terraform (`infra/`)
@@ -404,9 +406,9 @@ Each part says what it is in its own file: a module's header, a job's class, a w
 | The resource group, the modules, the budget alert | `infra/main.tf`, `variables.tf`, `outputs.tf` | ADR-0019 |
 | The Neon project | `modules/database` | ADR-0019 |
 | Log Analytics and its saved queries, the environment, `web`, `api`, the scheduled jobs | `modules/compute` | ADR-0019 |
-| The backup job, its identity and its storage | `modules/backup` | ADR-0019's amendment |
-| The app's address: DNS records, custom domain, certificate | `modules/domain` | ADR-0021 |
-| Email: Communication Services and its DNS records | `modules/email` | ADR-0020 |
+| The backup job, its identity and its storage | `modules/backup` | ADR-0019 |
+| The app's address: DNS records, custom domain, certificate | `modules/domain` | ADR-0019 |
+| Email: Communication Services and its DNS records | `modules/email` | ADR-0019 |
 | The state's backend; the providers, their checksums, and how to change one | `versions.tf`, `.terraform.lock.hcl`, `init.sh` | |
 | What a person sets up, against the real accounts | `scripts/setup-hosting.sh`, then `scripts/setup-domain.sh`; README, "Hosting" | ADR-0028 |
 
@@ -441,8 +443,8 @@ A release is a `terraform apply` with different images, so a change to the infra
 Four seams, each for what the others can't reach. Domain rules are tested at the API; the web's tests check what a screen shows and does, not the rules behind it.
 
 - **The API, over HTTP against a real Postgres** (the spec's Testing Decisions, issue #1). Anything touching the database is tested this way: no mocked repositories, no in-memory provider.
-- **Pure logic, as unit tests** (ADR-0010). Handlers and validators are directly callable, so logic with no `DbContext` may be tested in `SocialTennis.Api.UnitTests`. That project references no test host, so a test that needs the database can't live there, and a validator can't take a `DbContext` at all (ADR-0011).
-- **The web, end to end** (ADR-0014). Playwright drives the production image, over the real API or the mock API's fixed world (ADR-0033). Each feature ticket adds its screen's happy path.
+- **Pure logic, as unit tests** (ADR-0010). Handlers and validators are directly callable, so logic with no `DbContext` may be tested in `SocialTennis.Api.UnitTests`. That project references no test host, so a test that needs the database can't live there, and a validator can't take a `DbContext` at all (ADR-0010).
+- **The web, end to end** (ADR-0009). Playwright drives the production image, over the real API or the mock API's fixed world (ADR-0009). Each feature ticket adds its screen's happy path.
 - **Components, against a scripted API** (ADR-0042). Stories run the real server actions, so every way a write can go is reached without the e2e stack.
 
 ### The API (`api/tests/`)
@@ -455,12 +457,12 @@ flowchart LR
 ```
 
 - **The real host.** `AuthTestFactory` runs the real `Program.cs`, startup migration included, capturing email rather than sending it; its settings say what each is for. It works on `tennis_test` (compose's `api-tests`), apart from dev data. Test classes share it and run in parallel, except those that run a job, which works on every row there is: each of those has a database of its own (`OwnDatabase`).
-- **The contract.** `OpenApiContractTests` asserts on the generated OpenAPI document, the wire surface itself, for rules no type can express (ADR-0012, ADR-0017).
+- **The contract.** `OpenApiContractTests` asserts on the generated OpenAPI document, the wire surface itself, for rules no type can express (ADR-0010, ADR-0017).
 - **Notifications** are off on the test hosts, and on in `NotificationsTests`, each test on a host of its own (ADR-0040).
 - **Round trips.** `ScoreTests.DatabaseCommands` caps the commands the busiest reads send.
 - **Migrations** have no tests while they can be reset. Once there's data to keep, one that changes data gets a test on a database of its own, taken to the migration before it and back up. Never on the shared test database: that is only ever at the latest, and with test classes running in parallel there, SQL that updates every matching row changes other tests' data mid-run.
 
-### The web: Playwright E2E (ADR-0014)
+### The web: Playwright E2E (ADR-0009)
 
 ```mermaid
 flowchart LR
@@ -476,8 +478,8 @@ flowchart LR
 `web/playwright.config.ts` says what each project runs, and against what. `web/e2e/support/` holds what the specs share, each file saying what it's for. What holds across them:
 
 - **Two projects, one image.** `real` tests what the app does, against `web-e2e` over the real API and Postgres. `mock` looks at each screen in each state, as the person who sees it, against `web-mock` over the mock API's fixed world. Both are the production image (compose's e2e services).
-- **Arranged through the API, as the persona who would have** (ADR-0014's amendments). A test clicks only through what it asserts, and asks `scenarios.ts` for the rest, through the one typed client (`api.ts`). The app has no test-only endpoint, so the suite writes to the database only for what no API call can do: a sign-in link's token, in place of an inbox (`auth.ts`), and Users with set creation times, for the order of the Admin's list (`admin.spec.ts`).
-- **Visual review** (ADR-0015). Only the mock project is snapshotted (`e2e/support/chromatic.ts`), so every snapshot is of fixed data. The `chromatic` job in `.github/workflows/web.yml` publishes it with the stories; its comments say when it runs, what it accepts, and how a Dependabot PR passes.
+- **Arranged through the API, as the persona who would have** (ADR-0009). A test clicks only through what it asserts, and asks `scenarios.ts` for the rest, through the one typed client (`api.ts`). The app has no test-only endpoint, so the suite writes to the database only for what no API call can do: a sign-in link's token, in place of an inbox (`auth.ts`), and Users with set creation times, for the order of the Admin's list (`admin.spec.ts`).
+- **Visual review** (ADR-0009). Only the mock project is snapshotted (`e2e/support/chromatic.ts`), so every snapshot is of fixed data. The `chromatic` job in `.github/workflows/web.yml` publishes it with the stories; its comments say when it runs, what it accepts, and how a Dependabot PR passes.
 - **Accessibility.** Specs check the pages they pass through with `e2e/support/axe.ts`.
 
 ### Components: Storybook
@@ -491,14 +493,14 @@ flowchart LR
 
 `web/.storybook/` sets Storybook up. `web/storybook-tests/` checks the built stories, with `web/playwright.storybook.config.ts`, and needs no app. What holds across them:
 
-- **Components have stories, beside them; pages don't.** A page is snapshotted from the mock project instead (ADR-0015). The server actions' own stories are in `src/lib/*actions.stories.tsx`, one file per area: the forms that sit in a page rather than a component, and each write's round trip to the words its page shows.
+- **Components have stories, beside them; pages don't.** A page is snapshotted from the mock project instead (ADR-0009). The server actions' own stories are in `src/lib/*actions.stories.tsx`, one file per area: the forms that sit in a page rather than a component, and each write's round trip to the words its page shows.
 - **The real server actions run** (ADR-0042). `preview.tsx` swaps the one seam, `src/lib/api/server.ts`, for `src/lib/api/__mocks__/`, whose files say how a story scripts the API's replies.
 - **Every story is checked in light and dark** with the e2e suite's axe check: that is what holds the tokens to AA contrast (ADR-0014). It runs before the upload, so a failure holds the PR (`web.yml`'s `storybook` job).
-- **Snapshots go to a second Chromatic project,** in `modes.ts`'s modes, and only for the stories a change reaches (TurboSnap): the `chromatic` job's upload says how, ADR-0015 why. `web/.dockerignore` keeps the stories and their mocks out of the app's image.
+- **Snapshots go to a second Chromatic project,** in `modes.ts`'s modes, and only for the stories a change reaches (TurboSnap): the `chromatic` job's upload says how and why. `web/.dockerignore` keeps the stories and their mocks out of the app's image.
 
 ## CI
 
-There are seven GitHub Actions workflows, and each says in its header what it does and why. The three that check a change, `api.yml` and `web.yml` (one per half of the repo, ADR-0002) and `infra.yml`, run on every pull request and every push to `main`. Their builds, tests and checks run in containers, with the same images and commands as local dev (ADR-0005):
+There are seven GitHub Actions workflows, and each says in its header what it does and why. The three that check a change, `api.yml` and `web.yml` (one per half of the repo, ADR-0001) and `infra.yml`, run on every pull request and every push to `main`. Their builds, tests and checks run in containers, with the same images and commands as local dev (ADR-0005):
 
 ```mermaid
 flowchart LR
@@ -533,23 +535,23 @@ flowchart LR
 
 | What | Where | Reasons |
 |---|---|---|
-| The checks, job by job | `.github/workflows/api.yml`, `web.yml`, `infra.yml` | ADR-0002, ADR-0015, ADR-0029 |
-| Claude's review on request, and its one-time setup | `.github/workflows/review.yml` | ADR-0029 |
+| The checks, job by job | `.github/workflows/api.yml`, `web.yml`, `infra.yml` | ADR-0028 |
+| Claude's review on request, and its one-time setup | `.github/workflows/review.yml` | ADR-0028 |
 | The how-to guides and wireframes, on GitHub Pages | `.github/workflows/pages.yml` | |
 | Releases, and the uptime check | `deploy.yml`, `uptime.yml`: "Deployment (PoC)", above | |
-| The image scan, and the findings it accepts | `scripts/scan-image.sh`, `.trivyignore.yaml` | ADR-0029 |
+| The image scan, and the findings it accepts | `scripts/scan-image.sh`, `.trivyignore.yaml` | ADR-0028 |
 | The changed lines no test reached | `scripts/untested-lines.sh`, `api/coverage.runsettings` | |
-| The C# build: warnings as errors, style, dead code | `api/Directory.Build.props`, `api/.editorconfig` | ADR-0043 |
-| The web's lint, dead code and layout | `web/eslint.config.mjs`, `web/knip.json`, `web/prettier.config.mjs` | ADR-0037 |
+| The C# build: warnings as errors, style, dead code | `api/Directory.Build.props`, `api/.editorconfig` | `docs/agents/clean-code.md` |
+| The web's lint, dead code and layout | `web/eslint.config.mjs`, `web/knip.json`, `web/prettier.config.mjs` | |
 | Dependency updates | `.github/dependabot.yml`; "Pins", below | |
 | CodeQL's model packs, and whose approval merges | `.github/codeql/extensions/`, `.github/CODEOWNERS` | |
 
 What ties them together:
 
-- **Every check reports on every PR** (ADR-0029). The check workflows have no `paths` filter. Each one's first job, `changed paths`, decides whether the rest have anything to do, and they skip themselves with `if`, which satisfies a required check; they run unless it says there's nothing to do, so a broken detector runs everything. `web.yml`'s job decides twice: a change under `api/` runs the e2e job, which runs the real API, but not the `storybook` job, whose stories only read the API's generated types under `web/`. Chromatic's checks report too: `chromatic-skip` tells each of its two projects to skip a commit whose job had nothing to do, and `ui-tests-dependabot` reports them on Dependabot's PRs, which get no Chromatic token (ADR-0015).
-- **Actions are pinned by commit SHA,** with the version in a comment (`uses: actions/checkout@<sha> # v5.1.0`; ADR-0029), and Dependabot moves both.
+- **Every check reports on every PR** (ADR-0028). The check workflows have no `paths` filter. Each one's first job, `changed paths`, decides whether the rest have anything to do, and they skip themselves with `if`, which satisfies a required check; they run unless it says there's nothing to do, so a broken detector runs everything. `web.yml`'s job decides twice: a change under `api/` runs the e2e job, which runs the real API, but not the `storybook` job, whose stories only read the API's generated types under `web/`. Chromatic's checks report too: `chromatic-skip` tells each of its two projects to skip a commit whose job had nothing to do, and `ui-tests-dependabot` reports them on Dependabot's PRs, which get no Chromatic token (ADR-0015).
+- **Actions are pinned by commit SHA,** with the version in a comment (`uses: actions/checkout@<sha> # v5.1.0`; ADR-0028), and Dependabot moves both.
 
-**Merging to `main`** is set in GitHub, not in a file. Branch protection requires ten checks of everyone but admins: `format and analyzers (dotnet format)`, `integration tests (HTTP vs real Postgres)`, `OpenAPI client drift`, `image scan (Trivy)`, `lint (eslint)`, `production image build (next build)`, `e2e (Playwright, mocked + real API)`, `terraform fmt and validate`, `UI Tests: social-tennis` and `UI Tests: social-tennis_storybook`. A failed `storybook` job holds the merge as well, since it leaves both `UI Tests` checks unreported; Claude's review is advice, and never required (ADR-0029). A ruleset on the default branch adds the rest: changes arrive by pull request with a code owner's approval and are squash-merged; the branch can't be deleted or force-pushed; and a CodeQL alert at error level, or a security alert of high severity or above, blocks the merge. CodeQL runs as GitHub's default setup, with no workflow file, on Actions, C# and JavaScript/TypeScript, and reads the model packs on its own.
+**Merging to `main`** is set in GitHub, not in a file. Branch protection requires ten checks of everyone but admins: `format and analyzers (dotnet format)`, `integration tests (HTTP vs real Postgres)`, `OpenAPI client drift`, `image scan (Trivy)`, `lint (eslint)`, `production image build (next build)`, `e2e (Playwright, mocked + real API)`, `terraform fmt and validate`, `UI Tests: social-tennis` and `UI Tests: social-tennis_storybook`. A failed `storybook` job holds the merge as well, since it leaves both `UI Tests` checks unreported; Claude's review is advice, and never required (ADR-0028). A ruleset on the default branch adds the rest: changes arrive by pull request with a code owner's approval and are squash-merged; the branch can't be deleted or force-pushed; and a CodeQL alert at error level, or a security alert of high severity or above, blocks the merge. CodeQL runs as GitHub's default setup, with no workflow file, on Actions, C# and JavaScript/TypeScript, and reads the model packs on its own.
 
 ## Pins
 
@@ -565,7 +567,7 @@ Each version is pinned in the file that uses it: `web/package.json`, the `.cspro
 - `@dnd-kit/react` and `@dnd-kit/dom` are exact: before 1.0, a minor version may change the API.
 - `esbuild` is exact: it bundles the mock API, and Storybook and Vite take the same copy.
 - The other exact pins (Next.js, React and `eslint-config-next`, Storybook and Vite, msw and openapi-msw, chromatic and `@chromatic-com/playwright`, `@axe-core/playwright`, knip, pg and `@types/pg`) were added exact, with no reason recorded. Dependabot moves them as it does the rest.
-- Prettier and its plugins (ADR-0037): a new version can change the layout, so run `npm run format` on their Dependabot PR's branch: CI's lint job only checks the format.
+- Prettier and its plugins: a new version can change the layout, so run `npm run format` on their Dependabot PR's branch: CI's lint job only checks the format.
 - The `js-yaml` override clears a CVE in openapi-typescript's dev chain. `@typescript-eslint/typescript-estree`'s `minimatch` is overridden to 11 (no fixed 10.x, #133). Storybook's docgen plugin (`@joshwooding/vite-plugin-react-docgen-typescript`, held at 0.7.x by `@storybook/react-vite`) has its `glob` overridden to 14, which brings a fixed `minimatch` (Dependabot alerts 31 and 36; no fixed 13.x); the plugin only calls `globSync`, which 14 keeps. Each override goes once its parent ships a fixed version: for the docgen plugin, when Storybook takes its 0.9 line, which has no `glob`.
 
 ## Where this goes next

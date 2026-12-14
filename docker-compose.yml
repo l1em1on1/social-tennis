@@ -93,7 +93,7 @@ services:
   # ---- Frontend E2E (ADR-0014): docker compose --profile e2e run --rm e2e ----
   # The production build of web, twice, each under its compose hostname:
   # web-e2e's API_URL is the real api, web-mock's is mock-api. Nothing else
-  # differs (ADR-0033). Neither publishes a port; only the e2e runner reaches them.
+  # differs (ADR-0009). Neither publishes a port; only the e2e runner reaches them.
   web-e2e:
     build: ./web
     profiles: ["e2e"]
@@ -120,7 +120,7 @@ services:
         condition: service_healthy
     healthcheck: *web-healthcheck
 
-  # The mock API (ADR-0009, ADR-0033): a server of its own that serves fixed
+  # The mock API (ADR-0009): a server of its own that serves fixed
   # data and changes nothing (#234), for the screens' snapshots. Publishes no
   # port and is never deployed. Web alone against it, to look at, in the dev
   # overlay: see the README.
@@ -199,7 +199,7 @@ services:
     entrypoint: ["sh", "-c", "npm ci --no-audit --no-fund --loglevel=error && exec \"$$@\"", "--"]
     command: ["npm", "run", "storybook"]
 
-  # Visual review (ADR-0015): uploads the DOM archives the e2e run left in
+  # Visual review (ADR-0009): uploads the DOM archives the e2e run left in
   # web/test-results/chromatic-archives. Run it after `run --rm e2e`:
   #   CHROMATIC_PROJECT_TOKEN=... docker compose --profile e2e run --rm --no-deps chromatic
   # Needs the whole repo, not just web/: the CLI reads git history to link the

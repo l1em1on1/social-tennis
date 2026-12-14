@@ -21,8 +21,7 @@ terraform {
       source  = "kislerdm/neon"
       version = "0.18.0"
     }
-    # DNS records for the sending domain (ADR-0020) and the app's address
-    # (ADR-0021).
+    # DNS records for the sending domain and the app's address (ADR-0019).
     cloudflare = {
       source  = "cloudflare/cloudflare"
       version = "~> 5.19"
