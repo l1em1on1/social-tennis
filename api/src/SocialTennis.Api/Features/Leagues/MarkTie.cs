@@ -19,7 +19,7 @@ namespace SocialTennis.Api.Features.Leagues;
 /// </summary>
 /// <remarks>
 /// <list type="bullet">
-/// <item>A Player the signed-in User doesn't hold, or a League none of their Players is in: 404, as for its ladder.</item>
+/// <item>A Player the signed-in User doesn't hold, one not in the League, or one no longer in its Club: 404, as for its ladder.</item>
 /// <item>A Player not on the ladder in that Division: 403 <c>not-in-division</c>. A Manager orders ties at the close.</item>
 /// <item>The League has ended: 409 <c>stage-closed</c>.</item>
 /// <item>Nobody level there that the Players settle: 409 <c>no-tie-to-mark</c>. That's before every Game in
@@ -39,9 +39,7 @@ public static class MarkTie
         TimeProvider clock,
         CancellationToken cancellationToken)
     {
-        var userId = user.UserId();
-        if (!await db.LeagueParticipants.AnyAsync(
-                p => p.LeagueId == leagueId && p.PlayerId == request.PlayerId && p.Player.UserId == userId, cancellationToken))
+        if (!await LeaguePlayers.ActingAs(db, leagueId, request.PlayerId, user.UserId()).AnyAsync(cancellationToken))
         {
             return TypedResults.NotFound();
         }

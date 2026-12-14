@@ -78,6 +78,42 @@ public partial class ScoreTests
     }
 
     [Fact]
+    public async Task No_withdrawal_is_asked_for_or_taken_back_as_a_Player_no_longer_in_the_Club()
+    {
+        var three = await ThreeAsync();
+        var (una, vic) = (three.Una, three.Vic);
+        (await AskToWithdrawAsync(una, three.LeagueId)).EnsureSuccessStatusCode();
+
+        (await una.Client.DeleteAsync($"/players/{una.PlayerId}/clubs/{three.ClubId}")).EnsureSuccessStatusCode();
+        (await three.Manager.DeleteAsync($"/clubs/{three.ClubId}/members/{vic.PlayerId}")).EnsureSuccessStatusCode();
+
+        // Una's request still waits on the manager: she can't take it back, and Vic can't ask.
+        Assert.Equal(HttpStatusCode.NotFound, (await una.Client.DeleteAsync($"/leagues/{three.LeagueId}/players/{una.PlayerId}/withdrawal")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await AskToWithdrawAsync(vic, three.LeagueId)).StatusCode);
+        Assert.Equal(una.PlayerId, Assert.Single((await ManagedAsync(three.Manager, three.LeagueId)).WithdrawalRequests).PlayerId);
+
+        // Back in the Club, Vic asks, and takes it back.
+        (await factory.AskToJoinAsync(vic.Client, three.ClubId, vic.PlayerId)).EnsureSuccessStatusCode();
+        (await three.Manager.PutAsync($"/clubs/{three.ClubId}/members/{vic.PlayerId}/approval", null)).EnsureSuccessStatusCode();
+        (await AskToWithdrawAsync(vic, three.LeagueId)).EnsureSuccessStatusCode();
+        Assert.Equal(HttpStatusCode.NoContent, (await vic.Client.DeleteAsync($"/leagues/{three.LeagueId}/players/{vic.PlayerId}/withdrawal")).StatusCode);
+    }
+
+    [Fact]
+    public async Task No_tie_is_marked_as_a_Player_no_longer_in_the_Club()
+    {
+        var (manager, leagueId, players, teams, _) = await LevelForLastAsync();
+        var clubId = (await ManagedAsync(manager, leagueId)).ClubId;
+
+        (await manager.DeleteAsync($"/clubs/{clubId}/members/{players[2].PlayerId}")).EnsureSuccessStatusCode();
+
+        // Cat is level for last with Bob and Dan, and gone from the Club: the tie is theirs to mark, not hers.
+        Assert.Equal(HttpStatusCode.NotFound, (await MarkAsync(players[2], leagueId, 1, "Down", teams[1])).StatusCode);
+        Assert.Null((await LadderOfAsync(manager, leagueId)).Divisions[0].PlayersTies.Single().Mark);
+        (await MarkAsync(players[3], leagueId, 1, "Down", teams[1])).EnsureSuccessStatusCode();
+    }
+
+    [Fact]
     public async Task The_Clubs_managers_see_each_place_held_by_a_Player_no_longer_in_it_until_they_come_back_or_the_Team_withdraws()
     {
         var three = await ThreeAsync();

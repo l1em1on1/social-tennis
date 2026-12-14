@@ -16,7 +16,8 @@ namespace SocialTennis.Api.Features.Leagues;
 /// </summary>
 /// <remarks>
 /// <list type="bullet">
-/// <item>A Player the signed-in User doesn't hold, or one not in the League: 404.</item>
+/// <item>A Player the signed-in User doesn't hold, one not in the League, or one no longer in its Club: 404. The
+/// Club's managers withdraw the Team of a Player who has gone.</item>
 /// <item>Not on the running ladder (not started, ended, or left off): 409 <c>not-on-the-ladder</c>; the Manager removes them instead.</item>
 /// <item>Already withdrawn: 409 <c>already-withdrawn</c>. A request already waiting for the Team: 409 <c>already-asked</c>.</item>
 /// </list>
@@ -32,10 +33,9 @@ public static class AskToWithdraw
         TimeProvider clock,
         CancellationToken cancellationToken)
     {
-        var userId = user.UserId();
         await using var transaction = await LeagueEntry.LockLeagueAsync(db, leagueId, cancellationToken);
-        var team = await db.LeagueParticipants
-            .Where(p => p.LeagueId == leagueId && p.PlayerId == request.PlayerId && p.Player.UserId == userId && p.TeamId != null)
+        var team = await LeaguePlayers.ActingAs(db, leagueId, request.PlayerId, user.UserId())
+            .Where(p => p.TeamId != null)
             .Select(p => new { Id = p.TeamId!.Value, Withdrawn = p.Team!.WithdrawnAt != null })
             .SingleOrDefaultAsync(cancellationToken);
         if (team is null)
