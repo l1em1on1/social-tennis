@@ -52,6 +52,7 @@ export default async function EditSocialWeekPage({ params }: PageProps<"/manage/
       <SocialForm
         mode="week"
         clubCourts={courtList.courts}
+        courtClashes={week.courtClashes}
         socialId={socialId}
         date={week.date}
         week={{

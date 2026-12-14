@@ -17,6 +17,8 @@ export type SocialCourt = Schemas["SocialCourt"];
 export type ClubCourt = Schemas["ClubCourt"];
 /** Days a court is closed: from the first, until the last or until further notice. A heads-up only (ADR-0045). */
 type Closure = Schemas["SocialCourtClosure"];
+/** One of the Club's courts another Social has at the same time: a heads-up beside it once picked (ADR-0045). */
+export type CourtClash = Schemas["SocialCourtClash"];
 
 /** The API's limits (Social.NameMaxLength, MaxCourts, MinRoundMinutes, MaxRoundMinutes, SocialSession.NoteMaxLength). */
 export const SOCIAL_LIMITS = {
@@ -66,6 +68,16 @@ export function closureOn<C extends Closure>(closures: readonly C[], date: strin
   const ends = (closure: Closure) => closure.lastDay ?? "9999-12-31";
   const on = closures.filter((closure) => closure.firstDay <= date && date <= ends(closure));
   return on.sort((a, b) => ends(b).localeCompare(ends(a)) || a.firstDay.localeCompare(b.firstDay))[0] ?? null;
+}
+
+/**
+ * "Heads-up: Mixed Doubles has Court 3 then too.": the other Socials with a court at the same time, by name, or null
+ * for none.
+ */
+export function describeClash(court: { id: string; number: number | string }, clashes: readonly CourtClash[]): string | null {
+  const names = clashes.filter((clash) => clash.courtId === court.id).map((clash) => clash.socialName);
+  if (names.length === 0) return null;
+  return `Heads-up: ${andList(names)} ${names.length === 1 ? "has" : "have"} ${courtName(court.number)} then too.`;
 }
 
 /** How the games are drawn, with what each means, in the club-mate voice. */

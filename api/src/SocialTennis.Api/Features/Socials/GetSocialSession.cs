@@ -7,8 +7,9 @@ using SocialTennis.Api.Features.Socials.Contracts;
 namespace SocialTennis.Api.Features.Socials;
 
 /// <summary>
-/// One week of a Social, as <see cref="SocialWeekView"/> reads it. A date that isn't one of its weeks (another weekday,
-/// before its first, more than four weeks ahead, or after it ended) is a 404.
+/// One week of a Social, as <see cref="SocialWeekView"/> reads it, with the courts the Club's other Socials have then
+/// for those who run it (<see cref="CourtClashes"/>). A date that isn't one of its weeks (another weekday, before its
+/// first, more than four weeks ahead, or after it ended) is a 404.
 /// </summary>
 public static class GetSocialSession
 {
@@ -21,14 +22,16 @@ public static class GetSocialSession
         TimeProvider clock,
         CancellationToken cancellationToken)
     {
+        var now = clock.GetUtcNow();
         var schedule = await SocialSchedule.LoadAsync(db, socialId, cancellationToken);
-        if (schedule?.Weeks.Week(date, clock.GetUtcNow()) is not { } week)
+        if (schedule?.Weeks.Week(date, now) is not { } week)
         {
             return TypedResults.NotFound();
         }
 
         var runs = await access.RunsSocialAsync(user, socialId, cancellationToken);
         var stored = await SocialWeekView.ReadAsync(db, user, [(schedule.Social, week)], cancellationToken);
-        return TypedResults.Ok(SocialWeekView.View(stored, schedule.Social, schedule.Courts, week, runs));
+        var clashes = runs ? await CourtClashes.OfWeekAsync(db, schedule.Social, week, schedule.Courts, now, cancellationToken) : [];
+        return TypedResults.Ok(SocialWeekView.View(stored, schedule.Social, schedule.Courts, week, runs, clashes));
     }
 }

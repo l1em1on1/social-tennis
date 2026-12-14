@@ -5,9 +5,14 @@ namespace SocialTennis.Api.Features.Socials.Contracts;
 /// <summary>One week of a Social, on its own, with its list and the caller's replies.</summary>
 /// <param name="Date">The week's date, in the Club's time zone (ADR-0016); its times are there too.</param>
 /// <param name="Courts">
-/// The courts it picks, the Social's or its own, the top court first. It plays on those not closed, in this
-/// order: the first is the draw's court 1. One closed was disabled before it started; its managers can pick another.
-/// The draw's games and the caller's rounds carry each court's number.
+/// The courts it picks, the Social's or its own, the top court first. It plays on them, closed or not (ADR-0045), in
+/// this order: the first is the draw's court 1. The draw's games and the caller's rounds carry each court's number.
+/// </param>
+/// <param name="CourtClashes">
+/// On the week's own read, to those who run the Social: each court the Club's other Socials, still running, have on
+/// its date at times that meet the week's (each starts before the other ends), for a heads-up beside any its
+/// managers pick. Each has its week's own courts and times where it set them, its usual ones otherwise, and a week
+/// cancelled has none. None to a member, and none on the Socials tab, which picks no courts.
 /// </param>
 /// <param name="RiverStart">How round 1 is drawn, for up and down the river; null for the other formats.</param>
 /// <param name="RoundMinutes">Its round: the Social's, or for a week that had started, the one it had then.</param>
@@ -33,6 +38,7 @@ public record GetSocialSessionResponse(
     TimeOnly StartTime,
     TimeOnly EndTime,
     IReadOnlyList<SocialCourt> Courts,
+    IReadOnlyList<SocialCourtClash> CourtClashes,
     SocialFormat Format,
     RiverStart? RiverStart,
     SocialSingles Singles,

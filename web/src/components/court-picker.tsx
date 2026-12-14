@@ -3,7 +3,7 @@
 import { useEffect, useRef } from "react";
 import { Badge } from "@/components/ui/badge";
 import { IconButton } from "@/components/ui/icon-button";
-import { closureOn, courtName, describeClosure, describeCourt, type ClubCourt } from "@/lib/social";
+import { closureOn, courtName, describeClash, describeClosure, describeCourt, type ClubCourt, type CourtClash } from "@/lib/social";
 
 /** Whether courts are in number order, so a court picked joins them in it. */
 const inNumberOrder = (courts: readonly ClubCourt[]) =>
@@ -32,13 +32,14 @@ function moveCourt(picked: readonly string[], index: number, by: -1 | 1): string
 /**
  * A Social's or a week's courts, picked from its Club's, in order: the first is the top court, where the draw's court
  * 1 is, and a singles court comes after the doubles. Picked, a court goes in number order while the picks are, and
- * its up and down buttons move it. Each says when it's closed, as a heads-up: a closed court can be picked, and is
- * played on (ADR-0045). The form sends the picks as `courtIds`, in order.
+ * its up and down buttons move it. Each says when it's closed, and each picked which other Socials have it at the
+ * same time, as heads-ups that stop no pick (ADR-0045). The form sends the picks as `courtIds`, in order.
  */
 export function CourtPicker({
   id,
   courts,
   date,
+  clashes = [],
   picked,
   onChange,
   hint,
@@ -49,6 +50,8 @@ export function CourtPicker({
   courts: readonly ClubCourt[];
   /** A week's date, for the closure each court is in that day. Without one, for a Social, every closure. */
   date?: string;
+  /** The courts the Club's other Socials have at the same time, on a Social's or a week's edit page. */
+  clashes?: readonly CourtClash[];
   /** The courts picked, by id, the top court first. */
   picked: readonly string[];
   onChange: (picked: string[]) => void;
@@ -92,6 +95,9 @@ export function CourtPicker({
     const name = courtName(court.number);
     const closedId = `${id}-${court.id}-closed`;
     const closures = closuresOf(court);
+    const clashId = `${id}-${court.id}-clash`;
+    const clash = checked ? describeClash(court, clashes) : null;
+    const headsUps = [closures.length > 0 ? closedId : null, clash ? clashId : null].filter(Boolean).join(" ") || undefined;
     return (
       <li key={court.id} className="flex min-h-11 items-center justify-between gap-2 py-1">
         <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1">
@@ -100,7 +106,7 @@ export function CourtPicker({
               type="checkbox"
               checked={checked}
               onChange={(event) => toggle(court.id, event.target.checked)}
-              aria-describedby={closures.length > 0 ? closedId : undefined}
+              aria-describedby={headsUps}
               className="size-5 shrink-0 accent-[var(--color-accent)]"
             />
             <span>{describeCourt(court)}</span>
@@ -112,6 +118,11 @@ export function CourtPicker({
                   Closed {describeClosure(closure)}
                 </Badge>
               ))}
+            </span>
+          )}
+          {clash && (
+            <span id={clashId} className="basis-full text-sm break-words text-fg-muted">
+              {clash}
             </span>
           )}
         </span>

@@ -11,7 +11,8 @@ namespace SocialTennis.Api.Features.Socials;
 /// <summary>
 /// One Social: its settings and its next week, for its Club's members, Social managers and managers. It names
 /// the Social managers who run it, by their Player in the Club, and gives their emails only to a manager of the Club,
-/// who gives it and takes it from anyone, as its own managers do but themselves.
+/// who gives it and takes it from anyone, as its own managers do but themselves. Those who run it get the courts the
+/// Club's other Socials have at its times (<see cref="CourtClashes"/>).
 /// </summary>
 public static class GetSocial
 {
@@ -49,6 +50,7 @@ public static class GetSocial
                 runsClub ? m.User.Email : null))
             .ToListAsync(cancellationToken);
         var next = schedule.Weeks.Next(clock.GetUtcNow());
+        var clashes = runs ? await CourtClashes.OfSocialAsync(db, social, schedule.Courts, cancellationToken) : [];
 
         return TypedResults.Ok(new GetSocialResponse(
             social.Id,
@@ -60,6 +62,7 @@ public static class GetSocial
             social.EndTime,
             social.RoundMinutes,
             SocialCourt.OfSocial(social, schedule.Courts),
+            clashes,
             social.Format,
             social.RiverStart,
             social.Singles,

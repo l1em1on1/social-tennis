@@ -836,8 +836,9 @@ test("its manager picks a week's courts in its own order, and the draw, a member
   await courts.getByRole("checkbox", { name: courtLabel(1), exact: true }).uncheck();
   await courts.getByRole("checkbox", { name: courtLabel(3), exact: true }).check();
   await courts.getByRole("checkbox", { name: courtLabel(7), exact: true }).check();
-  // Each by its name alone: its up and down buttons are named, not worded.
-  const picked = courts.getByRole("list", { name: "Picked, the top court first" }).getByRole("listitem");
+  // Each by its name: its up and down buttons are named, not worded, and a heads-up of another Social with it then
+  // (the suite's Socials share its courts) is beside the name.
+  const picked = courts.getByRole("list", { name: "Picked, the top court first" }).getByRole("listitem").locator("label");
   await expect(picked).toHaveText([courtLabel(3), courtLabel(7)]);
   await courts.getByRole("button", { name: "Move Court 7 up" }).click();
   await expect(picked).toHaveText([courtLabel(7), courtLabel(3)]);
@@ -875,7 +876,7 @@ test("its manager picks a week's courts in its own order, and the draw, a member
   await gil.close();
 });
 
-test("a Club's manager adds its courts on Manage, a Social picks them, and a court closed for its week is still played on, its managers told", async ({
+test("a Club's manager adds its courts on Manage, a Social picks them, and a court closed for its week, or another Social's then, is still played on, its managers told", async ({
   page,
 }, testInfo) => {
   test.slow();
@@ -943,6 +944,37 @@ test("a Club's manager adds its courts on Manage, a Social picks them, and a cou
   await expect(page.getByRole("checkbox", { name: "Court 4 · Acrylic · Lights", exact: true })).toHaveAccessibleDescription(/^Closed /);
   await expect(page.getByText("Heads-up: a closed court you keep picked is still played on.")).toBeVisible();
   await expectNoSeriousA11yViolations(page);
+
+  // Another Social has court 4 that night from 20:00: beside it, on the week's form and the Social's, a heads-up
+  // names it.
+  const late = uniqueName(testInfo, "Courtside Late");
+  const { courts: clubCourts } = (await asAdmin().GET("/clubs/{clubId}/courts", { params: { path: { clubId } } })).data!;
+  const fourId = clubCourts.find((court) => Number(court.number) === 4)!.id;
+  await asAdmin().POST("/clubs/{clubId}/socials", {
+    params: { path: { clubId } },
+    body: {
+      name: late,
+      weekday: weekdayAhead(),
+      startTime: "20:00",
+      endTime: "22:00",
+      roundMinutes: 30,
+      courtIds: [fourId],
+      format: "FullRedraw",
+      riverStart: null,
+      singles: "None",
+      minLevel: null,
+      maxLevel: null,
+      gender: null,
+      keepScores: false,
+    },
+  });
+  const heads = `Heads-up: ${late} has Court 4 then too.`;
+  await page.reload();
+  await expect(page.getByText(heads, { exact: true })).toBeVisible();
+  await page.goto(`/manage/socials/${socialId}/edit`);
+  await expect(page.getByText(heads, { exact: true })).toBeVisible();
+  await expect(page.getByRole("checkbox", { name: "Court 5 · Astro", exact: true })).toHaveAccessibleDescription("");
+  await expectPhoneWidth(page, "changing a social, with a heads-up of another on its court");
 });
 
 test("its manager drags a name up the list by the name, by mouse and by finger, a swipe still scrolls, on a page reached by links, and it's saved, with nothing the page's policy blocks", async ({

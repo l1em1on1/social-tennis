@@ -17,6 +17,7 @@ import {
   SOCIAL_SINGLES,
   roundsIn,
   type ClubCourt,
+  type CourtClash,
   type RiverStart,
   type SocialFormat,
   type SocialGender,
@@ -50,6 +51,8 @@ export interface SocialSettings extends SocialWeekSettings {
 type SocialFormProps = {
   /** The Club's courts, in number order, to pick from. */
   clubCourts: readonly ClubCourt[];
+  /** The courts the Club's other Socials have at the same time as a Social's, or a week's: a heads-up beside each picked. */
+  courtClashes?: readonly CourtClash[];
 } &
   /** A new Social for the Club. */
   (
@@ -218,6 +221,7 @@ export function SocialForm(props: SocialFormProps) {
         id={`${prefix}-courts`}
         courts={props.clubCourts}
         date={props.mode === "week" ? props.date : undefined}
+        clashes={props.courtClashes}
         picked={courtIds}
         onChange={setCourtIds}
         hint={

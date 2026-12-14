@@ -4,6 +4,13 @@ status: accepted
 
 # A court's closures tell its managers, and change no week
 
+**Amended (2026-12-13) — another Social with a court at the same time is a heads-up too (#498).** The owner decided, on #498, that where a Social's or a week's courts are picked, a court picked that another Social of the Club has at the same time says so beside it, naming that Social, even to a Social manager who doesn't run it: its Club's members see every Social of it on the Socials tab. Like a closure, it never stops a pick or a save.
+
+- **A Social's usual courts** meet the other Socials' usual courts on its weekday, where their usual times meet. **A week's** meet what the others have on its date: each other's week's own courts and times where it set them, its Social's otherwise.
+- **Times meet** when each starts before the other ends, so back to back (one ends at 20:00, the other starts then) don't.
+- **A Social that has ended doesn't count,** nor a cancelled week.
+- **The reads behind the two edit pages** give those who run the Social every court the others have then, picked or not (`courtClashes` on `GET /socials/{socialId}` and `GET /socials/{socialId}/sessions/{date}`, worked out in `Features/Socials/CourtClashes.cs`), so the picker follows the picks before they're saved. Members get none, nor do the Socials tab's weeks, which pick no courts. They're worked out for the times as saved: a time changed on the form counts once it's saved.
+
 ADR-0039 let a Club's managers disable a court while it can't be played on: weeks still to start then played without it, a draw had one court fewer, it couldn't be picked anew, and enabling it again took the lock of every Social that picked it. On 2026-12-13 (#497, then #499) the owner decided that a closure is information for a manager, not a rule:
 
 - Past weeks: it doesn't matter whether a court was closed.

@@ -2043,6 +2043,7 @@ export interface components {
             /** Format: int32 */
             roundMinutes: number | string;
             courts: components["schemas"]["SocialCourt"][];
+            courtClashes: components["schemas"]["SocialCourtClash"][];
             format: components["schemas"]["SocialFormat"];
             riverStart: null | components["schemas"]["RiverStart"];
             singles: components["schemas"]["SocialSingles"];
@@ -2074,6 +2075,7 @@ export interface components {
             /** Format: time */
             endTime: string;
             courts: components["schemas"]["SocialCourt"][];
+            courtClashes: components["schemas"]["SocialCourtClash"][];
             format: components["schemas"]["SocialFormat"];
             riverStart: null | components["schemas"]["RiverStart"];
             singles: components["schemas"]["SocialSingles"];
@@ -2698,6 +2700,11 @@ export interface components {
             surface: components["schemas"]["CourtSurface"];
             lights: boolean;
             closure: null | components["schemas"]["SocialCourtClosure"];
+        };
+        SocialCourtClash: {
+            /** Format: uuid */
+            courtId: string;
+            socialName: string;
         };
         SocialCourtClosure: {
             /** Format: date */

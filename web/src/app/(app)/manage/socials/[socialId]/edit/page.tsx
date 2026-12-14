@@ -43,6 +43,7 @@ export default async function EditSocialPage({ params }: PageProps<"/manage/soci
       <SocialForm
         mode="edit"
         clubCourts={courtList.courts}
+        courtClashes={social.courtClashes}
         socialId={social.id}
         social={{
           name: social.name,
