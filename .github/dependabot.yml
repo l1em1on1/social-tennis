@@ -16,7 +16,7 @@
 #   The Postgres image in docker-compose.yml, infra/modules/backup/main.tf,
 #   scripts/restore-drill.sh and scripts/release-fresh-database.sh must be one
 #   pin. Dependabot moves the first and can't see the rest, so its compose PR
-#   fails infra.yml's validate job (scripts/check-postgres-pins.sh) until the
+#   fails infra.yml's validate job (scripts/check-pins.sh) until the
 #   other three are given the new tag and digest on that branch by hand.
 version: 2
 updates:

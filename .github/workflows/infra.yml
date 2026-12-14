@@ -1,5 +1,5 @@
 # Infrastructure CI: is the Terraform in infra/ formatted and valid, and do the
-# files that pin the Postgres image agree (scripts/check-postgres-pins.sh)?
+# files that share an image pin agree (scripts/check-pins.sh)?
 #
 # The Terraform checks run in the infra toolbox image through compose
 # (CLAUDE.md, ADR-0005). No cloud credentials are
@@ -45,7 +45,7 @@ jobs:
         env:
           BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
           # The compose file and the three scripts are the Postgres pins' other homes.
-          PATTERN: '^(infra/|\.github/workflows/infra\.yml$|docker-compose\.yml$|scripts/(check-postgres-pins|restore-drill|release-fresh-database)\.sh$)'
+          PATTERN: '^(infra/|\.github/workflows/infra\.yml$|docker-compose\.yml$|scripts/(check-pins|restore-drill|release-fresh-database)\.sh$)'
         run: |
           # No usable base (a branch's first push): run everything.
           if ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then
@@ -64,8 +64,8 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
-      - name: The Postgres image is pinned the same everywhere
-        run: scripts/check-postgres-pins.sh
+      - name: Shared image pins (Postgres, Azure CLI) are the same everywhere
+        run: scripts/check-pins.sh
       - name: Format check, then validate against the provider schemas
         run: >-
           docker compose -f infra/compose.yml run --rm infra sh -c
