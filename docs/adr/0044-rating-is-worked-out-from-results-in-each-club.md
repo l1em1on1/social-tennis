@@ -4,6 +4,8 @@ status: accepted
 
 # Rating is worked out from results, in each Club
 
+**Amended (2026-12-14) — a Social's weight is built (#490).** Its managers set how much its games count, in full, half or not at all, on its settings page while it keeps scores, and every Social from before counts half. One that stops keeping scores keeps its weight, hidden, and its scored games still count by it; the setting shows unchanged if it keeps them again (owner, 2026-12-13, on #490). That settles the open question of a Social's scored games once it stops keeping scores. Nothing reads the weight yet: the nightly recompute does once it's built.
+
 ADR-0007 made Rating a number a Club manager types, 1 for every new Player, and put off working it out from results. Most Players are still at 1, so Social draws and the League start's proposed ladder fall back to their tie-breaks. The owner asked on 2026-12-02 for a Rating worked out from results (#322). On 2026-12-11 the owner decided that each Club rates its own members. On 2026-12-12 the owner answered the plan's four questions one by one, on #322: a manager's number, who sees it, Socials' weight, and when it's used. The rest of the plan (how a Rating moves, what counts, the nightly recompute and the scale) was the proposal those questions were put on, taken as agreed rather than asked on its own. Nothing of it is built yet: the build tickets are on #322.
 
 ## Decision

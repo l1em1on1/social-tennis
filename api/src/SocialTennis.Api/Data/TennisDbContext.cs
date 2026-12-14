@@ -89,6 +89,10 @@ public class TennisDbContext(DbContextOptions<TennisDbContext> options) : DbCont
             social.Property(s => s.Name).HasMaxLength(Social.NameMaxLength);
             social.HasIndex(s => s.ClubId);
             social.HasOne(s => s.Club).WithMany().OnDelete(DeleteBehavior.Cascade);
+            // The database's default, for the Socials from before the setting, and those the revision before inserts
+            // without it while it still serves on the new schema (docs/architecture.md, "Release flow"). EF always sends
+            // the value it has (EF Core docs, "Sentinel values and database defaults").
+            social.Property(s => s.RatingWeight).HasDefaultValue(Social.DefaultRatingWeight).ValueGeneratedNever();
             social.ToTable(table =>
             {
                 table.HasCheckConstraint("CK_Socials_Times", "\"StartTime\" < \"EndTime\"");

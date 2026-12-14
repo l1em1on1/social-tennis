@@ -882,6 +882,10 @@ namespace SocialTennis.Api.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
 
+                    b.Property<int>("RatingWeight")
+                        .HasColumnType("integer")
+                        .HasDefaultValue(2);
+
                     b.Property<int?>("RiverStart")
                         .HasColumnType("integer");
 

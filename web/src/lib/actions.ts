@@ -11,7 +11,7 @@ import { isJoinCode, joinPath, type NameFormPage } from "@/lib/join";
 import { ACTING_PLAYER_COOKIE, LAST_CLUB_COOKIE, cookieOptions, sessionCookie } from "@/lib/session";
 import { getViewer } from "@/lib/viewer";
 import { LEAGUE_TYPES, type LeagueStructure, type LeagueType, type StageLengthUnit } from "@/lib/league";
-import { COURT_NUMBERS, COURT_SURFACES, SOCIAL_FORMATS, SOCIAL_SINGLES, isWeekDate } from "@/lib/social";
+import { COURT_NUMBERS, COURT_SURFACES, SOCIAL_FORMATS, SOCIAL_RATING_WEIGHTS, SOCIAL_SINGLES, isWeekDate } from "@/lib/social";
 import { WEEKDAYS, hhmm, isTime } from "@/lib/times";
 import { ids, refuse, write, writeCall, writeForm, type Reply, type Triage, type Written } from "@/lib/writes";
 import { welcomeNotices } from "@/app/(app)/notices";
@@ -1309,6 +1309,7 @@ export interface SocialFormState {
 
 const FORMATS = SOCIAL_FORMATS.map((option) => option.value);
 const SINGLES = SOCIAL_SINGLES.map((option) => option.value);
+const RATING_WEIGHTS = SOCIAL_RATING_WEIGHTS.map((option) => option.value);
 const offered = <T extends string>(options: readonly T[], value: unknown): value is T => options.some((option) => option === value);
 const NOT_OFFERED: SocialFormState = { errors: { form: ["Some of the choices weren't ones this form offers. Reload and try again."] } };
 
@@ -1361,12 +1362,19 @@ function weekSettingsFromForm(formData: FormData) {
   };
 }
 
-/** A Social's settings from its form: the week's, and its name, round, limits and Keep scores. */
+/** A Social's settings from its form: the week's, and its name, round, limits, Keep scores and how much its games count. */
 function socialSettingsFromForm(formData: FormData) {
   const week = weekSettingsFromForm(formData);
   const name = formData.get("name");
   const gender = formData.get("gender") ?? "";
-  if (!week || typeof name !== "string" || (gender !== "" && gender !== "Female" && gender !== "Male")) {
+  // On the form whether scores are kept or not: hidden while they aren't, so it's kept for when they are again.
+  const ratingWeight = formData.get("ratingWeight");
+  if (
+    !week ||
+    typeof name !== "string" ||
+    (gender !== "" && gender !== "Female" && gender !== "Male") ||
+    !offered(RATING_WEIGHTS, ratingWeight)
+  ) {
     return null;
   }
   return {
@@ -1378,6 +1386,7 @@ function socialSettingsFromForm(formData: FormData) {
     gender: gender === "" ? null : (gender as "Female" | "Male"),
     // The box is always on the form, so an unticked one, which sends nothing, means no scores.
     keepScores: formData.get("keepScores") === "on",
+    ratingWeight,
   };
 }
 
