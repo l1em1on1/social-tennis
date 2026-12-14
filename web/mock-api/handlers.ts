@@ -678,6 +678,7 @@ export const handlers = [
       pendingMembers: asking.map(({ playerId, name, email }) => ({ playerId, name, email })),
       roles,
       leaguesWithPlayersGone: [],
+      usesWorkedOutRating: false,
     });
   }),
 

@@ -196,7 +196,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/clubs/{clubId}/members/{playerId}/rating": {
+    "/clubs/{clubId}/rating-switch": {
         parameters: {
             query?: never;
             header?: never;
@@ -204,7 +204,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        put: operations["SetClubMemberRating"];
+        put: operations["SetClubRatingSwitch"];
         post?: never;
         delete?: never;
         options?: never;
@@ -1487,7 +1487,7 @@ export interface components {
         AddGuestToSocialListRequest: {
             name: string;
             /** Format: int32 */
-            rating?: null | number | string;
+            level?: null | number | string;
         };
         AddGuestToSocialListResponse: {
             /** Format: uuid */
@@ -1635,8 +1635,6 @@ export interface components {
             gender: null | components["schemas"]["PlayerGender"];
             /** Format: int32 */
             level: null | number | string;
-            /** Format: int32 */
-            rating: number | string;
             /** Format: int32 */
             workedOutRating: null | number | string;
             roles: components["schemas"]["ClubRoleKind"][];
@@ -1881,6 +1879,7 @@ export interface components {
             pendingMembers: components["schemas"]["PendingClubMember"][];
             roles: components["schemas"]["ClubRoleSummary"][];
             leaguesWithPlayersGone: components["schemas"]["LeagueWithPlayersGone"][];
+            usesWorkedOutRating: boolean;
         };
         GetClubSocialsResponse: {
             socials: components["schemas"]["ClubSocial"][];
@@ -2650,9 +2649,8 @@ export interface components {
             /** Format: int32 */
             level: null | number | string;
         };
-        SetClubMemberRatingRequest: {
-            /** Format: int32 */
-            rating: number | string;
+        SetClubRatingSwitchRequest: {
+            usesWorkedOutRating: null | boolean;
         };
         SetDefaultTimesRequest: {
             days: components["schemas"]["WeekdayTimes"][];
@@ -3838,19 +3836,18 @@ export interface operations {
             };
         };
     };
-    SetClubMemberRating: {
+    SetClubRatingSwitch: {
         parameters: {
             query?: never;
             header?: never;
             path: {
                 clubId: string;
-                playerId: string;
             };
             cookie?: never;
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["SetClubMemberRatingRequest"];
+                "application/json": components["schemas"]["SetClubRatingSwitchRequest"];
             };
         };
         responses: {

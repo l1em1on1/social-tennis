@@ -98,11 +98,16 @@ const member = (n: number, name: string, email: string, rest: Partial<FixtureMem
   signedIn: true,
   gender: null,
   level: null,
-  rating: 1,
   // Worked out last night; none for someone who joined since.
   workedOutRating: 1_000,
   ...rest,
 });
+
+/**
+ * The Rating a Player counts at where they have this Level, as the API counts it for a Club going by Level, as every
+ * fixture Club does (`ClubRatings.InUse`): 1,000 for Level 1 or none, and 400 more each Level up.
+ */
+const levelStart = (level: number | string | null) => 1_000 + 400 * (Number(level ?? 1) - 1);
 
 const alex = member(1, "Alex Morgan", "alex.morgan@example.com", { gender: "Female", level: 3, workedOutRating: 1_842 });
 const sam = member(2, "Sam Morgan", "alex.morgan@example.com");
@@ -298,7 +303,7 @@ const inLeague = (who: FixtureMember, joinedAt: string, teamId: string | null): 
   playerId: who.playerId,
   name: who.name,
   email: who.email,
-  rating: who.rating,
+  rating: levelStart(who.level),
   joinedAt,
   gender: who.gender,
   teamId,
@@ -313,7 +318,7 @@ const team = (
 ): Schemas["LeagueTeamSummary"] => ({
   id: id("f", n),
   playerIds: members.map((m) => m.playerId),
-  rating: members.reduce((sum, m) => sum + Number(m.rating), 0) / members.length,
+  rating: members.reduce((sum, m) => sum + levelStart(m.level), 0) / members.length,
   position,
   division,
   withdrawn: false,
@@ -329,10 +334,10 @@ const asked = (
   playerId: who.playerId,
   name: who.name,
   email: who.email,
-  rating: who.rating,
+  rating: levelStart(who.level),
   gender: who.gender,
   partner: partner
-    ? { playerId: partner.playerId, name: partner.name, email: partner.email, rating: partner.rating, gender: partner.gender }
+    ? { playerId: partner.playerId, name: partner.name, email: partner.email, rating: levelStart(partner.level), gender: partner.gender }
     : null,
   status,
   requestedAt,
@@ -747,12 +752,12 @@ export const fixtureCloses: Record<string, Schemas["GetStageCloseResponse"]> = {
   },
 };
 
-/** Starting Winter Singles: Alex and Jo, by join time, as every Rating is 1; Sam's request is still waiting. */
+/** Starting Winter Singles: Alex and Jo, by join time, as their Ratings are the same; Sam's request is still waiting. */
 export const fixtureLeagueStarts: Record<string, Schemas["GetLeagueStartResponse"]> = {
   [winterSingles.id]: {
     competitors: [
-      { teamId: id("f", 1), players: [{ playerId: alex.playerId, name: alex.name }], rating: 1, joinedAt: "2026-11-02T20:10:00Z" },
-      { teamId: id("f", 2), players: [{ playerId: jo.playerId, name: jo.name }], rating: 1, joinedAt: "2026-11-05T19:20:00Z" },
+      { teamId: id("f", 1), players: [{ playerId: alex.playerId, name: alex.name }], rating: 1_000, joinedAt: "2026-11-02T20:10:00Z" },
+      { teamId: id("f", 2), players: [{ playerId: jo.playerId, name: jo.name }], rating: 1_000, joinedAt: "2026-11-05T19:20:00Z" },
     ],
     divisionSize: 4,
     divisions: [2],
@@ -1141,7 +1146,7 @@ export function fixtureSocialWeeks(socialId: string): Schemas["SocialSessionSumm
 
 const entry = (
   n: number,
-  who: FixtureMember | { guest: string; rating: number },
+  who: FixtureMember | { guest: string; level: number | null },
   happyToPlaySingles = false,
   genderUnset = false,
 ): Schemas["SocialListEntry"] =>
@@ -1152,7 +1157,7 @@ const entry = (
         name: who.guest,
         guest: true,
         happyToPlaySingles: false,
-        details: { level: null, gender: null, rating: who.rating, genderUnset: false },
+        details: { level: who.level, gender: null, rating: levelStart(who.level), genderUnset: false },
       }
     : {
         id: id("6", n),
@@ -1160,7 +1165,7 @@ const entry = (
         name: who.name,
         guest: false,
         happyToPlaySingles,
-        details: { level: who.level, gender: who.gender, rating: who.rating, genderUnset },
+        details: { level: who.level, gender: who.gender, rating: levelStart(who.level), genderUnset },
       };
 
 /** Each week's list as its managers see it, its places cut as the API cuts them. A week not here has nobody on it. */
@@ -1168,7 +1173,7 @@ export const fixtureSocialLists: Record<string, Record<string, Schemas["SocialSe
   [FIXTURE_SOCIAL_ID]: {
     // One court this week: Jo, Nia, Alex and a guest play. Ella and Chris both ticked singles, but no court is free.
     [FIXTURE_OPEN_WEEK]: {
-      playing: [entry(1, jo), entry(2, nia, true), entry(3, alex), entry(4, { guest: "Pat Visitor", rating: 3 })],
+      playing: [entry(1, jo), entry(2, nia, true), entry(3, alex), entry(4, { guest: "Pat Visitor", level: 5 })],
       waiting: [entry(5, ella, true), entry(6, chris, true)],
       maybes: [entry(7, sam)],
       doublesCourts: 1,
@@ -1194,7 +1199,7 @@ export const fixtureSocialLists: Record<string, Record<string, Schemas["SocialSe
     // a place in the draw.
     [FIXTURE_EMPTY_PLACE_WEEK]: {
       playing: [entry(41, jo), entry(42, nia), entry(43, alex), entry(44, chris)],
-      waiting: [entry(45, ella, true), entry(46, { guest: "Pat Visitor", rating: 3 }), entry(47, { guest: "Robin Fairway", rating: 2 })],
+      waiting: [entry(45, ella, true), entry(46, { guest: "Pat Visitor", level: 5 }), entry(47, { guest: "Robin Fairway", level: null })],
       maybes: [entry(48, sam)],
       doublesCourts: 1,
       singlesCourts: 0,
@@ -1202,7 +1207,7 @@ export const fixtureSocialLists: Record<string, Record<string, Schemas["SocialSe
     // Opened early, and drawn on two courts. One court now: four play by the list, and Ella and Chris, who both ticked
     // singles, wait.
     [FIXTURE_OUT_OF_DATE_WEEK]: {
-      playing: [entry(51, jo), entry(52, nia, true), entry(53, alex), entry(54, { guest: "Pat Visitor", rating: 3 })],
+      playing: [entry(51, jo), entry(52, nia, true), entry(53, alex), entry(54, { guest: "Pat Visitor", level: 5 })],
       waiting: [entry(55, ella, true), entry(56, chris, true)],
       maybes: [],
       doublesCourts: 1,

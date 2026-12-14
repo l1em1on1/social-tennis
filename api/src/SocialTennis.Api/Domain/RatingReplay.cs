@@ -8,8 +8,8 @@ namespace SocialTennis.Api.Domain;
 /// <remarks>
 /// <list type="bullet">
 /// <item><b>Where a Rating starts:</b> at <see cref="Start"/>. A Level given fits it to that Level (<see cref="Fit"/>), so a
-/// Player with a Level starts at its start, and a guest, a Player with no Level and one who has left the Club stay at
-/// <see cref="Start"/>.</item>
+/// Player with a Level, or a guest given one on the week, starts at its start, and anyone else, a Player who has left
+/// the Club included, stays at <see cref="Start"/>.</item>
 /// <item><b>A Level changed</b> fits the Rating at once, only in the change's direction: raised, it lifts a Rating below
 /// the new Level's start; lowered, it brings down one at or above the next Level's start. Games after move it from there;
 /// games before still count. One given on a date counts before that date's games: they have a date and no time.</item>
@@ -68,6 +68,9 @@ public static class RatingReplay
         : from is not { } before || given > before ? Math.Max(rating, StartOf(given))
         : rating >= StartOf(given + 1) ? StartOf(given)
         : rating;
+
+    /// <summary>A Rating as it's stored and shown: to the nearest whole number, a half away from zero.</summary>
+    public static int Stored(double rating) => (int)Math.Round(rating, MidpointRounding.AwayFromZero);
 
     /// <summary>Whether a game moves Ratings: played to its end, with games played and someone on each Side.</summary>
     public static bool Counts(RatingGame game) =>
@@ -152,10 +155,14 @@ public static class RatingReplay
 public sealed record RatingGame(
     DateOnly On, IReadOnlyList<Guid> First, IReadOnlyList<Guid> Second, int Winner, int FirstGames, int SecondGames, bool Retired, double Weight);
 
-/// <summary>A Level a Club's managers gave a Player, or took away, as the Rating replay reads it (<see cref="RatingReplay"/>).</summary>
+/// <summary>
+/// A Level a Club's managers gave a Player, or took away, or one a Social's managers gave a guest on a week, as the
+/// Rating replay reads it (<see cref="RatingReplay"/>).
+/// </summary>
+/// <param name="PlayerId">Who it's for: a Player, or a guest by the id their games know them by.</param>
 /// <param name="Level">The Level given; none when it was taken away.</param>
 /// <param name="On">
-/// The date it was given, in the Club's calendar; none for one given before Levels were recorded with their time, which
-/// counts as given before every game.
+/// The date it was given, in the Club's calendar; none for one given before Levels were recorded with their time, or a
+/// guest's, which counts as given before every game.
 /// </param>
 public sealed record RatingLevel(Guid PlayerId, int? Level, DateOnly? On);

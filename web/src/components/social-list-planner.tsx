@@ -22,8 +22,8 @@ type Entry = components["schemas"]["SocialListEntry"];
 type Places = { playing: number; doublesCourts: number; singlesCourts: number };
 
 /**
- * What its managers see of a name, on one line: "L3 · F · R1 · singles", or "Guest · R3", as shown; and the
- * same in words, "Level 3, Female, Rating 1, happy to play singles", as a screen reader hears it. Never an email.
+ * What its managers see of a name, on one line: "L3 · F · R1800 · singles", or "Guest · R1000", as shown; and
+ * the same in words, "Level 3, Female, Rating 1800, happy to play singles", as a screen reader hears it. Never an email.
  */
 function detailsOf(entry: Entry): { shown: string[]; said: string[] } {
   const shown: string[] = [];

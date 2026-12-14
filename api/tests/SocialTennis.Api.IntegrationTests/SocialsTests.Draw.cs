@@ -50,14 +50,19 @@ public partial class SocialsTests
         return (clubId, manager, created.Id, people);
     }
 
-    /// <summary>A member for each letter, each named by it, each weaker than the one before by Rating, In on today's week in turn.</summary>
+    /// <summary>
+    /// A member for each letter, each named by it, each weaker than the one before by the Rating worked out from
+    /// results, which the Club uses, In on today's week in turn. Each is stronger than any Level's start, so anyone
+    /// else on the list is weaker than them all.
+    /// </summary>
     private async Task<Dictionary<char, Person>> LettersInAsync(HttpClient manager, Guid clubId, Guid socialId, string letters, string ticks = "")
     {
+        await SwitchedAsync(manager, clubId, true);
         var people = new Dictionary<char, Person>();
         for (var i = 0; i < letters.Length; i++)
         {
             var person = await MemberAsync(manager, clubId, letters[i].ToString());
-            (await manager.PutAsJsonAsync($"/clubs/{clubId}/members/{person.PlayerId}/rating", new { rating = 100 - i })).EnsureSuccessStatusCode();
+            await factory.WorkedOutAsync(clubId, person.PlayerId, 3_000 - i);
             await RepliedAsync(person, socialId, Today, "In", singles: ticks.Contains(letters[i], StringComparison.Ordinal));
             people[letters[i]] = person;
         }
@@ -89,7 +94,7 @@ public partial class SocialsTests
         var created = await CreatedAsync(sam.Client, clubId);
         // Eleven members, then a guest, Lou, twelfth, then Max, waiting.
         var people = await LettersInAsync(manager, clubId, created.Id, "ABCDEFGHIJK");
-        (await AddGuestAsync(sam.Client, created.Id, Today, new { name = "Lou Guest", rating = 2 })).EnsureSuccessStatusCode();
+        (await AddGuestAsync(sam.Client, created.Id, Today, new { name = "Lou Guest" })).EnsureSuccessStatusCode();
         var max = await MemberAsync(manager, clubId, "Max");
         await RepliedAsync(max, created.Id, Today, "In");
         Assert.Null((await SessionAsync(people['A'].Client, created.Id, Today)).Draw);

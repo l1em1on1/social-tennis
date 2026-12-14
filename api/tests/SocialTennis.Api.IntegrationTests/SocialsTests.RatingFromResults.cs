@@ -83,8 +83,9 @@ public partial class SocialsTests
         var gil = await MemberAsync(manager, clubId, "Gil", level: 3);
         var hal = await MemberAsync(manager, clubId, "Hal");
 
-        // Until the first run, nobody's is worked out.
-        Assert.All((await WorkedOutAsync(manager, clubId)).Values, rating => Assert.Null(rating));
+        // Until the first run, none is worked out but the letters', which the draw read.
+        var before = await WorkedOutAsync(manager, clubId);
+        Assert.All(new[] { pat, quin, sid, gil, hal }, person => Assert.Null(before[person.PlayerId]));
 
         // That evening A and Lou win 6–2, everyone at 1,000: a Social's games count half, 16 × 1.5 × ½ × ½ = 6.
         factory.Clock.Now = London(Today, 19, 15);
@@ -142,6 +143,31 @@ public partial class SocialsTests
 
         var ratings = await WorkedOutAsync(manager, clubId);
         Assert.Equal(new int?[] { winner, 2_000 - winner, 2_000 - winner }, "ABC".Select(p => ratings[people[p].PlayerId]));
+    }
+
+    [Fact]
+    public async Task A_Level_saved_while_the_nightly_run_works_keeps_the_Rating_that_save_fitted()
+    {
+        var (clubId, manager) = await ClubAsync();
+        var mo = await MemberAsync(manager, clubId, "Mo", level: 2);
+
+        // A save, as another request would make it, holds the row: it lowers Mo to Level 1, fitted to 1,000.
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<TennisDbContext>();
+        await using (var save = await db.Database.BeginTransactionAsync())
+        {
+            await db.Database.ExecuteSqlAsync(
+                $"""UPDATE "ClubMemberships" SET "Level" = 1, "WorkedOutRating" = 1000 WHERE "ClubId" = {clubId} AND "PlayerId" = {mo.PlayerId}""");
+            var holder = await db.Database.SqlQuery<int>($"""SELECT pg_backend_pid() AS "Value" """).SingleAsync();
+            // The run reads Level 2, replays Mo to its start, 1,400, and waits for the row to write it.
+            var run = WorkOutRatingsAsync();
+            await factory.WaitingOnAsync(holder);
+            await save.CommitAsync();
+            Assert.Equal(JobRunner.Succeeded, await run);
+        }
+
+        // The save's, not the run's 1,400 from Level 2: the next run replays the new Level.
+        Assert.Equal(1_000, (await WorkedOutAsync(manager, clubId))[mo.PlayerId]);
     }
 
     [Fact]

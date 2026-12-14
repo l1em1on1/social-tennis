@@ -13,7 +13,7 @@ namespace SocialTennis.Api.Domain;
 /// <item><b>Places aren't stored:</b> they are cut from the top of the list by the week's courts on read
 /// (<see cref="SocialPlaces"/>), so they follow the courts.</item>
 /// <item><b>A guest</b> has no Player: a name, kept for <see cref="GuestNameMonths"/> months after the week and then
-/// forgotten (shown as <see cref="ForgottenGuestName"/>), and a Rating. A guest is always In.</item>
+/// forgotten (shown as <see cref="ForgottenGuestName"/>), and perhaps a Level. A guest is always In.</item>
 /// </list>
 /// </remarks>
 public class SocialReply
@@ -44,10 +44,11 @@ public class SocialReply
     public string? GuestName { get; set; }
 
     /// <summary>
-    /// A guest's Rating, for the draw: 1 unless the manager gave one. Null for a Player, whose Rating in the Social's Club
-    /// counts.
+    /// A guest's Level, <see cref="Player.MinLevel"/> to <see cref="Player.MaxLevel"/>, if the manager gave one: the draw
+    /// counts them at its start, or at Level 1's with none, and so does the nightly replay (ADR-0044). Null for a Player,
+    /// whose Level in the Social's Club counts.
     /// </summary>
-    public int? GuestRating { get; set; }
+    public int? GuestLevel { get; set; }
 
     public SocialAnswer Answer { get; set; }
 

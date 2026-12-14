@@ -114,10 +114,10 @@ test("a Club's members, from fixed data", async ({ page }, testInfo) => {
     /^Alex Morgan · Level 3 · Female/,
     /^Sam Morgan · No level or gender yet/,
   ]);
-  // Behind the pencil, beside the Rating a manager gives, the one worked out from results, to read.
-  await page.getByRole("button", { name: "Level and rating for Alex Morgan" }).click();
-  const grading = page.getByRole("dialog", { name: "Alex Morgan's level and rating" });
-  await expect(grading.getByLabel("Rating", { exact: true })).toHaveValue("1");
+  // Behind the pencil, beside the Level a manager gives, the Rating worked out from results, to read.
+  await page.getByRole("button", { name: "Level for Alex Morgan" }).click();
+  const grading = page.getByRole("dialog", { name: "Alex Morgan's level" });
+  await expect(grading.getByLabel("Level", { exact: true })).toHaveValue("3");
   await expect(grading.getByRole("term")).toHaveText("Rating from results");
   await expect(grading.getByRole("definition").first()).toHaveText("1,842");
   await grading.getByRole("button", { name: "Close" }).click();
@@ -248,7 +248,7 @@ test("an open week's list, from fixed data", async ({ page }, testInfo) => {
     "2 waiting",
   ]);
   await expect(listed(page).nth(3)).toContainText("Pat Visitor");
-  await expect(page.getByText("L4 · M · R1", { exact: true })).toBeVisible();
+  await expect(page.getByText("L4 · M · R2200", { exact: true })).toBeVisible();
   await expect(page.getByText("Just court 3 this week: the juniors have the rest.")).toBeVisible();
   // Its draw, round by round, a card a court: each name a toggle to swap, those not in it to give a place to.
   await expect(page.getByRole("heading", { name: "Round 1 · 19:00" })).toBeVisible();
@@ -457,7 +457,7 @@ test("starting a League, from fixed data", async ({ page }, testInfo) => {
   await expect(page.getByRole("heading", { name: "Start Winter Singles", level: 1 })).toBeVisible();
   await expect(page.getByRole("list", { name: "Division 1" }).getByRole("listitem")).toHaveCount(2);
   await expect(page.getByText("1 join request is still waiting.", { exact: false })).toBeVisible();
-  // Every Rating is 1, so the proposal is the order they joined, and the screen says so.
+  // Both Ratings are the same, so the proposal is the order they joined, and the screen says so.
   await expect(page.getByText("Proposed in the order players joined", { exact: false })).toBeVisible();
   await expectButtonsApart(page, "the Start page");
   // Names have the row's space: no word is broken, and Leave out is a full tap target's height, but narrow.

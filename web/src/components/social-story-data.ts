@@ -225,7 +225,7 @@ export function roundsIn(draw: Schemas["SocialSessionDraw"], playerId: string): 
 const [JO, NIA, ALEX, PAT] = CLUB_NIGHT_LIST.playing;
 
 /**
- * Club Night's open week, drawn: a full redraw on its one court, four rounds. Pat, a guest with Rating 3, is the
+ * Club Night's open week, drawn: a full redraw on its one court, four rounds. Pat, a guest at Level 5, is the
  * strongest, so Pat and Alex play Jo and Nia, then Pat and Nia play Jo and Alex, in turn. Ella and Chris wait.
  */
 export const CLUB_NIGHT_DRAW = drawOf(

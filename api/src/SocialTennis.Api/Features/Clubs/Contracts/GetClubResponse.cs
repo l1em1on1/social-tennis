@@ -9,6 +9,10 @@ namespace SocialTennis.Api.Features.Clubs.Contracts;
 /// Its Leagues where a place on the ladder is held by a Player no longer in it, latest start first: the list itself,
 /// since nothing withdraws their Team by itself.
 /// </param>
+/// <param name="UsesWorkedOutRating">
+/// Whether its Social draws and League starts' proposed ladders read the Rating worked out from results, or go by each
+/// member's Level (ADR-0044): its managers switch it (<see cref="SetClubRatingSwitch"/>).
+/// </param>
 public record GetClubResponse(
     Guid Id,
     string Name,
@@ -16,4 +20,5 @@ public record GetClubResponse(
     int InviteCount,
     IReadOnlyList<PendingClubMember> PendingMembers,
     IReadOnlyList<ClubRoleSummary> Roles,
-    IReadOnlyList<LeagueWithPlayersGone> LeaguesWithPlayersGone);
+    IReadOnlyList<LeagueWithPlayersGone> LeaguesWithPlayersGone,
+    bool UsesWorkedOutRating);

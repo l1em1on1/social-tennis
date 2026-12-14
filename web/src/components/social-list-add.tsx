@@ -4,12 +4,14 @@ import { Sheet } from "@/components/ui/sheet";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { addGuestToSocialList, addPlayerToSocialList } from "@/lib/actions";
 import type { components } from "@/lib/api/schema";
+import { LEVELS } from "@/lib/club";
 import { SOCIAL_LIMITS } from "@/lib/social";
 
 /**
  * Its managers add to a week's list while it's open, and on the night: a member of the Club who isn't In, whatever
- * the Social's limits, or a guest with no account, by name with an optional Rating. Either goes In, at the end. One
- * button under the list opens both forms in a sheet; the page says who was added.
+ * the Social's limits, or a guest with no account, by name with an optional Level, whose start the draw counts them at
+ * (ADR-0044). Either goes In, at the end. One button under the list opens both forms in a sheet; the page says who was
+ * added.
  */
 export function SocialListAdd({
   socialId,
@@ -66,29 +68,34 @@ export function SocialListAdd({
           <Field id="add-guest" label="A guest's name" hint="Someone without an account. We keep their name with this week for 24 months.">
             {(control) => <Input {...control} name="name" required maxLength={SOCIAL_LIMITS.guestName} autoComplete="off" />}
           </Field>
-          <Field
-            id="add-guest-rating"
-            label="Their rating (optional)"
-            hint="For even games: the higher, the stronger. 1 if you leave it blank."
-          >
-            {(control) => (
-              <Input
-                {...control}
-                name="rating"
-                type="number"
-                inputMode="numeric"
-                min={SOCIAL_LIMITS.rating.min}
-                max={SOCIAL_LIMITS.rating.max}
-                step={1}
-                className="w-28"
-              />
-            )}
-          </Field>
+          <GuestLevel />
           <SubmitButton variant="secondary" pendingLabel="Adding…">
             Add the guest
           </SubmitButton>
         </form>
       </div>
     </Sheet>
+  );
+}
+
+/** A guest's level: the draw counts them at its start, as it does a member with no results yet. */
+function GuestLevel() {
+  return (
+    <Field
+      id="add-guest-level"
+      label="Their level (optional)"
+      hint="For even games: 1 to 5, and 5 is the strongest. Not sure? They count as level 1."
+    >
+      {(control) => (
+        <Select {...control} name="level" defaultValue="" className="w-28">
+          <option value="">Not sure</option>
+          {LEVELS.map((level) => (
+            <option key={level} value={level}>
+              {level}
+            </option>
+          ))}
+        </Select>
+      )}
+    </Field>
   );
 }

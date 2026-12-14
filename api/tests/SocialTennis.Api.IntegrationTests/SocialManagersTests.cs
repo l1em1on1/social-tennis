@@ -181,9 +181,6 @@ public class SocialManagersTests(AuthTestFactory factory) : IClassFixture<AuthTe
         Assert.Equal(
             HttpStatusCode.Forbidden,
             (await sam.Client.PutAsJsonAsync($"/clubs/{clubId}/members/{other.PlayerId}/level", new { level = 3 })).StatusCode);
-        Assert.Equal(
-            HttpStatusCode.Forbidden,
-            (await sam.Client.PutAsJsonAsync($"/clubs/{clubId}/members/{other.PlayerId}/rating", new { rating = 3 })).StatusCode);
     }
 
     [Fact]

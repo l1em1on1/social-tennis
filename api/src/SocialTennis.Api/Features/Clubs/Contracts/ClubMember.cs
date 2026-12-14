@@ -10,10 +10,9 @@ namespace SocialTennis.Api.Features.Clubs.Contracts;
 /// someone who hasn't arrived yet.
 /// </param>
 /// <param name="Level">The Player's Level in this Club, which its managers give.</param>
-/// <param name="Rating">The Player's Rating in this Club, which its managers set (ADR-0007).</param>
 /// <param name="WorkedOutRating">
-/// Their Rating in this Club worked out from results each night, beside the one its managers set (ADR-0044); none until
-/// it's first worked out. Nothing uses it yet.
+/// Their Rating in this Club, worked out from results each night, starting at their Level (ADR-0044); none until it's
+/// first worked out. Draws and proposed ladders read it once the Club uses it (<see cref="GetClubResponse.UsesWorkedOutRating"/>).
 /// </param>
 /// <param name="Roles">The roles that User holds in the Club: the same for every Player they hold.</param>
 public record ClubMember(
@@ -24,6 +23,5 @@ public record ClubMember(
     bool SignedIn,
     PlayerGender? Gender,
     int? Level,
-    int Rating,
     int? WorkedOutRating,
     IReadOnlyList<ClubRoleKind> Roles);

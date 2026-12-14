@@ -77,7 +77,6 @@ public static class GetClubMembers
                 m.Player.User!.LastSignedInAt != null || db.SessionTokens.Any(s => s.UserId == m.Player.UserId),
                 m.Player.Gender,
                 m.Level,
-                m.Rating,
                 m.WorkedOutRating,
                 db.ClubRoles
                     .Where(r => r.ClubId == clubId && r.UserId == m.Player.UserId)

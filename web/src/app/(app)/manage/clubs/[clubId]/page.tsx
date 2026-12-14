@@ -4,6 +4,7 @@ import Link from "next/link";
 import { ClubCourts } from "@/components/club-courts";
 import { ClubLeagues } from "@/components/club-leagues";
 import { ClubPlayersGone } from "@/components/club-players-gone";
+import { ClubRatingSwitch } from "@/components/club-rating-switch";
 import { ClubSocials } from "@/components/club-socials";
 import { CopyField } from "@/components/copy-field";
 import { RememberClub } from "@/components/remember-club";
@@ -109,6 +110,7 @@ async function ClubForItsManagers({ club }: { club: Club }) {
           <ClubSocials club={{ ...club, socials: socialList.socials }} />
           <ClubCourts club={{ ...club, courts: courtList.courts }} />
           <JoinLink club={club} code={joinLink.code ?? null} />
+          <ClubRatingSwitch clubId={club.id} usesWorkedOutRating={people.usesWorkedOutRating} />
         </div>
         <div className="flex flex-col gap-5">
           <AskingToJoin clubId={club.id} asking={people.pendingMembers} />

@@ -7,14 +7,15 @@ namespace SocialTennis.Api.Jobs;
 
 /// <summary>
 /// Works out each Club's Rating for each of its members from every result in that Club (ADR-0044), and stores it on
-/// their membership beside the typed one, replacing last night's. Each Club on its own: its scored League Games and its
+/// their membership, replacing last night's. Each Club on its own: its scored League Games and its
 /// Socials' scored games, replayed in date order from each member's Levels as they were given (<see cref="RatingReplay"/>).
 /// </summary>
 /// <remarks>
 /// <list type="bullet">
 /// <item><b>Who played</b> is what each Score kept: a League Game's Players as recorded with its Score, a Substitute
 /// included (<see cref="GamePlayed"/>), and a Social round's holders once it had a score (<see cref="SocialRoundPlace"/>),
-/// a guest by their name on the week's list. A guest whose name has since been taken off is someone new at 1,000.</item>
+/// a guest by their name on the week's list, from the Level given them there, if any. A guest whose name has since been
+/// taken off is someone new at 1,000.</item>
 /// <item><b>Within a date,</b> League Games go first, by id, then each Social's games by round and court, so the same
 /// results always give the same Ratings.</item>
 /// <item><b>A Social's games</b> count by its weight, as its managers set it (<see cref="RatingReplay.WeightOf"/>); one
@@ -34,19 +35,25 @@ public sealed class WorkOutRatingsJob(TennisDbContext db, ILogger<WorkOutRatings
         var rated = 0;
         foreach (var club in clubs)
         {
-            var members = await db.ClubMemberships
+            // Each member's Level as it is now: one saved after this read no longer matches, so the update below leaves
+            // the Rating that save fitted.
+            var levels = await db.ClubMemberships
                 .Where(m => m.ClubId == club.Id && m.Status == ClubMembershipStatus.Active)
-                .Select(m => m.PlayerId)
-                .ToListAsync(cancellationToken);
+                .Select(m => new { m.PlayerId, m.Level })
+                .ToDictionaryAsync(m => m.PlayerId, m => m.Level, cancellationToken);
             var games = (await LeagueGamesAsync(club.Id, cancellationToken)).Concat(await SocialGamesAsync(club.Id, cancellationToken));
-            var ratings = RatingReplay.Replay(members, games, await LevelsAsync(club.Id, club.TimeZone, cancellationToken));
+            var ratings = RatingReplay.Replay(levels.Keys, games, await LevelsAsync(club.Id, club.TimeZone, cancellationToken));
 
-            // One at a time: a member who leaves meanwhile is simply not there to update.
+            // One at a time: a member who leaves meanwhile is simply not there to update. One whose Level was saved
+            // meanwhile keeps the Rating that save fitted, until the next run. The condition is on the row itself, so an
+            // update that waits for a save's lock checks the Level the save wrote (PostgreSQL docs, "Read Committed
+            // Isolation Level").
             foreach (var (playerId, rating) in ratings)
             {
-                var worked = (int)Math.Round(rating, MidpointRounding.AwayFromZero);
+                var worked = RatingReplay.Stored(rating);
+                var level = levels[playerId];
                 rated += await db.ClubMemberships
-                    .Where(m => m.ClubId == club.Id && m.PlayerId == playerId)
+                    .Where(m => m.ClubId == club.Id && m.PlayerId == playerId && m.Level == level)
                     .ExecuteUpdateAsync(set => set.SetProperty(m => m.WorkedOutRating, worked), cancellationToken);
             }
         }
@@ -116,7 +123,11 @@ public sealed class WorkOutRatingsJob(TennisDbContext db, ILogger<WorkOutRatings
         ];
     }
 
-    /// <summary>Each Level the Club's managers gave, on its date in the Club's calendar, in the order given.</summary>
+    /// <summary>
+    /// Each Level the Club's managers gave, on its date in the Club's calendar, in the order given; then each Level given
+    /// a guest on a week of its Socials, as given before every game, by their name's id there, as their games know them
+    /// (<see cref="SocialDrawing.HolderKey"/>).
+    /// </summary>
     private async Task<List<RatingLevel>> LevelsAsync(Guid clubId, string timeZone, CancellationToken cancellationToken) =>
         [
             .. (await db.LevelChanges
@@ -126,5 +137,10 @@ public sealed class WorkOutRatingsJob(TennisDbContext db, ILogger<WorkOutRatings
                 .Select(c => new { c.PlayerId, c.Level, c.ChangedAt })
                 .ToListAsync(cancellationToken))
             .Select(c => new RatingLevel(c.PlayerId, c.Level, c.ChangedAt is { } at ? ClubCalendar.DateOf(at, timeZone) : null)),
+            .. await db.SocialReplies
+                .Where(r => r.GuestLevel != null && r.Session.Social.ClubId == clubId)
+                .OrderBy(r => r.Id)
+                .Select(r => new RatingLevel(r.Id, r.GuestLevel, null))
+                .ToListAsync(cancellationToken),
         ];
 }

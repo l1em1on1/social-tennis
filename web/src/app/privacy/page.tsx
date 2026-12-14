@@ -49,8 +49,8 @@ export default async function PrivacyPage() {
             an Admin, and whether you&apos;ve turned off emails about your games.
           </li>
           <li>
-            For each of your players: name and gender, and in each club a level and a rating. Your club&apos;s managers set both. Each club
-            also works out a rating from results: see Ratings, below.
+            For each of your players: name and gender, and in each club a level, which your club&apos;s managers set, and a rating worked
+            out from results: see Ratings, below.
           </li>
           <li>
             Which clubs and leagues each player is in or has asked to join or leave, the answers, and their games and scores: the days they
@@ -61,7 +61,7 @@ export default async function PrivacyPage() {
             week&apos;s list, in order, and its draw: who plays with and against whom. Where a social keeps scores, each game&apos;s score,
             and who played it.
           </li>
-          <li>The name and rating of a guest a social&apos;s manager adds to a week, for someone without an account.</li>
+          <li>The name of a guest a social&apos;s manager adds to a week, for someone without an account, and the level they give them.</li>
           <li>An email address a Manager pre-approves for a club, before that person has signed in.</li>
           <li>Each sign-in link, with the address it went to, until the nightly clean-up after it&apos;s used or expires.</li>
         </ul>
@@ -78,7 +78,7 @@ export default async function PrivacyPage() {
       <Section title="Ratings">
         <p>
           Each club works out a rating for each of its members from their results. Once the club switches it on, it balances a social&apos;s
-          draw and suggests the order a league starts in.
+          draw and suggests the order a league starts in. Until then, those go by each member&apos;s level.
         </p>
         <p>
           It starts at the level your club&apos;s managers give you. Then your results move it: scored league games, games at socials that

@@ -4,6 +4,7 @@ using SocialTennis.Api.Contracts;
 using SocialTennis.Api.Data;
 using SocialTennis.Api.Domain;
 using SocialTennis.Api.Features.Socials.Contracts;
+using SocialTennis.Api.Membership;
 
 namespace SocialTennis.Api.Features.Socials;
 
@@ -15,9 +16,10 @@ internal static class SocialList
 {
     /// <summary>
     /// A name on a week as it's stored, with its Player's name, membership of the Social's Club and gender: a guest has
-    /// no Player, and none of those.
+    /// no Player, and none of those, but perhaps a Level of their own.
     /// </summary>
     /// <param name="InClub">None for a Player who has left the Club since, whose reply stays.</param>
+    /// <param name="UsesWorkedOutRating">Whether the Social's Club uses the worked-out Rating (<see cref="Club.UsesWorkedOutRating"/>).</param>
     /// <param name="Held">Whether a User holds the Player: a Former player is held by nobody, and deleting the account cleared their gender.</param>
     internal sealed record Name(
         Guid Id,
@@ -27,14 +29,25 @@ internal static class SocialList
         SocialAnswer Answer,
         bool HappyToPlaySingles,
         string? GuestName,
-        int? GuestRating,
+        int? GuestLevel,
         string? PlayerName,
         InClub? InClub,
+        bool UsesWorkedOutRating,
         PlayerGender? Gender,
-        bool Held);
+        bool Held)
+    {
+        /// <summary>Their Level, for the draw and those who run it: a Player's in the Club, or the one given a guest on the week.</summary>
+        public int? Level => InClub?.Level ?? GuestLevel;
 
-    /// <summary>A Player's Level and Rating in the Social's Club.</summary>
-    internal sealed record InClub(int? Level, int Rating);
+        /// <summary>
+        /// Their Rating, for the draw and those who run it, by the Club's switch (<see cref="ClubRatings.InUse"/>). One who
+        /// has left the Club since has no Level there, so reads as anyone new does.
+        /// </summary>
+        public int Rating => ClubRatings.InUse(UsesWorkedOutRating, InClub?.WorkedOutRating, Level);
+    }
+
+    /// <summary>A Player's Level in the Social's Club, and their Rating there worked out from results.</summary>
+    internal sealed record InClub(int? Level, int? WorkedOutRating);
 
     /// <summary>
     /// The names on these Socials' weeks on these dates, those Out left off, by week: each week's in the list's order.
@@ -42,29 +55,38 @@ internal static class SocialList
     /// </summary>
     public static async Task<ILookup<(Guid SocialId, DateOnly Date), Name>> ReadAsync(
         TennisDbContext db, IReadOnlyCollection<Guid> socialIds, IReadOnlyCollection<DateOnly> dates, CancellationToken cancellationToken) =>
-        (await db.SocialReplies
-            .Where(r => socialIds.Contains(r.SocialId) && dates.Contains(r.Date) && r.Answer != SocialAnswer.Out)
-            .OrderBy(r => r.Position)
-            .ThenBy(r => r.RepliedAt)
-            .ThenBy(r => r.Id)
-            .Select(r => new Name(
-                r.Id,
-                r.SocialId,
-                r.Date,
-                r.PlayerId,
-                r.Answer,
-                r.HappyToPlaySingles,
-                r.GuestName,
-                r.GuestRating,
-                r.Player!.Name,
-                db.ClubMemberships
-                    .Where(m => m.PlayerId == r.PlayerId && db.Socials.Any(s => s.Id == r.SocialId && s.ClubId == m.ClubId))
-                    .Select(m => new InClub(m.Level, m.Rating))
-                    .FirstOrDefault(),
-                r.Player.Gender,
-                r.Player.UserId != null))
+        (await Names(
+                db,
+                db.SocialReplies
+                    .Where(r => socialIds.Contains(r.SocialId) && dates.Contains(r.Date) && r.Answer != SocialAnswer.Out)
+                    .OrderBy(r => r.Position)
+                    .ThenBy(r => r.RepliedAt)
+                    .ThenBy(r => r.Id))
             .ToListAsync(cancellationToken))
         .ToLookup(n => (n.SocialId, n.Date));
+
+    /// <summary>These names, by id, in one command: none for one that's gone.</summary>
+    public static Task<Dictionary<Guid, Name>> ByIdAsync(TennisDbContext db, IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken) =>
+        Names(db, db.SocialReplies.Where(r => ids.Contains(r.Id))).ToDictionaryAsync(n => n.Id, cancellationToken);
+
+    private static IQueryable<Name> Names(TennisDbContext db, IQueryable<SocialReply> replies) =>
+        replies.Select(r => new Name(
+            r.Id,
+            r.SocialId,
+            r.Date,
+            r.PlayerId,
+            r.Answer,
+            r.HappyToPlaySingles,
+            r.GuestName,
+            r.GuestLevel,
+            r.Player!.Name,
+            db.ClubMemberships
+                .Where(m => m.PlayerId == r.PlayerId && db.Socials.Any(s => s.Id == r.SocialId && s.ClubId == m.ClubId))
+                .Select(m => new InClub(m.Level, m.WorkedOutRating))
+                .FirstOrDefault(),
+            r.Session.Social.Club.UsesWorkedOutRating,
+            r.Player.Gender,
+            r.Player.UserId != null));
 
     /// <summary>
     /// The week's list as the caller sees it, from its names (<see cref="ReadAsync"/>): by name, guests included, and
@@ -83,12 +105,7 @@ internal static class SocialList
                 guest,
                 name.HappyToPlaySingles,
                 details
-                    ? new SocialListDetails(
-                        name.InClub?.Level,
-                        name.Gender,
-                        // One who has left the Club since reads as anyone new does.
-                        name.InClub?.Rating ?? name.GuestRating ?? Player.DefaultRating,
-                        name.Held && name.Gender is null && social.Gender is not null)
+                    ? new SocialListDetails(name.Level, name.Gender, name.Rating, name.Held && name.Gender is null && social.Gender is not null)
                     : null);
         }
 

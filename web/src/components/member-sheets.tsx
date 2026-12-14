@@ -17,7 +17,7 @@ const Open = createContext<{ role: (login: Login) => void; remove: (member: Memb
 
 /**
  * The role sheet and the remove sheet for a page of a Club's members, which each row's `RoleButton` and `RemoveButton`
- * open with theirs: one of each for the page, as `LevelRatingSheet` is.
+ * open with theirs: one of each for the page, as `LevelSheet` is.
  */
 export function MemberSheets({ club, children }: { club: Club; children: ReactNode }) {
   const role = useSheetFor<Login>();
