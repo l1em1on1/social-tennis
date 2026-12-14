@@ -201,7 +201,7 @@ cd "$(dirname "$0")/.."
 toolbox() { docker compose -f infra/compose.yml run --rm -T infra sh -c "$1" | tr -d '\r'; }
 # The backup job's own Postgres image (infra/modules/backup/main.tf), as scripts/restore-drill.sh uses. Bump the
 # three together, by hand, to docker-compose.yml's: Dependabot can't see images named in scripts, and
-# scripts/check-postgres-pins.sh fails CI while they differ (docs/architecture.md, "Pins").
+# scripts/check-pins.sh fails CI while they differ (docs/architecture.md, "Pins").
 POSTGRES_IMAGE="postgres:18-alpine@sha256:160c9d77c84f677c94b26bd4756374f9e5a482a2d225b727776e4d8ad864bf58"
 # pg "command" — run in that client, with production's address in $PGURI. Docker takes it by name from
 # this command's environment, so the password is never on a command line.

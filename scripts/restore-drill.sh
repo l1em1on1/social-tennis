@@ -202,7 +202,7 @@ toolbox() { docker compose -f infra/compose.yml run --rm -T infra sh -c "$1"; }
 # The backup job's own Postgres image (infra/modules/backup/main.tf), so pg_restore is the pg_dump that wrote
 # the dumps: a newer dump's archive is refused by an older pg_restore. Bump it with that one and
 # scripts/release-fresh-database.sh's, by hand, to docker-compose.yml's: Dependabot can't see images named in
-# scripts, and scripts/check-postgres-pins.sh fails CI while they differ (docs/architecture.md, "Pins").
+# scripts, and scripts/check-pins.sh fails CI while they differ (docs/architecture.md, "Pins").
 POSTGRES_IMAGE="postgres:18-alpine@sha256:160c9d77c84f677c94b26bd4756374f9e5a482a2d225b727776e4d8ad864bf58"
 # pg "command" — run in that client, with the branch's address in $PGURI. Docker takes it by name from this
 # command's environment, so the password is never on a command line, where any local user could read it.
