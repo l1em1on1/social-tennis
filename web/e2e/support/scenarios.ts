@@ -5,16 +5,20 @@ import { api, asAdmin, type Api } from "./api";
 import { signInThroughApi } from "./auth";
 
 /**
- * A League in a known state, asked for by name and arranged through the real API (ADR-0014): a test clicks only
- * through the behaviour it asserts. Two states, each with a few knobs:
+ * What a test starts from, asked for by name and arranged through the real API (ADR-0014): a test clicks only through
+ * the behaviour it asserts. Two are a League in a known state, each with a few knobs:
  *
  * - `unstartedLeague`: its Type, its Club Players, and who of them is in or turned down.
  * - `startedLeague`: Division sizes, who was left out, Games already settled, and Teams withdrawn.
  *
  * Each is arranged as the League's own Manager, a manager of the suite's Club signed in through the API, so who created
- * the League, who runs it and "recorded by a manager" are what the clicks would have made. The suite's Admin only
- * grants that role. Every call makes its own League, Manager and Players (`fullyParallel`), and names them with a
- * suffix, since the database outlives a run.
+ * the League, who runs it and "recorded by a manager" are what the clicks would have made.
+ *
+ * The rest are the people a test needs who aren't a League's: `user`, `admin`, `clubManager`, a `clubPlayer` one of the Club's
+ * managers adds, and a `club` beside the suite's.
+ *
+ * The suite's Admin does only what takes an Admin: it grants the roles and makes the Clubs. Every call makes its own
+ * League, Manager and Players (`fullyParallel`), and names them with a suffix, since the database outlives a run.
  *
  * Real project only: the mock's world is fixed.
  */
@@ -23,7 +27,7 @@ type LeagueType = components["schemas"]["LeagueType"];
 type Session = { token: string; expiresAt: string };
 
 /** Someone the module made, whom a test can become. */
-interface Persona {
+export interface Persona {
   email: string;
   /**
    * Signs them in on the page's browser: from the next page it opens, the app sees them. It plants the session cookie
@@ -31,9 +35,11 @@ interface Persona {
    * through the API the first time; a second browser reuses that session. `logIn` stays for tests about signing in.
    */
   signIn(page: Page): Promise<void>;
+  /** The API as them, on the same session: for what they do meanwhile, off the screens the test is on. */
+  api(): Promise<Api>;
 }
 
-/** One of the League's Club Players, as `players` named them, with the suffix. */
+/** A Club Player of the suite's Club, by the name asked for, with the suffix. */
 export interface Player extends Persona {
   name: string;
   playerId: string;
@@ -131,7 +137,7 @@ export async function unstartedLeague(knobs: Unstarted): Promise<League> {
   await addToLeague(made, made.players.slice(0, joining));
   for (const player of made.players.slice(joining, joining + rejected)) {
     const asked = { params: { path: { leagueId: made.id, playerId: player.playerId } } };
-    await api((await player.session()).token).POST("/leagues/{leagueId}/join-requests", { ...asked, body: { playerId: player.playerId } });
+    await (await player.api()).POST("/leagues/{leagueId}/join-requests", { ...asked, body: { playerId: player.playerId } });
     await made.as.PUT("/leagues/{leagueId}/join-requests/{playerId}/rejection", asked);
   }
   return await readBack(made);
@@ -216,6 +222,44 @@ export async function startedLeague(knobs: Started): Promise<StartedLeague> {
   };
 }
 
+/** Someone who has signed in and nothing more: a User with no role and no Player. */
+export async function user(email = fresh("user")): Promise<Persona> {
+  return persona(email, await signInThroughApi(email));
+}
+
+/** An Admin: a User the suite's Admin gave the role. */
+export async function admin(): Promise<Persona> {
+  const made = await user(fresh("admin"));
+  await asAdmin().PUT("/users/{userId}/roles/{role}", { params: { path: { userId: await userIdOf(made), role: "Admin" } } });
+  return made;
+}
+
+/** A manager of a Club, the suite's unless another is given: a User the suite's Admin gave the role. */
+export async function clubManager(clubId = suiteClub()): Promise<Persona> {
+  const made = await user(fresh("manager"));
+  await asAdmin().PUT("/clubs/{clubId}/managers/{userId}", { params: { path: { clubId, userId: await userIdOf(made) } } });
+  return made;
+}
+
+/**
+ * A Club Player of the suite's Club, added by one of its managers by name and email, as on Manage: a User from then
+ * on, who hasn't signed in. An `email` given is someone's who has.
+ */
+export async function clubPlayer(manager: Persona, base: string, email = fresh(base.split(" ")[0].toLowerCase())): Promise<Player> {
+  const added = (
+    await (
+      await manager.api()
+    ).POST("/clubs/{clubId}/players", { params: { path: { clubId: suiteClub() } }, body: { name: named(base), email } })
+  ).data!;
+  return { name: added.name, playerId: added.playerId, ...persona(email) };
+}
+
+/** A Club beside the suite's, as only an Admin makes one. */
+export async function club(base: string): Promise<{ id: string; name: string }> {
+  const { id, name } = (await asAdmin().POST("/clubs", { body: { name: named(base) } })).data!;
+  return { id, name };
+}
+
 /** A day as the app writes it: "31 Oct 2027". */
 export const shortDate = (day: string) =>
   new Date(`${day}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
@@ -231,32 +275,21 @@ interface Made {
   manager: Persona;
   /** The API as the League's Manager. */
   as: Api;
-  players: (Player & { session(): Promise<Session> })[];
+  players: Player[];
 }
 
-/** The Manager, signed in and made a manager of the suite's Club; the Club Players they add; and the League they create. */
+/** The Manager, a manager of the suite's Club; the Club Players they add; and the League they create. */
 async function arrange(knobs: Common, stage: "under way" | "to come"): Promise<Made> {
-  const email = `manager+${suffix()}@example.com`;
-  const session = await signInThroughApi(email);
-  const as = api(session.token);
-  const { userId } = (await as.GET("/auth/me")).data!;
-  const clubId = process.env.E2E_CLUB_ID!;
-  await asAdmin().PUT("/clubs/{clubId}/managers/{userId}", { params: { path: { clubId, userId } } });
-
-  const players = [];
-  for (const base of knobs.players) {
-    const playerEmail = `${base.split(" ")[0].toLowerCase()}+${suffix()}@example.com`;
-    const added = (
-      await as.POST("/clubs/{clubId}/players", { params: { path: { clubId } }, body: { name: named(base), email: playerEmail } })
-    ).data!;
-    players.push({ name: added.name, playerId: added.playerId, ...persona(playerEmail) });
-  }
+  const manager = await clubManager();
+  const as = await manager.api();
+  const players: Player[] = [];
+  for (const base of knobs.players) players.push(await clubPlayer(manager, base));
 
   const type = knobs.type ?? "SinglesMixed";
   const { starts, ends, stageMonths } = datesFor(stage);
   const created = (
     await as.POST("/clubs/{clubId}/leagues", {
-      params: { path: { clubId } },
+      params: { path: { clubId: suiteClub() } },
       body: {
         name: named(knobs.name ?? "League"),
         type,
@@ -269,7 +302,7 @@ async function arrange(knobs: Common, stage: "under way" | "to come"): Promise<M
       },
     })
   ).data!;
-  return { id: created.id, name: created.name, type, starts, ends, manager: persona(email, session), as, players };
+  return { id: created.id, name: created.name, type, starts, ends, manager, as, players };
 }
 
 /** Each in turn, so they join in the order given: the Start screen proposes that order. */
@@ -291,7 +324,7 @@ async function pair(made: Made, players: Player[]) {
 /** The League as the API has it now: its Teams, top of the ladder first once placed. */
 async function readBack(made: Made): Promise<League> {
   const league = (await made.as.GET("/leagues/{leagueId}", { params: { path: { leagueId: made.id } } })).data!;
-  const players: Player[] = made.players.map(({ name, playerId, email, signIn }) => ({ name, playerId, email, signIn }));
+  const { players } = made;
   const playerOf = (playerId: string) => players.find((player) => player.playerId === playerId)!;
   const placed = (position: number | string | null) => (position === null ? Number.MAX_SAFE_INTEGER : Number(position));
   return {
@@ -318,12 +351,12 @@ async function readBack(made: Made): Promise<League> {
 }
 
 /** Someone who signs in through the API when first asked to, or has already (the Manager). */
-function persona(email: string, session?: Session): Persona & { session(): Promise<Session> } {
+function persona(email: string, session?: Session): Persona {
   let signedIn: Promise<Session> | undefined = session && Promise.resolve(session);
   const sessionOf = () => (signedIn ??= signInThroughApi(email));
   return {
     email,
-    session: sessionOf,
+    api: async () => api((await sessionOf()).token),
     async signIn(page: Page) {
       const { token, expiresAt } = await sessionOf();
       // As the verify page sets it (cookieOptions in src/lib/session.ts). The stack is plain http, so no `__Host-`.
@@ -336,6 +369,10 @@ function persona(email: string, session?: Session): Persona & { session(): Promi
   };
 }
 
+const userIdOf = async (who: Persona) => (await (await who.api()).GET("/auth/me")).data!.userId;
+
+const suiteClub = () => process.env.E2E_CLUB_ID!;
+
 const appUrl = () => test.info().project.use.baseURL ?? process.env.E2E_REAL_URL ?? "http://web-e2e:3000";
 
 const isDoubles = (type: LeagueType) => type.startsWith("Doubles");
@@ -345,6 +382,8 @@ function firstPlayerOf(proposal: { competitors: { teamId: string; players: { pla
 }
 
 const suffix = () => randomBytes(4).toString("hex");
+/** An email no other test or retry shares. */
+const fresh = (local: string) => `${local}+${suffix()}@example.com`;
 /** A name no other test or retry shares: the Manage page lists the whole Club, and the database outlives a run. */
 const named = (base: string) => `${base} ${randomBytes(3).toString("hex")}`;
 

@@ -2,35 +2,32 @@
 // from the fixed data (screens.spec.ts). `test` is e2e/support/chromatic.ts's all the same.
 import { expect, test } from "./support/chromatic";
 import type { Page } from "@playwright/test";
-import { asAdmin } from "./support/api";
-import { logIn, personaEmail, uniqueName, userIdOf } from "./support/auth";
+import { uniqueName, userIdOf } from "./support/auth";
 import { expectNoSeriousA11yViolations } from "./support/axe";
-import { addClubPlayer, createLeague } from "./support/league";
+import { createLeague } from "./support/league";
 import { openMember } from "./support/members";
+import { clubManager, clubPlayer, unstartedLeague, type Player } from "./support/scenarios";
 
 test.use({ disableAutoSnapshot: true });
 
 const mainNav = (page: Page) => page.getByRole("navigation", { name: "Main" });
 const pathOf = (page: Page) => new URL(page.url()).pathname;
-// Their Stages are far off, so nothing here depends on today's date.
-const dates = { starts: "2030-12-01", ends: "2031-03-31" };
+const clubId = () => process.env.E2E_CLUB_ID!;
 
 test("a Club's manager makes a member a League manager, who creates a League and runs that alone", async ({ page, browser }, testInfo) => {
-  // Four sign-ins' worth of round trips: over the default timeout on a busy real-API run.
+  // Three axe scans, and a League created on screen: over the default timeout on a busy real-API run.
   test.slow();
-  const email = personaEmail(testInfo, "runner");
-  const name = uniqueName(testInfo, "Robin Runner");
+  // A League of the Club's, and a member who doesn't run it.
+  const clubs = await unstartedLeague({ name: "The Club's League", players: ["Robin Runner"], in: 0 });
+  const [robin] = clubs.players;
+  const { name, email } = robin;
   const own = uniqueName(testInfo, "Robin's League");
-  const clubs = uniqueName(testInfo, "The Club's League");
-
   const manager = await (await browser.newContext()).newPage();
-  await logIn(manager, testInfo, personaEmail(testInfo, "manager"));
-  await addClubPlayer(manager, name, email);
-  await createLeague(manager, clubs, undefined, dates);
-  const clubsPath = pathOf(manager);
+  await clubs.manager.signIn(manager);
 
   // In the Club, and nothing to manage.
-  await logIn(page, testInfo, email);
+  await robin.signIn(page);
+  await page.goto("/");
   await expect(page.getByTestId("acting-player")).toHaveText(name);
   await expect(mainNav(page).getByRole("link")).toHaveText(["Home", "Leagues", "Socials", "Profiles"]);
 
@@ -51,7 +48,8 @@ test("a Club's manager makes a member a League manager, who creates a League and
   await expect(page.getByRole("link", { name: "See the members" })).toHaveCount(0);
   await expectNoSeriousA11yViolations(page);
 
-  await createLeague(page, own, undefined, dates);
+  // Its Stages are far off, so nothing here depends on today's date.
+  await createLeague(page, own, undefined, { starts: "2030-12-01", ends: "2031-03-31" });
   const ownPath = pathOf(page);
   // Theirs, by name alone: no emails, and no cross on their own row, as a manager of the club takes it from them.
   const managers = page.getByRole("list", { name: "Managers of this league" });
@@ -62,9 +60,9 @@ test("a Club's manager makes a member a League manager, who creates a League and
 
   await page.goto("/manage");
   await expect(page.getByRole("link", { name: own })).toBeVisible();
-  await expect(page.getByRole("link", { name: clubs })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: clubs.name })).toHaveCount(0);
   // Another's League in the Club: they can see there is one (403), and it isn't theirs to open.
-  await page.goto(clubsPath);
+  await page.goto(clubs.managePage);
   await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible();
 
   // A manager of the Club can take it back, and the role stays: they may create another.
@@ -87,81 +85,59 @@ test("a Club's manager makes a member a League manager, who creates a League and
 test("a League given to a member names them to its Players, is theirs to run, and makes them a League manager", async ({
   page,
   browser,
-}, testInfo) => {
-  test.slow();
-  const league = uniqueName(testInfo, "Given League");
-  const runner = uniqueName(testInfo, "Gwen Given");
-  const runnerEmail = personaEmail(testInfo, "gwen");
-  const player = uniqueName(testInfo, "Pat Player");
-  const playerEmail = personaEmail(testInfo, "patplayer");
+}) => {
+  // Two members of the Club, one of them a Player of its League.
+  const given = await unstartedLeague({ name: "Given League", players: ["Pat Player", "Gwen Given"], in: 1 });
+  const [player, runner] = given.players;
 
   const manager = await (await browser.newContext()).newPage();
-  await logIn(manager, testInfo, personaEmail(testInfo, "manager"));
-  await addClubPlayer(manager, runner, runnerEmail);
-  await addClubPlayer(manager, player, playerEmail);
-  await createLeague(manager, league, undefined, dates);
+  await given.manager.signIn(manager);
+  await manager.goto(given.managePage);
   await expect(manager.getByText("Run by the club's managers.")).toBeVisible();
-  await manager.getByLabel("Player", { exact: true }).selectOption({ label: `${player} (${playerEmail})` });
-  await manager.getByRole("button", { name: "Add to league" }).click();
-  await expect(manager.getByRole("list", { name: "Players in the league" })).toContainText(player);
-
-  await manager.getByLabel("Give this league to").selectOption({ label: `${runner} (${runnerEmail})` });
+  await manager.getByLabel("Give this league to").selectOption({ label: `${runner.name} (${runner.email})` });
   await manager.getByRole("button", { name: "Make league manager" }).click();
-  await expect(manager.getByRole("list", { name: "Managers of this league" })).toContainText(runner);
+  await expect(manager.getByRole("list", { name: "Managers of this league" })).toContainText(runner.name);
   await expectNoSeriousA11yViolations(manager);
-  const ladder = `/leagues/${pathOf(manager).split("/").at(-1)}`;
 
   // Its Players see a name, and never an email.
-  await logIn(page, testInfo, playerEmail);
-  await page.goto(ladder);
-  await expect(page.getByText(`Run by ${runner}`)).toBeVisible();
+  await player.signIn(page);
+  await page.goto(given.ladderPage);
+  await expect(page.getByText(`Run by ${runner.name}`)).toBeVisible();
   await expect(page.getByRole("main")).not.toContainText("@");
   await expect(page.getByRole("link", { name: "Manage this league" })).toHaveCount(0);
 
   // It is theirs: the ladder has a way to the Manager's page.
   const runnerPage = await (await browser.newContext()).newPage();
-  await logIn(runnerPage, testInfo, runnerEmail);
-  await runnerPage.goto(ladder);
+  await runner.signIn(runnerPage);
+  await runnerPage.goto(given.ladderPage);
   await runnerPage.getByRole("link", { name: "Manage this league" }).click();
-  await expect(runnerPage.getByRole("heading", { name: league, level: 1 })).toBeVisible();
+  await expect(runnerPage.getByRole("heading", { name: given.name, level: 1 })).toBeVisible();
   // A league counts only with the role, so it came with it: they may create one too.
   await runnerPage.goto("/manage");
-  await expect(runnerPage.getByRole("link", { name: league })).toBeVisible();
+  await expect(runnerPage.getByRole("link", { name: given.name })).toBeVisible();
   await expect(runnerPage.getByRole("link", { name: "New league" })).toBeVisible();
   await manager.goto("/manage");
-  await expect(manager.getByRole("button", { name: `Remove ${runnerEmail} as league manager` })).toBeVisible();
+  await expect(manager.getByRole("button", { name: `Remove ${runner.email} as league manager` })).toBeVisible();
 });
 
 test("a League's manager gives it to another League manager to run beside them, and takes it back, never from themselves", async ({
   page,
-  browser,
-}, testInfo) => {
-  test.slow();
-  const league = uniqueName(testInfo, "Shared League");
-  const runner = uniqueName(testInfo, "Rae Runner");
-  const runnerEmail = personaEmail(testInfo, "rae");
-  const helper = uniqueName(testInfo, "Hal Helper");
-  const helperEmail = personaEmail(testInfo, "hal");
-  const member = uniqueName(testInfo, "Meg Member");
-  const memberEmail = personaEmail(testInfo, "meg");
-  const clubId = process.env.E2E_CLUB_ID!;
-
-  const manager = await (await browser.newContext()).newPage();
-  await logIn(manager, testInfo, personaEmail(testInfo, "manager"));
-  await addClubPlayer(manager, runner, runnerEmail);
-  await addClubPlayer(manager, helper, helperEmail);
-  await addClubPlayer(manager, member, memberEmail);
-  await createLeague(manager, league, undefined, dates);
-  const leaguePath = pathOf(manager);
-  await manager.getByLabel("Give this league to").selectOption({ label: `${runner} (${runnerEmail})` });
-  await manager.getByRole("button", { name: "Make league manager" }).click();
-  await expect(manager.getByRole("list", { name: "Managers of this league" })).toContainText(runner);
-  const helperRole = { params: { path: { clubId, userId: await userIdOf(helperEmail) } } };
-  await asAdmin().PUT("/clubs/{clubId}/league-managers/{userId}", helperRole);
+}) => {
+  // Three members of the Club: its manager gives the League to the first, and makes the second a League manager.
+  const shared = await unstartedLeague({ name: "Shared League", players: ["Rae Runner", "Hal Helper", "Meg Member"], in: 0 });
+  const league = shared.name;
+  const [rae, hal, meg] = shared.players;
+  const [runner, helper, member] = [rae.name, hal.name, meg.name];
+  const clubsManager = await shared.manager.api();
+  await clubsManager.PUT("/leagues/{leagueId}/managers/{userId}", {
+    params: { path: { leagueId: shared.id, userId: await userIdOf(rae.email) } },
+  });
+  const helperRole = { params: { path: { clubId: clubId(), userId: await userIdOf(hal.email) } } };
+  await clubsManager.PUT("/clubs/{clubId}/league-managers/{userId}", helperRole);
 
   // The runner offers the club's league managers alone, by name: a member who isn't one isn't there.
-  await logIn(page, testInfo, runnerEmail);
-  await page.goto(leaguePath);
+  await rae.signIn(page);
+  await page.goto(shared.managePage);
   const giveTo = page.getByLabel("Give this league to");
   await expect(giveTo.getByRole("option", { name: helper, exact: true })).toHaveCount(1);
   await expect(giveTo.getByRole("option", { name: member })).toHaveCount(0);
@@ -170,13 +146,13 @@ test("a League's manager gives it to another League manager to run beside them, 
 
   // Their role is taken meanwhile: giving it to them is refused, and the page says why.
   await giveTo.selectOption({ label: helper });
-  await asAdmin().DELETE("/clubs/{clubId}/league-managers/{userId}", helperRole);
+  await clubsManager.DELETE("/clubs/{clubId}/league-managers/{userId}", helperRole);
   await page.getByRole("button", { name: "Give them the league" }).click();
   const refused = page.getByRole("alert").filter({ hasText: "They aren't a league manager here any more" });
   await expect(refused).toBeVisible();
 
   // With the role back, they run it beside the runner, and the refusal no longer shows; then the runner takes it back.
-  await asAdmin().PUT("/clubs/{clubId}/league-managers/{userId}", helperRole);
+  await clubsManager.PUT("/clubs/{clubId}/league-managers/{userId}", helperRole);
   await page.reload();
   await page.getByLabel("Give this league to").selectOption({ label: helper });
   await page.getByRole("button", { name: "Give them the league" }).click();
@@ -189,30 +165,19 @@ test("a League's manager gives it to another League manager to run beside them, 
   await expect(managers).toContainText(runner);
 });
 
-test("giving a League to someone who has just left the Club says so, and gives nothing", async ({ page, browser }, testInfo) => {
-  test.slow();
-  const league = uniqueName(testInfo, "Contested League");
-  const name = uniqueName(testInfo, "Lena Leaving");
-  const email = personaEmail(testInfo, "lena");
-  await logIn(page, testInfo, personaEmail(testInfo, "manager"));
-  await addClubPlayer(page, name, email);
-  await createLeague(page, league, undefined, dates);
-  const leaguePath = pathOf(page);
-  await page.getByLabel("Give this league to").selectOption({ label: `${name} (${email})` });
+test("giving a League to someone who has just left the Club says so, and gives nothing", async ({ page }) => {
+  const contested = await unstartedLeague({ name: "Contested League", players: ["Lena Leaving"], in: 0 });
+  const league = contested.name;
+  const [lena] = contested.players;
+  await contested.manager.signIn(page);
+  await page.goto(contested.managePage);
+  await page.getByLabel("Give this league to").selectOption({ label: `${lena.name} (${lena.email})` });
 
   // Meanwhile another of the Club's managers takes them out of it.
-  const other = await (await browser.newContext()).newPage();
-  await logIn(other, testInfo, personaEmail(testInfo, "manager"));
-  const takeOut = async (who: string) => {
-    await openMember(other, who);
-    await other.getByRole("button", { name: `Remove ${who}`, exact: true }).click();
-    await other
-      .getByRole("dialog", { name: `Remove ${who}?` })
-      .getByRole("button", { name: "Remove from club" })
-      .click();
-    await expect(other.getByRole("button", { name: `Remove ${who}`, exact: true })).toHaveCount(0);
-  };
-  await takeOut(name);
+  const other = await (await clubManager()).api();
+  const takeOut = (who: Player) =>
+    other.DELETE("/clubs/{clubId}/members/{playerId}", { params: { path: { clubId: clubId(), playerId: who.playerId } } });
+  await takeOut(lena);
 
   await page.getByRole("button", { name: "Make league manager" }).click();
   await expect(page.getByRole("alert").filter({ hasText: "That didn't save" })).toContainText(
@@ -221,43 +186,40 @@ test("giving a League to someone who has just left the Club says so, and gives n
   await expect(page.getByText("Run by the club's managers.")).toBeVisible();
 
   // Given to someone who then leaves: they have no Player to be named by, and the button that takes it back says whose.
-  const ladder = `/leagues/${leaguePath.split("/").at(-1)}`;
-  const giveTo = async (who: string, address: string) => {
-    await addClubPlayer(page, who, address);
-    await page.goto(leaguePath);
-    await page.getByLabel("Give this league to").selectOption({ label: `${who} (${address})` });
+  const giveToOneWhoLeaves = async (name: string) => {
+    const who = await clubPlayer(contested.manager, name);
+    await page.goto(contested.managePage);
+    await page.getByLabel("Give this league to").selectOption({ label: `${who.name} (${who.email})` });
     await page.getByRole("button", { name: "Make league manager" }).click();
-    await expect(page.getByRole("button", { name: `Remove ${who} as a manager of ${league}` })).toBeVisible();
+    await expect(page.getByRole("button", { name: `Remove ${who.name} as a manager of ${league}` })).toBeVisible();
     await takeOut(who);
+    return who;
   };
-  const moeEmail = personaEmail(testInfo, "moe");
-  await giveTo(uniqueName(testInfo, "Moe Leaving"), moeEmail);
-  await page.goto(leaguePath);
+  const moe = await giveToOneWhoLeaves("Moe Leaving");
+  await page.goto(contested.managePage);
   await expect(page.getByRole("list", { name: "Managers of this league" })).toContainText("A manager");
-  await expect(page.getByRole("button", { name: `Remove ${moeEmail} as a manager of ${league}` })).toBeVisible();
-  await page.goto(ladder);
+  await expect(page.getByRole("button", { name: `Remove ${moe.email} as a manager of ${league}` })).toBeVisible();
+  await page.goto(contested.ladderPage);
   await expect(page.getByText("Run by a manager", { exact: true })).toBeVisible();
 
   // Two of them are counted, not repeated.
-  await giveTo(uniqueName(testInfo, "Ned Leaving"), personaEmail(testInfo, "ned"));
-  await page.goto(ladder);
+  await giveToOneWhoLeaves("Ned Leaving");
+  await page.goto(contested.ladderPage);
   await expect(page.getByText("Run by 2 managers", { exact: true })).toBeVisible();
 });
 
-test("a League manager who isn't in the Club is told how to get in, not to pre-approve themselves", async ({ page }, testInfo) => {
-  // The API gives the role to someone with a Player in the Club, who then leaves.
-  const email = personaEmail(testInfo, "league-manager");
-  await logIn(page, testInfo, email);
-  const clubId = process.env.E2E_CLUB_ID!;
-  const added = (
-    await asAdmin().POST("/clubs/{clubId}/players", {
-      params: { path: { clubId } },
-      body: { name: uniqueName(testInfo, "Lee Outside"), email },
-    })
-  ).data!;
-  await asAdmin().PUT("/clubs/{clubId}/league-managers/{userId}", { params: { path: { clubId, userId: await userIdOf(email) } } });
-  await asAdmin().DELETE("/clubs/{clubId}/members/{playerId}", { params: { path: { clubId, playerId: added.playerId } } });
-  await page.reload();
+test("a League manager who isn't in the Club is told how to get in, not to pre-approve themselves", async ({ page }) => {
+  // The API gives the role to someone with a Player in the Club: its manager makes them one, and then they leave.
+  const manager = await clubManager();
+  const lee = await clubPlayer(manager, "Lee Outside");
+  const clubsManager = await manager.api();
+  const inClub = { clubId: clubId() };
+  await clubsManager.PUT("/clubs/{clubId}/league-managers/{userId}", {
+    params: { path: { ...inClub, userId: await userIdOf(lee.email) } },
+  });
+  await clubsManager.DELETE("/clubs/{clubId}/members/{playerId}", { params: { path: { ...inClub, playerId: lee.playerId } } });
+  await lee.signIn(page);
+  await page.goto("/");
 
   // They manage something, so Manage is there; but they can't let anyone into a Club, themselves included.
   await expect(page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Manage" })).toBeVisible();
