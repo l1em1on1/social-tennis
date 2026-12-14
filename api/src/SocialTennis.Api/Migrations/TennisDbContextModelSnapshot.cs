@@ -1122,7 +1122,7 @@ namespace SocialTennis.Api.Migrations
 
                     b.ToTable("SocialReplies", t =>
                         {
-                            t.HasCheckConstraint("CK_SocialReplies_Guest", "(\"PlayerId\" IS NOT NULL OR \"Answer\" = 1) AND (\"PlayerId\" IS NULL OR (\"GuestName\" IS NULL AND \"GuestRating\" IS NULL AND \"GuestLevel\" IS NULL))");
+                            t.HasCheckConstraint("CK_SocialReplies_Guest", "(\"PlayerId\" IS NOT NULL OR \"Answer\" = 1) AND (\"PlayerId\" IS NULL OR (\"GuestName\" IS NULL AND \"GuestLevel\" IS NULL))");
                         });
                 });
 

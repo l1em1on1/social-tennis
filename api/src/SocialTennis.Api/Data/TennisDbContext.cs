@@ -127,12 +127,10 @@ public class TennisDbContext(DbContextOptions<TennisDbContext> options) : DbCont
             reply.Property(r => r.GuestName).HasMaxLength(SocialReply.GuestNameMaxLength);
             reply.ToTable(table =>
             {
-                // A Player, or a guest, perhaps with a Level, who is always In. "GuestRating" is no longer mapped, but the
-                // revision before still writes it, on a guest only, while it serves on this schema (docs/architecture.md,
-                // "Release flow"); this revision leaves it null.
+                // A Player, or a guest, perhaps with a Level, who is always In.
                 table.HasCheckConstraint(
                     "CK_SocialReplies_Guest",
-                    """("PlayerId" IS NOT NULL OR "Answer" = 1) AND ("PlayerId" IS NULL OR ("GuestName" IS NULL AND "GuestRating" IS NULL AND "GuestLevel" IS NULL))""");
+                    """("PlayerId" IS NOT NULL OR "Answer" = 1) AND ("PlayerId" IS NULL OR ("GuestName" IS NULL AND "GuestLevel" IS NULL))""");
             });
         });
         // A week's draw: on the week's row, and gone with it, with its places and games.

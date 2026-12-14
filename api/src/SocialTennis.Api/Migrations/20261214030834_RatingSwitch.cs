@@ -14,7 +14,7 @@ namespace SocialTennis.Api.Migrations
     /// <c>ClubMemberships."Rating"</c> and <c>SocialReplies."GuestRating"</c> stay, unmapped, for one release: the
     /// revision before reads and writes them while it still serves on this schema (docs/architecture.md, "Release
     /// flow"). The scaffold drops the first and renames the second to <c>"GuestLevel"</c>, which would turn every
-    /// guest's Rating into a Level: both were taken out by hand. A later migration drops them.
+    /// guest's Rating into a Level: both were taken out by hand. DropTypedRatingColumns drops them, a release later.
     /// </item>
     /// <item>
     /// The guest check no longer needs a guest's Rating, which this revision leaves null, and still lets the revision

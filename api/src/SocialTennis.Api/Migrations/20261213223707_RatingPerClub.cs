@@ -35,7 +35,7 @@ namespace SocialTennis.Api.Migrations
 
             // Players."Rating" stays, unmapped, for one release: the revision before this one reads it while it still
             // serves on this schema (docs/architecture.md, "Release flow"). It has a default, so nothing that writes
-            // Players now needs it. A later migration drops it.
+            // Players now needs it. DropTypedRatingColumns drops it, a release later.
         }
 
         /// <inheritdoc />
