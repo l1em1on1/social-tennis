@@ -420,7 +420,7 @@ flowchart LR
     D["Run workflow<br/>(default: newest published images)"] --> PL["plan<br/>environment: production-plan<br/>SHA on main? tag → digests<br/>terraform plan, printed to the log"]
     PL --> AP{{"approval<br/>environment: production"}}
     AP --> BK["backup<br/>run job-backup-database, wait<br/>(skip_backup skips)"]
-    BK --> A["apply<br/>terraform apply<br/>images by digest"]
+    BK --> A["apply<br/>terraform apply, once more if it fails<br/>images by digest"]
     A --> C["check<br/>GET /health (web reaches api)"]
 ```
 

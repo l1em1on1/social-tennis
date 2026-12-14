@@ -5,8 +5,8 @@
 #                        touches neither builds nothing: the newest images
 #                        already hold that code.
 #   "Run workflow"     → plan:  show what Terraform would change (main only).
-#                        apply: wait for approval, then apply it and check
-#                               the site answers.
+#                        apply: wait for approval, then apply it (once more
+#                               if it fails) and check the site answers.
 #
 # Deploying is always a person's decision: run the workflow, read the plan,
 # approve. By default it deploys the newest published images: the first commit,
@@ -299,9 +299,23 @@ jobs:
           echo "::error title=Backup too slow, nothing deployed::Backup ${execution} hadn't finished after 15 minutes."
           exit 1
       - name: Apply
-        run: >-
-          docker compose -f infra/compose.yml run --rm infra sh -c
-          "sh ./init.sh -input=false && terraform apply -input=false -auto-approve -lock-timeout=5m"
+        # A failed apply is tried once more, a minute later: a deploy has
+        # stopped halfway because Azure couldn't reach the registry for a
+        # moment (2026-12-14), leaving the apps on the new images and a job on
+        # the old. Trying again is what a person would do, and is safe here:
+        # Terraform records what it changed before it stops, and each apply
+        # plans afresh from that state, for the same images, so the second
+        # one does only what the first left. An error that isn't passing
+        # fails the same way twice, and the job with it.
+        run: |
+          apply() {
+            docker compose -f infra/compose.yml run --rm infra sh -c \
+              "sh ./init.sh -input=false && terraform apply -input=false -auto-approve -lock-timeout=5m"
+          }
+          if apply; then exit 0; fi
+          echo "::warning title=Apply failed, trying once more::The first terraform apply failed (its error is above). Trying again in a minute."
+          sleep 60
+          apply
       - name: The site answers and reaches the API
         # /health answers 200 only when web can reach the API over the address
         # production uses (#111). The first request after a deploy is a cold
