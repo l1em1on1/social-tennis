@@ -103,6 +103,15 @@ public partial class SocialsTests
         Assert.Equal("AD-GH", (await RoundsAsync(manager, created.Id, Today))[0]);
         List<(string Name, int? Level, int Rating)> guests = [("Gil Guest", 3, 1_800), ("Hal Guest", null, 1_000)];
         Assert.Equal(guests, (await InsAsync(manager, created.Id, Today)).Where(e => e.Guest).Select(e => (e.Name, e.Details!.Level, e.Details.Rating)));
+
+        // Switched back off, Gil's Level stays with him, unread: everyone counts as the 1 typed for them, with no Level,
+        // and the list's order decides. Read, it would put Gil at the top.
+        await SwitchedAsync(manager, clubId, false);
+        await MadeDrawAsync(manager, created.Id, Today);
+
+        Assert.Equal("AH-DG", (await RoundsAsync(manager, created.Id, Today))[0]);
+        List<(string Name, int? Level, int Rating)> off = [("Gil Guest", null, 1), ("Hal Guest", null, 1)];
+        Assert.Equal(off, (await InsAsync(manager, created.Id, Today)).Where(e => e.Guest).Select(e => (e.Name, e.Details!.Level, e.Details.Rating)));
     }
 
     [Fact]

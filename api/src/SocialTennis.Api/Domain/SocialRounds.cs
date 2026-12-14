@@ -2,7 +2,7 @@ namespace SocialTennis.Api.Domain;
 
 /// <summary>One name to draw, in list order: its strength, and whether it said "Happy to play singles".</summary>
 /// <param name="Rating">A Player's Rating, or a guest's.</param>
-/// <param name="Level">A Player's Level, 5 the strongest; none for a guest, or a Player without one.</param>
+/// <param name="Level">A Player's Level, 5 the strongest, or a guest's while the Club uses the worked-out Rating; none for one without.</param>
 public sealed record DrawEntrant(int Rating, int? Level, bool HappyToPlaySingles);
 
 /// <summary>What a week's draw is made of: its format, its rounds, and the courts its places fill.</summary>

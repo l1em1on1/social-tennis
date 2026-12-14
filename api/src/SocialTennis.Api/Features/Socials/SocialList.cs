@@ -37,8 +37,11 @@ internal static class SocialList
         PlayerGender? Gender,
         bool Held)
     {
-        /// <summary>Their Level, for the draw and those who run it: a Player's in the Club, or the one given a guest.</summary>
-        public int? Level => InClub?.Level ?? GuestLevel;
+        /// <summary>
+        /// Their Level, for the draw and those who run it: a Player's in the Club, or the one given a guest while the Club
+        /// uses the worked-out Rating. Switched off, a guest's stays with them, unread, as the Level form is gone.
+        /// </summary>
+        public int? Level => InClub?.Level ?? (UsesWorkedOutRating ? GuestLevel : null);
 
         /// <summary>
         /// Their Rating, for the draw and those who run it, by the Club's switch (<see cref="ClubRatings.InUse"/>): a
