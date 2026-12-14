@@ -188,6 +188,9 @@ services:
       # Its own install, so another service's `npm ci` can't replace it while
       # the dev server runs.
       - storybook_node_modules:/src/node_modules
+    environment:
+      # Set by CI, where the stories' checks then use every core (web/playwright.storybook.config.ts).
+      CI: ${CI:-}
     ports:
       - "6006:6006"
     entrypoint: ["sh", "-c", "npm ci --no-audit --no-fund --loglevel=error && exec \"$$@\"", "--"]
