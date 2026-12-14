@@ -14,6 +14,7 @@ namespace SocialTennis.Api.Features.Socials.Contracts;
 /// <param name="MinLevel">Who it's for: the lowest Level, with <paramref name="MaxLevel"/>, both or neither.</param>
 /// <param name="Gender">Who it's for: one gender, or none for anyone.</param>
 /// <param name="KeepScores">Whether its games take scores; off when left out.</param>
+/// <param name="RatingWeight">How much its games count toward Rating; half when left out.</param>
 public record CreateSocialRequest(
     string Name,
     Weekday Weekday,
@@ -27,7 +28,8 @@ public record CreateSocialRequest(
     int? MinLevel = null,
     int? MaxLevel = null,
     PlayerGender? Gender = null,
-    bool KeepScores = false) : ISocialSettings
+    bool KeepScores = false,
+    SocialRatingWeight RatingWeight = Social.DefaultRatingWeight) : ISocialSettings
 {
     public sealed class Validator : AbstractValidator<CreateSocialRequest>
     {

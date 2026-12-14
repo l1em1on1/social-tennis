@@ -14,6 +14,7 @@ import {
   SOCIAL_FORMATS,
   SOCIAL_GENDERS,
   SOCIAL_LIMITS,
+  SOCIAL_RATING_WEIGHTS,
   SOCIAL_SINGLES,
   roundsIn,
   type ClubCourt,
@@ -21,6 +22,7 @@ import {
   type RiverStart,
   type SocialFormat,
   type SocialGender,
+  type SocialRatingWeight,
   type SocialSingles,
 } from "@/lib/social";
 import { LEVELS } from "@/lib/club";
@@ -46,6 +48,7 @@ export interface SocialSettings extends SocialWeekSettings {
   maxLevel: number | string | null;
   gender: SocialGender | null;
   keepScores: boolean;
+  ratingWeight: SocialRatingWeight;
 }
 
 type SocialFormProps = {
@@ -81,6 +84,8 @@ const NEW_SOCIAL: SocialSettings = {
   maxLevel: null,
   gender: null,
   keepScores: false,
+  // Social games are shorter than a league game (ADR-0044).
+  ratingWeight: "Half",
 };
 
 /**
@@ -112,6 +117,7 @@ export function SocialForm(props: SocialFormProps) {
   const [maxLevel, setMaxLevel] = useState(start.maxLevel === null ? "" : String(Number(start.maxLevel)));
   const [gender, setGender] = useState<"" | SocialGender>(start.gender ?? "");
   const [keepScores, setKeepScores] = useState(start.keepScores);
+  const [ratingWeight, setRatingWeight] = useState<SocialRatingWeight>(start.ratingWeight);
   const [note, setNote] = useState(props.mode === "week" ? (props.week.note ?? "") : "");
 
   const error = (field: string) => state.errors[field]?.join(" ");
@@ -332,6 +338,27 @@ export function SocialForm(props: SocialFormProps) {
         </label>
       )}
       {error("keepScores") && <p className="text-sm font-medium text-danger">{error("keepScores")}</p>}
+
+      {social &&
+        (keepScores ? (
+          <ChoiceGroup
+            name="ratingWeight"
+            legend="How much its games count toward ratings"
+            value={ratingWeight}
+            onChange={setRatingWeight}
+            choices={SOCIAL_RATING_WEIGHTS.map(({ value, label }) => ({ value, label }))}
+            hint={[
+              SOCIAL_RATING_WEIGHTS.find((option) => option.value === ratingWeight)?.rule,
+              props.mode === "edit" && "A change reaches its past games too.",
+            ]
+              .filter(Boolean)
+              .join(" ")}
+            error={error("ratingWeight")}
+          />
+        ) : (
+          // Hidden without scores, and kept as it was for when they're kept again.
+          <input type="hidden" name="ratingWeight" value={ratingWeight} />
+        ))}
 
       {props.mode === "week" && (
         <div className="flex flex-col gap-1.5">

@@ -24,6 +24,9 @@ public class Social
     /// </summary>
     public const int WeeksAhead = 4;
 
+    /// <summary>A new Social's <see cref="RatingWeight"/>, and an existing one's when the setting came in.</summary>
+    public const SocialRatingWeight DefaultRatingWeight = SocialRatingWeight.Half;
+
     public Guid Id { get; set; }
 
     public Guid ClubId { get; set; }
@@ -67,6 +70,12 @@ public class Social
 
     /// <summary>Whether its games take scores. Off unless its manager turns it on.</summary>
     public bool KeepScores { get; set; }
+
+    /// <summary>
+    /// How much its games count toward Rating, for all of them, past ones too (ADR-0044). Its managers see it only while
+    /// it keeps scores. It stays when the Social stops keeping them, and its scored games still count by it.
+    /// </summary>
+    public SocialRatingWeight RatingWeight { get; set; }
 
     /// <summary>
     /// Its first week: the first date on its weekday, in the Club's time zone, that hadn't started when it was

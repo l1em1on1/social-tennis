@@ -1752,6 +1752,7 @@ export interface components {
             gender?: null | components["schemas"]["PlayerGender"];
             /** @default false */
             keepScores: boolean;
+            ratingWeight?: components["schemas"]["SocialRatingWeight"];
         };
         CreateSocialResponse: {
             /** Format: uuid */
@@ -2053,6 +2054,7 @@ export interface components {
             maxLevel: null | number | string;
             gender: null | components["schemas"]["PlayerGender"];
             keepScores: boolean;
+            ratingWeight: components["schemas"]["SocialRatingWeight"];
             /** Format: date */
             firstDate: string;
             /** Format: date-time */
@@ -2802,6 +2804,11 @@ export interface components {
             score: null | components["schemas"]["SocialGameScore"];
             canScore: boolean;
         };
+        /**
+         * @default Half
+         * @enum {unknown}
+         */
+        SocialRatingWeight: "Full" | "Half" | "None";
         SocialSessionDraw: {
             format: components["schemas"]["SocialFormat"];
             riverStart: null | components["schemas"]["RiverStart"];
@@ -2967,6 +2974,7 @@ export interface components {
             gender?: null | components["schemas"]["PlayerGender"];
             /** @default false */
             keepScores: boolean;
+            ratingWeight?: components["schemas"]["SocialRatingWeight"];
         };
         UpdateSocialSessionRequest: {
             /** Format: time */

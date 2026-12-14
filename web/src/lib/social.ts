@@ -8,6 +8,7 @@ type Schemas = components["schemas"];
 export type SocialFormat = Schemas["SocialFormat"];
 export type RiverStart = NonNullable<Schemas["RiverStart"]>;
 export type SocialSingles = Schemas["SocialSingles"];
+export type SocialRatingWeight = Schemas["SocialRatingWeight"];
 export type SocialGender = NonNullable<Schemas["PlayerGender"]>;
 export type SocialWeekStatus = Schemas["SocialSessionStatus"];
 export type CourtSurface = Schemas["CourtSurface"];
@@ -114,6 +115,13 @@ export const SOCIAL_GENDERS: { value: "" | SocialGender; label: string }[] = [
   { value: "", label: "Anyone" },
   { value: "Female", label: "Women" },
   { value: "Male", label: "Men" },
+];
+
+/** How much a Social's games count toward ratings, set while it keeps scores (ADR-0044), with what each means. */
+export const SOCIAL_RATING_WEIGHTS: { value: SocialRatingWeight; label: string; rule: string }[] = [
+  { value: "Full", label: "In full", rule: "As much as a league game." },
+  { value: "Half", label: "Half", rule: "Half as much as a league game, since social games are shorter." },
+  { value: "None", label: "Not at all", rule: "Its scores don't change anyone's rating." },
 ];
 
 const formatLabel = (format: SocialFormat) => SOCIAL_FORMATS.find((option) => option.value === format)?.label ?? format;

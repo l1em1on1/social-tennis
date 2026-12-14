@@ -9,6 +9,8 @@ import { SocialForm, type SocialSettings } from "./social-form";
 import { CLUB_COURTS, courtsOf } from "./social-story-data";
 
 const SOCIAL_ID = "00000000-0000-4000-8000-000000000051";
+/** How much a Social's games count toward ratings: offered only while it keeps scores. */
+const RATING_WEIGHT = "How much its games count toward ratings";
 /** A new Social's: each story names its own, since the form's props differ by mode. */
 const CREATE = { mode: "create", clubId: "00000000-0000-4000-8000-000000000001", clubCourts: CLUB_COURTS } as const;
 
@@ -40,6 +42,7 @@ export const New: Story = {
     await expect(canvas.getByRole("radio", { name: "No singles" })).toBeChecked();
     await expect(canvas.getByRole("radio", { name: "Anyone" })).toBeChecked();
     await expect(canvas.getByRole("checkbox", { name: /Keep scores/ })).not.toBeChecked();
+    await expect(canvas.queryByRole("group", { name: RATING_WEIGHT })).toBeNull();
     // Round 1's start is only for the river.
     await expect(canvas.queryByRole("group", { name: "Round 1" })).toBeNull();
     // No court picked yet; a closed one can be, its days beside it.
@@ -124,6 +127,7 @@ const FRIDAY_MORNINGS: SocialSettings = {
   maxLevel: 4,
   gender: "Female",
   keepScores: true,
+  ratingWeight: "Full",
 };
 
 /** Changing a social: its settings as they are, and no day to pick, since it stays. */
@@ -135,6 +139,9 @@ export const Settings: Story = {
     await expect(canvas.getByLabelText("To level")).toHaveValue("4");
     await expect(canvas.getByRole("radio", { name: "Women" })).toBeChecked();
     await expect(canvas.getByRole("checkbox", { name: /Keep scores/ })).toBeChecked();
+    const weight = canvas.getByRole("group", { name: RATING_WEIGHT });
+    await expect(within(weight).getByRole("radio", { name: "In full" })).toBeChecked();
+    await expect(weight).toHaveAccessibleDescription("As much as a league game. A change reaches its past games too.");
     await expect(canvas.getByRole("button", { name: "Save the settings" })).toBeVisible();
   },
 };
@@ -379,6 +386,29 @@ export const Created: Story = {
   },
 };
 
+/** A new social keeping scores: its games count half toward ratings unless its manager picks otherwise, and that's sent. */
+export const CreatedWithScores: Story = {
+  args: CREATE,
+  parameters: noSnapshot,
+  render: landing,
+  beforeEach: () => scriptApi({ "POST /clubs/{clubId}/socials": { status: 201, body: { id: SOCIAL_ID } } }),
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.type(canvas.getByLabelText("Name"), "Thursday Club Night");
+    await userEvent.selectOptions(canvas.getByLabelText("Day"), "Thursday");
+    await userEvent.click(canvas.getByRole("checkbox", { name: /Keep scores/ }));
+    const weight = canvas.getByRole("group", { name: RATING_WEIGHT });
+    await expect(within(weight).getByRole("radio", { name: "Half" })).toBeChecked();
+    // No past games to reach yet.
+    await expect(weight).toHaveAccessibleDescription("Half as much as a league game, since social games are shorter.");
+    await userEvent.click(canvas.getByRole("button", { name: "Create social" }));
+    await landedOn(canvas, `${SOCIAL_PAGE}?notice=social.created`, /^All set!/);
+    await expect(apiCall).toHaveBeenCalledWith("POST", "/clubs/{clubId}/socials", {
+      params: { path: { clubId: CREATE.clubId } },
+      body: expect.objectContaining({ keepScores: true, ratingWeight: "Half" }),
+    });
+  },
+};
+
 /** Its settings saved: back to its page, which says which weeks follow them. */
 export const SettingsSaved: Story = {
   args: Settings.args,
@@ -392,6 +422,31 @@ export const SettingsSaved: Story = {
       `${SOCIAL_PAGE}?notice=social.saved`,
       /^Got it! The weeks still to come follow the new settings, except what a week changed for itself\.$/,
     );
+  },
+};
+
+/**
+ * Scores turned off hide how much the games count, and the form keeps it: turned back on, it's as it was, and turned off
+ * and saved, it's sent as it was, for when scores are kept again.
+ */
+export const RatingWeightKept: Story = {
+  args: Settings.args,
+  parameters: noSnapshot,
+  render: landing,
+  beforeEach: () => scriptApi({ [SAVE_SETTINGS]: { status: 204 } }),
+  play: async ({ canvas, userEvent }) => {
+    const keepScores = canvas.getByRole("checkbox", { name: /Keep scores/ });
+    await userEvent.click(keepScores);
+    await expect(canvas.queryByRole("group", { name: RATING_WEIGHT })).toBeNull();
+    await userEvent.click(keepScores);
+    await expect(within(canvas.getByRole("group", { name: RATING_WEIGHT })).getByRole("radio", { name: "In full" })).toBeChecked();
+    await userEvent.click(keepScores);
+    await userEvent.click(canvas.getByRole("button", { name: "Save the settings" }));
+    await landedOn(canvas, `${SOCIAL_PAGE}?notice=social.saved`, /^Got it!/);
+    await expect(apiCall).toHaveBeenCalledWith("PUT", "/socials/{socialId}", {
+      params: { path: { socialId: SOCIAL_ID } },
+      body: expect.objectContaining({ keepScores: false, ratingWeight: "Full" }),
+    });
   },
 };
 

@@ -35,6 +35,8 @@ public interface ISocialSettings : IWeekSettings
     PlayerGender? Gender { get; }
 
     bool KeepScores { get; }
+
+    SocialRatingWeight RatingWeight { get; }
 }
 
 /// <summary>The rules a Social's settings and a week's share, for creating and changing either.</summary>
@@ -138,6 +140,11 @@ internal static class SocialRules
             .When(request => request.Gender is not null)
             .WithMessage("A social is for men, for women, or for anyone.")
             .OverridePropertyName("gender");
+
+        validator.RuleFor(request => request.RatingWeight)
+            .IsInEnum()
+            .WithMessage("Its games count toward ratings in full, half, or not at all.")
+            .OverridePropertyName("ratingWeight");
     }
 
     /// <summary>A week's note: free text, on more than one line if need be.</summary>

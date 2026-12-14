@@ -70,6 +70,7 @@ public static class GetSocial
             social.MaxLevel,
             social.Gender,
             social.KeepScores,
+            social.RatingWeight,
             social.FirstDate,
             social.EndedAt,
             next is null ? null : SocialSessionSummary.Of(next, schedule.Courts, runs),

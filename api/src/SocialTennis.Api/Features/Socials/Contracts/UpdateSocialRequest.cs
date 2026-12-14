@@ -11,6 +11,10 @@ namespace SocialTennis.Api.Features.Socials.Contracts;
 /// Its usual courts, the top court first: at least one, at most 30, each once, from the Club's enabled courts. One
 /// disabled since it was picked may stay.
 /// </param>
+/// <param name="RatingWeight">
+/// How much its games count toward Rating; half when left out. Sent while it keeps no scores too, as its settings page
+/// keeps it: it stays for when it keeps them again.
+/// </param>
 public record UpdateSocialRequest(
     string Name,
     TimeOnly StartTime,
@@ -23,7 +27,8 @@ public record UpdateSocialRequest(
     int? MinLevel = null,
     int? MaxLevel = null,
     PlayerGender? Gender = null,
-    bool KeepScores = false) : ISocialSettings
+    bool KeepScores = false,
+    SocialRatingWeight RatingWeight = Social.DefaultRatingWeight) : ISocialSettings
 {
     public sealed class Validator : AbstractValidator<UpdateSocialRequest>
     {
