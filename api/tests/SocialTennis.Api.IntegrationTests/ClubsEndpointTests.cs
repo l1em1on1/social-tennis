@@ -25,9 +25,7 @@ public class ClubsEndpointTests(AuthTestFactory factory) : IClassFixture<AuthTes
         (await client.GetFromJsonAsync<GetClubsResponse>("/clubs"))!.Clubs;
 
     /// <summary>
-    /// Asked of the model, not the database: the migration that removed the
-    /// old seed keeps that Club where it already has members, and this
-    /// database is shared and outlives a run.
+    /// Asked of the model, not the database, which is shared and outlives a run.
     /// </summary>
     [Fact]
     public void The_model_seeds_no_Club()

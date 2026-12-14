@@ -290,7 +290,7 @@ Each folder says what it is in its own files: a README where it has one, otherwi
 │   │   ├── Domain/             the entities, and the pure rules (the ladder, Standings, Scores, a Social's places and draw, the Rating's replay)
 │   │   ├── Data/               TennisDbContext, and every advisory lock
 │   │   ├── Jobs/               the scheduled jobs, each a command in the API image ("Deployment")
-│   │   ├── Migrations/         one InitialCreate (ADR-0041), then one per model change
+│   │   ├── Migrations/         one InitialCreate, then one per model change
 │   │   └── …                   what crosses features, a folder each: Access/, Authentication/, Notifications/, Email/, OpenApi/, …
 │   └── tests/                  IntegrationTests over HTTP on a real Postgres, UnitTests with no DbContext ("Testing seam")
 ├── web/
@@ -428,13 +428,13 @@ A release is a `terraform apply` with different images, so a change to the infra
 
 - **Rollback** is the same run with an earlier published SHA, unless a migration has run since: the API only migrates up, so the version before can't be trusted on the newer schema. Going back past a migration means restoring the dump that release's deploy took as well, which loses what members have saved since (`docs/runbooks/restore-database.md`).
 - **Migrations run when the new API starts,** not in the workflow. In single revision mode Azure keeps the version before serving until the new one is ready, so for a moment the old API runs on the new schema.
-- **The release on an empty database** (ADR-0041) is a one-off, walked through by `scripts/release-fresh-database.sh`, which says why each step comes where it does.
+- **The release on an empty database,** after a reset of the migrations, is walked through by `scripts/release-fresh-database.sh`, which says why each step comes where it does.
 
 ## Database and migrations
 
 **The API migrates the database as it starts** (`Program.cs`), so `docker compose up`, a test host and a deploy need no separate step, and a scheduled job migrates nothing. Hosts that start at once take turns under an advisory lock, on the database `Database:MigrationLockDatabase` names: `postgres` by default, and the app's own in production, where the role may not reach `postgres` (ADR-0019). The API runs one replica, and before it scales out, migrations become a scripted step (ADR-0019). What a migration means for a release and a rollback: "Release flow", above.
 
-**One `InitialCreate`, then one per model change** (ADR-0041). The migrations were reset to one before the first release with data worth keeping, and ADR-0041 records what the old history had left behind. So the schema holds the model's defaults and no others, and SQL that inserts rows names every `NOT NULL` column (`UserAccounts.EnsureAsync`, the e2e suite's `admin.spec.ts`). The commands, to add a migration and to reset a database migrated before the reset: README, "Add a database migration" and "Reset the database".
+**One `InitialCreate`, then one per model change.** While the app has no users, the owner resets the migrations to one, made from the model, when they pile up, and the release empties production's database (`scripts/release-fresh-database.sh`). So the schema holds the model's defaults and no others, and SQL that inserts rows names every `NOT NULL` column (`UserAccounts.EnsureAsync`, the e2e suite's `admin.spec.ts`). The commands, to add a migration and to reset a database migrated before a reset: README, "Add a database migration" and "Reset the database".
 
 ## Testing seam
 
@@ -458,7 +458,7 @@ flowchart LR
 - **The contract.** `OpenApiContractTests` asserts on the generated OpenAPI document, the wire surface itself, for rules no type can express (ADR-0012, ADR-0017).
 - **Notifications** are off on the test hosts, and on in `NotificationsTests`, each test on a host of its own (ADR-0040).
 - **Round trips.** `ScoreTests.DatabaseCommands` caps the commands the busiest reads send.
-- **Migrations** have no tests now (ADR-0041). One that changes data gets a test on a database of its own, taken to the migration before it and back up. Never on the shared test database: that is only ever at the latest, and with test classes running in parallel there, SQL that updates every matching row changes other tests' data mid-run.
+- **Migrations** have no tests while they can be reset. Once there's data to keep, one that changes data gets a test on a database of its own, taken to the migration before it and back up. Never on the shared test database: that is only ever at the latest, and with test classes running in parallel there, SQL that updates every matching row changes other tests' data mid-run.
 
 ### The web: Playwright E2E (ADR-0014)
 

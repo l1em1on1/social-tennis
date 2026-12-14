@@ -34,9 +34,5 @@ public class ClubMembership
     /// goes with the membership. Once the Club uses it (<see cref="Club.UsesWorkedOutRating"/>), it's the Rating its
     /// draws and proposed ladders read.
     /// </summary>
-    /// <remarks>
-    /// The table's <c>Rating</c> column, the number its managers once typed, is no longer mapped: it stays, with its
-    /// default of 1, for the revision before while it serves on this schema (docs/architecture.md, "Release flow").
-    /// </remarks>
     public int? WorkedOutRating { get; set; }
 }
