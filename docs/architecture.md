@@ -512,9 +512,9 @@ flowchart LR
         T5["lint<br/>npm run lint (eslint)<br/>+ npm run dead-code (knip)<br/>+ npm run format:check (prettier)"]
         T3["build<br/>docker compose build web<br/>+ assert no mock code in the image<br/>+ size of the browser files<br/>+ scripts/scan-image.sh (Trivy)"]
         T4["e2e<br/>tsc over the specs, then<br/>docker compose --profile e2e run --rm e2e<br/>keeps the screens' archives (artifact)<br/>report uploaded on failure"]
-        T7["storybook<br/>build-storybook + tsc + axe on every story + the drags, in the storybook service<br/>keeps the build (artifact)"]
-        T9["chromatic, after e2e + storybook pass, not on Dependabot PRs<br/>on a PR: waits for approval (chromatic-review)<br/>chromatic --ci --playwright; chromatic --ci --storybook-build-dir --only-changed"]
-        T10["chromatic-skip, when changed paths finds nothing to do<br/>chromatic --ci --skip, for each project"]
+        T7["storybook, when web/ changed<br/>build-storybook + tsc + axe on every story + the drags, in the storybook service<br/>keeps the build (artifact)"]
+        T9["chromatic, after e2e passes and storybook passes or had nothing to do, not on Dependabot PRs<br/>on a PR: waits for approval (chromatic-review)<br/>chromatic --ci --playwright; chromatic --ci --storybook-build-dir --only-changed"]
+        T10["chromatic-skip, when changed paths finds nothing for the stories<br/>chromatic --ci --skip, for each project with nothing to do"]
         T11["ui-tests-dependabot, on a Dependabot PR, after storybook passes or is skipped<br/>reports both UI Tests checks as not run"]
         T4 & T7 --> T9
         T7 --> T11
@@ -546,7 +546,7 @@ flowchart LR
 
 What ties them together:
 
-- **Every check reports on every PR** (ADR-0029). The check workflows have no `paths` filter. Each one's first job, `changed paths`, decides whether the rest have anything to do, and they skip themselves with `if`, which satisfies a required check; they run unless it says there's nothing to do, so a broken detector runs everything. Chromatic's checks report too: `chromatic-skip` skips its builds when the web's jobs don't run, and `ui-tests-dependabot` reports them on Dependabot's PRs, which get no Chromatic token (ADR-0015).
+- **Every check reports on every PR** (ADR-0029). The check workflows have no `paths` filter. Each one's first job, `changed paths`, decides whether the rest have anything to do, and they skip themselves with `if`, which satisfies a required check; they run unless it says there's nothing to do, so a broken detector runs everything. `web.yml`'s job decides twice: a change under `api/` runs the e2e job, which runs the real API, but not the `storybook` job, whose stories only read the API's generated types under `web/`. Chromatic's checks report too: `chromatic-skip` tells each of its two projects to skip a commit whose job had nothing to do, and `ui-tests-dependabot` reports them on Dependabot's PRs, which get no Chromatic token (ADR-0015).
 - **Actions are pinned by commit SHA,** with the version in a comment (`uses: actions/checkout@<sha> # v5.1.0`; ADR-0029), and Dependabot moves both.
 
 **Merging to `main`** is set in GitHub, not in a file. Branch protection requires ten checks of everyone but admins: `format and analyzers (dotnet format)`, `integration tests (HTTP vs real Postgres)`, `OpenAPI client drift`, `image scan (Trivy)`, `lint (eslint)`, `production image build (next build)`, `e2e (Playwright, mocked + real API)`, `terraform fmt and validate`, `UI Tests: social-tennis` and `UI Tests: social-tennis_storybook`. A failed `storybook` job holds the merge as well, since it leaves both `UI Tests` checks unreported; Claude's review is advice, and never required (ADR-0029). A ruleset on the default branch adds the rest: changes arrive by pull request with a code owner's approval and are squash-merged; the branch can't be deleted or force-pushed; and a CodeQL alert at error level, or a security alert of high severity or above, blocks the merge. CodeQL runs as GitHub's default setup, with no workflow file, on Actions, C# and JavaScript/TypeScript, and reads the model packs on its own.
