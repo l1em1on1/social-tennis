@@ -18,8 +18,9 @@ namespace SocialTennis.Api.Migrations
                 {
                     Id = table.Column<Guid>(type: "uuid", nullable: false),
                     Name = table.Column<string>(type: "character varying(200)", maxLength: 200, nullable: false),
-                    TimeZone = table.Column<string>(type: "character varying(64)", maxLength: 64, nullable: false, defaultValue: "Europe/London"),
-                    JoinCode = table.Column<string>(type: "character varying(22)", maxLength: 22, nullable: true)
+                    TimeZone = table.Column<string>(type: "character varying(64)", maxLength: 64, nullable: false),
+                    JoinCode = table.Column<string>(type: "character varying(22)", maxLength: 22, nullable: true),
+                    UsesWorkedOutRating = table.Column<bool>(type: "boolean", nullable: false)
                 },
                 constraints: table =>
                 {
@@ -87,8 +88,7 @@ namespace SocialTennis.Api.Migrations
                     ClubId = table.Column<Guid>(type: "uuid", nullable: false),
                     Number = table.Column<int>(type: "integer", nullable: false),
                     Surface = table.Column<int>(type: "integer", nullable: false),
-                    Lights = table.Column<bool>(type: "boolean", nullable: false),
-                    DisabledAt = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true)
+                    Lights = table.Column<bool>(type: "boolean", nullable: false)
                 },
                 constraints: table =>
                 {
@@ -116,7 +116,7 @@ namespace SocialTennis.Api.Migrations
                     StageRoll = table.Column<int>(type: "integer", nullable: true),
                     DivisionSize = table.Column<int>(type: "integer", nullable: true),
                     StandingsMode = table.Column<int>(type: "integer", nullable: true),
-                    SubstitutesAllowed = table.Column<bool>(type: "boolean", nullable: false, defaultValue: true),
+                    SubstitutesAllowed = table.Column<bool>(type: "boolean", nullable: false),
                     CreatedAt = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false),
                     ScoreFormat_GamesPerSet = table.Column<int>(type: "integer", nullable: false),
                     ScoreFormat_MatchTiebreakDecider = table.Column<bool>(type: "boolean", nullable: false),
@@ -154,6 +154,7 @@ namespace SocialTennis.Api.Migrations
                     MaxLevel = table.Column<int>(type: "integer", nullable: true),
                     Gender = table.Column<int>(type: "integer", nullable: true),
                     KeepScores = table.Column<bool>(type: "boolean", nullable: false),
+                    RatingWeight = table.Column<int>(type: "integer", nullable: false),
                     FirstDate = table.Column<DateOnly>(type: "date", nullable: false),
                     CreatedAt = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false),
                     EndedAt = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true)
@@ -224,7 +225,6 @@ namespace SocialTennis.Api.Migrations
                     Id = table.Column<Guid>(type: "uuid", nullable: false),
                     Name = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: false),
                     Gender = table.Column<int>(type: "integer", nullable: true),
-                    Rating = table.Column<int>(type: "integer", nullable: false, defaultValue: 1),
                     UserId = table.Column<Guid>(type: "uuid", nullable: true),
                     CreatedAt = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false)
                 },
@@ -257,6 +257,27 @@ namespace SocialTennis.Api.Migrations
                         name: "FK_SessionTokens_Users_UserId",
                         column: x => x.UserId,
                         principalTable: "Users",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Cascade);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "CourtClosures",
+                columns: table => new
+                {
+                    Id = table.Column<Guid>(type: "uuid", nullable: false),
+                    CourtId = table.Column<Guid>(type: "uuid", nullable: false),
+                    FirstDay = table.Column<DateOnly>(type: "date", nullable: false),
+                    LastDay = table.Column<DateOnly>(type: "date", nullable: true)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_CourtClosures", x => x.Id);
+                    table.CheckConstraint("CK_CourtClosures_Days", "\"LastDay\" IS NULL OR \"LastDay\" >= \"FirstDay\"");
+                    table.ForeignKey(
+                        name: "FK_CourtClosures_Courts_CourtId",
+                        column: x => x.CourtId,
+                        principalTable: "Courts",
                         principalColumn: "Id",
                         onDelete: ReferentialAction.Cascade);
                 });
@@ -366,7 +387,6 @@ namespace SocialTennis.Api.Migrations
                     StartTime = table.Column<TimeOnly>(type: "time without time zone", nullable: true),
                     EndTime = table.Column<TimeOnly>(type: "time without time zone", nullable: true),
                     CourtIds = table.Column<List<Guid>>(type: "uuid[]", nullable: true),
-                    PlayedWithout = table.Column<List<Guid>>(type: "uuid[]", nullable: true),
                     Format = table.Column<int>(type: "integer", nullable: true),
                     RiverStart = table.Column<int>(type: "integer", nullable: true),
                     Singles = table.Column<int>(type: "integer", nullable: true),
@@ -396,11 +416,13 @@ namespace SocialTennis.Api.Migrations
                     ClubId = table.Column<Guid>(type: "uuid", nullable: false),
                     Status = table.Column<int>(type: "integer", nullable: false),
                     RequestedAt = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false),
-                    Level = table.Column<int>(type: "integer", nullable: true)
+                    Level = table.Column<int>(type: "integer", nullable: true),
+                    WorkedOutRating = table.Column<int>(type: "integer", nullable: true)
                 },
                 constraints: table =>
                 {
                     table.PrimaryKey("PK_ClubMemberships", x => new { x.PlayerId, x.ClubId });
+                    table.CheckConstraint("CK_ClubMemberships_Level", "\"Level\" IS NULL OR \"Level\" BETWEEN 1 AND 5");
                     table.ForeignKey(
                         name: "FK_ClubMemberships_Clubs_ClubId",
                         column: x => x.ClubId,
@@ -698,7 +720,7 @@ namespace SocialTennis.Api.Migrations
                     Date = table.Column<DateOnly>(type: "date", nullable: false),
                     PlayerId = table.Column<Guid>(type: "uuid", nullable: true),
                     GuestName = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: true),
-                    GuestRating = table.Column<int>(type: "integer", nullable: true),
+                    GuestLevel = table.Column<int>(type: "integer", nullable: true),
                     Answer = table.Column<int>(type: "integer", nullable: false),
                     HappyToPlaySingles = table.Column<bool>(type: "boolean", nullable: false),
                     Position = table.Column<int>(type: "integer", nullable: false),
@@ -707,7 +729,8 @@ namespace SocialTennis.Api.Migrations
                 constraints: table =>
                 {
                     table.PrimaryKey("PK_SocialReplies", x => x.Id);
-                    table.CheckConstraint("CK_SocialReplies_Guest", "(\"PlayerId\" IS NULL) = (\"GuestRating\" IS NOT NULL) AND (\"PlayerId\" IS NOT NULL OR \"Answer\" = 1) AND (\"PlayerId\" IS NULL OR \"GuestName\" IS NULL)");
+                    table.CheckConstraint("CK_SocialReplies_Guest", "(\"PlayerId\" IS NOT NULL OR \"Answer\" = 1) AND (\"PlayerId\" IS NULL OR (\"GuestName\" IS NULL AND \"GuestLevel\" IS NULL))");
+                    table.CheckConstraint("CK_SocialReplies_GuestLevel", "\"GuestLevel\" IS NULL OR \"GuestLevel\" BETWEEN 1 AND 5");
                     table.ForeignKey(
                         name: "FK_SocialReplies_Players_PlayerId",
                         column: x => x.PlayerId,
@@ -723,6 +746,28 @@ namespace SocialTennis.Api.Migrations
                 });
 
             migrationBuilder.CreateTable(
+                name: "LevelChanges",
+                columns: table => new
+                {
+                    Id = table.Column<Guid>(type: "uuid", nullable: false),
+                    PlayerId = table.Column<Guid>(type: "uuid", nullable: false),
+                    ClubId = table.Column<Guid>(type: "uuid", nullable: false),
+                    Level = table.Column<int>(type: "integer", nullable: true),
+                    ChangedAt = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_LevelChanges", x => x.Id);
+                    table.CheckConstraint("CK_LevelChanges_Level", "\"Level\" IS NULL OR \"Level\" BETWEEN 1 AND 5");
+                    table.ForeignKey(
+                        name: "FK_LevelChanges_ClubMemberships_PlayerId_ClubId",
+                        columns: x => new { x.PlayerId, x.ClubId },
+                        principalTable: "ClubMemberships",
+                        principalColumns: new[] { "PlayerId", "ClubId" },
+                        onDelete: ReferentialAction.Cascade);
+                });
+
+            migrationBuilder.CreateTable(
                 name: "GameSides",
                 columns: table => new
                 {
@@ -734,6 +779,7 @@ namespace SocialTennis.Api.Migrations
                 constraints: table =>
                 {
                     table.PrimaryKey("PK_GameSides", x => new { x.GameId, x.TeamId });
+                    table.CheckConstraint("CK_GameSides_Side", "\"Side\" IN (1, 2)");
                     table.ForeignKey(
                         name: "FK_GameSides_Games_LeagueId_GameId",
                         columns: x => new { x.LeagueId, x.GameId },
@@ -761,6 +807,7 @@ namespace SocialTennis.Api.Migrations
                 constraints: table =>
                 {
                     table.PrimaryKey("PK_GamesPlayed", x => new { x.GameId, x.PlayerId });
+                    table.CheckConstraint("CK_GamesPlayed_Side", "\"Side\" IN (1, 2)");
                     table.ForeignKey(
                         name: "FK_GamesPlayed_Games_LeagueId_GameId",
                         columns: x => new { x.LeagueId, x.GameId },
@@ -888,6 +935,7 @@ namespace SocialTennis.Api.Migrations
                 constraints: table =>
                 {
                     table.PrimaryKey("PK_Scores", x => x.GameId);
+                    table.CheckConstraint("CK_Scores_Winner", "\"Winner\" IN (1, 2)");
                     table.ForeignKey(
                         name: "FK_Scores_Games_LeagueId_GameId",
                         columns: x => new { x.LeagueId, x.GameId },
@@ -1032,6 +1080,11 @@ namespace SocialTennis.Api.Migrations
                 table: "Clubs",
                 column: "JoinCode",
                 unique: true);
+
+            migrationBuilder.CreateIndex(
+                name: "IX_CourtClosures_CourtId",
+                table: "CourtClosures",
+                column: "CourtId");
 
             migrationBuilder.CreateIndex(
                 name: "IX_Courts_ClubId_Number",
@@ -1183,6 +1236,16 @@ namespace SocialTennis.Api.Migrations
                 column: "ClubId");
 
             migrationBuilder.CreateIndex(
+                name: "IX_LevelChanges_ClubId_ChangedAt",
+                table: "LevelChanges",
+                columns: new[] { "ClubId", "ChangedAt" });
+
+            migrationBuilder.CreateIndex(
+                name: "IX_LevelChanges_PlayerId_ClubId",
+                table: "LevelChanges",
+                columns: new[] { "PlayerId", "ClubId" });
+
+            migrationBuilder.CreateIndex(
                 name: "IX_MagicLinkTokens_Email",
                 table: "MagicLinkTokens",
                 column: "Email");
@@ -1321,6 +1384,11 @@ namespace SocialTennis.Api.Migrations
                 column: "TeamId",
                 unique: true,
                 filter: "\"Status\" = 1");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_WithdrawalRequests_TeamId_Status",
+                table: "WithdrawalRequests",
+                columns: new[] { "TeamId", "Status" });
         }
 
         /// <inheritdoc />
@@ -1333,13 +1401,10 @@ namespace SocialTennis.Api.Migrations
                 name: "ClubInvites");
 
             migrationBuilder.DropTable(
-                name: "ClubMemberships");
-
-            migrationBuilder.DropTable(
                 name: "ClubRoles");
 
             migrationBuilder.DropTable(
-                name: "Courts");
+                name: "CourtClosures");
 
             migrationBuilder.DropTable(
                 name: "DefaultTimes");
@@ -1367,6 +1432,9 @@ namespace SocialTennis.Api.Migrations
 
             migrationBuilder.DropTable(
                 name: "LeagueParticipants");
+
+            migrationBuilder.DropTable(
+                name: "LevelChanges");
 
             migrationBuilder.DropTable(
                 name: "MagicLinkTokens");
@@ -1397,6 +1465,12 @@ namespace SocialTennis.Api.Migrations
 
             migrationBuilder.DropTable(
                 name: "WithdrawalRequests");
+
+            migrationBuilder.DropTable(
+                name: "Courts");
+
+            migrationBuilder.DropTable(
+                name: "ClubMemberships");
 
             migrationBuilder.DropTable(
                 name: "Games");

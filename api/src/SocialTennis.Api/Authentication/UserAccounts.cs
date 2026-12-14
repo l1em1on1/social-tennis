@@ -20,7 +20,8 @@ public static class UserAccounts
     {
         var id = Guid.NewGuid();
         // Every NOT NULL column by name: the schema holds the model's defaults
-        // and no others (ADR-0041), so a column left out here fails the insert.
+        // and no others (docs/architecture.md, "Database and migrations"), so a
+        // column left out here fails the insert.
         await db.Database.ExecuteSqlAsync(
             $"""
             INSERT INTO "Users" ("Id", "Email", "CreatedAt", "Roles", "NotificationsOff")

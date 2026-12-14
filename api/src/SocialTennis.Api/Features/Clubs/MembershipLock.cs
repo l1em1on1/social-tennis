@@ -7,8 +7,8 @@ namespace SocialTennis.Api.Features.Clubs;
 /// <summary>
 /// A Player's membership of a Club, read under its row's lock, for a change that depends on what it was: a Level saved
 /// fits the Rating from the Level before, so two saves at once take turns, and the second fits from the first's Level.
-/// A row lock, not an advisory one, so it holds against any writer of the row, the revision before's included while it
-/// serves on the same database (docs/architecture.md, "Release flow").
+/// A row lock, not an advisory one, so it holds against any writer of the row, the nightly run included
+/// (<c>WorkOutRatingsJob</c>).
 /// </summary>
 internal static class MembershipLock
 {

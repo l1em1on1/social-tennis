@@ -8,7 +8,6 @@ One line per ADR, by area. All are accepted; a note says where a later one repla
 - [ADR-0002](0002-single-repo-web-and-api-folders.md): Single repo, not split repos, for web and api. Replaced for when CI runs by [ADR-0029](0029-ci-checks-that-always-report-and-review-on-request.md).
 - [ADR-0005](0005-local-dev-via-docker-compose.md): Local dev: full suite runnable via Docker.
 - [ADR-0033](0033-one-app-for-every-environment-stand-ins-are-separate-services.md): One app for every environment: stand-ins are separate services, reached by address.
-- [ADR-0041](0041-the-migrations-start-again-from-one-initialcreate.md): The migrations start again from one InitialCreate.
 - [ADR-0019](0019-poc-hosting-azure-container-apps-neon.md): The PoC is hosted on Azure Container Apps and Neon, scaled to zero. Replaced for email and the domain by [ADR-0020](0020-email-azure-communication-services-cloudflare-dns.md) and [ADR-0021](0021-app-served-at-its-own-domain-azure-managed-certificate.md).
 - [ADR-0020](0020-email-azure-communication-services-cloudflare-dns.md): Sign-in emails are sent by Azure Communication Services, from a domain whose DNS is in Cloudflare.
 - [ADR-0021](0021-app-served-at-its-own-domain-azure-managed-certificate.md): The app is served at its own domain, with a certificate Azure manages.

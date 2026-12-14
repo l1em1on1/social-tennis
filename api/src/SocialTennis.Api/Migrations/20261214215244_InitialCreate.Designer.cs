@@ -13,8 +13,8 @@ using SocialTennis.Api.Data;
 namespace SocialTennis.Api.Migrations
 {
     [DbContext(typeof(TennisDbContext))]
-    [Migration("20261214030834_RatingSwitch")]
-    partial class RatingSwitch
+    [Migration("20261214215244_InitialCreate")]
+    partial class InitialCreate
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -75,15 +75,11 @@ namespace SocialTennis.Api.Migrations
 
                     b.Property<string>("TimeZone")
                         .IsRequired()
-                        .ValueGeneratedOnAdd()
                         .HasMaxLength(64)
-                        .HasColumnType("character varying(64)")
-                        .HasDefaultValue("Europe/London");
+                        .HasColumnType("character varying(64)");
 
                     b.Property<bool>("UsesWorkedOutRating")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("boolean")
-                        .HasDefaultValue(false);
+                        .HasColumnType("boolean");
 
                     b.HasKey("Id");
 
@@ -144,7 +140,10 @@ namespace SocialTennis.Api.Migrations
 
                     b.HasIndex("ClubId");
 
-                    b.ToTable("ClubMemberships");
+                    b.ToTable("ClubMemberships", t =>
+                        {
+                            t.HasCheckConstraint("CK_ClubMemberships_Level", "\"Level\" IS NULL OR \"Level\" BETWEEN 1 AND 5");
+                        });
                 });
 
             modelBuilder.Entity("SocialTennis.Api.Domain.ClubRole", b =>
@@ -350,7 +349,10 @@ namespace SocialTennis.Api.Migrations
 
                     b.HasIndex("LeagueId", "TeamId");
 
-                    b.ToTable("GamesPlayed");
+                    b.ToTable("GamesPlayed", t =>
+                        {
+                            t.HasCheckConstraint("CK_GamesPlayed_Side", "\"Side\" IN (1, 2)");
+                        });
                 });
 
             modelBuilder.Entity("SocialTennis.Api.Domain.GameSide", b =>
@@ -375,7 +377,10 @@ namespace SocialTennis.Api.Migrations
 
                     b.HasIndex("LeagueId", "TeamId");
 
-                    b.ToTable("GameSides");
+                    b.ToTable("GameSides", t =>
+                        {
+                            t.HasCheckConstraint("CK_GameSides_Side", "\"Side\" IN (1, 2)");
+                        });
                 });
 
             modelBuilder.Entity("SocialTennis.Api.Domain.GameSubstitute", b =>
@@ -484,9 +489,7 @@ namespace SocialTennis.Api.Migrations
                         .HasColumnType("integer");
 
                     b.Property<bool>("SubstitutesAllowed")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("boolean")
-                        .HasDefaultValue(true);
+                        .HasColumnType("boolean");
 
                     b.Property<int>("Type")
                         .HasColumnType("integer");
@@ -613,9 +616,14 @@ namespace SocialTennis.Api.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("ClubId", "ChangedAt");
+
                     b.HasIndex("PlayerId", "ClubId");
 
-                    b.ToTable("LevelChanges");
+                    b.ToTable("LevelChanges", t =>
+                        {
+                            t.HasCheckConstraint("CK_LevelChanges_Level", "\"Level\" IS NULL OR \"Level\" BETWEEN 1 AND 5");
+                        });
                 });
 
             modelBuilder.Entity("SocialTennis.Api.Domain.MagicLinkToken", b =>
@@ -743,7 +751,10 @@ namespace SocialTennis.Api.Migrations
                     b.HasIndex("LeagueId", "GameId")
                         .IsUnique();
 
-                    b.ToTable("Scores");
+                    b.ToTable("Scores", t =>
+                        {
+                            t.HasCheckConstraint("CK_Scores_Winner", "\"Winner\" IN (1, 2)");
+                        });
                 });
 
             modelBuilder.Entity("SocialTennis.Api.Domain.ScoreChange", b =>
@@ -914,8 +925,7 @@ namespace SocialTennis.Api.Migrations
                         .HasColumnType("character varying(200)");
 
                     b.Property<int>("RatingWeight")
-                        .HasColumnType("integer")
-                        .HasDefaultValue(2);
+                        .HasColumnType("integer");
 
                     b.Property<int?>("RiverStart")
                         .HasColumnType("integer");
@@ -1125,7 +1135,9 @@ namespace SocialTennis.Api.Migrations
 
                     b.ToTable("SocialReplies", t =>
                         {
-                            t.HasCheckConstraint("CK_SocialReplies_Guest", "(\"PlayerId\" IS NOT NULL OR \"Answer\" = 1) AND (\"PlayerId\" IS NULL OR (\"GuestName\" IS NULL AND \"GuestRating\" IS NULL AND \"GuestLevel\" IS NULL))");
+                            t.HasCheckConstraint("CK_SocialReplies_Guest", "(\"PlayerId\" IS NOT NULL OR \"Answer\" = 1) AND (\"PlayerId\" IS NULL OR (\"GuestName\" IS NULL AND \"GuestLevel\" IS NULL))");
+
+                            t.HasCheckConstraint("CK_SocialReplies_GuestLevel", "\"GuestLevel\" IS NULL OR \"GuestLevel\" BETWEEN 1 AND 5");
                         });
                 });
 
@@ -1373,6 +1385,8 @@ namespace SocialTennis.Api.Migrations
                     b.HasIndex("TeamId")
                         .IsUnique()
                         .HasFilter("\"Status\" = 1");
+
+                    b.HasIndex("TeamId", "Status");
 
                     b.ToTable("WithdrawalRequests");
                 });

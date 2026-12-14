@@ -62,6 +62,18 @@ public class TennisDbContext(DbContextOptions<TennisDbContext> options) : DbCont
     /// <summary>A time window: any time (no ends), or both ends, the second after the first. Quoted: both names are SQL keywords.</summary>
     private const string WindowCheck = """("From" IS NULL AND "To" IS NULL) OR ("From" IS NOT NULL AND "To" IS NOT NULL AND "From" < "To")""";
 
+    /// <summary>A Level, when there is one, is one of the five.</summary>
+    private static string LevelCheck(string column) =>
+        $"""
+        "{column}" IS NULL OR "{column}" BETWEEN {Player.MinLevel} AND {Player.MaxLevel}
+        """;
+
+    /// <summary>A Game has two Sides, 1 and 2: the code works out the other as 3 less this one.</summary>
+    private static string SideCheck(string column) =>
+        $"""
+        "{column}" IN (1, 2)
+        """;
+
     public DbSet<WithdrawalRequest> WithdrawalRequests => Set<WithdrawalRequest>();
 
     public DbSet<ScoreChange> ScoreChanges => Set<ScoreChange>();
@@ -91,10 +103,6 @@ public class TennisDbContext(DbContextOptions<TennisDbContext> options) : DbCont
             social.Property(s => s.Name).HasMaxLength(Social.NameMaxLength);
             social.HasIndex(s => s.ClubId);
             social.HasOne(s => s.Club).WithMany().OnDelete(DeleteBehavior.Cascade);
-            // The database's default, for the Socials from before the setting, and those the revision before inserts
-            // without it while it still serves on the new schema (docs/architecture.md, "Release flow"). EF always sends
-            // the value it has (EF Core docs, "Sentinel values and database defaults").
-            social.Property(s => s.RatingWeight).HasDefaultValue(Social.DefaultRatingWeight).ValueGeneratedNever();
             social.ToTable(table =>
             {
                 table.HasCheckConstraint("CK_Socials_Times", "\"StartTime\" < \"EndTime\"");
@@ -127,12 +135,11 @@ public class TennisDbContext(DbContextOptions<TennisDbContext> options) : DbCont
             reply.Property(r => r.GuestName).HasMaxLength(SocialReply.GuestNameMaxLength);
             reply.ToTable(table =>
             {
-                // A Player, or a guest, perhaps with a Level, who is always In. "GuestRating" is no longer mapped, but the
-                // revision before still writes it, on a guest only, while it serves on this schema (docs/architecture.md,
-                // "Release flow"); this revision leaves it null.
+                // A Player, or a guest, perhaps with a Level, who is always In.
                 table.HasCheckConstraint(
                     "CK_SocialReplies_Guest",
-                    """("PlayerId" IS NOT NULL OR "Answer" = 1) AND ("PlayerId" IS NULL OR ("GuestName" IS NULL AND "GuestRating" IS NULL AND "GuestLevel" IS NULL))""");
+                    """("PlayerId" IS NOT NULL OR "Answer" = 1) AND ("PlayerId" IS NULL OR ("GuestName" IS NULL AND "GuestLevel" IS NULL))""");
+                table.HasCheckConstraint("CK_SocialReplies_GuestLevel", LevelCheck("GuestLevel"));
             });
         });
         // A week's draw: on the week's row, and gone with it, with its places and games.
@@ -209,14 +216,10 @@ public class TennisDbContext(DbContextOptions<TennisDbContext> options) : DbCont
         {
             // No seeded Club: an Admin creates it.
             club.Property(c => c.Name).HasMaxLength(Club.NameMaxLength);
-            // Existing Clubs are the first Club's, in its zone (ADR-0016).
-            club.Property(c => c.TimeZone).HasMaxLength(64).HasDefaultValue(Club.DefaultTimeZone);
+            club.Property(c => c.TimeZone).HasMaxLength(64);
             // A link names one Club. Postgres lets any number of Clubs have none.
             club.Property(c => c.JoinCode).HasMaxLength(Club.JoinCodeLength);
             club.HasIndex(c => c.JoinCode).IsUnique();
-            // Off for a Club inserted without it too, as the revision before inserts them while it still serves on a new
-            // schema (docs/architecture.md, "Release flow").
-            club.Property(c => c.UsesWorkedOutRating).HasDefaultValue(false);
         });
 
         // A Club's courts: never deleted, so past weeks still show them, but gone with the Club, as their closures are
@@ -270,6 +273,7 @@ public class TennisDbContext(DbContextOptions<TennisDbContext> options) : DbCont
             membership.HasKey(m => new { m.PlayerId, m.ClubId });
             membership.HasOne(m => m.Player).WithMany(p => p.Memberships).OnDelete(DeleteBehavior.Cascade);
             membership.HasOne(m => m.Club).WithMany().OnDelete(DeleteBehavior.Cascade);
+            membership.ToTable(table => table.HasCheckConstraint("CK_ClubMemberships_Level", LevelCheck("Level")));
         });
 
         // A Level's changes are the membership's, as the Level is: gone with it, so a Player who leaves and comes back
@@ -279,6 +283,9 @@ public class TennisDbContext(DbContextOptions<TennisDbContext> options) : DbCont
             change.HasOne(c => c.Membership).WithMany()
                 .HasForeignKey(c => new { c.PlayerId, c.ClubId })
                 .OnDelete(DeleteBehavior.Cascade);
+            // The nightly run reads a Club's changes in the order they were made (WorkOutRatingsJob).
+            change.HasIndex(c => new { c.ClubId, c.ChangedAt });
+            change.ToTable(table => table.HasCheckConstraint("CK_LevelChanges_Level", LevelCheck("Level")));
         });
 
         modelBuilder.Entity<ClubInvite>(invite =>
@@ -317,10 +324,6 @@ public class TennisDbContext(DbContextOptions<TennisDbContext> options) : DbCont
             league.ComplexProperty(l => l.ScoreFormat);
             league.HasIndex(l => l.ClubId);
             league.HasOne(l => l.Club).WithMany().OnDelete(DeleteBehavior.Cascade);
-            // Leagues that predate Substitutes allow them, as a new one does. A bool with a database default
-            // takes that default as its sentinel (EF Core 8+ docs, "Database defaults for booleans"), so false is
-            // still written.
-            league.Property(l => l.SubstitutesAllowed).HasDefaultValue(true);
         });
 
         modelBuilder.Entity<LeagueParticipant>(participant =>
@@ -390,6 +393,8 @@ public class TennisDbContext(DbContextOptions<TennisDbContext> options) : DbCont
             request.HasOne(r => r.Player).WithMany().HasForeignKey(r => r.PlayerId).OnDelete(DeleteBehavior.Cascade);
             request.HasOne<User>().WithMany().HasForeignKey(r => r.DecidedByUserId).OnDelete(DeleteBehavior.SetNull);
             request.HasIndex(r => r.TeamId).IsUnique().HasFilter($"\"Status\" = {(int)WithdrawalStatus.Pending}");
+            // The partial index above answers only for a request that waits: this one for a Team's others.
+            request.HasIndex(r => new { r.TeamId, r.Status });
             request.HasIndex(r => r.LeagueId);
         });
 
@@ -421,6 +426,7 @@ public class TennisDbContext(DbContextOptions<TennisDbContext> options) : DbCont
         {
             side.HasKey(s => new { s.GameId, s.TeamId });
             side.HasIndex(s => new { s.GameId, s.Side });
+            side.ToTable(table => table.HasCheckConstraint("CK_GameSides_Side", SideCheck("Side")));
             side.HasOne(s => s.Game).WithMany(g => g.Sides)
                 .HasForeignKey(s => new { s.LeagueId, s.GameId })
                 .HasPrincipalKey(g => new { g.LeagueId, g.Id })
@@ -455,6 +461,7 @@ public class TennisDbContext(DbContextOptions<TennisDbContext> options) : DbCont
         {
             played.HasKey(p => new { p.GameId, p.PlayerId });
             played.HasIndex(p => p.PlayerId);
+            played.ToTable(table => table.HasCheckConstraint("CK_GamesPlayed_Side", SideCheck("Side")));
             played.HasOne(p => p.Game).WithMany()
                 .HasForeignKey(p => new { p.LeagueId, p.GameId })
                 .HasPrincipalKey(g => new { g.LeagueId, g.Id })
@@ -492,6 +499,7 @@ public class TennisDbContext(DbContextOptions<TennisDbContext> options) : DbCont
             score.HasOne<User>().WithMany().HasForeignKey(s => s.SubmittedByUserId).OnDelete(DeleteBehavior.Restrict);
             // Postgres's xmin, so no column to keep (ADR-0018; Npgsql docs, "Concurrency tokens").
             score.Property(s => s.Version).IsRowVersion();
+            score.ToTable(table => table.HasCheckConstraint("CK_Scores_Winner", SideCheck("Winner")));
         });
         modelBuilder.Entity<ScoreChange>(change =>
         {
