@@ -23,7 +23,8 @@ namespace SocialTennis.Api.Jobs;
 /// </list>
 /// A full replay each run, so a corrected or overridden Score changes the Ratings at the next one, with nothing to undo,
 /// and running it twice, or late, gives the same. Only current members get one: a Player who has left, or asked and
-/// not been let in yet, is replayed, and gets none.
+/// not been let in yet, is replayed, and gets none. A Club whose run throws keeps last night's Ratings, and doesn't
+/// stop the others (<see cref="JobItems"/>).
 /// </remarks>
 public sealed class WorkOutRatingsJob(TennisDbContext db, ILogger<WorkOutRatingsJob> logger) : IJob
 {
@@ -32,33 +33,49 @@ public sealed class WorkOutRatingsJob(TennisDbContext db, ILogger<WorkOutRatings
     public async Task RunAsync(CancellationToken cancellationToken)
     {
         var clubs = await db.Clubs.OrderBy(c => c.Id).Select(c => new { c.Id, c.TimeZone }).ToListAsync(cancellationToken);
+        var items = new JobItems(db, logger);
         var rated = 0;
         foreach (var club in clubs)
         {
-            // Each member's Level as it is now: one saved after this read no longer matches, so the update below leaves
-            // the Rating that save fitted.
-            var levels = await db.ClubMemberships
-                .Where(m => m.ClubId == club.Id && m.Status == ClubMembershipStatus.Active)
-                .Select(m => new { m.PlayerId, m.Level })
-                .ToDictionaryAsync(m => m.PlayerId, m => m.Level, cancellationToken);
-            var games = (await LeagueGamesAsync(club.Id, cancellationToken)).Concat(await SocialGamesAsync(club.Id, cancellationToken));
-            var ratings = RatingReplay.Replay(levels.Keys, games, await LevelsAsync(club.Id, club.TimeZone, cancellationToken));
-
-            // One at a time: a member who leaves meanwhile is simply not there to update. One whose Level was saved
-            // meanwhile keeps the Rating that save fitted, until the next run. The condition is on the row itself, so an
-            // update that waits for a save's lock checks the Level the save wrote (PostgreSQL docs, "Read Committed
-            // Isolation Level").
-            foreach (var (playerId, rating) in ratings)
-            {
-                var worked = RatingReplay.Stored(rating);
-                var level = levels[playerId];
-                rated += await db.ClubMemberships
-                    .Where(m => m.ClubId == club.Id && m.PlayerId == playerId && m.Level == level)
-                    .ExecuteUpdateAsync(set => set.SetProperty(m => m.WorkedOutRating, worked), cancellationToken);
-            }
+            await items.RunAsync("Club", club.Id, async () => rated += await RateAsync(club.Id, club.TimeZone, cancellationToken), cancellationToken);
         }
 
         logger.LogInformation("Worked out the Ratings of {Rated} members in {Clubs} Clubs.", rated, clubs.Count);
+        items.ThrowIfAnyFailed();
+    }
+
+    /// <summary>Works out one Club's Ratings and stores them in one transaction: how many members got one.</summary>
+    private async Task<int> RateAsync(Guid clubId, string timeZone, CancellationToken cancellationToken)
+    {
+        // Each member's Level as it is now: one saved after this read no longer matches, so the update below leaves
+        // the Rating that save fitted.
+        var levels = await db.ClubMemberships
+            .Where(m => m.ClubId == clubId && m.Status == ClubMembershipStatus.Active)
+            .Select(m => new { m.PlayerId, m.Level })
+            .ToDictionaryAsync(m => m.PlayerId, m => m.Level, cancellationToken);
+        var games = (await LeagueGamesAsync(clubId, cancellationToken)).Concat(await SocialGamesAsync(clubId, cancellationToken));
+        var ratings = RatingReplay.Replay(levels.Keys, games, await LevelsAsync(clubId, timeZone, cancellationToken));
+
+        // In one transaction, opened once the reads are done: a run that fails part-way leaves the Club with last
+        // night's Ratings, not a mix of the two.
+        //
+        // One at a time: a member who leaves meanwhile is simply not there to update. One whose Level was saved
+        // meanwhile keeps the Rating that save fitted, until the next run. The condition is on the row itself, so an
+        // update that waits for a save's lock checks the Level the save wrote (PostgreSQL docs, "Read Committed
+        // Isolation Level").
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        var rated = 0;
+        foreach (var (playerId, rating) in ratings)
+        {
+            var worked = RatingReplay.Stored(rating);
+            var level = levels[playerId];
+            rated += await db.ClubMemberships
+                .Where(m => m.ClubId == clubId && m.PlayerId == playerId && m.Level == level)
+                .ExecuteUpdateAsync(set => set.SetProperty(m => m.WorkedOutRating, worked), cancellationToken);
+        }
+
+        await transaction.CommitAsync(cancellationToken);
+        return rated;
     }
 
     private async Task<List<RatingGame>> LeagueGamesAsync(Guid clubId, CancellationToken cancellationToken)

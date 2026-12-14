@@ -24,7 +24,8 @@ namespace SocialTennis.Api.Jobs;
 /// </list>
 /// Idempotent: a deleted account is gone, and one kept is kept again; a name forgotten stays forgotten. The time
 /// comes from the injected clock (ADR-0016). Someone who signs in while it runs stays: the deletion checks the
-/// last sign-in again under the email's sign-in lock.
+/// last sign-in again under the email's sign-in lock. An account whose deletion throws doesn't stop the others, or
+/// the guests' names (<see cref="JobItems"/>).
 /// </remarks>
 public sealed class PurgeInactiveAccountsJob(
     TennisDbContext db, IOptions<AuthOptions> auth, TimeProvider clock, ILogger<PurgeInactiveAccountsJob> logger) : IJob
@@ -44,20 +45,28 @@ public sealed class PurgeInactiveAccountsJob(
             .Select(u => u.Id)
             .ToListAsync(cancellationToken);
 
+        var items = new JobItems(db, logger);
         var (deleted, kept) = (0, 0);
         foreach (var userId in due)
         {
-            var outcome = await AccountDeletion.DeleteAsync(
-                db, auth.Value, userId, null, clock.GetUtcNow(), cancellationToken, lastSignedInBefore: before);
-            if (outcome == AccountDeletion.Outcome.Deleted)
-            {
-                deleted++;
-            }
-            else
-            {
-                kept++;
-                logger.LogInformation("Kept an account with no sign-in since before {Before}: {Outcome}.", before, outcome);
-            }
+            await items.RunAsync(
+                "Account",
+                userId,
+                async () =>
+                {
+                    var outcome = await AccountDeletion.DeleteAsync(
+                        db, auth.Value, userId, null, clock.GetUtcNow(), cancellationToken, lastSignedInBefore: before);
+                    if (outcome == AccountDeletion.Outcome.Deleted)
+                    {
+                        deleted++;
+                    }
+                    else
+                    {
+                        kept++;
+                        logger.LogInformation("Kept an account with no sign-in since before {Before}: {Outcome}.", before, outcome);
+                    }
+                },
+                cancellationToken);
         }
 
         logger.LogInformation(
@@ -74,5 +83,6 @@ public sealed class PurgeInactiveAccountsJob(
             .Where(k => k.GuestName != null && k.Date < weeksBefore)
             .ExecuteUpdateAsync(set => set.SetProperty(k => k.GuestName, (string?)null), cancellationToken);
         logger.LogInformation("Forgot the names of {Forgotten} guests on Social weeks before {Before}.", forgotten, weeksBefore);
+        items.ThrowIfAnyFailed();
     }
 }
