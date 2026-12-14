@@ -520,7 +520,7 @@ flowchart LR
         T7 --> T11
     end
     subgraph infrawf ["infra.yml"]
-        T8["validate<br/>terraform fmt -check, init, validate<br/>in the infra toolbox image"]
+        T8["validate<br/>scripts/check-postgres-pins.sh<br/>terraform fmt -check, init, validate<br/>in the infra toolbox image"]
     end
     subgraph reviewwf ["review.yml"]
         R1["review<br/>Claude reads the PR and comments"]
@@ -553,7 +553,7 @@ What ties them together:
 
 ## Pins
 
-Each version is pinned in the file that uses it: `web/package.json`, the `.csproj` files, the Dockerfiles, the compose files, `infra/versions.tf`, the sandbox kits (`.sbx/kits/`) and the scripts. A pin's reason is a comment beside it, except in `web/package.json`, whose reasons are listed below. Dependabot moves them monthly (#113), one grouped PR per ecosystem (`.github/dependabot.yml`). It can't see an image named in a script or in Terraform, a CLI extension, or anything in `.sbx/`. Each of those pins says so beside it, and is bumped by hand.
+Each version is pinned in the file that uses it: `web/package.json`, the `.csproj` files, the Dockerfiles, the compose files, `infra/versions.tf`, the sandbox kits (`.sbx/kits/`) and the scripts. A pin's reason is a comment beside it, except in `web/package.json`, whose reasons are listed below. Dependabot moves them monthly (#113), one grouped PR per ecosystem (`.github/dependabot.yml`). It can't see an image named in a script or in Terraform, a CLI extension, or anything in `.sbx/`. Each of those pins says so beside it, and is bumped by hand. The Postgres image is pinned in four files that must agree (`scripts/check-postgres-pins.sh`, which `infra.yml` runs): when Dependabot moves `docker-compose.yml`'s, its PR fails until the other three are moved on the same branch.
 
 **Bumping a digest-pinned image** (#25). Each `FROM` in the Dockerfiles, and each compose `image:`, is `tag@sha256:digest`: the tag says what it is, the digest fixes the exact image. Compose's SDK and Node images are the Dockerfiles' own, so tests run on what builds the release. Dependabot's `docker` and `docker-compose` updates each open a PR that moves both; CI builds and tests it like any change. By hand: `docker buildx imagetools inspect <image>:<tag>` prints the current digest (the `Digest:` line); put it after the tag, then run the API and E2E suites. Keep the tag, never a digest alone, so a reader and Dependabot both know what is pinned.
 
