@@ -8,7 +8,7 @@ Run every build, test, migration, package install and codegen as a compose servi
 
 ## Format before committing
 
-Web code is formatted by Prettier (ADR-0037). Before committing a change under `web/`, run `docker compose -f docker-compose.yml -f docker-compose.dev.yml run --rm --no-deps web sh -c "npm ci --no-audit --no-fund --loglevel=error && npm run format"` (installing first: the service's `node_modules` volume may be empty, or from before Prettier); CI's lint job fails on unformatted code.
+Web code is formatted by Prettier. Before committing a change under `web/`, run `docker compose -f docker-compose.yml -f docker-compose.dev.yml run --rm --no-deps web sh -c "npm ci --no-audit --no-fund --loglevel=error && npm run format"` (installing first: the service's `node_modules` volume may be empty, or from before Prettier); CI's lint job fails on unformatted code.
 
 ## Library docs first
 
@@ -42,7 +42,7 @@ A fact a file holds lives in that file: a version or pin, an endpoint and its re
 
 ## Reports
 
-Report in a few lines: what changed, what was checked (the command and its result), and what the owner needs to do. Leave out routine steps, but always say when a check was skipped or done differently from these rules (grep instead of LSP, say). Reasons belong in an ADR: link it.
+Report in a few lines: what changed, what was checked (the command and its result), and what the owner needs to do. Leave out routine steps, but always say when a check was skipped or done differently from these rules (grep instead of LSP, say). Reasons belong beside the code, or in the doc that holds the rule: name it.
 
 ## Agent skills
 
@@ -51,8 +51,8 @@ Report in a few lines: what changed, what was checked (the command and its resul
 - Building images or running tests in the sandbox, and when either fails: `docs/agents/local-stack.md`.
 - Triage labels: `docs/agents/triage-labels.md`.
 - API endpoints, one static class each (ADR-0010): `docs/agents/api-endpoints.md`.
-- Clean code, before writing or reviewing code in `api/` or `web/` (ADR-0043): `docs/agents/clean-code.md`.
-- Domain language, `CONTEXT.md` and `docs/adr/`: `docs/agents/domain.md`.
+- Clean code, before writing or reviewing code in `api/` or `web/`: `docs/agents/clean-code.md`.
+- Domain language, `CONTEXT.md`, and when a decision earns an ADR (rarely): `docs/agents/domain.md`.
 - Words members read (screens, messages, emails, guides): the club-mate voice, `docs/tone-of-voice.md`.
 
 ## RTK

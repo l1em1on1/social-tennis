@@ -1,0 +1,32 @@
+---
+status: accepted
+---
+
+# Notifications: raised, queued, delivered by channels
+
+Members should hear what happened without opening the app. More kinds of event and more channels (push, in-app) will come, and a feature shouldn't change for either. The parts, and the file each lives in, are in `docs/architecture.md`, "Notifications".
+
+## Decision
+
+- **A feature raises a typed notification and knows nothing else:** the event's facts, the Players it concerns, their Club, and the User who acted. Not the wording, the channel, the switches, or whether anything is sent.
+- **Raised after the commit, and never failing the action.** Nobody hears of a change that was rolled back, and raising returns at once and never throws.
+- **A queue carries it,** and a background service delivers it after the request has answered.
+- **Who hears is decided at delivery, in one place.** Notifications go to Users, each once however many Players they hold, only for Players still in the Club, and never to the User who acted. Both switches (the deployment's and each User's) are read then, so turning one off stops what is queued too.
+- **One composer per kind writes the message; channels render any message.** Kinds and channels meet only in `NotificationMessage`, which has no wording for one channel. A new kind changes no channel, and a new channel changes no kind.
+- **Every email uses one template,** the sign-in email included.
+- **A sign-in link is not a notification.** It is sent at once, whatever the switches say.
+
+## Turned down
+
+- **Sending in the request.** A slow provider would slow the action.
+- **Each channel writing each kind its own way.** Every channel would grow a case for every kind, and every email its own HTML.
+- **Storing "notifications on".** A User's switch is stored as "off", so a new User needs no default set anywhere.
+- **A durable queue now.** It is to be chosen with the other channels, weighing retries, pacing and the cost of waking a scaled-to-zero app. The queue's interface is where it goes.
+
+## Consequences
+
+Until a durable queue replaces the in-memory one:
+
+- **A restart loses what is queued,** and a crash between the commit and the raise loses that notification.
+- **No retries and no pacing,** so an event for a whole League could pass the email provider's limits.
+- **A scheduled job can raise nothing.** It starts no background service, so nothing would deliver it (ADR-0019).
