@@ -10,8 +10,9 @@ namespace SocialTennis.Api.Domain;
 /// <item><b>Where a Rating starts:</b> at <see cref="Start"/>. A Level given fits it to that Level (<see cref="Fit"/>), so a
 /// Player with a Level starts at its start, and a guest, a Player with no Level and one who has left the Club stay at
 /// <see cref="Start"/>.</item>
-/// <item><b>A Level given</b> fits the Rating at once, and games after move it from there; games before still count.
-/// One given on a date counts before that date's games: they have a date and no time.</item>
+/// <item><b>A Level changed</b> fits the Rating at once, only in the change's direction: raised, it lifts a Rating below
+/// the new Level's start; lowered, it brings down one at or above the next Level's start. Games after move it from there;
+/// games before still count. One given on a date counts before that date's games: they have a date and no time.</item>
 /// <item><b>One game</b> moves each Side by <see cref="K"/> × margin × weight × (result − expected). The result is 1 for
 /// the winner and 0 for the loser, ½ each for a level score; expected is 1 / (1 + 10^((other − own) / <see cref="Scale"/>)),
 /// a Side's Rating being its Players' average; the margin is 1 + 2 × (the winner's share of the games − ½), at least 1,
@@ -57,12 +58,15 @@ public static class RatingReplay
     public static int StartOf(int? level) => Start + (LevelStep * ((level ?? Player.MinLevel) - Player.MinLevel));
 
     /// <summary>
-    /// A Rating fitted to a Level just given: below its start, lifted to it; at or above the next Level's start, brought
-    /// down to its start; between, as it is. The top Level has no next one. A Level taken away leaves it as it is.
+    /// A Rating fitted to a Level just given in place of <paramref name="from"/>, only in the change's direction, so a
+    /// raise never lowers it and a lowering never lifts it. Raised, or given with none before: below the new Level's
+    /// start, lifted to it. Lowered: at or above the next Level's start, brought down to the new Level's start. Otherwise,
+    /// and for a Level taken away, as it is.
     /// </summary>
-    public static double Fit(double rating, int? level) =>
-        level is not { } given ? rating
-        : rating < StartOf(given) || (given < Player.MaxLevel && rating >= StartOf(given + 1)) ? StartOf(given)
+    public static double Fit(double rating, int? from, int? to) =>
+        to is not { } given || from == given ? rating
+        : from is not { } before || given > before ? Math.Max(rating, StartOf(given))
+        : rating >= StartOf(given + 1) ? StartOf(given)
         : rating;
 
     /// <summary>Whether a game moves Ratings: played to its end, with games played and someone on each Side.</summary>
@@ -80,6 +84,7 @@ public static class RatingReplay
     {
         var ratings = new Dictionary<Guid, double>();
         double RatingOf(Guid player) => ratings.GetValueOrDefault(player, Start);
+        var levelNow = new Dictionary<Guid, int?>();
 
         // OrderBy is a stable sort: what's on one date stays in the order given.
         var given = new Queue<RatingLevel>(levels.OrderBy(l => l.On ?? DateOnly.MinValue));
@@ -88,7 +93,8 @@ public static class RatingReplay
             while (given.TryPeek(out var level) && (level.On ?? DateOnly.MinValue) <= date)
             {
                 given.Dequeue();
-                ratings[level.PlayerId] = Fit(RatingOf(level.PlayerId), level.Level);
+                ratings[level.PlayerId] = Fit(RatingOf(level.PlayerId), levelNow.GetValueOrDefault(level.PlayerId), level.Level);
+                levelNow[level.PlayerId] = level.Level;
             }
         }
 

@@ -153,15 +153,43 @@ public class RatingReplayTests
     }
 
     [Fact]
-    public void A_Level_given_fits_the_Rating_to_its_range_and_one_taken_away_leaves_it()
+    public void A_Level_raised_or_given_lifts_a_Rating_below_its_start_and_never_lowers_one()
     {
-        Assert.Equal(1_400, RatingReplay.Fit(1_399.9, 2));
-        Assert.Equal(1_500, RatingReplay.Fit(1_500, 2));
-        Assert.Equal(1_400, RatingReplay.Fit(1_800, 2));
-        Assert.Equal(1_799.9, RatingReplay.Fit(1_799.9, 2));
-        // The top Level has no next one.
-        Assert.Equal(3_100, RatingReplay.Fit(3_100, 5));
-        Assert.Equal(1_500, RatingReplay.Fit(1_500, null));
+        Assert.Equal(1_400, RatingReplay.Fit(1_399.9, 1, 2));
+        Assert.Equal(1_500, RatingReplay.Fit(1_500, 1, 2));
+        // At or above Level 4's start, raised to 3: left alone, as the wins that took it there still count.
+        Assert.Equal(2_250, RatingReplay.Fit(2_250, 2, 3));
+        // None before counts as a raise.
+        Assert.Equal(1_400, RatingReplay.Fit(1_000, null, 2));
+        Assert.Equal(1_900, RatingReplay.Fit(1_900, null, 2));
+        Assert.Equal(3_100, RatingReplay.Fit(3_100, 4, 5));
+    }
+
+    [Fact]
+    public void A_Level_lowered_brings_down_a_Rating_at_or_above_the_next_Levels_start_and_never_lifts_one()
+    {
+        Assert.Equal(1_400, RatingReplay.Fit(1_800, 3, 2));
+        Assert.Equal(1_799.9, RatingReplay.Fit(1_799.9, 3, 2));
+        // Below Level 2's start, lowered to 2: left alone.
+        Assert.Equal(1_300, RatingReplay.Fit(1_300, 3, 2));
+        Assert.Equal(2_200, RatingReplay.Fit(3_100, 5, 4));
+    }
+
+    [Fact]
+    public void A_Level_taken_away_or_given_again_leaves_the_Rating()
+    {
+        Assert.Equal(1_500, RatingReplay.Fit(1_500, 2, null));
+        Assert.Equal(1_300, RatingReplay.Fit(1_300, 2, 2));
+    }
+
+    [Fact]
+    public void Each_Level_change_is_fitted_from_the_Level_before_it()
+    {
+        // A is given Level 5, lowered to 4, raised to 5 again, then has it taken away and is given Level 2: from none,
+        // a raise, which leaves 2,600 alone.
+        Assert.Equal(2_200, Replay([], Before(A, 5), On(2, A, 4))[A]);
+        Assert.Equal(2_600, Replay([], Before(A, 5), On(2, A, 4), On(3, A, 5))[A]);
+        Assert.Equal(2_600, Replay([], Before(A, 5), On(2, A, null), On(3, A, 2))[A]);
     }
 
     [Fact]
