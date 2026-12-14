@@ -184,12 +184,12 @@ public class TeamsTests(AuthTestFactory factory) : IClassFixture<AuthTestFactory
         var leagueId = await CreateLeagueAsync(manager, clubId, "DoublesMen");
         var (_, first) = await ParticipantAsync(manager, clubId, leagueId, "First");
         var (_, second) = await ParticipantAsync(manager, clubId, leagueId, "Second");
-        (await manager.PutAsJsonAsync($"/players/{first}/rating", new { rating = 4 })).EnsureSuccessStatusCode();
+        (await manager.PutAsJsonAsync($"/clubs/{clubId}/members/{first}/rating", new { rating = 4 })).EnsureSuccessStatusCode();
         (await PairAsync(manager, leagueId, first, second)).EnsureSuccessStatusCode();
 
         Assert.Equal(2.5, Assert.Single((await LeagueAsync(manager, leagueId)).Teams).Rating);
 
-        (await manager.PutAsJsonAsync($"/players/{second}/rating", new { rating = 8 })).EnsureSuccessStatusCode();
+        (await manager.PutAsJsonAsync($"/clubs/{clubId}/members/{second}/rating", new { rating = 8 })).EnsureSuccessStatusCode();
         Assert.Equal(6, Assert.Single((await LeagueAsync(manager, leagueId)).Teams).Rating);
     }
 

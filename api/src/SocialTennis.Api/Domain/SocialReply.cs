@@ -43,7 +43,10 @@ public class SocialReply
     /// <summary>A guest's name, until it's forgotten: null for a Player, and for a guest after <see cref="GuestNameMonths"/> months.</summary>
     public string? GuestName { get; set; }
 
-    /// <summary>A guest's Rating, for the draw: 1 unless the manager gave one. Null for a Player, whose own counts.</summary>
+    /// <summary>
+    /// A guest's Rating, for the draw: 1 unless the manager gave one. Null for a Player, whose Rating in the Social's Club
+    /// counts.
+    /// </summary>
     public int? GuestRating { get; set; }
 
     public SocialAnswer Answer { get; set; }

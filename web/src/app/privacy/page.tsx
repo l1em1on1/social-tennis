@@ -49,8 +49,8 @@ export default async function PrivacyPage() {
             an Admin, and whether you&apos;ve turned off emails about your games.
           </li>
           <li>
-            For each of your players: name, gender, rating, and a level in each club. Your club&apos;s managers set the level and rating.
-            Each club also works out a rating from results: see Ratings, below.
+            For each of your players: name and gender, and in each club a level and a rating. Your club&apos;s managers set both. Each club
+            also works out a rating from results: see Ratings, below.
           </li>
           <li>
             Which clubs and leagues each player is in or has asked to join or leave, the answers, and their games and scores: the days they

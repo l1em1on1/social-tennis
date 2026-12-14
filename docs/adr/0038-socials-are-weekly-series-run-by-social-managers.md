@@ -4,6 +4,8 @@ status: accepted, superseded in part by ADR-0039, ADR-0044 and ADR-0045
 
 # Socials are weekly series, run by Social managers, with a draw per session
 
+**Amended (2026-12-13): a Rating per Club too (#489, ADR-0044).** Rating moved to the membership as Level did in the 2026-12-04 amendment below, so "Rating stays the Player's" there, and its own route for a manager of any Club the Player is in, no longer hold. Each Club's managers set their members' Ratings (`PUT /clubs/{clubId}/members/{playerId}/rating`), and a Social's list and draw read the Rating in the Social's Club: 1 for a Player who has left it, as for anyone new. A guest's Rating stays on the week.
+
 **Amended (2026-12-13): no `no-courts` (ADR-0045).** A court's closure no longer changes a week, so the amendment of 2026-12-12 below no longer holds for `no-courts`: that refusal is gone, and a week with no court to count gets `too-few-to-draw`.
 
 **Amended (2026-12-12): `no-courts` is one of the draw's refusals, and the planner works out the courts' cut whenever the list can be sorted.** The implementation notes leave `no-courts` out of the refusals for making a draw: a week whose every court is closed has nobody to draw, a 409 `no-courts` (ADR-0039). And `placesOf` doesn't run only while a list is being sorted: the planner works out the cut with it whenever its managers can sort a list with no draw, at rest too, and shows the API's cut otherwise.

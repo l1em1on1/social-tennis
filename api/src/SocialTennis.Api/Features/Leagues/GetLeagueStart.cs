@@ -3,13 +3,15 @@ using Microsoft.EntityFrameworkCore;
 using SocialTennis.Api.Data;
 using SocialTennis.Api.Domain;
 using SocialTennis.Api.Features.Leagues.Contracts;
+using SocialTennis.Api.Membership;
 
 namespace SocialTennis.Api.Features.Leagues;
 
 /// <summary>
 /// What starting a League would do, for the Manager to change and confirm:
 /// the proposed ladder, by Competitor Rating (a Team's is its Players'
-/// average), ties broken by earliest join time, then by Team (ADR-0013),
+/// average, each Player's the one in the League's Club), ties broken by
+/// earliest join time, then by Team (ADR-0013),
 /// split into Divisions of about the League's size (ADR-0031); the doubles
 /// Players it would remove; the Join Requests still waiting; and the first
 /// Stage's dates. Nothing changes.
@@ -28,7 +30,7 @@ public static class GetLeagueStart
     {
         var league = await db.Leagues
             .Where(l => l.Id == leagueId)
-            .Select(l => new { l.Type, l.Structure, l.StartDate, l.EndDate, l.StageLength, l.DivisionSize })
+            .Select(l => new { l.ClubId, l.Type, l.Structure, l.StartDate, l.EndDate, l.StageLength, l.DivisionSize })
             .SingleOrDefaultAsync(cancellationToken);
         if (league is null)
         {
@@ -48,10 +50,11 @@ public static class GetLeagueStart
                 Players = t.Members
                     .OrderBy(m => m.JoinedAt)
                     .ThenBy(m => m.PlayerId)
-                    .Select(m => new { m.PlayerId, m.Player.Name, m.Player.Rating, m.JoinedAt })
+                    .Select(m => new { m.PlayerId, m.Player.Name, m.JoinedAt })
                     .ToList(),
             })
             .ToListAsync(cancellationToken);
+        var ratings = await ClubRatings.ReadAsync(db, league.ClubId, teams.SelectMany(t => t.Players.Select(p => p.PlayerId)), cancellationToken);
         var unpaired = await LeagueLadder.UnpairedAsync(db, leagueId, league.Type, cancellationToken);
         var pendingRequests = await db.LeagueJoinRequests.CountAsync(
             r => r.LeagueId == leagueId && r.Status == LeagueJoinRequestStatus.Pending, cancellationToken);
@@ -61,7 +64,7 @@ public static class GetLeagueStart
             .Select(t => new LeagueStartCompetitor(
                 t.Id,
                 [.. t.Players.Select(p => new LeagueStartPlayer(p.PlayerId, p.Name))],
-                t.Players.Average(p => (double)p.Rating),
+                ratings.AverageOf(t.Players.Select(p => p.PlayerId)),
                 t.Players.Min(p => p.JoinedAt)))
             .OrderByDescending(c => c.Rating)
             .ThenBy(c => c.JoinedAt)

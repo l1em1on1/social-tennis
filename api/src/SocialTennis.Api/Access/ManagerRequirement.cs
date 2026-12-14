@@ -20,9 +20,6 @@ public enum ManagerStanding
     /// <summary>Runs the route's League, or the League of its Game.</summary>
     LeagueManager,
 
-    /// <summary>Runs a Club the route's Player is a member of.</summary>
-    PlayerManager,
-
     /// <summary>Sees the Socials of the route's Club, or of the Club of its Social.</summary>
     SocialViewer,
 

@@ -56,10 +56,10 @@ public class LeagueStartTests(AuthTestFactory factory) : IClassFixture<AuthTestF
     }
 
     /// <summary>A fresh User with one Player, approved into the Club.</summary>
-    private async Task<(HttpClient Client, Guid PlayerId)> MemberAsync(HttpClient manager, Guid clubId, string name)
+    private async Task<(HttpClient Client, Guid PlayerId)> MemberAsync(HttpClient manager, Guid clubId, string name, string? gender = null)
     {
         var client = await factory.CreateSignedInClientAsync();
-        var created = await client.PostAsJsonAsync("/players", new { name });
+        var created = await client.PostAsJsonAsync("/players", new { name, gender });
         var playerId = (await created.Content.ReadFromJsonAsync<CreatePlayerResponse>())!.Id;
         (await factory.AskToJoinAsync(client, clubId, playerId)).EnsureSuccessStatusCode();
         (await manager.PutAsync($"/clubs/{clubId}/members/{playerId}/approval", null)).EnsureSuccessStatusCode();
@@ -73,7 +73,7 @@ public class LeagueStartTests(AuthTestFactory factory) : IClassFixture<AuthTestF
         var member = await MemberAsync(manager, clubId, name);
         if (rating is { } value)
         {
-            (await manager.PutAsJsonAsync($"/players/{member.PlayerId}/rating", new { rating = value })).EnsureSuccessStatusCode();
+            (await manager.PutAsJsonAsync($"/clubs/{clubId}/members/{member.PlayerId}/rating", new { rating = value })).EnsureSuccessStatusCode();
         }
         (await manager.PutAsync($"/leagues/{leagueId}/participants/{member.PlayerId}", null)).EnsureSuccessStatusCode();
         return member;
@@ -141,6 +141,59 @@ public class LeagueStartTests(AuthTestFactory factory) : IClassFixture<AuthTestF
         Assert.Equal([4], proposal.Divisions);
         Assert.Equal(new LeagueStageSummary(1, new DateOnly(2026, 12, 1), new DateOnly(2026, 12, 31)), proposal.FirstStage);
         Assert.Null((await LeagueAsync(manager, leagueId)).Stage);
+    }
+
+    /// <summary>The Player joins a Club of its own too, whose manager rates them <paramref name="rating"/> there.</summary>
+    private async Task InAnotherClubAsync(HttpClient client, Guid playerId, int rating)
+    {
+        using var otherManager = await factory.CreateManagerClientAsync();
+        var other = await NewClubAsync(otherManager);
+        (await factory.AskToJoinAsync(client, other, playerId)).EnsureSuccessStatusCode();
+        (await otherManager.PutAsync($"/clubs/{other}/members/{playerId}/approval", null)).EnsureSuccessStatusCode();
+        (await otherManager.PutAsJsonAsync($"/clubs/{other}/members/{playerId}/rating", new { rating })).EnsureSuccessStatusCode();
+    }
+
+    [Fact]
+    public async Task The_proposal_and_the_League_read_each_Players_Rating_in_the_Leagues_own_Club()
+    {
+        using var manager = await factory.CreateManagerClientAsync();
+        var clubId = await NewClubAsync(manager);
+        var leagueId = await CreateLeagueAsync(manager, clubId);
+        var (_, best) = await ParticipantAsync(manager, clubId, leagueId, "Best", rating: 3);
+        // Alex is a 2 here and a 9 elsewhere; so is the Player asking to join.
+        var (alex, alexId) = await ParticipantAsync(manager, clubId, leagueId, "Alex", rating: 2);
+        await InAnotherClubAsync(alex, alexId, 9);
+        var (asker, askerId) = await MemberAsync(manager, clubId, "Asker");
+        (await manager.PutAsJsonAsync($"/clubs/{clubId}/members/{askerId}/rating", new { rating = 2 })).EnsureSuccessStatusCode();
+        await InAnotherClubAsync(asker, askerId, 9);
+        (await asker.PostAsJsonAsync($"/leagues/{leagueId}/join-requests", new { playerId = askerId })).EnsureSuccessStatusCode();
+
+        var proposal = await ProposalAsync(manager, leagueId);
+        var league = await LeagueAsync(manager, leagueId);
+
+        // Read as a 9, Alex would come first.
+        Assert.Equal([best, alexId], proposal.Competitors.Select(c => Assert.Single(c.Players).PlayerId));
+        Assert.Equal([3.0, 2], proposal.Competitors.Select(c => c.Rating));
+        Assert.Equal(2, league.Participants.Single(p => p.PlayerId == alexId).Rating);
+        Assert.Equal(2, league.Teams.Single(t => t.PlayerIds.Contains(alexId)).Rating);
+        Assert.Equal(2, league.JoinRequests.Single(r => r.PlayerId == askerId).Rating);
+    }
+
+    [Fact]
+    public async Task A_partner_named_on_a_Join_Request_reads_as_their_Rating_in_the_Leagues_own_Club()
+    {
+        using var manager = await factory.CreateManagerClientAsync();
+        var clubId = await NewClubAsync(manager);
+        var leagueId = await CreateLeagueAsync(manager, clubId, "DoublesMix");
+        var (asker, askerId) = await MemberAsync(manager, clubId, "Asker", "Female");
+        // The partner is a 4 here and a 9 elsewhere.
+        var (partner, partnerId) = await MemberAsync(manager, clubId, "Partner", "Male");
+        (await manager.PutAsJsonAsync($"/clubs/{clubId}/members/{partnerId}/rating", new { rating = 4 })).EnsureSuccessStatusCode();
+        await InAnotherClubAsync(partner, partnerId, 9);
+
+        (await asker.PostAsJsonAsync($"/leagues/{leagueId}/join-requests", new { playerId = askerId, partnerId })).EnsureSuccessStatusCode();
+
+        Assert.Equal(4, (await LeagueAsync(manager, leagueId)).JoinRequests.Single(r => r.PlayerId == askerId).Partner!.Rating);
     }
 
     [Fact]

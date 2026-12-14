@@ -208,24 +208,24 @@ internal static class SocialDrawing
         var ids = entryIds.OfType<Guid>().ToList();
         var names = await db.SocialReplies.AsNoTracking()
             .Where(r => ids.Contains(r.Id))
-            // A guest has no Player: their own Rating, and no Level. A Player's Level is the one in the Social's Club,
-            // none if they've left it since.
+            // A guest has no Player: their own Rating, and no Level. A Player's Rating and Level are the ones in the
+            // Social's Club: 1 and none if they've left it since, as for anyone new.
             .Select(r => new
             {
                 r.Id,
                 r.HappyToPlaySingles,
                 r.GuestRating,
-                Rating = (int?)r.Player!.Rating,
-                Level = db.ClubMemberships
+                Membership = db.ClubMemberships
                     .Where(m => m.PlayerId == r.PlayerId && db.Socials.Any(s => s.Id == r.SocialId && s.ClubId == m.ClubId))
-                    .Select(m => m.Level)
+                    .Select(m => new { m.Rating, m.Level })
                     .FirstOrDefault(),
             })
             .ToDictionaryAsync(r => r.Id, cancellationToken);
         return
         [
             .. entryIds.Select(id => id is { } entry && names.TryGetValue(entry, out var name)
-                ? new DrawEntrant(name.Rating ?? name.GuestRating ?? Player.DefaultRating, name.Level, name.HappyToPlaySingles)
+                ? new DrawEntrant(
+                    name.Membership?.Rating ?? name.GuestRating ?? Player.DefaultRating, name.Membership?.Level, name.HappyToPlaySingles)
                 : Nobody),
         ];
     }

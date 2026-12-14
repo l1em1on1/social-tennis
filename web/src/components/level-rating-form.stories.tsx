@@ -23,7 +23,7 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** A Club manager's sheet on its Members page: the member's Level in this Club and Rating as they are, each saying what it's for. */
+/** A Club manager's sheet on its Members page: the member's Level and Rating in this Club as they are, each saying what it's for. */
 export const Given: Story = {
   play: async ({ canvas, userEvent }) => {
     const level = canvas.getByLabelText("Level");
@@ -63,7 +63,7 @@ export const NotGivenYet: Story = {
  * e2e, so these take no snapshot.
  */
 const LEVEL = "PUT /clubs/{clubId}/members/{playerId}/level";
-const RATING = "PUT /players/{playerId}/rating";
+const RATING = "PUT /clubs/{clubId}/members/{playerId}/rating";
 const noSnapshot = { chromatic: { disableSnapshot: true } };
 
 const MEMBERS = "/manage/clubs/00000000-0000-4000-8000-0000000000a1/members";
@@ -101,7 +101,7 @@ export const Saved: Story = {
     const { clubId, playerId } = args.member;
     await expect(mocked(apiCall).mock.calls).toEqual([
       ["PUT", "/clubs/{clubId}/members/{playerId}/level", { params: { path: { clubId, playerId } }, body: { level: 5 } }],
-      ["PUT", "/players/{playerId}/rating", { params: { path: { playerId } }, body: { rating: 12 } }],
+      ["PUT", "/clubs/{clubId}/members/{playerId}/rating", { params: { path: { clubId, playerId } }, body: { rating: 12 } }],
     ]);
     await expect(revalidatePath).toHaveBeenCalledWith(MEMBERS);
     await expect(revalidatePath).not.toHaveBeenCalledWith("/", "layout");

@@ -313,7 +313,7 @@ public partial class SocialsTests
         var created = await CreatedAsync(sam.Client, clubId);
         await CreatedAsync(kim.Client, clubId, Settings("Kim's Social"));
         var ann = await MemberAsync(manager, clubId, "Ann", PlayerGender.Female, level: 4);
-        (await manager.PutAsJsonAsync($"/players/{ann.PlayerId}/rating", new { rating = 25 })).EnsureSuccessStatusCode();
+        (await manager.PutAsJsonAsync($"/clubs/{clubId}/members/{ann.PlayerId}/rating", new { rating = 25 })).EnsureSuccessStatusCode();
         await RepliedAsync(ann, created.Id, Today, "In");
 
         // The Social's manager, and the Club's, see the details; never an email.

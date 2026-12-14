@@ -159,22 +159,6 @@ public sealed class ManagerAccess(TennisDbContext db)
     public Task<bool> RunsClubAsync(ClaimsPrincipal user, Guid clubId, CancellationToken cancellationToken) =>
         RememberedAsync(user, Runnable.Club, clubId, userId => RunsClubAsync(userId, ClubOf(clubId), cancellationToken));
 
-    /// <summary>
-    /// Of a Club the Player is a member of. The managers of one they've only asked to join see them, so are refused
-    /// rather than told nothing is there.
-    /// </summary>
-    public Task<ManagerAnswer> PlayerManagerAsync(ClaimsPrincipal user, Guid playerId, CancellationToken cancellationToken)
-    {
-        var memberships = db.ClubMemberships.Where(m => m.PlayerId == playerId);
-        var memberOf = memberships.Where(m => m.Status == ClubMembershipStatus.Active).Select(m => m.ClubId);
-        return AnswerAsync(
-            user,
-            memberships.Select(m => m.ClubId),
-            userId => RunsClubAsync(userId, memberOf, cancellationToken),
-            userId => db.Players.Where(p => p.Id == playerId && p.UserId == userId).Select(p => p.Id),
-            cancellationToken);
-    }
-
     /// <summary>The Socials of a Club: its members see them, and so do its Social managers and its managers.</summary>
     public Task<ManagerAnswer> SocialViewerAsync(ClaimsPrincipal user, Guid clubId, CancellationToken cancellationToken)
     {
@@ -310,7 +294,7 @@ public sealed class ManagerAccess(TennisDbContext db)
     private Func<Guid, IQueryable<Guid>> Participants(IQueryable<League> league) =>
         userId => db.LeagueParticipants.Where(p => league.Any(l => l.Id == p.LeagueId) && p.Player.UserId == userId).Select(p => p.PlayerId);
 
-    /// <param name="clubs">The Club the thing is in: none if it isn't there, or several for a Player.</param>
+    /// <param name="clubs">The Club the thing is in: none if it isn't there.</param>
     /// <param name="allowed">Whether the User, by id, may do it.</param>
     /// <param name="theirs">The User's Players that let them see it when they aren't in its Club.</param>
     private async Task<ManagerAnswer> AnswerAsync(

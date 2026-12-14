@@ -10,7 +10,7 @@ namespace SocialTennis.Api.Features.Clubs.Contracts;
 /// someone who hasn't arrived yet.
 /// </param>
 /// <param name="Level">The Player's Level in this Club, which its managers give.</param>
-/// <param name="Rating">Player Rating, which a Manager sets (ADR-0007).</param>
+/// <param name="Rating">The Player's Rating in this Club, which its managers set (ADR-0007).</param>
 /// <param name="Roles">The roles that User holds in the Club: the same for every Player they hold.</param>
 public record ClubMember(
     Guid PlayerId,
