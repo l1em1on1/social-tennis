@@ -17,7 +17,8 @@ namespace SocialTennis.Api.Jobs;
 /// a guest by their name on the week's list. A guest whose name has since been taken off is someone new at 1,000.</item>
 /// <item><b>Within a date,</b> League Games go first, by id, then each Social's games by round and court, so the same
 /// results always give the same Ratings.</item>
-/// <item><b>A Social that stopped keeping scores</b> still has its scored games, and they still count.</item>
+/// <item><b>A Social's games</b> count by its weight, as its managers set it (<see cref="RatingReplay.WeightOf"/>); one
+/// that stopped keeping scores still has its scored games, and they still count by the weight it kept.</item>
 /// </list>
 /// A full replay each run, so a corrected or overridden Score changes the Ratings at the next one, with nothing to undo,
 /// and running it twice, or late, gives the same. Only current members get one: a Player who has left, or asked and
@@ -80,7 +81,11 @@ public sealed class WorkOutRatingsJob(TennisDbContext db, ILogger<WorkOutRatings
 
     private async Task<List<RatingGame>> SocialGamesAsync(Guid clubId, CancellationToken cancellationToken)
     {
-        var socialIds = await db.Socials.Where(s => s.ClubId == clubId).Select(s => s.Id).ToListAsync(cancellationToken);
+        var weights = await db.Socials
+            .Where(s => s.ClubId == clubId)
+            .Select(s => new { s.Id, s.RatingWeight })
+            .ToDictionaryAsync(s => s.Id, s => RatingReplay.WeightOf(s.RatingWeight), cancellationToken);
+        var socialIds = weights.Keys.ToList();
         var games = await db.SocialGames.AsNoTracking()
             .Where(g => socialIds.Contains(g.SocialId) && g.Side1Games != null)
             .OrderBy(g => g.Date)
@@ -106,7 +111,7 @@ public sealed class WorkOutRatingsJob(TennisDbContext db, ILogger<WorkOutRatings
 
                 var (side1, side2) = g.Sides();
                 return new RatingGame(
-                    g.Date, Played(side1), Played(side2), g.Winner!.Value, g.Side1Games!.Value, g.Side2Games!.Value, Retired: false, RatingReplay.SocialGameWeight);
+                    g.Date, Played(side1), Played(side2), g.Winner!.Value, g.Side1Games!.Value, g.Side2Games!.Value, Retired: false, weights[g.SocialId]);
             }),
         ];
     }

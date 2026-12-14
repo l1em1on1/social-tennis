@@ -94,7 +94,7 @@ public class RatingReplayTests
     [Fact]
     public void A_Social_game_at_half_weight_moves_half_as_far()
     {
-        var social = Replay([Beat(A, B, 6, 2, weight: RatingReplay.SocialGameWeight)]);
+        var social = Replay([Beat(A, B, 6, 2, weight: RatingReplay.WeightOf(SocialRatingWeight.Half))]);
         var league = Replay([Beat(A, B, 6, 2)]);
 
         Assert.Equal(1_006, social[A], Precision);
@@ -106,7 +106,7 @@ public class RatingReplayTests
     public void A_level_score_moves_the_stronger_Side_down_a_little_and_the_weaker_up()
     {
         // 5–5 at a Social: a half each, by the narrowest margin. 16 × ½ × (½ − 10/11).
-        var level = new RatingGame(July, [A], [B], 0, 5, 5, Retired: false, RatingReplay.SocialGameWeight);
+        var level = new RatingGame(July, [A], [B], 0, 5, 5, Retired: false, RatingReplay.WeightOf(SocialRatingWeight.Half));
         var ratings = Replay([level], Before(A, 2));
 
         Assert.Equal(1_400 + (8 * (0.5 - (10.0 / 11))), ratings[A], Precision);

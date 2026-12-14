@@ -41,10 +41,17 @@ public static class RatingReplay
     public const double LeagueGameWeight = 1;
 
     /// <summary>
-    /// A Social's games count half, as a new Social's do (ADR-0044): shorter than a League Game. This is where each
-    /// Social's own weight comes in, once its managers can choose it.
+    /// How much a Social's games count, as its managers set it: in full, as a League Game does; half, a new Social's,
+    /// since its games are shorter; or not at all. It keeps its weight after it stops keeping scores, and its scored
+    /// games still count by it.
     /// </summary>
-    public const double SocialGameWeight = 0.5;
+    public static double WeightOf(SocialRatingWeight weight) => weight switch
+    {
+        SocialRatingWeight.Full => LeagueGameWeight,
+        SocialRatingWeight.Half => LeagueGameWeight / 2,
+        SocialRatingWeight.None => 0,
+        _ => throw new ArgumentOutOfRangeException(nameof(weight), weight, "Not a Social's weight."),
+    };
 
     /// <summary>A Level's start, <see cref="Start"/> + <see cref="LevelStep"/> × (Level − 1); <see cref="Start"/> for none.</summary>
     public static int StartOf(int? level) => Start + (LevelStep * ((level ?? Player.MinLevel) - Player.MinLevel));
@@ -135,7 +142,7 @@ public static class RatingReplay
 /// <param name="FirstGames">The games Side 1 won, a Match Tiebreak as one (<see cref="Standings.GamesOf"/>).</param>
 /// <param name="SecondGames">The games Side 2 won.</param>
 /// <param name="Retired">It ended early: a Retirement.</param>
-/// <param name="Weight">How much it counts: <see cref="RatingReplay.LeagueGameWeight"/> or <see cref="RatingReplay.SocialGameWeight"/>.</param>
+/// <param name="Weight">How much it counts: <see cref="RatingReplay.LeagueGameWeight"/>, or its Social's (<see cref="RatingReplay.WeightOf"/>).</param>
 public sealed record RatingGame(
     DateOnly On, IReadOnlyList<Guid> First, IReadOnlyList<Guid> Second, int Winner, int FirstGames, int SecondGames, bool Retired, double Weight);
 

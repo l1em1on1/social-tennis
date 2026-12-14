@@ -123,6 +123,27 @@ public partial class SocialsTests
         Assert.Equal(expected.OrderBy(r => r.Key), (await WorkedOutAsync(manager, clubId)).OrderBy(r => r.Key));
     }
 
+    [Theory]
+    [InlineData("Full", 1_012)]
+    [InlineData("Half", 1_006)]
+    [InlineData("None", 1_000)]
+    public async Task A_Socials_games_count_by_the_weight_its_managers_set(string weight, int winner)
+    {
+        // A and Lou, a guest, beat B and C 6–2, everyone at 1,000: 16 × 1.5 × ½ = 12, times the Social's weight.
+        var (clubId, manager, socialId, people) = await DrawingAsync("ABC", "", ("keepScores", true), ("ratingWeight", weight));
+        (await AddGuestAsync(manager, socialId, Today, new { name = "Lou Guest" })).EnsureSuccessStatusCode();
+        await MadeDrawAsync(manager, socialId, Today);
+        var round = (await DrawAsync(manager, socialId, Today)).Rounds[0];
+        Assert.Equal("AL-BC", Show(round));
+        factory.Clock.Now = London(Today, 19, 15);
+        await ScoredAsync(manager, socialId, Today, round.Games[0].Id, 6, 2);
+
+        Assert.Equal(JobRunner.Succeeded, await WorkOutRatingsAsync());
+
+        var ratings = await WorkedOutAsync(manager, clubId);
+        Assert.Equal(new int?[] { winner, 2_000 - winner, 2_000 - winner }, "ABC".Select(p => ratings[people[p].PlayerId]));
+    }
+
     [Fact]
     public async Task A_Player_in_two_Clubs_gets_a_Rating_worked_out_in_each_from_that_Clubs_games_and_Level()
     {
