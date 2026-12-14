@@ -99,18 +99,20 @@ const member = (n: number, name: string, email: string, rest: Partial<FixtureMem
   gender: null,
   level: null,
   rating: 1,
+  // Worked out last night; none for someone who joined since.
+  workedOutRating: 1_000,
   ...rest,
 });
 
-const alex = member(1, "Alex Morgan", "alex.morgan@example.com", { gender: "Female", level: 3 });
+const alex = member(1, "Alex Morgan", "alex.morgan@example.com", { gender: "Female", level: 3, workedOutRating: 1_842 });
 const sam = member(2, "Sam Morgan", "alex.morgan@example.com");
-const jo = member(3, "Jo Bennett", "jo.bennett@example.com", { gender: "Male", level: 4 });
-const chris = member(4, "Chris Lee", "chris.lee@example.com", { signedIn: false, level: 2 });
+const jo = member(3, "Jo Bennett", "jo.bennett@example.com", { gender: "Male", level: 4, workedOutRating: 2_236 });
+const chris = member(4, "Chris Lee", "chris.lee@example.com", { signedIn: false, level: 2, workedOutRating: 1_400 });
 const priya = member(5, "Priya Shah", "priya.shah@example.com");
-const tom = member(6, "Tom Okafor", "tom.okafor@example.com");
+const tom = member(6, "Tom Okafor", "tom.okafor@example.com", { workedOutRating: null });
 // Asking to join Spring Doubles together.
-const nia = member(7, "Nia Brooks", "nia.brooks@example.com", { gender: "Female", level: 3 });
-const ella = member(8, "Ella Grant", "ella.grant@example.com", { gender: "Female", level: 2 });
+const nia = member(7, "Nia Brooks", "nia.brooks@example.com", { gender: "Female", level: 3, workedOutRating: 1_795 });
+const ella = member(8, "Ella Grant", "ella.grant@example.com", { gender: "Female", level: 2, workedOutRating: 1_463 });
 
 /**
  * Every Player, by id: the Club's members, and Olly, who is in none. Each Club gives its own Level, so a

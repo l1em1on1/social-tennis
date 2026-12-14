@@ -114,6 +114,14 @@ test("a Club's members, from fixed data", async ({ page }, testInfo) => {
     /^Alex Morgan · Level 3 · Female/,
     /^Sam Morgan · No level or gender yet/,
   ]);
+  // Behind the pencil, beside the Rating a manager gives, the one worked out from results, to read.
+  await page.getByRole("button", { name: "Level and rating for Alex Morgan" }).click();
+  const grading = page.getByRole("dialog", { name: "Alex Morgan's level and rating" });
+  await expect(grading.getByLabel("Rating", { exact: true })).toHaveValue("1");
+  await expect(grading.getByRole("term")).toHaveText("Rating from results");
+  await expect(grading.getByRole("definition").first()).toHaveText("1,842");
+  await grading.getByRole("button", { name: "Close" }).click();
+  await expect(grading).toBeHidden();
   await expect(page.getByRole("list", { name: "Pre-approved addresses" }).getByRole("listitem")).toHaveCount(2);
   await expectButtonsApart(page, "a Club's members");
   await expectPhoneWidth(page, "a Club's members");

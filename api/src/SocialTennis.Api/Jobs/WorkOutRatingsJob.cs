@@ -1,0 +1,130 @@
+using Microsoft.EntityFrameworkCore;
+using SocialTennis.Api.Data;
+using SocialTennis.Api.Domain;
+using SocialTennis.Api.Features.Socials;
+
+namespace SocialTennis.Api.Jobs;
+
+/// <summary>
+/// Works out each Club's Rating for each of its members from every result in that Club (ADR-0044), and stores it on
+/// their membership beside the typed one, replacing last night's. Each Club on its own: its scored League Games and its
+/// Socials' scored games, replayed in date order from each member's Levels as they were given (<see cref="RatingReplay"/>).
+/// </summary>
+/// <remarks>
+/// <list type="bullet">
+/// <item><b>Who played</b> is what each Score kept: a League Game's Players as recorded with its Score, a Substitute
+/// included (<see cref="GamePlayed"/>), and a Social round's holders once it had a score (<see cref="SocialRoundPlace"/>),
+/// a guest by their name on the week's list. A guest whose name has since been taken off is someone new at 1,000.</item>
+/// <item><b>Within a date,</b> League Games go first, by id, then each Social's games by round and court, so the same
+/// results always give the same Ratings.</item>
+/// <item><b>A Social's games</b> count by its weight, as its managers set it (<see cref="RatingReplay.WeightOf"/>); one
+/// that stopped keeping scores still has its scored games, and they still count by the weight it kept.</item>
+/// </list>
+/// A full replay each run, so a corrected or overridden Score changes the Ratings at the next one, with nothing to undo,
+/// and running it twice, or late, gives the same. Only current members get one: a Player who has left, or asked and
+/// not been let in yet, is replayed, and gets none.
+/// </remarks>
+public sealed class WorkOutRatingsJob(TennisDbContext db, ILogger<WorkOutRatingsJob> logger) : IJob
+{
+    public string Name => "work-out-ratings";
+
+    public async Task RunAsync(CancellationToken cancellationToken)
+    {
+        var clubs = await db.Clubs.OrderBy(c => c.Id).Select(c => new { c.Id, c.TimeZone }).ToListAsync(cancellationToken);
+        var rated = 0;
+        foreach (var club in clubs)
+        {
+            var members = await db.ClubMemberships
+                .Where(m => m.ClubId == club.Id && m.Status == ClubMembershipStatus.Active)
+                .Select(m => m.PlayerId)
+                .ToListAsync(cancellationToken);
+            var games = (await LeagueGamesAsync(club.Id, cancellationToken)).Concat(await SocialGamesAsync(club.Id, cancellationToken));
+            var ratings = RatingReplay.Replay(members, games, await LevelsAsync(club.Id, club.TimeZone, cancellationToken));
+
+            // One at a time: a member who leaves meanwhile is simply not there to update.
+            foreach (var (playerId, rating) in ratings)
+            {
+                var worked = (int)Math.Round(rating, MidpointRounding.AwayFromZero);
+                rated += await db.ClubMemberships
+                    .Where(m => m.ClubId == club.Id && m.PlayerId == playerId)
+                    .ExecuteUpdateAsync(set => set.SetProperty(m => m.WorkedOutRating, worked), cancellationToken);
+            }
+        }
+
+        logger.LogInformation("Worked out the Ratings of {Rated} members in {Clubs} Clubs.", rated, clubs.Count);
+    }
+
+    private async Task<List<RatingGame>> LeagueGamesAsync(Guid clubId, CancellationToken cancellationToken)
+    {
+        var scores = await db.Scores
+            .Where(s => s.Game.Stage.League.ClubId == clubId)
+            .OrderBy(s => s.PlayedOn)
+            .ThenBy(s => s.GameId)
+            .Select(s => new { s.GameId, s.PlayedOn, s.Sets, s.Winner, s.Retired, s.Game.Stage.League.ScoreFormat })
+            .ToListAsync(cancellationToken);
+        var played = (await db.GamesPlayed
+                .Where(p => p.Game.Stage.League.ClubId == clubId)
+                .Select(p => new { p.GameId, p.Side, p.PlayerId })
+                .ToListAsync(cancellationToken))
+            .ToLookup(p => (p.GameId, p.Side), p => p.PlayerId);
+
+        return
+        [
+            .. scores.Select(s =>
+            {
+                var (first, second) = Standings.GamesOf(s.ScoreFormat, s.Sets);
+                return new RatingGame(
+                    s.PlayedOn, [.. played[(s.GameId, 1)]], [.. played[(s.GameId, 2)]], s.Winner, first, second, s.Retired, RatingReplay.LeagueGameWeight);
+            }),
+        ];
+    }
+
+    private async Task<List<RatingGame>> SocialGamesAsync(Guid clubId, CancellationToken cancellationToken)
+    {
+        var weights = await db.Socials
+            .Where(s => s.ClubId == clubId)
+            .Select(s => new { s.Id, s.RatingWeight })
+            .ToDictionaryAsync(s => s.Id, s => RatingReplay.WeightOf(s.RatingWeight), cancellationToken);
+        var socialIds = weights.Keys.ToList();
+        var games = await db.SocialGames.AsNoTracking()
+            .Where(g => socialIds.Contains(g.SocialId) && g.Side1Games != null)
+            .OrderBy(g => g.Date)
+            .ThenBy(g => g.SocialId)
+            .ThenBy(g => g.Round)
+            .ThenBy(g => g.Court)
+            .ToListAsync(cancellationToken);
+        // Only a round with a score keeps its holders, and a place nobody held has none.
+        var held = await db.SocialRoundPlaces
+            .Where(k => socialIds.Contains(k.SocialId))
+            .Select(k => new { k.SocialId, k.Date, k.Round, k.Place, k.EntryId, k.PlayerId })
+            .ToDictionaryAsync(
+                k => (k.SocialId, k.Date, k.Round, k.Place),
+                k => (Guid?)(SocialDrawing.HolderKey(k.EntryId, k.PlayerId) ?? Guid.NewGuid()),
+                cancellationToken);
+
+        return
+        [
+            .. games.Select(g =>
+            {
+                IReadOnlyList<Guid> Played(IReadOnlyList<int> places) =>
+                    [.. places.Select(place => held.GetValueOrDefault((g.SocialId, g.Date, g.Round, place))).OfType<Guid>()];
+
+                var (side1, side2) = g.Sides();
+                return new RatingGame(
+                    g.Date, Played(side1), Played(side2), g.Winner!.Value, g.Side1Games!.Value, g.Side2Games!.Value, Retired: false, weights[g.SocialId]);
+            }),
+        ];
+    }
+
+    /// <summary>Each Level the Club's managers gave, on its date in the Club's calendar, in the order given.</summary>
+    private async Task<List<RatingLevel>> LevelsAsync(Guid clubId, string timeZone, CancellationToken cancellationToken) =>
+        [
+            .. (await db.LevelChanges
+                .Where(c => c.ClubId == clubId)
+                .OrderBy(c => c.ChangedAt)
+                .ThenBy(c => c.Id)
+                .Select(c => new { c.PlayerId, c.Level, c.ChangedAt })
+                .ToListAsync(cancellationToken))
+            .Select(c => new RatingLevel(c.PlayerId, c.Level, c.ChangedAt is { } at ? ClubCalendar.DateOf(at, timeZone) : null)),
+        ];
+}

@@ -78,6 +78,7 @@ public static class GetClubMembers
                 m.Player.Gender,
                 m.Level,
                 m.Rating,
+                m.WorkedOutRating,
                 db.ClubRoles
                     .Where(r => r.ClubId == clubId && r.UserId == m.Player.UserId)
                     .OrderBy(r => r.Kind)

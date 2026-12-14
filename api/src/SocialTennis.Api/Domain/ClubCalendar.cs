@@ -4,8 +4,11 @@ namespace SocialTennis.Api.Domain;
 public static class ClubCalendar
 {
     /// <summary>Today's date in the Club's <paramref name="timeZone"/>, by the injected clock.</summary>
-    public static DateOnly Today(string timeZone, TimeProvider clock) =>
-        DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(clock.GetUtcNow(), TimeZoneInfo.FindSystemTimeZoneById(timeZone)).DateTime);
+    public static DateOnly Today(string timeZone, TimeProvider clock) => DateOf(clock.GetUtcNow(), timeZone);
+
+    /// <summary>The date it was at <paramref name="instant"/> in the Club's <paramref name="timeZone"/>.</summary>
+    public static DateOnly DateOf(DateTimeOffset instant, string timeZone) =>
+        DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(instant, TimeZoneInfo.FindSystemTimeZoneById(timeZone)).DateTime);
 
     /// <summary>
     /// The moment a time on a date is where the Club is: when a Social's week starts or ends. A time the clocks

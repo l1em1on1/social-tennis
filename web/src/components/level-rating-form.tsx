@@ -10,14 +10,22 @@ const MAX_RATING = 10_000;
 
 /**
  * A Club manager's form for a member's Level and Rating, on its Members page. Both are the Club's own for them: Level
- * says who its Socials are for; Rating evens out games.
+ * says who its Socials are for; Rating evens out games. Beside the Rating they give, the one worked out from results
+ * (ADR-0044), which they read and nothing uses yet.
  */
 export function LevelRatingForm({
   member,
   view,
 }: {
   // Numbers as the client types them: the API's document says `number | string`.
-  member: { clubId: string; playerId: string; name: string; level: number | string | null; rating: number | string };
+  member: {
+    clubId: string;
+    playerId: string;
+    name: string;
+    level: number | string | null;
+    rating: number | string;
+    workedOutRating: number | string | null;
+  };
   /** The view of the Members page it's on (`membersQuery`), to come back to. */
   view: string;
 }) {
@@ -55,10 +63,22 @@ export function LevelRatingForm({
           />
         )}
       </Field>
+      <WorkedOutRating rating={member.workedOutRating} />
       <SubmitButton fullWidth pendingLabel="Saving…">
         Save
         <span className="sr-only"> {member.name}&apos;s level and rating</span>
       </SubmitButton>
     </form>
+  );
+}
+
+/** The member's Rating worked out from results each night, to read beside the one given: none before its first run. */
+function WorkedOutRating({ rating }: { rating: number | string | null }) {
+  return (
+    <dl className="flex flex-col gap-1.5">
+      <dt className="text-sm font-medium">Rating from results</dt>
+      <dd className="tabular-nums">{rating === null ? "Not worked out yet" : Number(rating).toLocaleString("en-GB")}</dd>
+      <dd className="text-sm text-fg-muted">We work it out each night from their games, starting at their level. Nothing uses it yet.</dd>
+    </dl>
   );
 }

@@ -34,4 +34,11 @@ public class ClubMembership
     /// Player who leaves, or is removed, and comes back starts at <see cref="Player.DefaultRating"/> again.
     /// </summary>
     public int Rating { get; set; } = Player.DefaultRating;
+
+    /// <summary>
+    /// The Player's Rating in this Club worked out from results, beside the typed <see cref="Rating"/>: each night's run
+    /// (<c>WorkOutRatingsJob</c>, ADR-0044) replaces the last. None until the first run after they joined. Only the
+    /// Club's managers see it, and nothing uses it yet.
+    /// </summary>
+    public int? WorkedOutRating { get; set; }
 }

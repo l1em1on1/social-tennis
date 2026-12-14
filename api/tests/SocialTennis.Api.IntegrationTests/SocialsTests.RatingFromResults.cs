@@ -1,0 +1,210 @@
+using System.Net;
+using System.Net.Http.Json;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using SocialTennis.Api.Data;
+using SocialTennis.Api.Features.Clubs.Contracts;
+using SocialTennis.Api.Features.Games.Contracts;
+using SocialTennis.Api.Features.Leagues.Contracts;
+using SocialTennis.Api.Jobs;
+
+namespace SocialTennis.Api.IntegrationTests;
+
+/// <summary>
+/// The Rating worked out from results each night (ADR-0044), over a Club's League Games and its Socials' games: what
+/// the job reads and stores, who sees it, and the Level changes it reads. Here, beside the Socials' helpers, since the
+/// job works on every row there is, and these tests have a database of their own. Its arithmetic is
+/// <c>RatingReplayTests</c>'.
+/// </summary>
+public partial class SocialsTests
+{
+    private Task<int> WorkOutRatingsAsync() => JobRunner.RunAsync(factory.Services, "work-out-ratings", CancellationToken.None);
+
+    /// <summary>Each member's worked-out Rating, as the Club's manager reads it on Manage.</summary>
+    private static async Task<Dictionary<Guid, int?>> WorkedOutAsync(HttpClient manager, Guid clubId) =>
+        (await manager.GetFromJsonAsync<GetClubMembersResponse>($"/clubs/{clubId}/members"))!.Members
+            .ToDictionary(m => m.PlayerId, m => m.WorkedOutRating);
+
+    /// <summary>A singles League in the Club, best of three Sets, started with these two: their Game.</summary>
+    private static async Task<Guid> LeagueGameAsync(HttpClient manager, Guid clubId, Person first, Person second)
+    {
+        var created = await manager.PostAsJsonAsync($"/clubs/{clubId}/leagues", new
+        {
+            name = "Summer Singles",
+            type = "SinglesMixed",
+            structure = "Divisional",
+            startDate = Iso(Today.AddDays(-10)),
+            endDate = Iso(Today.AddDays(80)),
+            stageLength = new { count = 1, unit = "Months" },
+            stageRoll = "Manual",
+            scoreFormat = new { gamesPerSet = 6, setsPerGame = 3, matchTiebreakDecider = false },
+        });
+        var leagueId = (await created.Content.ReadFromJsonAsync<CreateLeagueResponse>())!.Id;
+        foreach (var person in new[] { first, second })
+        {
+            (await manager.PutAsync($"/leagues/{leagueId}/participants/{person.PlayerId}", null)).EnsureSuccessStatusCode();
+        }
+
+        var teams = (await manager.GetFromJsonAsync<GetLeagueResponse>($"/leagues/{leagueId}"))!.Teams;
+        Guid TeamOf(Person person) => teams.Single(t => t.PlayerIds.Contains(person.PlayerId)).Id;
+        (await manager.PostAsJsonAsync(
+            $"/leagues/{leagueId}/start",
+            new { ladder = new[] { TeamOf(first), TeamOf(second) }, divisions = new[] { teams.Count }, leftOut = Array.Empty<Guid>(), removed = Array.Empty<Guid>() }))
+            .EnsureSuccessStatusCode();
+        return (await first.Client.GetFromJsonAsync<GetLeagueLadderResponse>($"/leagues/{leagueId}/ladder"))!.Divisions.Single().Games.Single().Id;
+    }
+
+    /// <summary>A League Game's Sets, the first Side's games first in each.</summary>
+    private static object[] Sets(params (int First, int Second)[] sets) =>
+        [.. sets.Select(set => new { first = set.First, second = set.Second, firstTiebreak = (int?)null, secondTiebreak = (int?)null })];
+
+    [Fact]
+    public async Task Each_night_every_member_gets_a_Rating_worked_out_from_the_Clubs_League_and_Social_games_and_a_corrected_Score_changes_it()
+    {
+        // A, B, C and a guest, Lou, at a Social that keeps scores: one court, A and Lou against B and C in round 1.
+        var (clubId, manager, socialId, people) = await DrawingAsync("ABC", "", ("keepScores", true));
+        (await AddGuestAsync(manager, socialId, Today, new { name = "Lou Guest" })).EnsureSuccessStatusCode();
+        await MadeDrawAsync(manager, socialId, Today);
+        var round = (await DrawAsync(manager, socialId, Today)).Rounds[0];
+        Assert.Equal("AL-BC", Show(round));
+        // Pat beats Sid, standing in for Quin, in a League Game on the 5th. Pat had no Level then: a manager gives Pat
+        // Level 2 today.
+        var pat = await MemberAsync(manager, clubId, "Pat");
+        var quin = await MemberAsync(manager, clubId, "Quin");
+        var sid = await MemberAsync(manager, clubId, "Sid");
+        var gameId = await LeagueGameAsync(manager, clubId, pat, quin);
+        (await manager.PutAsJsonAsync($"/games/{gameId}/substitutes/{quin.PlayerId}", new { playerId = (Guid?)null, substituteId = sid.PlayerId }))
+            .EnsureSuccessStatusCode();
+        var playedOn = Iso(Today.AddDays(-6));
+        (await pat.Client.PostAsJsonAsync($"/games/{gameId}/score", new { playerId = pat.PlayerId, playedOn, sets = Sets((6, 4), (6, 4)) }))
+            .EnsureSuccessStatusCode();
+        (await manager.PutAsJsonAsync($"/clubs/{clubId}/members/{pat.PlayerId}/level", new { level = 2 })).EnsureSuccessStatusCode();
+        // Gil is at Level 3 and plays nothing; Hal has no Level and plays nothing.
+        var gil = await MemberAsync(manager, clubId, "Gil", level: 3);
+        var hal = await MemberAsync(manager, clubId, "Hal");
+
+        // Until the first run, nobody's is worked out.
+        Assert.All((await WorkedOutAsync(manager, clubId)).Values, rating => Assert.Null(rating));
+
+        // That evening A and Lou win 6–2, everyone at 1,000: a Social's games count half, 16 × 1.5 × ½ × ½ = 6.
+        factory.Clock.Now = London(Today, 19, 15);
+        await ScoredAsync(manager, socialId, Today, round.Games[0].Id, 6, 2);
+        Assert.Equal(JobRunner.Succeeded, await WorkOutRatingsAsync());
+
+        // Pat and Sid played from 1,000, 16 × 1.2 × ½ = 9.6 each way; then Pat's Level lifted Pat to its start. Quin
+        // didn't play. Gil starts at Level 3's. The guest has none: not a member.
+        var expected = new Dictionary<Guid, int?>
+        {
+            [people['A'].PlayerId] = 1_006,
+            [people['B'].PlayerId] = 994,
+            [people['C'].PlayerId] = 994,
+            [pat.PlayerId] = 1_400,
+            [quin.PlayerId] = 1_000,
+            [sid.PlayerId] = 990,
+            [gil.PlayerId] = 1_800,
+            [hal.PlayerId] = 1_000,
+        };
+        Assert.Equal(expected.OrderBy(r => r.Key), (await WorkedOutAsync(manager, clubId)).OrderBy(r => r.Key));
+
+        // Members don't see it: the members' list is the Club managers'.
+        Assert.Equal(HttpStatusCode.Forbidden, (await people['A'].Client.GetAsync($"/clubs/{clubId}/members")).StatusCode);
+
+        // Sid corrects the Score: Sid won, 6–4 6–4. The next run follows it, and Pat's Level still came after.
+        var version = (await sid.Client.GetFromJsonAsync<GetGameResponse>($"/games/{gameId}"))!.Score!.Version;
+        (await sid.Client.PutAsJsonAsync(
+            $"/games/{gameId}/score", new { playerId = sid.PlayerId, playedOn, sets = Sets((4, 6), (4, 6)), version }))
+            .EnsureSuccessStatusCode();
+        Assert.Equal(JobRunner.Succeeded, await WorkOutRatingsAsync());
+        expected[sid.PlayerId] = 1_010;
+        Assert.Equal(expected.OrderBy(r => r.Key), (await WorkedOutAsync(manager, clubId)).OrderBy(r => r.Key));
+
+        // Again, with nothing new: the same.
+        Assert.Equal(JobRunner.Succeeded, await WorkOutRatingsAsync());
+        Assert.Equal(expected.OrderBy(r => r.Key), (await WorkedOutAsync(manager, clubId)).OrderBy(r => r.Key));
+    }
+
+    [Theory]
+    [InlineData("Full", 1_012)]
+    [InlineData("Half", 1_006)]
+    [InlineData("None", 1_000)]
+    public async Task A_Socials_games_count_by_the_weight_its_managers_set(string weight, int winner)
+    {
+        // A and Lou, a guest, beat B and C 6–2, everyone at 1,000: 16 × 1.5 × ½ = 12, times the Social's weight.
+        var (clubId, manager, socialId, people) = await DrawingAsync("ABC", "", ("keepScores", true), ("ratingWeight", weight));
+        (await AddGuestAsync(manager, socialId, Today, new { name = "Lou Guest" })).EnsureSuccessStatusCode();
+        await MadeDrawAsync(manager, socialId, Today);
+        var round = (await DrawAsync(manager, socialId, Today)).Rounds[0];
+        Assert.Equal("AL-BC", Show(round));
+        factory.Clock.Now = London(Today, 19, 15);
+        await ScoredAsync(manager, socialId, Today, round.Games[0].Id, 6, 2);
+
+        Assert.Equal(JobRunner.Succeeded, await WorkOutRatingsAsync());
+
+        var ratings = await WorkedOutAsync(manager, clubId);
+        Assert.Equal(new int?[] { winner, 2_000 - winner, 2_000 - winner }, "ABC".Select(p => ratings[people[p].PlayerId]));
+    }
+
+    [Fact]
+    public async Task A_Player_in_two_Clubs_gets_a_Rating_worked_out_in_each_from_that_Clubs_games_and_Level()
+    {
+        // Pat is at Level 4 at Riverside, and plays nothing there. At Hillside, with no Level, Pat beats Quin 6–4 6–4.
+        var (riverside, riversideManager) = await ClubAsync();
+        var (hillside, hillsideManager) = await ClubAsync();
+        var pat = await MemberAsync(hillsideManager, hillside, "Pat");
+        var quin = await MemberAsync(hillsideManager, hillside, "Quin");
+        (await factory.AskToJoinAsync(pat.Client, riverside, pat.PlayerId)).EnsureSuccessStatusCode();
+        (await riversideManager.PutAsync($"/clubs/{riverside}/members/{pat.PlayerId}/approval", null)).EnsureSuccessStatusCode();
+        (await riversideManager.PutAsJsonAsync($"/clubs/{riverside}/members/{pat.PlayerId}/level", new { level = 4 })).EnsureSuccessStatusCode();
+        var gameId = await LeagueGameAsync(hillsideManager, hillside, pat, quin);
+        (await pat.Client.PostAsJsonAsync(
+            $"/games/{gameId}/score", new { playerId = pat.PlayerId, playedOn = Iso(Today.AddDays(-6)), sets = Sets((6, 4), (6, 4)) }))
+            .EnsureSuccessStatusCode();
+
+        Assert.Equal(JobRunner.Succeeded, await WorkOutRatingsAsync());
+
+        Assert.Equal(2_200, (await WorkedOutAsync(riversideManager, riverside))[pat.PlayerId]);
+        var atHillside = await WorkedOutAsync(hillsideManager, hillside);
+        Assert.Equal((1_010, 990), (atHillside[pat.PlayerId], atHillside[quin.PlayerId]));
+    }
+
+    [Fact]
+    public async Task Setting_a_Level_records_the_change_with_its_time_and_the_same_Level_again_records_nothing()
+    {
+        var (clubId, manager) = await ClubAsync();
+        var ann = await MemberAsync(manager, clubId, "Ann", level: 2);
+
+        async Task LevelAsync(int? level, DateTimeOffset at)
+        {
+            factory.Clock.Now = at;
+            Assert.Equal(
+                HttpStatusCode.NoContent,
+                (await manager.PutAsJsonAsync($"/clubs/{clubId}/members/{ann.PlayerId}/level", new { level })).StatusCode);
+        }
+
+        await LevelAsync(2, start.AddHours(1));
+        await LevelAsync(4, start.AddHours(2));
+        await LevelAsync(null, start.AddHours(3));
+        // Someone not in the Club is a 404, and nothing is recorded for them.
+        Assert.Equal(
+            HttpStatusCode.NotFound,
+            (await manager.PutAsJsonAsync($"/clubs/{clubId}/members/{Guid.NewGuid()}/level", new { level = 3 })).StatusCode);
+
+        List<(int? Level, DateTimeOffset? ChangedAt)> recorded = [(2, start), (4, start.AddHours(2)), (null, start.AddHours(3))];
+        Assert.Equal(recorded, await LevelChangesAsync(clubId));
+
+        // They go with the membership, as the Level does.
+        (await manager.DeleteAsync($"/clubs/{clubId}/members/{ann.PlayerId}")).EnsureSuccessStatusCode();
+        Assert.Empty(await LevelChangesAsync(clubId));
+    }
+
+    private async Task<List<(int? Level, DateTimeOffset? ChangedAt)>> LevelChangesAsync(Guid clubId)
+    {
+        using var scope = factory.Services.CreateScope();
+        return [.. (await scope.ServiceProvider.GetRequiredService<TennisDbContext>().LevelChanges
+            .Where(c => c.ClubId == clubId)
+            .OrderBy(c => c.ChangedAt)
+            .Select(c => new { c.Level, c.ChangedAt })
+            .ToListAsync())
+            .Select(c => (c.Level, c.ChangedAt))];
+    }
+}
