@@ -72,6 +72,8 @@ test("a name of only spaces is refused with a message", async ({ page }, testInf
 });
 
 test("a Player asks to join through the Club's link, and is a member once a Manager approves", async ({ page, browser }, testInfo) => {
+  // Two sign-ins, several page loads and three accessibility checks: over the default timeout on a busy real-API run.
+  test.slow();
   const robin = uniqueName(testInfo, "Robin Requester");
   // A Manager, in a browser of their own, shares the Club's join link.
   const managerContext = await browser.newContext();
