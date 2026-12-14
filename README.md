@@ -137,6 +137,7 @@ Scheduled jobs are commands in the API image that run once and exit; in producti
 docker compose run --rm api job purge-tokens   # deletes used or expired sign-in links and ended sessions
 docker compose run --rm api job auto-roll      # closes auto-rolling Stages past their deadline with nothing waiting on the Manager
 docker compose run --rm api job purge-inactive-accounts   # deletes accounts with no sign-in for 24 months (#117), and forgets Social guests' names after 24 months (#15)
+docker compose run --rm api job work-out-ratings   # works out each Club's Rating for each member from every result there (#491)
 ```
 
 The exit code is 0 when the job finished, 1 when it failed, 2 for an unknown name (the log lists the jobs).

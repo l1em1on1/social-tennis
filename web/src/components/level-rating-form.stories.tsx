@@ -16,6 +16,7 @@ const meta = {
       name: "Alex Morgan",
       level: 3,
       rating: 12,
+      workedOutRating: 1_842,
     },
     view: "level=3",
   },
@@ -23,7 +24,10 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** A Club manager's sheet on its Members page: the member's Level and Rating in this Club as they are, each saying what it's for. */
+/**
+ * A Club manager's sheet on its Members page: the member's Level and Rating in this Club as they are, each saying what
+ * it's for, and beside them the Rating worked out from results, to read.
+ */
 export const Given: Story = {
   play: async ({ canvas, userEvent }) => {
     const level = canvas.getByLabelText("Level");
@@ -31,6 +35,9 @@ export const Given: Story = {
     await expect(canvas.getByText(/5 is the strongest/)).toBeVisible();
     const rating = canvas.getByLabelText("Rating");
     await expect(rating).toHaveValue(12);
+    await expect(canvas.getByRole("term")).toHaveTextContent("Rating from results");
+    await expect(canvas.getAllByRole("definition")[0]).toHaveTextContent(/^1,842$/);
+    await expect(canvas.getByText(/each night from their games/)).toBeVisible();
     await userEvent.selectOptions(level, "5");
     await userEvent.clear(rating);
     await userEvent.type(rating, "40");
@@ -39,7 +46,7 @@ export const Given: Story = {
   },
 };
 
-/** Someone new: no Level yet, and the Rating everyone starts at. */
+/** Someone new: no Level yet, the Rating everyone starts at, and none worked out from results until the next night. */
 export const NotGivenYet: Story = {
   args: {
     member: {
@@ -48,11 +55,13 @@ export const NotGivenYet: Story = {
       name: "Sam Lee",
       level: null,
       rating: 1,
+      workedOutRating: null,
     },
   },
   play: async ({ canvas }) => {
     await expect(canvas.getByLabelText("Level")).toHaveValue("");
     await expect(canvas.getByLabelText("Rating")).toHaveValue(1);
+    await expect(canvas.getAllByRole("definition")[0]).toHaveTextContent(/^Not worked out yet$/);
   },
 };
 

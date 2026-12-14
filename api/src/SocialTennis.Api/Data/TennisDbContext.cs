@@ -23,6 +23,8 @@ public class TennisDbContext(DbContextOptions<TennisDbContext> options) : DbCont
 
     public DbSet<ClubMembership> ClubMemberships => Set<ClubMembership>();
 
+    public DbSet<LevelChange> LevelChanges => Set<LevelChange>();
+
     public DbSet<ClubInvite> ClubInvites => Set<ClubInvite>();
 
     public DbSet<ClubRole> ClubRoles => Set<ClubRole>();
@@ -266,6 +268,15 @@ public class TennisDbContext(DbContextOptions<TennisDbContext> options) : DbCont
             membership.Property(m => m.Rating).HasDefaultValue(Player.DefaultRating);
             membership.HasOne(m => m.Player).WithMany(p => p.Memberships).OnDelete(DeleteBehavior.Cascade);
             membership.HasOne(m => m.Club).WithMany().OnDelete(DeleteBehavior.Cascade);
+        });
+
+        // A Level's changes are the membership's, as the Level is: gone with it, so a Player who leaves and comes back
+        // starts with none.
+        modelBuilder.Entity<LevelChange>(change =>
+        {
+            change.HasOne(c => c.Membership).WithMany()
+                .HasForeignKey(c => new { c.PlayerId, c.ClubId })
+                .OnDelete(DeleteBehavior.Cascade);
         });
 
         modelBuilder.Entity<ClubInvite>(invite =>

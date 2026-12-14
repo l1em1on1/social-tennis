@@ -11,6 +11,10 @@ namespace SocialTennis.Api.Features.Clubs.Contracts;
 /// </param>
 /// <param name="Level">The Player's Level in this Club, which its managers give.</param>
 /// <param name="Rating">The Player's Rating in this Club, which its managers set (ADR-0007).</param>
+/// <param name="WorkedOutRating">
+/// Their Rating in this Club worked out from results each night, beside the one its managers set (ADR-0044); none until
+/// it's first worked out. Nothing uses it yet.
+/// </param>
 /// <param name="Roles">The roles that User holds in the Club: the same for every Player they hold.</param>
 public record ClubMember(
     Guid PlayerId,
@@ -21,4 +25,5 @@ public record ClubMember(
     PlayerGender? Gender,
     int? Level,
     int Rating,
+    int? WorkedOutRating,
     IReadOnlyList<ClubRoleKind> Roles);

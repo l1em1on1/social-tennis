@@ -1637,6 +1637,8 @@ export interface components {
             level: null | number | string;
             /** Format: int32 */
             rating: number | string;
+            /** Format: int32 */
+            workedOutRating: null | number | string;
             roles: components["schemas"]["ClubRoleKind"][];
         };
         /** @enum {unknown} */

@@ -203,6 +203,7 @@ A feature's routes, refusals and rules are in its handlers' and contracts' doc c
 | Feature | API | Web | Reasons |
 |---|---|---|---|
 | Clubs: members, Level and Rating, joining, courts | `Features/Clubs/`, `Membership/` | `app/(app)/manage/clubs/`, `app/(app)/join/` | ADR-0007, ADR-0032, ADR-0038's amendment, ADR-0039, ADR-0044, ADR-0045 |
+| The Rating worked out from results: the nightly replay of a Club's games, and the Level changes it reads | `Jobs/WorkOutRatingsJob.cs`; `Domain/RatingReplay.cs`, `LevelChange.cs`; `Features/Clubs/SetClubMemberLevel.cs` | `components/level-rating-form.tsx` | ADR-0044 and its amendment |
 | Players and their default times | `Features/Players/` | `app/(app)/profiles/` | |
 | Leagues: Teams, the start, the ladder and Standings, closing a Stage, moves, Withdrawal, the partner swap | `Features/Leagues/`; `Domain/Ladder.cs`, `Standings.cs`, `Relegation.cs` | `app/(app)/leagues/`, `app/(app)/manage/leagues/` | ADR-0013, ADR-0030, ADR-0031, ADR-0035, ADR-0036 |
 | Games: Scores, who plays, Substitutes, arranging, corrections, settling | `Features/Games/`; `Domain/GameRules.cs`, `ScoreRules.cs`, `GameLineup.cs` | `app/(app)/games/` | ADR-0006, ADR-0008, ADR-0017, ADR-0018 |
@@ -286,7 +287,7 @@ Each folder says what it is in its own files: a README where it has one, otherwi
 │   ├── src/SocialTennis.Api/
 │   │   ├── Program.cs          the wiring: services, middleware, and each feature's routes
 │   │   ├── Features/           a folder per feature: a handler per endpoint, its routing table, Contracts/ (ADR-0010)
-│   │   ├── Domain/             the entities, and the pure rules (the ladder, Standings, Scores, a Social's places and draw)
+│   │   ├── Domain/             the entities, and the pure rules (the ladder, Standings, Scores, a Social's places and draw, the Rating's replay)
 │   │   ├── Data/               TennisDbContext, and every advisory lock
 │   │   ├── Jobs/               the scheduled jobs, each a command in the API image ("Deployment")
 │   │   ├── Migrations/         one InitialCreate (ADR-0041), then one per model change

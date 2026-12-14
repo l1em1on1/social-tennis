@@ -29,6 +29,9 @@ test("a Club's manager gives a member a level and a rating, which the member see
   const sheet = manager.getByRole("dialog", { name: `${name}'s level and rating` });
   await expect(sheet.getByLabel("Level")).toHaveValue("");
   await expect(sheet.getByLabel("Rating")).toHaveValue("1");
+  // Beside it, the Rating worked out from results each night: none yet for someone just added.
+  await expect(sheet.getByRole("term")).toHaveText("Rating from results");
+  await expect(sheet.getByRole("definition").first()).toHaveText("Not worked out yet");
   await expectNoSeriousA11yViolations(manager);
   await sheet.getByLabel("Level").selectOption("4");
   await sheet.getByLabel("Rating").fill("37");

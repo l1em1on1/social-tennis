@@ -407,6 +407,9 @@ locals {
     "auto-roll" = "15 0 * * *"
     # After the nightly backup, as purge-tokens is.
     "purge-inactive-accounts" = "30 3 * * *"
+    # 01:00 UTC is past midnight in London all year: the day's Socials are over,
+    # and most of their scores are in. Clear of the other jobs.
+    "work-out-ratings" = "0 1 * * *"
   }
 }
 

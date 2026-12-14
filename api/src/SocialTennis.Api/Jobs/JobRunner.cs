@@ -16,7 +16,11 @@ public static class JobRunner
     /// infra/modules/compute/main.tf.
     /// </summary>
     public static IServiceCollection AddJobs(this IServiceCollection services) =>
-        services.AddScoped<IJob, PurgeTokensJob>().AddScoped<IJob, AutoRollJob>().AddScoped<IJob, PurgeInactiveAccountsJob>();
+        services
+            .AddScoped<IJob, PurgeTokensJob>()
+            .AddScoped<IJob, AutoRollJob>()
+            .AddScoped<IJob, PurgeInactiveAccountsJob>()
+            .AddScoped<IJob, WorkOutRatingsJob>();
 
     /// <summary>
     /// Runs the named job in its own scope and returns the process exit code.

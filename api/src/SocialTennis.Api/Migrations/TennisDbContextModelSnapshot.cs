@@ -134,6 +134,9 @@ namespace SocialTennis.Api.Migrations
                     b.Property<int>("Status")
                         .HasColumnType("integer");
 
+                    b.Property<int?>("WorkedOutRating")
+                        .HasColumnType("integer");
+
                     b.HasKey("PlayerId", "ClubId");
 
                     b.HasIndex("ClubId");
@@ -585,6 +588,31 @@ namespace SocialTennis.Api.Migrations
                     b.HasIndex("LeagueId", "TeamId");
 
                     b.ToTable("LeagueParticipants");
+                });
+
+            modelBuilder.Entity("SocialTennis.Api.Domain.LevelChange", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset?>("ChangedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("ClubId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int?>("Level")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("PlayerId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PlayerId", "ClubId");
+
+                    b.ToTable("LevelChanges");
                 });
 
             modelBuilder.Entity("SocialTennis.Api.Domain.MagicLinkToken", b =>
@@ -1677,6 +1705,17 @@ namespace SocialTennis.Api.Migrations
                     b.Navigation("Player");
 
                     b.Navigation("Team");
+                });
+
+            modelBuilder.Entity("SocialTennis.Api.Domain.LevelChange", b =>
+                {
+                    b.HasOne("SocialTennis.Api.Domain.ClubMembership", "Membership")
+                        .WithMany()
+                        .HasForeignKey("PlayerId", "ClubId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Membership");
                 });
 
             modelBuilder.Entity("SocialTennis.Api.Domain.Player", b =>
