@@ -35,19 +35,23 @@ public sealed class WorkOutRatingsJob(TennisDbContext db, ILogger<WorkOutRatings
         var rated = 0;
         foreach (var club in clubs)
         {
-            var members = await db.ClubMemberships
+            // Each member's Level before their history is read: a Level saved after this isn't in the replay.
+            var levels = await db.ClubMemberships
                 .Where(m => m.ClubId == club.Id && m.Status == ClubMembershipStatus.Active)
-                .Select(m => m.PlayerId)
-                .ToListAsync(cancellationToken);
+                .ToDictionaryAsync(m => m.PlayerId, m => m.Level, cancellationToken);
             var games = (await LeagueGamesAsync(club.Id, cancellationToken)).Concat(await SocialGamesAsync(club.Id, cancellationToken));
-            var ratings = RatingReplay.Replay(members, games, await LevelsAsync(club.Id, club.TimeZone, cancellationToken));
+            var ratings = RatingReplay.Replay(levels.Keys, games, await LevelsAsync(club.Id, club.TimeZone, cancellationToken));
 
-            // One at a time: a member who leaves meanwhile is simply not there to update.
+            // One at a time: a member who leaves meanwhile is simply not there to update. One whose Level was saved
+            // meanwhile keeps the Rating that save fitted, until the next run. The condition is on the row itself, so an
+            // update that waits for a save's lock checks the Level the save wrote (PostgreSQL docs, "Read Committed
+            // Isolation Level").
             foreach (var (playerId, rating) in ratings)
             {
                 var worked = RatingReplay.Stored(rating);
+                var level = levels[playerId];
                 rated += await db.ClubMemberships
-                    .Where(m => m.ClubId == club.Id && m.PlayerId == playerId)
+                    .Where(m => m.ClubId == club.Id && m.PlayerId == playerId && m.Level == level)
                     .ExecuteUpdateAsync(set => set.SetProperty(m => m.WorkedOutRating, worked), cancellationToken);
             }
         }
