@@ -50,7 +50,7 @@ public partial class SocialsTests
     public async Task The_draw_orders_by_the_Level_in_the_Socials_own_Club()
     {
         var (clubId, manager) = await ClubAsync();
-        // Every Rating is 1, so the Levels are the order. A is the strongest here, a 5, and the weakest elsewhere, a 1.
+        // Going by Level, each counts at its Level's start, so the Levels are the order. A is the strongest here, a 5, and the weakest elsewhere, a 1.
         var (a, _, _) = await InTwoClubsAsync(manager, clubId, "A", homeLevel: 5, awayLevel: 1);
         var b = await MemberAsync(manager, clubId, "B", level: 4);
         var c = await MemberAsync(manager, clubId, "C", level: 3);

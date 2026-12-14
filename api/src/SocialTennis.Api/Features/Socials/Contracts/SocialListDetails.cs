@@ -6,8 +6,8 @@ namespace SocialTennis.Api.Features.Socials.Contracts;
 /// <param name="Level">The Player's Level in the Social's Club, or the one the manager gave a guest; null when it isn't set.</param>
 /// <param name="Gender">The Player's gender; null when it isn't set, and for a guest.</param>
 /// <param name="Rating">
-/// The Player's Rating in the Social's Club, or a guest's, as the draw reads it: the typed one, or the one worked out
-/// from results once the Club uses it (ADR-0044). One who has left the Club reads as anyone new does.
+/// The Player's Rating in the Social's Club, or a guest's, as the draw reads it: their Level's start, or the one worked
+/// out from results once the Club uses it (ADR-0044). One who has left the Club reads as anyone new does.
 /// </param>
 /// <param name="GenderUnset">
 /// The Social is for one gender, and this Player's isn't set, so that limit didn't keep them out. Never for a guest, nor

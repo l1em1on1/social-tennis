@@ -1,23 +1,23 @@
 import { DoneState, ErrorState } from "@/components/ui/states";
 import { notices, type Query } from "@/lib/writes/core";
 
-/** A member's level and rating, from their sheet. */
-export const levelNotices = notices("level-and-rating", {
+/** A member's level, from their sheet. */
+export const levelNotices = notices("level", {
   refused: {
     invalid: {
       title: "That didn't save",
-      description: "Pick a level from the list, and give a rating that's a whole number from 1 to 10,000.",
+      description: "Pick a level from the list.",
     },
     // They left the club while the sheet was open.
     gone: {
       title: "That didn't save",
-      description: "They're not in the club any more, so there's no level or rating to give them.",
+      description: "They're not in the club any more, so there's no level to give them.",
     },
   },
   done: {
     saved: (name: string) => (
       <>
-        Got it! <strong>{name}</strong>&apos;s level and rating are saved.
+        Got it! <strong>{name}</strong>&apos;s level is saved.
       </>
     ),
   },

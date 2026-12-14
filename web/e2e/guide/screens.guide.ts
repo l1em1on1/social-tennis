@@ -777,13 +777,13 @@ test("the guides' screenshots", async ({ browser }) => {
   await shot(morgan, "club-17-social-manager", { ring: makeSocial });
   await makeSocial.click();
   await expect(morgan.getByText("Social manager", { exact: true })).toBeVisible();
-  await morgan.getByRole("button", { name: `Level and rating for ${people.alex.name}` }).click();
-  const grading = morgan.getByRole("dialog", { name: `${people.alex.name}'s level and rating` });
+  await morgan.getByRole("button", { name: `Level for ${people.alex.name}` }).click();
+  const grading = morgan.getByRole("dialog", { name: `${people.alex.name}'s level` });
   await grading.getByLabel("Level").selectOption("3");
-  const saveLevel = grading.getByRole("button", { name: `Save ${people.alex.name}'s level and rating` });
+  const saveLevel = grading.getByRole("button", { name: `Save ${people.alex.name}'s level` });
   await shot(morgan, "club-18-level", { ring: saveLevel });
   await saveLevel.click();
-  await expect(morgan.getByRole("status").filter({ hasText: `${people.alex.name}'s level and rating are saved` })).toBeVisible();
+  await expect(morgan.getByRole("status").filter({ hasText: `${people.alex.name}'s level is saved` })).toBeVisible();
   // Jo runs socials too, which no guide shows twice.
   await admin.PUT("/clubs/{clubId}/social-managers/{userId}", {
     params: { path: { clubId: club.id, userId: await userId(people.jo.email) } },
@@ -902,7 +902,7 @@ test("the guides' screenshots", async ({ browser }) => {
   await niaPage.getByRole("button", { name: "Add a member or a guest" }).click();
   const addToList = niaPage.getByRole("dialog", { name: "Add to the list" });
   await addToList.getByLabel("A guest's name").fill(GUEST);
-  await addToList.getByLabel("Their rating (optional)").fill("3");
+  await addToList.getByLabel("Their level (optional)").selectOption("3");
   await shot(niaPage, "social-08-add", { ring: addToList.getByRole("button", { name: "Add the guest" }) });
   await addToList.getByRole("button", { name: "Add the guest" }).click();
   await expect(niaPage.getByRole("status").filter({ hasText: `${GUEST} is on the list, at the end` })).toBeVisible();

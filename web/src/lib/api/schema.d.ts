@@ -196,22 +196,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/clubs/{clubId}/members/{playerId}/rating": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put: operations["SetClubMemberRating"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/clubs/{clubId}/rating-switch": {
         parameters: {
             query?: never;
@@ -1503,8 +1487,6 @@ export interface components {
         AddGuestToSocialListRequest: {
             name: string;
             /** Format: int32 */
-            rating?: null | number | string;
-            /** Format: int32 */
             level?: null | number | string;
         };
         AddGuestToSocialListResponse: {
@@ -1653,8 +1635,6 @@ export interface components {
             gender: null | components["schemas"]["PlayerGender"];
             /** Format: int32 */
             level: null | number | string;
-            /** Format: int32 */
-            rating: number | string;
             /** Format: int32 */
             workedOutRating: null | number | string;
             roles: components["schemas"]["ClubRoleKind"][];
@@ -2049,7 +2029,6 @@ export interface components {
         GetSocialAddablePlayersResponse: {
             players: components["schemas"]["SocialAddablePlayer"][];
             page: components["schemas"]["PageInfo"];
-            usesWorkedOutRating: boolean;
         };
         GetSocialResponse: {
             /** Format: uuid */
@@ -2669,10 +2648,6 @@ export interface components {
         SetClubMemberLevelRequest: {
             /** Format: int32 */
             level: null | number | string;
-        };
-        SetClubMemberRatingRequest: {
-            /** Format: int32 */
-            rating: number | string;
         };
         SetClubRatingSwitchRequest: {
             usesWorkedOutRating: null | boolean;
@@ -3815,65 +3790,6 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["SetClubMemberLevelRequest"];
-            };
-        };
-        responses: {
-            /** @description No Content */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Bad Request */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
-                };
-            };
-            /** @description Unauthorized */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Forbidden */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Not Found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    SetClubMemberRating: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                clubId: string;
-                playerId: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["SetClubMemberRatingRequest"];
             };
         };
         responses: {

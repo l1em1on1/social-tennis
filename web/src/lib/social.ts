@@ -30,7 +30,6 @@ export const SOCIAL_LIMITS = {
   note: 500,
   /** A guest's name: Player.NameMaxLength. */
   guestName: 100,
-  rating: { min: 1, max: 10_000 },
 } as const;
 
 /** A court's number at its Club: Court.MinNumber to Court.MaxNumber. */

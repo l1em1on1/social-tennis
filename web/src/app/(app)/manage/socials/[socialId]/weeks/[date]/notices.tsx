@@ -43,11 +43,6 @@ export const listNotices = notices("list", {
     pick: { title: "Nobody was added", description: "Pick a member from the list, then add them." },
     guest: {
       title: "That guest wasn't added",
-      description: "Give them a name of up to 100 characters, and a rating from 1 to 10,000, or none.",
-    },
-    // A guest added by level, while the club uses ratings from results.
-    "guest-level": {
-      title: "That guest wasn't added",
       description: "Give them a name of up to 100 characters, and a level from 1 to 5, or none.",
     },
     changed: didntSave(THINGS_MOVED),

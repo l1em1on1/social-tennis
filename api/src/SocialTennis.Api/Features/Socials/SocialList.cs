@@ -16,7 +16,7 @@ internal static class SocialList
 {
     /// <summary>
     /// A name on a week as it's stored, with its Player's name, membership of the Social's Club and gender: a guest has
-    /// no Player, and none of those, but a Rating and perhaps a Level of their own.
+    /// no Player, and none of those, but perhaps a Level of their own.
     /// </summary>
     /// <param name="InClub">None for a Player who has left the Club since, whose reply stays.</param>
     /// <param name="UsesWorkedOutRating">Whether the Social's Club uses the worked-out Rating (<see cref="Club.UsesWorkedOutRating"/>).</param>
@@ -29,7 +29,6 @@ internal static class SocialList
         SocialAnswer Answer,
         bool HappyToPlaySingles,
         string? GuestName,
-        int? GuestRating,
         int? GuestLevel,
         string? PlayerName,
         InClub? InClub,
@@ -37,21 +36,18 @@ internal static class SocialList
         PlayerGender? Gender,
         bool Held)
     {
-        /// <summary>
-        /// Their Level, for the draw and those who run it: a Player's in the Club, or the one given a guest while the Club
-        /// uses the worked-out Rating. Switched off, a guest's stays with them, unread, as the Level form is gone.
-        /// </summary>
-        public int? Level => InClub?.Level ?? (UsesWorkedOutRating ? GuestLevel : null);
+        /// <summary>Their Level, for the draw and those who run it: a Player's in the Club, or the one given a guest on the week.</summary>
+        public int? Level => InClub?.Level ?? GuestLevel;
 
         /// <summary>
-        /// Their Rating, for the draw and those who run it, by the Club's switch (<see cref="ClubRatings.InUse"/>): a
-        /// Player's in the Club, or a guest's own. One who has left the Club since reads as anyone new does.
+        /// Their Rating, for the draw and those who run it, by the Club's switch (<see cref="ClubRatings.InUse"/>). One who
+        /// has left the Club since has no Level there, so reads as anyone new does.
         /// </summary>
-        public int Rating => ClubRatings.InUse(UsesWorkedOutRating, InClub?.Rating ?? GuestRating, InClub?.WorkedOutRating, Level);
+        public int Rating => ClubRatings.InUse(UsesWorkedOutRating, InClub?.WorkedOutRating, Level);
     }
 
-    /// <summary>A Player's Level and Ratings in the Social's Club: the typed one, and the one worked out from results.</summary>
-    internal sealed record InClub(int? Level, int Rating, int? WorkedOutRating);
+    /// <summary>A Player's Level in the Social's Club, and their Rating there worked out from results.</summary>
+    internal sealed record InClub(int? Level, int? WorkedOutRating);
 
     /// <summary>
     /// The names on these Socials' weeks on these dates, those Out left off, by week: each week's in the list's order.
@@ -82,12 +78,11 @@ internal static class SocialList
             r.Answer,
             r.HappyToPlaySingles,
             r.GuestName,
-            r.GuestRating,
             r.GuestLevel,
             r.Player!.Name,
             db.ClubMemberships
                 .Where(m => m.PlayerId == r.PlayerId && db.Socials.Any(s => s.Id == r.SocialId && s.ClubId == m.ClubId))
-                .Select(m => new InClub(m.Level, m.Rating, m.WorkedOutRating))
+                .Select(m => new InClub(m.Level, m.WorkedOutRating))
                 .FirstOrDefault(),
             r.Session.Social.Club.UsesWorkedOutRating,
             r.Player.Gender,

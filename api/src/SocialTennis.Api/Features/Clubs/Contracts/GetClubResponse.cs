@@ -10,8 +10,8 @@ namespace SocialTennis.Api.Features.Clubs.Contracts;
 /// since nothing withdraws their Team by itself.
 /// </param>
 /// <param name="UsesWorkedOutRating">
-/// Whether its Social draws and League starts' proposed ladders read the Rating worked out from results, not the typed
-/// one (ADR-0044): its managers switch it (<see cref="SetClubRatingSwitch"/>).
+/// Whether its Social draws and League starts' proposed ladders read the Rating worked out from results, or go by each
+/// member's Level (ADR-0044): its managers switch it (<see cref="SetClubRatingSwitch"/>).
 /// </param>
 public record GetClubResponse(
     Guid Id,

@@ -84,13 +84,13 @@ public partial class SocialsTests
         factory.Clock.Now = start.AddMonths(-SocialReply.GuestNameMonths + 1);
         var later = (await SocialAsync(manager, created.Id)).NextSession!;
         Assert.Equal(SocialSessionStatus.Open, later.Status);
-        (await AddGuestAsync(manager, created.Id, later.Date, new { name = "Later Guest", rating = 30 })).EnsureSuccessStatusCode();
+        (await AddGuestAsync(manager, created.Id, later.Date, new { name = "Later Guest", level = 2 })).EnsureSuccessStatusCode();
         factory.Clock.Now = start;
 
         Assert.Equal(JobRunner.Succeeded, await JobRunner.RunAsync(factory.Services, "purge-inactive-accounts", CancellationToken.None));
 
         var old = Assert.Single(await InsAsync(manager, created.Id, created.FirstDate));
-        Assert.Equal(("Guest", true, 1), (old.Name, old.Guest, old.Details!.Rating));
+        Assert.Equal(("Guest", true, 1_000), (old.Name, old.Guest, old.Details!.Rating));
         Assert.Equal(["Later Guest"], await InNamesAsync(manager, created.Id, later.Date));
         // Forgotten, not just hidden.
         Assert.Equal(

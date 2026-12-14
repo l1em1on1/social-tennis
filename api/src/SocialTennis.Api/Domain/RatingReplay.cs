@@ -69,6 +69,9 @@ public static class RatingReplay
         : rating >= StartOf(given + 1) ? StartOf(given)
         : rating;
 
+    /// <summary>A Rating as it's stored and shown: to the nearest whole number, a half away from zero.</summary>
+    public static int Stored(double rating) => (int)Math.Round(rating, MidpointRounding.AwayFromZero);
+
     /// <summary>Whether a game moves Ratings: played to its end, with games played and someone on each Side.</summary>
     public static bool Counts(RatingGame game) =>
         !game.Retired && game.FirstGames + game.SecondGames > 0 && game.First.Count > 0 && game.Second.Count > 0;

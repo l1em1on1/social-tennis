@@ -22,7 +22,6 @@ type OwnCode =
   | "games"
   | "gone"
   | "guest"
-  | "guest-level"
   | "invalid"
   | "level"
   | "name"

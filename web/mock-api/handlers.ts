@@ -833,8 +833,7 @@ export const handlers = [
       .filter((member) => !ins.has(member.playerId))
       .map(({ playerId, name, email }) => ({ playerId, name, email: roles.manages(social.clubId) ? email : null }))
       .sort((a, b) => a.name.localeCompare(b.name));
-    // Every fixture Club uses the ratings its managers give.
-    return response(200).json({ players, page: wholeList(players.length), usesWorkedOutRating: false });
+    return response(200).json({ players, page: wholeList(players.length) });
   }),
 
   // A League as whoever runs it sees it: emails of who else runs it only for its Club's managers.

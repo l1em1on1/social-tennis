@@ -153,7 +153,7 @@ public partial class SocialsTests
     }
 
     [Fact]
-    public async Task The_manager_adds_a_guest_by_name_at_the_end_with_a_Rating_of_1_if_none_is_given()
+    public async Task The_manager_adds_a_guest_by_name_at_the_end_with_a_Level_if_known_counting_as_its_start()
     {
         var (clubId, manager) = await ClubAsync();
         var created = await CreatedAsync(manager, clubId);
@@ -163,15 +163,16 @@ public partial class SocialsTests
         var added = await AddGuestAsync(manager, created.Id, Today, new { name = "  Gus Guest " });
         Assert.Equal(HttpStatusCode.Created, added.StatusCode);
         var gusId = (await added.Content.ReadFromJsonAsync<AddGuestToSocialListResponse>())!.Id;
-        (await AddGuestAsync(manager, created.Id, Today, new { name = "Gail Guest", rating = 40 })).EnsureSuccessStatusCode();
+        (await AddGuestAsync(manager, created.Id, Today, new { name = "Gail Guest", level = 3 })).EnsureSuccessStatusCode();
 
         var ins = await InsAsync(manager, created.Id, Today);
         Assert.Equal(
             [("Ann", false, (Guid?)ann.PlayerId), ("Gus Guest", true, null), ("Gail Guest", true, null)],
             ins.Select(e => (e.Name, e.Guest, e.PlayerId)));
         Assert.Equal(gusId, ins[1].Id);
+        // The Club goes by Level: Gus counts as 1,000, with none, and Gail at Level 3's start.
         Assert.Equal(
-            [((int?)null, (PlayerGender?)null, 1, false), (null, null, 40, false)],
+            [((int?)null, (PlayerGender?)null, 1_000, false), (3, null, 1_800, false)],
             ins.Skip(1).Select(e => (e.Details!.Level, e.Details.Gender, e.Details.Rating, e.Details.GenderUnset)));
 
         // Members see guests by name too.
@@ -179,7 +180,8 @@ public partial class SocialsTests
 
         Assert.Equal(["name"], await ErrorKeysAsync(await AddGuestAsync(manager, created.Id, Today, new { name = " " })));
         Assert.Equal(["name"], await ErrorKeysAsync(await AddGuestAsync(manager, created.Id, Today, new { name = new string('g', 101) })));
-        Assert.Equal(["rating"], await ErrorKeysAsync(await AddGuestAsync(manager, created.Id, Today, new { name = "Gil", rating = 0 })));
+        Assert.Equal(["level"], await ErrorKeysAsync(await AddGuestAsync(manager, created.Id, Today, new { name = "Gil", level = 0 })));
+        Assert.Equal(["level"], await ErrorKeysAsync(await AddGuestAsync(manager, created.Id, Today, new { name = "Gil", level = 6 })));
         Assert.Equal(HttpStatusCode.Forbidden, (await AddGuestAsync(ann.Client, created.Id, Today, new { name = "Ann's Friend" })).StatusCode);
     }
 
@@ -313,14 +315,13 @@ public partial class SocialsTests
         var created = await CreatedAsync(sam.Client, clubId);
         await CreatedAsync(kim.Client, clubId, Settings("Kim's Social"));
         var ann = await MemberAsync(manager, clubId, "Ann", PlayerGender.Female, level: 4);
-        (await manager.PutAsJsonAsync($"/clubs/{clubId}/members/{ann.PlayerId}/rating", new { rating = 25 })).EnsureSuccessStatusCode();
         await RepliedAsync(ann, created.Id, Today, "In");
 
         // The Social's manager, and the Club's, see the details; never an email.
         foreach (var runs in new[] { sam.Client, manager })
         {
             var entry = Assert.Single(await InsAsync(runs, created.Id, Today));
-            Assert.Equal(new SocialListDetails(4, PlayerGender.Female, 25, false), entry.Details);
+            Assert.Equal(new SocialListDetails(4, PlayerGender.Female, 2_200, false), entry.Details);
             Assert.DoesNotContain("@", await runs.GetStringAsync($"/socials/{created.Id}/sessions/{Iso(Today)}"));
         }
 

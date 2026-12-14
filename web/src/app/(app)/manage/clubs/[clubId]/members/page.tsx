@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { LevelRatingButton, LevelRatingSheet } from "@/components/level-rating-sheet";
+import { LevelButton, LevelSheet } from "@/components/level-sheet";
 import { MemberSheets, RemoveButton, RoleButton } from "@/components/member-sheets";
 import { Badge } from "@/components/ui/badge";
 import { ButtonLink } from "@/components/ui/button";
@@ -138,7 +138,7 @@ function MemberResults({ club, view, members, total }: { club: Club; view: Membe
         )}
       </p>
       {/* One sheet of each kind for them all, which each member's buttons open. */}
-      <LevelRatingSheet view={membersQuery(view)}>
+      <LevelSheet view={membersQuery(view)}>
         <MemberSheets club={{ id: club.id, name: club.name }}>
           <ul className="divide-y divide-border">
             {groupByEmail(members).map(([email, held]) => (
@@ -146,7 +146,7 @@ function MemberResults({ club, view, members, total }: { club: Club; view: Membe
             ))}
           </ul>
         </MemberSheets>
-      </LevelRatingSheet>
+      </LevelSheet>
       <div className="mt-4">
         <Pager label="members" previousHref={pageAt(previous)} nextHref={pageAt(next)} />
       </div>
@@ -205,7 +205,7 @@ function Login({ clubId, email, held }: { clubId: string; email: string; held: M
                   "No level or gender yet"}
               </span>
             </p>
-            <LevelRatingButton member={{ ...member, clubId }} />
+            <LevelButton member={{ ...member, clubId }} />
             <RemoveButton member={member} />
           </li>
         ))}

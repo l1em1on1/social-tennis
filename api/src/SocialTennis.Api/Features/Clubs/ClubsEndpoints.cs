@@ -78,13 +78,7 @@ public static class ClubsEndpoints
             .ValidatesBody<SetClubMemberLevelRequest, SetClubMemberLevelRequest.Validator>()
             .WithName(nameof(SetClubMemberLevel));
 
-        // A member's Rating in this Club: each Club rates its own members (ADR-0044).
-        group.MapPut("/{clubId:guid}/members/{playerId:guid}/rating", SetClubMemberRating.HandleAsync)
-            .RequireAuthorization(Policies.ClubManager)
-            .ValidatesBody<SetClubMemberRatingRequest, SetClubMemberRatingRequest.Validator>()
-            .WithName(nameof(SetClubMemberRating));
-
-        // Which Rating its draws and proposed ladders read: the typed one, or the one worked out from results (ADR-0044).
+        // Whether its draws and proposed ladders go by Level or by the Rating worked out from results (ADR-0044).
         group.MapPut("/{clubId:guid}/rating-switch", SetClubRatingSwitch.HandleAsync)
             .RequireAuthorization(Policies.ClubManager)
             .ValidatesBody<SetClubRatingSwitchRequest, SetClubRatingSwitchRequest.Validator>()

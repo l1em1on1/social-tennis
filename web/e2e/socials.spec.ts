@@ -219,7 +219,7 @@ test("a Club's manager makes someone a Social manager, who creates a Social, cha
   // They add a guest, then themselves, at the end, each from the sheet: one court takes four, so they wait.
   let sheet = await adding(page);
   await sheet.getByLabel("A guest's name").fill(guest);
-  await sheet.getByLabel("Their rating (optional)").fill("4");
+  await sheet.getByLabel("Their level (optional)").selectOption("4");
   await sheet.getByRole("button", { name: "Add the guest" }).click();
   await expect(page.getByRole("status").filter({ hasText: `${guest} is on the list, at the end` })).toBeVisible();
   sheet = await adding(page);
@@ -230,7 +230,7 @@ test("a Club's manager makes someone a Social manager, who creates a Social, cha
     /Ann Early/,
     /Ben Middle/,
     /Cat Late/,
-    new RegExp(`${guest}.*Guest · R4`),
+    new RegExp(`${guest}.*Guest · R2200`),
     new RegExp(`${runner}.*waiting`),
   ]);
   await expect(waitingOn(page)).toHaveText([new RegExp(runner)]);

@@ -179,7 +179,7 @@ export async function turnOffJoinLink(formData: FormData) {
   await write((api) => api.DELETE("/clubs/{clubId}/join-link", { params: { path } }), { refresh: clubHref(path.clubId) });
 }
 
-/** Social draws and league starts read the rating worked out from results (ADR-0044), or go back to the one given. */
+/** Social draws and league starts read the rating worked out from results (ADR-0044), or go back to each member's level. */
 export async function setClubRatingSwitch(formData: FormData) {
   const path = ids(formData, "clubId");
   const uses = formData.get("usesWorkedOutRating");
@@ -262,48 +262,31 @@ export async function removeSocialManagerRole(formData: FormData) {
   await write((api) => api.DELETE("/clubs/{clubId}/social-managers/{userId}", { params: { path } }));
 }
 
-/** The API's range for a Rating (Player.MinRating to MaxRating), as a whole number. */
-const RATING_PATTERN = /^[1-9][0-9]{0,4}$/;
-const MAX_RATING = 10_000;
-
 /**
- * A Club's manager gives a member a Level and a Rating, on its Members page,
- * and comes back to the same view of it. Both are that Club's own. Level says
- * who its Socials are for, 1 to 5 with 5 the strongest, or none. Rating evens
- * out games. Each has its own route, so the two go one after the other, the
- * Rating only once the Level is saved.
+ * A Club's manager gives a member a Level, on its Members page, and comes back
+ * to the same view of it. It's that Club's own: who its Socials are for, 1 to 5
+ * with 5 the strongest, or none, and where their Rating from results starts.
  */
-export async function setLevelAndRating(formData: FormData) {
+export async function setLevel(formData: FormData) {
   const path = ids(formData, "clubId", "playerId");
   if (!path) return;
   const name = formData.get("name");
   const level = formData.get("level") ?? "";
-  const rating = formData.get("rating");
   const view = formData.get("view");
   const page = membersHref(path.clubId, membersView(Object.fromEntries(new URLSearchParams(typeof view === "string" ? view : ""))));
   const members = levelNotices.at(page);
   const invalid = members.on(400, "invalid");
-  if (
-    typeof name !== "string" ||
-    typeof level !== "string" ||
-    (level !== "" && !/^[1-5]$/.test(level)) ||
-    typeof rating !== "string" ||
-    !RATING_PATTERN.test(rating.trim()) ||
-    Number(rating) > MAX_RATING
-  ) {
-    refuse(invalid);
-  }
+  if (typeof name !== "string" || typeof level !== "string" || (level !== "" && !/^[1-5]$/.test(level))) refuse(invalid);
 
-  // 404: they left the Club meanwhile. Nothing (more) is saved, and the page says so.
-  const triage = { refresh: membersHref(path.clubId), refused: [invalid, members.on(404, "gone")] } as const;
+  // 404: they left the Club meanwhile. Nothing is saved, and the page says so.
   await write(
     (api) =>
       api.PUT("/clubs/{clubId}/members/{playerId}/level", { params: { path }, body: { level: level === "" ? null : Number(level) } }),
-    triage,
-  );
-  await write(
-    (api) => api.PUT("/clubs/{clubId}/members/{playerId}/rating", { params: { path }, body: { rating: Number(rating.trim()) } }),
-    { ...triage, land: levelNotices.at(`${page}${page.includes("?") ? "&" : "?"}name=${encodeURIComponent(name)}`).done("saved") },
+    {
+      refresh: membersHref(path.clubId),
+      refused: [invalid, members.on(404, "gone")],
+      land: levelNotices.at(`${page}${page.includes("?") ? "&" : "?"}name=${encodeURIComponent(name)}`).done("saved"),
+    },
   );
 }
 
@@ -1590,27 +1573,20 @@ export async function addPlayerToSocialList(formData: FormData) {
   );
 }
 
-/** Its manager adds a guest to a week's list: someone with no account, by name, In at the end, with a Rating or a Level if given. */
+/** Its manager adds a guest to a week's list: someone with no account, by name, In at the end, with a Level if given. */
 export async function addGuestToSocialList(formData: FormData) {
   const path = socialAndWeek(formData);
   const name = formData.get("name");
-  // The form asks for a level while the Club uses ratings from results (ADR-0044), and for a rating otherwise.
-  const byLevel = formData.has("level");
-  const rating = wholeOrBlank(formData.get("rating"));
   const level = wholeOrBlank(formData.get("level"));
   if (!path) return;
   const page = weekPage(path);
   const list = listNotices.at(page);
-  const guest = list.on(400, byLevel ? "guest-level" : "guest");
-  if (typeof name !== "string" || Number.isNaN(rating) || Number.isNaN(level)) refuse(guest);
-  await write(
-    (api) =>
-      api.POST("/socials/{socialId}/sessions/{date}/list/guests", { params: { path }, body: byLevel ? { name, level } : { name, rating } }),
-    {
-      refused: [guest, list.on(409, "changed")],
-      land: listNotices.at(`${page}?name=${encodeURIComponent(name.trim())}`).done("guest-added"),
-    },
-  );
+  const guest = list.on(400, "guest");
+  if (typeof name !== "string" || Number.isNaN(level)) refuse(guest);
+  await write((api) => api.POST("/socials/{socialId}/sessions/{date}/list/guests", { params: { path }, body: { name, level } }), {
+    refused: [guest, list.on(409, "changed")],
+    land: listNotices.at(`${page}?name=${encodeURIComponent(name.trim())}`).done("guest-added"),
+  });
 }
 
 /** A week's page for members, where they reply. */

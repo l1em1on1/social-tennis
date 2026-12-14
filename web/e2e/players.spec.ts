@@ -324,9 +324,11 @@ test("a Manager adds a Player by name and email, and they hold it on signing in"
   await expect(manager.getByRole("list", { name: `Players of ${email}` })).toContainText(child);
   await expect(manager.getByText("Not signed in yet")).toBeVisible();
 
-  // A Club manager gives its level and rating, behind the pencil beside it: every Player starts at 1.
-  await manager.getByRole("button", { name: `Level and rating for ${child}` }).click();
-  await expect(manager.getByRole("dialog", { name: `${child}'s level and rating` }).getByLabel("Rating")).toHaveValue("1");
+  // A Club manager gives its level, behind the pencil beside it: none yet, and no Rating worked out from results.
+  await manager.getByRole("button", { name: `Level for ${child}` }).click();
+  const grading = manager.getByRole("dialog", { name: `${child}'s level` });
+  await expect(grading.getByLabel("Level")).toHaveValue("");
+  await expect(grading.getByRole("definition").first()).toHaveText("Not worked out yet");
   await expectNoSeriousA11yViolations(manager);
   await managerContext.close();
 
@@ -336,7 +338,7 @@ test("a Manager adds a Player by name and email, and they hold it on signing in"
   await expect(page.getByRole("heading", { name: "Welcome! What's your name?" })).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "Join your club" })).toHaveCount(0);
 
-  // Their Rating is the Manager's business: Profiles neither shows nor edits it.
+  // Their Rating is the managers' business: Profiles neither shows nor edits it.
   await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Profiles" }).click();
   await expect(page.getByText(`Member of ${clubName}`, { exact: true })).toBeVisible();
   await expect(page.getByText(child, { exact: true }).first()).toBeVisible();

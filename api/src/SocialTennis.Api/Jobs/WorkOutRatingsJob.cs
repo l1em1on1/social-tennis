@@ -7,7 +7,7 @@ namespace SocialTennis.Api.Jobs;
 
 /// <summary>
 /// Works out each Club's Rating for each of its members from every result in that Club (ADR-0044), and stores it on
-/// their membership beside the typed one, replacing last night's. Each Club on its own: its scored League Games and its
+/// their membership, replacing last night's. Each Club on its own: its scored League Games and its
 /// Socials' scored games, replayed in date order from each member's Levels as they were given (<see cref="RatingReplay"/>).
 /// </summary>
 /// <remarks>
@@ -45,7 +45,7 @@ public sealed class WorkOutRatingsJob(TennisDbContext db, ILogger<WorkOutRatings
             // One at a time: a member who leaves meanwhile is simply not there to update.
             foreach (var (playerId, rating) in ratings)
             {
-                var worked = (int)Math.Round(rating, MidpointRounding.AwayFromZero);
+                var worked = RatingReplay.Stored(rating);
                 rated += await db.ClubMemberships
                     .Where(m => m.ClubId == club.Id && m.PlayerId == playerId)
                     .ExecuteUpdateAsync(set => set.SetProperty(m => m.WorkedOutRating, worked), cancellationToken);

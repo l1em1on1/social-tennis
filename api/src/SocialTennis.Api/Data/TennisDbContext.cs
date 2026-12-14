@@ -127,10 +127,12 @@ public class TennisDbContext(DbContextOptions<TennisDbContext> options) : DbCont
             reply.Property(r => r.GuestName).HasMaxLength(SocialReply.GuestNameMaxLength);
             reply.ToTable(table =>
             {
-                // A Player, or a guest with a Rating and perhaps a Level, who is always In.
+                // A Player, or a guest, perhaps with a Level, who is always In. "GuestRating" is no longer mapped, but the
+                // revision before still writes it, on a guest only, while it serves on this schema (docs/architecture.md,
+                // "Release flow"); this revision leaves it null.
                 table.HasCheckConstraint(
                     "CK_SocialReplies_Guest",
-                    """("PlayerId" IS NULL) = ("GuestRating" IS NOT NULL) AND ("PlayerId" IS NOT NULL OR "Answer" = 1) AND ("PlayerId" IS NULL OR ("GuestName" IS NULL AND "GuestLevel" IS NULL))""");
+                    """("PlayerId" IS NOT NULL OR "Answer" = 1) AND ("PlayerId" IS NULL OR ("GuestName" IS NULL AND "GuestRating" IS NULL AND "GuestLevel" IS NULL))""");
             });
         });
         // A week's draw: on the week's row, and gone with it, with its places and games.
@@ -266,9 +268,6 @@ public class TennisDbContext(DbContextOptions<TennisDbContext> options) : DbCont
         modelBuilder.Entity<ClubMembership>(membership =>
         {
             membership.HasKey(m => new { m.PlayerId, m.ClubId });
-            // Nobody is unrated (ADR-0007): a membership inserted without a Rating starts at 1 too, as the revision before
-            // inserts them while it still serves on a new schema (docs/architecture.md, "Release flow").
-            membership.Property(m => m.Rating).HasDefaultValue(Player.DefaultRating);
             membership.HasOne(m => m.Player).WithMany(p => p.Memberships).OnDelete(DeleteBehavior.Cascade);
             membership.HasOne(m => m.Club).WithMany().OnDelete(DeleteBehavior.Cascade);
         });

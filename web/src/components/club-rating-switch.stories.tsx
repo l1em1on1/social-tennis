@@ -16,21 +16,21 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** Off, as every club starts: draws read the ratings its managers give, and the one from results waits beside them. */
+/** Off, as every club starts: draws go by level, and the rating from results waits on the members' sheets. */
 export const Off: Story = {
   play: async ({ canvas }) => {
     await expect(canvas.getByRole("heading", { name: "Ratings" })).toBeVisible();
-    await expect(canvas.getByText(/use the ratings you give members/)).toBeVisible();
+    await expect(canvas.getByText(/go by each member's level/)).toBeVisible();
     await expect(canvas.getByRole("button", { name: "Use ratings from results" })).toBeVisible();
   },
 };
 
-/** On: draws read the ratings from results, and guests come with a level. */
+/** On: draws read the ratings from results, which start at each member's level. */
 export const On: Story = {
   args: { usesWorkedOutRating: true },
   play: async ({ canvas }) => {
     await expect(canvas.getByText(/use the ratings we work out from results each night/)).toBeVisible();
-    await expect(canvas.getByRole("button", { name: "Use the ratings you give" })).toBeVisible();
+    await expect(canvas.getByRole("button", { name: "Go by levels" })).toBeVisible();
   },
 };
 
@@ -57,4 +57,4 @@ const switched = (usesWorkedOutRating: boolean, button: string): Story => ({
 export const SwitchedOn = switched(true, "Use ratings from results");
 
 /** Switched back off. */
-export const SwitchedOff = switched(false, "Use the ratings you give");
+export const SwitchedOff = switched(false, "Go by levels");

@@ -28,18 +28,15 @@ public class ClubMembership
     public int? Level { get; set; }
 
     /// <summary>
-    /// The Player's Rating in this Club, <see cref="Player.MinRating"/> to <see cref="Player.MaxRating"/>, the higher the
-    /// stronger: set by hand by its managers, never by the holder, and never derived from Level or results (ADR-0007).
-    /// Each Club rates its own members, so a Player in two Clubs may have two (ADR-0044). It goes with the membership: a
-    /// Player who leaves, or is removed, and comes back starts at <see cref="Player.DefaultRating"/> again.
+    /// The Player's Rating in this Club, worked out from results, starting at their <see cref="Level"/> (ADR-0044): each
+    /// night's run (<c>WorkOutRatingsJob</c>) replaces the last, and a Level saved fits it at once, as the run will
+    /// (<c>SetClubMemberLevel</c>). None until the first run after they joined. Each Club rates its own members, and it
+    /// goes with the membership. Once the Club uses it (<see cref="Club.UsesWorkedOutRating"/>), it's the Rating its
+    /// draws and proposed ladders read.
     /// </summary>
-    public int Rating { get; set; } = Player.DefaultRating;
-
-    /// <summary>
-    /// The Player's Rating in this Club worked out from results, beside the typed <see cref="Rating"/>: each night's run
-    /// (<c>WorkOutRatingsJob</c>, ADR-0044) replaces the last. None until the first run after they joined. The Club's
-    /// managers see it beside the typed one, and once the Club uses it (<see cref="Club.UsesWorkedOutRating"/>), it's the
-    /// Rating its draws and proposed ladders read, and its managers' screens show.
-    /// </summary>
+    /// <remarks>
+    /// The table's <c>Rating</c> column, the number its managers once typed, is no longer mapped: it stays, with its
+    /// default of 1, for the revision before while it serves on this schema (docs/architecture.md, "Release flow").
+    /// </remarks>
     public int? WorkedOutRating { get; set; }
 }

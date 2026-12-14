@@ -29,16 +29,6 @@ public class Player
     /// </summary>
     public const int MaxPerUser = 10;
 
-    /// <summary>
-    /// Where every Rating starts: nobody is unrated (ADR-0007). Rating isn't the Player's: each Club gives its own, on
-    /// the membership (<see cref="ClubMembership.Rating"/>).
-    /// </summary>
-    public const int DefaultRating = 1;
-
-    public const int MinRating = 1;
-
-    public const int MaxRating = 10_000;
-
     public Guid Id { get; set; }
 
     public required string Name { get; set; }

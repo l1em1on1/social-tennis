@@ -11,8 +11,8 @@ namespace SocialTennis.Api.Features.Leagues;
 
 /// <summary>
 /// A League as a Manager runs it: format, participants, Join Requests and Teams. Each Player's Rating is the one the
-/// League's Club uses (<see cref="ClubRatings"/>), typed or worked out: a Player who has left it reads as anyone new,
-/// since their Rating went with the membership.
+/// League's Club counts (<see cref="ClubRatings"/>), by Level or worked out: a Player who has left it reads as anyone
+/// new, since their Level and Rating went with the membership.
 /// </summary>
 public static class GetLeague
 {

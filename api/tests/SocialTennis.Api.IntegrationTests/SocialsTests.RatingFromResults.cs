@@ -83,8 +83,9 @@ public partial class SocialsTests
         var gil = await MemberAsync(manager, clubId, "Gil", level: 3);
         var hal = await MemberAsync(manager, clubId, "Hal");
 
-        // Until the first run, nobody's is worked out.
-        Assert.All((await WorkedOutAsync(manager, clubId)).Values, rating => Assert.Null(rating));
+        // Until the first run, none is worked out but the letters', which the draw read.
+        var before = await WorkedOutAsync(manager, clubId);
+        Assert.All(new[] { pat, quin, sid, gil, hal }, person => Assert.Null(before[person.PlayerId]));
 
         // That evening A and Lou win 6–2, everyone at 1,000: a Social's games count half, 16 × 1.5 × ½ × ½ = 6.
         factory.Clock.Now = London(Today, 19, 15);
