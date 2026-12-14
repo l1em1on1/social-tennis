@@ -23,7 +23,9 @@ For the people who use the app (#251): [`index.html`](index.html) leads to one g
 
 ## Phase 1 wireframes
 
-Clickable mobile wireframes of every Phase 1 screen (issue #41), designed before the screens are built.
+> **Historical.** The design Phase 1 was built from, not kept up with the app: the screens and the guides above say what's true now.
+
+Clickable mobile wireframes of every Phase 1 screen (issue #41), designed before the screens were built.
 
 **Open them at <https://l1em1on1.github.io/social-tennis/phase-1-wireframes.html>**, or open [`phase-1-wireframes.html`](phase-1-wireframes.html) from a clone. It is one self-contained file: no build, no server, nothing to install. Pick a screen on the left, then flip its **State** and **Viewer** (Player, Parent, Manager, Admin). Everything inside the phone is clickable. The notes panel on the right gives each screen's decisions and the open questions for the walkthrough.
 
@@ -68,7 +70,7 @@ Rules as wireframed (to confirm with the club, then enforced by the server in #3
 - A retirement keeps the sets as they stood (incomplete is fine) and needs an explicit winner.
 - The date played must fall inside the month. **Built in #38 as:** from the Stage's first day to today in the Club's time zone, with no bound at the month's end, since a Stage stays open until it closes (ADR-0016).
 
-**Superseded by ADR-0031 (2026-11-21):** the ladder (P5), Start (M4) and Close (M6) screens show Divisions of 2 with a Bye. Divisions now hold about 4 Teams, everyone in a Division plays everyone, and there is no Bye.
+**Out of date:** the ladder (P5), Start (M4) and Close (M6) screens show Divisions of 2 with a Bye. Divisions now hold about 4 Teams, everyone in a Division plays everyone, and there is no Bye.
 
 ### Decisions taken in the wireframes
 
@@ -80,7 +82,7 @@ Rules as wireframed (to confirm with the club, then enforced by the server in #3
 
 ### Walkthrough feedback
 
-Feedback is ongoing: the wireframes are a living design, updated as screens are built and as the club reacts to them. Send people the published link and record what comes back in the table. The open questions are listed per screen in the notes panel; the main ones, still open:
+What the walkthroughs brought back is in the table. The open questions are listed per screen in the notes panel; the main ones, still open:
 
 1. Which score entry variant: A, B, or C (or a mix)? #38 builds A, the plainest reading of its ticket, until the club picks; changing it touches only `web/src/components/score-entry-form.tsx`.
 2. The tiebreak rule for short sets: at 5–5 to 6–5, or at 6–6 to 7–6? #38 builds 5–5 to 6–5, as CONTEXT.md (Set) has it.

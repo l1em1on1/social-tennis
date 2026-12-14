@@ -19,7 +19,7 @@ api/src/SocialTennis.Api/
 ```
 
 - `Features/<Feature>/` is the vertical slice: its top level is exactly the HTTP surface. Cross-cutting code (an auth scheme, options, a helper) gets its own top-level folder.
-- The top-level `Contracts/` takes only records identical across features by construction, like `PageInfo` (ADR-0012), and `Refusals`, which answers with one (`RefusalProblem`).
+- The top-level `Contracts/` takes only records identical across features by construction, like `PageInfo` (ADR-0010), and `Refusals`, which answers with one (`RefusalProblem`).
 - Namespaces follow folders: `Features/Auth/Contracts/` is `SocialTennis.Api.Features.Auth.Contracts`.
 
 ## Adding an endpoint
@@ -27,11 +27,13 @@ api/src/SocialTennis.Api/
 1. **`Features/<Feature>/<EndpointName>.cs`**: a static class named like the file, with one member, `HandleAsync`. No verb, path, filter or `WithName` here.
 2. **Contracts**: one record per file in the feature's `Contracts/` folder (always a folder, even for one record), named like the file.
 3. **`HandleAsync`** holds the logic and takes its dependencies as parameters (`TennisDbContext`, options, `TimeProvider`, `CancellationToken`). Extract a service only when a second caller appears.
-4. **The route**, in `<Feature>Endpoints.cs`, as a method group:
+4. **The route**, in `<Feature>Endpoints.cs`, as a method group, with its validator and its name. `Features/Auth/AuthEndpoints.cs` has the shape:
 
    ```csharp
    group.MapPost("/magic-link", RequestMagicLink.HandleAsync)
+       .AllowAnonymous()
        .ValidatesBody<MagicLinkRequest, MagicLinkRequest.Validator>()
+       // … its rate limit and the statuses the union doesn't describe
        .WithName(nameof(RequestMagicLink));
    ```
 
@@ -48,24 +50,27 @@ Return `TypedResults` unions, e.g. `Task<Results<Ok<RedeemMagicLinkResponse>, Un
 
 ## Validation
 
-FluentValidation, in the filter (ADR-0011). The validator is a `Validator` class nested in the request record, in that record's file:
+FluentValidation, in the filter (ADR-0010). The validator is a `Validator` class nested in the request record, in that record's file, as in `Features/Auth/Contracts/MagicLinkRequest.cs`:
 
 ```csharp
-public record MagicLinkRequest(string Email)
+public record MagicLinkRequest(string Email, string? Join = null)
 {
     public sealed class Validator : AbstractValidator<MagicLinkRequest>
     {
-        public Validator() =>
-            RuleFor(request => request.Email)
-                .Cascade(CascadeMode.Stop)
-                .NotEmpty()
-                .WithMessage("An email address is required.")
-                .Must(email => email.Trim() is { Length: <= 320 } trimmed && trimmed.Contains('@'))
-                .WithMessage("A valid email address is required.")
-                .OverridePropertyName("email");
+        public Validator()
+        {
+            RuleFor(request => request.Email).ValidEmailAddress();
+            RuleFor(request => request.Join)
+                .Must(JoinCodes.IsWellFormed)
+                .When(request => request.Join is not null)
+                .WithMessage(JoinCodes.ShapeMessage)
+                .OverridePropertyName("join");
+        }
     }
 }
 ```
+
+- A rule several contracts share is written once: `ValidEmailAddress` (`Authentication/EmailAddress.cs`) sets the wire name itself, and `Validation/` holds the shared checks.
 
 - Attach it with `.ValidatesBody<TRequest, TRequest.Validator>()`, which also declares the 400 in the OpenAPI document. Use it rather than `AddEndpointFilter<ValidationFilter<,>>()`.
 - **`.OverridePropertyName("wireName")` on every rule**, so errors carry the JSON name.
@@ -81,7 +86,7 @@ public record MagicLinkRequest(string Email)
 
 ## List endpoints
 
-An envelope, never a bare array (ADR-0012), named for its endpoint like any contract:
+An envelope, never a bare array (ADR-0010), named for its endpoint like any contract (`Features/Clubs/Contracts/GetClubsResponse.cs`):
 
 ```csharp
 public record GetClubsResponse(IReadOnlyList<ClubSummary> Clubs, PageInfo Page);
@@ -101,10 +106,10 @@ The endpoints class owns the prefix. Map the group root with the empty pattern: 
 The API denies by default (ADR-0017): every route needs a signed-in User, and its 401 is added to the OpenAPI document for you, with a 403 if it names a policy.
 
 - **A public route** says `.AllowAnonymous()` in the routing table and is added to `AnonymousOperations` in `OpenApiContractTests`, the reviewed list of what is public.
-- **A route that needs a role** names a policy in the routing table (`Authentication/Policies.cs`). A manager policy is about what the route names, so its route has that id: `{clubId}`, `{leagueId}`, `{gameId}` or `{socialId}`. It answers 403 to a caller who can see the thing and 404 to one who can't (ADR-0017, ADR-0034); both are declared for you.
+- **A route that needs a role** names a policy in the routing table (`Authentication/Policies.cs`). A manager policy is about what the route names, so its route has that id: `{clubId}`, `{leagueId}`, `{gameId}` or `{socialId}`. It answers 403 to a caller who can see the thing and 404 to one who can't (ADR-0017, ADR-0003); both are declared for you.
 - **A route for Players and managers both** asks `Access/ManagerAccess` in its handler, beside the Player's own check; never a role claim.
 - **Every new operation** is added to the table in `ManagerAccessTests`, which says who may call it.
-- **A status the `Results<>` union doesn't describe** is declared with `.Produces(...)`, as `RedeemMagicLink` does for 401.
+- **A status the `Results<>` union doesn't describe** is declared in the routing table, as `RedeemMagicLink`'s 401 is with `.ProducesProblem(...)`.
 
 ## Queries
 
