@@ -29,25 +29,18 @@ internal static class CourtClashes
 
     /// <summary>
     /// For a week's courts: what the others have on its date, at times that meet the week's. Each other's week has its
-    /// own courts and times where it set them, its Social's otherwise.
+    /// own courts and times where it set them, its Social's otherwise, read as every other read of their weeks is
+    /// (<see cref="SocialSchedule.ReadAsync"/>).
     /// </summary>
-    /// <param name="courts">The Club's courts by id.</param>
     public static async Task<IReadOnlyList<SocialCourtClash>> OfWeekAsync(
-        TennisDbContext db,
-        Social social,
-        SocialWeek week,
-        IReadOnlyDictionary<Guid, Court> courts,
-        DateTimeOffset now,
-        CancellationToken cancellationToken)
+        TennisDbContext db, Social social, SocialWeek week, DateTimeOffset now, CancellationToken cancellationToken)
     {
         var others = await OthersAsync(db, social, cancellationToken);
-        List<Guid> ids = [.. others.Select(other => other.Id)];
-        var rows = (await db.SocialSessions.AsNoTracking().Where(r => ids.Contains(r.SocialId)).ToListAsync(cancellationToken))
-            .ToLookup(r => r.SocialId);
+        var schedules = await SocialSchedule.ReadAsync(db, [.. others.Select(other => other.Id)], cancellationToken);
 
         IEnumerable<SocialCourtClash> OnTheDate(Social other)
         {
-            var theirs = new SocialWeeks(other, rows[other.Id], social.Club.TimeZone, courts).Week(week.Date, now);
+            var theirs = schedules[other.Id].Weeks.Week(week.Date, now);
             return theirs is { Status: not SocialSessionStatus.Cancelled } && Meet(TimesOf(week), TimesOf(theirs))
                 ? Of(other, theirs.Courts)
                 : [];
