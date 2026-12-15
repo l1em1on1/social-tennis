@@ -79,7 +79,7 @@ internal static class ClubAdmission
     /// added it themselves, of every Club they already hold a member of. One a
     /// Manager adds reaches no other Club but by that Club's own invite. Call it holding
     /// <see cref="LockEmailAsync"/>, before saving. <paramref name="except"/>
-    /// is a Club the caller has already added the Player to.
+    /// is a Club the caller has already added the Player to, if any.
     /// </summary>
     public static async Task AdmitNewPlayerAsync(
         TennisDbContext db,
@@ -87,9 +87,9 @@ internal static class ClubAdmission
         string normalizedEmail,
         Guid playerId,
         DateTimeOffset now,
-        CancellationToken cancellationToken,
-        bool addedByUser = true,
-        Guid? except = null)
+        bool addedByUser,
+        Guid? except,
+        CancellationToken cancellationToken)
     {
         var invited = await db.ClubInvites
             .Where(i => i.Email == normalizedEmail)
@@ -111,7 +111,7 @@ internal static class ClubAdmission
             await ApproveWaitingAsync(db, userId, clubId, cancellationToken);
         }
 
-        await UseUpInvitesAsync(db, normalizedEmail, cancellationToken);
+        await UseUpInvitesAsync(db, normalizedEmail, null, cancellationToken);
     }
 
     /// <summary>
@@ -127,7 +127,7 @@ internal static class ClubAdmission
 
     /// <summary>Deletes this email's invites: of one Club, or of every Club when <paramref name="clubId"/> is null.</summary>
     public static Task<int> UseUpInvitesAsync(
-        TennisDbContext db, string normalizedEmail, CancellationToken cancellationToken, Guid? clubId = null) =>
+        TennisDbContext db, string normalizedEmail, Guid? clubId, CancellationToken cancellationToken) =>
         db.ClubInvites
             .Where(i => i.Email == normalizedEmail && (clubId == null || i.ClubId == clubId))
             .ExecuteDeleteAsync(cancellationToken);

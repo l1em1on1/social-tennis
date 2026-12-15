@@ -54,7 +54,7 @@ public static class AddClubPlayer
             .ToListAsync(cancellationToken);
         if (held.FirstOrDefault(p => string.Equals(p.Name, name, StringComparison.OrdinalIgnoreCase)) is { } existing)
         {
-            await ClubAdmission.UseUpInvitesAsync(db, email, cancellationToken, clubId);
+            await ClubAdmission.UseUpInvitesAsync(db, email, clubId, cancellationToken);
             await db.SaveChangesAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);
             return TypedResults.Ok(new AddClubPlayerResponse(existing.Id, existing.Name));
@@ -69,7 +69,7 @@ public static class AddClubPlayer
         };
         db.Players.Add(player);
         db.ClubMemberships.Add(ClubAdmission.Membership(clubId, player.Id, ClubMembershipStatus.Active, now));
-        await ClubAdmission.AdmitNewPlayerAsync(db, userId, email, player.Id, now, cancellationToken, addedByUser: false, except: clubId);
+        await ClubAdmission.AdmitNewPlayerAsync(db, userId, email, player.Id, now, addedByUser: false, except: clubId, cancellationToken);
         // The User is in this Club now: a request of theirs waiting here is approved.
         await ClubAdmission.ApproveWaitingAsync(db, userId, clubId, cancellationToken);
         await db.SaveChangesAsync(cancellationToken);

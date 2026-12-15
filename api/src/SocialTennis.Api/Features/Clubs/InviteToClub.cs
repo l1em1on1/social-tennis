@@ -44,7 +44,7 @@ public static class InviteToClub
         // An invite exists only while its User holds no Player.
         if (held > 0)
         {
-            await ClubAdmission.UseUpInvitesAsync(db, email, cancellationToken, clubId);
+            await ClubAdmission.UseUpInvitesAsync(db, email, clubId, cancellationToken);
         }
         else if (!await db.ClubInvites.AnyAsync(i => i.ClubId == clubId && i.Email == email, cancellationToken))
         {

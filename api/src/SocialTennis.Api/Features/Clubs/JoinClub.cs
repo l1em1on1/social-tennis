@@ -52,7 +52,7 @@ public static class JoinClub
             .SingleOrDefaultAsync(m => m.ClubId == clubId && m.PlayerId == playerId, cancellationToken);
         if (membership is null || membership.Status == ClubMembershipStatus.Pending)
         {
-            var invited = await ClubAdmission.UseUpInvitesAsync(db, email, cancellationToken, clubId) > 0;
+            var invited = await ClubAdmission.UseUpInvitesAsync(db, email, clubId, cancellationToken) > 0;
             var userIsIn = await ClubMembers.HasPlayerAsync(db, clubId, userId, cancellationToken);
             if (membership is null)
             {

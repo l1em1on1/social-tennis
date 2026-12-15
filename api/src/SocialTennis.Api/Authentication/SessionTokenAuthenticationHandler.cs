@@ -37,7 +37,7 @@ public class SessionTokenAuthenticationHandler(
         var now = clock.GetUtcNow();
         var session = await db.SessionTokens
             .Include(s => s.User)
-            .SingleOrDefaultAsync(s => s.TokenHash == hash && s.RevokedAt == null && s.ExpiresAt > now);
+            .SingleOrDefaultAsync(s => s.TokenHash == hash && s.RevokedAt == null && s.ExpiresAt > now, Context.RequestAborted);
 
         if (session is null)
         {
