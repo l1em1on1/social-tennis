@@ -171,18 +171,21 @@ test("a Social's format and who it's for are said in a few words", () => {
   expect(describeFormat("NeighbouringCourts", "ByLevel")).toBe("Neighbouring courts");
 
   const whoFor = (minLevel: number | null, maxLevel: number | null, gender: "Female" | "Male" | null) =>
-    describeWhoFor({ minLevel, maxLevel, gender });
+    describeWhoFor({ minLevel, maxLevel, gender, invitationOnly: false });
   expect(whoFor(null, null, null)).toBe("Anyone");
   expect(whoFor(3, 5, "Female")).toBe("Levels 3–5 · Women");
   expect(whoFor(2, 2, "Male")).toBe("Level 2 · Men");
   expect(whoFor(1, 4, null)).toBe("Levels 1–4");
   expect(whoFor(null, null, "Male")).toBe("Men");
+  // An invitation overrides the limits, so they aren't said.
+  expect(describeWhoFor({ minLevel: 3, maxLevel: 5, gender: "Female", invitationOnly: true })).toBe("Invited members");
 });
 
 test("a Player kept out of a Social reads who it's for, and who gives a level", () => {
   const social = { minLevel: 2, maxLevel: 4, gender: "Female" as const };
 
   expect(describeKeptOut("Levels", social)).toBe("This one's for women at levels 2 to 4.");
+  expect(describeKeptOut("NotInvited", social)).toBe("This one's for invited members only. Its managers send the invitations.");
   expect(describeKeptOut("Gender", { ...social, minLevel: null, maxLevel: null })).toBe("This one's for women.");
   expect(describeKeptOut("Levels", { minLevel: 3, maxLevel: 3, gender: null })).toBe("This one's for level 3.");
   expect(describeKeptOut("NoLevel", { minLevel: 2, maxLevel: 4, gender: null })).toBe(
