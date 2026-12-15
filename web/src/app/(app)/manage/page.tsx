@@ -17,7 +17,7 @@ export default async function ManagePage() {
     notFound();
   }
   // After the check, not beside it: started together, a member who manages nothing sometimes got the not-found page
-  // with its streamed content still hidden (screens.spec.ts, "Manage, which a Player can't open": 3 runs in 8, #550).
+  // with its streamed content still hidden (screens.spec.ts, "Manage, which a Player can't open").
   const clubs = await managedClubs();
   const last = jar.get(LAST_CLUB_COOKIE.name)?.value;
   const club = clubs.find(({ id }) => id === last) ?? clubs[0];
