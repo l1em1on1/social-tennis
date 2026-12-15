@@ -9,6 +9,8 @@ import {
   FIXTURE_JOIN_CODE,
   FIXTURE_MANAGER,
   FIXTURE_TODAY,
+  FIXTURE_MEMBER,
+  FIXTURE_UNANSWERED,
   FIXTURE_USER_IDS,
   LEAGUE_RUNNERS,
   LEAGUES_BY_START,
@@ -115,7 +117,7 @@ function loginsOf(members: { userId: string; name: string; email: string }[], em
   return [...logins.values()];
 }
 
-const playersOf = (email: string) => fixturePlayersOf(email);
+const playersOf = (email: string) => fixturePlayersOf(email === FIXTURE_UNANSWERED ? FIXTURE_MEMBER : email);
 const playerIdsOf = (email: string) => new Set(playersOf(email).map((player) => player.id));
 const isClub = (clubId: string) => CLUBS.some((club) => club.id === clubId);
 
@@ -438,7 +440,21 @@ function operationsOf(
   };
 }
 
+/**
+ * FIXTURE_UNANSWERED's lists fail, as the API's reads do when it's down. Anyone else's fall through to the handlers
+ * below (MSW docs, "Return nothing"): an answer with no `return` lets the next one match.
+ */
+const unanswered = ["/players/:playerId/games", "/players/:playerId/leagues", "/socials"].map((path) =>
+  http.untyped.get(path, ({ request }) =>
+    emailOf(request) === FIXTURE_UNANSWERED
+      ? HttpResponse.json({ title: "Service Unavailable", status: 503 }, { status: 503, ...problemJson })
+      : undefined,
+  ),
+);
+
 export const handlers = [
+  ...unanswered,
+
   // In place of an email, as the real API's Log provider does: whoever runs the mock opens the link from its log.
   http.post("/auth/magic-link", async ({ request, response }) => {
     const { email, join } = await request.json();

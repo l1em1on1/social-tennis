@@ -25,6 +25,8 @@ export const FIXTURE_WAITING = "priya.shah@example.com";
 export const FIXTURE_NEWCOMER = "nell.newcomer@example.com";
 /** Olly Outside: a Player in no Club. */
 export const FIXTURE_OUTSIDER = "olly.outside@example.com";
+/** Alex Morgan's Players on a day the API can't be read: signing in works, their lists fail (handlers.ts). */
+export const FIXTURE_UNANSWERED = "alex.unanswered@example.com";
 
 /** The day it is where the Club is, for every answer that says (ADR-0016). */
 export const FIXTURE_TODAY = "2026-11-20";

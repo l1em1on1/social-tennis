@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { SocialsAtClub } from "@/components/socials-at-club";
-import { EmptyState, ErrorState } from "@/components/ui/states";
+import { EmptyState } from "@/components/ui/states";
 import { apiWithSession } from "@/lib/api/server";
 import { readMemberSocials } from "@/lib/member-socials";
 import { getViewer } from "@/lib/viewer";
@@ -41,12 +41,7 @@ export default async function SocialsPage() {
 
   const read = await readMemberSocials(api);
   if (!read) {
-    return (
-      <>
-        {heading}
-        <ErrorState title="Your socials didn't load" description="The server didn't answer just now. Try again in a moment." />
-      </>
-    );
+    throw new Error("GET /socials failed");
   }
 
   return (
