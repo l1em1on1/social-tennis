@@ -3,8 +3,8 @@
 # and typescript-lsp). The agent kits (Debian 13, glibc 2.41) ship none of
 # them, nor ICU, which .NET needs.
 #
-# Everything lands outside the agent's home and outside the claude kit's own
-# directories, with links in /usr/local/bin, which is on the claude kit's PATH.
+# Everything lands outside the agent's home and outside the agent kit's own
+# directories, with links in /usr/local/bin, which is on the agent kits' PATH.
 # Nothing depends on an ENV here: Docker's docs don't say a mixin's ENV reaches
 # the sandbox. Each stage and tool is pinned, by digest or version, here.
 # Dependabot doesn't watch .sbx/: bump them by hand.
@@ -22,7 +22,7 @@ RUN dir="$(dirname "$(find /usr/lib -name 'libicuuc.so.*' | head -n 1)")" \
 
 # Node, and the TypeScript language server with TypeScript 5.x: the 7.x native
 # port ships no lib/tsserver.js, which the language server loads. In its own
-# prefix, so the claude kit's npm-global directory keeps its ownership.
+# prefix, so the agent kit's npm-global directory keeps its ownership.
 FROM node:24-trixie-slim@sha256:af02d57b57719b9657a45199a79264a9437940cd55b3c7b3fc99615654f124a0 AS node
 ARG TS_LANGUAGE_SERVER_VERSION=6.1.0
 ARG TYPESCRIPT_VERSION=5.9.3

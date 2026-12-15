@@ -1,39 +1,51 @@
 # Docker Sandboxes setup
 
-Runs Claude Code inside a [Docker Sandbox](https://docs.docker.com/ai/sandboxes/)
+Runs Claude Code or Codex CLI inside a [Docker Sandbox](https://docs.docker.com/ai/sandboxes/)
 (`sbx`), so an agent gets the project toolchain without anything landing on the
 host (ADR-0005). It is for agents: people edit on the host and run the stack
 with `docker compose` (see the main README).
 
-The sandbox is sbx's built-in `claude` agent (Debian 13, with Claude Code,
-git, `gh`, and a Docker daemon of its own, which runs the compose stack) with
-five **v3 mixin kits**. They are v3 because sbx 0.51 made the built-in `claude`
-agent a v3 kit, and a sandbox can't mix v3 kits with older ones.
+The sandbox is one of sbx's built-in agents, `claude` or `codex` (Debian 13,
+with the agent's CLI, git, `gh`, and a Docker daemon of its own, which runs
+the compose stack), with **v3 mixin kits**: five for any agent, and the
+agent's own setup kit. They are v3 because sbx 0.51 made the built-in agents
+v3 kits, and a sandbox can't mix v3 kits with older ones.
+`./sandbox.sh` runs Claude Code; `./sandbox.sh --agent codex` runs Codex (see
+[Codex](#codex)).
+
+For any agent:
 
 - `kits/toolchain/`: the .NET 10 SDK (with ICU), Node 24, `csharp-ls` and
-  `typescript-language-server`, linked into `/usr/local/bin`, plus install
-  hooks that add Debian's Chromium and `python3-venv` and the Claude Code
-  plugins in `.claude/settings.json`, from a list kept by hand in the hook (add
-  a line there with each new plugin; `context7` comes from its own kit).
-  Chromium is the browser the `playwright` plugin's MCP server drives
-  (headless, set by the kit's `PLAYWRIGHT_MCP_*` args). `python3-venv` lets
-  `security-guidance` build the venv for its Agent SDK. It allows egress to
-  npm and PyPI, which that server and `security-guidance` fetch from.
-  `security-guidance` reviews each turn's diff, and each commit or push, on the
-  subscription's usage; `ENABLE_STOP_REVIEW=0` or `ENABLE_COMMIT_REVIEW=0` in
-  the environment turns either off.
+  `typescript-language-server`, linked into `/usr/local/bin`, for an agent's
+  LSP plugins, plus an install hook that adds Debian's Chromium and
+  `python3-venv`. Chromium is the browser the Playwright MCP server drives
+  (headless, set by the kit's `PLAYWRIGHT_MCP_*` args, which both agents' setups
+  use). `python3-venv` lets Claude Code's `security-guidance` build the venv
+  for its Agent SDK. It allows egress to npm and PyPI, which that server and
+  `security-guidance` fetch from.
 - `kits/context7/`: the Context7 MCP server's API key, through the sandbox
-  proxy, and the Context7 plugin.
+  proxy, and egress to it.
 - `kits/github/`: `gh` (issues, PRs) and `git push` to github.com over HTTPS as
   `l1em1on1-claude`, with the token held by the sandbox proxy.
 - `kits/nuget/`: egress to `api.nuget.org`, so `dotnet restore` works and
   `csharp-ls` can resolve packages. See [NuGet restore](#nuget-restore).
-- `kits/rtk/`: the RTK binary, and its Claude Code hook, registered at creation.
-  It leaves `git commit` and `git push` as typed, so `security-guidance` reviews
-  them.
+- `kits/rtk/`: the RTK binary.
+
+Each agent's own, which `sandbox.sh` adds for that agent only:
+
+- `kits/claude-setup/`: the Claude Code plugins in `.claude/settings.json`,
+  Context7's included, from a list kept by hand in the hook (add a line there
+  with each new plugin), and RTK's Claude Code hook, registered at creation. RTK
+  leaves `git commit` and `git push` as typed, so `security-guidance` reviews
+  them. `security-guidance` reviews each turn's diff, and each commit or push,
+  on the subscription's usage; `ENABLE_STOP_REVIEW=0` or
+  `ENABLE_COMMIT_REVIEW=0` in the environment turns either off.
+- `kits/codex-setup/`: Codex's Context7 and Playwright MCP servers
+  (`config.toml`, installed as `/etc/codex/config.toml`), and RTK's Codex hook.
 
 Each kit is a directory with a descriptor, `<kit>.yaml`. The toolchain and rtk
-kits also have `<kit>.dockerfile`, their image content. The format is Docker's
+kits also have `<kit>.dockerfile`, their image content, and codex-setup has
+`config.toml`. The format is Docker's
 [sandbox kit spec](https://github.com/docker/sandbox-kit-spec), v3. Its
 capabilities include `network-policy@1` (egress), `credential@1` (a
 proxy-held secret), `lifecycle@1` (install hooks) and `agent-context@1`/`@2`
@@ -50,13 +62,13 @@ docker buildx build -f .sbx/kits/<kit>/<kit>.yaml -t sbx-kit-<kit>:dev .sbx/kits
 On the host, `sbx kit inspect ./.sbx/kits/<kit>` also checks the kit against
 what that sbx supports.
 
-**Hooks run after the claude kit's.** Install hooks run in dependency order,
-a provider's before its requirers'. So the kits that change Claude Code's
-configuration (toolchain, context7 and rtk, for plugins and RTK's hook)
-declare `requires: [claude]`.
+**Hooks run after the agent kit's.** Install hooks run in dependency order,
+a provider's before its requirers'. So each setup kit, which changes its
+agent's configuration, requires that agent (`claude` or `codex`), and `rtk`
+for the binary its `rtk init` runs. The kits for any agent require none.
 
 **Nothing relies on a kit's `ENV`**. The tools are linked into `/usr/local/bin`, which is
-already on the claude kit's `PATH`. .NET finds its runtime through
+already on the agent kits' `PATH`. .NET finds its runtime through
 `/etc/dotnet/install_location`. The github kit's commit identity uses args
 with `env:`, the spec's way to set the container's environment.
 
@@ -97,6 +109,7 @@ the old `-g` flag now only prints a deprecation warning (#173).
 ```bash
 sbx secret set github             # PAT of the l1em1on1-claude account
 sbx secret set context7           # raw key, no `Bearer `
+sbx secret set openai --oauth     # Codex only: see Codex below
 ```
 
 Then create the sandbox with the kits. The first time, sbx builds the
@@ -123,13 +136,24 @@ set.
 ```bash
 sbx create --name social-tennis \
   --kit ./.sbx/kits/toolchain --kit ./.sbx/kits/context7 --kit ./.sbx/kits/github \
-  --kit ./.sbx/kits/nuget --kit ./.sbx/kits/rtk claude <the agent's checkout>
+  --kit ./.sbx/kits/nuget --kit ./.sbx/kits/rtk --kit ./.sbx/kits/claude-setup \
+  claude <the agent's checkout>
 sbx settings set claude.remoteControl true       # see Remote Control below
 sbx run --name social-tennis -- --remote-control
 ```
 
+For Codex, the sandbox is `social-tennis-codex`, the last kit is
+`./.sbx/kits/codex-setup`, the agent is `codex`, and there is no Remote
+Control: `sbx run --name social-tennis-codex`.
+
 Kits are attached at creation only. After changing a kit, run
-`sbx rm social-tennis` and then `../sandbox.sh` again. The workspace is a bind
+`sbx rm social-tennis` and then `../sandbox.sh` again (for Codex,
+`sbx rm social-tennis-codex` and `../sandbox.sh --agent codex`).
+
+**A Claude sandbox created before #558 needs that once.** Its kits moved: the
+plugins and RTK's hook are now in `claude-setup`, which it lacks. It keeps
+working as it is, but `sandbox-check.sh` reports main's kits as changed until
+it is created again. The workspace is a bind
 mount, so neither touches the repo. `sbx rm` does delete the sandbox's
 `~/.claude`, and the agent's memory notes with it. To try a changed kit beside
 a sandbox that works, `../sandbox.sh --name <another-name> --any-kits` creates
@@ -141,14 +165,69 @@ once.
 rely on. At the start of a session, a hook (`.claude/hooks/sandbox-check.sh`)
 says so when the sandbox's plugins or kits are out of date.
 
-`../sandbox.sh` runs `claude update` inside the sandbox on every start, before
-attaching. A failed update (e.g.
+For Claude Code, `../sandbox.sh` runs `claude update` inside the sandbox on
+every start, before attaching. Codex stays at the version the codex kit
+carried at creation. A failed update (e.g.
 offline) prints a warning and attaches anyway.
 
-Each kit's `agent-context` text reaches Claude Code through
-`~/.claude/CLAUDE.md` in the sandbox. sbx writes it into a section it manages
-there and keeps the rest of the file. That file is outside the workspace, so
-the repo's own tracked `CLAUDE.md` is never modified. Claude Code reads both.
+Each kit's `agent-context` text reaches the agent through its global
+instructions file in the sandbox: `~/.claude/CLAUDE.md` for Claude Code,
+`~/.codex/AGENTS.md` for Codex. sbx writes it into a section it manages there
+and keeps the rest of the file. That file is outside the workspace, so the
+repo's own tracked `CLAUDE.md` and `AGENTS.md` are never modified. The agent
+reads both.
+
+## Codex
+
+`./sandbox.sh --agent codex` creates and runs `social-tennis-codex`, beside
+the Claude sandbox, on the same kinds of options: give `--agent codex` on
+every run, `--install-service` included. Both can mount the same checkout, so
+don't work in both at once. It has the same toolchain, GitHub account,
+Context7 key and project instructions (Codex reads `AGENTS.md`).
+
+**Signing in.** Codex uses sbx's `openai` secret. `../sandbox.sh --agent codex`
+asks for it when none is stored, and offers either:
+
+- your ChatGPT plan: it runs `sbx secret set openai --oauth`, which signs in
+  in your browser, on the host, and keeps the tokens in the host's keychain;
+- an API key: asked for hidden and piped to `sbx secret set openai`.
+
+`../sandbox.sh --set-secret openai` replaces it. Either way the proxy
+injects the real credential, and the sandbox holds only a placeholder
+([sbx: Codex](https://docs.docker.com/ai/sandboxes/agents/codex/#authentication)).
+
+**What the codex-setup kit adds.** Its `config.toml` becomes
+`/etc/codex/config.toml`, Codex's system config layer, merged under
+`~/.codex/config.toml`, which the codex kit writes at creation and Docker's
+docs reserve for it:
+
+- Context7, as a streamable HTTP server whose `bearer_token_env_var` is the
+  context7 kit's `CONTEXT7_API_KEY` sentinel. Codex sends `Bearer <sentinel>`
+  and the proxy sets `Bearer <real key>`, as for Claude Code's plugin.
+- Playwright, as `npx @playwright/mcp@latest`, with the toolchain kit's
+  `PLAYWRIGHT_MCP_*` settings and the proxy variables passed through by name
+  (Codex gives a stdio server only a few variables of its own).
+
+It also runs `rtk init -g --codex`, which registers RTK as a `PreToolUse` hook
+in `~/.codex/hooks.json`. **Codex runs that hook only once it is trusted**: on
+the first session it says hooks need review; trust RTK's with `/hooks`. Codex
+keeps the answer in the sandbox.
+
+**What Codex goes without**, and what it does instead (the kit's
+`agent-context` tells it the same):
+
+- **The LSP plugins.** Codex has no LSP tool, so it finds symbols with
+  `git grep`, and says so in its report.
+- **`security-guidance`'s review of commits and pushes**, a Claude Code
+  plugin. Codex reads its own diff before committing; the PR's review still
+  runs.
+- **`.claude/settings.json`'s hooks.** No `SessionStart` restore (there are
+  no language servers to feed), and no `sandbox-check.sh`, so nothing says
+  when the sandbox's kits are behind main: recreate it when a pull changes
+  `.sbx/kits/`. No worktree hooks either, so Codex makes and removes its
+  worktrees by running `.claude/hooks/worktree-create.sh` and
+  `worktree-remove.sh` itself.
+- **Remote Control**, which is Claude Code's.
 
 ## Remote Control
 
@@ -275,16 +354,16 @@ replaces the stored one, and exits. Store the raw `ctx7sk-...` key — the kit's
 ### How the key reaches Context7
 
 The key stays on the host. `kits/context7/context7.yaml` declares it `proxyManaged`,
-so inside the sandbox `CONTEXT7_API_KEY` holds a sentinel, not the key. The
-Context7 plugin sends `Authorization: ${CONTEXT7_API_KEY}` to
-`https://mcp.context7.com/mcp`, and the sandbox proxy rewrites that header to
-`Bearer <real key>` on the way out. A shell inside the sandbox cannot read the
+so inside the sandbox `CONTEXT7_API_KEY` holds a sentinel, not the key. Claude
+Code's Context7 plugin sends `Authorization: ${CONTEXT7_API_KEY}` to
+`https://mcp.context7.com/mcp`, Codex sends `Bearer ${CONTEXT7_API_KEY}`, and
+the sandbox proxy sets that header to `Bearer <real key>` on the way out. A shell inside the sandbox cannot read the
 key, and neither can anything the agent runs.
 
 The kit's `network-policy@1` allows `mcp.context7.com` at runtime, because
 sandbox egress denies by default. Without it, tool calls would fail at the
-proxy rather than at Context7. It also allows `github.com` while install hooks
-run, because the plugin's marketplace is a git repository.
+proxy rather than at Context7. The claude-setup kit allows `github.com` while
+install hooks run, because the plugins' marketplace is a git repository.
 
 ### A leftover `set-custom` secret
 
