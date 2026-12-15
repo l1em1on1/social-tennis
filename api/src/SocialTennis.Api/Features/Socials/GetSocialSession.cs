@@ -2,6 +2,7 @@ using System.Security.Claims;
 using Microsoft.AspNetCore.Http.HttpResults;
 using SocialTennis.Api.Access;
 using SocialTennis.Api.Data;
+using SocialTennis.Api.Domain;
 using SocialTennis.Api.Features.Socials.Contracts;
 
 namespace SocialTennis.Api.Features.Socials;
@@ -23,7 +24,7 @@ public static class GetSocialSession
         CancellationToken cancellationToken)
     {
         var now = clock.GetUtcNow();
-        var schedule = await SocialSchedule.LoadAsync(db, socialId, cancellationToken);
+        var schedule = await SocialSchedule.ReadAsync(db, socialId, WeekRows.Around(now, date), cancellationToken);
         if (schedule?.Weeks.Week(date, now) is not { } week)
         {
             return TypedResults.NotFound();

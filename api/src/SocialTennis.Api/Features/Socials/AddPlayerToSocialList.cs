@@ -22,8 +22,8 @@ public static class AddPlayerToSocialList
         CancellationToken cancellationToken)
     {
         await using var transaction = await SocialSchedule.LockForPlayerAsync(db, socialId, playerId, cancellationToken);
-        var schedule = await SocialSchedule.LoadAsync(db, socialId, cancellationToken);
         var now = clock.GetUtcNow();
+        var schedule = await SocialSchedule.LoadAsync(db, socialId, WeekRows.Around(now, date), cancellationToken);
         if (schedule is null
             || !await db.ClubMemberships.AnyAsync(
                 m => m.PlayerId == playerId && m.ClubId == schedule.Social.ClubId && m.Status == ClubMembershipStatus.Active,

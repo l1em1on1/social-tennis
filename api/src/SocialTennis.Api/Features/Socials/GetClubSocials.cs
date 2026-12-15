@@ -30,14 +30,15 @@ public static class GetClubSocials
         }
 
         var socials = await ClubSocials.InOrder(db.Socials.AsNoTracking().Where(s => s.ClubId == clubId)).ToListAsync(cancellationToken);
-        var rows = (await db.SocialSessions.AsNoTracking().Where(r => r.Social.ClubId == clubId).ToListAsync(cancellationToken))
+        var now = clock.GetUtcNow();
+        var held = WeekRows.Around(now);
+        var rows = (await held.Of(db.SocialSessions.AsNoTracking().Where(r => r.Social.ClubId == clubId)).ToListAsync(cancellationToken))
             .ToLookup(r => r.SocialId);
         var runs = (await access.SocialsRunIn(user, [clubId]).Select(s => s.Id).ToListAsync(cancellationToken)).ToHashSet();
         var courts = await SocialSchedule.CourtsAsync(db, clubId, cancellationToken);
 
-        var now = clock.GetUtcNow();
         var list = socials
-            .Select(s => ClubSocials.Row(s, new SocialWeeks(s, rows[s.Id], timeZone, courts).Next(now), courts, runs.Contains(s.Id)))
+            .Select(s => ClubSocials.Row(s, new SocialWeeks(s, rows[s.Id], timeZone, courts, held).Next(now), courts, runs.Contains(s.Id)))
             .ToList();
 
         return TypedResults.Ok(new GetClubSocialsResponse(list, new PageInfo(list.Count)));

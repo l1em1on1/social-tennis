@@ -27,8 +27,8 @@ public static class ReorderSocialList
         CancellationToken cancellationToken)
     {
         await using var transaction = await SocialSchedule.LockAsync(db, socialId, cancellationToken);
-        var schedule = await SocialSchedule.LoadAsync(db, socialId, cancellationToken);
         var now = clock.GetUtcNow();
+        var schedule = await SocialSchedule.LoadAsync(db, socialId, WeekRows.Around(now, date), cancellationToken);
         if (schedule?.Weeks.Week(date, now) is not { } week)
         {
             return TypedResults.NotFound();

@@ -21,7 +21,7 @@ public static class UpdateSocial
         CancellationToken cancellationToken)
     {
         await using var transaction = await SocialSchedule.LockAsync(db, socialId, cancellationToken);
-        var schedule = await SocialSchedule.LoadAsync(db, socialId, cancellationToken);
+        var schedule = await SocialSchedule.LoadAsync(db, socialId, WeekRows.All, cancellationToken);
         if (schedule is null)
         {
             return TypedResults.NotFound();
@@ -37,7 +37,8 @@ public static class UpdateSocial
             return refused;
         }
 
-        // Both from the settings as they were: which weeks are open, and what those it can't reach had.
+        // Both from the settings as they were: which weeks are open, and what those it can't reach had. Every week that
+        // has started keeps what it had, back to the first, so this is the change that reads every row.
         var now = clock.GetUtcNow();
         schedule.KeepOpen(db, now);
         db.SocialSessions.AddRange(schedule.Weeks.Freeze(now, request.StartTime));

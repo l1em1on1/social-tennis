@@ -33,15 +33,16 @@ public static class GetMemberSocials
             .ToListAsync(cancellationToken);
         var clubIds = clubs.Select(c => c.Id).ToList();
         var socials = await ClubSocials.InOrder(db.Socials.AsNoTracking().Where(s => clubIds.Contains(s.ClubId))).ToListAsync(cancellationToken);
-        var rows = (await db.SocialSessions.AsNoTracking().Where(r => clubIds.Contains(r.Social.ClubId)).ToListAsync(cancellationToken))
+        var now = clock.GetUtcNow();
+        var held = WeekRows.Around(now);
+        var rows = (await held.Of(db.SocialSessions.AsNoTracking().Where(r => clubIds.Contains(r.Social.ClubId))).ToListAsync(cancellationToken))
             .ToLookup(r => r.SocialId);
         var courts = (await SocialSchedule.InClubs(db, clubIds).ToListAsync(cancellationToken)).ToLookup(c => c.ClubId);
         var runs = (await access.SocialsRunIn(user, clubIds).Select(s => s.Id).ToListAsync(cancellationToken)).ToHashSet();
 
-        var now = clock.GetUtcNow();
         var timeZoneOf = clubs.ToDictionary(c => c.Id, c => c.TimeZone);
         var courtsOf = clubs.ToDictionary(c => c.Id, c => courts[c.Id].ToDictionary(court => court.Id));
-        var nextOf = socials.ToDictionary(s => s.Id, s => new SocialWeeks(s, rows[s.Id], timeZoneOf[s.ClubId], courtsOf[s.ClubId]).Next(now));
+        var nextOf = socials.ToDictionary(s => s.Id, s => new SocialWeeks(s, rows[s.Id], timeZoneOf[s.ClubId], courtsOf[s.ClubId], held).Next(now));
 
         // An ended Social comes without its week, even one still being played: the tab lists it with those ended, and
         // Home's card leaves it out.

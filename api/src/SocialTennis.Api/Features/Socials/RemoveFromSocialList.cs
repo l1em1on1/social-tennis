@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
 using SocialTennis.Api.Data;
+using SocialTennis.Api.Domain;
 
 namespace SocialTennis.Api.Features.Socials;
 
@@ -21,8 +22,8 @@ public static class RemoveFromSocialList
         CancellationToken cancellationToken)
     {
         await using var transaction = await SocialSchedule.LockAsync(db, socialId, cancellationToken);
-        var schedule = await SocialSchedule.LoadAsync(db, socialId, cancellationToken);
         var now = clock.GetUtcNow();
+        var schedule = await SocialSchedule.LoadAsync(db, socialId, WeekRows.Around(now, date), cancellationToken);
         if (schedule?.Weeks.Week(date, now) is not { } week)
         {
             return TypedResults.NotFound();
