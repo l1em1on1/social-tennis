@@ -44,11 +44,10 @@ type Club = Schemas["ClubSummary"];
  * URL can be typed. The API is the real gate: it refuses each call by role.
  */
 export default async function ClubPage({ params, searchParams }: PageProps<"/manage/clubs/[clubId]">) {
-  const [viewer, { clubId }, query] = await Promise.all([getViewer(), params, searchParams]);
+  const [viewer, clubs, { clubId }, query] = await Promise.all([getViewer(), managedClubs(), params, searchParams]);
   if (!viewer.manages) {
     notFound();
   }
-  const clubs = await managedClubs();
   const club = clubs.find(({ id }) => id === clubId);
   if (!club) {
     notFound();

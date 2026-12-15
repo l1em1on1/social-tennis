@@ -34,23 +34,26 @@ const SEARCH_REFUSED = { title: "That search didn't work", description: "Search 
 
 /** A Club's members and its pre-approved emails, for its managers. */
 export default async function MembersPage({ params, searchParams }: PageProps<"/manage/clubs/[clubId]/members">) {
-  const [viewer, api, { clubId }, query] = await Promise.all([getViewer(), apiWithSession(), params, searchParams]);
-  if (!viewer.manages) {
-    notFound();
-  }
-  const club = (await managedClubs()).find(({ id }) => id === clubId);
-  if (!club?.canManage) {
-    notFound();
-  }
-
+  const [api, { clubId }, query] = await Promise.all([apiWithSession(), params, searchParams]);
   const view = membersView(query);
   const { search, level, gender, offset } = view;
-  const [{ data: memberList, response }, { data: inviteList }] = await Promise.all([
+  // Read before the viewer and their Clubs say whether to show them: the API refuses them to anyone they aren't for.
+  const [viewer, clubs, { data: memberList, response }, { data: inviteList }] = await Promise.all([
+    getViewer(),
+    managedClubs(),
     api.GET("/clubs/{clubId}/members", {
       params: { path: { clubId }, query: { q: search || undefined, level, gender, offset, limit: MEMBERS_PER_PAGE } },
     }),
     api.GET("/clubs/{clubId}/invites", { params: { path: { clubId } } }),
   ]);
+  if (!viewer.manages) {
+    notFound();
+  }
+  const club = clubs.find(({ id }) => id === clubId);
+  if (!club?.canManage) {
+    notFound();
+  }
+
   // The filters and the offset are in range, so a 400 is the search's: a control character, say.
   const searchRefused = search !== "" && response.status === 400;
   if (!inviteList || (!memberList && !searchRefused)) {

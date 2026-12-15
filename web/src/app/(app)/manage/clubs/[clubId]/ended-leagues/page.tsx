@@ -15,15 +15,20 @@ export const metadata: Metadata = { title: "Ended leagues" };
  * manager, as the API gives them.
  */
 export default async function EndedLeaguesPage({ params }: PageProps<"/manage/clubs/[clubId]/ended-leagues">) {
-  const [viewer, api, { clubId }] = await Promise.all([getViewer(), apiWithSession(), params]);
+  const [api, { clubId }] = await Promise.all([apiWithSession(), params]);
+  // Read before the viewer and their Clubs say whether to show it: the API refuses it to anyone it isn't for.
+  const [viewer, clubs, { data: leagueList }] = await Promise.all([
+    getViewer(),
+    managedClubs(),
+    api.GET("/clubs/{clubId}/leagues", { params: { path: { clubId }, query: { ended: true } } }),
+  ]);
   if (!viewer.manages) {
     notFound();
   }
-  const club = (await managedClubs()).find(({ id }) => id === clubId);
+  const club = clubs.find(({ id }) => id === clubId);
   if (!club) {
     notFound();
   }
-  const { data: leagueList } = await api.GET("/clubs/{clubId}/leagues", { params: { path: { clubId }, query: { ended: true } } });
   if (!leagueList) {
     throw new Error(`GET /clubs/${clubId}/leagues?ended=true failed`);
   }

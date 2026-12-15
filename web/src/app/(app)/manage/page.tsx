@@ -11,11 +11,10 @@ export const metadata: Metadata = { title: "Manage" };
 
 /** Opens at a Club: the one opened last, or else the first. */
 export default async function ManagePage() {
-  const [viewer, jar] = await Promise.all([getViewer(), cookies()]);
+  const [viewer, jar, clubs] = await Promise.all([getViewer(), cookies(), managedClubs()]);
   if (!viewer.manages) {
     notFound();
   }
-  const clubs = await managedClubs();
   const last = jar.get(LAST_CLUB_COOKIE.name)?.value;
   const club = clubs.find(({ id }) => id === last) ?? clubs[0];
   if (club) {
