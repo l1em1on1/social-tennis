@@ -7,7 +7,7 @@
 #
 # The `tennis` database is the dev stack's too, and only grows from run to run: tests time out once it holds a few
 # hundred Users. So a run empties it first, as CI's start empty, unless told to keep it. Only the `real` project reads
-# it, so a run of other projects alone (--project=mock) leaves it as it is.
+# it, so a run picked with just --project=mock or --project=logic leaves it as it is.
 #
 # Each step is one that a run by hand can miss (docs/agents/local-stack.md).
 set -euo pipefail
@@ -16,25 +16,23 @@ cd "$(dirname "$0")/.."
 compose() { docker compose --profile e2e "$@"; }
 
 reset_db=true
-projects=()
-previous=
+picks_one_without_db=false
+may_pick_real=false
 playwright_args=()
 for arg in "$@"; do
-  if [ "$arg" = --keep-db ]; then
-    reset_db=false
-    continue
-  fi
-  # Playwright takes both --project=name and --project name.
-  if [ "$previous" = --project ]; then
-    projects+=("$arg")
-  elif [[ "$arg" == --project=* ]]; then
-    projects+=("${arg#--project=}")
-  fi
-  previous=$arg
+  case "$arg" in
+    --keep-db)
+      reset_db=false
+      continue
+      ;;
+    --project=mock | --project=logic) picks_one_without_db=true ;;
+    # Playwright also takes `--project a b`, any letter case and wildcards. Each of those may pick `real`, so only
+    # the two exact words above are read as leaving it out.
+    --project | --project=*) may_pick_real=true ;;
+  esac
   playwright_args+=("$arg")
 done
-# The expansion is for macOS's bash 3.2, where `set -u` refuses an empty array.
-if [ "${#projects[@]}" -gt 0 ] && [[ " ${projects[*]+${projects[*]}} " != *" real "* ]]; then
+if "$picks_one_without_db" && ! "$may_pick_real"; then
   reset_db=false
 fi
 
