@@ -5,8 +5,8 @@
 # (#105, #170; high effort was the owner's choice on #172)
 #
 # What a review looks for, and how it reports, is in `.github/review/brief.md`,
-# a brief for every review agent: the prompt below adds only how Claude reads
-# the PR and posts. (#557)
+# which Codex's review (`codex-review.yml`, on the `codex-review` label) reads
+# too: the prompt below adds only how Claude reads the PR and posts. (#557)
 #
 # It is advice, not a gate. The job never fails a PR over what it finds, and
 # its check is not meant to be required: a person still reviews and merges.

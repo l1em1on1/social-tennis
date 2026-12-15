@@ -1,0 +1,383 @@
+# Codex's code review on request, beside Claude's (review.yml). When the
+# `codex-review` label is added to a pull request, Codex reads it and the
+# workflow posts what it found as one review: a line comment per finding on a
+# changed line, and the summary. (#557)
+#
+# Both reviews work from one brief, `.github/review/brief.md`: what to look
+# for and how to report it. This file adds how Codex gets the PR (as files) and
+# how its findings come back (as JSON, `.github/review/codex-findings.schema.json`).
+# Claude's review stays the default; this one is for when it's asked for.
+#
+# It is advice, not a gate: the review job's check passes whatever Codex finds,
+# or if Codex fails, and is not meant to be required.
+#
+# Billing: OpenAI API credit, through the OPENAI_API_KEY secret. A ChatGPT plan
+# doesn't cover it. Codex's model and effort are the CLI's defaults. What a run
+# used, in tokens, is under the summary and in the post job's summary.
+#
+# How to use it: add the `codex-review` label. The job removes it as it starts,
+# so adding it again asks for a re-review of the latest commits.
+#
+# Why `pull_request_target`, and why that is safe here, as in review.yml:
+#   - This file, the brief and the agent configuration come from `main`. The
+#     PR's agent configuration and links are removed from `pr-head/`.
+#   - The key lives in the `review` environment, which only `main` can deploy.
+#   - Nothing from the PR is built or run. Its files are checked out into
+#     `pr-head/` without credentials; `main` is at the root.
+#   - Codex runs with the read-only permission profile: it reads files and has
+#     no network, so the diff and the conversation are written out for it
+#     first (`pr-context/`). The action also drops sudo before it starts Codex
+#     (`safety-strategy: drop-sudo`), so it is the job's last step.
+#   - No GitHub token is in Codex's environment: each step that calls GitHub
+#     gets one in its own `env`. The findings are posted by a second job that
+#     has no OpenAI key and runs on a fresh runner.
+#   - Only someone with write access can add a label, and the action checks it
+#     too (the label adder is the run's actor); `allow-users` is left empty.
+#     The job still skips forks, drafts and Dependabot's PRs.
+#
+# One-time setup (repository owner):
+#   1. The `review` environment, from review.yml's setup, step 1.
+#   2. On the OpenAI Platform, create a project API key, and set a monthly
+#      budget on its project (Settings → Limits). Then store it:
+#        gh secret set OPENAI_API_KEY --env review
+#      Until the key is set, the job says so and passes.
+#   3. Add this file to the Actions policy that allows `pull_request_target`
+#      (review.yml's setup, step 3): the policy names each workflow it allows.
+#   4. Create the label:
+#        gh label create codex-review --description "Ask Codex to review this PR" --color 10A37F
+#
+# Comments are posted with the workflow's own GITHUB_TOKEN, as
+# github-actions[bot]; each one says it is Codex's.
+name: codex-review
+
+on:
+  pull_request_target:
+    types: [labeled]
+
+permissions:
+  contents: read
+
+# Keyed on the label too, as in review.yml: another label must not cancel a
+# review in progress.
+concurrency:
+  group: codex-review-${{ github.event.pull_request.number }}-${{ github.event.label.name }}
+  cancel-in-progress: true
+
+jobs:
+  review:
+    name: code review (Codex)
+    if: >-
+      ${{ github.event.label.name == 'codex-review'
+      && !github.event.pull_request.draft
+      && github.event.pull_request.head.repo.full_name == github.repository
+      && github.event.pull_request.user.login != 'dependabot[bot]' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: review
+    permissions:
+      contents: read
+      # To remove the label and read the PR. Codex's findings are posted by `post`.
+      pull-requests: write
+    env:
+      PR_NUMBER: ${{ github.event.pull_request.number }}
+    outputs:
+      key: ${{ steps.key.outputs.set }}
+      outcome: ${{ steps.codex.outcome }}
+      # Codex's final message: JSON in the schema's shape.
+      message: ${{ steps.codex.outputs['final-message'] }}
+    steps:
+      - name: Take the request (remove the label)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh pr edit "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --remove-label codex-review
+
+      # A secret can't be read in `if`, so whether it is set is passed on.
+      - name: Check the key is set
+        id: key
+        env:
+          KEY: ${{ secrets.OPENAI_API_KEY }}
+        run: |
+          if [ -n "$KEY" ]; then
+            echo "set=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice title=No Codex review::The OPENAI_API_KEY secret is not set in the review environment, so this pull request was not reviewed."
+          fi
+
+      # `main` at the root: Codex reads AGENTS.md and the brief from here.
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        if: steps.key.outputs.set == 'true'
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+
+      # The pull request's files, to read and never to run.
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        if: steps.key.outputs.set == 'true'
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          path: pr-head
+          fetch-depth: 1
+          persist-credentials: false
+
+      # As in review.yml: the PR's agent configuration, at any depth, and every
+      # link (which could point at one under another name), so that only
+      # main's is read. Their changes are still in the diff.
+      - name: Remove the pull request's agent configuration
+        if: steps.key.outputs.set == 'true'
+        run: |
+          find pr-head -type l -delete
+          find pr-head \( -name .claude -o -name .agents \) -prune -exec rm -rf {} +
+          find pr-head \( -name CLAUDE.md -o -name CLAUDE.local.md -o -name AGENTS.md -o -name AGENTS.override.md -o -name .mcp.json \) -delete
+
+      # As in review.yml: earlier line comments, which `gh pr view --comments`
+      # can skip. If this fails, the review still runs, on an empty file.
+      - name: Collect earlier line comments
+        if: steps.key.outputs.set == 'true'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p pr-context
+          : > pr-context/line-comments.jsonl
+          gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER/comments" --jq '
+            .[]
+            | select(.user.login == "github-actions[bot]"
+                or .author_association == "OWNER"
+                or .author_association == "MEMBER"
+                or .author_association == "COLLABORATOR")
+            | {id, in_reply_to: .in_reply_to_id, author: .user.login, path,
+               line: (.line // .original_line), outdated: (.line == null), body}
+          ' > pr-context/line-comments.jsonl
+          echo "$(wc -l < pr-context/line-comments.jsonl) earlier line comments"
+
+      # Codex has no network, so what Claude asks `gh` for is written out here.
+      - name: Write the diff and the conversation
+        if: steps.key.outputs.set == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p pr-context
+          gh pr diff "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" > pr-context/diff.patch
+          gh pr view "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --comments > pr-context/conversation.txt
+
+      # The brief, from `main`, between what this run is and how to answer.
+      - name: Write the prompt
+        if: steps.key.outputs.set == 'true'
+        run: |
+          {
+            printf 'REPO: %s\nPR NUMBER: %s\n\n' "$GITHUB_REPOSITORY" "$PR_NUMBER"
+            echo 'Review this pull request. The brief below says what you have, what to look for and how to report it; the part after it is how you do that here.'
+            echo
+            cat .github/review/brief.md
+            cat <<'EOF'
+
+          ## How you work here
+
+          You can read files and nothing else: no network, no `gh`, no writes.
+          What the brief calls the diff and the conversation are files:
+
+          - `pr-context/diff.patch`: the pull request's diff (`gh pr diff`).
+          - `pr-context/conversation.txt`: its title, description, summaries
+            and conversation (`gh pr view --comments`).
+          - `pr-context/line-comments.jsonl`: the earlier line comments.
+
+          The workflow posts what you return. Your final message is JSON in the
+          schema you were given:
+
+          - `findings`: the line comments, most important first. `path`, `line`
+            and `start_line` as the brief says, with `start_line` null for one
+            line. `body` is the finding in Markdown.
+          - `summary`: the summary, in Markdown.
+
+          The workflow says the review is Codex's, so don't. Return only the JSON.
+          EOF
+          } > "$RUNNER_TEMP/codex-prompt.md"
+
+      # The action's inputs are in its action.yml and README (codex-action v1.15).
+      - name: Review the pull request
+        id: codex
+        if: steps.key.outputs.set == 'true'
+        # A failed run (a rejected key, no credit left) must not turn the PR
+        # red: the review is advice. The `post` job reports why.
+        continue-on-error: true
+        uses: openai/codex-action@7c536bb5d85a1862fb9196883f1e73ac7f857114 # v1.15
+        with:
+          openai-api-key: ${{ secrets.OPENAI_API_KEY }}
+          prompt-file: ${{ runner.temp }}/codex-prompt.md
+          output-schema-file: .github/review/codex-findings.schema.json
+          # Reads files, with no network (Codex's permission profiles). The
+          # legacy `sandbox` input and `safety-strategy: read-only` can't be
+          # combined with a profile (codex-action README, "Permission profiles").
+          permission-profile: ":read-only"
+          # The default, written out: sudo is gone before Codex starts, for the
+          # rest of the job, which is why this is the last step.
+          safety-strategy: drop-sudo
+          # Codex's events as JSON lines in this step's log. The action outputs
+          # only the final message, so the `post` job reads the usage and any
+          # error from the log (codex exec --json: turn.completed, turn.failed).
+          codex-args: '["--json"]'
+
+  post:
+    name: post the review (Codex)
+    needs: review
+    if: ${{ !cancelled() && needs.review.result != 'skipped' && needs.review.outputs.key == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      # To read the review job's log, with Codex's events in it.
+      actions: read
+      pull-requests: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      PR_NUMBER: ${{ github.event.pull_request.number }}
+      HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+    steps:
+      # The usage (summed over turns) and the last error, from Codex's JSON
+      # events in the review job's log. Only those lines are read: each is
+      # Codex's own JSON, one event a line. If this fails, the review is
+      # still posted, without the usage.
+      - name: Read the usage and any error
+        id: log
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          job="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT/jobs" \
+            --jq '.jobs[] | select(.name == "code review (Codex)") | .id' | head -n 1)"
+          gh api "repos/$GITHUB_REPOSITORY/actions/jobs/$job/logs" > "$RUNNER_TEMP/review.log"
+          # Each log line starts with a timestamp and a space.
+          sed -E 's/^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:.]+Z //' "$RUNNER_TEMP/review.log" \
+            | jq -cR 'fromjson? | select(type == "object" and (.type | type) == "string")' \
+            > "$RUNNER_TEMP/events.jsonl"
+
+          # shellcheck disable=SC2016
+          footer="$(jq -rs '
+            def commas: if . >= 1000 then "\(. / 1000 | floor | commas),\(. % 1000 | tostring | ("00" + .)[-3:])" else tostring end;
+            [.[] | select(.type == "turn.completed") | .usage] as $u
+            | if ($u | length) == 0 then "" else
+                ($u | {input: (map(.input_tokens // 0) | add), cached: (map(.cached_input_tokens // 0) | add),
+                       output: (map(.output_tokens // 0) | add), reasoning: (map(.reasoning_output_tokens // 0) | add)})
+                | "<sub>Usage, added by the workflow: \(.input | commas) input tokens (\(.cached | commas) cached), \(.output | commas) output tokens (\(.reasoning | commas) reasoning), billed to the OpenAI API.</sub>"
+              end
+          ' "$RUNNER_TEMP/events.jsonl")"
+          reason="$(jq -rs '
+            ([.[] | select(.type == "turn.failed") | .error.message] | last)
+            // ([.[] | select(.type == "error") | .message] | last)
+            // ""
+          ' "$RUNNER_TEMP/events.jsonl" | head -n 1 | cut -c 1-300)"
+          status="$(grep -oE 'status:? [0-9]{3}' <<<"$reason" | grep -oE '[0-9]{3}' | head -n 1 || true)"
+          {
+            echo "footer=$footer"
+            echo "status=$status"
+            # A delimiter the message can't hold, as the reason is free text.
+            delimiter="reason-$(openssl rand -hex 16)"
+            echo "reason<<$delimiter"
+            echo "$reason"
+            echo "$delimiter"
+          } >> "$GITHUB_OUTPUT"
+          if [ -n "$footer" ]; then
+            printf '### Codex review usage\n\n%s\n' "$footer" >> "$GITHUB_STEP_SUMMARY"
+          else
+            printf '### Codex review usage\n\nCodex recorded no usage for this run.\n' >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      # One review: a line comment per finding on a line in the diff, and the
+      # summary as its body. A finding on a line outside the diff joins the
+      # summary as `path:line`, since GitHub refuses the whole review over one.
+      # If GitHub refuses it anyway, everything goes in one comment.
+      - name: Post the findings
+        if: needs.review.outputs.outcome == 'success'
+        env:
+          MESSAGE: ${{ needs.review.outputs.message }}
+          FOOTER: ${{ steps.log.outputs.footer }}
+        run: |
+          set -euo pipefail
+          printf '%s' "$MESSAGE" > "$RUNNER_TEMP/codex.json"
+          run_log="[Run log]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID)"
+          if ! jq -e '(.summary | type) == "string" and (.findings | type) == "array"' "$RUNNER_TEMP/codex.json" > /dev/null 2>&1; then
+            echo "::warning title=Codex review unreadable::Codex's answer wasn't in the expected shape, so it was posted as it came."
+            {
+              printf '### Codex review\n\nCodex answered, but not in the shape the workflow posts as a review, so here it is as it came. %s.\n\n' "$run_log"
+              printf '%s\n' "$MESSAGE"
+              [ -z "$FOOTER" ] || printf '\n---\n%s\n' "$FOOTER"
+            } > "$RUNNER_TEMP/comment.md"
+            gh pr comment "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --body-file "$RUNNER_TEMP/comment.md"
+            exit 0
+          fi
+
+          # The lines a comment can go on: each `path:line` on the new side of
+          # a hunk, added or unchanged. The hunk header's counts say where a
+          # hunk ends, so a line reading "+++" inside one isn't a file header.
+          gh pr diff "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" | awk '
+            !hunk && /^\+\+\+ / { path = ($2 == "/dev/null") ? "" : substr($0, 7); next }
+            !hunk && /^@@ / {
+              match($0, /-[0-9]+(,[0-9]+)?/); old = substr($0, RSTART, RLENGTH)
+              match($0, /\+[0-9]+(,[0-9]+)?/); new = substr($0, RSTART + 1, RLENGTH - 1)
+              split(new, n, ","); line = n[1] + 0
+              split(old, o, ","); left_old = (2 in o) ? o[2] + 0 : 1
+              left_new = (2 in n) ? n[2] + 0 : 1
+              hunk = (left_old > 0 || left_new > 0); next
+            }
+            hunk && /^\\/ { next }
+            hunk && /^\+/ { if (path != "") print path ":" line; line++; left_new--; hunk = (left_old > 0 || left_new > 0); next }
+            hunk && /^-/ { left_old--; hunk = (left_old > 0 || left_new > 0); next }
+            hunk { if (path != "") print path ":" line; line++; left_old--; left_new--; hunk = (left_old > 0 || left_new > 0); next }
+          ' > "$RUNNER_TEMP/diff-lines.txt"
+          echo "$(wc -l < "$RUNNER_TEMP/diff-lines.txt") lines in the diff can take a comment"
+
+          # shellcheck disable=SC2016
+          jq --rawfile lines "$RUNNER_TEMP/diff-lines.txt" --arg sha "$HEAD_SHA" --arg footer "$FOOTER" '
+            ($lines | split("\n") | map(select(. != "") | {key: ., value: true}) | from_entries) as $diff
+            | def on_diff($line): $diff["\(.path):\($line)"] == true;
+              def where: "`\(.path):\(.line)`";
+            (.findings | map(select(on_diff(.line)))) as $inline
+            | (.findings | map(select(on_diff(.line) | not))) as $outside
+            | {
+                commit_id: $sha,
+                event: "COMMENT",
+                body: ("### Codex review\n\n" + .summary
+                  + (if ($outside | length) > 0
+                     then "\n\nNot on a line in the diff, so here rather than as line comments:\n"
+                       + ($outside | map("- \(where): \(.body)") | join("\n"))
+                     else "" end)
+                  + (if $footer != "" then "\n\n---\n" + $footer else "" end)),
+                comments: ($inline | map(
+                  {path, line, side: "RIGHT", body: ("**Codex:** " + .body)}
+                  + (if .start_line != null and .start_line < .line and on_diff(.start_line)
+                     then {start_line, start_side: "RIGHT"} else {} end)))
+              }
+          ' "$RUNNER_TEMP/codex.json" > "$RUNNER_TEMP/review.json"
+
+          if gh api -X POST "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER/reviews" --input "$RUNNER_TEMP/review.json" --silent; then
+            echo "Posted the review with $(jq '.comments | length' "$RUNNER_TEMP/review.json") line comments."
+            exit 0
+          fi
+          echo "::warning title=Codex review as one comment::GitHub refused the review, so its findings were posted as one comment."
+          # shellcheck disable=SC2016
+          jq -r --arg footer "$FOOTER" --arg log "$run_log" '
+            "### Codex review\n\nGitHub refused these as line comments, so they are all here. \($log).\n\n"
+            + .summary
+            + (if (.findings | length) > 0
+               then "\n\n" + (.findings | map("- `\(.path):\(.line)`: \(.body)") | join("\n"))
+               else "" end)
+            + (if $footer != "" then "\n\n---\n" + $footer else "" end)
+          ' "$RUNNER_TEMP/codex.json" > "$RUNNER_TEMP/comment.md"
+          gh pr comment "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --body-file "$RUNNER_TEMP/comment.md"
+
+      # A run that didn't finish says so on the PR, with Codex's error when its
+      # log has one (an HTTP status, and the API's own words).
+      - name: Say the review did not complete
+        if: needs.review.outputs.outcome != 'success'
+        env:
+          REASON: ${{ steps.log.outputs.reason }}
+          STATUS: ${{ steps.log.outputs.status }}
+        run: |
+          case "$STATUS" in
+            401) advice="OpenAI rejected the key: create a new one and store it with \`gh secret set OPENAI_API_KEY --env review\`, then add the \`codex-review\` label again." ;;
+            429) advice="OpenAI refused for now: a rate limit, or the project's credit or budget ran out. Add the \`codex-review\` label again once that's sorted." ;;
+            *) advice="Add the \`codex-review\` label again to retry." ;;
+          esac
+          reason="${REASON:-Codex gave no reason; the run log may say more.}"
+          echo "::warning title=Codex review did not complete::${STATUS:+HTTP $STATUS: }$reason"
+          body="The Codex review did not complete${STATUS:+ (HTTP $STATUS)}: $reason"
+          body="$body"$'\n\n'"$advice [Run log]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID)."
+          gh pr comment "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --body "$body"
