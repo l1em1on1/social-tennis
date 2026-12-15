@@ -8,6 +8,7 @@ import { apiWithSession } from "@/lib/api/server";
 import { nextAnswered, readMemberSocials } from "@/lib/member-socials";
 import { getViewer } from "@/lib/viewer";
 import { welcomeNotices } from "./notices";
+import { PageTitle } from "@/components/shell/page-title";
 
 /**
  * Home (wireframe P2): the Acting Player's Games this Stage across their
@@ -51,7 +52,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
   return (
     <>
       <div className="flex flex-col gap-1">
-        <h1 className="text-4xl leading-none font-black">Home</h1>
+        <PageTitle>Home</PageTitle>
         {games && (games.leagues.length > 0 || standingIn.length > 0) && (
           <p className="text-fg-muted">
             {actingPlayer?.name} · {owed === 0 ? "no scores owed" : `${owed} ${owed === 1 ? "score" : "scores"} needed`}

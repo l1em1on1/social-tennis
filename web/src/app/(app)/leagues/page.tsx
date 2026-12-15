@@ -13,6 +13,7 @@ import type { components } from "@/lib/api/schema";
 import { describeScoreFormat, describeStructure, formatDate, formatDates, formatDayOf, isDoubles, typeLabel } from "@/lib/league";
 import { getViewer } from "@/lib/viewer";
 import { joinNotices } from "./notices";
+import { PageTitle } from "@/components/shell/page-title";
 
 export const metadata: Metadata = { title: "Leagues" };
 
@@ -181,7 +182,7 @@ export default async function LeaguesPage({ searchParams }: PageProps<"/leagues"
   if (!actingPlayer) {
     return (
       <>
-        <h1 className="text-4xl leading-none font-black">Leagues</h1>
+        <PageTitle>Leagues</PageTitle>
         <EmptyState title="Tell us your name first" description="Save it on Home, then join a club and its leagues." />
       </>
     );
@@ -191,7 +192,7 @@ export default async function LeaguesPage({ searchParams }: PageProps<"/leagues"
   if (!data) {
     return (
       <>
-        <h1 className="text-4xl leading-none font-black">Leagues</h1>
+        <PageTitle>Leagues</PageTitle>
         <ErrorState title="Your leagues didn't load" description="The server didn't answer just now. Try again in a moment." />
       </>
     );
@@ -216,7 +217,7 @@ export default async function LeaguesPage({ searchParams }: PageProps<"/leagues"
 
   return (
     <>
-      <h1 className="text-4xl leading-none font-black">Leagues</h1>
+      <PageTitle>Leagues</PageTitle>
 
       {refusal && <ErrorState {...refusal.words} />}
 

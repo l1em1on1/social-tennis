@@ -6,6 +6,7 @@ import { apiWithSession } from "@/lib/api/server";
 import { isId } from "@/lib/ids";
 import { managedClubs } from "@/lib/managed-clubs";
 import { getViewer } from "@/lib/viewer";
+import { PageTitle } from "@/components/shell/page-title";
 
 export const metadata: Metadata = { title: "New social" };
 
@@ -35,7 +36,7 @@ export default async function NewSocialPage({ searchParams }: PageProps<"/manage
   return (
     <PageColumn>
       <div>
-        <h1 className="text-4xl leading-none font-black">New social</h1>
+        <PageTitle>New social</PageTitle>
         <p className="text-fg-muted">{club.name}</p>
       </div>
       <p className="text-sm">

@@ -12,6 +12,7 @@ import { apiWithSession } from "@/lib/api/server";
 import { getViewer } from "@/lib/viewer";
 import { PageColumn } from "@/components/shell/page-column";
 import { playerNotices } from "./notices";
+import { PageTitle } from "@/components/shell/page-title";
 
 export const metadata: Metadata = { title: "Profiles" };
 
@@ -33,7 +34,7 @@ export default async function ProfilesPage({ searchParams }: PageProps<"/profile
 
   return (
     <PageColumn>
-      <h1 className="text-4xl leading-none font-black">Profiles</h1>
+      <PageTitle>Profiles</PageTitle>
 
       {notice && <ErrorState {...notice.words} />}
 

@@ -11,6 +11,7 @@ import { refuse } from "@/lib/writes";
 import { PageColumn } from "@/components/shell/page-column";
 import { scoreNotices } from "../notices";
 import { scoreFormNotices } from "./notices";
+import { PageTitle } from "@/components/shell/page-title";
 
 export const metadata: Metadata = { title: "Score" };
 
@@ -66,7 +67,7 @@ export default async function ScorePage({ params, searchParams }: PageProps<"/ga
   return (
     <PageColumn>
       <div className="flex flex-col gap-1">
-        <h1 className="text-4xl leading-none font-black">{HEADINGS[mode]}</h1>
+        <PageTitle>{HEADINGS[mode]}</PageTitle>
         <p className="break-words text-fg-muted">
           {sides[0]} v {sides[1]} · {describeScoreFormat(game.scoreFormat)}
         </p>

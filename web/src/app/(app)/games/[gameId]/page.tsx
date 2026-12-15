@@ -21,6 +21,7 @@ import { describeManagers, describeScoreFormat, formatDate } from "@/lib/league"
 import { getViewer } from "@/lib/viewer";
 import { PageColumn } from "@/components/shell/page-column";
 import { GameNotice } from "./notices";
+import { PageTitle } from "@/components/shell/page-title";
 
 export const metadata: Metadata = { title: "Match" };
 
@@ -134,9 +135,9 @@ export default async function MatchPage({ params, searchParams }: PageProps<"/ga
   return (
     <PageColumn>
       <div className="flex flex-col gap-1">
-        <h1 className="text-4xl leading-none font-black break-words">
+        <PageTitle>
           {sides[0]} v {sides[1]}
-        </h1>
+        </PageTitle>
         <p className="text-fg-muted">
           {game.leagueName} · Division {game.division} · {stageName}
           {stage.closed ? " (closed)" : ""}

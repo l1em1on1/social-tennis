@@ -4,6 +4,7 @@ import { useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { ErrorState } from "@/components/ui/states";
+import { PageTitle } from "@/components/shell/page-title";
 
 /**
  * Root error boundary. A segment's error.tsx sits *inside* its layout, so a
@@ -17,7 +18,7 @@ export default function RootError({ retry }: { error: Error & { digest?: string 
 
   return (
     <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center gap-4 px-4 py-8">
-      <h1 className="text-4xl leading-none font-black">Hits & Giggles</h1>
+      <PageTitle>Hits & Giggles</PageTitle>
       <ErrorState
         title="Something went wrong"
         description="The app didn't load. The server's usually back in a moment, so try again."

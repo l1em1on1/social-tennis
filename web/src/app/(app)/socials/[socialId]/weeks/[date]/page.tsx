@@ -12,6 +12,7 @@ import { isId } from "@/lib/ids";
 import { drawPlaces, formatWeekDate, isOver, isWeekDate } from "@/lib/social";
 import { hhmm } from "@/lib/times";
 import { ReplyNotice } from "./notices";
+import { PageTitle } from "@/components/shell/page-title";
 
 export const metadata: Metadata = { title: "A week of a social" };
 
@@ -46,7 +47,7 @@ export default async function MemberWeekPage({ params, searchParams }: PageProps
   return (
     <>
       <div className="flex min-w-0 flex-col gap-1">
-        <h1 className="text-4xl leading-none font-black break-words">{formatWeekDate(week.date)}</h1>
+        <PageTitle>{formatWeekDate(week.date)}</PageTitle>
         <p className="text-fg-muted">
           {week.socialName} · {hhmm(week.startTime)}–{hhmm(week.endTime)}
         </p>

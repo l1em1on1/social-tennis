@@ -33,6 +33,7 @@ import { managedClubs } from "@/lib/managed-clubs";
 import { publicUrl } from "@/lib/session";
 import { getViewer } from "@/lib/viewer";
 import { ClubNotice } from "./notices";
+import { PageTitle } from "@/components/shell/page-title";
 
 export const metadata: Metadata = { title: "Manage" };
 
@@ -55,7 +56,7 @@ export default async function ClubPage({ params, searchParams }: PageProps<"/man
 
   return (
     <>
-      <h1 className="text-4xl leading-none font-black">Manage</h1>
+      <PageTitle>Manage</PageTitle>
 
       {clubs.length > 1 && (
         <>

@@ -6,6 +6,7 @@ import { clubHref } from "@/lib/club";
 import { managedClubs } from "@/lib/managed-clubs";
 import { LAST_CLUB_COOKIE } from "@/lib/session";
 import { getViewer } from "@/lib/viewer";
+import { PageTitle } from "@/components/shell/page-title";
 
 export const metadata: Metadata = { title: "Manage" };
 
@@ -23,7 +24,7 @@ export default async function ManagePage() {
 
   return (
     <>
-      <h1 className="text-4xl leading-none font-black">Manage</h1>
+      <PageTitle>Manage</PageTitle>
       <EmptyState title="No clubs yet" description="An Admin sets up the club." />
     </>
   );

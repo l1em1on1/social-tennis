@@ -18,6 +18,7 @@ import { isId } from "@/lib/ids";
 import { describeManagers, formatDate, formatDates, gameLabel, labelledSide, regularsThen, sidesOf, typeLabel } from "@/lib/league";
 import { formatSets } from "@/lib/score";
 import { getViewer } from "@/lib/viewer";
+import { PageTitle } from "@/components/shell/page-title";
 
 export const metadata: Metadata = { title: "Ladder" };
 
@@ -61,7 +62,7 @@ export default async function LadderPage({ params, searchParams }: PageProps<"/l
   );
   const heading = (
     <div className="flex flex-col gap-1">
-      <h1 className="text-4xl leading-none font-black break-words">{ladder.name}</h1>
+      <PageTitle>{ladder.name}</PageTitle>
       <p className="text-fg-muted">
         {ladder.clubName} · {typeLabel(ladder.type)}
       </p>

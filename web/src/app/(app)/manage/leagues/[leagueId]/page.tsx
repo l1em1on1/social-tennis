@@ -21,6 +21,7 @@ import { LeagueRefusal, leagueNotices, stageNotices, subsNotices } from "./notic
 import { type Ladder, type League, rosterOf } from "./roster";
 import { CurrentStage } from "./stage";
 import { TeamsCard, WithdrawalRequestsCard } from "./teams";
+import { PageTitle } from "@/components/shell/page-title";
 
 export const metadata: Metadata = { title: "League" };
 
@@ -105,7 +106,7 @@ function LeagueHeading({ league }: { league: League }) {
     // Keyed by the name: a rename remounts it, so the sheet starts closed with the new name.
     <div key={league.name} className="flex items-start justify-between gap-3">
       <div className="flex min-w-0 flex-col gap-1">
-        <h1 className="text-4xl leading-none font-black break-words">{league.name}</h1>
+        <PageTitle>{league.name}</PageTitle>
         <p className="text-fg-muted">
           {league.clubName} · {typeLabel(league.type)}
         </p>

@@ -7,6 +7,7 @@ import { apiWithSession } from "@/lib/api/server";
 import { clubHref } from "@/lib/club";
 import { managedClubs } from "@/lib/managed-clubs";
 import { getViewer } from "@/lib/viewer";
+import { PageTitle } from "@/components/shell/page-title";
 
 export const metadata: Metadata = { title: "Ended leagues" };
 
@@ -36,7 +37,7 @@ export default async function EndedLeaguesPage({ params }: PageProps<"/manage/cl
   return (
     <>
       <div>
-        <h1 className="text-4xl leading-none font-black">Ended leagues</h1>
+        <PageTitle>Ended leagues</PageTitle>
         <p className="text-fg-muted">{club.name}</p>
       </div>
 

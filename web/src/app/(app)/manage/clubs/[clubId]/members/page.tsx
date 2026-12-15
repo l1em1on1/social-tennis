@@ -20,6 +20,7 @@ import { managedClubs } from "@/lib/managed-clubs";
 import { pagesBeside } from "@/lib/paging";
 import { getViewer } from "@/lib/viewer";
 import { MembersNotice } from "./notices";
+import { PageTitle } from "@/components/shell/page-title";
 
 export const metadata: Metadata = { title: "Members" };
 
@@ -63,7 +64,7 @@ export default async function MembersPage({ params, searchParams }: PageProps<"/
   return (
     <>
       <div>
-        <h1 className="text-4xl leading-none font-black">Members</h1>
+        <PageTitle>Members</PageTitle>
         <p className="text-fg-muted">{club.name}</p>
       </div>
 
