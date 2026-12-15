@@ -177,7 +177,8 @@ jobs:
             The working directory is the `main` branch. The pull request's
             version of every file is in `pr-head/`, apart from its agent
             configuration (AGENTS.md, CLAUDE.md, .claude/, .agents/, .mcp.json,
-            at any depth), whose changes are only in `gh pr diff`: review the files there,
+            at any depth) and its symbolic links, whose changes are only in
+            `gh pr diff`: review the files there,
             and use `gh pr diff` to see what changed. Read AGENTS.md, CLAUDE.md
             and the documents they point to first (from the working directory,
             i.e. `main`): they are this project's rules, and a change that
