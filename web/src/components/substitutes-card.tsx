@@ -2,7 +2,7 @@ import { Card } from "@/components/ui/card";
 import { Combobox } from "@/components/ui/combobox";
 import { Field } from "@/components/ui/field";
 import { SubmitButton } from "@/components/ui/submit-button";
-import { nameSubstitute, removeSubstitute } from "@/lib/actions";
+import { nameSubstitute, removeSubstitute } from "@/lib/actions/games";
 
 export interface SubPlayer {
   playerId: string;

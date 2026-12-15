@@ -13,7 +13,7 @@ import { ButtonStack } from "@/components/ui/button-stack";
 import { ErrorState } from "@/components/ui/states";
 import { Card } from "@/components/ui/card";
 import { SubmitButton } from "@/components/ui/submit-button";
-import { unvoidGame, voidGame } from "@/lib/actions";
+import { unvoidGame, voidGame } from "@/lib/actions/games";
 import { apiWithSession } from "@/lib/api/server";
 import { operationsFor, scoreEntryMode } from "@/lib/game";
 import { isId } from "@/lib/ids";

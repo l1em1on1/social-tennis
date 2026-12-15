@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Card } from "@/components/ui/card";
 import { Field, Input } from "@/components/ui/field";
 import { SubmitButton } from "@/components/ui/submit-button";
-import { arrangeGame } from "@/lib/actions";
+import { arrangeGame } from "@/lib/actions/games";
 import type { components } from "@/lib/api/schema";
 import { sayDate } from "@/lib/dates";
 import { describeWindow, hhmm } from "@/lib/times";

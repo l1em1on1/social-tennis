@@ -3,7 +3,7 @@ import { Field } from "@/components/ui/field";
 import { SubmitIconButton } from "@/components/ui/icon-button";
 import { Select } from "@/components/ui/select";
 import { SubmitButton } from "@/components/ui/submit-button";
-import { assignLeagueManager, unassignLeagueManager } from "@/lib/actions";
+import { assignLeagueManager, unassignLeagueManager } from "@/lib/actions/leagues";
 import type { components } from "@/lib/api/schema";
 import type { League } from "./roster";
 

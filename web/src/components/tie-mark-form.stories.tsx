@@ -3,7 +3,7 @@ import { revalidatePath } from "@storybook/nextjs-vite/cache.mock";
 import { getRouter, redirect } from "@storybook/nextjs-vite/navigation.mock";
 import { expect, mocked, waitFor } from "storybook/test";
 import { ErrorState } from "@/components/ui/states";
-import { markTie } from "@/lib/actions";
+import { markTie } from "@/lib/actions/leagues";
 import { apiCall, scriptApi } from "@/lib/api/__mocks__/scripted";
 import { TieMarkForm } from "./tie-mark-form";
 import { tieNotices } from "./tie-mark-notices";

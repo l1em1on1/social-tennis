@@ -13,7 +13,7 @@ import {
   rejectLeagueJoinRequest,
   removeLeagueParticipant,
   withdrawTeam,
-} from "@/lib/actions";
+} from "@/lib/actions/leagues";
 import type { components } from "@/lib/api/schema";
 import { formatDayOf } from "@/lib/league";
 import { type League, PlaceBadge, type Roster } from "./roster";

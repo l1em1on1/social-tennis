@@ -4,7 +4,7 @@ import { useId, useState } from "react";
 import { Field } from "@/components/ui/field";
 import { Select } from "@/components/ui/select";
 import { SubmitButton } from "@/components/ui/submit-button";
-import { changePartner } from "@/lib/actions";
+import { changePartner } from "@/lib/actions/leagues";
 
 export interface SwapPlayer {
   playerId: string;

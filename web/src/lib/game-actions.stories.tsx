@@ -14,7 +14,7 @@ import { ScoreEntryForm, type ScoreEntryMode } from "@/components/score-entry-fo
 import { SubstitutesCard } from "@/components/substitutes-card";
 import { ErrorState } from "@/components/ui/states";
 import { SubmitButton } from "@/components/ui/submit-button";
-import { nameSubstitute, unvoidGame, voidGame } from "@/lib/actions";
+import { nameSubstitute, unvoidGame, voidGame } from "@/lib/actions/games";
 import { apiCall, scriptApi, type ApiScript, type Reply } from "@/lib/api/__mocks__/scripted";
 import type { Query } from "@/lib/writes/core";
 

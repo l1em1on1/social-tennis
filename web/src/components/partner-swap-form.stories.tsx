@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { revalidatePath } from "@storybook/nextjs-vite/cache.mock";
 import { getRouter, redirect } from "@storybook/nextjs-vite/navigation.mock";
 import { expect, mocked } from "storybook/test";
-import { changePartner } from "@/lib/actions";
+import { changePartner } from "@/lib/actions/leagues";
 import { apiCall, scriptApi } from "@/lib/api/__mocks__/scripted";
 import { PartnerMessages, partnerNotices } from "./partner-messages";
 import { PartnerSwapForm } from "./partner-swap-form";

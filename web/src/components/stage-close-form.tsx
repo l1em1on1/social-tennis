@@ -8,7 +8,7 @@ import { Select } from "@/components/ui/select";
 import { IconButton } from "@/components/ui/icon-button";
 import { ErrorState } from "@/components/ui/states";
 import { SubmitButton } from "@/components/ui/submit-button";
-import { closeStage, type CloseStageState } from "@/lib/actions";
+import { closeStage, type CloseStageState } from "@/lib/actions/leagues";
 import { cx } from "@/lib/cx";
 import { formatDate, relegate } from "@/lib/league";
 

@@ -10,7 +10,8 @@ import { Field, Input } from "@/components/ui/field";
 import { SubmitIconButton } from "@/components/ui/icon-button";
 import { ErrorState } from "@/components/ui/states";
 import { SubmitButton } from "@/components/ui/submit-button";
-import { addToClub, askToJoinClub, turnOnJoinLink, unpairTeam } from "@/lib/actions";
+import { addToClub, askToJoinClub, turnOnJoinLink } from "@/lib/actions";
+import { unpairTeam } from "@/lib/actions/leagues";
 import { apiCall, scriptApi, type ApiScript } from "@/lib/api/__mocks__/scripted";
 import { JOIN_CODE_HEADER } from "@/lib/join";
 
