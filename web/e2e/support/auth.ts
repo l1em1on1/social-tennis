@@ -6,8 +6,8 @@ import { api, asAdmin } from "./api";
 /**
  * The email a test logs in with. The local part picks the roles: "manager" is
  * a manager of the shared Club and "admin" an Admin, which `logIn` has the
- * suite's Admin grant; anything else has none, and a "league-manager" is given
- * the role by their own test. Every login is a new User with no Player: see
+ * suite's Admin grant; anything else has none. Every login is a new User with
+ * no Player: see
  * `addFirstPlayer`. A random `+tag` keeps tests from sharing a User in the one
  * database. (The mock's fixed personas are fixed emails: mock-api/fixture.ts.)
  */
@@ -128,8 +128,7 @@ export async function userIdOf(email: string): Promise<string> {
  */
 async function grantRolesNamedInEmail(email: string): Promise<boolean> {
   const local = email.split("@")[0].split("+")[0].toLowerCase();
-  // A League manager needs a Player in the Club first, so is given the role by their own test.
-  const manager = local.includes("manager") && !local.includes("league-manager");
+  const manager = local.includes("manager");
   const admin = local.includes("admin");
   if (!manager && !admin) return false;
 

@@ -4,9 +4,9 @@ import { randomBytes } from "node:crypto";
 import { expect, test } from "./support/chromatic";
 import type { Page } from "@playwright/test";
 import { Client } from "pg";
-import { logIn, personaEmail, uniqueName } from "./support/auth";
+import { uniqueName } from "./support/auth";
 import { expectNoSeriousA11yViolations } from "./support/axe";
-import { addClubPlayer } from "./support/league";
+import { admin, club, clubManager, clubPlayer, user } from "./support/scenarios";
 
 const mainNav = (page: Page) => page.getByRole("navigation", { name: "Main" });
 
@@ -69,7 +69,8 @@ test("an Admin creates a Club and renames it; on Manage its join link is turned 
   // "Zz": sorts after the suite's Club, where an Admin's Manage opens first.
   const name = uniqueName(testInfo, "Zz Hilltop Tennis Club");
   const renamed = uniqueName(testInfo, "Zz Valley Tennis Club");
-  await logIn(page, testInfo, personaEmail(testInfo, "admin"));
+  await (await admin()).signIn(page);
+  await page.goto("/");
   await mainNav(page).getByRole("link", { name: "Admin" }).click();
   await expect(page.getByRole("heading", { name: "Admin", level: 1 })).toBeVisible();
   await expectNoSeriousA11yViolations(page);
@@ -116,8 +117,8 @@ test("an Admin creates a Club and renames it; on Manage its join link is turned 
   await expect(field).toHaveCount(0);
 });
 
-test("a club name of only spaces is refused with a message", async ({ page }, testInfo) => {
-  await logIn(page, testInfo, personaEmail(testInfo, "admin"));
+test("a club name of only spaces is refused with a message", async ({ page }) => {
+  await (await admin()).signIn(page);
   await page.goto("/admin");
   await page.getByRole("button", { name: "Create a club" }).click();
   const create = page.getByRole("dialog", { name: "Create a club" });
@@ -127,29 +128,24 @@ test("a club name of only spaces is refused with a message", async ({ page }, te
   await expect(page.getByText("That club name didn't work")).toBeVisible();
 });
 
-test("an Admin makes a User a manager of one Club, and it takes effect without signing in again", async ({ page, browser }, testInfo) => {
-  const email = personaEmail(testInfo, "promoted");
-  const other = uniqueName(testInfo, "Zz Elsewhere Tennis Club");
-  await logIn(page, testInfo, email);
+test("an Admin makes a User a manager of one Club, and it takes effect without signing in again", async ({ page, browser }) => {
+  const { email, signIn } = await user();
+  // Another Club, so there is one they aren't made a manager of.
+  const other = (await club("Zz Elsewhere Tennis Club")).name;
+  await signIn(page);
+  await page.goto("/");
   await expect(mainNav(page).getByRole("link")).toHaveText(["Home", "Leagues", "Socials", "Profiles"]);
 
   const adminContext = await browser.newContext();
-  const admin = await adminContext.newPage();
-  await logIn(admin, testInfo, personaEmail(testInfo, "admin"));
-  // Another Club, so there is one they aren't made a manager of.
-  await admin.goto("/admin");
-  await admin.getByRole("button", { name: "Create a club" }).click();
-  const create = admin.getByRole("dialog", { name: "Create a club" });
-  await create.getByLabel("Club name").fill(other);
-  await create.getByRole("button", { name: "Create club" }).click();
-  await expect(clubRow(admin, other)).toBeVisible();
+  const adminPage = await adminContext.newPage();
+  await (await admin()).signIn(adminPage);
 
-  const row = await findUser(admin, email);
-  await expect(admin.getByText(`1–1 of 1 matching “${email}”`)).toBeVisible();
+  const row = await findUser(adminPage, email);
+  await expect(adminPage.getByText(`1–1 of 1 matching “${email}”`)).toBeVisible();
   // One line per Club. This one is the suite's.
-  const sheet = await rolesOf(admin, email);
+  const sheet = await rolesOf(adminPage, email);
   await expect(sheet.getByRole("button", { name: `Make manager of ${other} (${email})` })).toBeVisible();
-  await expectNoSeriousA11yViolations(admin);
+  await expectNoSeriousA11yViolations(adminPage);
   await sheet.getByRole("button", { name: `Make manager of Riverside Tennis Club (${email})` }).click();
   await expect(row.getByText("Manager", { exact: true })).toBeVisible();
 
@@ -161,7 +157,7 @@ test("an Admin makes a User a manager of one Club, and it takes effect without s
   await expect(page.getByRole("heading", { name: "Riverside Tennis Club", level: 2, exact: true })).toBeVisible();
   await expect(page.getByRole("region", { name: "Join link" })).toHaveCount(1);
 
-  await (await rolesOf(admin, email)).getByRole("button", { name: `Remove as manager of Riverside Tennis Club (${email})` }).click();
+  await (await rolesOf(adminPage, email)).getByRole("button", { name: `Remove as manager of Riverside Tennis Club (${email})` }).click();
   await expect(row.getByText("Manager", { exact: true })).toHaveCount(0);
   await adminContext.close();
 
@@ -169,25 +165,26 @@ test("an Admin makes a User a manager of one Club, and it takes effect without s
   await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible();
 });
 
-test("an Admin makes another User an Admin from their roles sheet, and can take it back", async ({ page, browser }, testInfo) => {
-  const email = personaEmail(testInfo, "deputy");
-  await logIn(page, testInfo, email);
+test("an Admin makes another User an Admin from their roles sheet, and can take it back", async ({ page, browser }) => {
+  const { email, signIn } = await user();
+  await signIn(page);
+  await page.goto("/");
 
   const adminContext = await browser.newContext();
-  const admin = await adminContext.newPage();
-  await logIn(admin, testInfo, personaEmail(testInfo, "admin"));
-  const row = await findUser(admin, email);
+  const adminPage = await adminContext.newPage();
+  await (await admin()).signIn(adminPage);
+  const row = await findUser(adminPage, email);
   // The sheet says what an Admin can do: opening it is the step that asks first.
-  const sheet = await rolesOf(admin, email);
+  const sheet = await rolesOf(adminPage, email);
   await expect(sheet).toContainText("An Admin manages every club, can create clubs, and can change anyone's roles");
-  await expectNoSeriousA11yViolations(admin);
+  await expectNoSeriousA11yViolations(adminPage);
   await sheet.getByRole("button", { name: `Make admin of ${email}` }).click();
   await expect(row.getByText("Admin", { exact: true })).toBeVisible();
 
   await page.reload();
   await expect(mainNav(page).getByRole("link")).toHaveText(["Home", "Leagues", "Socials", "Profiles", "Manage", "Admin"]);
 
-  await (await rolesOf(admin, email)).getByRole("button", { name: `Remove admin from ${email}` }).click();
+  await (await rolesOf(adminPage, email)).getByRole("button", { name: `Remove admin from ${email}` }).click();
   await expect(row.getByText("Admin", { exact: true })).toHaveCount(0);
   await adminContext.close();
 
@@ -195,21 +192,23 @@ test("an Admin makes another User an Admin from their roles sheet, and can take 
   await expect(mainNav(page).getByRole("link")).toHaveText(["Home", "Leagues", "Socials", "Profiles"]);
 });
 
-test("an Admin removes a User after confirming: their row goes, and their sign-in ends", async ({ page, browser }, testInfo) => {
-  const email = personaEmail(testInfo, "leaving");
-  await logIn(page, testInfo, email);
+test("an Admin removes a User after confirming: their row goes, and their sign-in ends", async ({ page, browser }) => {
+  const { email, signIn } = await user();
+  await signIn(page);
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "Home", level: 1 })).toBeVisible();
 
   const adminContext = await browser.newContext();
-  const admin = await adminContext.newPage();
-  await logIn(admin, testInfo, personaEmail(testInfo, "admin"));
-  const row = await findUser(admin, email);
+  const adminPage = await adminContext.newPage();
+  await (await admin()).signIn(adminPage);
+  const row = await findUser(adminPage, email);
   await row.getByRole("button", { name: `Remove ${email}` }).click();
-  const sheet = admin.getByRole("dialog", { name: `Remove ${email}?` });
+  const sheet = adminPage.getByRole("dialog", { name: `Remove ${email}?` });
   await expect(sheet).toContainText("Their players show as “Former player” in results");
-  await expectNoSeriousA11yViolations(admin);
+  await expectNoSeriousA11yViolations(adminPage);
   await sheet.getByRole("button", { name: "Remove user" }).click();
   await expect(row).toHaveCount(0);
-  await expect(admin.getByText(`No one matches “${email}”.`)).toBeVisible();
+  await expect(adminPage.getByText(`No one matches “${email}”.`)).toBeVisible();
   await adminContext.close();
 
   // Their session went with them.
@@ -217,16 +216,16 @@ test("an Admin removes a User after confirming: their row goes, and their sign-i
   await expect(page).toHaveURL(/\/login/);
 });
 
-test("an Admin can't remove themselves", async ({ page }, testInfo) => {
-  const email = personaEmail(testInfo, "self-admin");
-  await logIn(page, testInfo, email);
+test("an Admin can't remove themselves", async ({ page }) => {
+  const { email, signIn } = await admin();
+  await signIn(page);
   const row = await findUser(page, email);
   await expect(row).toContainText("(you)");
   await expect(row.getByRole("button", { name: `Remove ${email}` })).toHaveCount(0);
 });
 
-test("the Admin set in the app's configuration can't be demoted here", async ({ page }, testInfo) => {
-  await logIn(page, testInfo, personaEmail(testInfo, "admin"));
+test("the Admin set in the app's configuration can't be demoted here", async ({ page }) => {
+  await (await admin()).signIn(page);
   // admin@example.com: listed in the api's Auth__AdminEmails (docker-compose.yml).
   // A whole email is listed first, whatever newer addresses contain it.
   const row = await findUser(page, "admin@example.com");
@@ -234,10 +233,10 @@ test("the Admin set in the app's configuration can't be demoted here", async ({ 
   await expect(row.getByRole("button")).toHaveCount(0);
 });
 
-test("an Admin finds a User by searching, one page at a time", async ({ page }, testInfo) => {
+test("an Admin finds a User by searching, one page at a time", async ({ page }) => {
   // Nobody else's address contains this one, so it is always one row.
-  const email = personaEmail(testInfo, "search-admin");
-  await logIn(page, testInfo, email);
+  const { email, signIn } = await admin();
+  await signIn(page);
 
   const row = await findUser(page, email);
   await expect(row).toContainText("(you)");
@@ -245,34 +244,24 @@ test("an Admin finds a User by searching, one page at a time", async ({ page }, 
   await expect(page.getByRole("navigation", { name: "Pages of users" })).toHaveCount(0);
 });
 
-test("an Admin lists a Club's Users, once there are two Clubs", async ({ page, browser }, testInfo) => {
-  // Several sign-ins and searches: over the default timeout on a busy real-API run.
+test("an Admin lists a Club's Users, once there are two Clubs", async ({ page }) => {
+  // Eight searches, each a page load: over the default timeout on a busy real-API run.
   test.slow();
   const tag = `clubfilter-${randomBytes(4).toString("hex")}`;
   const inside = `in-${tag}@example.com`;
   const outside = `out-${tag}@example.com`;
-  const other = uniqueName(testInfo, "Zz Filter Tennis Club");
+  // One in the suite's Club, added by its manager, which makes them a User; one who signed in, and is in none.
+  await clubPlayer(await clubManager(), "Ina Side", inside);
+  await user(outside);
+  // A second Club, so the list can be asked for one.
+  const other = (await club("Zz Filter Tennis Club")).name;
 
-  // One in the suite's Club, added by its manager, and one in none. Both have signed in, so both are Users.
-  const manager = await (await browser.newContext()).newPage();
-  await logIn(manager, testInfo, personaEmail(testInfo, "manager"));
-  await addClubPlayer(manager, uniqueName(testInfo, "Ina Side"), inside);
-  for (const email of [inside, outside]) {
-    const signedIn = await (await browser.newContext()).newPage();
-    await logIn(signedIn, testInfo, email);
-  }
-
-  await logIn(page, testInfo, personaEmail(testInfo, "admin"));
+  await (await admin()).signIn(page);
   await page.goto("/admin");
-  await page.getByRole("button", { name: "Create a club" }).click();
-  const create = page.getByRole("dialog", { name: "Create a club" });
-  await create.getByLabel("Club name").fill(other);
-  await create.getByRole("button", { name: "Create club" }).click();
-  await expect(clubRow(page, other)).toBeVisible();
 
-  const search = async (club: string) => {
+  const search = async (clubName: string) => {
     await page.getByLabel("Find a user").fill(tag);
-    await page.getByLabel("Club", { exact: true }).selectOption({ label: club });
+    await page.getByLabel("Club", { exact: true }).selectOption({ label: clubName });
     await page.getByRole("button", { name: "Search", exact: true }).click();
   };
   await expect(page.getByLabel("Club", { exact: true })).toBeVisible();
@@ -310,11 +299,11 @@ test("an Admin lists a Club's Users, once there are two Clubs", async ({ page, b
   await expect(page.getByLabel("Club", { exact: true })).toHaveValue("");
 });
 
-test("an Admin pages through a search with Next and Previous", async ({ page }, testInfo) => {
+test("an Admin pages through a search with Next and Previous", async ({ page }) => {
   // A page is 50 Users, so this needs 51 that match, added straight to the database.
   const tag = `pager-${randomBytes(4).toString("hex")}`;
   await addUsers(Array.from({ length: 51 }, (_, i) => `${tag}-${i}@example.com`));
-  await logIn(page, testInfo, personaEmail(testInfo, "admin"));
+  await (await admin()).signIn(page);
   await page.goto("/admin");
   await page.getByLabel("Find a user").fill(tag);
   await page.getByRole("button", { name: "Search", exact: true }).click();
@@ -343,8 +332,8 @@ test("an Admin pages through a search with Next and Previous", async ({ page }, 
   await expect(page.getByText(`51–51 of 51 matching “${tag}”`)).toBeVisible();
 });
 
-test("a Manager can't open the Admin page", async ({ page }, testInfo) => {
-  await logIn(page, testInfo, personaEmail(testInfo, "manager"));
+test("a Manager can't open the Admin page", async ({ page }) => {
+  await (await clubManager()).signIn(page);
   await page.goto("/admin");
   await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible();
 });
