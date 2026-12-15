@@ -225,7 +225,7 @@ What ties them together:
 
 ### One app for every environment, and the mock API (ADR-0009)
 
-The web app is the same code and the same image everywhere. It never asks which environment it is in, and what differs comes from its settings (`API_URL`, `PUBLIC_BASE_URL`, `PRIVACY_*`). An ESLint rule holds `src/` and `next.config.ts` to that: no `NODE_ENV` or `MOCK_API`, and no import of MSW or the mock. The one exception is `proxy.ts`, which allows `eval` in the Content-Security-Policy under `next dev` only.
+The web app is the same code and the same image everywhere. It never asks which environment it is in, and what differs comes from its settings (`API_URL`, `PUBLIC_BASE_URL`, `PRIVACY_*`). The first two it can't run without: the server checks them as it starts, and stops if one is missing (`src/instrumentation.ts`). An ESLint rule holds `src/` and `next.config.ts` to that: no `NODE_ENV` or `MOCK_API`, and no import of MSW or the mock. The one exception is `proxy.ts`, which allows `eval` in the Content-Security-Policy under `next dev` only.
 
 The mock API is a server of its own, `web/mock-api/`, which answers reads from a fixed world, as the real API would for the User signed in, and changes nothing. All API calls happen server-side in the BFF, so pointing `API_URL` at it is the whole switch.
 
