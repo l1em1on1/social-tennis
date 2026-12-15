@@ -329,20 +329,20 @@ The dev overlay replaces api's and web's image, command, mounts and settings, an
 
 ### Docker Sandbox
 
-Where agents run: Claude Code inside a [Docker Sandbox](https://docs.docker.com/ai/sandboxes/) (`sbx`), and it meets ADR-0005's rule (nothing on the host but Docker and `sbx`). Network egress is **deny-by-default**, and **credentials never enter the container**. The workspace is bind-mounted, so the sandbox edits the real repo. [`.sbx/README.md`](../.sbx/README.md) is the canonical reference for commands and setup. This section covers the mechanism; the files it names hold the details.
+Where agents run: Claude Code or Codex CLI inside a [Docker Sandbox](https://docs.docker.com/ai/sandboxes/) (`sbx`), and it meets ADR-0005's rule (nothing on the host but Docker and `sbx`). Network egress is **deny-by-default**, and **credentials never enter the container**. The workspace is bind-mounted, so the sandbox edits the real repo. [`.sbx/README.md`](../.sbx/README.md) is the canonical reference for commands and setup. This section covers the mechanism; the files it names hold the details.
 
-- **Kits.** The sandbox is sbx's built-in `claude` agent plus the five v3 mixin kits in `.sbx/kits/`. A kit's descriptor, `<kit>.yaml`, declares capabilities: the egress it allows, a credential the proxy holds, install hooks, and instructions for the agent, which sbx writes into the sandbox's own `~/.claude/CLAUDE.md`. The `toolchain` and `rtk` kits also have image content, `<kit>.dockerfile`, which sbx builds and layers over the agent's image. The wiring lives in the repo, and the only step for each machine is storing the secret values.
+- **Kits.** The sandbox is sbx's built-in `claude` or `codex` agent plus v3 mixin kits in `.sbx/kits/`: five for any agent (`toolchain`, `context7`, `github`, `nuget`, `rtk`) and the agent's own setup kit, `claude-setup` (Claude Code's plugins and RTK hook) or `codex-setup` (Codex's MCP servers and RTK hook). A kit's descriptor, `<kit>.yaml`, declares capabilities: the egress it allows, a credential the proxy holds, install hooks, and instructions for the agent, which sbx writes into the sandbox's own `~/.claude/CLAUDE.md` or `~/.codex/AGENTS.md`. The `toolchain`, `rtk` and `codex-setup` kits also have image content, which sbx builds and layers over the agent's image. The wiring lives in the repo, and the only step for each machine is storing the secret values.
 - **Credentials.** A kit's `credential@1` names a service in sbx's secret store on the host. Inside the sandbox its variable holds a sentinel, and the proxy puts the real value in the `Authorization` header of requests to the kit's domains.
-- **`sandbox.sh`**, on the host, sets the sandbox up and keeps it running, and is safe to run again: it checks sbx's version, asks for any missing secret, creates the sandbox from `origin/main`'s kits if there is none, turns on sbx's Remote Control setting, starts the sandbox detached, updates Claude Code, starts a Remote Control server unless one is running, and attaches. Kits attach only at creation, so a changed kit means `sbx rm` and a re-run. Its comments give each step's reasons, and `--help` its options. It runs from the owner's own clone, which the sandbox doesn't mount, and names the mounted checkout with `--workspace`. Starting at boot runs a copy installed outside both, which never creates a sandbox.
-- **Hooks** (`.claude/settings.json`, `.claude/hooks/`). At session start, `lsp-restore.sh` restores what the language servers read, and `sandbox-check.sh` says when the sandbox lacks a plugin or `main`'s kits have moved on. `worktree-create.sh` gives a new worktree the same restores. They feed the language servers only: builds, tests and package changes stay in compose, whose .NET services build into `obj/container/`, so they never overwrite those restores (`api/Directory.Build.props`).
+- **`sandbox.sh`**, on the host, sets the sandbox up and keeps it running, and is safe to run again: it checks sbx's version, asks for any missing secret, creates the sandbox from `origin/main`'s kits if there is none, turns on sbx's Remote Control setting, starts the sandbox detached, updates Claude Code, starts a Remote Control server unless one is running, and attaches. `--agent codex` makes it a Codex sandbox, `social-tennis-codex`, with Codex's OpenAI sign-in and without the Remote Control and update steps, which are Claude Code's. Kits attach only at creation, so a changed kit means `sbx rm` and a re-run. Its comments give each step's reasons, and `--help` its options. It runs from the owner's own clone, which the sandbox doesn't mount, and names the mounted checkout with `--workspace`. Starting at boot runs a copy installed outside both, which never creates a sandbox.
+- **Hooks** (`.claude/settings.json`, `.claude/hooks/`), Claude Code's only: Codex has no LSP tool, and runs the worktree hook itself (`.sbx/README.md`, "Codex"). At session start, `lsp-restore.sh` restores what the language servers read, and `sandbox-check.sh` says when the sandbox lacks a plugin or `main`'s kits have moved on. `worktree-create.sh` gives a new worktree the same restores. They feed the language servers only: builds, tests and package changes stay in compose, whose .NET services build into `obj/container/`, so they never overwrite those restores (`api/Directory.Build.props`).
 
 ```mermaid
 flowchart LR
     subgraph host ["Host"]
-        S["sandbox.sh"] -->|"stdin"| SS[("sbx secret store<br/>github · context7")]
+        S["sandbox.sh"] -->|"stdin · OAuth"| SS[("sbx secret store<br/>github · context7 · openai")]
     end
-    subgraph sbx ["Docker Sandbox: social-tennis (claude kit + 5 mixin kits)"]
-        C["Claude Code<br/>GH_TOKEN=sentinel<br/>CONTEXT7_API_KEY=sentinel"]
+    subgraph sbx ["Docker Sandbox: social-tennis, or social-tennis-codex (agent kit + 5 mixin kits + its setup kit)"]
+        C["Claude Code or Codex<br/>GH_TOKEN=sentinel<br/>CONTEXT7_API_KEY=sentinel"]
     end
     PX["sbx egress proxy<br/>deny-by-default allow-list"]
     C -->|"the model · Remote Control"| PX
@@ -352,6 +352,7 @@ flowchart LR
     C -->|"Playwright MCP · Agent SDK"| PX
     SS -.->|"real value, injected<br/>into Authorization"| PX
     PX -->|"api.anthropic.com"| AN[Anthropic]
+    PX -->|"api.openai.com · chatgpt.com"| OA[OpenAI]
     PX -->|"github.com · api.github.com"| GH[GitHub]
     PX -->|"mcp.context7.com"| C7[Context7]
     PX -->|"api.nuget.org"| NG[NuGet]

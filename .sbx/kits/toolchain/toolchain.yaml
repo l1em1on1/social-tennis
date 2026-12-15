@@ -2,27 +2,24 @@
 schemaVersion: "3"
 kind: mixin
 displayName: Social Tennis toolchain
-description: ".NET SDK, Node, csharp-ls, typescript-language-server and Chromium, with the project's Claude Code plugins"
+description: ".NET SDK, Node, csharp-ls, typescript-language-server and Chromium, for any agent"
 sourceUrl: https://github.com/l1em1on1/social-tennis
 
 # Replaces the custom template (.sbx/Dockerfile) of the v2 setup (#175). The
-# binaries are image content (toolchain.dockerfile); the plugins are written
-# into ~/.claude at creation, because the claude kit seeds settings.json then.
+# binaries are image content (toolchain.dockerfile). Nothing here is one
+# agent's: each agent's own setup (plugins, MCP servers) is in its
+# <agent>-setup kit.
 provides:
   - dotnet-sdk@10
   - node@24.22.3
   - csharp-ls@0.28.0
   - typescript-language-server@6.1.0
 
-# Install hooks run in dependency order, a provider's before its requirers'.
-# Requiring claude puts the plugin installs after the claude kit's hook that
-# writes ~/.claude/settings.json, which would otherwise drop them.
-requires:
-  - claude
-
-# The Playwright plugin's MCP server (npx @playwright/mcp@latest) is configured
-# only through these: the plugin fixes its arguments. Debian's Chromium, because
-# Playwright's own browser download host needs an approval on each machine.
+# The Playwright MCP server (npx @playwright/mcp@latest) is configured only
+# through these: Claude Code's playwright plugin fixes its arguments, and the
+# codex-setup kit passes these variables to the server it registers. Debian's
+# Chromium, because Playwright's own browser download host needs an approval
+# on each machine.
 args:
   playwrightMcpBrowser:
     default: chromium
@@ -42,16 +39,14 @@ args:
     description: Keep the browser profile in memory, so no session's cookies outlive it
 
 capabilities:
-  # Install: the marketplace is a git repository on GitHub, cloned once at
-  # creation, and apt fetches Chromium and python3-venv. Runtime: the
-  # Playwright MCP server is fetched from npm on each start, and
+  # Install: apt fetches Chromium and python3-venv. Runtime: the Playwright
+  # MCP server is fetched from npm on each start, and Claude Code's
   # security-guidance installs the Agent SDK from PyPI into a venv on its
   # first session.
   - type: com.docker.sandbox/network-policy@1
     config:
       install:
         allow:
-          - github.com
           - deb.debian.org
           - dhi.io
       runtime:
@@ -68,30 +63,12 @@ capabilities:
             - -c
             - |
               set -e
-              export PATH="$HOME/.local/bin:$PATH"
-              claude plugin marketplace add anthropics/claude-plugins-official ||
-                claude plugin marketplace update claude-plugins-official
-              claude plugin install csharp-lsp@claude-plugins-official
-              claude plugin install typescript-lsp@claude-plugins-official
-              claude plugin install frontend-design@claude-plugins-official
-              claude plugin install code-review@claude-plugins-official
-              claude plugin install code-simplifier@claude-plugins-official
-              claude plugin install feature-dev@claude-plugins-official
-              claude plugin install playwright@claude-plugins-official
-              claude plugin install security-guidance@claude-plugins-official
-          user: agent
-          description: Install the plugins in .claude/settings.json, all but context7 (its own kit); kept by hand, so a new plugin needs a line here
-        - command:
-            - sh
-            - -c
-            - |
-              set -e
               apt-get update -qq
               DEBIAN_FRONTEND=noninteractive apt-get install -y -qq chromium python3-venv
           user: "0"
-          description: Install Debian's Chromium for the Playwright plugin's MCP server, and python3-venv for security-guidance's Agent SDK venv
+          description: Install Debian's Chromium for the Playwright MCP server, and python3-venv for Claude Code's security-guidance (its Agent SDK venv)
 
-  # The claude kit accepts either context version; the runtime picks one.
+  # The agent kits accept either context version; the runtime picks one.
   - type: com.docker.sandbox/agent-context@1
     optional: true
     config: &context
@@ -99,9 +76,9 @@ capabilities:
         # Toolchain
 
         The .NET 10 SDK, Node 24, `csharp-ls` and `typescript-language-server` are on
-        PATH for the LSP plugins only, and Chromium for the Playwright plugin's
-        browser. Builds, tests (Playwright e2e included), migrations and installs
-        run as compose services (CLAUDE.md).
+        PATH for an agent's LSP plugins only, and Chromium for the Playwright MCP
+        server's browser. Builds, tests (Playwright e2e included), migrations and
+        installs run as compose services (`AGENTS.md`, "Docker for every build").
 
   - type: com.docker.sandbox/agent-context@2
     optional: true

@@ -1,11 +1,11 @@
 ---
 name: answer-questions
-description: Outstanding questions and decisions for the user, from this session, memory, and open issues and PRs, put to them in the interactive form (AskUserQuestion). Use when the user asks what's waiting on them, or to answer questions or make decisions.
+description: Outstanding questions and decisions for the user, from this session, memory, and open issues and PRs, put to them in the interactive form (AskUserQuestion, or the agent's own). Use when the user asks what's waiting on them, or to answer questions or make decisions.
 ---
 
 # Answer questions
 
-Sweep for everything waiting on the user, then put it to them in the interactive form: `AskUserQuestion`, up to four questions a call. Every question carries your recommendation.
+Sweep for everything waiting on the user, then put it to them in the interactive form: `AskUserQuestion` in Claude Code, up to four questions a call. An agent without one asks in chat, numbered, the same way. Every question carries your recommendation.
 
 ## 1. Sweep
 
