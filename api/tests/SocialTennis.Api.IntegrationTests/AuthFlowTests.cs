@@ -7,6 +7,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Options;
 using SocialTennis.Api.Authentication;
 using SocialTennis.Api.Data;
 using SocialTennis.Api.Email;
@@ -152,15 +153,21 @@ public class AuthFlowTests(AuthTestFactory factory) : IClassFixture<AuthTestFact
     [Fact]
     public async Task An_expired_magic_link_is_rejected()
     {
-        // Same factory pipeline, but links are born expired.
-        using var expiredFactory = factory.WithWebHostBuilder(builder =>
-            builder.UseSetting("Auth:MagicLinkLifetimeMinutes", "-1"));
-        using var client = expiredFactory.CreateClient();
+        // Same factory pipeline, on a clock the test moves past the link's lifetime.
+        var clock = new ClockedTestFactory.MovableClock(DateTimeOffset.UtcNow);
+        using var clocked = factory.WithWebHostBuilder(builder => builder.ConfigureServices(services =>
+        {
+            services.RemoveAll<TimeProvider>();
+            services.AddSingleton<TimeProvider>(clock);
+        }));
+        using var client = clocked.CreateClient();
         var email = UniqueEmail();
 
         var request = await client.PostAsJsonAsync("/auth/magic-link", new { email });
         Assert.Equal(HttpStatusCode.Accepted, request.StatusCode);
         var token = factory.Sender.TokenFor(email);
+        var lifetime = clocked.Services.GetRequiredService<IOptions<AuthOptions>>().Value.MagicLinkLifetimeMinutes;
+        clock.Now = clock.Now.AddMinutes(lifetime).AddSeconds(1);
 
         var redeem = await client.PostAsJsonAsync("/auth/sessions", new { token });
         Assert.Equal(HttpStatusCode.Unauthorized, redeem.StatusCode);

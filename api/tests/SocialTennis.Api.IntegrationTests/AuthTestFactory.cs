@@ -223,6 +223,45 @@ public class AuthTestFactory : WebApplicationFactory<Program>
     }
 
     /// <summary>
+    /// Makes the database refuse writes to some rows until disposed, for a job's item that throws: a trigger before
+    /// each <paramref name="operation"/> (<c>UPDATE</c>, <c>DELETE</c>) on a row of <paramref name="table"/> that
+    /// <paramref name="rows"/> matches (SQL over <c>OLD</c>), which raises once it has let <paramref name="allowed"/> through.
+    /// </summary>
+    public async Task<IAsyncDisposable> RefusingWritesAsync(string table, string operation, string rows, int allowed = 0)
+    {
+        var name = $"\"refuse_{Guid.NewGuid():N}\"";
+        await RunSqlAsync(
+            $"CREATE SEQUENCE {name}",
+            $"""
+            CREATE FUNCTION {name}() RETURNS trigger LANGUAGE plpgsql AS $$
+            BEGIN
+                IF nextval('{name}') > {allowed} THEN RAISE EXCEPTION 'A test refuses this write.'; END IF;
+                IF TG_OP = 'DELETE' THEN RETURN OLD; END IF;
+                RETURN NEW;
+            END $$
+            """,
+            $"""CREATE TRIGGER {name} BEFORE {operation} ON "{table}" FOR EACH ROW WHEN ({rows}) EXECUTE FUNCTION {name}()""");
+        return new Undo(() => RunSqlAsync($"""DROP TRIGGER {name} ON "{table}" """, $"DROP FUNCTION {name}", $"DROP SEQUENCE {name}"));
+    }
+
+    private async Task RunSqlAsync(params string[] statements)
+    {
+        using var scope = Services.CreateScope();
+        await using var connection = new NpgsqlConnection(scope.ServiceProvider.GetRequiredService<TennisDbContext>().Database.GetConnectionString());
+        await connection.OpenAsync();
+        foreach (var statement in statements)
+        {
+            await using var command = new NpgsqlCommand(statement, connection);
+            await command.ExecuteNonQueryAsync();
+        }
+    }
+
+    private sealed class Undo(Func<Task> undo) : IAsyncDisposable
+    {
+        public async ValueTask DisposeAsync() => await undo();
+    }
+
+    /// <summary>
     /// Until a statement waits for a lock that this Postgres backend's transaction holds, for up to 30 seconds: a job
     /// works through every Club before it reaches the one a test holds.
     /// </summary>
