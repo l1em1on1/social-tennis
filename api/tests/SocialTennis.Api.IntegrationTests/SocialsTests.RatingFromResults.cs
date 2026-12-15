@@ -28,28 +28,20 @@ public partial class SocialsTests
     /// <summary>A singles League in the Club, best of three Sets, started with these two: their Game.</summary>
     private static async Task<Guid> LeagueGameAsync(HttpClient manager, Guid clubId, Person first, Person second)
     {
-        var created = await manager.PostAsJsonAsync($"/clubs/{clubId}/leagues", new
-        {
-            name = "Summer Singles",
-            type = "SinglesMixed",
-            structure = "Divisional",
-            startDate = Iso(Today.AddDays(-10)),
-            endDate = Iso(Today.AddDays(80)),
-            stageLength = new { count = 1, unit = "Months" },
-            stageRoll = "Manual",
-            scoreFormat = new { gamesPerSet = 6, setsPerGame = 3, matchTiebreakDecider = false },
-        });
-        var leagueId = (await created.Content.ReadFromJsonAsync<CreateLeagueResponse>())!.Id;
+        var leagueId = await CreateLeagueAsync(manager, clubId, ALeague(
+            name: "Summer Singles",
+            startDate: Iso(Today.AddDays(-10)),
+            endDate: Iso(Today.AddDays(80)),
+            scoreFormat: new { gamesPerSet = 6, setsPerGame = 3, matchTiebreakDecider = false }));
         foreach (var person in new[] { first, second })
         {
             (await manager.PutAsync($"/leagues/{leagueId}/participants/{person.PlayerId}", null)).EnsureSuccessStatusCode();
         }
 
-        var teams = (await manager.GetFromJsonAsync<GetLeagueResponse>($"/leagues/{leagueId}"))!.Teams;
-        Guid TeamOf(Person person) => teams.Single(t => t.PlayerIds.Contains(person.PlayerId)).Id;
+        var league = await LeagueAsync(manager, leagueId);
         (await manager.PostAsJsonAsync(
             $"/leagues/{leagueId}/start",
-            new { ladder = new[] { TeamOf(first), TeamOf(second) }, divisions = new[] { teams.Count }, leftOut = Array.Empty<Guid>(), removed = Array.Empty<Guid>() }))
+            new { ladder = new[] { TeamOf(league, first.PlayerId), TeamOf(league, second.PlayerId) }, divisions = new[] { league.Teams.Count }, leftOut = Array.Empty<Guid>(), removed = Array.Empty<Guid>() }))
             .EnsureSuccessStatusCode();
         return (await first.Client.GetFromJsonAsync<GetLeagueLadderResponse>($"/leagues/{leagueId}/ladder"))!.Divisions.Single().Games.Single().Id;
     }

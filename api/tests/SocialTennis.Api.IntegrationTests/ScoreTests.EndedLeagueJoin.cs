@@ -14,8 +14,8 @@ public partial class ScoreTests
     /// <summary>A doubles League from 1 July to <paramref name="endDate"/>, in monthly Stages: Ann and Bob over Cat and Dan, their Game not played.</summary>
     private async Task<(HttpClient Manager, Guid ClubId, Guid LeagueId, Guid[] Teams)> DoublesFromJulyAsync(string endDate)
     {
-        var (manager, clubId) = await ClubAsync();
-        var leagueId = await LeagueAsync(manager, clubId, OneSetOf6, type: "DoublesMix", endDate: endDate);
+        var (clubId, manager) = await ClubAsync();
+        var leagueId = await NewLeagueAsync(manager, clubId, OneSetOf6, type: "DoublesMix", endDate: endDate);
         var players = new List<Guid>();
         foreach (var name in new[] { "Ann", "Bob", "Cat", "Dan" })
         {
@@ -26,7 +26,7 @@ public partial class ScoreTests
             (await manager.PostAsJsonAsync($"/leagues/{leagueId}/teams", new { firstPlayerId = players[first], secondPlayerId = players[second] }))
                 .EnsureSuccessStatusCode();
         }
-        var league = await ManagedAsync(manager, leagueId);
+        var league = await LeagueAsync(manager, leagueId);
         Guid[] teams = [TeamOf(league, players[0]), TeamOf(league, players[2])];
         await StartAsync(manager, leagueId, teams);
         (await VoidAsync(manager, (await LadderOfAsync(manager, leagueId)).Divisions.Single().Games.Single().Id)).EnsureSuccessStatusCode();

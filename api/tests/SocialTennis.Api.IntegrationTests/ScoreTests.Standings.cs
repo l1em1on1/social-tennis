@@ -16,14 +16,14 @@ public partial class ScoreTests
     /// </summary>
     private async Task<(HttpClient Manager, Guid LeagueId, Guid[] Teams)> PointsAgainstWinsAsync(string stageRoll)
     {
-        var (manager, clubId) = await ClubAsync();
-        var leagueId = await LeagueAsync(manager, clubId, OneSetOf6, stageRoll: stageRoll, standingsMode: "BonusPoints");
+        var (clubId, manager) = await ClubAsync();
+        var leagueId = await NewLeagueAsync(manager, clubId, OneSetOf6, stageRoll: stageRoll, standingsMode: "BonusPoints");
         var players = new List<(HttpClient Client, Guid PlayerId)>();
         foreach (var name in new[] { "Una", "Vic", "Wes", "Dee", "Eve", "Fay" })
         {
             players.Add(await ParticipantAsync(manager, clubId, leagueId, name));
         }
-        var league = await ManagedAsync(manager, leagueId);
+        var league = await LeagueAsync(manager, leagueId);
         var teams = players.Select(p => TeamOf(league, p.PlayerId)).ToArray();
         await StartAsync(manager, leagueId, teams, divisions: [3, 3]);
         var games = (await LadderOfAsync(manager, leagueId)).Divisions.SelectMany(d => d.Games).ToList();
@@ -86,12 +86,12 @@ public partial class ScoreTests
     [Fact]
     public async Task A_League_ranked_by_Bonus_points_shows_each_Teams_points_and_ranks_by_them()
     {
-        var (manager, clubId) = await ClubAsync();
-        var leagueId = await LeagueAsync(manager, clubId, OneSetOf6, standingsMode: "BonusPoints");
+        var (clubId, manager) = await ClubAsync();
+        var leagueId = await NewLeagueAsync(manager, clubId, OneSetOf6, standingsMode: "BonusPoints");
         var una = await ParticipantAsync(manager, clubId, leagueId, "Una");
         var vic = await ParticipantAsync(manager, clubId, leagueId, "Vic");
         var wes = await ParticipantAsync(manager, clubId, leagueId, "Wes");
-        var league = await ManagedAsync(manager, leagueId);
+        var league = await LeagueAsync(manager, leagueId);
         var (u, v, w) = (TeamOf(league, una.PlayerId), TeamOf(league, vic.PlayerId), TeamOf(league, wes.PlayerId));
         await StartAsync(manager, leagueId, [w, u, v]);
         var games = (await LadderOfAsync(manager, leagueId)).Divisions.Single().Games;
@@ -122,6 +122,6 @@ public partial class ScoreTests
 
         var standings = (await LadderOfAsync(game.Una.Client, game.LeagueId)).Divisions.Single().Standings;
         Assert.All(standings, s => Assert.Null(s.Points));
-        Assert.Equal(StandingsMode.Standard, (await ManagedAsync(game.Manager, game.LeagueId)).StandingsMode);
+        Assert.Equal(StandingsMode.Standard, (await LeagueAsync(game.Manager, game.LeagueId)).StandingsMode);
     }
 }

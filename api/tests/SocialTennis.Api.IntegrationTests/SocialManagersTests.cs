@@ -75,20 +75,9 @@ public class SocialManagersTests(AuthTestFactory factory) : PeopleArrangements, 
         (await SocialAsync(manager, clubId, lee.UserId)).EnsureSuccessStatusCode();
         (await LeagueRoleAsync(manager, clubId, lee.UserId)).EnsureSuccessStatusCode();
 
-        var me = (await lee.Client.GetFromJsonAsync<GetCurrentUserResponse>("/auth/me"))!;
+        var me = (await MeAsync(lee.Client));
         Assert.True(me.Manages);
-        var created = await lee.Client.PostAsJsonAsync($"/clubs/{clubId}/leagues", new
-        {
-            name = "Winter Singles",
-            type = "SinglesMixed",
-            structure = "Divisional",
-            startDate = "2030-12-01",
-            endDate = "2031-03-31",
-            stageLength = new { count = 1, unit = "Months" },
-            stageRoll = "Manual",
-            scoreFormat = new { gamesPerSet = 6, setsPerGame = 1, matchTiebreakDecider = false },
-        });
-        Assert.Equal(HttpStatusCode.Created, created.StatusCode);
+        await CreateLeagueAsync(lee.Client, clubId, ALeague(startDate: "2030-12-01", endDate: "2031-03-31"));
     }
 
     [Fact]
@@ -118,7 +107,7 @@ public class SocialManagersTests(AuthTestFactory factory) : PeopleArrangements, 
     public async Task Only_someone_with_a_Player_in_the_Club_can_be_a_Social_manager()
     {
         var (clubId, manager) = await ClubAsync();
-        var stranger = (await (await factory.CreateSignedInClientAsync()).GetFromJsonAsync<GetCurrentUserResponse>("/auth/me"))!.UserId;
+        var stranger = (await MeAsync((await factory.CreateSignedInClientAsync()))).UserId;
         // Asking isn't in.
         var waiting = await MemberAsync(manager, clubId, "Waiting", approved: false);
 
@@ -141,7 +130,7 @@ public class SocialManagersTests(AuthTestFactory factory) : PeopleArrangements, 
         (await SocialAsync(manager, clubId, sam.UserId)).EnsureSuccessStatusCode();
 
         // The web learns the role where it learns the others: Manage shows Leagues only to whoever runs one.
-        var me = (await sam.Client.GetFromJsonAsync<GetCurrentUserResponse>("/auth/me"))!;
+        var me = (await MeAsync(sam.Client));
         Assert.False(me.Manages);
         Assert.False(me.ManagesClub);
         Assert.True(me.ManagesSocials);
@@ -178,7 +167,7 @@ public class SocialManagersTests(AuthTestFactory factory) : PeopleArrangements, 
         var lee = await MemberAsync(manager, clubId, "Lee");
         (await SocialAsync(manager, clubId, lee.UserId)).EnsureSuccessStatusCode();
         (await LeagueRoleAsync(manager, clubId, lee.UserId)).EnsureSuccessStatusCode();
-        var me = (await lee.Client.GetFromJsonAsync<GetCurrentUserResponse>("/auth/me"))!;
+        var me = (await MeAsync(lee.Client));
 
         var listed = (await (await factory.AdminClientAsync())
             .GetFromJsonAsync<GetUsersResponse>($"/users?q={Uri.EscapeDataString(me.Email)}"))!.Users.Single();

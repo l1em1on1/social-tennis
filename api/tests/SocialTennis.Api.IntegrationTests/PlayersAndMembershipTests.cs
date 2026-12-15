@@ -4,7 +4,6 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using SocialTennis.Api.Data;
 using SocialTennis.Api.Domain;
-using SocialTennis.Api.Features.Auth.Contracts;
 using SocialTennis.Api.Features.Clubs.Contracts;
 using SocialTennis.Api.Features.Players.Contracts;
 using SocialTennis.Api.Membership;
@@ -15,8 +14,10 @@ namespace SocialTennis.Api.IntegrationTests;
 /// A User's own Players and their Club membership, over HTTP against the real
 /// Postgres. Every test signs in as a fresh User, so they don't see each other.
 /// </summary>
-public class PlayersAndMembershipTests(AuthTestFactory factory) : IClassFixture<AuthTestFactory>
+public class PlayersAndMembershipTests(AuthTestFactory factory) : ClubArrangements, IClassFixture<AuthTestFactory>
 {
+    protected override AuthTestFactory Host => factory;
+
     private static async Task<CreatePlayerResponse> CreatePlayerAsync(HttpClient client, string name)
     {
         var response = await client.PostAsJsonAsync("/players", new { name });
@@ -25,9 +26,6 @@ public class PlayersAndMembershipTests(AuthTestFactory factory) : IClassFixture<
         Assert.Null(response.Headers.Location);
         return (await response.Content.ReadFromJsonAsync<CreatePlayerResponse>())!;
     }
-
-    private static async Task<IReadOnlyList<PlayerSummary>> PlayersAsync(HttpClient client) =>
-        (await client.GetFromJsonAsync<GetPlayersResponse>("/players"))!.Players;
 
     private static async Task<IReadOnlyList<ClubInviteSummary>> InvitesForAsync(HttpClient manager, Guid clubId, string email) =>
         (await manager.GetClubInvitesAsync(clubId)).Where(i => i.Email == email).ToList();
@@ -42,21 +40,6 @@ public class PlayersAndMembershipTests(AuthTestFactory factory) : IClassFixture<
         var db = scope.ServiceProvider.GetRequiredService<TennisDbContext>();
         db.ClubInvites.Add(new ClubInvite { Id = Guid.NewGuid(), ClubId = clubId, Email = email, CreatedAt = DateTimeOffset.UtcNow });
         await db.SaveChangesAsync();
-    }
-
-    /// <summary>A second Club, for the rules that reach across Clubs.</summary>
-    private async Task<Guid> NewClubIdAsync(params HttpClient[] managers)
-    {
-        var admin = await factory.AdminClientAsync();
-        var created = await admin.PostAsJsonAsync("/clubs", new { name = $"Other Club {Guid.NewGuid():N}" });
-        created.EnsureSuccessStatusCode();
-        var id = (await created.Content.ReadFromJsonAsync<CreateClubResponse>())!.Id;
-        foreach (var manager in managers)
-        {
-            await factory.MakeManagerAsync(manager, id);
-        }
-
-        return id;
     }
 
     [Fact]
@@ -279,7 +262,7 @@ public class PlayersAndMembershipTests(AuthTestFactory factory) : IClassFixture<
     {
         using var manager = await factory.CreateManagerClientAsync();
         var email = $"sibling-{how}-{Guid.NewGuid():N}@example.test";
-        var clubId = await NewClubIdAsync(manager);
+        var clubId = await NewClubAsync(manager);
         await manager.PostAsJsonAsync($"/clubs/{clubId}/invites", new { email });
         using var client = await factory.CreateSignedInClientAsync(email);
         var pat = await CreatePlayerAsync(client, "Pat");
@@ -488,7 +471,7 @@ public class PlayersAndMembershipTests(AuthTestFactory factory) : IClassFixture<
         using var manager = await factory.CreateManagerClientAsync();
         var email = $"added-{Guid.NewGuid():N}@example.test";
         var clubId = await factory.AClubIdAsync();
-        var otherClubId = await NewClubIdAsync(manager);
+        var otherClubId = await NewClubAsync(manager);
         await manager.PostAsJsonAsync($"/clubs/{clubId}/invites", new { email });
 
         var added = await manager.PostAsJsonAsync($"/clubs/{otherClubId}/players", new { name = "Robin", email });
@@ -517,7 +500,7 @@ public class PlayersAndMembershipTests(AuthTestFactory factory) : IClassFixture<
         var email = $"held-{Guid.NewGuid():N}@example.test";
         using var client = await factory.CreateSignedInClientAsync(email);
         var sam = await CreatePlayerAsync(client, "Sam Smith");
-        var clubId = await NewClubIdAsync(manager);
+        var clubId = await NewClubAsync(manager);
 
         // Typed as the Manager hears it: any case, any spacing around.
         var added = await manager.PostAsJsonAsync($"/clubs/{clubId}/players", new { name = "  sam SMITH ", email });
@@ -728,15 +711,15 @@ public class PlayersAndMembershipTests(AuthTestFactory factory) : IClassFixture<
         using var manager = await factory.CreateManagerClientAsync();
         var clubId = await factory.AClubIdAsync();
 
-        static async Task<(bool Admin, bool Manages)> MeAsync(HttpClient client)
+        static async Task<(bool Admin, bool Manages)> RolesAsync(HttpClient client)
         {
-            var me = (await client.GetFromJsonAsync<GetCurrentUserResponse>("/auth/me"))!;
+            var me = await MeAsync(client);
             return (me.Admin, me.Manages);
         }
 
-        Assert.Equal((true, true), await MeAsync(admin));
-        Assert.Equal((false, true), await MeAsync(manager));
-        Assert.Equal((false, false), await MeAsync(player));
+        Assert.Equal((true, true), await RolesAsync(admin));
+        Assert.Equal((false, true), await RolesAsync(manager));
+        Assert.Equal((false, false), await RolesAsync(player));
         Assert.Equal(HttpStatusCode.OK, (await admin.GetAsync($"/clubs/{clubId}/members")).StatusCode);
     }
 

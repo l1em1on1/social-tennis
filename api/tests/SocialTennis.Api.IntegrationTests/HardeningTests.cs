@@ -8,7 +8,6 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using SocialTennis.Api.Domain;
 using SocialTennis.Api.Features.Auth.Contracts;
-using SocialTennis.Api.Features.Clubs.Contracts;
 using SocialTennis.Api.Features.Leagues.Contracts;
 using SocialTennis.Api.Features.Players.Contracts;
 
@@ -18,8 +17,10 @@ namespace SocialTennis.Api.IntegrationTests;
 /// The API's edges: sign-in races, input refused rather than failing, and
 /// limits, each with a test that fails without its fix.
 /// </summary>
-public class HardeningTests(AuthTestFactory factory) : IClassFixture<AuthTestFactory>
+public class HardeningTests(AuthTestFactory factory) : LeagueArrangements, IClassFixture<AuthTestFactory>
 {
+    protected override AuthTestFactory Host => factory;
+
     private static string NewEmail() => $"hardening-{Guid.NewGuid():N}@example.test";
 
     private async Task<string> RequestTokenAsync(HttpClient client, string email)
@@ -125,44 +126,26 @@ public class HardeningTests(AuthTestFactory factory) : IClassFixture<AuthTestFac
     public async Task A_role_in_the_path_works_in_any_case()
     {
         using var user = await factory.CreateSignedInClientAsync();
-        var me = await user.GetFromJsonAsync<GetCurrentUserResponse>("/auth/me");
+        var me = await MeAsync(user);
         var admin = await factory.AdminClientAsync();
 
-        var granted = await admin.PutAsync($"/users/{me!.UserId}/roles/admin", null);
+        var granted = await admin.PutAsync($"/users/{me.UserId}/roles/admin", null);
         Assert.Equal(HttpStatusCode.NoContent, granted.StatusCode);
-        Assert.True((await user.GetFromJsonAsync<GetCurrentUserResponse>("/auth/me"))!.Admin);
+        Assert.True((await MeAsync(user)).Admin);
 
         var revoked = await admin.DeleteAsync($"/users/{me.UserId}/roles/ADMIN");
         Assert.Equal(HttpStatusCode.NoContent, revoked.StatusCode);
-        Assert.False((await user.GetFromJsonAsync<GetCurrentUserResponse>("/auth/me"))!.Admin);
+        Assert.False((await MeAsync(user)).Admin);
     }
 
     [Fact]
     public async Task A_Player_removed_from_a_Club_no_longer_sees_its_Leagues()
     {
-        var admin = await factory.AdminClientAsync();
-        var club = await admin.PostAsJsonAsync("/clubs", new { name = $"Hardening Club {Guid.NewGuid():N}" });
-        var clubId = (await club.Content.ReadFromJsonAsync<CreateClubResponse>())!.Id;
-        using var manager = await factory.CreateManagerClientAsync(clubId);
-        var league = await manager.PostAsJsonAsync($"/clubs/{clubId}/leagues", new
-        {
-            name = "Winter Singles",
-            type = "SinglesMixed",
-            structure = "Divisional",
-            startDate = "2026-12-01",
-            endDate = "2027-03-31",
-            stageLength = new { count = 1, unit = "Months" },
-            stageRoll = "Manual",
-            scoreFormat = new { gamesPerSet = 6, setsPerGame = 1, matchTiebreakDecider = false },
-        });
-        var leagueId = (await league.Content.ReadFromJsonAsync<CreateLeagueResponse>())!.Id;
-
-        using var player = await factory.CreateSignedInClientAsync();
-        var created = await player.PostAsJsonAsync("/players", new { name = "Sam" });
-        var playerId = (await created.Content.ReadFromJsonAsync<CreatePlayerResponse>())!.Id;
-        (await factory.AskToJoinAsync(player, clubId, playerId)).EnsureSuccessStatusCode();
-        (await manager.PutAsync($"/clubs/{clubId}/members/{playerId}/approval", null)).EnsureSuccessStatusCode();
-        (await manager.PutAsync($"/leagues/{leagueId}/participants/{playerId}", null)).EnsureSuccessStatusCode();
+        var (clubId, manager) = await ClubAsync();
+        using var _ = manager;
+        var leagueId = await CreateLeagueAsync(manager, clubId);
+        var (player, playerId) = await ParticipantAsync(manager, clubId, leagueId, "Sam");
+        using var __ = player;
         var before = await player.GetFromJsonAsync<GetPlayerLeaguesResponse>($"/players/{playerId}/leagues");
         Assert.Contains(before!.Leagues, l => l.Id == leagueId);
 
@@ -186,8 +169,7 @@ public class HardeningTests(AuthTestFactory factory) : IClassFixture<AuthTestFac
         Assert.Equal(HttpStatusCode.Conflict, eleventh.StatusCode);
         var problem = await eleventh.Content.ReadFromJsonAsync<ProblemDetails>();
         Assert.Equal("player-limit", problem!.Type);
-        var players = await client.GetFromJsonAsync<GetPlayersResponse>("/players");
-        Assert.Equal(Player.MaxPerUser, players!.Players.Count);
+        Assert.Equal(Player.MaxPerUser, (await PlayersAsync(client)).Count);
     }
 
     [Fact]
@@ -210,8 +192,7 @@ public class HardeningTests(AuthTestFactory factory) : IClassFixture<AuthTestFac
 
         var managerAdd = await manager.PostAsJsonAsync($"/clubs/{clubId}/players", new { name = "Junior 11", email });
         Assert.Equal(HttpStatusCode.Created, managerAdd.StatusCode);
-        var players = await parent.GetFromJsonAsync<GetPlayersResponse>("/players");
-        Assert.Equal(Player.MaxPerUser + 1, players!.Players.Count);
+        Assert.Equal(Player.MaxPerUser + 1, (await PlayersAsync(parent)).Count);
     }
 
     [Fact]

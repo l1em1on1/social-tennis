@@ -20,25 +20,14 @@ public class LeagueManagersTests(AuthTestFactory factory) : PeopleArrangements, 
 {
     protected override AuthTestFactory Host => factory;
 
-    private static async Task<HttpResponseMessage> CreateAsync(HttpClient client, Guid clubId, string name = "Winter Singles") =>
-        await client.PostAsJsonAsync($"/clubs/{clubId}/leagues", new
-        {
-            name,
-            type = "SinglesMixed",
-            structure = "Divisional",
-            startDate = "2030-12-01",
-            endDate = "2031-03-31",
-            stageLength = new { count = 1, unit = "Months" },
-            stageRoll = "Manual",
-            scoreFormat = new { gamesPerSet = 6, setsPerGame = 1, matchTiebreakDecider = false },
-        });
+    /// <summary>A League in the Club, its start still years away.</summary>
+    private static object ALeagueNamed(string name) => ALeague(name: name, startDate: "2030-12-01", endDate: "2031-03-31");
 
-    private static async Task<Guid> LeagueAsync(HttpClient client, Guid clubId, string name = "Winter Singles")
-    {
-        var created = await CreateAsync(client, clubId, name);
-        Assert.Equal(HttpStatusCode.Created, created.StatusCode);
-        return (await created.Content.ReadFromJsonAsync<CreateLeagueResponse>())!.Id;
-    }
+    private static Task<HttpResponseMessage> CreateAsync(HttpClient client, Guid clubId, string name = "Winter Singles") =>
+        client.PostAsJsonAsync($"/clubs/{clubId}/leagues", ALeagueNamed(name));
+
+    private static Task<Guid> NewLeagueAsync(HttpClient client, Guid clubId, string name = "Winter Singles") =>
+        CreateLeagueAsync(client, clubId, ALeagueNamed(name));
 
     private static async Task RoleAsync(HttpClient manager, Guid clubId, Guid userId) =>
         (await manager.PutAsync($"/clubs/{clubId}/league-managers/{userId}", null)).EnsureSuccessStatusCode();
@@ -49,14 +38,11 @@ public class LeagueManagersTests(AuthTestFactory factory) : PeopleArrangements, 
     private static async Task<IEnumerable<Guid>> LeagueIdsAsync(HttpClient client, Guid clubId) =>
         (await client.GetFromJsonAsync<GetClubLeaguesResponse>($"/clubs/{clubId}/leagues"))!.Leagues.Select(l => l.Id).Order();
 
-    private static async Task<GetLeagueResponse> LeagueSeenAsync(HttpClient client, Guid leagueId) =>
-        (await client.GetFromJsonAsync<GetLeagueResponse>($"/leagues/{leagueId}"))!;
-
     private static async Task<bool> ManagesAsync(HttpClient client) =>
-        (await client.GetFromJsonAsync<GetCurrentUserResponse>("/auth/me"))!.Manages;
+        (await MeAsync(client)).Manages;
 
     private static async Task<bool> ManagesClubAsync(HttpClient client) =>
-        (await client.GetFromJsonAsync<GetCurrentUserResponse>("/auth/me"))!.ManagesClub;
+        (await MeAsync(client)).ManagesClub;
 
     private static async Task<string?> ProblemTypeAsync(HttpResponseMessage response, HttpStatusCode status)
     {
@@ -73,7 +59,7 @@ public class LeagueManagersTests(AuthTestFactory factory) : PeopleArrangements, 
             .ToArray();
 
     private static async Task<IEnumerable<Guid>> ManagerIdsAsync(HttpClient client, Guid leagueId) =>
-        (await LeagueSeenAsync(client, leagueId)).Managers.Select(m => m.UserId);
+        (await LeagueAsync(client, leagueId)).Managers.Select(m => m.UserId);
 
     private static async Task<GetLeagueAddableManagersResponse> AddableManagersAsync(HttpClient client, Guid leagueId) =>
         (await client.GetFromJsonAsync<GetLeagueAddableManagersResponse>($"/leagues/{leagueId}/addable-managers"))!;
@@ -82,14 +68,14 @@ public class LeagueManagersTests(AuthTestFactory factory) : PeopleArrangements, 
     public async Task A_League_manager_creates_a_League_runs_it_and_sees_no_other()
     {
         var (clubId, manager) = await ClubAsync();
-        var theirs = await LeagueAsync(manager, clubId, "The Club's");
+        var theirs = await NewLeagueAsync(manager, clubId, "The Club's");
         var lee = await MemberAsync(manager, clubId, "Lee");
         await RoleAsync(manager, clubId, lee.UserId);
         // They run something, and not a Club: nobody is let into one by them.
         Assert.Equal((true, false), (await ManagesAsync(lee.Client), await ManagesClubAsync(lee.Client)));
         Assert.Equal((true, true), (await ManagesAsync(manager), await ManagesClubAsync(manager)));
 
-        var own = await LeagueAsync(lee.Client, clubId, "Lee's");
+        var own = await NewLeagueAsync(lee.Client, clubId, "Lee's");
 
         Assert.Equal([own], await LeagueIdsAsync(lee.Client, clubId));
         Assert.Equal(new[] { theirs, own }.Order(), await LeagueIdsAsync(manager, clubId));
@@ -110,9 +96,9 @@ public class LeagueManagersTests(AuthTestFactory factory) : PeopleArrangements, 
         var lee = await MemberAsync(manager, clubId, "Lee");
         await RoleAsync(manager, clubId, lee.UserId);
 
-        var byManager = await LeagueSeenAsync(manager, await LeagueAsync(manager, clubId, "Manager's"));
-        var byLee = await LeagueSeenAsync(manager, await LeagueAsync(lee.Client, clubId, "Lee's"));
-        var byAdmin = await LeagueSeenAsync(manager, await LeagueAsync(await factory.AdminClientAsync(), clubId, "Admin's"));
+        var byManager = await LeagueAsync(manager, await NewLeagueAsync(manager, clubId, "Manager's"));
+        var byLee = await LeagueAsync(manager, await NewLeagueAsync(lee.Client, clubId, "Lee's"));
+        var byAdmin = await LeagueAsync(manager, await NewLeagueAsync(await factory.AdminClientAsync(), clubId, "Admin's"));
 
         Assert.Empty(byManager.Managers);
         Assert.Empty(byAdmin.Managers);
@@ -123,7 +109,7 @@ public class LeagueManagersTests(AuthTestFactory factory) : PeopleArrangements, 
     public async Task Giving_a_member_a_League_makes_them_a_League_manager_who_runs_that_one_of_the_Clubs()
     {
         var (clubId, manager) = await ClubAsync();
-        var (theirs, others) = (await LeagueAsync(manager, clubId, "Theirs"), await LeagueAsync(manager, clubId, "Others"));
+        var (theirs, others) = (await NewLeagueAsync(manager, clubId, "Theirs"), await NewLeagueAsync(manager, clubId, "Others"));
         var ada = await MemberAsync(manager, clubId, "Ada");
         Assert.False(await ManagesAsync(ada.Client));
         Assert.Empty(await RolesAsync(manager, clubId, ada.UserId));
@@ -136,8 +122,8 @@ public class LeagueManagersTests(AuthTestFactory factory) : PeopleArrangements, 
         Assert.Equal([theirs], await LeagueIdsAsync(ada.Client, clubId));
         Assert.Equal(HttpStatusCode.OK, (await ada.Client.GetAsync($"/leagues/{theirs}")).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await ada.Client.GetAsync($"/leagues/{others}")).StatusCode);
-        Assert.False((await LeagueSeenAsync(ada.Client, theirs)).RunsClub);
-        Assert.True((await LeagueSeenAsync(manager, theirs)).RunsClub);
+        Assert.False((await LeagueAsync(ada.Client, theirs)).RunsClub);
+        Assert.True((await LeagueAsync(manager, theirs)).RunsClub);
         var club = (await ada.Client.GetFromJsonAsync<GetClubsResponse>("/clubs"))!.Clubs.Single();
         Assert.Equal((false, true), (club.CanManage, club.CanCreateLeagues));
         Assert.Equal(HttpStatusCode.Created, (await CreateAsync(ada.Client, clubId)).StatusCode);
@@ -154,7 +140,7 @@ public class LeagueManagersTests(AuthTestFactory factory) : PeopleArrangements, 
     {
         var (clubId, manager) = await ClubAsync();
         var admin = await factory.AdminClientAsync();
-        var leagueId = await LeagueAsync(manager, clubId);
+        var leagueId = await NewLeagueAsync(manager, clubId);
         var ada = await MemberAsync(manager, clubId, "Ada");
         var boss = await MemberAsync(manager, clubId, "Boss");
         (await admin.PutAsync($"/clubs/{clubId}/managers/{boss.UserId}", null)).EnsureSuccessStatusCode();
@@ -172,13 +158,13 @@ public class LeagueManagersTests(AuthTestFactory factory) : PeopleArrangements, 
     public async Task A_Leagues_manager_adds_a_League_manager_to_run_it_with_them_and_is_refused_anyone_else()
     {
         var (clubId, manager) = await ClubAsync();
-        var leagueId = await LeagueAsync(manager, clubId);
+        var leagueId = await NewLeagueAsync(manager, clubId);
         var ada = await MemberAsync(manager, clubId, "Ada");
         await AssignAsync(manager, leagueId, ada.UserId);
         var lee = await MemberAsync(manager, clubId, "Lee");
         await RoleAsync(manager, clubId, lee.UserId);
         var mo = await MemberAsync(manager, clubId, "Mo");
-        var stranger = (await (await factory.CreateSignedInClientAsync()).GetFromJsonAsync<GetCurrentUserResponse>("/auth/me"))!.UserId;
+        var stranger = (await MeAsync((await factory.CreateSignedInClientAsync()))).UserId;
 
         // A member without the role: refused, and not made a League manager by it.
         Assert.Equal(
@@ -205,7 +191,7 @@ public class LeagueManagersTests(AuthTestFactory factory) : PeopleArrangements, 
     public async Task A_Leagues_manager_takes_it_from_another_of_its_managers_and_not_from_themselves()
     {
         var (clubId, manager) = await ClubAsync();
-        var leagueId = await LeagueAsync(manager, clubId);
+        var leagueId = await NewLeagueAsync(manager, clubId);
         var ada = await MemberAsync(manager, clubId, "Ada");
         var lee = await MemberAsync(manager, clubId, "Lee");
         await AssignAsync(manager, leagueId, ada.UserId);
@@ -235,7 +221,7 @@ public class LeagueManagersTests(AuthTestFactory factory) : PeopleArrangements, 
     public async Task Who_could_run_a_League_is_any_member_for_a_Club_manager_and_its_League_managers_for_its_own()
     {
         var (clubId, manager) = await ClubAsync();
-        var leagueId = await LeagueAsync(manager, clubId);
+        var leagueId = await NewLeagueAsync(manager, clubId);
         var ada = await MemberAsync(manager, clubId, "Ada");
         await AssignAsync(manager, leagueId, ada.UserId);
         var lee = await MemberAsync(manager, clubId, "Lee");
@@ -270,8 +256,8 @@ public class LeagueManagersTests(AuthTestFactory factory) : PeopleArrangements, 
     public async Task Only_someone_with_a_Player_in_the_Club_can_be_given_a_role_or_a_League()
     {
         var (clubId, manager) = await ClubAsync();
-        var leagueId = await LeagueAsync(manager, clubId);
-        var stranger = (await (await factory.CreateSignedInClientAsync()).GetFromJsonAsync<GetCurrentUserResponse>("/auth/me"))!.UserId;
+        var leagueId = await NewLeagueAsync(manager, clubId);
+        var stranger = (await MeAsync((await factory.CreateSignedInClientAsync()))).UserId;
         // Asking isn't in.
         var waiting = await MemberAsync(manager, clubId, "Waiting", approved: false);
 
@@ -291,8 +277,8 @@ public class LeagueManagersTests(AuthTestFactory factory) : PeopleArrangements, 
         var (clubId, manager) = await ClubAsync();
         var lee = await MemberAsync(manager, clubId, "Lee");
         await RoleAsync(manager, clubId, lee.UserId);
-        var own = await LeagueAsync(lee.Client, clubId, "Lee's");
-        var given = await LeagueAsync(manager, clubId, "Given");
+        var own = await NewLeagueAsync(lee.Client, clubId, "Lee's");
+        var given = await NewLeagueAsync(manager, clubId, "Given");
         await AssignAsync(manager, given, lee.UserId);
         var pia = await MemberAsync(manager, clubId, "Pia");
         (await manager.PutAsync($"/leagues/{given}/participants/{pia.PlayerId}", null)).EnsureSuccessStatusCode();
@@ -324,7 +310,7 @@ public class LeagueManagersTests(AuthTestFactory factory) : PeopleArrangements, 
     public async Task Someone_who_left_the_Club_whose_role_is_taken_is_told_nothing_of_their_League()
     {
         var (clubId, manager) = await ClubAsync();
-        var leagueId = await LeagueAsync(manager, clubId);
+        var leagueId = await NewLeagueAsync(manager, clubId);
         var lee = await MemberAsync(manager, clubId, "Lee");
         await AssignAsync(manager, leagueId, lee.UserId);
         (await lee.Client.DeleteAsync($"/players/{lee.PlayerId}/clubs/{clubId}")).EnsureSuccessStatusCode();
@@ -378,7 +364,7 @@ public class LeagueManagersTests(AuthTestFactory factory) : PeopleArrangements, 
     public async Task A_Leagues_managers_are_named_to_its_Players_and_their_emails_shown_to_the_Clubs_managers_alone()
     {
         var (clubId, manager) = await ClubAsync();
-        var leagueId = await LeagueAsync(manager, clubId);
+        var leagueId = await NewLeagueAsync(manager, clubId);
         var ada = await MemberAsync(manager, clubId, "Ada");
         var gone = await MemberAsync(manager, clubId, "Gone");
         await AssignAsync(manager, leagueId, ada.UserId);
@@ -389,10 +375,10 @@ public class LeagueManagersTests(AuthTestFactory factory) : PeopleArrangements, 
         var pia = await MemberAsync(manager, clubId, "Pia");
         (await manager.PutAsync($"/leagues/{leagueId}/participants/{pia.PlayerId}", null)).EnsureSuccessStatusCode();
 
-        var seenByManager = await LeagueSeenAsync(manager, leagueId);
+        var seenByManager = await LeagueAsync(manager, leagueId);
         Assert.Equal(["Ada", null], seenByManager.Managers.Select(m => m.Name));
         Assert.All(seenByManager.Managers, m => Assert.NotNull(m.Email));
-        var seenByAda = await LeagueSeenAsync(ada.Client, leagueId);
+        var seenByAda = await LeagueAsync(ada.Client, leagueId);
         Assert.Equal(["Ada", null], seenByAda.Managers.Select(m => m.Name));
         Assert.All(seenByAda.Managers, m => Assert.Null(m.Email));
 
@@ -409,7 +395,7 @@ public class LeagueManagersTests(AuthTestFactory factory) : PeopleArrangements, 
     public async Task A_League_nobody_was_assigned_to_has_no_managers_of_its_own()
     {
         var (clubId, manager) = await ClubAsync();
-        var leagueId = await LeagueAsync(manager, clubId);
+        var leagueId = await NewLeagueAsync(manager, clubId);
         var pia = await MemberAsync(manager, clubId, "Pia");
         (await manager.PutAsync($"/leagues/{leagueId}/participants/{pia.PlayerId}", null)).EnsureSuccessStatusCode();
 
@@ -420,7 +406,7 @@ public class LeagueManagersTests(AuthTestFactory factory) : PeopleArrangements, 
     public async Task Who_can_be_added_is_every_member_not_in_it_and_only_a_Club_manager_sees_emails()
     {
         var (clubId, manager) = await ClubAsync();
-        var leagueId = await LeagueAsync(manager, clubId);
+        var leagueId = await NewLeagueAsync(manager, clubId);
         var ada = await MemberAsync(manager, clubId, "Ada");
         var pia = await MemberAsync(manager, clubId, "Pia");
         await MemberAsync(manager, clubId, "Waiting", approved: false);
@@ -442,11 +428,11 @@ public class LeagueManagersTests(AuthTestFactory factory) : PeopleArrangements, 
         var (clubId, manager) = await ClubAsync();
         var lee = await MemberAsync(manager, clubId, "Lee");
         await RoleAsync(manager, clubId, lee.UserId);
-        var leagueId = await LeagueAsync(lee.Client, clubId);
+        var leagueId = await NewLeagueAsync(lee.Client, clubId);
 
         (await (await factory.AdminClientAsync()).DeleteAsync($"/users/{lee.UserId}")).EnsureSuccessStatusCode();
 
-        Assert.Empty((await LeagueSeenAsync(manager, leagueId)).Managers);
+        Assert.Empty((await LeagueAsync(manager, leagueId)).Managers);
         Assert.DoesNotContain((await manager.GetClubAsync(clubId)).Roles, r => r.UserId == lee.UserId);
     }
 
@@ -456,7 +442,7 @@ public class LeagueManagersTests(AuthTestFactory factory) : PeopleArrangements, 
         var (clubId, manager) = await ClubAsync();
         var lee = await MemberAsync(manager, clubId, "Lee");
         await RoleAsync(manager, clubId, lee.UserId);
-        var me = (await lee.Client.GetFromJsonAsync<GetCurrentUserResponse>("/auth/me"))!;
+        var me = (await MeAsync(lee.Client));
 
         var listed = (await (await factory.AdminClientAsync())
             .GetFromJsonAsync<GetUsersResponse>($"/users?q={Uri.EscapeDataString(me.Email)}"))!.Users.Single();

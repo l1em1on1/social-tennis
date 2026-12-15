@@ -1,7 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
 using SocialTennis.Api.Domain;
-using SocialTennis.Api.Features.Auth.Contracts;
 using SocialTennis.Api.Features.Clubs.Contracts;
 using SocialTennis.Api.Features.Users.Contracts;
 
@@ -11,15 +10,12 @@ namespace SocialTennis.Api.IntegrationTests;
 /// A manager belongs to a Club, or several (ADR-0034). Who may call which
 /// route is <see cref="ManagerAccessTests"/>'; this is what a manager gets.
 /// </summary>
-public class ClubManagersTests(AuthTestFactory factory) : LeagueArrangements, IClassFixture<AuthTestFactory>
+public class ClubManagersTests(AuthTestFactory factory) : ClubArrangements, IClassFixture<AuthTestFactory>
 {
     protected override AuthTestFactory Host => factory;
 
     private static async Task<IEnumerable<Guid>> ClubIdsAsync(HttpClient client) =>
         (await client.GetFromJsonAsync<GetClubsResponse>("/clubs"))!.Clubs.Select(c => c.Id).Order();
-
-    private static async Task<GetCurrentUserResponse> MeAsync(HttpClient client) =>
-        (await client.GetFromJsonAsync<GetCurrentUserResponse>("/auth/me"))!;
 
     [Fact]
     public async Task A_manager_runs_their_Club_and_another_Club_is_hidden_from_them()

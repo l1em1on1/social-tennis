@@ -41,7 +41,7 @@ public partial class ScoreTests
         var una = three.Una;
         (await SubmitAsync(una.Client, three.UnaVic, una.PlayerId, [Set(6, 3)])).EnsureSuccessStatusCode();
         Assert.Equal(Seen, await LeagueReadsAsync(una, three.LeagueId, three.UnaWes));
-        var (elsewhere, elsewhereId) = await ClubAsync();
+        var (elsewhereId, elsewhere) = await ClubAsync();
         var outsider = await MemberAsync(elsewhere, elsewhereId, "Out");
         var ladder = await three.Manager.GetStringAsync($"/leagues/{three.LeagueId}/ladder");
         var played = await three.Manager.GetStringAsync($"/games/{three.UnaVic}");
@@ -90,7 +90,7 @@ public partial class ScoreTests
         // Una's request still waits on the manager: she can't take it back, and Vic can't ask.
         Assert.Equal(HttpStatusCode.NotFound, (await una.Client.DeleteAsync($"/leagues/{three.LeagueId}/players/{una.PlayerId}/withdrawal")).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await AskToWithdrawAsync(vic, three.LeagueId)).StatusCode);
-        Assert.Equal(una.PlayerId, Assert.Single((await ManagedAsync(three.Manager, three.LeagueId)).WithdrawalRequests).PlayerId);
+        Assert.Equal(una.PlayerId, Assert.Single((await LeagueAsync(three.Manager, three.LeagueId)).WithdrawalRequests).PlayerId);
 
         // Back in the Club, Vic asks, and takes it back.
         (await factory.AskToJoinAsync(vic.Client, three.ClubId, vic.PlayerId)).EnsureSuccessStatusCode();
@@ -103,7 +103,7 @@ public partial class ScoreTests
     public async Task No_tie_is_marked_as_a_Player_no_longer_in_the_Club()
     {
         var (manager, leagueId, players, teams, _) = await LevelForLastAsync();
-        var clubId = (await ManagedAsync(manager, leagueId)).ClubId;
+        var clubId = (await LeagueAsync(manager, leagueId)).ClubId;
 
         (await manager.DeleteAsync($"/clubs/{clubId}/members/{players[2].PlayerId}")).EnsureSuccessStatusCode();
 
@@ -130,7 +130,7 @@ public partial class ScoreTests
         (await factory.AskToJoinAsync(three.Una.Client, three.ClubId, three.Una.PlayerId)).EnsureSuccessStatusCode();
         (await three.Manager.PutAsync($"/clubs/{three.ClubId}/members/{three.Una.PlayerId}/approval", null)).EnsureSuccessStatusCode();
         Assert.Equal(["Vic"], Assert.Single(await PlacesHeldAsync(three.Manager, three.ClubId)).Players);
-        var vicTeam = TeamOf(await ManagedAsync(three.Manager, three.LeagueId), three.Vic.PlayerId);
+        var vicTeam = TeamOf(await LeagueAsync(three.Manager, three.LeagueId), three.Vic.PlayerId);
         (await three.Manager.PutAsync($"/leagues/{three.LeagueId}/teams/{vicTeam}/withdrawal", null)).EnsureSuccessStatusCode();
 
         Assert.Empty(await PlacesHeldAsync(three.Manager, three.ClubId));
@@ -157,16 +157,16 @@ public partial class ScoreTests
     [Fact]
     public async Task Only_a_place_on_a_ladder_under_way_is_listed_not_in_a_League_before_its_start_or_after_its_end()
     {
-        var (manager, clubId) = await ClubAsync();
+        var (clubId, manager) = await ClubAsync();
         var una = await MemberAsync(manager, clubId, "Una");
         async Task<Guid> LeagueWithUnaAsync(bool start, string? endDate = null)
         {
-            var leagueId = await LeagueAsync(manager, clubId, OneSetOf6, endDate: endDate);
+            var leagueId = await NewLeagueAsync(manager, clubId, OneSetOf6, endDate: endDate);
             (await manager.PutAsync($"/leagues/{leagueId}/participants/{una.PlayerId}", null)).EnsureSuccessStatusCode();
             var other = await ParticipantAsync(manager, clubId, leagueId, "Other");
             if (start)
             {
-                var teams = await ManagedAsync(manager, leagueId);
+                var teams = await LeagueAsync(manager, leagueId);
                 await StartAsync(manager, leagueId, [TeamOf(teams, una.PlayerId), TeamOf(teams, other.PlayerId)]);
             }
 
@@ -188,19 +188,19 @@ public partial class ScoreTests
     [Fact]
     public async Task The_places_held_are_listed_latest_League_first_and_its_Players_A_to_Z()
     {
-        var (manager, clubId) = await ClubAsync();
+        var (clubId, manager) = await ClubAsync();
         var vic = await MemberAsync(manager, clubId, "Vic");
         var una = await MemberAsync(manager, clubId, "Una");
         async Task<Guid> LeagueFromAsync(string startDate, params (HttpClient Client, Guid PlayerId)[] players)
         {
-            var leagueId = await LeagueAsync(manager, clubId, OneSetOf6, startDate: startDate);
+            var leagueId = await NewLeagueAsync(manager, clubId, OneSetOf6, startDate: startDate);
             foreach (var player in players)
             {
                 (await manager.PutAsync($"/leagues/{leagueId}/participants/{player.PlayerId}", null)).EnsureSuccessStatusCode();
             }
 
             var other = await ParticipantAsync(manager, clubId, leagueId, "Other");
-            var teams = await ManagedAsync(manager, leagueId);
+            var teams = await LeagueAsync(manager, leagueId);
             await StartAsync(manager, leagueId, [.. players.Append(other).Select(p => TeamOf(teams, p.PlayerId))]);
             return leagueId;
         }
@@ -220,8 +220,8 @@ public partial class ScoreTests
     [Fact]
     public async Task A_User_acts_only_as_their_Players_still_in_the_Club_not_one_who_has_left_it()
     {
-        var (manager, clubId) = await ClubAsync();
-        var leagueId = await LeagueAsync(manager, clubId, OneSetOf6);
+        var (clubId, manager) = await ClubAsync();
+        var leagueId = await NewLeagueAsync(manager, clubId, OneSetOf6);
         var una = await ParticipantAsync(manager, clubId, leagueId, "Una");
         // Kid, a second Player of Una's User: let in at once, as she's in the Club already.
         var created = await una.Client.PostAsJsonAsync("/players", new { name = "Kid" });
@@ -229,7 +229,7 @@ public partial class ScoreTests
         (await factory.AskToJoinAsync(una.Client, clubId, kid.PlayerId)).EnsureSuccessStatusCode();
         (await manager.PutAsync($"/leagues/{leagueId}/participants/{kid.PlayerId}", null)).EnsureSuccessStatusCode();
         var vic = await ParticipantAsync(manager, clubId, leagueId, "Vic");
-        var league = await ManagedAsync(manager, leagueId);
+        var league = await LeagueAsync(manager, leagueId);
         var (unaTeam, kidTeam, vicTeam) = (TeamOf(league, una.PlayerId), TeamOf(league, kid.PlayerId), TeamOf(league, vic.PlayerId));
         await StartAsync(manager, leagueId, [unaTeam, kidTeam, vicTeam]);
         var games = (await LadderOfAsync(manager, leagueId)).Divisions.Single().Games;
@@ -257,8 +257,8 @@ public partial class ScoreTests
     [Fact]
     public async Task A_manager_acts_as_their_own_Player_only_while_it_is_in_the_Club()
     {
-        var (manager, clubId) = await ClubAsync();
-        var leagueId = await LeagueAsync(manager, clubId, OneSetOf6);
+        var (clubId, manager) = await ClubAsync();
+        var leagueId = await NewLeagueAsync(manager, clubId, OneSetOf6);
         // Mo, the manager's own Player, plays in the League.
         var created = await manager.PostAsJsonAsync("/players", new { name = "Mo" });
         (HttpClient Client, Guid PlayerId) mo = (manager, (await created.Content.ReadFromJsonAsync<CreatePlayerResponse>())!.Id);
@@ -266,7 +266,7 @@ public partial class ScoreTests
         (await manager.PutAsync($"/clubs/{clubId}/members/{mo.PlayerId}/approval", null)).EnsureSuccessStatusCode();
         (await manager.PutAsync($"/leagues/{leagueId}/participants/{mo.PlayerId}", null)).EnsureSuccessStatusCode();
         var vic = await ParticipantAsync(manager, clubId, leagueId, "Vic");
-        var league = await ManagedAsync(manager, leagueId);
+        var league = await LeagueAsync(manager, leagueId);
         await StartAsync(manager, leagueId, [TeamOf(league, mo.PlayerId), TeamOf(league, vic.PlayerId)]);
         var gameId = (await LadderOfAsync(manager, leagueId)).Divisions.Single().Games.Single().Id;
         (await ArrangeAsync(mo, gameId, Day(7, 20))).EnsureSuccessStatusCode();

@@ -96,8 +96,8 @@ public partial class ScoreTests
     [Fact]
     public async Task A_doubles_Game_shares_the_time_all_four_are_free()
     {
-        var (manager, clubId) = await ClubAsync();
-        var leagueId = await LeagueAsync(manager, clubId, OneSetOf6, type: "DoublesMix");
+        var (clubId, manager) = await ClubAsync();
+        var leagueId = await NewLeagueAsync(manager, clubId, OneSetOf6, type: "DoublesMix");
         var players = new List<(HttpClient Client, Guid PlayerId)>();
         foreach (var name in new[] { "Ann", "Bob", "Cat", "Dan" })
         {
@@ -108,7 +108,7 @@ public partial class ScoreTests
             (await manager.PostAsJsonAsync($"/leagues/{leagueId}/teams", new { firstPlayerId = players[first].PlayerId, secondPlayerId = players[second].PlayerId }))
                 .EnsureSuccessStatusCode();
         }
-        var league = await ManagedAsync(manager, leagueId);
+        var league = await LeagueAsync(manager, leagueId);
         await StartAsync(manager, leagueId, [TeamOf(league, players[0].PlayerId), TeamOf(league, players[2].PlayerId)]);
         var gameId = (await LadderOfAsync(manager, leagueId)).Divisions.Single().Games.Single().Id;
 

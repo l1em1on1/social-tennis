@@ -297,18 +297,25 @@ public class AuthTestFactory : WebApplicationFactory<Program>
         await adminGate.WaitAsync();
         try
         {
-            if (clubId is null)
-            {
-                var created = await admin.PostAsJsonAsync("/clubs", new { name = $"Test Club {Guid.NewGuid():N}" });
-                created.EnsureSuccessStatusCode();
-                clubId = (await created.Content.ReadFromJsonAsync<CreateClubResponse>())!.Id;
-            }
-
+            clubId ??= await CreateClubAsync(admin);
             return clubId.Value;
         }
         finally
         {
             adminGate.Release();
         }
+    }
+
+    /// <summary>
+    /// A Club of its own, which the Admin creates, so nothing of another test's shows up in it. A test class built on
+    /// <see cref="ClubArrangements"/> takes one with its managers there.
+    /// </summary>
+    public async Task<Guid> NewClubAsync() => await CreateClubAsync(await AdminClientAsync());
+
+    private static async Task<Guid> CreateClubAsync(HttpClient admin)
+    {
+        var created = await admin.PostAsJsonAsync("/clubs", new { name = $"Club {Guid.NewGuid():N}" });
+        created.EnsureSuccessStatusCode();
+        return (await created.Content.ReadFromJsonAsync<CreateClubResponse>())!.Id;
     }
 }

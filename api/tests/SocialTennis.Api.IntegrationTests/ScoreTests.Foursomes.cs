@@ -21,14 +21,14 @@ public partial class ScoreTests
     private async Task<(HttpClient Manager, Guid LeagueId, List<(HttpClient Client, Guid PlayerId)> Players, Guid[] Teams)> FoursomesAsync(
         string[] names, string stageRoll = "Manual", string? endDate = null)
     {
-        var (manager, clubId) = await ClubAsync();
-        var leagueId = await LeagueAsync(manager, clubId, OneSetOf6, type: "Foursomes", endDate: endDate, stageRoll: stageRoll);
+        var (clubId, manager) = await ClubAsync();
+        var leagueId = await NewLeagueAsync(manager, clubId, OneSetOf6, type: "Foursomes", endDate: endDate, stageRoll: stageRoll);
         var players = new List<(HttpClient Client, Guid PlayerId)>();
         foreach (var name in names)
         {
             players.Add(await ParticipantAsync(manager, clubId, leagueId, name));
         }
-        var league = await ManagedAsync(manager, leagueId);
+        var league = await LeagueAsync(manager, leagueId);
         return (manager, leagueId, players, [.. players.Select(p => TeamOf(league, p.PlayerId))]);
     }
 
