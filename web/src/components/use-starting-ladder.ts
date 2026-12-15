@@ -1,8 +1,9 @@
 // For `LeagueStartForm` alone, so not an entry of its own ("use client").
-import { type KeyboardEvent, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { DragEndEvent } from "@dnd-kit/react";
 import { isSortable } from "@dnd-kit/react/sortable";
 import { useDragSort } from "@/components/ui/drag-sort";
+import { usePick } from "@/components/ui/pick-bar";
 
 export interface StartCompetitor {
   teamId: string;
@@ -50,13 +51,12 @@ export function useStartingLadder({
   const [leftOut, setLeftOut] = useState<string[]>([]);
   const [sizes, setSizes] = useState(proposed);
   const [announcement, setAnnouncement] = useState("");
-  // The Team tapped first, waiting for where it goes.
-  const [picked, setPicked] = useState<string | null>(null);
+  // The Team tapped first, waiting for where it goes. One left out since can't be moved: as if nothing were picked.
+  const pick = usePick<string>({ say: setAnnouncement, toggleOf: (teamId) => (ladder.includes(teamId) ? toggleId(teamId) : null) });
   // The control to keep focus on once the list re-renders, and its partner for when it can't go further.
   const refocus = useRef<{ id: string; fallback: string } | null>(null);
   // Its drops start the Divisions' lists afresh (see `drop`).
   const drag = useDragSort({ remountsOnDrop: true });
-  const cancelButton = useRef<HTMLButtonElement>(null);
 
   const nameOf = (teamId: string) => competitors.find((competitor) => competitor.teamId === teamId)?.names.join(" & ") ?? "";
   const starts = sizes.map((_, index) => sizes.slice(0, index).reduce((sum, size) => sum + size, 0));
@@ -69,8 +69,7 @@ export function useStartingLadder({
     ? ladder.length >= 4 && spare.length === 0
     : ladder.length >= 2 && sizes.length > 0 && sizes.every((size) => size >= 2);
   const resize = (count: number) => (foursomes ? fours(count) : split(count, sizes.length || 1));
-  // A Team left out since can't be moved: as if nothing were picked.
-  const pickedAt = picked === null ? -1 : ladder.indexOf(picked);
+  const pickedAt = pick.picked === null ? -1 : ladder.indexOf(pick.picked);
 
   useEffect(() => {
     if (!refocus.current) return;
@@ -86,11 +85,6 @@ export function useStartingLadder({
     setAnnouncement(`${nameOf(teamId)} moved ${to < from ? "up" : "down"} to place ${to + 1}, ${where}.`);
   }
 
-  function unpick() {
-    setPicked(null);
-    setAnnouncement("Nothing picked.");
-  }
-
   /**
    * A tap on a Team: picks it, or, with one picked, moves that one to the place tapped, everyone between shifting by
    * one; the picked one again unpicks it. Focus follows the Team moved, which React may have moved to another list.
@@ -98,30 +92,17 @@ export function useStartingLadder({
   function tap(index: number) {
     const teamId = ladder[index];
     if (pickedAt === index) {
-      unpick();
+      pick.unpick();
     } else if (pickedAt >= 0) {
       const mover = ladder[pickedAt];
-      setPicked(null);
+      pick.letGo();
       refocus.current = { id: toggleId(mover), fallback: toggleId(mover) };
       setLadder(moved(ladder, pickedAt, index));
       announceMove(mover, pickedAt, index);
     } else {
-      setPicked(teamId);
+      pick.pick(teamId);
       setAnnouncement(`${nameOf(teamId)} picked, at place ${index + 1}. Now tap where they go.`);
     }
-  }
-
-  /** The bar's Cancel: unpicks, and puts focus back on the Team that was picked, since the bar, and its button, go. */
-  function cancel() {
-    const id = pickedAt >= 0 ? toggleId(ladder[pickedAt]) : null;
-    unpick();
-    if (id) document.getElementById(id)?.focus();
-  }
-
-  function escape(event: KeyboardEvent) {
-    if (event.key !== "Escape" || pickedAt < 0) return;
-    if (event.target === cancelButton.current) cancel();
-    else unpick();
   }
 
   /**
@@ -150,7 +131,7 @@ export function useStartingLadder({
       lists[Number(source.initialGroup)].splice(source.initialIndex, 1);
       lists[Number(source.group)].splice(source.index, 0, teamId);
       const next = lists.flat();
-      setPicked(null);
+      pick.letGo();
       setLadder(next);
       announceMove(teamId, from, next.indexOf(teamId));
     });
@@ -179,7 +160,7 @@ export function useStartingLadder({
     // Its row leaves the ladder: focus follows it to its Put back button.
     refocus.current = { id: `put-back-${teamId}`, fallback: `put-back-${teamId}` };
     // Put back later, it isn't still picked.
-    if (picked === teamId) setPicked(null);
+    if (pick.picked === teamId) pick.letGo();
     setLadder(next);
     setLeftOut([...leftOut, teamId]);
     setSizes(resize(next.length));
@@ -212,13 +193,12 @@ export function useStartingLadder({
     /** The picked Team's place, from 0, or -1. */
     pickedAt,
     drag,
-    cancelButton,
+    /** Escape unpicks, for the form's `onKeyDown`. */
+    escape: pick.escape,
+    /** The pinned bar's Cancel, and its letting go when another bar shows. */
+    pickBar: pick.bar,
     nameOf,
     tap,
-    /** Unpicks, saying nothing. */
-    letGo: () => setPicked(null),
-    cancel,
-    escape,
     drop,
     moveLine,
     changeDivisions,

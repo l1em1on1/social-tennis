@@ -1,5 +1,5 @@
 // For client components alone, which hand it their handlers: so not an entry of its own ("use client").
-import { type ReactNode, type Ref, useEffect, useEffectEvent, useId } from "react";
+import { type KeyboardEvent, type ReactNode, type Ref, useEffect, useEffectEvent, useId, useRef, useState } from "react";
 
 /** Said on the window when a bar shows, with its id, so any other lets go. */
 const PICKED = "pick-bar:picked";
@@ -54,4 +54,54 @@ export function PickBar({
       </div>
     </>
   );
+}
+
+/**
+ * A pick, waiting for a second tap: the one tap-to-pick the draw, the list and the starting ladder share. What a tap
+ * does is each one's own, so they call `pick` and `letGo`; what unpicks is the same everywhere, and here: the picked
+ * one tapped again (`unpick`), Escape anywhere in it (`escape`, on its `onKeyDown`), and the bar's Cancel (`bar`, for
+ * `PickBar`), which puts focus back on what was picked, since the bar, and its button, go.
+ */
+export function usePick<T>({
+  say,
+  toggleOf,
+}: {
+  /** Says it in the page's status line. */
+  say: (words: string) => void;
+  /** The id of the toggle that shows a pick, or null for one the page no longer has: as if nothing were picked. */
+  toggleOf: (picked: T) => string | null;
+}) {
+  const [held, setHeld] = useState<T | null>(null);
+  const cancelButton = useRef<HTMLButtonElement>(null);
+  const toggle = held === null ? null : toggleOf(held);
+  const picked = toggle === null ? null : held;
+
+  const letGo = () => setHeld(null);
+
+  function unpick() {
+    setHeld(null);
+    say("Nothing picked.");
+  }
+
+  function cancel() {
+    unpick();
+    if (toggle) document.getElementById(toggle)?.focus();
+  }
+
+  function escape(event: KeyboardEvent) {
+    if (event.key !== "Escape" || picked === null) return;
+    if (event.target === cancelButton.current) cancel();
+    else unpick();
+  }
+
+  return {
+    /** What's picked, or null. */
+    picked,
+    pick: setHeld,
+    /** Unpicks, saying nothing: something else was done, or picked, which says itself. */
+    letGo,
+    unpick,
+    escape,
+    bar: { cancelRef: cancelButton, onCancel: cancel, onOtherPick: letGo },
+  };
 }

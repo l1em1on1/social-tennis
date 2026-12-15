@@ -84,7 +84,7 @@ export function LeagueStartForm({
               {start.announcement}
             </p>
             {start.pickedAt >= 0 && (
-              <PickBar statusId="ladder-status" cancelRef={start.cancelButton} onCancel={start.cancel} onOtherPick={start.letGo}>
+              <PickBar statusId="ladder-status" {...start.pickBar}>
                 {start.announcement}
               </PickBar>
             )}
