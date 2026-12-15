@@ -1,7 +1,6 @@
 using System.Globalization;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
-using Npgsql;
 using SocialTennis.Api.Contracts;
 using SocialTennis.Api.Data;
 using SocialTennis.Api.Domain;
@@ -26,16 +25,14 @@ public static class GameScores
             RefusalCode.NotInGame, "Only a Player in this game can enter its score."),
         { Refusal: RefusalCode.NotPlayed } => Refusals.Conflict(
             RefusalCode.NotPlayed, "A manager has marked this game as not played, so it takes no score."),
-        { Refusal: RefusalCode.AlreadyScored } => AlreadyScored(),
+        { Refusal: RefusalCode.AlreadyScored } => Refusals.Conflict(
+            RefusalCode.AlreadyScored, "This game already has a score."),
         { Refusal: RefusalCode.NotScored } => Refusals.Conflict(
             RefusalCode.NotScored, "This game has no score to change yet."),
         { Refusal: RefusalCode.StageClosed } => Refusals.Conflict(
             RefusalCode.StageClosed, "This game's Stage has closed, so only a Manager can change its score."),
         _ => throw new ArgumentException($"Not a refusal to change a Score: {answer}.", nameof(answer)),
     };
-
-    public static ProblemHttpResult AlreadyScored() =>
-        Refusals.Conflict(RefusalCode.AlreadyScored, "This game already has a score.");
 
     public static ProblemHttpResult ScoreChanged() =>
         Refusals.Conflict(
@@ -79,10 +76,10 @@ public static class GameScores
     /// <summary>
     /// Gives the Game its Score: the entry, made by <paramref name="byUserId"/> acting as
     /// <paramref name="byPlayerId"/> (none when a Manager records it), recorded as <paramref name="kind"/> to start its
-    /// history, with who played it as <paramref name="lineup"/> has it now. Saved and committed: null once it
-    /// is; the refusal when someone gave it one first.
+    /// history, with who played it as <paramref name="lineup"/> has it now. Saved and committed. Nobody else gives
+    /// it one meanwhile: <paramref name="game"/> holds the League's results lock, and was read without a Score under it.
     /// </summary>
-    public static async Task<ProblemHttpResult?> CreateAsync(
+    public static async Task CreateAsync(
         TennisDbContext db,
         LockedGame game,
         GameLineup lineup,
@@ -119,18 +116,8 @@ public static class GameScores
             After = ScoreValue.Of(score),
         });
         GameLineups.Record(db, game.LeagueId, game.Id, lineup);
-        try
-        {
-            await db.SaveChangesAsync(cancellationToken);
-            await game.CommitAsync(cancellationToken);
-        }
-        catch (DbUpdateException exception) when (exception.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
-        {
-            // Someone else gave it one between the read and this save: the Score is keyed by its Game.
-            return AlreadyScored();
-        }
-
-        return null;
+        await db.SaveChangesAsync(cancellationToken);
+        await game.CommitAsync(cancellationToken);
     }
 
     /// <summary>

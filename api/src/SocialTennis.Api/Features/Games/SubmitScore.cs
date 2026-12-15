@@ -72,12 +72,8 @@ public static class SubmitScore
             return TypedResults.ValidationProblem(errors);
         }
 
-        if (await GameScores.CreateAsync(
-                db, game, lineup, request, winner, ScoreChangeKind.Entered, clock.GetUtcNow(), userId, request.PlayerId, cancellationToken) is { } refused)
-        {
-            return refused;
-        }
-
+        await GameScores.CreateAsync(
+            db, game, lineup, request, winner, ScoreChangeKind.Entered, clock.GetUtcNow(), userId, request.PlayerId, cancellationToken);
         return TypedResults.NoContent();
     }
 }

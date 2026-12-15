@@ -11,18 +11,14 @@ namespace SocialTennis.Api.Features.Auth;
 /// </summary>
 public static class Logout
 {
-    public static async Task<Results<NoContent, UnauthorizedHttpResult>> HandleAsync(
+    public static async Task<NoContent> HandleAsync(
         HttpContext context,
         TennisDbContext db,
         TimeProvider clock,
         CancellationToken cancellationToken)
     {
-        string? header = context.Request.Headers.Authorization;
-        if (header is null || !header.StartsWith("Bearer ", StringComparison.Ordinal))
-        {
-            return TypedResults.Unauthorized();
-        }
-
+        // The route needs a signed-in User, so the session scheme has already read this header as a Bearer token.
+        string header = context.Request.Headers.Authorization!;
         var hash = Tokens.Hash(header["Bearer ".Length..].Trim());
         var session = await db.SessionTokens
             .SingleOrDefaultAsync(s => s.TokenHash == hash && s.RevokedAt == null, cancellationToken);
