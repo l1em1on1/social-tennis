@@ -5,7 +5,6 @@ using Microsoft.AspNetCore.Mvc;
 using SocialTennis.Api.Domain;
 using SocialTennis.Api.Features.Auth.Contracts;
 using SocialTennis.Api.Features.Clubs.Contracts;
-using SocialTennis.Api.Features.Players.Contracts;
 using SocialTennis.Api.Features.Socials.Contracts;
 
 namespace SocialTennis.Api.IntegrationTests;
@@ -15,8 +14,10 @@ namespace SocialTennis.Api.IntegrationTests;
 /// members. This file is who does what, and a Social's settings; <c>SocialsTests.Weeks.cs</c> is its weeks. Who may
 /// call which route is <see cref="ManagerAccessTests"/>'; this is what each gets.
 /// </summary>
-public partial class SocialsTests(SocialsTests.Factory factory) : IClassFixture<SocialsTests.Factory>
+public partial class SocialsTests(SocialsTests.Factory factory) : PeopleArrangements, IClassFixture<SocialsTests.Factory>
 {
+    protected override AuthTestFactory Host => factory;
+
     public sealed class Factory : ClockedTestFactory
     {
         protected override string? OwnDatabase => "tennis_test_socials";
@@ -28,18 +29,13 @@ public partial class SocialsTests(SocialsTests.Factory factory) : IClassFixture<
     /// <summary>The Club's today at the start: the clock's 23:30 UTC on 10 July is past midnight in London.</summary>
     private static readonly DateOnly Today = new(ClockedTestFactory.Start.Year, 7, 11);
 
-    private sealed record Person(HttpClient Client, Guid UserId, Guid PlayerId);
-
     /// <summary>How many courts each Club here has: 1 to 8, Astro and Acrylic by turns, the even ones with lights.</summary>
     private const int ClubCourts = 8;
 
     /// <summary>A Club with its courts, and a manager of it.</summary>
-    private async Task<(Guid ClubId, HttpClient Manager)> ClubAsync()
+    protected override async Task<(Guid ClubId, HttpClient Manager)> ClubAsync()
     {
-        var admin = await factory.AdminClientAsync();
-        var created = await admin.PostAsJsonAsync("/clubs", new { name = $"Socials Club {Guid.NewGuid():N}" });
-        var clubId = (await created.Content.ReadFromJsonAsync<CreateClubResponse>())!.Id;
-        var manager = await factory.CreateManagerClientAsync(clubId);
+        var (clubId, manager) = await base.ClubAsync();
         for (var number = 1; number <= ClubCourts; number++)
         {
             var court = new { number, surface = number % 2 == 1 ? "Astro" : "Acrylic", lights = number % 2 == 0 };
@@ -84,24 +80,6 @@ public partial class SocialsTests(SocialsTests.Factory factory) : IClassFixture<
     {
         var response = await client.GetAsync($"/socials/{socialId}");
         return response.IsSuccessStatusCode ? (await response.Content.ReadFromJsonAsync<GetSocialResponse>())!.ClubId : null;
-    }
-
-    /// <summary>A member with a Player of that name, its gender as they give it, and the Level a Club manager gives it.</summary>
-    private async Task<Person> MemberAsync(
-        HttpClient manager, Guid clubId, string name, PlayerGender? gender = null, int? level = null)
-    {
-        var client = await factory.CreateSignedInClientAsync();
-        var created = await client.PostAsJsonAsync("/players", new { name, gender = gender?.ToString() });
-        var playerId = (await created.Content.ReadFromJsonAsync<CreatePlayerResponse>())!.Id;
-        (await factory.AskToJoinAsync(client, clubId, playerId)).EnsureSuccessStatusCode();
-        (await manager.PutAsync($"/clubs/{clubId}/members/{playerId}/approval", null)).EnsureSuccessStatusCode();
-        if (level is not null)
-        {
-            (await manager.PutAsJsonAsync($"/clubs/{clubId}/members/{playerId}/level", new { level })).EnsureSuccessStatusCode();
-        }
-
-        var me = (await client.GetFromJsonAsync<GetCurrentUserResponse>("/auth/me"))!;
-        return new Person(client, me.UserId, playerId);
     }
 
     private async Task<Person> SocialManagerAsync(HttpClient manager, Guid clubId, string name)

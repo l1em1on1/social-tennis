@@ -265,7 +265,9 @@ public class AuthTestFactory : WebApplicationFactory<Program>
     /// Until a statement waits for a lock that this Postgres backend's transaction holds, for up to 30 seconds: a job
     /// works through every Club before it reaches the one a test holds.
     /// </summary>
-    public async Task WaitingOnAsync(int holder)
+    /// <param name="holder">The backend, by its <c>pg_backend_pid()</c>.</param>
+    /// <param name="waiters">How many must wait: 2 once a second has queued behind the first.</param>
+    public async Task WaitingOnAsync(int holder, int waiters = 1)
     {
         using var scope = Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<TennisDbContext>();
@@ -274,7 +276,7 @@ public class AuthTestFactory : WebApplicationFactory<Program>
             var waiting = await db.Database
                 .SqlQuery<int>($"""SELECT count(*)::int AS "Value" FROM pg_stat_activity WHERE {holder} = ANY(pg_blocking_pids(pid))""")
                 .SingleAsync();
-            if (waiting > 0)
+            if (waiting >= waiters)
             {
                 return;
             }
@@ -282,7 +284,7 @@ public class AuthTestFactory : WebApplicationFactory<Program>
             await Task.Delay(50);
         }
 
-        Assert.Fail("Nothing waited for the row.");
+        Assert.Fail($"Fewer than {waiters} waited for the lock.");
     }
 
     /// <summary>

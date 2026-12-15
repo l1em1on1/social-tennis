@@ -5,7 +5,6 @@ using SocialTennis.Api.Domain;
 using SocialTennis.Api.Features.Auth.Contracts;
 using SocialTennis.Api.Features.Clubs.Contracts;
 using SocialTennis.Api.Features.Leagues.Contracts;
-using SocialTennis.Api.Features.Players.Contracts;
 using SocialTennis.Api.Features.Users.Contracts;
 
 namespace SocialTennis.Api.IntegrationTests;
@@ -15,33 +14,9 @@ namespace SocialTennis.Api.IntegrationTests;
 /// the Socials its holder creates or is given (<see cref="SocialsTests"/>), and nothing of the Club's Leagues or
 /// members. Who may call which route is <see cref="ManagerAccessTests"/>'; this is what each gets.
 /// </summary>
-public class SocialManagersTests(AuthTestFactory factory) : IClassFixture<AuthTestFactory>
+public class SocialManagersTests(AuthTestFactory factory) : PeopleArrangements, IClassFixture<AuthTestFactory>
 {
-    private sealed record Person(HttpClient Client, Guid UserId, Guid PlayerId);
-
-    private async Task<(Guid ClubId, HttpClient Manager)> ClubAsync()
-    {
-        var admin = await factory.AdminClientAsync();
-        var created = await admin.PostAsJsonAsync("/clubs", new { name = $"Social Club {Guid.NewGuid():N}" });
-        var clubId = (await created.Content.ReadFromJsonAsync<CreateClubResponse>())!.Id;
-        return (clubId, await factory.CreateManagerClientAsync(clubId));
-    }
-
-    /// <summary>A User with a Player, approved into the Club unless told otherwise.</summary>
-    private async Task<Person> MemberAsync(HttpClient manager, Guid clubId, string name, bool approved = true)
-    {
-        var client = await factory.CreateSignedInClientAsync();
-        var created = await client.PostAsJsonAsync("/players", new { name });
-        var playerId = (await created.Content.ReadFromJsonAsync<CreatePlayerResponse>())!.Id;
-        (await factory.AskToJoinAsync(client, clubId, playerId)).EnsureSuccessStatusCode();
-        if (approved)
-        {
-            (await manager.PutAsync($"/clubs/{clubId}/members/{playerId}/approval", null)).EnsureSuccessStatusCode();
-        }
-
-        var me = (await client.GetFromJsonAsync<GetCurrentUserResponse>("/auth/me"))!;
-        return new Person(client, me.UserId, playerId);
-    }
+    protected override AuthTestFactory Host => factory;
 
     private static Task<HttpResponseMessage> SocialAsync(HttpClient manager, Guid clubId, Guid userId) =>
         manager.PutAsync($"/clubs/{clubId}/social-managers/{userId}", null);

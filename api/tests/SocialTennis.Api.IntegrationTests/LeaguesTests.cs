@@ -12,61 +12,9 @@ namespace SocialTennis.Api.IntegrationTests;
 /// A Manager creates a League; Players see it, ask to join, and a
 /// Manager approves, rejects, or adds them directly.
 /// </summary>
-public class LeaguesTests(AuthTestFactory factory) : IClassFixture<AuthTestFactory>
+public class LeaguesTests(AuthTestFactory factory) : LeagueArrangements, IClassFixture<AuthTestFactory>
 {
-    private static object ALeague(
-        string type = "SinglesMixed",
-        string structure = "Divisional",
-        string? stageRoll = "Manual",
-        object? stageLength = null,
-        object? scoreFormat = null,
-        string name = "Winter Singles") => new
-        {
-            name,
-            type,
-            structure,
-            startDate = "2026-12-01",
-            endDate = "2027-03-31",
-            stageLength = stageLength ?? new { count = 1, unit = "Months" },
-            stageRoll,
-            scoreFormat = scoreFormat ?? new { gamesPerSet = 6, setsPerGame = 1, matchTiebreakDecider = false },
-        };
-
-    /// <summary>A Club of its own, so another test's Leagues never show up in this one's lists.</summary>
-    private async Task<Guid> NewClubAsync(params HttpClient[] managers)
-    {
-        var admin = await factory.AdminClientAsync();
-        var created = await admin.PostAsJsonAsync("/clubs", new { name = $"League Club {Guid.NewGuid():N}" });
-        created.EnsureSuccessStatusCode();
-        var id = (await created.Content.ReadFromJsonAsync<CreateClubResponse>())!.Id;
-        foreach (var manager in managers)
-        {
-            await factory.MakeManagerAsync(manager, id);
-        }
-
-        return id;
-    }
-
-    private static async Task<Guid> CreateLeagueAsync(HttpClient manager, Guid clubId, object? body = null)
-    {
-        var response = await manager.PostAsJsonAsync($"/clubs/{clubId}/leagues", body ?? ALeague());
-        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
-        return (await response.Content.ReadFromJsonAsync<CreateLeagueResponse>())!.Id;
-    }
-
-    /// <summary>A fresh User with one Player, approved into the Club.</summary>
-    private async Task<(HttpClient Client, Guid PlayerId)> MemberAsync(HttpClient manager, Guid clubId, string name = "Sam")
-    {
-        var client = await factory.CreateSignedInClientAsync();
-        var created = await client.PostAsJsonAsync("/players", new { name });
-        var playerId = (await created.Content.ReadFromJsonAsync<CreatePlayerResponse>())!.Id;
-        (await factory.AskToJoinAsync(client, clubId, playerId)).EnsureSuccessStatusCode();
-        (await manager.PutAsync($"/clubs/{clubId}/members/{playerId}/approval", null)).EnsureSuccessStatusCode();
-        return (client, playerId);
-    }
-
-    private static async Task<GetLeagueResponse> LeagueAsync(HttpClient manager, Guid leagueId) =>
-        (await manager.GetFromJsonAsync<GetLeagueResponse>($"/leagues/{leagueId}"))!;
+    protected override AuthTestFactory Host => factory;
 
     private static async Task<IReadOnlyList<PlayerLeague>> PlayerLeaguesAsync(HttpClient client, Guid playerId) =>
         (await client.GetFromJsonAsync<GetPlayerLeaguesResponse>($"/players/{playerId}/leagues"))!.Leagues;

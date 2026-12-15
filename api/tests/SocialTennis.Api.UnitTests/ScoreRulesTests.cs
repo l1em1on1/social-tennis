@@ -73,11 +73,14 @@ public class ScoreRulesTests
     [InlineData("one set of 6", "6-5(6-4)", "sets[0]", "A tiebreak is first to 7 points.")]
     [InlineData("one set of 6", "6-5(7-6)", "sets[0]", "A tiebreak needs a 2-point lead, like 7–5 or 8–6.")]
     [InlineData("one set of 6", "6-5(10-6)", "sets[0]", "Past 7, a tiebreak ends as soon as someone is 2 points clear.")]
+    // 3 clear past the target is the least that can't happen: at 7–5 it had ended.
+    [InlineData("one set of 6", "6-5(8-5)", "sets[0]", "Past 7, a tiebreak ends as soon as someone is 2 points clear.")]
     [InlineData("one set of 6", "5-5(7-5)", "sets[0]", "A finished tiebreak wins the set 6–5.")]
     // A match tiebreak is first to 10, 2 clear, and only where the League plays one.
     [InlineData("best of 3, match tiebreak", "6-4 3-6 6-3", "sets[2]", "A match tiebreak is first to 10 points.")]
     [InlineData("best of 3, match tiebreak", "6-4 3-6 10-9", "sets[2]", "A match tiebreak needs a 2-point lead, like 10–8 or 11–9.")]
     [InlineData("best of 3, match tiebreak", "6-4 3-6 13-9", "sets[2]", "Past 10, a match tiebreak ends as soon as someone is 2 points clear.")]
+    [InlineData("best of 3, match tiebreak", "6-4 3-6 11-8", "sets[2]", "Past 10, a match tiebreak ends as soon as someone is 2 points clear.")]
     [InlineData("best of 3, match tiebreak", "6-4 3-6 10-7(7-5)", "sets[2]", "A match tiebreak's points are its score: it has no tiebreak of its own.")]
     [InlineData("best of 3", "6-4 3-6 10-7", "sets[2]", "A set ends at 6 games.")]
     // As many sets as it takes: a third only at one set all.

@@ -13,21 +13,9 @@ namespace SocialTennis.Api.IntegrationTests;
 /// Manager turns on, resets and turns off. Opening it lets a Player ask to
 /// join; a Manager still approves.
 /// </summary>
-public class JoinLinkTests(AuthTestFactory factory) : IClassFixture<AuthTestFactory>
+public class JoinLinkTests(AuthTestFactory factory) : ClubArrangements, IClassFixture<AuthTestFactory>
 {
-    /// <summary>A Club of its own, so resetting its link touches no other test's.</summary>
-    private async Task<Guid> NewClubAsync(params HttpClient[] managers)
-    {
-        var admin = await factory.AdminClientAsync();
-        var created = await admin.PostAsJsonAsync("/clubs", new { name = $"Linked {Guid.NewGuid():N}" });
-        var id = (await created.Content.ReadFromJsonAsync<CreateClubResponse>())!.Id;
-        foreach (var manager in managers)
-        {
-            await factory.MakeManagerAsync(manager, id);
-        }
-
-        return id;
-    }
+    protected override AuthTestFactory Host => factory;
 
     private static async Task<Guid> PlayerAsync(HttpClient client, string name) =>
         (await (await client.PostAsJsonAsync("/players", new { name })).Content.ReadFromJsonAsync<CreatePlayerResponse>())!.Id;
@@ -69,7 +57,7 @@ public class JoinLinkTests(AuthTestFactory factory) : IClassFixture<AuthTestFact
         var playerId = await PlayerAsync(client, "Sam");
         var club = await (await client.LookUpJoinLinkAsync(code)).Content.ReadFromJsonAsync<GetJoinLinkClubResponse>();
         Assert.Equal(clubId, club!.ClubId);
-        Assert.StartsWith("Linked ", club.ClubName, StringComparison.Ordinal);
+        Assert.Equal((await manager.GetClubAsync(clubId)).Name, club.ClubName);
 
         Assert.Equal(HttpStatusCode.NoContent, (await client.AskThroughJoinLinkAsync(code, playerId)).StatusCode);
         Assert.True(await IsAskingAsync(manager, clubId, playerId));

@@ -8,7 +8,6 @@ using SocialTennis.Api.Contracts;
 using SocialTennis.Api.Data;
 using SocialTennis.Api.Domain;
 using SocialTennis.Api.Features.Auth.Contracts;
-using SocialTennis.Api.Features.Clubs.Contracts;
 using SocialTennis.Api.Features.Games.Contracts;
 using SocialTennis.Api.Features.Leagues;
 using SocialTennis.Api.Features.Leagues.Contracts;
@@ -24,8 +23,10 @@ namespace SocialTennis.Api.IntegrationTests;
 /// 00:30 on 11 July next year in London (<see cref="ClockedTestFactory"/>), in
 /// a Stage that started on 1 July.
 /// </summary>
-public partial class ScoreTests(ScoreTests.Factory factory) : IClassFixture<ScoreTests.Factory>
+public partial class ScoreTests(ScoreTests.Factory factory) : LeagueArrangements, IClassFixture<ScoreTests.Factory>
 {
+    protected override AuthTestFactory Host => factory;
+
     public sealed class Factory : ClockedTestFactory
     {
         protected override string? OwnDatabase => "tennis_test_scores";
@@ -42,13 +43,11 @@ public partial class ScoreTests(ScoreTests.Factory factory) : IClassFixture<Scor
 
     private static readonly object BestOf3MatchTiebreak = new { gamesPerSet = 6, setsPerGame = 3, matchTiebreakDecider = true };
 
-    private async Task<(HttpClient Manager, Guid ClubId)> ClubAsync()
+    /// <summary>A Club of its own and a fresh manager of it, the manager first: these tests read it that way round.</summary>
+    private new async Task<(HttpClient Manager, Guid ClubId)> ClubAsync()
     {
-        var admin = await factory.AdminClientAsync();
-        var created = await admin.PostAsJsonAsync("/clubs", new { name = $"Score Club {Guid.NewGuid():N}" });
-        created.EnsureSuccessStatusCode();
-        var clubId = (await created.Content.ReadFromJsonAsync<CreateClubResponse>())!.Id;
-        return (await factory.CreateManagerClientAsync(clubId), clubId);
+        var (clubId, manager) = await base.ClubAsync();
+        return (manager, clubId);
     }
 
     private static async Task<Guid> LeagueAsync(
@@ -77,24 +76,6 @@ public partial class ScoreTests(ScoreTests.Factory factory) : IClassFixture<Scor
         return (await response.Content.ReadFromJsonAsync<CreateLeagueResponse>())!.Id;
     }
 
-    /// <summary>A fresh User with one Player, approved into the Club.</summary>
-    private async Task<(HttpClient Client, Guid PlayerId)> MemberAsync(HttpClient manager, Guid clubId, string name)
-    {
-        var client = await factory.CreateSignedInClientAsync();
-        var created = await client.PostAsJsonAsync("/players", new { name });
-        var playerId = (await created.Content.ReadFromJsonAsync<CreatePlayerResponse>())!.Id;
-        (await factory.AskToJoinAsync(client, clubId, playerId)).EnsureSuccessStatusCode();
-        (await manager.PutAsync($"/clubs/{clubId}/members/{playerId}/approval", null)).EnsureSuccessStatusCode();
-        return (client, playerId);
-    }
-
-    private async Task<(HttpClient Client, Guid PlayerId)> ParticipantAsync(HttpClient manager, Guid clubId, Guid leagueId, string name)
-    {
-        var member = await MemberAsync(manager, clubId, name);
-        (await manager.PutAsync($"/leagues/{leagueId}/participants/{member.PlayerId}", null)).EnsureSuccessStatusCode();
-        return member;
-    }
-
     /// <summary>Starts the League with these Teams, top first, in one Division, and the rest left out.</summary>
     private static async Task StartAsync(HttpClient manager, Guid leagueId, Guid[] ladder, Guid[]? leftOut = null, int[]? divisions = null) =>
         (await manager.PostAsJsonAsync(
@@ -104,9 +85,6 @@ public partial class ScoreTests(ScoreTests.Factory factory) : IClassFixture<Scor
 
     private static async Task<GetLeagueResponse> ManagedAsync(HttpClient manager, Guid leagueId) =>
         (await manager.GetFromJsonAsync<GetLeagueResponse>($"/leagues/{leagueId}"))!;
-
-    private static Guid TeamOf(GetLeagueResponse league, Guid playerId) =>
-        league.Teams.Single(t => t.PlayerIds.Contains(playerId)).Id;
 
     /// <summary>A started singles League of two, Una over Vic: their Game, and a third Player left out.</summary>
     private async Task<Singles> SinglesAsync(object scoreFormat)

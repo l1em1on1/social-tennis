@@ -5,7 +5,6 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using SocialTennis.Api.Data;
 using SocialTennis.Api.Domain;
-using SocialTennis.Api.Features.Clubs.Contracts;
 using SocialTennis.Api.Features.Leagues.Contracts;
 using SocialTennis.Api.Features.Players.Contracts;
 
@@ -17,70 +16,9 @@ namespace SocialTennis.Api.IntegrationTests;
 /// pair in a Division playing once (ADR-0031); and what the ladder fixes
 /// afterwards.
 /// </summary>
-public class LeagueStartTests(AuthTestFactory factory) : IClassFixture<AuthTestFactory>
+public class LeagueStartTests(AuthTestFactory factory) : LeagueArrangements, IClassFixture<AuthTestFactory>
 {
-    private static object ALeague(string type, string structure = "Divisional", int? divisionSize = null, string? standingsMode = null) => new
-    {
-        name = $"{type} {structure} League",
-        type,
-        divisionSize,
-        standingsMode,
-        structure,
-        startDate = "2026-12-01",
-        endDate = "2027-03-31",
-        stageLength = new { count = 1, unit = "Months" },
-        stageRoll = structure == "Divisional" ? "Manual" : null,
-        scoreFormat = new { gamesPerSet = 6, setsPerGame = 1, matchTiebreakDecider = false },
-    };
-
-    private async Task<Guid> NewClubAsync(params HttpClient[] managers)
-    {
-        var admin = await factory.AdminClientAsync();
-        var created = await admin.PostAsJsonAsync("/clubs", new { name = $"Ladder Club {Guid.NewGuid():N}" });
-        created.EnsureSuccessStatusCode();
-        var id = (await created.Content.ReadFromJsonAsync<CreateClubResponse>())!.Id;
-        foreach (var manager in managers)
-        {
-            await factory.MakeManagerAsync(manager, id);
-        }
-
-        return id;
-    }
-
-    private static async Task<Guid> CreateLeagueAsync(
-        HttpClient manager, Guid clubId, string type = "SinglesMixed", string structure = "Divisional", int? divisionSize = null)
-    {
-        var response = await manager.PostAsJsonAsync($"/clubs/{clubId}/leagues", ALeague(type, structure, divisionSize));
-        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
-        return (await response.Content.ReadFromJsonAsync<CreateLeagueResponse>())!.Id;
-    }
-
-    /// <summary>A fresh User with one Player, approved into the Club.</summary>
-    private async Task<(HttpClient Client, Guid PlayerId)> MemberAsync(HttpClient manager, Guid clubId, string name, string? gender = null)
-    {
-        var client = await factory.CreateSignedInClientAsync();
-        var created = await client.PostAsJsonAsync("/players", new { name, gender });
-        var playerId = (await created.Content.ReadFromJsonAsync<CreatePlayerResponse>())!.Id;
-        (await factory.AskToJoinAsync(client, clubId, playerId)).EnsureSuccessStatusCode();
-        (await manager.PutAsync($"/clubs/{clubId}/members/{playerId}/approval", null)).EnsureSuccessStatusCode();
-        return (client, playerId);
-    }
-
-    /// <summary>A Club member the Manager puts straight into the League, optionally with a Level, whose start is their Rating.</summary>
-    private async Task<(HttpClient Client, Guid PlayerId)> ParticipantAsync(
-        HttpClient manager, Guid clubId, Guid leagueId, string name, int? level = null)
-    {
-        var member = await MemberAsync(manager, clubId, name);
-        if (level is { } value)
-        {
-            await LevelAsync(manager, clubId, member.PlayerId, value);
-        }
-        (await manager.PutAsync($"/leagues/{leagueId}/participants/{member.PlayerId}", null)).EnsureSuccessStatusCode();
-        return member;
-    }
-
-    private static async Task<GetLeagueResponse> LeagueAsync(HttpClient manager, Guid leagueId) =>
-        (await manager.GetFromJsonAsync<GetLeagueResponse>($"/leagues/{leagueId}"))!;
+    protected override AuthTestFactory Host => factory;
 
     private static async Task<GetLeagueStartResponse> ProposalAsync(HttpClient manager, Guid leagueId) =>
         (await manager.GetFromJsonAsync<GetLeagueStartResponse>($"/leagues/{leagueId}/start"))!;
@@ -96,10 +34,6 @@ public class LeagueStartTests(AuthTestFactory factory) : IClassFixture<AuthTestF
         manager.PostAsJsonAsync(
             $"/leagues/{leagueId}/start",
             new { ladder, divisions = divisions ?? [ladder.Count()], leftOut = leftOut ?? [], removed = removed ?? [] });
-
-    /// <summary>The Team of one of a singles participant.</summary>
-    private static Guid TeamOf(GetLeagueResponse league, Guid playerId) =>
-        league.Teams.Single(t => t.PlayerIds.Contains(playerId)).Id;
 
     private static async Task<string?> ConflictTypeAsync(HttpResponseMessage response)
     {
@@ -143,9 +77,6 @@ public class LeagueStartTests(AuthTestFactory factory) : IClassFixture<AuthTestF
         Assert.Equal(new LeagueStageSummary(1, new DateOnly(2026, 12, 1), new DateOnly(2026, 12, 31)), proposal.FirstStage);
         Assert.Null((await LeagueAsync(manager, leagueId)).Stage);
     }
-
-    private static async Task LevelAsync(HttpClient manager, Guid clubId, Guid playerId, int level) =>
-        (await manager.PutAsJsonAsync($"/clubs/{clubId}/members/{playerId}/level", new { level })).EnsureSuccessStatusCode();
 
     /// <summary>The Player joins a Club of its own too, whose manager gives them <paramref name="level"/> there.</summary>
     private async Task InAnotherClubAsync(HttpClient client, Guid playerId, int level)
@@ -293,7 +224,7 @@ public class LeagueStartTests(AuthTestFactory factory) : IClassFixture<AuthTestF
     {
         using var manager = await factory.CreateManagerClientAsync();
         var clubId = await NewClubAsync(manager);
-        var leagueId = await CreateLeagueAsync(manager, clubId, divisionSize: 2);
+        var leagueId = await CreateLeagueAsync(manager, clubId, ALeague(divisionSize: 2));
         foreach (var name in new[] { "One", "Two", "Three", "Four", "Five" })
         {
             await ParticipantAsync(manager, clubId, leagueId, name);
@@ -318,7 +249,7 @@ public class LeagueStartTests(AuthTestFactory factory) : IClassFixture<AuthTestF
         using var manager = await factory.CreateManagerClientAsync();
         var clubId = await NewClubAsync(manager);
 
-        var leagueId = await CreateLeagueAsync(manager, clubId, divisionSize: asked);
+        var leagueId = await CreateLeagueAsync(manager, clubId, ALeague(divisionSize: asked));
 
         Assert.Equal(stored, (await LeagueAsync(manager, leagueId)).DivisionSize);
     }
@@ -728,7 +659,7 @@ public class LeagueStartTests(AuthTestFactory factory) : IClassFixture<AuthTestF
         var seen = (await (await LadderAsync(player, leagueId)).Content.ReadFromJsonAsync<GetLeagueLadderResponse>())!;
 
         Assert.Equal(((LeagueStageSummary?)null, 0), (seen.Stage, seen.Divisions.Count));
-        Assert.Equal("SinglesMixed Divisional League", seen.Name);
+        Assert.Equal("Winter Singles", seen.Name);
     }
 
     [Fact]

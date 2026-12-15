@@ -14,8 +14,10 @@ namespace SocialTennis.Api.IntegrationTests;
 /// haven't signed in yet. Each Club gives its own Level, on the membership, and
 /// a Level saved fits the Rating worked out from results at once.
 /// </summary>
-public class PlayerDetailsTests(AuthTestFactory factory) : IClassFixture<AuthTestFactory>
+public class PlayerDetailsTests(AuthTestFactory factory) : ClubArrangements, IClassFixture<AuthTestFactory>
 {
+    protected override AuthTestFactory Host => factory;
+
     private static async Task<IReadOnlyList<PlayerSummary>> PlayersAsync(HttpClient client) =>
         (await client.GetFromJsonAsync<GetPlayersResponse>("/players"))!.Players;
 
@@ -51,15 +53,6 @@ public class PlayerDetailsTests(AuthTestFactory factory) : IClassFixture<AuthTes
     }
 
     private static string LevelPath(Guid clubId, Guid playerId) => $"/clubs/{clubId}/members/{playerId}/level";
-
-    /// <summary>A Club of its own, made by the Admin, and a manager of it.</summary>
-    private async Task<(Guid ClubId, HttpClient Manager)> AnotherClubAsync()
-    {
-        var admin = await factory.AdminClientAsync();
-        var clubId = (await (await admin.PostAsJsonAsync("/clubs", new { name = $"Elsewhere {Guid.NewGuid():N}" }))
-            .Content.ReadFromJsonAsync<CreateClubResponse>())!.Id;
-        return (clubId, await factory.CreateManagerClientAsync(clubId));
-    }
 
     [Fact]
     public async Task A_Player_is_created_with_a_Gender_or_with_just_a_name_and_never_with_a_Level()
@@ -123,7 +116,7 @@ public class PlayerDetailsTests(AuthTestFactory factory) : IClassFixture<AuthTes
         using var manager = await factory.CreateManagerClientAsync();
         var (client, playerId, clubId) = await MemberOfAClubAsync(manager);
         using var _ = client;
-        var (elsewhere, elsewhereManager) = await AnotherClubAsync();
+        var (elsewhere, elsewhereManager) = await ClubAsync();
         using var __ = elsewhereManager;
         (await factory.AskToJoinAsync(client, elsewhere, playerId)).EnsureSuccessStatusCode();
         await ApproveAsync(elsewhereManager, elsewhere, playerId);
@@ -184,7 +177,7 @@ public class PlayerDetailsTests(AuthTestFactory factory) : IClassFixture<AuthTes
         // Someone else's: a Player the holder added now would be in the Club at once.
         using var lonerClient = await factory.CreateSignedInClientAsync();
         var loner = await CreatePlayerAsync(lonerClient, new { name = "In no club" });
-        var (elsewhere, otherClubsManager) = await AnotherClubAsync();
+        var (elsewhere, otherClubsManager) = await ClubAsync();
         using var __ = otherClubsManager;
         string Route(Guid club, Guid player) => LevelPath(club, player);
         var body = new { level = 3 };
