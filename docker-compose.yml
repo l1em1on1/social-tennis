@@ -39,8 +39,11 @@ services:
       # point: the link is read from `docker compose logs api`.
       Email__AllowLogProvider: "true"
       # Local only: the E2E suite signs in from one container, so it is one
-      # client to the per-client limit (#108), which allows 5 a minute.
+      # client to the per-client limit (#108), which allows 5 a minute. Its
+      # tests sign in side by side, and more than 60 a minute once they
+      # arrange through the API, so the limit across all clients is lifted too.
       Auth__MagicLinkRequestsPerClientPerMinute: "1000"
+      Auth__MagicLinkRequestsPerMinute: "1000"
     depends_on:
       postgres:
         condition: service_healthy
