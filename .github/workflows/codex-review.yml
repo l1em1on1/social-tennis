@@ -82,6 +82,10 @@ jobs:
       pull-requests: write
     env:
       PR_NUMBER: ${{ github.event.pull_request.number }}
+      # The diff is of these two commits, in both jobs, so Codex, `pr-head/`
+      # and the posted comments all see the same one if the PR moves on.
+      BASE_SHA: ${{ github.event.pull_request.base.sha }}
+      HEAD_SHA: ${{ github.event.pull_request.head.sha }}
     outputs:
       key: ${{ steps.key.outputs.set }}
       outcome: ${{ steps.codex.outcome }}
@@ -163,7 +167,10 @@ jobs:
         run: |
           set -o pipefail
           mkdir -p pr-context
-          gh pr diff "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" > pr-context/diff.patch
+          # base...head (three dots) is what the PR's own diff shows: head
+          # against where it left the base branch.
+          gh api -H "Accept: application/vnd.github.diff" \
+            "repos/$GITHUB_REPOSITORY/compare/$BASE_SHA...$HEAD_SHA" > pr-context/diff.patch
           trusted='select(.user.login == "github-actions[bot]"
             or .author_association == "OWNER"
             or .author_association == "MEMBER"
@@ -195,7 +202,8 @@ jobs:
           You can read files and nothing else: no network, no `gh`, no writes.
           What the brief calls the diff and the conversation are files:
 
-          - `pr-context/diff.patch`: the pull request's diff (`gh pr diff`).
+          - `pr-context/diff.patch`: the pull request's diff, as `gh pr diff`
+            shows it, for the commit checked out in `pr-head/`.
           - `pr-context/conversation.md`: its title and description, then the
             comments and review summaries by collaborators and the review bot.
           - `pr-context/line-comments.jsonl`: the earlier line comments.
@@ -251,6 +259,8 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
       PR_NUMBER: ${{ github.event.pull_request.number }}
+      # The same diff as the review job's, of these two commits.
+      BASE_SHA: ${{ github.event.pull_request.base.sha }}
       HEAD_SHA: ${{ github.event.pull_request.head.sha }}
     steps:
       # The action outputs only Codex's final message, so two numbers come
@@ -309,7 +319,8 @@ jobs:
           # The lines a comment can go on: each `path:line` on the new side of
           # a hunk, added or unchanged. The hunk header's counts say where a
           # hunk ends, so a line reading "+++" inside one isn't a file header.
-          gh pr diff "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" | awk '
+          gh api -H "Accept: application/vnd.github.diff" \
+            "repos/$GITHUB_REPOSITORY/compare/$BASE_SHA...$HEAD_SHA" | awk '
             !hunk && /^\+\+\+ / { path = ($2 == "/dev/null") ? "" : substr($0, 7); next }
             !hunk && /^@@ / {
               match($0, /-[0-9]+(,[0-9]+)?/); old = substr($0, RSTART, RLENGTH)
