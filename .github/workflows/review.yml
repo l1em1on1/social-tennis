@@ -123,11 +123,14 @@ jobs:
           persist-credentials: false
 
       # Claude Code loads skills and CLAUDE.md files from a directory added with
-      # --add-dir, as from the working directory. Removing the PR's copies keeps
-      # the session on main's; their changes are still in `gh pr diff`.
+      # --add-dir, as from the working directory, nested folders included.
+      # Removing the PR's copies, at any depth, keeps the session on main's;
+      # their changes are still in `gh pr diff`.
       - name: Remove the pull request's agent configuration
         if: steps.token.outputs.set == 'true'
-        run: rm -rf pr-head/.claude pr-head/.agents pr-head/CLAUDE.md pr-head/AGENTS.md pr-head/.mcp.json
+        run: |
+          find pr-head -type d \( -name .claude -o -name .agents \) -prune -exec rm -rf {} +
+          find pr-head \( -name CLAUDE.md -o -name CLAUDE.local.md -o -name AGENTS.md -o -name AGENTS.override.md -o -name .mcp.json \) -delete
 
       # Earlier line comments, for a re-review: `gh pr view --comments` skips a
       # review that has line comments and no summary (gh's DisplayableReviews,
@@ -171,8 +174,8 @@ jobs:
 
             The working directory is the `main` branch. The pull request's
             version of every file is in `pr-head/`, apart from its agent
-            configuration (AGENTS.md, CLAUDE.md, .claude/, .agents/, .mcp.json),
-            whose changes are only in `gh pr diff`: review the files there,
+            configuration (AGENTS.md, CLAUDE.md, .claude/, .agents/, .mcp.json,
+            at any depth), whose changes are only in `gh pr diff`: review the files there,
             and use `gh pr diff` to see what changed. Read AGENTS.md, CLAUDE.md
             and the documents they point to first (from the working directory,
             i.e. `main`): they are this project's rules, and a change that
