@@ -243,7 +243,7 @@ export async function clubManager(clubId = suiteClub()): Promise<Persona> {
 
 /**
  * A Club Player of the suite's Club, added by one of its managers by name and email, as on Manage: a User from then
- * on, who hasn't signed in. An `email` given is someone's who has.
+ * on, who hasn't signed in. An `email` given is used as it is, whether or not they have signed in.
  */
 export async function clubPlayer(manager: Persona, base: string, email = fresh(base.split(" ")[0].toLowerCase())): Promise<Player> {
   const added = (
