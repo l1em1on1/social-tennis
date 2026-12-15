@@ -188,7 +188,8 @@ jobs:
               `confirmed: true`, and `startLine` for the first of several
               lines. If a line comment is refused, put that finding in the
               summary as `path:line`.
-            - Then post exactly one summary with `gh pr comment`.
+            - Then post exactly one summary with `gh pr comment`, saying
+              which of its findings are line comments.
             - Only post GitHub comments. Don't reply with the review as a
               message.
           claude_args: |

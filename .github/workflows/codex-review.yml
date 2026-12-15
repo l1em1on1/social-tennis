@@ -214,10 +214,14 @@ jobs:
           The workflow posts what you return. Your final message is JSON in the
           schema you were given:
 
-          - `findings`: the line comments, most important first. `path`, `line`
-            and `start_line` as the brief says, with `start_line` null for one
-            line. `body` is the finding in Markdown.
-          - `summary`: the summary, in Markdown.
+          - `findings`: every finding the brief says is a line comment, most
+            important first. `path`, `line` and `start_line` as the brief
+            says, with `start_line` null for one line. `body` is the finding
+            in Markdown.
+          - `summary`: the summary, in Markdown. Don't say in it which
+            findings are line comments: the workflow posts each finding on its
+            line where GitHub accepts one, and lists the rest under the
+            summary itself.
 
           The workflow says the review is Codex's, so don't. Return only the JSON.
           EOF
@@ -317,30 +321,33 @@ jobs:
           fi
 
           # The lines a comment can go on: each `path:line` on the new side of
-          # a hunk, added or unchanged. The hunk header's counts say where a
-          # hunk ends, so a line reading "+++" inside one isn't a file header.
+          # a hunk, added or unchanged, with its hunk's number, since a comment
+          # on several lines must start in the same hunk it ends in. The hunk
+          # header's counts say where a hunk ends, so a line reading "+++"
+          # inside one isn't a file header.
           gh api -H "Accept: application/vnd.github.diff" \
             "repos/$GITHUB_REPOSITORY/compare/$BASE_SHA...$HEAD_SHA" | awk '
             !hunk && /^\+\+\+ / { path = ($2 == "/dev/null") ? "" : substr($0, 7); next }
             !hunk && /^@@ / {
               match($0, /-[0-9]+(,[0-9]+)?/); old = substr($0, RSTART, RLENGTH)
               match($0, /\+[0-9]+(,[0-9]+)?/); new = substr($0, RSTART + 1, RLENGTH - 1)
-              split(new, n, ","); line = n[1] + 0
+              split(new, n, ","); line = n[1] + 0; id++
               split(old, o, ","); left_old = (2 in o) ? o[2] + 0 : 1
               left_new = (2 in n) ? n[2] + 0 : 1
               hunk = (left_old > 0 || left_new > 0); next
             }
             hunk && /^\\/ { next }
-            hunk && /^\+/ { if (path != "") print path ":" line; line++; left_new--; hunk = (left_old > 0 || left_new > 0); next }
+            hunk && /^\+/ { if (path != "") print path ":" line, id; line++; left_new--; hunk = (left_old > 0 || left_new > 0); next }
             hunk && /^-/ { left_old--; hunk = (left_old > 0 || left_new > 0); next }
-            hunk { if (path != "") print path ":" line; line++; left_old--; left_new--; hunk = (left_old > 0 || left_new > 0); next }
+            hunk { if (path != "") print path ":" line, id; line++; left_old--; left_new--; hunk = (left_old > 0 || left_new > 0); next }
           ' > "$RUNNER_TEMP/diff-lines.txt"
           echo "$(wc -l < "$RUNNER_TEMP/diff-lines.txt") lines in the diff can take a comment"
 
           # shellcheck disable=SC2016
           jq --rawfile lines "$RUNNER_TEMP/diff-lines.txt" --arg sha "$HEAD_SHA" --arg footer "$FOOTER" '
-            ($lines | split("\n") | map(select(. != "") | {key: ., value: true}) | from_entries) as $diff
-            | def on_diff($line): $diff["\(.path):\($line)"] == true;
+            ($lines | split("\n") | map(select(. != "") | split(" ") | {key: .[0], value: .[1]}) | from_entries) as $diff
+            | def hunk($line): $diff["\(.path):\($line)"];
+              def on_diff($line): hunk($line) != null;
               def where: "`\(.path):\(.line)`";
             (.findings | map(select(on_diff(.line)))) as $inline
             | (.findings | map(select(on_diff(.line) | not))) as $outside
@@ -355,7 +362,7 @@ jobs:
                   + (if $footer != "" then "\n\n---\n" + $footer else "" end)),
                 comments: ($inline | map(
                   {path, line, side: "RIGHT", body: ("**Codex:** " + .body)}
-                  + (if .start_line != null and .start_line < .line and on_diff(.start_line)
+                  + (if .start_line != null and .start_line < .line and hunk(.start_line) == hunk(.line)
                      then {start_line, start_side: "RIGHT"} else {} end)))
               }
           ' "$RUNNER_TEMP/codex.json" > "$RUNNER_TEMP/review.json"
