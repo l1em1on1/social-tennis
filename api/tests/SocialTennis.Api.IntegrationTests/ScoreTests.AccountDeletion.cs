@@ -136,7 +136,7 @@ public partial class ScoreTests
         await using var deleting = await db.Database.BeginTransactionAsync();
         await AdvisoryLocks.TakeAsync(db, AdvisoryLock.Admission, email, CancellationToken.None);
         var asking = ask();
-        await Task.Delay(500);
+        await factory.WaitingOnAsync(await BackendAsync(db));
         await db.Players
             .Where(p => p.Id == playerId)
             .ExecuteUpdateAsync(set => set.SetProperty(p => p.UserId, (Guid?)null).SetProperty(p => p.Name, Player.FormerPlayerName));
@@ -144,6 +144,10 @@ public partial class ScoreTests
         await deleting.CommitAsync();
         return await asking;
     }
+
+    /// <summary>The Postgres backend this context's transaction runs on: the one whose locks others wait for.</summary>
+    private static Task<int> BackendAsync(TennisDbContext db) =>
+        db.Database.SqlQuery<int>($"""SELECT pg_backend_pid() AS "Value" """).SingleAsync();
 
     /// <summary>Whether anything still lets the Player in: a membership, a League request, or a place in a League.</summary>
     private async Task<bool> AnyEntryOfAsync(Guid playerId)
@@ -224,21 +228,23 @@ public partial class ScoreTests
         await using (var holding = await db.Database.BeginTransactionAsync())
         {
             await AdvisoryLocks.TakeAsync(db, AdvisoryLock.DefaultTimes, playerId, CancellationToken.None);
-            // Each queues for the lock in turn: the delays let the first reach it before the second starts.
+            var holder = await BackendAsync(db);
+            // Each queues for the lock in turn: the second starts once the first waits for it, and both wait before
+            // it's let go. Postgres gives it to them in that order.
             if (deletionFirst)
             {
                 deleting = admin.DeleteAsync($"/users/{userId}");
-                await Task.Delay(500);
+                await factory.WaitingOnAsync(holder);
                 saving = Save();
             }
             else
             {
                 saving = Save();
-                await Task.Delay(500);
+                await factory.WaitingOnAsync(holder);
                 deleting = admin.DeleteAsync($"/users/{userId}");
             }
 
-            await Task.Delay(500);
+            await factory.WaitingOnAsync(holder, waiters: 2);
             await holding.CommitAsync();
         }
 
