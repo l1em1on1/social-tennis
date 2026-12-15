@@ -1,3 +1,4 @@
+using System.Globalization;
 using Microsoft.AspNetCore.Authorization;
 
 namespace SocialTennis.Api.Access;
@@ -29,7 +30,7 @@ public sealed class ManagerAuthorizationHandler(ManagerAccess access) : Authoriz
                 ? await access.LeagueManagerAsync(user, Id(http, "leagueId"), cancelled)
                 : await access.LeagueManagerOfGameAsync(user, Id(http, "gameId"), cancelled),
             ManagerStanding.SocialViewer => http.Request.RouteValues.ContainsKey("socialId")
-                ? await access.SocialViewerOfSocialAsync(user, Id(http, "socialId"), cancelled)
+                ? await access.SocialViewerOfSocialAsync(user, Id(http, "socialId"), Week(http), cancelled)
                 : await access.SocialViewerAsync(user, Id(http, "clubId"), cancelled),
             ManagerStanding.SocialCreator => await access.SocialCreatorAsync(user, Id(http, "clubId"), cancelled),
             ManagerStanding.SocialManager => await access.SocialManagerAsync(user, Id(http, "socialId"), cancelled),
@@ -45,6 +46,10 @@ public sealed class ManagerAuthorizationHandler(ManagerAccess access) : Authoriz
             context.Fail(new HiddenFailureReason(this));
         }
     }
+
+    /// <summary>The week a Social's route names, if it names one: its date, read as the route binds it.</summary>
+    private static DateOnly? Week(HttpContext http) =>
+        DateOnly.TryParse(http.Request.RouteValues["date"]?.ToString(), CultureInfo.InvariantCulture, out var date) ? date : null;
 
     /// <summary>An id from the route. One that isn't there is a policy on the wrong route: a fault, not a refusal.</summary>
     private static Guid Id(HttpContext http, string name) =>

@@ -26,8 +26,9 @@ namespace SocialTennis.Api.Access;
 /// are given while they hold it. The role is standing in the Club, as a League manager's is, but over nothing of its
 /// Leagues or members.</item>
 /// <item><b>The Socials of a Club</b> are seen by its members, its Social managers and its managers. An invitation-only
-/// one is seen only by those who run it and the Users holding a Player invited to it, and is hidden from anyone
-/// else, a member of its Club too (<see cref="SeenSocials"/>).</item>
+/// one is seen only by those who run it and the Users holding a Player invited to it, and is hidden from anyone else, a
+/// member of its Club too, on its managers' routes as well. One of its weeks is seen by those on that week's list too
+/// (<see cref="SeenSocials"/>).</item>
 /// <item><b>Anyone else</b> is refused if they can see what they asked about (a member of the Club, a participant
 /// of the League, or with standing there), and otherwise it is hidden from them.</item>
 /// </list>
@@ -169,21 +170,26 @@ public sealed class ManagerAccess(TennisDbContext db)
         return AnswerAsync(user, clubs, userId => SeesSocialsAsync(userId, clubs, cancellationToken), null, cancellationToken);
     }
 
-    /// <summary>One Social, seen as its Club's Socials are, and hidden where it's invitation only and not for them.</summary>
-    public Task<ManagerAnswer> SocialViewerOfSocialAsync(ClaimsPrincipal user, Guid socialId, CancellationToken cancellationToken)
+    /// <summary>
+    /// One Social, or one <paramref name="week"/> of it, seen as its Club's Socials are, and hidden where it's invitation
+    /// only and not for them.
+    /// </summary>
+    public Task<ManagerAnswer> SocialViewerOfSocialAsync(ClaimsPrincipal user, Guid socialId, DateOnly? week, CancellationToken cancellationToken)
     {
         // A Social they don't see has no Club, so the answer is the one for a Social that isn't there.
-        var clubs = SeenSocials(user, db.Socials.Where(s => s.Id == socialId)).Select(s => s.ClubId);
+        var clubs = SeenSocials(user, db.Socials.Where(s => s.Id == socialId), week).Select(s => s.ClubId);
         return AnswerAsync(user, clubs, userId => SeesSocialsAsync(userId, clubs, cancellationToken), null, cancellationToken);
     }
 
     /// <summary>
     /// Those of these Socials their invitations let them see: every one that isn't invitation only, and one that is if
-    /// they run it, or hold a Player invited to it who is a member of its Club. Whether they see a Club's Socials at
-    /// all is the Club's (<see cref="SocialViewerAsync"/>): this is the one filter every read that lists or shows a
-    /// Social goes through on top of it.
+    /// they run it, or hold a Player, a member of its Club, invited to it. Asked about one <paramref name="week"/>, a
+    /// Player of theirs on that week's list counts too: a manager can add anyone to a week's list, and Out is theirs to
+    /// say (CONTEXT.md, RSVP), so that week shows them, and nothing else of the Social does. Whether they see a Club's
+    /// Socials at all is the Club's (<see cref="SocialViewerAsync"/>): this is the one filter every read that lists or
+    /// shows a Social goes through on top of it.
     /// </summary>
-    public IQueryable<Social> SeenSocials(ClaimsPrincipal user, IQueryable<Social> socials)
+    public IQueryable<Social> SeenSocials(ClaimsPrincipal user, IQueryable<Social> socials, DateOnly? week = null)
     {
         if (user.IsInRole(SessionRoles.Admin))
         {
@@ -193,13 +199,15 @@ public sealed class ManagerAccess(TennisDbContext db)
         var userId = user.UserId();
         var managed = ManagedClubs(userId);
         var given = GivenSocials(userId);
+        var theirs = ClubMembers.Active(db).Where(m => m.Player.UserId == userId);
+        var onTheWeek = week is { } date ? db.SocialReplies.Where(r => r.Date == date) : db.SocialReplies.Where(_ => false);
         return socials.Where(s =>
             !s.InvitationOnly
             || managed.Contains(s.ClubId)
             || given.Any(m => m.SocialId == s.Id)
-            || db.SocialInvitations.Any(i => i.SocialId == s.Id
-                && i.Player.UserId == userId
-                && db.ClubMemberships.Any(m => m.PlayerId == i.PlayerId && m.ClubId == s.ClubId && m.Status == ClubMembershipStatus.Active)));
+            || theirs.Any(m => m.ClubId == s.ClubId
+                && (db.SocialInvitations.Any(i => i.SocialId == s.Id && i.PlayerId == m.PlayerId)
+                    || onTheWeek.Any(r => r.SocialId == s.Id && r.PlayerId == m.PlayerId))));
     }
 
     /// <summary>A Club manager's role or a Social manager's creates Socials there.</summary>
@@ -211,10 +219,11 @@ public sealed class ManagerAccess(TennisDbContext db)
     }
 
     /// <summary>Runs the Social: a manager of its Club, or a Social manager of the Club who was given it or created it.</summary>
+    /// <remarks>One they don't see is hidden, as <see cref="SocialViewerOfSocialAsync"/> hides it.</remarks>
     public Task<ManagerAnswer> SocialManagerAsync(ClaimsPrincipal user, Guid socialId, CancellationToken cancellationToken) =>
         AnswerAsync(
             user,
-            db.Socials.Where(s => s.Id == socialId).Select(s => s.ClubId),
+            SeenSocials(user, db.Socials.Where(s => s.Id == socialId)).Select(s => s.ClubId),
             _ => RunsSocialAsync(user, socialId, cancellationToken),
             null,
             cancellationToken);

@@ -236,6 +236,39 @@ public partial class ManagerAccessTests(ManagerAccessTests.Factory factory) : Le
         Assert.DoesNotContain(guarded, o => o.Value is not (Policies.Admin or Policies.AnyManager) && !Declares(o.Key, "404"));
     }
 
+    [Fact]
+    public async Task An_invitation_only_Social_is_hidden_on_each_of_its_routes_from_whoever_does_not_see_it()
+    {
+        var world = await WorldAsync();
+        (await world.Callers["the Club's manager"].PutAsJsonAsync($"/socials/{world.Ids["socialId"]}", new
+        {
+            name = "Social Boss's Social",
+            startTime = "19:00",
+            endTime = "21:00",
+            roundMinutes = 20,
+            courtIds = new[] { world.Ids["courtId"] },
+            format = "FullRedraw",
+            singles = "None",
+            invitationOnly = true,
+        })).EnsureSuccessStatusCode();
+        var wrong = new List<string>();
+        foreach (var (operation, policy) in Operations.Where(o => o.Key.Contains("{socialId}", StringComparison.Ordinal) && o.Value is not (Anonymous or SignedIn)))
+        {
+            foreach (var (who, client) in world.Callers)
+            {
+                // Only those who run it see it, so its managers' routes, like the rest, are as for a Social that isn't there.
+                var expected = who is "nobody" or "an Admin" or "the Club's manager" or TheSocialsManager ? Expected(policy, who) : HttpStatusCode.NotFound;
+                var answer = await AskAsync(client, operation, world.Ids);
+                if (answer != expected)
+                {
+                    wrong.Add($"{operation} ({policy}) for {who}: {answer}, not {expected}");
+                }
+            }
+        }
+
+        Assert.True(wrong.Count == 0, string.Join(Environment.NewLine, wrong));
+    }
+
     private static HttpStatusCode Expected(string policy, string who) => (policy, who) switch
     {
         (_, "nobody") => HttpStatusCode.Unauthorized,
