@@ -25,7 +25,7 @@ const byName = new Intl.Collator("en-GB").compare;
  * The names column: it stays at the left while the rounds scroll, on the board's green. It sticks where it starts,
  * past the region's padding (left-1), so it doesn't jump, and covers that padding and the spacing beside it.
  */
-const NAMES = "sticky left-1 z-10 bg-[#123a2a] shadow-[-0.5rem_0_0_#123a2a,0.25rem_0_0_#123a2a]";
+const NAMES = "sticky left-1 z-10 bg-board shadow-[-0.5rem_0_0_var(--st-board),0.25rem_0_0_var(--st-board)]";
 
 /**
  * Who a row is: a Player, or a guest by their name on the list, or an empty place. A round with a score keeps who
@@ -97,7 +97,7 @@ export function SocialBoard({
   const caption = `board-${date}`;
   const rows = boardOf(draw);
   return (
-    <div className="flex flex-col gap-3 rounded-md bg-[#123a2a] p-4 text-[#fff] shadow-card [&_:focus-visible]:outline-ball">
+    <div className="flex flex-col gap-3 rounded-md bg-board p-4 text-board-fg shadow-card [&_:focus-visible]:outline-ball">
       {/* Seen as the board's title, above what scrolls so it stays put; heard as the caption, in one piece. */}
       <p aria-hidden="true" className="-mb-1 text-sm font-bold tracking-[0.3em] text-ball uppercase">
         The board
@@ -109,11 +109,11 @@ export function SocialBoard({
           </caption>
           <thead>
             <tr>
-              <th scope="col" className={cx(NAMES, "text-left text-xs font-semibold text-[#fff]/70")}>
+              <th scope="col" className={cx(NAMES, "text-left text-xs font-semibold text-board-fg/70")}>
                 Name
               </th>
               {draw.rounds.map((round) => (
-                <th key={Number(round.round)} scope="col" className="text-center text-xs font-semibold whitespace-nowrap text-[#fff]/70">
+                <th key={Number(round.round)} scope="col" className="text-center text-xs font-semibold whitespace-nowrap text-board-fg/70">
                   <span className="sr-only">Round {Number(round.round)}, </span>
                   {hhmm(round.startTime)}
                 </th>
@@ -130,7 +130,7 @@ export function SocialBoard({
                     className={cx(
                       NAMES,
                       "min-w-24 pr-2 text-left break-words",
-                      place.empty ? "font-normal text-[#fff]/60 italic" : own ? "font-bold text-ball" : "font-semibold",
+                      place.empty ? "font-normal text-board-fg/60 italic" : own ? "font-bold text-ball" : "font-semibold",
                     )}
                   >
                     {place.empty ? (
@@ -164,7 +164,7 @@ export function SocialBoard({
                           </span>
                         </span>
                       ) : (
-                        <span className="text-[#fff]/60">
+                        <span className="text-board-fg/60">
                           <span aria-hidden="true">–</span>
                           <span className="sr-only">Not playing</span>
                         </span>
@@ -177,7 +177,7 @@ export function SocialBoard({
           </tbody>
         </table>
       </ScrollRegion>
-      <p className="text-xs text-[#fff]/70">{boardKey(draw)}</p>
+      <p className="text-xs text-board-fg/70">{boardKey(draw)}</p>
     </div>
   );
 }
