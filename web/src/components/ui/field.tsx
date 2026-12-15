@@ -53,3 +53,19 @@ export const controlClasses = cx(
 export function Input({ className, ...props }: ComponentProps<"input">) {
   return <input className={cx(controlClasses, className)} {...props} />;
 }
+
+/**
+ * A tick box on a bordered row of its own, with what it turns on and, under that, what it means. The row is its label,
+ * so all of it takes the tap. An unticked box sends nothing.
+ */
+export function Checkbox({ label, hint, ...props }: { label: string; hint: string } & Omit<ComponentProps<"input">, "type" | "className">) {
+  return (
+    <label className="flex items-start gap-3 rounded-md border border-border p-3">
+      <input type="checkbox" className="mt-1 size-5 accent-[var(--color-accent)]" {...props} />
+      <span>
+        <span className="block font-medium">{label}</span>
+        <span className="block text-sm text-fg-muted">{hint}</span>
+      </span>
+    </label>
+  );
+}

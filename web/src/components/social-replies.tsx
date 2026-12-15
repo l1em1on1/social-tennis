@@ -3,6 +3,7 @@
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { SubmitButton } from "@/components/ui/submit-button";
+import { Checkbox } from "@/components/ui/field";
 import { replyToSocialWeek } from "@/lib/actions/socials";
 import type { components } from "@/lib/api/schema";
 import { cx } from "@/lib/cx";
@@ -112,21 +113,12 @@ function PlayerReply({
         <form action={replyToSocialWeek} className="flex flex-col gap-3">
           <ReplyFields socialId={socialId} date={date} playerId={player.playerId} />
           {singles === "Allowed" && (
-            <label className="flex items-start gap-3 rounded-md border border-border p-3">
-              <input
-                type="checkbox"
-                name="happyToPlaySingles"
-                defaultChecked={player.happyToPlaySingles}
-                className="mt-1 size-5 accent-[var(--color-accent)]"
-              />
-              <span>
-                <span className="block font-medium">Happy to play singles</span>
-                <span className="block text-sm text-fg-muted">
-                  Two left over get a singles court if two or more tick this. Everyone who ticked takes turns on it. It saves with your In
-                  or Maybe.
-                </span>
-              </span>
-            </label>
+            <Checkbox
+              name="happyToPlaySingles"
+              defaultChecked={player.happyToPlaySingles}
+              label="Happy to play singles"
+              hint="Two left over get a singles court if two or more tick this. Everyone who ticked takes turns on it. It saves with your In or Maybe."
+            />
           )}
           <fieldset>
             <legend className="mb-1.5 text-sm font-medium">Are you coming?</legend>

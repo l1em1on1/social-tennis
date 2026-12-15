@@ -1,5 +1,5 @@
 import { Badge } from "@/components/ui/badge";
-import { Field, Input } from "@/components/ui/field";
+import { Checkbox, Field, Input } from "@/components/ui/field";
 import { Select } from "@/components/ui/select";
 import { Sheet } from "@/components/ui/sheet";
 import { SubmitButton } from "@/components/ui/submit-button";
@@ -42,13 +42,7 @@ function CourtForm({ clubId, court }: { clubId: string; court?: ClubCourt }) {
           </Select>
         )}
       </Field>
-      <label className="flex items-start gap-3 rounded-md border border-border p-3">
-        <input type="checkbox" name="lights" defaultChecked={court?.lights ?? false} className="mt-1 size-5 accent-[var(--color-accent)]" />
-        <span>
-          <span className="block font-medium">Lights</span>
-          <span className="block text-sm text-fg-muted">Members see it has them.</span>
-        </span>
-      </label>
+      <Checkbox name="lights" defaultChecked={court?.lights ?? false} label="Lights" hint="Members see it has them." />
       <SubmitButton fullWidth pendingLabel="Saving…">
         {court ? "Save" : "Add the court"}
         {court && <span className="sr-only"> {courtName(court.number)}</span>}

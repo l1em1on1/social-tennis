@@ -2,7 +2,7 @@
 
 import { useActionState, useState } from "react";
 import { ChoiceGroup } from "@/components/ui/choice-group";
-import { Field, Input } from "@/components/ui/field";
+import { Checkbox, Field, Input } from "@/components/ui/field";
 import { Select } from "@/components/ui/select";
 import { ErrorState } from "@/components/ui/states";
 import { SubmitButton } from "@/components/ui/submit-button";
@@ -257,19 +257,13 @@ export function LeagueSetupForm({ clubId, today }: { clubId: string; today: stri
       />
 
       {setsPerGame === "3" && (
-        <label className="flex items-start gap-3 rounded-md border border-border p-3">
-          <input
-            type="checkbox"
-            name="matchTiebreakDecider"
-            checked={matchTiebreak}
-            onChange={(event) => setMatchTiebreak(event.target.checked)}
-            className="mt-1 size-5 accent-[var(--color-accent)]"
-          />
-          <span>
-            <span className="block font-medium">Match tiebreak decider</span>
-            <span className="block text-sm text-fg-muted">At one set all, play first to 10 points instead of a third set.</span>
-          </span>
-        </label>
+        <Checkbox
+          name="matchTiebreakDecider"
+          checked={matchTiebreak}
+          onChange={(event) => setMatchTiebreak(event.target.checked)}
+          label="Match tiebreak decider"
+          hint="At one set all, play first to 10 points instead of a third set."
+        />
       )}
       {error("scoreFormat.matchTiebreakDecider") && (
         <p className="text-sm font-medium text-danger">{error("scoreFormat.matchTiebreakDecider")}</p>
@@ -280,21 +274,13 @@ export function LeagueSetupForm({ clubId, today }: { clubId: string; today: stri
       </p>
 
       {/* Subs: on unless the Manager unticks it, and changeable later on the League's page. */}
-      <label className="flex items-start gap-3 rounded-md border border-border p-3">
-        <input
-          type="checkbox"
-          name="substitutesAllowed"
-          checked={substitutesAllowed}
-          onChange={(event) => setSubstitutesAllowed(event.target.checked)}
-          className="mt-1 size-5 accent-[var(--color-accent)]"
-        />
-        <span>
-          <span className="block font-medium">Subs allowed</span>
-          <span className="block text-sm text-fg-muted">
-            If a player can&apos;t make a game, someone from the club can play it for them. You can change this any time.
-          </span>
-        </span>
-      </label>
+      <Checkbox
+        name="substitutesAllowed"
+        checked={substitutesAllowed}
+        onChange={(event) => setSubstitutesAllowed(event.target.checked)}
+        label="Subs allowed"
+        hint="If a player can't make a game, someone from the club can play it for them. You can change this any time."
+      />
       {error("substitutesAllowed") && <p className="text-sm font-medium text-danger">{error("substitutesAllowed")}</p>}
 
       <SubmitButton fullWidth pendingLabel="Creating…">
