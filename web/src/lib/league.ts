@@ -95,12 +95,14 @@ export const STANDINGS_MODES: { value: StandingsMode; label: string; rule: strin
   },
 ];
 
+/** A date in full, as the app writes it: "1 Dec 2026". */
+const FULL_DATE = { day: "numeric", month: "short", year: "numeric" } as const;
+
 /** A calendar date with its year, as the screens say most dates: "1 Dec 2026". */
-export const formatDate = (date: string) => sayDate(date, { day: "numeric", month: "short", year: "numeric" });
+export const formatDate = (date: string) => sayDate(date, FULL_DATE);
 
 /** The day something happened where the Club is (ADR-0016), said as `formatDate` says a date: "1 Dec 2026". */
-export const formatDayOf = (at: string, timeZone: string) =>
-  new Date(at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone });
+export const formatDayOf = (at: string, timeZone: string) => new Date(at).toLocaleDateString("en-GB", { ...FULL_DATE, timeZone });
 
 export const formatDates = (startDate: string, endDate: string) => `${formatDate(startDate)} – ${formatDate(endDate)}`;
 

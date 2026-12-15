@@ -6,27 +6,36 @@ import { Field, Input } from "@/components/ui/field";
 import { ErrorState } from "@/components/ui/states";
 import { SubmitButton } from "@/components/ui/submit-button";
 
-/** What asking for a sign-in link came to: the address it went to, once it has. */
+/** Why a try didn't work, in the words the form shows. */
+export interface Problem {
+  readonly title: string;
+  readonly description: string;
+}
+
+/** What asking for a sign-in link came to: the address it went to, or why it didn't go. */
 export interface SignInState {
   readonly sentTo?: string;
+  readonly problem?: Problem;
 }
 
 interface Props {
   action: (state: SignInState, formData: FormData) => Promise<SignInState>;
   /** From a Club join link: its code goes with the request, so the emailed link brings them back to it. */
   join?: string;
-  /** Why the last try didn't work. */
-  problem?: { title: string; description: string };
+  /** Why they're here, when a sign-in link didn't work. The last request's own problem shows in its place. */
+  problem?: Problem;
 }
 
 /**
- * Asks for a sign-in link, then says where it went. The address comes back as the action's state, never in the
- * page's address, where a browser's history, a proxy's log or a shared screenshot would keep it. It shows without
+ * Asks for a sign-in link, then says where it went, or why it didn't go. Both come back as the action's state, never
+ * in the page's address: there a browser's history, a proxy's log or a shared screenshot would keep the email
+ * address, and a reload would repeat an error a later try got past. It shows without
  * JavaScript too: React renders a Server Function's answer into the page the form's post gets back (React docs,
  * `useActionState`).
  */
-export function SignInForm({ action, join, problem }: Props) {
+export function SignInForm({ action, join, problem: arrivedWith }: Props) {
   const [state, formAction] = useActionState(action, {});
+  const problem = state.problem ?? arrivedWith;
 
   if (state.sentTo) {
     return (
