@@ -1,3 +1,4 @@
+import type { FullConfig } from "@playwright/test";
 import { asAdmin, type Api } from "./api";
 import { signInThroughApi } from "./auth";
 import { SUITE_COURTS } from "./courts";
@@ -78,7 +79,11 @@ async function ensureCourts(admin: Api, clubId: string) {
   }
 }
 
-export default async function globalSetup() {
+/** A run of the logic project alone calls functions, and needs no stack up (playwright.config.ts). */
+const needsTheStack = (config: FullConfig) => config.filteredProjects.some((project) => project.name !== "logic");
+
+export default async function globalSetup(config: FullConfig) {
+  if (!needsTheStack(config)) return;
   await Promise.all(targets.map((url) => waitFor(url)));
   await ensureAClub();
 }

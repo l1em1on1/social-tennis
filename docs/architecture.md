@@ -302,7 +302,7 @@ Each folder says what it is in its own files: a README where it has one, otherwi
 │   │   ├── lib/                the BFF's code: api/ (the generated client), viewer/, writes/ ("Writes"), and each feature's rules and words
 │   │   └── proxy.ts            the route gate and the security headers ("Authentication")
 │   ├── mock-api/               the mock API ("Web app shell")
-│   ├── e2e/                    the Playwright specs and support/; guide/ takes the how-to guides' pictures
+│   ├── e2e/                    the Playwright specs and support/; logic/ calls src/lib's pure functions; guide/ takes the how-to guides' pictures
 │   └── .storybook/, storybook-tests/   Storybook, and its accessibility and drag checks ("Testing seam")
 ├── infra/                      Terraform for the PoC hosting, and the toolbox image it runs in ("Deployment")
 ├── scripts/                    the hosting and domain wizards, the fresh-database release, the restore drill, e2e, the image scan, CI's untested lines
@@ -440,7 +440,7 @@ A release is a `terraform apply` with different images, so a change to the infra
 
 ## Testing seam
 
-Four seams, each for what the others can't reach. Domain rules are tested at the API; the web's tests check what a screen shows and does, not the rules behind it.
+Four seams, each for what the others can't reach. Domain rules are tested at the API; the web's tests check what a screen shows and does, and what its own pure functions return (the `logic` project, below), a rule the API also holds among them.
 
 - **The API, over HTTP against a real Postgres** (the spec's Testing Decisions, issue #1). Anything touching the database is tested this way: no mocked repositories, no in-memory provider.
 - **Pure logic, as unit tests** (ADR-0010). Handlers and validators are directly callable, so logic with no `DbContext` may be tested in `SocialTennis.Api.UnitTests`. That project references no test host, so a test that needs the database can't live there, and a validator can't take a `DbContext` at all (ADR-0010).
@@ -479,6 +479,7 @@ flowchart LR
 
 - **Two projects, one image.** `real` tests what the app does, against `web-e2e` over the real API and Postgres. `mock` looks at each screen in each state, as the person who sees it, against `web-mock` over the mock API's fixed world. Both are the production image (compose's e2e services).
 - **Arranged through the API, as the persona who would have** (ADR-0009). A test clicks only through what it asserts, and asks `scenarios.ts` for the rest, through the one typed client (`api.ts`). The app has no test-only endpoint, so the suite writes to the database only for what no API call can do: a sign-in link's token, in place of an inbox (`auth.ts`), and Users with set creation times, for the order of the Admin's list (`admin.spec.ts`).
+- **A third project, `logic`, opens no page.** `e2e/logic/` calls `src/lib`'s pure functions directly: the words, dates and places they return, and the rules the web holds a copy of for its hints and previews (`score.ts`, `relegate`, `placesOf`, `closureOn`), with the API's unit tests' cases, so the two can't drift unseen. Playwright is the runner because it's the one the web has (ADR-0009). Run alone, it needs no stack (`web/playwright.config.ts` has the command); a screen's behaviour still belongs to `real` and `mock`.
 - **Visual review** (ADR-0009). Only the mock project is snapshotted (`e2e/support/chromatic.ts`), so every snapshot is of fixed data. The `chromatic` job in `.github/workflows/web.yml` publishes it with the stories; its comments say when it runs, what it accepts, and how a Dependabot PR passes.
 - **Accessibility.** Specs check the pages they pass through with `e2e/support/axe.ts`.
 

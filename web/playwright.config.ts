@@ -10,6 +10,13 @@ import { defineConfig } from "@playwright/test";
  *   real — web-e2e, the real api over the real Postgres. It runs every other
  *          spec: what the app does is tested here.
  *
+ * A third project needs neither, nor a browser:
+ *
+ *   logic — e2e/logic/: what src/lib's pure functions return, called directly.
+ *           Its specs import `test` from @playwright/test, not Chromatic's,
+ *           which opens a page. On its own it runs without the stack:
+ *           `docker compose --profile e2e run --rm --no-deps e2e npx playwright test --project=logic`.
+ *
  * Visual review (ADR-0015): specs import `test` and `expect` from
  * e2e/support/chromatic.ts, which wraps @chromatic-com/playwright's and keeps
  * the bottom nav off a long page's content. It writes a DOM archive of
@@ -23,6 +30,9 @@ const mockUrl = process.env.E2E_MOCK_URL ?? "http://web-mock:3000";
 /** The specs that only look at the fixed data: the mock project's, and Chromatic's. */
 const SCREENS = /(screens|manager-pages)\.spec\.ts$/;
 const realUrl = process.env.E2E_REAL_URL ?? "http://web-e2e:3000";
+
+/** The specs that call src/lib's functions directly: the logic project's. */
+const LOGIC = /[\\/]logic[\\/].*\.spec\.ts$/;
 
 export default defineConfig<ChromaticConfig>({
   testDir: "./e2e",
@@ -50,12 +60,13 @@ export default defineConfig<ChromaticConfig>({
     { name: "mock", testMatch: SCREENS, use: { browserName: "chromium", baseURL: mockUrl } },
     {
       name: "real",
-      testIgnore: SCREENS,
+      testIgnore: [SCREENS, LOGIC],
       // Own output dir: Chromatic writes one `<test title>.stories.json` per
       // test under <outputDir>/chromatic-archives, so a shared dir lets this
       // project's empty lists overwrite the mock project's snapshots.
       outputDir: "test-results/real",
       use: { browserName: "chromium", baseURL: realUrl, disableAutoSnapshot: true },
     },
+    { name: "logic", testMatch: LOGIC, outputDir: "test-results/logic" },
   ],
 });
