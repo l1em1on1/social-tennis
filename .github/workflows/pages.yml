@@ -1,6 +1,5 @@
 # Publishes docs/ui/ to GitHub Pages, so the club can open it from a link:
-# the how-to guides (#251), at https://l1em1on1.github.io/social-tennis/, and
-# the clickable wireframes beside them.
+# the how-to guides (#251), at https://l1em1on1.github.io/social-tennis/.
 #
 # Runs only on main, and only when docs/ui/ changes. It reports no check on
 # pull requests, so it is not something to require in the ruleset.
@@ -40,9 +39,8 @@ jobs:
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
       - name: Assemble the site
-        # Every HTML file in docs/ui/ is published under its own name, so the
-        # deep links in the tickets (phase-1-wireframes.html#score--new) work
-        # unchanged. docs/ui/guide/ is the guides' pictures, style and script.
+        # Every HTML file in docs/ui/ is published under its own name.
+        # docs/ui/guide/ is the guides' pictures, style and script.
         run: |
           mkdir _site
           cp docs/ui/*.html _site/

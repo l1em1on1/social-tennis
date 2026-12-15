@@ -25,7 +25,7 @@ namespace SocialTennis.Api.Features.Leagues.Contracts;
 /// </param>
 /// <remarks>
 /// A start date in the past is allowed: a club already part-way through a
-/// League's month can put it in the app and carry on (phase 1, docs/phase-1-score-collection.md).
+/// League's month can put it in the app and carry on.
 /// </remarks>
 public record CreateLeagueRequest(
     string Name,

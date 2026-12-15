@@ -281,8 +281,8 @@ Each folder says what it is in its own files: a README where it has one, otherwi
 │   ├── adr/                    the crucial decisions; README.md lists them, and says what earns one
 │   ├── agents/                 how agents work here (CLAUDE.md says when to read each)
 │   ├── runbooks/               restoring the database
-│   ├── ui/                     the how-to guides for members and managers, and the Phase 1 wireframes (history), on GitHub Pages
-│   └── *.md                    this map, the tone of voice for words members read, and Phase 1's plan, kept as a record
+│   ├── ui/                     the how-to guides for members and managers, on GitHub Pages
+│   └── *.md                    this map, and the tone of voice for words members read
 ├── docker-compose.yml          the stack, and its runners for tests, e2e and Storybook ("Runtime configurations")
 ├── docker-compose.dev.yml      the dev overlay
 ├── api/
@@ -537,7 +537,7 @@ flowchart LR
 |---|---|---|
 | The checks, job by job | `.github/workflows/api.yml`, `web.yml`, `infra.yml` | ADR-0028 |
 | Claude's review on request, and its one-time setup | `.github/workflows/review.yml` | ADR-0028 |
-| The how-to guides and wireframes, on GitHub Pages | `.github/workflows/pages.yml` | |
+| The how-to guides, on GitHub Pages | `.github/workflows/pages.yml` | |
 | Releases, and the uptime check | `deploy.yml`, `uptime.yml`: "Deployment (PoC)", above | |
 | The image scan, and the findings it accepts | `scripts/scan-image.sh`, `.trivyignore.yaml` | |
 | The changed lines no test reached | `scripts/untested-lines.sh`, `api/coverage.runsettings` | |
