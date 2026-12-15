@@ -7,6 +7,7 @@ using SocialTennis.Api.Contracts;
 using SocialTennis.Api.Data;
 using SocialTennis.Api.Domain;
 using SocialTennis.Api.Features.Games.Contracts;
+using SocialTennis.Api.Membership;
 
 namespace SocialTennis.Api.Features.Games;
 
@@ -34,7 +35,7 @@ public static class GetSubstituteCandidates
         CancellationToken cancellationToken)
     {
         var userId = user.UserId();
-        if (playerId is { } acting && !await db.Players.AnyAsync(p => p.Id == acting && p.UserId == userId, cancellationToken))
+        if (playerId is { } acting && !await HeldPlayers.IsHeldByAsync(db, acting, userId, cancellationToken))
         {
             return TypedResults.NotFound();
         }
@@ -62,8 +63,8 @@ public static class GetSubstituteCandidates
         }
 
         var inGame = lineup!.Regulars.Concat(lineup.Plays).Select(e => e.PlayerId).Distinct().ToList();
-        var candidates = await db.ClubMemberships
-            .Where(m => m.ClubId == game.ClubId && m.Status == ClubMembershipStatus.Active && !inGame.Contains(m.PlayerId))
+        var candidates = await ClubMembers.Active(db)
+            .Where(m => m.ClubId == game.ClubId && !inGame.Contains(m.PlayerId))
             .OrderBy(m => m.Player.Name)
             .ThenBy(m => m.PlayerId)
             .Select(m => new SubstituteCandidate(m.PlayerId, m.Player.Name))

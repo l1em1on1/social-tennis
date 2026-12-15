@@ -1,11 +1,13 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
+using SocialTennis.Api.Access;
 using SocialTennis.Api.Authentication;
 using SocialTennis.Api.Contracts;
 using SocialTennis.Api.Data;
 using SocialTennis.Api.Domain;
 using SocialTennis.Api.Features.Leagues.Contracts;
+using SocialTennis.Api.Membership;
 
 namespace SocialTennis.Api.Features.Leagues;
 
@@ -30,7 +32,7 @@ public static class GetLeaguePartners
         CancellationToken cancellationToken)
     {
         var userId = user.UserId();
-        if (!await db.Players.AnyAsync(p => p.Id == playerId && p.UserId == userId, cancellationToken))
+        if (!await HeldPlayers.IsHeldByAsync(db, playerId, userId, cancellationToken))
         {
             return TypedResults.NotFound();
         }
@@ -49,8 +51,8 @@ public static class GetLeaguePartners
             return LeagueTeams.NotDoubles();
         }
 
-        var partners = await db.ClubMemberships
-            .Where(m => m.ClubId == league.ClubId && m.Status == ClubMembershipStatus.Active && m.PlayerId != playerId)
+        var partners = await ClubMembers.Active(db)
+            .Where(m => m.ClubId == league.ClubId && m.PlayerId != playerId)
             .Where(m => !db.LeagueParticipants.Any(p => p.LeagueId == leagueId && p.PlayerId == m.PlayerId && p.TeamId != null))
             .Where(m => !db.LeagueJoinRequests.Any(r =>
                 r.LeagueId == leagueId

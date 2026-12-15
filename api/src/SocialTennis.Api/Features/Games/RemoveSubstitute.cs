@@ -30,7 +30,7 @@ public static class RemoveSubstitute
         CancellationToken cancellationToken)
     {
         var userId = user.UserId();
-        if (playerId is { } acting && !await db.Players.AnyAsync(p => p.Id == acting && p.UserId == userId, cancellationToken))
+        if (playerId is { } acting && !await HeldPlayers.IsHeldByAsync(db, acting, userId, cancellationToken))
         {
             return TypedResults.NotFound();
         }

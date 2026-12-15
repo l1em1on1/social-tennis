@@ -5,6 +5,7 @@ using SocialTennis.Api.Contracts;
 using SocialTennis.Api.Data;
 using SocialTennis.Api.Domain;
 using SocialTennis.Api.Features.Clubs.Contracts;
+using SocialTennis.Api.Membership;
 using SocialTennis.Api.Validation;
 
 namespace SocialTennis.Api.Features.Clubs;
@@ -95,7 +96,7 @@ public static class GetClubMembers
         int? level,
         PlayerGender? gender)
     {
-        var members = db.ClubMemberships.Where(m => m.ClubId == clubId && m.Status == ClubMembershipStatus.Active);
+        var members = ClubMembers.Active(db).Where(m => m.ClubId == clubId);
         if (!string.IsNullOrEmpty(search))
         {
             var pattern = LikePattern.Containing(search);

@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
+using SocialTennis.Api.Access;
 using SocialTennis.Api.Authentication;
 using SocialTennis.Api.Data;
 using SocialTennis.Api.Domain;
@@ -45,6 +46,6 @@ public static class SetDefaultTimes
         await transaction.CommitAsync(cancellationToken);
         return TypedResults.NoContent();
 
-        Task<bool> HoldsAsync() => db.Players.AnyAsync(p => p.Id == playerId && p.UserId == userId, cancellationToken);
+        Task<bool> HoldsAsync() => HeldPlayers.IsHeldByAsync(db, playerId, userId, cancellationToken);
     }
 }

@@ -6,6 +6,7 @@ using SocialTennis.Api.Contracts;
 using SocialTennis.Api.Data;
 using SocialTennis.Api.Domain;
 using SocialTennis.Api.Features.Leagues.Contracts;
+using SocialTennis.Api.Membership;
 
 namespace SocialTennis.Api.Features.Leagues;
 
@@ -32,7 +33,7 @@ public static class GetLeagueAddableManagers
 
         var runsClub = await access.RunsClubAsync(user, clubId.Value, cancellationToken);
         var running = LeagueManagerList.Running(db, leagueId).Select(m => m.UserId);
-        var members = db.ClubMemberships.Where(m => m.ClubId == clubId && m.Status == ClubMembershipStatus.Active
+        var members = ClubMembers.Active(db).Where(m => m.ClubId == clubId
             && m.Player.UserId != null && !running.Contains(m.Player.UserId.Value));
         if (!runsClub)
         {

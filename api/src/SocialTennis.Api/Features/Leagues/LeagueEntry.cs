@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using SocialTennis.Api.Contracts;
 using SocialTennis.Api.Data;
 using SocialTennis.Api.Domain;
+using SocialTennis.Api.Membership;
 
 namespace SocialTennis.Api.Features.Leagues;
 
@@ -14,9 +15,7 @@ internal static class LeagueEntry
     /// <summary>Only a member of the League's Club can be in it: a pending membership doesn't count.</summary>
     public static Task<bool> IsClubMemberAsync(
         TennisDbContext db, Guid clubId, Guid playerId, CancellationToken cancellationToken) =>
-        db.ClubMemberships.AnyAsync(
-            m => m.ClubId == clubId && m.PlayerId == playerId && m.Status == ClubMembershipStatus.Active,
-            cancellationToken);
+        ClubMembers.Active(db).AnyAsync(m => m.ClubId == clubId && m.PlayerId == playerId, cancellationToken);
 
     public static Task<bool> IsParticipantAsync(
         TennisDbContext db, Guid leagueId, Guid playerId, CancellationToken cancellationToken) =>

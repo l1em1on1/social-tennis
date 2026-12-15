@@ -40,7 +40,7 @@ public static class CorrectScore
         CancellationToken cancellationToken)
     {
         var userId = user.UserId();
-        if (!await db.Players.AnyAsync(p => p.Id == request.PlayerId && p.UserId == userId, cancellationToken))
+        if (!await HeldPlayers.IsHeldByAsync(db, request.PlayerId, userId, cancellationToken))
         {
             return TypedResults.NotFound();
         }

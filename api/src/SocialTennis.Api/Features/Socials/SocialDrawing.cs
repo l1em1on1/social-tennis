@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using SocialTennis.Api.Contracts;
 using SocialTennis.Api.Data;
 using SocialTennis.Api.Domain;
+using SocialTennis.Api.Membership;
 
 namespace SocialTennis.Api.Features.Socials;
 
@@ -274,8 +275,8 @@ internal static partial class SocialDrawing
 
     /// <summary>The caller's Players who are members of the Social's Club: who they may enter a score as.</summary>
     public static async Task<HashSet<Guid>> PlayersOfAsync(TennisDbContext db, Guid clubId, Guid userId, CancellationToken cancellationToken) =>
-        [.. await db.ClubMemberships
-            .Where(m => m.ClubId == clubId && m.Status == ClubMembershipStatus.Active && m.Player.UserId == userId)
+        [.. await ClubMembers.Active(db)
+            .Where(m => m.ClubId == clubId && m.Player.UserId == userId)
             .Select(m => m.PlayerId)
             .ToListAsync(cancellationToken)];
 }

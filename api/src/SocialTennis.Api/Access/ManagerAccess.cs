@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using SocialTennis.Api.Authentication;
 using SocialTennis.Api.Data;
 using SocialTennis.Api.Domain;
+using SocialTennis.Api.Membership;
 
 namespace SocialTennis.Api.Access;
 
@@ -236,8 +237,7 @@ public sealed class ManagerAccess(TennisDbContext db)
 
     /// <summary>A member of the Club, or anyone with a role that runs its Socials.</summary>
     private async Task<bool> SeesSocialsAsync(Guid userId, IQueryable<Guid> clubs, CancellationToken cancellationToken) =>
-        await db.ClubMemberships.AnyAsync(
-            m => m.Player.UserId == userId && m.Status == ClubMembershipStatus.Active && clubs.Contains(m.ClubId), cancellationToken)
+        await ClubMembers.Active(db).AnyAsync(m => m.Player.UserId == userId && clubs.Contains(m.ClubId), cancellationToken)
         || await SocialRoles.AnyAsync(r => r.UserId == userId && clubs.Contains(r.ClubId), cancellationToken);
 
     /// <summary>A manager of its Club, or a League manager given it, in one query.</summary>
@@ -316,8 +316,7 @@ public sealed class ManagerAccess(TennisDbContext db)
         }
 
         // A member of the Club, anyone with standing there, and whoever plays in the League.
-        var sees = await db.ClubMemberships.AnyAsync(
-                m => m.Player.UserId == userId && m.Status == ClubMembershipStatus.Active && clubs.Contains(m.ClubId), cancellationToken)
+        var sees = await ClubMembers.Active(db).AnyAsync(m => m.Player.UserId == userId && clubs.Contains(m.ClubId), cancellationToken)
             || await StandingIn(userId).AnyAsync(id => clubs.Contains(id), cancellationToken);
         if (!sees && theirs is not null)
         {

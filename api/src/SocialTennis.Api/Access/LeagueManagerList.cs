@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using SocialTennis.Api.Contracts;
 using SocialTennis.Api.Data;
 using SocialTennis.Api.Domain;
+using SocialTennis.Api.Membership;
 
 namespace SocialTennis.Api.Access;
 
@@ -25,8 +26,8 @@ public static class LeagueManagerList
             .Select(m => new LeagueManagerRow(
                 m.UserId,
                 m.User.Email,
-                db.ClubMemberships
-                    .Where(c => c.ClubId == m.League.ClubId && c.Status == ClubMembershipStatus.Active && c.Player.UserId == m.UserId)
+                ClubMembers.Active(db)
+                    .Where(c => c.ClubId == m.League.ClubId && c.Player.UserId == m.UserId)
                     .OrderBy(c => c.Player.CreatedAt)
                     .ThenBy(c => c.PlayerId)
                     .Select(c => c.Player.Name)

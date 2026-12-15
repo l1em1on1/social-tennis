@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
+using SocialTennis.Api.Access;
 using SocialTennis.Api.Authentication;
 using SocialTennis.Api.Contracts;
 using SocialTennis.Api.Data;
@@ -59,7 +60,7 @@ public static class AskToJoinLeague
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         await ClubAdmission.TakeEmailLocksAsync(db, named.Select(p => p.Email), cancellationToken);
         await LeagueEntryLock.TakeAsync(db, leagueId, cancellationToken);
-        if (!await db.Players.AnyAsync(p => p.Id == playerId && p.UserId == userId, cancellationToken))
+        if (!await HeldPlayers.IsHeldByAsync(db, playerId, userId, cancellationToken))
         {
             return TypedResults.NotFound();
         }

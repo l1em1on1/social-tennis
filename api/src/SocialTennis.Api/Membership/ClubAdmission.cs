@@ -95,8 +95,8 @@ internal static class ClubAdmission
             .Where(i => i.Email == normalizedEmail)
             .Select(i => i.ClubId)
             .ToListAsync(cancellationToken);
-        var memberOf = await db.ClubMemberships
-            .Where(m => m.Player.UserId == userId && m.Status == ClubMembershipStatus.Active)
+        var memberOf = await ClubMembers.Active(db)
+            .Where(m => m.Player.UserId == userId)
             .Select(m => m.ClubId)
             .ToListAsync(cancellationToken);
 

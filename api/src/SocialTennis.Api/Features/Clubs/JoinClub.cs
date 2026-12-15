@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
+using SocialTennis.Api.Access;
 using SocialTennis.Api.Authentication;
 using SocialTennis.Api.Data;
 using SocialTennis.Api.Domain;
@@ -42,7 +43,7 @@ public static class JoinClub
         // deleting this User, so the Player is checked once it holds.
         var email = EmailAddress.Normalize(user.FindFirstValue(ClaimTypes.Email)!);
         await using var transaction = await ClubAdmission.LockEmailAsync(db, email, cancellationToken);
-        if (!await db.Players.AnyAsync(p => p.Id == playerId && p.UserId == userId, cancellationToken))
+        if (!await HeldPlayers.IsHeldByAsync(db, playerId, userId, cancellationToken))
         {
             return TypedResults.NotFound();
         }
@@ -52,9 +53,7 @@ public static class JoinClub
         if (membership is null || membership.Status == ClubMembershipStatus.Pending)
         {
             var invited = await ClubAdmission.UseUpInvitesAsync(db, email, cancellationToken, clubId) > 0;
-            var userIsIn = await db.ClubMemberships.AnyAsync(
-                m => m.ClubId == clubId && m.Player.UserId == userId && m.Status == ClubMembershipStatus.Active,
-                cancellationToken);
+            var userIsIn = await ClubMembers.HasPlayerAsync(db, clubId, userId, cancellationToken);
             if (membership is null)
             {
                 db.ClubMemberships.Add(ClubAdmission.Membership(
