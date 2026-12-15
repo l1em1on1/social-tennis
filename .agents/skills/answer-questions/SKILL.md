@@ -49,7 +49,7 @@ Done when every question reads true to someone who hasn't seen the chat.
 
 Write each answer where its question lives, through `gh` as `docs/agents/issue-tracker.md` says:
 
-- **A ticket:** a "Decided (owner, <date>)" section in its body, the question gone from its open list. Its label moves as `/triage` moves it (`.claude/skills/triage/SKILL.md`, "Apply the outcome"): to the role the owner picked, when that was the question; an answered `needs-info` back to `needs-triage`; into `ready-for-agent` with its agent brief, or once the owner has said whether to write one.
+- **A ticket:** a "Decided (owner, <date>)" section in its body, the question gone from its open list. Its label moves as `/triage` moves it (`.agents/skills/triage/SKILL.md`, "Apply the outcome"): to the role the owner picked, when that was the question; an answered `needs-info` back to `needs-triage`; into `ready-for-agent` with its agent brief, or once the owner has said whether to write one.
 - **A chase:** the reporter's open questions in a comment that @-mentions them, as `/triage`'s needs-info notes are. The issue keeps `needs-info`.
 - **A PR's "Choices to check":** a comment listing each choice and its answer.
 - **#120:** its item updated or ticked, and a dated line under Done.

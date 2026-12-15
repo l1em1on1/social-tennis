@@ -1,6 +1,6 @@
 # Architecture
 
-> **Maintenance contract**: this document maps the system *as built*, and a change to its shape updates it in the same commit (`CLAUDE.md`, "Docs point to the source"). It names the file that holds a fact rather than copying it. If a diagram here disagrees with the code, the document is wrong: fix it with the change that made it wrong.
+> **Maintenance contract**: this document maps the system *as built*, and a change to its shape updates it in the same commit (`AGENTS.md`, "Docs point to the source"). It names the file that holds a fact rather than copying it. If a diagram here disagrees with the code, the document is wrong: fix it with the change that made it wrong.
 
 Technical documentation for the system as built. The **domain** lives in [CONTEXT.md](../CONTEXT.md), the few **crucial decisions and their reasons** in [docs/adr/](adr/README.md), the **plan** in the [GitHub issues](https://github.com/l1em1on1/social-tennis/issues) (#1 is the spec; the rest are tracer-bullet tickets, grouped by milestone). This file documents the *mechanism*: what runs where, and how the pieces talk.
 
