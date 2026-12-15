@@ -1172,6 +1172,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/socials/{socialId}/invitations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GetSocialInvitations"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/socials/{socialId}/invitations/{playerId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["InviteToSocial"];
+        post?: never;
+        delete: operations["UninviteFromSocial"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/socials/{socialId}/sessions": {
         parameters: {
             query?: never;
@@ -1649,6 +1681,7 @@ export interface components {
             /** Format: int32 */
             maxLevel: null | number;
             gender: null | components["schemas"]["PlayerGender"];
+            invitationOnly: boolean;
             keepScores: boolean;
             /** Format: date-time */
             endedAt: null | string;
@@ -1734,6 +1767,8 @@ export interface components {
             /** Format: int32 */
             maxLevel?: null | number;
             gender?: null | components["schemas"]["PlayerGender"];
+            /** @default false */
+            invitationOnly: boolean;
             /** @default false */
             keepScores: boolean;
             ratingWeight?: components["schemas"]["SocialRatingWeight"];
@@ -2011,6 +2046,10 @@ export interface components {
             players: components["schemas"]["SocialAddablePlayer"][];
             page: components["schemas"]["PageInfo"];
         };
+        GetSocialInvitationsResponse: {
+            players: components["schemas"]["SocialInvitee"][];
+            page: components["schemas"]["PageInfo"];
+        };
         GetSocialResponse: {
             /** Format: uuid */
             id: string;
@@ -2035,6 +2074,7 @@ export interface components {
             /** Format: int32 */
             maxLevel: null | number;
             gender: null | components["schemas"]["PlayerGender"];
+            invitationOnly: boolean;
             keepScores: boolean;
             ratingWeight: components["schemas"]["SocialRatingWeight"];
             /** Format: date */
@@ -2558,7 +2598,7 @@ export interface components {
             expiresAt: string;
         };
         /** @enum {unknown} */
-        RefusalCode: "admin-by-setting" | "already-asked" | "already-decided" | "already-in-a-team" | "already-in-game" | "already-in-league" | "already-leaving" | "already-scored" | "already-started" | "already-withdrawn" | "court-number-taken" | "division-too-small" | "draw-changed" | "foursomes-fixed" | "game-scored" | "in-a-request" | "in-a-team" | "join-request-decided" | "knockout-not-yet" | "last-admin" | "last-stage" | "league-changed" | "league-ended" | "list-changed" | "named-as-partner" | "no-draw" | "no-level" | "no-player-in-club" | "no-scores" | "no-tie-to-mark" | "not-a-club-member" | "not-a-doubles-league" | "not-a-league-manager" | "not-a-social-manager" | "not-doubles" | "not-in-division" | "not-in-game" | "not-in-the-draw" | "not-on-side" | "not-on-the-ladder" | "not-played" | "not-scored" | "not-the-asker" | "not-the-river" | "not-unpaired" | "not-waiting" | "on-the-ladder" | "other-gender" | "outside-levels" | "own-account" | "partner-in-a-request" | "partner-in-a-team" | "partner-leaving" | "partner-not-a-club-member" | "player-limit" | "score-changed" | "self-removal" | "session-cancelled" | "session-ended" | "session-not-open" | "session-not-started" | "session-off" | "session-started" | "side-withdrawn" | "social-ended" | "stage-closed" | "stage-queue-not-empty" | "standings-changed" | "substitutes-off" | "team-has-results" | "team-withdrawn" | "too-few-to-draw";
+        RefusalCode: "admin-by-setting" | "already-asked" | "already-decided" | "already-in-a-team" | "already-in-game" | "already-in-league" | "already-leaving" | "already-scored" | "already-started" | "already-withdrawn" | "court-number-taken" | "division-too-small" | "draw-changed" | "foursomes-fixed" | "game-scored" | "in-a-request" | "in-a-team" | "join-request-decided" | "knockout-not-yet" | "last-admin" | "last-stage" | "league-changed" | "league-ended" | "list-changed" | "named-as-partner" | "no-draw" | "no-level" | "no-player-in-club" | "no-scores" | "no-tie-to-mark" | "not-a-club-member" | "not-a-doubles-league" | "not-a-league-manager" | "not-a-social-manager" | "not-doubles" | "not-in-division" | "not-in-game" | "not-in-the-draw" | "not-invited" | "not-on-side" | "not-on-the-ladder" | "not-played" | "not-scored" | "not-the-asker" | "not-the-river" | "not-unpaired" | "not-waiting" | "on-the-ladder" | "other-gender" | "outside-levels" | "own-account" | "partner-in-a-request" | "partner-in-a-team" | "partner-leaving" | "partner-not-a-club-member" | "player-limit" | "score-changed" | "self-removal" | "session-cancelled" | "session-ended" | "session-not-open" | "session-not-started" | "session-off" | "session-started" | "side-withdrawn" | "social-ended" | "stage-closed" | "stage-queue-not-empty" | "standings-changed" | "substitutes-off" | "team-has-results" | "team-withdrawn" | "too-few-to-draw";
         RefusalProblem: {
             type: components["schemas"]["RefusalCode"];
             title: string;
@@ -2742,8 +2782,15 @@ export interface components {
             /** Format: uint32 */
             version: number;
         };
+        SocialInvitee: {
+            /** Format: uuid */
+            playerId: string;
+            name: string;
+            email: null | string;
+            invited: boolean;
+        };
         /** @enum {unknown} */
-        SocialLimit: "Levels" | "NoLevel" | "Gender" | null;
+        SocialLimit: "Levels" | "NoLevel" | "Gender" | "NotInvited" | null;
         SocialListDetails: {
             /** Format: int32 */
             level: null | number;
@@ -2955,6 +3002,8 @@ export interface components {
             /** Format: int32 */
             maxLevel?: null | number;
             gender?: null | components["schemas"]["PlayerGender"];
+            /** @default false */
+            invitationOnly: boolean;
             /** @default false */
             keepScores: boolean;
             ratingWeight?: components["schemas"]["SocialRatingWeight"];
@@ -8232,6 +8281,145 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["GetSocialAddableManagersResponse"];
                 };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    GetSocialInvitations: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                socialId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GetSocialInvitationsResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    InviteToSocial: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                socialId: string;
+                playerId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    UninviteFromSocial: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                socialId: string;
+                playerId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Unauthorized */
             401: {

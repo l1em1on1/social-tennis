@@ -413,6 +413,7 @@ const socialOf = (week: Schemas["GetSocialSessionResponse"], own: Partial<Schema
   minLevel: null,
   maxLevel: null,
   gender: null,
+  invitationOnly: false,
   keepScores: week.keepScores,
   endedAt: null,
   nextSession: null,

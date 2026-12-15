@@ -30,6 +30,7 @@ import {
   fixtureGameAvailability,
   fixtureSubstitutes,
   SOCIAL_RUNNERS,
+  fixtureInvitations,
   fixtureKeptOut,
   fixtureSocialDraws,
   fixtureSocialLists,
@@ -156,6 +157,7 @@ function clubSocialsOf(clubId: string, email: string): Schemas["ClubSocial"][] {
         minLevel,
         maxLevel,
         gender,
+        invitationOnly,
         keepScores,
         endedAt,
       }) => ({
@@ -171,6 +173,7 @@ function clubSocialsOf(clubId: string, email: string): Schemas["ClubSocial"][] {
         minLevel,
         maxLevel,
         gender,
+        invitationOnly,
         keepScores,
         endedAt,
         nextSession: nextWeekOf(id),
@@ -799,6 +802,18 @@ export const handlers = [
       roles.manages(social.clubId),
     );
     return response(200).json({ managers, page: wholeList(managers.length) });
+  }),
+
+  // Its invitations: the Club's members by name, each saying whether they're invited, emails for its managers.
+  http.get("/socials/{socialId}/invitations", ({ request, params, response }) => {
+    const social = fixtureSocials[params.socialId];
+    if (!social) return response(404).empty();
+    const emails = rolesOf(emailOf(request) ?? "").manages(social.clubId);
+    const invited = new Set(fixtureInvitations[social.id] ?? []);
+    const players = [...fixtureMembers[social.clubId].members]
+      .sort((a, b) => a.name.localeCompare(b.name) || a.playerId.localeCompare(b.playerId))
+      .map(({ playerId, name, email }) => ({ playerId, name, email: emails ? email : null, invited: invited.has(playerId) }));
+    return response(200).json({ players, page: wholeList(players.length) });
   }),
 
   // Its weeks: to come, soonest first, or past, the latest first; ten at a time unless asked.

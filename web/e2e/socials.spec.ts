@@ -148,6 +148,7 @@ async function socialOf(name: string, courts: number): Promise<{ socialId: strin
         minLevel: null,
         maxLevel: null,
         gender: null,
+        invitationOnly: false,
         keepScores: false,
       },
     })
@@ -437,6 +438,7 @@ test("members reply to a week: an In takes a place, a reply a limit refuses says
         minLevel: 2,
         maxLevel: 5,
         gender: null,
+        invitationOnly: false,
         keepScores: false,
       },
     })
@@ -744,6 +746,7 @@ test("with Keep scores, a member puts a game's score in once the week starts, th
         minLevel: null,
         maxLevel: null,
         gender: null,
+        invitationOnly: false,
         keepScores: true,
       },
     })
@@ -965,6 +968,7 @@ test("a Club's manager adds its courts on Manage, a Social picks them, and a cou
       minLevel: null,
       maxLevel: null,
       gender: null,
+      invitationOnly: false,
       keepScores: false,
     },
   });
