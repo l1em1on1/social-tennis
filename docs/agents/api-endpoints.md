@@ -51,7 +51,7 @@ Return `TypedResults` unions, e.g. `Task<Results<Ok<RedeemMagicLinkResponse>, Un
 ## The same case, the same answer
 
 - **A create answers 201 with the new thing's id in its body, and no `Location`:** `TypedResults.Created((string?)null, …)`. The web reads the body. `CreateLeague` and `CreateSocial` send a `Location` too.
-- **A DELETE of something already gone changes nothing: 204.** 404 is for what the route is under (its Club, League, Game or Social) not being there, or not being the caller's to see. `RemoveCourtClosure`, `CancelWithdrawal`, `CancelPartnerLeaving` and `TakeBackLeagueJoinRequest` answer 404 for the thing itself.
+- **A DELETE of something already gone changes nothing: 204.** 404 is for what the route is under (its Club, League, Game or Social) not being there, or not being the caller's to see. `RemoveCourtClosure`, `CancelWithdrawal`, `CancelPartnerLeaving`, `TakeBackLeagueJoinRequest` and `DeleteUser` answer 404 for the thing itself.
 - **An enum is on the wire as it's declared,** in PascalCase: `[JsonConverter(typeof(JsonStringEnumConverter<T>))]` on the enum. Kebab-case (`Json/KebabCaseEnumConverter.cs`) is for a refusal's code, which is a problem's `type`: `RefusalCode`, and `GameOperationAnswer`, which carries the same codes.
 - **A date in a message** is `Validation/MessageDate.cs`'s.
 
@@ -63,7 +63,7 @@ A request made as one of the User's Players names that Player as `playerId`:
 - **in the body,** when it's a write with a body to something shared, a Game or a League: `SubmitScore`, `MarkTie`;
 - **in the query,** when that write or read has no body: `RemoveSubstitute`, `GetSubstituteCandidates`, `GetLeaguePartners`.
 
-Where a manager may make the same request as no Player, `playerId` is optional, and left out means "as a manager" (`NameSubstitute`). The handler checks the User holds the Player before anything else (`Access/HeldPlayers.cs`), and answers 404 if not: a Player who isn't theirs is one they can't see.
+Where a manager may make the same request as no Player, `playerId` is optional, and left out means "as a manager" (`NameSubstitute`). The handler answers 404 for a Player the User doesn't hold: a Player who isn't theirs is one they can't see. Most check it first, with `Access/HeldPlayers.cs`. `AskToWithdraw`, `CancelWithdrawal`, `TakeBackLeagueJoinRequest`, `SetAvailability` and `ReplyToSocialSession` check it in their own read, under their lock.
 
 ## Validation
 

@@ -7,7 +7,7 @@ namespace SocialTennis.Api.Features.Games;
 /// One lock per League for its results. Every write to a Game's Score or played state takes it, and so does closing
 /// the Stage, so a close sees every result it counts and none lands after. Read the Game's state after taking it.
 /// </summary>
-public static class LeagueResultsLock
+internal static class LeagueResultsLock
 {
     /// <summary>Opens a transaction holding the lock for this League, released at commit or rollback.</summary>
     public static Task<IDbContextTransaction> BeginAsync(TennisDbContext db, Guid leagueId, CancellationToken cancellationToken) =>
