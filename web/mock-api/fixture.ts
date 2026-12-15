@@ -344,7 +344,10 @@ const asked = (
   decidedAt,
 });
 
-const club = { clubId: RIVERSIDE.id, clubName: RIVERSIDE.name };
+/** The Club's time zone, which its times and days are said in (ADR-0016). */
+export const TIME_ZONE = "Europe/London";
+
+const club = { clubId: RIVERSIDE.id, clubName: RIVERSIDE.name, timeZone: TIME_ZONE };
 
 /**
  * Each League's own page, by id, as its Club's managers see it. Who runs it
@@ -928,9 +931,6 @@ function entered(
 
 /** Whether a League's current Stage has closed: Autumn's October, its last, has; the others' haven't. A latest Stage closes only as the League's last. */
 export const STAGE_CLOSED: Record<string, boolean> = { [autumnSingles.id]: true };
-
-/** The Club's time zone, for the history's times (ADR-0016). */
-export const TIME_ZONE = "Europe/London";
 
 /*
  * Socials (ADR-0038): Riverside's weekly series, with weeks in every state and a list with each kind of name, for the

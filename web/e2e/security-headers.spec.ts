@@ -51,11 +51,25 @@ test("pages run under the policy with no violations", async ({ page }, testInfo)
   expect(await cspViolations(page), "signing in and loading Home broke no rule").toEqual([]);
 });
 
-test("the login page shows back only an email address, never other text", async ({ page }) => {
-  await page.goto("/login?sent=someone%40example.com");
-  await expect(page.getByText("We've sent a sign-in link to someone@example.com.")).toBeVisible();
+test("the login page keeps the address a link went to out of its own, without JavaScript too", async ({ page, browser }, testInfo) => {
+  const unscripted = await browser.newContext({ javaScriptEnabled: false, baseURL: testInfo.project.use.baseURL });
+  for (const tab of [page, await unscripted.newPage()]) {
+    await tab.goto("/login");
+    await tab.getByLabel("Email address").fill("someone@example.com");
+    await tab.getByRole("button", { name: "Email me a sign-in link" }).click();
+    await expect(tab.getByText("We've sent a sign-in link to someone@example.com.")).toBeVisible();
+    expect(new URL(tab.url()).search).toBe("");
+  }
+  await unscripted.close();
+});
 
-  await page.goto(`/login?sent=${encodeURIComponent("Your account is locked. Call 0800 000 000")}`);
+test("the login page shows back nothing from its address", async ({ page }) => {
+  await page.goto("/login?sent=someone%40example.com");
   await expect(page.getByRole("heading", { name: "Check your email" })).toHaveCount(0);
   await expect(page.getByLabel("Email address")).toBeVisible();
+
+  // Only an error the page has words for: not a name every object answers to.
+  await page.goto("/login?error=toString");
+  await expect(page.getByLabel("Email address")).toBeVisible();
+  await expect(page.locator("form").getByRole("alert")).toHaveCount(0);
 });

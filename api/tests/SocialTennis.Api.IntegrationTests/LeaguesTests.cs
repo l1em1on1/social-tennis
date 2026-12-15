@@ -104,6 +104,18 @@ public class LeaguesTests(AuthTestFactory factory) : IClassFixture<AuthTestFacto
     }
 
     [Fact]
+    public async Task A_League_says_its_Clubs_time_zone_to_its_manager_and_to_a_Player()
+    {
+        using var manager = await factory.CreateManagerClientAsync();
+        var clubId = await NewClubAsync(manager);
+        var leagueId = await CreateLeagueAsync(manager, clubId);
+        var (client, playerId) = await MemberAsync(manager, clubId);
+
+        Assert.Equal(Club.DefaultTimeZone, (await LeagueAsync(manager, leagueId)).TimeZone);
+        Assert.Equal(Club.DefaultTimeZone, Assert.Single(await PlayerLeaguesAsync(client, playerId)).TimeZone);
+    }
+
+    [Fact]
     public async Task A_Knockout_League_has_a_Stage_length_per_round_and_no_roll_mode()
     {
         using var manager = await factory.CreateManagerClientAsync();

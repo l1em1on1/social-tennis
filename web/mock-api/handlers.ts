@@ -598,6 +598,7 @@ export const handlers = [
         ...leagueFacts(league),
         clubId: league.clubId,
         clubName: league.clubName,
+        timeZone: league.timeZone,
         participantCount: league.participants.length,
         joined: league.participants.some((p) => p.playerId === playerId),
         joinRequest: joinRequest

@@ -186,6 +186,8 @@ jobs:
         run: docker compose --profile e2e run --rm --no-deps e2e sh -c "npx next typegen && npx tsc --noEmit"
       - name: Build the e2e stack (web-e2e, web-mock, mock-api, api)
         run: docker compose --profile e2e build
+      - name: The web server refuses to start without its settings
+        run: scripts/check-web-settings.sh
       - name: Run Playwright in its compose service
         run: docker compose --profile e2e run --rm e2e
       # The screens' DOM archives, which the mock project wrote: the chromatic job publishes them. Kept as long

@@ -48,6 +48,7 @@ public static class GetPlayerLeagues
                 l.Id,
                 l.ClubId,
                 l.Club.Name,
+                l.Club.TimeZone,
                 l.Name,
                 l.Type,
                 l.Structure,

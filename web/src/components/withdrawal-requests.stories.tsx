@@ -13,6 +13,7 @@ const meta = {
     leagueId: "00000000-0000-4000-8000-000000000001",
     stageNumber: 1,
     foursomes: false,
+    timeZone: "Europe/London",
     requests: [
       {
         id: "00000000-0000-4000-8000-000000000011",
@@ -45,6 +46,15 @@ export const Waiting: Story = {
     await expect(canvas.getByRole("button", { name: "Accept Ann Lee & Bob Ray leaving" })).toBeEnabled();
     await expect(canvas.getByRole("button", { name: "Decline Ann Lee's request to leave" })).toBeEnabled();
     await expect(canvas.getByText("2 waiting")).toBeVisible();
+  },
+};
+
+/** The day is the Club's: asked at 23:30 UTC on a summer's 10th, it was the 11th in London already. */
+export const AskedLateInTheClubsDay: Story = {
+  parameters: { chromatic: { disableSnapshot: true } },
+  args: { requests: [{ ...meta.args.requests[0], requestedAt: "2026-07-10T23:30:00Z" }] },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole("listitem")).toHaveTextContent("Vic PatelAsked 11 Jul 2026");
   },
 };
 

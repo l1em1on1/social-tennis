@@ -27,9 +27,10 @@ export const LAST_CLUB_COOKIE = { name: "st_club", path: "/manage" } as const;
  * Absolute URL for a redirect Location. Inside a container the server's own
  * origin is its bind address (0.0.0.0) — which Next uses to absolutize even
  * relative Locations — so redirects must be built from the configured public
- * origin instead.
+ * origin instead. A server doesn't start without one (`src/instrumentation.ts`); it's unset only where none runs,
+ * in a build or a story.
  */
-export const publicUrl = (path: string) => `${process.env.PUBLIC_BASE_URL ?? "http://localhost:3000"}${path}`;
+export const publicUrl = (path: string) => `${process.env.PUBLIC_BASE_URL ?? ""}${path}`;
 
 /**
  * Cookies are `Secure` exactly when the app is served over https. Keyed to

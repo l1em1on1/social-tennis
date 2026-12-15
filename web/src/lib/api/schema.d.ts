@@ -1970,6 +1970,7 @@ export interface components {
             /** Format: uuid */
             clubId: string;
             clubName: string;
+            timeZone: string;
             name: string;
             type: components["schemas"]["LeagueType"];
             structure: components["schemas"]["LeagueStructure"];
@@ -2485,6 +2486,7 @@ export interface components {
             /** Format: uuid */
             clubId: string;
             clubName: string;
+            timeZone: string;
             name: string;
             type: components["schemas"]["LeagueType"];
             structure: components["schemas"]["LeagueStructure"];

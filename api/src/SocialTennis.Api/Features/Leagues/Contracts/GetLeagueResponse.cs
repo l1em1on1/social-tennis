@@ -7,6 +7,7 @@ namespace SocialTennis.Api.Features.Leagues.Contracts;
 /// its Join Requests (pending first, oldest first; then decided, newest first),
 /// and its Teams, oldest first, with their places once it has started.
 /// </summary>
+/// <param name="TimeZone">The Club's IANA time zone, which its times are shown in (ADR-0016).</param>
 /// <param name="DivisionSize">Teams per Division, for a Divisional League of Teams (ADR-0031); null otherwise.</param>
 /// <param name="StandingsMode">How its Standings rank, for a Divisional League of Teams; null otherwise.</param>
 /// <param name="SubstitutesAllowed">A Player may stand in for a Team's regular Player in one of its Games.</param>
@@ -23,6 +24,7 @@ public record GetLeagueResponse(
     Guid Id,
     Guid ClubId,
     string ClubName,
+    string TimeZone,
     string Name,
     LeagueType Type,
     LeagueStructure Structure,

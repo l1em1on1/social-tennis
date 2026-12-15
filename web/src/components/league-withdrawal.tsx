@@ -3,11 +3,9 @@ import { Sheet } from "@/components/ui/sheet";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { askToWithdraw, cancelWithdrawal } from "@/lib/actions";
 import type { components } from "@/lib/api/schema";
-import { formatDate } from "@/lib/league";
+import { formatDayOf } from "@/lib/league";
 
 type PlayerLeague = components["schemas"]["PlayerLeague"];
-
-const day = (instant: string | null | undefined) => (instant ? formatDate(instant.slice(0, 10)) : "");
 
 /** Whether the Player's Team has left the League: the card then says so in place of their ladder. */
 export function hasWithdrawn(league: PlayerLeague) {
@@ -23,6 +21,7 @@ export function hasWithdrawn(league: PlayerLeague) {
 export function LeagueWithdrawal({ league, playerId }: { league: PlayerLeague; playerId: string }) {
   const { withdrawal, stage, place, partnerName, ended } = league;
   const who = partnerName ? `You and ${partnerName}` : "You";
+  const day = (instant: string | null | undefined) => (instant ? formatDayOf(instant, league.timeZone) : "");
 
   if (withdrawal?.status === "Accepted") {
     return (
