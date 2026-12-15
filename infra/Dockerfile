@@ -8,7 +8,7 @@ FROM hashicorp/terraform:1.17.3@sha256:6d6999dfef9c3b8c2e2b34bd13cd8c5f856b17565
 
 FROM mcr.microsoft.com/azure-cli:2.94.1@sha256:32a819682322c5479caff119b47bf5d74ee2c745f779220b719046560c37903a
 # `az communication email …`, which scripts/setup-domain.sh uses to have Azure
-# verify the sending domain (ADR-0020). Not part of the core CLI. Pinned (#113),
+# verify the sending domain (ADR-0019). Not part of the core CLI. Pinned (#113),
 # but Dependabot can't watch a CLI extension: bump it by hand, from the VERSION
 # in Azure/azure-cli-extensions src/communication/setup.py.
 RUN az extension add --name communication --version 1.14.0

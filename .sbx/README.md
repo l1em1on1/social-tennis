@@ -7,8 +7,8 @@ with `docker compose` (see the main README).
 
 The sandbox is sbx's built-in `claude` agent (Debian 13, with Claude Code,
 git, `gh`, and a Docker daemon of its own, which runs the compose stack) with
-five **v3 mixin kits** (#175; why v3: ADR-0005's amendment of 2026-11-17). Why
-it is put together this way: ADR-0025.
+five **v3 mixin kits**. They are v3 because sbx 0.51 made the built-in `claude`
+agent a v3 kit, and a sandbox can't mix v3 kits with older ones.
 
 - `kits/toolchain/`: the .NET 10 SDK (with ICU), Node 24, `csharp-ls` and
   `typescript-language-server`, linked into `/usr/local/bin`, plus install
@@ -19,6 +19,9 @@ it is put together this way: ADR-0025.
   (headless, set by the kit's `PLAYWRIGHT_MCP_*` args). `python3-venv` lets
   `security-guidance` build the venv for its Agent SDK. It allows egress to
   npm and PyPI, which that server and `security-guidance` fetch from.
+  `security-guidance` reviews each turn's diff, and each commit or push, on the
+  subscription's usage; `ENABLE_STOP_REVIEW=0` or `ENABLE_COMMIT_REVIEW=0` in
+  the environment turns either off.
 - `kits/context7/`: the Context7 MCP server's API key, through the sandbox
   proxy, and the Context7 plugin.
 - `kits/github/`: `gh` (issues, PRs) and `git push` to github.com over HTTPS as
@@ -50,9 +53,9 @@ what that sbx supports.
 **Hooks run after the claude kit's.** Install hooks run in dependency order,
 a provider's before its requirers'. So the kits that change Claude Code's
 configuration (toolchain, context7 and rtk, for plugins and RTK's hook)
-declare `requires: [claude]` (ADR-0025).
+declare `requires: [claude]`.
 
-**Nothing relies on a kit's `ENV`** (ADR-0025). The tools are linked into `/usr/local/bin`, which is
+**Nothing relies on a kit's `ENV`**. The tools are linked into `/usr/local/bin`, which is
 already on the claude kit's `PATH`. .NET finds its runtime through
 `/etc/dotnet/install_location`. The github kit's commit identity uses args
 with `env:`, the spec's way to set the container's environment.
@@ -62,8 +65,7 @@ with `env:`, the spec's way to set the container's environment.
 **Two clones.** The sandbox mounts one checkout, the agent's, and can write
 all of it, `.git/` included. Keep a second clone for yourself, which the
 sandbox never mounts. Do your own git work there (pull, review, try a branch),
-and run `sandbox.sh` from it, naming the agent's checkout with `--workspace`
-(ADR-0025):
+and run `sandbox.sh` from it, naming the agent's checkout with `--workspace`:
 
 ```bash
 git clone https://github.com/l1em1on1/social-tennis.git <your clone>   # once
@@ -140,7 +142,7 @@ rely on. At the start of a session, a hook (`.claude/hooks/sandbox-check.sh`)
 says so when the sandbox's plugins or kits are out of date.
 
 `../sandbox.sh` runs `claude update` inside the sandbox on every start, before
-attaching (ADR-0025). A failed update (e.g.
+attaching. A failed update (e.g.
 offline) prints a warning and attaches anyway.
 
 Each kit's `agent-context` text reaches Claude Code through
@@ -162,15 +164,14 @@ run, in four parts:
   With it off, `/remote-control` inside the sandbox registers a session that
   never connects. The setting is host-wide — it covers every sandbox on the
   machine — and takes effect on running sandboxes within seconds.
-- **`sbx run -d --name social-tennis`**, which starts the sandbox detached
-  (ADR-0025). So closing the
+- **`sbx run -d --name social-tennis`**, which starts the sandbox detached. So closing the
   terminal, or logging out, doesn't stop it. `sbx run --name social-tennis`
   still attaches to it.
 - **A Remote Control server**: `claude remote-control`, Claude Code's server
   mode, which has no local session. claude.ai/code and the app list it as
   `social-tennis` and start sessions in the repo on demand (`--spawn
   same-dir`, `--permission-mode bypassPermissions`). It runs in a tmux session
-  in the sandbox, `remote-control`, started through `sbx exec` (ADR-0025). The server's loop restarts it every
+  in the sandbox, `remote-control`, started through `sbx exec`. The server's loop restarts it every
   30 seconds if it exits. To watch it:
   `sbx exec -it social-tennis tmux attach -t remote-control` (detach with
   Ctrl-b d).
@@ -196,7 +197,7 @@ to ask. The unit retries every 30 seconds if the script fails.
 
 **The unit runs a copy, installed outside the checkout.** The sandbox can
 write the checkout, so `--install-service` copies `sandbox.sh` to
-`~/.local/share/sbx-social-tennis/` and the unit runs that (ADR-0025). With
+`~/.local/share/sbx-social-tennis/` and the unit runs that. With
 `--no-create` it only starts the existing sandbox: if there is none, it fails
 and says to create it by hand, since creating is the one step that reads a
 checkout. The copy is the script as it was when you installed it, so install
@@ -205,7 +206,7 @@ from your clone ("Two clones"), on `main` after a pull. The unit keeps the
 and prints the command that updates it with the same workspace and options.
 
 **Stopping the unit stops this sandbox only.** The unit sets
-`KillMode=process` (ADR-0025). Stopping it runs
+`KillMode=process`. Stopping it runs
 `sbx stop <name>`, and the daemon and every other sandbox keep running. So
 does a failed start before its retry. A start that times out kills only the
 script, and an `sbx` command it was running finishes beside the retry. Because the daemon is left
@@ -225,7 +226,7 @@ restart the sandbox. A unit written before this runs the checkout's script,
 and one written before `KillMode=process` (#180) kills the daemon on a stop:
 both are replaced the same way.
 
-There is no kit for it and no extra egress (ADR-0025).
+There is no kit for it and no extra egress.
 
 **It needs a claude.ai sign-in inside the sandbox**: run `/login` once, in an
 attached session, and choose the subscription account. Until then the server
@@ -236,7 +237,7 @@ Control, and neither can a `claude setup-token` token.
 **The server's first start asks "Enable Remote Control? (y/n)", and the loop
 answers `y` itself.** Until that question is answered, the server isn't on
 your phone's list. Then the only entry is the session you attached to, which
-goes away when you exit it (ADR-0025). For the first 2 minutes of each start, the loop types `y` and then Enter, but
+goes away when you exit it. For the first 2 minutes of each start, the loop types `y` and then Enter, but
 only when the pane's last line is exactly that question. Claude Code stores
 the answer in the sandbox's `~/.claude.json`, so it is asked again only after
 `sbx rm`. If a Claude Code update changes the wording, nothing is typed and
@@ -257,8 +258,7 @@ which is the sandbox's own limits: the allow-listed egress and the
 
 ## Context7 API key
 
-`sbx` keeps its own copy of the key; the Docker MCP Toolkit's can't be reused
-(ADR-0025).
+`sbx` keeps its own copy of the key; the Docker MCP Toolkit's can't be reused.
 
 The kit's `credential@1` entry takes its value from sbx's secret store,
 matched by `service:`. Here that is `context7`. It cannot read host environment variables or
@@ -288,7 +288,9 @@ run, because the plugin's marketplace is a git repository.
 
 ### A leftover `set-custom` secret
 
-The key is a kit credential, not an `sbx secret set-custom` one (ADR-0025).
+The key is a kit credential, not an `sbx secret set-custom` one: a kit keeps the
+wiring in the repo, where `set-custom` is declared by hand on each machine and
+takes the value as an argument, so it lands in shell history.
 Don't combine the two: both set `CONTEXT7_API_KEY` in the sandbox and would
 fight over it. A custom secret left over from an earlier setup can be found
 with `sbx secret ls` and removed with `sbx secret rm --placeholder <value>`.
@@ -300,8 +302,7 @@ branches with `git`. Its `credential@1` entry uses sbx's built-in `github`
 service secret, which the proxy sets as `Authorization: Bearer <token>` on
 requests to `github.com` and `api.github.com`
 ([credentials](https://docs.docker.com/ai/sandboxes/configuration/credentials/)).
-The token never enters the container. Bearer on `github.com` too, for `git`
-(ADR-0025).
+The token never enters the container. Bearer on `github.com` too, for `git`.
 
 The agent works as its own GitHub account, **`l1em1on1-claude`**, a
 collaborator with write access to this repo and nothing else. Its token is
@@ -316,26 +317,26 @@ Create the token signed in as `l1em1on1-claude`, at
 - **Classic**, with the scopes `repo`, `workflow` and `read:org`
   (`workflow` is needed to push changes under `.github/workflows/`, and
   `gh pr edit` fails without `read:org`). A fine-grained token can't reach
-  this repo, which the account only collaborates on (ADR-0025).
+  this repo, which the account only collaborates on.
 - **Expiration:** set one. When it lapses, `gh` and `git push` start failing
   with 401; run `../sandbox.sh --set-secret github` and paste a new token.
 
 **Never store your own token** (for example `sbx secret set github -t
 "$(gh auth token)"`, which a generic sandbox hint suggests for a failed
 push): `gh auth token` prints *your* login, so every PR the agent opens is
-then yours, and GitHub won't let you approve your own PR (ADR-0025). Check with `gh api user --jq .login` inside the
+then yours, and GitHub won't let you approve your own PR. Check with `gh api user --jq .login` inside the
 sandbox: it must print `l1em1on1-claude`.
 
 Pair the account with a ruleset on `main` that
 requires a PR with a code owner's approval (Repository admin in the bypass list), so the
-agent can open PRs but only you merge them (ADR-0025).
+agent can open PRs but only you merge them.
 
 Commits are authored and committed as `l1em1on1-claude`
 (`356328941+l1em1on1-claude@users.noreply.github.com`) through the kit's
 `GIT_AUTHOR_*` / `GIT_COMMITTER_*` environment variables, set by four args
-with `env:` (ADR-0025).
+with `env:`.
 
-Two gaps the kit closes (ADR-0025):
+Two gaps the kit closes:
 
 - **`gh` refuses to run without a token in its environment**, even though the
   proxy rewrites the `Authorization` header anyway. The credential names
@@ -370,14 +371,14 @@ keeps them current:
   with them.
 - `npm` (async, about two minutes on the bind mount): runs
   `npm ci --ignore-scripts --no-bin-links` in `web/` when `node_modules` is
-  missing or older than `package-lock.json` (`--no-bin-links`: ADR-0025).
+  missing or older than `package-lock.json` (`--no-bin-links`).
 
 Both are no-ops where `dotnet`/`npm` isn't installed, and log to
 `/tmp/social-tennis-lsp-restore.log`. A worktree made through
 `.claude/hooks/worktree-create.sh` gets the same two restores: dotnet's before
 the hook returns, npm's in the background.
 
-**Container builds don't touch it** (ADR-0025). Compose's .NET services set `SOCIAL_TENNIS_CONTAINER_BUILD=true`, which
+**Container builds don't touch it**. Compose's .NET services set `SOCIAL_TENNIS_CONTAINER_BUILD=true`, which
 `api/Directory.Build.props` turns into `obj/container/` and `bin/container/`,
 so a test run in Docker no longer overwrites the language server's restore.
 

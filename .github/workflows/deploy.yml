@@ -123,7 +123,7 @@ jobs:
       TF_VAR_privacy_contact_email: ${{ vars.PRIVACY_CONTACT_EMAIL }}
       TF_VAR_always_on: ${{ inputs.always_on }}
       TF_VAR_long_cooldown: ${{ inputs.long_cooldown }}
-      # The club's domain (ADR-0020, ADR-0021). Unset until
+      # The club's domain (ADR-0019). Unset until
       # scripts/setup-domain.sh has run: no domain means the app answers only
       # at Azure's address and the API logs sign-in links.
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -242,7 +242,7 @@ jobs:
       TF_VAR_api_image_digest: ${{ needs.plan.outputs.api_digest }}
       TF_VAR_always_on: ${{ inputs.always_on }}
       TF_VAR_long_cooldown: ${{ inputs.long_cooldown }}
-      # The club's domain (ADR-0020, ADR-0021). Unset until
+      # The club's domain (ADR-0019). Unset until
       # scripts/setup-domain.sh has run: no domain means the app answers only
       # at Azure's address and the API logs sign-in links.
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

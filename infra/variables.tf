@@ -99,7 +99,7 @@ variable "budget_start_date" {
 }
 
 variable "email_domain" {
-  description = "Domain sign-in emails are sent from (ADR-0020). Its DNS must be in Cloudflare. Empty: no email is set up, and sign-in links are read from the API's logs."
+  description = "Domain sign-in emails are sent from (ADR-0019). Its DNS must be in Cloudflare. Empty: no email is set up, and sign-in links are read from the API's logs."
   type        = string
   default     = ""
 }
@@ -111,7 +111,7 @@ variable "email_domain_verified" {
 }
 
 variable "app_domain" {
-  description = "Hostname the app is served at (ADR-0021), for example hitsandgiggles.co.uk. Its DNS must be in Cloudflare. Empty: only the address Azure assigns."
+  description = "Hostname the app is served at (ADR-0019), for example hitsandgiggles.co.uk. Its DNS must be in Cloudflare. Empty: only the address Azure assigns."
   type        = string
   default     = ""
 }

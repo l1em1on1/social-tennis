@@ -7,12 +7,12 @@
 - **A new feature starts with a plan agreed in chat:** explore, ask, then present the plan with your own design choices in it. File the ticket, or write code, once the owner agrees. Plan in the chat itself, not plan mode.
 - **One branch and one PR per ticket,** from `main`. A stack of PRs is for work the owner has said may stack.
 - **Aim for about 800 changed lines a PR,** not counting the generated API client and migrations. It's a strong recommendation, not a cap: a change that makes sense as one PR stays one, rather than being split to fit (owner, 2026-12-12).
-- **Record every change** in a ticket or an ADR.
+- **Record every change** in a ticket. An ADR is rare, and the owner's call (`docs/agents/domain.md`).
 - **Load LSP and Context7 before the first code read.** Both are deferred tools: `ToolSearch` with `select:LSP`, then Context7's two.
 
 ## The PR
 
-1. **Rebase onto the latest `main` before every push:** `git fetch origin main && git rebase origin/main`, then push (force with lease if the rebase rewrote commits). A PR's Chromatic builds then compare against `main` as it is. An older base can hide a Dependabot merge's visual changes until merging accepts them unseen (ADR-0015).
+1. **Rebase onto the latest `main` before every push:** `git fetch origin main && git rebase origin/main`, then push (force with lease if the rebase rewrote commits). A PR's Chromatic builds then compare against `main` as it is. An older base can hide a Dependabot merge's visual changes until merging accepts them unseen (ADR-0009).
 2. **Batch changes into few pushes.** Each one the owner approves spends Chromatic snapshots.
 3. **Check the push landed:** `git ls-remote origin refs/pull/<n>/head` matches the branch. Otherwise the review reads the previous commit.
 4. **Open the PR without asking,** under the headings of `.github/pull_request_template.md` (`gh pr create --body` doesn't fill them in).

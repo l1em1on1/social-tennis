@@ -689,7 +689,7 @@ pause
 # ── 10 ────────────────────────────────────────────────────────────────────
 stage "The first Admin, and the Club"
 say "Nothing was seeded: no Club, Player or League. The first Admin comes from the"
-say "ADMIN_EMAILS secret (ADR-0022)."
+say "ADMIN_EMAILS secret (ADR-0003)."
 open_url "$APP_URL/login"
 step "Sign in with an address in ADMIN_EMAILS, from the email it sends."
 step "Manage → create the Club, then its courts."

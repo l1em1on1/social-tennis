@@ -134,7 +134,7 @@ done
 # another (.sbx/README.md, "Two clones").
 WORKSPACE=${WORKSPACE:-$PWD}
 # Where --install-service puts the copy the boot service runs: outside the
-# checkout, which the sandbox can write (ADR-0025, "Starting at boot"), and
+# checkout, which the sandbox can write (.sbx/README.md, "At boot"), and
 # the unit that runs it.
 INSTALL_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/sbx-$NAME"
 UNIT="sbx-$NAME.service"
@@ -218,7 +218,7 @@ by_hand="./sandbox.sh --name $NAME --workspace $(printf '%q' "$WORKSPACE")"
 # daemon.
 # The unit runs a copy of this script installed outside the checkout, with
 # --no-create: the sandbox can write the checkout, so nothing the host runs
-# unattended comes from it (ADR-0025). The copy is this file as it is now, so
+# unattended comes from it. The copy is this file as it is now, so
 # a changed script reaches the boot service only when it's installed again;
 # a run from the checkout warns when the two differ (below).
 # Lingering starts the user's systemd at boot without a login, and keeps it
@@ -262,7 +262,7 @@ RemainAfterExit=yes
 # other sandboxes run on.
 KillMode=process
 # Through bash, so the script's file mode doesn't matter. The copy installed
-# outside the checkout, which only starts the sandbox (ADR-0025).
+# outside the checkout, which only starts the sandbox.
 ExecStart="$(esc "$(command -v bash)")" "$(esc "$installed")" --name "$(esc "$NAME")" --workspace "$(esc "$WORKSPACE")" --no-attach --no-create$svc_flags
 ExecStop="$(esc "$(command -v sbx)")" stop "$(esc "$NAME")"
 # Starting the sandbox and updating Claude Code, on a network that may still

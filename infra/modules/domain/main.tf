@@ -1,4 +1,4 @@
-# The app's own address (ADR-0021): the web app answers on the club's domain,
+# The app's own address (ADR-0019): the web app answers on the club's domain,
 # over https, with a certificate Azure issues and renews for free.
 #
 # Like email, it takes two applies with a manual step between:
