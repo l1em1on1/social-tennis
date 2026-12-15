@@ -16,7 +16,7 @@ import { describeScoreFormat, describeStructure, formatDates, isDoubles, typeLab
 import type { Query } from "@/lib/writes/core";
 import { getViewer } from "@/lib/viewer";
 import { AddMemberCard, JoinRequestsCard, PlayersCard } from "./entry";
-import { ManagersCard } from "./managers";
+import { LeagueManagers } from "./managers";
 import { LeagueRefusal, leagueNotices, stageNotices, subsNotices } from "./notices";
 import { type Ladder, type League, rosterOf } from "./roster";
 import { CurrentStage } from "./stage";
@@ -63,7 +63,7 @@ export default async function LeaguePage({ params, searchParams }: PageProps<"/m
         <PlayersCard league={league} roster={roster} />
         {isDoubles(league.type) && <TeamsCard league={league} roster={roster} swap={swap} />}
         <AddMemberCard league={league} addable={addable} />
-        <ManagersCard league={league} couldManage={couldManage} viewerId={viewer.userId} />
+        <LeagueManagers league={league} couldManage={couldManage} viewerId={viewer.userId} />
       </div>
 
       <ButtonLink href={clubHref(league.clubId)} variant="ghost" className="md:self-start">
