@@ -18,8 +18,8 @@ export const metadata: Metadata = { title: "Social" };
 /**
  * One Social as its managers run it: its settings, which they change or end it from; its weeks to come, four weeks
  * ahead on one page, and its past weeks, a page at a time, each opening the week's own page; who runs it, which a
- * manager of its Club and its own managers decide; and who's invited, which they decide too. A member who can see the Social but doesn't run it is answered as
- * for a page that isn't there.
+ * manager of its Club and its own managers decide; and who's invited, which they decide too. A member who can see the
+ * Social but doesn't run it is answered as for a page that isn't there.
  */
 export default async function SocialPage({ params, searchParams }: PageProps<"/manage/socials/[socialId]">) {
   const [viewer, api, { socialId }, query] = await Promise.all([getViewer(), apiWithSession(), params, searchParams]);
