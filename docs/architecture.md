@@ -305,7 +305,7 @@ Each folder says what it is in its own files: a README where it has one, otherwi
 │   ├── e2e/                    the Playwright specs and support/; guide/ takes the how-to guides' pictures
 │   └── .storybook/, storybook-tests/   Storybook, and its accessibility and drag checks ("Testing seam")
 ├── infra/                      Terraform for the PoC hosting, and the toolbox image it runs in ("Deployment")
-├── scripts/                    the hosting and domain wizards, the fresh-database release, the restore drill, e2e, the image scan, CI's untested lines
+├── scripts/                    the hosting and domain wizards, the fresh-database release, the restore drill, e2e, the web's settings check, the image scan, CI's untested lines
 ├── .github/                    the workflows ("CI", "Release flow"), Dependabot, CODEOWNERS, CodeQL's model packs
 ├── sandbox.sh, .sbx/           the agents' Docker Sandbox ("Docker Sandbox")
 ├── .claude/                    Claude Code's project settings, hooks and skills; worktrees/ (gitignored)
@@ -513,7 +513,7 @@ flowchart LR
     subgraph webwf ["web.yml"]
         T5["lint<br/>npm run lint (eslint)<br/>+ npm run dead-code (knip)<br/>+ npm run format:check (prettier)"]
         T3["build<br/>docker compose build web<br/>+ assert no mock code in the image<br/>+ size of the browser files<br/>+ scripts/scan-image.sh (Trivy)"]
-        T4["e2e<br/>tsc over the specs, then<br/>docker compose --profile e2e run --rm e2e<br/>keeps the screens' archives (artifact)<br/>report uploaded on failure"]
+        T4["e2e<br/>tsc over the specs, then the built image refuses<br/>to start without its settings (CI only:<br/>scripts/check-web-settings.sh), then<br/>docker compose --profile e2e run --rm e2e<br/>keeps the screens' archives (artifact)<br/>report uploaded on failure"]
         T7["storybook, when web/ changed<br/>build-storybook + tsc + axe on every story + the drags, in the storybook service<br/>keeps the build (artifact)"]
         T9["chromatic, after e2e passes and storybook passes or had nothing to do, not on Dependabot PRs<br/>on a PR: waits for approval (chromatic-review)<br/>chromatic --ci --playwright; chromatic --ci --storybook-build-dir --only-changed"]
         T10["chromatic-skip, when changed paths finds nothing for the stories<br/>chromatic --ci --skip, for each project with nothing to do"]
