@@ -54,8 +54,8 @@ public static class SwapPartner
             await ClubAdmission.TakeEmailLockAsync(db, email, cancellationToken);
         }
 
-        await LeagueEntry.TakeLeagueLockAsync(db, leagueId, cancellationToken);
-        await GameScores.TakeResultsLockAsync(db, leagueId, cancellationToken);
+        await LeagueEntryLock.TakeAsync(db, leagueId, cancellationToken);
+        await LeagueResultsLock.TakeAsync(db, leagueId, cancellationToken);
         var league = await db.Leagues.SingleOrDefaultAsync(l => l.Id == leagueId, cancellationToken);
         var team = await db.Teams.Include(t => t.Members).SingleOrDefaultAsync(t => t.Id == teamId && t.LeagueId == leagueId, cancellationToken);
         if (league is null || team is null || !await db.Players.AnyAsync(p => p.Id == request.NewPlayerId, cancellationToken))

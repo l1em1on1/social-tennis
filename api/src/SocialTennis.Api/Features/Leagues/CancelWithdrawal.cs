@@ -22,7 +22,7 @@ public static class CancelWithdrawal
         CancellationToken cancellationToken)
     {
         var asPlayer = LeaguePlayers.ActingAs(db, leagueId, playerId, user.UserId());
-        await using var transaction = await LeagueEntry.LockLeagueAsync(db, leagueId, cancellationToken);
+        await using var transaction = await LeagueEntryLock.BeginAsync(db, leagueId, cancellationToken);
         var deleted = await db.WithdrawalRequests
             .Where(r => r.LeagueId == leagueId && r.Status == WithdrawalStatus.Pending && asPlayer.Any(p => p.TeamId == r.TeamId))
             .ExecuteDeleteAsync(cancellationToken);

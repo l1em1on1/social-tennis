@@ -27,7 +27,7 @@ public static class PairTeam
         TimeProvider clock,
         CancellationToken cancellationToken)
     {
-        await using var transaction = await LeagueEntry.LockLeagueAsync(db, leagueId, cancellationToken);
+        await using var transaction = await LeagueEntryLock.BeginAsync(db, leagueId, cancellationToken);
         var type = await db.Leagues
             .Where(l => l.Id == leagueId)
             .Select(l => (LeagueType?)l.Type)

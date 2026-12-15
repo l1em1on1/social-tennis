@@ -6,6 +6,7 @@ using SocialTennis.Api.Authentication;
 using SocialTennis.Api.Data;
 using SocialTennis.Api.Domain;
 using SocialTennis.Api.Features.Games.Contracts;
+using SocialTennis.Api.Membership;
 
 namespace SocialTennis.Api.Features.Games;
 
@@ -42,17 +43,17 @@ public static class NameSubstitute
         CancellationToken cancellationToken)
     {
         var userId = user.UserId();
-        if (request.PlayerId is { } acting && !await db.Players.AnyAsync(p => p.Id == acting && p.UserId == userId, cancellationToken))
+        if (request.PlayerId is { } acting && !await HeldPlayers.IsHeldByAsync(db, acting, userId, cancellationToken))
         {
             return TypedResults.NotFound();
         }
 
-        if (await GameScores.LeagueOfAsync(db, gameId, cancellationToken) is not { } leagueId)
+        if (await LockedGame.LeagueOfAsync(db, gameId, cancellationToken) is not { } leagueId)
         {
             return TypedResults.NotFound();
         }
 
-        await using var transaction = await GameScores.LockResultsAsync(db, leagueId, cancellationToken);
+        await using var transaction = await LeagueResultsLock.BeginAsync(db, leagueId, cancellationToken);
         var (game, lineup, notFound, refusal) = await Substitutions.CheckAsync(
             db, access, user, gameId, request.PlayerId, replacedPlayerId, cancellationToken);
         if (notFound)
@@ -82,8 +83,7 @@ public static class NameSubstitute
             return Substitutions.AlreadyInGame();
         }
 
-        if (!await db.ClubMemberships.AnyAsync(
-                m => m.ClubId == game.ClubId && m.PlayerId == request.SubstituteId && m.Status == ClubMembershipStatus.Active, cancellationToken))
+        if (!await ClubMembers.Active(db).AnyAsync(m => m.ClubId == game.ClubId && m.PlayerId == request.SubstituteId, cancellationToken))
         {
             return TypedResults.ValidationProblem(new Dictionary<string, string[]>
             {

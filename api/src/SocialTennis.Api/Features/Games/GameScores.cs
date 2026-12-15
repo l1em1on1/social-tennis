@@ -1,139 +1,20 @@
-using System.Globalization;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Storage;
-using Npgsql;
 using SocialTennis.Api.Contracts;
 using SocialTennis.Api.Data;
 using SocialTennis.Api.Domain;
 using SocialTennis.Api.Features.Games.Contracts;
+using SocialTennis.Api.Validation;
 
 namespace SocialTennis.Api.Features.Games;
 
 /// <summary>
-/// What the writes to a Game's result or arrangement share: the one read under the League's results
-/// lock that <see cref="GameRules"/> is asked about, the refusals with their stable <c>type</c> (ADR-0017), the checks
-/// on what was entered, and a Score's creation and changes with their history entries.
+/// What the writes to a Game's Score share, once the Game is read (<see cref="LockedGame"/>): the refusals with
+/// their stable <c>type</c> (ADR-0017), the checks on what was entered, and a Score's creation and changes with their
+/// history entries.
 /// </summary>
 public static class GameScores
 {
-    /// <summary>
-    /// Begins a transaction holding the League's results lock: every
-    /// write to a Game's Score or played state takes it, and so does closing
-    /// the Stage, so a close sees every result it counts and none lands after.
-    /// Read the Game's state after taking it. The lock goes with the transaction.
-    /// </summary>
-    public static Task<IDbContextTransaction> LockResultsAsync(TennisDbContext db, Guid leagueId, CancellationToken cancellationToken) =>
-        AdvisoryLocks.BeginAsync(db, AdvisoryLock.LeagueResults, leagueId, cancellationToken);
-
-    /// <summary>Takes the League's results lock in the transaction already open, as closing a Stage does beside the League's entry lock.</summary>
-    public static Task TakeResultsLockAsync(TennisDbContext db, Guid leagueId, CancellationToken cancellationToken) =>
-        AdvisoryLocks.TakeAsync(db, AdvisoryLock.LeagueResults, leagueId, cancellationToken);
-
-    /// <summary>The League of a Game, to lock its results before reading it; none for no such Game.</summary>
-    public static Task<Guid?> LeagueOfAsync(TennisDbContext db, Guid gameId, CancellationToken cancellationToken) =>
-        db.Games.Where(g => g.Id == gameId).Select(g => (Guid?)g.LeagueId).SingleOrDefaultAsync(cancellationToken);
-
-    /// <summary>
-    /// Finds the Game's League, takes its results lock (<see cref="LockResultsAsync"/>) and reads the Game under it,
-    /// once: what <see cref="GameRules"/> is asked about, and what the writes need. None for no such Game, with
-    /// the transaction already ended.
-    /// </summary>
-    public static async Task<LockedGame?> LockAsync(TennisDbContext db, Guid gameId, CancellationToken cancellationToken)
-    {
-        if (await LeagueOfAsync(db, gameId, cancellationToken) is not { } leagueId)
-        {
-            return null;
-        }
-
-        var transaction = await LockResultsAsync(db, leagueId, cancellationToken);
-        try
-        {
-            var game = await db.Games
-                .Where(g => g.Id == gameId)
-                .Select(g => new
-                {
-                    g.LeagueId,
-                    g.Stage.League.ClubId,
-                    g.Stage.Number,
-                    g.Stage.StartDate,
-                    LeagueEndDate = g.Stage.League.EndDate,
-                    g.Stage.League.Club.TimeZone,
-                    g.Stage.League.ScoreFormat,
-                    g.Date,
-                    g.StartTime,
-                    Scored = g.Score != null,
-                    NotPlayed = g.VoidedAt != null,
-                    StageClosed = g.Stage.ClosedAt != null,
-                    SideWithdrawn = g.Sides.Any(s => s.Team.WithdrawnAt != null),
-                })
-                .SingleOrDefaultAsync(cancellationToken);
-            if (game is null)
-            {
-                await transaction.DisposeAsync();
-                return null;
-            }
-
-            return new LockedGame(transaction)
-            {
-                Id = gameId,
-                LeagueId = game.LeagueId,
-                ClubId = game.ClubId,
-                StageNumber = game.Number,
-                StageStart = game.StartDate,
-                LeagueEnd = game.LeagueEndDate,
-                TimeZone = game.TimeZone,
-                ScoreFormat = game.ScoreFormat,
-                Date = game.Date,
-                StartTime = game.StartTime,
-                State = new GameState(game.Scored, game.NotPlayed, game.StageClosed, game.SideWithdrawn),
-            };
-        }
-        catch
-        {
-            await transaction.DisposeAsync();
-            throw;
-        }
-    }
-
-    /// <summary>
-    /// A Game read once under its League's results lock (<see cref="LockAsync"/>). It holds the transaction the lock
-    /// goes with: commit it once written. Disposing it ends the transaction, and the lock with it.
-    /// </summary>
-    public sealed class LockedGame(IDbContextTransaction transaction) : IAsyncDisposable
-    {
-        public required Guid Id { get; init; }
-
-        public required Guid LeagueId { get; init; }
-
-        /// <summary>The League's.</summary>
-        public required Guid ClubId { get; init; }
-
-        public required int StageNumber { get; init; }
-
-        public required DateOnly StageStart { get; init; }
-
-        public required DateOnly LeagueEnd { get; init; }
-
-        /// <summary>The Club's, for what day it is there (ADR-0016).</summary>
-        public required string TimeZone { get; init; }
-
-        public required ScoreFormat ScoreFormat { get; init; }
-
-        /// <summary>The Date its Players agreed, none until one does.</summary>
-        public required DateOnly? Date { get; init; }
-
-        /// <summary>When it starts on that Date.</summary>
-        public required TimeOnly? StartTime { get; init; }
-
-        /// <summary>What <see cref="GameRules"/> is asked about.</summary>
-        public required GameState State { get; init; }
-
-        public Task CommitAsync(CancellationToken cancellationToken) => transaction.CommitAsync(cancellationToken);
-
-        public ValueTask DisposeAsync() => transaction.DisposeAsync();
-    }
-
     /// <summary>
     /// The problem for what <see cref="GameRules"/> refused, worded for a Score: 403 <c>not-in-game</c> to a Player
     /// not in the Game, or the 409 with its type.
@@ -144,16 +25,14 @@ public static class GameScores
             RefusalCode.NotInGame, "Only a Player in this game can enter its score."),
         { Refusal: RefusalCode.NotPlayed } => Refusals.Conflict(
             RefusalCode.NotPlayed, "A manager has marked this game as not played, so it takes no score."),
-        { Refusal: RefusalCode.AlreadyScored } => AlreadyScored(),
+        { Refusal: RefusalCode.AlreadyScored } => Refusals.Conflict(
+            RefusalCode.AlreadyScored, "This game already has a score."),
         { Refusal: RefusalCode.NotScored } => Refusals.Conflict(
             RefusalCode.NotScored, "This game has no score to change yet."),
         { Refusal: RefusalCode.StageClosed } => Refusals.Conflict(
             RefusalCode.StageClosed, "This game's Stage has closed, so only a Manager can change its score."),
         _ => throw new ArgumentException($"Not a refusal to change a Score: {answer}.", nameof(answer)),
     };
-
-    public static ProblemHttpResult AlreadyScored() =>
-        Refusals.Conflict(RefusalCode.AlreadyScored, "This game already has a score.");
 
     public static ProblemHttpResult ScoreChanged() =>
         Refusals.Conflict(
@@ -178,13 +57,7 @@ public static class GameScores
 
         if (entry.PlayedOn < stageStart)
         {
-            // Month names in English whatever the server's culture: the app's language.
-            errors["playedOn"] =
-            [
-                string.Create(
-                    CultureInfo.InvariantCulture,
-                    $"Stage {stageNumber} started on {stageStart:d MMM yyyy}: the game can't have been played before that."),
-            ];
+            errors["playedOn"] = [$"Stage {stageNumber} started on {MessageDate.Of(stageStart)}: the game can't have been played before that."];
         }
         else if (entry.PlayedOn > today)
         {
@@ -197,10 +70,10 @@ public static class GameScores
     /// <summary>
     /// Gives the Game its Score: the entry, made by <paramref name="byUserId"/> acting as
     /// <paramref name="byPlayerId"/> (none when a Manager records it), recorded as <paramref name="kind"/> to start its
-    /// history, with who played it as <paramref name="lineup"/> has it now. Saved and committed: null once it
-    /// is; the refusal when someone gave it one first.
+    /// history, with who played it as <paramref name="lineup"/> has it now. Saved and committed. Nobody else gives
+    /// it one meanwhile: <paramref name="game"/> holds the League's results lock, and was read without a Score under it.
     /// </summary>
-    public static async Task<ProblemHttpResult?> CreateAsync(
+    public static async Task CreateAsync(
         TennisDbContext db,
         LockedGame game,
         GameLineup lineup,
@@ -237,18 +110,8 @@ public static class GameScores
             After = ScoreValue.Of(score),
         });
         GameLineups.Record(db, game.LeagueId, game.Id, lineup);
-        try
-        {
-            await db.SaveChangesAsync(cancellationToken);
-            await game.CommitAsync(cancellationToken);
-        }
-        catch (DbUpdateException exception) when (exception.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
-        {
-            // Someone else gave it one between the read and this save: the Score is keyed by its Game.
-            return AlreadyScored();
-        }
-
-        return null;
+        await db.SaveChangesAsync(cancellationToken);
+        await game.CommitAsync(cancellationToken);
     }
 
     /// <summary>

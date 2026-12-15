@@ -46,8 +46,8 @@ public static class MoveTeam
         TennisDbContext db,
         CancellationToken cancellationToken)
     {
-        await using var transaction = await LeagueEntry.LockLeagueAsync(db, leagueId, cancellationToken);
-        await GameScores.TakeResultsLockAsync(db, leagueId, cancellationToken);
+        await using var transaction = await LeagueEntryLock.BeginAsync(db, leagueId, cancellationToken);
+        await LeagueResultsLock.TakeAsync(db, leagueId, cancellationToken);
         var stage = await db.Stages
             .Where(s => s.LeagueId == leagueId)
             .OrderByDescending(s => s.Number)

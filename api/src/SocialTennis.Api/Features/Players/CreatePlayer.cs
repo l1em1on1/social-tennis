@@ -54,7 +54,7 @@ public static class CreatePlayer
         }
 
         db.Players.Add(player);
-        await ClubAdmission.AdmitNewPlayerAsync(db, userId, email, player.Id, player.CreatedAt, cancellationToken);
+        await ClubAdmission.AdmitNewPlayerAsync(db, userId, email, player.Id, player.CreatedAt, addedByUser: true, except: null, cancellationToken);
 
         await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);

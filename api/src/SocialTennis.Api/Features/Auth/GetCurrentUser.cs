@@ -8,18 +8,13 @@ namespace SocialTennis.Api.Features.Auth;
 
 public static class GetCurrentUser
 {
-    public static async Task<Results<Ok<GetCurrentUserResponse>, UnauthorizedHttpResult>> HandleAsync(
+    public static async Task<Ok<GetCurrentUserResponse>> HandleAsync(
         ClaimsPrincipal user, ManagerAccess access, CancellationToken cancellationToken)
     {
-        var id = user.FindFirstValue(ClaimTypes.NameIdentifier);
-        var email = user.FindFirstValue(ClaimTypes.Email);
-        if (id is null || email is null)
-        {
-            return TypedResults.Unauthorized();
-        }
-
+        // The route needs a signed-in User, whose session always carries both claims.
+        var email = user.FindFirstValue(ClaimTypes.Email)!;
         var roles = await access.RolesAsync(user, cancellationToken);
         return TypedResults.Ok(new GetCurrentUserResponse(
-            Guid.Parse(id), email, user.IsInRole(SessionRoles.Admin), roles.RunsLeagues, roles.RunsAClub, roles.RunsSocials));
+            user.UserId(), email, user.IsInRole(SessionRoles.Admin), roles.RunsLeagues, roles.RunsAClub, roles.RunsSocials));
     }
 }

@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
+using SocialTennis.Api.Access;
 using SocialTennis.Api.Authentication;
 using SocialTennis.Api.Contracts;
 using SocialTennis.Api.Data;
@@ -58,8 +59,8 @@ public static class AskToJoinLeague
         // the asker is checked again, since their User may have been deleted since.
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         await ClubAdmission.TakeEmailLocksAsync(db, named.Select(p => p.Email), cancellationToken);
-        await LeagueEntry.TakeLeagueLockAsync(db, leagueId, cancellationToken);
-        if (!await db.Players.AnyAsync(p => p.Id == playerId && p.UserId == userId, cancellationToken))
+        await LeagueEntryLock.TakeAsync(db, leagueId, cancellationToken);
+        if (!await HeldPlayers.IsHeldByAsync(db, playerId, userId, cancellationToken))
         {
             return TypedResults.NotFound();
         }

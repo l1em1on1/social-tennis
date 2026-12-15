@@ -30,17 +30,17 @@ public static class RemoveSubstitute
         CancellationToken cancellationToken)
     {
         var userId = user.UserId();
-        if (playerId is { } acting && !await db.Players.AnyAsync(p => p.Id == acting && p.UserId == userId, cancellationToken))
+        if (playerId is { } acting && !await HeldPlayers.IsHeldByAsync(db, acting, userId, cancellationToken))
         {
             return TypedResults.NotFound();
         }
 
-        if (await GameScores.LeagueOfAsync(db, gameId, cancellationToken) is not { } leagueId)
+        if (await LockedGame.LeagueOfAsync(db, gameId, cancellationToken) is not { } leagueId)
         {
             return TypedResults.NotFound();
         }
 
-        await using var transaction = await GameScores.LockResultsAsync(db, leagueId, cancellationToken);
+        await using var transaction = await LeagueResultsLock.BeginAsync(db, leagueId, cancellationToken);
         var outcome = await Substitutions.CheckAsync(db, access, user, gameId, playerId, replacedPlayerId, cancellationToken);
         if (outcome.NotFound)
         {

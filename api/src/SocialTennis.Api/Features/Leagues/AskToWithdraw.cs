@@ -33,7 +33,7 @@ public static class AskToWithdraw
         TimeProvider clock,
         CancellationToken cancellationToken)
     {
-        await using var transaction = await LeagueEntry.LockLeagueAsync(db, leagueId, cancellationToken);
+        await using var transaction = await LeagueEntryLock.BeginAsync(db, leagueId, cancellationToken);
         var team = await LeaguePlayers.ActingAs(db, leagueId, request.PlayerId, user.UserId())
             .Where(p => p.TeamId != null)
             .Select(p => new { Id = p.TeamId!.Value, Withdrawn = p.Team!.WithdrawnAt != null })

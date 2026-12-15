@@ -6,6 +6,7 @@ using SocialTennis.Api.Contracts;
 using SocialTennis.Api.Data;
 using SocialTennis.Api.Domain;
 using SocialTennis.Api.Features.Leagues.Contracts;
+using SocialTennis.Api.Membership;
 
 namespace SocialTennis.Api.Features.Leagues;
 
@@ -30,8 +31,8 @@ public static class GetAddablePlayers
         }
 
         var emails = await access.RunsClubAsync(user, clubId.Value, cancellationToken);
-        var players = await db.ClubMemberships
-            .Where(m => m.ClubId == clubId && m.Status == ClubMembershipStatus.Active
+        var players = await ClubMembers.Active(db)
+            .Where(m => m.ClubId == clubId
                 && !db.LeagueParticipants.Any(p => p.LeagueId == leagueId && p.PlayerId == m.PlayerId))
             .OrderBy(m => m.Player.Name)
             .ThenBy(m => m.PlayerId)

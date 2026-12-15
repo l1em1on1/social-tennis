@@ -4,6 +4,7 @@ using SocialTennis.Api.Authentication;
 using SocialTennis.Api.Data;
 using SocialTennis.Api.Domain;
 using SocialTennis.Api.Features.Socials.Contracts;
+using SocialTennis.Api.Membership;
 
 namespace SocialTennis.Api.Features.Socials;
 
@@ -65,8 +66,8 @@ internal static class SocialWeekView
         List<Guid> socialIds = [.. weeks.Select(w => w.Social.Id).Distinct()];
         List<DateOnly> dates = [.. weeks.Select(w => w.Week.Date).Distinct()];
         var userId = user.UserId();
-        var yours = await db.ClubMemberships
-            .Where(m => clubIds.Contains(m.ClubId) && m.Status == ClubMembershipStatus.Active && m.Player.UserId == userId)
+        var yours = await ClubMembers.Active(db)
+            .Where(m => clubIds.Contains(m.ClubId) && m.Player.UserId == userId)
             .OrderBy(m => m.Player.CreatedAt)
             .ThenBy(m => m.PlayerId)
             .Select(m => new YourPlayer(

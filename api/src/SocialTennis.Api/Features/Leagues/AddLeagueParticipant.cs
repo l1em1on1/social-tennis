@@ -41,7 +41,7 @@ public static class AddLeagueParticipant
             await ClubAdmission.TakeEmailLockAsync(db, email, cancellationToken);
         }
 
-        await LeagueEntry.TakeLeagueLockAsync(db, leagueId, cancellationToken);
+        await LeagueEntryLock.TakeAsync(db, leagueId, cancellationToken);
         var league = await db.Leagues.SingleOrDefaultAsync(l => l.Id == leagueId, cancellationToken);
         if (league is null || !await db.Players.AnyAsync(p => p.Id == playerId, cancellationToken))
         {

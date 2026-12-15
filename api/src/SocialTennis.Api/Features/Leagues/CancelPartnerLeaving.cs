@@ -22,8 +22,8 @@ public static class CancelPartnerLeaving
         CancellationToken cancellationToken)
     {
         // The locks the close takes, so the close sees it waiting or gone, never half-way.
-        await using var transaction = await LeagueEntry.LockLeagueAsync(db, leagueId, cancellationToken);
-        await GameScores.TakeResultsLockAsync(db, leagueId, cancellationToken);
+        await using var transaction = await LeagueEntryLock.BeginAsync(db, leagueId, cancellationToken);
+        await LeagueResultsLock.TakeAsync(db, leagueId, cancellationToken);
         var deleted = await db.WithdrawalRequests
             .Where(r => r.LeagueId == leagueId && r.TeamId == teamId && r.Status == WithdrawalStatus.PartnerLeaving)
             .ExecuteDeleteAsync(cancellationToken);

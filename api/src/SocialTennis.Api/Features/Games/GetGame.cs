@@ -60,7 +60,7 @@ public static class GetGame
             ? new GameScore(s.PlayedOn, SetScore.Of(game.ScoreFormat, s.Sets), s.Winner, s.Retired, s.SubmittedBy, s.RecordedByManager, s.SubmittedAt, s.Version)
             : null;
 
-        // What the User may do with it: the rule each write asks, about the state GameScores.LockAsync reads,
+        // What the User may do with it: the rule each write asks, about the state LockedGame.LockAsync reads,
         // from the same columns. Read without the results lock, as a read: a write that races it answers for itself.
         var operations = GameOperations.Of(
             new GameState(

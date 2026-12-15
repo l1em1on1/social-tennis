@@ -7,7 +7,7 @@ namespace SocialTennis.Api.Features.Leagues;
 
 /// <summary>
 /// The one place participants come and go with their Teams. Every caller
-/// holds the League's lock (<see cref="LeagueEntry.LockLeagueAsync"/>), so these
+/// holds the League's lock (<see cref="LeagueEntryLock.BeginAsync"/>), so these
 /// hold together: a singles participant has a Team of one; a doubles Team has
 /// two Players, and a doubles participant is in one or is unpaired; a
 /// <see cref="LeagueType.Foursomes"/> participant has a Team of one too, never

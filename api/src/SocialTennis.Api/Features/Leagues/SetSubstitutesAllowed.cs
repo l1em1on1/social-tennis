@@ -21,7 +21,7 @@ public static class SetSubstitutesAllowed
         TennisDbContext db,
         CancellationToken cancellationToken)
     {
-        await using var transaction = await GameScores.LockResultsAsync(db, leagueId, cancellationToken);
+        await using var transaction = await LeagueResultsLock.BeginAsync(db, leagueId, cancellationToken);
         var changed = await db.Leagues
             .Where(l => l.Id == leagueId)
             .ExecuteUpdateAsync(league => league.SetProperty(l => l.SubstitutesAllowed, request.Allowed!.Value), cancellationToken);

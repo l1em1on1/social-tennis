@@ -5,6 +5,7 @@ using SocialTennis.Api.Data;
 using SocialTennis.Api.Domain;
 using SocialTennis.Api.Features.Games;
 using SocialTennis.Api.Features.Leagues.Contracts;
+using SocialTennis.Api.Validation;
 
 namespace SocialTennis.Api.Features.Leagues;
 
@@ -84,8 +85,8 @@ public static class StageClose
         bool ordersTies = true,
         IReadOnlyList<CloseReplacement>? replacements = null)
     {
-        await using var transaction = await LeagueEntry.LockLeagueAsync(db, leagueId, cancellationToken);
-        await GameScores.TakeResultsLockAsync(db, leagueId, cancellationToken);
+        await using var transaction = await LeagueEntryLock.BeginAsync(db, leagueId, cancellationToken);
+        await LeagueResultsLock.TakeAsync(db, leagueId, cancellationToken);
         var league = await db.Leagues
             .Where(l => l.Id == leagueId)
             .Select(l => new { l.Type, l.EndDate, l.StageLength })
@@ -215,12 +216,12 @@ public static class StageClose
         {
             if (start <= stageEnds)
             {
-                errors["nextStartDate"] = [$"The next Stage starts after this one ends: on {stageEnds.AddDays(1).ToString("d MMM yyyy", System.Globalization.CultureInfo.InvariantCulture)} or later."];
+                errors["nextStartDate"] = [$"The next Stage starts after this one ends: on {MessageDate.Of(stageEnds.AddDays(1))} or later."];
             }
 
             if (end > leagueEnds)
             {
-                errors["nextEndDate"] = [$"The League ends on {leagueEnds.ToString("d MMM yyyy", System.Globalization.CultureInfo.InvariantCulture)}."];
+                errors["nextEndDate"] = [$"The League ends on {MessageDate.Of(leagueEnds)}."];
             }
         }
 

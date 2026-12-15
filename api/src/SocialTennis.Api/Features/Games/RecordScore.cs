@@ -33,7 +33,7 @@ public static class RecordScore
         TimeProvider clock,
         CancellationToken cancellationToken)
     {
-        await using var game = await GameScores.LockAsync(db, gameId, cancellationToken);
+        await using var game = await LockedGame.LockAsync(db, gameId, cancellationToken);
         if (game is null)
         {
             return TypedResults.NotFound();
@@ -53,12 +53,8 @@ public static class RecordScore
         }
 
         var lineup = await GameLineups.OfAsync(db, gameId, cancellationToken);
-        if (await GameScores.CreateAsync(
-                db, game, lineup, request, winner, ScoreChangeKind.Recorded, clock.GetUtcNow(), user.UserId(), null, cancellationToken) is { } refused)
-        {
-            return refused;
-        }
-
+        await GameScores.CreateAsync(
+            db, game, lineup, request, winner, ScoreChangeKind.Recorded, clock.GetUtcNow(), user.UserId(), null, cancellationToken);
         return TypedResults.NoContent();
     }
 }

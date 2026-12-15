@@ -1,4 +1,3 @@
-using System.Globalization;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
@@ -9,6 +8,7 @@ using SocialTennis.Api.Data;
 using SocialTennis.Api.Domain;
 using SocialTennis.Api.Features.Games.Contracts;
 using SocialTennis.Api.Notifications;
+using SocialTennis.Api.Validation;
 
 namespace SocialTennis.Api.Features.Games;
 
@@ -46,12 +46,12 @@ public static class ArrangeGame
         CancellationToken cancellationToken)
     {
         var userId = user.UserId();
-        if (!await db.Players.AnyAsync(p => p.Id == request.PlayerId && p.UserId == userId, cancellationToken))
+        if (!await HeldPlayers.IsHeldByAsync(db, request.PlayerId, userId, cancellationToken))
         {
             return TypedResults.NotFound();
         }
 
-        await using var game = await GameScores.LockAsync(db, gameId, cancellationToken);
+        await using var game = await LockedGame.LockAsync(db, gameId, cancellationToken);
         if (game is null)
         {
             return TypedResults.NotFound();
@@ -72,10 +72,9 @@ public static class ArrangeGame
 
         if (request.Date is { } date && (date < game.StageStart || date > game.LeagueEnd))
         {
-            var format = (DateOnly day) => day.ToString("d MMM yyyy", CultureInfo.InvariantCulture);
             return TypedResults.ValidationProblem(new Dictionary<string, string[]>
             {
-                ["date"] = [$"Pick a day from {format(game.StageStart)}, when the Stage starts, to {format(game.LeagueEnd)}, when the League ends."],
+                ["date"] = [$"Pick a day from {MessageDate.Of(game.StageStart)}, when the Stage starts, to {MessageDate.Of(game.LeagueEnd)}, when the League ends."],
             });
         }
 

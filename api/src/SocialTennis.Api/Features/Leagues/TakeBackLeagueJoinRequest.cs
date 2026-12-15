@@ -29,7 +29,7 @@ public static class TakeBackLeagueJoinRequest
         CancellationToken cancellationToken)
     {
         var userId = user.UserId();
-        await using var transaction = await LeagueEntry.LockLeagueAsync(db, leagueId, cancellationToken);
+        await using var transaction = await LeagueEntryLock.BeginAsync(db, leagueId, cancellationToken);
         var joinRequest = await db.LeagueJoinRequests
             .Where(r => r.LeagueId == leagueId
                 && r.PlayerId == playerId
