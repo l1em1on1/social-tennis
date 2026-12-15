@@ -88,6 +88,7 @@ jobs:
       HEAD_SHA: ${{ github.event.pull_request.head.sha }}
     outputs:
       key: ${{ steps.key.outputs.set }}
+      context: ${{ steps.context.outcome }}
       outcome: ${{ steps.codex.outcome }}
       # Codex's final message: JSON in the schema's shape.
       message: ${{ steps.codex.outputs['final-message'] }}
@@ -160,8 +161,13 @@ jobs:
       # The conversation is the PR's title and description, then the comments
       # and review summaries by the review bot and collaborators only, oldest
       # first, as the line comments step chooses them.
+      # A failure here (a diff too large for the compare API, a GitHub error)
+      # mustn't turn the PR red either: Codex is skipped, and the `post` job
+      # says the review didn't start.
       - name: Write the diff and the conversation
+        id: context
         if: steps.key.outputs.set == 'true'
+        continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -188,7 +194,7 @@ jobs:
 
       # The brief, from `main`, between what this run is and how to answer.
       - name: Write the prompt
-        if: steps.key.outputs.set == 'true'
+        if: steps.context.outcome == 'success'
         run: |
           {
             printf 'REPO: %s\nPR NUMBER: %s\n\n' "$GITHUB_REPOSITORY" "$PR_NUMBER"
@@ -230,7 +236,7 @@ jobs:
       # The action's inputs are in its action.yml and README (codex-action v1.15).
       - name: Review the pull request
         id: codex
-        if: steps.key.outputs.set == 'true'
+        if: steps.context.outcome == 'success'
         # A failed run (a rejected key, no credit left) must not turn the PR
         # red: the review is advice. The `post` job reports why.
         continue-on-error: true
@@ -389,7 +395,15 @@ jobs:
         if: needs.review.outputs.outcome != 'success'
         env:
           STATUS: ${{ steps.log.outputs.status }}
+          CONTEXT: ${{ needs.review.outputs.context }}
         run: |
+          if [ "$CONTEXT" != "success" ]; then
+            echo "::warning title=Codex review did not start::The PR's diff or conversation couldn't be read from GitHub, so Codex didn't run."
+            body="<!-- codex-review -->"$'\n'"The Codex review didn't start: the PR's diff or conversation couldn't be read from GitHub (a diff too large for its compare API, or a GitHub error)."
+            body="$body"$'\n\n'"Add the \`codex-review\` label again to retry. [Run log]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID)."
+            gh pr comment "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --body "$body"
+            exit 0
+          fi
           case "$STATUS" in
             401) advice="OpenAI rejected the key: create a new one and store it with \`gh secret set OPENAI_API_KEY --env review\`, then add the \`codex-review\` label again." ;;
             429) advice="OpenAI refused for now: a rate limit, or the project's credit or budget ran out. Add the \`codex-review\` label again once that's sorted." ;;
