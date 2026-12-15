@@ -7,7 +7,7 @@ import { Field, Input, controlClasses } from "@/components/ui/field";
 import { Select } from "@/components/ui/select";
 import { ErrorState } from "@/components/ui/states";
 import { SubmitButton } from "@/components/ui/submit-button";
-import { createSocial, type SocialFormState, updateSocial, updateSocialWeek } from "@/lib/actions";
+import { createSocial, type SocialFormState, updateSocial, updateSocialWeek } from "@/lib/actions/socials";
 import { cx } from "@/lib/cx";
 import {
   RIVER_STARTS,

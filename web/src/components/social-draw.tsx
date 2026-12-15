@@ -4,7 +4,7 @@ import { Fragment, useEffect, useOptimistic, useRef, useState, useTransition, ty
 import { useRouter } from "next/navigation";
 import { SocialScoreSheet } from "@/components/social-score-sheet";
 import { PickBar } from "@/components/ui/pick-bar";
-import { giveSocialDrawPlace, swapInSocialDraw } from "@/lib/actions";
+import { giveSocialDrawPlace, swapInSocialDraw } from "@/lib/actions/socials";
 import type { components } from "@/lib/api/schema";
 import { cx } from "@/lib/cx";
 import { courtLabel, inTheRiver, scoreText, type DrawPlace, type SocialDraw as Draw } from "@/lib/social";

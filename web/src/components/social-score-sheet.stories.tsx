@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { revalidatePath } from "@storybook/nextjs-vite/cache.mock";
 import { getRouter, redirect } from "@storybook/nextjs-vite/navigation.mock";
 import { expect, mocked, within } from "storybook/test";
-import { scoreSocialGame } from "@/lib/actions";
+import { scoreSocialGame } from "@/lib/actions/socials";
 import { apiCall, scriptApi, type Reply } from "@/lib/api/__mocks__/scripted";
 import { SocialScoreNotice, socialScoreNotices } from "./social-score-notices";
 import { SocialScoreSheet } from "./social-score-sheet";

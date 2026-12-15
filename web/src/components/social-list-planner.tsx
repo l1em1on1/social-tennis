@@ -11,7 +11,7 @@ import { Icon } from "@/components/ui/icons";
 import { PickBar } from "@/components/ui/pick-bar";
 import { SheetDialog, useSheetFor } from "@/components/ui/sheet";
 import { SubmitButton } from "@/components/ui/submit-button";
-import { removeFromSocialList, reorderSocialList } from "@/lib/actions";
+import { removeFromSocialList, reorderSocialList } from "@/lib/actions/socials";
 import type { components } from "@/lib/api/schema";
 import { cx } from "@/lib/cx";
 import { courtCount, describeCourtsFilled, notEnoughIn, placesOf, type SocialSingles } from "@/lib/social";

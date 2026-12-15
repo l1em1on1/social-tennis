@@ -8,7 +8,7 @@ import { ButtonStack } from "@/components/ui/button-stack";
 import { Card } from "@/components/ui/card";
 import { Sheet } from "@/components/ui/sheet";
 import { SubmitButton } from "@/components/ui/submit-button";
-import { makeSocialDraw, removeSocialDraw } from "@/lib/actions";
+import { makeSocialDraw, removeSocialDraw } from "@/lib/actions/socials";
 import type { components } from "@/lib/api/schema";
 import {
   RIVER_SCORES,

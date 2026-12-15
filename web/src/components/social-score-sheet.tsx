@@ -2,7 +2,7 @@ import { SideNames } from "@/components/social-scores";
 import { Input } from "@/components/ui/field";
 import { Sheet } from "@/components/ui/sheet";
 import { SubmitButton } from "@/components/ui/submit-button";
-import { scoreSocialGame } from "@/lib/actions";
+import { scoreSocialGame } from "@/lib/actions/socials";
 import type { DrawPlace, GameScore } from "@/lib/social";
 
 type Scored = { id: string; side1: readonly DrawPlace[]; side2: readonly DrawPlace[]; score: GameScore | null };
