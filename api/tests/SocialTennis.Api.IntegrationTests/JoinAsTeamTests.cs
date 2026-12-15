@@ -2,7 +2,6 @@ using System.Net;
 using System.Net.Http.Json;
 using Microsoft.AspNetCore.Mvc;
 using SocialTennis.Api.Domain;
-using SocialTennis.Api.Features.Clubs.Contracts;
 using SocialTennis.Api.Features.Leagues.Contracts;
 using SocialTennis.Api.Features.Players.Contracts;
 
@@ -13,58 +12,9 @@ namespace SocialTennis.Api.IntegrationTests;
 /// approval puts both in as a Team, either of them can take the request back,
 /// and a Player is in at most one waiting request per League.
 /// </summary>
-public class JoinAsTeamTests(AuthTestFactory factory) : IClassFixture<AuthTestFactory>
+public class JoinAsTeamTests(AuthTestFactory factory) : LeagueArrangements, IClassFixture<AuthTestFactory>
 {
-    private static object ALeague(string type) => new
-    {
-        name = $"{type} League",
-        type,
-        structure = "Divisional",
-        startDate = "2026-12-01",
-        endDate = "2027-03-31",
-        stageLength = new { count = 1, unit = "Months" },
-        stageRoll = "Manual",
-        scoreFormat = new { gamesPerSet = 6, setsPerGame = 1, matchTiebreakDecider = false },
-    };
-
-    private async Task<Guid> NewClubAsync(params HttpClient[] managers)
-    {
-        var admin = await factory.AdminClientAsync();
-        var created = await admin.PostAsJsonAsync("/clubs", new { name = $"Pairs Club {Guid.NewGuid():N}" });
-        created.EnsureSuccessStatusCode();
-        var id = (await created.Content.ReadFromJsonAsync<CreateClubResponse>())!.Id;
-        foreach (var manager in managers)
-        {
-            await factory.MakeManagerAsync(manager, id);
-        }
-
-        return id;
-    }
-
-    private static async Task<Guid> CreateLeagueAsync(HttpClient manager, Guid clubId, string type = "DoublesMix")
-    {
-        var response = await manager.PostAsJsonAsync($"/clubs/{clubId}/leagues", ALeague(type));
-        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
-        return (await response.Content.ReadFromJsonAsync<CreateLeagueResponse>())!.Id;
-    }
-
-    /// <summary>A Player of <paramref name="client"/>'s User, approved into the Club.</summary>
-    private async Task<Guid> PlayerInClubAsync(HttpClient client, HttpClient manager, Guid clubId, string name, string? gender = null)
-    {
-        var created = await client.PostAsJsonAsync("/players", new { name, gender });
-        created.EnsureSuccessStatusCode();
-        var playerId = (await created.Content.ReadFromJsonAsync<CreatePlayerResponse>())!.Id;
-        (await factory.AskToJoinAsync(client, clubId, playerId)).EnsureSuccessStatusCode();
-        (await manager.PutAsync($"/clubs/{clubId}/members/{playerId}/approval", null)).EnsureSuccessStatusCode();
-        return playerId;
-    }
-
-    /// <summary>A fresh User with one Player, approved into the Club.</summary>
-    private async Task<(HttpClient Client, Guid PlayerId)> MemberAsync(HttpClient manager, Guid clubId, string name, string? gender = null)
-    {
-        var client = await factory.CreateSignedInClientAsync();
-        return (client, await PlayerInClubAsync(client, manager, clubId, name, gender));
-    }
+    protected override AuthTestFactory Host => factory;
 
     private static Task<HttpResponseMessage> AskAsync(HttpClient client, Guid leagueId, Guid playerId, Guid? partnerId = null) =>
         client.PostAsJsonAsync($"/leagues/{leagueId}/join-requests", new { playerId, partnerId });
@@ -74,9 +24,6 @@ public class JoinAsTeamTests(AuthTestFactory factory) : IClassFixture<AuthTestFa
 
     private static Task<HttpResponseMessage> ApproveAsync(HttpClient manager, Guid leagueId, Guid askerId) =>
         manager.PutAsync($"/leagues/{leagueId}/join-requests/{askerId}/approval", null);
-
-    private static async Task<GetLeagueResponse> LeagueAsync(HttpClient manager, Guid leagueId) =>
-        (await manager.GetFromJsonAsync<GetLeagueResponse>($"/leagues/{leagueId}"))!;
 
     private static async Task<PlayerLeague> SeenByAsync(HttpClient client, Guid playerId, Guid leagueId) =>
         (await client.GetFromJsonAsync<GetPlayerLeaguesResponse>($"/players/{playerId}/leagues"))!
@@ -96,7 +43,7 @@ public class JoinAsTeamTests(AuthTestFactory factory) : IClassFixture<AuthTestFa
     {
         using var manager = await factory.CreateManagerClientAsync();
         var clubId = await NewClubAsync(manager);
-        var leagueId = await CreateLeagueAsync(manager, clubId);
+        var leagueId = await CreateLeagueAsync(manager, clubId, "DoublesMix");
         var (alex, alexId) = await MemberAsync(manager, clubId, "Alex", "Female");
         var (jo, joId) = await MemberAsync(manager, clubId, "Jo", "Male");
 
@@ -129,7 +76,7 @@ public class JoinAsTeamTests(AuthTestFactory factory) : IClassFixture<AuthTestFa
     {
         using var manager = await factory.CreateManagerClientAsync();
         var clubId = await NewClubAsync(manager);
-        var leagueId = await CreateLeagueAsync(manager, clubId);
+        var leagueId = await CreateLeagueAsync(manager, clubId, "DoublesMix");
         var (parent, parentId) = await MemberAsync(manager, clubId, "Parent");
         var childId = await PlayerInClubAsync(parent, manager, clubId, "Child");
 
@@ -145,7 +92,7 @@ public class JoinAsTeamTests(AuthTestFactory factory) : IClassFixture<AuthTestFa
     {
         using var manager = await factory.CreateManagerClientAsync();
         var clubId = await NewClubAsync(manager);
-        var leagueId = await CreateLeagueAsync(manager, clubId);
+        var leagueId = await CreateLeagueAsync(manager, clubId, "DoublesMix");
         var (alex, alexId) = await MemberAsync(manager, clubId, "Alex");
         var (_, joId) = await MemberAsync(manager, clubId, "Jo");
         (await AskAsync(alex, leagueId, alexId, joId)).EnsureSuccessStatusCode();
@@ -162,7 +109,7 @@ public class JoinAsTeamTests(AuthTestFactory factory) : IClassFixture<AuthTestFa
     {
         using var manager = await factory.CreateManagerClientAsync();
         var clubId = await NewClubAsync(manager);
-        var leagueId = await CreateLeagueAsync(manager, clubId);
+        var leagueId = await CreateLeagueAsync(manager, clubId, "DoublesMix");
         var (alex, alexId) = await MemberAsync(manager, clubId, "Alex");
         var (_, joId) = await MemberAsync(manager, clubId, "Jo");
         (await manager.PutAsync($"/leagues/{leagueId}/participants/{joId}", null)).EnsureSuccessStatusCode();
@@ -183,7 +130,7 @@ public class JoinAsTeamTests(AuthTestFactory factory) : IClassFixture<AuthTestFa
     {
         using var manager = await factory.CreateManagerClientAsync();
         var clubId = await NewClubAsync(manager);
-        var leagueId = await CreateLeagueAsync(manager, clubId);
+        var leagueId = await CreateLeagueAsync(manager, clubId, "DoublesMix");
         var (alex, alexId) = await MemberAsync(manager, clubId, "Alex");
         var (_, joId) = await MemberAsync(manager, clubId, "Jo");
         var (_, samId) = await MemberAsync(manager, clubId, "Sam");
@@ -208,7 +155,7 @@ public class JoinAsTeamTests(AuthTestFactory factory) : IClassFixture<AuthTestFa
     {
         using var manager = await factory.CreateManagerClientAsync();
         var clubId = await NewClubAsync(manager);
-        var leagueId = await CreateLeagueAsync(manager, clubId);
+        var leagueId = await CreateLeagueAsync(manager, clubId, "DoublesMix");
         var (alex, alexId) = await MemberAsync(manager, clubId, "Alex");
         var (jo, joId) = await MemberAsync(manager, clubId, "Jo");
         (await AskAsync(alex, leagueId, alexId, joId)).EnsureSuccessStatusCode();
@@ -223,7 +170,7 @@ public class JoinAsTeamTests(AuthTestFactory factory) : IClassFixture<AuthTestFa
     {
         using var manager = await factory.CreateManagerClientAsync();
         var clubId = await NewClubAsync(manager);
-        var leagueId = await CreateLeagueAsync(manager, clubId);
+        var leagueId = await CreateLeagueAsync(manager, clubId, "DoublesMix");
         var (alex, alexId) = await MemberAsync(manager, clubId, "Alex");
         var (jo, joId) = await MemberAsync(manager, clubId, "Jo");
         (await AskAsync(alex, leagueId, alexId, joId)).EnsureSuccessStatusCode();
@@ -241,7 +188,7 @@ public class JoinAsTeamTests(AuthTestFactory factory) : IClassFixture<AuthTestFa
     {
         using var manager = await factory.CreateManagerClientAsync();
         var clubId = await NewClubAsync(manager);
-        var leagueId = await CreateLeagueAsync(manager, clubId);
+        var leagueId = await CreateLeagueAsync(manager, clubId, "DoublesMix");
         var (alex, alexId) = await MemberAsync(manager, clubId, "Alex");
         var (jo, joId) = await MemberAsync(manager, clubId, "Jo");
         (await AskAsync(alex, leagueId, alexId, joId)).EnsureSuccessStatusCode();
@@ -259,7 +206,7 @@ public class JoinAsTeamTests(AuthTestFactory factory) : IClassFixture<AuthTestFa
     {
         using var manager = await factory.CreateManagerClientAsync();
         var clubId = await NewClubAsync(manager);
-        var leagueId = await CreateLeagueAsync(manager, clubId);
+        var leagueId = await CreateLeagueAsync(manager, clubId, "DoublesMix");
         var (alex, alexId) = await MemberAsync(manager, clubId, "Alex");
         var (_, joId) = await MemberAsync(manager, clubId, "Jo");
 
@@ -276,7 +223,7 @@ public class JoinAsTeamTests(AuthTestFactory factory) : IClassFixture<AuthTestFa
     {
         using var manager = await factory.CreateManagerClientAsync();
         var clubId = await NewClubAsync(manager);
-        var leagueId = await CreateLeagueAsync(manager, clubId);
+        var leagueId = await CreateLeagueAsync(manager, clubId, "DoublesMix");
         var (alex, alexId) = await MemberAsync(manager, clubId, "Alex");
         var (jo, joId) = await MemberAsync(manager, clubId, "Jo");
         var (sam, _) = await MemberAsync(manager, clubId, "Sam");
@@ -295,7 +242,7 @@ public class JoinAsTeamTests(AuthTestFactory factory) : IClassFixture<AuthTestFa
     {
         using var manager = await factory.CreateManagerClientAsync();
         var clubId = await NewClubAsync(manager);
-        var leagueId = await CreateLeagueAsync(manager, clubId);
+        var leagueId = await CreateLeagueAsync(manager, clubId, "DoublesMix");
         var (alex, alexId) = await MemberAsync(manager, clubId, "Alex");
         var (jo, joId) = await MemberAsync(manager, clubId, "Jo");
         var (sam, samId) = await MemberAsync(manager, clubId, "Sam");
@@ -319,7 +266,7 @@ public class JoinAsTeamTests(AuthTestFactory factory) : IClassFixture<AuthTestFa
     {
         using var manager = await factory.CreateManagerClientAsync();
         var clubId = await NewClubAsync(manager);
-        var leagueId = await CreateLeagueAsync(manager, clubId);
+        var leagueId = await CreateLeagueAsync(manager, clubId, "DoublesMix");
         var (alex, alexId) = await MemberAsync(manager, clubId, "Alex");
         var (_, joId) = await MemberAsync(manager, clubId, "Jo");
         var (_, samId) = await MemberAsync(manager, clubId, "Sam");
@@ -357,7 +304,7 @@ public class JoinAsTeamTests(AuthTestFactory factory) : IClassFixture<AuthTestFa
     {
         using var manager = await factory.CreateManagerClientAsync();
         var clubId = await NewClubAsync(manager);
-        var leagueId = await CreateLeagueAsync(manager, clubId);
+        var leagueId = await CreateLeagueAsync(manager, clubId, "DoublesMix");
         var (alex, alexId) = await MemberAsync(manager, clubId, "Alex");
         var (_, unpairedId) = await MemberAsync(manager, clubId, "Unpaired");
         var (_, pairedId) = await MemberAsync(manager, clubId, "Paired");
@@ -394,7 +341,7 @@ public class JoinAsTeamTests(AuthTestFactory factory) : IClassFixture<AuthTestFa
     {
         using var manager = await factory.CreateManagerClientAsync();
         var clubId = await NewClubAsync(manager);
-        var leagueId = await CreateLeagueAsync(manager, clubId);
+        var leagueId = await CreateLeagueAsync(manager, clubId, "DoublesMix");
         var (_, alexId) = await MemberAsync(manager, clubId, "Alex");
         var (jo, _) = await MemberAsync(manager, clubId, "Jo");
 
@@ -406,7 +353,7 @@ public class JoinAsTeamTests(AuthTestFactory factory) : IClassFixture<AuthTestFa
     {
         using var manager = await factory.CreateManagerClientAsync();
         var clubId = await NewClubAsync(manager);
-        var leagueId = await CreateLeagueAsync(manager, clubId);
+        var leagueId = await CreateLeagueAsync(manager, clubId, "DoublesMix");
         var (alex, alexId) = await MemberAsync(manager, clubId, "Alex");
         var (_, joId) = await MemberAsync(manager, clubId, "Jo");
         (await AskAsync(alex, leagueId, alexId, joId)).EnsureSuccessStatusCode();

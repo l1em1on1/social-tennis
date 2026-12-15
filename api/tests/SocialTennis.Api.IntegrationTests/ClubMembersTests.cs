@@ -13,15 +13,9 @@ namespace SocialTennis.Api.IntegrationTests;
 /// and who has a role, then its members a page at a time, searched and
 /// filtered, and the emails it has pre-approved. Each test has a Club of its own.
 /// </summary>
-public class ClubMembersTests(AuthTestFactory factory) : IClassFixture<AuthTestFactory>
+public class ClubMembersTests(AuthTestFactory factory) : ClubArrangements, IClassFixture<AuthTestFactory>
 {
-    private async Task<(Guid ClubId, HttpClient Manager)> ClubAsync()
-    {
-        var admin = await factory.AdminClientAsync();
-        var clubId = (await (await admin.PostAsJsonAsync("/clubs", new { name = $"Members {Guid.NewGuid():N}" }))
-            .Content.ReadFromJsonAsync<CreateClubResponse>())!.Id;
-        return (clubId, await factory.CreateManagerClientAsync(clubId));
-    }
+    protected override AuthTestFactory Host => factory;
 
     private static string AnEmail(string who) => $"{who}-{Guid.NewGuid():N}@example.test";
 

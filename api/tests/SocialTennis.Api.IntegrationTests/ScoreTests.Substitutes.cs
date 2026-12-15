@@ -648,7 +648,7 @@ public partial class ScoreTests
         Assert.Equal(
             (three.UnaVic, three.LeagueId, "Summer SinglesMixed", 1, three.Una.PlayerId, "Una"),
             (standing.GameId, standing.LeagueId, standing.LeagueName, standing.YourSide, standing.SubForPlayerId, standing.SubFor));
-        Assert.StartsWith("Score Club", standing.ClubName);
+        Assert.Equal((await three.Manager.GetClubAsync(three.ClubId)).Name, standing.ClubName);
         Assert.Equal((1, On(7, 1), On(7, 31)), (standing.Stage.Number, standing.Stage.StartDate, standing.Stage.EndDate));
         Assert.Equal((0, "Vic"), (standing.Partners.Count, standing.Opponents.Single()));
         Assert.Equal((On(7, 20), new TimeOnly(18, 0), "6 - astro", false), (standing.Date, standing.StartTime, standing.Court, standing.NotPlayed));

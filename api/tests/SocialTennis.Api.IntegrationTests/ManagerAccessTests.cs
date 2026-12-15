@@ -15,7 +15,6 @@ using SocialTennis.Api.Authentication;
 using SocialTennis.Api.Features.Auth.Contracts;
 using SocialTennis.Api.Features.Clubs.Contracts;
 using SocialTennis.Api.Features.Leagues.Contracts;
-using SocialTennis.Api.Features.Players.Contracts;
 using SocialTennis.Api.Features.Socials.Contracts;
 
 namespace SocialTennis.Api.IntegrationTests;
@@ -26,8 +25,10 @@ namespace SocialTennis.Api.IntegrationTests;
 /// it is listed here, so leaving a route open to any signed-in User is a
 /// reviewed line in this file.
 /// </summary>
-public partial class ManagerAccessTests(ManagerAccessTests.Factory factory) : IClassFixture<ManagerAccessTests.Factory>
+public partial class ManagerAccessTests(ManagerAccessTests.Factory factory) : LeagueArrangements, IClassFixture<ManagerAccessTests.Factory>
 {
+    protected override AuthTestFactory Host => factory;
+
     private const string Anonymous = "anonymous";
     private const string SignedIn = "signed in";
 
@@ -438,16 +439,6 @@ public partial class ManagerAccessTests(ManagerAccessTests.Factory factory) : IC
         (await give(me.UserId)).EnsureSuccessStatusCode();
         (await client.DeleteAsync($"/players/{playerId}/clubs/{clubId}")).EnsureSuccessStatusCode();
         return client;
-    }
-
-    private async Task<(HttpClient Client, Guid PlayerId)> MemberAsync(HttpClient manager, Guid clubId, string name)
-    {
-        var client = await factory.CreateSignedInClientAsync();
-        var created = await client.PostAsJsonAsync("/players", new { name });
-        var playerId = (await created.Content.ReadFromJsonAsync<CreatePlayerResponse>())!.Id;
-        (await factory.AskToJoinAsync(client, clubId, playerId)).EnsureSuccessStatusCode();
-        (await manager.PutAsync($"/clubs/{clubId}/members/{playerId}/approval", null)).EnsureSuccessStatusCode();
-        return (client, playerId);
     }
 
     /// <summary>What authorization says to the operation, without running it.</summary>
