@@ -4,7 +4,7 @@ import { ButtonLink } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { ErrorState } from "@/components/ui/states";
 import { SubmitButton } from "@/components/ui/submit-button";
-import { askToJoinClub } from "@/lib/actions";
+import { askToJoinClub } from "@/lib/actions/players";
 import { apiWithSession } from "@/lib/api/server";
 import { isJoinCode, joinPath } from "@/lib/join";
 import { getViewer } from "@/lib/viewer";

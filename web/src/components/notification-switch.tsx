@@ -2,7 +2,7 @@
 
 import { useId, useOptimistic, useRef, useState, useTransition } from "react";
 import { Spinner } from "@/components/ui/spinner";
-import { setNotifications } from "@/lib/actions";
+import { setNotifications } from "@/lib/actions/players";
 import { cx } from "@/lib/cx";
 
 /**

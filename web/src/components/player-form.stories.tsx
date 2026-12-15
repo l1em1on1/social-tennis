@@ -5,7 +5,7 @@ import { expect, mocked, waitFor } from "storybook/test";
 import { welcomeNotices } from "@/app/(app)/notices";
 import { playerNotices } from "@/app/(app)/profiles/notices";
 import { ErrorState } from "@/components/ui/states";
-import { createPlayer } from "@/lib/actions";
+import { createPlayer } from "@/lib/actions/players";
 import { apiCall, scriptApi } from "@/lib/api/__mocks__/scripted";
 import { PlayerForm } from "./player-form";
 

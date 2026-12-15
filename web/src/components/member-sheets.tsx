@@ -4,7 +4,7 @@ import { createContext, useContext, type ReactNode } from "react";
 import { IconButton } from "@/components/ui/icon-button";
 import { SheetDialog, useSheetFor } from "@/components/ui/sheet";
 import { SubmitButton } from "@/components/ui/submit-button";
-import { grantLeagueManagerRole, grantSocialManagerRole, removeClubMember } from "@/lib/actions";
+import { grantLeagueManagerRole, grantSocialManagerRole, removeClubMember } from "@/lib/actions/clubs";
 import type { components } from "@/lib/api/schema";
 
 type Schemas = components["schemas"];

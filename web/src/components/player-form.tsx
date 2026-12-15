@@ -1,7 +1,7 @@
 import { Field, Input } from "@/components/ui/field";
 import { Select } from "@/components/ui/select";
 import { SubmitButton } from "@/components/ui/submit-button";
-import { createPlayer, updatePlayer } from "@/lib/actions";
+import { createPlayer, updatePlayer } from "@/lib/actions/players";
 import type { NameFormPage } from "@/lib/join";
 import type { PlayerGender } from "@/lib/viewer";
 

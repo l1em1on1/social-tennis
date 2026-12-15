@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 import { expect, mocked, waitFor } from "storybook/test";
 import { AdminRefusal } from "@/app/(app)/admin/notices";
 import { SubmitButton } from "@/components/ui/submit-button";
-import { deleteUser, revokeAdmin } from "@/lib/actions";
+import { deleteUser, revokeAdmin } from "@/lib/actions/admin";
 import { apiCall, scriptApi } from "@/lib/api/__mocks__/scripted";
 
 /**

@@ -12,7 +12,7 @@ import { Pager, pageRange } from "@/components/ui/pager";
 import { SearchForm } from "@/components/ui/search-form";
 import { Select } from "@/components/ui/select";
 import { ErrorState } from "@/components/ui/states";
-import { withdrawClubInvite } from "@/lib/actions";
+import { withdrawClubInvite } from "@/lib/actions/clubs";
 import type { components } from "@/lib/api/schema";
 import { apiWithSession } from "@/lib/api/server";
 import { GENDERS, LEVELS, ROLE_NAMES, clubHref, membersHref, membersQuery, membersView, type MembersView } from "@/lib/club";

@@ -47,7 +47,7 @@ sequenceDiagram
 
 ### Writes: one module sends, triages and lands them (ADR-0042)
 
-A form's write is a server action in `lib/actions.ts`, and a plain form works without script. Every action there that writes sends it through `lib/writes/`, except signing out, acting as another Player, and the notifications switch, which says itself whether it saved. Signing in has two actions of its own, inline in `app/login/page.tsx` and `app/auth/verify/page.tsx`, which land on `/login?error=…`. `writes/index.ts` says which sender each kind of form or call uses, and `writes/core.ts`, pure, holds the triage and the notices. What ties them together:
+A form's write is a server action in `lib/actions/`, one `"use server"` file per area (Players, Clubs, Admin, Leagues, Games, Socials), and a plain form works without script. Such a file may export only async functions, so nothing re-exports them: an importer names the area's file. Every action that writes sends it through `lib/writes/`, except signing out, acting as another Player, and the notifications switch, which says itself whether it saved. Signing in has two actions of its own, inline in `app/login/page.tsx` and `app/auth/verify/page.tsx`, which land on `/login?error=…`. `writes/index.ts` says which sender each kind of form or call uses, and `writes/core.ts`, pure, holds the triage and the notices. What ties them together:
 
 - **One seam.** A write is one call on `apiWithSession()`, which stories swap for a scripted client ("Testing seam").
 - **The triage's order is fixed** (`outcomeOf`, `writes/core.ts`, which says how each lands): a 2xx; a 401, to sign in, as `getViewer` sends a page load; what a `useActionState` form shows itself; a 409 the action declares already so; the action's refusal rules, in order; a 404 or another lost race; any other 409; anything else, to the error page.
@@ -109,7 +109,7 @@ Each part says in its own file what it does, its limits, and its settings and th
 |---|---|---|---|
 | Asking for a link: the limits, the address's quota | `Features/Auth/RequestMagicLink.cs`; `Authentication/ClientAddress.cs`, `MagicLinkCeiling.cs`; the per-client limiter in `Program.cs` | `src/app/login/`, `src/lib/client-address.ts` | ADR-0004 |
 | Redeeming it: used once, a User for a new address, the session | `Features/Auth/RedeemMagicLink.cs`; `Authentication/UserAccounts.cs`, `Tokens.cs` | `src/app/auth/verify/` | ADR-0004, ADR-0024 |
-| The session on every call, and logging out | `Authentication/SessionTokenAuthenticationHandler.cs`, `Features/Auth/Logout.cs` | `src/lib/session.ts`, `src/lib/api/server.ts`, `logout` in `src/lib/actions.ts` | ADR-0004 |
+| The session on every call, and logging out | `Authentication/SessionTokenAuthenticationHandler.cs`, `Features/Auth/Logout.cs` | `src/lib/session.ts`, `src/lib/api/server.ts`, `logout` in `src/lib/actions/players.ts` | ADR-0004 |
 | The sign-in email | `Authentication/IMagicLinkSender.cs`, `Email/` | | ADR-0019, ADR-0040 |
 | The browser's hardening: the CSP and the other headers | | `src/proxy.ts`, `src/lib/security-headers.ts`, `next.config.ts`; `e2e/security-headers.spec.ts`, `csp-injection.spec.ts` | ADR-0004 |
 | Settings | `Authentication/AuthOptions.cs`, `Email/EmailOptions.cs`, `appsettings.json`; overridden in `docker-compose.yml` and `infra/modules/compute/main.tf` | `PUBLIC_BASE_URL`, set in the same two | |
@@ -174,7 +174,7 @@ Each part says in its own file what it does and its limits.
 | Carrying it, and what the first queue doesn't do yet | `Notifications/INotificationQueue.cs`, `InProcessNotificationQueue.cs` | |
 | Who hears, and what they're told | `Notifications/NotificationDispatcher.cs`, `INotificationComposer.cs`, `NotificationMessage.cs` | |
 | Telling them: email, the only channel so far | `Notifications/INotificationChannel.cs`, `EmailChannel.cs`; `Email/EmailTemplate.cs`, `IEmailSender.cs` | |
-| The switches: everyone's, and each User's | `Notifications/NotificationOptions.cs`, `appsettings.json`; `Features/Notifications/`, `NotificationsOff` in `Domain/User.cs` | `src/components/notification-switch.tsx`, `setNotifications` in `src/lib/actions.ts` |
+| The switches: everyone's, and each User's | `Notifications/NotificationOptions.cs`, `appsettings.json`; `Features/Notifications/`, `NotificationsOff` in `Domain/User.cs` | `src/components/notification-switch.tsx`, `setNotifications` in `src/lib/actions/players.ts` |
 | The first kind: a Game's Date agreed | raised by `Features/Games/ArrangeGame.cs`; `Notifications/GameDateAgreed.cs`, `GameDateAgreedComposer.cs`, `GameCalendarFile.cs` | `src/lib/calendar.ts` and `src/app/(app)/games/[gameId]/calendar/route.ts`, whose file `GameCalendarFile` matches line for line |
 | Registering each part | `Notifications/NotificationsServiceCollectionExtensions.cs` (`AddNotifications`) | |
 | The tests | `NotificationsTests`, `NotificationComposersTests`, `GameCalendarFileTests` | |
@@ -194,7 +194,7 @@ The web UI is built on one foundation (ADR-0014), so a feature adds screens, not
 - **Tokens only.** Screens colour with the semantic tokens in `src/app/globals.css`, which clears Tailwind's default palette, so a raw colour utility doesn't exist. The fonts are set in `src/app/layout.tsx`; together they are the Hard court look.
 - **Owned primitives.** Screens build from `src/components/ui/`, and every interaction shows it's working: a form with a server action submits through `SubmitButton` (`SubmitIconButton` on a list row), a link shaped like a button is a `ButtonLink`, and the navigation uses `LinkPending`. Each shows a Spinner until the action, or the next page, is done. Tap targets are at least 44px (ADR-0014).
 - **One shell.** The `(app)` route group's layout holds the header, the navigation (`components/shell/`) and the "Playing as" switcher. Content is a phone's width below `md` and up to `max-w-5xl` above it, where pages lay out in columns; forms and pages about one thing stay a centred column (`components/shell/page-column.tsx`). Each segment streams its `loading.tsx` and catches with its `error.tsx`. `app/error.tsx` catches what the shell layout itself throws, since a segment's boundary sits inside its layout, and `app/not-found.tsx` also answers pages a role refuses.
-- **The Acting Player** is the `st_player` cookie, set only by `switchActingPlayer` (`lib/actions.ts`) to a Player the User holds, and read by `getViewer()` (`lib/viewer/`), which falls back to the first Player.
+- **The Acting Player** is the `st_player` cookie, set only by `switchActingPlayer` (`lib/actions/players.ts`) to a Player the User holds, and read by `getViewer()` (`lib/viewer/`), which falls back to the first Player.
 
 ### Where each feature lives
 

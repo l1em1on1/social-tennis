@@ -1,6 +1,6 @@
 import { TimesChoice } from "@/components/times-choice";
 import { SubmitButton } from "@/components/ui/submit-button";
-import { saveDefaultTimes } from "@/lib/actions";
+import { saveDefaultTimes } from "@/lib/actions/players";
 import type { components } from "@/lib/api/schema";
 import { WEEKDAYS } from "@/lib/times";
 

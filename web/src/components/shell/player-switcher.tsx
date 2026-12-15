@@ -1,7 +1,7 @@
 import { Badge } from "@/components/ui/badge";
 import { Sheet } from "@/components/ui/sheet";
 import { SubmitButton } from "@/components/ui/submit-button";
-import { switchActingPlayer } from "@/lib/actions";
+import { switchActingPlayer } from "@/lib/actions/players";
 import type { Viewer } from "@/lib/viewer";
 
 /**
