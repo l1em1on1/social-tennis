@@ -16,14 +16,9 @@ CODEX_NAME=social-tennis-codex
 # v3 kits (#175): sbx 0.51 made the built-in `claude` agent a v3 kit, and an
 # agent's kits must all be one format. The toolchain kit replaces the custom
 # template of the v2 setup. These are for any agent; the agent's own
-# <agent>-setup kit is added below (.sbx/README.md).
-KITS=(
-  ./.sbx/kits/toolchain
-  ./.sbx/kits/context7
-  ./.sbx/kits/github
-  ./.sbx/kits/nuget
-  ./.sbx/kits/rtk
-)
+# <agent>-setup kit is added below (.sbx/README.md). Names of directories in
+# .sbx/kits.
+KITS=(toolchain context7 github nuget rtk)
 SBX_MIN_VERSION=0.51.0
 # The Buildx builder sbx builds the kits with (see "sandbox" below).
 KIT_BUILDER=sbx-kit-builder
@@ -50,8 +45,9 @@ Control on. For Codex, attach. Runs on the host; needs sbx $SBX_MIN_VERSION
 or later.
 
 Options:
-  --agent AGENT         the agent the sandbox runs: claude (the default) or
-                        codex. Give it on every run of a Codex sandbox
+  --agent AGENT         the agent a new sandbox runs: claude (the default) or
+                        codex. An existing sandbox keeps its own, which a
+                        different --agent is refused for
   --name NAME           use the sandbox NAME instead of the agent's default,
                         e.g. to create a new one beside an existing sandbox
   --workspace DIR       the checkout the sandbox mounts, when it isn't this
@@ -108,6 +104,7 @@ secret_label() {
 }
 
 NAME=""
+AGENT_GIVEN=false
 REMOTE_CONTROL=true
 ATTACH=true
 INSTALL_SERVICE=false
@@ -122,6 +119,7 @@ while (($#)); do
     -h|--help) usage; exit 0 ;;
     --agent)
       AGENT=${2:-}
+      AGENT_GIVEN=true
       [[ "$AGENT" == claude || "$AGENT" == codex ]] ||
         { echo "--agent needs claude or codex" >&2; exit 2; }
       shift ;;
@@ -153,15 +151,35 @@ while (($#)); do
   shift
 done
 
-# The agent's own setup kit (plugins, MCP servers, RTK's hook), and its
-# default name. Remote Control is Claude Code's alone.
-KITS+=("./.sbx/kits/$AGENT-setup")
+if [[ "$AGENT" == codex ]]; then NAME=${NAME:-$CODEX_NAME}; else NAME=${NAME:-$CLAUDE_NAME}; fi
+
+# A sandbox keeps the agent it was created with, so an existing one's agent
+# wins: without --agent, the script takes it, so `--name social-tennis-codex`
+# alone, and the commands it prints, run Codex's steps, not Claude Code's.
+# An --agent that differs is refused, since it more likely names the wrong
+# sandbox than asks for another agent. `sbx ls` has an AGENT column after the
+# name; a row without a known agent there leaves the agent as it is.
+# https://docs.docker.com/ai/sandboxes/get-started/ ("sbx ls")
+existing_agent=$(sbx ls 2>/dev/null | awk -v n="$NAME" '$1 == n { print $2; exit }' || true)
+case "$existing_agent" in
+  *codex*) existing_agent=codex ;;
+  *claude*) existing_agent=claude ;;
+  *) existing_agent="" ;;
+esac
+if [[ -n "$existing_agent" && "$existing_agent" != "$AGENT" ]]; then
+  $AGENT_GIVEN && {
+    echo "The sandbox $NAME runs $existing_agent, not $AGENT. Run it without --agent (or with --agent $existing_agent), or give --name for a $AGENT sandbox." >&2
+    exit 2
+  }
+  AGENT=$existing_agent
+fi
+
+# The agent's own setup kit (plugins, MCP servers, RTK's hook). Remote
+# Control is Claude Code's alone.
+KITS+=("$AGENT-setup")
 if [[ "$AGENT" == codex ]]; then
-  NAME=${NAME:-$CODEX_NAME}
   SECRETS+=(openai)
   REMOTE_CONTROL=false
-else
-  NAME=${NAME:-$CLAUDE_NAME}
 fi
 # --agent in the commands this script prints and the unit it writes, only
 # where it isn't the default, so a Claude sandbox's stay as they were.
@@ -253,6 +271,18 @@ for s in "${SECRETS[@]}"; do
   fi
   store_secret "$s"
 done
+
+# kit_trees REV — the git trees of this agent's kits at REV, in KITS' order,
+# "none" for one REV lacks. .claude/hooks/sandbox-check.sh computes the same
+# from the kit names in the record below, so the two must agree.
+kit_trees() {
+  local k t out=""
+  for k in "${KITS[@]}"; do
+    t=$(git rev-parse -q --verify "$1:.sbx/kits/$k") || t=none
+    out+="${out:+ }$t"
+  done
+  printf '%s\n' "$out"
+}
 
 # Exact match on the name column: `grep -w` would also match claude-$NAME.
 sandbox_exists() {
@@ -389,11 +419,13 @@ if ! sandbox_exists; then
   # sbx builds the kits from this checkout, whatever branch it is on, and a
   # sandbox keeps the ones it was created with. An old branch's would leave it
   # without what main's settings rely on.
-  kits=$(git rev-parse HEAD:.sbx/kits)
-  [[ -z "$(git status --porcelain -- .sbx/kits)" ]] || kits=uncommitted
+  # Only this agent's kits count: a change to the other agent's setup kit
+  # leaves this sandbox as main's.
+  kits=$(kit_trees HEAD)
+  [[ -z "$(git status --porcelain -- "${KITS[@]/#/.sbx/kits/}")" ]] || kits=uncommitted
   git fetch --quiet origin main ||
     echo "warning: could not fetch origin/main; comparing the kits with the last one fetched" >&2
-  if ! $ANY_KITS && [[ "$kits" != "$(git rev-parse -q --verify origin/main:.sbx/kits)" ]]; then
+  if ! $ANY_KITS && [[ "$kits" != "$(kit_trees origin/main)" ]]; then
     echo "This checkout's kits aren't origin/main's. Update it (git switch main && git pull), or pass --any-kits to create from it anyway." >&2
     exit 1
   fi
@@ -413,7 +445,7 @@ if ! sandbox_exists; then
       echo "warning: could not create the $KIT_BUILDER Buildx builder; sbx picks its own" >&2
     fi
   fi
-  kit_args=(); for k in "${KITS[@]}"; do kit_args+=(--kit "$k"); done
+  kit_args=(); for k in "${KITS[@]}"; do kit_args+=(--kit "./.sbx/kits/$k"); done
   # The agent is sbx's built-in kit of that name.
   # https://docs.docker.com/ai/sandboxes/agents/codex/
   sbx ${SBX_FLAGS[@]+"${SBX_FLAGS[@]}"} create --name "$NAME" "${kit_args[@]}" "$AGENT" "$WORKSPACE"
@@ -443,10 +475,11 @@ fi
 # `sbx run --name` still attaches to it.
 sbx run -d --name "$NAME" >/dev/null
 
-# For .claude/hooks/sandbox-check.sh, which warns once main's kits move on.
-# It is a Claude Code hook, so Codex has nothing to read the record.
+# For .claude/hooks/sandbox-check.sh, which warns once main's kits move on:
+# the agent, its kits' names, and their trees (kit_trees), a line each. It is
+# a Claude Code hook, so Codex has nothing to read the record.
 if [[ -n "${created_from:-}" && "$AGENT" == claude ]]; then
-  sbx exec "$NAME" sh -c 'printf "%s\n" "$1" > "$HOME/.claude/sandbox-kits"' sh "$created_from" ||
+  sbx exec "$NAME" sh -c 'printf "%s\n" "$1" "$2" "$3" > "$HOME/.claude/sandbox-kits"' sh "$AGENT" "${KITS[*]}" "$created_from" ||
     echo "warning: could not record the kits in $NAME; it won't say when they're out of date" >&2
 fi
 

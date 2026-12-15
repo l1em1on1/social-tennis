@@ -162,8 +162,11 @@ once.
 
 `../sandbox.sh` creates a sandbox only from `origin/main`'s kits, unless given
 `--any-kits`: one created from an old branch would lack what `main`'s settings
-rely on. At the start of a session, a hook (`.claude/hooks/sandbox-check.sh`)
-says so when the sandbox's plugins or kits are out of date.
+rely on. It compares the kits that sandbox's agent uses (the five shared ones
+and its setup kit), so a change to the other agent's setup kit doesn't count.
+In a Claude sandbox, it records them in `~/.claude/sandbox-kits`, and at the
+start of a session a hook (`.claude/hooks/sandbox-check.sh`) says when the
+sandbox's plugins or those kits are out of date.
 
 For Claude Code, `../sandbox.sh` runs `claude update` inside the sandbox on
 every start, before attaching. Codex stays at the version the codex kit
@@ -180,8 +183,9 @@ reads both.
 ## Codex
 
 `./sandbox.sh --agent codex` creates and runs `social-tennis-codex`, beside
-the Claude sandbox, on the same kinds of options: give `--agent codex` on
-every run, `--install-service` included. Both can mount the same checkout, so
+the Claude sandbox, with the same options. Once it exists, the script reads its
+agent from `sbx ls`, so `--name social-tennis-codex` alone runs it too, and an
+`--agent claude` with that name is refused. Both can mount the same checkout, so
 don't work in both at once. It has the same toolchain, GitHub account,
 Context7 key and project instructions (Codex reads `AGENTS.md`).
 
