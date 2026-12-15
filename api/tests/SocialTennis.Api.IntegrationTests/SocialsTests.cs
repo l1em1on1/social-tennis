@@ -1,4 +1,3 @@
-using System.Globalization;
 using System.Net;
 using System.Net.Http.Json;
 using Microsoft.AspNetCore.Mvc;
@@ -153,8 +152,6 @@ public partial class SocialsTests(SocialsTests.Factory factory) : PeopleArrangem
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         return [.. (await response.Content.ReadFromJsonAsync<ValidationProblemDetails>())!.Errors.Keys];
     }
-
-    private static string Iso(DateOnly date) => date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 
     [Fact]
     public async Task A_Club_manager_creates_a_Social_whose_first_week_is_open_from_the_start()

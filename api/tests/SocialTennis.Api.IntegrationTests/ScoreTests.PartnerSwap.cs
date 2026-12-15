@@ -26,7 +26,7 @@ public partial class ScoreTests
     private async Task<SwapLeague> SwapDoublesAsync(bool substitutesAllowed = true, string? endDate = null, string stageRoll = "Manual")
     {
         var (clubId, manager) = await ClubAsync();
-        var leagueId = await LeagueAsync(manager, clubId, OneSetOf6, "DoublesMix", endDate, stageRoll);
+        var leagueId = await NewLeagueAsync(manager, clubId, OneSetOf6, "DoublesMix", endDate, stageRoll);
         if (!substitutesAllowed)
         {
             (await manager.PutAsJsonAsync($"/leagues/{leagueId}/substitutes", new { allowed = false })).EnsureSuccessStatusCode();
@@ -99,7 +99,7 @@ public partial class ScoreTests
         Assert.Empty(next.Substitutes);
         Assert.Equal(["Ann", "Gus"], next.Sides.Single(s => s.TeamId == league.AnnBob).Players.Select(p => p.Name).Order());
         // Gus is in the League now; Bob isn't.
-        var managed = await ManagedAsync(league.Manager, league.LeagueId);
+        var managed = await LeagueAsync(league.Manager, league.LeagueId);
         Assert.Contains(managed.Participants, p => p.PlayerId == gus.PlayerId && p.TeamId == league.AnnBob);
         Assert.DoesNotContain(managed.Participants, p => p.PlayerId == bob.PlayerId);
         Assert.Empty((await HomeAsync(bob.Client, bob.PlayerId)).Leagues);
@@ -126,7 +126,7 @@ public partial class ScoreTests
         var (ann, bob, gus) = (league.Players["Ann"], league.Players["Bob"], league.Players["Gus"]);
         // Bob asked once, and was kept in; then he asks again.
         (await AskToWithdrawAsync(bob, league.LeagueId)).EnsureSuccessStatusCode();
-        var first = (await ManagedAsync(league.Manager, league.LeagueId)).WithdrawalRequests.Single();
+        var first = (await LeagueAsync(league.Manager, league.LeagueId)).WithdrawalRequests.Single();
         (await DecideAsync(league.Manager, league.LeagueId, first.Id, accept: false)).EnsureSuccessStatusCode();
         (await AskToWithdrawAsync(bob, league.LeagueId)).EnsureSuccessStatusCode();
         Assert.Equal(WithdrawalStatus.Pending, (await MyWithdrawalAsync(ann, league.LeagueId))!.Status);
@@ -135,7 +135,7 @@ public partial class ScoreTests
 
         Assert.Null(await MyWithdrawalAsync(ann, league.LeagueId));
         Assert.Null(await MyWithdrawalAsync(gus, league.LeagueId));
-        Assert.Empty((await ManagedAsync(league.Manager, league.LeagueId)).WithdrawalRequests);
+        Assert.Empty((await LeagueAsync(league.Manager, league.LeagueId)).WithdrawalRequests);
     }
 
     [Fact]
@@ -176,7 +176,7 @@ public partial class ScoreTests
     {
         var singles = await SinglesAsync(OneSetOf6);
         var sam = await MemberAsync(singles.Manager, singles.ClubId, "Sam");
-        var league = await ManagedAsync(singles.Manager, singles.LeagueId);
+        var league = await LeagueAsync(singles.Manager, singles.LeagueId);
         Assert.Equal(
             "not-doubles",
             await ProblemTypeAsync(
@@ -206,7 +206,7 @@ public partial class ScoreTests
         (await LeavingAtCloseAsync(first.Manager, first.LeagueId, first.AnnBob, bob.PlayerId)).EnsureSuccessStatusCode();
         var scored = await GameBetweenAsync(first, first.CatDan, first.EveFay);
         (await RecordAsync(first.Manager, scored.Id, [Set(6, 3)])).EnsureSuccessStatusCode();
-        var second = await LeagueAsync(first.Manager, first.ClubId, OneSetOf6, "DoublesMix");
+        var second = await NewLeagueAsync(first.Manager, first.ClubId, OneSetOf6, "DoublesMix");
         var pairs = new List<Guid>();
         foreach (var (one, other) in new[] { (ann, cat), (first.Players["Eve"], gus) })
         {
@@ -371,7 +371,7 @@ public partial class ScoreTests
         // Bob stays after all: it goes, with the request it came from, and the close no longer waits on the Team.
         Assert.Null(await MyWithdrawalAsync(ann, league.LeagueId));
         Assert.Null(await MyWithdrawalAsync(bob, league.LeagueId));
-        Assert.Empty((await ManagedAsync(league.Manager, league.LeagueId)).WithdrawalRequests);
+        Assert.Empty((await LeagueAsync(league.Manager, league.LeagueId)).WithdrawalRequests);
         Assert.Empty((await LadderOfAsync(league.Manager, league.LeagueId)).Awaiting.PartnersLeaving);
         // A slip is put right by naming the other Player.
         Assert.Equal(HttpStatusCode.NoContent, (await LeavingAtCloseAsync(league.Manager, league.LeagueId, league.AnnBob, ann.PlayerId)).StatusCode);
@@ -423,15 +423,15 @@ public partial class ScoreTests
         var league = await SwapDoublesAsync();
         var (ann, bob) = (league.Players["Ann"], league.Players["Bob"]);
         (await LeavingAtCloseAsync(league.Manager, league.LeagueId, league.AnnBob, bob.PlayerId)).EnsureSuccessStatusCode();
-        Assert.Equal(bob.PlayerId, (await ManagedAsync(league.Manager, league.LeagueId)).Teams.Single(t => t.Id == league.AnnBob).LeavingPlayerId);
+        Assert.Equal(bob.PlayerId, (await LeagueAsync(league.Manager, league.LeagueId)).Teams.Single(t => t.Id == league.AnnBob).LeavingPlayerId);
         // Ann would rather leave too, and the Manager agrees.
         (await AskToWithdrawAsync(ann, league.LeagueId)).EnsureSuccessStatusCode();
-        var asked = (await ManagedAsync(league.Manager, league.LeagueId)).WithdrawalRequests.Single();
+        var asked = (await LeagueAsync(league.Manager, league.LeagueId)).WithdrawalRequests.Single();
 
         (await DecideAsync(league.Manager, league.LeagueId, asked.Id, accept: true)).EnsureSuccessStatusCode();
 
         // The Team has withdrawn, and Bob's leaving went with it: nobody waits on a new partner.
-        var team = (await ManagedAsync(league.Manager, league.LeagueId)).Teams.Single(t => t.Id == league.AnnBob);
+        var team = (await LeagueAsync(league.Manager, league.LeagueId)).Teams.Single(t => t.Id == league.AnnBob);
         Assert.True(team.Withdrawn);
         Assert.Null(team.LeavingPlayerId);
         Assert.Equal(WithdrawalStatus.Accepted, (await MyWithdrawalAsync(ann, league.LeagueId))!.Status);
@@ -467,7 +467,7 @@ public partial class ScoreTests
         var (ann, bob) = (league.Players["Ann"], league.Players["Bob"]);
         (await AskToWithdrawAsync(bob, league.LeagueId)).EnsureSuccessStatusCode();
         // Who asked, so the Manager can swap them out from the request.
-        Assert.Equal(bob.PlayerId, (await ManagedAsync(league.Manager, league.LeagueId)).WithdrawalRequests.Single().PlayerId);
+        Assert.Equal(bob.PlayerId, (await LeagueAsync(league.Manager, league.LeagueId)).WithdrawalRequests.Single().PlayerId);
         Assert.Equal(bob.PlayerId, (await MyWithdrawalAsync(ann, league.LeagueId))!.PlayerId);
 
         (await LeavingAtCloseAsync(league.Manager, league.LeagueId, league.AnnBob, bob.PlayerId)).EnsureSuccessStatusCode();

@@ -17,9 +17,6 @@ public class UsersAndRolesTests(AuthTestFactory factory) : ClubArrangements, ICl
 {
     protected override AuthTestFactory Host => factory;
 
-    private static async Task<GetCurrentUserResponse> MeAsync(HttpClient client) =>
-        (await client.GetFromJsonAsync<GetCurrentUserResponse>("/auth/me"))!;
-
     /// <summary>
     /// Finds a User by their whole email, which the list puts first. Paging through
     /// every User could miss one: other tests delete Users meanwhile, and the rest

@@ -18,9 +18,6 @@ public class PlayerDetailsTests(AuthTestFactory factory) : ClubArrangements, ICl
 {
     protected override AuthTestFactory Host => factory;
 
-    private static async Task<IReadOnlyList<PlayerSummary>> PlayersAsync(HttpClient client) =>
-        (await client.GetFromJsonAsync<GetPlayersResponse>("/players"))!.Players;
-
     private static async Task<Guid> CreatePlayerAsync(HttpClient client, object body)
     {
         var response = await client.PostAsJsonAsync("/players", body);
@@ -419,8 +416,7 @@ public class PlayerDetailsTests(AuthTestFactory factory) : ClubArrangements, ICl
         using var client = await factory.CreateSignedInClientAsync();
         var playerId = await CreatePlayerAsync(client, new { name = "Sam" });
         var firstClub = await factory.AClubIdAsync();
-        var secondClub = (await (await admin.PostAsJsonAsync("/clubs", new { name = $"Second {Guid.NewGuid():N}" }))
-            .Content.ReadFromJsonAsync<CreateClubResponse>())!.Id;
+        var secondClub = await NewClubAsync();
 
         await factory.AskToJoinAsync(client, firstClub, playerId);
         await factory.AskToJoinAsync(client, secondClub, playerId);

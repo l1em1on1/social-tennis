@@ -68,7 +68,7 @@ public partial class ScoreTests
     {
         var (manager, clubId, leagueId, topDivision) = await BigClubAsync();
         var ann = topDivision[0];
-        var annsTeam = TeamOf(await ManagedAsync(manager, leagueId), ann.PlayerId);
+        var annsTeam = TeamOf(await LeagueAsync(manager, leagueId), ann.PlayerId);
         var annsGame = (await LadderOfAsync(manager, leagueId)).Divisions[0].Games
             .First(g => g.FirstTeamId == annsTeam || g.SecondTeamId == annsTeam).Id;
         var counter = new CommandCounter();
@@ -192,7 +192,7 @@ public partial class ScoreTests
     private async Task<(HttpClient Manager, Guid ClubId, Guid LeagueId, IReadOnlyList<(HttpClient Client, Guid PlayerId)> TopDivision)> BigClubAsync()
     {
         var (clubId, manager) = await ClubAsync();
-        var leagueId = await LeagueAsync(manager, clubId, OneSetOf6);
+        var leagueId = await NewLeagueAsync(manager, clubId, OneSetOf6);
         var players = new List<(HttpClient Client, Guid PlayerId)>();
         for (var i = 0; i < Divisions * PlayersPerDivision; i++)
         {
@@ -211,7 +211,7 @@ public partial class ScoreTests
     /// <summary>Another League of the Club, started with <paramref name="players"/> in one Division.</summary>
     private static async Task AnotherLeagueAsync(HttpClient manager, Guid clubId, IReadOnlyList<(HttpClient Client, Guid PlayerId)> players)
     {
-        var another = await LeagueAsync(manager, clubId, OneSetOf6);
+        var another = await NewLeagueAsync(manager, clubId, OneSetOf6);
         foreach (var player in players)
         {
             (await manager.PutAsync($"/leagues/{another}/participants/{player.PlayerId}", null)).EnsureSuccessStatusCode();
@@ -255,7 +255,7 @@ public partial class ScoreTests
     private static async Task StartWithAsync(
         HttpClient manager, Guid leagueId, IEnumerable<(HttpClient Client, Guid PlayerId)> players, int[] divisions)
     {
-        var league = await ManagedAsync(manager, leagueId);
+        var league = await LeagueAsync(manager, leagueId);
         await StartAsync(manager, leagueId, [.. players.Select(p => TeamOf(league, p.PlayerId))], divisions: divisions);
     }
 }

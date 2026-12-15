@@ -8,7 +8,6 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
 using SocialTennis.Api.Features.Auth.Contracts;
-using SocialTennis.Api.Features.Clubs.Contracts;
 using SocialTennis.Api.Features.Games.Contracts;
 using SocialTennis.Api.Features.Leagues.Contracts;
 using SocialTennis.Api.Features.Notifications.Contracts;
@@ -179,25 +178,15 @@ public class NotificationsTests
     /// </summary>
     private static async Task<Arranged> GameAsync(Factory factory, bool doubles = false, bool foursomes = false)
     {
-        var admin = await factory.AdminClientAsync();
-        var created = await admin.PostAsJsonAsync("/clubs", new { name = $"Notify Club {Guid.NewGuid():N}" });
-        created.EnsureSuccessStatusCode();
-        var clubId = (await created.Content.ReadFromJsonAsync<CreateClubResponse>())!.Id;
+        var clubId = await factory.NewClubAsync();
         var manager = await factory.CreateManagerClientAsync(clubId);
 
-        var league = await manager.PostAsJsonAsync($"/clubs/{clubId}/leagues", new
-        {
-            name = "Summer Ladder",
-            type = foursomes ? "Foursomes" : doubles ? "DoublesMix" : "SinglesMixed",
-            structure = "Divisional",
-            startDate = Day(7, 1),
-            endDate = Day(9, 30),
-            stageLength = new { count = 1, unit = "Months" },
-            stageRoll = "Manual",
-            scoreFormat = new { gamesPerSet = 6, setsPerGame = 3, matchTiebreakDecider = true },
-        });
-        Assert.Equal(HttpStatusCode.Created, league.StatusCode);
-        var leagueId = (await league.Content.ReadFromJsonAsync<CreateLeagueResponse>())!.Id;
+        var leagueId = await ClubArrangements.CreateLeagueAsync(manager, clubId, ClubArrangements.ALeague(
+            foursomes ? "Foursomes" : doubles ? "DoublesMix" : "SinglesMixed",
+            name: "Summer Ladder",
+            startDate: Day(7, 1),
+            endDate: Day(9, 30),
+            scoreFormat: new { gamesPerSet = 6, setsPerGame = 3, matchTiebreakDecider = true }));
 
         var members = new List<Member>();
         foreach (var name in foursomes ? new[] { "Ann", "Bob", "Cat", "Dan" } : doubles ? ["Ann", "Bob", "Cat"] : ["Una", "Vic"])
@@ -363,6 +352,7 @@ public class NotificationsTests
         (await ArrangeAsync(cat, game.GameId, Day(7, 20), startTime: "19:00", court: "6 - astro")).EnsureSuccessStatusCode();
         // The match as the Match screen names it.
         var match = string.Join(" v ", (await GameOfAsync(ann, game.GameId)).Sides.Select(side => string.Join(" & ", side.Players.Select(p => p.Name))));
+        var clubName = (await game.Manager.GetClubAsync(game.ClubId)).Name;
         // Cleared: nothing agreed, nothing to tell.
         (await ArrangeAsync(dan, game.GameId, null)).EnsureSuccessStatusCode();
         await factory.DisposeAsync();
@@ -374,7 +364,7 @@ public class NotificationsTests
                 // What the composer wrote, the same for every channel: no HTML, no addresses.
                 Assert.Equal(Title(7, 20, "18:30"), set.Message.Title);
                 Assert.Equal(["Ann set the date for your game.", match, When(7, 20, "18:30")], set.Message.Lines.Take(3));
-                Assert.StartsWith("Summer Ladder, Notify Club ", set.Message.Lines[3], StringComparison.Ordinal);
+                Assert.Equal($"Summer Ladder, {clubName}", set.Message.Lines[3]);
                 Assert.Equal(new NotificationLink("See the game", $"/games/{game.GameId}"), set.Message.Link);
                 Assert.Equal($"game-{Year}-07-20.ics", Assert.Single(set.Message.Attachments).Name);
                 Assert.Equal(Users(bob, cat), UsersOf(set.Recipients));

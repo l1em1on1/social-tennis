@@ -66,18 +66,17 @@ public class ClubsEndpointTests(AuthTestFactory factory) : IClassFixture<AuthTes
     {
         var admin = await factory.AdminClientAsync();
         using var player = await factory.CreateSignedInClientAsync();
-        var created = await (await admin.PostAsJsonAsync("/clubs", new { name = $"Old {Guid.NewGuid():N}" }))
-            .Content.ReadFromJsonAsync<CreateClubResponse>();
+        var clubId = await factory.NewClubAsync();
         var playerId = (await (await player.PostAsJsonAsync("/players", new { name = "Sam" }))
             .Content.ReadFromJsonAsync<Features.Players.Contracts.CreatePlayerResponse>())!.Id;
-        await factory.AskToJoinAsync(player, created!.Id, playerId);
+        await factory.AskToJoinAsync(player, clubId, playerId);
         var name = $"New {Guid.NewGuid():N}";
 
-        var response = await admin.PutAsJsonAsync($"/clubs/{created.Id}", new { name });
+        var response = await admin.PutAsJsonAsync($"/clubs/{clubId}", new { name });
 
         Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
-        Assert.Equal(name, (await ClubsAsync(admin)).Single(club => club.Id == created.Id).Name);
-        Assert.Single((await admin.GetClubAsync(created.Id)).PendingMembers, pending => pending.PlayerId == playerId);
+        Assert.Equal(name, (await ClubsAsync(admin)).Single(club => club.Id == clubId).Name);
+        Assert.Single((await admin.GetClubAsync(clubId)).PendingMembers, pending => pending.PlayerId == playerId);
     }
 
     [Fact]

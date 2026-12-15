@@ -4,7 +4,6 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using SocialTennis.Api.Data;
 using SocialTennis.Api.Domain;
-using SocialTennis.Api.Features.Auth.Contracts;
 using SocialTennis.Api.Features.Clubs.Contracts;
 using SocialTennis.Api.Features.Players.Contracts;
 using SocialTennis.Api.Membership;
@@ -27,9 +26,6 @@ public class PlayersAndMembershipTests(AuthTestFactory factory) : ClubArrangemen
         Assert.Null(response.Headers.Location);
         return (await response.Content.ReadFromJsonAsync<CreatePlayerResponse>())!;
     }
-
-    private static async Task<IReadOnlyList<PlayerSummary>> PlayersAsync(HttpClient client) =>
-        (await client.GetFromJsonAsync<GetPlayersResponse>("/players"))!.Players;
 
     private static async Task<IReadOnlyList<ClubInviteSummary>> InvitesForAsync(HttpClient manager, Guid clubId, string email) =>
         (await manager.GetClubInvitesAsync(clubId)).Where(i => i.Email == email).ToList();
@@ -715,15 +711,15 @@ public class PlayersAndMembershipTests(AuthTestFactory factory) : ClubArrangemen
         using var manager = await factory.CreateManagerClientAsync();
         var clubId = await factory.AClubIdAsync();
 
-        static async Task<(bool Admin, bool Manages)> MeAsync(HttpClient client)
+        static async Task<(bool Admin, bool Manages)> RolesAsync(HttpClient client)
         {
-            var me = (await client.GetFromJsonAsync<GetCurrentUserResponse>("/auth/me"))!;
+            var me = await MeAsync(client);
             return (me.Admin, me.Manages);
         }
 
-        Assert.Equal((true, true), await MeAsync(admin));
-        Assert.Equal((false, true), await MeAsync(manager));
-        Assert.Equal((false, false), await MeAsync(player));
+        Assert.Equal((true, true), await RolesAsync(admin));
+        Assert.Equal((false, true), await RolesAsync(manager));
+        Assert.Equal((false, false), await RolesAsync(player));
         Assert.Equal(HttpStatusCode.OK, (await admin.GetAsync($"/clubs/{clubId}/members")).StatusCode);
     }
 

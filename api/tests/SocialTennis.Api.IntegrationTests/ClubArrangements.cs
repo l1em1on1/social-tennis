@@ -1,5 +1,7 @@
+using System.Globalization;
 using System.Net;
 using System.Net.Http.Json;
+using SocialTennis.Api.Features.Auth.Contracts;
 using SocialTennis.Api.Features.Clubs.Contracts;
 using SocialTennis.Api.Features.Leagues.Contracts;
 using SocialTennis.Api.Features.Players.Contracts;
@@ -23,10 +25,7 @@ public abstract class ClubArrangements
     /// <summary>A Club of its own, so nothing of another test's shows up in this one's, with these managers.</summary>
     protected async Task<Guid> NewClubAsync(params HttpClient[] managers)
     {
-        var admin = await Host.AdminClientAsync();
-        var created = await admin.PostAsJsonAsync("/clubs", new { name = $"Club {Guid.NewGuid():N}" });
-        created.EnsureSuccessStatusCode();
-        var id = (await created.Content.ReadFromJsonAsync<CreateClubResponse>())!.Id;
+        var id = await Host.NewClubAsync();
         foreach (var manager in managers)
         {
             await Host.MakeManagerAsync(manager, id);
@@ -91,8 +90,11 @@ public abstract class ClubArrangements
     /// <summary>For <see cref="ALeague"/>'s roll: Manual in a Divisional League, and none in any other, which has no roll.</summary>
     protected const string RollOfItsStructure = "of its structure";
 
-    /// <summary>The body that creates a League: one the API takes, unless an argument says otherwise.</summary>
-    protected static object ALeague(
+    /// <summary>
+    /// The body that creates a League: one the API takes, unless an argument says otherwise. Internal too, for a test
+    /// class with a host of its own per test.
+    /// </summary>
+    protected internal static object ALeague(
         string type = "SinglesMixed",
         string structure = "Divisional",
         string? stageRoll = RollOfItsStructure,
@@ -117,7 +119,7 @@ public abstract class ClubArrangements
         };
 
     /// <summary>The manager creates a League in the Club: <see cref="ALeague"/>'s, unless given another body.</summary>
-    protected static async Task<Guid> CreateLeagueAsync(HttpClient manager, Guid clubId, object? league = null)
+    protected internal static async Task<Guid> CreateLeagueAsync(HttpClient manager, Guid clubId, object? league = null)
     {
         var response = await manager.PostAsJsonAsync($"/clubs/{clubId}/leagues", league ?? ALeague());
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
@@ -136,4 +138,15 @@ public abstract class ClubArrangements
     /// <summary>The Team the Player is in.</summary>
     protected static Guid TeamOf(GetLeagueResponse league, Guid playerId) =>
         league.Teams.Single(t => t.PlayerIds.Contains(playerId)).Id;
+
+    /// <summary>A date as the API's routes and bodies take one.</summary>
+    protected static string Iso(DateOnly date) => date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+
+    /// <summary>The signed-in User, as they read themselves.</summary>
+    protected static async Task<GetCurrentUserResponse> MeAsync(HttpClient client) =>
+        (await client.GetFromJsonAsync<GetCurrentUserResponse>("/auth/me"))!;
+
+    /// <summary>The signed-in User's Players.</summary>
+    protected static async Task<IReadOnlyList<PlayerSummary>> PlayersAsync(HttpClient client) =>
+        (await client.GetFromJsonAsync<GetPlayersResponse>("/players"))!.Players;
 }

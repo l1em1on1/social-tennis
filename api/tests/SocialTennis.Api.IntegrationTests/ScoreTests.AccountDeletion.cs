@@ -112,7 +112,7 @@ public partial class ScoreTests
     public async Task A_waiting_request_naming_a_deleted_Player_as_partner_is_withdrawn()
     {
         var (clubId, manager) = await ClubAsync();
-        var leagueId = await LeagueAsync(manager, clubId, OneSetOf6, "DoublesMix");
+        var leagueId = await NewLeagueAsync(manager, clubId, OneSetOf6, "DoublesMix");
         var ann = await MemberAsync(manager, clubId, "Ann");
         var bob = await MemberAsync(manager, clubId, "Bob");
         (await ann.Client.PostAsJsonAsync($"/leagues/{leagueId}/join-requests", new { playerId = ann.PlayerId, partnerId = bob.PlayerId }))
@@ -178,7 +178,7 @@ public partial class ScoreTests
     public async Task Asking_to_join_a_League_while_the_User_is_deleted_leaves_no_request()
     {
         var (clubId, manager) = await ClubAsync();
-        var leagueId = await LeagueAsync(manager, clubId, OneSetOf6);
+        var leagueId = await NewLeagueAsync(manager, clubId, OneSetOf6);
         var ann = await MemberAsync(manager, clubId, "Ann");
         var email = (await ann.Client.GetFromJsonAsync<GetCurrentUserResponse>("/auth/me"))!.Email;
 
@@ -193,7 +193,7 @@ public partial class ScoreTests
     public async Task A_Manager_adding_a_Player_to_a_League_while_their_User_is_deleted_adds_no_Former_player()
     {
         var (clubId, manager) = await ClubAsync();
-        var leagueId = await LeagueAsync(manager, clubId, OneSetOf6);
+        var leagueId = await NewLeagueAsync(manager, clubId, OneSetOf6);
         var ann = await MemberAsync(manager, clubId, "Ann");
         var email = (await ann.Client.GetFromJsonAsync<GetCurrentUserResponse>("/auth/me"))!.Email;
 

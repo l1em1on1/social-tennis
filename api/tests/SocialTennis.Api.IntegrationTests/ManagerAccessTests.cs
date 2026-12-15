@@ -1,4 +1,3 @@
-using System.Globalization;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
@@ -305,7 +304,6 @@ public partial class ManagerAccessTests(ManagerAccessTests.Factory factory) : Le
         var (gone, goneId) = await MemberAsync(manager, clubId, "Access Two");
 
         var today = DateOnly.FromDateTime(DateTime.UtcNow);
-        string Iso(DateOnly date) => date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
         object UnderWay(string name) => ALeague(name: name, startDate: Iso(today), endDate: Iso(today.AddMonths(3)));
         var leagueId = await CreateLeagueAsync(manager, clubId, UnderWay("Access League"));
         foreach (var id in new[] { playerId, goneId })
@@ -363,7 +361,7 @@ public partial class ManagerAccessTests(ManagerAccessTests.Factory factory) : Le
                 ["playerId"] = playerId.ToString(),
                 ["role"] = "Admin",
                 ["socialId"] = socialId.ToString(),
-                ["date"] = firstDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+                ["date"] = Iso(firstDate),
                 ["round"] = "1",
                 ["place"] = "1",
             });

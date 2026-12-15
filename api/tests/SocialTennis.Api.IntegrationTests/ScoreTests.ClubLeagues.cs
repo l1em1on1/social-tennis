@@ -14,20 +14,10 @@ public partial class ScoreTests
         // Each a month, July: one not started, one whose last Stage is under way, and three whose last Stage has closed,
         // one of them with someone asking to join, which still needs its managers: a request from before last closes
         // deleted those waiting.
-        async Task<Guid> LeagueAsync(string name, bool start = true, bool end = false)
+        async Task<Guid> JulyLeagueAsync(string name, bool start = true, bool end = false)
         {
-            var response = await manager.PostAsJsonAsync($"/clubs/{clubId}/leagues", new
-            {
-                name,
-                type = "SinglesMixed",
-                structure = "Divisional",
-                startDate = $"{Year}-07-01",
-                endDate = $"{Year}-07-31",
-                stageLength = new { count = 1, unit = "Months" },
-                stageRoll = "Manual",
-                scoreFormat = OneSetOf6,
-            });
-            var leagueId = (await response.Content.ReadFromJsonAsync<CreateLeagueResponse>())!.Id;
+            var leagueId = await CreateLeagueAsync(
+                manager, clubId, ALeague(name: name, scoreFormat: OneSetOf6, startDate: $"{Year}-07-01", endDate: $"{Year}-07-31"));
             if (!start)
             {
                 return leagueId;
@@ -35,7 +25,7 @@ public partial class ScoreTests
 
             var ann = await ParticipantAsync(manager, clubId, leagueId, $"Ann {name}");
             var bob = await ParticipantAsync(manager, clubId, leagueId, $"Bob {name}");
-            var teams = await ManagedAsync(manager, leagueId);
+            var teams = await LeagueAsync(manager, leagueId);
             await StartAsync(manager, leagueId, [TeamOf(teams, ann.PlayerId), TeamOf(teams, bob.PlayerId)]);
             if (end)
             {
@@ -45,11 +35,11 @@ public partial class ScoreTests
             }
             return leagueId;
         }
-        var notStarted = await LeagueAsync("Aces", start: false);
-        var underWay = await LeagueAsync("Baseline");
-        var ended = await LeagueAsync("Court", end: true);
-        var endedToo = await LeagueAsync("Deuce", end: true);
-        var asked = await LeagueAsync("Ends", end: true);
+        var notStarted = await JulyLeagueAsync("Aces", start: false);
+        var underWay = await JulyLeagueAsync("Baseline");
+        var ended = await JulyLeagueAsync("Court", end: true);
+        var endedToo = await JulyLeagueAsync("Deuce", end: true);
+        var asked = await JulyLeagueAsync("Ends", end: true);
         var eve = await MemberAsync(manager, clubId, "Eve");
         await WaitingJoinRequestAsync(asked, eve.PlayerId);
 

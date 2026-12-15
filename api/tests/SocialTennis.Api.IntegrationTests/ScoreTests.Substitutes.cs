@@ -21,7 +21,7 @@ public partial class ScoreTests
     public async Task A_new_League_allows_Substitutes_unless_the_Manager_says_not_and_they_can_change_it_after_the_start()
     {
         var game = await SinglesAsync(OneSetOf6);
-        Assert.True((await ManagedAsync(game.Manager, game.LeagueId)).SubstitutesAllowed);
+        Assert.True((await LeagueAsync(game.Manager, game.LeagueId)).SubstitutesAllowed);
         var created = await game.Manager.PostAsJsonAsync($"/clubs/{game.ClubId}/leagues", new
         {
             name = "No subs",
@@ -35,17 +35,17 @@ public partial class ScoreTests
             substitutesAllowed = false,
         });
         var noSubs = (await created.Content.ReadFromJsonAsync<CreateLeagueResponse>())!.Id;
-        Assert.False((await ManagedAsync(game.Manager, noSubs)).SubstitutesAllowed);
+        Assert.False((await LeagueAsync(game.Manager, noSubs)).SubstitutesAllowed);
 
         // The League has started: the Manager unticks it, and ticks it again.
         Assert.Equal(
             HttpStatusCode.NoContent,
             (await game.Manager.PutAsJsonAsync($"/leagues/{game.LeagueId}/substitutes", new { allowed = false })).StatusCode);
-        Assert.False((await ManagedAsync(game.Manager, game.LeagueId)).SubstitutesAllowed);
+        Assert.False((await LeagueAsync(game.Manager, game.LeagueId)).SubstitutesAllowed);
         Assert.Equal(
             HttpStatusCode.NoContent,
             (await game.Manager.PutAsJsonAsync($"/leagues/{game.LeagueId}/substitutes", new { allowed = true })).StatusCode);
-        Assert.True((await ManagedAsync(game.Manager, game.LeagueId)).SubstitutesAllowed);
+        Assert.True((await LeagueAsync(game.Manager, game.LeagueId)).SubstitutesAllowed);
 
         // Saying nothing isn't a no.
         Assert.Contains("allowed", (await ErrorsAsync(await game.Manager.PutAsJsonAsync($"/leagues/{game.LeagueId}/substitutes", new { }))).Keys);
@@ -85,7 +85,7 @@ public partial class ScoreTests
     public async Task Entering_a_Score_records_who_played_and_the_record_stands_whatever_the_Substitutes_say_later()
     {
         var game = await SinglesAsync(OneSetOf6);
-        var league = await ManagedAsync(game.Manager, game.LeagueId);
+        var league = await LeagueAsync(game.Manager, game.LeagueId);
         var (unaTeam, vicTeam) = (TeamOf(league, game.Una.PlayerId), TeamOf(league, game.Vic.PlayerId));
         await NameInDatabaseAsync(game.LeagueId, game.GameId, game.Una.PlayerId, game.Wes.PlayerId);
 
@@ -119,7 +119,7 @@ public partial class ScoreTests
     public async Task A_Managers_recorded_Score_records_who_played_too()
     {
         var game = await SinglesAsync(OneSetOf6);
-        var league = await ManagedAsync(game.Manager, game.LeagueId);
+        var league = await LeagueAsync(game.Manager, game.LeagueId);
         var sam = await MemberAsync(game.Manager, game.ClubId, "Sam");
         (await NameAsync(game.Manager, game.GameId, game.Vic.PlayerId, null, sam.PlayerId)).EnsureSuccessStatusCode();
 
@@ -171,7 +171,7 @@ public partial class ScoreTests
     private async Task<(HttpClient Manager, Guid ClubId, Guid LeagueId, Guid GameId, List<(HttpClient Client, Guid PlayerId)> Players)> DoublesAsync()
     {
         var (clubId, manager) = await ClubAsync();
-        var leagueId = await LeagueAsync(manager, clubId, OneSetOf6, "DoublesMix");
+        var leagueId = await NewLeagueAsync(manager, clubId, OneSetOf6, "DoublesMix");
         var players = new List<(HttpClient Client, Guid PlayerId)>();
         foreach (var name in new[] { "Ann", "Bob", "Cat", "Dan" })
         {
@@ -193,11 +193,11 @@ public partial class ScoreTests
     private async Task<Three> ThreeAsync()
     {
         var (clubId, manager) = await ClubAsync();
-        var leagueId = await LeagueAsync(manager, clubId, OneSetOf6);
+        var leagueId = await NewLeagueAsync(manager, clubId, OneSetOf6);
         var una = await ParticipantAsync(manager, clubId, leagueId, "Una");
         var vic = await ParticipantAsync(manager, clubId, leagueId, "Vic");
         var wes = await ParticipantAsync(manager, clubId, leagueId, "Wes");
-        var league = await ManagedAsync(manager, leagueId);
+        var league = await LeagueAsync(manager, leagueId);
         var (unaTeam, vicTeam, wesTeam) = (TeamOf(league, una.PlayerId), TeamOf(league, vic.PlayerId), TeamOf(league, wes.PlayerId));
         await StartAsync(manager, leagueId, [unaTeam, vicTeam, wesTeam]);
         var games = (await LadderOfAsync(manager, leagueId)).Divisions.Single().Games;
@@ -224,7 +224,7 @@ public partial class ScoreTests
     public async Task A_singles_Player_names_a_Club_member_for_one_Game_only_and_the_Team_is_unchanged()
     {
         var three = await ThreeAsync();
-        var teams = (await ManagedAsync(three.Manager, three.LeagueId)).Teams;
+        var teams = (await LeagueAsync(three.Manager, three.LeagueId)).Teams;
 
         Assert.Equal(HttpStatusCode.NoContent, (await NameAsync(three.Una.Client, three.UnaVic, three.Una.PlayerId, three.Una.PlayerId, three.Sam.PlayerId)).StatusCode);
 
@@ -233,7 +233,7 @@ public partial class ScoreTests
         Assert.Equal([["Una"], ["Wes"]], await PlayersOfAsync(three.Wes.Client, three.UnaWes));
         Assert.Equal(
             teams.Select(t => (t.Id, string.Join(",", t.PlayerIds))),
-            (await ManagedAsync(three.Manager, three.LeagueId)).Teams.Select(t => (t.Id, string.Join(",", t.PlayerIds))));
+            (await LeagueAsync(three.Manager, three.LeagueId)).Teams.Select(t => (t.Id, string.Join(",", t.PlayerIds))));
     }
 
     [Fact]
@@ -355,7 +355,7 @@ public partial class ScoreTests
         var division = (await LadderOfAsync(manager, leagueId)).Divisions.Single();
         var (abVcd, acVbd) = (PairedGame(division, teams, 0, 1), PairedGame(division, teams, 0, 2));
         var (ann, bob, cat, dan) = (players[0], players[1], players[2], players[3]);
-        var sam = await MemberAsync(manager, (await ManagedAsync(manager, leagueId)).ClubId, "Sam");
+        var sam = await MemberAsync(manager, (await LeagueAsync(manager, leagueId)).ClubId, "Sam");
 
         // Ann names Sam for Bob, her partner in this Game; not for Cat, against her. Dan, Cat's partner here, could.
         Assert.Equal("not-on-side", await ProblemTypeAsync(await NameAsync(ann.Client, abVcd.Id, cat.PlayerId, ann.PlayerId, sam.PlayerId), HttpStatusCode.Forbidden));
@@ -554,7 +554,7 @@ public partial class ScoreTests
     {
         var game = await SinglesAsync(OneSetOf6);
         var sam = await MemberAsync(game.Manager, game.ClubId, "Sam");
-        var league = await ManagedAsync(game.Manager, game.LeagueId);
+        var league = await LeagueAsync(game.Manager, game.LeagueId);
         (await game.Manager.PutAsync($"/leagues/{game.LeagueId}/teams/{TeamOf(league, game.Vic.PlayerId)}/withdrawal", null)).EnsureSuccessStatusCode();
 
         Assert.Equal("team-withdrawn", await ProblemTypeAsync(await NameAsync(game.Manager, game.GameId, game.Vic.PlayerId, null, sam.PlayerId), HttpStatusCode.Conflict));
@@ -576,7 +576,7 @@ public partial class ScoreTests
         await StartAsync(manager, leagueId, teams, divisions: [4]);
         var abVcd = PairedGame((await LadderOfAsync(manager, leagueId)).Divisions.Single(), teams, 0, 1);
         var (ann, bob) = (players[0], players[1]);
-        var sam = await MemberAsync(manager, (await ManagedAsync(manager, leagueId)).ClubId, "Sam");
+        var sam = await MemberAsync(manager, (await LeagueAsync(manager, leagueId)).ClubId, "Sam");
         // Ann withdraws on her own (ADR-0036); Bob, her partner in this Game, hasn't.
         (await manager.PutAsync($"/leagues/{leagueId}/teams/{teams[0]}/withdrawal", null)).EnsureSuccessStatusCode();
 
