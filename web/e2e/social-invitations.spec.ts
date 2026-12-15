@@ -1,34 +1,13 @@
 // Runs in the real project only (playwright.config.ts), which takes no snapshots: those come from the fixed data.
 import { expect, test } from "./support/chromatic";
-import type { Browser, Page, TestInfo } from "@playwright/test";
-import type { components } from "../src/lib/api/schema";
 import { asAdmin } from "./support/api";
 import { logIn, personaEmail, uniqueName } from "./support/auth";
 import { expectNoSeriousA11yViolations } from "./support/axe";
 import { courtIdsOf } from "./support/courts";
+import { mainNav } from "./support/nav";
+import { inTheClub, memberSignedIn, weekdayAhead } from "./support/socials";
 
 test.use({ disableAutoSnapshot: true });
-
-const mainNav = (page: Page) => page.getByRole("navigation", { name: "Main" });
-const inTheClub = () => ({ path: { clubId: process.env.E2E_CLUB_ID! } });
-
-/** A weekday three days from now where the Club is: the Social's first week is open from its creation, and far off. */
-const weekdayAhead = () =>
-  new Date(Date.now() + 3 * 86_400_000).toLocaleDateString("en-GB", {
-    weekday: "long",
-    timeZone: "Europe/London",
-  }) as components["schemas"]["Weekday"];
-
-/** A member of the suite's Club, added through the API as its Admin would, signed in in a browser of their own. */
-async function memberSignedIn(browser: Browser, testInfo: TestInfo, base: string) {
-  const email = personaEmail(testInfo, "invited-member");
-  const name = uniqueName(testInfo, base);
-  const { playerId } = (await asAdmin().POST("/clubs/{clubId}/players", { params: inTheClub(), body: { name, email } })).data!;
-  const context = await browser.newContext();
-  const page = await context.newPage();
-  await logIn(page, testInfo, email);
-  return { page, name, email, playerId, close: () => context.close() };
-}
 
 test("a Social's manager invites a member to an invitation-only Social, who finds it and replies, and a member not invited can't find it", async ({
   page,
