@@ -3,7 +3,7 @@ import { revalidatePath } from "@storybook/nextjs-vite/cache.mock";
 import { getRouter, redirect } from "@storybook/nextjs-vite/navigation.mock";
 import { expect, mocked, waitFor } from "storybook/test";
 import { AdminRefusal } from "@/app/(app)/admin/notices";
-import { renameClub } from "@/lib/actions";
+import { renameClub } from "@/lib/actions/admin";
 import { apiCall, scriptApi } from "@/lib/api/__mocks__/scripted";
 import { ClubNameForm } from "./club-name-form";
 

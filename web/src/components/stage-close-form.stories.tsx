@@ -5,7 +5,7 @@ import { expect, mocked, waitFor, within } from "storybook/test";
 import { closeNotices } from "@/app/(app)/manage/leagues/[leagueId]/close/notices";
 import { stageNotices } from "@/app/(app)/manage/leagues/[leagueId]/notices";
 import { apiCall, scriptApi } from "@/lib/api/__mocks__/scripted";
-import { closeStage } from "@/lib/actions";
+import { closeStage } from "@/lib/actions/leagues";
 import { StageCloseForm } from "./stage-close-form";
 
 const team = (teamId: string, name: string, rank: number, record: string, withdrawn = false) => ({ teamId, name, rank, record, withdrawn });

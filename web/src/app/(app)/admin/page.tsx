@@ -12,7 +12,7 @@ import { Select } from "@/components/ui/select";
 import { Sheet } from "@/components/ui/sheet";
 import { EmptyState, ErrorState } from "@/components/ui/states";
 import { SubmitButton } from "@/components/ui/submit-button";
-import { deleteUser, grantAdmin, makeClubManager, removeClubManager, revokeAdmin } from "@/lib/actions";
+import { deleteUser, grantAdmin, makeClubManager, removeClubManager, revokeAdmin } from "@/lib/actions/admin";
 import { adminHref } from "@/lib/admin-href";
 import { apiWithSession } from "@/lib/api/server";
 import { pageStart, pagesBeside } from "@/lib/paging";

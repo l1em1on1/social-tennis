@@ -5,7 +5,7 @@ import { ButtonRow } from "@/components/ui/button-stack";
 import { Card } from "@/components/ui/card";
 import { Sheet } from "@/components/ui/sheet";
 import { SubmitButton } from "@/components/ui/submit-button";
-import { endSocial } from "@/lib/actions";
+import { endSocial } from "@/lib/actions/socials";
 import { formatDate } from "@/lib/league";
 import {
   type SocialCourt,

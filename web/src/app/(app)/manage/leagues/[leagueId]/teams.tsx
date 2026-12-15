@@ -3,7 +3,7 @@ import { TeamPairingForm } from "@/components/team-pairing-form";
 import { WithdrawalRequests } from "@/components/withdrawal-requests";
 import { Card } from "@/components/ui/card";
 import { SubmitIconButton } from "@/components/ui/icon-button";
-import { unpairTeam } from "@/lib/actions";
+import { unpairTeam } from "@/lib/actions/leagues";
 import { isDoubles } from "@/lib/league";
 import { type League, type PartnerSwap, PlaceBadge, type Roster } from "./roster";
 

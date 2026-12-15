@@ -7,7 +7,7 @@ import { Combobox } from "@/components/ui/combobox";
 import { Field } from "@/components/ui/field";
 import { EmptyState, ErrorState } from "@/components/ui/states";
 import { SubmitButton } from "@/components/ui/submit-button";
-import { askToJoinLeague, takeBackLeagueJoinRequest } from "@/lib/actions";
+import { askToJoinLeague, takeBackLeagueJoinRequest } from "@/lib/actions/leagues";
 import { apiWithSession } from "@/lib/api/server";
 import type { components } from "@/lib/api/schema";
 import { describeScoreFormat, describeStructure, formatDate, formatDates, formatDayOf, isDoubles, typeLabel } from "@/lib/league";

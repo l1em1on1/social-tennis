@@ -3,7 +3,7 @@ import { Field, Input } from "@/components/ui/field";
 import { Select } from "@/components/ui/select";
 import { Sheet } from "@/components/ui/sheet";
 import { SubmitButton } from "@/components/ui/submit-button";
-import { addClubCourt, addCourtClosure, removeCourtClosure, updateClubCourt, updateCourtClosure } from "@/lib/actions";
+import { addClubCourt, addCourtClosure, removeCourtClosure, updateClubCourt, updateCourtClosure } from "@/lib/actions/clubs";
 import { COURT_NUMBERS, COURT_SURFACES, courtName, describeClosure, describeCourt, type ClubCourt } from "@/lib/social";
 
 type Closure = ClubCourt["closures"][number];

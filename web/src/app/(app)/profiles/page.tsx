@@ -7,7 +7,7 @@ import { Card } from "@/components/ui/card";
 import { Sheet } from "@/components/ui/sheet";
 import { EmptyState, ErrorState } from "@/components/ui/states";
 import { SubmitButton } from "@/components/ui/submit-button";
-import { leaveClub, logout, switchActingPlayer } from "@/lib/actions";
+import { leaveClub, logout, switchActingPlayer } from "@/lib/actions/players";
 import { apiWithSession } from "@/lib/api/server";
 import { getViewer } from "@/lib/viewer";
 import { PageColumn } from "@/components/shell/page-column";

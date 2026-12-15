@@ -3,7 +3,7 @@ import { revalidatePath } from "@storybook/nextjs-vite/cache.mock";
 import { getRouter, redirect } from "@storybook/nextjs-vite/navigation.mock";
 import { expect, mocked } from "storybook/test";
 import { leagueNotices } from "@/app/(app)/manage/leagues/[leagueId]/notices";
-import { createLeague } from "@/lib/actions";
+import { createLeague } from "@/lib/actions/leagues";
 import { scriptApi } from "@/lib/api/__mocks__/scripted";
 import { LeagueSetupForm } from "./league-setup-form";
 

@@ -2,7 +2,7 @@ import { Field, Input } from "@/components/ui/field";
 import { Select } from "@/components/ui/select";
 import { Sheet } from "@/components/ui/sheet";
 import { SubmitButton } from "@/components/ui/submit-button";
-import { addGuestToSocialList, addPlayerToSocialList } from "@/lib/actions";
+import { addGuestToSocialList, addPlayerToSocialList } from "@/lib/actions/socials";
 import type { components } from "@/lib/api/schema";
 import { LEVELS } from "@/lib/club";
 import { SOCIAL_LIMITS } from "@/lib/social";

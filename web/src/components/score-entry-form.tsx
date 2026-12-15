@@ -6,7 +6,7 @@ import { Field, Input } from "@/components/ui/field";
 import { ErrorState } from "@/components/ui/states";
 import { Stepper } from "@/components/ui/stepper";
 import { SubmitButton } from "@/components/ui/submit-button";
-import { submitScore, type SubmitScoreState } from "@/lib/actions";
+import { submitScore, type SubmitScoreState } from "@/lib/actions/games";
 import { cx } from "@/lib/cx";
 import { formatDate } from "@/lib/league";
 import {

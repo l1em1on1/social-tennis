@@ -18,7 +18,7 @@ import {
   setSubstitutesAllowed,
   unassignLeagueManager,
   withdrawTeam,
-} from "@/lib/actions";
+} from "@/lib/actions/leagues";
 import { apiCall, scriptApi, type ApiScript } from "@/lib/api/__mocks__/scripted";
 import { pageNotices, type Query } from "@/lib/writes/core";
 

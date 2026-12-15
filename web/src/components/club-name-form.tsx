@@ -1,6 +1,6 @@
 import { Field, Input } from "@/components/ui/field";
 import { SubmitButton } from "@/components/ui/submit-button";
-import { createClub, renameClub } from "@/lib/actions";
+import { createClub, renameClub } from "@/lib/actions/admin";
 
 /** Matches the API's limit (Club.NameMaxLength). */
 const NAME_MAX_LENGTH = 200;

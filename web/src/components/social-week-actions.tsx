@@ -2,7 +2,7 @@ import { ButtonLink } from "@/components/ui/button";
 import { ButtonStack } from "@/components/ui/button-stack";
 import { Sheet } from "@/components/ui/sheet";
 import { SubmitButton } from "@/components/ui/submit-button";
-import { cancelSocialWeek, openSocialWeek, uncancelSocialWeek } from "@/lib/actions";
+import { cancelSocialWeek, openSocialWeek, uncancelSocialWeek } from "@/lib/actions/socials";
 import type { SocialWeekStatus } from "@/lib/social";
 
 /** What a week's status means for its manager, and what they can do about it. */

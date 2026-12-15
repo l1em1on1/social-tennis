@@ -3,7 +3,7 @@
 import { useState, useSyncExternalStore } from "react";
 import { TimesChoice } from "@/components/times-choice";
 import { SubmitButton } from "@/components/ui/submit-button";
-import { saveAvailability } from "@/lib/actions";
+import { saveAvailability } from "@/lib/actions/leagues";
 import { firstPickableDay } from "@/lib/league";
 import type { components } from "@/lib/api/schema";
 import { asDate, sayDate } from "@/lib/dates";

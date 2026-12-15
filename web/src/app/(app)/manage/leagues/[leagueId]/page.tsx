@@ -8,7 +8,7 @@ import { Field, Input } from "@/components/ui/field";
 import { Sheet } from "@/components/ui/sheet";
 import { DoneState } from "@/components/ui/states";
 import { SubmitButton } from "@/components/ui/submit-button";
-import { renameLeague, setSubstitutesAllowed } from "@/lib/actions";
+import { renameLeague, setSubstitutesAllowed } from "@/lib/actions/leagues";
 import { apiWithSession } from "@/lib/api/server";
 import { clubHref } from "@/lib/club";
 import { isId } from "@/lib/ids";

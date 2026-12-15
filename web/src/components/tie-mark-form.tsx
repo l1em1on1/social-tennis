@@ -1,6 +1,6 @@
 import { SubmitButton } from "@/components/ui/submit-button";
 import type { components } from "@/lib/api/schema";
-import { markTie } from "@/lib/actions";
+import { markTie } from "@/lib/actions/leagues";
 
 type PlayersTie = components["schemas"]["LadderPlayersTie"];
 

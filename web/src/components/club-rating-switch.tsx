@@ -1,5 +1,5 @@
 import { SubmitButton } from "@/components/ui/submit-button";
-import { setClubRatingSwitch } from "@/lib/actions";
+import { setClubRatingSwitch } from "@/lib/actions/clubs";
 
 /**
  * A Club's switch, on its page for its managers: whether its Social draws and its League starts' suggested order go by

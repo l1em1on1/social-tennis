@@ -6,7 +6,7 @@ import { Field, Input } from "@/components/ui/field";
 import { Select } from "@/components/ui/select";
 import { ErrorState } from "@/components/ui/states";
 import { SubmitButton } from "@/components/ui/submit-button";
-import { createLeague, type CreateLeagueState } from "@/lib/actions";
+import { createLeague, type CreateLeagueState } from "@/lib/actions/leagues";
 import {
   DIVISION_SIZE,
   LEAGUE_TYPES,

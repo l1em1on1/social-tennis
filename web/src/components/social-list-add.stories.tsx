@@ -3,7 +3,7 @@ import { revalidatePath } from "@storybook/nextjs-vite/cache.mock";
 import { getRouter, redirect } from "@storybook/nextjs-vite/navigation.mock";
 import { expect, mocked, within } from "storybook/test";
 import { WeekNotice, listNotices } from "@/app/(app)/manage/socials/[socialId]/weeks/[date]/notices";
-import { addPlayerToSocialList } from "@/lib/actions";
+import { addPlayerToSocialList } from "@/lib/actions/socials";
 import { apiCall, scriptApi, type ApiScript } from "@/lib/api/__mocks__/scripted";
 import { SocialListAdd } from "./social-list-add";
 

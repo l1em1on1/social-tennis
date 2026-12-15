@@ -24,7 +24,7 @@ import {
   resetJoinLink,
   turnOffJoinLink,
   turnOnJoinLink,
-} from "@/lib/actions";
+} from "@/lib/actions/clubs";
 import type { components } from "@/lib/api/schema";
 import { apiWithSession } from "@/lib/api/server";
 import { ROLE_NAMES, clubHref, membersHref } from "@/lib/club";

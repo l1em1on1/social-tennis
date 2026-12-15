@@ -1,7 +1,7 @@
 import { Field } from "@/components/ui/field";
 import { Select } from "@/components/ui/select";
 import { SubmitButton } from "@/components/ui/submit-button";
-import { setLevel } from "@/lib/actions";
+import { setLevel } from "@/lib/actions/clubs";
 import { LEVELS } from "@/lib/club";
 
 /**

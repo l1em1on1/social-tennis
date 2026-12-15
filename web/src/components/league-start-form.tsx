@@ -10,7 +10,7 @@ import { Icon } from "@/components/ui/icons";
 import { PickBar } from "@/components/ui/pick-bar";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { type StartCompetitor, type StartingLadder, toggleId, useStartingLadder } from "@/components/use-starting-ladder";
-import { startLeague } from "@/lib/actions";
+import { startLeague } from "@/lib/actions/leagues";
 import { cx } from "@/lib/cx";
 import { formatDates, gamesIn } from "@/lib/league";
 

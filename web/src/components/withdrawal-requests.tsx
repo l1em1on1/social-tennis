@@ -4,7 +4,7 @@ import { ButtonRow } from "@/components/ui/button-stack";
 import { Card } from "@/components/ui/card";
 import { Sheet } from "@/components/ui/sheet";
 import { SubmitButton } from "@/components/ui/submit-button";
-import { decideWithdrawal } from "@/lib/actions";
+import { decideWithdrawal } from "@/lib/actions/leagues";
 import { formatDayOf } from "@/lib/league";
 
 export interface WithdrawalRequestRow {

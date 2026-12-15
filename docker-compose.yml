@@ -176,7 +176,7 @@ services:
   #   CHROMATIC_PROJECT_TOKEN=<storybook project token> docker compose --profile storybook \
   #     run --rm --no-deps chromatic npx chromatic --storybook-build-dir storybook-static --exit-zero-on-changes \
   #     --only-changed --storybook-base-dir web --externals 'web/public/**' --externals 'web/src/**/__mocks__/**' \
-  #     --untraced 'web/src/lib/actions.ts'
+  #     --untraced 'web/src/lib/actions/*.ts'
   # (`--only-changed` is TurboSnap: the build must have run with `--stats-json`, which `build-storybook` does.)
   # Which stories a change to a file reaches, as TurboSnap traces it, after a build:
   #   docker compose --profile storybook run --rm --no-deps chromatic \

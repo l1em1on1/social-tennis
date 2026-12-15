@@ -346,7 +346,7 @@ jobs:
             npx chromatic --ci --storybook-build-dir storybook-static --exit-zero-on-changes \
             --only-changed --storybook-base-dir web \
             --externals 'web/public/**' --externals 'web/src/**/__mocks__/**' \
-            --untraced 'web/src/lib/actions.ts' "${accept[@]}"
+            --untraced 'web/src/lib/actions/*.ts' "${accept[@]}"
 
   # Chromatic posts its "UI Tests: <project>" checks only when a build is
   # published (or skipped), so a PR that skips e2e or the stories would leave
