@@ -2,6 +2,7 @@ import type { components } from "@/lib/api/schema";
 import { sayDate } from "@/lib/dates";
 import { ordinal } from "@/lib/ordinal";
 import { hhmm, type Weekday } from "@/lib/times";
+import { andList } from "@/lib/list";
 
 type Schemas = components["schemas"];
 
@@ -325,9 +326,6 @@ export function waitingForDraw(list: SessionList, draw: SocialDraw): ListEntry[]
 
 /** A place in a game, by who holds it, or "an empty place". */
 export const nameInDraw = (place: DrawPlace) => (place.empty || !place.name ? "an empty place" : place.name);
-
-/** "Jo Bennett and Nia Brooks", "Jo, Nia and Alex": names as a sentence says them. */
-const andList = (names: string[]) => new Intl.ListFormat("en-GB", { type: "conjunction" }).format(names);
 
 /** The week as a draw made now would see it: its format and times. */
 type DrawnWeek = { format: SocialFormat; riverStart: RiverStart | null; startTime: string; endTime: string; roundMinutes: number | string };

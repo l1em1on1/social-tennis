@@ -6,10 +6,9 @@ import { arrangeGame } from "@/lib/actions/games";
 import type { components } from "@/lib/api/schema";
 import { sayDate } from "@/lib/dates";
 import { describeWindow, hhmm } from "@/lib/times";
+import { andList } from "@/lib/list";
 
 type Availability = components["schemas"]["GameAvailability"];
-
-const list = (items: string[]) => new Intl.ListFormat("en-GB").format(items);
 
 /** "Sat 20 Jul". */
 const shortDay = (day: string) => sayDate(day, { weekday: "short", day: "numeric", month: "short" });
@@ -84,7 +83,7 @@ export function GameArrangement({
           ) : (
             <p className="text-fg-muted">
               {availability.notGiven.length > 0
-                ? `None yet: waiting for ${list(availability.notGiven)} to say when they're free.`
+                ? `None yet: waiting for ${andList(availability.notGiven)} to say when they're free.`
                 : "None yet: no day suits everyone."}
             </p>
           )}

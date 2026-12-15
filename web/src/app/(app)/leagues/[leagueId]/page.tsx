@@ -19,6 +19,7 @@ import { describeManagers, formatDate, formatDates, gameLabel, labelledSide, reg
 import { formatSets } from "@/lib/score";
 import { getViewer } from "@/lib/viewer";
 import { PageTitle } from "@/components/shell/page-title";
+import { andList } from "@/lib/list";
 
 export const metadata: Metadata = { title: "Ladder" };
 
@@ -105,7 +106,7 @@ export default async function LadderPage({ params, searchParams }: PageProps<"/l
     const team = competitors.find((competitor) => competitor.teamId === teamId);
     return team ? names(team) : "";
   };
-  const list = opponents.length > 1 ? `${opponents.slice(0, -1).join(", ")} and ${opponents[opponents.length - 1]}` : opponents[0];
+  const list = andList(opponents);
   const myTeams = competitors.filter(isMe).map((competitor) => competitor.teamId);
 
   return (

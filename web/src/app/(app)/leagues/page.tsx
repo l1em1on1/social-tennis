@@ -14,6 +14,7 @@ import { describeScoreFormat, describeStructure, formatDate, formatDates, format
 import { getViewer } from "@/lib/viewer";
 import { joinNotices } from "./notices";
 import { PageTitle } from "@/components/shell/page-title";
+import { andList } from "@/lib/list";
 
 export const metadata: Metadata = { title: "Leagues" };
 
@@ -71,7 +72,7 @@ function LadderState({ league }: { league: PlayerLeague }) {
     );
   }
   const opponents = place.opponents.map((opponent) => opponent.names.join(" & "));
-  const list = opponents.length > 1 ? `${opponents.slice(0, -1).join(", ")} and ${opponents[opponents.length - 1]}` : opponents[0];
+  const list = andList(opponents);
   return (
     <p className="mt-2 text-sm">
       <Badge tone="accent">{`Division ${place.division}`}</Badge> You play <strong>{list}</strong>, once each.{" "}
