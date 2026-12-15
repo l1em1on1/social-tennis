@@ -8,7 +8,7 @@ Two people can act on the same thing at once: two Players correcting one Score, 
 
 ## Decision
 
-- **A rule that spans rows is held by a Postgres advisory lock,** taken in the write's transaction and released when it ends. Each lock is on one thing: a League's entry, a League's results, a Social, an email address, the Admin role.
+- **A rule that spans rows is held by a Postgres advisory lock,** taken in the write's transaction and released when it ends. Each lock is on one thing, such as a League's entry, a League's results or a Social.
 - **Every lock is listed in `Data/AdvisoryLocks.cs`.** The class that takes one says what it protects.
 - **Locks taken together go in one order,** which that file gives, so none can deadlock against another. Several of one kind go by id.
 - **A lock's number is never changed or reused.** During a release, the version before may still hold it.

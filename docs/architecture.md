@@ -539,7 +539,7 @@ flowchart LR
 | Claude's review on request, and its one-time setup | `.github/workflows/review.yml` | ADR-0028 |
 | The how-to guides and wireframes, on GitHub Pages | `.github/workflows/pages.yml` | |
 | Releases, and the uptime check | `deploy.yml`, `uptime.yml`: "Deployment (PoC)", above | |
-| The image scan, and the findings it accepts | `scripts/scan-image.sh`, `.trivyignore.yaml` | ADR-0028 |
+| The image scan, and the findings it accepts | `scripts/scan-image.sh`, `.trivyignore.yaml` | |
 | The changed lines no test reached | `scripts/untested-lines.sh`, `api/coverage.runsettings` | |
 | The C# build: warnings as errors, style, dead code | `api/Directory.Build.props`, `api/.editorconfig` | `docs/agents/clean-code.md` |
 | The web's lint, dead code and layout | `web/eslint.config.mjs`, `web/knip.json`, `web/prettier.config.mjs` | |

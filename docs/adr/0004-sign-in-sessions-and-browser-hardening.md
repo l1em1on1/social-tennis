@@ -13,7 +13,7 @@ Club members won't keep a password for an app they open now and then. The mechan
 - **A link by email, and no password.** The sender sits behind one interface, so another transport is a new class.
 - **Opening the link redeems nothing.** Mail scanners follow links, and would use up a single-use token. The link opens a page whose button redeems it with a POST.
 - **A User is created when a link is redeemed,** not when one is asked for, so an address nobody answers for never becomes an account.
-- **Asking for a link is limited** per client, across all clients, and per address, in that order. The answer never says whether the address is known. The limits are kept in memory, which is enough at one replica (ADR-0019).
+- **Asking for a link is limited** per client, across all clients, and per address, in that order. The answer never says whether the address is known. The first two are kept in memory, which is enough at one replica (ADR-0019); the third counts the links an address still holds.
 - **The client is the browser's address as the BFF saw it,** passed to the API in one header. The API is reachable only by the BFF, so nothing else can set it.
 
 **Sessions**

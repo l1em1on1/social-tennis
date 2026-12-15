@@ -14,7 +14,7 @@ The app is a proof of concept, and should cost as close to nothing as it can unt
 - **The topology is compose's:** `web` is public, and `api` has internal ingress only, over https.
 - **Scheduled work is a Container Apps Job** that starts the API image, runs one job and exits. Nothing runs all the time.
 - **No probe touches the database,** or Neon would never suspend.
-- **Each app runs one replica.** The API migrates as it starts, and its sign-in limits and notification queue are in memory.
+- **Each app runs one replica.** The API migrates as it starts, and its sign-in limits per client and across clients, and its notification queue, are in memory.
 - **A dump is taken nightly and before each deploy,** and kept outside Neon, whose free plan keeps only hours of history.
 
 **Email**
