@@ -10,6 +10,7 @@ import { isJoinCode, joinPath } from "@/lib/join";
 import { getViewer } from "@/lib/viewer";
 import { PageColumn } from "@/components/shell/page-column";
 import { welcomeNotices } from "@/app/(app)/notices";
+import { PageTitle } from "@/components/shell/page-title";
 
 export const metadata: Metadata = { title: "Join a club" };
 
@@ -33,7 +34,7 @@ export default async function JoinPage({ params, searchParams }: PageProps<"/joi
   if (!club) {
     return (
       <PageColumn>
-        <h1 className="text-4xl leading-none font-black">Join a club</h1>
+        <PageTitle>Join a club</PageTitle>
         <Card title="This link doesn't work any more">
           <p className="text-fg-muted">Ask your club&apos;s manager for a new one.</p>
           <ButtonLink href="/" variant="secondary" className="mt-4">
@@ -48,7 +49,7 @@ export default async function JoinPage({ params, searchParams }: PageProps<"/joi
   const membership = actingPlayer?.clubs.find((candidate) => candidate.id === club.clubId);
   return (
     <PageColumn>
-      <h1 className="text-4xl leading-none font-black">Join {club.clubName}</h1>
+      <PageTitle>Join {club.clubName}</PageTitle>
 
       {!actingPlayer ? (
         // A first sign-in: a name to ask as, then the button below.

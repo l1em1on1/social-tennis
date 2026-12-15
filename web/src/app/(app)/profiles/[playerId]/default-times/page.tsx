@@ -8,6 +8,7 @@ import { apiWithSession } from "@/lib/api/server";
 import { isId } from "@/lib/ids";
 import { getViewer } from "@/lib/viewer";
 import { weekNotices } from "./notices";
+import { PageTitle } from "@/components/shell/page-title";
 
 export const metadata: Metadata = { title: "Your usual week" };
 
@@ -38,7 +39,7 @@ export default async function DefaultTimesPage({ params, searchParams }: PagePro
   return (
     <PageColumn>
       <div className="flex flex-col gap-1">
-        <h1 className="text-4xl leading-none font-black break-words">Your usual week</h1>
+        <PageTitle>Your usual week</PageTitle>
         <p className="break-words text-fg-muted">{player.name} · for all your leagues</p>
       </div>
       <p className="text-sm">

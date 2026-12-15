@@ -1,9 +1,9 @@
 "use client";
 
-import { Fragment, useEffect, useOptimistic, useRef, useState, useTransition, type KeyboardEvent } from "react";
+import { Fragment, useEffect, useOptimistic, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { SocialScoreSheet } from "@/components/social-score-sheet";
-import { PickBar } from "@/components/ui/pick-bar";
+import { PickBar, usePick } from "@/components/ui/pick-bar";
 import { giveSocialDrawPlace, swapInSocialDraw } from "@/lib/actions/socials";
 import type { components } from "@/lib/api/schema";
 import { cx } from "@/lib/cx";
@@ -164,7 +164,6 @@ export function SocialDraw({
   const [shown, change] = useOptimistic<Shown, Change>({ rounds: draw.rounds, waiting, places: draw.places }, changed);
   // A place given goes to every round still to score once one has a score.
   const every = shown.rounds.some((round) => round.scored) ? "in every round without a score" : "in every round";
-  const [picked, setPicked] = useState<Picked | null>(null);
   const [announcement, setAnnouncement] = useState("");
   const [saving, startTransition] = useTransition();
   // Where focus goes if its control goes: someone given an empty place leaves the line, and nobody takes their spot.
@@ -181,10 +180,14 @@ export function SocialDraw({
 
   const placeId = (round: number, place: number) => `draw-${date}-${round}-${place}`;
   const waitingId = (entryId: string) => `not-drawn-${date}-${entryId}`;
-  const cancelButton = useRef<HTMLButtonElement>(null);
+  const pick = usePick<Picked>({
+    say: setAnnouncement,
+    toggleOf: (held) => (held.kind === "place" ? placeId(held.round, held.place) : waitingId(held.entry.id)),
+  });
+  const { picked } = pick;
 
   function save(next: Change, done: string) {
-    setPicked(null);
+    pick.letGo();
     setAnnouncement(done);
     startTransition(async () => {
       change(next);
@@ -204,16 +207,11 @@ export function SocialDraw({
     });
   }
 
-  function unpick() {
-    setPicked(null);
-    setAnnouncement("Nothing picked.");
-  }
-
   function tapPlace(round: number, spot: DrawPlace) {
     const n = Number(spot.place);
     const name = spot.empty ? null : spot.name;
     if (picked?.kind === "place" && picked.round === round && picked.place === n) {
-      unpick();
+      pick.unpick();
     } else if (picked?.kind === "place" && picked.round === round) {
       const pair = `${picked.name ?? "The empty place"} and ${name ?? "the empty place"}`;
       save({ kind: "swap", round, first: picked.place, second: n }, `Done! ${pair} swapped, in round ${round}.`);
@@ -222,7 +220,7 @@ export function SocialDraw({
       const place = name ? `${name}'s place` : "the empty place";
       save({ kind: "give", place: n, entry: picked.entry }, `Done! ${picked.entry.name} takes ${place}, ${every}.`);
     } else {
-      setPicked({ kind: "place", round, place: n, name });
+      pick.pick({ kind: "place", round, place: n, name });
       const others = shown.waiting.length > 0 ? ", or someone not in the draw" : "";
       setAnnouncement(`${name ?? "The empty place"} picked, in round ${round}. Now tap who to swap with in round ${round}${others}.`);
     }
@@ -230,30 +228,15 @@ export function SocialDraw({
 
   function tapWaiting(entry: Entry) {
     if (picked?.kind === "waiting" && picked.entry.id === entry.id) {
-      unpick();
+      pick.unpick();
     } else if (picked?.kind === "place") {
       refocus.current = placeId(Number(shown.rounds[0]?.round ?? 1), picked.place);
       const place = picked.name ? `${picked.name}'s place` : "the empty place";
       save({ kind: "give", place: picked.place, entry }, `Done! ${entry.name} takes ${place}, ${every}.`);
     } else {
-      setPicked({ kind: "waiting", entry });
+      pick.pick({ kind: "waiting", entry });
       setAnnouncement(`${entry.name} picked. Now tap a name in the draw, and ${entry.name} takes that place ${every}.`);
     }
-  }
-
-  /**
-   * The bar's Cancel: unpicks, and puts focus back on the name that was picked, since the bar, and its button, go.
-   */
-  function cancel() {
-    const id = picked?.kind === "place" ? placeId(picked.round, picked.place) : picked ? waitingId(picked.entry.id) : null;
-    unpick();
-    if (id) document.getElementById(id)?.focus();
-  }
-
-  function escape(event: KeyboardEvent) {
-    if (event.key !== "Escape" || !picked) return;
-    if (event.target === cancelButton.current) cancel();
-    else unpick();
   }
 
   /** One place on a court's card: a toggle its managers tap, or the name alone. `court` is as a screen reader hears it. */
@@ -299,7 +282,7 @@ export function SocialDraw({
 
   return (
     // Escape unpicks, wherever focus is in the draw, the pinned bar's Cancel too.
-    <div className="flex flex-col gap-4" onKeyDown={swappable ? escape : undefined}>
+    <div className="flex flex-col gap-4" onKeyDown={swappable ? pick.escape : undefined}>
       {swappable && (
         // In the page from the start, so a screen reader hears each change to it; empty until the first tap. The
         // pinned bar shows what's picked where the tap was; this line keeps what was done.
@@ -406,7 +389,7 @@ export function SocialDraw({
       </div>
 
       {swappable && picked && (
-        <PickBar statusId={statusId} cancelRef={cancelButton} onCancel={cancel} onOtherPick={() => setPicked(null)}>
+        <PickBar statusId={statusId} {...pick.bar}>
           {announcement}
         </PickBar>
       )}

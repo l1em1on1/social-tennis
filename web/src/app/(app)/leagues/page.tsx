@@ -13,6 +13,8 @@ import type { components } from "@/lib/api/schema";
 import { describeScoreFormat, describeStructure, formatDate, formatDates, formatDayOf, isDoubles, typeLabel } from "@/lib/league";
 import { getViewer } from "@/lib/viewer";
 import { joinNotices } from "./notices";
+import { PageTitle } from "@/components/shell/page-title";
+import { andList } from "@/lib/list";
 
 export const metadata: Metadata = { title: "Leagues" };
 
@@ -70,7 +72,7 @@ function LadderState({ league }: { league: PlayerLeague }) {
     );
   }
   const opponents = place.opponents.map((opponent) => opponent.names.join(" & "));
-  const list = opponents.length > 1 ? `${opponents.slice(0, -1).join(", ")} and ${opponents[opponents.length - 1]}` : opponents[0];
+  const list = andList(opponents);
   return (
     <p className="mt-2 text-sm">
       <Badge tone="accent">{`Division ${place.division}`}</Badge> You play <strong>{list}</strong>, once each.{" "}
@@ -181,7 +183,7 @@ export default async function LeaguesPage({ searchParams }: PageProps<"/leagues"
   if (!actingPlayer) {
     return (
       <>
-        <h1 className="text-4xl leading-none font-black">Leagues</h1>
+        <PageTitle>Leagues</PageTitle>
         <EmptyState title="Tell us your name first" description="Save it on Home, then join a club and its leagues." />
       </>
     );
@@ -191,7 +193,7 @@ export default async function LeaguesPage({ searchParams }: PageProps<"/leagues"
   if (!data) {
     return (
       <>
-        <h1 className="text-4xl leading-none font-black">Leagues</h1>
+        <PageTitle>Leagues</PageTitle>
         <ErrorState title="Your leagues didn't load" description="The server didn't answer just now. Try again in a moment." />
       </>
     );
@@ -216,7 +218,7 @@ export default async function LeaguesPage({ searchParams }: PageProps<"/leagues"
 
   return (
     <>
-      <h1 className="text-4xl leading-none font-black">Leagues</h1>
+      <PageTitle>Leagues</PageTitle>
 
       {refusal && <ErrorState {...refusal.words} />}
 

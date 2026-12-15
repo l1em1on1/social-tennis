@@ -10,6 +10,7 @@ import { isId } from "@/lib/ids";
 import { WEEKS_A_PAGE, WEEKS_TO_COME, describeWhen, pastWeeksPager, weeksOffset } from "@/lib/social";
 import { getViewer } from "@/lib/viewer";
 import { SocialNotice } from "./notices";
+import { PageTitle } from "@/components/shell/page-title";
 
 export const metadata: Metadata = { title: "Social" };
 
@@ -52,7 +53,7 @@ export default async function SocialPage({ params, searchParams }: PageProps<"/m
   return (
     <>
       <div className="flex min-w-0 flex-col gap-1">
-        <h1 className="text-4xl leading-none font-black break-words">{social.name}</h1>
+        <PageTitle>{social.name}</PageTitle>
         <p className="text-fg-muted">
           {social.clubName} · {describeWhen(social.weekday, social.startTime, social.endTime)}
         </p>

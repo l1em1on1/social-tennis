@@ -1,5 +1,6 @@
 import type { components } from "@/lib/api/schema";
 import { sayDate } from "@/lib/dates";
+import { andList } from "@/lib/list";
 
 type Schemas = components["schemas"];
 export type LeagueType = Schemas["LeagueType"];
@@ -35,7 +36,7 @@ export function describeManagers(managers: { name: string | null }[]): string {
   // Two without a Player read the same: say how many rather than repeat it.
   const unnamed = names.filter((name) => name === "a manager").length;
   const listed = unnamed > 1 ? [...names.filter((name) => name !== "a manager"), `${unnamed} managers`] : names;
-  return `Run by ${new Intl.ListFormat("en-GB").format(listed)}`;
+  return `Run by ${andList(listed)}`;
 }
 
 /** Foursomes is a Division-of-4 rotation, meaningless in a Bracket: the API refuses the pair too. */

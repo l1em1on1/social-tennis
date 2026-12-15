@@ -16,10 +16,12 @@ import { withdrawClubInvite } from "@/lib/actions/clubs";
 import type { components } from "@/lib/api/schema";
 import { apiWithSession } from "@/lib/api/server";
 import { GENDERS, LEVELS, ROLE_NAMES, clubHref, membersHref, membersQuery, membersView, type MembersView } from "@/lib/club";
+import { isId } from "@/lib/ids";
 import { managedClubs } from "@/lib/managed-clubs";
 import { pagesBeside } from "@/lib/paging";
 import { getViewer } from "@/lib/viewer";
 import { MembersNotice } from "./notices";
+import { PageTitle } from "@/components/shell/page-title";
 
 export const metadata: Metadata = { title: "Members" };
 
@@ -34,23 +36,30 @@ const SEARCH_REFUSED = { title: "That search didn't work", description: "Search 
 
 /** A Club's members and its pre-approved emails, for its managers. */
 export default async function MembersPage({ params, searchParams }: PageProps<"/manage/clubs/[clubId]/members">) {
-  const [viewer, api, { clubId }, query] = await Promise.all([getViewer(), apiWithSession(), params, searchParams]);
-  if (!viewer.manages) {
+  const [api, { clubId }, query] = await Promise.all([apiWithSession(), params, searchParams]);
+  // Only an id goes into an API path (lib/ids.ts): checked before the reads start, since nothing else has matched it yet.
+  if (!isId(clubId)) {
     notFound();
   }
-  const club = (await managedClubs()).find(({ id }) => id === clubId);
-  if (!club?.canManage) {
-    notFound();
-  }
-
   const view = membersView(query);
   const { search, level, gender, offset } = view;
-  const [{ data: memberList, response }, { data: inviteList }] = await Promise.all([
+  // Read before the viewer and their Clubs say whether to show them: the API refuses them to anyone they aren't for.
+  const [viewer, clubs, { data: memberList, response }, { data: inviteList }] = await Promise.all([
+    getViewer(),
+    managedClubs(),
     api.GET("/clubs/{clubId}/members", {
       params: { path: { clubId }, query: { q: search || undefined, level, gender, offset, limit: MEMBERS_PER_PAGE } },
     }),
     api.GET("/clubs/{clubId}/invites", { params: { path: { clubId } } }),
   ]);
+  if (!viewer.manages) {
+    notFound();
+  }
+  const club = clubs.find(({ id }) => id === clubId);
+  if (!club?.canManage) {
+    notFound();
+  }
+
   // The filters and the offset are in range, so a 400 is the search's: a control character, say.
   const searchRefused = search !== "" && response.status === 400;
   if (!inviteList || (!memberList && !searchRefused)) {
@@ -60,7 +69,7 @@ export default async function MembersPage({ params, searchParams }: PageProps<"/
   return (
     <>
       <div>
-        <h1 className="text-4xl leading-none font-black">Members</h1>
+        <PageTitle>Members</PageTitle>
         <p className="text-fg-muted">{club.name}</p>
       </div>
 

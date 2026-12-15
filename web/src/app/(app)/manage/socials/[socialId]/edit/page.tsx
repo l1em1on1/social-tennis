@@ -6,6 +6,7 @@ import { ButtonLink } from "@/components/ui/button";
 import { apiWithSession } from "@/lib/api/server";
 import { isId } from "@/lib/ids";
 import { getViewer } from "@/lib/viewer";
+import { PageTitle } from "@/components/shell/page-title";
 
 export const metadata: Metadata = { title: "Change a social" };
 
@@ -34,7 +35,7 @@ export default async function EditSocialPage({ params }: PageProps<"/manage/soci
   return (
     <PageColumn>
       <div className="flex flex-col gap-1">
-        <h1 className="text-4xl leading-none font-black break-words">Change {social.name}</h1>
+        <PageTitle>Change {social.name}</PageTitle>
         <p className="text-fg-muted">
           {social.clubName} · every {social.weekday}, which stays: to move the night, end this social and create another.
         </p>

@@ -3,7 +3,7 @@
 import { useActionState, useState } from "react";
 import { CourtPicker } from "@/components/court-picker";
 import { ChoiceGroup } from "@/components/ui/choice-group";
-import { Field, Input, controlClasses } from "@/components/ui/field";
+import { Checkbox, Field, Input, controlClasses } from "@/components/ui/field";
 import { Select } from "@/components/ui/select";
 import { ErrorState } from "@/components/ui/states";
 import { SubmitButton } from "@/components/ui/submit-button";
@@ -323,19 +323,13 @@ export function SocialForm(props: SocialFormProps) {
       )}
 
       {social && (
-        <label className="flex items-start gap-3 rounded-md border border-border p-3">
-          <input
-            type="checkbox"
-            name="keepScores"
-            checked={keepScores}
-            onChange={(event) => setKeepScores(event.target.checked)}
-            className="mt-1 size-5 accent-[var(--color-accent)]"
-          />
-          <span>
-            <span className="block font-medium">Keep scores</span>
-            <span className="block text-sm text-fg-muted">Each game takes a score, in games per side, like 6–4.</span>
-          </span>
-        </label>
+        <Checkbox
+          name="keepScores"
+          checked={keepScores}
+          onChange={(event) => setKeepScores(event.target.checked)}
+          label="Keep scores"
+          hint="Each game takes a score, in games per side, like 6–4."
+        />
       )}
       {error("keepScores") && <p className="text-sm font-medium text-danger">{error("keepScores")}</p>}
 

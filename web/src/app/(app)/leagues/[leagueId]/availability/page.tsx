@@ -11,6 +11,7 @@ import { firstPickableDay, formatDates } from "@/lib/league";
 import { summariseDefaults } from "@/lib/times";
 import { getViewer } from "@/lib/viewer";
 import { availabilityNotices } from "./notices";
+import { PageTitle } from "@/components/shell/page-title";
 
 export const metadata: Metadata = { title: "Your availability" };
 
@@ -50,7 +51,7 @@ export default async function AvailabilityPage({ params, searchParams }: PagePro
   return (
     <PageColumn>
       <div className="flex flex-col gap-1">
-        <h1 className="text-4xl leading-none font-black break-words">Your availability</h1>
+        <PageTitle>Your availability</PageTitle>
         <p className="text-fg-muted">
           {acting.name} · Stage {Number(stage.number)}, {formatDates(stage.startDate, stage.endDate)}
         </p>

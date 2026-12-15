@@ -18,6 +18,7 @@ import { apiWithSession } from "@/lib/api/server";
 import { pageStart, pagesBeside } from "@/lib/paging";
 import { getViewer } from "@/lib/viewer";
 import { AdminRefusal } from "./notices";
+import { PageTitle } from "@/components/shell/page-title";
 
 export const metadata: Metadata = { title: "Admin" };
 
@@ -129,7 +130,7 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
 
   return (
     <>
-      <h1 className="text-4xl leading-none font-black">Admin</h1>
+      <PageTitle>Admin</PageTitle>
 
       {searchRefused ? <ErrorState {...SEARCH_REFUSED} /> : <AdminRefusal query={query} />}
 

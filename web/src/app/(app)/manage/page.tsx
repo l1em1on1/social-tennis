@@ -6,6 +6,7 @@ import { clubHref } from "@/lib/club";
 import { managedClubs } from "@/lib/managed-clubs";
 import { LAST_CLUB_COOKIE } from "@/lib/session";
 import { getViewer } from "@/lib/viewer";
+import { PageTitle } from "@/components/shell/page-title";
 
 export const metadata: Metadata = { title: "Manage" };
 
@@ -15,6 +16,8 @@ export default async function ManagePage() {
   if (!viewer.manages) {
     notFound();
   }
+  // After the check, not beside it: started together, a member who manages nothing sometimes got the not-found page
+  // with its streamed content still hidden (screens.spec.ts, "Manage, which a Player can't open").
   const clubs = await managedClubs();
   const last = jar.get(LAST_CLUB_COOKIE.name)?.value;
   const club = clubs.find(({ id }) => id === last) ?? clubs[0];
@@ -24,7 +27,7 @@ export default async function ManagePage() {
 
   return (
     <>
-      <h1 className="text-4xl leading-none font-black">Manage</h1>
+      <PageTitle>Manage</PageTitle>
       <EmptyState title="No clubs yet" description="An Admin sets up the club." />
     </>
   );

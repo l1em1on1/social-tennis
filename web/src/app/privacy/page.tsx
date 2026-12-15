@@ -3,6 +3,7 @@ import Link from "next/link";
 import { connection } from "next/server";
 import type { ReactNode } from "react";
 import { privacyContact } from "@/lib/privacy";
+import { PageTitle } from "@/components/shell/page-title";
 
 export const metadata: Metadata = { title: "Privacy" };
 
@@ -33,7 +34,7 @@ export default async function PrivacyPage() {
 
   return (
     <main className="mx-auto flex w-full max-w-md flex-col gap-6 px-4 py-8 leading-relaxed">
-      <h1 className="text-4xl leading-none font-black">Privacy notice</h1>
+      <PageTitle>Privacy notice</PageTitle>
 
       <Section title="Who we are">
         <p>

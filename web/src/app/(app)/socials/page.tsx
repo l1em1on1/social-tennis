@@ -4,10 +4,11 @@ import { EmptyState, ErrorState } from "@/components/ui/states";
 import { apiWithSession } from "@/lib/api/server";
 import { readMemberSocials } from "@/lib/member-socials";
 import { getViewer } from "@/lib/viewer";
+import { PageTitle } from "@/components/shell/page-title";
 
 export const metadata: Metadata = { title: "Socials" };
 
-const heading = <h1 className="text-4xl leading-none font-black">Socials</h1>;
+const heading = <PageTitle>Socials</PageTitle>;
 
 /**
  * The Socials tab: every Social at the Clubs the member's Players are in, each with its next week, and each of

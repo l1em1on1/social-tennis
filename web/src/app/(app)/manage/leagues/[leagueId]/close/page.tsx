@@ -13,6 +13,7 @@ import { formatDate, formatDates, gameLabel } from "@/lib/league";
 import { getViewer } from "@/lib/viewer";
 import { PageColumn } from "@/components/shell/page-column";
 import { closeNotices } from "./notices";
+import { PageTitle } from "@/components/shell/page-title";
 
 export const metadata: Metadata = { title: "Close the Stage" };
 
@@ -83,7 +84,7 @@ export default async function CloseStagePage({ params, searchParams }: PageProps
   return (
     <PageColumn>
       <div className="flex flex-col gap-1">
-        <h1 className="text-4xl leading-none font-black">Close Stage {Number(stage.number)}</h1>
+        <PageTitle>Close Stage {Number(stage.number)}</PageTitle>
         <p className="text-fg-muted">
           {formatDates(stage.startDate, stage.endDate)}
           {close.heldUp

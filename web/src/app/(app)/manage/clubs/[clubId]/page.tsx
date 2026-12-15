@@ -33,6 +33,7 @@ import { managedClubs } from "@/lib/managed-clubs";
 import { publicUrl } from "@/lib/session";
 import { getViewer } from "@/lib/viewer";
 import { ClubNotice } from "./notices";
+import { PageTitle } from "@/components/shell/page-title";
 
 export const metadata: Metadata = { title: "Manage" };
 
@@ -44,11 +45,10 @@ type Club = Schemas["ClubSummary"];
  * URL can be typed. The API is the real gate: it refuses each call by role.
  */
 export default async function ClubPage({ params, searchParams }: PageProps<"/manage/clubs/[clubId]">) {
-  const [viewer, { clubId }, query] = await Promise.all([getViewer(), params, searchParams]);
+  const [viewer, clubs, { clubId }, query] = await Promise.all([getViewer(), managedClubs(), params, searchParams]);
   if (!viewer.manages) {
     notFound();
   }
-  const clubs = await managedClubs();
   const club = clubs.find(({ id }) => id === clubId);
   if (!club) {
     notFound();
@@ -56,7 +56,7 @@ export default async function ClubPage({ params, searchParams }: PageProps<"/man
 
   return (
     <>
-      <h1 className="text-4xl leading-none font-black">Manage</h1>
+      <PageTitle>Manage</PageTitle>
 
       {clubs.length > 1 && (
         <>

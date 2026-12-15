@@ -33,6 +33,7 @@
  *   court-fg       7.1 / 11.3   on court (the header, card titles)
  *   court-muted    5.8 /  7.9   on court ("Playing as", the header's tabs)
  *   ball           5.7 /  9.0   on court (the app's name, the header's current tab)
+ *   board-fg       5.6 /  5.6   on board, at its faintest (60%: an empty place, "not playing"); 7.0 at 70%, 12.6 whole
  *   success        5.6 /  8.2   on success-muted
  *   warning        5.9 /  8.5   on warning-muted
  *   danger         5.5 /  7.3   on danger-muted
@@ -62,6 +63,9 @@
   --st-ball: #dff04a;
   --st-ball-hover: #cfe035;
   --st-ball-fg: #0b1f3a;
+  /* The Social board, a club's board by the courts: its green, and the chalk on it. The same in both themes. */
+  --st-board: #123a2a;
+  --st-board-fg: #ffffff;
 
   /* A card's edge, and its lift off the page. */
   --st-shadow-card: 0 1px 0 #b9cfe6, 0 8px 18px -12px rgb(5 40 90 / 0.5);
@@ -139,6 +143,8 @@
   --color-ball: var(--st-ball);
   --color-ball-hover: var(--st-ball-hover);
   --color-ball-fg: var(--st-ball-fg);
+  --color-board: var(--st-board);
+  --color-board-fg: var(--st-board-fg);
 
   --color-success: var(--st-success);
   --color-success-muted: var(--st-success-muted);

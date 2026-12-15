@@ -8,6 +8,7 @@ import { isId } from "@/lib/ids";
 import { describeCourts, describeFormat, describeSingles, formatWeekDate, isWeekDate } from "@/lib/social";
 import { hhmm } from "@/lib/times";
 import { getViewer } from "@/lib/viewer";
+import { PageTitle } from "@/components/shell/page-title";
 
 export const metadata: Metadata = { title: "Change a week" };
 
@@ -41,7 +42,7 @@ export default async function EditSocialWeekPage({ params }: PageProps<"/manage/
   return (
     <PageColumn>
       <div className="flex flex-col gap-1">
-        <h1 className="text-4xl leading-none font-black break-words">Change {formatWeekDate(week.date)}</h1>
+        <PageTitle>Change {formatWeekDate(week.date)}</PageTitle>
         <p className="text-fg-muted">{week.socialName}</p>
       </div>
       <p className="text-sm break-words">

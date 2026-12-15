@@ -3,24 +3,32 @@ import { notFound } from "next/navigation";
 import { PageColumn } from "@/components/shell/page-column";
 import { SocialForm } from "@/components/social-form";
 import { apiWithSession } from "@/lib/api/server";
+import { isId } from "@/lib/ids";
 import { managedClubs } from "@/lib/managed-clubs";
 import { getViewer } from "@/lib/viewer";
+import { PageTitle } from "@/components/shell/page-title";
 
 export const metadata: Metadata = { title: "New social" };
 
 /** A new Social, for the Club named in `?club=`: its managers and Social managers create one there. */
 export default async function NewSocialPage({ searchParams }: PageProps<"/manage/socials/new">) {
-  const [viewer, api, { club: clubId }] = await Promise.all([getViewer(), apiWithSession(), searchParams]);
+  const [api, { club: clubId }] = await Promise.all([apiWithSession(), searchParams]);
+  // Read before the viewer and their Clubs say whether to show it: the API refuses it to anyone it isn't for.
+  const [viewer, clubs, courts] = await Promise.all([
+    getViewer(),
+    managedClubs(),
+    isId(clubId) ? api.GET("/clubs/{clubId}/courts", { params: { path: { clubId } } }) : null,
+  ]);
   if (!viewer.manages) {
     notFound();
   }
 
   // A League manager there can't create one: the API would refuse the form.
-  const club = (await managedClubs()).find(({ id }) => id === clubId);
+  const club = clubs.find(({ id }) => id === clubId);
   if (!club?.canCreateSocials) {
     notFound();
   }
-  const { data: courtList } = await api.GET("/clubs/{clubId}/courts", { params: { path: { clubId: club.id } } });
+  const courtList = courts?.data;
   if (!courtList) {
     throw new Error(`GET /clubs/${club.id}/courts failed`);
   }
@@ -28,7 +36,7 @@ export default async function NewSocialPage({ searchParams }: PageProps<"/manage
   return (
     <PageColumn>
       <div>
-        <h1 className="text-4xl leading-none font-black">New social</h1>
+        <PageTitle>New social</PageTitle>
         <p className="text-fg-muted">{club.name}</p>
       </div>
       <p className="text-sm">

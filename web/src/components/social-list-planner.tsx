@@ -1,6 +1,6 @@
 "use client";
 
-import { type KeyboardEvent, useEffect, useOptimistic, useRef, useState, useTransition } from "react";
+import { useEffect, useOptimistic, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { DragDropProvider } from "@dnd-kit/react";
 import { isSortable, useSortable } from "@dnd-kit/react/sortable";
@@ -8,7 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { DRAG_SENSORS, SortToggle, useDragSort } from "@/components/ui/drag-sort";
 import { IconButton } from "@/components/ui/icon-button";
 import { Icon } from "@/components/ui/icons";
-import { PickBar } from "@/components/ui/pick-bar";
+import { PickBar, usePick } from "@/components/ui/pick-bar";
 import { SheetDialog, useSheetFor } from "@/components/ui/sheet";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { removeFromSocialList, reorderSocialList } from "@/lib/actions/socials";
@@ -175,12 +175,9 @@ export function SocialListPlanner({
   const [order, setOrder] = useOptimistic(saved);
   const [saving, startTransition] = useTransition();
   const [announcement, setAnnouncement] = useState("");
-  // The name tapped first, by its entry, waiting for where it goes.
-  const [picked, setPicked] = useState<string | null>(null);
   // The name to keep focus on once the list re-renders: one moved by a tap.
   const refocus = useRef<string | null>(null);
   const drag = useDragSort();
-  const cancelButton = useRef<HTMLButtonElement>(null);
   const statusId = `list-status-${date}`;
   const { dialogRef: sheet, chosen: leaving, open: takeOff } = useSheetFor<Entry>();
   const router = useRouter();
@@ -200,8 +197,13 @@ export function SocialListPlanner({
   const empty = drawn ? Math.max(0, drawn.places - ordered.length) : 0;
   const playing = ordered.slice(0, places.playing);
 
-  // A name the page no longer has can't be moved: as if nothing were picked.
-  const pickedAt = ordered.findIndex((entry) => entry.id === picked);
+  // The name tapped first, by its entry, waiting for where it goes. One the page no longer has can't be moved: as if
+  // nothing were picked.
+  const pick = usePick<string>({
+    say: setAnnouncement,
+    toggleOf: (entryId) => (ordered.some((entry) => entry.id === entryId) ? toggleId(entryId) : null),
+  });
+  const pickedAt = ordered.findIndex((entry) => entry.id === pick.picked);
 
   useEffect(() => {
     if (!refocus.current) return;
@@ -243,11 +245,6 @@ export function SocialListPlanner({
     });
   }
 
-  function unpick() {
-    setPicked(null);
-    setAnnouncement("Nothing picked.");
-  }
-
   /**
    * A tap on a name: picks it, or, with one picked, moves that one to the place tapped, everyone between shifting by
    * one; the picked one again unpicks it. Focus follows the name moved, which React may have moved out from under it.
@@ -255,33 +252,20 @@ export function SocialListPlanner({
   function tap(index: number) {
     const entry = ordered[index];
     if (pickedAt === index) {
-      unpick();
+      pick.unpick();
     } else if (pickedAt >= 0) {
-      setPicked(null);
+      pick.letGo();
       refocus.current = toggleId(ordered[pickedAt].id);
       moveTo(pickedAt, index);
     } else {
-      setPicked(entry.id);
+      pick.pick(entry.id);
       setAnnouncement(`${entry.name} picked, at place ${index + 1}. Now tap where they go.`);
     }
   }
 
-  /** The bar's Cancel: unpicks, and puts focus back on the name that was picked, since the bar, and its button, go. */
-  function cancel() {
-    const id = pickedAt >= 0 ? toggleId(ordered[pickedAt].id) : null;
-    unpick();
-    if (id) document.getElementById(id)?.focus();
-  }
-
-  function escape(event: KeyboardEvent) {
-    if (event.key !== "Escape" || pickedAt < 0) return;
-    if (event.target === cancelButton.current) cancel();
-    else unpick();
-  }
-
   return (
     // Escape unpicks, wherever focus is in the list, the pinned bar's Cancel too.
-    <div className="flex flex-col gap-3" onKeyDown={editable ? escape : undefined}>
+    <div className="flex flex-col gap-3" onKeyDown={editable ? pick.escape : undefined}>
       <p className="text-sm">
         {ordered.length === 0 ? (
           over ? (
@@ -328,7 +312,7 @@ export function SocialListPlanner({
               const { source } = event.operation;
               if (!isSortable(source)) return;
               if (source.initialIndex !== source.index) {
-                setPicked(null);
+                pick.letGo();
                 moveTo(source.initialIndex, source.index);
               } else if (slowTap) {
                 tap(source.index);
@@ -387,7 +371,7 @@ export function SocialListPlanner({
         {announcement}
       </p>
       {editable && pickedAt >= 0 && (
-        <PickBar statusId={statusId} cancelRef={cancelButton} onCancel={cancel} onOtherPick={() => setPicked(null)}>
+        <PickBar statusId={statusId} {...pick.bar}>
           {announcement}
         </PickBar>
       )}
