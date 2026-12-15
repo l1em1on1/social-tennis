@@ -1,9 +1,12 @@
 #!/usr/bin/env bash
 # Runs the end-to-end tests (Playwright) on this checkout's code:
 #
-#   scripts/e2e.sh                             every test
-#   scripts/e2e.sh --reset-db                  every test, on an empty database
+#   scripts/e2e.sh                             every test, on an empty database
+#   scripts/e2e.sh --keep-db                   on the database as it is
 #   scripts/e2e.sh --project=mock -g ladder    Playwright's own arguments
+#
+# The `tennis` database is the dev stack's too, and only grows from run to run: tests time out once it holds a few
+# hundred Users. So a run empties it first, as CI's start empty, unless told to keep it.
 #
 # Each step is one that a run by hand can miss (docs/agents/local-stack.md).
 set -euo pipefail
@@ -11,11 +14,11 @@ cd "$(dirname "$0")/.."
 
 compose() { docker compose --profile e2e "$@"; }
 
-reset_db=false
+reset_db=true
 playwright_args=()
 for arg in "$@"; do
-  if [ "$arg" = --reset-db ]; then
-    reset_db=true
+  if [ "$arg" = --keep-db ]; then
+    reset_db=false
   else
     playwright_args+=("$arg")
   fi
