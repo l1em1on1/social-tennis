@@ -312,7 +312,7 @@ jobs:
           if ! jq -e '(.summary | type) == "string" and (.findings | type) == "array"' "$RUNNER_TEMP/codex.json" > /dev/null 2>&1; then
             echo "::warning title=Codex review unreadable::Codex's answer wasn't in the expected shape, so it was posted as it came."
             {
-              printf '### Codex review\n\nCodex answered, but not in the shape the workflow posts as a review, so here it is as it came. %s.\n\n' "$run_log"
+              printf '<!-- codex-review -->\n### Codex review\n\nCodex answered, but not in the shape the workflow posts as a review, so here it is as it came. %s.\n\n' "$run_log"
               printf '%s\n' "$MESSAGE"
               [ -z "$FOOTER" ] || printf '\n---\n%s\n' "$FOOTER"
             } > "$RUNNER_TEMP/comment.md"
@@ -374,7 +374,7 @@ jobs:
           echo "::warning title=Codex review as one comment::GitHub refused the review, so its findings were posted as one comment."
           # shellcheck disable=SC2016
           jq -r --arg footer "$FOOTER" --arg log "$run_log" '
-            "### Codex review\n\nGitHub refused these as line comments, so they are all here. \($log).\n\n"
+            "<!-- codex-review -->\n### Codex review\n\nGitHub refused these as line comments, so they are all here. \($log).\n\n"
             + .summary
             + (if (.findings | length) > 0
                then "\n\n" + (.findings | map("- `\(.path):\(.line)`: \(.body)") | join("\n"))
@@ -396,6 +396,6 @@ jobs:
             *) advice="Add the \`codex-review\` label again to retry." ;;
           esac
           echo "::warning title=Codex review did not complete::${STATUS:+HTTP $STATUS. }The run log has Codex's error."
-          body="The Codex review did not complete${STATUS:+ (HTTP $STATUS)}. The run log has Codex's error."
+          body="<!-- codex-review -->"$'\n'"The Codex review did not complete${STATUS:+ (HTTP $STATUS)}. The run log has Codex's error."
           body="$body"$'\n\n'"$advice [Run log]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID)."
           gh pr comment "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --body "$body"

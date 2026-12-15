@@ -228,9 +228,11 @@ jobs:
           }
           # The last comment the workflow's bot created since the run started is
           # Claude's summary: inline findings are review comments, not listed here.
+          # The Codex review posts as the same bot, so its comments, marked
+          # `<!-- codex-review -->` (codex-review.yml), are left out.
           summary_id() {
             gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$PR_NUMBER/comments?since=$STARTED&per_page=100" \
-              --jq ".[] | select(.user.login == \"github-actions[bot]\" and .created_at >= \"$STARTED\") | .id" | tail -n 1
+              --jq ".[] | select(.user.login == \"github-actions[bot]\" and .created_at >= \"$STARTED\" and ((.body // \"\") | contains(\"<!-- codex-review -->\") | not)) | .id" | tail -n 1
           }
           # A review that succeeded but posted no summary says so on the PR, with
           # the usage ($1) when there is any: a passed check alone looked like a
@@ -238,7 +240,7 @@ jobs:
           say_no_summary() {
             local ids lines said body
             ids="$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER/comments?since=$STARTED&per_page=100" \
-              --jq ".[] | select(.user.login == \"github-actions[bot]\" and .created_at >= \"$STARTED\") | .id")" || couldnt_look
+              --jq ".[] | select(.user.login == \"github-actions[bot]\" and .created_at >= \"$STARTED\" and ((.body // \"\") | startswith(\"**Codex:**\") | not)) | .id")" || couldnt_look
             lines="$(grep -c . <<<"$ids" || true)"
             if [ "$lines" -eq 1 ]; then
               said="The code review finished without a summary. Its findings are in the line comment it left on the diff."
