@@ -16,6 +16,7 @@ import { withdrawClubInvite } from "@/lib/actions/clubs";
 import type { components } from "@/lib/api/schema";
 import { apiWithSession } from "@/lib/api/server";
 import { GENDERS, LEVELS, ROLE_NAMES, clubHref, membersHref, membersQuery, membersView, type MembersView } from "@/lib/club";
+import { isId } from "@/lib/ids";
 import { managedClubs } from "@/lib/managed-clubs";
 import { pagesBeside } from "@/lib/paging";
 import { getViewer } from "@/lib/viewer";
@@ -36,6 +37,10 @@ const SEARCH_REFUSED = { title: "That search didn't work", description: "Search 
 /** A Club's members and its pre-approved emails, for its managers. */
 export default async function MembersPage({ params, searchParams }: PageProps<"/manage/clubs/[clubId]/members">) {
   const [api, { clubId }, query] = await Promise.all([apiWithSession(), params, searchParams]);
+  // Only an id goes into an API path (lib/ids.ts): checked before the reads start, since nothing else has matched it yet.
+  if (!isId(clubId)) {
+    notFound();
+  }
   const view = membersView(query);
   const { search, level, gender, offset } = view;
   // Read before the viewer and their Clubs say whether to show them: the API refuses them to anyone they aren't for.
