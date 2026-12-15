@@ -2,7 +2,7 @@ using System.Text.Json.Serialization;
 
 namespace SocialTennis.Api.Domain;
 
-/// <summary>Which of a Social's limits keeps a Player from replying In or Maybe themselves.</summary>
+/// <summary>What keeps a Player from replying In or Maybe themselves: one of a Social's limits, or its invitations.</summary>
 [JsonConverter(typeof(JsonStringEnumConverter<SocialLimit>))]
 public enum SocialLimit
 {
@@ -14,4 +14,7 @@ public enum SocialLimit
 
     /// <summary>The Social is for one gender, and the Player is the other. A Player whose gender isn't set may reply.</summary>
     Gender = 3,
+
+    /// <summary>The Social is invitation only, and the Player isn't invited.</summary>
+    NotInvited = 4,
 }

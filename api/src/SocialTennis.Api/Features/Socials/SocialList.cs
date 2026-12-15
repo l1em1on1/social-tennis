@@ -153,7 +153,7 @@ internal static class SocialList
         return reply;
     }
 
-    /// <summary>A limit's refusal of a Player's own In or Maybe, saying who the Social is for.</summary>
+    /// <summary>A limit's refusal of a Player's own In or Maybe, or the invitations', saying who the Social is for.</summary>
     public static ProblemHttpResult KeptOut(SocialLimit limit, Social social)
     {
         var levels = $"It's for levels {social.MinLevel} to {social.MaxLevel}.";
@@ -161,6 +161,7 @@ internal static class SocialList
         {
             SocialLimit.Levels => (RefusalCode.OutsideLevels, "This social is for other levels.", levels),
             SocialLimit.NoLevel => (RefusalCode.NoLevel, "This player needs a level for this social.", $"{levels} A club manager sets levels."),
+            SocialLimit.NotInvited => (RefusalCode.NotInvited, "This social is by invitation, and this player isn't invited.", "Its managers send the invitations."),
             _ => (
                 RefusalCode.OtherGender,
                 "This social isn't for this player's gender.",

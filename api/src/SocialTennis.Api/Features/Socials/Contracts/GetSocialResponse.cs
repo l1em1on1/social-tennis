@@ -12,6 +12,7 @@ namespace SocialTennis.Api.Features.Socials.Contracts;
 /// <param name="RiverStart">How round 1 is drawn, for up and down the river; null for the other formats.</param>
 /// <param name="MinLevel">Who it's for: the Level range, both ends or neither.</param>
 /// <param name="Gender">Who it's for: one gender, or null for anyone.</param>
+/// <param name="InvitationOnly">Only those its managers invite see it and reply, whatever its limits.</param>
 /// <param name="RatingWeight">
 /// How much its games count toward Rating. Its managers set it while it keeps scores, and it's kept while it doesn't.
 /// </param>
@@ -41,6 +42,7 @@ public record GetSocialResponse(
     int? MinLevel,
     int? MaxLevel,
     PlayerGender? Gender,
+    bool InvitationOnly,
     bool KeepScores,
     SocialRatingWeight RatingWeight,
     DateOnly FirstDate,

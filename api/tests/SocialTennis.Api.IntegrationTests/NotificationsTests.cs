@@ -17,8 +17,9 @@ using SocialTennis.Api.Notifications;
 namespace SocialTennis.Api.IntegrationTests;
 
 /// <summary>
-/// Notifications (ADR-0040), through their one event so far: a Game's Date agreed. Who hears of it, the two
-/// switches, the email with its calendar file, and a failure that leaves the action as it was.
+/// Notifications (ADR-0040), through a Game's Date agreed: who hears of it, the two switches, the email with its
+/// calendar file, and a failure that leaves the action as it was. A Social's invitation is
+/// <c>NotificationsTests.SocialInvited.cs</c>.
 /// </summary>
 /// <remarks>
 /// Each test has a host of its own and stops it before it looks at what was delivered: delivery happens after the
@@ -26,7 +27,7 @@ namespace SocialTennis.Api.IntegrationTests;
 /// Most tests replace the channels with <see cref="RecordingChannel"/>, through DI alone: swapping the channel touches
 /// nothing but the dispatch layer's registrations. The clock is <see cref="ClockedTestFactory"/>'s, in July.
 /// </remarks>
-public class NotificationsTests
+public partial class NotificationsTests
 {
     private static readonly int Year = ClockedTestFactory.Start.Year;
 

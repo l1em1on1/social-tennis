@@ -9,7 +9,8 @@ namespace SocialTennis.Api.Features.Socials;
 /// <summary>
 /// Its manager changes a Social's settings, until it ends. The change reaches every week that hasn't started,
 /// the open one too, except what a week changed for itself; the weeks that have started keep what they had. Its
-/// weekday stays: each week is a date on it.
+/// weekday stays: each week is a date on it. Turned invitation only, it takes the replies of those not invited off the
+/// weeks that haven't started (<see cref="SocialInvitations.TakeOffUninvitedAsync"/>).
 /// </summary>
 public static class UpdateSocial
 {
@@ -43,6 +44,7 @@ public static class UpdateSocial
         schedule.KeepOpen(db, now);
         db.SocialSessions.AddRange(schedule.Weeks.Freeze(now, request.StartTime));
 
+        var invitationOnlyNow = request.InvitationOnly && !schedule.Social.InvitationOnly;
         SocialSchedule.Apply(schedule.Social, request);
         // A week to come that kept its own times still lasts a round, as a week's own change must; a cancelled one too,
         // since it can come back, and one past the range, which will come into it. Nothing is saved if not.
@@ -60,6 +62,11 @@ public static class UpdateSocial
                         : $"It can change from {DayOf(tooShort.Date.AddDays(-7 * Social.WeeksAhead))}, four weeks before: until then, pick a shorter round."),
                 ],
             });
+        }
+
+        if (invitationOnlyNow)
+        {
+            await SocialInvitations.TakeOffUninvitedAsync(db, schedule, now, playerId: null, cancellationToken);
         }
 
         await db.SaveChangesAsync(cancellationToken);

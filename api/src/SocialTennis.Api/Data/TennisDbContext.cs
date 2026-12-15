@@ -84,6 +84,8 @@ public class TennisDbContext(DbContextOptions<TennisDbContext> options) : DbCont
 
     public DbSet<SocialManager> SocialManagers => Set<SocialManager>();
 
+    public DbSet<SocialInvitation> SocialInvitations => Set<SocialInvitation>();
+
     public DbSet<SocialReply> SocialReplies => Set<SocialReply>();
 
     public DbSet<SocialDraw> SocialDraws => Set<SocialDraw>();
@@ -210,6 +212,15 @@ public class TennisDbContext(DbContextOptions<TennisDbContext> options) : DbCont
             manager.HasIndex(m => m.UserId);
             manager.HasOne(m => m.Social).WithMany().OnDelete(DeleteBehavior.Cascade);
             manager.HasOne(m => m.User).WithMany().OnDelete(DeleteBehavior.Cascade);
+        });
+        modelBuilder.Entity<SocialInvitation>(invitation =>
+        {
+            invitation.HasKey(i => new { i.SocialId, i.PlayerId });
+            // Every read of a member's Socials looks up those their Players are invited to.
+            invitation.HasIndex(i => i.PlayerId);
+            invitation.HasOne(i => i.Social).WithMany().OnDelete(DeleteBehavior.Cascade);
+            // Players are never deleted: a deleted User's become Former players, in no Club, so no invitation counts.
+            invitation.HasOne(i => i.Player).WithMany().OnDelete(DeleteBehavior.Cascade);
         });
 
         modelBuilder.Entity<Club>(club =>

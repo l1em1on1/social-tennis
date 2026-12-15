@@ -122,6 +122,7 @@ internal sealed record SocialSchedule(Social Social, SocialWeeks Weeks, IReadOnl
         social.MinLevel = settings.MinLevel;
         social.MaxLevel = settings.MaxLevel;
         social.Gender = settings.Gender;
+        social.InvitationOnly = settings.InvitationOnly;
         social.KeepScores = settings.KeepScores;
         // Whether it keeps scores or not: one that stops keeps its weight for its scored games, and for when it starts again.
         social.RatingWeight = settings.RatingWeight;

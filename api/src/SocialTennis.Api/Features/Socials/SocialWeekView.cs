@@ -31,9 +31,12 @@ internal static class SocialWeekView
         ILookup<(Guid SocialId, DateOnly Date), SocialList.Name> Names,
         IReadOnlyDictionary<(Guid SocialId, DateOnly Date), SocialDrawing.Stored> Draws);
 
-    /// <summary>One of the caller's Players, a member of a Club, with their Level there and their replies to the weeks.</summary>
+    /// <summary>
+    /// One of the caller's Players, a member of a Club, with their Level there, their replies to the weeks, and the
+    /// Socials among them they're invited to.
+    /// </summary>
     internal sealed record YourPlayer(
-        Guid ClubId, Guid PlayerId, string Name, int? Level, PlayerGender? Gender, IReadOnlyList<YourReply> Replies);
+        Guid ClubId, Guid PlayerId, string Name, int? Level, PlayerGender? Gender, IReadOnlyList<YourReply> Replies, IReadOnlyList<Guid> InvitedTo);
 
     /// <summary>A reply of one of the caller's Players to a week: theirs, Out too, which the list leaves off.</summary>
     internal sealed record YourReply(Guid SocialId, DateOnly Date, SocialAnswer Answer, bool HappyToPlaySingles);
@@ -45,8 +48,8 @@ internal static class SocialWeekView
     /// <remarks>
     /// <c>Contains</c> translates over a list of values, not of pairs (EF Core docs, "Queries with primitive
     /// collections"), so each read asks for these Socials' weeks on these dates: one Social's week on another's date
-    /// comes too, and is left unused. A collection in a projection is part of its query's one command (EF Core docs,
-    /// "Single vs. split queries"), so the replies come with the Players.
+    /// comes too, and is left unused. The Players' replies and invitations are two sibling collections in a projection,
+    /// so their query is split, a command for each (EF Core docs, "Single vs. split queries"), however many weeks.
     /// </remarks>
     public static async Task<Stored> ReadAsync(
         TennisDbContext db,
@@ -79,7 +82,9 @@ internal static class SocialWeekView
                 db.SocialReplies
                     .Where(r => r.PlayerId == m.PlayerId && socialIds.Contains(r.SocialId) && dates.Contains(r.Date))
                     .Select(r => new YourReply(r.SocialId, r.Date, r.Answer, r.HappyToPlaySingles))
-                    .ToList()))
+                    .ToList(),
+                db.SocialInvitations.Where(i => i.PlayerId == m.PlayerId && socialIds.Contains(i.SocialId)).Select(i => i.SocialId).ToList()))
+            .AsSplitQuery()
             .ToListAsync(cancellationToken);
         return new Stored(
             yours,
@@ -114,7 +119,7 @@ internal static class SocialWeekView
                 player.Name,
                 reply?.Answer,
                 reply?.HappyToPlaySingles ?? false,
-                social.KeepsOut(player.Level, player.Gender),
+                social.KeepsOut(player.Level, player.Gender, player.InvitedTo.Contains(social.Id)),
                 SocialDrawing.RoundsOf(draw, player.PlayerId));
         }
 

@@ -8,9 +8,10 @@ namespace SocialTennis.Api.Features.Socials;
 public static class SocialsEndpoints
 {
     /// <summary>
-    /// Socials: a Club's weekly series and their weeks. A Club's members, Social managers and managers
-    /// see them; its Social managers create them and run those they create or are given, and its managers run them
-    /// all. Who else runs one, its managers and the Club's say. A week is named by its date, in the Club's time
+    /// Socials: a Club's weekly series and their weeks. A Club's members, Social managers and managers see them, but
+    /// an invitation-only one only those who run it and those invited; its Social managers create them and run those
+    /// they create or are given, and its managers run them all. Who else runs one, its managers and the Club's say. A
+    /// week is named by its date, in the Club's time
     /// zone (ADR-0016).
     /// </summary>
     public static IEndpointRouteBuilder MapSocialsEndpoints(this IEndpointRouteBuilder app)
@@ -62,6 +63,19 @@ public static class SocialsEndpoints
         social.MapGet("/addable-managers", GetSocialAddableManagers.HandleAsync)
             .RequireAuthorization(Policies.SocialManager)
             .WithName(nameof(GetSocialAddableManagers));
+
+        // Its invitations, its managers': whom they could invite, by name, someone invited, and someone taken off.
+        social.MapGet("/invitations", GetSocialInvitations.HandleAsync)
+            .RequireAuthorization(Policies.SocialManager)
+            .WithName(nameof(GetSocialInvitations));
+
+        social.MapPut("/invitations/{playerId:guid}", InviteToSocial.HandleAsync)
+            .RequireAuthorization(Policies.SocialManager)
+            .WithName(nameof(InviteToSocial));
+
+        social.MapDelete("/invitations/{playerId:guid}", UninviteFromSocial.HandleAsync)
+            .RequireAuthorization(Policies.SocialManager)
+            .WithName(nameof(UninviteFromSocial));
 
         social.MapGet("/sessions", GetSocialSessions.HandleAsync)
             .RequireAuthorization(Policies.SocialViewer)

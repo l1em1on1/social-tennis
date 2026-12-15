@@ -72,6 +72,7 @@ public static class GetSocial
             social.MinLevel,
             social.MaxLevel,
             social.Gender,
+            social.InvitationOnly,
             social.KeepScores,
             social.RatingWeight,
             social.FirstDate,

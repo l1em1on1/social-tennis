@@ -68,6 +68,12 @@ public class Social
     /// <summary>The gender it's for; none for anyone.</summary>
     public PlayerGender? Gender { get; set; }
 
+    /// <summary>
+    /// Whether only the Players its managers invite see it and reply to its weeks (<see cref="SocialInvitation"/>), whatever
+    /// its limits. Off unless its managers turn it on. Turned off, the invitations stay, unused, for when it's turned on again.
+    /// </summary>
+    public bool InvitationOnly { get; set; }
+
     /// <summary>Whether its games take scores. Off unless its manager turns it on.</summary>
     public bool KeepScores { get; set; }
 
@@ -89,12 +95,19 @@ public class Social
     public DateTimeOffset? EndedAt { get; set; }
 
     /// <summary>
-    /// Which of its limits keeps a Player with this Level and gender from replying In or Maybe themselves: none if
-    /// none does. With a Level range, a Player with no Level is kept out; with a gender, a Player whose gender isn't
-    /// set isn't, and its managers see it's unset. A manager adding someone skips them.
+    /// What keeps a Player with this Level and gender from replying In or Maybe themselves: none if nothing does. An
+    /// invitation-only Social keeps out whoever isn't invited, and lets in whoever is, whatever its limits. Otherwise its
+    /// limits: with a Level range, a Player with no Level is kept out; with a gender, a Player whose gender isn't set
+    /// isn't, and its managers see it's unset. A manager adding someone skips them.
     /// </summary>
-    public SocialLimit? KeepsOut(int? level, PlayerGender? gender)
+    /// <param name="invited">The Player is on its invitations: counted only while it's invitation only.</param>
+    public SocialLimit? KeepsOut(int? level, PlayerGender? gender, bool invited)
     {
+        if (InvitationOnly)
+        {
+            return invited ? null : SocialLimit.NotInvited;
+        }
+
         if (MinLevel is { } lowest && MaxLevel is { } highest)
         {
             if (level is not { } theirs)

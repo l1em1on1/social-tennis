@@ -150,6 +150,10 @@ public partial class ManagerAccessTests(ManagerAccessTests.Factory factory) : Le
         ["PUT /socials/{socialId}/managers/{userId}"] = Policies.SocialManager,
         ["DELETE /socials/{socialId}/managers/{userId}"] = Policies.SocialManager,
         ["GET /socials/{socialId}/addable-managers"] = Policies.SocialManager,
+        // Its invitations, its managers': the Club's members to invite, someone invited, and someone taken off.
+        ["GET /socials/{socialId}/invitations"] = Policies.SocialManager,
+        ["PUT /socials/{socialId}/invitations/{playerId}"] = Policies.SocialManager,
+        ["DELETE /socials/{socialId}/invitations/{playerId}"] = Policies.SocialManager,
         ["GET /socials/{socialId}/sessions"] = Policies.SocialViewer,
         ["GET /socials/{socialId}/sessions/{date}"] = Policies.SocialViewer,
         ["PUT /socials/{socialId}/sessions/{date}"] = Policies.SocialManager,
