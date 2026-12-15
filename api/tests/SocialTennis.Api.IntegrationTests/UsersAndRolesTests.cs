@@ -3,8 +3,6 @@ using System.Net.Http.Json;
 using Microsoft.AspNetCore.Mvc;
 using SocialTennis.Api.Domain;
 using SocialTennis.Api.Features.Auth.Contracts;
-using SocialTennis.Api.Features.Clubs.Contracts;
-using SocialTennis.Api.Features.Leagues.Contracts;
 using SocialTennis.Api.Features.Players.Contracts;
 using SocialTennis.Api.Features.Users.Contracts;
 
@@ -15,8 +13,10 @@ namespace SocialTennis.Api.IntegrationTests;
 /// The rule for the very last Admin is in the unit tests (AdminRoleRulesTests):
 /// it depends on there being no other Admin in a database every test shares.
 /// </summary>
-public class UsersAndRolesTests(AuthTestFactory factory) : IClassFixture<AuthTestFactory>
+public class UsersAndRolesTests(AuthTestFactory factory) : ClubArrangements, IClassFixture<AuthTestFactory>
 {
+    protected override AuthTestFactory Host => factory;
+
     private static async Task<GetCurrentUserResponse> MeAsync(HttpClient client) =>
         (await client.GetFromJsonAsync<GetCurrentUserResponse>("/auth/me"))!;
 
@@ -115,10 +115,7 @@ public class UsersAndRolesTests(AuthTestFactory factory) : IClassFixture<AuthTes
     {
         var token = Guid.NewGuid().ToString("N");
         var admin = await factory.AdminClientAsync();
-        async Task<Guid> ClubAsync() =>
-            (await (await admin.PostAsJsonAsync("/clubs", new { name = $"Club {Guid.NewGuid():N}" }))
-                .Content.ReadFromJsonAsync<CreateClubResponse>())!.Id;
-        var (here, elsewhere) = (await ClubAsync(), await ClubAsync());
+        var (here, elsewhere) = (await NewClubAsync(), await NewClubAsync());
         async Task<(HttpClient Client, Guid UserId, Guid PlayerId, string Email)> PersonAsync(string kind)
         {
             var email = $"{kind}-{token}@example.test";
@@ -142,18 +139,7 @@ public class UsersAndRolesTests(AuthTestFactory factory) : IClassFixture<AuthTes
         var runner = await PersonAsync("runner");
         (await factory.AskToJoinAsync(runner.Client, here, runner.PlayerId)).EnsureSuccessStatusCode();
         (await manager.PutAsync($"/clubs/{here}/members/{runner.PlayerId}/approval", null)).EnsureSuccessStatusCode();
-        var league = await manager.PostAsJsonAsync($"/clubs/{here}/leagues", new
-        {
-            name = "Filter League",
-            type = "SinglesMixed",
-            structure = "Divisional",
-            startDate = "2030-12-01",
-            endDate = "2031-03-31",
-            stageLength = new { count = 1, unit = "Months" },
-            stageRoll = "Manual",
-            scoreFormat = new { gamesPerSet = 6, setsPerGame = 1, matchTiebreakDecider = false },
-        });
-        var leagueId = (await league.Content.ReadFromJsonAsync<CreateLeagueResponse>())!.Id;
+        var leagueId = await CreateLeagueAsync(manager, here, ALeague(name: "Filter League", startDate: "2030-12-01", endDate: "2031-03-31"));
         (await manager.PutAsync($"/leagues/{leagueId}/managers/{runner.UserId}", null)).EnsureSuccessStatusCode();
         (await runner.Client.DeleteAsync($"/players/{runner.PlayerId}/clubs/{here}")).EnsureSuccessStatusCode();
         // In another Club, and in none.

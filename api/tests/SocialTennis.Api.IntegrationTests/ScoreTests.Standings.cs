@@ -16,7 +16,7 @@ public partial class ScoreTests
     /// </summary>
     private async Task<(HttpClient Manager, Guid LeagueId, Guid[] Teams)> PointsAgainstWinsAsync(string stageRoll)
     {
-        var (manager, clubId) = await ClubAsync();
+        var (clubId, manager) = await ClubAsync();
         var leagueId = await LeagueAsync(manager, clubId, OneSetOf6, stageRoll: stageRoll, standingsMode: "BonusPoints");
         var players = new List<(HttpClient Client, Guid PlayerId)>();
         foreach (var name in new[] { "Una", "Vic", "Wes", "Dee", "Eve", "Fay" })
@@ -86,7 +86,7 @@ public partial class ScoreTests
     [Fact]
     public async Task A_League_ranked_by_Bonus_points_shows_each_Teams_points_and_ranks_by_them()
     {
-        var (manager, clubId) = await ClubAsync();
+        var (clubId, manager) = await ClubAsync();
         var leagueId = await LeagueAsync(manager, clubId, OneSetOf6, standingsMode: "BonusPoints");
         var una = await ParticipantAsync(manager, clubId, leagueId, "Una");
         var vic = await ParticipantAsync(manager, clubId, leagueId, "Vic");

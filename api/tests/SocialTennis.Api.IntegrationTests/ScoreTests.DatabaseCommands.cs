@@ -6,7 +6,6 @@ using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 using SocialTennis.Api.Data;
 using SocialTennis.Api.Domain;
-using SocialTennis.Api.Features.Clubs.Contracts;
 using SocialTennis.Api.Features.Socials.Contracts;
 
 namespace SocialTennis.Api.IntegrationTests;
@@ -101,7 +100,7 @@ public partial class ScoreTests
 
         // The Socials tab: each running Social's next week, with its list and its draw, in as many commands for one
         // Social as for several.
-        var courtId = await CourtAsync(manager, clubId);
+        var courtId = await CourtOneAsync(manager, clubId);
         var socialId = await DrawnSocialAsync(manager, clubId, courtId, ann);
         var forOne = await AssertAtMostAsync(12, ann.Client, "/socials");
         for (var i = 1; i < RunningSocials; i++)
@@ -135,9 +134,9 @@ public partial class ScoreTests
     [Fact]
     public async Task A_Socials_reads_take_no_more_rows_for_the_weeks_it_has_run()
     {
-        var (manager, clubId) = await ClubAsync();
+        var (clubId, manager) = await ClubAsync();
         var ann = await MemberAsync(manager, clubId, "Ann");
-        var socialId = await DrawnSocialAsync(manager, clubId, await CourtAsync(manager, clubId), ann);
+        var socialId = await DrawnSocialAsync(manager, clubId, await CourtOneAsync(manager, clubId), ann);
         var first = new DateOnly(Year, 7, 11).AddDays(-7 * WeeksRun);
         await using (var scope = factory.Services.CreateAsyncScope())
         {
@@ -192,7 +191,7 @@ public partial class ScoreTests
     /// </summary>
     private async Task<(HttpClient Manager, Guid ClubId, Guid LeagueId, IReadOnlyList<(HttpClient Client, Guid PlayerId)> TopDivision)> BigClubAsync()
     {
-        var (manager, clubId) = await ClubAsync();
+        var (clubId, manager) = await ClubAsync();
         var leagueId = await LeagueAsync(manager, clubId, OneSetOf6);
         var players = new List<(HttpClient Client, Guid PlayerId)>();
         for (var i = 0; i < Divisions * PlayersPerDivision; i++)
@@ -219,13 +218,6 @@ public partial class ScoreTests
         }
 
         await StartWithAsync(manager, another, players, [players.Count]);
-    }
-
-    private static async Task<Guid> CourtAsync(HttpClient manager, Guid clubId)
-    {
-        var added = await manager.PostAsJsonAsync($"/clubs/{clubId}/courts", new { number = 1, surface = "Astro", lights = false });
-        added.EnsureSuccessStatusCode();
-        return (await added.Content.ReadFromJsonAsync<AddClubCourtResponse>())!.Id;
     }
 
     /// <summary>

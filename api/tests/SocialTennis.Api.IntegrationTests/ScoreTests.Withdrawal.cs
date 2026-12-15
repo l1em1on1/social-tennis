@@ -195,7 +195,7 @@ public partial class ScoreTests
     /// </summary>
     private async Task<(HttpClient Manager, Guid LeagueId, Guid[] Teams)> CatWithdrawnAsync(string stageRoll = "Manual")
     {
-        var (manager, clubId) = await ClubAsync();
+        var (clubId, manager) = await ClubAsync();
         var leagueId = await LeagueAsync(manager, clubId, OneSetOf6, stageRoll: stageRoll);
         var players = new List<(HttpClient Client, Guid PlayerId)>();
         foreach (var name in new[] { "Ann", "Bob", "Cat", "Dan", "Eve", "Fay", "Gus" })
@@ -315,7 +315,7 @@ public partial class ScoreTests
     [Fact]
     public async Task A_Game_not_played_against_a_withdrawn_Team_doesnt_cost_its_opponent_the_bonus_point()
     {
-        var (manager, clubId) = await ClubAsync();
+        var (clubId, manager) = await ClubAsync();
         var leagueId = await LeagueAsync(manager, clubId, OneSetOf6, standingsMode: "BonusPoints");
         var una = await ParticipantAsync(manager, clubId, leagueId, "Una");
         var vic = await ParticipantAsync(manager, clubId, leagueId, "Vic");

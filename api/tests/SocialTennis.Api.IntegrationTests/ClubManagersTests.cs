@@ -11,7 +11,7 @@ namespace SocialTennis.Api.IntegrationTests;
 /// A manager belongs to a Club, or several (ADR-0034). Who may call which
 /// route is <see cref="ManagerAccessTests"/>'; this is what a manager gets.
 /// </summary>
-public class ClubManagersTests(AuthTestFactory factory) : LeagueArrangements, IClassFixture<AuthTestFactory>
+public class ClubManagersTests(AuthTestFactory factory) : ClubArrangements, IClassFixture<AuthTestFactory>
 {
     protected override AuthTestFactory Host => factory;
 

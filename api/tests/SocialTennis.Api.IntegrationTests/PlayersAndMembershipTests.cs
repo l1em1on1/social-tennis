@@ -15,8 +15,10 @@ namespace SocialTennis.Api.IntegrationTests;
 /// A User's own Players and their Club membership, over HTTP against the real
 /// Postgres. Every test signs in as a fresh User, so they don't see each other.
 /// </summary>
-public class PlayersAndMembershipTests(AuthTestFactory factory) : IClassFixture<AuthTestFactory>
+public class PlayersAndMembershipTests(AuthTestFactory factory) : ClubArrangements, IClassFixture<AuthTestFactory>
 {
+    protected override AuthTestFactory Host => factory;
+
     private static async Task<CreatePlayerResponse> CreatePlayerAsync(HttpClient client, string name)
     {
         var response = await client.PostAsJsonAsync("/players", new { name });
@@ -42,21 +44,6 @@ public class PlayersAndMembershipTests(AuthTestFactory factory) : IClassFixture<
         var db = scope.ServiceProvider.GetRequiredService<TennisDbContext>();
         db.ClubInvites.Add(new ClubInvite { Id = Guid.NewGuid(), ClubId = clubId, Email = email, CreatedAt = DateTimeOffset.UtcNow });
         await db.SaveChangesAsync();
-    }
-
-    /// <summary>A second Club, for the rules that reach across Clubs.</summary>
-    private async Task<Guid> NewClubIdAsync(params HttpClient[] managers)
-    {
-        var admin = await factory.AdminClientAsync();
-        var created = await admin.PostAsJsonAsync("/clubs", new { name = $"Other Club {Guid.NewGuid():N}" });
-        created.EnsureSuccessStatusCode();
-        var id = (await created.Content.ReadFromJsonAsync<CreateClubResponse>())!.Id;
-        foreach (var manager in managers)
-        {
-            await factory.MakeManagerAsync(manager, id);
-        }
-
-        return id;
     }
 
     [Fact]
@@ -279,7 +266,7 @@ public class PlayersAndMembershipTests(AuthTestFactory factory) : IClassFixture<
     {
         using var manager = await factory.CreateManagerClientAsync();
         var email = $"sibling-{how}-{Guid.NewGuid():N}@example.test";
-        var clubId = await NewClubIdAsync(manager);
+        var clubId = await NewClubAsync(manager);
         await manager.PostAsJsonAsync($"/clubs/{clubId}/invites", new { email });
         using var client = await factory.CreateSignedInClientAsync(email);
         var pat = await CreatePlayerAsync(client, "Pat");
@@ -488,7 +475,7 @@ public class PlayersAndMembershipTests(AuthTestFactory factory) : IClassFixture<
         using var manager = await factory.CreateManagerClientAsync();
         var email = $"added-{Guid.NewGuid():N}@example.test";
         var clubId = await factory.AClubIdAsync();
-        var otherClubId = await NewClubIdAsync(manager);
+        var otherClubId = await NewClubAsync(manager);
         await manager.PostAsJsonAsync($"/clubs/{clubId}/invites", new { email });
 
         var added = await manager.PostAsJsonAsync($"/clubs/{otherClubId}/players", new { name = "Robin", email });
@@ -517,7 +504,7 @@ public class PlayersAndMembershipTests(AuthTestFactory factory) : IClassFixture<
         var email = $"held-{Guid.NewGuid():N}@example.test";
         using var client = await factory.CreateSignedInClientAsync(email);
         var sam = await CreatePlayerAsync(client, "Sam Smith");
-        var clubId = await NewClubIdAsync(manager);
+        var clubId = await NewClubAsync(manager);
 
         // Typed as the Manager hears it: any case, any spacing around.
         var added = await manager.PostAsJsonAsync($"/clubs/{clubId}/players", new { name = "  sam SMITH ", email });

@@ -4,7 +4,6 @@ using Microsoft.AspNetCore.Mvc;
 using SocialTennis.Api.Domain;
 using SocialTennis.Api.Features.Auth.Contracts;
 using SocialTennis.Api.Features.Clubs.Contracts;
-using SocialTennis.Api.Features.Players.Contracts;
 
 namespace SocialTennis.Api.IntegrationTests;
 
@@ -31,20 +30,13 @@ public class ClubMembersTests(AuthTestFactory factory) : ClubArrangements, IClas
     private async Task<(HttpClient Client, Guid PlayerId)> PlayerAsync(string name, PlayerGender? gender = null)
     {
         var client = await factory.CreateSignedInClientAsync();
-        var response = await client.PostAsJsonAsync("/players", new { name, gender = gender?.ToString() });
-        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
-        return (client, (await response.Content.ReadFromJsonAsync<CreatePlayerResponse>())!.Id);
+        return (client, await NewPlayerAsync(client, name, gender?.ToString()));
     }
 
     private async Task<Guid> JoinedAsync(HttpClient manager, Guid clubId, string name, PlayerGender gender)
     {
-        var (client, playerId) = await PlayerAsync(name, gender);
-        using (client)
-        {
-            (await factory.AskToJoinAsync(client, clubId, playerId)).EnsureSuccessStatusCode();
-        }
-        (await manager.PutAsync($"/clubs/{clubId}/members/{playerId}/approval", null)).EnsureSuccessStatusCode();
-        return playerId;
+        using var client = await factory.CreateSignedInClientAsync();
+        return await PlayerInClubAsync(client, manager, clubId, name, gender.ToString());
     }
 
     private static async Task<GetClubMembersResponse> MembersAsync(HttpClient manager, Guid clubId, string query = "") =>

@@ -14,7 +14,7 @@ public partial class ScoreTests
     /// <summary>A doubles League from 1 July to <paramref name="endDate"/>, in monthly Stages: Ann and Bob over Cat and Dan, their Game not played.</summary>
     private async Task<(HttpClient Manager, Guid ClubId, Guid LeagueId, Guid[] Teams)> DoublesFromJulyAsync(string endDate)
     {
-        var (manager, clubId) = await ClubAsync();
+        var (clubId, manager) = await ClubAsync();
         var leagueId = await LeagueAsync(manager, clubId, OneSetOf6, type: "DoublesMix", endDate: endDate);
         var players = new List<Guid>();
         foreach (var name in new[] { "Ann", "Bob", "Cat", "Dan" })

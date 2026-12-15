@@ -96,7 +96,7 @@ public partial class ScoreTests
         using var anonymous = factory.CreateClient();
         (await anonymous.PostAsJsonAsync("/auth/magic-link", new { email })).EnsureSuccessStatusCode();
         var unused = factory.Sender.TokenFor(email);
-        var (manager, otherClub) = await ClubAsync();
+        var (otherClub, manager) = await ClubAsync();
         (await manager.PostAsJsonAsync($"/clubs/{otherClub}/invites", new { email })).EnsureSuccessStatusCode();
 
         (await DeleteUserAsync(oldUser)).EnsureSuccessStatusCode();
@@ -111,7 +111,7 @@ public partial class ScoreTests
     [Fact]
     public async Task A_waiting_request_naming_a_deleted_Player_as_partner_is_withdrawn()
     {
-        var (manager, clubId) = await ClubAsync();
+        var (clubId, manager) = await ClubAsync();
         var leagueId = await LeagueAsync(manager, clubId, OneSetOf6, "DoublesMix");
         var ann = await MemberAsync(manager, clubId, "Ann");
         var bob = await MemberAsync(manager, clubId, "Bob");
@@ -162,7 +162,7 @@ public partial class ScoreTests
     [Fact]
     public async Task Asking_to_join_a_Club_while_the_User_is_deleted_leaves_no_request()
     {
-        var (_, clubId) = await ClubAsync();
+        var (clubId, _) = await ClubAsync();
         var email = $"racing-{Guid.NewGuid():N}@example.test";
         using var client = await factory.CreateSignedInClientAsync(email);
         var playerId = (await (await client.PostAsJsonAsync("/players", new { name = "Rae" })).Content.ReadFromJsonAsync<CreatePlayerResponse>())!.Id;
@@ -177,7 +177,7 @@ public partial class ScoreTests
     [Fact]
     public async Task Asking_to_join_a_League_while_the_User_is_deleted_leaves_no_request()
     {
-        var (manager, clubId) = await ClubAsync();
+        var (clubId, manager) = await ClubAsync();
         var leagueId = await LeagueAsync(manager, clubId, OneSetOf6);
         var ann = await MemberAsync(manager, clubId, "Ann");
         var email = (await ann.Client.GetFromJsonAsync<GetCurrentUserResponse>("/auth/me"))!.Email;
@@ -192,7 +192,7 @@ public partial class ScoreTests
     [Fact]
     public async Task A_Manager_adding_a_Player_to_a_League_while_their_User_is_deleted_adds_no_Former_player()
     {
-        var (manager, clubId) = await ClubAsync();
+        var (clubId, manager) = await ClubAsync();
         var leagueId = await LeagueAsync(manager, clubId, OneSetOf6);
         var ann = await MemberAsync(manager, clubId, "Ann");
         var email = (await ann.Client.GetFromJsonAsync<GetCurrentUserResponse>("/auth/me"))!.Email;

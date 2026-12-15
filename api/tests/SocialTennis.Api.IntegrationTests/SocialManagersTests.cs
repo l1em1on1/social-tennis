@@ -77,18 +77,7 @@ public class SocialManagersTests(AuthTestFactory factory) : PeopleArrangements, 
 
         var me = (await lee.Client.GetFromJsonAsync<GetCurrentUserResponse>("/auth/me"))!;
         Assert.True(me.Manages);
-        var created = await lee.Client.PostAsJsonAsync($"/clubs/{clubId}/leagues", new
-        {
-            name = "Winter Singles",
-            type = "SinglesMixed",
-            structure = "Divisional",
-            startDate = "2030-12-01",
-            endDate = "2031-03-31",
-            stageLength = new { count = 1, unit = "Months" },
-            stageRoll = "Manual",
-            scoreFormat = new { gamesPerSet = 6, setsPerGame = 1, matchTiebreakDecider = false },
-        });
-        Assert.Equal(HttpStatusCode.Created, created.StatusCode);
+        await CreateLeagueAsync(lee.Client, clubId, ALeague(startDate: "2030-12-01", endDate: "2031-03-31"));
     }
 
     [Fact]

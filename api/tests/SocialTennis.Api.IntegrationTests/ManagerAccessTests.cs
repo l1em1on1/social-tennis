@@ -13,7 +13,6 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using SocialTennis.Api.Access;
 using SocialTennis.Api.Authentication;
 using SocialTennis.Api.Features.Auth.Contracts;
-using SocialTennis.Api.Features.Clubs.Contracts;
 using SocialTennis.Api.Features.Leagues.Contracts;
 using SocialTennis.Api.Features.Socials.Contracts;
 
@@ -292,20 +291,6 @@ public partial class ManagerAccessTests(ManagerAccessTests.Factory factory) : Le
 
     private static readonly int[] OneDivisionOfTwo = [2];
 
-    /// <summary>The Club's court 1, for a Social to pick: the factory's Club is every test's here, so the first adds it.</summary>
-    private static async Task<Guid> CourtOneAsync(HttpClient manager, Guid clubId)
-    {
-        var added = await manager.PostAsJsonAsync($"/clubs/{clubId}/courts", new { number = 1, surface = "Astro", lights = false });
-        if (added.StatusCode != HttpStatusCode.Conflict)
-        {
-            added.EnsureSuccessStatusCode();
-            return (await added.Content.ReadFromJsonAsync<AddClubCourtResponse>())!.Id;
-        }
-
-        var courts = await manager.GetFromJsonAsync<GetClubCourtsResponse>($"/clubs/{clubId}/courts");
-        return courts!.Courts.Single(c => c.Number == 1).Id;
-    }
-
     private sealed record World(Dictionary<string, HttpClient> Callers, Dictionary<string, string> Ids);
 
     /// <summary>A Club with a started League of two, and a caller of each kind.</summary>
@@ -315,25 +300,14 @@ public partial class ManagerAccessTests(ManagerAccessTests.Factory factory) : Le
         var clubId = await factory.AClubIdAsync();
         var manager = await factory.CreateManagerClientAsync(clubId);
         var courtId = await CourtOneAsync(manager, clubId);
-        var elsewhere = await admin.PostAsJsonAsync("/clubs", new { name = $"Elsewhere {Guid.NewGuid():N}" });
-        var elsewhereId = (await elsewhere.Content.ReadFromJsonAsync<CreateClubResponse>())!.Id;
+        var elsewhereId = await NewClubAsync();
         var (player, playerId) = await MemberAsync(manager, clubId, "Access One");
         var (gone, goneId) = await MemberAsync(manager, clubId, "Access Two");
 
         var today = DateOnly.FromDateTime(DateTime.UtcNow);
-        var created = await manager.PostAsJsonAsync($"/clubs/{clubId}/leagues", new
-        {
-            name = "Access League",
-            type = "SinglesMixed",
-            structure = "Divisional",
-            startDate = today,
-            endDate = today.AddMonths(3),
-            stageLength = new { count = 1, unit = "Months" },
-            stageRoll = "Manual",
-            scoreFormat = new { gamesPerSet = 6, setsPerGame = 1, matchTiebreakDecider = false },
-        });
-        created.EnsureSuccessStatusCode();
-        var leagueId = (await created.Content.ReadFromJsonAsync<CreateLeagueResponse>())!.Id;
+        string Iso(DateOnly date) => date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        object UnderWay(string name) => ALeague(name: name, startDate: Iso(today), endDate: Iso(today.AddMonths(3)));
+        var leagueId = await CreateLeagueAsync(manager, clubId, UnderWay("Access League"));
         foreach (var id in new[] { playerId, goneId })
         {
             (await manager.PutAsync($"/leagues/{leagueId}/participants/{id}", null)).EnsureSuccessStatusCode();
@@ -350,19 +324,7 @@ public partial class ManagerAccessTests(ManagerAccessTests.Factory factory) : Le
         var ladder = (await player.GetFromJsonAsync<GetLeagueLadderResponse>($"/leagues/{leagueId}/ladder"))!;
         (await gone.DeleteAsync($"/players/{goneId}/clubs/{clubId}")).EnsureSuccessStatusCode();
 
-        var other = await manager.PostAsJsonAsync($"/clubs/{clubId}/leagues", new
-        {
-            name = "Another Access League",
-            type = "SinglesMixed",
-            structure = "Divisional",
-            startDate = today,
-            endDate = today.AddMonths(3),
-            stageLength = new { count = 1, unit = "Months" },
-            stageRoll = "Manual",
-            scoreFormat = new { gamesPerSet = 6, setsPerGame = 1, matchTiebreakDecider = false },
-        });
-        other.EnsureSuccessStatusCode();
-        var otherLeagueId = (await other.Content.ReadFromJsonAsync<CreateLeagueResponse>())!.Id;
+        var otherLeagueId = await CreateLeagueAsync(manager, clubId, UnderWay("Another Access League"));
         var leaguesManager = await LeftTheClubAsync(manager, clubId, "League Boss", id => manager.PutAsync($"/leagues/{leagueId}/managers/{id}", null));
         var othersManager = await LeftTheClubAsync(manager, clubId, "Other Boss", id => manager.PutAsync($"/leagues/{otherLeagueId}/managers/{id}", null));
         var roleTaken = await LeftTheClubAsync(manager, clubId, "Former Boss", id => manager.PutAsync($"/leagues/{leagueId}/managers/{id}", null));

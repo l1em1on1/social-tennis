@@ -48,7 +48,7 @@ public partial class ScoreTests
     [Fact]
     public async Task An_account_with_no_sign_in_for_24_months_is_deleted_and_one_never_signed_in_to_stays()
     {
-        var (manager, clubId) = await ClubAsync();
+        var (clubId, manager) = await ClubAsync();
         var gone = await MemberAsync(manager, clubId, "Gwen");
         var goneUser = await LastSignedInAsync(gone.Client, PurgeInactiveAccountsJob.Months + 1);
         var recent = await MemberAsync(manager, clubId, "Ray");
@@ -92,7 +92,7 @@ public partial class ScoreTests
     public async Task Someone_who_signs_in_as_the_job_chooses_them_stays()
     {
         // The job chose them for a sign-in before its cut-off; by the time it deletes, they have signed in since.
-        var (manager, clubId) = await ClubAsync();
+        var (clubId, manager) = await ClubAsync();
         var back = await MemberAsync(manager, clubId, "Bea");
         var userId = await LastSignedInAsync(back.Client, 1);
         await using var scope = factory.Services.CreateAsyncScope();

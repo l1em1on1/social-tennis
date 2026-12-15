@@ -92,7 +92,7 @@ public partial class ScoreTests
     [Fact]
     public async Task A_doubles_Game_needs_both_pairs_free()
     {
-        var (manager, clubId) = await ClubAsync();
+        var (clubId, manager) = await ClubAsync();
         var leagueId = await LeagueAsync(manager, clubId, OneSetOf6, type: "DoublesMix");
         var players = new List<(HttpClient Client, Guid PlayerId)>();
         foreach (var name in new[] { "Ann", "Bob", "Cat", "Dan" })

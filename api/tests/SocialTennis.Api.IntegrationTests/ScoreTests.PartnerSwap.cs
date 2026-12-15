@@ -25,7 +25,7 @@ public partial class ScoreTests
 
     private async Task<SwapLeague> SwapDoublesAsync(bool substitutesAllowed = true, string? endDate = null, string stageRoll = "Manual")
     {
-        var (manager, clubId) = await ClubAsync();
+        var (clubId, manager) = await ClubAsync();
         var leagueId = await LeagueAsync(manager, clubId, OneSetOf6, "DoublesMix", endDate, stageRoll);
         if (!substitutesAllowed)
         {
@@ -148,7 +148,7 @@ public partial class ScoreTests
         // In a Team already, on the ladder or off it.
         Assert.Equal("in-a-team", await ProblemTypeAsync(await swap(bob.PlayerId, cat.PlayerId), HttpStatusCode.Conflict));
         // Not a member of the League's Club.
-        var (otherManager, otherClub) = await ClubAsync();
+        var (otherClub, otherManager) = await ClubAsync();
         var stranger = await MemberAsync(otherManager, otherClub, "Zed");
         Assert.Equal("not-a-club-member", await ProblemTypeAsync(await swap(bob.PlayerId, stranger.PlayerId), HttpStatusCode.Conflict));
         // The one leaving must be in the Team, and the new partner someone else.

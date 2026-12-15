@@ -10,7 +10,7 @@ public partial class ScoreTests
     [Fact]
     public async Task A_Clubs_Leagues_are_those_still_to_end_or_those_ended_each_counting_the_ended()
     {
-        var (manager, clubId) = await ClubAsync();
+        var (clubId, manager) = await ClubAsync();
         // Each a month, July: one not started, one whose last Stage is under way, and three whose last Stage has closed,
         // one of them with someone asking to join, which still needs its managers: a request from before last closes
         // deleted those waiting.

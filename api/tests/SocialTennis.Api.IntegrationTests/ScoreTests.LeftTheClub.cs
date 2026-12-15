@@ -41,7 +41,7 @@ public partial class ScoreTests
         var una = three.Una;
         (await SubmitAsync(una.Client, three.UnaVic, una.PlayerId, [Set(6, 3)])).EnsureSuccessStatusCode();
         Assert.Equal(Seen, await LeagueReadsAsync(una, three.LeagueId, three.UnaWes));
-        var (elsewhere, elsewhereId) = await ClubAsync();
+        var (elsewhereId, elsewhere) = await ClubAsync();
         var outsider = await MemberAsync(elsewhere, elsewhereId, "Out");
         var ladder = await three.Manager.GetStringAsync($"/leagues/{three.LeagueId}/ladder");
         var played = await three.Manager.GetStringAsync($"/games/{three.UnaVic}");
@@ -157,7 +157,7 @@ public partial class ScoreTests
     [Fact]
     public async Task Only_a_place_on_a_ladder_under_way_is_listed_not_in_a_League_before_its_start_or_after_its_end()
     {
-        var (manager, clubId) = await ClubAsync();
+        var (clubId, manager) = await ClubAsync();
         var una = await MemberAsync(manager, clubId, "Una");
         async Task<Guid> LeagueWithUnaAsync(bool start, string? endDate = null)
         {
@@ -188,7 +188,7 @@ public partial class ScoreTests
     [Fact]
     public async Task The_places_held_are_listed_latest_League_first_and_its_Players_A_to_Z()
     {
-        var (manager, clubId) = await ClubAsync();
+        var (clubId, manager) = await ClubAsync();
         var vic = await MemberAsync(manager, clubId, "Vic");
         var una = await MemberAsync(manager, clubId, "Una");
         async Task<Guid> LeagueFromAsync(string startDate, params (HttpClient Client, Guid PlayerId)[] players)
@@ -220,7 +220,7 @@ public partial class ScoreTests
     [Fact]
     public async Task A_User_acts_only_as_their_Players_still_in_the_Club_not_one_who_has_left_it()
     {
-        var (manager, clubId) = await ClubAsync();
+        var (clubId, manager) = await ClubAsync();
         var leagueId = await LeagueAsync(manager, clubId, OneSetOf6);
         var una = await ParticipantAsync(manager, clubId, leagueId, "Una");
         // Kid, a second Player of Una's User: let in at once, as she's in the Club already.
@@ -257,7 +257,7 @@ public partial class ScoreTests
     [Fact]
     public async Task A_manager_acts_as_their_own_Player_only_while_it_is_in_the_Club()
     {
-        var (manager, clubId) = await ClubAsync();
+        var (clubId, manager) = await ClubAsync();
         var leagueId = await LeagueAsync(manager, clubId, OneSetOf6);
         // Mo, the manager's own Player, plays in the League.
         var created = await manager.PostAsJsonAsync("/players", new { name = "Mo" });

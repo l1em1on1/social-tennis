@@ -43,14 +43,8 @@ public partial class ScoreTests(ScoreTests.Factory factory) : LeagueArrangements
 
     private static readonly object BestOf3MatchTiebreak = new { gamesPerSet = 6, setsPerGame = 3, matchTiebreakDecider = true };
 
-    /// <summary>A Club of its own and a fresh manager of it, the manager first: these tests read it that way round.</summary>
-    private new async Task<(HttpClient Manager, Guid ClubId)> ClubAsync()
-    {
-        var (clubId, manager) = await base.ClubAsync();
-        return (manager, clubId);
-    }
-
-    private static async Task<Guid> LeagueAsync(
+    /// <summary>A Divisional League of a month's Stages, under way since 1 July unless told otherwise.</summary>
+    private static Task<Guid> LeagueAsync(
         HttpClient manager,
         Guid clubId,
         object scoreFormat,
@@ -58,23 +52,15 @@ public partial class ScoreTests(ScoreTests.Factory factory) : LeagueArrangements
         string? endDate = null,
         string stageRoll = "Manual",
         string? standingsMode = null,
-        string? startDate = null)
-    {
-        var response = await manager.PostAsJsonAsync($"/clubs/{clubId}/leagues", new
-        {
-            name = $"Summer {type}",
+        string? startDate = null) =>
+        CreateLeagueAsync(manager, clubId, ALeague(
             type,
-            structure = "Divisional",
-            startDate = startDate ?? $"{Year}-07-01",
-            endDate = endDate ?? $"{Year}-09-30",
-            stageLength = new { count = 1, unit = "Months" },
-            stageRoll,
-            scoreFormat,
-            standingsMode,
-        });
-        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
-        return (await response.Content.ReadFromJsonAsync<CreateLeagueResponse>())!.Id;
-    }
+            stageRoll: stageRoll,
+            scoreFormat: scoreFormat,
+            name: $"Summer {type}",
+            standingsMode: standingsMode,
+            startDate: startDate ?? $"{Year}-07-01",
+            endDate: endDate ?? $"{Year}-09-30"));
 
     /// <summary>Starts the League with these Teams, top first, in one Division, and the rest left out.</summary>
     private static async Task StartAsync(HttpClient manager, Guid leagueId, Guid[] ladder, Guid[]? leftOut = null, int[]? divisions = null) =>
@@ -89,7 +75,7 @@ public partial class ScoreTests(ScoreTests.Factory factory) : LeagueArrangements
     /// <summary>A started singles League of two, Una over Vic: their Game, and a third Player left out.</summary>
     private async Task<Singles> SinglesAsync(object scoreFormat)
     {
-        var (manager, clubId) = await ClubAsync();
+        var (clubId, manager) = await ClubAsync();
         var leagueId = await LeagueAsync(manager, clubId, scoreFormat);
         var una = await ParticipantAsync(manager, clubId, leagueId, "Una");
         var vic = await ParticipantAsync(manager, clubId, leagueId, "Vic");
@@ -179,7 +165,7 @@ public partial class ScoreTests(ScoreTests.Factory factory) : LeagueArrangements
     [Fact]
     public async Task Either_Player_of_a_doubles_Team_enters_it_and_the_Game_names_both_on_each_Side()
     {
-        var (manager, clubId) = await ClubAsync();
+        var (clubId, manager) = await ClubAsync();
         var leagueId = await LeagueAsync(manager, clubId, OneSetOf6, "DoublesMix");
         var players = new List<(HttpClient Client, Guid PlayerId)>();
         foreach (var name in new[] { "Ann", "Bob", "Cat", "Dan" })
@@ -333,7 +319,7 @@ public partial class ScoreTests(ScoreTests.Factory factory) : LeagueArrangements
         Assert.True((await GameAsync(await factory.AdminClientAsync(), game.GameId)).CanManage);
         Assert.False((await GameAsync(game.Una.Client, game.GameId)).CanManage);
         // Managing another Club gives a Player of this one nothing here.
-        var (_, elsewhere) = await ClubAsync();
+        var (elsewhere, _) = await ClubAsync();
         await factory.MakeManagerAsync(game.Una.Client, elsewhere);
         Assert.False((await GameAsync(game.Una.Client, game.GameId)).CanManage);
     }
@@ -585,7 +571,7 @@ public partial class ScoreTests(ScoreTests.Factory factory) : LeagueArrangements
     public async Task Each_Divisions_Standings_follow_its_Scores_and_say_who_would_move()
     {
         // Two Divisions of two: Ann over Bea, then Cal over Dee.
-        var (manager, clubId) = await ClubAsync();
+        var (clubId, manager) = await ClubAsync();
         var leagueId = await LeagueAsync(manager, clubId, BestOf3MatchTiebreak);
         var players = new List<(HttpClient Client, Guid PlayerId)>();
         foreach (var name in new[] { "Ann", "Bea", "Cal", "Dee" })
@@ -636,7 +622,7 @@ public partial class ScoreTests(ScoreTests.Factory factory) : LeagueArrangements
     private async Task<(HttpClient Manager, Guid LeagueId, List<(HttpClient Client, Guid PlayerId)> Players, Guid[] Teams)> TwoDivisionsAsync(
         string? endDate = null, string stageRoll = "Manual")
     {
-        var (manager, clubId) = await ClubAsync();
+        var (clubId, manager) = await ClubAsync();
         var leagueId = await LeagueAsync(manager, clubId, BestOf3MatchTiebreak, endDate: endDate, stageRoll: stageRoll);
         var players = new List<(HttpClient Client, Guid PlayerId)>();
         foreach (var name in new[] { "Ann", "Bea", "Cal", "Dee" })
@@ -1030,7 +1016,7 @@ public partial class ScoreTests(ScoreTests.Factory factory) : LeagueArrangements
     private async Task<(HttpClient Manager, Guid LeagueId, List<(HttpClient Client, Guid PlayerId)> Players, Guid[] Teams)> FiveAsync(
         string stageRoll = "Manual")
     {
-        var (manager, clubId) = await ClubAsync();
+        var (clubId, manager) = await ClubAsync();
         var leagueId = await LeagueAsync(manager, clubId, OneSetOf6, stageRoll: stageRoll);
         var players = new List<(HttpClient Client, Guid PlayerId)>();
         foreach (var name in new[] { "Ann", "Bea", "Cal", "Dee", "Eve" })
@@ -1264,7 +1250,7 @@ public partial class ScoreTests(ScoreTests.Factory factory) : LeagueArrangements
     [Fact]
     public async Task Home_names_a_doubles_Players_partner_and_both_opponents()
     {
-        var (manager, clubId) = await ClubAsync();
+        var (clubId, manager) = await ClubAsync();
         var leagueId = await LeagueAsync(manager, clubId, OneSetOf6, "DoublesMix");
         var players = new List<(HttpClient Client, Guid PlayerId)>();
         foreach (var name in new[] { "Ann", "Bob", "Cat", "Dan" })
@@ -1288,7 +1274,7 @@ public partial class ScoreTests(ScoreTests.Factory factory) : LeagueArrangements
     /// <summary>A started singles League of three, Ann over Bea over Cal, in one Division.</summary>
     private async Task<(HttpClient Manager, Guid ClubId, Guid LeagueId, List<(HttpClient Client, Guid PlayerId)> Players)> ThreeInADivisionAsync()
     {
-        var (manager, clubId) = await ClubAsync();
+        var (clubId, manager) = await ClubAsync();
         var leagueId = await LeagueAsync(manager, clubId, OneSetOf6);
         var players = new List<(HttpClient Client, Guid PlayerId)>();
         foreach (var name in new[] { "Ann", "Bea", "Cal" })
@@ -1327,7 +1313,7 @@ public partial class ScoreTests(ScoreTests.Factory factory) : LeagueArrangements
     [Fact]
     public async Task Home_lists_only_Leagues_under_way_the_soonest_deadline_first_and_only_the_Players_own()
     {
-        var (manager, clubId) = await ClubAsync();
+        var (clubId, manager) = await ClubAsync();
         var ann = await MemberAsync(manager, clubId, "Ann");
         // Ann in a Stage ending 31 August, one ending 31 July, one not started, and one ended.
         async Task<Guid> LeagueWithAnnAsync(string? endDate = null, bool start = true, int months = 1)

@@ -170,7 +170,7 @@ public partial class ScoreTests
     /// <summary>A started doubles League of two Teams, Ann and Bob over Cat and Dan: their Game.</summary>
     private async Task<(HttpClient Manager, Guid ClubId, Guid LeagueId, Guid GameId, List<(HttpClient Client, Guid PlayerId)> Players)> DoublesAsync()
     {
-        var (manager, clubId) = await ClubAsync();
+        var (clubId, manager) = await ClubAsync();
         var leagueId = await LeagueAsync(manager, clubId, OneSetOf6, "DoublesMix");
         var players = new List<(HttpClient Client, Guid PlayerId)>();
         foreach (var name in new[] { "Ann", "Bob", "Cat", "Dan" })
@@ -192,7 +192,7 @@ public partial class ScoreTests
     /// <summary>A started singles League of three, Una, Vic and Wes, all in one Division: its three Games, and Sam, in the Club, not the League.</summary>
     private async Task<Three> ThreeAsync()
     {
-        var (manager, clubId) = await ClubAsync();
+        var (clubId, manager) = await ClubAsync();
         var leagueId = await LeagueAsync(manager, clubId, OneSetOf6);
         var una = await ParticipantAsync(manager, clubId, leagueId, "Una");
         var vic = await ParticipantAsync(manager, clubId, leagueId, "Vic");
@@ -475,7 +475,7 @@ public partial class ScoreTests
     {
         var game = await SinglesAsync(OneSetOf6);
         var sam = await MemberAsync(game.Manager, game.ClubId, "Sam");
-        var (elsewhereManager, elsewhere) = await ClubAsync();
+        var (elsewhere, elsewhereManager) = await ClubAsync();
         var stranger = await MemberAsync(elsewhereManager, elsewhere, "Stranger");
 
         // Vic, the other Side, and Wes, in the League but not the Game, aren't on Una's Side.

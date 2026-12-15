@@ -8,7 +8,6 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using SocialTennis.Api.Domain;
 using SocialTennis.Api.Features.Auth.Contracts;
-using SocialTennis.Api.Features.Clubs.Contracts;
 using SocialTennis.Api.Features.Leagues.Contracts;
 using SocialTennis.Api.Features.Players.Contracts;
 
@@ -18,8 +17,10 @@ namespace SocialTennis.Api.IntegrationTests;
 /// The API's edges: sign-in races, input refused rather than failing, and
 /// limits, each with a test that fails without its fix.
 /// </summary>
-public class HardeningTests(AuthTestFactory factory) : IClassFixture<AuthTestFactory>
+public class HardeningTests(AuthTestFactory factory) : LeagueArrangements, IClassFixture<AuthTestFactory>
 {
+    protected override AuthTestFactory Host => factory;
+
     private static string NewEmail() => $"hardening-{Guid.NewGuid():N}@example.test";
 
     private async Task<string> RequestTokenAsync(HttpClient client, string email)
@@ -140,29 +141,11 @@ public class HardeningTests(AuthTestFactory factory) : IClassFixture<AuthTestFac
     [Fact]
     public async Task A_Player_removed_from_a_Club_no_longer_sees_its_Leagues()
     {
-        var admin = await factory.AdminClientAsync();
-        var club = await admin.PostAsJsonAsync("/clubs", new { name = $"Hardening Club {Guid.NewGuid():N}" });
-        var clubId = (await club.Content.ReadFromJsonAsync<CreateClubResponse>())!.Id;
-        using var manager = await factory.CreateManagerClientAsync(clubId);
-        var league = await manager.PostAsJsonAsync($"/clubs/{clubId}/leagues", new
-        {
-            name = "Winter Singles",
-            type = "SinglesMixed",
-            structure = "Divisional",
-            startDate = "2026-12-01",
-            endDate = "2027-03-31",
-            stageLength = new { count = 1, unit = "Months" },
-            stageRoll = "Manual",
-            scoreFormat = new { gamesPerSet = 6, setsPerGame = 1, matchTiebreakDecider = false },
-        });
-        var leagueId = (await league.Content.ReadFromJsonAsync<CreateLeagueResponse>())!.Id;
-
-        using var player = await factory.CreateSignedInClientAsync();
-        var created = await player.PostAsJsonAsync("/players", new { name = "Sam" });
-        var playerId = (await created.Content.ReadFromJsonAsync<CreatePlayerResponse>())!.Id;
-        (await factory.AskToJoinAsync(player, clubId, playerId)).EnsureSuccessStatusCode();
-        (await manager.PutAsync($"/clubs/{clubId}/members/{playerId}/approval", null)).EnsureSuccessStatusCode();
-        (await manager.PutAsync($"/leagues/{leagueId}/participants/{playerId}", null)).EnsureSuccessStatusCode();
+        var (clubId, manager) = await ClubAsync();
+        using var _ = manager;
+        var leagueId = await CreateLeagueAsync(manager, clubId);
+        var (player, playerId) = await ParticipantAsync(manager, clubId, leagueId, "Sam");
+        using var __ = player;
         var before = await player.GetFromJsonAsync<GetPlayerLeaguesResponse>($"/players/{playerId}/leagues");
         Assert.Contains(before!.Leagues, l => l.Id == leagueId);
 
