@@ -1,0 +1,40 @@
+# Codex's MCP servers in the sandbox, installed as /etc/codex/config.toml by
+# codex-setup.yaml. That is Codex's system config layer: Codex merges it under
+# the user's ~/.codex/config.toml, which the codex kit owns and rewrites at
+# creation (Docker's docs list it as sandbox-managed), so this file never
+# touches it. Keys: codex-rs/config/src/mcp_types.rs (openai/codex), whose
+# transport is implied: `url` makes a streamable HTTP server, `command` a
+# stdio one.
+
+# Codex sends `Authorization: Bearer $CONTEXT7_API_KEY`. The variable is the
+# context7 kit's sentinel, and the sandbox proxy sets the header to
+# "Bearer <real key>" on requests to mcp.context7.com.
+[mcp_servers.context7]
+url = "https://mcp.context7.com/mcp"
+bearer_token_env_var = "CONTEXT7_API_KEY"
+
+# The server Claude Code's playwright plugin starts, with its settings. Codex
+# starts a stdio server with only a few variables of its own (HOME, PATH,
+# ...) plus those named in env_vars, copied from Codex's environment:
+# - PLAYWRIGHT_MCP_*: the toolchain kit's args (Debian's Chromium at
+#   /usr/bin/chromium, headless, isolated), kept there for both agents;
+# - the proxy and CA variables, without which npx can't fetch the server
+#   through the sandbox's egress proxy.
+[mcp_servers.playwright]
+command = "npx"
+args = ["@playwright/mcp@latest"]
+env_vars = [
+  "PLAYWRIGHT_MCP_BROWSER",
+  "PLAYWRIGHT_MCP_EXECUTABLE_PATH",
+  "PLAYWRIGHT_MCP_HEADLESS",
+  "PLAYWRIGHT_MCP_ISOLATED",
+  "HTTP_PROXY",
+  "HTTPS_PROXY",
+  "NO_PROXY",
+  "http_proxy",
+  "https_proxy",
+  "no_proxy",
+  "NODE_USE_ENV_PROXY",
+  "NODE_EXTRA_CA_CERTS",
+  "SSL_CERT_FILE",
+]

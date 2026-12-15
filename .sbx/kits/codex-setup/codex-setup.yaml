@@ -1,0 +1,66 @@
+# syntax=docker/sandbox-kit:3
+schemaVersion: "3"
+kind: mixin
+displayName: Codex setup
+description: "Codex's MCP servers (Context7, Playwright) and RTK's Codex hook"
+sourceUrl: https://github.com/l1em1on1/social-tennis
+
+# Everything in the sandbox that is Codex's alone: the other kits are for any
+# agent (.sbx/README.md). sandbox.sh adds it to a Codex sandbox only.
+#
+# Install hooks run in dependency order, a provider's before its requirers'.
+# Requiring codex runs `rtk init` after the codex kit's hook that seeds
+# ~/.codex; requiring rtk puts its binary in place first. The codex kit
+# provides `codex@<version>` (docker/sandbox-kit-spec, examples/codex-mixin).
+requires:
+  - codex
+  - rtk
+
+# The MCP servers as a file in the image, in Codex's system config layer, not
+# in ~/.codex/config.toml: the codex kit writes that at creation, and Docker's
+# docs say to leave an agent kit's config files to it (config.toml says more).
+build: |
+  FROM scratch
+  COPY config.toml /etc/codex/config.toml
+
+capabilities:
+  # `rtk init -g --codex` (RTK 1.2.0 has it) registers `rtk hook codex` as a
+  # PreToolUse hook in ~/.codex/hooks.json, and references RTK.md from
+  # ~/.codex/AGENTS.md. No --auto-patch: --codex refuses it, and asks nothing.
+  # Codex runs a hook from hooks.json only once it is trusted (/hooks).
+  - type: com.docker.sandbox/lifecycle@1
+    config:
+      install:
+        - command: [rtk, init, -g, --codex]
+          user: agent
+          description: Register RTK's PreToolUse hook in Codex's global hooks.json
+
+  # The codex kit accepts either context version; the runtime picks one.
+  - type: com.docker.sandbox/agent-context@1
+    optional: true
+    config: &context
+      content: |
+        # Codex setup
+
+        The Context7 and Playwright MCP servers are registered for Codex
+        (`/etc/codex/config.toml`). RTK is hooked into Codex: see `AGENTS.md`,
+        "RTK". If commands aren't rewritten, the hook isn't trusted
+        yet: ask the owner to trust it with `/hooks`.
+
+        This sandbox's Codex goes without what Claude Code has here:
+
+        - No LSP tool: find symbols, definitions and references with `git grep`,
+          and say so in your report.
+        - No security-guidance review of commits and pushes: read your own diff
+          before `git commit` and `git push`.
+        - None of `.claude/settings.json`'s hooks run, so no worktree is made or
+          removed for you. Make one with
+          `echo '{"name":"<name>"}' | bash .claude/hooks/worktree-create.sh`, work in
+          the path it prints, and remove it with
+          `echo '{"worktree_path":"<path>"}' | bash .claude/hooks/worktree-remove.sh`
+          once `git -C <path> status --porcelain` prints nothing and its branch is
+          merged or dropped. Nothing says when this sandbox's kits are behind main.
+
+  - type: com.docker.sandbox/agent-context@2
+    optional: true
+    config: *context
