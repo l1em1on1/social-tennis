@@ -105,7 +105,7 @@ public partial class ScoreTests
         Assert.DoesNotContain(await manager.GetClubInvitesAsync(otherClub), i => i.Email == email);
         using var again = await factory.CreateSignedInClientAsync(email);
         Assert.NotEqual(oldUser, await UserIdAsync(again));
-        Assert.Empty((await again.GetFromJsonAsync<GetPlayersResponse>("/players"))!.Players);
+        Assert.Empty(await PlayersAsync(again));
     }
 
     [Fact]
