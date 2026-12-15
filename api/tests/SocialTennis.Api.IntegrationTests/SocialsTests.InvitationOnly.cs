@@ -244,4 +244,28 @@ public partial class SocialsTests
         Assert.Equal(HttpStatusCode.NotFound, (await ann.Client.GetAsync($"/socials/{created.Id}")).StatusCode);
         await AssertListedAsync(ann.Client, clubId);
     }
+
+    [Fact]
+    public async Task A_court_clash_with_an_invitation_only_Social_is_told_without_its_name_to_one_who_does_not_see_it()
+    {
+        var (clubId, manager) = await ClubAsync();
+        var sam = await SocialManagerAsync(manager, clubId, "Sam Social");
+        // Sam's, 19:00 to 21:00 on courts 1, 2 and 3; at the same time the Club manager's open one has court 3, and an
+        // invitation-only one Sam doesn't run has court 5.
+        var night = await CreatedAsync(sam.Client, clubId, With(Settings("Club Night"), ("courtIds", await CourtIdsAsync(manager, clubId, 3, 5))));
+        await CreatedAsync(manager, clubId, With(Settings("Mixed Doubles"), ("courtIds", await CourtIdsAsync(manager, clubId, 3))));
+        var secret = await CreatedAsync(manager, clubId, InvitationOnly(With(Settings("Secret Social"), ("courtIds", await CourtIdsAsync(manager, clubId, 5)))));
+
+        // Sam hears of both courts, the invitation-only one unnamed, for the Social and for its weeks.
+        string[] unnamed = ["3: Mixed Doubles", "5: another social"];
+        Assert.Equal(unnamed, await ClashesAsync(manager, clubId, (await SocialAsync(sam.Client, night.Id)).CourtClashes));
+        Assert.Equal(unnamed, await ClashesAsync(manager, clubId, (await SessionAsync(sam.Client, night.Id, Week(1))).CourtClashes));
+
+        // The Club manager sees it, so hears its name; so does Sam once invited.
+        string[] named = ["3: Mixed Doubles", "5: Secret Social"];
+        Assert.Equal(named, await ClashesAsync(manager, clubId, (await SocialAsync(manager, night.Id)).CourtClashes));
+        await InvitedAsync(manager, secret.Id, sam.PlayerId);
+        Assert.Equal(named, await ClashesAsync(manager, clubId, (await SocialAsync(sam.Client, night.Id)).CourtClashes));
+        Assert.Equal(named, await ClashesAsync(manager, clubId, (await SessionAsync(sam.Client, night.Id, Week(1))).CourtClashes));
+    }
 }

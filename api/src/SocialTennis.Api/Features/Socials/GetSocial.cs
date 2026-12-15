@@ -53,7 +53,7 @@ public static class GetSocial
                 runsClub ? m.User.Email : null))
             .ToListAsync(cancellationToken);
         var next = schedule.Weeks.Next(now);
-        var clashes = runs ? await CourtClashes.OfSocialAsync(db, social, schedule.Courts, cancellationToken) : [];
+        var clashes = runs ? await CourtClashes.OfSocialAsync(db, access, user, social, schedule.Courts, cancellationToken) : [];
 
         return TypedResults.Ok(new GetSocialResponse(
             social.Id,

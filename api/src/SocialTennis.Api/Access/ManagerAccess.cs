@@ -170,16 +170,11 @@ public sealed class ManagerAccess(TennisDbContext db)
     }
 
     /// <summary>One Social, seen as its Club's Socials are, and hidden where it's invitation only and not for them.</summary>
-    public async Task<ManagerAnswer> SocialViewerOfSocialAsync(ClaimsPrincipal user, Guid socialId, CancellationToken cancellationToken)
+    public Task<ManagerAnswer> SocialViewerOfSocialAsync(ClaimsPrincipal user, Guid socialId, CancellationToken cancellationToken)
     {
-        var social = db.Socials.Where(s => s.Id == socialId);
-        if (!await SeenSocials(user, social).AnyAsync(cancellationToken))
-        {
-            return ManagerAnswer.Hidden;
-        }
-
-        var clubs = social.Select(s => s.ClubId);
-        return await AnswerAsync(user, clubs, userId => SeesSocialsAsync(userId, clubs, cancellationToken), null, cancellationToken);
+        // A Social they don't see has no Club, so the answer is the one for a Social that isn't there.
+        var clubs = SeenSocials(user, db.Socials.Where(s => s.Id == socialId)).Select(s => s.ClubId);
+        return AnswerAsync(user, clubs, userId => SeesSocialsAsync(userId, clubs, cancellationToken), null, cancellationToken);
     }
 
     /// <summary>
