@@ -282,7 +282,7 @@ public partial class SocialsTests(SocialsTests.Factory factory) : PeopleArrangem
 
         // A Club's manager runs it already: giving it to one changes nothing.
         var other = await factory.CreateManagerClientAsync(clubId);
-        var otherId = (await other.GetFromJsonAsync<GetCurrentUserResponse>("/auth/me"))!.UserId;
+        var otherId = (await MeAsync(other)).UserId;
         Assert.Equal(HttpStatusCode.NoContent, (await manager.PutAsync($"/socials/{created.Id}/managers/{otherId}", null)).StatusCode);
         Assert.Empty((await SocialAsync(manager, created.Id)).Managers);
     }
@@ -373,7 +373,7 @@ public partial class SocialsTests(SocialsTests.Factory factory) : PeopleArrangem
         Assert.Equal(HttpStatusCode.Forbidden, (await UpdateAsync(sam.Client, created.Id, Settings())).StatusCode);
         Assert.False((await SocialAsync(sam.Client, created.Id)).CanManage);
         Assert.Empty((await SocialAsync(manager, created.Id)).Managers);
-        Assert.False((await sam.Client.GetFromJsonAsync<GetCurrentUserResponse>("/auth/me"))!.ManagesSocials);
+        Assert.False((await MeAsync(sam.Client)).ManagesSocials);
 
         (await manager.PutAsync($"/clubs/{clubId}/social-managers/{sam.UserId}", null)).EnsureSuccessStatusCode();
         Assert.Equal(HttpStatusCode.NoContent, (await UpdateAsync(sam.Client, created.Id, Settings())).StatusCode);
@@ -476,7 +476,7 @@ public partial class SocialsTests(SocialsTests.Factory factory) : PeopleArrangem
         (await manager.PutAsync($"/clubs/{clubId}/league-managers/{lee.UserId}", null)).EnsureSuccessStatusCode();
         var created = await CreatedAsync(manager, clubId);
 
-        var me = (await lee.Client.GetFromJsonAsync<GetCurrentUserResponse>("/auth/me"))!;
+        var me = (await MeAsync(lee.Client));
         Assert.True(me.Manages);
         Assert.False(me.ManagesSocials);
         Assert.False(Assert.Single((await lee.Client.GetFromJsonAsync<GetClubsResponse>("/clubs"))!.Clubs).CanCreateSocials);
@@ -493,9 +493,9 @@ public partial class SocialsTests(SocialsTests.Factory factory) : PeopleArrangem
         var sam = await SocialManagerAsync(manager, clubId, "Sam Social");
         var mo = await MemberAsync(manager, clubId, "Mo Member");
 
-        Assert.True((await manager.GetFromJsonAsync<GetCurrentUserResponse>("/auth/me"))!.ManagesSocials);
+        Assert.True((await MeAsync(manager)).ManagesSocials);
         Assert.True((await manager.GetFromJsonAsync<GetClubsResponse>("/clubs"))!.Clubs.Single(c => c.Id == clubId).CanCreateSocials);
-        Assert.True((await sam.Client.GetFromJsonAsync<GetCurrentUserResponse>("/auth/me"))!.ManagesSocials);
-        Assert.False((await mo.Client.GetFromJsonAsync<GetCurrentUserResponse>("/auth/me"))!.ManagesSocials);
+        Assert.True((await MeAsync(sam.Client)).ManagesSocials);
+        Assert.False((await MeAsync(mo.Client)).ManagesSocials);
     }
 }

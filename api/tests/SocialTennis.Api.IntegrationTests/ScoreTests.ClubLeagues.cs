@@ -45,7 +45,7 @@ public partial class ScoreTests
 
         // Jo, a League manager, runs one still to end and one ended.
         var jo = await MemberAsync(manager, clubId, "Jo");
-        var joId = (await jo.Client.GetFromJsonAsync<GetCurrentUserResponse>("/auth/me"))!.UserId;
+        var joId = (await MeAsync(jo.Client)).UserId;
         (await manager.PutAsync($"/clubs/{clubId}/league-managers/{joId}", null)).EnsureSuccessStatusCode();
         (await manager.PutAsync($"/leagues/{underWay}/managers/{joId}", null)).EnsureSuccessStatusCode();
         (await manager.PutAsync($"/leagues/{ended}/managers/{joId}", null)).EnsureSuccessStatusCode();

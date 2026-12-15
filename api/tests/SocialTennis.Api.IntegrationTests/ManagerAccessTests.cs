@@ -326,7 +326,7 @@ public partial class ManagerAccessTests(ManagerAccessTests.Factory factory) : Le
         var leaguesManager = await LeftTheClubAsync(manager, clubId, "League Boss", id => manager.PutAsync($"/leagues/{leagueId}/managers/{id}", null));
         var othersManager = await LeftTheClubAsync(manager, clubId, "Other Boss", id => manager.PutAsync($"/leagues/{otherLeagueId}/managers/{id}", null));
         var roleTaken = await LeftTheClubAsync(manager, clubId, "Former Boss", id => manager.PutAsync($"/leagues/{leagueId}/managers/{id}", null));
-        var roleTakenId = (await roleTaken.GetFromJsonAsync<GetCurrentUserResponse>("/auth/me"))!.UserId;
+        var roleTakenId = (await MeAsync(roleTaken)).UserId;
         (await manager.DeleteAsync($"/clubs/{clubId}/league-managers/{roleTakenId}")).EnsureSuccessStatusCode();
         var roleHolder = await LeftTheClubAsync(manager, clubId, "Role Holder", id => manager.PutAsync($"/clubs/{clubId}/league-managers/{id}", null));
         var socialRoleHolder = await LeftTheClubAsync(
@@ -372,7 +372,7 @@ public partial class ManagerAccessTests(ManagerAccessTests.Factory factory) : Le
         HttpClient manager, Guid clubId, Guid courtId, string name)
     {
         var (client, playerId) = await MemberAsync(manager, clubId, name);
-        var me = (await client.GetFromJsonAsync<GetCurrentUserResponse>("/auth/me"))!;
+        var me = (await MeAsync(client));
         (await manager.PutAsync($"/clubs/{clubId}/social-managers/{me.UserId}", null)).EnsureSuccessStatusCode();
         var created = await client.PostAsJsonAsync($"/clubs/{clubId}/socials", new
         {
@@ -395,7 +395,7 @@ public partial class ManagerAccessTests(ManagerAccessTests.Factory factory) : Le
     private async Task<HttpClient> LeftTheClubAsync(HttpClient manager, Guid clubId, string name, Func<Guid, Task<HttpResponseMessage>> give)
     {
         var (client, playerId) = await MemberAsync(manager, clubId, name);
-        var me = (await client.GetFromJsonAsync<GetCurrentUserResponse>("/auth/me"))!;
+        var me = (await MeAsync(client));
         (await give(me.UserId)).EnsureSuccessStatusCode();
         (await client.DeleteAsync($"/players/{playerId}/clubs/{clubId}")).EnsureSuccessStatusCode();
         return client;

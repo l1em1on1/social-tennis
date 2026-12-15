@@ -39,10 +39,10 @@ public class LeagueManagersTests(AuthTestFactory factory) : PeopleArrangements, 
         (await client.GetFromJsonAsync<GetClubLeaguesResponse>($"/clubs/{clubId}/leagues"))!.Leagues.Select(l => l.Id).Order();
 
     private static async Task<bool> ManagesAsync(HttpClient client) =>
-        (await client.GetFromJsonAsync<GetCurrentUserResponse>("/auth/me"))!.Manages;
+        (await MeAsync(client)).Manages;
 
     private static async Task<bool> ManagesClubAsync(HttpClient client) =>
-        (await client.GetFromJsonAsync<GetCurrentUserResponse>("/auth/me"))!.ManagesClub;
+        (await MeAsync(client)).ManagesClub;
 
     private static async Task<string?> ProblemTypeAsync(HttpResponseMessage response, HttpStatusCode status)
     {
@@ -164,7 +164,7 @@ public class LeagueManagersTests(AuthTestFactory factory) : PeopleArrangements, 
         var lee = await MemberAsync(manager, clubId, "Lee");
         await RoleAsync(manager, clubId, lee.UserId);
         var mo = await MemberAsync(manager, clubId, "Mo");
-        var stranger = (await (await factory.CreateSignedInClientAsync()).GetFromJsonAsync<GetCurrentUserResponse>("/auth/me"))!.UserId;
+        var stranger = (await MeAsync((await factory.CreateSignedInClientAsync()))).UserId;
 
         // A member without the role: refused, and not made a League manager by it.
         Assert.Equal(
@@ -257,7 +257,7 @@ public class LeagueManagersTests(AuthTestFactory factory) : PeopleArrangements, 
     {
         var (clubId, manager) = await ClubAsync();
         var leagueId = await NewLeagueAsync(manager, clubId);
-        var stranger = (await (await factory.CreateSignedInClientAsync()).GetFromJsonAsync<GetCurrentUserResponse>("/auth/me"))!.UserId;
+        var stranger = (await MeAsync((await factory.CreateSignedInClientAsync()))).UserId;
         // Asking isn't in.
         var waiting = await MemberAsync(manager, clubId, "Waiting", approved: false);
 
@@ -442,7 +442,7 @@ public class LeagueManagersTests(AuthTestFactory factory) : PeopleArrangements, 
         var (clubId, manager) = await ClubAsync();
         var lee = await MemberAsync(manager, clubId, "Lee");
         await RoleAsync(manager, clubId, lee.UserId);
-        var me = (await lee.Client.GetFromJsonAsync<GetCurrentUserResponse>("/auth/me"))!;
+        var me = (await MeAsync(lee.Client));
 
         var listed = (await (await factory.AdminClientAsync())
             .GetFromJsonAsync<GetUsersResponse>($"/users?q={Uri.EscapeDataString(me.Email)}"))!.Users.Single();

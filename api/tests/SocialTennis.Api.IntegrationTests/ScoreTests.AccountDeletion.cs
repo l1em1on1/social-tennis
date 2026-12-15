@@ -19,7 +19,7 @@ namespace SocialTennis.Api.IntegrationTests;
 public partial class ScoreTests
 {
     private static async Task<Guid> UserIdAsync(HttpClient client) =>
-        (await client.GetFromJsonAsync<GetCurrentUserResponse>("/auth/me"))!.UserId;
+        (await MeAsync(client)).UserId;
 
     private async Task<HttpResponseMessage> DeleteUserAsync(Guid userId) =>
         await (await factory.AdminClientAsync()).DeleteAsync($"/users/{userId}");
@@ -180,7 +180,7 @@ public partial class ScoreTests
         var (clubId, manager) = await ClubAsync();
         var leagueId = await NewLeagueAsync(manager, clubId, OneSetOf6);
         var ann = await MemberAsync(manager, clubId, "Ann");
-        var email = (await ann.Client.GetFromJsonAsync<GetCurrentUserResponse>("/auth/me"))!.Email;
+        var email = (await MeAsync(ann.Client)).Email;
 
         var asked = await AskWhileDeletingAsync(
             email, ann.PlayerId, () => ann.Client.PostAsJsonAsync($"/leagues/{leagueId}/join-requests", new { playerId = ann.PlayerId }));
@@ -195,7 +195,7 @@ public partial class ScoreTests
         var (clubId, manager) = await ClubAsync();
         var leagueId = await NewLeagueAsync(manager, clubId, OneSetOf6);
         var ann = await MemberAsync(manager, clubId, "Ann");
-        var email = (await ann.Client.GetFromJsonAsync<GetCurrentUserResponse>("/auth/me"))!.Email;
+        var email = (await MeAsync(ann.Client)).Email;
 
         var added = await AskWhileDeletingAsync(email, ann.PlayerId, () => manager.PutAsync($"/leagues/{leagueId}/participants/{ann.PlayerId}", null));
 

@@ -160,7 +160,7 @@ public class ClubMembersTests(AuthTestFactory factory) : ClubArrangements, IClas
 
         Assert.Equal((clubId, name, 1, 2), (club.Id, club.Name, club.MemberCount, club.InviteCount));
         Assert.Equal([zed, amy], club.PendingMembers.Select(p => p.PlayerId));
-        var email0 = (await late.GetFromJsonAsync<GetCurrentUserResponse>("/auth/me"))!.Email;
+        var email0 = (await MeAsync(late)).Email;
         Assert.Equal(("Zed", email0), (club.PendingMembers[0].Name, club.PendingMembers[0].Email));
         // Someone asking isn't a member, and the pre-approved emails are by address.
         Assert.Equal(["In Already"], await NamesAsync(manager, clubId));

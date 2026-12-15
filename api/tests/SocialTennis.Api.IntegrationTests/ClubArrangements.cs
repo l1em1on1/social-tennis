@@ -104,7 +104,8 @@ public abstract class ClubArrangements
         int? divisionSize = null,
         string? standingsMode = null,
         string startDate = "2026-12-01",
-        string endDate = "2027-03-31") => new
+        string endDate = "2027-03-31",
+        bool? substitutesAllowed = null) => new
         {
             name,
             type,
@@ -116,6 +117,7 @@ public abstract class ClubArrangements
             stageLength = stageLength ?? new { count = 1, unit = "Months" },
             stageRoll = stageRoll == RollOfItsStructure ? (structure == "Divisional" ? "Manual" : null) : stageRoll,
             scoreFormat = scoreFormat ?? new { gamesPerSet = 6, setsPerGame = 1, matchTiebreakDecider = false },
+            substitutesAllowed,
         };
 
     /// <summary>The manager creates a League in the Club: <see cref="ALeague"/>'s, unless given another body.</summary>

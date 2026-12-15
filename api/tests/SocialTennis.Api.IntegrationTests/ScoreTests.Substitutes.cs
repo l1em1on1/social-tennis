@@ -22,19 +22,15 @@ public partial class ScoreTests
     {
         var game = await SinglesAsync(OneSetOf6);
         Assert.True((await LeagueAsync(game.Manager, game.LeagueId)).SubstitutesAllowed);
-        var created = await game.Manager.PostAsJsonAsync($"/clubs/{game.ClubId}/leagues", new
-        {
-            name = "No subs",
-            type = "SinglesMixed",
-            structure = "Divisional",
-            startDate = $"{Year}-07-01",
-            endDate = $"{Year}-09-30",
-            stageLength = new { count = 1, unit = "Months" },
-            stageRoll = "Manual",
-            scoreFormat = OneSetOf6,
-            substitutesAllowed = false,
-        });
-        var noSubs = (await created.Content.ReadFromJsonAsync<CreateLeagueResponse>())!.Id;
+        var noSubs = await CreateLeagueAsync(
+            game.Manager,
+            game.ClubId,
+            ALeague(
+                name: "No subs",
+                scoreFormat: OneSetOf6,
+                startDate: $"{Year}-07-01",
+                endDate: $"{Year}-09-30",
+                substitutesAllowed: false));
         Assert.False((await LeagueAsync(game.Manager, noSubs)).SubstitutesAllowed);
 
         // The League has started: the Manager unticks it, and ticks it again.

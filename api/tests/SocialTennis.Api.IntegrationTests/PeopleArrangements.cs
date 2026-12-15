@@ -23,7 +23,7 @@ public abstract class PeopleArrangements : ClubArrangements
             await LevelAsync(manager, clubId, playerId, value);
         }
 
-        var me = (await client.GetFromJsonAsync<GetCurrentUserResponse>("/auth/me"))!;
+        var me = (await MeAsync(client));
         return new Person(client, me.UserId, playerId);
     }
 }

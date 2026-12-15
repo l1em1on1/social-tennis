@@ -126,16 +126,16 @@ public class HardeningTests(AuthTestFactory factory) : LeagueArrangements, IClas
     public async Task A_role_in_the_path_works_in_any_case()
     {
         using var user = await factory.CreateSignedInClientAsync();
-        var me = await user.GetFromJsonAsync<GetCurrentUserResponse>("/auth/me");
+        var me = await MeAsync(user);
         var admin = await factory.AdminClientAsync();
 
-        var granted = await admin.PutAsync($"/users/{me!.UserId}/roles/admin", null);
+        var granted = await admin.PutAsync($"/users/{me.UserId}/roles/admin", null);
         Assert.Equal(HttpStatusCode.NoContent, granted.StatusCode);
-        Assert.True((await user.GetFromJsonAsync<GetCurrentUserResponse>("/auth/me"))!.Admin);
+        Assert.True((await MeAsync(user)).Admin);
 
         var revoked = await admin.DeleteAsync($"/users/{me.UserId}/roles/ADMIN");
         Assert.Equal(HttpStatusCode.NoContent, revoked.StatusCode);
-        Assert.False((await user.GetFromJsonAsync<GetCurrentUserResponse>("/auth/me"))!.Admin);
+        Assert.False((await MeAsync(user)).Admin);
     }
 
     [Fact]
@@ -169,8 +169,7 @@ public class HardeningTests(AuthTestFactory factory) : LeagueArrangements, IClas
         Assert.Equal(HttpStatusCode.Conflict, eleventh.StatusCode);
         var problem = await eleventh.Content.ReadFromJsonAsync<ProblemDetails>();
         Assert.Equal("player-limit", problem!.Type);
-        var players = await client.GetFromJsonAsync<GetPlayersResponse>("/players");
-        Assert.Equal(Player.MaxPerUser, players!.Players.Count);
+        Assert.Equal(Player.MaxPerUser, (await PlayersAsync(client)).Count);
     }
 
     [Fact]
@@ -193,8 +192,7 @@ public class HardeningTests(AuthTestFactory factory) : LeagueArrangements, IClas
 
         var managerAdd = await manager.PostAsJsonAsync($"/clubs/{clubId}/players", new { name = "Junior 11", email });
         Assert.Equal(HttpStatusCode.Created, managerAdd.StatusCode);
-        var players = await parent.GetFromJsonAsync<GetPlayersResponse>("/players");
-        Assert.Equal(Player.MaxPerUser + 1, players!.Players.Count);
+        Assert.Equal(Player.MaxPerUser + 1, (await PlayersAsync(parent)).Count);
     }
 
     [Fact]

@@ -1,4 +1,3 @@
-using System.Globalization;
 using System.Net;
 using System.Net.Http.Json;
 using Microsoft.AspNetCore.Mvc;
@@ -251,7 +250,7 @@ public partial class ScoreTests(ScoreTests.Factory factory) : LeagueArrangements
     public async Task The_date_played_is_from_the_Stages_start_to_today_where_the_Club_is(int day, string? refused)
     {
         var game = await SinglesAsync(OneSetOf6);
-        var playedOn = new DateOnly(Year, 7, 1).AddDays(day).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        var playedOn = Iso(new DateOnly(Year, 7, 1).AddDays(day));
         var problem = refused switch
         {
             "before" => $"Stage 1 started on 1 Jul {Year}: the game can't have been played before that.",
@@ -328,7 +327,7 @@ public partial class ScoreTests(ScoreTests.Factory factory) : LeagueArrangements
         Assert.Empty((await GameAsync(game.Vic.Client, game.GameId)).Managers);
 
         // Una runs the League: plays in it too, so may both enter a Score and override one.
-        var una = (await game.Una.Client.GetFromJsonAsync<GetCurrentUserResponse>("/auth/me"))!;
+        var una = (await MeAsync(game.Una.Client));
         (await game.Manager.PutAsync($"/leagues/{game.LeagueId}/managers/{una.UserId}", null)).EnsureSuccessStatusCode();
 
         Assert.True((await GameAsync(game.Una.Client, game.GameId)).CanManage);
@@ -1315,18 +1314,15 @@ public partial class ScoreTests(ScoreTests.Factory factory) : LeagueArrangements
         // Ann in a Stage ending 31 August, one ending 31 July, one not started, and one ended.
         async Task<Guid> LeagueWithAnnAsync(string? endDate = null, bool start = true, int months = 1)
         {
-            var response = await manager.PostAsJsonAsync($"/clubs/{clubId}/leagues", new
-            {
-                name = $"League {Guid.NewGuid():N}",
-                type = "SinglesMixed",
-                structure = "Divisional",
-                startDate = $"{Year}-07-01",
-                endDate = endDate ?? $"{Year}-09-30",
-                stageLength = new { count = months, unit = "Months" },
-                stageRoll = "Manual",
-                scoreFormat = OneSetOf6,
-            });
-            var leagueId = (await response.Content.ReadFromJsonAsync<CreateLeagueResponse>())!.Id;
+            var leagueId = await CreateLeagueAsync(
+                manager,
+                clubId,
+                ALeague(
+                    name: $"League {Guid.NewGuid():N}",
+                    stageLength: new { count = months, unit = "Months" },
+                    scoreFormat: OneSetOf6,
+                    startDate: $"{Year}-07-01",
+                    endDate: endDate ?? $"{Year}-09-30"));
             (await manager.PutAsync($"/leagues/{leagueId}/participants/{ann.PlayerId}", null)).EnsureSuccessStatusCode();
             var other = await ParticipantAsync(manager, clubId, leagueId, "Other");
             if (start)

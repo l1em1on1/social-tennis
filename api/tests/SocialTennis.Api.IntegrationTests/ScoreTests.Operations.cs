@@ -34,7 +34,7 @@ public partial class ScoreTests
             (await GameAsync(game.Wes.Client, game.GameId)).Operations);
 
         // Una runs the League too: both.
-        var una = (await game.Una.Client.GetFromJsonAsync<GetCurrentUserResponse>("/auth/me"))!;
+        var una = (await MeAsync(game.Una.Client));
         (await game.Manager.PutAsync($"/leagues/{game.LeagueId}/managers/{una.UserId}", null)).EnsureSuccessStatusCode();
         Assert.Equal(
             new GameOperations(Answer.Permitted, Answer.NotScored, Answer.Permitted, Answer.Permitted, Answer.NotScored, Answer.Permitted, Answer.AlreadySo),
