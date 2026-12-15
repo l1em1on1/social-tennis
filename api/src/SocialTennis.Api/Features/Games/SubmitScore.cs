@@ -46,7 +46,7 @@ public static class SubmitScore
             return TypedResults.NotFound();
         }
 
-        await using var game = await GameScores.LockAsync(db, gameId, cancellationToken);
+        await using var game = await LockedGame.LockAsync(db, gameId, cancellationToken);
         if (game is null)
         {
             return TypedResults.NotFound();

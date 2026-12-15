@@ -47,7 +47,7 @@ public static class NameSubstitute
             return TypedResults.NotFound();
         }
 
-        if (await GameScores.LeagueOfAsync(db, gameId, cancellationToken) is not { } leagueId)
+        if (await LockedGame.LeagueOfAsync(db, gameId, cancellationToken) is not { } leagueId)
         {
             return TypedResults.NotFound();
         }
