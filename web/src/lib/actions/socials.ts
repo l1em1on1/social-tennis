@@ -100,7 +100,9 @@ function socialSettingsFromForm(formData: FormData) {
     minLevel: levelForApi(formData.get("minLevel")),
     maxLevel: levelForApi(formData.get("maxLevel")),
     gender: gender === "" ? null : (gender as "Female" | "Male"),
-    // The box is always on the form, so an unticked one, which sends nothing, means no scores.
+    // The boxes are always on the form, so an unticked one, which sends nothing, means off. Invitation only joins the
+    // form with the web's half of #551; until then it's always off.
+    invitationOnly: formData.get("invitationOnly") === "on",
     keepScores: formData.get("keepScores") === "on",
     ratingWeight,
   };
