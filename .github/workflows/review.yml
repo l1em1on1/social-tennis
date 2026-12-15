@@ -124,12 +124,14 @@ jobs:
 
       # Claude Code loads skills and CLAUDE.md files from a directory added with
       # --add-dir, as from the working directory, nested folders included.
-      # Removing the PR's copies, at any depth, keeps the session on main's;
-      # their changes are still in `gh pr diff`.
+      # Removing the PR's copies, at any depth, and every link (which could
+      # point at one under another name), keeps the session on main's; their
+      # changes are still in `gh pr diff`.
       - name: Remove the pull request's agent configuration
         if: steps.token.outputs.set == 'true'
         run: |
-          find pr-head -type d \( -name .claude -o -name .agents \) -prune -exec rm -rf {} +
+          find pr-head -type l -delete
+          find pr-head \( -name .claude -o -name .agents \) -prune -exec rm -rf {} +
           find pr-head \( -name CLAUDE.md -o -name CLAUDE.local.md -o -name AGENTS.md -o -name AGENTS.override.md -o -name .mcp.json \) -delete
 
       # Earlier line comments, for a re-review: `gh pr view --comments` skips a
