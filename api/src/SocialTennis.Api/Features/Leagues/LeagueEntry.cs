@@ -1,5 +1,4 @@
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Storage;
 using SocialTennis.Api.Contracts;
 using SocialTennis.Api.Data;
 using SocialTennis.Api.Domain;
@@ -12,21 +11,6 @@ namespace SocialTennis.Api.Features.Leagues;
 /// </summary>
 internal static class LeagueEntry
 {
-    /// <summary>
-    /// Opens a transaction holding an advisory lock on this League, released at
-    /// commit or rollback. Every write to a League's requests, participants
-    /// and Teams takes it first, so an approval and a Manager's add of the
-    /// same Player can't both insert the participant, and a second press can't
-    /// race the first into a duplicate-key error.
-    /// </summary>
-    public static Task<IDbContextTransaction> LockLeagueAsync(
-        TennisDbContext db, Guid leagueId, CancellationToken cancellationToken) =>
-        AdvisoryLocks.BeginAsync(db, AdvisoryLock.LeagueEntry, leagueId, cancellationToken);
-
-    /// <summary>Takes the League's lock in the transaction already open, as deleting a User does with several.</summary>
-    public static Task TakeLeagueLockAsync(TennisDbContext db, Guid leagueId, CancellationToken cancellationToken) =>
-        AdvisoryLocks.TakeAsync(db, AdvisoryLock.LeagueEntry, leagueId, cancellationToken);
-
     /// <summary>Only a member of the League's Club can be in it: a pending membership doesn't count.</summary>
     public static Task<bool> IsClubMemberAsync(
         TennisDbContext db, Guid clubId, Guid playerId, CancellationToken cancellationToken) =>

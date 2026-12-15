@@ -38,7 +38,7 @@ public static class SetAvailability
         TimeProvider clock,
         CancellationToken cancellationToken)
     {
-        await using var transaction = await GameScores.LockResultsAsync(db, leagueId, cancellationToken);
+        await using var transaction = await LeagueResultsLock.BeginAsync(db, leagueId, cancellationToken);
         if (await Availability.OpenStageAsync(db, leagueId, playerId, user.UserId(), cancellationToken) is not { } stage)
         {
             return TypedResults.NotFound();

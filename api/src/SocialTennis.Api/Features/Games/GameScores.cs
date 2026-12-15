@@ -17,25 +17,12 @@ namespace SocialTennis.Api.Features.Games;
 /// </summary>
 public static class GameScores
 {
-    /// <summary>
-    /// Begins a transaction holding the League's results lock: every
-    /// write to a Game's Score or played state takes it, and so does closing
-    /// the Stage, so a close sees every result it counts and none lands after.
-    /// Read the Game's state after taking it. The lock goes with the transaction.
-    /// </summary>
-    public static Task<IDbContextTransaction> LockResultsAsync(TennisDbContext db, Guid leagueId, CancellationToken cancellationToken) =>
-        AdvisoryLocks.BeginAsync(db, AdvisoryLock.LeagueResults, leagueId, cancellationToken);
-
-    /// <summary>Takes the League's results lock in the transaction already open, as closing a Stage does beside the League's entry lock.</summary>
-    public static Task TakeResultsLockAsync(TennisDbContext db, Guid leagueId, CancellationToken cancellationToken) =>
-        AdvisoryLocks.TakeAsync(db, AdvisoryLock.LeagueResults, leagueId, cancellationToken);
-
     /// <summary>The League of a Game, to lock its results before reading it; none for no such Game.</summary>
     public static Task<Guid?> LeagueOfAsync(TennisDbContext db, Guid gameId, CancellationToken cancellationToken) =>
         db.Games.Where(g => g.Id == gameId).Select(g => (Guid?)g.LeagueId).SingleOrDefaultAsync(cancellationToken);
 
     /// <summary>
-    /// Finds the Game's League, takes its results lock (<see cref="LockResultsAsync"/>) and reads the Game under it,
+    /// Finds the Game's League, takes its results lock (<see cref="LeagueResultsLock"/>) and reads the Game under it,
     /// once: what <see cref="GameRules"/> is asked about, and what the writes need. None for no such Game, with
     /// the transaction already ended.
     /// </summary>
@@ -46,7 +33,7 @@ public static class GameScores
             return null;
         }
 
-        var transaction = await LockResultsAsync(db, leagueId, cancellationToken);
+        var transaction = await LeagueResultsLock.BeginAsync(db, leagueId, cancellationToken);
         try
         {
             var game = await db.Games

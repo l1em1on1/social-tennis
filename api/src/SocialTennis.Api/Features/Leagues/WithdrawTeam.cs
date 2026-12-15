@@ -28,8 +28,8 @@ public static class WithdrawTeam
         TimeProvider clock,
         CancellationToken cancellationToken)
     {
-        await using var transaction = await LeagueEntry.LockLeagueAsync(db, leagueId, cancellationToken);
-        await GameScores.TakeResultsLockAsync(db, leagueId, cancellationToken);
+        await using var transaction = await LeagueEntryLock.BeginAsync(db, leagueId, cancellationToken);
+        await LeagueResultsLock.TakeAsync(db, leagueId, cancellationToken);
         var team = await db.Teams.SingleOrDefaultAsync(t => t.Id == teamId && t.LeagueId == leagueId, cancellationToken);
         if (team is null)
         {

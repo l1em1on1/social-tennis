@@ -22,7 +22,7 @@ public static class ApproveLeagueJoinRequest
         TimeProvider clock,
         CancellationToken cancellationToken)
     {
-        await using var transaction = await LeagueEntry.LockLeagueAsync(db, leagueId, cancellationToken);
+        await using var transaction = await LeagueEntryLock.BeginAsync(db, leagueId, cancellationToken);
         var joinRequest = await db.LeagueJoinRequests
             .Include(r => r.League)
             .SingleOrDefaultAsync(r => r.LeagueId == leagueId && r.PlayerId == playerId, cancellationToken);

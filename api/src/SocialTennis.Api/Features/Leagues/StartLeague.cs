@@ -40,7 +40,7 @@ public static class StartLeague
         TimeProvider clock,
         CancellationToken cancellationToken)
     {
-        await using var transaction = await LeagueEntry.LockLeagueAsync(db, leagueId, cancellationToken);
+        await using var transaction = await LeagueEntryLock.BeginAsync(db, leagueId, cancellationToken);
         var league = await db.Leagues
             .Where(l => l.Id == leagueId)
             .Select(l => new { l.Type, l.Structure, l.StartDate, l.EndDate, l.StageLength })

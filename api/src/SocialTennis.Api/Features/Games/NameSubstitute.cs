@@ -52,7 +52,7 @@ public static class NameSubstitute
             return TypedResults.NotFound();
         }
 
-        await using var transaction = await GameScores.LockResultsAsync(db, leagueId, cancellationToken);
+        await using var transaction = await LeagueResultsLock.BeginAsync(db, leagueId, cancellationToken);
         var (game, lineup, notFound, refusal) = await Substitutions.CheckAsync(
             db, access, user, gameId, request.PlayerId, replacedPlayerId, cancellationToken);
         if (notFound)

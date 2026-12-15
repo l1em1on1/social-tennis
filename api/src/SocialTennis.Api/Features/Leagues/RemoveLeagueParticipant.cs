@@ -33,7 +33,7 @@ public static class RemoveLeagueParticipant
         TennisDbContext db,
         CancellationToken cancellationToken)
     {
-        await using var transaction = await LeagueEntry.LockLeagueAsync(db, leagueId, cancellationToken);
+        await using var transaction = await LeagueEntryLock.BeginAsync(db, leagueId, cancellationToken);
         if (!await db.Leagues.AnyAsync(l => l.Id == leagueId, cancellationToken))
         {
             return TypedResults.NotFound();

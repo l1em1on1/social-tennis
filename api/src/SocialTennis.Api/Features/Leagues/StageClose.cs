@@ -84,8 +84,8 @@ public static class StageClose
         bool ordersTies = true,
         IReadOnlyList<CloseReplacement>? replacements = null)
     {
-        await using var transaction = await LeagueEntry.LockLeagueAsync(db, leagueId, cancellationToken);
-        await GameScores.TakeResultsLockAsync(db, leagueId, cancellationToken);
+        await using var transaction = await LeagueEntryLock.BeginAsync(db, leagueId, cancellationToken);
+        await LeagueResultsLock.TakeAsync(db, leagueId, cancellationToken);
         var league = await db.Leagues
             .Where(l => l.Id == leagueId)
             .Select(l => new { l.Type, l.EndDate, l.StageLength })

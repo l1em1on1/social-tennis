@@ -132,8 +132,8 @@ public static class AccountDeletion
             .ToListAsync(cancellationToken);
         foreach (var leagueId in leagues)
         {
-            await LeagueEntry.TakeLeagueLockAsync(db, leagueId, cancellationToken);
-            await GameScores.TakeResultsLockAsync(db, leagueId, cancellationToken);
+            await LeagueEntryLock.TakeAsync(db, leagueId, cancellationToken);
+            await LeagueResultsLock.TakeAsync(db, leagueId, cancellationToken);
         }
 
         var socials = await db.SocialReplies
