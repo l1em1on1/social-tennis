@@ -44,8 +44,8 @@ public static class ReplyToSocialSession
             return TypedResults.NotFound();
         }
 
-        var schedule = await SocialSchedule.LoadAsync(db, socialId, cancellationToken);
         var now = clock.GetUtcNow();
+        var schedule = await SocialSchedule.LoadAsync(db, socialId, WeekRows.Around(now, date), cancellationToken);
         if (schedule is null)
         {
             return TypedResults.NotFound();

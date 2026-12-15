@@ -216,7 +216,7 @@ public static class AccountDeletion
         }
 
         // Untracked: the retention job deletes one account after another in one context, and a Social may change between.
-        var schedules = await SocialSchedule.ReadAsync(db, socials, cancellationToken);
+        var schedules = await SocialSchedule.ReadAsync(db, socials, WeekRows.Around(now), cancellationToken);
         var toCome = socials.ToDictionary(id => id, id => schedules[id].Weeks.ToStart(now).Select(w => w.Date).ToList());
         // A draw hangs off its week, not its replies, so the weeks drawn are the same before the replies go.
         var dates = toCome.Values.SelectMany(weeks => weeks).Distinct().ToList();

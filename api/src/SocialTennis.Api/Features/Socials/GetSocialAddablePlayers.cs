@@ -25,8 +25,9 @@ public static class GetSocialAddablePlayers
         TimeProvider clock,
         CancellationToken cancellationToken)
     {
-        var schedule = await SocialSchedule.LoadAsync(db, socialId, cancellationToken);
-        if (schedule?.Weeks.Week(date, clock.GetUtcNow()) is null)
+        var now = clock.GetUtcNow();
+        var schedule = await SocialSchedule.ReadAsync(db, socialId, WeekRows.Around(now, date), cancellationToken);
+        if (schedule?.Weeks.Week(date, now) is null)
         {
             return TypedResults.NotFound();
         }

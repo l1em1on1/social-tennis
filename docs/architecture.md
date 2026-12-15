@@ -457,7 +457,7 @@ flowchart LR
 - **The real host.** `AuthTestFactory` runs the real `Program.cs`, startup migration included, capturing email rather than sending it; its settings say what each is for. It works on `tennis_test` (compose's `api-tests`), apart from dev data. Test classes share it and run in parallel, except those that run a job, which works on every row there is: each of those has a database of its own (`OwnDatabase`).
 - **The contract.** `OpenApiContractTests` asserts on the generated OpenAPI document, the wire surface itself, for rules no type can express (ADR-0012, ADR-0017).
 - **Notifications** are off on the test hosts, and on in `NotificationsTests`, each test on a host of its own (ADR-0040).
-- **Round trips.** `ScoreTests.DatabaseCommands` caps the commands the busiest reads send.
+- **Round trips.** `ScoreTests.DatabaseCommands` caps the commands the busiest reads send, and the rows a Social's reads take once it has run for years: only a page of its past weeks, a change to its settings, and its ending read weeks from long ago (`WeekRows`).
 - **Migrations** have no tests while they can be reset. Once there's data to keep, one that changes data gets a test on a database of its own, taken to the migration before it and back up. Never on the shared test database: that is only ever at the latest, and with test classes running in parallel there, SQL that updates every matching row changes other tests' data mid-run.
 
 ### The web: Playwright E2E (ADR-0014)

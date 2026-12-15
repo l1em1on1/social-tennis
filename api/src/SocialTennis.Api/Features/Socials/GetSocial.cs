@@ -24,7 +24,8 @@ public static class GetSocial
         TimeProvider clock,
         CancellationToken cancellationToken)
     {
-        var schedule = await SocialSchedule.LoadAsync(db, socialId, cancellationToken);
+        var now = clock.GetUtcNow();
+        var schedule = await SocialSchedule.ReadAsync(db, socialId, WeekRows.Around(now), cancellationToken);
         if (schedule is null)
         {
             return TypedResults.NotFound();
@@ -49,7 +50,7 @@ public static class GetSocial
                     .FirstOrDefault(),
                 runsClub ? m.User.Email : null))
             .ToListAsync(cancellationToken);
-        var next = schedule.Weeks.Next(clock.GetUtcNow());
+        var next = schedule.Weeks.Next(now);
         var clashes = runs ? await CourtClashes.OfSocialAsync(db, social, schedule.Courts, cancellationToken) : [];
 
         return TypedResults.Ok(new GetSocialResponse(

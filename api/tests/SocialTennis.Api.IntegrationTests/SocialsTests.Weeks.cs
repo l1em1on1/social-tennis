@@ -468,6 +468,133 @@ public partial class SocialsTests
         Assert.Equal(0, await InDatabaseAsync(db => db.SocialSessions.CountAsync(r => r.SocialId == created.Id && r.Date == saved)));
     }
 
+    /// <summary>The Social, as if it had started this many weeks ago: no request makes one in the past.</summary>
+    private Task<int> StartedAgoAsync(Guid socialId, int weeks) =>
+        InDatabaseAsync(db => db.Socials.Where(s => s.Id == socialId)
+            .ExecuteUpdateAsync(set => set.SetProperty(s => s.FirstDate, Week(-weeks))));
+
+    [Fact]
+    public async Task A_week_from_long_ago_is_still_read_with_what_it_had()
+    {
+        var (clubId, manager) = await ClubAsync();
+        var created = await CreatedAsync(manager, clubId);
+        await StartedAgoAsync(created.Id, 60);
+        // Three weeks back is the first the reads around now leave out; fifty is far from them.
+        await SavedAsync(
+            new SocialSession { SocialId = created.Id, Date = Week(-50), CancelledAt = start, Note = "Snowed off." },
+            new SocialSession { SocialId = created.Id, Date = Week(-49), StartTime = new(18, 0), EndTime = new(20, 0) },
+            new SocialSession { SocialId = created.Id, Date = Week(-3), CancelledAt = start, Note = "Club closed." },
+            new SocialSession { SocialId = created.Id, Date = Week(-2), Note = "Bring a friend." });
+
+        foreach (var (date, status, note) in new[]
+        {
+            (Week(-50), SocialSessionStatus.Cancelled, "Snowed off."),
+            (Week(-3), SocialSessionStatus.Cancelled, "Club closed."),
+            (Week(-2), SocialSessionStatus.Ended, "Bring a friend."),
+        })
+        {
+            var week = await SessionAsync(manager, created.Id, date);
+            Assert.Equal((status, (string?)note), (week.Status, week.Note));
+        }
+
+        var own = await SessionAsync(manager, created.Id, Week(-49));
+        Assert.Equal((SocialSessionStatus.Ended, new TimeOnly(18, 0), true), (own.Status, own.StartTime, own.Changed));
+        Assert.Equal(HttpStatusCode.NotFound, (await manager.GetAsync($"/socials/{created.Id}/sessions/{Iso(Week(-61))}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await manager.GetAsync($"/socials/{created.Id}/sessions/{Iso(Week(-50).AddDays(1))}")).StatusCode);
+
+        // Its past weeks, a page at a time: sixty, today's not among them, each as it was.
+        var latest = await SessionsAsync(manager, created.Id, "?past=true&limit=3");
+        Assert.Equal(60, latest.Page.Total);
+        Assert.Equal(
+            [(Week(-1), SocialSessionStatus.Ended, (string?)null), (Week(-2), SocialSessionStatus.Ended, "Bring a friend."), (Week(-3), SocialSessionStatus.Cancelled, "Club closed.")],
+            latest.Sessions.Select(s => (s.Date, s.Status, s.Note)));
+        var old = await SessionsAsync(manager, created.Id, "?past=true&offset=47&limit=3");
+        Assert.Equal(
+            [(Week(-48), SocialSessionStatus.Ended, (string?)null, false), (Week(-49), SocialSessionStatus.Ended, null, true), (Week(-50), SocialSessionStatus.Cancelled, "Snowed off.", false)],
+            old.Sessions.Select(s => (s.Date, s.Status, s.Note, s.Changed)));
+        Assert.Equal((60, 47, (int?)3), (old.Page.Total, old.Page.Offset, old.Page.Limit));
+
+        // The last page is short, and the one past it empty.
+        Assert.Equal([Week(-59), Week(-60)], (await SessionsAsync(manager, created.Id, "?past=true&offset=58&limit=5")).Sessions.Select(s => s.Date));
+        var beyond = await SessionsAsync(manager, created.Id, $"?past=true&offset={int.MaxValue}&limit=52");
+        Assert.Empty(beyond.Sessions);
+        Assert.Equal(60, beyond.Page.Total);
+
+        // Once today's is played it's the latest of them.
+        factory.Clock.Now = London(Week(0), 21, 0);
+        var tonight = await SessionsAsync(manager, created.Id, "?past=true&limit=2");
+        Assert.Equal(61, tonight.Page.Total);
+        Assert.Equal([Week(0), Week(-1)], tonight.Sessions.Select(s => s.Date));
+    }
+
+    [Fact]
+    public async Task A_Social_ended_long_ago_keeps_its_past_weeks_up_to_the_last_that_started()
+    {
+        var (clubId, manager) = await ClubAsync();
+        var played = await CreatedAsync(manager, clubId, Settings("Ended while playing"));
+        var before = await CreatedAsync(manager, clubId, Settings("Ended before play"));
+        foreach (var (socialId, hour) in new[] { (played.Id, 20), (before.Id, 18) })
+        {
+            await StartedAgoAsync(socialId, 60);
+            await InDatabaseAsync(db => db.Socials.Where(s => s.Id == socialId)
+                .ExecuteUpdateAsync(set => set.SetProperty(s => s.EndedAt, London(Week(-8), hour))));
+        }
+
+        // Ended at 20:00 on its night, eight weeks ago: that week had started, so it's the latest of fifty-three.
+        var kept = await SessionsAsync(manager, played.Id, "?past=true&limit=2");
+        Assert.Equal(53, kept.Page.Total);
+        Assert.Equal([Week(-8), Week(-9)], kept.Sessions.Select(s => s.Date));
+        Assert.Equal(SocialSessionStatus.Ended, await StatusAsync(manager, played.Id, Week(-8)));
+
+        // Ended at 18:00: that night's hadn't, so it was never a week.
+        var dropped = await SessionsAsync(manager, before.Id, "?past=true&limit=2");
+        Assert.Equal(52, dropped.Page.Total);
+        Assert.Equal([Week(-9), Week(-10)], dropped.Sessions.Select(s => s.Date));
+        Assert.Equal(HttpStatusCode.NotFound, (await manager.GetAsync($"/socials/{before.Id}/sessions/{Iso(Week(-8))}")).StatusCode);
+        Assert.Equal(SocialSessionStatus.Ended, await StatusAsync(manager, before.Id, Week(-9)));
+        Assert.Empty((await SessionsAsync(manager, before.Id)).Sessions);
+        Assert.Null((await SocialAsync(manager, before.Id)).NextSession);
+    }
+
+    [Fact]
+    public async Task A_Social_with_a_long_past_opens_its_weeks_and_keeps_them_open_as_a_new_one_does()
+    {
+        var (clubId, manager) = await ClubAsync();
+        var created = await CreatedAsync(manager, clubId);
+        await StartedAgoAsync(created.Id, 60);
+        // The last week played is three back, the first the reads around now leave out: the two since were cancelled.
+        await SavedAsync(
+            new SocialSession { SocialId = created.Id, Date = Week(-2), CancelledAt = start },
+            new SocialSession { SocialId = created.Id, Date = Week(-1), CancelledAt = start });
+
+        // Today's is open, the last one played being over, and the next isn't yet.
+        Assert.Equal(SocialSessionStatus.Open, await StatusAsync(manager, created.Id, Week(0)));
+        Assert.Equal(SocialSessionStatus.Upcoming, await StatusAsync(manager, created.Id, Week(1)));
+        Assert.Equal(Week(0), (await SocialAsync(manager, created.Id)).NextSession!.Date);
+        var listed = (await manager.GetFromJsonAsync<GetClubSocialsResponse>($"/clubs/{clubId}/socials"))!.Socials.Single();
+        Assert.Equal((Week(0), SocialSessionStatus.Open), (listed.NextSession!.Date, listed.NextSession.Status));
+
+        // Today's cancelled, the next opens; today's back on, the next stays open, and so does today's.
+        (await CancelAsync(manager, created.Id, Week(0))).EnsureSuccessStatusCode();
+        Assert.Equal(SocialSessionStatus.Open, await StatusAsync(manager, created.Id, Week(1)));
+        (await UncancelAsync(manager, created.Id, Week(0))).EnsureSuccessStatusCode();
+        Assert.Equal(
+            [(Week(0), SocialSessionStatus.Open), (Week(1), SocialSessionStatus.Open), (Week(2), SocialSessionStatus.Upcoming)],
+            (await SessionsAsync(manager, created.Id)).Sessions.Take(3).Select(s => (s.Date, s.Status)));
+
+        // Only those two were marked open, and no week before them was given a row.
+        var rows = await InDatabaseAsync(db => db.SocialSessions.Where(r => r.SocialId == created.Id).OrderBy(r => r.Date).ToListAsync());
+        Assert.Equal(
+            [(Week(-2), false), (Week(-1), false), (Week(0), true), (Week(1), true)],
+            rows.Select(r => (r.Date, r.OpenedAt is not null)));
+
+        // A change to a week long past is refused as it always was, and to the Social still reaches every week played.
+        Assert.Equal("session-started", await ProblemTypeAsync(await CancelAsync(manager, created.Id, Week(-40))));
+        Assert.Equal(HttpStatusCode.NoContent, (await UpdateAsync(manager, created.Id, With(Settings(), ("roundMinutes", 30)))).StatusCode);
+        Assert.Equal(20, (await SessionAsync(manager, created.Id, Week(-40))).RoundMinutes);
+        Assert.Equal(30, (await SessionAsync(manager, created.Id, Week(1))).RoundMinutes);
+    }
+
     /// <summary>Rows written straight to the database, as a week was saved before its range was cut to four weeks.</summary>
     private Task<int> SavedAsync(params object[] rows) =>
         InDatabaseAsync(db =>

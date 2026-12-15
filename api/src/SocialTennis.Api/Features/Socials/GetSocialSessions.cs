@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 using SocialTennis.Api.Access;
 using SocialTennis.Api.Contracts;
 using SocialTennis.Api.Data;
+using SocialTennis.Api.Domain;
 using SocialTennis.Api.Features.Socials.Contracts;
 using SocialTennis.Api.Validation;
 
@@ -41,17 +42,23 @@ public static class GetSocialSessions
             return TypedResults.ValidationProblem(errors);
         }
 
-        var schedule = await SocialSchedule.LoadAsync(db, socialId, cancellationToken);
+        var now = clock.GetUtcNow();
+        var schedule = past
+            ? await SocialSchedule.ReadPastAsync(db, socialId, now, offset, limit, cancellationToken)
+            : await SocialSchedule.ReadAsync(db, socialId, WeekRows.Around(now), cancellationToken);
         if (schedule is null)
         {
             return TypedResults.NotFound();
         }
 
-        var now = clock.GetUtcNow();
-        var weeks = past ? schedule.Weeks.Past(now) : schedule.Weeks.Upcoming(now);
+        // Those to come are a handful, paged here; those past are as many as it has run, paged where they're read.
+        var (weeks, total) = past ? schedule.Weeks.Past(now, offset, limit) : Page(schedule.Weeks.Upcoming(now), offset, limit);
         var runs = await access.RunsSocialAsync(user, socialId, cancellationToken);
         return TypedResults.Ok(new GetSocialSessionsResponse(
-            [.. weeks.Skip(offset).Take(limit).Select(week => SocialSessionSummary.Of(week, schedule.Courts, runs))],
-            new PageInfo(weeks.Count, offset, limit)));
+            [.. weeks.Select(week => SocialSessionSummary.Of(week, schedule.Courts, runs))],
+            new PageInfo(total, offset, limit)));
     }
+
+    private static (IReadOnlyList<SocialWeek> Weeks, int Total) Page(IReadOnlyList<SocialWeek> weeks, int offset, int limit) =>
+        ([.. weeks.Skip(offset).Take(limit)], weeks.Count);
 }

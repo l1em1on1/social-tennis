@@ -30,13 +30,14 @@ internal static class CourtClashes
     /// <summary>
     /// For a week's courts: what the others have on its date, at times that meet the week's. Each other's week has its
     /// own courts and times where it set them, its Social's otherwise, read as every other read of their weeks is
-    /// (<see cref="SocialSchedule.ReadAsync"/>).
+    /// (<see cref="SocialSchedule.ReadAsync(TennisDbContext, IReadOnlyCollection{Guid}, WeekRows, CancellationToken)"/>).
     /// </summary>
     public static async Task<IReadOnlyList<SocialCourtClash>> OfWeekAsync(
         TennisDbContext db, Social social, SocialWeek week, DateTimeOffset now, CancellationToken cancellationToken)
     {
         var others = await OthersAsync(db, social, cancellationToken);
-        var schedules = await SocialSchedule.ReadAsync(db, [.. others.Select(other => other.Id)], cancellationToken);
+        var schedules = await SocialSchedule.ReadAsync(
+            db, [.. others.Select(other => other.Id)], WeekRows.Around(now, week.Date), cancellationToken);
 
         IEnumerable<SocialCourtClash> OnTheDate(Social other)
         {

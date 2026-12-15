@@ -33,6 +33,50 @@ public sealed record SocialWeek(
 }
 
 /// <summary>
+/// Which rows of a Social's weeks (<see cref="SocialSession"/>) a read holds. A Social gains a row or so a week for as
+/// long as it runs, and only a change to its settings (<see cref="SocialWeeks.Freeze"/>) and its ending read them
+/// all: every other read holds those from two weeks back, and those of the dates it asks about by name.
+/// </summary>
+/// <param name="From">Every row from this date on is held.</param>
+/// <param name="Dates">Dates before it whose rows are held too.</param>
+public sealed record WeekRows(DateOnly From, IReadOnlyList<DateOnly> Dates)
+{
+    /// <summary>How far back the rows around now go: past any time zone's yesterday, with a week to spare.</summary>
+    private const int DaysBack = 14;
+
+    /// <summary>Every row there is.</summary>
+    public static readonly WeekRows All = new(DateOnly.MinValue, []);
+
+    /// <summary>
+    /// The rows around <paramref name="now"/>, and those of <paramref name="dates"/>. Every week before
+    /// <see cref="From"/> is over wherever the Club is, so the weeks from there on stand as they would with every row:
+    /// a week still to start is open once the last week played before it has ended, and one that old has.
+    /// </summary>
+    public static WeekRows Around(DateTimeOffset now, params IReadOnlyList<DateOnly> dates) =>
+        new(DateOnly.FromDateTime(now.UtcDateTime).AddDays(-DaysBack), dates);
+
+    /// <summary>Every row is held.</summary>
+    public bool Whole => From == DateOnly.MinValue;
+
+    public bool Holds(DateOnly date) => date >= From || Dates.Contains(date);
+
+    /// <summary>
+    /// Whether the rows held from <see cref="From"/> are enough at <paramref name="now"/>: with six days to spare, so
+    /// rows read at one instant still serve a moment later, over midnight.
+    /// </summary>
+    public bool Reaches(DateTimeOffset now) => From <= Around(now).From.AddDays(6);
+
+    /// <summary>Those of <paramref name="rows"/> held.</summary>
+    public IQueryable<SocialSession> Of(IQueryable<SocialSession> rows)
+    {
+        var (from, dates) = (From, Dates);
+        return Whole ? rows
+            : dates.Count == 0 ? rows.Where(r => r.Date >= from)
+            : rows.Where(r => r.Date >= from || dates.Contains(r.Date));
+    }
+}
+
+/// <summary>
 /// The weeks of one Social (ADR-0038), worked out on read from its settings, the rows of the weeks with
 /// something of their own (<see cref="SocialSession"/>), the Club's time zone and the clock (ADR-0016). Nothing
 /// runs in the background: a week opens because the clock says the week before it has ended.
@@ -50,6 +94,8 @@ public sealed record SocialWeek(
 /// <item><b>A week plays on the courts it picks</b>, closed or not: a closure only tells its managers (ADR-0045). An
 /// id that isn't one of the Club's courts is left out here, the one place, so a week's courts, their count and its
 /// draw's numbers agree.</item>
+/// <item><b>It works from the rows it holds</b> (<see cref="WeekRows"/>), and throws when asked about a week whose
+/// row it doesn't hold, since a week read without its row would look as if it had nothing of its own.</item>
 /// </list>
 /// </remarks>
 public sealed class SocialWeeks
@@ -58,18 +104,23 @@ public sealed class SocialWeeks
     private readonly Dictionary<DateOnly, SocialSession> rows;
     private readonly TimeZoneInfo zone;
     private readonly IReadOnlyDictionary<Guid, Court> courts;
+    private readonly WeekRows held;
 
+    /// <param name="rows">Its rows, those <paramref name="held"/> names.</param>
     /// <param name="courts">The Club's courts by id.</param>
-    public SocialWeeks(Social social, IEnumerable<SocialSession> rows, string timeZone, IReadOnlyDictionary<Guid, Court> courts)
+    public SocialWeeks(
+        Social social, IEnumerable<SocialSession> rows, string timeZone, IReadOnlyDictionary<Guid, Court> courts, WeekRows held)
     {
         this.social = social;
         this.rows = rows.ToDictionary(r => r.Date);
         zone = TimeZoneInfo.FindSystemTimeZoneById(timeZone);
         this.courts = courts;
+        this.held = held;
     }
 
-    /// <summary>Every week there is now, first first.</summary>
-    public IReadOnlyList<SocialWeek> All(DateTimeOffset now) => Through(LastIn(now), now);
+    /// <summary>Every week there is now, first first: for a read that holds every row.</summary>
+    public IReadOnlyList<SocialWeek> All(DateTimeOffset now) =>
+        held.Whole ? Recent(now) : throw NotHeld("every week");
 
     /// <summary>
     /// The weeks still to start, soonest first, and those past the range up to the furthest with a row of its own:
@@ -83,55 +134,146 @@ public sealed class SocialWeeks
     private DateOnly LastIn(DateTimeOffset now) =>
         DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(now, zone).DateTime).AddDays(7 * Social.WeeksAhead);
 
-    /// <summary>Its weeks as far as <paramref name="last"/>, as they stand at <paramref name="now"/>.</summary>
+    /// <summary>The weeks from the first whose rows are all held, as far as the range goes: every week still to end is among them.</summary>
+    private List<SocialWeek> Recent(DateTimeOffset now) => Through(LastIn(now), now);
+
+    /// <summary>The first week from <see cref="WeekRows.From"/> on: the Social's first, or the first on its weekday since.</summary>
+    private DateOnly FirstHeld =>
+        held.From <= social.FirstDate ? social.FirstDate : held.From.AddDays(DaysToWeekday(held.From));
+
+    /// <summary>How many days from this date to the next on the Social's weekday: none if it's on it.</summary>
+    private int DaysToWeekday(DateOnly date) => (7 - ((date.DayNumber - social.FirstDate.DayNumber) % 7)) % 7;
+
+    /// <summary>Its weeks from <see cref="FirstHeld"/> as far as <paramref name="last"/>, as they stand at <paramref name="now"/>.</summary>
     private List<SocialWeek> Through(DateOnly last, DateTimeOffset now)
     {
-        var weeks = new List<SocialWeek>();
-        // When the last week played before this one ends: none before the first, so it's open from the start.
-        DateTimeOffset? before = null;
-        for (var date = social.FirstDate; date <= last; date = date.AddDays(7))
+        if (!held.Reaches(now))
         {
-            rows.TryGetValue(date, out var row);
-            var settings = SettingsOf(row);
-            var startsAt = ClubCalendar.Instant(date, settings.StartTime, zone);
-            if (startsAt >= social.EndedAt)
+            throw NotHeld("the weeks around now");
+        }
+
+        var weeks = new List<SocialWeek>();
+        // When the last week played before this one ends: none before the first, so it's open from the start. None
+        // before the first held either, which gives the same: a week played before that one has ended (WeekRows.Around).
+        DateTimeOffset? before = null;
+        for (var date = FirstHeld; date <= last; date = date.AddDays(7))
+        {
+            if (WeekOn(date, before, now) is not { } week)
             {
                 break;
             }
 
-            var endsAt = ClubCalendar.Instant(date, settings.EndTime, zone);
-            var status = row?.CancelledAt is not null ? SocialSessionStatus.Cancelled
-                : now >= endsAt ? SocialSessionStatus.Ended
-                : now >= startsAt ? SocialSessionStatus.Started
-                : row?.OpenedAt is not null || before is null || now >= before ? SocialSessionStatus.Open
-                : SocialSessionStatus.Upcoming;
-            var round = row?.RoundMinutes ?? social.RoundMinutes;
-            var scores = row?.KeepScores ?? social.KeepScores;
-            var changed = settings != Own || round != social.RoundMinutes || scores != social.KeepScores;
-            weeks.Add(new SocialWeek(date, settings, round, scores, row?.Note, startsAt, endsAt, status, changed));
-            if (status != SocialSessionStatus.Cancelled)
+            weeks.Add(week);
+            if (week.Status != SocialSessionStatus.Cancelled)
             {
-                before = endsAt;
+                before = week.EndsAt;
             }
         }
 
         return weeks;
     }
 
+    /// <summary>
+    /// The week on one of its dates, or none if the Social had ended before it started. A week that has started takes
+    /// nothing from the weeks before it.
+    /// </summary>
+    /// <param name="before">When the last week played before it ends, to tell whether it's open.</param>
+    private SocialWeek? WeekOn(DateOnly date, DateTimeOffset? before, DateTimeOffset now)
+    {
+        if (!held.Holds(date))
+        {
+            throw NotHeld($"the week of {date:O}");
+        }
+
+        rows.TryGetValue(date, out var row);
+        var settings = SettingsOf(row);
+        var startsAt = ClubCalendar.Instant(date, settings.StartTime, zone);
+        if (startsAt >= social.EndedAt)
+        {
+            return null;
+        }
+
+        var endsAt = ClubCalendar.Instant(date, settings.EndTime, zone);
+        var status = row?.CancelledAt is not null ? SocialSessionStatus.Cancelled
+            : now >= endsAt ? SocialSessionStatus.Ended
+            : now >= startsAt ? SocialSessionStatus.Started
+            : row?.OpenedAt is not null || before is null || now >= before ? SocialSessionStatus.Open
+            : SocialSessionStatus.Upcoming;
+        var round = row?.RoundMinutes ?? social.RoundMinutes;
+        var scores = row?.KeepScores ?? social.KeepScores;
+        var changed = settings != Own || round != social.RoundMinutes || scores != social.KeepScores;
+        return new SocialWeek(date, settings, round, scores, row?.Note, startsAt, endsAt, status, changed);
+    }
+
+    private InvalidOperationException NotHeld(string what) =>
+        new($"This read of Social {social.Id} doesn't hold the rows for {what}.");
+
     /// <summary>The week on this date, or none if it isn't one of its weeks.</summary>
-    public SocialWeek? Week(DateOnly date, DateTimeOffset now) => All(now).SingleOrDefault(w => w.Date == date);
+    public SocialWeek? Week(DateOnly date, DateTimeOffset now)
+    {
+        if (date >= FirstHeld)
+        {
+            return Recent(now).SingleOrDefault(w => w.Date == date);
+        }
+
+        // One from before the rows held from: over long since, so it stands by its own row alone.
+        return date >= social.FirstDate && DaysToWeekday(date) == 0 ? WeekOn(date, before: null, now) : null;
+    }
 
     /// <summary>The weeks not over yet, soonest first: the one being played, and those to come, cancelled or not.</summary>
-    public IReadOnlyList<SocialWeek> Upcoming(DateTimeOffset now) => [.. All(now).Where(w => w.EndsAt > now)];
+    public IReadOnlyList<SocialWeek> Upcoming(DateTimeOffset now) => [.. Recent(now).Where(w => w.EndsAt > now)];
 
-    /// <summary>The weeks over, the latest first: played or cancelled.</summary>
-    public IReadOnlyList<SocialWeek> Past(DateTimeOffset now) => [.. All(now).Where(w => w.EndsAt <= now).Reverse()];
+    /// <summary>
+    /// The dates whose rows a page of <see cref="Past"/> reads, for <see cref="WeekRows.Around"/>: the page's weeks,
+    /// one more in case the latest isn't over, and that one.
+    /// </summary>
+    public static IReadOnlyList<DateOnly> PastDates(Social social, string timeZone, DateTimeOffset now, int offset, int limit) =>
+        LastToStart(social, TimeZoneInfo.FindSystemTimeZoneById(timeZone), now) is { } last
+            ? [.. Back(social, last, offset, limit + 1).Prepend(last).Distinct()]
+            : [];
+
+    /// <summary>
+    /// A page of the weeks over, the latest first, played or cancelled, and how many there are in all. The weeks are
+    /// counted by date, not read: every week before the latest to start is over.
+    /// </summary>
+    public (IReadOnlyList<SocialWeek> Weeks, int Total) Past(DateTimeOffset now, int offset, int limit)
+    {
+        if (LastToStart(social, zone, now) is not { } last)
+        {
+            return ([], 0);
+        }
+
+        var latest = WeekOn(last, before: null, now) is { } week && week.EndsAt <= now ? last : last.AddDays(-7);
+        var total = latest < social.FirstDate ? 0 : ((latest.DayNumber - social.FirstDate.DayNumber) / 7) + 1;
+        return ([.. Back(social, latest, offset, limit).Select(date => WeekOn(date, before: null, now)!)], total);
+    }
+
+    /// <summary>
+    /// The date of the latest week that could have started: on or before today where the Club is, or the day it ended.
+    /// None before its first.
+    /// </summary>
+    private static DateOnly? LastToStart(Social social, TimeZoneInfo zone, DateTimeOffset now)
+    {
+        var until = social.EndedAt is { } ended && ended < now ? ended : now;
+        var day = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(until, zone).DateTime);
+        return day < social.FirstDate ? null : day.AddDays(-((day.DayNumber - social.FirstDate.DayNumber) % 7));
+    }
+
+    /// <summary>Up to <paramref name="count"/> of its dates going back from <paramref name="latest"/>, after skipping <paramref name="skip"/>.</summary>
+    private static IEnumerable<DateOnly> Back(Social social, DateOnly latest, int skip, int count)
+    {
+        var weeks = latest < social.FirstDate ? 0 : ((latest.DayNumber - social.FirstDate.DayNumber) / 7) + 1;
+        for (var week = skip; week < weeks && count > 0; week++, count--)
+        {
+            yield return latest.AddDays(-7 * week);
+        }
+    }
 
     /// <summary>
     /// The next week to be played, or being played: none once it has ended, nor while every week in range is cancelled.
     /// </summary>
     public SocialWeek? Next(DateTimeOffset now) =>
-        All(now).FirstOrDefault(w => w.EndsAt > now && w.Status != SocialSessionStatus.Cancelled);
+        Recent(now).FirstOrDefault(w => w.EndsAt > now && w.Status != SocialSessionStatus.Cancelled);
 
     /// <summary>
     /// Before anything about the Social or its weeks changes: every week open by the clock alone is marked open, so
@@ -141,7 +283,7 @@ public sealed class SocialWeeks
     public IReadOnlyList<SocialSession> KeepOpen(DateTimeOffset now)
     {
         var added = new List<SocialSession>();
-        foreach (var week in All(now).Where(w => w.Status == SocialSessionStatus.Open))
+        foreach (var week in Recent(now).Where(w => w.Status == SocialSessionStatus.Open))
         {
             var row = RowFor(week.Date, added);
             row.OpenedAt ??= now;
@@ -158,7 +300,7 @@ public sealed class SocialWeeks
     /// given all the settings it had, its round and Keep scores among them, so the change reaches only the weeks still
     /// to start. A week still to start that the new start would put in the past (today's, moved earlier than now) keeps
     /// its settings too, so no change starts a week, but follows the Social's round and Keep scores, as every week to
-    /// come does.
+    /// come does. It reaches every week since the first, so it's for a read that holds every row.
     /// </summary>
     /// <returns>The rows this adds; those it changes are already tracked.</returns>
     public IReadOnlyList<SocialSession> Freeze(DateTimeOffset now, TimeOnly startTime)
