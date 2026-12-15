@@ -18,8 +18,8 @@
 # starts, so adding it again asks for a re-review of the latest commits.
 #
 # Why `pull_request_target`, and why that is safe here:
-#   - The workflow file and Claude's configuration (.claude/, CLAUDE.md,
-#     .mcp.json) come from `main`, never from the pull request. With
+#   - The workflow file and Claude's configuration (.claude/, .agents/,
+#     CLAUDE.md, AGENTS.md, .mcp.json) come from `main`, never from the pull request. With
 #     `pull_request`, a PR could change this file, or add a hook, and run it
 #     with the token. (claude-code-action docs/security.md)
 #   - So the token can live in a `review` environment restricted to `main`:
@@ -163,10 +163,10 @@ jobs:
 
             The working directory is the `main` branch. The pull request's
             version of every file is in `pr-head/`: review the files there,
-            and use `gh pr diff` to see what changed. Read CLAUDE.md and the
-            documents it points to first (from the working directory, i.e.
-            `main`): they are this project's rules, and a change that breaks
-            one is a finding.
+            and use `gh pr diff` to see what changed. Read AGENTS.md, CLAUDE.md
+            and the documents they point to first (from the working directory,
+            i.e. `main`): they are this project's rules, and a change that
+            breaks one is a finding.
 
             Look for, most important first:
             1. Bugs: wrong behaviour, unhandled failures, races, data loss,

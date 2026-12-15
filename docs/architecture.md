@@ -274,12 +274,12 @@ Each folder says what it is in its own files: a README where it has one, otherwi
 
 ```
 /
-├── CLAUDE.md                   the rules agents work by, and the docs they link to
-├── AGENTS.md                   the rules ChatGPT's code reviewer (Codex) reviews by
+├── AGENTS.md                   the rules every agent works by (Codex reads it), the docs they link to, and the review rules
+├── CLAUDE.md                   imports AGENTS.md, and adds what only Claude Code has
 ├── CONTEXT.md                  the domain's words
 ├── docs/
 │   ├── adr/                    the crucial decisions; README.md lists them, and says what earns one
-│   ├── agents/                 how agents work here (CLAUDE.md says when to read each)
+│   ├── agents/                 how agents work here (AGENTS.md says when to read each)
 │   ├── runbooks/               restoring the database
 │   ├── ui/                     the how-to guides for members and managers, on GitHub Pages
 │   └── *.md                    this map, and the tone of voice for words members read
@@ -308,7 +308,8 @@ Each folder says what it is in its own files: a README where it has one, otherwi
 ├── scripts/                    the hosting and domain wizards, the fresh-database release, the restore drill, e2e, the web's settings check, the image scan, CI's untested lines
 ├── .github/                    the workflows ("CI", "Release flow"), Dependabot, CODEOWNERS, CodeQL's model packs
 ├── sandbox.sh, .sbx/           the agents' Docker Sandbox ("Docker Sandbox")
-├── .claude/                    Claude Code's project settings, hooks and skills; worktrees/ (gitignored)
+├── .agents/skills/             the skills, for any agent
+├── .claude/                    Claude Code's project settings, hooks, a link to each skill; worktrees/ (gitignored)
 ├── .rtk/                       RTK's filters for this repo
 └── .vscode/                    the extensions to edit with on the host
 ```
