@@ -1,5 +1,5 @@
 # Web CI. Five checks, which build and test through compose, as local dev does
-# (CLAUDE.md):
+# (AGENTS.md, "Docker for every build"):
 #   build — the production image (npm ci + next build inside web/Dockerfile),
 #           the same path `docker compose up --build` uses, proof that it
 #           holds no mock code (ADR-0009), and a scan that fails on a fixable
