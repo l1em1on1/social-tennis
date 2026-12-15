@@ -1,6 +1,5 @@
-// Plain logic, no page: @playwright/test rather than Chromatic's test, which opens one.
 import { expect, test } from "@playwright/test";
-import { clientAddress } from "../src/lib/client-address";
+import { clientAddress } from "../../src/lib/client-address";
 
 test("the client address is the right-most forwarded entry, the one the ingress added", () => {
   // A browser that sends its own X-Forwarded-For still lands in the bucket of
