@@ -60,12 +60,6 @@ public sealed record WeekRows(DateOnly From, IReadOnlyList<DateOnly> Dates)
 
     public bool Holds(DateOnly date) => date >= From || Dates.Contains(date);
 
-    /// <summary>
-    /// Whether the rows held from <see cref="From"/> are enough at <paramref name="now"/>: with six days to spare, so
-    /// rows read at one instant still serve a moment later, over midnight.
-    /// </summary>
-    public bool Reaches(DateTimeOffset now) => From <= Around(now).From.AddDays(6);
-
     /// <summary>Those of <paramref name="rows"/> held.</summary>
     public IQueryable<SocialSession> Of(IQueryable<SocialSession> rows)
     {
@@ -147,11 +141,6 @@ public sealed class SocialWeeks
     /// <summary>Its weeks from <see cref="FirstHeld"/> as far as <paramref name="last"/>, as they stand at <paramref name="now"/>.</summary>
     private List<SocialWeek> Through(DateOnly last, DateTimeOffset now)
     {
-        if (!held.Reaches(now))
-        {
-            throw NotHeld("the weeks around now");
-        }
-
         var weeks = new List<SocialWeek>();
         // When the last week played before this one ends: none before the first, so it's open from the start. None
         // before the first held either, which gives the same: a week played before that one has ended (WeekRows.Around).
@@ -244,8 +233,7 @@ public sealed class SocialWeeks
         }
 
         var latest = WeekOn(last, before: null, now) is { } week && week.EndsAt <= now ? last : last.AddDays(-7);
-        var total = latest < social.FirstDate ? 0 : ((latest.DayNumber - social.FirstDate.DayNumber) / 7) + 1;
-        return ([.. Back(social, latest, offset, limit).Select(date => WeekOn(date, before: null, now)!)], total);
+        return ([.. Back(social, latest, offset, limit).Select(date => WeekOn(date, before: null, now)!)], WeeksThrough(social, latest));
     }
 
     /// <summary>
@@ -259,10 +247,14 @@ public sealed class SocialWeeks
         return day < social.FirstDate ? null : day.AddDays(-((day.DayNumber - social.FirstDate.DayNumber) % 7));
     }
 
+    /// <summary>How many weeks it has from its first as far as <paramref name="latest"/>.</summary>
+    private static int WeeksThrough(Social social, DateOnly latest) =>
+        latest < social.FirstDate ? 0 : ((latest.DayNumber - social.FirstDate.DayNumber) / 7) + 1;
+
     /// <summary>Up to <paramref name="count"/> of its dates going back from <paramref name="latest"/>, after skipping <paramref name="skip"/>.</summary>
     private static IEnumerable<DateOnly> Back(Social social, DateOnly latest, int skip, int count)
     {
-        var weeks = latest < social.FirstDate ? 0 : ((latest.DayNumber - social.FirstDate.DayNumber) / 7) + 1;
+        var weeks = WeeksThrough(social, latest);
         for (var week = skip; week < weeks && count > 0; week++, count--)
         {
             yield return latest.AddDays(-7 * week);
