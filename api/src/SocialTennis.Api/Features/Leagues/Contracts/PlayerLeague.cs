@@ -3,6 +3,7 @@ using SocialTennis.Api.Domain;
 namespace SocialTennis.Api.Features.Leagues.Contracts;
 
 /// <summary>A League as one Player sees it: one they are in, or one at their Club they could join.</summary>
+/// <param name="TimeZone">The Club's IANA time zone, which its times are shown in (ADR-0016).</param>
 /// <param name="DivisionSize">Teams per Division, for a Divisional League of Teams (ADR-0031); null otherwise.</param>
 /// <param name="StandingsMode">How its Standings rank, for a Divisional League of Teams; null otherwise.</param>
 /// <param name="Joined">Whether the Player is a participant.</param>
@@ -17,6 +18,7 @@ public record PlayerLeague(
     Guid Id,
     Guid ClubId,
     string ClubName,
+    string TimeZone,
     string Name,
     LeagueType Type,
     LeagueStructure Structure,

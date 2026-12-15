@@ -11,6 +11,7 @@ const running: PlayerLeague = {
   id: "00000000-0000-4000-8000-000000000001",
   clubId: "00000000-0000-4000-8000-000000000002",
   clubName: "Riverside Tennis Club",
+  timeZone: "Europe/London",
   name: "Winter Singles",
   type: "SinglesMixed",
   structure: "Divisional",
@@ -168,6 +169,17 @@ export const Withdrawn: Story = {
       canvas.getByText(/You left this league on 11 Dec 2026\. Your place stays on the ladder until Stage 1 closes/),
     ).toBeVisible();
     await expect(canvas.queryByRole("button")).toBeNull();
+  },
+};
+
+/** The day is the Club's: accepted at 23:30 UTC on a summer's 10th, it was the 11th in London already. */
+export const WithdrawnLateInTheClubsDay: Story = {
+  parameters: { chromatic: { disableSnapshot: true } },
+  args: {
+    league: { ...running, withdrawal: { status: "Accepted", requestedAt: "2026-07-09T09:00:00Z", decidedAt: "2026-07-10T23:30:00Z" } },
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText(/You left this league on 11 Jul 2026\./)).toBeVisible();
   },
 };
 

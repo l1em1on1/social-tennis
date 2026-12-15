@@ -15,7 +15,7 @@ import {
   withdrawTeam,
 } from "@/lib/actions";
 import type { components } from "@/lib/api/schema";
-import { formatDate } from "@/lib/league";
+import { formatDayOf } from "@/lib/league";
 import { type League, PlaceBadge, type Roster } from "./roster";
 
 type JoinRequest = League["joinRequests"][number];
@@ -41,7 +41,7 @@ export function JoinRequestsCard({ league }: { league: League }) {
               <div>
                 <p className="font-medium">{whoAsked(request)}</p>
                 <p className="text-sm text-fg-muted">
-                  {request.partner ? "Asked together" : "Asked"} {formatDate(request.requestedAt.slice(0, 10))}
+                  {request.partner ? "Asked together" : "Asked"} {formatDayOf(request.requestedAt, league.timeZone)}
                 </p>
                 {mixedOfOneGender(league, request) && (
                   <p className="text-sm text-fg-muted">
@@ -100,7 +100,7 @@ export function PlayersCard({ league, roster }: { league: League; roster: Roster
                 <p className="font-medium break-words">
                   {participant.name} <PlaceBadge league={league} teamId={participant.teamId} />
                 </p>
-                <p className="text-sm text-fg-muted">Joined {formatDate(participant.joinedAt.slice(0, 10))}</p>
+                <p className="text-sm text-fg-muted">Joined {formatDayOf(participant.joinedAt, league.timeZone)}</p>
               </div>
               <div className="flex shrink-0 items-center gap-3">
                 {/* On the ladder, leaving is a Withdrawal. */}

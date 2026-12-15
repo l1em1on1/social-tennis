@@ -5,7 +5,7 @@ import { Card } from "@/components/ui/card";
 import { Sheet } from "@/components/ui/sheet";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { decideWithdrawal } from "@/lib/actions";
-import { formatDate } from "@/lib/league";
+import { formatDayOf } from "@/lib/league";
 
 export interface WithdrawalRequestRow {
   id: string;
@@ -54,12 +54,15 @@ export function WithdrawalRequests({
   leagueId,
   stageNumber,
   foursomes,
+  timeZone,
   requests,
   keepTeam,
 }: {
   leagueId: string;
   stageNumber: number;
   foursomes: boolean;
+  /** The Club's, which says the day each asked. */
+  timeZone: string;
   requests: WithdrawalRequestRow[];
   /** In doubles, the Team kept with a new partner in place of the one asking. */
   keepTeam?: (request: WithdrawalRequestRow) => ReactNode;
@@ -74,7 +77,7 @@ export function WithdrawalRequests({
               <p className="font-medium break-words">{request.playerName}</p>
               <p className="text-sm text-fg-muted">
                 {request.teamName !== request.playerName && <>For {request.teamName}. </>}
-                Asked {formatDate(request.requestedAt.slice(0, 10))}
+                Asked {formatDayOf(request.requestedAt, timeZone)}
               </p>
             </div>
             <ButtonRow>

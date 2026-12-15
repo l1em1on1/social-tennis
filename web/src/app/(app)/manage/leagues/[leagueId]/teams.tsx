@@ -80,6 +80,7 @@ export function WithdrawalRequestsCard({
       leagueId={league.id}
       stageNumber={stageNumber}
       foursomes={league.type === "Foursomes"}
+      timeZone={league.timeZone}
       keepTeam={(request) =>
         // Not while the other Player leaves at the close: the API would refuse it (`already-leaving`).
         isDoubles(league.type) &&

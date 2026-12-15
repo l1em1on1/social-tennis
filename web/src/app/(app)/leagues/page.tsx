@@ -10,7 +10,7 @@ import { SubmitButton } from "@/components/ui/submit-button";
 import { askToJoinLeague, takeBackLeagueJoinRequest } from "@/lib/actions";
 import { apiWithSession } from "@/lib/api/server";
 import type { components } from "@/lib/api/schema";
-import { describeScoreFormat, describeStructure, formatDate, formatDates, isDoubles, typeLabel } from "@/lib/league";
+import { describeScoreFormat, describeStructure, formatDate, formatDates, formatDayOf, isDoubles, typeLabel } from "@/lib/league";
 import { getViewer } from "@/lib/viewer";
 import { joinNotices } from "./notices";
 
@@ -94,8 +94,8 @@ function NamedAsPartner({ league }: { league: PlayerLeague }) {
       <p className="text-sm">
         <Badge tone="warning">Asked with you</Badge>{" "}
         <span className="text-fg-muted">
-          {named.name} asked to join with you as partners on {formatDate(named.requestedAt.slice(0, 10))}. A manager decides. Not playing
-          together? Take it back.
+          {named.name} asked to join with you as partners on {formatDayOf(named.requestedAt, league.timeZone)}. A manager decides. Not
+          playing together? Take it back.
         </span>
       </p>
       <TakeBack league={league} askerId={named.playerId} label={`Take back ${named.name}'s request to join ${league.name} with you`} />
@@ -117,7 +117,7 @@ function JoinState({ league, playerId, partners }: { league: PlayerLeague; playe
         <p className="text-sm">
           <Badge tone="warning">Request sent</Badge>{" "}
           <span className="text-fg-muted">
-            You asked{asked} on {formatDate(request.requestedAt.slice(0, 10))}. A manager decides.
+            You asked{asked} on {formatDayOf(request.requestedAt, league.timeZone)}. A manager decides.
           </span>
         </p>
         <TakeBack league={league} askerId={playerId} label={`Take back the request to join ${league.name}`} />
