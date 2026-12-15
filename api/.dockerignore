@@ -2,3 +2,12 @@ bin/
 obj/
 **/bin/
 **/obj/
+# Only the API project goes into the image: not its tests, nor what only they
+# and local tooling read.
+tests/
+TestResults/
+SocialTennis.slnx
+coverage.runsettings
+dotnet-tools.json
+Dockerfile
+.dockerignore

@@ -5,8 +5,8 @@
 #                        touches neither builds nothing: the newest images
 #                        already hold that code.
 #   "Run workflow"     → plan:  show what Terraform would change (main only).
-#                        apply: wait for approval, then apply it and check
-#                               the site answers.
+#                        apply: wait for approval, then apply it (once more
+#                               if it fails) and check the site answers.
 #
 # Deploying is always a person's decision: run the workflow, read the plan,
 # approve. By default it deploys the newest published images: the first commit,
@@ -73,13 +73,18 @@ jobs:
     name: publish images
     if: github.event_name == 'push'
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     permissions:
       contents: read
       packages: write
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
       - name: Sign in to GHCR
-        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+        # The token reaches the script through the environment, never as text
+        # pasted into it.
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
       - name: Build and push web and api, tagged with this commit
         run: |
           for service in web api; do
@@ -92,6 +97,7 @@ jobs:
     name: plan
     if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     environment: production-plan
     permissions:
       contents: read
@@ -136,7 +142,7 @@ jobs:
           REQUESTED: ${{ inputs.image_tag }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
           published() {
             docker manifest inspect "${IMAGE_PREFIX}-web:$1" >/dev/null 2>&1 &&
               docker manifest inspect "${IMAGE_PREFIX}-api:$1" >/dev/null 2>&1
@@ -202,6 +208,14 @@ jobs:
     name: apply (needs approval)
     needs: plan
     runs-on: ubuntu-latest
+    # Counts from when the job starts on a runner: the wait for approval, and
+    # for another deploy to finish (the concurrency group below), comes before
+    # that and isn't timed (GitHub docs, "Reviewing deployments": such a job
+    # "will wait for an approval before starting"). Long on purpose, at about
+    # an hour for a job that takes three minutes: the backup may take 15, each
+    # of two applies may wait 5 for the state lock, and cancelling an apply
+    # halfway is worse than waiting for it.
+    timeout-minutes: 60
     environment: production
     concurrency:
       group: deploy-production
@@ -285,9 +299,23 @@ jobs:
           echo "::error title=Backup too slow, nothing deployed::Backup ${execution} hadn't finished after 15 minutes."
           exit 1
       - name: Apply
-        run: >-
-          docker compose -f infra/compose.yml run --rm infra sh -c
-          "sh ./init.sh -input=false && terraform apply -input=false -auto-approve -lock-timeout=5m"
+        # A failed apply is tried once more, a minute later: a deploy has
+        # stopped halfway because Azure couldn't reach the registry for a
+        # moment (2026-12-14), leaving the apps on the new images and a job on
+        # the old. Trying again is what a person would do, and is safe here:
+        # Terraform records what it changed before it stops, and each apply
+        # plans afresh from that state, for the same images, so the second
+        # one does only what the first left. An error that isn't passing
+        # fails the same way twice, and the job with it.
+        run: |
+          apply() {
+            docker compose -f infra/compose.yml run --rm infra sh -c \
+              "sh ./init.sh -input=false && terraform apply -input=false -auto-approve -lock-timeout=5m"
+          }
+          if apply; then exit 0; fi
+          echo "::warning title=Apply failed, trying once more::The first terraform apply failed (its error is above). Trying again in a minute."
+          sleep 60
+          apply
       - name: The site answers and reaches the API
         # /health answers 200 only when web can reach the API over the address
         # production uses (#111). The first request after a deploy is a cold

@@ -17,6 +17,9 @@ export default defineConfig({
   testDir: "./storybook-tests",
   outputDir: "test-results/storybook",
   fullyParallel: true,
+  // Every core in CI, where this run is the longest step: it only loads static files, so nothing else on the
+  // runner needs one. Elsewhere Playwright's default, half of them (Playwright docs, `testConfig.workers`).
+  workers: process.env.CI ? "100%" : undefined,
   forbidOnly: true,
   reporter: [["list"]],
   use: {

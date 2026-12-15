@@ -77,12 +77,14 @@ CHROMATIC_PROJECT_TOKEN=<storybook project token> docker compose --profile story
 
 ## Lint and format
 
-CI runs all of these. ESLint for the web app (`next build` doesn't lint), and Knip for files, exports and dependencies nothing uses:
+CI runs all of these. For the web app, as the `lint` job of `.github/workflows/web.yml` runs them: ESLint (`next build` doesn't lint), Knip for files, exports and dependencies nothing uses, and Prettier's check of the layout. The install comes first, since the service's `node_modules` volume may be empty or old:
 
 ```sh
-docker compose -f docker-compose.yml -f docker-compose.dev.yml run --rm --no-deps web npm run lint
-docker compose -f docker-compose.yml -f docker-compose.dev.yml run --rm --no-deps web npm run dead-code
+docker compose -f docker-compose.yml -f docker-compose.dev.yml run --rm --no-deps web sh -c \
+  "npm ci --no-audit --no-fund --loglevel=error && npm run lint && npm run dead-code && npm run format:check"
 ```
+
+`npm run format` in place of `npm run format:check` lays the files out.
 
 C# formatting and style rules (`api/.editorconfig`). Drop `--verify-no-changes` to apply the fixes:
 
@@ -92,11 +94,11 @@ docker compose run --rm --no-deps api-tests dotnet format --verify-no-changes
 
 The API builds with warnings as errors (`api/Directory.Build.props`), so an analyzer warning fails `api-tests` too.
 
-CI also scans both production images and fails on a critical vulnerability that has a fix (#114). Same command locally, after building the image:
+CI also scans both production images and fails on a critical vulnerability that has a fix (#114). Same command locally, after building the image. Compose names an image after its project, which a worktree's `.env` sets, so the name is asked for:
 
 ```sh
-docker compose build api && scripts/scan-image.sh social-tennis-api
-docker compose build web && scripts/scan-image.sh social-tennis-web
+docker compose build api && scripts/scan-image.sh "$(docker compose config --images | grep -- '-api$')"
+docker compose build web && scripts/scan-image.sh "$(docker compose config --images | grep -- '-web$')"
 ```
 
 To accept a finding that can't be fixed yet, add it to `.trivyignore.yaml` with a reason and a review date (the file explains the format).
@@ -186,7 +188,7 @@ docker compose -f infra/compose.yml run --rm infra sh -c \
      --enable-container-delete-retention true --container-delete-retention-days 30'
 ```
 
-Releases normally go through GitHub: a merge to `main` that changes `web/` or `api/` publishes images, and **Actions → deploy → Run workflow** plans, waits for approval, applies, and checks the site. It deploys the newest published images unless you give it a commit SHA; to roll back, give it an earlier published one. Going back past a migration means restoring the database too: [docs/runbooks/restore-database.md](docs/runbooks/restore-database.md).
+Releases normally go through GitHub: a merge to `main` that changes `web/` or `api/` publishes images, and **Actions → deploy → Run workflow** plans, waits for approval, applies, and checks the site. It deploys the newest published images unless you give it a commit SHA; to roll back, give it an earlier published one. A failed apply is tried once more by the workflow; if the run still fails, read the error and run the workflow again: Terraform picks up from what it had changed. Going back past a migration means restoring the database too: [docs/runbooks/restore-database.md](docs/runbooks/restore-database.md).
 
 **To release a reset of the migrations:** production's data goes, and the release starts from an empty database. Merge the reset, wait for its images to publish, then run this instead of the usual deploy. It backs the database up, stops the API, empties the database, has you run the deploy, and checks the result:
 

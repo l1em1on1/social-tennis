@@ -26,7 +26,8 @@
 #
 # Runs on every PR and every push to main, and decides per job whether the
 # change touches it (ADR-0002). api/** counts, because the e2e job runs the
-# real API.
+# real API; but not for the storybook job, whose stories know the API only
+# through web/src/lib/api/schema.d.ts.
 #
 # Branch protection requires the checks of the build, e2e and lint jobs by name
 # (docs/architecture.md, "CI"), so renaming one means changing the setting too.
@@ -72,12 +73,16 @@ jobs:
   changes:
     name: changed paths
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     permissions:
       contents: read
       # To find main's last run that tested and published (below).
       actions: read
     outputs:
+      # `run`: the lint, build and e2e jobs have something to do. `stories`:
+      # the storybook job has.
       run: ${{ steps.filter.outputs.run }}
+      stories: ${{ steps.filter.outputs.stories }}
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
@@ -86,6 +91,8 @@ jobs:
         env:
           BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
           PATTERN: '^(web/|api/|docker-compose(\.dev)?\.yml$|\.github/workflows/web\.yml$|scripts/scan-image\.sh$|\.trivyignore\.yaml$)'
+          # A part of PATTERN, so the stories never run when the rest doesn't.
+          STORIES_PATTERN: '^(web/|docker-compose(\.dev)?\.yml$|\.github/workflows/web\.yml$)'
           GH_TOKEN: ${{ github.token }}
         run: |
           # On main, a newer merge cancels the run still going (concurrency above), so the commits since the
@@ -107,17 +114,22 @@ jobs:
           # No usable base (a branch's first push, or no published run on main lately): run everything.
           if [ -z "$BASE" ] || ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then
             echo "run=true" >> "$GITHUB_OUTPUT"
-          elif git diff --name-only "$BASE...HEAD" | grep -qE "$PATTERN"; then
-            echo "run=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "run=false" >> "$GITHUB_OUTPUT"
+            echo "stories=true" >> "$GITHUB_OUTPUT"
+            exit 0
           fi
+          changed="$(git diff --name-only "$BASE...HEAD")"
+          touches() { if grep -qE "$1" <<<"$changed"; then echo true; else echo false; fi; }
+          {
+            echo "run=$(touches "$PATTERN")"
+            echo "stories=$(touches "$STORIES_PATTERN")"
+          } >> "$GITHUB_OUTPUT"
 
   lint:
     name: lint (eslint)
     needs: changes
     if: ${{ !cancelled() && needs.changes.outputs.run != 'false' }}
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
       - name: Lint in the dev image, as documented for local dev
@@ -131,6 +143,7 @@ jobs:
     needs: changes
     if: ${{ !cancelled() && needs.changes.outputs.run != 'false' }}
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
       - name: Build the web image exactly as `docker compose up --build` does
@@ -161,6 +174,7 @@ jobs:
     needs: changes
     if: ${{ !cancelled() && needs.changes.outputs.run != 'false' }}
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
@@ -201,11 +215,15 @@ jobs:
   # or a failing contrast fails here (#232). The chromatic job publishes them to
   # Chromatic's Storybook project, a second project beside the Playwright one
   # (Chromatic docs, "combine stories and E2E").
+  #
+  # Skipped when the change touches nothing of the web's (an API-only PR): the
+  # chromatic-skip job then reports the Storybook project's check.
   storybook:
     name: storybook (build and check)
     needs: changes
-    if: ${{ !cancelled() && needs.changes.outputs.run != 'false' }}
+    if: ${{ !cancelled() && needs.changes.outputs.stories != 'false' }}
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
@@ -254,13 +272,21 @@ jobs:
   # the main branch"; ADR-0015). In CI only, so a local publish from main is
   # never accepted unreviewed; nor is a Dependabot merge, whose PR had no
   # visual review.
+  #
+  # The stories are published when their job ran. When it was skipped because
+  # the change doesn't reach them, this job publishes the screens alone, and
+  # chromatic-skip has told the Storybook project. Skipped for any other reason
+  # (a cancelled run), it publishes nothing.
   chromatic:
     name: chromatic (publish; on a PR, after the owner approves)
-    needs: [e2e, storybook]
+    needs: [changes, e2e, storybook]
     if: >-
-      ${{ !cancelled() && needs.e2e.result == 'success' && needs.storybook.result == 'success'
+      ${{ !cancelled() && needs.e2e.result == 'success'
+      && (needs.storybook.result == 'success'
+      || (needs.storybook.result == 'skipped' && needs.changes.outputs.stories == 'false'))
       && !(github.event_name == 'pull_request' && github.event.pull_request.user.login == 'dependabot[bot]') }}
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     environment: ${{ github.event_name == 'pull_request' && 'chromatic-review' || 'chromatic' }}
     env:
       CHROMATIC_PROJECT_TOKEN: ${{ secrets.CHROMATIC_PROJECT_TOKEN }}
@@ -285,6 +311,7 @@ jobs:
           name: chromatic-archives
           path: web/test-results/chromatic-archives/
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        if: needs.storybook.result == 'success'
         with:
           name: storybook-static
           path: web/storybook-static/
@@ -300,7 +327,7 @@ jobs:
           docker compose --profile e2e run --rm --no-deps chromatic \
             npx chromatic --ci --playwright --exit-zero-on-changes "${accept[@]}"
       - name: Publish the stories to Chromatic
-        if: env.CHROMATIC_STORYBOOK_PROJECT_TOKEN != ''
+        if: needs.storybook.result == 'success' && env.CHROMATIC_STORYBOOK_PROJECT_TOKEN != ''
         env:
           CHROMATIC_PROJECT_TOKEN: ${{ env.CHROMATIC_STORYBOOK_PROJECT_TOKEN }}
         run: |
@@ -320,15 +347,21 @@ jobs:
             --untraced 'web/src/lib/actions.ts' "${accept[@]}"
 
   # Chromatic posts its "UI Tests: <project>" checks only when a build is
-  # published (or skipped), so a
-  # PR that skips e2e would leave that check unreported and, once required,
-  # blocked. `--skip` tells Chromatic this commit has nothing to review, and
-  # it reports the check as passed (Chromatic docs, "Mandatory PR checks").
+  # published (or skipped), so a PR that skips e2e or the stories would leave
+  # that project's check unreported and, as it is required, blocked. `--skip`
+  # tells Chromatic this commit has nothing to review, and it reports the
+  # check as passed (Chromatic docs, "Mandatory PR checks").
+  #
+  # Per project: the Storybook one whenever the storybook job has nothing to
+  # do, and the Playwright one when e2e hasn't either. `stories` is 'false'
+  # whenever `run` is (the changes job's patterns), so one condition starts
+  # the job for both.
   chromatic-skip:
     name: chromatic (mark unaffected commit as skipped)
     needs: changes
-    if: ${{ !cancelled() && needs.changes.outputs.run == 'false' }}
+    if: ${{ !cancelled() && needs.changes.outputs.stories == 'false' }}
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     env:
       CHROMATIC_PROJECT_TOKEN: ${{ secrets.CHROMATIC_PROJECT_TOKEN }}
       CHROMATIC_STORYBOOK_PROJECT_TOKEN: ${{ secrets.CHROMATIC_STORYBOOK_PROJECT_TOKEN }}
@@ -338,7 +371,7 @@ jobs:
           fetch-depth: 0
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
       - name: Tell Chromatic to skip this commit
-        if: env.CHROMATIC_PROJECT_TOKEN != ''
+        if: needs.changes.outputs.run == 'false' && env.CHROMATIC_PROJECT_TOKEN != ''
         env:
           CHROMATIC_BRANCH: ${{ github.event.pull_request.head.ref || github.ref_name }}
           CHROMATIC_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
@@ -374,6 +407,7 @@ jobs:
       && github.event_name == 'pull_request' && github.event.pull_request.user.login == 'dependabot[bot]'
       && contains(fromJSON('["success", "skipped"]'), needs.storybook.result) }}
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     permissions:
       statuses: write
     steps:

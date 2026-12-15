@@ -22,8 +22,6 @@ on:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 # Let a running deployment finish; a newer one queues behind it.
 concurrency:
@@ -34,6 +32,11 @@ jobs:
   upload:
     name: assemble the site
     runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # configure-pages reads the site's settings, and nothing here publishes.
+    permissions:
+      contents: read
+      pages: read
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
       - name: Assemble the site
@@ -58,6 +61,13 @@ jobs:
     name: publish the site
     needs: upload
     runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # Only this job publishes, so only it may: `pages` to deploy, and
+    # `id-token` to prove to Pages that the deployment comes from this run
+    # (actions/deploy-pages' README).
+    permissions:
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}

@@ -12,6 +12,16 @@
 #   can't put an npm package and a compose image in one PR, so the image is
 #   ignored below. The npm PR's e2e job fails until the image's tag and digest
 #   are bumped on that same branch by hand.
+#
+#   The Postgres image in docker-compose.yml, infra/modules/backup/main.tf,
+#   scripts/restore-drill.sh and scripts/release-fresh-database.sh must be one
+#   pin. Dependabot moves the first and can't see the rest, so its compose PR
+#   fails infra.yml's validate job (scripts/check-pins.sh) until the
+#   other three are given the new tag and digest on that branch by hand.
+#
+#   The Azure CLI image in infra/Dockerfile and infra/modules/backup/main.tf
+#   must be one pin, by the same check: Dependabot's /infra PR moves the
+#   first, and fails validate until the second is moved on that branch.
 version: 2
 updates:
   - package-ecosystem: npm
