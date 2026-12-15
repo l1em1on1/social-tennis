@@ -18,6 +18,7 @@ KITS=(
   ./.sbx/kits/github
   ./.sbx/kits/nuget
   ./.sbx/kits/rtk
+  ./.sbx/kits/claude-setup
 )
 SBX_MIN_VERSION=0.51.0
 # The Buildx builder sbx builds the kits with (see "sandbox" below).

@@ -1,7 +1,7 @@
 # The project's toolchain as a v3 tool mixin (#175): the .NET SDK, Node, and the
-# two language servers the csharp-lsp and typescript-lsp plugins start. The
-# claude kit (Debian 13, glibc 2.41) ships none of them, nor ICU, which .NET
-# needs.
+# two language servers an agent's LSP plugins start (Claude Code's csharp-lsp
+# and typescript-lsp). The agent kits (Debian 13, glibc 2.41) ship none of
+# them, nor ICU, which .NET needs.
 #
 # Everything lands outside the agent's home and outside the claude kit's own
 # directories, with links in /usr/local/bin, which is on the claude kit's PATH.
