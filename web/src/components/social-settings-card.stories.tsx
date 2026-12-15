@@ -21,6 +21,7 @@ const SOCIAL = {
   minLevel: 2,
   maxLevel: 4,
   gender: "Female" as const,
+  invitationOnly: false,
   keepScores: true,
   firstDate: "2026-11-06",
   endedAt: null,
@@ -45,6 +46,15 @@ export const Running: Story = {
     const sheet = within(canvasElement.ownerDocument.body).getByRole("dialog", { name: "End Friday Mornings?" });
     await expect(sheet).toHaveTextContent("There's no undoing it.");
     await expect(within(sheet).getByRole("button", { name: "End Friday Mornings" })).toBeVisible();
+  },
+};
+
+/** Invitation only: it's for those invited, whatever its limits. */
+export const InvitationOnly: Story = {
+  args: { social: { ...SOCIAL, invitationOnly: true } },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText("Invited members")).toBeVisible();
+    await expect(canvas.queryByText("Levels 2–4 · Women")).toBeNull();
   },
 };
 

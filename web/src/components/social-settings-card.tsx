@@ -46,6 +46,7 @@ export function SocialSettingsCard({
     minLevel: number | null;
     maxLevel: number | null;
     gender: SocialGender | null;
+    invitationOnly: boolean;
     keepScores: boolean;
     firstDate: string;
     endedAt: string | null;

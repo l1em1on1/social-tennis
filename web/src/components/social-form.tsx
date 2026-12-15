@@ -47,6 +47,8 @@ export interface SocialSettings extends SocialWeekSettings {
   minLevel: number | null;
   maxLevel: number | null;
   gender: SocialGender | null;
+  /** Only the members its managers invite see it and reply, whatever its limits. */
+  invitationOnly: boolean;
   keepScores: boolean;
   ratingWeight: SocialRatingWeight;
 }
@@ -83,6 +85,7 @@ const NEW_SOCIAL: SocialSettings = {
   minLevel: null,
   maxLevel: null,
   gender: null,
+  invitationOnly: false,
   keepScores: false,
   // Social games are shorter than a league game.
   ratingWeight: "Half",
@@ -116,6 +119,7 @@ export function SocialForm(props: SocialFormProps) {
   const [minLevel, setMinLevel] = useState(start.minLevel === null ? "" : String(start.minLevel));
   const [maxLevel, setMaxLevel] = useState(start.maxLevel === null ? "" : String(start.maxLevel));
   const [gender, setGender] = useState<"" | SocialGender>(start.gender ?? "");
+  const [invitationOnly, setInvitationOnly] = useState(start.invitationOnly);
   const [keepScores, setKeepScores] = useState(start.keepScores);
   const [ratingWeight, setRatingWeight] = useState<SocialRatingWeight>(start.ratingWeight);
   const [note, setNote] = useState(props.mode === "week" ? (props.week.note ?? "") : "");
@@ -319,6 +323,25 @@ export function SocialForm(props: SocialFormProps) {
             hint={gender === "" ? undefined : "Someone whose gender isn't set can still reply, and you'll see it's not set."}
             error={error("gender")}
           />
+          <label className="flex items-start gap-3 rounded-md border border-border p-3">
+            <input
+              type="checkbox"
+              name="invitationOnly"
+              checked={invitationOnly}
+              onChange={(event) => setInvitationOnly(event.target.checked)}
+              className="mt-1 size-5 accent-[var(--color-accent)]"
+            />
+            <span>
+              <span className="block font-medium">Invitation only</span>
+              <span className="block text-sm text-fg-muted">
+                Only the members you invite see it and can reply, whatever their level or gender. You invite them from its page.
+              </span>
+              {/* Turned on, the API takes those not invited off the weeks still to come. */}
+              {props.mode === "edit" && invitationOnly && !start.invitationOnly && (
+                <span className="mt-1 block text-sm font-medium">Anyone not invited comes off the weeks still to come.</span>
+              )}
+            </span>
+          </label>
         </fieldset>
       )}
 

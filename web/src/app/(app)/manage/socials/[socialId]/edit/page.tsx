@@ -59,6 +59,7 @@ export default async function EditSocialPage({ params }: PageProps<"/manage/soci
           minLevel: social.minLevel,
           maxLevel: social.maxLevel,
           gender: social.gender,
+          invitationOnly: social.invitationOnly,
           keepScores: social.keepScores,
           ratingWeight: social.ratingWeight,
         }}

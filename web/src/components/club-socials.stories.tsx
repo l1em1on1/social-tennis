@@ -79,6 +79,21 @@ export const ClubManager: Story = {
   },
 };
 
+/** An invitation-only Social says it's for those invited, whatever its limits. */
+export const InvitationOnly: Story = {
+  args: {
+    club: {
+      id: "00000000-0000-4000-8000-000000000001",
+      canManage: true,
+      canCreateSocials: true,
+      socials: [social(4, { name: "Members' Mix-in", weekday: "Tuesday", minLevel: 3, maxLevel: 5, invitationOnly: true })],
+    },
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole("listitem")).toHaveTextContent("Tuesdays, 19:00–21:00 · Invited members");
+  },
+};
+
 /** A Social manager sees the Socials they run, and none of the others. */
 export const SocialManager: Story = {
   args: {

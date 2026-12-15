@@ -134,8 +134,15 @@ export function describeFormat(format: SocialFormat, riverStart: RiverStart | nu
 export const describeSingles = (singles: SocialSingles) =>
   ({ None: "No singles", Allowed: "Singles allowed", Only: "Singles only" })[singles];
 
-/** Who a Social is for: "Levels 3–5 · Women", "Level 2 · Men", or "Anyone". */
-export function describeWhoFor(social: { minLevel: number | null; maxLevel: number | null; gender: SocialGender | null }): string {
+/** Who a Social is for: "Invited members", "Levels 3–5 · Women", "Level 2 · Men", or "Anyone". */
+export function describeWhoFor(social: {
+  minLevel: number | null;
+  maxLevel: number | null;
+  gender: SocialGender | null;
+  invitationOnly: boolean;
+}): string {
+  // Its invitations override its limits.
+  if (social.invitationOnly) return "Invited members";
   const { minLevel: min, maxLevel: max } = social;
   const levels = min === null || max === null ? null : min === max ? `Level ${min}` : `Levels ${min}–${max}`;
   const gender = social.gender === "Female" ? "Women" : social.gender === "Male" ? "Men" : null;
@@ -439,12 +446,14 @@ function forWhom(social: Limits): string {
 
 /** The limit that keeps a Player from replying In or Maybe, in a word or two, for a badge. */
 export function keptOutLabel(limit: SocialLimit, gender: SocialGender | null): string {
+  if (limit === "NotInvited") return "Not invited";
   if (limit === "Gender") return gender === "Male" ? "For men" : "For women";
   return limit === "NoLevel" ? "Needs a level" : "Not your level";
 }
 
 /** Why a Player can't reply In or Maybe: who the Social is for, and for one with no level, who gives it. */
 export function describeKeptOut(limit: SocialLimit, social: Limits): string {
+  if (limit === "NotInvited") return "This one's for invited members only. Its managers send the invitations.";
   const who = forWhom(social);
   return limit === "NoLevel"
     ? `This one's for ${who}, and you haven't got a level yet. A club manager sets levels.`

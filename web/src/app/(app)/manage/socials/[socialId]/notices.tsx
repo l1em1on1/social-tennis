@@ -4,7 +4,10 @@ import { formatDate } from "@/lib/league";
 import { THINGS_MOVED } from "@/lib/social";
 import { notices, type Query } from "@/lib/writes/core";
 
-type Social = Pick<components["schemas"]["GetSocialResponse"], "name" | "weekday" | "firstDate" | "endedAt" | "runsClub">;
+type Social = Pick<
+  components["schemas"]["GetSocialResponse"],
+  "name" | "weekday" | "firstDate" | "endedAt" | "runsClub" | "invitationOnly"
+>;
 
 const didntSave = (description: string) => ({ title: "That didn't save", description });
 
@@ -41,10 +44,46 @@ export const socialManagerNotices = notices("managers", {
   },
 });
 
-/** What the page says above its cards about a write sent back to it: what it did, or why it didn't. */
-export function SocialNotice({ query, social }: { query: Query; social: Social }) {
+/** Who's invited, from its Invited card: whom, by their name on the card. */
+export const invitationNotices = notices("invitations", {
+  refused: {
+    pick: () => didntSave("Pick a member to invite, then try again."),
+  },
+  done: {
+    invited: (name: string) => (
+      <>
+        All set! <strong>{name}</strong> is invited.
+      </>
+    ),
+    uninvited: (name: string, { invitationOnly }: Social) => (
+      <>
+        Done. <strong>{name}</strong> is off the invitations{invitationOnly ? ", and off the weeks still to come" : ""}.
+      </>
+    ),
+  },
+});
+
+/**
+ * What the page says above its cards about a write sent back to it: what it did, or why it didn't. A change to the
+ * invitations names the member from `invitees`.
+ */
+export function SocialNotice({
+  query,
+  social,
+  invitees = [],
+}: {
+  query: Query;
+  social: Social;
+  invitees?: readonly { playerId: string; name: string }[];
+}) {
   const refused = socialManagerNotices.read(query);
   if (refused) return <ErrorState {...refused.words(social)} />;
+  const invitations = invitationNotices.read(query);
+  if (invitations?.kind === "refused") return <ErrorState {...invitations.words()} />;
+  if (invitations) {
+    const invitee = invitees.find((each) => each.playerId === query.player);
+    return invitee ? <DoneState>{invitations.words(invitee.name, social)}</DoneState> : null;
+  }
   const done = socialNotices.read(query);
   // A Social says it has ended only once it has.
   if (!done || (done.code === "ended" && social.endedAt === null)) return null;
