@@ -5,6 +5,7 @@ using SocialTennis.Api.Data;
 using SocialTennis.Api.Domain;
 using SocialTennis.Api.Features.Games;
 using SocialTennis.Api.Features.Leagues.Contracts;
+using SocialTennis.Api.Validation;
 
 namespace SocialTennis.Api.Features.Leagues;
 
@@ -215,12 +216,12 @@ public static class StageClose
         {
             if (start <= stageEnds)
             {
-                errors["nextStartDate"] = [$"The next Stage starts after this one ends: on {stageEnds.AddDays(1).ToString("d MMM yyyy", System.Globalization.CultureInfo.InvariantCulture)} or later."];
+                errors["nextStartDate"] = [$"The next Stage starts after this one ends: on {MessageDate.Of(stageEnds.AddDays(1))} or later."];
             }
 
             if (end > leagueEnds)
             {
-                errors["nextEndDate"] = [$"The League ends on {leagueEnds.ToString("d MMM yyyy", System.Globalization.CultureInfo.InvariantCulture)}."];
+                errors["nextEndDate"] = [$"The League ends on {MessageDate.Of(leagueEnds)}."];
             }
         }
 

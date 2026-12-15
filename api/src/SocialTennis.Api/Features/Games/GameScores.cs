@@ -1,10 +1,10 @@
-using System.Globalization;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
 using SocialTennis.Api.Contracts;
 using SocialTennis.Api.Data;
 using SocialTennis.Api.Domain;
 using SocialTennis.Api.Features.Games.Contracts;
+using SocialTennis.Api.Validation;
 
 namespace SocialTennis.Api.Features.Games;
 
@@ -57,13 +57,7 @@ public static class GameScores
 
         if (entry.PlayedOn < stageStart)
         {
-            // Month names in English whatever the server's culture: the app's language.
-            errors["playedOn"] =
-            [
-                string.Create(
-                    CultureInfo.InvariantCulture,
-                    $"Stage {stageNumber} started on {stageStart:d MMM yyyy}: the game can't have been played before that."),
-            ];
+            errors["playedOn"] = [$"Stage {stageNumber} started on {MessageDate.Of(stageStart)}: the game can't have been played before that."];
         }
         else if (entry.PlayedOn > today)
         {
