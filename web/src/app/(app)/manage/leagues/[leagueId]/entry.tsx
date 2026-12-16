@@ -31,7 +31,11 @@ export function JoinRequestsCard({ league }: { league: League }) {
   const pending = league.joinRequests.filter((request) => request.status === "Pending");
   const rejected = rejectedIn(league);
   return (
-    <Card title="Join requests" aside={pending.length > 0 && <Badge tone="warning">{`${pending.length} waiting`}</Badge>}>
+    <Card
+      title="Join requests"
+      aria-label="Join requests"
+      aside={pending.length > 0 && <Badge tone="warning">{`${pending.length} waiting`}</Badge>}
+    >
       {pending.length === 0 ? (
         <p className="text-sm text-fg-muted">Nobody is waiting.</p>
       ) : (

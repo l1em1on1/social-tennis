@@ -1541,8 +1541,7 @@ test("the Leagues page and a League's entry list say the day of a request and of
   const manager = await managerContext.newPage();
   await league.manager.signIn(manager);
   await manager.goto(league.managePage);
-  // Join requests are a card without a name of its own: Ben's request is the item that says he asked.
-  const bensRequest = manager.getByRole("listitem").filter({ hasText: ben.name }).filter({ hasText: "Asked" });
+  const bensRequest = manager.getByRole("region", { name: "Join requests" }).getByRole("listitem").filter({ hasText: ben.name });
   await expect(bensRequest).toContainText("Asked 15 Jan 2026");
   await expect(
     manager.getByRole("list", { name: "Players in the league" }).getByRole("listitem").filter({ hasText: ana.name }),
