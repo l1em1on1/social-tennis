@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
 using SocialTennis.Api.Data;
 using SocialTennis.Api.Domain;
+using SocialTennis.Api.Membership;
 
 namespace SocialTennis.Api.Features.Socials;
 
@@ -25,9 +26,7 @@ public static class AddPlayerToSocialList
         var now = clock.GetUtcNow();
         var schedule = await SocialSchedule.LoadAsync(db, socialId, WeekRows.Around(now, date), cancellationToken);
         if (schedule is null
-            || !await db.ClubMemberships.AnyAsync(
-                m => m.PlayerId == playerId && m.ClubId == schedule.Social.ClubId && m.Status == ClubMembershipStatus.Active,
-                cancellationToken)
+            || !await ClubMembers.Active(db).AnyAsync(m => m.PlayerId == playerId && m.ClubId == schedule.Social.ClubId, cancellationToken)
             || schedule.Weeks.Week(date, now) is not { } week)
         {
             return TypedResults.NotFound();

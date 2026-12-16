@@ -5,6 +5,7 @@ using SocialTennis.Api.Access;
 using SocialTennis.Api.Data;
 using SocialTennis.Api.Domain;
 using SocialTennis.Api.Features.Socials.Contracts;
+using SocialTennis.Api.Membership;
 
 namespace SocialTennis.Api.Features.Socials;
 
@@ -35,6 +36,7 @@ public static class GetSocial
         var runsClub = await access.RunsClubAsync(user, social.ClubId, cancellationToken);
         var runs = await access.RunsSocialAsync(user, socialId, cancellationToken);
         // Those it's given to who hold the role, so run it: the others get it back with the role.
+        var members = ClubMembers.Active(db);
         var managers = await db.SocialManagers
             .Where(m => m.SocialId == socialId
                 && db.ClubRoles.Any(r => r.ClubId == social.ClubId && r.UserId == m.UserId && r.Kind == ClubRoleKind.SocialManager))
@@ -42,8 +44,8 @@ public static class GetSocial
             .ThenBy(m => m.UserId)
             .Select(m => new SocialManagerSummary(
                 m.UserId,
-                db.ClubMemberships
-                    .Where(c => c.ClubId == social.ClubId && c.Status == ClubMembershipStatus.Active && c.Player.UserId == m.UserId)
+                members
+                    .Where(c => c.ClubId == social.ClubId && c.Player.UserId == m.UserId)
                     .OrderBy(c => c.Player.CreatedAt)
                     .ThenBy(c => c.PlayerId)
                     .Select(c => c.Player.Name)

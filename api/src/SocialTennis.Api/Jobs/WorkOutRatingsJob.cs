@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using SocialTennis.Api.Data;
 using SocialTennis.Api.Domain;
 using SocialTennis.Api.Features.Socials;
+using SocialTennis.Api.Membership;
 
 namespace SocialTennis.Api.Jobs;
 
@@ -49,8 +50,8 @@ public sealed class WorkOutRatingsJob(TennisDbContext db, ILogger<WorkOutRatings
     {
         // Each member's Level as it is now: one saved after this read no longer matches, so the update below leaves
         // the Rating that save fitted.
-        var levels = await db.ClubMemberships
-            .Where(m => m.ClubId == clubId && m.Status == ClubMembershipStatus.Active)
+        var levels = await ClubMembers.Active(db)
+            .Where(m => m.ClubId == clubId)
             .Select(m => new { m.PlayerId, m.Level })
             .ToDictionaryAsync(m => m.PlayerId, m => m.Level, cancellationToken);
         var games = (await LeagueGamesAsync(clubId, cancellationToken)).Concat(await SocialGamesAsync(clubId, cancellationToken));
