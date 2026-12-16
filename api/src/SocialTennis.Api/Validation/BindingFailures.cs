@@ -41,9 +41,12 @@ public static class BindingFailures
             }
         });
 
-    // System.Text.Json names where it stopped as a JSON path: "$.playerId", "$.sets[0].home".
+    // System.Text.Json names where it stopped as a JSON path: "$.playerId", "$.sets[0].home". It does for broken
+    // JSON too, so only a value of the wrong type names its field: broken JSON's exception wraps the reader's own,
+    // a JsonException too (dotnet/runtime, ThrowHelper.ReThrowWithPath(ref ReadStack, JsonReaderException)).
     private static string? FieldOf(BadHttpRequestException failure) =>
-        failure.InnerException is JsonException { Path: { } path } && path.StartsWith("$.", StringComparison.Ordinal)
+        failure.InnerException is JsonException { Path: { } path, InnerException: not JsonException }
+            && path.StartsWith("$.", StringComparison.Ordinal)
             ? path[2..]
             : null;
 }
