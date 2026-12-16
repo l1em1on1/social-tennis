@@ -94,7 +94,7 @@ public record MagicLinkRequest(string Email, string? Join = null)
 - **No constructor parameters** (the `new()` constraint): anything needing the database, configuration or the user is a rule for `HandleAsync`.
 - **Validators only check.** Normalising (trimming, lower-casing) happens in `HandleAsync`; trimming to decide acceptability is fine.
 - A validator checks what the request alone answers: length, format, required, ranges.
-- **The API accepts numbers only as JSON numbers,** never as text (`NumberHandling` in `Program.cs`), so the contract types each integer `number`. A body that doesn't bind, such as a number sent as text, gets a validator's 400, naming the field when the JSON says which (`Validation/BindingFailures.cs`).
+- **The API accepts numbers only as JSON numbers,** never as text (`NumberHandling` in `Program.cs`), so the contract types each integer `number`. A body that doesn't bind, such as a number sent as text, gets a 400 problem on every route, `.ValidatesBody` or not, naming the field when it's a value of the wrong type (`Validation/BindingFailures.cs`). That 400 is written here once, not declared on each route's OpenAPI entry (owner, 2026-12-16).
 
 ## Naming
 
