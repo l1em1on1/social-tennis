@@ -41,7 +41,9 @@ Create the agent's Docker Sandbox ("$CLAUDE_NAME" for Claude Code,
 detached, so it keeps running after this terminal closes or you log out.
 For Claude Code, update it, start a Remote Control server in it (sessions
 on demand from claude.ai/code or the Claude app), then attach with Remote
-Control on. For Codex, attach. Runs on the host; needs sbx $SBX_MIN_VERSION
+Control on. For Codex, turn on its Remote Control (pair a device with
+\`codex remote-control pair\` in the sandbox), then attach. Runs on the
+host; needs sbx $SBX_MIN_VERSION
 or later.
 
 Options:
@@ -71,9 +73,9 @@ Options:
                         --no-remote-control or --debug given here, and turns
                         on lingering. Run it again after this script changes
                         on main
-  --no-remote-control   no Remote Control server, attach without Remote
-                        Control, and leave sbx's claude.remoteControl
-                        setting as it is. Claude Code only: Codex has none
+  --no-remote-control   no Remote Control: for Claude Code, no server, attach
+                        without it, and leave sbx's claude.remoteControl
+                        setting as it is; for Codex, don't start its daemon
   --set-secret SERVICE  replace one stored secret, then exit
                         (SERVICE: $services; openai offers the
                         ChatGPT sign-in or an API key)
@@ -175,12 +177,10 @@ if [[ -n "$existing_agent" && "$existing_agent" != "$AGENT" ]]; then
 fi
 
 # The agent's own setup kit (plugins, MCP servers, RTK's hook). Remote
-# Control is Claude Code's alone.
+# Control is each agent's own: Claude Code's server loop, or Codex's daemon
+# (see "Remote Control" below).
 KITS+=("$AGENT-setup")
-if [[ "$AGENT" == codex ]]; then
-  SECRETS+=(openai)
-  REMOTE_CONTROL=false
-fi
+[[ "$AGENT" != codex ]] || SECRETS+=(openai)
 # --agent in the commands this script prints and the unit it writes, only
 # where it isn't the default, so a Claude sandbox's stay as they were.
 agent_flag=""
@@ -233,6 +233,9 @@ store_secret() {
     case "$how" in
       c|C)
         have_secret openai && sbx secret rm openai -f
+        # The sign-in returns to http://localhost:1455 on this host. On a
+        # remote server, a browser elsewhere reaches it through a tunnel.
+        echo "On a remote server, first forward the sign-in's port from your own machine: ssh -N -L 1455:127.0.0.1:1455 <user>@<server>"
         sbx secret set openai --oauth
         return ;;
       k|K) ;;
@@ -324,7 +327,7 @@ if $INSTALL_SERVICE; then
   esc() { printf '%s' "${1//%/%%}"; }
   # The options that change what a run does hold at boot too.
   svc_flags=$agent_flag
-  $REMOTE_CONTROL || [[ "$AGENT" != claude ]] || svc_flags+=" --no-remote-control"
+  $REMOTE_CONTROL || svc_flags+=" --no-remote-control"
   ((${#SBX_FLAGS[@]} == 0)) || svc_flags+=" --debug"
   description="Docker Sandbox $NAME ($AGENT), detached"
   $REMOTE_CONTROL && description+=", with a Remote Control server"
@@ -462,7 +465,7 @@ fi
 # (e.g. an sbx too old to know the setting) only warns, so it never blocks
 # attaching.
 # https://docs.docker.com/ai/sandboxes/agents/claude-code/#remote-control
-if $REMOTE_CONTROL && [[ "$(sbx settings get claude.remoteControl 2>/dev/null)" != true ]]; then
+if $REMOTE_CONTROL && [[ "$AGENT" == claude && "$(sbx settings get claude.remoteControl 2>/dev/null)" != true ]]; then
   sbx settings set claude.remoteControl true ||
     echo "warning: could not turn on sbx's claude.remoteControl; Remote Control will not connect" >&2
 fi
@@ -541,7 +544,7 @@ done"
 # Another start can create the session between the check and new-session,
 # which then fails with "duplicate session" while the server runs. So after a
 # failure, warn (with tmux's error) only if there is still no session.
-if $REMOTE_CONTROL && ! sbx exec "$NAME" tmux has-session -t "$RC_SESSION" 2>/dev/null; then
+if $REMOTE_CONTROL && [[ "$AGENT" == claude ]] && ! sbx exec "$NAME" tmux has-session -t "$RC_SESSION" 2>/dev/null; then
   if ! rc_err=$(sbx exec "$NAME" tmux new-session -d -s "$RC_SESSION" "$rc_loop" 2>&1) &&
      ! sbx exec "$NAME" tmux has-session -t "$RC_SESSION" 2>/dev/null; then
     echo "warning: could not start the Remote Control server; claude.ai sessions need an attached one" >&2
@@ -549,11 +552,24 @@ if $REMOTE_CONTROL && ! sbx exec "$NAME" tmux has-session -t "$RC_SESSION" 2>/de
   fi
 fi
 
+# Codex's Remote Control is its app-server daemon: `codex remote-control start`
+# turns it on, saves that, and starts the daemon if it isn't running, so a
+# second run (or the boot service) only makes sure it's up. A device pairs
+# with a short-lived code from `codex remote-control pair`.
+# https://github.com/openai/codex/blob/main/codex-rs/app-server-daemon/README.md
+if $REMOTE_CONTROL && [[ "$AGENT" == codex ]]; then
+  if sbx exec "$NAME" sh -c 'PATH="$HOME/.local/bin:$PATH" codex remote-control start' >/dev/null; then
+    echo "Codex Remote Control is on. To pair a device: sbx exec -it $NAME codex remote-control pair"
+  else
+    echo "warning: could not start Codex Remote Control; try sbx exec -it $NAME codex remote-control start" >&2
+  fi
+fi
+
 $ATTACH || { echo "$NAME is running detached. Attach with ./sandbox.sh$agent_flag --name $NAME, stop with sbx stop $NAME."; exit 0; }
 
 # Arguments after `--` go to the agent: here, Claude Code. sbx keeps its own default flags
 # (--dangerously-skip-permissions) when the first one is itself a flag.
-if $REMOTE_CONTROL; then
+if $REMOTE_CONTROL && [[ "$AGENT" == claude ]]; then
   exec sbx run --name "$NAME" -- --remote-control
 fi
 exec sbx run --name "$NAME"

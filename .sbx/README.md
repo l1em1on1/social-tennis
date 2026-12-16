@@ -60,7 +60,16 @@ docker buildx build -f .sbx/kits/<kit>/<kit>.yaml -t sbx-kit-<kit>:dev .sbx/kits
 ```
 
 On the host, `sbx kit inspect ./.sbx/kits/<kit>` also checks the kit against
-what that sbx supports.
+what that sbx supports. A kit with a build (toolchain, rtk, codex-setup) needs
+the Buildx builder `../sandbox.sh` creates, since Docker's default one can't
+export what sbx builds ("OCI exporter is not supported for the docker driver"):
+
+```bash
+BUILDX_BUILDER=sbx-kit-builder sbx kit inspect ./.sbx/kits/codex-setup
+```
+
+It exists once `../sandbox.sh` has created a sandbox; before that, make it
+with `docker buildx create --name sbx-kit-builder --driver docker-container`.
 
 **Hooks run after the agent kit's.** Install hooks run in dependency order,
 a provider's before its requirers'. So each setup kit, which changes its
@@ -193,7 +202,10 @@ Context7 key and project instructions (Codex reads `AGENTS.md`).
 asks for it when none is stored, and offers either:
 
 - your ChatGPT plan: it runs `sbx secret set openai --oauth`, which signs in
-  in your browser, on the host, and keeps the tokens in the host's keychain;
+  in your browser, on the host, and keeps the tokens in the host's keychain.
+  The sign-in returns to `http://localhost:1455` on the host, so on a remote
+  server, forward that port from the machine whose browser you use first:
+  `ssh -N -L 1455:127.0.0.1:1455 <user>@<server>`;
 - an API key: asked for hidden and piped to `sbx secret set openai`.
 
 `../sandbox.sh --set-secret openai` replaces it. Either way the proxy
@@ -231,7 +243,17 @@ keeps the answer in the sandbox.
   `.sbx/kits/`. No worktree hooks either, so Codex makes and removes its
   worktrees by running `.claude/hooks/worktree-create.sh` and
   `worktree-remove.sh` itself.
-- **Remote Control**, which is Claude Code's.
+
+**Remote Control.** Codex has its own: its app-server daemon, which a device
+paired with your ChatGPT account drives. `../sandbox.sh --agent codex` runs
+`codex remote-control start` in the sandbox on every run (and at boot, with the
+boot service), which turns it on, saves that, and starts the daemon if it isn't
+running. To pair a device, get a short-lived code with
+`sbx exec -it social-tennis-codex codex remote-control pair`.
+`--no-remote-control` skips it; `codex remote-control stop` in the sandbox
+stops the daemon
+([codex app-server daemon](https://github.com/openai/codex/blob/main/codex-rs/app-server-daemon/README.md)).
+The rest of "Remote Control" below is Claude Code's.
 
 ## Remote Control
 
