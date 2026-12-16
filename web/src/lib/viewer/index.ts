@@ -39,11 +39,7 @@ export const getViewer = cache(async (): Promise<Viewer> => {
   }
 
   // Oldest first, so with no choice made the User acts as the first Player they added.
-  // The generated type allows a level as text (how the API's schema describes an integer); it is always a number.
-  const players = playerList.players.map((player) => ({
-    ...player,
-    clubs: player.clubs.map((club) => ({ ...club, level: club.level === null ? null : Number(club.level) })),
-  }));
+  const { players } = playerList;
   const chosen = (await cookies()).get(ACTING_PLAYER_COOKIE)?.value;
   const actingPlayer = players.find((player) => player.id === chosen) ?? players[0] ?? null;
 

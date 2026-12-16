@@ -211,7 +211,7 @@ export async function startedLeague(knobs: Started): Promise<StartedLeague> {
     games: after.divisions.flatMap((division) =>
       division.games.map((game) => ({
         id: game.id,
-        division: Number(division.number),
+        division: division.number,
         sides: [
           [game.firstTeamId, game.firstPartnerTeamId],
           [game.secondTeamId, game.secondPartnerTeamId],
@@ -326,7 +326,7 @@ async function readBack(made: Made): Promise<League> {
   const league = (await made.as.GET("/leagues/{leagueId}", { params: { path: { leagueId: made.id } } })).data!;
   const { players } = made;
   const playerOf = (playerId: string) => players.find((player) => player.playerId === playerId)!;
-  const placed = (position: number | string | null) => (position === null ? Number.MAX_SAFE_INTEGER : Number(position));
+  const placed = (position: number | null) => (position === null ? Number.MAX_SAFE_INTEGER : position);
   return {
     id: made.id,
     name: made.name,
@@ -337,8 +337,8 @@ async function readBack(made: Made): Promise<League> {
       .map((team) => ({
         id: team.id,
         players: team.playerIds.map(playerOf),
-        division: team.division === null ? null : Number(team.division),
-        position: team.position === null ? null : Number(team.position),
+        division: team.division,
+        position: team.position,
         withdrawn: team.withdrawn,
       })),
     starts: made.starts,

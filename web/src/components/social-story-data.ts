@@ -387,7 +387,7 @@ export const KEPT_ROUND_DRAW: Schemas["SocialSessionDraw"] = {
     {
       ...keptFirst,
       games: [{ ...keptFirst.games[0], side1: CLUB_NIGHT_DRAW.rounds[0].games[0].side1 }],
-      places: keptFirst.places.map((place) => (Number(place.place) === 4 ? patPlayed : place)),
+      places: keptFirst.places.map((place) => (place.place === 4 ? patPlayed : place)),
     },
     keptNow.rounds[1],
   ],

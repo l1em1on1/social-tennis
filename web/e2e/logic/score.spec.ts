@@ -288,8 +288,7 @@ test("a recorded Set goes back on the entry screen as it was recorded, and is re
     expect(entryOf(set), recorded).toEqual(shown);
     expect(recordedSet(oneSetOf6, entryOf(set), 0), recorded).toEqual(set);
   }
-  // The API's integers can come as text, and a Set from an older client may leave the points out.
-  expect(entryOf({ first: "6", second: "5", firstTiebreak: "7", secondTiebreak: "2" })).toEqual(entry("6-5(7-2)"));
+  // A Set from an older client may leave the points out.
   expect(entryOf({ first: 6, second: 2 } as Parameters<typeof entryOf>[0])).toEqual(entry("6-2"));
 });
 
@@ -301,7 +300,6 @@ test("a Set reads 6–4, 6–5(4) with the loser's tiebreak points, and [10–7]
   expect(formatSet(set("5-6(8-10)"))).toBe("5–6(8)");
   expect(formatSet(set("6-5(7-0)"))).toBe("6–5(0)");
   expect(formatSet(set("10-7", true))).toBe("[10–7]");
-  expect(formatSet({ first: "6", second: "5", firstTiebreak: "7", secondTiebreak: "3", matchTiebreak: false })).toBe("6–5(3)");
   // A Retirement's unfinished tiebreak: the lower points, as for a finished one.
   expect(formatSet(set("5-5(4-3)"))).toBe("5–5(3)");
 });

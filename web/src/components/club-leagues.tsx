@@ -56,7 +56,7 @@ export function LeagueRows({ leagues }: { leagues: ClubLeague[] }) {
             </Link>
             <div className="flex gap-1">
               {league.ended ? <Badge>Ended</Badge> : league.stage && <Badge tone="success">Started</Badge>}
-              {Number(league.pendingRequestCount) > 0 && <Badge tone="warning">{`${league.pendingRequestCount} asking`}</Badge>}
+              {league.pendingRequestCount > 0 && <Badge tone="warning">{`${league.pendingRequestCount} asking`}</Badge>}
             </div>
           </div>
           <p className="text-sm text-fg-muted">

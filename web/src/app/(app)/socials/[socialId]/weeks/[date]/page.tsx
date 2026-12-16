@@ -89,14 +89,14 @@ export default async function MemberWeekPage({ params, searchParams }: PageProps
               maybes={list.maybes}
               cut={{
                 playing: list.playing.length,
-                doublesCourts: Number(list.doublesCourts),
-                singlesCourts: Number(list.singlesCourts),
+                doublesCourts: list.doublesCourts,
+                singlesCourts: list.singlesCourts,
               }}
               drawn={
                 draw && {
                   places: drawPlaces(draw).places,
-                  doublesCourts: Number(draw.doublesCourts),
-                  singlesCourts: Number(draw.singlesCourts),
+                  doublesCourts: draw.doublesCourts,
+                  singlesCourts: draw.singlesCourts,
                 }
               }
               over={isOver(week.status)}

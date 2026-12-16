@@ -29,9 +29,9 @@ export async function GET(_request: Request, { params }: RouteContext<"/games/[g
     date: game.date,
     startTime: game.startTime,
     timeZone: game.timeZone,
-    setsPerGame: Number(game.scoreFormat.setsPerGame),
+    setsPerGame: game.scoreFormat.setsPerGame,
     summary: `Tennis: ${sides[0]} v ${sides[1]}`,
-    description: `${game.leagueName}, ${game.clubName}. Division ${Number(game.division)}, Stage ${Number(game.stage.number)}.`,
+    description: `${game.leagueName}, ${game.clubName}. Division ${game.division}, Stage ${game.stage.number}.`,
     court: game.court,
     now: new Date(),
   });

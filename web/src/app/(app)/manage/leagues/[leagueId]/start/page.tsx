@@ -66,7 +66,7 @@ export default async function StartLeaguePage({ params, searchParams }: PageProp
   const { competitors, divisions, divisionSize, unpaired, waitingRequestCount, firstStage } = start.data;
   // The proposal is by Rating, then join time (ADR-0013). Ratings are often all the same, at the Level's start,
   // and then the order is join order, and the screen says which it is.
-  const byJoinTime = new Set(competitors.map((competitor) => Number(competitor.rating))).size <= 1;
+  const byJoinTime = new Set(competitors.map((competitor) => competitor.rating)).size <= 1;
   const foursomes = league.type === "Foursomes";
   return (
     <PageColumn>
@@ -104,7 +104,7 @@ export default async function StartLeaguePage({ params, searchParams }: PageProp
           }))}
           divisions={divisions.map(Number)}
           unpaired={unpaired}
-          waitingRequestCount={Number(waitingRequestCount)}
+          waitingRequestCount={waitingRequestCount}
           firstStage={firstStage}
           foursomes={foursomes}
         />

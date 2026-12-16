@@ -60,7 +60,7 @@ export default async function CloseStagePage({ params, searchParams }: PageProps
       .filter((game) => close.awaiting.unscoredGameIds.includes(game.id))
       .map((game) => ({
         id: game.id,
-        division: Number(division.number),
+        division: division.number,
         label: gameLabel(game, teamName),
       })),
   );
@@ -84,7 +84,7 @@ export default async function CloseStagePage({ params, searchParams }: PageProps
   return (
     <PageColumn>
       <div className="flex flex-col gap-1">
-        <PageTitle>Close Stage {Number(stage.number)}</PageTitle>
+        <PageTitle>Close Stage {stage.number}</PageTitle>
         <p className="text-fg-muted">
           {formatDates(stage.startDate, stage.endDate)}
           {close.heldUp
@@ -133,29 +133,29 @@ export default async function CloseStagePage({ params, searchParams }: PageProps
           // Next keeps the form mounted, and its order and ticks must start again from the new data.
           key={JSON.stringify([close.divisions.map((division) => division.standings), close.waiting, close.replaceable])}
           leagueId={leagueId}
-          stageNumber={Number(stage.number)}
+          stageNumber={stage.number}
           stageEnd={stage.endDate}
           leagueEnd={close.leagueEndDate}
           divisions={close.divisions.map((division) => ({
-            number: Number(division.number),
+            number: division.number,
             teams: division.standings.map((standing) => {
-              const difference = Number(standing.gamesFor) - Number(standing.gamesAgainst);
+              const difference = standing.gamesFor - standing.gamesAgainst;
               // What the Players said of a Foursomes tie: shown, and in order, for the Manager to keep or change.
               const marked = division.playersTies.find((tie) => tie.mark?.teamId === standing.teamId);
               return {
                 teamId: standing.teamId,
                 name: teamName(standing.teamId),
-                rank: Number(standing.rank),
+                rank: standing.rank,
                 withdrawn: division.competitors.some((competitor) => competitor.teamId === standing.teamId && competitor.withdrawn),
                 // Points first where they rank: "5 pts, 2–0, +5". In Foursomes, the games banked that rank them.
                 record: foursomes
-                  ? `${Number(standing.gamesFor)} games${marked ? ` · the players say ${marked.place === "Up" ? "up" : "down"}` : ""}`
-                  : `${standing.points != null ? `${Number(standing.points)} pts, ` : ""}${Number(standing.won)}–${Number(standing.lost)}, ${difference > 0 ? "+" : ""}${difference}`,
+                  ? `${standing.gamesFor} games${marked ? ` · the players say ${marked.place === "Up" ? "up" : "down"}` : ""}`
+                  : `${standing.points != null ? `${standing.points} pts, ` : ""}${standing.won}–${standing.lost}, ${difference > 0 ? "+" : ""}${difference}`,
               };
             }),
             // Ties still open, and those the Players marked, which the Manager can still reorder.
             ties: [
-              ...close.awaiting.ties.filter((tie) => Number(tie.division) === Number(division.number)).map((tie) => tie.teamIds),
+              ...close.awaiting.ties.filter((tie) => tie.division === division.number).map((tie) => tie.teamIds),
               ...division.playersTies.filter((tie) => tie.mark).map((tie) => tie.teamIds),
             ].filter((tie, index, all) => all.findIndex((other) => sameTeams(other, tie)) === index),
           }))}

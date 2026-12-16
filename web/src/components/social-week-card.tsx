@@ -13,13 +13,13 @@ type Week = components["schemas"]["SocialSessionSummary"];
  * Social's for itself. Members read them on the week's card; its managers under "Change" on theirs.
  */
 export function WeekDetails({ week }: { week: Week }) {
-  const rounds = roundsIn(week.startTime, week.endTime, Number(week.roundMinutes));
+  const rounds = roundsIn(week.startTime, week.endTime, week.roundMinutes);
   return (
     <div className="flex flex-col gap-3">
       <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
         <dt className="text-fg-muted">Times</dt>
         <dd>
-          {hhmm(week.startTime)}–{hhmm(week.endTime)}, {rounds} {rounds === 1 ? "round" : "rounds"} of {Number(week.roundMinutes)} minutes
+          {hhmm(week.startTime)}–{hhmm(week.endTime)}, {rounds} {rounds === 1 ? "round" : "rounds"} of {week.roundMinutes} minutes
         </dd>
         <dt className="text-fg-muted">Courts</dt>
         <dd>

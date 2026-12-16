@@ -32,7 +32,7 @@ export default async function SocialPastWeeksPage({ params, searchParams }: Page
   }
 
   const basePath = `/socials/${socialId}`;
-  const total = Number(played.page.total);
+  const total = played.page.total;
 
   return (
     <>

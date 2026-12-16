@@ -53,8 +53,8 @@ export function LeagueSetupForm({ clubId, today }: { clubId: string; today: stri
   const error = (field: string) => state.errors[field]?.join(" ");
   const fieldErrors = Object.entries(state.errors).filter(([, messages]) => messages.length > 0);
   const preview = describeScoreFormat({
-    gamesPerSet,
-    setsPerGame,
+    gamesPerSet: Number(gamesPerSet),
+    setsPerGame: Number(setsPerGame),
     matchTiebreakDecider: setsPerGame === "3" && matchTiebreak,
   });
 

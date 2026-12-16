@@ -130,7 +130,7 @@ export default async function LadderPage({ params, searchParams }: PageProps<"/l
       )}
       {ladder.heldUp && (
         <HeldUpBanner
-          stageNumber={Number(stage.number)}
+          stageNumber={stage.number}
           endDate={stage.endDate}
           unscored={ladder.divisions.flatMap((division) =>
             division.games
@@ -138,7 +138,7 @@ export default async function LadderPage({ params, searchParams }: PageProps<"/l
               .map((game) => ({ gameId: game.id, label: gameLabel(game, teamName) })),
           )}
           ties={ladder.awaiting.ties.map((tie) => ({
-            division: Number(tie.division),
+            division: tie.division,
             teamIds: tie.teamIds,
             names: tie.teamIds.map(teamName),
           }))}
@@ -195,7 +195,7 @@ export default async function LadderPage({ params, searchParams }: PageProps<"/l
                 className={cx(ours && "border-2 border-accent")}
               >
                 <StandingsTable
-                  number={Number(division.number)}
+                  number={division.number}
                   foursomes={foursomes ? { gameNotPlayed: division.games.some((game) => game.notPlayed) } : undefined}
                   standings={division.standings}
                   names={divisionNames}
@@ -210,7 +210,7 @@ export default async function LadderPage({ params, searchParams }: PageProps<"/l
                       <TieMarkForm
                         leagueId={ladder.id}
                         playerId={me}
-                        division={Number(division.number)}
+                        division={division.number}
                         tie={playersTie}
                         names={divisionNames}
                         otherWay={markedOtherWay(playersTie, division.playersTies)}

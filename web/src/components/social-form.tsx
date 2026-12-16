@@ -28,7 +28,7 @@ import {
 import { LEVELS } from "@/lib/club";
 import { WEEKDAYS, hhmm, type Weekday } from "@/lib/times";
 
-/** What a week sets for itself, as the API gives it: numbers may come as text. */
+/** What a week sets for itself, as the API gives it. */
 interface SocialWeekSettings {
   startTime: string;
   endTime: string;
@@ -43,9 +43,9 @@ interface SocialWeekSettings {
 export interface SocialSettings extends SocialWeekSettings {
   name: string;
   weekday: Weekday;
-  roundMinutes: number | string;
-  minLevel: number | string | null;
-  maxLevel: number | string | null;
+  roundMinutes: number;
+  minLevel: number | null;
+  maxLevel: number | null;
   gender: SocialGender | null;
   keepScores: boolean;
   ratingWeight: SocialRatingWeight;
@@ -108,13 +108,13 @@ export function SocialForm(props: SocialFormProps) {
   const [weekday, setWeekday] = useState<Weekday | "">(start.weekday);
   const [startTime, setStartTime] = useState(hhmm(start.startTime));
   const [endTime, setEndTime] = useState(hhmm(start.endTime));
-  const [roundMinutes, setRoundMinutes] = useState(String(Number(start.roundMinutes)));
+  const [roundMinutes, setRoundMinutes] = useState(String(start.roundMinutes));
   const [courtIds, setCourtIds] = useState<string[]>(start.courts.map((court) => court.id));
   const [format, setFormat] = useState<SocialFormat>(start.format);
   const [riverStart, setRiverStart] = useState<RiverStart>(start.riverStart ?? "ByLevel");
   const [singles, setSingles] = useState<SocialSingles>(start.singles);
-  const [minLevel, setMinLevel] = useState(start.minLevel === null ? "" : String(Number(start.minLevel)));
-  const [maxLevel, setMaxLevel] = useState(start.maxLevel === null ? "" : String(Number(start.maxLevel)));
+  const [minLevel, setMinLevel] = useState(start.minLevel === null ? "" : String(start.minLevel));
+  const [maxLevel, setMaxLevel] = useState(start.maxLevel === null ? "" : String(start.maxLevel));
   const [gender, setGender] = useState<"" | SocialGender>(start.gender ?? "");
   const [keepScores, setKeepScores] = useState(start.keepScores);
   const [ratingWeight, setRatingWeight] = useState<SocialRatingWeight>(start.ratingWeight);

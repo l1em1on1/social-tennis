@@ -69,7 +69,7 @@ async function ensureAClub() {
 async function ensureCourts(admin: Api, clubId: string) {
   const { courts } = (await admin.GET("/clubs/{clubId}/courts", { params: { path: { clubId } } })).data!;
   for (const court of SUITE_COURTS) {
-    const there = courts.find((each) => Number(each.number) === court.number);
+    const there = courts.find((each) => each.number === court.number);
     if (there && there.surface === court.surface && there.lights === court.lights) continue;
     if (there) {
       await admin.PUT("/clubs/{clubId}/courts/{courtId}", { params: { path: { clubId, courtId: there.id } }, body: court });

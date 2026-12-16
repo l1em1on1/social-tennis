@@ -34,18 +34,18 @@ export function SocialAddGame({
   /** The member's own Players, by id: the first in the draw starts on the first side. */
   yours: ReadonlySet<string>;
 }) {
-  const doubles = Number(draw.doublesCourts);
-  const courts = doubles + Number(draw.singlesCourts);
+  const doubles = draw.doublesCourts;
+  const courts = doubles + draw.singlesCourts;
   const riverCourts = doubles > 0 ? doubles : courts;
-  const rounds = Number(draw.roundCount);
+  const rounds = draw.roundCount;
   const [round, setRound] = useState(Math.min(draw.rounds.length + 1, rounds));
   const [court, setCourt] = useState(1);
   const pairs = doubles > 0 && court <= riverCourts;
   // Who held each place in the round picked: its own, once it has a score; the draw's now, otherwise. Its version goes
   // with the game, so a round whose holders change before it's sent is refused, not saved under someone else's name.
-  const picked = draw.rounds.find((each) => Number(each.round) === round);
+  const picked = draw.rounds.find((each) => each.round === round);
   const held = picked?.scored ? picked.places : draw.places;
-  const version = Number(picked?.placesVersion ?? draw.placesVersion);
+  const version = picked?.placesVersion ?? draw.placesVersion;
   const names = [...held.filter((place) => !place.empty)].sort((a, b) => (a.name ?? "").localeCompare(b.name ?? "", "en-GB"));
   const own = names.find((place) => place.playerId && yours.has(place.playerId));
   const id = (part: string) => `add-game-${date}-${part}`;
@@ -59,7 +59,7 @@ export function SocialAddGame({
             Pick a player…
           </option>
           {names.map((place) => (
-            <option key={Number(place.place)} value={Number(place.place)}>
+            <option key={place.place} value={place.place}>
               {place.guest ? `${place.name} (guest)` : place.name}
             </option>
           ))}
@@ -109,7 +109,7 @@ export function SocialAddGame({
             the boxes afresh. */}
         <fieldset key={`one-${round}-${String(pairs)}`} className="flex flex-col gap-3">
           <legend className="mb-2 font-semibold">One side</legend>
-          {pick(1, 1, pairs ? "First player" : "Player", manage || !own ? "" : String(Number(own.place)))}
+          {pick(1, 1, pairs ? "First player" : "Player", manage || !own ? "" : String(own.place))}
           {pairs && pick(1, 2, "Partner")}
           <Field id={id("side1Games")} label="Games won">
             {(control) => <Input {...control} name="side1Games" type="number" inputMode="numeric" min={0} max={99} required />}

@@ -105,7 +105,7 @@ test("courts are named by their numbers at the Club, the top court first", () =>
   expect(describeCourts([])).toBe("No courts");
   expect(describeCourts([court(6)])).toBe("Court 6");
   expect(describeCourts([court(6), court(2)])).toBe("Courts 6 and 2");
-  expect(describeCourts([court(6), court(2), { ...court(5), number: "5" }])).toBe("Courts 6, 2 and 5");
+  expect(describeCourts([court(6), court(2), court(5)])).toBe("Courts 6, 2 and 5");
 });
 
 test("a closure's days are said as short as they can be", () => {
@@ -170,11 +170,11 @@ test("a Social's format and who it's for are said in a few words", () => {
   // A start left over from the river isn't said for another format.
   expect(describeFormat("NeighbouringCourts", "ByLevel")).toBe("Neighbouring courts");
 
-  const whoFor = (minLevel: number | string | null, maxLevel: number | string | null, gender: "Female" | "Male" | null) =>
+  const whoFor = (minLevel: number | null, maxLevel: number | null, gender: "Female" | "Male" | null) =>
     describeWhoFor({ minLevel, maxLevel, gender });
   expect(whoFor(null, null, null)).toBe("Anyone");
   expect(whoFor(3, 5, "Female")).toBe("Levels 3–5 · Women");
-  expect(whoFor("2", "2", "Male")).toBe("Level 2 · Men");
+  expect(whoFor(2, 2, "Male")).toBe("Level 2 · Men");
   expect(whoFor(1, 4, null)).toBe("Levels 1–4");
   expect(whoFor(null, null, "Male")).toBe("Men");
 });
@@ -394,10 +394,9 @@ test("a place is said in a word or two, as the week stands", () => {
 test("a game's score reads from one side: their games first", () => {
   expect(resultFor({ side1: 6, side2: 4 }, 1)).toBe("Won 6–4");
   expect(resultFor({ side1: 6, side2: 4 }, 2)).toBe("Lost 4–6");
-  expect(resultFor({ side1: "3", side2: "6" }, "1")).toBe("Lost 3–6");
+  expect(resultFor({ side1: 3, side2: 6 }, 1)).toBe("Lost 3–6");
   expect(resultFor({ side1: 5, side2: 5 }, 2)).toBe("Drew 5–5");
-  // As numbers, not as the text the API may send: "10" beats "9".
-  expect(resultFor({ side1: "10", side2: "9" }, 1)).toBe("Won 10–9");
+  expect(resultFor({ side1: 10, side2: 9 }, 1)).toBe("Won 10–9");
 });
 
 test("only the river's own courts are in the river, not the singles court beside them", () => {
@@ -405,7 +404,7 @@ test("only the river's own courts are in the river, not the singles court beside
 
   expect([1, 2, 3].map((number) => inTheRiver(river, number))).toEqual([true, true, false]);
   // Singles only: the singles courts are the river.
-  expect([1, "2", 3].map((number) => inTheRiver({ ...river, doublesCourts: 0, singlesCourts: 2 }, number))).toEqual([true, true, false]);
+  expect([1, 2, 3].map((number) => inTheRiver({ ...river, doublesCourts: 0, singlesCourts: 2 }, number))).toEqual([true, true, false]);
   expect(inTheRiver({ ...river, format: "FullRedraw" }, 1)).toBe(false);
 });
 
@@ -424,7 +423,7 @@ test.describe("a draw that's out of date", () => {
   });
 
   test("says only what differs, and something even when nothing it knows of does", () => {
-    const longer = { ...week, endTime: "21:30:00", roundMinutes: "30" };
+    const longer = { ...week, endTime: "21:30:00", roundMinutes: 30 };
 
     expect(whyOutOfDate(longer, list(eight, [], 2), draw(eight))).toEqual(["It has 6 rounds, and this week has 5 now."]);
     expect(whyOutOfDate(week, list(eight, [], 2), draw(eight))).toEqual(["This week's changed since the draw was made."]);

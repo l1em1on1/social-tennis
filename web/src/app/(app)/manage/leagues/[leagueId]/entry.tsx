@@ -107,7 +107,7 @@ export function PlayersCard({ league, roster }: { league: League; roster: Roster
                 {league.stage && participant.teamId && roster.canWithdraw(participant.teamId) && (
                   <WithdrawSheet
                     league={league}
-                    stageNumber={Number(league.stage.number)}
+                    stageNumber={league.stage.number}
                     teamId={participant.teamId}
                     teamName={roster.teamName(participant.teamId)}
                   />

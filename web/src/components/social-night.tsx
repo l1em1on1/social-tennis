@@ -29,12 +29,12 @@ function RoundCard({ player, round, scoring }: { player: YourPlayer; round: Play
   const court = courtLabel(round);
   const own: DrawPlace = { place: 0, entryId: null, playerId: player.playerId, name: player.name, guest: false, empty: false };
   const ours = round.partner ? [own, round.partner] : [own];
-  const mine = Number(round.side) === 1;
+  const mine = round.side === 1;
   return (
     <li className="flex shrink-0 grow basis-[min(72%,14.5rem)] snap-start flex-col gap-2 rounded-md border-l-8 border-ball bg-court p-4 text-court-fg shadow-card">
       <p className="flex flex-wrap items-baseline justify-between gap-x-2">
         <span className="text-3xl leading-none font-black">{hhmm(round.startTime)}</span>{" "}
-        <span className="text-xs font-semibold tracking-wider text-court-muted uppercase">Round {Number(round.round)}</span>
+        <span className="text-xs font-semibold tracking-wider text-court-muted uppercase">Round {round.round}</span>
       </p>
       <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-lg font-bold">
         <CourtMark />
@@ -58,7 +58,7 @@ function RoundCard({ player, round, scoring }: { player: YourPlayer; round: Play
             socialId={scoring.socialId}
             date={scoring.date}
             manage={false}
-            round={Number(round.round)}
+            round={round.round}
             court={court}
             game={{ id: round.gameId, side1: mine ? ours : round.opponents, side2: mine ? round.opponents : ours, score: round.score }}
             river={inTheRiver(scoring.draw, round.court)}
@@ -82,7 +82,7 @@ export function SocialNight({ players, scoring }: { players: YourPlayer[]; scori
     .map((player) => (
       <NightRow key={player.playerId} id={`night-${player.playerId}`} name={player.name}>
         {player.rounds.map((round) => (
-          <RoundCard key={Number(round.round)} player={player} round={round} scoring={scoring} />
+          <RoundCard key={round.round} player={player} round={round} scoring={scoring} />
         ))}
       </NightRow>
     ));

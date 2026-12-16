@@ -26,7 +26,7 @@ function CourtForm({ clubId, court }: { clubId: string; court?: ClubCourt }) {
             max={COURT_NUMBERS.max}
             step={1}
             required
-            defaultValue={court ? Number(court.number) : undefined}
+            defaultValue={court?.number}
             className="w-24"
           />
         )}
@@ -62,7 +62,7 @@ function ClosureForm({ clubId, court, closure }: { clubId: string; court: ClubCo
     <>
       <input type="hidden" name="clubId" value={clubId} />
       <input type="hidden" name="courtId" value={court.id} />
-      <input type="hidden" name="number" value={Number(court.number)} />
+      <input type="hidden" name="number" value={court.number} />
       {closure && <input type="hidden" name="closureId" value={closure.id} />}
     </>
   );

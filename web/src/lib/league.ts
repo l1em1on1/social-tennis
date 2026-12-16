@@ -42,38 +42,29 @@ export function describeManagers(managers: { name: string | null }[]): string {
 /** Foursomes is a Division-of-4 rotation, meaningless in a Bracket: the API refuses the pair too. */
 export const isValidCombination = (type: LeagueType, structure: LeagueStructure) => !(type === "Foursomes" && structure === "Knockout");
 
-/** The generated types allow an integer as text (how the API's schema describes one); it is always a number. */
-interface ScoreFormat {
-  gamesPerSet: number | string;
-  setsPerGame: number | string;
-  matchTiebreakDecider: boolean;
-}
-
 /** The Score format in words, e.g. "Best of 3 sets of 6, tiebreak at 5–5, match tiebreak decider". */
-export function describeScoreFormat({ gamesPerSet, setsPerGame, matchTiebreakDecider }: ScoreFormat): string {
-  const games = Number(gamesPerSet);
-  const bestOfThree = Number(setsPerGame) === 3;
+export function describeScoreFormat({ gamesPerSet, setsPerGame, matchTiebreakDecider }: Schemas["ScoreFormat"]): string {
+  const bestOfThree = setsPerGame === 3;
   return [
-    `${bestOfThree ? "Best of 3 sets" : "One set"} of ${games}`,
-    `tiebreak at ${games - 1}–${games - 1}`,
+    `${bestOfThree ? "Best of 3 sets" : "One set"} of ${gamesPerSet}`,
+    `tiebreak at ${gamesPerSet - 1}–${gamesPerSet - 1}`,
     bestOfThree && matchTiebreakDecider ? "match tiebreak decider" : null,
   ]
     .filter(Boolean)
     .join(", ");
 }
 
-function describeStageLength({ count, unit }: { count: number | string; unit: StageLengthUnit }): string {
-  const n = Number(count);
-  if (unit === "Months") return n === 1 ? "Calendar month" : `${n} months`;
-  return n === 1 ? "1 week" : `${n} weeks`;
+function describeStageLength({ count, unit }: { count: number; unit: StageLengthUnit }): string {
+  if (unit === "Months") return count === 1 ? "Calendar month" : `${count} months`;
+  return count === 1 ? "1 week" : `${count} weeks`;
 }
 
 /** "Divisional · … · closes automatically" / "Knockout · 2 weeks a round". Bonus points are said; Standard isn't. */
 export function describeStructure(league: {
   structure: LeagueStructure;
   stageRoll: StageRoll | null;
-  stageLength: { count: number | string; unit: StageLengthUnit };
-  divisionSize?: number | string | null;
+  stageLength: { count: number; unit: StageLengthUnit };
+  divisionSize?: number | null;
   standingsMode?: StandingsMode | null;
 }): string {
   const length = describeStageLength(league.stageLength).toLowerCase();

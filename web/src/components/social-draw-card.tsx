@@ -102,9 +102,9 @@ export function SocialDrawCard({
   if (!manage && status === "Cancelled") return null;
 
   const river = draw.format === "UpAndDownTheRiver";
-  const rounds = Number(draw.roundCount);
+  const rounds = draw.roundCount;
   // The river's rounds come one at a time, from the scores: the latest so far.
-  const latest = Number(draw.rounds.at(-1)?.round ?? 1);
+  const latest = draw.rounds.at(-1)?.round ?? 1;
   const { empty } = drawPlaces(draw);
   const scoring = { socialId, date, draw };
   const yours = new Set(week.yourPlayers.map((player) => player.playerId));
@@ -120,7 +120,7 @@ export function SocialDrawCard({
           <p className="text-fg-muted">
             {describeFormat(draw.format, draw.riverStart)} ·{" "}
             {river ? `round ${latest} of ${rounds}` : `${rounds} ${rounds === 1 ? "round" : "rounds"}`} ·{" "}
-            {describeCourtsFilled({ doublesCourts: Number(draw.doublesCourts), singlesCourts: Number(draw.singlesCourts) })}
+            {describeCourtsFilled({ doublesCourts: draw.doublesCourts, singlesCourts: draw.singlesCourts })}
           </p>
           {river && <p>{SOCIAL_FORMATS.find((format) => format.value === "UpAndDownTheRiver")?.rule}</p>}
           {river && week.keepScores && status !== "Cancelled" && <p>{RIVER_SCORES}</p>}

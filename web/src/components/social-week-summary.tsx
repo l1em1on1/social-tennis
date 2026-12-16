@@ -30,7 +30,7 @@ type Pill = { key: string; label: string; tone: BadgeTone; dashed?: boolean };
  */
 function pillsOf(week: Week): Pill[] {
   const { list, draw, status } = week;
-  const rounds = roundsIn(week.startTime, week.endTime, Number(week.roundMinutes));
+  const rounds = roundsIn(week.startTime, week.endTime, week.roundMinutes);
   const pills: Pill[] = [
     { key: "status", label: WEEK_STATUS[status].label, tone: WEEK_STATUS[status].tone },
     {

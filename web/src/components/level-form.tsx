@@ -13,13 +13,12 @@ export function LevelForm({
   member,
   view,
 }: {
-  // Numbers as the client types them: the API's document says `number | string`.
   member: {
     clubId: string;
     playerId: string;
     name: string;
-    level: number | string | null;
-    workedOutRating: number | string | null;
+    level: number | null;
+    workedOutRating: number | null;
   };
   /** The view of the Members page it's on (`membersQuery`), to come back to. */
   view: string;
@@ -33,7 +32,7 @@ export function LevelForm({
       <input type="hidden" name="view" value={view} />
       <Field id={`${id}-level`} label="Level" hint="Who this club's socials are for: 1 to 5, and 5 is the strongest.">
         {(control) => (
-          <Select {...control} name="level" defaultValue={member.level === null ? "" : Number(member.level)}>
+          <Select {...control} name="level" defaultValue={member.level === null ? "" : member.level}>
             <option value="">Not set</option>
             {LEVELS.map((level) => (
               <option key={level} value={level}>
@@ -53,11 +52,11 @@ export function LevelForm({
 }
 
 /** The member's Rating worked out from results each night: none before its first run. */
-function WorkedOutRating({ rating }: { rating: number | string | null }) {
+function WorkedOutRating({ rating }: { rating: number | null }) {
   return (
     <dl className="flex flex-col gap-1.5">
       <dt className="text-sm font-medium">Rating from results</dt>
-      <dd className="tabular-nums">{rating === null ? "Not worked out yet" : Number(rating).toLocaleString("en-GB")}</dd>
+      <dd className="tabular-nums">{rating === null ? "Not worked out yet" : rating.toLocaleString("en-GB")}</dd>
       <dd className="text-sm text-fg-muted">
         We work it out each night from their games, starting at their level. Draws use it once the club switches to it.
       </dd>

@@ -53,7 +53,7 @@ export default async function AvailabilityPage({ params, searchParams }: PagePro
       <div className="flex flex-col gap-1">
         <PageTitle>Your availability</PageTitle>
         <p className="text-fg-muted">
-          {acting.name} · Stage {Number(stage.number)}, {formatDates(stage.startDate, stage.endDate)}
+          {acting.name} · Stage {stage.number}, {formatDates(stage.startDate, stage.endDate)}
         </p>
       </div>
       {daysLeft && (

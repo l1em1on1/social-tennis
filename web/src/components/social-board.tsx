@@ -12,7 +12,7 @@ type Cell = { courtNumber: number | null; singles: boolean };
 
 /** A game's court as a cell has it: none when the week has fewer courts now than when it was drawn. */
 const cellOf = (game: SocialDraw["rounds"][number]["games"][number]): Cell => ({
-  courtNumber: game.courtNumber === null || game.courtNumber === undefined ? null : Number(game.courtNumber),
+  courtNumber: game.courtNumber ?? null,
   singles: game.singles,
 });
 
@@ -33,12 +33,12 @@ const NAMES = "sticky left-1 z-10 bg-board shadow-[-0.5rem_0_0_var(--st-board),0
  */
 const rowKey = (place: DrawPlace) =>
   place.empty
-    ? `empty:${Number(place.place)}`
+    ? `empty:${place.place}`
     : place.playerId
       ? `player:${place.playerId}`
       : place.entryId
         ? `entry:${place.entryId}`
-        : `guest:${place.name}:${Number(place.place)}`;
+        : `guest:${place.name}:${place.place}`;
 
 /**
  * The board's rows: one per name in the draw, with their court in each round, by name, an empty place last. Its
@@ -59,7 +59,7 @@ function boardOf(draw: SocialDraw): Row[] {
   return [...rows.values()].sort((a, b) =>
     a.place.empty !== b.place.empty
       ? Number(a.place.empty) - Number(b.place.empty)
-      : byName(a.place.name ?? "", b.place.name ?? "") || Number(a.place.place) - Number(b.place.place),
+      : byName(a.place.name ?? "", b.place.name ?? "") || a.place.place - b.place.place,
   );
 }
 
@@ -113,8 +113,8 @@ export function SocialBoard({
                 Name
               </th>
               {draw.rounds.map((round) => (
-                <th key={Number(round.round)} scope="col" className="text-center text-xs font-semibold whitespace-nowrap text-board-fg/70">
-                  <span className="sr-only">Round {Number(round.round)}, </span>
+                <th key={round.round} scope="col" className="text-center text-xs font-semibold whitespace-nowrap text-board-fg/70">
+                  <span className="sr-only">Round {round.round}, </span>
                   {hhmm(round.startTime)}
                 </th>
               ))}
