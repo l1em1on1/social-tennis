@@ -205,7 +205,10 @@ asks for it when none is stored, and offers either:
   in your browser, on the host, and keeps the tokens in the host's keychain.
   The sign-in returns to `http://localhost:1455` on the host, so on a remote
   server, forward that port from the machine whose browser you use first:
-  `ssh -N -L 1455:127.0.0.1:1455 <user>@<server>`;
+  `ssh -N -L 1455:127.0.0.1:1455 <user>@<server>`. It signs in with `--force`
+  rather than removing the stored credential first. Docker's docs don't say
+  what an abandoned sign-in leaves, so after one, check with
+  `sbx secret ls --service openai`;
 - an API key: asked for hidden and piped to `sbx secret set openai`.
 
 `../sandbox.sh --set-secret openai` replaces it. Either way the proxy

@@ -404,9 +404,10 @@ jobs:
             gh pr comment "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --body "$body"
             exit 0
           fi
-          # A step before the diff (a checkout, the clean-up) failed: Codex
-          # never started, and there's no status of its to give.
-          if [ -z "$CONTEXT" ]; then
+          # A step before the diff (a checkout, the clean-up) failed, which
+          # leaves the diff step skipped: Codex never started, and there's no
+          # status of its to give.
+          if [ "$CONTEXT" != "success" ]; then
             echo "::warning title=Codex review did not start::A step before Codex failed; the run log says which."
             body="<!-- codex-review -->"$'\n'"The Codex review didn't start: a step before it failed."
             body="$body"$'\n\n'"Add the \`codex-review\` label again to retry. [Run log]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID)."

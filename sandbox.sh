@@ -235,8 +235,10 @@ store_secret() {
         # The sign-in returns to http://localhost:1455 on this host. On a
         # remote server, a browser elsewhere reaches it through a tunnel.
         echo "On a remote server, first forward the sign-in's port from your own machine: ssh -N -L 1455:127.0.0.1:1455 <user>@<server>"
-        # --force replaces a stored credential only once the sign-in has
-        # given a new one, so an abandoned sign-in keeps the old one.
+        # No `sbx secret rm` first: --force overwrites a stored entry when the
+        # new one is written (Docker: "Run sandboxes in CI"). The docs don't
+        # say whether an abandoned --oauth sign-in writes anything; .sbx/
+        # README.md, "Signing in", says how to check.
         # https://docs.docker.com/ai/sandboxes/workflows/automation/
         sbx secret set openai --oauth --force
         return ;;
