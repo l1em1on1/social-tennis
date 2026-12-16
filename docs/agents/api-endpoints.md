@@ -61,7 +61,7 @@ A request made as one of the User's Players names that Player as `playerId`:
 
 - **in the route,** when the path is that Player's own thing: `/players/{playerId}/…`, `/leagues/{leagueId}/players/{playerId}/availability`, a Social week's `replies/{playerId}`;
 - **in the body,** when it's a write with a body to something shared, a Game or a League: `SubmitScore`, `MarkTie`;
-- **in the query,** when that write or read has no body: `RemoveSubstitute`, `GetSubstituteCandidates`, `GetLeaguePartners`.
+- **in the query,** when that write or read has no body: `RemoveSubstitute`, `GetSubstituteCandidates`.
 
 Where a manager may make the same request as no Player, `playerId` is optional, and left out means "as a manager" (`NameSubstitute`). The handler answers 404 for a Player the User doesn't hold: a Player who isn't theirs is one they can't see. Most check it first, with `Access/HeldPlayers.cs`. `AskToWithdraw`, `CancelWithdrawal`, `TakeBackLeagueJoinRequest`, `SetAvailability` and `ReplyToSocialSession` check it in their own read, under their lock.
 

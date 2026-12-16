@@ -1,6 +1,6 @@
 import type { components, paths } from "@/lib/api/schema";
 import { isJoinCode } from "@/lib/join";
-import { sidesOf } from "@/lib/league";
+import { isDoubles, sidesOf } from "@/lib/league";
 import { HttpResponse } from "msw";
 import { createOpenApiHttp } from "openapi-msw";
 import {
@@ -118,6 +118,19 @@ function loginsOf(members: { userId: string; name: string; email: string }[], em
 const playersOf = (email: string) => fixturePlayersOf(email);
 const playerIdsOf = (email: string) => new Set(playersOf(email).map((player) => player.id));
 const isClub = (clubId: string) => CLUBS.some((club) => club.id === clubId);
+
+/** Whom the Player could name as partner in a doubles League: its Club's members not in a Team or a waiting request. */
+function partnerCandidates(league: (typeof LEAGUES_BY_START)[number], playerId: string) {
+  const busy = new Set([
+    ...league.participants.filter((p) => p.teamId).map((p) => p.playerId),
+    ...league.joinRequests.filter((r) => r.status === "Pending").flatMap((r) => [r.playerId, r.partner?.playerId ?? ""]),
+  ]);
+  return fixtureMembers[league.clubId].members
+    .filter((m) => m.playerId !== playerId && !busy.has(m.playerId))
+    .map(({ playerId: id, name }) => ({ playerId: id, name }))
+    .sort((a, b) => a.name.localeCompare(b.name));
+}
+
 const isMember = (playerId: string, clubId: string) => (fixtureMembers[clubId]?.members ?? []).some((m) => m.playerId === playerId);
 
 /** A Social's next week to play, or being played: none once it has ended. */
@@ -594,13 +607,15 @@ export const handlers = [
       const partner = teamId ? league.participants.find((p) => p.teamId === teamId && p.playerId !== playerId) : undefined;
       const ladder = fixtureLadders[league.id];
       const division = ladder?.divisions.find((candidate) => candidate.competitors.some((c) => c.teamId === teamId));
+      const joined = league.participants.some((p) => p.playerId === playerId);
+      const askable = isDoubles(league.type) && !joined && ladder?.ended !== true && !joinRequest && !namedIn;
       return {
         ...leagueFacts(league),
         clubId: league.clubId,
         clubName: league.clubName,
         timeZone: league.timeZone,
         participantCount: league.participants.length,
-        joined: league.participants.some((p) => p.playerId === playerId),
+        joined,
         joinRequest: joinRequest
           ? {
               status: joinRequest.status,
@@ -623,25 +638,10 @@ export const handlers = [
         partnerRequest: namedIn ? { playerId: namedIn.playerId, name: namedIn.name, requestedAt: namedIn.requestedAt } : null,
         // As its ladder says: an ended League has nothing left to leave.
         ended: ladder?.ended ?? false,
+        partnerCandidates: askable ? partnerCandidates(league, playerId) : null,
       };
     });
     return response(200).json({ leagues, page: wholeList(leagues.length) });
-  }),
-
-  // Whom the Player could name as partner in a doubles League: its Club's members not in a Team or a waiting request.
-  http.get("/leagues/{leagueId}/partners", ({ request, params, response }) => {
-    const playerId = new URL(request.url).searchParams.get("playerId") ?? "";
-    const league = fixtureLeaguePages[params.leagueId];
-    if (!league || !isMember(playerId, league.clubId)) return response(404).empty();
-    const busy = new Set([
-      ...league.participants.filter((p) => p.teamId).map((p) => p.playerId),
-      ...league.joinRequests.filter((r) => r.status === "Pending").flatMap((r) => [r.playerId, r.partner?.playerId ?? ""]),
-    ]);
-    const partners = fixtureMembers[league.clubId].members
-      .filter((m) => m.playerId !== playerId && !busy.has(m.playerId))
-      .map(({ playerId: id, name }) => ({ playerId: id, name }))
-      .sort((a, b) => a.name.localeCompare(b.name));
-    return response(200).json({ partners, page: wholeList(partners.length) });
   }),
 
   // The Club a join link is for; a link that's off, reset or unknown is a 404 alike.

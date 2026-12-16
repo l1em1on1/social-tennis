@@ -24,6 +24,8 @@ public partial class ScoreTests
 
     private const int RunningSocials = 4;
 
+    private const int DoublesToJoin = 3;
+
     /// <summary>Nearly three years of weeks, each with a row of its own.</summary>
     private const int WeeksRun = 150;
 
@@ -87,9 +89,18 @@ public partial class ScoreTests
 
         Assert.Equal(inOne, await AssertAtMostAsync(11, ann.Client, $"/players/{ann.PlayerId}/games"));
         await AssertAtMostAsync(8, ann.Client, $"/leagues/{leagueId}/ladder");
-        // A manager's League, a Player's Leagues, and a manager's Club: its Leagues, and the Club itself.
+        // A manager's League, a Player's Leagues, and a manager's Club: its Leagues, and the Club itself. A Player's
+        // Leagues list whom they could ask with in each doubles League they could join, in as many commands for one
+        // such League as for several.
         await AssertAtMostAsync(12, manager, $"/leagues/{leagueId}");
-        await AssertAtMostAsync(4, ann.Client, $"/players/{ann.PlayerId}/leagues");
+        await CreateLeagueAsync(manager, clubId, "DoublesMix");
+        var withOne = await AssertAtMostAsync(5, ann.Client, $"/players/{ann.PlayerId}/leagues");
+        for (var i = 1; i < DoublesToJoin; i++)
+        {
+            await CreateLeagueAsync(manager, clubId, "DoublesMix");
+        }
+
+        Assert.Equal(withOne, await AssertAtMostAsync(5, ann.Client, $"/players/{ann.PlayerId}/leagues"));
         await AssertAtMostAsync(5, manager, $"/clubs/{clubId}/leagues");
         await AssertAtMostAsync(6, manager, $"/clubs/{clubId}");
         await AssertAtMostAsync(5, manager, $"/clubs/{clubId}/members");

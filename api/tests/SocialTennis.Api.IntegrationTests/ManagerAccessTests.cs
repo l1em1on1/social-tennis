@@ -123,7 +123,6 @@ public partial class ManagerAccessTests(ManagerAccessTests.Factory factory) : Le
         ["PUT /leagues/{leagueId}/players/{playerId}/availability"] = SignedIn,
         ["POST /leagues/{leagueId}/join-requests"] = SignedIn,
         ["DELETE /leagues/{leagueId}/join-requests/{playerId}"] = SignedIn,
-        ["GET /leagues/{leagueId}/partners"] = SignedIn,
 
         // The same three: the Game's League's Players and managers, and whoever plays it.
         ["GET /games/{gameId}"] = SignedIn,

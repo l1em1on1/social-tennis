@@ -932,22 +932,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/leagues/{leagueId}/partners": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["GetLeaguePartners"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/leagues/{leagueId}/join-requests/{playerId}/approval": {
         parameters: {
             query?: never;
@@ -1960,10 +1944,6 @@ export interface components {
             managers: components["schemas"]["LeagueManagerName"][];
             canManage: boolean;
         };
-        GetLeaguePartnersResponse: {
-            partners: components["schemas"]["LeaguePartner"][];
-            page: components["schemas"]["PageInfo"];
-        };
         GetLeagueResponse: {
             /** Format: uuid */
             id: string;
@@ -2511,6 +2491,7 @@ export interface components {
             withdrawal?: null | components["schemas"]["PlayerLeagueWithdrawal"];
             /** @default false */
             ended: boolean;
+            partnerCandidates?: null | components["schemas"]["LeaguePartner"][];
         };
         PlayerLeagueJoinRequest: {
             status: components["schemas"]["LeagueJoinRequestStatus"];
@@ -7054,55 +7035,6 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
-            };
-            /** @description Unauthorized */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Not Found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Conflict */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["RefusalProblem"];
-                };
-            };
-        };
-    };
-    GetLeaguePartners: {
-        parameters: {
-            query: {
-                playerId: string;
-            };
-            header?: never;
-            path: {
-                leagueId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["GetLeaguePartnersResponse"];
-                };
             };
             /** @description Unauthorized */
             401: {
