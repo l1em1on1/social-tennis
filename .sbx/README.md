@@ -201,7 +201,7 @@ Context7 key and project instructions (Codex reads `AGENTS.md`).
 **Signing in.** Codex uses sbx's `openai` secret. `../sandbox.sh --agent codex`
 asks for it when none is stored, and offers either:
 
-- your ChatGPT plan: it runs `sbx secret set openai --oauth`, which signs in
+- your ChatGPT plan: it runs `sbx secret set openai --oauth --force`, which signs in
   in your browser, on the host, and keeps the tokens in the host's keychain.
   The sign-in returns to `http://localhost:1455` on the host, so on a remote
   server, forward that port from the machine whose browser you use first:

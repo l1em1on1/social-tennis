@@ -232,11 +232,13 @@ store_secret() {
     read -rp "OpenAI sign-in for Codex: [c] your ChatGPT plan, in the browser, or [k] an API key? " how
     case "$how" in
       c|C)
-        have_secret openai && sbx secret rm openai -f
         # The sign-in returns to http://localhost:1455 on this host. On a
         # remote server, a browser elsewhere reaches it through a tunnel.
         echo "On a remote server, first forward the sign-in's port from your own machine: ssh -N -L 1455:127.0.0.1:1455 <user>@<server>"
-        sbx secret set openai --oauth
+        # --force replaces a stored credential only once the sign-in has
+        # given a new one, so an abandoned sign-in keeps the old one.
+        # https://docs.docker.com/ai/sandboxes/workflows/automation/
+        sbx secret set openai --oauth --force
         return ;;
       k|K) ;;
       *) echo "Answer c or k." >&2; exit 1 ;;

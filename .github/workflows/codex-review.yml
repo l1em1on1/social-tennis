@@ -397,9 +397,18 @@ jobs:
           STATUS: ${{ steps.log.outputs.status }}
           CONTEXT: ${{ needs.review.outputs.context }}
         run: |
-          if [ "$CONTEXT" != "success" ]; then
+          if [ "$CONTEXT" = "failure" ]; then
             echo "::warning title=Codex review did not start::The PR's diff or conversation couldn't be read from GitHub, so Codex didn't run."
             body="<!-- codex-review -->"$'\n'"The Codex review didn't start: the PR's diff or conversation couldn't be read from GitHub (a diff too large for its compare API, or a GitHub error)."
+            body="$body"$'\n\n'"Add the \`codex-review\` label again to retry. [Run log]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID)."
+            gh pr comment "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --body "$body"
+            exit 0
+          fi
+          # A step before the diff (a checkout, the clean-up) failed: Codex
+          # never started, and there's no status of its to give.
+          if [ -z "$CONTEXT" ]; then
+            echo "::warning title=Codex review did not start::A step before Codex failed; the run log says which."
+            body="<!-- codex-review -->"$'\n'"The Codex review didn't start: a step before it failed."
             body="$body"$'\n\n'"Add the \`codex-review\` label again to retry. [Run log]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID)."
             gh pr comment "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --body "$body"
             exit 0
