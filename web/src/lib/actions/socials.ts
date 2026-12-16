@@ -239,14 +239,15 @@ function backFromInvitations(formData: FormData, done: "invited" | "uninvited") 
   const player = ids(formData, "playerId");
   if (!player) refuse(invitationNotices.at(socialPage(path.socialId)).on(400, "pick"));
   const land = invitationNotices.at(`${socialPage(path.socialId)}?player=${player.playerId}`).done(done);
-  return { path: { ...path, ...player }, land };
+  // 403: they don't run it any more themselves, as for its managers (backFromSocialManagers): a lost race.
+  return { path: { ...path, ...player }, triage: { lostRace: [403], land } };
 }
 
 /** Someone who runs a Social invites a member of its Club to it: they're told, unless they've turned emails off. */
 export async function inviteToSocial(formData: FormData) {
   const back = backFromInvitations(formData, "invited");
   if (!back) return;
-  await write((api) => api.PUT("/socials/{socialId}/invitations/{playerId}", { params: { path: back.path } }), { land: back.land });
+  await write((api) => api.PUT("/socials/{socialId}/invitations/{playerId}", { params: { path: back.path } }), back.triage);
 }
 
 /**
@@ -256,7 +257,7 @@ export async function inviteToSocial(formData: FormData) {
 export async function uninviteFromSocial(formData: FormData) {
   const back = backFromInvitations(formData, "uninvited");
   if (!back) return;
-  await write((api) => api.DELETE("/socials/{socialId}/invitations/{playerId}", { params: { path: back.path } }), { land: back.land });
+  await write((api) => api.DELETE("/socials/{socialId}/invitations/{playerId}", { params: { path: back.path } }), back.triage);
 }
 
 /**

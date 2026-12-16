@@ -149,3 +149,30 @@ export const TakenOff: Story = {
     });
   },
 };
+
+/** Whoever invited doesn't run it any more (a 403): a lost race, as if it went through, and no notice. */
+export const NotTheirsToInvite: Story = {
+  parameters: noSnapshot,
+  render: landing,
+  beforeEach: () => scriptApi({ "PUT /socials/{socialId}/invitations/{playerId}": { status: 403 } }),
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.selectOptions(canvas.getByLabelText("Invite a member"), JO.playerId);
+    await userEvent.click(canvas.getByRole("button", { name: "Invite them" }));
+    await expect(await canvas.findByRole("region", { name: "Where it landed" })).toBeEmptyDOMElement();
+    await expect(redirect).toHaveBeenCalledWith(`${PAGE}?player=${JO.playerId}`);
+    await expect(revalidatePath).toHaveBeenCalledWith("/", "layout");
+  },
+};
+
+/** Nor taking someone off (a 403): the same. */
+export const NotTheirsToTakeOff: Story = {
+  parameters: noSnapshot,
+  render: landing,
+  beforeEach: () => scriptApi({ "DELETE /socials/{socialId}/invitations/{playerId}": { status: 403 } }),
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Take Sam Okafor off the invitations" }));
+    await expect(await canvas.findByRole("region", { name: "Where it landed" })).toBeEmptyDOMElement();
+    await expect(redirect).toHaveBeenCalledWith(`${PAGE}?player=${SAM.playerId}`);
+    await expect(revalidatePath).toHaveBeenCalledWith("/", "layout");
+  },
+};
