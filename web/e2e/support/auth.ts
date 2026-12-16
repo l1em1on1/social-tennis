@@ -1,7 +1,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import { expect, type Page, type TestInfo } from "@playwright/test";
-import { Client } from "pg";
 import { api, asAdmin } from "./api";
+import { inTheDatabase } from "./database";
 
 /**
  * The email a test logs in with. The local part picks the roles: "manager" is
@@ -139,20 +139,14 @@ async function grantRolesNamedInEmail(email: string): Promise<boolean> {
 }
 
 async function replaceNewestMagicLinkToken(email: string, rawToken: string) {
-  const client = new Client({ connectionString: process.env.DATABASE_URL });
-  await client.connect();
-  try {
-    const hash = createHash("sha256").update(rawToken, "utf8").digest("hex");
-    const { rowCount } = await client.query(
-      `UPDATE "MagicLinkTokens" SET "TokenHash" = $1
-       WHERE "Id" = (
-         SELECT t."Id" FROM "MagicLinkTokens" t
-         WHERE t."Email" = $2 AND t."UsedAt" IS NULL
-         ORDER BY t."CreatedAt" DESC LIMIT 1)`,
-      [hash, email.toLowerCase()],
-    );
-    expect(rowCount, `no unused magic-link token for ${email}`).toBe(1);
-  } finally {
-    await client.end();
-  }
+  const hash = createHash("sha256").update(rawToken, "utf8").digest("hex");
+  const rowCount = await inTheDatabase(
+    `UPDATE "MagicLinkTokens" SET "TokenHash" = $1
+     WHERE "Id" = (
+       SELECT t."Id" FROM "MagicLinkTokens" t
+       WHERE t."Email" = $2 AND t."UsedAt" IS NULL
+       ORDER BY t."CreatedAt" DESC LIMIT 1)`,
+    [hash, email.toLowerCase()],
+  );
+  expect(rowCount, `no unused magic-link token for ${email}`).toBe(1);
 }
