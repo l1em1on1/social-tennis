@@ -1,9 +1,9 @@
 import { randomBytes } from "node:crypto";
 import { test, type Page } from "@playwright/test";
-import { Client } from "pg";
 import type { components } from "../../src/lib/api/schema";
 import { api, asAdmin, type Api } from "./api";
 import { signInThroughApi, userIdOf } from "./auth";
+import { inTheDatabase } from "./database";
 
 /**
  * What a test starts from, asked for by name and arranged through the real API (ADR-0014): a test clicks only through
@@ -250,11 +250,19 @@ export async function clubManager(clubId = suiteClub()): Promise<Persona> {
 }
 
 /**
- * A Club Player of the suite's Club, added by one of its managers by name and email, as on Manage: a User from then
- * on, who hasn't signed in. An `email` given is used as it is, whether or not they have signed in.
+ * A Club Player of a Club, the suite's unless another is given, added by one of its managers by name and email, as on
+ * Manage: a User from then on, who hasn't signed in. An `email` given is used as it is, whether or not they have signed in.
  */
-export async function clubPlayer(manager: Persona, base: string, email = fresh(base.split(" ")[0].toLowerCase())): Promise<Player> {
-  return addPlayer(manager, base, email, suiteClub());
+export async function clubPlayer(
+  manager: Persona,
+  base: string,
+  email = fresh(base.split(" ")[0].toLowerCase()),
+  clubId = suiteClub(),
+): Promise<Player> {
+  const added = (
+    await (await manager.api()).POST("/clubs/{clubId}/players", { params: { path: { clubId } }, body: { name: named(base), email } })
+  ).data!;
+  return { name: added.name, playerId: added.playerId, ...persona(email) };
 }
 
 /**
@@ -263,20 +271,10 @@ export async function clubPlayer(manager: Persona, base: string, email = fresh(b
  */
 export async function club(base: string, timeZone?: string): Promise<{ id: string; name: string }> {
   const { id, name } = (await asAdmin().POST("/clubs", { body: { name: named(base) } })).data!;
-  if (timeZone) await inTheDatabase('UPDATE "Clubs" SET "TimeZone" = $2 WHERE "Id" = $1', [id, timeZone]);
-  return { id, name };
-}
-
-/** Runs one statement on the real API's database: for what no route does. */
-export async function inTheDatabase(sql: string, values: unknown[]) {
-  const client = new Client({ connectionString: process.env.DATABASE_URL });
-  await client.connect();
-  try {
-    const { rowCount } = await client.query(sql, values);
-    if (!rowCount) throw new Error(`No row changed: ${sql}`);
-  } finally {
-    await client.end();
+  if (timeZone && !(await inTheDatabase('UPDATE "Clubs" SET "TimeZone" = $2 WHERE "Id" = $1', [id, timeZone]))) {
+    throw new Error(`club: Club ${id} not found to set its time zone`);
   }
+  return { id, name };
 }
 
 /** A day as the app writes it: "31 Oct 2027". */
@@ -303,7 +301,7 @@ async function arrange(knobs: Common, stage: "under way" | "to come"): Promise<M
   const manager = await clubManager(clubId);
   const as = await manager.api();
   const players: Player[] = [];
-  for (const base of knobs.players) players.push(await addPlayer(manager, base, fresh(base.split(" ")[0].toLowerCase()), clubId));
+  for (const base of knobs.players) players.push(await clubPlayer(manager, base, undefined, clubId));
 
   const type = knobs.type ?? "SinglesMixed";
   const { starts, ends, stageMonths } = datesFor(stage);
@@ -323,14 +321,6 @@ async function arrange(knobs: Common, stage: "under way" | "to come"): Promise<M
     })
   ).data!;
   return { id: created.id, name: created.name, type, starts, ends, manager, as, players };
-}
-
-/** A Club Player of `clubId`, added by its manager by name and email, as on Manage. */
-async function addPlayer(manager: Persona, base: string, email: string, clubId: string): Promise<Player> {
-  const added = (
-    await (await manager.api()).POST("/clubs/{clubId}/players", { params: { path: { clubId } }, body: { name: named(base), email } })
-  ).data!;
-  return { name: added.name, playerId: added.playerId, ...persona(email) };
 }
 
 /** Each in turn, so they join in the order given: the Start screen proposes that order. */

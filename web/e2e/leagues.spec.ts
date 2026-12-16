@@ -8,7 +8,8 @@ import { expectNoSeriousA11yViolations } from "./support/axe";
 import { expectButtonsApart } from "./support/spacing";
 import { cspViolations, recordCspViolations } from "./support/csp";
 import { addClubPlayer, createLeague } from "./support/league";
-import { club, datesFor, inTheDatabase, shortDate, startedLeague, unstartedLeague, type Player } from "./support/scenarios";
+import { inTheDatabase } from "./support/database";
+import { club, datesFor, shortDate, startedLeague, unstartedLeague, type Player } from "./support/scenarios";
 
 test("a Manager creates a League; a Player asks to join and is in once approved", async ({ page, browser }, testInfo) => {
   // Three sign-ins and several round trips: over the default timeout on a busy real-API run.
@@ -1527,8 +1528,8 @@ test("the Leagues page and a League's entry list say the day of a request and of
   // No route sets when, and the API's clock is the system's: the instants are set straight in the database.
   const joined = 'UPDATE "LeagueParticipants" SET "JoinedAt" = $3 WHERE "LeagueId" = $1 AND "PlayerId" = $2';
   const asked = 'UPDATE "LeagueJoinRequests" SET "RequestedAt" = $3 WHERE "LeagueId" = $1 AND "PlayerId" = $2';
-  await inTheDatabase(joined, [league.id, ana.playerId, "2026-01-09T22:00:00Z"]);
-  await inTheDatabase(asked, [league.id, ben.playerId, "2026-01-14T23:30:00Z"]);
+  expect(await inTheDatabase(joined, [league.id, ana.playerId, "2026-01-09T22:00:00Z"])).toBe(1);
+  expect(await inTheDatabase(asked, [league.id, ben.playerId, "2026-01-14T23:30:00Z"])).toBe(1);
 
   // Ben's Leagues page: the 15th, not the 14th.
   await ben.signIn(page);

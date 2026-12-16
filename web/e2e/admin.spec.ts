@@ -3,9 +3,9 @@
 import { randomBytes } from "node:crypto";
 import { expect, test } from "./support/chromatic";
 import type { Page } from "@playwright/test";
-import { Client } from "pg";
 import { uniqueName } from "./support/auth";
 import { expectNoSeriousA11yViolations } from "./support/axe";
+import { inTheDatabase } from "./support/database";
 import { admin, club, clubManager, clubPlayer, user } from "./support/scenarios";
 
 const mainNav = (page: Page) => page.getByRole("navigation", { name: "Main" });
@@ -47,18 +47,12 @@ async function findUser(page: Page, email: string) {
  * fails the insert.
  */
 async function addUsers(emails: string[]) {
-  const client = new Client({ connectionString: process.env.DATABASE_URL });
-  await client.connect();
-  try {
-    await client.query(
-      `INSERT INTO "Users" ("Id", "Email", "CreatedAt", "Roles", "NotificationsOff")
-       SELECT gen_random_uuid(), email, now() - make_interval(secs => n), 0, false
-       FROM unnest($1::text[]) WITH ORDINALITY AS added(email, n)`,
-      [emails],
-    );
-  } finally {
-    await client.end();
-  }
+  await inTheDatabase(
+    `INSERT INTO "Users" ("Id", "Email", "CreatedAt", "Roles", "NotificationsOff")
+     SELECT gen_random_uuid(), email, now() - make_interval(secs => n), 0, false
+     FROM unnest($1::text[]) WITH ORDINALITY AS added(email, n)`,
+    [emails],
+  );
 }
 
 test.use({ disableAutoSnapshot: true });
