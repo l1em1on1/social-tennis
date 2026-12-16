@@ -1,6 +1,6 @@
 # Architecture
 
-> **Maintenance contract**: this document maps the system *as built*, and a change to its shape updates it in the same commit (`CLAUDE.md`, "Docs point to the source"). It names the file that holds a fact rather than copying it. If a diagram here disagrees with the code, the document is wrong: fix it with the change that made it wrong.
+> **Maintenance contract**: this document maps the system *as built*, and a change to its shape updates it in the same commit (`AGENTS.md`, "Docs point to the source"). It names the file that holds a fact rather than copying it. If a diagram here disagrees with the code, the document is wrong: fix it with the change that made it wrong.
 
 Technical documentation for the system as built. The **domain** lives in [CONTEXT.md](../CONTEXT.md), the few **crucial decisions and their reasons** in [docs/adr/](adr/README.md), the **plan** in the [GitHub issues](https://github.com/l1em1on1/social-tennis/issues) (#1 is the spec; the rest are tracer-bullet tickets, grouped by milestone). This file documents the *mechanism*: what runs where, and how the pieces talk.
 
@@ -274,12 +274,12 @@ Each folder says what it is in its own files: a README where it has one, otherwi
 
 ```
 /
-├── CLAUDE.md                   the rules agents work by, and the docs they link to
-├── AGENTS.md                   the rules ChatGPT's code reviewer (Codex) reviews by
+├── AGENTS.md                   the rules every agent works by (Codex reads it), the docs they link to, and the review rules (both reviews read it)
+├── CLAUDE.md                   imports AGENTS.md, and adds what only Claude Code has
 ├── CONTEXT.md                  the domain's words
 ├── docs/
 │   ├── adr/                    the crucial decisions; README.md lists them, and says what earns one
-│   ├── agents/                 how agents work here (CLAUDE.md says when to read each)
+│   ├── agents/                 how agents work here (AGENTS.md says when to read each)
 │   ├── runbooks/               restoring the database
 │   ├── ui/                     the how-to guides for members and managers, on GitHub Pages
 │   └── *.md                    this map, and the tone of voice for words members read
@@ -306,9 +306,10 @@ Each folder says what it is in its own files: a README where it has one, otherwi
 │   └── .storybook/, storybook-tests/   Storybook, and its accessibility and drag checks ("Testing seam")
 ├── infra/                      Terraform for the PoC hosting, and the toolbox image it runs in ("Deployment")
 ├── scripts/                    the hosting and domain wizards, the fresh-database release, the restore drill, e2e, the web's settings check, the image scan, CI's untested lines
-├── .github/                    the workflows ("CI", "Release flow"), Dependabot, CODEOWNERS, CodeQL's model packs
+├── .github/                    the workflows ("CI", "Release flow"), the reviews' brief (review/), Dependabot, CODEOWNERS, CodeQL's model packs
 ├── sandbox.sh, .sbx/           the agents' Docker Sandbox ("Docker Sandbox")
-├── .claude/                    Claude Code's project settings, hooks and skills; worktrees/ (gitignored)
+├── .agents/skills/             the skills, for any agent
+├── .claude/                    Claude Code's project settings, hooks, a link to each skill; worktrees/ (gitignored)
 ├── .rtk/                       RTK's filters for this repo
 └── .vscode/                    the extensions to edit with on the host
 ```
@@ -328,20 +329,20 @@ The dev overlay replaces api's and web's image, command, mounts and settings, an
 
 ### Docker Sandbox
 
-Where agents run: Claude Code inside a [Docker Sandbox](https://docs.docker.com/ai/sandboxes/) (`sbx`), and it meets ADR-0005's rule (nothing on the host but Docker and `sbx`). Network egress is **deny-by-default**, and **credentials never enter the container**. The workspace is bind-mounted, so the sandbox edits the real repo. [`.sbx/README.md`](../.sbx/README.md) is the canonical reference for commands and setup. This section covers the mechanism; the files it names hold the details.
+Where agents run: Claude Code or Codex CLI inside a [Docker Sandbox](https://docs.docker.com/ai/sandboxes/) (`sbx`), and it meets ADR-0005's rule (nothing on the host but Docker and `sbx`). Network egress is **deny-by-default**, and **credentials never enter the container**. The workspace is bind-mounted, so the sandbox edits the real repo. [`.sbx/README.md`](../.sbx/README.md) is the canonical reference for commands and setup. This section covers the mechanism; the files it names hold the details.
 
-- **Kits.** The sandbox is sbx's built-in `claude` agent plus the five v3 mixin kits in `.sbx/kits/`. A kit's descriptor, `<kit>.yaml`, declares capabilities: the egress it allows, a credential the proxy holds, install hooks, and instructions for the agent, which sbx writes into the sandbox's own `~/.claude/CLAUDE.md`. The `toolchain` and `rtk` kits also have image content, `<kit>.dockerfile`, which sbx builds and layers over the agent's image. The wiring lives in the repo, and the only step for each machine is storing the secret values.
+- **Kits.** The sandbox is sbx's built-in `claude` or `codex` agent plus v3 mixin kits in `.sbx/kits/`: five for any agent (`toolchain`, `context7`, `github`, `nuget`, `rtk`) and the agent's own setup kit, `claude-setup` (Claude Code's plugins and RTK hook) or `codex-setup` (Codex's MCP servers and RTK hook). A kit's descriptor, `<kit>.yaml`, declares capabilities: the egress it allows, a credential the proxy holds, install hooks, and instructions for the agent, which sbx writes into the sandbox's own `~/.claude/CLAUDE.md` or `~/.codex/AGENTS.md`. The `toolchain`, `rtk` and `codex-setup` kits also have image content, which sbx builds and layers over the agent's image. The wiring lives in the repo, and the only step for each machine is storing the secret values.
 - **Credentials.** A kit's `credential@1` names a service in sbx's secret store on the host. Inside the sandbox its variable holds a sentinel, and the proxy puts the real value in the `Authorization` header of requests to the kit's domains.
-- **`sandbox.sh`**, on the host, sets the sandbox up and keeps it running, and is safe to run again: it checks sbx's version, asks for any missing secret, creates the sandbox from `origin/main`'s kits if there is none, turns on sbx's Remote Control setting, starts the sandbox detached, updates Claude Code, starts a Remote Control server unless one is running, and attaches. Kits attach only at creation, so a changed kit means `sbx rm` and a re-run. Its comments give each step's reasons, and `--help` its options. It runs from the owner's own clone, which the sandbox doesn't mount, and names the mounted checkout with `--workspace`. Starting at boot runs a copy installed outside both, which never creates a sandbox.
-- **Hooks** (`.claude/settings.json`, `.claude/hooks/`). At session start, `lsp-restore.sh` restores what the language servers read, and `sandbox-check.sh` says when the sandbox lacks a plugin or `main`'s kits have moved on. `worktree-create.sh` gives a new worktree the same restores. They feed the language servers only: builds, tests and package changes stay in compose, whose .NET services build into `obj/container/`, so they never overwrite those restores (`api/Directory.Build.props`).
+- **`sandbox.sh`**, on the host, sets the sandbox up and keeps it running, and is safe to run again: it checks sbx's version, asks for any missing secret, creates the sandbox from `origin/main`'s kits if there is none, turns on sbx's Remote Control setting, starts the sandbox detached, updates Claude Code, starts a Remote Control server unless one is running, and attaches. `--agent codex` makes it a Codex sandbox, `social-tennis-codex`, with Codex's OpenAI sign-in, its own Remote Control (`codex remote-control start`, its app-server daemon) in place of Claude Code's server, and no update step. Kits attach only at creation, so a changed kit means `sbx rm` and a re-run. Its comments give each step's reasons, and `--help` its options. It runs from the owner's own clone, which the sandbox doesn't mount, and names the mounted checkout with `--workspace`. Starting at boot runs a copy installed outside both, which never creates a sandbox.
+- **Hooks** (`.claude/settings.json`, `.claude/hooks/`), Claude Code's only: Codex has no LSP tool, and runs the worktree hook itself (`.sbx/README.md`, "Codex"). At session start, `lsp-restore.sh` restores what the language servers read, and `sandbox-check.sh` says when the sandbox lacks a plugin or `main`'s kits have moved on. `worktree-create.sh` gives a new worktree the same restores. They feed the language servers only: builds, tests and package changes stay in compose, whose .NET services build into `obj/container/`, so they never overwrite those restores (`api/Directory.Build.props`).
 
 ```mermaid
 flowchart LR
     subgraph host ["Host"]
-        S["sandbox.sh"] -->|"stdin"| SS[("sbx secret store<br/>github · context7")]
+        S["sandbox.sh"] -->|"stdin · OAuth"| SS[("sbx secret store<br/>github · context7 · openai")]
     end
-    subgraph sbx ["Docker Sandbox: social-tennis (claude kit + 5 mixin kits)"]
-        C["Claude Code<br/>GH_TOKEN=sentinel<br/>CONTEXT7_API_KEY=sentinel"]
+    subgraph sbx ["Docker Sandbox: social-tennis, or social-tennis-codex (agent kit + 5 mixin kits + its setup kit)"]
+        C["Claude Code or Codex<br/>GH_TOKEN=sentinel<br/>CONTEXT7_API_KEY=sentinel"]
     end
     PX["sbx egress proxy<br/>deny-by-default allow-list"]
     C -->|"the model · Remote Control"| PX
@@ -351,6 +352,7 @@ flowchart LR
     C -->|"Playwright MCP · Agent SDK"| PX
     SS -.->|"real value, injected<br/>into Authorization"| PX
     PX -->|"api.anthropic.com"| AN[Anthropic]
+    PX -->|"api.openai.com · chatgpt.com"| OA[OpenAI]
     PX -->|"github.com · api.github.com"| GH[GitHub]
     PX -->|"mcp.context7.com"| C7[Context7]
     PX -->|"api.nuget.org"| NG[NuGet]
@@ -502,7 +504,7 @@ flowchart LR
 
 ## CI
 
-There are seven GitHub Actions workflows, and each says in its header what it does and why. The three that check a change, `api.yml` and `web.yml` (one per half of the repo, ADR-0001) and `infra.yml`, run on every pull request and every push to `main`. Their builds, tests and checks run in containers, with the same images and commands as local dev (ADR-0005):
+There are eight GitHub Actions workflows, and each says in its header what it does and why. The three that check a change, `api.yml` and `web.yml` (one per half of the repo, ADR-0001) and `infra.yml`, run on every pull request and every push to `main`. Their builds, tests and checks run in containers, with the same images and commands as local dev (ADR-0005):
 
 ```mermaid
 flowchart LR
@@ -529,8 +531,13 @@ flowchart LR
     subgraph reviewwf ["review.yml"]
         R1["review<br/>Claude reads the PR and comments"]
     end
+    subgraph codexwf ["codex-review.yml"]
+        R2["review<br/>Codex reads the PR, as files, read-only, no network<br/>and returns its findings as JSON"] --> R3["post<br/>one PR review: a line comment per finding"]
+    end
+    BR[/".github/review/brief.md<br/>what a review looks for, how it reports"/] -.-> R1 & R2
     PR["Pull request / push to main<br/>each workflow's changed paths job decides what runs"] --> apiwf & webwf & infrawf
     LBL["claude-review label on a PR"] --> reviewwf
+    LBL2["codex-review label on a PR"] --> codexwf
 ```
 
 ### Where each part lives
@@ -539,6 +546,8 @@ flowchart LR
 |---|---|---|
 | The checks, job by job | `.github/workflows/api.yml`, `web.yml`, `infra.yml` | ADR-0028 |
 | Claude's review on request, and its one-time setup | `.github/workflows/review.yml` | ADR-0028 |
+| Codex's review on request, and its one-time setup | `.github/workflows/codex-review.yml`; its answer's shape in `.github/review/codex-findings.schema.json` | #557 |
+| What both reviews look for, and how they report | `.github/review/brief.md`, with `AGENTS.md`'s Code Review Rules | #557 |
 | The how-to guides, on GitHub Pages | `.github/workflows/pages.yml` | |
 | Releases, and the uptime check | `deploy.yml`, `uptime.yml`: "Deployment (PoC)", above | |
 | The image scan, and the findings it accepts | `scripts/scan-image.sh`, `.trivyignore.yaml` | |
@@ -551,9 +560,10 @@ flowchart LR
 What ties them together:
 
 - **Every check reports on every PR** (ADR-0028). The check workflows have no `paths` filter. Each one's first job, `changed paths`, decides whether the rest have anything to do, and they skip themselves with `if`, which satisfies a required check; they run unless it says there's nothing to do, so a broken detector runs everything. `web.yml`'s job decides twice: a change under `api/` runs the e2e job, which runs the real API, but not the `storybook` job, whose stories only read the API's generated types under `web/`. Chromatic's checks report too: `chromatic-skip` tells each of its two projects to skip a commit whose job had nothing to do, and `ui-tests-dependabot` reports them on Dependabot's PRs, which get no Chromatic token (ADR-0009).
+- **Two reviews, on request, from one brief.** A label starts each: `claude-review` for Claude's, the default, and `codex-review` for Codex's. Both read `.github/review/brief.md` and `AGENTS.md` from `main`, and the PR's files, without its agent configuration, from `pr-head/`; each workflow's prompt adds only how its agent reads the PR and posts. Claude comments through its tools. Codex has no network and no GitHub token, so its workflow writes the diff and the conversation out as files first, and a second job posts the JSON it returns as one review. Both are advice, never a required check, and both say on the PR when a run fails.
 - **Actions are pinned by commit SHA,** with the version in a comment (`uses: actions/checkout@<sha> # v5.1.0`; ADR-0028), and Dependabot moves both.
 
-**Merging to `main`** is set in GitHub, not in a file. Branch protection requires ten checks of everyone but admins: `format and analyzers (dotnet format)`, `integration tests (HTTP vs real Postgres)`, `OpenAPI client drift`, `image scan (Trivy)`, `lint (eslint)`, `production image build (next build)`, `e2e (Playwright, mocked + real API)`, `terraform fmt and validate`, `UI Tests: social-tennis` and `UI Tests: social-tennis_storybook`. A failed `storybook` job holds the merge as well, since it leaves both `UI Tests` checks unreported; Claude's review is advice, and never required (ADR-0028). A ruleset on the default branch adds the rest: changes arrive by pull request with a code owner's approval and are squash-merged; the branch can't be deleted or force-pushed; and a CodeQL alert at error level, or a security alert of high severity or above, blocks the merge. CodeQL runs as GitHub's default setup, with no workflow file, on Actions, C# and JavaScript/TypeScript, and reads the model packs on its own.
+**Merging to `main`** is set in GitHub, not in a file. Branch protection requires ten checks of everyone but admins: `format and analyzers (dotnet format)`, `integration tests (HTTP vs real Postgres)`, `OpenAPI client drift`, `image scan (Trivy)`, `lint (eslint)`, `production image build (next build)`, `e2e (Playwright, mocked + real API)`, `terraform fmt and validate`, `UI Tests: social-tennis` and `UI Tests: social-tennis_storybook`. A failed `storybook` job holds the merge as well, since it leaves both `UI Tests` checks unreported; Claude's and Codex's reviews are advice, and never required (ADR-0028). A ruleset on the default branch adds the rest: changes arrive by pull request with a code owner's approval and are squash-merged; the branch can't be deleted or force-pushed; and a CodeQL alert at error level, or a security alert of high severity or above, blocks the merge. CodeQL runs as GitHub's default setup, with no workflow file, on Actions, C# and JavaScript/TypeScript, and reads the model packs on its own.
 
 ## Pins
 

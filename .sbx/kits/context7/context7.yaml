@@ -5,20 +5,15 @@ displayName: Context7 Docs MCP
 description: "Context7 remote MCP server, with the API key held by the sandbox proxy"
 sourceUrl: https://context7.com
 
-# The plugin is written into ~/.claude at creation, after the claude kit's hook
-# writes settings.json: install hooks run a provider's before its requirers'.
-requires:
-  - claude
+# The key and the egress, for any agent. Each agent's <agent>-setup kit
+# registers the MCP server: Claude Code's Context7 plugin, or an entry in
+# Codex's config.
 
 capabilities:
   # Sandboxes deny egress by default, so the MCP endpoint has to be named or
-  # every tool call fails at the proxy rather than at Context7. GitHub only
-  # while install hooks run: the plugin marketplace is a git repository.
+  # every tool call fails at the proxy rather than at Context7.
   - type: com.docker.sandbox/network-policy@1
     config:
-      install:
-        allow:
-          - github.com
       runtime:
         allow:
           - mcp.context7.com
@@ -40,23 +35,6 @@ capabilities:
         inject:
           - {domain: mcp.context7.com, header: Authorization, format: "Bearer %s"}
 
-  # `add` fails when another kit's hook added the marketplace first; then
-  # `update` succeeds, so the order of the two kits doesn't matter.
-  - type: com.docker.sandbox/lifecycle@1
-    config:
-      install:
-        - command:
-            - sh
-            - -c
-            - |
-              set -e
-              export PATH="$HOME/.local/bin:$PATH"
-              claude plugin marketplace add anthropics/claude-plugins-official ||
-                claude plugin marketplace update claude-plugins-official
-              claude plugin install context7@claude-plugins-official
-          user: agent
-          description: Install Claude Code's Context7 plugin, which registers the MCP server
-
   - type: com.docker.sandbox/agent-context@1
     optional: true
     config: &context
@@ -64,8 +42,9 @@ capabilities:
         # Context7
 
         The Context7 MCP server (`resolve-library-id`, `query-docs`) is available;
-        CLAUDE.md says when to use it. `CONTEXT7_API_KEY` reads as a sentinel: the
-        sandbox proxy injects the real key, so leave it as it is.
+        `AGENTS.md`, "Library docs first", says when to use it. `CONTEXT7_API_KEY`
+        reads as a sentinel: the sandbox proxy injects the real key, so leave it as
+        it is.
 
   - type: com.docker.sandbox/agent-context@2
     optional: true

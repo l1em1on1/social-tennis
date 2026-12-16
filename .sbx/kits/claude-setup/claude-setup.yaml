@@ -1,0 +1,83 @@
+# syntax=docker/sandbox-kit:3
+schemaVersion: "3"
+kind: mixin
+displayName: Claude Code setup
+description: "The project's Claude Code plugins, Context7's included, and RTK's Claude Code hook"
+sourceUrl: https://github.com/l1em1on1/social-tennis
+
+# Everything in the sandbox that is Claude Code's alone: the other kits are
+# for any agent (.sbx/README.md). sandbox.sh adds it to a Claude sandbox only.
+#
+# Install hooks run in dependency order, a provider's before its requirers'.
+# Requiring claude puts the plugin installs and `rtk init` after the claude
+# kit's hook that writes ~/.claude/settings.json, which would otherwise drop
+# them. Requiring rtk puts its binary in place first.
+requires:
+  - claude
+  - rtk
+
+capabilities:
+  # GitHub only while install hooks run: the plugin marketplace is a git
+  # repository, cloned once at creation.
+  - type: com.docker.sandbox/network-policy@1
+    config:
+      install:
+        allow:
+          - github.com
+
+  - type: com.docker.sandbox/lifecycle@1
+    config:
+      install:
+        # `add` fails when the marketplace is already there (a hook run
+        # again); then `update` succeeds.
+        - command:
+            - sh
+            - -c
+            - |
+              set -e
+              export PATH="$HOME/.local/bin:$PATH"
+              claude plugin marketplace add anthropics/claude-plugins-official ||
+                claude plugin marketplace update claude-plugins-official
+              claude plugin install csharp-lsp@claude-plugins-official
+              claude plugin install typescript-lsp@claude-plugins-official
+              claude plugin install frontend-design@claude-plugins-official
+              claude plugin install code-review@claude-plugins-official
+              claude plugin install code-simplifier@claude-plugins-official
+              claude plugin install feature-dev@claude-plugins-official
+              claude plugin install playwright@claude-plugins-official
+              claude plugin install security-guidance@claude-plugins-official
+              claude plugin install context7@claude-plugins-official
+          user: agent
+          description: Install the plugins in .claude/settings.json; kept by hand, so a new plugin needs a line here
+        # --auto-patch: install hooks have no TTY, and the prompt would default to "no".
+        - command: [rtk, init, -g, --auto-patch]
+          user: agent
+          description: Register RTK's PreToolUse hook in Claude Code's global settings
+        # security-guidance's commit review runs on `Bash(git*commit*)` and
+        # `Bash(git*push*)`, which a rewritten `rtk git commit` doesn't match.
+        - command:
+            - sh
+            - -c
+            - |
+              set -e
+              mkdir -p "$HOME/.config/rtk"
+              printf '[hooks]\nexclude_commands = ["git commit", "git push"]\n' > "$HOME/.config/rtk/config.toml"
+          user: agent
+          description: Leave git commit and git push unrewritten, for security-guidance's commit review
+
+  # The claude kit accepts either context version; the runtime picks one.
+  - type: com.docker.sandbox/agent-context@1
+    optional: true
+    config: &context
+      content: |
+        # Claude Code setup
+
+        The plugins `.claude/settings.json` enables are installed, Context7's
+        included: the LSP plugins start `csharp-ls` and `typescript-language-server`,
+        and the Playwright plugin drives Chromium. RTK is hooked into Claude Code:
+        see `AGENTS.md`, "RTK", and for `git commit` and `git push`, `CLAUDE.md`,
+        "RTK and commits".
+
+  - type: com.docker.sandbox/agent-context@2
+    optional: true
+    config: *context

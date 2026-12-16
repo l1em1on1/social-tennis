@@ -2,7 +2,7 @@
 # files that share an image pin agree (scripts/check-pins.sh)?
 #
 # The Terraform checks run in the infra toolbox image through compose
-# (CLAUDE.md, ADR-0005). No cloud credentials are
+# (AGENTS.md, ADR-0005). No cloud credentials are
 # involved: `validate` checks the configuration against the providers'
 # schemas without contacting Azure or Neon. Planning against the real
 # environment happens in the deploy workflow, on main only, so a pull request

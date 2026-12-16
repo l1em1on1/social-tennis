@@ -8,39 +8,50 @@ set -euo pipefail
 CALLER_DIR=$PWD
 cd "$(dirname "${BASH_SOURCE[0]}")"
 
-NAME=social-tennis
+# The agent: sbx's built-in `claude` or `codex` agent kit. Each has its own
+# default sandbox name, so a Claude and a Codex sandbox can exist side by side.
+AGENT=claude
+CLAUDE_NAME=social-tennis
+CODEX_NAME=social-tennis-codex
 # v3 kits (#175): sbx 0.51 made the built-in `claude` agent a v3 kit, and an
 # agent's kits must all be one format. The toolchain kit replaces the custom
-# template of the v2 setup.
-KITS=(
-  ./.sbx/kits/toolchain
-  ./.sbx/kits/context7
-  ./.sbx/kits/github
-  ./.sbx/kits/nuget
-  ./.sbx/kits/rtk
-)
+# template of the v2 setup. These are for any agent; the agent's own
+# <agent>-setup kit is added below (.sbx/README.md). Names of directories in
+# .sbx/kits.
+KITS=(toolchain context7 github nuget rtk)
 SBX_MIN_VERSION=0.51.0
 # The Buildx builder sbx builds the kits with (see "sandbox" below).
 KIT_BUILDER=sbx-kit-builder
 
+# Asked for when missing, for either agent. Codex also signs in to OpenAI,
+# with the `openai` secret (see "secrets" below).
 SECRETS=(github context7)
+ALL_SECRETS=(github context7 openai)
 
 usage() {
-  local services; services=$(printf ' | %s' "${SECRETS[@]}"); services=${services:3}
+  local services; services=$(printf ' | %s' "${ALL_SECRETS[@]}"); services=${services:3}
   cat <<USAGE
-Usage: ./sandbox.sh [--name NAME] [--workspace DIR] [--any-kits] [--debug]
-                    [--no-attach] [--no-create] [--no-remote-control]
-                    [--install-service] [--set-secret SERVICE] [--help]
+Usage: ./sandbox.sh [--agent claude|codex] [--name NAME] [--workspace DIR]
+                    [--any-kits] [--debug] [--no-attach] [--no-create]
+                    [--no-remote-control] [--install-service]
+                    [--set-secret SERVICE] [--help]
 
-Create the "$NAME" Docker Sandbox if it doesn't exist, and start it
+Create the agent's Docker Sandbox ("$CLAUDE_NAME" for Claude Code,
+"$CODEX_NAME" for Codex) if it doesn't exist, and start it
 detached, so it keeps running after this terminal closes or you log out.
-Update Claude Code in it, start a Remote Control server in it (sessions on
-demand from claude.ai/code or the Claude app), then attach with Remote
-Control on. Runs on the host; needs sbx $SBX_MIN_VERSION or later.
+For Claude Code, update it, start a Remote Control server in it (sessions
+on demand from claude.ai/code or the Claude app), then attach with Remote
+Control on. For Codex, turn on its Remote Control (pair a device with
+\`codex remote-control pair\` in the sandbox), then attach. Runs on the
+host; needs sbx $SBX_MIN_VERSION
+or later.
 
 Options:
-  --name NAME           use the sandbox NAME instead of "$NAME", e.g. to
-                        create a new one beside an existing sandbox
+  --agent AGENT         the agent a new sandbox runs: claude (the default) or
+                        codex. An existing sandbox keeps its own, which a
+                        different --agent is refused for
+  --name NAME           use the sandbox NAME instead of the agent's default,
+                        e.g. to create a new one beside an existing sandbox
   --workspace DIR       the checkout the sandbox mounts, when it isn't this
                         script's own: run the script from a clone the sandbox
                         doesn't mount, and name the agent's checkout here
@@ -62,16 +73,17 @@ Options:
                         --no-remote-control or --debug given here, and turns
                         on lingering. Run it again after this script changes
                         on main
-  --no-remote-control   no Remote Control server, attach without Remote
-                        Control, and leave sbx's claude.remoteControl
-                        setting as it is
+  --no-remote-control   no Remote Control: for Claude Code, no server, attach
+                        without it, and leave sbx's claude.remoteControl
+                        setting as it is; for Codex, don't start its daemon
   --set-secret SERVICE  replace one stored secret, then exit
-                        (SERVICE: $services)
+                        (SERVICE: $services; openai offers the
+                        ChatGPT sign-in or an API key)
   -h, --help            show this help, then exit
 
 Missing secrets are asked for on any run; stored ones are only replaced by
 --set-secret. Kits attach at creation only: after changing one under
-.sbx/kits, run \`sbx rm $NAME\` and then this script again.
+.sbx/kits, run \`sbx rm NAME\` and then this script again.
 USAGE
 }
 
@@ -85,11 +97,16 @@ secret_label() {
     # Bound to the context7 kit's `service: context7` credential. Store the
     # raw key: the kit's `format: Bearer %s` adds the prefix.
     context7) echo "Context7 API key (ctx7sk-...)" ;;
-    "") echo "--set-secret needs a service: ${SECRETS[*]}" >&2; return 2 ;;
-    *)  echo "unknown secret: $1 (expected: ${SECRETS[*]})" >&2; return 2 ;;
+    # sbx's built-in `openai` service, which the codex kit's credential uses:
+    # a ChatGPT sign-in (--oauth) or an API key (store_secret below).
+    openai)   echo "OpenAI API key (sk-...)" ;;
+    "") echo "--set-secret needs a service: ${ALL_SECRETS[*]}" >&2; return 2 ;;
+    *)  echo "unknown secret: $1 (expected: ${ALL_SECRETS[*]})" >&2; return 2 ;;
   esac
 }
 
+NAME=""
+AGENT_GIVEN=false
 REMOTE_CONTROL=true
 ATTACH=true
 INSTALL_SERVICE=false
@@ -102,6 +119,12 @@ WORKSPACE_GIVEN=false
 while (($#)); do
   case "$1" in
     -h|--help) usage; exit 0 ;;
+    --agent)
+      AGENT=${2:-}
+      AGENT_GIVEN=true
+      [[ "$AGENT" == claude || "$AGENT" == codex ]] ||
+        { echo "--agent needs claude or codex" >&2; exit 2; }
+      shift ;;
     --name)
       NAME=${2:-}
       [[ -n "$NAME" ]] || { echo "--name needs a sandbox name" >&2; exit 2; }
@@ -129,6 +152,39 @@ while (($#)); do
   esac
   shift
 done
+
+if [[ "$AGENT" == codex ]]; then NAME=${NAME:-$CODEX_NAME}; else NAME=${NAME:-$CLAUDE_NAME}; fi
+
+# A sandbox keeps the agent it was created with, so an existing one's agent
+# wins: without --agent, the script takes it, so `--name social-tennis-codex`
+# alone, and the commands it prints, run Codex's steps, not Claude Code's.
+# An --agent that differs is refused, since it more likely names the wrong
+# sandbox than asks for another agent. `sbx ls` has an AGENT column after the
+# name; a row without a known agent there leaves the agent as it is.
+# https://docs.docker.com/ai/sandboxes/get-started/ ("sbx ls")
+existing_agent=$(sbx ls 2>/dev/null | awk -v n="$NAME" '$1 == n { print $2; exit }' || true)
+case "$existing_agent" in
+  *codex*) existing_agent=codex ;;
+  *claude*) existing_agent=claude ;;
+  *) existing_agent="" ;;
+esac
+if [[ -n "$existing_agent" && "$existing_agent" != "$AGENT" ]]; then
+  $AGENT_GIVEN && {
+    echo "The sandbox $NAME runs $existing_agent, not $AGENT. Run it without --agent (or with --agent $existing_agent), or give --name for a $AGENT sandbox." >&2
+    exit 2
+  }
+  AGENT=$existing_agent
+fi
+
+# The agent's own setup kit (plugins, MCP servers, RTK's hook). Remote
+# Control is each agent's own: Claude Code's server loop, or Codex's daemon
+# (see "Remote Control" below).
+KITS+=("$AGENT-setup")
+[[ "$AGENT" != codex ]] || SECRETS+=(openai)
+# --agent in the commands this script prints and the unit it writes, only
+# where it isn't the default, so a Claude sandbox's stay as they were.
+agent_flag=""
+[[ "$AGENT" == claude ]] || agent_flag=" --agent $AGENT"
 
 # The checkout the sandbox mounts: this script's own unless --workspace names
 # another (.sbx/README.md, "Two clones").
@@ -166,8 +222,30 @@ have_secret() {
 # profile, history, or process args. An empty answer aborts before anything
 # stored is removed.
 store_secret() {
-  local service=$1 label value
+  local service=$1 label value how
   label=$(secret_label "$service")
+  # Codex signs in to OpenAI with a ChatGPT plan or an API key. sbx runs the
+  # ChatGPT sign-in itself, in the host's browser, and keeps the tokens on the
+  # host; the proxy injects them, as it does a key. A value piped in is a key.
+  # https://docs.docker.com/ai/sandboxes/agents/codex/#authentication
+  if [[ "$service" == openai && -t 0 ]]; then
+    read -rp "OpenAI sign-in for Codex: [c] your ChatGPT plan, in the browser, or [k] an API key? " how
+    case "$how" in
+      c|C)
+        # The sign-in returns to http://localhost:1455 on this host. On a
+        # remote server, a browser elsewhere reaches it through a tunnel.
+        echo "On a remote server, first forward the sign-in's port from your own machine: ssh -N -L 1455:127.0.0.1:1455 <user>@<server>"
+        # No `sbx secret rm` first: --force overwrites a stored entry when the
+        # new one is written (Docker: "Run sandboxes in CI"). The docs don't
+        # say whether an abandoned --oauth sign-in writes anything; .sbx/
+        # README.md, "Signing in", says how to check.
+        # https://docs.docker.com/ai/sandboxes/workflows/automation/
+        sbx secret set openai --oauth --force
+        return ;;
+      k|K) ;;
+      *) echo "Answer c or k." >&2; exit 1 ;;
+    esac
+  fi
   # A value piped in without a final newline still counts (read says EOF);
   # an empty one is refused below, with its message.
   read -rsp "${label}: " value || true; echo
@@ -189,24 +267,40 @@ $WORKSPACE_GIVEN ||
   echo "warning: no --workspace, so this uses the checkout it's in ($WORKSPACE) as the sandbox's. If the sandbox mounts this checkout, run the script from your own clone instead, with --workspace $(printf '%q' "$WORKSPACE") (.sbx/README.md, \"Two clones\")." >&2
 
 # Missing at boot, say, there is no one to ask. --set-secret, above, also
-# takes a value piped in.
+# takes a value piped in. Codex's OpenAI sign-in only warns there: without it
+# Codex asks for a sign-in itself, and the other secrets are what the kits need.
 for s in "${SECRETS[@]}"; do
   have_secret "$s" && continue
-  [[ -t 0 ]] ||
-    { echo "No ${s} secret is stored, and there is no terminal to ask for it: run ./sandbox.sh --set-secret ${s}" >&2; exit 1; }
+  if [[ ! -t 0 ]]; then
+    [[ "$s" == openai ]] &&
+      { echo "warning: no openai secret is stored, so Codex will ask to sign in: run ./sandbox.sh --set-secret openai" >&2; continue; }
+    echo "No ${s} secret is stored, and there is no terminal to ask for it: run ./sandbox.sh --set-secret ${s}" >&2; exit 1
+  fi
   store_secret "$s"
 done
+
+# kit_trees REV — the git trees of this agent's kits at REV, in KITS' order,
+# "none" for one REV lacks. .claude/hooks/sandbox-check.sh computes the same
+# from the kit names in the record below, so the two must agree.
+kit_trees() {
+  local k t out=""
+  for k in "${KITS[@]}"; do
+    t=$(git rev-parse -q --verify "$1:.sbx/kits/$k") || t=none
+    out+="${out:+ }$t"
+  done
+  printf '%s\n' "$out"
+}
 
 # Exact match on the name column: `grep -w` would also match claude-$NAME.
 sandbox_exists() {
   sbx ls 2>/dev/null | awk -v n="$NAME" '$1 == n { found=1 } END { exit !found }'
 }
 # The command that runs this script by hand for the same sandbox and workspace.
-by_hand="./sandbox.sh --name $NAME --workspace $(printf '%q' "$WORKSPACE")"
+by_hand="./sandbox.sh$agent_flag --name $NAME --workspace $(printf '%q' "$WORKSPACE")"
 
 # --- boot service: start at boot, with no login (#180) ---------------------
 # A systemd user unit that runs this script with --no-attach at boot, plus
-# --no-remote-control and --debug when they are given here. sbx starts its
+# --agent codex, --no-remote-control and --debug when they are given here. sbx starts its
 # daemon on demand, so after a boot the daemon is in the unit's cgroup: a
 # oneshot with RemainAfterExit is left running after the script exits.
 # That daemon runs every sandbox on the host, not only $NAME. So the unit sets
@@ -236,10 +330,10 @@ if $INSTALL_SERVICE; then
   # In unit files % starts a specifier, so a literal one is %%.
   esc() { printf '%s' "${1//%/%%}"; }
   # The options that change what a run does hold at boot too.
-  svc_flags=""
+  svc_flags=$agent_flag
   $REMOTE_CONTROL || svc_flags+=" --no-remote-control"
   ((${#SBX_FLAGS[@]} == 0)) || svc_flags+=" --debug"
-  description="Docker Sandbox $NAME, detached"
+  description="Docker Sandbox $NAME ($AGENT), detached"
   $REMOTE_CONTROL && description+=", with a Remote Control server"
   installed="$INSTALL_DIR/sandbox.sh"
   mkdir -p "$UNIT_DIR" "$INSTALL_DIR"
@@ -265,7 +359,7 @@ KillMode=process
 # outside the checkout, which only starts the sandbox.
 ExecStart="$(esc "$(command -v bash)")" "$(esc "$installed")" --name "$(esc "$NAME")" --workspace "$(esc "$WORKSPACE")" --no-attach --no-create$svc_flags
 ExecStop="$(esc "$(command -v sbx)")" stop "$(esc "$NAME")"
-# Starting the sandbox and updating Claude Code, on a network that may still
+# Starting the sandbox (and updating Claude Code), on a network that may still
 # be coming up at boot.
 TimeoutStartSec=20min
 Restart=on-failure
@@ -312,6 +406,7 @@ if [[ -f "$unit_file" ]]; then
   # The unit file writes % as %%.
   unit_workspace=${unit_workspace//%%/%}
   again="./sandbox.sh --name $NAME --workspace $(printf '%q' "${unit_workspace:-$WORKSPACE}") --install-service"
+  grep -q -- ' --agent codex' "$unit_file" && again="./sandbox.sh --agent codex${again#./sandbox.sh}"
   grep -q -- ' --no-remote-control' "$unit_file" && again+=" --no-remote-control"
   grep -q -- ' --debug' "$unit_file" && again+=" --debug"
   from_clone="from your own clone on an up-to-date main (.sbx/README.md, \"Two clones\"): $again"
@@ -331,11 +426,13 @@ if ! sandbox_exists; then
   # sbx builds the kits from this checkout, whatever branch it is on, and a
   # sandbox keeps the ones it was created with. An old branch's would leave it
   # without what main's settings rely on.
-  kits=$(git rev-parse HEAD:.sbx/kits)
-  [[ -z "$(git status --porcelain -- .sbx/kits)" ]] || kits=uncommitted
+  # Only this agent's kits count: a change to the other agent's setup kit
+  # leaves this sandbox as main's.
+  kits=$(kit_trees HEAD)
+  [[ -z "$(git status --porcelain -- "${KITS[@]/#/.sbx/kits/}")" ]] || kits=uncommitted
   git fetch --quiet origin main ||
     echo "warning: could not fetch origin/main; comparing the kits with the last one fetched" >&2
-  if ! $ANY_KITS && [[ "$kits" != "$(git rev-parse -q --verify origin/main:.sbx/kits)" ]]; then
+  if ! $ANY_KITS && [[ "$kits" != "$(kit_trees origin/main)" ]]; then
     echo "This checkout's kits aren't origin/main's. Update it (git switch main && git pull), or pass --any-kits to create from it anyway." >&2
     exit 1
   fi
@@ -355,8 +452,10 @@ if ! sandbox_exists; then
       echo "warning: could not create the $KIT_BUILDER Buildx builder; sbx picks its own" >&2
     fi
   fi
-  kit_args=(); for k in "${KITS[@]}"; do kit_args+=(--kit "$k"); done
-  sbx ${SBX_FLAGS[@]+"${SBX_FLAGS[@]}"} create --name "$NAME" "${kit_args[@]}" claude "$WORKSPACE"
+  kit_args=(); for k in "${KITS[@]}"; do kit_args+=(--kit "./.sbx/kits/$k"); done
+  # The agent is sbx's built-in kit of that name.
+  # https://docs.docker.com/ai/sandboxes/agents/codex/
+  sbx ${SBX_FLAGS[@]+"${SBX_FLAGS[@]}"} create --name "$NAME" "${kit_args[@]}" "$AGENT" "$WORKSPACE"
   # One made from other kits on purpose was never main's to fall behind.
   $ANY_KITS || created_from=$kits
 fi
@@ -370,7 +469,7 @@ fi
 # (e.g. an sbx too old to know the setting) only warns, so it never blocks
 # attaching.
 # https://docs.docker.com/ai/sandboxes/agents/claude-code/#remote-control
-if $REMOTE_CONTROL && [[ "$(sbx settings get claude.remoteControl 2>/dev/null)" != true ]]; then
+if $REMOTE_CONTROL && [[ "$AGENT" == claude && "$(sbx settings get claude.remoteControl 2>/dev/null)" != true ]]; then
   sbx settings set claude.remoteControl true ||
     echo "warning: could not turn on sbx's claude.remoteControl; Remote Control will not connect" >&2
 fi
@@ -383,9 +482,11 @@ fi
 # `sbx run --name` still attaches to it.
 sbx run -d --name "$NAME" >/dev/null
 
-# For .claude/hooks/sandbox-check.sh, which warns once main's kits move on.
-if [[ -n "${created_from:-}" ]]; then
-  sbx exec "$NAME" sh -c 'printf "%s\n" "$1" > "$HOME/.claude/sandbox-kits"' sh "$created_from" ||
+# For .claude/hooks/sandbox-check.sh, which warns once main's kits move on:
+# the agent, its kits' names, and their trees (kit_trees), a line each. It is
+# a Claude Code hook, so Codex has nothing to read the record.
+if [[ -n "${created_from:-}" && "$AGENT" == claude ]]; then
+  sbx exec "$NAME" sh -c 'printf "%s\n" "$1" "$2" "$3" > "$HOME/.claude/sandbox-kits"' sh "$AGENT" "${KITS[*]}" "$created_from" ||
     echo "warning: could not record the kits in $NAME; it won't say when they're out of date" >&2
 fi
 
@@ -395,9 +496,12 @@ exec_tty=(); [[ -t 0 && -t 1 ]] && exec_tty=(-it)
 # Update Claude Code on every run: the sandbox otherwise stays at the version
 # the claude kit's image carried when it was created. The kit installs it in
 # the agent's ~/.local/bin, which `claude update` can write. A failed update
-# (e.g. offline) only warns, so it never blocks attaching.
-sbx exec ${exec_tty[@]+"${exec_tty[@]}"} "$NAME" claude update ||
-  echo "warning: claude update failed; continuing with the installed version" >&2
+# (e.g. offline) only warns, so it never blocks attaching. Codex stays at the
+# codex kit's version until the sandbox is created again.
+if [[ "$AGENT" == claude ]]; then
+  sbx exec ${exec_tty[@]+"${exec_tty[@]}"} "$NAME" claude update ||
+    echo "warning: claude update failed; continuing with the installed version" >&2
+fi
 
 # --- Remote Control server: sessions on demand, with nothing attached (#179) -
 # `claude remote-control` is Claude Code's server mode: no local session, and
@@ -444,7 +548,7 @@ done"
 # Another start can create the session between the check and new-session,
 # which then fails with "duplicate session" while the server runs. So after a
 # failure, warn (with tmux's error) only if there is still no session.
-if $REMOTE_CONTROL && ! sbx exec "$NAME" tmux has-session -t "$RC_SESSION" 2>/dev/null; then
+if $REMOTE_CONTROL && [[ "$AGENT" == claude ]] && ! sbx exec "$NAME" tmux has-session -t "$RC_SESSION" 2>/dev/null; then
   if ! rc_err=$(sbx exec "$NAME" tmux new-session -d -s "$RC_SESSION" "$rc_loop" 2>&1) &&
      ! sbx exec "$NAME" tmux has-session -t "$RC_SESSION" 2>/dev/null; then
     echo "warning: could not start the Remote Control server; claude.ai sessions need an attached one" >&2
@@ -452,11 +556,24 @@ if $REMOTE_CONTROL && ! sbx exec "$NAME" tmux has-session -t "$RC_SESSION" 2>/de
   fi
 fi
 
-$ATTACH || { echo "$NAME is running detached. Attach with ./sandbox.sh --name $NAME, stop with sbx stop $NAME."; exit 0; }
+# Codex's Remote Control is its app-server daemon: `codex remote-control start`
+# turns it on, saves that, and starts the daemon if it isn't running, so a
+# second run (or the boot service) only makes sure it's up. A device pairs
+# with a short-lived code from `codex remote-control pair`.
+# https://github.com/openai/codex/blob/main/codex-rs/app-server-daemon/README.md
+if $REMOTE_CONTROL && [[ "$AGENT" == codex ]]; then
+  if sbx exec "$NAME" sh -c 'PATH="$HOME/.local/bin:$PATH" codex remote-control start' >/dev/null; then
+    echo "Codex Remote Control is on. To pair a device: sbx exec -it $NAME codex remote-control pair"
+  else
+    echo "warning: could not start Codex Remote Control; try sbx exec -it $NAME codex remote-control start" >&2
+  fi
+fi
 
-# Arguments after `--` go to Claude Code. sbx keeps its own default flags
+$ATTACH || { echo "$NAME is running detached. Attach with ./sandbox.sh$agent_flag --name $NAME, stop with sbx stop $NAME."; exit 0; }
+
+# Arguments after `--` go to the agent: here, Claude Code. sbx keeps its own default flags
 # (--dangerously-skip-permissions) when the first one is itself a flag.
-if $REMOTE_CONTROL; then
+if $REMOTE_CONTROL && [[ "$AGENT" == claude ]]; then
   exec sbx run --name "$NAME" -- --remote-control
 fi
 exec sbx run --name "$NAME"
