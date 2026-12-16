@@ -66,6 +66,40 @@ public partial class NotificationsTests
     }
 
     [Fact]
+    public async Task A_member_not_invited_whom_a_manager_adds_to_a_week_is_invited_told_once_and_sees_every_week()
+    {
+        var channel = new RecordingChannel();
+        await using var factory = new Factory(true, channel);
+        var social = await InvitationOnlySocialAsync(factory);
+        var bob = await MemberAsync(factory, social.Manager, social.ClubId, "Bob");
+        var weeks = (await social.Manager.GetFromJsonAsync<GetSocialSessionsResponse>($"/socials/{social.SocialId}/sessions"))!.Sessions;
+        var added = $"/socials/{social.SocialId}/sessions/{weeks[0].Date:yyyy-MM-dd}/list/players/{bob.PlayerId}";
+
+        Assert.Equal(HttpStatusCode.NoContent, (await social.Manager.PutAsync(added, null)).StatusCode);
+        await channel.WaitForAsync(1);
+        // Added again, they're invited already: nobody hears of it twice.
+        Assert.Equal(HttpStatusCode.NoContent, (await social.Manager.PutAsync(added, null)).StatusCode);
+
+        var invitees = (await social.Manager.GetFromJsonAsync<GetSocialInvitationsResponse>($"/socials/{social.SocialId}/invitations"))!.Players;
+        Assert.Equal([bob.PlayerId], invitees.Where(p => p.Invited).Select(p => p.PlayerId));
+        var tab = (await bob.Client.GetFromJsonAsync<GetMemberSocialsResponse>("/socials"))!;
+        Assert.Contains(social.SocialId, tab.Clubs.SelectMany(c => c.Socials).Select(s => s.Social.Id));
+        Assert.Equal(HttpStatusCode.OK, (await bob.Client.GetAsync($"/socials/{social.SocialId}")).StatusCode);
+        var theirs = (await bob.Client.GetFromJsonAsync<GetSocialSessionsResponse>($"/socials/{social.SocialId}/sessions"))!.Sessions;
+        Assert.Equal(weeks.Select(w => w.Date), theirs.Select(w => w.Date));
+        foreach (var week in weeks)
+        {
+            var path = $"/socials/{social.SocialId}/sessions/{week.Date:yyyy-MM-dd}";
+            Assert.Equal((path, HttpStatusCode.OK), (path, (await bob.Client.GetAsync(path)).StatusCode));
+        }
+
+        await factory.DisposeAsync();
+        var (message, recipients) = Assert.Single(channel.Deliveries);
+        Assert.Equal([bob.UserId], UsersOf(recipients));
+        Assert.Equal("You're invited to Secret Social", message.Title);
+    }
+
+    [Fact]
     public async Task An_invitation_taken_back_before_it_is_sent_says_nothing()
     {
         var channel = new RecordingChannel();

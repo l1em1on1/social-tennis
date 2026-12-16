@@ -37,17 +37,33 @@ public static class InviteToSocial
             return TypedResults.NotFound();
         }
 
-        if (await db.SocialInvitations.AnyAsync(i => i.SocialId == socialId && i.PlayerId == playerId, cancellationToken))
+        if (!await AddAsync(db, socialId, playerId, clock.GetUtcNow(), cancellationToken))
         {
             return TypedResults.NoContent();
         }
 
-        db.SocialInvitations.Add(new SocialInvitation { SocialId = socialId, PlayerId = playerId, InvitedAt = clock.GetUtcNow() });
         await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
-
-        // Saved, so the Player's holder hears of it, unless they invited their own Player (ADR-0040).
-        notifier.Raise(new SocialInvited(socialId, playerId), NotificationAudience.HoldersOf([playerId], clubId.Value, user.UserId()));
+        Tell(notifier, user, socialId, playerId, clubId.Value);
         return TypedResults.NoContent();
     }
+
+    /// <summary>
+    /// Puts the Player on the Social's invite list, unless they're on it: true if they weren't. The caller holds the
+    /// locks <see cref="SocialSchedule.LockForPlayerAsync"/> takes, saves, commits, and only then calls <see cref="Tell"/>.
+    /// </summary>
+    internal static async Task<bool> AddAsync(TennisDbContext db, Guid socialId, Guid playerId, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        if (await db.SocialInvitations.AnyAsync(i => i.SocialId == socialId && i.PlayerId == playerId, cancellationToken))
+        {
+            return false;
+        }
+
+        db.SocialInvitations.Add(new SocialInvitation { SocialId = socialId, PlayerId = playerId, InvitedAt = now });
+        return true;
+    }
+
+    /// <summary>Once the invitation is saved, the Player's holder hears of it, unless they invited their own Player (ADR-0040).</summary>
+    internal static void Tell(Notifier notifier, ClaimsPrincipal user, Guid socialId, Guid playerId, Guid clubId) =>
+        notifier.Raise(new SocialInvited(socialId, playerId), NotificationAudience.HoldersOf([playerId], clubId, user.UserId()));
 }

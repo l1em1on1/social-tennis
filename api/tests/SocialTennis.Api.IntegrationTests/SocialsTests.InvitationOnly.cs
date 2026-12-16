@@ -68,40 +68,6 @@ public partial class SocialsTests
     }
 
     [Fact]
-    public async Task A_member_not_invited_whom_a_manager_adds_to_a_week_sees_that_week_alone_and_says_Out_to_it()
-    {
-        var (clubId, manager) = await ClubAsync();
-        var bob = await MemberAsync(manager, clubId, "Bob Added");
-        var created = await CreatedAsync(manager, clubId, InvitationOnly());
-        var next = Week(1);
-        (await OpenAsync(manager, created.Id, next)).EnsureSuccessStatusCode();
-        Assert.Equal(HttpStatusCode.NoContent, (await AddPlayerAsync(manager, created.Id, Today, bob.PlayerId)).StatusCode);
-
-        Assert.Equal(HttpStatusCode.OK, (await bob.Client.GetAsync($"/socials/{created.Id}/sessions/{Iso(Today)}")).StatusCode);
-        await RepliedAsync(bob, created.Id, Today, "Out");
-        // Still on the week, they see it; In again is the invitation's to allow.
-        Assert.Equal(HttpStatusCode.OK, (await bob.Client.GetAsync($"/socials/{created.Id}/sessions/{Iso(Today)}")).StatusCode);
-        await AssertRefusedAsync(await ReplyAsync(bob, created.Id, Today, "In"), "not-invited");
-
-        // Nothing else of the Social is theirs to see, nor another week to reply to.
-        await AssertListedAsync(bob.Client, clubId);
-        foreach (var path in new[]
-        {
-            $"/socials/{created.Id}",
-            $"/socials/{created.Id}/sessions",
-            $"/socials/{created.Id}/sessions/{Iso(next)}",
-        })
-        {
-            Assert.Equal((path, HttpStatusCode.NotFound), (path, (await bob.Client.GetAsync(path)).StatusCode));
-        }
-
-        foreach (var answer in new[] { "Out", "Maybe", "In" })
-        {
-            Assert.Equal((answer, HttpStatusCode.NotFound), (answer, (await ReplyAsync(bob, created.Id, next, answer)).StatusCode));
-        }
-    }
-
-    [Fact]
     public async Task Those_who_run_an_invitation_only_Social_see_it_invited_or_not()
     {
         var (clubId, manager) = await ClubAsync();

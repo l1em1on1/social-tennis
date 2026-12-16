@@ -18,8 +18,7 @@ namespace SocialTennis.Api.Features.Socials;
 /// <remarks>
 /// <list type="bullet">
 /// <item>A Player the signed-in User doesn't hold, or one not a member of the Social's Club: 404, as is a date that
-/// isn't one of its weeks, and a week of an invitation-only Social the User doesn't see (<see cref="ManagerAccess.SeenSocials"/>):
-/// a Player not invited replies only to a week a manager added them to.</item>
+/// isn't one of its weeks, and an invitation-only Social the User doesn't see (<see cref="ManagerAccess.SeenSocials"/>).</item>
 /// <item>A week not open yet: 409 <c>session-not-open</c>; cancelled: <c>session-off</c>; started:
 /// <c>session-started</c>; the Social ended: <c>social-ended</c>.</item>
 /// <item><b>Limits:</b> a new In or Maybe from a Player the Social's limits keep out is a 409 (<c>outside-levels</c>,
@@ -65,7 +64,7 @@ public static class ReplyToSocialSession
             .SingleOrDefaultAsync(cancellationToken);
         if (player is null
             || schedule.Weeks.Week(date, now) is not { } week
-            || !await access.SeenSocials(user, db.Socials.Where(s => s.Id == socialId), date).AnyAsync(cancellationToken))
+            || !await access.SeenSocials(user, db.Socials.Where(s => s.Id == socialId)).AnyAsync(cancellationToken))
         {
             return TypedResults.NotFound();
         }
