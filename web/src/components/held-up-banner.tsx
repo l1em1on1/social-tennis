@@ -1,7 +1,7 @@
 import { formatDate } from "@/lib/league";
 
 /**
- * A Stage past its deadline and still open (wireframe P5, "held up"): what it waits on, named, so the Players see
+ * A Stage past its deadline and still open ("held up"): what it waits on, named, so the Players see
  * what the Manager does. Not a live region: it says how things stand when the page loads.
  */
 export function HeldUpBanner({

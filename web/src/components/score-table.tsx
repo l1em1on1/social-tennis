@@ -15,7 +15,7 @@ function cell(set: SetScore, side: 0 | 1): string {
 }
 
 /**
- * A Game's Score set by set (wireframe P3): a row per Side, the winner's in bold with a tick and named in words
+ * A Game's Score set by set: a row per Side, the winner's in bold with a tick and named in words
  * below, so colour is never the only signal.
  */
 export function ScoreTable({ sides, sets, winner }: { sides: [string, string]; sets: SetScore[]; winner: number }) {

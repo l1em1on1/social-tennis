@@ -75,7 +75,7 @@ export function describeStructure(league: {
 }
 
 /**
- * How a Division's Standings rank (ADR-0035), for the setup form and
+ * How a Division's Standings rank, for the setup form and
  * under the ladder. Foursomes has its own rule, games won, and no choice.
  */
 export const STANDINGS_MODES: { value: StandingsMode; label: string; rule: string }[] = [
@@ -98,7 +98,7 @@ export const formatDayOf = (at: string, timeZone: string) => new Date(at).toLoca
 
 export const formatDates = (startDate: string, endDate: string) => `${formatDate(startDate)} – ${formatDate(endDate)}`;
 
-/** A Game's Sides, as Team ids: one Team each, or in Foursomes a pair of Players' Teams of one (ADR-0036). */
+/** A Game's Sides, as Team ids: one Team each, or in Foursomes a pair of Players' Teams of one. */
 export function sidesOf(game: {
   firstTeamId: string;
   secondTeamId: string;
@@ -125,7 +125,7 @@ export function labelledSide(game: Parameters<typeof sidesOf>[0], mine: string[]
 /**
  * A Game in words: "Tom Reid v Omar Ali", or in Foursomes "Ann & Bob v Cat &
  * Dan". With `mine`, a Foursomes Player's own pair comes first, them first,
- * so the partner is named first after them (wireframe P5): "Dan & Ann v Bob &
+ * so the partner is named first after them: "Dan & Ann v Bob &
  * Cat"; show its score from `labelledSide`. Team Games keep the ladder's order.
  */
 export function gameLabel(game: Parameters<typeof sidesOf>[0], name: (teamId: string) => string, mine: string[] = []): string {
@@ -164,14 +164,14 @@ export function regularsThen(
   };
 }
 
-/** Teams per Division, as the API's League (ADR-0031): 4 unless the Manager says, from 2 to 8. */
+/** Teams per Division, as the API's League: 4 unless the Manager says, from 2 to 8. */
 export const DIVISION_SIZE = { default: 4, min: 2, max: 8 } as const;
 
 /** A Division's Games in a Stage: every pair once. */
 export const gamesIn = (size: number) => (size * (size - 1)) / 2;
 
 /**
- * As the API's Relegation.Next (ADR-0031): the next Stage's Divisions,
+ * As the API's Relegation.Next: the next Stage's Divisions,
  * top first, from this Stage's in their final order. Each Division's first
  * goes up to the bottom of the one above, its last down to the top of the
  * one below; the ends of the ladder stay put, and `joining` Teams start at

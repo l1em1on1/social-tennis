@@ -43,7 +43,7 @@ async function navInFlow(page: Page) {
     if (!nav || !shell) return;
     const style = document.createElement("style");
     // The page's Content-Security-Policy admits only styles with its nonce
-    // (ADR-0027), so this one takes the nonce Next.js gave the page's scripts.
+    // (ADR-0004), so this one takes the nonce Next.js gave the page's scripts.
     style.nonce = document.querySelector<HTMLElement>("[nonce]")?.nonce ?? "";
     style.textContent = 'nav[aria-label="Main"] { position: static !important; }';
     document.head.append(style);

@@ -15,7 +15,7 @@ export async function addClubPlayer(manager: Page, name: string, email: string) 
  * way to rank its Standings), and lands on its page.
  *
  * For the tests about creating one. A test that only needs a League asks
- * scenarios.ts for it (ADR-0014's amendment of 2026-12-05); a spec that still
+ * scenarios.ts for it (ADR-0009); a spec that still
  * clicks its way to one here moves there when next touched.
  *
  * A League a test starts should keep its Stage 1 deadline far off: once it

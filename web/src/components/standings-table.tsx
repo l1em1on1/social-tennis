@@ -26,12 +26,12 @@ const difference = (standing: Standing) => {
 };
 
 /**
- * A Division's Standings (wireframe P5): every Team from first, with its Games played, won and lost and its games
+ * A Division's Standings: every Team from first, with its Games played, won and lost and its games
  * difference, and where it would go if the Stage closed now, and in a Bonus points League its points, which rank it.
  * Teams the tie-breaks can't separate share a rank (=2); where that decides who moves, it says "tied", for the
  * Manager to settle at close. Before any Score, it says so instead.
  *
- * A Foursomes Division (ADR-0036) lists its 4 Players with the Games they played and the games they banked, which
+ * A Foursomes Division lists its 4 Players with the Games they played and the games they banked, which
  * alone rank them; Players level where it decides a move say who goes, and a Game not played leaves the whole
  * Division to the Manager.
  */

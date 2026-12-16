@@ -39,7 +39,7 @@ import {
 } from "./fixture";
 
 /**
- * The mock API's answers (ADR-0009, ADR-0033): reads of the fixed world in
+ * The mock API's answers (ADR-0009): reads of the fixed world in
  * fixture.ts, as the real API would answer the User signed in, typed against
  * the committed OpenAPI schema, so the mock can't drift from the contract
  * silently. It changes nothing: server.ts refuses every write but signing in
@@ -72,7 +72,7 @@ function emailOf(request: Request): string | undefined {
 const problemJson = { headers: { "Content-Type": "application/problem+json" } };
 const wholeList = (total: number) => ({ total, offset: 0, limit: null });
 
-/** What a User may do, as the API's roles say it (ADR-0022, ADR-0034). */
+/** What a User may do, as the API's roles say it (ADR-0003). */
 function rolesOf(email: string) {
   const admin = email === FIXTURE_ADMIN;
   // `manages` is about Leagues, as the API's is; `managesSocials` says who runs Socials.
@@ -369,7 +369,7 @@ function standingOf(division: Schemas["LadderDivision"], teamId: string): Schema
 const namesOf = (division: Schemas["LadderDivision"], teamId: string) =>
   division.competitors.find((competitor) => competitor.teamId === teamId)?.players ?? [];
 
-/** A Side's Players: one Team's, or in Foursomes a pair of Teams of one (ADR-0036). */
+/** A Side's Players: one Team's, or in Foursomes a pair of Teams of one. */
 const sidePlayers = (division: Schemas["LadderDivision"], teams: string[]) => teams.flatMap((teamId) => namesOf(division, teamId));
 
 /** As the Match screen gets them: each Player, and whether their Team has withdrawn. */

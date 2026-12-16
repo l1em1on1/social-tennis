@@ -3,7 +3,7 @@ import type { components } from "@/lib/api/schema";
 type Schemas = components["schemas"];
 
 /**
- * The mock API's whole world (ADR-0033): fixed data, read by the
+ * The mock API's whole world (ADR-0009): fixed data, read by the
  * Chromatic snapshots of every screen (e2e/screens.spec.ts and
  * e2e/manager-pages.spec.ts). Nothing writes to it, so a page looks the same
  * on every run. Behaviour is tested against the real API.
@@ -398,7 +398,7 @@ export const fixtureLeaguePages: Record<string, Schemas["GetLeagueResponse"]> = 
   },
   /**
    * Autumn Singles, started: Jo, Alex and Chris are Division 1, each
-   * playing the other two (ADR-0031), and the Manager left Sam out, so he is in
+   * playing the other two, and the Manager left Sam out, so he is in
    * the League without a place.
    */
   [autumnSingles.id]: {
@@ -461,7 +461,7 @@ export const fixtureLeaguePages: Record<string, Schemas["GetLeagueResponse"]> = 
     runsClub: true,
     withdrawalRequests: [],
   },
-  /** Thursday Foursomes: Jo, Nia, Ella and Alex, each a Team of one (ADR-0036), in one Division. */
+  /** Thursday Foursomes: Jo, Nia, Ella and Alex, each a Team of one, in one Division. */
   [thursdayFoursomes.id]: {
     ...thursdayFoursomes,
     ...club,
@@ -560,7 +560,7 @@ export const fixtureLadders: Record<string, Schemas["GetLeagueLadderResponse"]> 
         number: 1,
         playersTies: [],
         competitors: [competitor(4, 1, jo), competitor(5, 2, alex), competitor(6, 3, chris)],
-        // Every pair once, the higher place first (ADR-0031).
+        // Every pair once, the higher place first.
         games: [
           { id: FIXTURE_GAME_IDS.played, firstTeamId: id("f", 4), secondTeamId: id("f", 5), score: autumnScores.played, notPlayed: false },
           {
@@ -933,7 +933,7 @@ function entered(
 export const STAGE_CLOSED: Record<string, boolean> = { [autumnSingles.id]: true };
 
 /*
- * Socials (ADR-0038): Riverside's weekly series, with weeks in every state and a list with each kind of name, for the
+ * Socials: Riverside's weekly series, with weeks in every state and a list with each kind of name, for the
  * Social managers' screens and the members'. Nia runs Friday Mornings, as a Social manager; Jo was given Club Night.
  * Members see each week's list by name and their own Players' replies: on Club Night's open week Alex is playing, Sam
  * is a Maybe and Ella waits first, and its last week played keeps its list; Friday Mornings keeps Jo out by gender, and

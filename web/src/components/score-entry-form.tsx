@@ -65,7 +65,7 @@ const entryKey = (format: ScoreFormat, entries: SetEntry[], playedOn: string, re
   JSON.stringify({ sets: setsToSend(format, entries), playedOn, retirementWinner });
 
 /**
- * Entering a Game's Score (wireframe P4, layout A): every Set on one screen, two steppers each. The tiebreak points
+ * Entering a Game's Score: every Set on one screen, two steppers each. The tiebreak points
  * appear at 5–5 (8–8), or at 6–5 either way as recorded; a finished tiebreak at 5–5 is saved as 6–5 to its winner.
  * The third Set appears only at one set all, as a Match Tiebreak where the League plays one. A Retirement keeps the
  * Sets as they stood, with a declared winner.

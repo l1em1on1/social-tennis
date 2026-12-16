@@ -15,7 +15,7 @@ import { PageTitle } from "@/components/shell/page-title";
 export const metadata: Metadata = { title: "Join a club" };
 
 /**
- * A Club's join link (ADR-0032), shared by its Managers. It names the
+ * A Club's join link, shared by its Managers. It names the
  * Club, and the Acting Player asks to join with a button: opening the link
  * changes nothing, since chat apps fetch links for their previews. A Manager
  * then approves. A link that's off, reset or never existed says only that it

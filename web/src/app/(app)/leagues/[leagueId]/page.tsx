@@ -28,9 +28,9 @@ type Competitor = components["schemas"]["LadderCompetitor"];
 const names = (competitor: Competitor) => competitor.players.map((player) => player.name).join(" & ");
 
 /**
- * A League's ladder (wireframe P5): every Division this Stage from the top,
+ * A League's ladder: every Division this Stage from the top,
  * each with its Standings and who would move if the Stage closed now, and
- * every Game between its Teams (ADR-0031), with its Score once entered and a
+ * every Game between its Teams, with its Score once entered and a
  * link to its Match screen. Past its deadline and still open, it says what
  * holds the Stage up. The Acting Player's Division is marked, with who they
  * play, or it says they aren't on the ladder. Only the League's Players and

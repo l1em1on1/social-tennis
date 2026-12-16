@@ -15,8 +15,8 @@ import { cx } from "@/lib/cx";
 import { formatDates, gamesIn } from "@/lib/league";
 
 /**
- * The manager's Start screen (wireframe M4): the proposed starting ladder, top first, in Divisions of about the
- * League's size (ADR-0031). The manager sorts the Teams as a Social week's list is sorted: drags a Team, or taps it,
+ * The manager's Start screen: the proposed starting ladder, top first, in Divisions of about the
+ * League's size. The manager sorts the Teams as a Social week's list is sorted: drags a Team, or taps it,
  * then taps where it goes, everyone between shifting by one, across a Division's line too, the Divisions keeping their
  * sizes. While one is picked, `PickBar` says so, with Cancel; Escape unpicks. The manager also moves the line between
  * two Divisions to make one a Team bigger; changes how many Divisions there are; and leaves Teams out. Every pair in a

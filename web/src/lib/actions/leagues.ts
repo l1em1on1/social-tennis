@@ -76,7 +76,7 @@ function leagueFromForm(formData: FormData) {
   const count = Number(text("stageCount"));
   const gamesPerSet = Number(text("gamesPerSet"));
   const setsPerGame = Number(text("setsPerGame"));
-  // Only a Divisional League of Teams has a Division size (ADR-0031); the API refuses one otherwise.
+  // Only a Divisional League of Teams has a Division size; the API refuses one otherwise.
   const divisionSize = structure === "Divisional" && type !== "Foursomes" && text("divisionSize") ? Number(text("divisionSize")) : null;
   // The same Leagues choose how their Standings rank; Foursomes always ranks by games won.
   const standingsMode =
@@ -352,7 +352,7 @@ export async function unpairTeam(formData: FormData) {
 
 /**
  * A Manager starts a Divisional League with the ladder they confirmed:
- * `ladder` in order, top first, its Division sizes (ADR-0031), then who they
+ * `ladder` in order, top first, its Division sizes, then who they
  * left out and who the start removes, as the Start screen showed them. If the
  * League changed since, the API refuses (`league-changed`) and the screen
  * reloads with the new proposal.

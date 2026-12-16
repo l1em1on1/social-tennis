@@ -166,7 +166,7 @@ function ClubNumbers({ clubId, people }: { clubId: string; people: Schemas["GetC
   );
 }
 
-/** One shared link per Club (ADR-0032): opening it lets someone ask to join. */
+/** One shared link per Club: opening it lets someone ask to join. */
 function JoinLink({ club, code }: { club: Club; code: string | null }) {
   return (
     <section aria-labelledby="join-link" className="flex flex-col gap-2">

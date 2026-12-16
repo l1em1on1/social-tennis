@@ -84,12 +84,12 @@ const NEW_SOCIAL: SocialSettings = {
   maxLevel: null,
   gender: null,
   keepScores: false,
-  // Social games are shorter than a league game (ADR-0044).
+  // Social games are shorter than a league game.
   ratingWeight: "Half",
 };
 
 /**
- * A Social's form (ADR-0038), as the League setup form is built (wireframe M2): every field controlled, the API's
+ * A Social's form, as the League setup form is built: every field controlled, the API's
  * messages beside the fields they name, and what the API would refuse not offered. It creates a Social, changes its
  * settings (its weekday stays: each week is a date on it), or changes one week: its times, courts, format, singles
  * and a note. Round 1's start shows only for up and down the river, and a summary says what a week makes.

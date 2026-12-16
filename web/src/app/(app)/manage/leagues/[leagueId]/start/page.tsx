@@ -20,8 +20,8 @@ const CANT_START: Record<string, string> = {
 };
 
 /**
- * Start a Divisional League (wireframe M4): the proposed starting ladder, by
- * Rating, then whoever joined first (ADR-0013), for the Manager to reorder,
+ * Start a Divisional League: the proposed starting ladder, by
+ * Rating, then whoever joined first, for the Manager to reorder,
  * cut and confirm. Players with the same Level start with the same Rating, so
  * often the proposal is the order Players joined. A Foursomes ladder is
  * Divisions of exactly 4 Players: it starts once the count fits.
@@ -64,7 +64,7 @@ export default async function StartLeaguePage({ params, searchParams }: PageProp
   }
 
   const { competitors, divisions, divisionSize, unpaired, waitingRequestCount, firstStage } = start.data;
-  // The proposal is by Rating, then join time (ADR-0013). Ratings are often all the same, at the Level's start,
+  // The proposal is by Rating, then join time. Ratings are often all the same, at the Level's start,
   // and then the order is join order, and the screen says which it is.
   const byJoinTime = new Set(competitors.map((competitor) => competitor.rating)).size <= 1;
   const foursomes = league.type === "Foursomes";

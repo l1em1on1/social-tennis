@@ -21,7 +21,7 @@ export const metadata: Metadata = { title: "Close the Stage" };
 const typed = (value: string | string[] | undefined) => (typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : null);
 
 /**
- * Closing the current Stage (wireframe M6), for Managers. Games nobody
+ * Closing the current Stage, for Managers. Games nobody
  * scored must be settled first; then the Manager orders any tie that decides
  * who moves, ticks the Teams waiting for a place, checks the next Stage's
  * dates, and confirms.
@@ -52,7 +52,7 @@ export default async function CloseStagePage({ params, searchParams }: PageProps
   const sameTeams = (a: string[], b: string[]) => [...a].sort().join() === [...b].sort().join();
   const name = (players: { name: string }[]) => players.map((player) => player.name).join(" & ");
   const competitors = close.divisions.flatMap((division) => division.competitors);
-  // Only a Foursomes Game has pairs (ADR-0036), and every one of them does.
+  // Only a Foursomes Game has pairs, and every one of them does.
   const foursomes = close.divisions.some((division) => division.games.some((game) => game.firstPartnerTeamId));
   const teamName = (teamId: string) => name(competitors.find((competitor) => competitor.teamId === teamId)?.players ?? []);
   const unscored = close.divisions.flatMap((division) =>

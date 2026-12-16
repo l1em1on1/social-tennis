@@ -28,7 +28,7 @@ export async function turnOffJoinLink(formData: FormData) {
   await write((api) => api.DELETE("/clubs/{clubId}/join-link", { params: { path } }), { refresh: clubHref(path.clubId) });
 }
 
-/** Social draws and league starts read the rating worked out from results (ADR-0044), or go back to each member's level. */
+/** Social draws and league starts read the rating worked out from results, or go back to each member's level. */
 export async function setClubRatingSwitch(formData: FormData) {
   const path = ids(formData, "clubId");
   const uses = formData.get("usesWorkedOutRating");
@@ -218,7 +218,7 @@ const backFromClosure = (clubId: string, number: string, done: "saved" | "remove
 
 /**
  * A Club's manager closes one of its courts for some days, or until further notice. A heads-up for its Socials'
- * managers: their weeks still play on it (ADR-0045).
+ * managers: their weeks still play on it.
  */
 export async function addCourtClosure(formData: FormData) {
   const court = closureCourt(formData, "clubId", "courtId");

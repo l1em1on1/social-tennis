@@ -33,7 +33,7 @@ function moveCourt(picked: readonly string[], index: number, by: -1 | 1): string
  * A Social's or a week's courts, picked from its Club's, in order: the first is the top court, where the draw's court
  * 1 is, and a singles court comes after the doubles. Picked, a court goes in number order while the picks are, and
  * its up and down buttons move it. Each says when it's closed, and each picked which other Socials have it at the
- * same time, as heads-ups that stop no pick (ADR-0045). The form sends the picks as `courtIds`, in order.
+ * same time, as heads-ups that stop no pick. The form sends the picks as `courtIds`, in order.
  */
 export function CourtPicker({
   id,

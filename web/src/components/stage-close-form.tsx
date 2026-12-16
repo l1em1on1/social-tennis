@@ -59,7 +59,7 @@ function destination(from: number, to: number) {
 }
 
 /**
- * Closing a Stage (wireframe M6): each Division in its final order, with ▲ ▼ to order the Teams of a tie that decides
+ * Closing a Stage: each Division in its final order, with ▲ ▼ to order the Teams of a tie that decides
  * who moves, and where each Team goes, as the close will do it (`relegate`), or that it leaves, where it has
  * withdrawn; who takes each withdrawn Team's place, if anyone (in Foursomes someone must); the Teams waiting for a
  * place to tick; and the next Stage's dates. Confirming sends that order, and the API refuses it if the Standings

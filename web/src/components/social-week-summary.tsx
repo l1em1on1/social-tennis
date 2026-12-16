@@ -74,7 +74,7 @@ export function SocialWeekSummary({
   const heading = `week-${week.date}`;
   const panel = `week-change-${week.date}`;
   const changeable = weekChangeable(week.status, ended);
-  // A heads-up only (ADR-0045): the week plays on its closed courts unless its managers pick others, until it starts.
+  // A heads-up only: the week plays on its closed courts unless its managers pick others, until it starts.
   const closed = changeable ? week.courts.flatMap((court) => (court.closure ? [{ court, closure: court.closure }] : [])) : [];
 
   return (

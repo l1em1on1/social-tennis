@@ -6,7 +6,7 @@ import { signInThroughApi, userIdOf } from "./auth";
 import { inTheDatabase } from "./database";
 
 /**
- * What a test starts from, asked for by name and arranged through the real API (ADR-0014): a test clicks only through
+ * What a test starts from, asked for by name and arranged through the real API (ADR-0009): a test clicks only through
  * the behaviour it asserts. Two are a League in a known state, each with a few knobs:
  *
  * - `unstartedLeague`: its Club, its Type, its Club Players, and who of them is in, waiting or turned down.

@@ -11,7 +11,7 @@ import { welcomeNotices } from "./notices";
 import { PageTitle } from "@/components/shell/page-title";
 
 /**
- * Home (wireframe P2): the Acting Player's Games this Stage across their
+ * Home: the Acting Player's Games this Stage across their
  * Leagues, by agreed date, with those still to arrange apart; the Scores they
  * still owe; the Games they stand in for as a sub; each League's Division with
  * where they stand in it and the deadline; any Stage held up; and their next
@@ -95,7 +95,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
         </Card>
       )}
 
-      {/* Above everything, so Players see what holds a Stage up without asking (wireframe P2). */}
+      {/* Above everything, so Players see what holds a Stage up without asking. */}
       {games?.leagues
         .filter((league) => league.heldUp)
         .map((league) => (

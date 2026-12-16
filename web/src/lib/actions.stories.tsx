@@ -116,7 +116,7 @@ export const SignedOut: Story = {
   },
 };
 
-/** An id the API couldn't have issued sends nothing (ADR-0027): the action returns. */
+/** An id the API couldn't have issued sends nothing (ADR-0004): the action returns. */
 export const JoinLinkNotAnId: Story = {
   render: () => <JoinLinkForm />,
   play: async () => {

@@ -96,7 +96,7 @@ function ClosureForm({ clubId, court, closure }: { clubId: string; court: ClubCo
 
 /**
  * When a court is closed (works, repairs), as periods of whole days: a heads-up for the Socials' managers, whose weeks
- * still play on it unless they pick another (ADR-0045). Closures over by today aren't listed.
+ * still play on it unless they pick another. Closures over by today aren't listed.
  */
 function CourtClosures({ clubId, court }: { clubId: string; court: ClubCourt }) {
   const headingId = `closures-${court.id}`;
