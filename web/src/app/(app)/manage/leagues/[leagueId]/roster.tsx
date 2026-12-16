@@ -27,10 +27,11 @@ export function PlaceBadge({ league, teamId }: { league: League; teamId: string 
   if (!league.stage) return null;
   const team = league.teams.find((candidate) => candidate.id === teamId);
   const withdrawn = team?.withdrawn && <Badge>Withdrawn</Badge>;
-  if (team?.position == null) return withdrawn || <Badge>Not on the ladder</Badge>;
+  // A Team on the ladder has its place's Division; one off it has neither (GetLeague).
+  if (team?.division == null) return withdrawn || <Badge>Not on the ladder</Badge>;
   return (
     <>
-      <DivisionMark division={Number(team.division)} /> {withdrawn}
+      <DivisionMark division={team.division} /> {withdrawn}
     </>
   );
 }

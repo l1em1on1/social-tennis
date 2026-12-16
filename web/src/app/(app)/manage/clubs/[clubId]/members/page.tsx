@@ -78,7 +78,7 @@ export default async function MembersPage({ params, searchParams }: PageProps<"/
       <Card title="In the club">
         {/* Keyed by what was asked for: "Show everyone" empties the form, which would keep what was typed in it. */}
         <MemberSearch key={membersQuery({ ...view, offset: 0 })} club={club} view={view} />
-        {memberList && <MemberResults club={club} view={view} members={memberList.members} total={Number(memberList.page.total)} />}
+        {memberList && <MemberResults club={club} view={view} members={memberList.members} total={memberList.page.total} />}
       </Card>
 
       {inviteList.invites.length > 0 && <PreApproved clubId={club.id} invites={inviteList.invites} />}

@@ -243,7 +243,7 @@ function drawOf(
   };
   const [hours, minutes] = week.startTime.split(":").map(Number);
   const startOf = (round: number) => {
-    const at = hours * 60 + minutes + (round - 1) * Number(week.roundMinutes);
+    const at = hours * 60 + minutes + (round - 1) * week.roundMinutes;
     return `${String(Math.floor(at / 60)).padStart(2, "0")}:${String(at % 60).padStart(2, "0")}:00`;
   };
   const held = new Set(fixed.holders.filter((holder): holder is string => holder !== null));
@@ -348,7 +348,7 @@ function gameById(gameId: string) {
 
 /** Where a Team stands in its Division, as the API gives Home it: none before a Game in the Division has a Score. */
 function standingOf(division: Schemas["LadderDivision"], teamId: string): Schemas["PlayerGamesStanding"] | null {
-  if (division.standings.every((standing) => Number(standing.played) === 0)) return null;
+  if (division.standings.every((standing) => standing.played === 0)) return null;
   const { rank, tied } = division.standings.find((standing) => standing.teamId === teamId)!;
   return { rank, tied, of: division.standings.length };
 }

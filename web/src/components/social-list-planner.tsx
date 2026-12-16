@@ -35,12 +35,9 @@ function detailsOf(entry: Entry): { shown: string[]; said: string[] } {
   const { details } = entry;
   if (entry.guest) add("Guest");
   else if (details)
-    add(
-      details.level === null ? "No level" : `L${Number(details.level)}`,
-      details.level === null ? "No level" : `Level ${Number(details.level)}`,
-    );
+    add(details.level === null ? "No level" : `L${details.level}`, details.level === null ? "No level" : `Level ${details.level}`);
   if (details?.gender) add(details.gender === "Female" ? "F" : "M", details.gender);
-  if (details) add(`R${Number(details.rating)}`, `Rating ${Number(details.rating)}`);
+  if (details) add(`R${details.rating}`, `Rating ${details.rating}`);
   if (entry.happyToPlaySingles) add("singles", "happy to play singles");
   return { shown, said };
 }

@@ -106,7 +106,7 @@ async function ClubForItsManagers({ club }: { club: Club }) {
       <div className="flex flex-col gap-5 md:grid md:grid-cols-2 md:gap-x-8">
         <div className="flex flex-col gap-5">
           {people.leaguesWithPlayersGone.length > 0 && <ClubPlayersGone leagues={people.leaguesWithPlayersGone} />}
-          <ClubLeagues club={club} leagues={leagueList.leagues} endedCount={Number(leagueList.endedCount)} />
+          <ClubLeagues club={club} leagues={leagueList.leagues} endedCount={leagueList.endedCount} />
           <ClubSocials club={{ ...club, socials: socialList.socials }} />
           <ClubCourts club={{ ...club, courts: courtList.courts }} />
           <JoinLink club={club} code={joinLink.code ?? null} />
@@ -137,7 +137,7 @@ async function ClubForItsHelpers({ club }: { club: Club }) {
 
   return (
     <div className="flex flex-col gap-5">
-      <ClubLeagues club={club} leagues={leagueList.leagues} endedCount={Number(leagueList.endedCount)} />
+      <ClubLeagues club={club} leagues={leagueList.leagues} endedCount={leagueList.endedCount} />
       {socialList?.data && <ClubSocials club={{ ...club, socials: socialList.data.socials }} />}
     </div>
   );

@@ -833,7 +833,7 @@ test("the guides' screenshots", async ({ browser }) => {
   // minutes. The club's manager creates it, which no guide shows, and gives it to Nia. Its list replies and is drawn
   // before it starts, a few minutes from now; its scores come later in the story.
   const clubCourts = (await admin.GET("/clubs/{clubId}/courts", { params: clubPath })).data!.courts;
-  const courtId = (number: number) => clubCourts.find((court) => Number(court.number) === number)!.id;
+  const courtId = (number: number) => clubCourts.find((court) => court.number === number)!.id;
   const now = londonNow();
   const riverStarts = Math.ceil((now.minutes + 6) / 5) * 5;
   const river = (

@@ -949,7 +949,7 @@ test("a Club's manager adds its courts on Manage, a Social picks them, and a cou
   // names it.
   const late = uniqueName(testInfo, "Courtside Late");
   const { courts: clubCourts } = (await asAdmin().GET("/clubs/{clubId}/courts", { params: { path: { clubId } } })).data!;
-  const fourId = clubCourts.find((court) => Number(court.number) === 4)!.id;
+  const fourId = clubCourts.find((court) => court.number === 4)!.id;
   await asAdmin().POST("/clubs/{clubId}/socials", {
     params: { path: { clubId } },
     body: {

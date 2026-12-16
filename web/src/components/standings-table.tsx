@@ -21,7 +21,7 @@ function Move({ standing, results }: { standing: Standing; results: boolean }) {
 }
 
 const difference = (standing: Standing) => {
-  const value = Number(standing.gamesFor) - Number(standing.gamesAgainst);
+  const value = standing.gamesFor - standing.gamesAgainst;
   return value > 0 ? `+${value}` : `${value}`;
 };
 
@@ -54,7 +54,7 @@ export function StandingsTable({
   /** Teams that have withdrawn: marked beside their name until the close takes them off the ladder. */
   withdrawn?: string[];
 }) {
-  const results = standings.some((standing) => Number(standing.played) > 0);
+  const results = standings.some((standing) => standing.played > 0);
   // The API sends points only where they rank (StandingsMode.BonusPoints). Their column fits a
   // phone because the numbers' columns are only as wide as their figures (one digit for P, W, L).
   const points = standings.some((standing) => standing.points != null);
@@ -111,7 +111,7 @@ export function StandingsTable({
               key={standing.teamId}
               className={cx("border-t border-border", mine.includes(standing.teamId) ? "font-bold" : "font-medium")}
             >
-              <td className="py-1.5 text-fg-muted tabular-nums">{results ? `${standing.tied ? "=" : ""}${Number(standing.rank)}` : "–"}</td>
+              <td className="py-1.5 text-fg-muted tabular-nums">{results ? `${standing.tied ? "=" : ""}${standing.rank}` : "–"}</td>
               <th scope="row" className="py-1.5 pr-2 font-[weight:inherit] wrap-anywhere">
                 {names[standing.teamId] ?? ""}
                 {withdrawn.includes(standing.teamId) && (
@@ -121,17 +121,17 @@ export function StandingsTable({
                   </>
                 )}
               </th>
-              <td className="py-1.5 text-center tabular-nums">{Number(standing.played)}</td>
+              <td className="py-1.5 text-center tabular-nums">{standing.played}</td>
               {foursomes ? (
-                <td className="py-1.5 text-center tabular-nums">{Number(standing.gamesFor)}</td>
+                <td className="py-1.5 text-center tabular-nums">{standing.gamesFor}</td>
               ) : (
                 <>
-                  <td className="py-1.5 text-center tabular-nums">{Number(standing.won)}</td>
-                  <td className="py-1.5 text-center tabular-nums">{Number(standing.lost)}</td>
+                  <td className="py-1.5 text-center tabular-nums">{standing.won}</td>
+                  <td className="py-1.5 text-center tabular-nums">{standing.lost}</td>
                   <td className="py-1.5 text-center tabular-nums">{difference(standing)}</td>
                 </>
               )}
-              {points && <td className="py-1.5 text-center tabular-nums">{Number(standing.points ?? 0)}</td>}
+              {points && <td className="py-1.5 text-center tabular-nums">{standing.points ?? 0}</td>}
               <td className="py-1.5 text-right text-xs">
                 <Move standing={standing} results={results} />
               </td>

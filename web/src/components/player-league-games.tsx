@@ -45,13 +45,13 @@ function byDate({ game: a }: LeagueGame, { game: b }: LeagueGame) {
 
 /** "3rd of 5", or "=2nd of 5" where the tie-breaks don't separate them, marked as the ladder's Standings mark it ("=2"). */
 const describeStanding = ({ rank, tied, of }: components["schemas"]["PlayerGamesStanding"]) =>
-  `${tied ? "=" : ""}${ordinal(Number(rank))} of ${Number(of)}`;
+  `${tied ? "=" : ""}${ordinal(rank)} of ${of}`;
 
 /** A Score from the side the Player plays: their games first, and whether they won. */
 function fromSide(score: Game["score"], yourSide: Game["yourSide"]) {
   if (!score) return null;
-  const side = Number(yourSide) === 1 ? 1 : 2;
-  return { line: formatSets(score.sets, side), won: Number(score.winner) === side, retired: score.retired };
+  const side = yourSide === 1 ? 1 : 2;
+  return { line: formatSets(score.sets, side), won: score.winner === side, retired: score.retired };
 }
 
 /**
@@ -101,17 +101,17 @@ function ScoreButton({ owed }: { owed: { gameId: string }[] }) {
  */
 export function HeldUpNotice({ league }: { league: League }) {
   const { stage } = league;
-  const unscored = Number(league.unscoredGames);
-  const ties = Number(league.openTies);
+  const unscored = league.unscoredGames;
+  const ties = league.openTies;
   // Doubles Teams whose partner leaves at this close: the manager names each new partner.
-  const partners = Number(league.partnersLeaving ?? 0);
+  const partners = league.partnersLeaving ?? 0;
   return (
     <section
       aria-label={`${league.leagueName}: Stage held up`}
       className="flex flex-col gap-1 rounded-md border border-warning bg-warning-muted px-4 py-3 text-sm"
     >
       <p className="font-semibold">
-        {league.leagueName}: Stage {Number(stage.number)} ended on {formatDate(stage.endDate)} and is held up
+        {league.leagueName}: Stage {stage.number} ended on {formatDate(stage.endDate)} and is held up
       </p>
       <p>
         {unscored > 0 || ties > 0 || partners > 0
@@ -142,7 +142,7 @@ export function HeldUpNotice({ league }: { league: League }) {
  */
 export function PlayerLeagueCard({ league }: { league: League }) {
   const { stage, standing } = league;
-  const division = league.division === null || league.division === undefined ? null : Number(league.division);
+  const division = league.division ?? null;
   return (
     <Card
       title={league.leagueName}
@@ -164,7 +164,7 @@ export function PlayerLeagueCard({ league }: { league: League }) {
         )}
         <div className="flex flex-col text-sm">
           <p className="text-fg-muted">
-            Stage {Number(stage.number)} · play by <strong className="text-fg">{formatDate(stage.endDate)}</strong>
+            Stage {stage.number} · play by <strong className="text-fg">{formatDate(stage.endDate)}</strong>
           </p>
           {/* A line of its own: beside the deadline it breaks in two on a phone. */}
           <p>

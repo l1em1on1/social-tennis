@@ -33,24 +33,23 @@ function changed(shown: Shown, change: Change): Shown {
     return {
       ...shown,
       rounds: shown.rounds.map((round) => {
-        if (Number(round.round) !== change.round) return round;
+        if (round.round !== change.round) return round;
         const all = round.games.flatMap((game) => [...game.side1, ...game.side2]);
-        const of = (n: number) => all.find((place) => Number(place.place) === n);
+        const of = (n: number) => all.find((place) => place.place === n);
         const swap = (place: DrawPlace) =>
-          (Number(place.place) === change.first ? of(change.second) : Number(place.place) === change.second ? of(change.first) : place) ??
-          place;
+          (place.place === change.first ? of(change.second) : place.place === change.second ? of(change.first) : place) ?? place;
         return { ...round, games: round.games.map((game) => ({ ...game, side1: game.side1.map(swap), side2: game.side2.map(swap) })) };
       }),
     };
   }
   const { entry } = change;
-  const held = shown.places.find((place) => Number(place.place) === change.place);
+  const held = shown.places.find((place) => place.place === change.place);
   const holder: Entry | null =
     held && !held.empty && held.entryId && held.name
       ? { id: held.entryId, playerId: held.playerId, name: held.name, guest: held.guest, happyToPlaySingles: false, details: null }
       : null;
   const take = (place: DrawPlace): DrawPlace =>
-    Number(place.place) === change.place
+    place.place === change.place
       ? { ...place, entryId: entry.id, playerId: entry.playerId, name: entry.name, guest: entry.guest, empty: false }
       : place;
   return {
@@ -208,7 +207,7 @@ export function SocialDraw({
   }
 
   function tapPlace(round: number, spot: DrawPlace) {
-    const n = Number(spot.place);
+    const n = spot.place;
     const name = spot.empty ? null : spot.name;
     if (picked?.kind === "place" && picked.round === round && picked.place === n) {
       pick.unpick();
@@ -230,7 +229,7 @@ export function SocialDraw({
     if (picked?.kind === "waiting" && picked.entry.id === entry.id) {
       pick.unpick();
     } else if (picked?.kind === "place") {
-      refocus.current = placeId(Number(shown.rounds[0]?.round ?? 1), picked.place);
+      refocus.current = placeId(shown.rounds[0]?.round ?? 1, picked.place);
       const place = picked.name ? `${picked.name}'s place` : "the empty place";
       save({ kind: "give", place: picked.place, entry }, `Done! ${entry.name} takes ${place}, ${every}.`);
     } else {
@@ -248,7 +247,7 @@ export function SocialDraw({
         </span>
       );
     }
-    const n = Number(spot.place);
+    const n = spot.place;
     return (
       <button
         type="button"
@@ -292,7 +291,7 @@ export function SocialDraw({
       )}
       <div className="flex flex-col gap-6" aria-busy={saving || undefined}>
         {shown.rounds.map((round) => {
-          const n = Number(round.round);
+          const n = round.round;
           const heading = `round-${date}-${n}`;
           return (
             <section key={n} aria-labelledby={heading} className="flex flex-col gap-2">
@@ -310,7 +309,7 @@ export function SocialDraw({
                   the row they're on. */}
               <ol aria-label={`Round ${n}'s courts`} className="flex flex-wrap gap-2">
                 {round.games.map((game) => {
-                  const court = Number(game.court);
+                  const court = game.court;
                   // By its number at the Club, "Court 6".
                   const heard = courtLabel(game);
                   return (

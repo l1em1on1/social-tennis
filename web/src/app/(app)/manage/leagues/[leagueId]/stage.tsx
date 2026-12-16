@@ -42,7 +42,7 @@ export function CurrentStage({
         </ButtonLink>
       </div>
       <div className="flex flex-col gap-4 md:grid md:grid-cols-2 md:items-start">
-        {ladder && <ToDo ladder={ladder} swap={swap} />}
+        {ladder && <ToDo ladder={ladder} stageNumber={stage.number} swap={swap} />}
         {/* A Foursomes Division is always 4, playing its rotation together: nobody moves mid-Stage. */}
         {ladder && !ladder.ended && league.type !== "Foursomes" && (
           <MoveTeamCard ladder={ladder} notice={moveNotices.read(query)} moved={typeof query.team === "string" ? query.team : undefined} />
@@ -56,7 +56,7 @@ export function CurrentStage({
  * What the manager settles before the Stage can close: each Game nobody scored, to record or mark not played on its
  * Match screen; each tie that decides who moves, which they order when they close it; and each partner leaving then.
  */
-function ToDo({ ladder, swap }: { ladder: Ladder; swap: PartnerSwap }) {
+function ToDo({ ladder, stageNumber, swap }: { ladder: Ladder; stageNumber: number; swap: PartnerSwap }) {
   if (ladder.ended) {
     return (
       <Card title="The league's over" aria-label="To do">
@@ -72,9 +72,7 @@ function ToDo({ ladder, swap }: { ladder: Ladder; swap: PartnerSwap }) {
       ?.players.map((player) => player.name)
       .join(" & ") ?? "";
   const unscored = ladder.divisions.flatMap((division) =>
-    division.games
-      .filter((game) => ladder.awaiting.unscoredGameIds.includes(game.id))
-      .map((game) => ({ game, division: Number(division.number) })),
+    division.games.filter((game) => ladder.awaiting.unscoredGameIds.includes(game.id)).map((game) => ({ game, division: division.number })),
   );
   const { ties, partnersLeaving } = ladder.awaiting;
   return (
@@ -106,9 +104,9 @@ function ToDo({ ladder, swap }: { ladder: Ladder; swap: PartnerSwap }) {
               <h3 className="font-semibold">Ties that decide who moves</h3>
               <ul aria-label="Ties that decide who moves" className="flex flex-col gap-2">
                 {ties.map((tie) => (
-                  <li key={`${Number(tie.division)}:${tie.teamIds.join()}`} className="flex items-center gap-2">
+                  <li key={`${tie.division}:${tie.teamIds.join()}`} className="flex items-center gap-2">
                     <span>
-                      <DivisionMark division={Number(tie.division)} />
+                      <DivisionMark division={tie.division} />
                       <span className="sr-only">:</span>
                     </span>{" "}
                     <span className="min-w-0 break-words">{tie.teamIds.map(name).join(", ")}</span>
@@ -135,7 +133,7 @@ function ToDo({ ladder, swap }: { ladder: Ladder; swap: PartnerSwap }) {
       )}
       <div className="mt-4">
         <ButtonLink href={`/manage/leagues/${ladder.id}/close`} variant={ladder.heldUp ? "primary" : "secondary"}>
-          Close Stage {Number(ladder.stage?.number)}
+          Close Stage {stageNumber}
         </ButtonLink>
       </div>
     </Card>
@@ -151,7 +149,7 @@ function MoveTeamCard({ ladder, notice, moved }: { ladder: Ladder; notice?: Noti
   const teams = ladder.divisions.flatMap((division) =>
     division.competitors.map((competitor) => ({
       teamId: competitor.teamId,
-      division: Number(division.number),
+      division: division.number,
       name: competitor.players.map((player) => player.name).join(" & "),
       withdrawn: competitor.withdrawn,
     })),
@@ -194,8 +192,8 @@ function MoveTeamCard({ ladder, notice, moved }: { ladder: Ladder; notice?: Noti
                   Pick a Division
                 </option>
                 {ladder.divisions.map((division) => (
-                  <option key={Number(division.number)} value={Number(division.number)}>
-                    Division {Number(division.number)}
+                  <option key={division.number} value={division.number}>
+                    Division {division.number}
                   </option>
                 ))}
               </Select>

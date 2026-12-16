@@ -82,7 +82,7 @@ export default async function MatchPage({ params, searchParams }: PageProps<"/ga
     game.type === "Foursomes" && onTeam && !stage.closed
       ? (await api.GET("/leagues/{leagueId}/ladder", { params: { path: { leagueId: game.leagueId } } })).data
       : undefined;
-  const division = ladder?.divisions.find((candidate) => Number(candidate.number) === Number(game.division));
+  const division = ladder?.divisions.find((candidate) => candidate.number === game.division);
   const divisionNames = Object.fromEntries(
     (division?.competitors ?? []).map((competitor) => [competitor.teamId, competitor.players.map((player) => player.name).join(" & ")]),
   );
@@ -91,13 +91,13 @@ export default async function MatchPage({ params, searchParams }: PageProps<"/ga
   const regulars = game.sides.flatMap((side) => [
     ...side.players
       .filter((player) => !player.subForPlayerId)
-      .map((player) => ({ playerId: player.playerId, name: player.name, side: Number(side.side), withdrawn: player.withdrawn })),
+      .map((player) => ({ playerId: player.playerId, name: player.name, side: side.side, withdrawn: player.withdrawn })),
     ...game.substitutes
-      .filter((sub) => Number(sub.side) === Number(side.side))
+      .filter((sub) => sub.side === side.side)
       .map((sub) => ({
         playerId: sub.replacedPlayerId,
         name: sub.replaced,
-        side: Number(sub.side),
+        side: sub.side,
         withdrawn: side.players.some((player) => player.playerId === sub.substituteId && player.withdrawn),
       })),
   ]);
@@ -126,7 +126,7 @@ export default async function MatchPage({ params, searchParams }: PageProps<"/ga
     substitute: sub.substitute,
     // Not gated on the League's setting: with subs turned off, one already named can still be taken out, as the
     // API allows.
-    canRemove: open && subActor !== undefined && (manager || Number(sub.side) === yourSide),
+    canRemove: open && subActor !== undefined && (manager || sub.side === yourSide),
   }));
   const yourSub = acting ? game.substitutes.find((sub) => sub.replacedPlayerId === acting.id) : undefined;
   // Standing in without a place on its Teams: the ladder may not be theirs to see.
@@ -164,7 +164,7 @@ export default async function MatchPage({ params, searchParams }: PageProps<"/ga
             key={playersTie.place}
             leagueId={game.leagueId}
             playerId={acting.id}
-            division={Number(division.number)}
+            division={division.number}
             tie={playersTie}
             names={divisionNames}
             gameId={game.id}
@@ -201,9 +201,9 @@ export default async function MatchPage({ params, searchParams }: PageProps<"/ga
 
       {score ? (
         <Card title="Score" aria-label="Score" aside={<ResultStatusBadge status={score.retired ? "retirement" : "played"} />}>
-          <ScoreTable sides={sides} sets={score.sets} winner={Number(score.winner)} />
+          <ScoreTable sides={sides} sets={score.sets} winner={score.winner} />
           <p className="mt-3 text-sm text-fg-muted">
-            <strong className="text-fg">{sides[Number(score.winner) - 1]}</strong> won
+            <strong className="text-fg">{sides[score.winner - 1]}</strong> won
             {score.retired ? " when the game stopped early" : ""} · played {formatDate(score.playedOn)} ·{" "}
             {score.recordedByManager
               ? `recorded by ${score.submittedBy ? `${score.submittedBy} (manager)` : "a manager"}`

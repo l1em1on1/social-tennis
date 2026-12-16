@@ -161,8 +161,41 @@ public class OpenApiContractTests(WebApplicationFactory<Program> factory)
             $"{conflict.Name} declares a 409 that isn't a refusal: use ProducesRefusal."));
     }
 
+    /// <summary>The API reads a number only as a JSON number, so the client is typed <c>number</c>, never <c>number | string</c>.</summary>
+    [Fact]
+    public async Task No_number_is_also_a_string()
+    {
+        using var document = await GetDocumentAsync();
+
+        var mixed = Descendants(document.RootElement)
+            .Where(element => element.ValueKind == JsonValueKind.Object
+                && element.TryGetProperty("type", out var type)
+                && type.ValueKind == JsonValueKind.Array
+                && type.EnumerateArray().Any(t => t.ValueEquals("integer") || t.ValueEquals("number"))
+                && type.EnumerateArray().Any(t => t.ValueEquals("string")))
+            .Select(element => element.GetRawText())
+            .ToList();
+
+        Assert.True(mixed.Count == 0, $"These numbers also accept a string: {string.Join(", ", mixed)}");
+    }
+
+    private static IEnumerable<JsonElement> Descendants(JsonElement element)
+    {
+        yield return element;
+        IEnumerable<JsonElement> children = element.ValueKind switch
+        {
+            JsonValueKind.Object => element.EnumerateObject().Select(property => property.Value),
+            JsonValueKind.Array => element.EnumerateArray(),
+            _ => [],
+        };
+        foreach (var descendant in children.SelectMany(Descendants))
+        {
+            yield return descendant;
+        }
+    }
+
     // OpenAPI 3.1 permits "type" to be either a string or an array of strings,
-    // and .NET emits both forms — an int32 comes through as ["integer","string"].
+    // and .NET emits both forms.
     private static bool IsArray(JsonElement schema) =>
         schema.TryGetProperty("type", out var type) && type.ValueKind switch
         {

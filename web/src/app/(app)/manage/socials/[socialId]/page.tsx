@@ -82,7 +82,7 @@ export default async function SocialPage({ params, searchParams }: PageProps<"/m
             basePath={`/manage/socials/${social.id}`}
             title="Weeks to come"
             weeks={toCome.sessions}
-            total={Number(toCome.page.total)}
+            total={toCome.page.total}
             empty="None: the social has no weeks left."
           />
         )}
@@ -90,10 +90,10 @@ export default async function SocialPage({ params, searchParams }: PageProps<"/m
           basePath={`/manage/socials/${social.id}`}
           title="Past weeks"
           weeks={played.sessions}
-          total={Number(played.page.total)}
+          total={played.page.total}
           offset={past}
           empty="None yet: its first week is still to come."
-          {...pastWeeksPager(`/manage/socials/${social.id}`, past, Number(played.page.total))}
+          {...pastWeeksPager(`/manage/socials/${social.id}`, past, played.page.total)}
         />
       </div>
 

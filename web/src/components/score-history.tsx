@@ -22,7 +22,7 @@ function who(entry: Entry): string {
 
 /** A Score in a line: its Sets, who won, a Retirement, and the day if it moved. */
 function describe(snapshot: Snapshot, sides: [string, string], playedOn?: string): string {
-  const winner = sides[Number(snapshot.winner) - 1];
+  const winner = sides[snapshot.winner - 1];
   return [
     formatSets(snapshot.sets),
     snapshot.retired ? `ret., ${winner} won` : `${winner} won`,

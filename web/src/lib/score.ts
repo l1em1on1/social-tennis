@@ -8,18 +8,7 @@ type Schemas = components["schemas"];
  * authority. Change both together (ScoreRulesTests pins the API's).
  */
 
-/** A League's Score format, with the API's `number | string` integers made numbers. */
-export interface ScoreFormat {
-  gamesPerSet: number;
-  setsPerGame: number;
-  matchTiebreakDecider: boolean;
-}
-
-export const scoreFormat = (format: Schemas["ScoreFormat"]): ScoreFormat => ({
-  gamesPerSet: Number(format.gamesPerSet),
-  setsPerGame: Number(format.setsPerGame),
-  matchTiebreakDecider: format.matchTiebreakDecider,
-});
+export type ScoreFormat = Schemas["ScoreFormat"];
 
 /**
  * One Set as recorded: Side 1's games first. A Set won on a tiebreak is 6–5
@@ -178,14 +167,14 @@ export function checkScore(format: ScoreFormat, sets: ScoreSet[], retirementWinn
 export function formatSet(
   set: Pick<Schemas["SetScore"], "first" | "second" | "firstTiebreak" | "secondTiebreak" | "matchTiebreak">,
 ): string {
-  const games = `${Number(set.first)}–${Number(set.second)}`;
+  const games = `${set.first}–${set.second}`;
   if (set.matchTiebreak) {
     return `[${games}]`;
   }
   if (set.firstTiebreak === null || set.secondTiebreak === null || set.firstTiebreak === undefined || set.secondTiebreak === undefined) {
     return games;
   }
-  return `${games}(${Math.min(Number(set.firstTiebreak), Number(set.secondTiebreak))})`;
+  return `${games}(${Math.min(set.firstTiebreak, set.secondTiebreak)})`;
 }
 
 /** A Set from Side 2's side: its games, and its tiebreak points, first. */
@@ -287,10 +276,10 @@ export function setsToSend(format: ScoreFormat, entries: SetEntry[]): ScoreSet[]
  * are; a Match Tiebreak's points are its games.
  */
 export const entryOf = (set: Pick<Schemas["SetScore"], "first" | "second" | "firstTiebreak" | "secondTiebreak">): SetEntry => ({
-  first: Number(set.first),
-  second: Number(set.second),
-  firstPoints: set.firstTiebreak === null || set.firstTiebreak === undefined ? 0 : Number(set.firstTiebreak),
-  secondPoints: set.secondTiebreak === null || set.secondTiebreak === undefined ? 0 : Number(set.secondTiebreak),
+  first: set.first,
+  second: set.second,
+  firstPoints: set.firstTiebreak ?? 0,
+  secondPoints: set.secondTiebreak ?? 0,
 });
 
 /** When a change was made, where the Club is (ADR-0016): "8 Oct, 20:40". */

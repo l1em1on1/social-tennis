@@ -5,7 +5,7 @@ import { apiWithSession } from "@/lib/api/server";
 import { operationsFor, scoreEntryMode } from "@/lib/game";
 import { isId } from "@/lib/ids";
 import { describeScoreFormat, formatDate } from "@/lib/league";
-import { entryOf, scoreFormat } from "@/lib/score";
+import { entryOf } from "@/lib/score";
 import { getViewer } from "@/lib/viewer";
 import { refuse } from "@/lib/writes";
 import { PageColumn } from "@/components/shell/page-column";
@@ -58,7 +58,7 @@ export default async function ScorePage({ params, searchParams }: PageProps<"/ga
     ? {
         sets: score.sets.map(entryOf),
         playedOn: score.playedOn,
-        retirementWinner: score.retired ? (Number(score.winner) as 1 | 2) : undefined,
+        retirementWinner: score.retired ? (score.winner as 1 | 2) : undefined,
       }
     : // The agreed Date is when it was played, once it has come: a later one can't be entered yet.
       game.date && game.date <= game.today && game.date >= stage.startDate
@@ -93,9 +93,9 @@ export default async function ScorePage({ params, searchParams }: PageProps<"/ga
         gameId={game.id}
         mode={mode}
         playerId={mode === "enter" || mode === "correct" ? acting!.id : undefined}
-        version={score ? Number(score.version) : undefined}
+        version={score?.version}
         sides={sides}
-        format={scoreFormat(game.scoreFormat)}
+        format={game.scoreFormat}
         stageStart={stage.startDate}
         today={game.today}
         initial={initial}

@@ -123,6 +123,51 @@ public class HardeningTests(AuthTestFactory factory) : LeagueArrangements, IClas
     }
 
     [Fact]
+    public async Task A_number_sent_as_text_is_refused_naming_its_field()
+    {
+        var (clubId, manager) = await ClubAsync();
+        using var _ = manager;
+
+        var response = await manager.PostAsync(
+            $"/clubs/{clubId}/courts",
+            new StringContent("""{"number":"3","surface":"Astro","lights":false}""", MediaTypeHeaderValue.Parse("application/json")));
+
+        var problem = await response.Content.ReadFromJsonAsync<ValidationProblemDetails>();
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.True(problem!.Errors.ContainsKey("number"));
+    }
+
+    [Fact]
+    public async Task A_body_that_is_not_JSON_is_a_400_with_a_problem()
+    {
+        var (clubId, manager) = await ClubAsync();
+        using var _ = manager;
+
+        var response = await manager.PostAsync(
+            $"/clubs/{clubId}/courts", new StringContent("{", MediaTypeHeaderValue.Parse("application/json")));
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal(400, (await response.Content.ReadFromJsonAsync<ProblemDetails>())!.Status);
+    }
+
+    [Theory]
+    [InlineData("""{"number":3,"surface":}""")]
+    [InlineData("""{"number":3,"surface":"Astro",}""")]
+    public async Task Broken_JSON_after_a_good_property_names_no_field(string body)
+    {
+        var (clubId, manager) = await ClubAsync();
+        using var _ = manager;
+
+        var response = await manager.PostAsync(
+            $"/clubs/{clubId}/courts", new StringContent(body, MediaTypeHeaderValue.Parse("application/json")));
+
+        var problem = await response.Content.ReadFromJsonAsync<ValidationProblemDetails>();
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal(400, problem!.Status);
+        Assert.Empty(problem.Errors);
+    }
+
+    [Fact]
     public async Task A_role_in_the_path_works_in_any_case()
     {
         using var user = await factory.CreateSignedInClientAsync();

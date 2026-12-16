@@ -107,7 +107,7 @@ const member = (n: number, name: string, email: string, rest: Partial<FixtureMem
  * The Rating a Player counts at where they have this Level, as the API counts it for a Club going by Level, as every
  * fixture Club does (`ClubRatings.InUse`): 1,000 for Level 1 or none, and 400 more each Level up.
  */
-const levelStart = (level: number | string | null) => 1_000 + 400 * (Number(level ?? 1) - 1);
+const levelStart = (level: number | null) => 1_000 + 400 * ((level ?? 1) - 1);
 
 const alex = member(1, "Alex Morgan", "alex.morgan@example.com", { gender: "Female", level: 3, workedOutRating: 1_842 });
 const sam = member(2, "Sam Morgan", "alex.morgan@example.com");

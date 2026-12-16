@@ -59,7 +59,7 @@ export default async function LeaguePage({ params, searchParams }: PageProps<"/m
       <div className="flex flex-col gap-4 md:grid md:grid-cols-2 md:items-start">
         <FormatCard league={league} />
         {!ladder?.ended && <SubsCard league={league} query={query} />}
-        {stage && <WithdrawalRequestsCard league={league} stageNumber={Number(stage.number)} roster={roster} swap={swap} />}
+        {stage && <WithdrawalRequestsCard league={league} stageNumber={stage.number} roster={roster} swap={swap} />}
         <JoinRequestsCard league={league} />
         <PlayersCard league={league} roster={roster} />
         {isDoubles(league.type) && <TeamsCard league={league} roster={roster} swap={swap} />}

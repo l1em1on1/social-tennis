@@ -65,7 +65,7 @@ test("who runs a League is said by name, never by email", () => {
 });
 
 test("a Score format is said in words, the tiebreak one game short of the Set", () => {
-  const format = (gamesPerSet: number | string, setsPerGame: number | string, matchTiebreakDecider: boolean) =>
+  const format = (gamesPerSet: number, setsPerGame: number, matchTiebreakDecider: boolean) =>
     describeScoreFormat({ gamesPerSet, setsPerGame, matchTiebreakDecider });
 
   expect(format(6, 1, false)).toBe("One set of 6, tiebreak at 5–5");
@@ -74,8 +74,6 @@ test("a Score format is said in words, the tiebreak one game short of the Set", 
   expect(format(6, 3, true)).toBe("Best of 3 sets of 6, tiebreak at 5–5, match tiebreak decider");
   // One set has no decider to play, whatever the flag says.
   expect(format(6, 1, true)).toBe("One set of 6, tiebreak at 5–5");
-  // The API's integers can come as text.
-  expect(format("6", "3", true)).toBe("Best of 3 sets of 6, tiebreak at 5–5, match tiebreak decider");
 });
 
 test("a League's structure is said in a line", () => {
@@ -97,7 +95,7 @@ test("a League's structure is said in a line", () => {
       structure: "Divisional",
       stageRoll: "Automatic",
       stageLength: weeks(6),
-      divisionSize: "5",
+      divisionSize: 5,
       standingsMode: "BonusPoints",
     }),
   ).toBe("Divisional · Divisions of 5 · Bonus points · 6 weeks Stages · closes automatically");

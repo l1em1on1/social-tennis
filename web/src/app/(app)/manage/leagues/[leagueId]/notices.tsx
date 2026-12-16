@@ -135,7 +135,7 @@ export const stageNotices = notices("stage", {
     closed: ({ ended, stage }: { ended: boolean; stage: Stage }) =>
       ended
         ? "That's a wrap! The last Stage is closed, so the league's over."
-        : `Done! Stage ${Number(stage.number) - 1} is closed, and Stage ${Number(stage.number)} runs ${formatDates(stage.startDate, stage.endDate)}.`,
+        : `Done! Stage ${stage.number - 1} is closed, and Stage ${stage.number} runs ${formatDates(stage.startDate, stage.endDate)}.`,
   },
 });
 

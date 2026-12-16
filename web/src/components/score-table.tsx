@@ -5,15 +5,13 @@ type SetScore = components["schemas"]["SetScore"];
 
 /** One Side's cell in a Set: its games, a Set lost on a tiebreak with its points, a Match Tiebreak in brackets. */
 function cell(set: SetScore, side: 0 | 1): string {
-  const games = Number(side === 0 ? set.first : set.second);
+  const games = side === 0 ? set.first : set.second;
   if (set.matchTiebreak) {
     return `[${games}]`;
   }
   const mine = side === 0 ? set.firstTiebreak : set.secondTiebreak;
   const theirs = side === 0 ? set.secondTiebreak : set.firstTiebreak;
-  return mine !== null && mine !== undefined && theirs !== null && theirs !== undefined && Number(mine) < Number(theirs)
-    ? `${games}(${Number(mine)})`
-    : `${games}`;
+  return mine !== null && mine !== undefined && theirs !== null && theirs !== undefined && mine < theirs ? `${games}(${mine})` : `${games}`;
 }
 
 /**

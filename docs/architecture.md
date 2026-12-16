@@ -264,9 +264,10 @@ flowchart LR
 The document says what the API does, so the client's types can't disagree with it:
 
 - **What the middleware answers,** not a handler: authorization's 401, 403 and 404, which `OpenApi/AuthorizationResponseTransformer` declares from the metadata the middleware reads.
+- **A number is a JSON number:** the API doesn't read one written as text (`Program.cs`), so the schema types each integer `number`, never `number | string`, and the web converts only a form's text, where a write builds its request.
 - **A refusal's code** (ADR-0017): a value of `Domain/RefusalCode`, sent through `Contracts/Refusals` and declared with `.ProducesRefusal()` (`OpenApi/ProducesRefusalExtensions`), so the client has every code as one union, and the web's notices are checked against it (ADR-0042).
 
-`OpenApiContractTests` checks the document for what no type can express: list envelopes (ADR-0010), a 401 declared and answered by every operation it doesn't list as anonymous, and every 409 a refusal.
+`OpenApiContractTests` checks the document for what no type can express: list envelopes (ADR-0010), a 401 declared and answered by every operation it doesn't list as anonymous, every 409 a refusal, and no number that may also be a string.
 
 ## Repository layout
 

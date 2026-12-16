@@ -62,7 +62,7 @@ export default async function MemberSocialPage({ params }: PageProps<"/socials/[
         )}
       </div>
 
-      {Number(played.page.total) > 0 && (
+      {played.page.total > 0 && (
         <ButtonLink href={`${basePath}/past-weeks`} variant="secondary" className="md:self-start">
           Past weeks
         </ButtonLink>

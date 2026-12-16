@@ -78,7 +78,7 @@ function PlayerReply({
   courts: readonly SocialCourt[];
   list: Schemas["SocialSessionList"];
   draw: SocialDraw | null;
-  limits: { minLevel: number | string | null; maxLevel: number | string | null; gender: SocialGender | null };
+  limits: { minLevel: number | null; maxLevel: number | null; gender: SocialGender | null };
 }) {
   const answer = player.answer ?? null;
   const kept = player.keptOutBy ?? null;
@@ -164,7 +164,7 @@ export function SocialReplies({
   /** The week's draw, once it's made: it says who plays, and each Player's rounds. */
   draw: SocialDraw | null;
   /** Who the Social is for: its limits. */
-  limits: { minLevel: number | string | null; maxLevel: number | string | null; gender: SocialGender | null };
+  limits: { minLevel: number | null; maxLevel: number | null; gender: SocialGender | null };
   players: YourPlayer[];
 }) {
   const open = status === "Open" && !ended;

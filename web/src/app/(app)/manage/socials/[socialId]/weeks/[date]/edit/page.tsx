@@ -65,7 +65,7 @@ export default async function EditSocialWeekPage({ params }: PageProps<"/manage/
           singles: week.singles,
           note: week.note,
         }}
-        roundMinutes={Number(week.roundMinutes)}
+        roundMinutes={week.roundMinutes}
       />
       <div>
         <ButtonLink href={`/manage/socials/${socialId}/weeks/${week.date}`} variant="secondary">

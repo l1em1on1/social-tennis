@@ -37,14 +37,14 @@ export function SocialSettingsCard({
     weekday: Weekday;
     startTime: string;
     endTime: string;
-    roundMinutes: number | string;
+    roundMinutes: number;
     /** Its usual courts, the top court first. */
     courts: readonly SocialCourt[];
     format: SocialFormat;
     riverStart: RiverStart | null;
     singles: SocialSingles;
-    minLevel: number | string | null;
-    maxLevel: number | string | null;
+    minLevel: number | null;
+    maxLevel: number | null;
     gender: SocialGender | null;
     keepScores: boolean;
     firstDate: string;
@@ -58,7 +58,7 @@ export function SocialSettingsCard({
         <dt className="text-fg-muted">When</dt>
         <dd>{describeWhen(social.weekday, social.startTime, social.endTime)}</dd>
         <dt className="text-fg-muted">Rounds</dt>
-        <dd>{Number(social.roundMinutes)} minutes each</dd>
+        <dd>{social.roundMinutes} minutes each</dd>
         <dt className="text-fg-muted">Courts</dt>
         <dd>
           <CourtList courts={social.courts} />

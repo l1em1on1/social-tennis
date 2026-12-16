@@ -84,7 +84,7 @@ export function SocialScoreSheet({
               min={0}
               max={99}
               required
-              defaultValue={game.score ? Number(side === 1 ? game.score.side1 : game.score.side2) : undefined}
+              defaultValue={game.score ? (side === 1 ? game.score.side1 : game.score.side2) : undefined}
             />
           ))}
         </div>

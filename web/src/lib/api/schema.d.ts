@@ -1457,7 +1457,7 @@ export interface components {
         };
         AddClubCourtRequest: {
             /** Format: int32 */
-            number: number | string;
+            number: number;
             surface: components["schemas"]["CourtSurface"];
             lights: boolean;
         };
@@ -1487,7 +1487,7 @@ export interface components {
         AddGuestToSocialListRequest: {
             name: string;
             /** Format: int32 */
-            level?: null | number | string;
+            level?: null | number;
         };
         AddGuestToSocialListResponse: {
             /** Format: uuid */
@@ -1495,17 +1495,17 @@ export interface components {
         };
         AddSocialGameRequest: {
             /** Format: int32 */
-            round: number | string;
+            round: number;
             /** Format: int32 */
-            court: number | string;
-            side1: (number | string)[];
-            side2: (number | string)[];
+            court: number;
+            side1: number[];
+            side2: number[];
             /** Format: int32 */
-            side1Games: number | string;
+            side1Games: number;
             /** Format: int32 */
-            side2Games: number | string;
+            side2Games: number;
             /** Format: int32 */
-            placesVersion: number | string;
+            placesVersion: number;
         };
         AddSocialGameResponse: {
             /** Format: uuid */
@@ -1578,7 +1578,7 @@ export interface components {
             /** Format: uuid */
             id: string;
             /** Format: int32 */
-            number: number | string;
+            number: number;
             surface: components["schemas"]["CourtSurface"];
             lights: boolean;
             closures: components["schemas"]["ClubCourtClosure"][];
@@ -1615,12 +1615,12 @@ export interface components {
             stageRoll: null | components["schemas"]["StageRoll"];
             scoreFormat: components["schemas"]["ScoreFormat"];
             /** Format: int32 */
-            divisionSize: null | number | string;
+            divisionSize: null | number;
             standingsMode: null | components["schemas"]["StandingsMode"];
             /** Format: int32 */
-            participantCount: number | string;
+            participantCount: number;
             /** Format: int32 */
-            pendingRequestCount: number | string;
+            pendingRequestCount: number;
             stage: null | components["schemas"]["LeagueStageSummary"];
             ended: boolean;
         };
@@ -1634,9 +1634,9 @@ export interface components {
             signedIn: boolean;
             gender: null | components["schemas"]["PlayerGender"];
             /** Format: int32 */
-            level: null | number | string;
+            level: null | number;
             /** Format: int32 */
-            workedOutRating: null | number | string;
+            workedOutRating: null | number;
             roles: components["schemas"]["ClubRoleKind"][];
         };
         /** @enum {unknown} */
@@ -1661,9 +1661,9 @@ export interface components {
             riverStart: null | components["schemas"]["RiverStart"];
             singles: components["schemas"]["SocialSingles"];
             /** Format: int32 */
-            minLevel: null | number | string;
+            minLevel: null | number;
             /** Format: int32 */
-            maxLevel: null | number | string;
+            maxLevel: null | number;
             gender: null | components["schemas"]["PlayerGender"];
             keepScores: boolean;
             /** Format: date-time */
@@ -1688,9 +1688,9 @@ export interface components {
             playedOn: string;
             sets: components["schemas"]["ScoreSet"][];
             /** Format: int32 */
-            retirementWinner: null | number | string;
+            retirementWinner: null | number;
             /** Format: uint32 */
-            version: number | string;
+            version: number;
         };
         /** @enum {unknown} */
         CourtSurface: "Astro" | "Acrylic";
@@ -1714,7 +1714,7 @@ export interface components {
             stageRoll: null | components["schemas"]["StageRoll"];
             scoreFormat: components["schemas"]["ScoreFormat"];
             /** Format: int32 */
-            divisionSize?: null | number | string;
+            divisionSize?: null | number;
             standingsMode?: null | components["schemas"]["StandingsMode"];
             substitutesAllowed?: null | boolean;
         };
@@ -1740,15 +1740,15 @@ export interface components {
             /** Format: time */
             endTime: string;
             /** Format: int32 */
-            roundMinutes: number | string;
+            roundMinutes: number;
             courtIds: string[];
             format: components["schemas"]["SocialFormat"];
             riverStart: null | components["schemas"]["RiverStart"];
             singles: components["schemas"]["SocialSingles"];
             /** Format: int32 */
-            minLevel?: null | number | string;
+            minLevel?: null | number;
             /** Format: int32 */
-            maxLevel?: null | number | string;
+            maxLevel?: null | number;
             gender?: null | components["schemas"]["PlayerGender"];
             /** @default false */
             keepScores: boolean;
@@ -1799,18 +1799,18 @@ export interface components {
             playedOn: string;
             sets: components["schemas"]["SetScore"][];
             /** Format: int32 */
-            winner: number | string;
+            winner: number;
             retired: boolean;
             submittedBy: null | string;
             recordedByManager: boolean;
             /** Format: date-time */
             submittedAt: string;
             /** Format: uint32 */
-            version: number | string;
+            version: number;
         };
         GameSideSummary: {
             /** Format: int32 */
-            side: number | string;
+            side: number;
             /** Format: uuid */
             teamId: string;
             players: components["schemas"]["GamePlayer"][];
@@ -1821,7 +1821,7 @@ export interface components {
         };
         GameStage: {
             /** Format: int32 */
-            number: number | string;
+            number: number;
             /** Format: date */
             startDate: string;
             /** Format: date */
@@ -1830,7 +1830,7 @@ export interface components {
         };
         GameSubstituteSummary: {
             /** Format: int32 */
-            side: number | string;
+            side: number;
             /** Format: uuid */
             replacedPlayerId: string;
             replaced: string;
@@ -1862,7 +1862,7 @@ export interface components {
             leagues: components["schemas"]["ClubLeague"][];
             page: components["schemas"]["PageInfo"];
             /** Format: int32 */
-            endedCount: number | string;
+            endedCount: number;
         };
         GetClubMembersResponse: {
             members: components["schemas"]["ClubMember"][];
@@ -1873,9 +1873,9 @@ export interface components {
             id: string;
             name: string;
             /** Format: int32 */
-            memberCount: number | string;
+            memberCount: number;
             /** Format: int32 */
-            inviteCount: number | string;
+            inviteCount: number;
             pendingMembers: components["schemas"]["PendingClubMember"][];
             roles: components["schemas"]["ClubRoleSummary"][];
             leaguesWithPlayersGone: components["schemas"]["LeagueWithPlayersGone"][];
@@ -1909,7 +1909,7 @@ export interface components {
             scoreFormat: components["schemas"]["ScoreFormat"];
             stage: components["schemas"]["GameStage"];
             /** Format: int32 */
-            division: number | string;
+            division: number;
             sides: components["schemas"]["GameSideSummary"][];
             substitutes: components["schemas"]["GameSubstituteSummary"][];
             score: null | components["schemas"]["GameScore"];
@@ -1982,7 +1982,7 @@ export interface components {
             stageRoll: null | components["schemas"]["StageRoll"];
             scoreFormat: components["schemas"]["ScoreFormat"];
             /** Format: int32 */
-            divisionSize: null | number | string;
+            divisionSize: null | number;
             standingsMode: null | components["schemas"]["StandingsMode"];
             substitutesAllowed: boolean;
             participants: components["schemas"]["LeagueParticipantSummary"][];
@@ -1996,11 +1996,11 @@ export interface components {
         GetLeagueStartResponse: {
             competitors: components["schemas"]["LeagueStartCompetitor"][];
             /** Format: int32 */
-            divisionSize: number | string;
-            divisions: (number | string)[];
+            divisionSize: number;
+            divisions: number[];
             unpaired: components["schemas"]["LeagueStartPlayer"][];
             /** Format: int32 */
-            waitingRequestCount: number | string;
+            waitingRequestCount: number;
             firstStage: components["schemas"]["LeagueStageSummary"];
         };
         GetMemberSocialsResponse: {
@@ -2044,16 +2044,16 @@ export interface components {
             /** Format: time */
             endTime: string;
             /** Format: int32 */
-            roundMinutes: number | string;
+            roundMinutes: number;
             courts: components["schemas"]["SocialCourt"][];
             courtClashes: components["schemas"]["SocialCourtClash"][];
             format: components["schemas"]["SocialFormat"];
             riverStart: null | components["schemas"]["RiverStart"];
             singles: components["schemas"]["SocialSingles"];
             /** Format: int32 */
-            minLevel: null | number | string;
+            minLevel: null | number;
             /** Format: int32 */
-            maxLevel: null | number | string;
+            maxLevel: null | number;
             gender: null | components["schemas"]["PlayerGender"];
             keepScores: boolean;
             ratingWeight: components["schemas"]["SocialRatingWeight"];
@@ -2084,7 +2084,7 @@ export interface components {
             riverStart: null | components["schemas"]["RiverStart"];
             singles: components["schemas"]["SocialSingles"];
             /** Format: int32 */
-            roundMinutes: number | string;
+            roundMinutes: number;
             keepScores: boolean;
             note: null | string;
             status: components["schemas"]["SocialSessionStatus"];
@@ -2125,7 +2125,7 @@ export interface components {
             type?: null | string;
             title?: null | string;
             /** Format: int32 */
-            status?: null | number | string;
+            status?: null | number;
             detail?: null | string;
             instance?: null | string;
             errors?: {
@@ -2147,14 +2147,14 @@ export interface components {
             /** Format: uuid */
             teamId: string;
             /** Format: int32 */
-            position: number | string;
+            position: number;
             players: components["schemas"]["LadderPlayer"][];
             /** @default false */
             withdrawn: boolean;
         };
         LadderDivision: {
             /** Format: int32 */
-            number: number | string;
+            number: number;
             competitors: components["schemas"]["LadderCompetitor"][];
             games: components["schemas"]["LadderGame"][];
             standings: components["schemas"]["LadderStanding"][];
@@ -2182,7 +2182,7 @@ export interface components {
         };
         LadderGameScore: {
             /** Format: int32 */
-            winner: number | string;
+            winner: number;
             retired: boolean;
             sets: components["schemas"]["SetScore"][];
         };
@@ -2200,25 +2200,25 @@ export interface components {
             /** Format: uuid */
             teamId: string;
             /** Format: int32 */
-            rank: number | string;
+            rank: number;
             /** Format: int32 */
-            played: number | string;
+            played: number;
             /** Format: int32 */
-            won: number | string;
+            won: number;
             /** Format: int32 */
-            lost: number | string;
+            lost: number;
             /** Format: int32 */
-            gamesFor: number | string;
+            gamesFor: number;
             /** Format: int32 */
-            gamesAgainst: number | string;
+            gamesAgainst: number;
             tied: boolean;
             move: null | components["schemas"]["StandingMove"];
             /** Format: int32 */
-            points?: null | number | string;
+            points?: null | number;
         };
         LadderTie: {
             /** Format: int32 */
-            division: number | string;
+            division: number;
             teamIds: string[];
         };
         LadderTieMark: {
@@ -2240,7 +2240,7 @@ export interface components {
             name: string;
             email: null | string;
             /** Format: int32 */
-            rating: number | string;
+            rating: number;
             gender: null | components["schemas"]["PlayerGender"];
         };
         /** @enum {unknown} */
@@ -2251,7 +2251,7 @@ export interface components {
             name: string;
             email: string;
             /** Format: int32 */
-            rating: number | string;
+            rating: number;
             gender: null | components["schemas"]["PlayerGender"];
             partner: null | components["schemas"]["LeagueJoinRequestPartner"];
             status: components["schemas"]["LeagueJoinRequestStatus"];
@@ -2275,7 +2275,7 @@ export interface components {
             name: string;
             email: null | string;
             /** Format: int32 */
-            rating: number | string;
+            rating: number;
             /** Format: date-time */
             joinedAt: string;
             gender: null | components["schemas"]["PlayerGender"];
@@ -2289,7 +2289,7 @@ export interface components {
         };
         LeagueStageSummary: {
             /** Format: int32 */
-            number: number | string;
+            number: number;
             /** Format: date */
             startDate: string;
             /** Format: date */
@@ -2300,7 +2300,7 @@ export interface components {
             teamId: string;
             players: components["schemas"]["LeagueStartPlayer"][];
             /** Format: double */
-            rating: number | string;
+            rating: number;
             /** Format: date-time */
             joinedAt: string;
         };
@@ -2316,11 +2316,11 @@ export interface components {
             id: string;
             playerIds: string[];
             /** Format: double */
-            rating: number | string;
+            rating: number;
             /** Format: int32 */
-            position: null | number | string;
+            position: null | number;
             /** Format: int32 */
-            division: null | number | string;
+            division: null | number;
             /** @default false */
             withdrawn: boolean;
             /** Format: uuid */
@@ -2353,7 +2353,7 @@ export interface components {
             /** Format: uuid */
             playerId: string;
             /** Format: int32 */
-            division: number | string;
+            division: number;
             place: components["schemas"]["TieMarkPlace"];
             /** Format: uuid */
             teamId: string;
@@ -2372,7 +2372,7 @@ export interface components {
             /** Format: uuid */
             teamId: string;
             /** Format: int32 */
-            toDivision: number | string;
+            toDivision: number;
         };
         NameSubstituteRequest: {
             /** Format: uuid */
@@ -2385,20 +2385,20 @@ export interface components {
             playedOn: string;
             sets: components["schemas"]["ScoreSet"][];
             /** Format: int32 */
-            retirementWinner: null | number | string;
+            retirementWinner: null | number;
             /** Format: uint32 */
-            version: number | string;
+            version: number;
         };
         PageInfo: {
             /** Format: int32 */
-            total: number | string;
+            total: number;
             /**
              * Format: int32
              * @default 0
              */
-            offset: number | string;
+            offset: number;
             /** Format: int32 */
-            limit?: null | number | string;
+            limit?: null | number;
         };
         PairTeamRequest: {
             /** Format: uuid */
@@ -2426,13 +2426,13 @@ export interface components {
             name: string;
             approved: boolean;
             /** Format: int32 */
-            level: null | number | string;
+            level: null | number;
         };
         PlayerGame: {
             /** Format: uuid */
             gameId: string;
             /** Format: int32 */
-            yourSide: number | string;
+            yourSide: number;
             partners: string[];
             opponents: string[];
             score: null | components["schemas"]["LadderGameScore"];
@@ -2451,26 +2451,26 @@ export interface components {
             clubName: string;
             stage: components["schemas"]["LeagueStageSummary"];
             /** Format: int32 */
-            division: null | number | string;
+            division: null | number;
             standing: null | components["schemas"]["PlayerGamesStanding"];
             heldUp: boolean;
             /** Format: int32 */
-            unscoredGames: number | string;
+            unscoredGames: number;
             /** Format: int32 */
-            openTies: number | string;
+            openTies: number;
             games: components["schemas"]["PlayerGame"][];
             /**
              * Format: int32
              * @default 0
              */
-            partnersLeaving: number | string;
+            partnersLeaving: number;
         };
         PlayerGamesStanding: {
             /** Format: int32 */
-            rank: number | string;
+            rank: number;
             tied: boolean;
             /** Format: int32 */
-            of: number | string;
+            of: number;
         };
         PlayerGameSubstitute: {
             name: string;
@@ -2498,10 +2498,10 @@ export interface components {
             stageRoll: null | components["schemas"]["StageRoll"];
             scoreFormat: components["schemas"]["ScoreFormat"];
             /** Format: int32 */
-            divisionSize: null | number | string;
+            divisionSize: null | number;
             standingsMode: null | components["schemas"]["StandingsMode"];
             /** Format: int32 */
-            participantCount: number | string;
+            participantCount: number;
             joined: boolean;
             joinRequest: null | components["schemas"]["PlayerLeagueJoinRequest"];
             partnerName: null | string;
@@ -2534,7 +2534,7 @@ export interface components {
         };
         PlayerLeaguePlace: {
             /** Format: int32 */
-            division: number | string;
+            division: number;
             opponents: components["schemas"]["PlayerLeagueOpponent"][];
         };
         PlayerLeagueWithdrawal: {
@@ -2557,7 +2557,7 @@ export interface components {
             type?: null | string;
             title?: null | string;
             /** Format: int32 */
-            status?: null | number | string;
+            status?: null | number;
             detail?: null | string;
             instance?: null | string;
         };
@@ -2566,7 +2566,7 @@ export interface components {
             playedOn: string;
             sets: components["schemas"]["ScoreSet"][];
             /** Format: int32 */
-            retirementWinner: null | number | string;
+            retirementWinner: null | number;
         };
         RedeemMagicLinkRequest: {
             token: string;
@@ -2582,7 +2582,7 @@ export interface components {
             type: components["schemas"]["RefusalCode"];
             title: string;
             /** Format: int32 */
-            status: number | string;
+            status: number;
             detail?: null | string;
         };
         RenameClubRequest: {
@@ -2605,9 +2605,9 @@ export interface components {
         ScoreChangeKind: "Entered" | "Corrected" | "Overridden" | "Recorded";
         ScoreFormat: {
             /** Format: int32 */
-            gamesPerSet: number | string;
+            gamesPerSet: number;
             /** Format: int32 */
-            setsPerGame: number | string;
+            setsPerGame: number;
             matchTiebreakDecider: boolean;
         };
         ScoreHistoryEntry: {
@@ -2620,36 +2620,36 @@ export interface components {
         };
         ScoreSet: {
             /** Format: int32 */
-            first: number | string;
+            first: number;
             /** Format: int32 */
-            second: number | string;
+            second: number;
             /** Format: int32 */
-            firstTiebreak: null | number | string;
+            firstTiebreak: null | number;
             /** Format: int32 */
-            secondTiebreak: null | number | string;
+            secondTiebreak: null | number;
         };
         ScoreSnapshot: {
             /** Format: date */
             playedOn: string;
             sets: components["schemas"]["SetScore"][];
             /** Format: int32 */
-            winner: number | string;
+            winner: number;
             retired: boolean;
         };
         ScoreSocialGameRequest: {
             /** Format: int32 */
-            side1: number | string;
+            side1: number;
             /** Format: int32 */
-            side2: number | string;
+            side2: number;
             /** Format: uint32 */
-            version?: null | number | string;
+            version?: null | number;
         };
         SetAvailabilityRequest: {
             days: components["schemas"]["AvailabilityDaySetting"][];
         };
         SetClubMemberLevelRequest: {
             /** Format: int32 */
-            level: null | number | string;
+            level: null | number;
         };
         SetClubRatingSwitchRequest: {
             usesWorkedOutRating: null | boolean;
@@ -2662,13 +2662,13 @@ export interface components {
         };
         SetScore: {
             /** Format: int32 */
-            first: number | string;
+            first: number;
             /** Format: int32 */
-            second: number | string;
+            second: number;
             /** Format: int32 */
-            firstTiebreak: null | number | string;
+            firstTiebreak: null | number;
             /** Format: int32 */
-            secondTiebreak: null | number | string;
+            secondTiebreak: null | number;
             matchTiebreak: boolean;
         };
         SetSubstitutesAllowedRequest: {
@@ -2700,7 +2700,7 @@ export interface components {
             /** Format: uuid */
             id: string;
             /** Format: int32 */
-            number: number | string;
+            number: number;
             surface: components["schemas"]["CourtSurface"];
             lights: boolean;
             closure: null | components["schemas"]["SocialCourtClosure"];
@@ -2720,9 +2720,9 @@ export interface components {
             /** Format: uuid */
             id: string;
             /** Format: int32 */
-            court: number | string;
+            court: number;
             /** Format: int32 */
-            courtNumber: null | number | string;
+            courtNumber: null | number;
             singles: boolean;
             side1: components["schemas"]["SocialGamePlace"][];
             side2: components["schemas"]["SocialGamePlace"][];
@@ -2731,20 +2731,20 @@ export interface components {
         };
         SocialDrawRound: {
             /** Format: int32 */
-            round: number | string;
+            round: number;
             /** Format: time */
             startTime: string;
             games: components["schemas"]["SocialDrawGame"][];
             scored: boolean;
             places: components["schemas"]["SocialGamePlace"][];
             /** Format: int32 */
-            placesVersion: number | string;
+            placesVersion: number;
         };
         /** @enum {unknown} */
         SocialFormat: "FullRedraw" | "NeighbouringCourts" | "UpAndDownTheRiver";
         SocialGamePlace: {
             /** Format: int32 */
-            place: number | string;
+            place: number;
             /** Format: uuid */
             entryId: null | string;
             /** Format: uuid */
@@ -2755,20 +2755,20 @@ export interface components {
         };
         SocialGameScore: {
             /** Format: int32 */
-            side1: number | string;
+            side1: number;
             /** Format: int32 */
-            side2: number | string;
+            side2: number;
             /** Format: uint32 */
-            version: number | string;
+            version: number;
         };
         /** @enum {unknown} */
         SocialLimit: "Levels" | "NoLevel" | "Gender" | null;
         SocialListDetails: {
             /** Format: int32 */
-            level: null | number | string;
+            level: null | number;
             gender: null | components["schemas"]["PlayerGender"];
             /** Format: int32 */
-            rating: number | string;
+            rating: number;
             genderUnset: boolean;
         };
         SocialListEntry: {
@@ -2789,18 +2789,18 @@ export interface components {
         };
         SocialPlayerRound: {
             /** Format: int32 */
-            round: number | string;
+            round: number;
             /** Format: uuid */
             gameId: string;
             /** Format: time */
             startTime: string;
             /** Format: int32 */
-            court: number | string;
+            court: number;
             /** Format: int32 */
-            courtNumber: null | number | string;
+            courtNumber: null | number;
             singles: boolean;
             /** Format: int32 */
-            side: number | string;
+            side: number;
             partner: null | components["schemas"]["SocialGamePlace"];
             opponents: components["schemas"]["SocialGamePlace"][];
             score: null | components["schemas"]["SocialGameScore"];
@@ -2815,11 +2815,11 @@ export interface components {
             format: components["schemas"]["SocialFormat"];
             riverStart: null | components["schemas"]["RiverStart"];
             /** Format: int32 */
-            roundCount: number | string;
+            roundCount: number;
             /** Format: int32 */
-            doublesCourts: number | string;
+            doublesCourts: number;
             /** Format: int32 */
-            singlesCourts: number | string;
+            singlesCourts: number;
             /** Format: date-time */
             madeAt: string;
             places: components["schemas"]["SocialGamePlace"][];
@@ -2829,16 +2829,16 @@ export interface components {
             nowOut: components["schemas"]["SocialListEntry"][];
             canAddGames: boolean;
             /** Format: int32 */
-            placesVersion: number | string;
+            placesVersion: number;
         };
         SocialSessionList: {
             playing: components["schemas"]["SocialListEntry"][];
             waiting: components["schemas"]["SocialListEntry"][];
             maybes: components["schemas"]["SocialListEntry"][];
             /** Format: int32 */
-            doublesCourts: number | string;
+            doublesCourts: number;
             /** Format: int32 */
-            singlesCourts: number | string;
+            singlesCourts: number;
         };
         SocialSessionPlayer: {
             /** Format: uuid */
@@ -2863,7 +2863,7 @@ export interface components {
             riverStart: null | components["schemas"]["RiverStart"];
             singles: components["schemas"]["SocialSingles"];
             /** Format: int32 */
-            roundMinutes: number | string;
+            roundMinutes: number;
             keepScores: boolean;
             note: null | string;
             status: components["schemas"]["SocialSessionStatus"];
@@ -2873,7 +2873,7 @@ export interface components {
         SocialSingles: "None" | "Allowed" | "Only";
         StageLength: {
             /** Format: int32 */
-            count: number | string;
+            count: number;
             unit: components["schemas"]["StageLengthUnit"];
         };
         /** @enum {unknown} */
@@ -2889,7 +2889,7 @@ export interface components {
             clubName: string;
             stage: components["schemas"]["LeagueStageSummary"];
             /** Format: int32 */
-            yourSide: number | string;
+            yourSide: number;
             /** Format: uuid */
             subForPlayerId: string;
             subFor: string;
@@ -2909,7 +2909,7 @@ export interface components {
         StandingsMode: "Standard" | "BonusPoints" | null;
         StartLeagueRequest: {
             ladder: string[];
-            divisions: (number | string)[];
+            divisions: number[];
             leftOut: string[];
             removed: string[];
         };
@@ -2920,7 +2920,7 @@ export interface components {
             playedOn: string;
             sets: components["schemas"]["ScoreSet"][];
             /** Format: int32 */
-            retirementWinner: null | number | string;
+            retirementWinner: null | number;
         };
         SubstituteCandidate: {
             /** Format: uuid */
@@ -2929,9 +2929,9 @@ export interface components {
         };
         SwapInSocialDrawRequest: {
             /** Format: int32 */
-            first: number | string;
+            first: number;
             /** Format: int32 */
-            second: number | string;
+            second: number;
         };
         SwapPartnerRequest: {
             /** Format: uuid */
@@ -2943,7 +2943,7 @@ export interface components {
         TieMarkPlace: "Up" | "Down";
         UpdateClubCourtRequest: {
             /** Format: int32 */
-            number: number | string;
+            number: number;
             surface: components["schemas"]["CourtSurface"];
             lights: boolean;
         };
@@ -2964,15 +2964,15 @@ export interface components {
             /** Format: time */
             endTime: string;
             /** Format: int32 */
-            roundMinutes: number | string;
+            roundMinutes: number;
             courtIds: string[];
             format: components["schemas"]["SocialFormat"];
             riverStart: null | components["schemas"]["RiverStart"];
             singles: components["schemas"]["SocialSingles"];
             /** Format: int32 */
-            minLevel?: null | number | string;
+            minLevel?: null | number;
             /** Format: int32 */
-            maxLevel?: null | number | string;
+            maxLevel?: null | number;
             gender?: null | components["schemas"]["PlayerGender"];
             /** @default false */
             keepScores: boolean;
@@ -3627,10 +3627,10 @@ export interface operations {
         parameters: {
             query?: {
                 q?: string;
-                level?: number | string;
+                level?: number;
                 gender?: components["schemas"]["PlayerGender"];
-                offset?: number | string;
-                limit?: number | string;
+                offset?: number;
+                limit?: number;
             };
             header?: never;
             path: {
@@ -5149,8 +5149,8 @@ export interface operations {
         parameters: {
             query?: {
                 q?: string;
-                offset?: number | string;
-                limit?: number | string;
+                offset?: number;
+                limit?: number;
                 clubId?: string;
             };
             header?: never;
@@ -8332,8 +8332,8 @@ export interface operations {
         parameters: {
             query?: {
                 past?: boolean;
-                offset?: number | string;
-                limit?: number | string;
+                offset?: number;
+                limit?: number;
             };
             header?: never;
             path: {

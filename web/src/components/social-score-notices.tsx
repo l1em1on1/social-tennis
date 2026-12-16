@@ -44,7 +44,7 @@ export const socialScoreNotices = notices("score", {
       for (const round of draw?.rounds ?? []) {
         const game = round.games.find((each) => each.id === gameId);
         if (game?.score) {
-          return `Got it! Round ${Number(round.round)}'s score is in: ${sideNames(game.side1)} ${scoreText(game.score)} ${sideNames(game.side2)}.`;
+          return `Got it! Round ${round.round}'s score is in: ${sideNames(game.side1)} ${scoreText(game.score)} ${sideNames(game.side2)}.`;
         }
       }
       return null;

@@ -18,8 +18,8 @@ export function SideNames({ side }: { side: readonly DrawPlace[] }) {
 }
 
 /** Which side won a game, by its games: 1 or 2, or 0 for a level one, or one with no score. */
-const winnerOf = (score: { side1: number | string; side2: number | string } | null) =>
-  !score ? 0 : Number(score.side1) > Number(score.side2) ? 1 : Number(score.side2) > Number(score.side1) ? 2 : 0;
+const winnerOf = (score: { side1: number; side2: number } | null) =>
+  !score ? 0 : score.side1 > score.side2 ? 1 : score.side2 > score.side1 ? 2 : 0;
 
 /**
  * Every game's score, round by round, once any game has one: each game a scoreboard, as a League's Game is
@@ -44,7 +44,7 @@ export function SocialScores({
         Scores
       </h3>
       {draw.rounds.map((round) => {
-        const n = Number(round.round);
+        const n = round.round;
         return (
           <div key={n} className="flex flex-col gap-1">
             <h4 id={`${heading}-${n}`} className="text-sm font-bold">
@@ -54,7 +54,7 @@ export function SocialScores({
               {round.games.map((game) => {
                 const winner = winnerOf(game.score);
                 return (
-                  <li key={Number(game.court)} className="rounded-md border border-border px-3 pt-1.5">
+                  <li key={game.court} className="rounded-md border border-border px-3 pt-1.5">
                     <table className="w-full border-collapse text-left">
                       <caption className="text-left text-xs font-semibold tracking-wide text-fg-muted uppercase">
                         <span className="sr-only">Round {n}, </span>
@@ -69,7 +69,7 @@ export function SocialScores({
                       </thead>
                       <tbody>
                         {([1, 2] as const).map((side) => {
-                          const games = game.score ? Number(side === 1 ? game.score.side1 : game.score.side2) : null;
+                          const games = game.score ? (side === 1 ? game.score.side1 : game.score.side2) : null;
                           return (
                             <tr
                               key={side}
