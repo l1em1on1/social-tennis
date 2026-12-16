@@ -8,7 +8,7 @@ import { expectNoSeriousA11yViolations } from "./support/axe";
 import { expectButtonsApart } from "./support/spacing";
 import { cspViolations, recordCspViolations } from "./support/csp";
 import { addClubPlayer, createLeague } from "./support/league";
-import { datesFor, shortDate, startedLeague, unstartedLeague, type Player } from "./support/scenarios";
+import { club, datesFor, inTheDatabase, shortDate, startedLeague, unstartedLeague, type Player } from "./support/scenarios";
 
 test("a Manager creates a League; a Player asks to join and is in once approved", async ({ page, browser }, testInfo) => {
   // Three sign-ins and several round trips: over the default timeout on a busy real-API run.
@@ -1513,4 +1513,38 @@ test("at the close, a Player waiting for a place takes a withdrawn Team's place,
     .getByRole("row")
     .filter({ has: page.getByRole("rowheader") });
   await expect(standings).toHaveText([new RegExp(abe.name), new RegExp(bo.name), new RegExp(dee.name)]);
+});
+
+test("the Leagues page and a League's entry list say the day of a request and of a joining where the Club is", async ({
+  page,
+  browser,
+}) => {
+  // A Club in Auckland, 13 hours ahead of UTC in January, when London is on UTC: an evening there in UTC is the next
+  // morning where the Club is, so a day cut from the instant in UTC (or London) is a day early.
+  const auckland = await club("Zz Auckland Tennis Club", "Pacific/Auckland");
+  const league = await unstartedLeague({ club: auckland.id, name: "Kiwi Ladder", players: ["Ana Joined", "Ben Asked"], in: 1, asked: 1 });
+  const [ana, ben] = league.players;
+  // No route sets when, and the API's clock is the system's: the instants are set straight in the database.
+  const joined = 'UPDATE "LeagueParticipants" SET "JoinedAt" = $3 WHERE "LeagueId" = $1 AND "PlayerId" = $2';
+  const asked = 'UPDATE "LeagueJoinRequests" SET "RequestedAt" = $3 WHERE "LeagueId" = $1 AND "PlayerId" = $2';
+  await inTheDatabase(joined, [league.id, ana.playerId, "2026-01-09T22:00:00Z"]);
+  await inTheDatabase(asked, [league.id, ben.playerId, "2026-01-14T23:30:00Z"]);
+
+  // Ben's Leagues page: the 15th, not the 14th.
+  await ben.signIn(page);
+  await page.goto("/leagues");
+  await expect(page.getByRole("region", { name: league.name })).toContainText("You asked on 15 Jan 2026.");
+
+  // The entry list: Ben asked on the 15th, Ana joined on the 10th.
+  const managerContext = await browser.newContext();
+  const manager = await managerContext.newPage();
+  await league.manager.signIn(manager);
+  await manager.goto(league.managePage);
+  // Join requests are a card without a name of its own: Ben's request is the item that says he asked.
+  const bensRequest = manager.getByRole("listitem").filter({ hasText: ben.name }).filter({ hasText: "Asked" });
+  await expect(bensRequest).toContainText("Asked 15 Jan 2026");
+  await expect(
+    manager.getByRole("list", { name: "Players in the league" }).getByRole("listitem").filter({ hasText: ana.name }),
+  ).toContainText("Joined 10 Jan 2026");
+  await managerContext.close();
 });

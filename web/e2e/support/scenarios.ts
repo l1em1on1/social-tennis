@@ -1,5 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { test, type Page } from "@playwright/test";
+import { Client } from "pg";
 import type { components } from "../../src/lib/api/schema";
 import { api, asAdmin, type Api } from "./api";
 import { signInThroughApi, userIdOf } from "./auth";
@@ -8,14 +9,14 @@ import { signInThroughApi, userIdOf } from "./auth";
  * What a test starts from, asked for by name and arranged through the real API (ADR-0014): a test clicks only through
  * the behaviour it asserts. Two are a League in a known state, each with a few knobs:
  *
- * - `unstartedLeague`: its Type, its Club Players, and who of them is in or turned down.
+ * - `unstartedLeague`: its Club, its Type, its Club Players, and who of them is in, waiting or turned down.
  * - `startedLeague`: Division sizes, who was left out, Games already settled, and Teams withdrawn.
  *
- * Each is arranged as the League's own Manager, a manager of the suite's Club signed in through the API, so who created
- * the League, who runs it and "recorded by a manager" are what the clicks would have made.
+ * Each is arranged as the League's own Manager, a manager of its Club (the suite's unless said) signed in through the
+ * API, so who created the League, who runs it and "recorded by a manager" are what the clicks would have made.
  *
  * The rest are the people a test needs who aren't a League's: `user`, `admin`, `clubManager`, a `clubPlayer` one of the Club's
- * managers adds, and a `club` beside the suite's.
+ * managers adds, and a `club` beside the suite's, in a time zone of its own if asked.
  *
  * The suite's Admin does only what takes an Admin: it grants the roles and makes the Clubs. Every call makes its own
  * League, Manager and Players (`fullyParallel`), and names them with a suffix, since the database outlives a run.
@@ -91,6 +92,8 @@ export interface StartedLeague extends League {
 }
 
 interface Common {
+  /** The Club it's in, and its Manager and Club Players are of, by id: the suite's unless said. */
+  club?: string;
   /** The League's name, before its suffix. */
   name?: string;
   /** Its Type: Mixed singles unless said, the setup form's default. */
@@ -104,6 +107,8 @@ export interface Unstarted extends Common {
   in?: number;
   /** How many of those not in asked to join, each by themselves, and were turned down. */
   rejected?: number;
+  /** How many of those not in nor turned down asked to join, each by themselves, and are waiting. */
+  asked?: number;
 }
 
 export interface Started extends Common {
@@ -130,15 +135,18 @@ export interface Started extends Common {
 /** A League not yet started, with its Club Players, some or all of them in it. */
 export async function unstartedLeague(knobs: Unstarted): Promise<League> {
   const made = await arrange(knobs, "under way");
-  const { players, rejected = 0 } = knobs;
+  const { players, rejected = 0, asked = 0 } = knobs;
   const joining = knobs.in ?? players.length;
-  if (joining + rejected > players.length) throw new Error("unstartedLeague: more Players in or turned down than `players` names");
+  if (joining + rejected + asked > players.length) {
+    throw new Error("unstartedLeague: more Players in, turned down or waiting than `players` names");
+  }
 
   await addToLeague(made, made.players.slice(0, joining));
-  for (const player of made.players.slice(joining, joining + rejected)) {
-    const asked = { params: { path: { leagueId: made.id, playerId: player.playerId } } };
-    await (await player.api()).POST("/leagues/{leagueId}/join-requests", { ...asked, body: { playerId: player.playerId } });
-    await made.as.PUT("/leagues/{leagueId}/join-requests/{playerId}/rejection", asked);
+  const askers = made.players.slice(joining, joining + rejected + asked);
+  for (const [index, player] of askers.entries()) {
+    const request = { params: { path: { leagueId: made.id, playerId: player.playerId } } };
+    await (await player.api()).POST("/leagues/{leagueId}/join-requests", { ...request, body: { playerId: player.playerId } });
+    if (index < rejected) await made.as.PUT("/leagues/{leagueId}/join-requests/{playerId}/rejection", request);
   }
   return await readBack(made);
 }
@@ -246,18 +254,29 @@ export async function clubManager(clubId = suiteClub()): Promise<Persona> {
  * on, who hasn't signed in. An `email` given is used as it is, whether or not they have signed in.
  */
 export async function clubPlayer(manager: Persona, base: string, email = fresh(base.split(" ")[0].toLowerCase())): Promise<Player> {
-  const added = (
-    await (
-      await manager.api()
-    ).POST("/clubs/{clubId}/players", { params: { path: { clubId: suiteClub() } }, body: { name: named(base), email } })
-  ).data!;
-  return { name: added.name, playerId: added.playerId, ...persona(email) };
+  return addPlayer(manager, base, email, suiteClub());
 }
 
-/** A Club beside the suite's, as only an Admin makes one. */
-export async function club(base: string): Promise<{ id: string; name: string }> {
+/**
+ * A Club beside the suite's, as only an Admin makes one. In London unless another IANA zone is given: no route sets
+ * a Club's zone, so that is set straight in the database.
+ */
+export async function club(base: string, timeZone?: string): Promise<{ id: string; name: string }> {
   const { id, name } = (await asAdmin().POST("/clubs", { body: { name: named(base) } })).data!;
+  if (timeZone) await inTheDatabase('UPDATE "Clubs" SET "TimeZone" = $2 WHERE "Id" = $1', [id, timeZone]);
   return { id, name };
+}
+
+/** Runs one statement on the real API's database: for what no route does. */
+export async function inTheDatabase(sql: string, values: unknown[]) {
+  const client = new Client({ connectionString: process.env.DATABASE_URL });
+  await client.connect();
+  try {
+    const { rowCount } = await client.query(sql, values);
+    if (!rowCount) throw new Error(`No row changed: ${sql}`);
+  } finally {
+    await client.end();
+  }
 }
 
 /** A day as the app writes it: "31 Oct 2027". */
@@ -278,18 +297,19 @@ interface Made {
   players: Player[];
 }
 
-/** The Manager, a manager of the suite's Club; the Club Players they add; and the League they create. */
+/** The Manager, a manager of the League's Club; the Club Players they add; and the League they create. */
 async function arrange(knobs: Common, stage: "under way" | "to come"): Promise<Made> {
-  const manager = await clubManager();
+  const clubId = knobs.club ?? suiteClub();
+  const manager = await clubManager(clubId);
   const as = await manager.api();
   const players: Player[] = [];
-  for (const base of knobs.players) players.push(await clubPlayer(manager, base));
+  for (const base of knobs.players) players.push(await addPlayer(manager, base, fresh(base.split(" ")[0].toLowerCase()), clubId));
 
   const type = knobs.type ?? "SinglesMixed";
   const { starts, ends, stageMonths } = datesFor(stage);
   const created = (
     await as.POST("/clubs/{clubId}/leagues", {
-      params: { path: { clubId: suiteClub() } },
+      params: { path: { clubId } },
       body: {
         name: named(knobs.name ?? "League"),
         type,
@@ -303,6 +323,14 @@ async function arrange(knobs: Common, stage: "under way" | "to come"): Promise<M
     })
   ).data!;
   return { id: created.id, name: created.name, type, starts, ends, manager, as, players };
+}
+
+/** A Club Player of `clubId`, added by its manager by name and email, as on Manage. */
+async function addPlayer(manager: Persona, base: string, email: string, clubId: string): Promise<Player> {
+  const added = (
+    await (await manager.api()).POST("/clubs/{clubId}/players", { params: { path: { clubId } }, body: { name: named(base), email } })
+  ).data!;
+  return { name: added.name, playerId: added.playerId, ...persona(email) };
 }
 
 /** Each in turn, so they join in the order given: the Start screen proposes that order. */
