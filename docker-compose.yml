@@ -90,7 +90,7 @@ services:
         condition: service_healthy
     command: dotnet test
 
-  # ---- Frontend E2E (ADR-0014): docker compose --profile e2e run --rm e2e ----
+  # ---- Frontend E2E (ADR-0009): docker compose --profile e2e run --rm e2e ----
   # The production build of web, twice, each under its compose hostname:
   # web-e2e's API_URL is the real api, web-mock's is mock-api. Nothing else
   # differs (ADR-0009). Neither publishes a port; only the e2e runner reaches them.
