@@ -1522,7 +1522,7 @@ test("the Leagues page and a League's entry list say the day of a request and of
   // A Club in Auckland, 13 hours ahead of UTC in January, when London is on UTC: an evening there in UTC is the next
   // morning where the Club is, so a day cut from the instant in UTC (or London) is a day early.
   const auckland = await club("Zz Auckland Tennis Club", "Pacific/Auckland");
-  const league = await unstartedLeague({ club: auckland.id, name: "Kiwi Ladder", players: ["Ana Joined", "Ben Asked"], in: 1, asked: 1 });
+  const league = await unstartedLeague({ club: auckland.id, name: "Kiwi Ladder", players: ["Ana Kiwi", "Ben Kiwi"], in: 1, asked: 1 });
   const [ana, ben] = league.players;
   // No route sets when, and the API's clock is the system's: the instants are set straight in the database.
   const joined = 'UPDATE "LeagueParticipants" SET "JoinedAt" = $3 WHERE "LeagueId" = $1 AND "PlayerId" = $2';

@@ -40,7 +40,7 @@ export interface Persona {
   api(): Promise<Api>;
 }
 
-/** A Club Player of the suite's Club, by the name asked for, with the suffix. */
+/** A Club Player of the League's Club (the suite's, unless said), by the name asked for, with the suffix. */
 export interface Player extends Persona {
   name: string;
   playerId: string;
