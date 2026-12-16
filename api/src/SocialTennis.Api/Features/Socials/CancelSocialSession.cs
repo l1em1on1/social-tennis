@@ -1,6 +1,5 @@
 using Microsoft.AspNetCore.Http.HttpResults;
 using SocialTennis.Api.Data;
-using SocialTennis.Api.Domain;
 
 namespace SocialTennis.Api.Features.Socials;
 
@@ -17,30 +16,20 @@ public static class CancelSocialSession
         TimeProvider clock,
         CancellationToken cancellationToken)
     {
-        await using var transaction = await SocialSchedule.LockAsync(db, socialId, cancellationToken);
+        await using var transaction = await SocialLock.BeginAsync(db, socialId, cancellationToken);
         var now = clock.GetUtcNow();
-        var schedule = await SocialSchedule.LoadAsync(db, socialId, WeekRows.Around(now, date), cancellationToken);
-        if (schedule is null)
+        var (found, refusal) = await WeekToStart.LoadAsync(db, socialId, date, now, cancellationToken);
+        if (refusal is not null)
+        {
+            return refusal;
+        }
+
+        if (found is null)
         {
             return TypedResults.NotFound();
         }
 
-        if (schedule.Social.EndedAt is not null)
-        {
-            return SocialSchedule.Ended();
-        }
-
-        if (schedule.Weeks.Week(date, now) is not { } week)
-        {
-            return TypedResults.NotFound();
-        }
-
-        if (week.StartsAt <= now)
-        {
-            return SocialSchedule.Started();
-        }
-
-        schedule.KeepOpen(db, now);
+        found.Schedule.KeepOpen(db, now);
         var row = await SocialSchedule.RowAsync(db, socialId, date, cancellationToken);
         row.CancelledAt ??= now;
         await db.SaveChangesAsync(cancellationToken);

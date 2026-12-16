@@ -1,72 +1,15 @@
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Storage;
 using SocialTennis.Api.Contracts;
 using SocialTennis.Api.Data;
 using SocialTennis.Api.Domain;
 using SocialTennis.Api.Features.Socials.Contracts;
-using SocialTennis.Api.Membership;
 
 namespace SocialTennis.Api.Features.Socials;
 
 /// <summary>A Social with its weeks, as one request reads or changes them, and its Club's courts by id.</summary>
 internal sealed record SocialSchedule(Social Social, SocialWeeks Weeks, IReadOnlyDictionary<Guid, Court> Courts)
 {
-    /// <summary>
-    /// Opens a transaction holding an advisory lock on this Social, released at commit or rollback. Every change to a
-    /// Social or its weeks takes it first: a week's row is made when it's needed, so two changes to one week at once
-    /// would both make it, and a change to the Social must see the weeks it keeps as they are.
-    /// </summary>
-    public static Task<IDbContextTransaction> LockAsync(TennisDbContext db, Guid socialId, CancellationToken cancellationToken) =>
-        AdvisoryLocks.BeginAsync(db, AdvisoryLock.Social, socialId, cancellationToken);
-
-    /// <summary>
-    /// The same, for a manager putting a Player on a week's list: their holder's admission lock first, then the
-    /// Social's, the order deleting an account takes them in. An add made while the account is being deleted waits,
-    /// then finds the Player in no Club, as a League's add does. A Player's own reply locks through
-    /// <see cref="LockForOwnPlayerAsync"/>.
-    /// </summary>
-    public static async Task<IDbContextTransaction> LockForPlayerAsync(
-        TennisDbContext db, Guid socialId, Guid playerId, CancellationToken cancellationToken)
-    {
-        var email = await db.Players
-            .Where(p => p.Id == playerId && p.User != null)
-            .Select(p => p.User!.Email)
-            .SingleOrDefaultAsync(cancellationToken);
-        return await LockForEmailAsync(db, socialId, email, cancellationToken);
-    }
-
-    /// <summary>
-    /// The same, for a Player of the signed-in User's own: none, and no lock taken, for a Player that User doesn't hold.
-    /// The caller still checks the Player under the lock, since the User may have been deleted meanwhile.
-    /// </summary>
-    public static async Task<IDbContextTransaction?> LockForOwnPlayerAsync(
-        TennisDbContext db, Guid socialId, Guid playerId, Guid userId, CancellationToken cancellationToken)
-    {
-        var email = await db.Players
-            .Where(p => p.Id == playerId && p.UserId == userId)
-            .Select(p => p.User!.Email)
-            .SingleOrDefaultAsync(cancellationToken);
-        return email is null ? null : await LockForEmailAsync(db, socialId, email, cancellationToken);
-    }
-
-    private static async Task<IDbContextTransaction> LockForEmailAsync(
-        TennisDbContext db, Guid socialId, string? email, CancellationToken cancellationToken)
-    {
-        var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
-        if (email is not null)
-        {
-            await ClubAdmission.TakeEmailLockAsync(db, email, cancellationToken);
-        }
-
-        await TakeLockAsync(db, socialId, cancellationToken);
-        return transaction;
-    }
-
-    /// <summary>The same lock, in a transaction already open: for account deletion, which takes several.</summary>
-    public static Task TakeLockAsync(TennisDbContext db, Guid socialId, CancellationToken cancellationToken) =>
-        AdvisoryLocks.TakeAsync(db, AdvisoryLock.Social, socialId, cancellationToken);
-
     /// <summary>
     /// The Social and its weeks' rows, those <paramref name="held"/> names, tracked to change them; none if it isn't
     /// there. A read that changes nothing takes <see cref="ReadAsync(TennisDbContext, Guid, WeekRows, CancellationToken)"/>.

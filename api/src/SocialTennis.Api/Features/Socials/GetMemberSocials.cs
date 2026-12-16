@@ -7,6 +7,7 @@ using SocialTennis.Api.Contracts;
 using SocialTennis.Api.Data;
 using SocialTennis.Api.Domain;
 using SocialTennis.Api.Features.Socials.Contracts;
+using SocialTennis.Api.Membership;
 
 namespace SocialTennis.Api.Features.Socials;
 
@@ -25,8 +26,9 @@ public static class GetMemberSocials
         CancellationToken cancellationToken)
     {
         var userId = user.UserId();
+        var members = ClubMembers.Active(db);
         var clubs = await db.Clubs
-            .Where(c => db.ClubMemberships.Any(m => m.ClubId == c.Id && m.Status == ClubMembershipStatus.Active && m.Player.UserId == userId))
+            .Where(c => members.Any(m => m.ClubId == c.Id && m.Player.UserId == userId))
             .OrderBy(c => c.Name)
             .ThenBy(c => c.Id)
             .Select(c => new { c.Id, c.Name, c.TimeZone })

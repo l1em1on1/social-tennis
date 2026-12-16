@@ -74,8 +74,8 @@ public static class AccountDeletion
         Guid userId,
         Guid? byUserId,
         DateTimeOffset now,
-        CancellationToken cancellationToken,
-        DateTimeOffset? lastSignedInBefore = null)
+        DateTimeOffset? lastSignedInBefore,
+        CancellationToken cancellationToken)
     {
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         await AdminRoleRules.TakeRolesLockAsync(db, cancellationToken);
@@ -144,7 +144,7 @@ public static class AccountDeletion
             .ToListAsync(cancellationToken);
         foreach (var socialId in socials)
         {
-            await SocialSchedule.TakeLockAsync(db, socialId, cancellationToken);
+            await SocialLock.TakeAsync(db, socialId, cancellationToken);
         }
 
         foreach (var playerId in players.Order())

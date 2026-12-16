@@ -26,7 +26,7 @@ api/src/SocialTennis.Api/
 
 1. **`Features/<Feature>/<EndpointName>.cs`**: a static class named like the file, with one member, `HandleAsync`. No verb, path, filter or `WithName` here.
 2. **Contracts**: one record per file in the feature's `Contracts/` folder (always a folder, even for one record), named like the file.
-3. **`HandleAsync`** holds the logic and takes its dependencies as parameters (`TennisDbContext`, options, `TimeProvider`, `CancellationToken`). Extract a service only when a second caller appears. `CancellationToken` is the last parameter of every method that takes one, so none before it is optional.
+3. **`HandleAsync`** holds the logic and takes its dependencies as parameters (`TennisDbContext`, options, `TimeProvider`, `CancellationToken`). Extract a service only when a second caller appears. `CancellationToken` is the last parameter of every method that takes one, and is required. The exception is a handler with optional query parameters (`offset`, `limit`, …): C# allows no required parameter after an optional one, so its token keeps `= default` (owner, 2026-12-16, #568).
 4. **The route**, in `<Feature>Endpoints.cs`, as a method group, with its validator and its name. `Features/Auth/AuthEndpoints.cs` has the shape:
 
    ```csharp

@@ -5,6 +5,7 @@ using SocialTennis.Api.Authentication;
 using SocialTennis.Api.Data;
 using SocialTennis.Api.Domain;
 using SocialTennis.Api.Features.Socials.Contracts;
+using SocialTennis.Api.Membership;
 
 namespace SocialTennis.Api.Features.Socials;
 
@@ -38,7 +39,7 @@ public static class ReplyToSocialSession
         CancellationToken cancellationToken)
     {
         var userId = user.UserId();
-        await using var transaction = await SocialSchedule.LockForOwnPlayerAsync(db, socialId, playerId, userId, cancellationToken);
+        await using var transaction = await SocialLock.BeginForOwnPlayerAsync(db, socialId, playerId, userId, cancellationToken);
         if (transaction is null)
         {
             return TypedResults.NotFound();
@@ -51,10 +52,9 @@ public static class ReplyToSocialSession
             return TypedResults.NotFound();
         }
 
-        var player = await db.ClubMemberships
+        var player = await ClubMembers.Active(db)
             .Where(m => m.PlayerId == playerId
                 && m.ClubId == schedule.Social.ClubId
-                && m.Status == ClubMembershipStatus.Active
                 && m.Player.UserId == userId)
             // The Level in the Social's Club: each Club gives its own.
             .Select(m => new { m.Level, m.Player.Gender })
