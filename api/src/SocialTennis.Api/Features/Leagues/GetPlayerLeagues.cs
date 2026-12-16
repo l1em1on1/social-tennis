@@ -16,7 +16,8 @@ namespace SocialTennis.Api.Features.Leagues;
 /// ones it is in and the ones it could join, which an ended League isn't, with
 /// its own Join Request on each, and a waiting request that names it as a
 /// partner. Once a League has
-/// started, its current Stage and the Player's place on the ladder.
+/// started, its current Stage and the Player's place on the ladder; in a
+/// doubles League they could ask to join, whom they could name as partner.
 /// Latest start first. Another User's Player is a 404. A Player removed from a
 /// Club, or who left it, no longer sees that Club's Leagues.
 /// </summary>
@@ -136,6 +137,47 @@ public static class GetPlayerLeagues
             ];
         }
 
+        // Whom the Player could name as partner, in each doubles League they could still ask to join: one query for them
+        // all, however many there are.
+        var askable = leagues
+            .Where(l => LeagueFormat.Of(l.Type).HasPartners && !l.Joined && !l.Ended && l.JoinRequest is null && l.PartnerRequest is null)
+            .Select(l => l.Id)
+            .ToList();
+        if (askable.Count > 0)
+        {
+            var candidates = (await PartnerCandidates(db, askable, playerId).ToListAsync(cancellationToken))
+                .ToLookup(c => c.LeagueId, c => new LeaguePartner(c.PlayerId, c.Name));
+            leagues =
+            [
+                .. leagues.Select(league => askable.Contains(league.Id)
+                    ? league with { PartnerCandidates = [.. candidates[league.Id]] }
+                    : league),
+            ];
+        }
+
         return TypedResults.Ok(new GetPlayerLeaguesResponse(leagues, new PageInfo(leagues.Count)));
     }
+
+    /// <summary>
+    /// The Club members the Player could ask to join each League with, by name only: not the Player, nobody in a Team
+    /// in it, and nobody in a request still waiting there. The User's other Players are included. Asking checks
+    /// again, so the list is only a guide. By name within each League.
+    /// </summary>
+    private static IQueryable<Candidate> PartnerCandidates(TennisDbContext db, List<Guid> leagueIds, Guid playerId)
+    {
+        var members = ClubMembers.Active(db);
+        return
+            from l in db.Leagues
+            where leagueIds.Contains(l.Id)
+            from m in members.Where(m => m.ClubId == l.ClubId)
+            where m.PlayerId != playerId
+                && !db.LeagueParticipants.Any(p => p.LeagueId == l.Id && p.PlayerId == m.PlayerId && p.TeamId != null)
+                && !db.LeagueJoinRequests.Any(r => r.LeagueId == l.Id
+                    && r.Status == LeagueJoinRequestStatus.Pending
+                    && (r.PlayerId == m.PlayerId || r.PartnerId == m.PlayerId))
+            orderby m.Player.Name, m.PlayerId
+            select new Candidate(l.Id, m.PlayerId, m.Player.Name);
+    }
+
+    private sealed record Candidate(Guid LeagueId, Guid PlayerId, string Name);
 }

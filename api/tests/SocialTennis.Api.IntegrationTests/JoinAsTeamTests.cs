@@ -30,7 +30,7 @@ public class JoinAsTeamTests(AuthTestFactory factory) : LeagueArrangements, ICla
             .Leagues.Single(l => l.Id == leagueId);
 
     private static async Task<IReadOnlyList<LeaguePartner>> PartnersAsync(HttpClient client, Guid leagueId, Guid playerId) =>
-        (await client.GetFromJsonAsync<GetLeaguePartnersResponse>($"/leagues/{leagueId}/partners?playerId={playerId}"))!.Partners;
+        (await SeenByAsync(client, playerId, leagueId)).PartnerCandidates!;
 
     private static async Task<string?> ConflictTypeAsync(HttpResponseMessage response)
     {
@@ -296,7 +296,7 @@ public class JoinAsTeamTests(AuthTestFactory factory) : LeagueArrangements, ICla
         var (_, joId) = await MemberAsync(manager, clubId, "Jo");
 
         Assert.Equal("not-a-doubles-league", await ConflictTypeAsync(await AskAsync(alex, leagueId, alexId, joId)));
-        Assert.Equal("not-a-doubles-league", await ConflictTypeAsync(await alex.GetAsync($"/leagues/{leagueId}/partners?playerId={alexId}")));
+        Assert.Null((await SeenByAsync(alex, alexId, leagueId)).PartnerCandidates);
     }
 
     [Fact]
@@ -332,7 +332,7 @@ public class JoinAsTeamTests(AuthTestFactory factory) : LeagueArrangements, ICla
 
         Assert.Equal(["Free", "Member", "Unpaired"], partners.Select(p => p.Name));
         Assert.Equal(freeId, partners[0].PlayerId);
-        var json = await alex.GetStringAsync($"/leagues/{leagueId}/partners?playerId={alexId}");
+        var json = await alex.GetStringAsync($"/players/{alexId}/leagues");
         Assert.DoesNotContain("@", json);
     }
 
@@ -341,11 +341,47 @@ public class JoinAsTeamTests(AuthTestFactory factory) : LeagueArrangements, ICla
     {
         using var manager = await factory.CreateManagerClientAsync();
         var clubId = await NewClubAsync(manager);
-        var leagueId = await CreateLeagueAsync(manager, clubId, "DoublesMix");
+        await CreateLeagueAsync(manager, clubId, "DoublesMix");
         var (_, alexId) = await MemberAsync(manager, clubId, "Alex");
         var (jo, _) = await MemberAsync(manager, clubId, "Jo");
 
-        Assert.Equal(HttpStatusCode.NotFound, (await jo.GetAsync($"/leagues/{leagueId}/partners?playerId={alexId}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await jo.GetAsync($"/players/{alexId}/leagues")).StatusCode);
+    }
+
+    [Fact]
+    public async Task Partners_are_listed_only_in_a_League_the_Player_could_ask_to_join_and_only_from_its_Club()
+    {
+        using var manager = await factory.CreateManagerClientAsync();
+        var clubId = await NewClubAsync(manager);
+        var askable = await CreateLeagueAsync(manager, clubId, "DoublesMix");
+        var joined = await CreateLeagueAsync(manager, clubId, "DoublesMix");
+        var asked = await CreateLeagueAsync(manager, clubId, "DoublesMix");
+        var named = await CreateLeagueAsync(manager, clubId, "DoublesMix");
+        var (alex, alexId) = await MemberAsync(manager, clubId, "Alex");
+        var (jo, joId) = await MemberAsync(manager, clubId, "Jo");
+        var (leaver, leaverId) = await MemberAsync(manager, clubId, "Leaver");
+        var elsewhere = await NewClubAsync(manager);
+        var elsewhereLeague = await CreateLeagueAsync(manager, elsewhere, "DoublesMix");
+        var (_, outsiderId) = await MemberAsync(manager, elsewhere, "Outsider");
+        (await manager.PutAsync($"/leagues/{joined}/participants/{alexId}", null)).EnsureSuccessStatusCode();
+        (await AskAsync(alex, asked, alexId)).EnsureSuccessStatusCode();
+        (await AskAsync(jo, named, joId, alexId)).EnsureSuccessStatusCode();
+        (await leaver.DeleteAsync($"/players/{leaverId}/clubs/{clubId}")).EnsureSuccessStatusCode();
+
+        var leagues = (await alex.GetFromJsonAsync<GetPlayerLeaguesResponse>($"/players/{alexId}/leagues"))!.Leagues;
+
+        // Only the League Alex could still ask to join lists anyone; a League at a Club Alex isn't in isn't listed.
+        Assert.Equal([askable], leagues.Where(l => l.PartnerCandidates is not null).Select(l => l.Id));
+        Assert.DoesNotContain(leagues, l => l.Id == elsewhereLeague);
+        // Its Club's members only, and only while they're in it.
+        Assert.Equal([joId], leagues.Single(l => l.Id == askable).PartnerCandidates!.Select(p => p.PlayerId));
+        Assert.DoesNotContain(outsiderId, leagues.SelectMany(l => l.PartnerCandidates ?? []).Select(p => p.PlayerId));
+        Assert.DoesNotContain(leaverId, leagues.SelectMany(l => l.PartnerCandidates ?? []).Select(p => p.PlayerId));
+
+        // Once Alex leaves the Club, nobody in it is listed to them.
+        (await alex.DeleteAsync($"/players/{alexId}/clubs/{clubId}")).EnsureSuccessStatusCode();
+        leagues = (await alex.GetFromJsonAsync<GetPlayerLeaguesResponse>($"/players/{alexId}/leagues"))!.Leagues;
+        Assert.DoesNotContain(leagues, l => l.PartnerCandidates is not null);
     }
 
     [Fact]

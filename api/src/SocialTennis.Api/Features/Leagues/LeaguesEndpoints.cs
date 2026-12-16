@@ -10,7 +10,7 @@ public static class LeaguesEndpoints
     /// <summary>
     /// Leagues. Creating, adding Players and deciding Join Requests
     /// are a Manager's, by the policy each route names (ADR-0017). Asking to join, taking a
-    /// request back, listing partners and listing a Player's Leagues are the
+    /// request back and listing a Player's Leagues are the
     /// Player holder's.
     /// </summary>
     public static IEndpointRouteBuilder MapLeaguesEndpoints(this IEndpointRouteBuilder app)
@@ -181,11 +181,6 @@ public static class LeaguesEndpoints
         league.MapDelete("/join-requests/{playerId:guid}", TakeBackLeagueJoinRequest.HandleAsync)
             .ProducesRefusal()
             .WithName(nameof(TakeBackLeagueJoinRequest));
-
-        // Who a Player could ask to join a doubles League with: ?playerId= names the Player.
-        league.MapGet("/partners", GetLeaguePartners.HandleAsync)
-            .ProducesRefusal()
-            .WithName(nameof(GetLeaguePartners));
 
         league.MapPut("/join-requests/{playerId:guid}/approval", ApproveLeagueJoinRequest.HandleAsync)
             .RequireAuthorization(Policies.LeagueManager)

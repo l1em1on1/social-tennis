@@ -19,7 +19,6 @@ import { andList } from "@/lib/list";
 export const metadata: Metadata = { title: "Leagues" };
 
 type PlayerLeague = components["schemas"]["PlayerLeague"];
-type LeaguePartner = components["schemas"]["LeaguePartner"];
 
 function LeagueFacts({ league }: { league: PlayerLeague }) {
   return (
@@ -110,7 +109,8 @@ function NamedAsPartner({ league }: { league: PlayerLeague }) {
  * asking. In a doubles League they may name a partner, and someone may
  * have named them: either of the two can take that request back.
  */
-function JoinState({ league, playerId, partners }: { league: PlayerLeague; playerId: string; partners: LeaguePartner[] | undefined }) {
+function JoinState({ league, playerId }: { league: PlayerLeague; playerId: string }) {
+  const partners = league.partnerCandidates;
   const request = league.joinRequest;
   const asked = request?.partnerName ? ` with ${request.partnerName}` : "";
   if (request?.status === "Pending") {
@@ -201,18 +201,6 @@ export default async function LeaguesPage({ searchParams }: PageProps<"/leagues"
 
   const mine = data.leagues.filter((league) => league.joined);
   const joinable = data.leagues.filter((league) => !league.joined);
-  // Who the Player could ask with, for each doubles League they can still ask
-  // to join. Missing, if it didn't load: they can still ask alone.
-  const askable = joinable.filter((league) => isDoubles(league.type) && !league.joinRequest && !league.partnerRequest);
-  const partnerLists = await Promise.all(
-    askable.map(async (league) => {
-      const { data: partners } = await api.GET("/leagues/{leagueId}/partners", {
-        params: { path: { leagueId: league.id }, query: { playerId: actingPlayer.id } },
-      });
-      return [league.id, partners?.partners] as const;
-    }),
-  );
-  const partnersOf = new Map(partnerLists);
   const refusal = joinNotices.read(query);
   const inAClub = actingPlayer.clubs.some((club) => club.approved);
 
@@ -284,7 +272,7 @@ export default async function LeaguesPage({ searchParams }: PageProps<"/leagues"
                     <p className="text-sm text-fg-muted">Already started: if you join now, you wait for a place on the ladder.</p>
                   )}
                 </div>
-                <JoinState league={league} playerId={actingPlayer.id} partners={partnersOf.get(league.id)} />
+                <JoinState league={league} playerId={actingPlayer.id} />
               </div>
             </Card>
           ))
