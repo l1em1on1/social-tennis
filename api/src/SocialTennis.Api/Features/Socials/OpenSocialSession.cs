@@ -19,26 +19,18 @@ public static class OpenSocialSession
     {
         await using var transaction = await SocialLock.BeginAsync(db, socialId, cancellationToken);
         var now = clock.GetUtcNow();
-        var schedule = await SocialSchedule.LoadAsync(db, socialId, WeekRows.Around(now, date), cancellationToken);
-        if (schedule is null)
+        var (found, refusal) = await WeekToStart.LoadAsync(db, socialId, date, now, cancellationToken);
+        if (refusal is not null)
+        {
+            return refusal;
+        }
+
+        if (found is null)
         {
             return TypedResults.NotFound();
         }
 
-        if (schedule.Social.EndedAt is not null)
-        {
-            return SocialSchedule.Ended();
-        }
-
-        if (schedule.Weeks.Week(date, now) is not { } week)
-        {
-            return TypedResults.NotFound();
-        }
-
-        if (week.StartsAt <= now)
-        {
-            return SocialSchedule.Started();
-        }
+        var (schedule, week) = found;
 
         if (week.Status == SocialSessionStatus.Cancelled)
         {
