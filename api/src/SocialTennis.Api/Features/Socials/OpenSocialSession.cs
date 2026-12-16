@@ -17,7 +17,7 @@ public static class OpenSocialSession
         TimeProvider clock,
         CancellationToken cancellationToken)
     {
-        await using var transaction = await SocialSchedule.LockAsync(db, socialId, cancellationToken);
+        await using var transaction = await SocialLock.BeginAsync(db, socialId, cancellationToken);
         var now = clock.GetUtcNow();
         var schedule = await SocialSchedule.LoadAsync(db, socialId, WeekRows.Around(now, date), cancellationToken);
         if (schedule is null)

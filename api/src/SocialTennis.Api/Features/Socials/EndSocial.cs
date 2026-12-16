@@ -18,7 +18,7 @@ public static class EndSocial
         TimeProvider clock,
         CancellationToken cancellationToken)
     {
-        await using var transaction = await SocialSchedule.LockAsync(db, socialId, cancellationToken);
+        await using var transaction = await SocialLock.BeginAsync(db, socialId, cancellationToken);
         var schedule = await SocialSchedule.LoadAsync(db, socialId, WeekRows.All, cancellationToken);
         if (schedule is null)
         {

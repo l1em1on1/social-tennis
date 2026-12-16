@@ -21,7 +21,7 @@ public static class AddPlayerToSocialList
         TimeProvider clock,
         CancellationToken cancellationToken)
     {
-        await using var transaction = await SocialSchedule.LockForPlayerAsync(db, socialId, playerId, cancellationToken);
+        await using var transaction = await SocialLock.BeginForPlayerAsync(db, socialId, playerId, cancellationToken);
         var now = clock.GetUtcNow();
         var schedule = await SocialSchedule.LoadAsync(db, socialId, WeekRows.Around(now, date), cancellationToken);
         if (schedule is null

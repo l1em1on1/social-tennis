@@ -38,7 +38,7 @@ public static class ReplyToSocialSession
         CancellationToken cancellationToken)
     {
         var userId = user.UserId();
-        await using var transaction = await SocialSchedule.LockForOwnPlayerAsync(db, socialId, playerId, userId, cancellationToken);
+        await using var transaction = await SocialLock.BeginForOwnPlayerAsync(db, socialId, playerId, userId, cancellationToken);
         if (transaction is null)
         {
             return TypedResults.NotFound();

@@ -144,7 +144,7 @@ public static class AccountDeletion
             .ToListAsync(cancellationToken);
         foreach (var socialId in socials)
         {
-            await SocialSchedule.TakeLockAsync(db, socialId, cancellationToken);
+            await SocialLock.TakeAsync(db, socialId, cancellationToken);
         }
 
         foreach (var playerId in players.Order())
