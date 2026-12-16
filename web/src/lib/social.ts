@@ -446,14 +446,14 @@ function forWhom(social: Limits): string {
 
 /** The limit that keeps a Player from replying In or Maybe, in a word or two, for a badge. */
 export function keptOutLabel(limit: SocialLimit, gender: SocialGender | null): string {
-  if (limit === "NotInvited") return "Not invited";
+  if (limit === "NotInvited") return "Private";
   if (limit === "Gender") return gender === "Male" ? "For men" : "For women";
   return limit === "NoLevel" ? "Needs a level" : "Not your level";
 }
 
 /** Why a Player can't reply In or Maybe: who the Social is for, and for one with no level, who gives it. */
 export function describeKeptOut(limit: SocialLimit, social: Limits): string {
-  if (limit === "NotInvited") return "This one's for invited members only. Its managers send the invitations.";
+  if (limit === "NotInvited") return "A private social, for invited members only. Its managers send the invitations.";
   const who = forWhom(social);
   return limit === "NoLevel"
     ? `This one's for ${who}, and you haven't got a level yet. A club manager sets levels.`

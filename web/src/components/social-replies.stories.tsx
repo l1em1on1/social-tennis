@@ -137,8 +137,8 @@ export const NotInvited: Story = {
   args: { ...NotEnoughYet.args, players: [yours(PLAYERS.alex, null), yours(PLAYERS.sam, null, { keptOutBy: "NotInvited" })] },
   play: async ({ canvas }) => {
     const sam = canvas.getByRole("region", { name: PLAYERS.sam.name });
-    await expect(within(sam).getByText("Not invited")).toBeVisible();
-    await expect(within(sam).getByText("This one's for invited members only. Its managers send the invitations.")).toBeVisible();
+    await expect(within(sam).getByText("Private")).toBeVisible();
+    await expect(within(sam).getByText("A private social, for invited members only. Its managers send the invitations.")).toBeVisible();
     await expect(within(sam).queryByRole("button")).toBeNull();
     await expect(within(canvas.getByRole("region", { name: PLAYERS.alex.name })).getByRole("button", { name: "In" })).toBeVisible();
   },

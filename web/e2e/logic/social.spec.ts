@@ -185,7 +185,7 @@ test("a Player kept out of a Social reads who it's for, and who gives a level", 
   const social = { minLevel: 2, maxLevel: 4, gender: "Female" as const };
 
   expect(describeKeptOut("Levels", social)).toBe("This one's for women at levels 2 to 4.");
-  expect(describeKeptOut("NotInvited", social)).toBe("This one's for invited members only. Its managers send the invitations.");
+  expect(describeKeptOut("NotInvited", social)).toBe("A private social, for invited members only. Its managers send the invitations.");
   expect(describeKeptOut("Gender", { ...social, minLevel: null, maxLevel: null })).toBe("This one's for women.");
   expect(describeKeptOut("Levels", { minLevel: 3, maxLevel: 3, gender: null })).toBe("This one's for level 3.");
   expect(describeKeptOut("NoLevel", { minLevel: 2, maxLevel: 4, gender: null })).toBe(
@@ -195,6 +195,7 @@ test("a Player kept out of a Social reads who it's for, and who gives a level", 
   expect(keptOutLabel("Gender", "Female")).toBe("For women");
   expect(keptOutLabel("NoLevel", null)).toBe("Needs a level");
   expect(keptOutLabel("Levels", "Female")).toBe("Not your level");
+  expect(keptOutLabel("NotInvited", null)).toBe("Private");
 });
 
 test("a week's date is said in full, with no comma after the weekday, and stays its calendar date in any zone", () => {
