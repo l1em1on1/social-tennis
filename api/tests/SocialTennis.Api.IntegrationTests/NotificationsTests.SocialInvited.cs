@@ -12,8 +12,8 @@ public partial class NotificationsTests
 {
     private sealed record InvitedTo(HttpClient Manager, Guid ClubId, string ClubName, Guid SocialId);
 
-    /// <summary>A Club with a court, its manager, and an invitation-only Social there, Thursdays 19:00 to 21:00.</summary>
-    private static async Task<InvitedTo> InvitationOnlySocialAsync(Factory factory)
+    /// <summary>A Club with a court, its manager, and an invitation-only Social there (unless not), Thursdays 19:00 to 21:00.</summary>
+    private static async Task<InvitedTo> InvitationOnlySocialAsync(Factory factory, bool invitationOnly = true)
     {
         var admin = await factory.AdminClientAsync();
         var clubName = $"Invite Club {Guid.NewGuid():N}";
@@ -32,7 +32,7 @@ public partial class NotificationsTests
             courtIds = new[] { courtId },
             format = "FullRedraw",
             singles = "None",
-            invitationOnly = true,
+            invitationOnly,
         });
         Assert.Equal(HttpStatusCode.Created, social.StatusCode);
         var socialId = (await social.Content.ReadFromJsonAsync<CreateSocialResponse>())!.Id;
@@ -97,6 +97,25 @@ public partial class NotificationsTests
         var (message, recipients) = Assert.Single(channel.Deliveries);
         Assert.Equal([bob.UserId], UsersOf(recipients));
         Assert.Equal("You're invited to Secret Social", message.Title);
+    }
+
+    [Fact]
+    public async Task A_member_whom_a_manager_adds_to_a_week_of_an_open_Social_is_not_invited_and_not_told()
+    {
+        var channel = new RecordingChannel();
+        await using var factory = new Factory(true, channel);
+        var social = await InvitationOnlySocialAsync(factory, invitationOnly: false);
+        var bob = await MemberAsync(factory, social.Manager, social.ClubId, "Bob");
+        var weeks = (await social.Manager.GetFromJsonAsync<GetSocialSessionsResponse>($"/socials/{social.SocialId}/sessions"))!.Sessions;
+
+        var added = $"/socials/{social.SocialId}/sessions/{weeks[0].Date:yyyy-MM-dd}/list/players/{bob.PlayerId}";
+        Assert.Equal(HttpStatusCode.NoContent, (await social.Manager.PutAsync(added, null)).StatusCode);
+
+        // The list kept for when it's invitation only stays as it was: nobody on it.
+        var invitees = (await social.Manager.GetFromJsonAsync<GetSocialInvitationsResponse>($"/socials/{social.SocialId}/invitations"))!.Players;
+        Assert.DoesNotContain(invitees, p => p.Invited);
+        await factory.DisposeAsync();
+        Assert.Empty(channel.Deliveries);
     }
 
     [Fact]
