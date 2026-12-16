@@ -55,7 +55,7 @@ public sealed class PurgeInactiveAccountsJob(
                 async () =>
                 {
                     var outcome = await AccountDeletion.DeleteAsync(
-                        db, auth.Value, userId, null, clock.GetUtcNow(), cancellationToken, lastSignedInBefore: before);
+                        db, auth.Value, userId, null, clock.GetUtcNow(), lastSignedInBefore: before, cancellationToken);
                     if (outcome == AccountDeletion.Outcome.Deleted)
                     {
                         deleted++;

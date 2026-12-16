@@ -100,7 +100,7 @@ public partial class ScoreTests
         var auth = scope.ServiceProvider.GetRequiredService<IOptions<AuthOptions>>().Value;
 
         var outcome = await AccountDeletion.DeleteAsync(
-            db, auth, userId, null, start, CancellationToken.None, lastSignedInBefore: start.AddMonths(-PurgeInactiveAccountsJob.Months));
+            db, auth, userId, null, start, lastSignedInBefore: start.AddMonths(-PurgeInactiveAccountsJob.Months), CancellationToken.None);
 
         Assert.Equal(AccountDeletion.Outcome.SignedInSince, outcome);
         Assert.True(await UserExistsAsync(userId));

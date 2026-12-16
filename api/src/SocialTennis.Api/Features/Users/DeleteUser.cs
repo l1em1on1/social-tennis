@@ -29,7 +29,8 @@ public static class DeleteUser
         TimeProvider clock,
         CancellationToken cancellationToken)
     {
-        var outcome = await AccountDeletion.DeleteAsync(db, authOptions.Value, userId, user.UserId(), clock.GetUtcNow(), cancellationToken);
+        var outcome = await AccountDeletion.DeleteAsync(
+            db, authOptions.Value, userId, user.UserId(), clock.GetUtcNow(), lastSignedInBefore: null, cancellationToken);
         return outcome switch
         {
             AccountDeletion.Outcome.Deleted => TypedResults.NoContent(),
