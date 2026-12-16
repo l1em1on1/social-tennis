@@ -14,6 +14,7 @@ const meta = {
     socialId: "00000000-0000-4000-8000-000000000051",
     date: "2026-11-26",
     clubName: "Riverside Tennis Club",
+    invitationOnly: false,
     addable: [
       { playerId: "00000000-0000-4000-8000-0000000000b2", name: "Sam Morgan", email: "alex.morgan@example.com" },
       { playerId: "00000000-0000-4000-8000-0000000000b9", name: "Tom Okafor", email: "tom.okafor@example.com" },
@@ -48,6 +49,17 @@ export const MembersAndGuests: Story = {
         .map((option) => option.textContent),
     ).toEqual(["Not sure", "1", "2", "3", "4", "5"]);
     await expect(sheet.getByRole("button", { name: "Add the guest" })).toBeVisible();
+  },
+};
+
+/** An invitation-only Social: adding a member not invited invites them too, and the form says so. */
+export const InvitationOnly: Story = {
+  args: { invitationOnly: true },
+  play: async (context) => {
+    const sheet = await openSheet(context);
+    await expect(sheet.getByLabelText("A member")).toHaveAccessibleDescription(
+      "In at the end of the list. Not invited yet? We'll invite them to the social too, and let them know.",
+    );
   },
 };
 

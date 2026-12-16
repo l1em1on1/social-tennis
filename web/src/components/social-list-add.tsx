@@ -10,18 +10,20 @@ import { SOCIAL_LIMITS } from "@/lib/social";
 /**
  * Its managers add to a week's list while it's open, and on the night: a member of the Club who isn't In, whatever
  * the Social's limits, or a guest with no account, by name with an optional Level, whose start the draw counts them at.
- * Either goes In, at the end. One button under the list opens both forms in a sheet; the page says who was
- * added.
+ * Either goes In, at the end. On an invitation-only Social, a member not invited is invited too, and told (CONTEXT.md,
+ * Social), so the form says so. One button under the list opens both forms in a sheet; the page says who was added.
  */
 export function SocialListAdd({
   socialId,
   date,
   clubName,
+  invitationOnly,
   addable,
 }: {
   socialId: string;
   date: string;
   clubName: string;
+  invitationOnly: boolean;
   /** The Club's members not In that week, by name; with emails for a Club manager. */
   addable: components["schemas"]["SocialAddablePlayer"][];
 }) {
@@ -42,7 +44,15 @@ export function SocialListAdd({
           <form action={addPlayerToSocialList} className="flex flex-col gap-3">
             <input type="hidden" name="socialId" value={socialId} />
             <input type="hidden" name="date" value={date} />
-            <Field id="add-member" label="A member" hint="In at the end of the list, even if the social isn't for their level or gender.">
+            <Field
+              id="add-member"
+              label="A member"
+              hint={
+                invitationOnly
+                  ? "In at the end of the list. Not invited yet? We'll invite them to the social too, and let them know."
+                  : "In at the end of the list, even if the social isn't for their level or gender."
+              }
+            >
               {(control) => (
                 <Select {...control} name="playerId" required defaultValue="">
                   <option value="" disabled>
