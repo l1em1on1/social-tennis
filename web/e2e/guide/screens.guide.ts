@@ -480,10 +480,9 @@ test("the guides' screenshots", async ({ browser }) => {
     const first = game.sides[0].name === winner;
     await (
       await signedIn(email)
-    ).POST("/games/{gameId}/score", {
-      params: { path: { gameId: game.id } },
+    ).POST("/games/{gameId}/players/{playerId}/score", {
+      params: { path: { gameId: game.id, playerId: sub?.playerId ?? game.sides.find((side) => side.name === winner)!.playerId } },
       body: {
-        playerId: sub?.playerId ?? game.sides.find((side) => side.name === winner)!.playerId,
         playedOn: day(n),
         sets: [
           {
@@ -685,7 +684,11 @@ test("the guides' screenshots", async ({ browser }) => {
 
   // Chris and Ben ask to leave it too, which no guide shows twice.
   for (const name of [chris, ben]) {
-    await (await apiOf(name)).POST("/leagues/{leagueId}/withdrawals", { params: doublesId, body: { playerId: await playerOf(name) } });
+    await (
+      await apiOf(name)
+    ).POST("/leagues/{leagueId}/players/{playerId}/withdrawal", {
+      params: { path: { ...doublesId.path, playerId: await playerOf(name) } },
+    });
   }
 
   // ---- League manager: who asks to leave, a team kept with a new partner, and a team withdrawn.

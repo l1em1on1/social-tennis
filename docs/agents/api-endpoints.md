@@ -57,13 +57,9 @@ Return `TypedResults` unions, e.g. `Task<Results<Ok<RedeemMagicLinkResponse>, Un
 
 ## The acting Player
 
-A request made as one of the User's Players names that Player as `playerId`:
+A request made as one of the User's Players names that Player in the route, as `{playerId}`, never in the body or the query. Under the thing it's about, the path goes through the Player: `/games/{gameId}/players/{playerId}/score`, `/leagues/{leagueId}/players/{playerId}/withdrawal`; a Player's own things start with them, `/players/{playerId}/…`; and where a collection is keyed by its Player, the key is the Player: `/leagues/{leagueId}/join-requests/{playerId}`, a Social week's `replies/{playerId}`.
 
-- **in the route,** when the path is that Player's own thing: `/players/{playerId}/…`, `/leagues/{leagueId}/players/{playerId}/availability`, a Social week's `replies/{playerId}`;
-- **in the body,** when it's a write with a body to something shared, a Game or a League: `SubmitScore`, `MarkTie`;
-- **in the query,** when that write or read has no body: `RemoveSubstitute`, `GetSubstituteCandidates`.
-
-Where a manager may make the same request as no Player, `playerId` is optional, and left out means "as a manager" (`NameSubstitute`). The handler answers 404 for a Player the User doesn't hold: a Player who isn't theirs is one they can't see. Most check it first, with `Access/HeldPlayers.cs`. `AskToWithdraw`, `CancelWithdrawal`, `TakeBackLeagueJoinRequest`, `SetAvailability` and `ReplyToSocialSession` check it in their own read, under their lock.
+Where a manager may make the same request as no Player, that's an endpoint of its own on the path without the Player, named for it (`NameSubstituteAsManager`), which hands the Player's endpoint none. The handler answers 404 for a Player the User doesn't hold: a Player who isn't theirs is one they can't see. Most check it first, with `Access/HeldPlayers.cs`. `AskToWithdraw`, `CancelWithdrawal`, `TakeBackLeagueJoinRequest`, `SetAvailability` and `ReplyToSocialSession` check it in their own read, under their lock, and `MarkTie` in its own read, before its lock.
 
 ## Validation
 

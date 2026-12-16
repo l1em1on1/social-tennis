@@ -101,7 +101,7 @@ public class LeagueStartTests(AuthTestFactory factory) : LeagueArrangements, ICl
         var (asker, askerId) = await MemberAsync(manager, clubId, "Asker");
         await LevelAsync(manager, clubId, askerId, 2);
         await InAnotherClubAsync(asker, askerId, 5);
-        (await asker.PostAsJsonAsync($"/leagues/{leagueId}/join-requests", new { playerId = askerId })).EnsureSuccessStatusCode();
+        (await asker.PostAsJsonAsync($"/leagues/{leagueId}/join-requests/{askerId}", new { })).EnsureSuccessStatusCode();
 
         var proposal = await ProposalAsync(manager, leagueId);
         var league = await LeagueAsync(manager, leagueId);
@@ -157,7 +157,7 @@ public class LeagueStartTests(AuthTestFactory factory) : LeagueArrangements, ICl
         await LevelAsync(manager, clubId, partnerId, 4);
         await InAnotherClubAsync(partner, partnerId, 1);
 
-        (await asker.PostAsJsonAsync($"/leagues/{leagueId}/join-requests", new { playerId = askerId, partnerId })).EnsureSuccessStatusCode();
+        (await asker.PostAsJsonAsync($"/leagues/{leagueId}/join-requests/{askerId}", new { partnerId })).EnsureSuccessStatusCode();
 
         Assert.Equal(2_200, (await LeagueAsync(manager, leagueId)).JoinRequests.Single(r => r.PlayerId == askerId).Partner!.Rating);
     }
@@ -176,7 +176,7 @@ public class LeagueStartTests(AuthTestFactory factory) : LeagueArrangements, ICl
         (await manager.PostAsJsonAsync($"/leagues/{leagueId}/teams", new { firstPlayerId = a, secondPlayerId = b })).EnsureSuccessStatusCode();
         (await manager.PostAsJsonAsync($"/leagues/{leagueId}/teams", new { firstPlayerId = c, secondPlayerId = d })).EnsureSuccessStatusCode();
         var (asker, askerId) = await MemberAsync(manager, clubId, "Asker");
-        (await asker.PostAsJsonAsync($"/leagues/{leagueId}/join-requests", new { playerId = askerId })).EnsureSuccessStatusCode();
+        (await asker.PostAsJsonAsync($"/leagues/{leagueId}/join-requests/{askerId}", new { })).EnsureSuccessStatusCode();
 
         var proposal = await ProposalAsync(manager, leagueId);
 
@@ -368,7 +368,7 @@ public class LeagueStartTests(AuthTestFactory factory) : LeagueArrangements, ICl
         (await manager.PostAsJsonAsync($"/leagues/{leagueId}/teams", new { firstPlayerId = players[0], secondPlayerId = players[1] })).EnsureSuccessStatusCode();
         (await manager.PostAsJsonAsync($"/leagues/{leagueId}/teams", new { firstPlayerId = players[2], secondPlayerId = players[3] })).EnsureSuccessStatusCode();
         var (alone, aloneId) = await MemberAsync(manager, clubId, "Alone");
-        (await alone.PostAsJsonAsync($"/leagues/{leagueId}/join-requests", new { playerId = aloneId })).EnsureSuccessStatusCode();
+        (await alone.PostAsJsonAsync($"/leagues/{leagueId}/join-requests/{aloneId}", new { })).EnsureSuccessStatusCode();
         (await manager.PutAsync($"/leagues/{leagueId}/join-requests/{aloneId}/approval", null)).EnsureSuccessStatusCode();
         var proposal = await ProposalAsync(manager, leagueId);
 
@@ -378,7 +378,7 @@ public class LeagueStartTests(AuthTestFactory factory) : LeagueArrangements, ICl
         var league = await LeagueAsync(manager, leagueId);
         Assert.Equal(4, league.Participants.Count);
         Assert.DoesNotContain(league.JoinRequests, r => r.PlayerId == aloneId);
-        Assert.Equal(HttpStatusCode.NoContent, (await alone.PostAsJsonAsync($"/leagues/{leagueId}/join-requests", new { playerId = aloneId })).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await alone.PostAsJsonAsync($"/leagues/{leagueId}/join-requests/{aloneId}", new { })).StatusCode);
     }
 
     [Fact]
@@ -535,7 +535,7 @@ public class LeagueStartTests(AuthTestFactory factory) : LeagueArrangements, ICl
 
         // Joining after the start: asking, approving and pairing work, and the new Team isn't placed.
         var (late, lateId) = await MemberAsync(manager, clubId, "Late");
-        (await late.PostAsJsonAsync($"/leagues/{leagueId}/join-requests", new { playerId = lateId })).EnsureSuccessStatusCode();
+        (await late.PostAsJsonAsync($"/leagues/{leagueId}/join-requests/{lateId}", new { })).EnsureSuccessStatusCode();
         (await manager.PutAsync($"/leagues/{leagueId}/join-requests/{lateId}/approval", null)).EnsureSuccessStatusCode();
         var paired = await manager.PostAsJsonAsync($"/leagues/{leagueId}/teams", new { firstPlayerId = players[5], secondPlayerId = lateId });
         Assert.Equal(HttpStatusCode.Created, paired.StatusCode);

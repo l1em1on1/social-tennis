@@ -23,7 +23,10 @@ public static class GamesEndpoints
         game.MapGet("", GetGame.HandleAsync)
             .WithName(nameof(GetGame));
 
-        game.MapPost("/score", SubmitScore.HandleAsync)
+        // A Player's writes and reads name the Acting Player in the route.
+        var asPlayer = game.MapGroup("/players/{playerId:guid}");
+
+        asPlayer.MapPost("/score", SubmitScore.HandleAsync)
             .ValidatesBody<SubmitScoreRequest, SubmitScoreRequest.Validator>()
             .ProducesProblem(StatusCodes.Status403Forbidden)
             .ProducesRefusal(
@@ -32,7 +35,7 @@ public static class GamesEndpoints
                 RefusalCode.StageClosed)
             .WithName(nameof(SubmitScore));
 
-        game.MapPut("/score", CorrectScore.HandleAsync)
+        asPlayer.MapPut("/score", CorrectScore.HandleAsync)
             .ValidatesBody<CorrectScoreRequest, CorrectScoreRequest.Validator>()
             .ProducesProblem(StatusCodes.Status403Forbidden)
             .ProducesRefusal(
@@ -53,7 +56,7 @@ public static class GamesEndpoints
 
         // Arranging it: a Player in the Game sets the agreed Date and notes the Court. Not once a Side has
         // withdrawn.
-        game.MapPut("/date", ArrangeGame.HandleAsync)
+        asPlayer.MapPut("/date", ArrangeGame.HandleAsync)
             .ValidatesBody<ArrangeGameRequest, ArrangeGameRequest.Validator>()
             .ProducesProblem(StatusCodes.Status403Forbidden)
             .ProducesRefusal(
@@ -63,23 +66,39 @@ public static class GamesEndpoints
                 RefusalCode.StageClosed)
             .WithName(nameof(ArrangeGame));
 
-        // Substitutes: a regular on the Side, or a manager of the League (no playerId), names, changes or
+        // Substitutes: a regular on the Side, or a manager of the League acting as no Player, names, changes or
         // removes who stands in for a regular until the Game has a Score; and lists who could.
-        game.MapPut("/substitutes/{replacedPlayerId:guid}", NameSubstitute.HandleAsync)
+        asPlayer.MapPut("/substitutes/{replacedPlayerId:guid}", NameSubstitute.HandleAsync)
             .ValidatesBody<NameSubstituteRequest, NameSubstituteRequest.Validator>()
             .ProducesProblem(StatusCodes.Status403Forbidden)
             .ProducesRefusal()
             .WithName(nameof(NameSubstitute));
 
-        game.MapDelete("/substitutes/{replacedPlayerId:guid}", RemoveSubstitute.HandleAsync)
+        asPlayer.MapDelete("/substitutes/{replacedPlayerId:guid}", RemoveSubstitute.HandleAsync)
             .ProducesProblem(StatusCodes.Status403Forbidden)
             .ProducesRefusal()
             .WithName(nameof(RemoveSubstitute));
 
-        game.MapGet("/substitute-candidates", GetSubstituteCandidates.HandleAsync)
+        asPlayer.MapGet("/substitute-candidates", GetSubstituteCandidates.HandleAsync)
             .ProducesProblem(StatusCodes.Status403Forbidden)
             .ProducesRefusal()
             .WithName(nameof(GetSubstituteCandidates));
+
+        game.MapPut("/substitutes/{replacedPlayerId:guid}", NameSubstituteAsManager.HandleAsync)
+            .ValidatesBody<NameSubstituteRequest, NameSubstituteRequest.Validator>()
+            .ProducesProblem(StatusCodes.Status403Forbidden)
+            .ProducesRefusal()
+            .WithName(nameof(NameSubstituteAsManager));
+
+        game.MapDelete("/substitutes/{replacedPlayerId:guid}", RemoveSubstituteAsManager.HandleAsync)
+            .ProducesProblem(StatusCodes.Status403Forbidden)
+            .ProducesRefusal()
+            .WithName(nameof(RemoveSubstituteAsManager));
+
+        game.MapGet("/substitute-candidates", GetSubstituteCandidatesAsManager.HandleAsync)
+            .ProducesProblem(StatusCodes.Status403Forbidden)
+            .ProducesRefusal()
+            .WithName(nameof(GetSubstituteCandidatesAsManager));
 
         // Settling what holds up a Stage's close: a Manager records a Score
         // nobody entered, or marks the Game not played, and can undo that.

@@ -17,7 +17,7 @@ public class JoinAsTeamTests(AuthTestFactory factory) : LeagueArrangements, ICla
     protected override AuthTestFactory Host => factory;
 
     private static Task<HttpResponseMessage> AskAsync(HttpClient client, Guid leagueId, Guid playerId, Guid? partnerId = null) =>
-        client.PostAsJsonAsync($"/leagues/{leagueId}/join-requests", new { playerId, partnerId });
+        client.PostAsJsonAsync($"/leagues/{leagueId}/join-requests/{playerId}", new { partnerId });
 
     private static Task<HttpResponseMessage> TakeBackAsync(HttpClient client, Guid leagueId, Guid askerId) =>
         client.DeleteAsync($"/leagues/{leagueId}/join-requests/{askerId}");

@@ -162,7 +162,7 @@ public partial class ScoreTests
         // In a request to join the League, asking or named as the partner: the Manager decides it first.
         var ivy = await MemberAsync(league.Manager, league.ClubId, "Ivy");
         var jen = await MemberAsync(league.Manager, league.ClubId, "Jen");
-        (await ivy.Client.PostAsJsonAsync($"/leagues/{league.LeagueId}/join-requests", new { playerId = ivy.PlayerId, partnerId = jen.PlayerId }))
+        (await ivy.Client.PostAsJsonAsync($"/leagues/{league.LeagueId}/join-requests/{ivy.PlayerId}", new { partnerId = jen.PlayerId }))
             .EnsureSuccessStatusCode();
         Assert.Equal("in-a-request", await ProblemTypeAsync(await swap(bob.PlayerId, ivy.PlayerId), HttpStatusCode.Conflict));
         Assert.Equal("in-a-request", await ProblemTypeAsync(await swap(bob.PlayerId, jen.PlayerId), HttpStatusCode.Conflict));

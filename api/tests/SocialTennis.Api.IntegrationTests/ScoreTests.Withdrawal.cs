@@ -17,7 +17,7 @@ namespace SocialTennis.Api.IntegrationTests;
 public partial class ScoreTests
 {
     private static Task<HttpResponseMessage> AskToWithdrawAsync((HttpClient Client, Guid PlayerId) player, Guid leagueId) =>
-        player.Client.PostAsJsonAsync($"/leagues/{leagueId}/withdrawals", new { playerId = player.PlayerId });
+        player.Client.PostAsync($"/leagues/{leagueId}/players/{player.PlayerId}/withdrawal", null);
 
     private static Task<HttpResponseMessage> DecideAsync(HttpClient manager, Guid leagueId, Guid requestId, bool accept) =>
         manager.PutAsJsonAsync($"/leagues/{leagueId}/withdrawals/{requestId}", new { accept });
@@ -78,7 +78,7 @@ public partial class ScoreTests
         // Wes was left out at the start: the Manager removes him instead.
         Assert.Equal("not-on-the-ladder", await ProblemTypeAsync(await AskToWithdrawAsync(game.Wes, game.LeagueId), HttpStatusCode.Conflict));
         // Someone else's Player, or a League they're not in: as if it weren't there.
-        Assert.Equal(HttpStatusCode.NotFound, (await game.Vic.Client.PostAsJsonAsync($"/leagues/{game.LeagueId}/withdrawals", new { playerId = game.Una.PlayerId })).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await game.Vic.Client.PostAsync($"/leagues/{game.LeagueId}/players/{game.Una.PlayerId}/withdrawal", null)).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await AskToWithdrawAsync(game.Una, Guid.NewGuid())).StatusCode);
         var league = await LeagueAsync(game.Manager, game.LeagueId);
         Assert.Equal("not-on-the-ladder", await ProblemTypeAsync(await game.Manager.PutAsync($"/leagues/{game.LeagueId}/teams/{TeamOf(league, game.Wes.PlayerId)}/withdrawal", null), HttpStatusCode.Conflict));

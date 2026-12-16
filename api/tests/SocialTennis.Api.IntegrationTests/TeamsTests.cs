@@ -40,7 +40,7 @@ public class TeamsTests(AuthTestFactory factory) : LeagueArrangements, IClassFix
         var clubId = await NewClubAsync(manager);
         var leagueId = await CreateLeagueAsync(manager, clubId, "SinglesMixed");
         var (asker, askerId) = await MemberAsync(manager, clubId, "Asker");
-        (await asker.PostAsJsonAsync($"/leagues/{leagueId}/join-requests", new { playerId = askerId })).EnsureSuccessStatusCode();
+        (await asker.PostAsJsonAsync($"/leagues/{leagueId}/join-requests/{askerId}", new { })).EnsureSuccessStatusCode();
         (await manager.PutAsync($"/leagues/{leagueId}/join-requests/{askerId}/approval", null)).EnsureSuccessStatusCode();
         var (_, addedId) = await ParticipantAsync(manager, clubId, leagueId, "Added");
 

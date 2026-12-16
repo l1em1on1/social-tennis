@@ -149,8 +149,8 @@ const score = (mode: ScoreEntryMode, press: string, reply: Reply = { status: 204
   fill: sixFour,
   press,
   script: {
-    "POST /games/{gameId}/score": reply,
-    "PUT /games/{gameId}/score": reply,
+    "POST /games/{gameId}/players/{playerId}/score": reply,
+    "PUT /games/{gameId}/players/{playerId}/score": reply,
     "PUT /games/{gameId}/score/override": reply,
     "POST /games/{gameId}/score/record": reply,
   } satisfies ApiScript,
@@ -164,8 +164,8 @@ export const ScoreEntered = sends(
     says: "Got it! The score's in, and everyone in the league can see it.",
   }),
   "POST",
-  "/games/{gameId}/score",
-  { params: { path: { gameId: GAME } }, body: { ...entry, playerId: ANN } },
+  "/games/{gameId}/players/{playerId}/score",
+  { params: { path: { gameId: GAME, playerId: ANN } }, body: entry },
 );
 
 /** Corrected by one, from the Score as the form showed it (ADR-0018). */
@@ -176,8 +176,8 @@ export const ScoreCorrected = sends(
     says: "Got it! The score's corrected, and its history keeps every change.",
   }),
   "PUT",
-  "/games/{gameId}/score",
-  { params: { path: { gameId: GAME } }, body: { ...entry, playerId: ANN, version: 7 } },
+  "/games/{gameId}/players/{playerId}/score",
+  { params: { path: { gameId: GAME, playerId: ANN } }, body: { ...entry, version: 7 } },
 );
 
 /** Overridden by a Manager, as no Player. */
@@ -208,7 +208,9 @@ export const ScoreRecorded = sends(
 export const ScoreNotTaken: Story = {
   render: () => onPage(scoreForm("enter")),
   beforeEach: () =>
-    scriptApi({ "POST /games/{gameId}/score": { status: 400, body: { errors: { "sets[0]": ["The API says no to this set."] } } } }),
+    scriptApi({
+      "POST /games/{gameId}/players/{playerId}/score": { status: 400, body: { errors: { "sets[0]": ["The API says no to this set."] } } },
+    }),
   play: async (play) => {
     const { canvas, userEvent } = play;
     await sixFour(play);
@@ -252,7 +254,7 @@ export const NotTheirsToScore = refused({
 /** The Game went (a 404): a lost race. The whole app refreshes, and the Match screen comes back with nothing said. */
 export const GameGone: Story = {
   render: () => onPage(scoreForm("enter")),
-  beforeEach: () => scriptApi({ "POST /games/{gameId}/score": { status: 404 } }),
+  beforeEach: () => scriptApi({ "POST /games/{gameId}/players/{playerId}/score": { status: 404 } }),
   play: async (play) => {
     const { canvas, userEvent } = play;
     await sixFour(play);
@@ -315,7 +317,7 @@ export const BackOnTooLate = refused({
   says: "Stage 1 has closed, so its players can't change this game's score any more.",
 });
 
-const DATE = "PUT /games/{gameId}/date";
+const DATE = "PUT /games/{gameId}/players/{playerId}/date";
 
 /** When to play: it starts on the first day that suits everyone, from its window's start. */
 const arrangement = (reply: Reply) => ({
@@ -339,8 +341,8 @@ export const Arranged = sends(
     says: "All set! Everyone in the game can see when it's on.",
   }),
   "PUT",
-  "/games/{gameId}/date",
-  { params: { path: { gameId: GAME } }, body: { playerId: ANN, date: "2026-11-24", startTime: "18:30", court: null } },
+  "/games/{gameId}/players/{playerId}/date",
+  { params: { path: { gameId: GAME, playerId: ANN } }, body: { date: "2026-11-24", startTime: "18:30", court: null } },
 );
 
 /** An empty Date clears it, and its time: nothing is agreed then. */
@@ -352,8 +354,8 @@ export const DateCleared = sends(
     says: "Done! There's no agreed date now. Any of you can set one.",
   }),
   "PUT",
-  "/games/{gameId}/date",
-  { params: { path: { gameId: GAME } }, body: { playerId: ANN, date: null, startTime: null, court: null } },
+  "/games/{gameId}/players/{playerId}/date",
+  { params: { path: { gameId: GAME, playerId: ANN } }, body: { date: null, startTime: null, court: null } },
 );
 
 /** A Date needs its time: nothing is sent. */
@@ -385,14 +387,14 @@ export const ArrangedButWithdrawn = refused({
   says: "That didn't save. Someone in this game has left the league, so it won't be played.",
 });
 
-const SUB = "PUT /games/{gameId}/substitutes/{replacedPlayerId}";
+const SUB = "PUT /games/{gameId}/players/{playerId}/substitutes/{replacedPlayerId}";
 
-/** Who plays for Ann, with Sam to pick, or in for her already. */
-const subs = (reply: Reply, named = false) => ({
+/** Who plays for Ann, with Sam to pick, or in for her already; as Ann, or as the League's manager (no Player). */
+const subs = (reply: Reply, named = false, as: string | null = ANN) => ({
   form: (
     <SubstitutesCard
       gameId={GAME}
-      playerId={ANN}
+      playerId={as}
       named={named ? [{ replacedPlayerId: ANN, replaced: "Ann Lee", substitute: "Sam Lee", canRemove: true }] : []}
       replaceable={[{ playerId: ANN, name: "Ann Lee" }]}
       candidates={[{ playerId: SAM, name: "Sam Lee" }]}
@@ -400,7 +402,11 @@ const subs = (reply: Reply, named = false) => ({
   ),
   fill: async ({ canvas, userEvent }: Play) => userEvent.type(canvas.getByRole("combobox", { name: "Who's playing for you?" }), "Sam Lee"),
   press: "Save the sub",
-  script: { [SUB]: reply, "DELETE /games/{gameId}/substitutes/{replacedPlayerId}": reply } satisfies ApiScript,
+  script: {
+    [SUB]: reply,
+    "DELETE /games/{gameId}/players/{playerId}/substitutes/{replacedPlayerId}": reply,
+    "DELETE /games/{gameId}/substitutes/{replacedPlayerId}": reply,
+  } satisfies ApiScript,
 });
 
 export const SubNamed = sends(
@@ -410,8 +416,8 @@ export const SubNamed = sends(
     says: "All set! The sub plays this game now: they arrange it and enter its score.",
   }),
   "PUT",
-  "/games/{gameId}/substitutes/{replacedPlayerId}",
-  { params: { path: { gameId: GAME, replacedPlayerId: ANN } }, body: { playerId: ANN, substituteId: SAM } },
+  "/games/{gameId}/players/{playerId}/substitutes/{replacedPlayerId}",
+  { params: { path: { gameId: GAME, playerId: ANN, replacedPlayerId: ANN } }, body: { substituteId: SAM } },
 );
 
 export const SubTakenOut = sends(
@@ -423,8 +429,22 @@ export const SubTakenOut = sends(
     says: "Done! The sub's out, and the regular player is back in for this game.",
   }),
   "DELETE",
+  "/games/{gameId}/players/{playerId}/substitutes/{replacedPlayerId}",
+  { params: { path: { gameId: GAME, playerId: ANN, replacedPlayerId: ANN } } },
+);
+
+/** The League's manager takes one out as no Player: the path has no Player in it. */
+export const SubTakenOutByManager = sends(
+  wentThrough({
+    ...subs({ status: 204 }, true, null),
+    fill: undefined,
+    press: "Take out Sam Lee, sub for Ann Lee",
+    landed: `/games/${GAME}?notice=sub.removed`,
+    says: "Done! The sub's out, and the regular player is back in for this game.",
+  }),
+  "DELETE",
   "/games/{gameId}/substitutes/{replacedPlayerId}",
-  { params: { path: { gameId: GAME, replacedPlayerId: ANN }, query: { playerId: ANN } } },
+  { params: { path: { gameId: GAME, replacedPlayerId: ANN } } },
 );
 
 /** Nobody picked: nothing is sent. */

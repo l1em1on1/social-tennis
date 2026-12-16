@@ -33,13 +33,14 @@ public static class MarkTie
 {
     public static async Task<Results<NoContent, NotFound, ValidationProblem, ProblemHttpResult>> HandleAsync(
         Guid leagueId,
+        Guid playerId,
         MarkTieRequest request,
         ClaimsPrincipal user,
         TennisDbContext db,
         TimeProvider clock,
         CancellationToken cancellationToken)
     {
-        if (!await LeaguePlayers.ActingAs(db, leagueId, request.PlayerId, user.UserId()).AnyAsync(cancellationToken))
+        if (!await LeaguePlayers.ActingAs(db, leagueId, playerId, user.UserId()).AnyAsync(cancellationToken))
         {
             return TypedResults.NotFound();
         }
@@ -63,7 +64,7 @@ public static class MarkTie
 
         var (divisions, _, _) = await StageLadder.BuildAsync(db, stage.Id, cancellationToken);
         var division = divisions.SingleOrDefault(d => d.Number == request.Division);
-        if (division is null || !division.Competitors.Any(c => c.Players.Any(p => p.PlayerId == request.PlayerId)))
+        if (division is null || !division.Competitors.Any(c => c.Players.Any(p => p.PlayerId == playerId)))
         {
             return Refusals.Forbidden(
                 RefusalCode.NotInDivision,
@@ -97,7 +98,7 @@ public static class MarkTie
 
         mark.Group = [.. tie.TeamIds.Order()];
         mark.TeamId = request.TeamId;
-        mark.MarkedById = request.PlayerId;
+        mark.MarkedById = playerId;
         mark.MarkedAt = clock.GetUtcNow();
         await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);

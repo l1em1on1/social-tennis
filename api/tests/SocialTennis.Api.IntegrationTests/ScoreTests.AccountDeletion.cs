@@ -118,7 +118,7 @@ public partial class ScoreTests
         var leagueId = await NewLeagueAsync(manager, clubId, OneSetOf6, "DoublesMix");
         var ann = await MemberAsync(manager, clubId, "Ann");
         var bob = await MemberAsync(manager, clubId, "Bob");
-        (await ann.Client.PostAsJsonAsync($"/leagues/{leagueId}/join-requests", new { playerId = ann.PlayerId, partnerId = bob.PlayerId }))
+        (await ann.Client.PostAsJsonAsync($"/leagues/{leagueId}/join-requests/{ann.PlayerId}", new { partnerId = bob.PlayerId }))
             .EnsureSuccessStatusCode();
 
         (await DeleteUserAsync(await UserIdAsync(bob.Client))).EnsureSuccessStatusCode();
@@ -186,7 +186,7 @@ public partial class ScoreTests
         var email = (await MeAsync(ann.Client)).Email;
 
         var asked = await AskWhileDeletingAsync(
-            email, ann.PlayerId, () => ann.Client.PostAsJsonAsync($"/leagues/{leagueId}/join-requests", new { playerId = ann.PlayerId }));
+            email, ann.PlayerId, () => ann.Client.PostAsJsonAsync($"/leagues/{leagueId}/join-requests/{ann.PlayerId}", new { }));
 
         Assert.Equal(HttpStatusCode.NotFound, asked.StatusCode);
         Assert.False(await AnyEntryOfAsync(ann.PlayerId));

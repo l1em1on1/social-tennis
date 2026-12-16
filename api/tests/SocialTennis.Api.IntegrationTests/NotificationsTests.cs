@@ -251,7 +251,7 @@ public partial class NotificationsTests
 
     private static Task<HttpResponseMessage> ArrangeAsync(Member player, Guid gameId, string? date, string? startTime = "18:30", string? court = null) =>
         player.Client.PutAsJsonAsync(
-            $"/games/{gameId}/date", new { playerId = player.PlayerId, date, startTime = date is null ? null : startTime, court });
+            $"/games/{gameId}/players/{player.PlayerId}/date", new { date, startTime = date is null ? null : startTime, court });
 
     private static async Task<GetGameResponse> GameOfAsync(Member player, Guid gameId) =>
         (await player.Client.GetFromJsonAsync<GetGameResponse>($"/games/{gameId}"))!;
@@ -491,7 +491,7 @@ public partial class NotificationsTests
         var (una, vic) = (game.Members[0], game.Members[1]);
         // Sam, in the Club but not the League, stands in for Vic.
         var sam = await MemberAsync(factory, game.Manager, game.ClubId, "Sam");
-        (await vic.Client.PutAsJsonAsync($"/games/{game.GameId}/substitutes/{vic.PlayerId}", new { playerId = vic.PlayerId, substituteId = sam.PlayerId }))
+        (await vic.Client.PutAsJsonAsync($"/games/{game.GameId}/players/{vic.PlayerId}/substitutes/{vic.PlayerId}", new { substituteId = sam.PlayerId }))
             .EnsureSuccessStatusCode();
 
         // Una sets it: Sam, who plays it, and not Vic, who doesn't.

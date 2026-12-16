@@ -156,9 +156,9 @@ export async function askToJoinLeague(formData: FormData) {
   const leagues = joinNotices.at("/leagues");
   await write(
     (api) =>
-      api.POST("/leagues/{leagueId}/join-requests", {
-        params: { path: { leagueId: path.leagueId } },
-        body: { playerId: path.playerId, partnerId },
+      api.POST("/leagues/{leagueId}/join-requests/{playerId}", {
+        params: { path },
+        body: { partnerId },
       }),
     {
       refused: [
@@ -233,9 +233,7 @@ export async function removeLeagueParticipant(formData: FormData) {
 export async function askToWithdraw(formData: FormData) {
   const path = ids(formData, "leagueId", "playerId");
   if (!path) return;
-  await write((api) =>
-    api.POST("/leagues/{leagueId}/withdrawals", { params: { path: { leagueId: path.leagueId } }, body: { playerId: path.playerId } }),
-  );
+  await write((api) => api.POST("/leagues/{leagueId}/players/{playerId}/withdrawal", { params: { path } }));
 }
 
 /** A Player takes back their waiting request to leave. One a Manager decided first is gone already, which the refreshed card shows. */
@@ -498,9 +496,9 @@ export async function markTie(formData: FormData) {
 
   await write(
     (api) =>
-      api.PUT("/leagues/{leagueId}/tie-marks", {
-        params: { path: { leagueId: path.leagueId } },
-        body: { playerId: path.playerId, division, place, teamId: team.teamId },
+      api.PUT("/leagues/{leagueId}/players/{playerId}/tie-marks", {
+        params: { path: { leagueId: path.leagueId, playerId: path.playerId } },
+        body: { division, place, teamId: team.teamId },
       }),
     {
       refused: [

@@ -118,7 +118,7 @@ public static class LeaguesEndpoints
             .WithName(nameof(GetLeagueLadder));
 
         // A Foursomes tie the Division's Players settle: a Player they hold, in that Division.
-        league.MapPut("/tie-marks", MarkTie.HandleAsync)
+        league.MapPut("/players/{playerId:guid}/tie-marks", MarkTie.HandleAsync)
             .ValidatesBody<MarkTieRequest, MarkTieRequest.Validator>()
             .ProducesProblem(StatusCodes.Status403Forbidden)
             .ProducesRefusal()
@@ -126,8 +126,7 @@ public static class LeaguesEndpoints
 
         // Withdrawal: a Player asks for a Player they hold, and cancels while it waits; the Manager decides,
         // or withdraws a Team directly.
-        league.MapPost("/withdrawals", AskToWithdraw.HandleAsync)
-            .ValidatesBody<AskToWithdrawRequest, AskToWithdrawRequest.Validator>()
+        league.MapPost("/players/{playerId:guid}/withdrawal", AskToWithdraw.HandleAsync)
             .ProducesRefusal()
             .WithName(nameof(AskToWithdraw));
 
@@ -172,8 +171,7 @@ public static class LeaguesEndpoints
             .WithName(nameof(SetAvailability));
 
         // The Player's side: any signed-in User, for a Player they hold.
-        league.MapPost("/join-requests", AskToJoinLeague.HandleAsync)
-            .ValidatesBody<AskToJoinLeagueRequest, AskToJoinLeagueRequest.Validator>()
+        league.MapPost("/join-requests/{playerId:guid}", AskToJoinLeague.HandleAsync)
             .ProducesRefusal()
             .WithName(nameof(AskToJoinLeague));
 

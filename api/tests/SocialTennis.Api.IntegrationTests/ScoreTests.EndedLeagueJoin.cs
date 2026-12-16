@@ -34,7 +34,7 @@ public partial class ScoreTests
     }
 
     private static Task<HttpResponseMessage> AskToJoinAsync((HttpClient Client, Guid PlayerId) player, Guid leagueId, Guid? partnerId = null) =>
-        player.Client.PostAsJsonAsync($"/leagues/{leagueId}/join-requests", new { playerId = player.PlayerId, partnerId });
+        player.Client.PostAsJsonAsync($"/leagues/{leagueId}/join-requests/{player.PlayerId}", new { partnerId });
 
     private static async Task<List<Guid>> LeagueIdsAsync((HttpClient Client, Guid PlayerId) player) =>
         [.. (await player.Client.GetFromJsonAsync<GetPlayerLeaguesResponse>($"/players/{player.PlayerId}/leagues"))!.Leagues.Select(l => l.Id)];

@@ -151,13 +151,17 @@ public partial class ScoreTests
     }
 
     private static Task<HttpResponseMessage> NameAsync(HttpClient client, Guid gameId, Guid replaced, Guid? playerId, Guid substituteId) =>
-        client.PutAsJsonAsync($"/games/{gameId}/substitutes/{replaced}", new { playerId, substituteId });
+        client.PutAsJsonAsync($"{AsActing(gameId, playerId)}/substitutes/{replaced}", new { substituteId });
 
     private static Task<HttpResponseMessage> RemoveAsync(HttpClient client, Guid gameId, Guid replaced, Guid? playerId) =>
-        client.DeleteAsync($"/games/{gameId}/substitutes/{replaced}{(playerId is { } id ? $"?playerId={id}" : "")}");
+        client.DeleteAsync($"{AsActing(gameId, playerId)}/substitutes/{replaced}");
 
     private static Task<HttpResponseMessage> CandidatesAsync(HttpClient client, Guid gameId, Guid? playerId) =>
-        client.GetAsync($"/games/{gameId}/substitute-candidates{(playerId is { } id ? $"?playerId={id}" : "")}");
+        client.GetAsync($"{AsActing(gameId, playerId)}/substitute-candidates");
+
+    /// <summary>The Game as the Acting Player, or as a manager of its League acting as no Player.</summary>
+    private static string AsActing(Guid gameId, Guid? playerId) =>
+        playerId is { } id ? $"/games/{gameId}/players/{id}" : $"/games/{gameId}";
 
     /// <summary>The names on each Side of the Game, Side 1 first, as <paramref name="client"/> sees it.</summary>
     private static async Task<string[][]> PlayersOfAsync(HttpClient client, Guid gameId) =>

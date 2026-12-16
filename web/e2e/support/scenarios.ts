@@ -145,7 +145,7 @@ export async function unstartedLeague(knobs: Unstarted): Promise<League> {
   const askers = made.players.slice(joining, joining + rejected + asked);
   for (const [index, player] of askers.entries()) {
     const request = { params: { path: { leagueId: made.id, playerId: player.playerId } } };
-    await (await player.api()).POST("/leagues/{leagueId}/join-requests", { ...request, body: { playerId: player.playerId } });
+    await (await player.api()).POST("/leagues/{leagueId}/join-requests/{playerId}", { ...request, body: {} });
     if (index < rejected) await made.as.PUT("/leagues/{leagueId}/join-requests/{playerId}/rejection", request);
   }
   return await readBack(made);

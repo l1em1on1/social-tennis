@@ -213,7 +213,7 @@ public partial class ScoreTests
     }
 
     private static Task<HttpResponseMessage> MarkAsync((HttpClient Client, Guid PlayerId) player, Guid leagueId, int division, string place, Guid teamId) =>
-        player.Client.PutAsJsonAsync($"/leagues/{leagueId}/tie-marks", new { playerId = player.PlayerId, division, place, teamId });
+        player.Client.PutAsJsonAsync($"/leagues/{leagueId}/players/{player.PlayerId}/tie-marks", new { division, place, teamId });
 
     /// <summary>
     /// Eight Players in two Divisions, every Game scored: in Division 1 Ann's pair wins each 6–4, so Ann has 18
