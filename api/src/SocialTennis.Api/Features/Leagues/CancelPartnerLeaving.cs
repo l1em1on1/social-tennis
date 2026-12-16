@@ -12,7 +12,7 @@ namespace SocialTennis.Api.Features.Leagues;
 /// Player's request it came from, as a Player taking back a waiting request does (<see cref="CancelWithdrawal"/>). The
 /// close no longer waits on the Team. A slip is put right by saying the other Player leaves at the close.
 /// </summary>
-/// <remarks>No such League or Team, or nobody in it leaving at the close: 404.</remarks>
+/// <remarks>Nobody in the Team leaving at the close changes nothing. No such League, or no such Team in it: 404.</remarks>
 public static class CancelPartnerLeaving
 {
     public static async Task<Results<NoContent, NotFound>> HandleAsync(
@@ -24,10 +24,15 @@ public static class CancelPartnerLeaving
         // The locks the close takes, so the close sees it waiting or gone, never half-way.
         await using var transaction = await LeagueEntryLock.BeginAsync(db, leagueId, cancellationToken);
         await LeagueResultsLock.TakeAsync(db, leagueId, cancellationToken);
-        var deleted = await db.WithdrawalRequests
+        if (!await db.Teams.AnyAsync(t => t.Id == teamId && t.LeagueId == leagueId, cancellationToken))
+        {
+            return TypedResults.NotFound();
+        }
+
+        await db.WithdrawalRequests
             .Where(r => r.LeagueId == leagueId && r.TeamId == teamId && r.Status == WithdrawalStatus.PartnerLeaving)
             .ExecuteDeleteAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
-        return deleted > 0 ? TypedResults.NoContent() : TypedResults.NotFound();
+        return TypedResults.NoContent();
     }
 }

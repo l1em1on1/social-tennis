@@ -360,7 +360,9 @@ public partial class ScoreTests
     {
         var league = await SwapDoublesAsync();
         var (ann, bob) = (league.Players["Ann"], league.Players["Bob"]);
-        Assert.Equal(HttpStatusCode.NotFound, (await TakeBackLeavingAsync(league.Manager, league.LeagueId, league.AnnBob)).StatusCode);
+        // Nobody leaving changes nothing; a Team not in the League isn't there.
+        Assert.Equal(HttpStatusCode.NoContent, (await TakeBackLeavingAsync(league.Manager, league.LeagueId, league.AnnBob)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await TakeBackLeavingAsync(league.Manager, league.LeagueId, Guid.NewGuid())).StatusCode);
         (await AskToWithdrawAsync(bob, league.LeagueId)).EnsureSuccessStatusCode();
         (await LeavingAtCloseAsync(league.Manager, league.LeagueId, league.AnnBob, bob.PlayerId)).EnsureSuccessStatusCode();
         // Only the League's Manager: a Player in the Team can't.

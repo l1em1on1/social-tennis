@@ -41,7 +41,8 @@ public partial class ScoreTests
 
         // Taken back: it's gone, as if never asked.
         Assert.Equal(HttpStatusCode.NoContent, (await game.Una.Client.DeleteAsync($"/leagues/{game.LeagueId}/players/{game.Una.PlayerId}/withdrawal")).StatusCode);
-        Assert.Equal(HttpStatusCode.NotFound, (await game.Una.Client.DeleteAsync($"/leagues/{game.LeagueId}/players/{game.Una.PlayerId}/withdrawal")).StatusCode);
+        // Taking it back again changes nothing.
+        Assert.Equal(HttpStatusCode.NoContent, (await game.Una.Client.DeleteAsync($"/leagues/{game.LeagueId}/players/{game.Una.PlayerId}/withdrawal")).StatusCode);
         Assert.Empty((await LeagueAsync(game.Manager, game.LeagueId)).WithdrawalRequests);
         Assert.Null(await MyWithdrawalAsync(game.Una, game.LeagueId));
 

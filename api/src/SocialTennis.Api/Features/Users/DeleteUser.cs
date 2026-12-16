@@ -14,6 +14,7 @@ namespace SocialTennis.Api.Features.Users;
 /// An Admin deletes a User, for someone who asked to be forgotten
 /// (ADR-0024): their Players become Former players, results intact, and the
 /// User, their sessions and sign-in links go (<see cref="AccountDeletion"/>).
+/// One already gone changes nothing.
 /// </summary>
 /// <remarks>
 /// 409 for an Admin's own account, an Admin by configuration, and the last
@@ -21,7 +22,7 @@ namespace SocialTennis.Api.Features.Users;
 /// </remarks>
 public static class DeleteUser
 {
-    public static async Task<Results<NoContent, NotFound, ProblemHttpResult>> HandleAsync(
+    public static async Task<Results<NoContent, ProblemHttpResult>> HandleAsync(
         Guid userId,
         ClaimsPrincipal user,
         TennisDbContext db,
@@ -33,8 +34,7 @@ public static class DeleteUser
             db, authOptions.Value, userId, user.UserId(), clock.GetUtcNow(), lastSignedInBefore: null, cancellationToken);
         return outcome switch
         {
-            AccountDeletion.Outcome.Deleted => TypedResults.NoContent(),
-            AccountDeletion.Outcome.NotFound => TypedResults.NotFound(),
+            AccountDeletion.Outcome.Deleted or AccountDeletion.Outcome.NotFound => TypedResults.NoContent(),
             AccountDeletion.Outcome.OwnAccount => Refusals.Conflict(
                 RefusalCode.OwnAccount, "You can't delete your own account.", "Another Admin can."),
             // Only the retention job asks for that check.

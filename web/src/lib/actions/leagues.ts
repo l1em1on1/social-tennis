@@ -238,7 +238,7 @@ export async function askToWithdraw(formData: FormData) {
   );
 }
 
-/** A Player takes back their waiting request to leave. A 404 means a Manager decided it first, which the refreshed card shows. */
+/** A Player takes back their waiting request to leave. One a Manager decided first is gone already, which the refreshed card shows. */
 export async function cancelWithdrawal(formData: FormData) {
   const path = ids(formData, "leagueId", "playerId");
   if (!path) return;
@@ -312,10 +312,7 @@ export async function changePartner(formData: FormData) {
   );
 }
 
-/**
- * The League's Manager takes back a partner leaving at the close: they stay after all. Nothing to take back (a 404:
- * it was settled meanwhile) just reloads.
- */
+/** The League's Manager takes back a partner leaving at the close: they stay after all. Nothing left to take back changes nothing. */
 export async function takeBackPartnerLeaving(formData: FormData) {
   const path = ids(formData, "leagueId", "teamId");
   if (!path) return;

@@ -138,11 +138,17 @@ public partial class SocialsTests
         var five = (await CourtIdsAsync(manager, clubId, 5))[0];
         Assert.Equal(HttpStatusCode.NotFound, (await CloseCourtAsync(manager, clubId, theirs, Today, null)).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await CloseCourtAsync(manager, clubId, Guid.NewGuid(), Today, null)).StatusCode);
-        foreach (var path in new[] { $"/clubs/{clubId}/courts/{theirs}/closures/{theirClosure}", $"/clubs/{clubId}/courts/{five}/closures/{gone}", $"{closures}/{Guid.NewGuid()}" })
+        var theirCourt = $"/clubs/{clubId}/courts/{theirs}/closures/{theirClosure}";
+        foreach (var path in new[] { theirCourt, $"/clubs/{clubId}/courts/{five}/closures/{gone}", $"{closures}/{Guid.NewGuid()}" })
         {
             Assert.Equal(HttpStatusCode.NotFound, (await manager.PutAsJsonAsync(path, new { firstDay = Today, lastDay = (DateOnly?)null })).StatusCode);
-            Assert.Equal(HttpStatusCode.NotFound, (await manager.DeleteAsync(path)).StatusCode);
         }
+
+        // Removing one that isn't on the court changes nothing; another Club's court isn't there to this Club.
+        Assert.Equal(HttpStatusCode.NotFound, (await manager.DeleteAsync(theirCourt)).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await manager.DeleteAsync($"/clubs/{clubId}/courts/{five}/closures/{gone}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await manager.DeleteAsync($"{closures}/{works}")).StatusCode);
+        Assert.Equal([(Today.AddDays(-7), Today)], await ClosuresOfAsync(manager, clubId, 6));
 
         Assert.Equal([(Today, (DateOnly?)null)], await ClosuresOfAsync(elsewhere, elsewhereId, 1));
 
