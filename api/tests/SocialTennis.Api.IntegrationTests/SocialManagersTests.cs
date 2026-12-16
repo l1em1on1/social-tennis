@@ -10,7 +10,7 @@ using SocialTennis.Api.Features.Users.Contracts;
 namespace SocialTennis.Api.IntegrationTests;
 
 /// <summary>
-/// Social managers (ADR-0038): a Club role beside League manager, which a Club's managers give and take. It runs
+/// Social managers: a Club role beside League manager, which a Club's managers give and take. It runs
 /// the Socials its holder creates or is given (<see cref="SocialsTests"/>), and nothing of the Club's Leagues or
 /// members. Who may call which route is <see cref="ManagerAccessTests"/>'; this is what each gets.
 /// </summary>

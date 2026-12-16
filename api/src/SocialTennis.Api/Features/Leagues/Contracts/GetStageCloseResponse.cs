@@ -1,9 +1,9 @@
 namespace SocialTennis.Api.Features.Leagues.Contracts;
 
 /// <summary>
-/// Closing the current Stage, as the Manager sees it before confirming (wireframe
-/// M6): its Divisions with their Standings, what still waits on
-/// them, the Teams waiting for a place, and the next Stage's dates.
+/// Closing the current Stage, as the Manager sees it before confirming: its
+/// Divisions with their Standings, what still waits on them, the Teams
+/// waiting for a place, and the next Stage's dates.
 /// </summary>
 /// <param name="LeagueEndDate">The League's last day: no Stage runs past it.</param>
 /// <param name="HeldUp">Past its deadline: closing is due (ADR-0016). A Manager can close earlier.</param>

@@ -35,7 +35,7 @@ public class OpenApiContractTests(WebApplicationFactory<Program> factory)
     }
 
     /// <summary>
-    /// ADR-0012: list endpoints return an envelope, never a bare array, so that
+    /// ADR-0010: list endpoints return an envelope, never a bare array, so that
     /// list-level facts (counts, paging) can be added without a breaking change.
     /// </summary>
     /// <remarks>
@@ -79,7 +79,7 @@ public class OpenApiContractTests(WebApplicationFactory<Program> factory)
 
         Assert.True(
             offenders.Count == 0,
-            $"These responses are a bare array; wrap each in an envelope (ADR-0012): {string.Join(", ", offenders)}");
+            $"These responses are a bare array; wrap each in an envelope (ADR-0010): {string.Join(", ", offenders)}");
     }
 
     /// <summary>

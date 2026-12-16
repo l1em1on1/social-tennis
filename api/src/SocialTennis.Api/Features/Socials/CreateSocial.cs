@@ -10,7 +10,7 @@ using SocialTennis.Api.Features.Socials.Contracts;
 namespace SocialTennis.Api.Features.Socials;
 
 /// <summary>
-/// A Club's manager, or a Social manager there, creates a Social (ADR-0038). It runs weekly from the first date
+/// A Club's manager, or a Social manager there, creates a Social. It runs weekly from the first date
 /// on its weekday that hasn't started yet where the Club is, and that week is open for replies at once. A Social
 /// manager runs what they create; a Club's manager runs every Social already, so isn't given it.
 /// </summary>

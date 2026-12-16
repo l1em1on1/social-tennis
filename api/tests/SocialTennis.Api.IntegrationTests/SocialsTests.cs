@@ -9,7 +9,7 @@ using SocialTennis.Api.Features.Socials.Contracts;
 namespace SocialTennis.Api.IntegrationTests;
 
 /// <summary>
-/// Socials (ADR-0038): a Club's weekly series, run by its Social managers and its managers, and seen by its
+/// Socials: a Club's weekly series, run by its Social managers and its managers, and seen by its
 /// members. This file is who does what, and a Social's settings; <c>SocialsTests.Weeks.cs</c> is its weeks. Who may
 /// call which route is <see cref="ManagerAccessTests"/>'; this is what each gets.
 /// </summary>

@@ -11,7 +11,7 @@ namespace SocialTennis.Api.Features.Clubs.Contracts;
 /// </param>
 /// <param name="Level">The Player's Level in this Club, which its managers give.</param>
 /// <param name="WorkedOutRating">
-/// Their Rating in this Club, worked out from results each night, starting at their Level (ADR-0044); none until it's
+/// Their Rating in this Club, worked out from results each night, starting at their Level; none until it's
 /// first worked out. Draws and proposed ladders read it once the Club uses it (<see cref="GetClubResponse.UsesWorkedOutRating"/>).
 /// </param>
 /// <param name="Roles">The roles that User holds in the Club: the same for every Player they hold.</param>

@@ -21,7 +21,7 @@ namespace SocialTennis.Api.Domain;
 /// <item>A Set's games count as recorded, 6–5 on a tiebreak included. A Match Tiebreak counts as one
 /// game, to its winner.</item>
 /// <item>At close each Division's top Team moves up one and its bottom Team down one; the top of
-/// the ladder and its bottom stay put (ADR-0031).</item>
+/// the ladder and its bottom stay put.</item>
 /// </list>
 /// </remarks>
 public static class Standings
@@ -122,7 +122,7 @@ public static class Standings
     }
 
     /// <summary>
-    /// Where a Team would go if the Stage closed now (ADR-0031): up from first
+    /// Where a Team would go if the Stage closed now: up from first
     /// place, down from last, unless it's the top or bottom Division. None when
     /// that place is tied, for the Manager to decide. Before a Game in the
     /// Division has a Score, nobody's place means anything yet, so none.
@@ -217,7 +217,7 @@ public static class Standings
     }
 
     /// <summary>
-    /// Ranks a Foursomes Division's Players (ADR-0036), given in ladder
+    /// Ranks a Foursomes Division's Players, given in ladder
     /// order, by the games they banked: the games their Side won in each of
     /// their Games, a Match Tiebreak as one. Played, won and lost count the
     /// Games their Side played, won and lost. Nothing else separates Players
@@ -351,7 +351,7 @@ public sealed record StandingsResult(int Winner, int FirstGames, int SecondGames
 /// <param name="Points">Its points in <see cref="StandingsMode.BonusPoints"/>; null in Standard.</param>
 public sealed record Standing(Guid TeamId, int Rank, int Played, int Won, int Lost, int GamesFor, int GamesAgainst, bool Tied, int? Points = null);
 
-/// <summary>Where a Team goes at close (ADR-0031).</summary>
+/// <summary>Where a Team goes at close.</summary>
 [JsonConverter(typeof(JsonStringEnumConverter<StandingMove>))]
 public enum StandingMove
 {

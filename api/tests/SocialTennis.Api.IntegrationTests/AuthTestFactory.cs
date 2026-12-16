@@ -21,7 +21,7 @@ namespace SocialTennis.Api.IntegrationTests;
 /// Postgres and the code that writes the sign-in email stay real: anything
 /// touching the database is tested here, over HTTP, never against a fake or
 /// in-memory provider. Pure logic with no DbContext may instead be
-/// unit-tested in SocialTennis.Api.UnitTests (ADR-0010).
+/// unit-tested in SocialTennis.Api.UnitTests (ADR-0009).
 /// </summary>
 public partial class CapturingEmailSender : IEmailSender
 {

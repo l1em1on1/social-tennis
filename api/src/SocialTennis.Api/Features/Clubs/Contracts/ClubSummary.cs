@@ -7,7 +7,7 @@ namespace SocialTennis.Api.Features.Clubs.Contracts;
 /// </summary>
 /// <remarks>
 /// A summary, not a detail view: one Club's own endpoint answers its own record,
-/// <see cref="GetClubResponse"/>, rather than this one (ADR-0012). Enriching the
+/// <see cref="GetClubResponse"/>, rather than this one (ADR-0010). Enriching the
 /// detail view must never silently widen every row of a list.
 /// </remarks>
 /// <param name="CanManage">The caller runs this Club: its members, its Leagues and who manages those.</param>

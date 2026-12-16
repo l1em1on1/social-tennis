@@ -12,7 +12,7 @@ namespace SocialTennis.Api.IntegrationTests;
 /// <summary>
 /// Club courts: a Club's Managers list its courts, and close one for some days or until further notice; a Social picks
 /// its usual courts from them, and a week its own; the draw's courts are the week's, by number; and a closure changes no
-/// week, draw or pick, but tells the weeks' managers (ADR-0045).
+/// week, draw or pick, but tells the weeks' managers.
 /// </summary>
 public partial class SocialsTests
 {

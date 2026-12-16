@@ -96,7 +96,7 @@ public class TennisDbContext(DbContextOptions<TennisDbContext> options) : DbCont
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
-        // Socials (ADR-0038). Times are time-of-day in the Club's zone: TimeOnly is Postgres's "time without time
+        // Socials. Times are time-of-day in the Club's zone: TimeOnly is Postgres's "time without time
         // zone", and DateOnly its "date" (Npgsql docs, default type mappings), so neither needs a conversion.
         modelBuilder.Entity<Social>(social =>
         {
@@ -346,7 +346,7 @@ public class TennisDbContext(DbContextOptions<TennisDbContext> options) : DbCont
             team.HasOne(t => t.League).WithMany(l => l.Teams).OnDelete(DeleteBehavior.Cascade);
         });
 
-        // The ladder (ADR-0030). Every row below carries its League's id, so
+        // The ladder. Every row below carries its League's id, so
         // composite keys keep a Stage's places, Games and Sides, and the Teams
         // they name, in one League. A Team on a ladder or in a Game can't be
         // deleted (NoAction): the handlers refuse first (LeagueLadder).
@@ -421,7 +421,7 @@ public class TennisDbContext(DbContextOptions<TennisDbContext> options) : DbCont
             time.ToTable(table => table.HasCheckConstraint("CK_DefaultTimes_Window", WindowCheck));
         });
         // A Team plays a Game once. A Side is one Team, or in Foursomes two
-        // Players' Teams of one (ADR-0036), so the key is the Team, not the Side.
+        // Players' Teams of one, so the key is the Team, not the Side.
         modelBuilder.Entity<GameSide>(side =>
         {
             side.HasKey(s => new { s.GameId, s.TeamId });

@@ -5,8 +5,8 @@ using SocialTennis.Api.Domain;
 namespace SocialTennis.Api.Membership;
 
 /// <summary>
-/// Players' Ratings in one Club, as its draws and proposed ladders read them. Each Club rates its own members
-/// (ADR-0044), so a Player's Rating is their membership's there, and the Club's switch says whether it counts
+/// Players' Ratings in one Club, as its draws and proposed ladders read them. Each Club rates its own members,
+/// so a Player's Rating is their membership's there, and the Club's switch says whether it counts
 /// (<see cref="InUse"/>).
 /// </summary>
 internal sealed class ClubRatings(IReadOnlyDictionary<Guid, int> byPlayer)
@@ -36,7 +36,7 @@ internal sealed class ClubRatings(IReadOnlyDictionary<Guid, int> byPlayer)
     /// </summary>
     public int Of(Guid playerId) => byPlayer.GetValueOrDefault(playerId, RatingReplay.StartOf(null));
 
-    /// <summary>A Team's or a pair's Rating: its Players' average (ADR-0007).</summary>
+    /// <summary>A Team's or a pair's Rating: its Players' average.</summary>
     public double AverageOf(IEnumerable<Guid> playerIds) => playerIds.Select(id => (double)Of(id)).DefaultIfEmpty().Average();
 
     /// <summary>

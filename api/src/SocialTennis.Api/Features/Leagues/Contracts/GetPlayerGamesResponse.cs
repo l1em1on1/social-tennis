@@ -2,7 +2,7 @@ using SocialTennis.Api.Contracts;
 
 namespace SocialTennis.Api.Features.Leagues.Contracts;
 
-/// <summary>A Player's Games this Stage, by League: what Home shows them. An envelope (ADR-0012).</summary>
+/// <summary>A Player's Games this Stage, by League: what Home shows them. An envelope (ADR-0010).</summary>
 /// <param name="Leagues">Each League they're in whose current Stage is open, the soonest deadline first.</param>
 /// <param name="StandingIn">
 /// The Games they play as a Substitute in a Stage still open, in any League of a Club they're a member of,

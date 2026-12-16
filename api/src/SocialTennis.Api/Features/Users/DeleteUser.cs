@@ -17,7 +17,7 @@ namespace SocialTennis.Api.Features.Users;
 /// </summary>
 /// <remarks>
 /// 409 for an Admin's own account, an Admin by configuration, and the last
-/// Admin: the app must never be left with nobody able to act (ADR-0022).
+/// Admin: the app must never be left with nobody able to act (ADR-0003).
 /// </remarks>
 public static class DeleteUser
 {

@@ -11,7 +11,7 @@ namespace SocialTennis.Api.Features.Clubs.Contracts;
 /// </param>
 /// <param name="UsesWorkedOutRating">
 /// Whether its Social draws and League starts' proposed ladders read the Rating worked out from results, or go by each
-/// member's Level (ADR-0044): its managers switch it (<see cref="SetClubRatingSwitch"/>).
+/// member's Level: its managers switch it (<see cref="SetClubRatingSwitch"/>).
 /// </param>
 public record GetClubResponse(
     Guid Id,

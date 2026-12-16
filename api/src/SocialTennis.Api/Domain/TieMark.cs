@@ -3,7 +3,7 @@ using System.Text.Json.Serialization;
 namespace SocialTennis.Api.Domain;
 
 /// <summary>
-/// The Players' answer to a Foursomes tie that decides a move (ADR-0036):
+/// The Players' answer to a Foursomes tie that decides a move:
 /// who goes up, or who goes down, of the Players level on games there,
 /// settled however they like (a coin toss).
 /// It holds only while the same Players are level at that place

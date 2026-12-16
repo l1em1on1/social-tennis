@@ -9,7 +9,7 @@ using SocialTennis.Api.Membership;
 namespace SocialTennis.Api.Features.Socials;
 
 /// <summary>
-/// A week's list (ADR-0038): the replies and guests on it, in order, and the places cut from its top. What
+/// A week's list: the replies and guests on it, in order, and the places cut from its top. What
 /// reads it and what changes it share this.
 /// </summary>
 internal static class SocialList

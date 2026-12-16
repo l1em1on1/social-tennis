@@ -5,7 +5,7 @@ namespace SocialTennis.Api.Features.Socials.Contracts;
 /// <summary>One week of a Social, on its own, with its list and the caller's replies.</summary>
 /// <param name="Date">The week's date, in the Club's time zone (ADR-0016); its times are there too.</param>
 /// <param name="Courts">
-/// The courts it picks, the Social's or its own, the top court first. It plays on them, closed or not (ADR-0045), in
+/// The courts it picks, the Social's or its own, the top court first. It plays on them, closed or not, in
 /// this order: the first is the draw's court 1. The draw's games and the caller's rounds carry each court's number.
 /// </param>
 /// <param name="CourtClashes">

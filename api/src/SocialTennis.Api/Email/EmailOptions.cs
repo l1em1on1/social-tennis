@@ -5,7 +5,7 @@ public enum EmailProvider
     /// <summary>Writes the email to the application log. Needs no credentials.</summary>
     Log,
 
-    /// <summary>Sends through Azure Communication Services Email (ADR-0020).</summary>
+    /// <summary>Sends through Azure Communication Services Email (ADR-0019).</summary>
     AzureCommunicationServices,
 }
 

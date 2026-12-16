@@ -13,7 +13,7 @@ namespace SocialTennis.Api.Validation;
 /// The validator is constructed rather than resolved from DI. The <c>new()</c>
 /// constraint means a validator cannot take dependencies at all, which turns
 /// "validation never touches the database" from a documented rule into one the
-/// compiler enforces (ADR-0011).
+/// compiler enforces (ADR-0010).
 /// </remarks>
 public sealed class ValidationFilter<TRequest, TValidator> : IEndpointFilter
     where TRequest : class

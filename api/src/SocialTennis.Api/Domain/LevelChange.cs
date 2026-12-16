@@ -2,7 +2,7 @@ namespace SocialTennis.Api.Domain;
 
 /// <summary>
 /// A Club's managers giving a member a Level there, or taking it away, and when: the worked-out Rating applies each
-/// at its time (<see cref="RatingReplay"/>, ADR-0044). Written wherever a Level is set, and only when it changes. It's
+/// at its time (<see cref="RatingReplay"/>). Written wherever a Level is set, and only when it changes. It's
 /// the membership's, as the Level is, and goes with it.
 /// </summary>
 public class LevelChange

@@ -3,7 +3,7 @@ using SocialTennis.Api.Domain;
 
 namespace SocialTennis.Api.Features.Socials.Contracts;
 
-/// <summary>A new Social, as its manager sets it up (ADR-0038). It runs weekly from its first week on.</summary>
+/// <summary>A new Social, as its manager sets it up. It runs weekly from its first week on.</summary>
 /// <param name="Weekday">The day it's played on: fixed once it's created.</param>
 /// <param name="StartTime">A time of day where the Club is (ADR-0016), in whole minutes, as is <paramref name="EndTime"/>.</param>
 /// <param name="RoundMinutes">How long a round of the draw lasts, from 5 minutes to the whole social.</param>

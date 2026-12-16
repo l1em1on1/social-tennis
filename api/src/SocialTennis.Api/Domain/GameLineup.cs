@@ -21,7 +21,7 @@ public sealed class GameLineup(
 {
     /// <summary>A Player in the Game, on a Side, in the place of a Team on it.</summary>
     /// <param name="Side">1 or 2.</param>
-    /// <param name="TeamId">The Team whose place they take on the Side (in Foursomes, a Team of one: ADR-0036).</param>
+    /// <param name="TeamId">The Team whose place they take on the Side (in Foursomes, a Team of one).</param>
     /// <param name="UserId">The User who holds them, if any.</param>
     /// <param name="Withdrawn">The Team whose place they take has withdrawn from the League.</param>
     /// <param name="SubForPlayerId">As a Substitute, the regular they stand in for; none for a regular.</param>
@@ -70,7 +70,7 @@ public sealed class GameLineup(
     /// <summary>
     /// Whether a regular has anyone on their Side to name a Substitute for: a regular whose Team hasn't withdrawn.
     /// In singles or doubles a withdrawn Team's regular has nobody; in Foursomes, where each Player withdraws on
-    /// their own (ADR-0036), their partner for the Game may still be named for.
+    /// their own, their partner for the Game may still be named for.
     /// </summary>
     public bool CanNameOnSideOf(Guid regularPlayerId) =>
         RegularSideOf(regularPlayerId) is { } side && Regulars.Any(e => e.Side == side && !e.Withdrawn);

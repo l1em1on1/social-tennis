@@ -11,7 +11,7 @@ namespace SocialTennis.Api.Features.Leagues;
 /// A Manager starts a Divisional League with the ladder they confirmed:
 /// Stage 1 opens (<see cref="StageDates.First"/>), each Team takes its place
 /// in that order, in the Divisions the Manager sized, and every pair in a
-/// Division gets a Game (ADR-0031). There is no Bye. Teams left out stay in
+/// Division gets a Game. There is no Bye. Teams left out stay in
 /// the League without a place. Doubles Players still without a
 /// partner are removed, with their approved Join Requests, so they may ask
 /// again.

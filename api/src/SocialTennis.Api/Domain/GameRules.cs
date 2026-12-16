@@ -81,7 +81,7 @@ public readonly record struct GameAnswer(GameVerdict Verdict, RefusalCode? Refus
 /// arrangement, which each ask it before they write. Pure, so it is unit-tested cell by cell.
 /// </summary>
 /// <remarks>
-/// When several refusals apply, one order (ADR-0017, amended 2026-12-05): the Game's own state before its Stage's,
+/// When several refusals apply, one order (ADR-0017): the Game's own state before its Stage's,
 /// most specific first.
 /// <list type="number">
 /// <item>Not theirs to do: a Player not in the Game, or someone who doesn't run the League.</item>

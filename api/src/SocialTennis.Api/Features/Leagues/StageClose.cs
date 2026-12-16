@@ -43,7 +43,7 @@ public static class StageClose
             RefusalCode.StageClosed,
             title: "This League's last Stage has closed: the League has ended.");
 
-    /// <summary>ADR-0017's own example: a Stage can't close while anything waits on the Manager.</summary>
+    /// <summary>A Stage can't close while anything waits on the Manager.</summary>
     public static ProblemHttpResult QueueNotEmpty() =>
         Refusals.Conflict(
             RefusalCode.StageQueueNotEmpty,

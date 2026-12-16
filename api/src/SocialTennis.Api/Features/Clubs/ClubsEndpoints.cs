@@ -78,7 +78,7 @@ public static class ClubsEndpoints
             .ValidatesBody<SetClubMemberLevelRequest, SetClubMemberLevelRequest.Validator>()
             .WithName(nameof(SetClubMemberLevel));
 
-        // Whether its draws and proposed ladders go by Level or by the Rating worked out from results (ADR-0044).
+        // Whether its draws and proposed ladders go by Level or by the Rating worked out from results.
         group.MapPut("/{clubId:guid}/rating-switch", SetClubRatingSwitch.HandleAsync)
             .RequireAuthorization(Policies.ClubManager)
             .ValidatesBody<SetClubRatingSwitchRequest, SetClubRatingSwitchRequest.Validator>()
@@ -102,7 +102,7 @@ public static class ClubsEndpoints
             .RequireAuthorization(Policies.ClubManager)
             .WithName(nameof(WithdrawClubInvite));
 
-        // The Club's join link (ADR-0032): PUT turns it on and keeps a working code; reset makes a new one.
+        // The Club's join link: PUT turns it on and keeps a working code; reset makes a new one.
         group.MapGet("/{clubId:guid}/join-link", GetJoinLink.HandleAsync)
             .RequireAuthorization(Policies.ClubManager)
             .WithName(nameof(GetJoinLink));
@@ -136,7 +136,7 @@ public static class ClubsEndpoints
             .ProducesRefusal()
             .WithName(nameof(UpdateClubCourt));
 
-        // When a court is closed: its managers' to say, a heads-up for whoever picks courts (ADR-0045).
+        // When a court is closed: its managers' to say, a heads-up for whoever picks courts.
         group.MapPost("/{clubId:guid}/courts/{courtId:guid}/closures", AddCourtClosure.HandleAsync)
             .RequireAuthorization(Policies.ClubManager)
             .ValidatesBody<AddCourtClosureRequest, AddCourtClosureRequest.Validator>()

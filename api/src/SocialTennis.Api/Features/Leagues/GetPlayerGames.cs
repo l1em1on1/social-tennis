@@ -148,7 +148,7 @@ public static class GetPlayerGames
         GameLineup lineup,
         Guid playerId)
     {
-        // A Side is one Team, or in Foursomes two Players' Teams of one (ADR-0036): partners are the rest of yours.
+        // A Side is one Team, or in Foursomes two Players' Teams of one: partners are the rest of yours.
         var yourSide = game.First.Contains(teamId) ? 1 : 2;
         var (ours, theirs) = yourSide == 1 ? (game.First, game.Second) : (game.Second, game.First);
         IEnumerable<(Guid PlayerId, string Name)> Players(IEnumerable<Guid> teams) =>

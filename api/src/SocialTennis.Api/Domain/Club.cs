@@ -25,8 +25,8 @@ public class Club
     public string TimeZone { get; set; } = DefaultTimeZone;
 
     /// <summary>
-    /// The code in the Club's join link, or none while a Manager has it off
-    /// (ADR-0032). Opening the link lets a Player ask to join; a Manager
+    /// The code in the Club's join link, or none while a Manager has it off.
+    /// Opening the link lets a Player ask to join; a Manager
     /// still approves. Resetting it gives a new code, and the old link stops
     /// working.
     /// </summary>
@@ -34,7 +34,7 @@ public class Club
 
     /// <summary>
     /// Whether its Social draws and its League starts' proposed ladders read each member's Rating worked out from
-    /// results (ADR-0044): off until its managers switch it on, once they trust it, and they go by each member's Level
+    /// results: off until its managers switch it on, once they trust it, and they go by each member's Level
     /// till then. What counts for whom is <c>ClubRatings.InUse</c>.
     /// </summary>
     public bool UsesWorkedOutRating { get; set; }

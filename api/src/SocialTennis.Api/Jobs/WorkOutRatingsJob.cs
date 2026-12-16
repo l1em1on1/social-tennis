@@ -7,7 +7,7 @@ using SocialTennis.Api.Membership;
 namespace SocialTennis.Api.Jobs;
 
 /// <summary>
-/// Works out each Club's Rating for each of its members from every result in that Club (ADR-0044), and stores it on
+/// Works out each Club's Rating for each of its members from every result in that Club, and stores it on
 /// their membership, replacing last night's. Each Club on its own: its scored League Games and its
 /// Socials' scored games, replayed in date order from each member's Levels as they were given (<see cref="RatingReplay"/>).
 /// </summary>

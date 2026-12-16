@@ -7,7 +7,7 @@ using SocialTennis.Api.Jobs;
 namespace SocialTennis.Api.IntegrationTests;
 
 /// <summary>
-/// A Club's switch to the Rating worked out from results (ADR-0044): who sets it, and what a Social's draw and list read
+/// A Club's switch to the Rating worked out from results: who sets it, and what a Social's draw and list read
 /// with it off and on, a guest's Level included. A League start's proposal is <c>LeagueStartTests</c>'. Here, beside the
 /// worked-out Rating's tests, since the nightly run works on every row there is, and these tests have a database of
 /// their own.

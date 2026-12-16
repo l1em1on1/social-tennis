@@ -87,8 +87,8 @@ internal sealed record SocialSchedule(Social Social, SocialWeeks Weeks, IReadOnl
         db.Courts.AsNoTracking().Include(c => c.Closures).Where(c => clubIds.Contains(c.ClubId));
 
     /// <summary>
-    /// Why these courts can't be picked, for the request's <c>courtIds</c>: one isn't the Club's. A closed one can be
-    /// (ADR-0045). None if they can.
+    /// Why these courts can't be picked, for the request's <c>courtIds</c>: one isn't the Club's. A closed one can be.
+    /// None if they can.
     /// </summary>
     public static ValidationProblem? CourtsRefused(IReadOnlyList<Guid> wanted, IReadOnlyDictionary<Guid, Court> courts) =>
         wanted.All(courts.ContainsKey)

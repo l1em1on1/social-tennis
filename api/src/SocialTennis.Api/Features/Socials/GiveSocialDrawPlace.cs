@@ -14,7 +14,7 @@ namespace SocialTennis.Api.Features.Socials;
 /// </summary>
 /// <remarks>
 /// <list type="bullet">
-/// <item><b>Every round, not one:</b> nobody sits out a round (ADR-0038), so someone waiting plays all of a place's
+/// <item><b>Every round, not one:</b> nobody sits out a round, so someone waiting plays all of a place's
 /// games or none. To change one round, the manager swaps two places in it.</item>
 /// <item><b>Until the week ends, on the night too,</b> as swaps are, and as its managers change the list.
 /// A cancelled week is a 409 <c>session-off</c>, one played <c>session-ended</c>, an ended Social

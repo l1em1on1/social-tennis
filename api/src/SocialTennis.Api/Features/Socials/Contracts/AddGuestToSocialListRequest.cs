@@ -5,7 +5,7 @@ using SocialTennis.Api.Validation;
 namespace SocialTennis.Api.Features.Socials.Contracts;
 
 /// <summary>A guest the manager adds to a week's list, by name.</summary>
-/// <param name="Level">For the draw, 1 to 5: they count at its start, or at Level 1's with none (ADR-0044).</param>
+/// <param name="Level">For the draw, 1 to 5: they count at its start, or at Level 1's with none.</param>
 public record AddGuestToSocialListRequest(string Name, int? Level = null)
 {
     public sealed class Validator : AbstractValidator<AddGuestToSocialListRequest>

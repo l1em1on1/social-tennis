@@ -1,8 +1,8 @@
 namespace SocialTennis.Api.Domain;
 
 /// <summary>
-/// The rules for splitting a ladder into Divisions and making their Games
-/// (ADR-0031). Pure, so they are unit-tested; the web app mirrors
+/// The rules for splitting a ladder into Divisions and making their Games.
+/// Pure, so they are unit-tested; the web app mirrors
 /// <see cref="ProposeDivisions"/> for the Start screen.
 /// </summary>
 public static class Ladder
@@ -34,7 +34,7 @@ public static class Ladder
         [.. Enumerable.Repeat(League.FoursomesDivisionSize, count / League.FoursomesDivisionSize)];
 
     /// <summary>
-    /// A Foursomes Division's 3 Games (ADR-0036), as indexes into its 4
+    /// A Foursomes Division's 3 Games, as indexes into its 4
     /// places from the top: 1+2 v 3+4, 1+3 v 2+4 and 1+4 v 2+3. Each Player
     /// partners each of the others once and plays against each twice. Side 1
     /// is the pair with the first place.

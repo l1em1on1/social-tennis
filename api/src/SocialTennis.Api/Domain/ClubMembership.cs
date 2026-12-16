@@ -21,14 +21,14 @@ public class ClubMembership
 
     /// <summary>
     /// The Player's Level in this Club, <see cref="Player.MinLevel"/> to <see cref="Player.MaxLevel"/> with 5 the
-    /// strongest; none until its managers give one (ADR-0038).
+    /// strongest; none until its managers give one.
     /// Each Club sets its own, so a Player in two Clubs may have two. It goes with the membership: a Player who leaves,
     /// or is removed, and comes back starts without one.
     /// </summary>
     public int? Level { get; set; }
 
     /// <summary>
-    /// The Player's Rating in this Club, worked out from results, starting at their <see cref="Level"/> (ADR-0044): each
+    /// The Player's Rating in this Club, worked out from results, starting at their <see cref="Level"/>: each
     /// night's run (<c>WorkOutRatingsJob</c>) replaces the last, and a Level saved fits it at once, as the run will
     /// (<c>SetClubMemberLevel</c>). None until the first run after they joined. Each Club rates its own members, and it
     /// goes with the membership. Once the Club uses it (<see cref="Club.UsesWorkedOutRating"/>), it's the Rating its

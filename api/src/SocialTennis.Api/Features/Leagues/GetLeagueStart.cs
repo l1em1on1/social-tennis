@@ -11,8 +11,8 @@ namespace SocialTennis.Api.Features.Leagues;
 /// What starting a League would do, for the Manager to change and confirm:
 /// the proposed ladder, by Competitor Rating (a Team's is its Players'
 /// average, each Player's the one the League's Club uses), ties broken by
-/// earliest join time, then by Team (ADR-0013),
-/// split into Divisions of about the League's size (ADR-0031); the doubles
+/// earliest join time, then by Team,
+/// split into Divisions of about the League's size; the doubles
 /// Players it would remove; the Join Requests still waiting; and the first
 /// Stage's dates. Nothing changes.
 /// </summary>

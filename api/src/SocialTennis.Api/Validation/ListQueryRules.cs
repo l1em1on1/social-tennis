@@ -1,6 +1,6 @@
 namespace SocialTennis.Api.Validation;
 
-/// <summary>What a list's query may ask for (ADR-0012). Each check adds what's wrong to the errors, by parameter.</summary>
+/// <summary>What a list's query may ask for (ADR-0010). Each check adds what's wrong to the errors, by parameter.</summary>
 public static class ListQueryRules
 {
     public static void CheckPage(this Dictionary<string, string[]> errors, int offset, int limit, int maxLimit)

@@ -13,7 +13,7 @@ namespace SocialTennis.Api.IntegrationTests;
 /// <summary>
 /// A Manager starts a Divisional League from a proposed ladder they
 /// may reorder, cut and split into Divisions, which opens Stage 1 with every
-/// pair in a Division playing once (ADR-0031); and what the ladder fixes
+/// pair in a Division playing once; and what the ladder fixes
 /// afterwards.
 /// </summary>
 public class LeagueStartTests(AuthTestFactory factory) : LeagueArrangements, IClassFixture<AuthTestFactory>

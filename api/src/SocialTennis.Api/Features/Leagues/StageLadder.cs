@@ -144,7 +144,7 @@ public static class StageLadder
                 g.StageId,
                 g.Id,
                 g.Division,
-                // A Side is one Team, or in Foursomes two Players' Teams of one (ADR-0036).
+                // A Side is one Team, or in Foursomes two Players' Teams of one.
                 Sides = g.Sides.Select(s => new { s.Side, s.TeamId }).ToList(),
                 Score = g.Score == null ? null : new { g.Score.Winner, g.Score.Retired, g.Score.Sets },
                 NotPlayed = g.VoidedAt != null,

@@ -11,7 +11,7 @@ using SocialTennis.Api.Validation;
 namespace SocialTennis.Api.Features.Socials;
 
 /// <summary>
-/// A Social's weeks, a page at a time (ADR-0012): those to come, soonest first, from the one being played to four
+/// A Social's weeks, a page at a time (ADR-0010): those to come, soonest first, from the one being played to four
 /// weeks ahead (<see cref="Domain.Social.WeeksAhead"/>), cancelled ones among them; or those past, the latest first.
 /// </summary>
 public static class GetSocialSessions

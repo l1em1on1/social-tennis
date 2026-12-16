@@ -2,7 +2,7 @@ using System.Text.Json.Serialization;
 
 namespace SocialTennis.Api.Domain;
 
-/// <summary>How a Score changed (ADR-0008, Phasing).</summary>
+/// <summary>How a Score changed (CONTEXT.md, Score).</summary>
 [JsonConverter(typeof(JsonStringEnumConverter<ScoreChangeKind>))]
 public enum ScoreChangeKind
 {

@@ -47,7 +47,7 @@ public class Game
     /// </summary>
     public TimeOnly? StartTime { get; set; }
 
-    /// <summary>Where, as the Players note it for themselves ("6 - astro"): free text, required nowhere (ADR-0006).</summary>
+    /// <summary>Where, as the Players note it for themselves ("6 - astro"): free text, required nowhere.</summary>
     public string? Court { get; set; }
 
     /// <summary>

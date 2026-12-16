@@ -4,7 +4,7 @@ using SocialTennis.Api.Domain;
 namespace SocialTennis.Api.IntegrationTests;
 
 /// <summary>
-/// A Social's Rating weight (ADR-0044): how much its games count toward Rating, in full, half or not at all, which its
+/// A Social's Rating weight: how much its games count toward Rating, in full, half or not at all, which its
 /// managers set while it keeps scores. Nothing reads it yet but its settings.
 /// </summary>
 public partial class SocialsTests

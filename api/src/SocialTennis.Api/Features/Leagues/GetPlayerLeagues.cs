@@ -105,7 +105,7 @@ public static class GetPlayerLeagues
 
         // Where the Player is on each started League's ladder: their
         // Division, and the other Teams in it, whom they play once each this
-        // Stage (ADR-0031). Nothing if they aren't placed.
+        // Stage. Nothing if they aren't placed.
         var started = leagues.Where(l => l.Joined && l.Stage is not null).Select(l => l.Id).ToList();
         if (started.Count > 0)
         {

@@ -11,7 +11,7 @@ using SocialTennis.Api.Jobs;
 namespace SocialTennis.Api.IntegrationTests;
 
 /// <summary>
-/// The Rating worked out from results each night (ADR-0044), over a Club's League Games and its Socials' games: what
+/// The Rating worked out from results each night, over a Club's League Games and its Socials' games: what
 /// the job reads and stores, who sees it, and the Level changes it reads. Here, beside the Socials' helpers, since the
 /// job works on every row there is, and these tests have a database of their own. Its arithmetic is
 /// <c>RatingReplayTests</c>'.

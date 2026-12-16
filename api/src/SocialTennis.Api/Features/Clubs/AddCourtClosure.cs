@@ -8,8 +8,8 @@ namespace SocialTennis.Api.Features.Clubs;
 
 /// <summary>
 /// A Club's Manager closes one of its courts for some days (works, repairs), or until further notice. It changes no
-/// week, draw or pick: the Socials' managers see it as a heads-up on the weeks it covers, and where they pick courts
-/// (ADR-0045). Closures may overlap.
+/// week, draw or pick: the Socials' managers see it as a heads-up on the weeks it covers, and where they pick courts.
+/// Closures may overlap.
 /// </summary>
 public static class AddCourtClosure
 {

@@ -8,7 +8,7 @@ using SocialTennis.Api.Membership;
 namespace SocialTennis.Api.Features.Socials;
 
 /// <summary>
-/// A week's draw (ADR-0038), as the routes that read it, make it, change it, and change its list share it. Its
+/// A week's draw, as the routes that read it, make it, change it, and change its list share it. Its
 /// rounds come from <see cref="SocialRounds"/>; its places follow the list (<see cref="SocialDraw.Follow"/>).
 /// </summary>
 internal static partial class SocialDrawing

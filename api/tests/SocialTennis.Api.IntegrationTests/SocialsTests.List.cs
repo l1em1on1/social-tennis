@@ -7,7 +7,7 @@ using SocialTennis.Api.Features.Socials.Contracts;
 namespace SocialTennis.Api.IntegrationTests;
 
 /// <summary>
-/// A week's list (ADR-0038): the Ins in reply order, which the manager reorders, adds a member or a guest to, and
+/// A week's list: the Ins in reply order, which the manager reorders, adds a member or a guest to, and
 /// takes anyone off; the places cut from its top by the week's courts; and who sees what of it.
 /// </summary>
 public partial class SocialsTests

@@ -12,7 +12,7 @@ namespace SocialTennis.Api.Features.Leagues.Contracts;
 /// </param>
 /// <param name="DivisionSize">
 /// Teams per Division for a Divisional League of the Team-based Types, from
-/// 2 to 8; 4 when left out (ADR-0031). Refused for Knockout, which has no
+/// 2 to 8; 4 when left out. Refused for Knockout, which has no
 /// Divisions, and Foursomes, whose Divisions are always 4 Players.
 /// </param>
 /// <param name="StandingsMode">

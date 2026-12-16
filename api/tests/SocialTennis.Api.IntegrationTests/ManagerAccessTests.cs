@@ -390,7 +390,7 @@ public partial class ManagerAccessTests(ManagerAccessTests.Factory factory) : Le
         return (client, social.Id, social.FirstDate);
     }
 
-    /// <summary>A member who is given something to run, and then leaves the Club: it stays theirs until it's taken (ADR-0034).</summary>
+    /// <summary>A member who is given something to run, and then leaves the Club: it stays theirs until it's taken (ADR-0003).</summary>
     private async Task<HttpClient> LeftTheClubAsync(HttpClient manager, Guid clubId, string name, Func<Guid, Task<HttpResponseMessage>> give)
     {
         var (client, playerId) = await MemberAsync(manager, clubId, name);

@@ -26,7 +26,7 @@ public sealed record SocialWeek(
     bool Changed)
 {
     /// <summary>
-    /// The courts it's played on, the top court first: those it picks, whether or not they're closed (ADR-0045). Its
+    /// The courts it's played on, the top court first: those it picks, whether or not they're closed. Its
     /// places and draw are cut by how many.
     /// </summary>
     public IReadOnlyList<Guid> Courts => Settings.Courts.Ids;
@@ -71,7 +71,7 @@ public sealed record WeekRows(DateOnly From, IReadOnlyList<DateOnly> Dates)
 }
 
 /// <summary>
-/// The weeks of one Social (ADR-0038), worked out on read from its settings, the rows of the weeks with
+/// The weeks of one Social, worked out on read from its settings, the rows of the weeks with
 /// something of their own (<see cref="SocialSession"/>), the Club's time zone and the clock (ADR-0016). Nothing
 /// runs in the background: a week opens because the clock says the week before it has ended.
 /// </summary>
@@ -85,7 +85,7 @@ public sealed record WeekRows(DateOnly From, IReadOnlyList<DateOnly> Dates)
 /// week, with none before it, is open from the start. A manager can open any week early, and a week once open
 /// stays open until it starts (<see cref="KeepOpen"/>).</item>
 /// <item><b>A week's settings</b> are the Social's, except those it changed for itself.</item>
-/// <item><b>A week plays on the courts it picks</b>, closed or not: a closure only tells its managers (ADR-0045). An
+/// <item><b>A week plays on the courts it picks</b>, closed or not: a closure only tells its managers. An
 /// id that isn't one of the Club's courts is left out here, the one place, so a week's courts, their count and its
 /// draw's numbers agree.</item>
 /// <item><b>It works from the rows it holds</b> (<see cref="WeekRows"/>), and throws when asked about a week whose

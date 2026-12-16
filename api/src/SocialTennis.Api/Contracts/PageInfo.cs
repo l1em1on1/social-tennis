@@ -1,7 +1,7 @@
 namespace SocialTennis.Api.Contracts;
 
 /// <summary>
-/// The list-level facts every list endpoint carries (ADR-0012). The one part of
+/// The list-level facts every list endpoint carries (ADR-0010). The one part of
 /// an otherwise bespoke envelope that is identical everywhere, so it is shared
 /// rather than redeclared per feature.
 /// </summary>
@@ -15,6 +15,6 @@ namespace SocialTennis.Api.Contracts;
 /// The most items this window can hold, or <c>null</c> when the list isn't
 /// paged and holds every match. Every envelope carries both fields, so a
 /// list that becomes paged later changes their values, never the shape
-/// (ADR-0012).
+/// (ADR-0010).
 /// </param>
 public record PageInfo(int Total, int Offset = 0, int? Limit = null);
