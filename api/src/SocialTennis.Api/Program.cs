@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
@@ -22,6 +23,7 @@ using SocialTennis.Api.Features.Users;
 using SocialTennis.Api.Jobs;
 using SocialTennis.Api.Notifications;
 using SocialTennis.Api.OpenApi;
+using SocialTennis.Api.Validation;
 
 // `healthcheck`: probe the running API and exit, for compose's HEALTHCHECK in
 // the shell-less runtime image. Before anything else: it needs no host.
@@ -71,6 +73,13 @@ var connectionString = new NpgsqlConnectionStringBuilder(builder.Configuration.G
 }.ConnectionString;
 builder.Services.AddDbContext<TennisDbContext>(options => options.UseNpgsql(connectionString));
 builder.Services.AddOpenApi(options => options.AddOperationTransformer<AuthorizationResponseTransformer>());
+
+// A number on the wire is a JSON number. The Web serializer defaults also read
+// "5" as 5, and the OpenAPI document then types every number as a number or a
+// string (ASP.NET Core docs, "Include OpenAPI metadata", numeric types). A
+// number sent as text is refused, naming its field (Validation/BindingFailures).
+builder.Services.ConfigureHttpJsonOptions(options => options.SerializerOptions.NumberHandling = JsonNumberHandling.Strict);
+builder.Services.AddBindingFailures();
 
 // One clock for the whole app. Nothing reads DateTimeOffset.UtcNow directly, so
 // a test can replace this and stand either side of a deadline (ADR-0016).
@@ -190,6 +199,7 @@ app.UseStatusCodePages();
 app.UseAuthentication();
 app.UseAuthorization();
 app.UseRateLimiter();
+app.UseBindingFailures();
 
 // Two probes, both anonymous (callers have no session):
 //   /health        the process is up. Runs no checks, so it never touches the
