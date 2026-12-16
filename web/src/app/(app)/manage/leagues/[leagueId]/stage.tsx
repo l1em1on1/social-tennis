@@ -42,7 +42,7 @@ export function CurrentStage({
         </ButtonLink>
       </div>
       <div className="flex flex-col gap-4 md:grid md:grid-cols-2 md:items-start">
-        {ladder && <ToDo ladder={ladder} swap={swap} />}
+        {ladder && <ToDo ladder={ladder} stageNumber={stage.number} swap={swap} />}
         {/* A Foursomes Division is always 4, playing its rotation together: nobody moves mid-Stage. */}
         {ladder && !ladder.ended && league.type !== "Foursomes" && (
           <MoveTeamCard ladder={ladder} notice={moveNotices.read(query)} moved={typeof query.team === "string" ? query.team : undefined} />
@@ -56,7 +56,7 @@ export function CurrentStage({
  * What the manager settles before the Stage can close: each Game nobody scored, to record or mark not played on its
  * Match screen; each tie that decides who moves, which they order when they close it; and each partner leaving then.
  */
-function ToDo({ ladder, swap }: { ladder: Ladder; swap: PartnerSwap }) {
+function ToDo({ ladder, stageNumber, swap }: { ladder: Ladder; stageNumber: number; swap: PartnerSwap }) {
   if (ladder.ended) {
     return (
       <Card title="The league's over" aria-label="To do">
@@ -133,7 +133,7 @@ function ToDo({ ladder, swap }: { ladder: Ladder; swap: PartnerSwap }) {
       )}
       <div className="mt-4">
         <ButtonLink href={`/manage/leagues/${ladder.id}/close`} variant={ladder.heldUp ? "primary" : "secondary"}>
-          Close Stage {Number(ladder.stage?.number)}
+          Close Stage {stageNumber}
         </ButtonLink>
       </div>
     </Card>
