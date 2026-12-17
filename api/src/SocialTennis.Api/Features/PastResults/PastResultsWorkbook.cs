@@ -24,8 +24,8 @@ internal static class PastResultsWorkbook
 {
     /// <summary>
     /// The largest file read: a year of a Club's results is about 70 KB, so this fits the two years a row may go back,
-    /// several times over. The web's server actions take a body of 1 MB at most (Next.js docs,
-    /// <c>serverActions.bodySizeLimit</c>), so a larger file wouldn't reach here.
+    /// several times over. It is the real cap: the web lets a somewhat larger file through to it, so one over it gets
+    /// this refusal and its words.
     /// </summary>
     public const int MaxBytes = 1_000_000;
 
