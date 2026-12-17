@@ -122,6 +122,38 @@ test("a club name of only spaces is refused with a message", async ({ page }) =>
   await expect(page.getByText("That club name didn't work")).toBeVisible();
 });
 
+test("an Admin opens a Club's past results from its row, and a file that isn't a spreadsheet is refused", async ({ page }, testInfo) => {
+  await (await admin()).signIn(page);
+  const name = uniqueName(testInfo, "Zz Past Results Club");
+  await page.goto("/admin");
+  await page.getByRole("button", { name: "Create a club" }).click();
+  const create = page.getByRole("dialog", { name: "Create a club" });
+  await create.getByLabel("Club name").fill(name);
+  await create.getByRole("button", { name: "Create club" }).click();
+  await clubRow(page, name)
+    .getByRole("link", { name: `Past results of ${name}` })
+    .click();
+  await expect(page.getByRole("heading", { name: "Past results" })).toBeVisible();
+  await expect(page.getByText(/None yet/)).toBeVisible();
+
+  // The refusal comes back in the URL, by the action's redirect (ADR-0042).
+  await page
+    .getByLabel("The club's spreadsheet")
+    .setInputFiles({ name: "results.csv", mimeType: "text/csv", buffer: Buffer.from("Date,Home,Away\n") });
+  await page.getByRole("button", { name: "Check the file" }).click();
+  await expect(page.getByText("That file didn't upload")).toBeVisible();
+  await expect(page).toHaveURL(/notice=past-results\.file/);
+
+  // One just over the API's cap, and over Next's default for an action's body, still reaches the API's refusal.
+  await page.goto(new URL(page.url()).pathname);
+  await page
+    .getByLabel("The club's spreadsheet")
+    .setInputFiles({ name: "results.xlsx", mimeType: "application/octet-stream", buffer: Buffer.alloc(1_100_000) });
+  await page.getByRole("button", { name: "Check the file" }).click();
+  await expect(page.getByText("That file didn't upload")).toBeVisible();
+  await expect(page).toHaveURL(/notice=past-results\.file/);
+});
+
 test("an Admin makes a User a manager of one Club, and it takes effect without signing in again", async ({ page, browser }) => {
   const { email, signIn } = await user();
   // Another Club, so there is one they aren't made a manager of.

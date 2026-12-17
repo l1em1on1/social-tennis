@@ -979,6 +979,42 @@ export const FIXTURE_OUT_OF_DATE_WEEK = "2026-12-17";
 /** Nia Brooks: a Social manager of Riverside and nothing else. Runs Friday Mornings. */
 export const FIXTURE_SOCIAL_MANAGER = nia.email!;
 
+/**
+ * Each Club's Past results, as its Admin sees them: Riverside's saved, with rows it couldn't read and a name two members
+ * share, and a preview to look over; Hillside has none.
+ */
+export const fixturePastResults: Record<string, Schemas["GetPastResultsResponse"]> = {
+  [RIVERSIDE.id]: {
+    saved: {
+      id: "00000000-0000-4000-8000-0000000005a1",
+      uploadedAt: "2026-11-02T10:15:00Z",
+      counted: 412,
+      from: "2025-11-07",
+      to: "2026-10-30",
+      names: 58,
+      matched: 21,
+      sharedNames: ["Chris Taylor"],
+      refused: [
+        { sheet: "Doubles", row: 37, reason: "PlayerMissing" },
+        { sheet: "Doubles", row: 118, reason: "DateTooOld" },
+        { sheet: "Singles", row: 9, reason: "ScoreMissing" },
+      ],
+    },
+    preview: {
+      id: "00000000-0000-4000-8000-0000000005a2",
+      uploadedAt: "2026-11-19T18:40:00Z",
+      counted: 430,
+      from: "2025-11-21",
+      to: "2026-11-13",
+      names: 60,
+      matched: 22,
+      sharedNames: [],
+      refused: [{ sheet: "Doubles", row: 52, reason: "SamePersonTwice" }],
+    },
+  },
+  [HILLSIDE.id]: { saved: null, preview: null },
+};
+
 const clubCourt = (
   n: number,
   surface: Schemas["CourtSurface"],

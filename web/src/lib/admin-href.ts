@@ -20,3 +20,6 @@ export function adminHref({
   const query = params.toString();
   return query ? `/admin?${query}` : "/admin";
 }
+
+/** A Club's Past results, on its own Admin page. */
+export const pastResultsHref = (clubId: string) => `/admin/clubs/${clubId}/past-results`;

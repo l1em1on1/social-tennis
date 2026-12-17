@@ -23,6 +23,7 @@ import {
   fixtureLeaguePages,
   fixtureLeagueStarts,
   fixtureMembers,
+  fixturePastResults,
   fixturePlayersOf,
   isFixturePlayer,
   fixtureUsers,
@@ -737,6 +738,12 @@ export const handlers = [
     const courts = fixtureCourts[params.clubId];
     if (!courts) return response(404).empty();
     return response(200).json({ courts, page: wholeList(courts.length) });
+  }),
+
+  // A Club's Past results, for an Admin.
+  http.get("/clubs/{clubId}/past-results", ({ params, response }) => {
+    const past = fixturePastResults[params.clubId];
+    return past ? response(200).json(past) : response(404).empty();
   }),
 
   // A Club's Leagues: all of them for its managers, the ones they run for a League manager. Those that still need their

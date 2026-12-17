@@ -18,6 +18,7 @@ type OwnCode =
   | "changed"
   | "conflict"
   | "email"
+  | "file"
   | "game"
   | "games"
   | "gone"
