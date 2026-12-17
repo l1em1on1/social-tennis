@@ -6,10 +6,6 @@ import { ErrorState } from "@/components/ui/states";
 /** Error boundary for signed-in pages: say what happened, offer a retry. */
 export default function AppError({ retry }: { error: Error & { digest?: string }; retry: () => void }) {
   return (
-    <ErrorState
-      title="Something went wrong"
-      description="This page didn't load. The server's usually back in a moment, so try again."
-      action={<RetryButton retry={retry} />}
-    />
+    <ErrorState title="This page didn't load" description="Give it a moment, then tap Try again." action={<RetryButton retry={retry} />} />
   );
 }

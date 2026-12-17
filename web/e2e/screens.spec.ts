@@ -5,6 +5,7 @@ import { expect, test } from "./support/chromatic";
 import type { Page, TestInfo } from "@playwright/test";
 import {
   FIXTURE_ADMIN,
+  FIXTURE_UNANSWERED,
   FIXTURE_PAST_CANCELLED_WEEK,
   FIXTURE_CHILD_PLAYER_ID,
   FIXTURE_EMPTY_PLACE_WEEK,
@@ -34,7 +35,7 @@ import {
   FIXTURE_WAITING,
   RIVERSIDE,
 } from "../mock-api/fixture";
-import { logIn } from "./support/auth";
+import { logIn, requestSignInLink } from "./support/auth";
 import { expectNoSeriousA11yViolations } from "./support/axe";
 
 /**
@@ -122,6 +123,26 @@ test.describe("someone new", () => {
   test("Home while a request to join waits", async ({ page }, testInfo) => {
     await as(page, testInfo, FIXTURE_WAITING, "/");
     await expect(page.getByRole("heading", { name: "Waiting to join" })).toBeVisible();
+  });
+});
+
+// Home, Leagues and Socials, as every other page: a read that fails reaches the error boundary, which offers Try again.
+test.describe("a list page whose read fails", () => {
+  // No snapshot: the page that threw leaves React's streaming markers in the DOM, behind the boundary the browser
+  // draws, so the check that the capture isn't a skeleton can't pass (support/chromatic.ts).
+  test.use({ disableAutoSnapshot: true });
+
+  test("shows the error boundary, with Try again", async ({ page }, testInfo) => {
+    // Not logIn: it waits for Home, which is one of the pages that fails.
+    await page.goto(await requestSignInLink(page, testInfo, FIXTURE_UNANSWERED));
+    await page.getByRole("button", { name: "Sign in", exact: true }).click();
+    for (const path of ["/", "/leagues", "/socials"]) {
+      if (path !== "/") await page.goto(path);
+      const failed = page.getByRole("alert").filter({ hasText: "This page didn't load" });
+      await expect(failed, path).toContainText("Give it a moment, then tap Try again.");
+      await expect(failed.getByRole("button", { name: "Try again" }), path).toBeVisible();
+    }
+    await expectNoSeriousA11yViolations(page);
   });
 });
 

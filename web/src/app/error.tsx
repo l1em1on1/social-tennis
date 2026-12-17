@@ -14,11 +14,7 @@ export default function RootError({ retry }: { error: Error & { digest?: string 
   return (
     <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center gap-4 px-4 py-8">
       <PageTitle>Hits & Giggles</PageTitle>
-      <ErrorState
-        title="Something went wrong"
-        description="The app didn't load. The server's usually back in a moment, so try again."
-        action={<RetryButton retry={retry} />}
-      />
+      <ErrorState title="The app didn't load" description="Give it a moment, then tap Try again." action={<RetryButton retry={retry} />} />
     </main>
   );
 }

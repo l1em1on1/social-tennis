@@ -29,13 +29,16 @@ export default async function Home({ searchParams }: PageProps<"/">) {
   const inAClub = clubs.length > 0;
   const waitingOn = actingPlayer?.clubs.filter((club) => !club.approved).map((club) => club.name) ?? [];
   // Switching the Acting Player switches all of it: their Games, and their next social.
-  const [{ data: games, error: gamesError }, socials] =
+  const [{ data: games }, socials] =
     actingPlayer && inAClub
       ? await Promise.all([
           api.GET("/players/{playerId}/games", { params: { path: { playerId: actingPlayer.id } } }),
           readMemberSocials(api),
         ])
-      : ([{ data: undefined, error: undefined }, null] as const);
+      : ([{ data: undefined }, null] as const);
+  if (actingPlayer && inAClub && !games) {
+    throw new Error(`GET /players/${actingPlayer.id}/games failed`);
+  }
   // Socials that didn't load leave the card out: Home is still about the Games.
   const nextSocial = actingPlayer && socials ? nextAnswered(socials, actingPlayer.id) : null;
   const owed =
@@ -110,10 +113,8 @@ export default async function Home({ searchParams }: PageProps<"/">) {
       )}
 
       {actingPlayer &&
-        inAClub &&
-        (gamesError || !games ? (
-          <ErrorState title="Your games didn't load" description="The server isn't reachable right now. Try again shortly." />
-        ) : games.leagues.length === 0 && standingIn.length === 0 ? (
+        games &&
+        (games.leagues.length === 0 && standingIn.length === 0 ? (
           <EmptyState
             title="No games yet"
             description={`${actingPlayer.name}'s games show up here once a league they're in starts. Ask to join one, or the league's manager can add you.`}

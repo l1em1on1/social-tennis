@@ -191,12 +191,7 @@ export default async function LeaguesPage({ searchParams }: PageProps<"/leagues"
 
   const { data } = await api.GET("/players/{playerId}/leagues", { params: { path: { playerId: actingPlayer.id } } });
   if (!data) {
-    return (
-      <>
-        <PageTitle>Leagues</PageTitle>
-        <ErrorState title="Your leagues didn't load" description="The server didn't answer just now. Try again in a moment." />
-      </>
-    );
+    throw new Error(`GET /players/${actingPlayer.id}/leagues failed`);
   }
 
   const mine = data.leagues.filter((league) => league.joined);
