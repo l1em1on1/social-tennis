@@ -143,6 +143,15 @@ test("an Admin opens a Club's past results from its row, and a file that isn't a
   await page.getByRole("button", { name: "Check the file" }).click();
   await expect(page.getByText("That file didn't upload")).toBeVisible();
   await expect(page).toHaveURL(/notice=past-results\.file/);
+
+  // One just over the API's cap, and over Next's default for an action's body, still reaches the API's refusal.
+  await page.goto(new URL(page.url()).pathname);
+  await page
+    .getByLabel("The club's spreadsheet")
+    .setInputFiles({ name: "results.xlsx", mimeType: "application/octet-stream", buffer: Buffer.alloc(1_100_000) });
+  await page.getByRole("button", { name: "Check the file" }).click();
+  await expect(page.getByText("That file didn't upload")).toBeVisible();
+  await expect(page).toHaveURL(/notice=past-results\.file/);
 });
 
 test("an Admin makes a User a manager of one Club, and it takes effect without signing in again", async ({ page, browser }) => {

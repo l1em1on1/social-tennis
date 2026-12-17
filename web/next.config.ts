@@ -22,6 +22,17 @@ const nextConfig: NextConfig = {
 
   poweredByHeader: false,
 
+  experimental: {
+    serverActions: {
+      // A Club's Past results spreadsheet is the one action that sends a file. Next refuses a body over 1 MB
+      // (the default) before the action runs, so a file just over the API's own cap (PastResultsWorkbook.MaxBytes,
+      // 1,000,000 bytes) would get Next's error page, not the page's notice. Twice that reaches the action and the
+      // API's refusal; the API's cap is the real one. Next's docs, "serverActions", "bodySizeLimit": the limit counts
+      // the multipart overhead too, and is experimental config.
+      bodySizeLimit: "2mb",
+    },
+  },
+
   async headers() {
     return [{ source: "/:path*", headers: staticSecurityHeaders }];
   },
