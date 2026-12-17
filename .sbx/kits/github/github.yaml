@@ -38,9 +38,9 @@ capabilities:
           - github.com
           - api.github.com
 
-  # The token is sbx's built-in `github` service secret: a fine-grained PAT of
+  # The token is sbx's built-in `github` service secret: a classic token of
   # l1em1on1-claude, a write collaborator on this repo only, which sandbox.sh
-  # asks for. GH_TOKEN is a sentinel (gh refuses to run without one); the proxy
+  # asks for (README.md, "GitHub access", says why not a fine-grained one). GH_TOKEN is a sentinel (gh refuses to run without one); the proxy
   # sets the real token on requests to these hosts. Bearer on github.com too:
   # Docker's docs say sbx ignores `scheme` (Basic) in v3 kits.
   - type: com.docker.sandbox/credential@1

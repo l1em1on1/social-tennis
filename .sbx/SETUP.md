@@ -24,22 +24,14 @@ before anything else
 `sbx run` asks for a preset the first time if none is set; this sets it
 without asking.
 
-On top of that, **each kit allows what it needs**, in its `network-policy@1`.
-Read the kit's `.yaml` for its list:
-
-| Kit | Allows |
-|---|---|
-| `kits/toolchain/` | Debian's packages while it installs, and npm and PyPI |
-| `kits/context7/` | the Context7 MCP server |
-| `kits/github/` | github.com and its API, over HTTPS |
-| `kits/nuget/` | nuget.org |
-| `kits/claude-setup/` | github.com while it installs, for the plugin marketplace |
-| `kits/codex-setup/` | chatgpt.com and auth.openai.com, for a ChatGPT-plan sign-in |
+On top of that, **each kit allows what it needs**, in the `network-policy@1`
+capability of its `.yaml` in `kits/`. That file holds the list and why.
 
 A kit's rules are attached when the sandbox is **created**. A sandbox made
 before a kit gained a rule doesn't have it: recreate the sandbox
 (`README.md`, "Running"), or allow the domain for that sandbox by hand. For
-example, a Codex sandbox made before #571 needs:
+example, a Codex sandbox made before #573 merged lacks the codex-setup kit's
+ChatGPT hosts, and needs:
 
 ```bash
 sbx policy allow network --sandbox social-tennis-codex chatgpt.com,auth.openai.com
