@@ -140,6 +140,19 @@ test.describe("a list page whose read fails", () => {
     }
     await expectNoSeriousA11yViolations(page);
   });
+
+  test("a Game page whose ladder or subs don't load shows the error boundary too", async ({ page }, testInfo) => {
+    await page.goto(await requestSignInLink(page, testInfo, FIXTURE_UNANSWERED));
+    await page.getByRole("button", { name: "Sign in", exact: true }).click();
+    // Signed in once Home, which fails too, says so.
+    await expect(page.getByRole("alert").filter({ hasText: "This page didn't load" })).toBeVisible();
+    // A Foursomes Game reads its Division's ladder for the ties to settle; this one reads who could stand in.
+    for (const gameId of [FIXTURE_FOURSOMES_GAME_IDS.joAlex, FIXTURE_RUNNING_GAME_IDS.chrisAlex]) {
+      await page.goto(`/games/${gameId}`);
+      const failed = page.getByRole("alert").filter({ hasText: "This page didn't load" });
+      await expect(failed.getByRole("button", { name: "Try again" }), gameId).toBeVisible();
+    }
+  });
 });
 
 test.describe("a member, with a child on the same login", () => {

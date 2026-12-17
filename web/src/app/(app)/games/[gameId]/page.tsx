@@ -77,16 +77,6 @@ export default async function MatchPage({ params, searchParams }: PageProps<"/ga
   const leaving = !score && !game.notPlayed && game.sides.some((side) => side.withdrawn);
   const stageName = `Stage ${stage.number}`;
 
-  // Foursomes: the ties this Game's Division leaves its Players to settle, asked here as the score lands.
-  const ladder =
-    game.type === "Foursomes" && onTeam && !stage.closed
-      ? (await api.GET("/leagues/{leagueId}/ladder", { params: { path: { leagueId: game.leagueId } } })).data
-      : undefined;
-  const division = ladder?.divisions.find((candidate) => candidate.number === game.division);
-  const divisionNames = Object.fromEntries(
-    (division?.competitors ?? []).map((competitor) => [competitor.teamId, competitor.players.map((player) => player.name).join(" & ")]),
-  );
-
   // Each Side's regulars: who plays there and isn't standing in, and whoever a sub plays for.
   const regulars = game.sides.flatMap((side) => [
     ...side.players
@@ -111,14 +101,26 @@ export default async function MatchPage({ params, searchParams }: PageProps<"/ga
       : regulars
           .filter((regular) => !regular.withdrawn && (manager || regular.side === yourSide))
           .map(({ playerId, name }) => ({ playerId, name }));
-  // Who could stand in, only for someone who may name one now: it lists the Club's members.
-  const candidates =
-    replaceable.length > 0
-      ? ((subActor
-          ? await api.GET("/games/{gameId}/players/{playerId}/substitute-candidates", { params: { path: { gameId, playerId: subActor } } })
-          : await api.GET("/games/{gameId}/substitute-candidates", { params: { path: { gameId } } })
-        ).data?.candidates ?? null)
-      : null;
+  const [ladderRead, candidatesRead] = await Promise.all([
+    // Foursomes: the ties this Game's Division leaves its Players to settle, asked here as the score lands.
+    game.type === "Foursomes" && onTeam && !stage.closed
+      ? api.GET("/leagues/{leagueId}/ladder", { params: { path: { leagueId: game.leagueId } } })
+      : undefined,
+    // Who could stand in, only for someone who may name one now: it lists the Club's members.
+    replaceable.length === 0
+      ? undefined
+      : subActor
+        ? api.GET("/games/{gameId}/players/{playerId}/substitute-candidates", { params: { path: { gameId, playerId: subActor } } })
+        : api.GET("/games/{gameId}/substitute-candidates", { params: { path: { gameId } } }),
+  ]);
+  if ((ladderRead && !ladderRead.data) || (candidatesRead && !candidatesRead.data)) {
+    throw new Error(`GET /leagues/${game.leagueId}/ladder or /games/${gameId}/…/substitute-candidates failed`);
+  }
+  const division = ladderRead?.data?.divisions.find((candidate) => candidate.number === game.division);
+  const divisionNames = Object.fromEntries(
+    (division?.competitors ?? []).map((competitor) => [competitor.teamId, competitor.players.map((player) => player.name).join(" & ")]),
+  );
+  const candidates = candidatesRead?.data?.candidates ?? null;
   const named: NamedSub[] = game.substitutes.map((sub) => ({
     replacedPlayerId: sub.replacedPlayerId,
     replaced: sub.replaced,
@@ -293,12 +295,12 @@ export default async function MatchPage({ params, searchParams }: PageProps<"/ga
       )}
 
       {/* Subs: below the score, as most games need none. */}
-      {(replaceable.length > 0 && candidates !== null) || named.some((sub) => sub.canRemove) ? (
+      {candidates !== null || named.some((sub) => sub.canRemove) ? (
         <SubstitutesCard
           gameId={game.id}
           playerId={subActor ?? null}
           named={named.filter((sub) => sub.canRemove)}
-          replaceable={candidates !== null ? replaceable : []}
+          replaceable={replaceable}
           candidates={candidates}
         />
       ) : null}

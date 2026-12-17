@@ -447,10 +447,18 @@ function operationsOf(
 }
 
 /**
- * FIXTURE_UNANSWERED's lists fail, as the API's reads do when it's down. Anyone else's fall through to the handlers
- * below (MSW docs, "Return nothing"): an answer with no `return` lets the next one match.
+ * FIXTURE_UNANSWERED's lists fail, as the API's reads do when it's down, and so do a Game page's reads after the Game
+ * itself: its Division's ladder and who could stand in. Anyone else's fall through to the handlers below (MSW docs,
+ * "Return nothing"): an answer with no `return` lets the next one match.
  */
-const unanswered = ["/players/:playerId/games", "/players/:playerId/leagues", "/socials"].map((path) =>
+const unanswered = [
+  "/players/:playerId/games",
+  "/players/:playerId/leagues",
+  "/socials",
+  "/leagues/:leagueId/ladder",
+  "/games/:gameId/substitute-candidates",
+  "/games/:gameId/players/:playerId/substitute-candidates",
+].map((path) =>
   http.untyped.get(path, ({ request }) =>
     emailOf(request) === FIXTURE_UNANSWERED
       ? HttpResponse.json({ title: "Service Unavailable", status: 503 }, { status: 503, ...problemJson })
