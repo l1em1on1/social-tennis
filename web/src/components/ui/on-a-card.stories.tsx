@@ -9,7 +9,7 @@ import { Field, Input } from "./field";
 import { Pager, pageRange } from "./pager";
 import { SearchForm } from "./search-form";
 import { Select } from "./select";
-import { EmptyState, ErrorState, Skeleton, SkeletonGroup } from "./states";
+import { EmptyState, ErrorState } from "./states";
 import { Stepper } from "./stepper";
 
 const tones: BadgeTone[] = ["neutral", "accent", "success", "warning", "danger", "info"];
@@ -115,13 +115,6 @@ export const EveryPrimitive: Story = {
 
       <EmptyState title="Empty state" description="What's missing, and what happens next." />
       <ErrorState title="Error state" description="What failed, in plain words." />
-
-      <Card title="Loading">
-        <SkeletonGroup label="Loading example">
-          <Skeleton className="h-6 w-40" />
-          <Skeleton className="h-16" />
-        </SkeletonGroup>
-      </Card>
     </div>
   ),
 };
