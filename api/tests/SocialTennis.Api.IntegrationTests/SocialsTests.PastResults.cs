@@ -235,6 +235,20 @@ public partial class SocialsTests
     }
 
     [Fact]
+    public async Task A_members_first_Level_counts_from_their_first_past_game_though_given_after_it()
+    {
+        var (clubId, manager) = await ClubAsync();
+        // Mo's Level is given today, after the past result: Mo still plays it at 1,800, so losing 4–6 to someone the Club
+        // doesn't know moves Mo 16 × 1.2 × (0 − 0.990) = −19, and isn't fitted away by the Level after.
+        var mo = await MemberAsync(manager, clubId, "Mo Sloe", level: 3);
+        await SavedAsync(clubId, SinglesOnly([InWords(Today.AddDays(-10)), "Mo Sloe", "Stranger Danger", 4, 6]));
+
+        Assert.Equal(JobRunner.Succeeded, await WorkOutRatingsAsync());
+
+        Assert.Equal(1_781, (await WorkedOutAsync(manager, clubId))[mo.PlayerId]);
+    }
+
+    [Fact]
     public async Task A_name_two_members_share_counts_for_neither_and_a_draw_is_half_a_win_each()
     {
         var (clubId, manager) = await ClubAsync();

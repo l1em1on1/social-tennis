@@ -20,7 +20,8 @@ namespace SocialTennis.Api.Domain;
 /// <item><b>What counts</b> (<see cref="Counts"/>): a game played to its end. A Retirement doesn't, nor a game with no
 /// games played, as a Social's scored 0–0. A Walkover takes no Score, so it never comes in.</item>
 /// <item><b>A Club's Past results</b> (<see cref="PastGames"/>) are games like any other, in full, each name matched to
-/// a Player or to someone the replay doesn't know (<see cref="PastResultNames"/>).</item>
+/// a Player or to someone the replay doesn't know (<see cref="PastResultNames"/>). A Player's first Level counts from
+/// their first past game (<see cref="FirstLevelsBefore"/>).</item>
 /// </list>
 /// </remarks>
 public static class RatingReplay
@@ -95,6 +96,28 @@ public static class RatingReplay
             r.AwayGames,
             Retired: false,
             PastResultWeight));
+
+    /// <summary>
+    /// <paramref name="levels"/> with each Player's first Level moved back to their first game in
+    /// <paramref name="pastGames"/>, if that came before it. A first Level given in the app is dated after the Club's
+    /// Past results, but it says how the Player played before it: given on its own date, it would fit away what their
+    /// past games did, and their opponents would have met someone at <see cref="Start"/>. Only a Player with Past results
+    /// before their first Level is changed, and for them, any of the Club's own games between the two count from it too.
+    /// A later Level, and anyone else's, is as given.
+    /// </summary>
+    public static IEnumerable<RatingLevel> FirstLevelsBefore(IEnumerable<RatingLevel> levels, IEnumerable<RatingGame> pastGames)
+    {
+        var firstPast = pastGames
+            .SelectMany(g => g.First.Concat(g.Second).Select(player => (player, g.On)))
+            .GroupBy(p => p.player)
+            .ToDictionary(p => p.Key, p => p.Min(g => g.On));
+        var seen = new HashSet<Guid>();
+        foreach (var level in levels)
+        {
+            var first = seen.Add(level.PlayerId);
+            yield return first && firstPast.TryGetValue(level.PlayerId, out var on) && level.On > on ? level with { On = on } : level;
+        }
+    }
 
     /// <summary>
     /// <paramref name="players"/>' Ratings after every game in <paramref name="games"/> and every Level in

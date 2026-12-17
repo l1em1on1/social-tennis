@@ -20,7 +20,8 @@ namespace SocialTennis.Api.Jobs;
 /// <item><b>Within a date,</b> Past results go first, by sheet and row, then League Games, by id, then each Social's
 /// games by round and court, so the same results always give the same Ratings.</item>
 /// <item><b>A Past result's names</b> are matched to the Club's members as they are at the run
-/// (<see cref="PastResultNames"/>), so a member's past games count from the night their name in the app matches.</item>
+/// (<see cref="PastResultNames"/>), so a member's past games count from the night their name in the app matches. A
+/// member's first Level counts from their first past game (<see cref="RatingReplay.FirstLevelsBefore"/>).</item>
 /// <item><b>A Social's games</b> count by its weight, as its managers set it (<see cref="RatingReplay.WeightOf"/>); one
 /// that stopped keeping scores still has its scored games, and they still count by the weight it kept.</item>
 /// </list>
@@ -58,11 +59,13 @@ public sealed class WorkOutRatingsJob(TennisDbContext db, ILogger<WorkOutRatings
             .ToListAsync(cancellationToken);
         var levels = members.ToDictionary(m => m.PlayerId, m => m.Level);
         var names = new PastResultNames(members.Select(m => (m.PlayerId, m.Name)));
+        var past = await PastGamesAsync(clubId, names, cancellationToken);
         // Past results first: on a date they share, they came before the Club's own games.
-        var games = (await PastGamesAsync(clubId, names, cancellationToken))
+        var games = past
             .Concat(await LeagueGamesAsync(clubId, cancellationToken))
             .Concat(await SocialGamesAsync(clubId, cancellationToken));
-        var ratings = RatingReplay.Replay(levels.Keys, games, await LevelsAsync(clubId, timeZone, cancellationToken));
+        var given = RatingReplay.FirstLevelsBefore(await LevelsAsync(clubId, timeZone, cancellationToken), past);
+        var ratings = RatingReplay.Replay(levels.Keys, games, given);
 
         // In one transaction, opened once the reads are done: a run that fails part-way leaves the Club with last
         // night's Ratings, not a mix of the two.
