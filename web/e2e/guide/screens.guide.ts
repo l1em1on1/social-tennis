@@ -9,12 +9,12 @@ import { signInThroughApi, takeNewestMagicLink } from "../support/auth";
  * a club is set up, a member joins it, a league is created and started, its
  * players say when they can play and bring in a sub, and it's scored and
  * closed. Then a doubles league, where players leave and a partner is swapped;
- * the club's courts, a Social manager and a level; and two socials: Club Night,
- * with its list and draw, and River Night, played today, up and down the river
- * with scores. Everyone in it is made up. Needs an empty database, ten days left
- * in the month (the days picked are in this month's Stage), and to start by 21:00
- * in London: River Night starts a few minutes after the story reaches it, and
- * runs an hour.
+ * the club's courts, a Social manager and a level; and three socials: Club
+ * Night, with its list and draw; River Night, played today, up and down the
+ * river with scores; and Morning Squad, invitation only. Everyone in it is made
+ * up. Needs an empty database, ten days left in the month (the days picked are
+ * in this month's Stage), and to start by 21:00 in London: River Night starts a
+ * few minutes after the story reaches it, and runs an hour.
  */
 
 const OUT = process.env.GUIDE_OUT ?? "/guide";
@@ -39,6 +39,8 @@ const emailFor = (name: string) => Object.values(people).find((person) => person
 const DOUBLES = "Winter Doubles";
 const CLUB_NIGHT = "Club Night";
 const RIVER_NIGHT = "River Night";
+/** An invitation-only social, which Nia runs. */
+const SQUAD = "Morning Squad";
 /** Members who come along to the socials, added once the leagues are under way, each with the level the club gave them. */
 const socialPlayers = [
   { name: "Hana Mori", level: 4 },
@@ -1079,4 +1081,58 @@ test("the guides' screenshots", async ({ browser }) => {
   await expect(alex.getByRole("button", { name: "Edit Sam Carter" })).toBeVisible();
   await alex.getByRole("button", { name: /switch player/ }).click();
   await shot(alex, "member-28-switch", { ring: alex.getByRole("dialog", { name: "Play as" }).getByRole("button", { name: "Sam Carter" }) });
+
+  // ---- Social manager: Morning Squad, invitation only. The club's manager creates it, which no guide shows, and
+  // gives it to Nia, who makes it invitation only and invites Priya and Alex. After Sam, so Alex's login holds a player
+  // who isn't invited.
+  const squad = (
+    await admin.POST("/clubs/{clubId}/socials", {
+      params: clubPath,
+      body: {
+        name: SQUAD,
+        weekday: clubNightDay as components["schemas"]["Weekday"],
+        startTime: "10:00",
+        endTime: "12:00",
+        roundMinutes: 30,
+        courtIds: [courtId(1), courtId(2)],
+        format: "FullRedraw",
+        riverStart: null,
+        singles: "None",
+        minLevel: null,
+        maxLevel: null,
+        gender: null,
+        invitationOnly: false,
+        keepScores: false,
+      },
+    })
+  ).data!;
+  await admin.PUT("/socials/{socialId}/managers/{userId}", {
+    params: { path: { socialId: squad.id, userId: await userId(emailOf(nia)) } },
+  });
+  await niaPage.goto(`/manage/socials/${squad.id}/edit`);
+  const invitationOnly = niaPage.getByRole("checkbox", { name: /^Invitation only/ });
+  await invitationOnly.check();
+  const saveSettings = niaPage.getByRole("button", { name: "Save the settings" });
+  await shot(niaPage, "social-23-invitation-only", {
+    top: niaPage.getByText("Who it's for", { exact: true }).first(),
+    ring: niaPage.locator("label").filter({ has: invitationOnly }),
+  });
+  await saveSettings.click();
+  await expect(niaPage.getByRole("heading", { name: SQUAD, level: 1 })).toBeVisible();
+  const invitations = niaPage.getByRole("region", { name: "Invitations" });
+  const inviteMember = invitations.getByLabel("Invite a member");
+  const inviteThem = invitations.getByRole("button", { name: "Invite them" });
+  await inviteMember.selectOption({ label: priya });
+  await inviteThem.click();
+  await expect(niaPage.getByRole("status").filter({ hasText: `All set! ${priya} is invited.` })).toBeVisible();
+  await inviteMember.selectOption({ label: people.alex.name });
+  await shot(niaPage, "social-24-invite", { top: invitations, ring: [inviteMember, inviteThem] });
+  await inviteThem.click();
+  await expect(niaPage.getByRole("status").filter({ hasText: `All set! ${people.alex.name} is invited.` })).toBeVisible();
+
+  // ---- Member: Alex is invited, and Sam, on the same login, isn't.
+  await alex.goto(`/socials/${squad.id}/weeks/${squad.firstDate}`);
+  const samReply = alex.getByRole("region", { name: "Sam Carter" });
+  await expect(samReply).toContainText("Its managers send the invitations.");
+  await shot(alex, "member-39-private", { top: card(alex, "Your replies"), ring: samReply.getByText("Private", { exact: true }) });
 });
