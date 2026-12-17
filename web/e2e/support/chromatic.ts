@@ -4,23 +4,24 @@ import type { Page } from "@playwright/test";
 export { expect };
 
 /**
- * Waits until every part of the page React streamed is showing. A
- * signed-in page streams: `(app)/loading.tsx`'s skeleton shows first, where a
- * `<template id="B:…">` marks a Suspense boundary. The page then arrives in a
- * hidden `<div id="S:…">` (a `<template id="P:…">` holds the place of a part
- * still to come), and React swaps it in for the skeleton. React 19.3 queues the
+ * Waits until every part of the page React streamed is showing. Behind a
+ * Suspense boundary, its fallback shows first, where a `<template id="B:…">`
+ * marks the boundary. The part then arrives in a hidden `<div id="S:…">` (a
+ * `<template id="P:…">` holds the place of a part still to come), and React
+ * swaps it in for the fallback. The signed-in pages have no such boundary
+ * (docs/architecture.md, "One shell"); this keeps one added later honest. React 19.3 queues the
  * swap: react-dom-server's `$RC` lists the boundary and `$RV` reveals the list,
  * up to 300 ms after the last reveal. Until then the page is in the DOM but
  * hidden. A test's last check that matches hidden elements, such as
  * `getByLabel(…).toHaveValue(…)`, passed on that copy, and Chromatic captured
- * the skeleton. `getByRole` and `toBeVisible` don't match hidden elements, so
+ * the fallback. `getByRole` and `toBeVisible` don't match hidden elements, so
  * they wait. Once the swap is done, React has removed every marker. If they're
- * still there at the timeout, the test fails instead of saving a skeleton.
+ * still there at the timeout, the test fails instead of saving a fallback.
  */
 async function streamedContentShown(page: Page) {
   await expect(
     page.locator('template[id^="B:"], template[id^="P:"], div[hidden][id^="S:"]'),
-    "the page's streamed content is still hidden: the capture would show the loading skeleton",
+    "the page's streamed content is still hidden: the capture would show its loading fallback",
   ).toHaveCount(0);
 }
 

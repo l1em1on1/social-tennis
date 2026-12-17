@@ -128,10 +128,6 @@ test.describe("someone new", () => {
 
 // Home, Leagues and Socials, as every other page: a read that fails reaches the error boundary, which offers Try again.
 test.describe("a list page whose read fails", () => {
-  // No snapshot: the page that threw leaves React's streaming markers in the DOM, behind the boundary the browser
-  // draws, so the check that the capture isn't a skeleton can't pass (support/chromatic.ts).
-  test.use({ disableAutoSnapshot: true });
-
   test("shows the error boundary, with Try again", async ({ page }, testInfo) => {
     // Not logIn: it waits for Home, which is one of the pages that fails.
     await page.goto(await requestSignInLink(page, testInfo, FIXTURE_UNANSWERED));

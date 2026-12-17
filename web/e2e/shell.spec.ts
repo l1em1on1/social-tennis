@@ -95,10 +95,10 @@ test("a Player without roles sees no Manage or Admin entry, and can't open them"
   await logIn(page, testInfo, personaEmail(testInfo, "player"));
 
   await expect(mainNav(page).getByRole("link")).toHaveText(["Home", "Leagues", "Socials", "Profiles"]);
-  // Asserted on the page, not the status: the page streams under a loading
-  // boundary, so notFound() can arrive after a 200 has already been sent.
+  // No loading boundary has started the response (docs/architecture.md, "One shell"), so notFound() still sets its status.
   for (const path of ["/manage", "/admin"]) {
-    await page.goto(path);
+    const response = await page.goto(path);
+    expect(response?.status(), path).toBe(404);
     await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible();
   }
 });
