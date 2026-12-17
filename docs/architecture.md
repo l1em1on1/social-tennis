@@ -353,7 +353,7 @@ flowchart LR
     C -->|"Playwright MCP · Agent SDK"| PX
     SS -.->|"real value, injected<br/>into Authorization"| PX
     PX -->|"api.anthropic.com"| AN[Anthropic]
-    PX -->|"api.openai.com · chatgpt.com"| OA[OpenAI]
+    PX -->|"api.openai.com · chatgpt.com · auth.openai.com"| OA[OpenAI]
     PX -->|"github.com · api.github.com"| GH[GitHub]
     PX -->|"mcp.context7.com"| C7[Context7]
     PX -->|"api.nuget.org"| NG[NuGet]
