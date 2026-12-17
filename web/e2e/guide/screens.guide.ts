@@ -852,6 +852,7 @@ test("the guides' screenshots", async ({ browser }) => {
         minLevel: null,
         maxLevel: null,
         gender: null,
+        invitationOnly: false,
         keepScores: true,
       },
     })

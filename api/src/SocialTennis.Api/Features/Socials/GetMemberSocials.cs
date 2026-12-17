@@ -13,8 +13,8 @@ namespace SocialTennis.Api.Features.Socials;
 
 /// <summary>
 /// The Socials tab, and Home's next social, in one read: every Social of each Club one of the signed-in User's Players
-/// is a member of, as <see cref="GetClubSocials"/> lists them, with each running one's next week as
-/// <see cref="GetSocialSession"/> gives it.
+/// is a member of, as <see cref="GetClubSocials"/> lists them, an invitation-only one only for those it's for, with
+/// each running one's next week as <see cref="GetSocialSession"/> gives it.
 /// </summary>
 public static class GetMemberSocials
 {
@@ -34,7 +34,8 @@ public static class GetMemberSocials
             .Select(c => new { c.Id, c.Name, c.TimeZone })
             .ToListAsync(cancellationToken);
         var clubIds = clubs.Select(c => c.Id).ToList();
-        var socials = await ClubSocials.InOrder(db.Socials.AsNoTracking().Where(s => clubIds.Contains(s.ClubId))).ToListAsync(cancellationToken);
+        var socials = await ClubSocials.InOrder(access.SeenSocials(user, db.Socials.AsNoTracking().Where(s => clubIds.Contains(s.ClubId))))
+            .ToListAsync(cancellationToken);
         var now = clock.GetUtcNow();
         var held = WeekRows.Around(now);
         var rows = (await held.Of(db.SocialSessions.AsNoTracking().Where(r => clubIds.Contains(r.Social.ClubId))).ToListAsync(cancellationToken))

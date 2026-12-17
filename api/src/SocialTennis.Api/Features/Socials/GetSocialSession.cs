@@ -32,7 +32,7 @@ public static class GetSocialSession
 
         var runs = await access.RunsSocialAsync(user, socialId, cancellationToken);
         var stored = await SocialWeekView.ReadAsync(db, user, [(schedule.Social, week)], cancellationToken);
-        var clashes = runs ? await CourtClashes.OfWeekAsync(db, schedule.Social, week, now, cancellationToken) : [];
+        var clashes = runs ? await CourtClashes.OfWeekAsync(db, access, user, schedule.Social, week, now, cancellationToken) : [];
         return TypedResults.Ok(SocialWeekView.View(stored, schedule.Social, schedule.Courts, week, runs, clashes));
     }
 }

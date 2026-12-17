@@ -23,6 +23,7 @@ public static class NotificationsServiceCollectionExtensions
 
         // One composer for each kind of notification: what it says, the same on every channel.
         services.AddScoped<INotificationComposer, GameDateAgreedComposer>();
+        services.AddScoped<INotificationComposer, SocialInvitedComposer>();
 
         // The channels, each telling Users its own way. Email is the only one so far.
         services.AddScoped<INotificationChannel, EmailChannel>();

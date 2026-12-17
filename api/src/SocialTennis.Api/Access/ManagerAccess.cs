@@ -25,7 +25,9 @@ namespace SocialTennis.Api.Access;
 /// <item><b>A Social manager</b> creates Socials in the Club whose role they hold, and runs those they create or
 /// are given while they hold it. The role is standing in the Club, as a League manager's is, but over nothing of its
 /// Leagues or members.</item>
-/// <item><b>The Socials of a Club</b> are seen by its members, its Social managers and its managers.</item>
+/// <item><b>The Socials of a Club</b> are seen by its members, its Social managers and its managers. An invitation-only
+/// one is seen only by those who run it and the Users holding a Player invited to it, and is hidden from anyone else, a
+/// member of its Club too, on its managers' routes as well (<see cref="SeenSocials"/>).</item>
 /// <item><b>Anyone else</b> is refused if they can see what they asked about (a member of the Club, a participant
 /// of the League, or with standing there), and otherwise it is hidden from them.</item>
 /// </list>
@@ -167,11 +169,37 @@ public sealed class ManagerAccess(TennisDbContext db)
         return AnswerAsync(user, clubs, userId => SeesSocialsAsync(userId, clubs, cancellationToken), null, cancellationToken);
     }
 
-    /// <summary>One Social, seen as its Club's Socials are.</summary>
+    /// <summary>One Social, seen as its Club's Socials are, and hidden where it's invitation only and not for them.</summary>
     public Task<ManagerAnswer> SocialViewerOfSocialAsync(ClaimsPrincipal user, Guid socialId, CancellationToken cancellationToken)
     {
-        var clubs = db.Socials.Where(s => s.Id == socialId).Select(s => s.ClubId);
+        // A Social they don't see has no Club, so the answer is the one for a Social that isn't there.
+        var clubs = SeenSocials(user, db.Socials.Where(s => s.Id == socialId)).Select(s => s.ClubId);
         return AnswerAsync(user, clubs, userId => SeesSocialsAsync(userId, clubs, cancellationToken), null, cancellationToken);
+    }
+
+    /// <summary>
+    /// Those of these Socials their invitations let them see: every one that isn't invitation only, and one that is if
+    /// they run it, or hold a Player, a member of its Club, invited to it. A manager adding a Player to one of its
+    /// weeks invites them (<see cref="Features.Socials.AddPlayerToSocialList"/>), so no reply shows it on its own.
+    /// Whether they see a Club's Socials at all is the Club's (<see cref="SocialViewerAsync"/>): this is the one filter
+    /// every read that lists or shows a Social goes through on top of it.
+    /// </summary>
+    public IQueryable<Social> SeenSocials(ClaimsPrincipal user, IQueryable<Social> socials)
+    {
+        if (user.IsInRole(SessionRoles.Admin))
+        {
+            return socials;
+        }
+
+        var userId = user.UserId();
+        var managed = ManagedClubs(userId);
+        var given = GivenSocials(userId);
+        var theirs = ClubMembers.Active(db).Where(m => m.Player.UserId == userId);
+        return socials.Where(s =>
+            !s.InvitationOnly
+            || managed.Contains(s.ClubId)
+            || given.Any(m => m.SocialId == s.Id)
+            || theirs.Any(m => m.ClubId == s.ClubId && db.SocialInvitations.Any(i => i.SocialId == s.Id && i.PlayerId == m.PlayerId)));
     }
 
     /// <summary>A Club manager's role or a Social manager's creates Socials there.</summary>
@@ -183,10 +211,11 @@ public sealed class ManagerAccess(TennisDbContext db)
     }
 
     /// <summary>Runs the Social: a manager of its Club, or a Social manager of the Club who was given it or created it.</summary>
+    /// <remarks>One they don't see is hidden, as <see cref="SocialViewerOfSocialAsync"/> hides it.</remarks>
     public Task<ManagerAnswer> SocialManagerAsync(ClaimsPrincipal user, Guid socialId, CancellationToken cancellationToken) =>
         AnswerAsync(
             user,
-            db.Socials.Where(s => s.Id == socialId).Select(s => s.ClubId),
+            SeenSocials(user, db.Socials.Where(s => s.Id == socialId)).Select(s => s.ClubId),
             _ => RunsSocialAsync(user, socialId, cancellationToken),
             null,
             cancellationToken);

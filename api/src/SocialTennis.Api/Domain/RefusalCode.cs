@@ -49,6 +49,7 @@ public enum RefusalCode
     NotInDivision,
     NotInGame,
     NotInTheDraw,
+    NotInvited,
     NotOnSide,
     NotOnTheLadder,
     NotPlayed,

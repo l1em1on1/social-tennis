@@ -34,6 +34,7 @@ const social = (n: number, facts: Partial<ClubSocial>): ClubSocial => ({
   minLevel: null,
   maxLevel: null,
   gender: null,
+  invitationOnly: false,
   keepScores: false,
   endedAt: null,
   nextSession: week("2026-11-26", "Open", courtsOf(3)),

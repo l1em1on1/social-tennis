@@ -5,6 +5,7 @@ namespace SocialTennis.Api.Features.Socials.Contracts;
 /// stops the pick.
 /// </summary>
 /// <param name="SocialName">
-/// The other Social's, even to a Social manager who doesn't run it: its Club's members see every Social of it.
+/// The other Social's, even to a Social manager who doesn't run it, since the Club's members see its Socials; "another
+/// social" for an invitation-only one the caller isn't shown.
 /// </param>
 public record SocialCourtClash(Guid CourtId, string SocialName);

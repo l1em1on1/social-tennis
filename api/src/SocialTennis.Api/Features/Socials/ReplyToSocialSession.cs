@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
+using SocialTennis.Api.Access;
 using SocialTennis.Api.Authentication;
 using SocialTennis.Api.Data;
 using SocialTennis.Api.Domain;
@@ -17,12 +18,13 @@ namespace SocialTennis.Api.Features.Socials;
 /// <remarks>
 /// <list type="bullet">
 /// <item>A Player the signed-in User doesn't hold, or one not a member of the Social's Club: 404, as is a date that
-/// isn't one of its weeks.</item>
+/// isn't one of its weeks, and an invitation-only Social the User doesn't see (<see cref="ManagerAccess.SeenSocials"/>).</item>
 /// <item>A week not open yet: 409 <c>session-not-open</c>; cancelled: <c>session-off</c>; started:
 /// <c>session-started</c>; the Social ended: <c>social-ended</c>.</item>
 /// <item><b>Limits:</b> a new In or Maybe from a Player the Social's limits keep out is a 409 (<c>outside-levels</c>,
-/// <c>no-level</c>, <c>other-gender</c>). Out is always theirs to say, and so is the answer they have, such as one a
-/// manager gave them by adding them, so they can still tick singles.</item>
+/// <c>no-level</c>, <c>other-gender</c>), and from one not invited to an invitation-only Social (<c>not-invited</c>),
+/// whose invitations override its limits (<see cref="Social.KeepsOut"/>). Out is always theirs to say, and so is the
+/// answer they have, such as one a manager gave them by adding them, so they can still tick singles.</item>
 /// <item>"Happy to play singles" is for a week with singles (a 400 otherwise), and Out leaves it unticked.</item>
 /// </list>
 /// </remarks>
@@ -35,6 +37,7 @@ public static class ReplyToSocialSession
         ReplyToSocialSessionRequest request,
         ClaimsPrincipal user,
         TennisDbContext db,
+        ManagerAccess access,
         TimeProvider clock,
         CancellationToken cancellationToken)
     {
@@ -57,9 +60,11 @@ public static class ReplyToSocialSession
                 && m.ClubId == schedule.Social.ClubId
                 && m.Player.UserId == userId)
             // The Level in the Social's Club: each Club gives its own.
-            .Select(m => new { m.Level, m.Player.Gender })
+            .Select(m => new { m.Level, m.Player.Gender, Invited = db.SocialInvitations.Any(i => i.SocialId == socialId && i.PlayerId == m.PlayerId) })
             .SingleOrDefaultAsync(cancellationToken);
-        if (player is null || schedule.Weeks.Week(date, now) is not { } week)
+        if (player is null
+            || schedule.Weeks.Week(date, now) is not { } week
+            || !await access.SeenSocials(user, db.Socials.Where(s => s.Id == socialId)).AnyAsync(cancellationToken))
         {
             return TypedResults.NotFound();
         }
@@ -79,7 +84,7 @@ public static class ReplyToSocialSession
         }
 
         var reply = await SocialList.ReplyOfAsync(db, socialId, date, playerId, cancellationToken);
-        if (answer != SocialAnswer.Out && reply?.Answer != answer && schedule.Social.KeepsOut(player.Level, player.Gender) is { } limit)
+        if (answer != SocialAnswer.Out && reply?.Answer != answer && schedule.Social.KeepsOut(player.Level, player.Gender, player.Invited) is { } limit)
         {
             return SocialList.KeptOut(limit, schedule.Social);
         }

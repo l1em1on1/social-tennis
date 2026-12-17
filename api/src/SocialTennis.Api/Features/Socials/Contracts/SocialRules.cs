@@ -34,6 +34,8 @@ public interface ISocialSettings : IWeekSettings
 
     PlayerGender? Gender { get; }
 
+    bool InvitationOnly { get; }
+
     bool KeepScores { get; }
 
     SocialRatingWeight RatingWeight { get; }

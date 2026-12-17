@@ -153,6 +153,7 @@ namespace SocialTennis.Api.Migrations
                     MinLevel = table.Column<int>(type: "integer", nullable: true),
                     MaxLevel = table.Column<int>(type: "integer", nullable: true),
                     Gender = table.Column<int>(type: "integer", nullable: true),
+                    InvitationOnly = table.Column<bool>(type: "boolean", nullable: false),
                     KeepScores = table.Column<bool>(type: "boolean", nullable: false),
                     RatingWeight = table.Column<int>(type: "integer", nullable: false),
                     FirstDate = table.Column<DateOnly>(type: "date", nullable: false),
@@ -488,6 +489,31 @@ namespace SocialTennis.Api.Migrations
                         name: "FK_LeagueJoinRequests_Players_PlayerId",
                         column: x => x.PlayerId,
                         principalTable: "Players",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Cascade);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "SocialInvitations",
+                columns: table => new
+                {
+                    SocialId = table.Column<Guid>(type: "uuid", nullable: false),
+                    PlayerId = table.Column<Guid>(type: "uuid", nullable: false),
+                    InvitedAt = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_SocialInvitations", x => new { x.SocialId, x.PlayerId });
+                    table.ForeignKey(
+                        name: "FK_SocialInvitations_Players_PlayerId",
+                        column: x => x.PlayerId,
+                        principalTable: "Players",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Cascade);
+                    table.ForeignKey(
+                        name: "FK_SocialInvitations_Socials_SocialId",
+                        column: x => x.SocialId,
+                        principalTable: "Socials",
                         principalColumn: "Id",
                         onDelete: ReferentialAction.Cascade);
                 });
@@ -1316,6 +1342,11 @@ namespace SocialTennis.Api.Migrations
                 unique: true);
 
             migrationBuilder.CreateIndex(
+                name: "IX_SocialInvitations_PlayerId",
+                table: "SocialInvitations",
+                column: "PlayerId");
+
+            migrationBuilder.CreateIndex(
                 name: "IX_SocialManagers_UserId",
                 table: "SocialManagers",
                 column: "UserId");
@@ -1453,6 +1484,9 @@ namespace SocialTennis.Api.Migrations
 
             migrationBuilder.DropTable(
                 name: "SocialGames");
+
+            migrationBuilder.DropTable(
+                name: "SocialInvitations");
 
             migrationBuilder.DropTable(
                 name: "SocialManagers");

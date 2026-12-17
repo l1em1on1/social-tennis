@@ -11,7 +11,8 @@ namespace SocialTennis.Api.Features.Socials;
 
 /// <summary>
 /// Every Social of a Club, for its members, its Social managers and its managers: who each is for, its next
-/// week, and whether the caller runs it, in <see cref="ClubSocials"/>' order.
+/// week, and whether the caller runs it, in <see cref="ClubSocials"/>' order. An invitation-only one is left out
+/// for whoever it isn't for (<see cref="ManagerAccess.SeenSocials"/>).
 /// </summary>
 public static class GetClubSocials
 {
@@ -29,7 +30,8 @@ public static class GetClubSocials
             return TypedResults.NotFound();
         }
 
-        var socials = await ClubSocials.InOrder(db.Socials.AsNoTracking().Where(s => s.ClubId == clubId)).ToListAsync(cancellationToken);
+        var socials = await ClubSocials.InOrder(access.SeenSocials(user, db.Socials.AsNoTracking().Where(s => s.ClubId == clubId)))
+            .ToListAsync(cancellationToken);
         var now = clock.GetUtcNow();
         var held = WeekRows.Around(now);
         var rows = (await held.Of(db.SocialSessions.AsNoTracking().Where(r => r.Social.ClubId == clubId)).ToListAsync(cancellationToken))

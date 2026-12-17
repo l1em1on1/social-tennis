@@ -1032,6 +1032,7 @@ export const fixtureSocials: Record<string, SocialFacts> = Object.fromEntries(
       minLevel: null,
       maxLevel: null,
       gender: null,
+      invitationOnly: false,
       keepScores: false,
       ratingWeight: "Half",
       firstDate: "2026-10-01",
@@ -1050,6 +1051,7 @@ export const fixtureSocials: Record<string, SocialFacts> = Object.fromEntries(
       minLevel: 2,
       maxLevel: 4,
       gender: "Female",
+      invitationOnly: false,
       keepScores: true,
       ratingWeight: "Half",
       firstDate: "2026-11-06",
@@ -1068,6 +1070,7 @@ export const fixtureSocials: Record<string, SocialFacts> = Object.fromEntries(
       minLevel: null,
       maxLevel: null,
       gender: null,
+      invitationOnly: false,
       keepScores: false,
       ratingWeight: "Half",
       firstDate: "2026-06-03",
@@ -1381,6 +1384,14 @@ export const fixtureSocialDraws: Record<string, Record<string, FixtureDraw>> = {
       outOfDate: false,
     },
   },
+};
+
+/**
+ * Who's invited to each Social, by Player. None of the fixture's Socials is invitation only: Thursday Club Night keeps
+ * its list for when it is again.
+ */
+export const fixtureInvitations: Record<string, string[]> = {
+  [FIXTURE_SOCIAL_ID]: [alex.playerId, nia.playerId],
 };
 
 /** Whom a Social's limits keep out, by Social and Player, as the API would answer. */

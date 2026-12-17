@@ -33,6 +33,7 @@ internal static class ClubSocials
             social.MinLevel,
             social.MaxLevel,
             social.Gender,
+            social.InvitationOnly,
             social.KeepScores,
             social.EndedAt,
             next is null ? null : SocialSessionSummary.Of(next, courts, runs),

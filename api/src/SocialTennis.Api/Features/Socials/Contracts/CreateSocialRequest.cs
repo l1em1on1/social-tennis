@@ -13,6 +13,7 @@ namespace SocialTennis.Api.Features.Socials.Contracts;
 /// <param name="RiverStart">For up and down the river, how round 1 is drawn; refused for the other formats.</param>
 /// <param name="MinLevel">Who it's for: the lowest Level, with <paramref name="MaxLevel"/>, both or neither.</param>
 /// <param name="Gender">Who it's for: one gender, or none for anyone.</param>
+/// <param name="InvitationOnly">Only those its managers invite see it and reply, whatever its limits; off when left out.</param>
 /// <param name="KeepScores">Whether its games take scores; off when left out.</param>
 /// <param name="RatingWeight">How much its games count toward Rating; half when left out.</param>
 public record CreateSocialRequest(
@@ -28,6 +29,7 @@ public record CreateSocialRequest(
     int? MinLevel = null,
     int? MaxLevel = null,
     PlayerGender? Gender = null,
+    bool InvitationOnly = false,
     bool KeepScores = false,
     SocialRatingWeight RatingWeight = Social.DefaultRatingWeight) : ISocialSettings
 {

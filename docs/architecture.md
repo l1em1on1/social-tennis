@@ -176,6 +176,7 @@ Each part says in its own file what it does and its limits.
 | Telling them: email, the only channel so far | `Notifications/INotificationChannel.cs`, `EmailChannel.cs`; `Email/EmailTemplate.cs`, `IEmailSender.cs` | |
 | The switches: everyone's, and each User's | `Notifications/NotificationOptions.cs`, `appsettings.json`; `Features/Notifications/`, `NotificationsOff` in `Domain/User.cs` | `src/components/notification-switch.tsx`, `setNotifications` in `src/lib/actions/players.ts` |
 | The first kind: a Game's Date agreed | raised by `Features/Games/ArrangeGame.cs`; `Notifications/GameDateAgreed.cs`, `GameDateAgreedComposer.cs`, `GameCalendarFile.cs` | `src/lib/calendar.ts` and `src/app/(app)/games/[gameId]/calendar/route.ts`, whose file `GameCalendarFile` matches line for line |
+| The second kind: invited to a Social | raised by `Features/Socials/InviteToSocial.cs`, and by `AddPlayerToSocialList.cs` for one not invited; `Notifications/SocialInvited.cs`, `SocialInvitedComposer.cs` | |
 | Registering each part | `Notifications/NotificationsServiceCollectionExtensions.cs` (`AddNotifications`) | |
 | The tests | `NotificationsTests`, `NotificationComposersTests`, `GameCalendarFileTests` | |
 

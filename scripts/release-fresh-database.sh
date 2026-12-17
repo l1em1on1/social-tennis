@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The release on an empty database (#535). The API's
+# The release on an empty database (#551). The API's
 # migrations are now one InitialCreate, and production's data goes: this backs
 # the database up, stops the API (deactivates its active revision, so the old
 # API can't start and build the old schema again), empties production's
@@ -245,14 +245,14 @@ migrations_at() {
   git ls-tree --name-only "$1" "$MIGRATIONS_DIR/" |
     sed -n '/\.Designer\.cs$/d; s|^.*/\(2[^/]*\)\.cs$|\1|p' | sort | tr '\n' ' ' | sed 's/ $//'
 }
-OLD_FIRST="20261205175224_InitialCreate" # the first of the eight migrations before the reset
+OLD_FIRST="20261214215244_InitialCreate" # the InitialCreate before this reset, the one production holds
 RELEASE_DATE="$(date -u '+%Y-%m-%d %H:%M UTC')"
 
-banner "Release on an empty database (#535)"
+banner "Release on an empty database (#551)"
 
 # ── 1 ─────────────────────────────────────────────────────────────────────
 stage "Before you start"
-say "This releases the reset migrations (#535), once."
+say "This releases the reset migrations (#551), once."
 warn "Production's data goes: every User, Player, Club, League, Social and score."
 say "In order: a backup, the API stopped, production's database emptied, the deploy"
 say "(you approve it on GitHub), checks, and then you sign in and create the Club."
@@ -315,11 +315,11 @@ fetch_main() {
   return 1
 }
 fetch_main || exit 1
-# Main's first migration: the reset's InitialCreate once #535 has merged.
+# Main's first migration: the reset's InitialCreate once #555 has merged.
 INITIAL=$(migrations_at origin/main)
 INITIAL="${INITIAL%% *}"
 if [[ "$INITIAL" != *_InitialCreate || "$INITIAL" == "$OLD_FIRST" ]]; then
-  warn "main's migrations start at ${INITIAL:-nothing}, not the reset's InitialCreate: merge #535 first."
+  warn "main's migrations start at ${INITIAL:-nothing}, not the reset's InitialCreate: merge #555 first."
   exit 1
 fi
 RESET_SHA=$(git log -1 --format=%H origin/main -- "$MIGRATIONS_DIR/$INITIAL.cs")
@@ -643,7 +643,7 @@ while true; do
   # Not released, or not known: what's needed to go back stays on screen, and the script ends here, clearing nothing.
   printf '\n'
   DEPLOY_RUN="${RUN_URL:-GitHub → Actions → deploy, the newest run}"
-  ROLLBACK="${ROLLBACK_SHA:-<the newest published commit before #535>}"
+  ROLLBACK="${ROLLBACK_SHA:-<the newest published commit before #555>}"
   if ! $DATABASE_READ; then
     warn "Not known whether it's released. Send Claude this screen first. The deploy: $DEPLOY_RUN."
     note "What the database holds couldn't be read, and what to do depends on it. In Neon's SQL editor"
@@ -652,7 +652,7 @@ while true; do
     if [[ "$WEB_HEALTH" == 200 ]]; then
       note "  - It lists $CODE_MIGRATIONS and nothing else: released, as web's /health answered 200. Don't"
       note "    undo it. Do stage 10 by hand: sign in with an address in ADMIN_EMAILS, create the Club and its courts,"
-      note "    then send Claude this screen and the Club's name for #535's record."
+      note "    then send Claude this screen and the Club's name for #551's record."
       OTHERWISE=" otherwise"
     fi
     note "  - It lists $INITIAL$OTHERWISE: the new schema. Restore $BACKUP"
@@ -663,7 +663,7 @@ while true; do
   else
     warn "Not released. Send Claude this screen first. The deploy: $DEPLOY_RUN."
     if [[ "${HISTORY%% *}" == "$INITIAL" ]]; then
-      note "The database holds the new schema: the API migrated it, in part or in full. The commit before #535"
+      note "The database holds the new schema: the API migrated it, in part or in full. The commit before #555"
       note "can't run on it (its first migration would find the tables there), so the way back starts with the data:"
       note "  1. Restore $BACKUP"
       note "     into a new Neon branch, and make that branch production (docs/runbooks/restore-database.md,"
@@ -696,13 +696,13 @@ step "Manage → create the Club, then its courts."
 step "Turn on the Club's join link (Manage) when you're ready to invite members."
 pause "Press Enter once the Club exists"
 read -r USERS CLUBS < <(sql 'SELECT (SELECT count(*) FROM "Users"), (SELECT count(*) FROM "Clubs")')
-RECORD="Released #535 on an empty database, $RELEASE_DATE: backup $BACKUP; API stopped (${STOPPED:-already}); emptied at ${EMPTIED_AT}; deploy $DEPLOYED${RUN_URL:+ ($RUN_URL)}; migrations: $CODE_MIGRATIONS; $TABLES tables; web /health 200; then $USERS Users, $CLUBS Clubs."
+RECORD="Released #551 on an empty database, $RELEASE_DATE: backup $BACKUP; API stopped (${STOPPED:-already}); emptied at ${EMPTIED_AT}; deploy $DEPLOYED${RUN_URL:+ ($RUN_URL)}; migrations: $CODE_MIGRATIONS; $TABLES tables; web /health 200; then $USERS Users, $CLUBS Clubs."
 # ──────────────────────────────────────────────────────────────────────────
 
 # finish clears the screen, so the record comes after it and stays on screen to copy.
 finish
 say "Production now: $USERS Users, $CLUBS Clubs."
-say "The record, for #535:"
+say "The record, for #551:"
 printf '\n  %s\n\n' "$RECORD"
-note "Paste it in #535, or send it to Claude. In development: docker compose down -v, once, in"
+note "Paste it in #551, or send it to Claude. In development: docker compose down -v, once, in"
 note "each checkout and worktree (README, \"Reset the database\"). This script's work is done."

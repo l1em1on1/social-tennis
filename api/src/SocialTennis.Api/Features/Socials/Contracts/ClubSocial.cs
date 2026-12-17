@@ -8,6 +8,7 @@ namespace SocialTennis.Api.Features.Socials.Contracts;
 /// <param name="RiverStart">How round 1 is drawn, for up and down the river; null for the other formats.</param>
 /// <param name="MinLevel">Who it's for: the Level range, both ends or neither.</param>
 /// <param name="Gender">Who it's for: one gender, or null for anyone.</param>
+/// <param name="InvitationOnly">Only those its managers invite see it and reply, whatever its limits.</param>
 /// <param name="EndedAt">When its manager ended it; null while it runs.</param>
 /// <param name="NextSession">The week being played, or the next to be: null once it has ended.</param>
 /// <param name="CanManage">The caller runs it.</param>
@@ -24,6 +25,7 @@ public record ClubSocial(
     int? MinLevel,
     int? MaxLevel,
     PlayerGender? Gender,
+    bool InvitationOnly,
     bool KeepScores,
     DateTimeOffset? EndedAt,
     SocialSessionSummary? NextSession,
