@@ -310,12 +310,19 @@ export async function changePartner(formData: FormData) {
   );
 }
 
-/** The League's Manager takes back a partner leaving at the close: they stay after all. Nothing left to take back changes nothing. */
+/**
+ * The League's Manager takes back a partner leaving at the close: they stay after all. Nothing left to take back changes
+ * nothing. One another manager settled meanwhile (`already-decided`: the Team withdrew, or the new partner is in) can't
+ * be: the page comes back as it is now, saying so.
+ */
 export async function takeBackPartnerLeaving(formData: FormData) {
   const path = ids(formData, "leagueId", "teamId");
   if (!path) return;
+  const back = partnerBack(path.leagueId, formData.get("returnTo"));
   await write((api) => api.DELETE("/leagues/{leagueId}/teams/{teamId}/leaving", { params: { path } }), {
-    land: partnerBack(path.leagueId, formData.get("returnTo")).done("stays"),
+    refused: back.on(409, "changed"),
+    refreshRefused: true,
+    land: back.done("stays"),
   });
 }
 

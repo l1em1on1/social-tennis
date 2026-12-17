@@ -159,6 +159,7 @@ public static class LeaguesEndpoints
 
         league.MapDelete("/teams/{teamId:guid}/leaving", CancelPartnerLeaving.HandleAsync)
             .RequireAuthorization(Policies.LeagueManager)
+            .ProducesRefusal()
             .WithName(nameof(CancelPartnerLeaving));
 
         // A Player's free days this Stage: a Player the User holds, in the League; theirs alone.
