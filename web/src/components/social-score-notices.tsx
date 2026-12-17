@@ -1,5 +1,5 @@
 import { DoneState, ErrorState } from "@/components/ui/states";
-import { scoreText, sideNames, type SocialDraw } from "@/lib/social";
+import { DRAW_MOVED, scoreText, sideNames, type SocialDraw } from "@/lib/social";
 import { notices, type Query } from "@/lib/writes/core";
 
 /**
@@ -16,8 +16,6 @@ const NO_SCORES = "This week doesn't keep scores.";
 const NOT_STARTED = "This week hasn't started yet, so there's nothing to score.";
 const OFF = "This week's social is off, so there's nothing to score.";
 const NOT_IN_GAME = "Only someone in this game, or whoever runs the social, can put its score in.";
-/** A refusal with no words of its own, such as a game the draw no longer has. */
-const MOVED = "Things moved while you were looking at the draw. Have a look and try again.";
 
 const didntSave = (description: string) => ({ title: "That score didn't save", description });
 
@@ -33,7 +31,7 @@ export const socialScoreNotices = notices("score", {
     "session-not-started": didntSave(NOT_STARTED),
     "session-off": didntSave(OFF),
     "not-in-game": didntSave(NOT_IN_GAME),
-    changed: didntSave(MOVED),
+    changed: didntSave(DRAW_MOVED),
   },
   done: {
     /**
@@ -69,7 +67,7 @@ export const socialGameNotices = notices("game", {
     "not-the-river": notAdded("Games are added in the river only: every round of this draw is drawn already."),
     "draw-changed": notAdded("The draw changed while you were picking. Have a look and pick again."),
     "no-draw": notAdded("There's no draw for this week any more."),
-    changed: notAdded(MOVED),
+    changed: notAdded(DRAW_MOVED),
   },
   done: { added: "Got it! Your game's in, score and all." },
 });
