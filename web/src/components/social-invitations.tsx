@@ -54,7 +54,11 @@ export function SocialInvitations({
         ) : (
           <form action={inviteToSocial} className="mt-3 flex flex-col gap-3">
             <input type="hidden" name="socialId" value={social.id} />
-            <Field id="invite-member" label="Invite a member" hint="We'll email them to say so, unless they've turned our emails off.">
+            <Field
+              id="invite-member"
+              label="Invite a member"
+              hint="We'll email them to say so, unless they've turned off Email me about my games and socials in Profiles."
+            >
               {(control) => (
                 <Select {...control} name="playerId" required defaultValue="">
                   <option value="" disabled>

@@ -22,6 +22,10 @@ test("the privacy notice opens from the login page without signing in", async ({
   await expect(page.getByText(/in each club a level, which your club's managers set, and a rating worked out from results/)).toBeVisible();
   await expect(page.getByText(/for someone without an account, and the level they give them\.$/)).toBeVisible();
   await expect(page.getByText(/Until then, those go by each member's level\./)).toBeVisible();
+  // Social invitations: what's kept, who sees it, and for how long.
+  await expect(page.getByText(/^Which players a social's managers invite to it, and when/)).toBeVisible();
+  await expect(page.getByText(/and who's invited to each of the club's socials, with their email addresses\.$/)).toBeVisible();
+  await expect(page.getByText(/Who's invited to a social is kept as long as the social is/)).toBeVisible();
   await expectNoSeriousA11yViolations(page);
 });
 
