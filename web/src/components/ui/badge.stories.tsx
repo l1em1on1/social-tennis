@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { ResultStatusBadge, resultStatuses } from "../result-status-badge";
+import { ResultStatusBadge } from "../result-status-badge";
 import { Badge, type BadgeTone } from "./badge";
 
 const tones: BadgeTone[] = ["neutral", "accent", "success", "warning", "danger", "info", "court"];
@@ -40,7 +40,7 @@ export const ResultStatuses: Story = {
   args: { children: "" },
   render: () => (
     <div className="flex flex-wrap gap-2">
-      {resultStatuses.map((status) => (
+      {(["played", "retirement", "walkover", "void", "pending"] as const).map((status) => (
         <ResultStatusBadge key={status} status={status} />
       ))}
     </div>

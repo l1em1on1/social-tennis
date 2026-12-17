@@ -23,10 +23,9 @@ export interface ScoreSet {
 
 export type Side = 1 | 2;
 
-export type ScoreCheck = { ok: true; winner: Side } | { ok: false; field: string; message: string };
+type ScoreCheck = { ok: true; winner: Side } | { ok: false; field: string; message: string };
 
-export type SetResult =
-  { state: "won"; winner: Side } | { state: "unfinished"; message: string } | { state: "impossible"; message: string };
+type SetResult = { state: "won"; winner: Side } | { state: "unfinished"; message: string } | { state: "impossible"; message: string };
 
 const TIEBREAK_POINTS = 7;
 const MATCH_TIEBREAK_POINTS = 10;

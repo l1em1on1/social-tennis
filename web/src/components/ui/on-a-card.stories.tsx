@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { useState } from "react";
-import { ResultStatusBadge, resultStatuses } from "../result-status-badge";
+import { ResultStatusBadge } from "../result-status-badge";
 import { Badge, type BadgeTone } from "./badge";
 import { Button, ButtonLink } from "./button";
 import { Card } from "./card";
@@ -107,7 +107,7 @@ export const EveryPrimitive: Story = {
               {tone}
             </Badge>
           ))}
-          {resultStatuses.map((status) => (
+          {(["played", "retirement", "walkover", "void", "pending"] as const).map((status) => (
             <ResultStatusBadge key={status} status={status} />
           ))}
         </div>

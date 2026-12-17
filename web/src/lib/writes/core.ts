@@ -99,7 +99,7 @@ interface Landing<W> {
 }
 
 /** The notices of one slot: a place on a page that says what became of a write. */
-export interface Notices<S extends string, W extends Words> {
+interface Notices<S extends string, W extends Words> {
   readonly slot: S;
   readonly words: W;
   /** The page a write lands on: its path, with any query of its own. */
@@ -231,7 +231,7 @@ export function replyOf({
 }
 
 /** What became of a write. */
-export type Outcome =
+type Outcome =
   | { readonly kind: "done"; readonly data?: unknown }
   | { readonly kind: "signed-out" }
   | { readonly kind: "invalid"; readonly errors: Readonly<Record<string, string[]>> }
@@ -286,7 +286,7 @@ function pageOf<D>(land: Triage<D>["land"]): string | undefined {
 }
 
 /** One thing the runner does, in order. A redirect ends the action: nothing after it runs. */
-export type Step =
+type Step =
   | { readonly refresh: readonly [path: string, type?: "layout" | "page"] }
   | { readonly redirect: string }
   /** A redirect too, to sign in: the runner knows where, from the request. */
