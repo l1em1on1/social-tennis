@@ -663,6 +663,86 @@ namespace SocialTennis.Api.Migrations
                     b.ToTable("MagicLinkTokens");
                 });
 
+            modelBuilder.Entity("SocialTennis.Api.Domain.PastResult", b =>
+                {
+                    b.Property<Guid>("UploadId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Sheet")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Row")
+                        .HasColumnType("integer");
+
+                    b.PrimitiveCollection<List<string>>("Away")
+                        .IsRequired()
+                        .HasColumnType("text[]");
+
+                    b.Property<int>("AwayGames")
+                        .HasColumnType("integer");
+
+                    b.PrimitiveCollection<List<string>>("Home")
+                        .IsRequired()
+                        .HasColumnType("text[]");
+
+                    b.Property<int>("HomeGames")
+                        .HasColumnType("integer");
+
+                    b.Property<DateOnly>("PlayedOn")
+                        .HasColumnType("date");
+
+                    b.HasKey("UploadId", "Sheet", "Row");
+
+                    b.ToTable("PastResults");
+                });
+
+            modelBuilder.Entity("SocialTennis.Api.Domain.PastResultRefusal", b =>
+                {
+                    b.Property<Guid>("UploadId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Sheet")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Row")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Reason")
+                        .HasColumnType("integer");
+
+                    b.HasKey("UploadId", "Sheet", "Row");
+
+                    b.ToTable("PastResultRefusals");
+                });
+
+            modelBuilder.Entity("SocialTennis.Api.Domain.PastResultsUpload", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ClubId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset?>("SavedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTimeOffset>("UploadedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex(new[] { "ClubId" }, "IX_PastResultsUploads_ClubId_Preview")
+                        .IsUnique()
+                        .HasFilter("\"SavedAt\" IS NULL");
+
+                    b.HasIndex(new[] { "ClubId" }, "IX_PastResultsUploads_ClubId_Saved")
+                        .IsUnique()
+                        .HasFilter("\"SavedAt\" IS NOT NULL");
+
+                    b.ToTable("PastResultsUploads");
+                });
+
             modelBuilder.Entity("SocialTennis.Api.Domain.Player", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1753,6 +1833,35 @@ namespace SocialTennis.Api.Migrations
                     b.Navigation("Membership");
                 });
 
+            modelBuilder.Entity("SocialTennis.Api.Domain.PastResult", b =>
+                {
+                    b.HasOne("SocialTennis.Api.Domain.PastResultsUpload", null)
+                        .WithMany("Results")
+                        .HasForeignKey("UploadId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("SocialTennis.Api.Domain.PastResultRefusal", b =>
+                {
+                    b.HasOne("SocialTennis.Api.Domain.PastResultsUpload", null)
+                        .WithMany("Refusals")
+                        .HasForeignKey("UploadId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("SocialTennis.Api.Domain.PastResultsUpload", b =>
+                {
+                    b.HasOne("SocialTennis.Api.Domain.Club", "Club")
+                        .WithMany()
+                        .HasForeignKey("ClubId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Club");
+                });
+
             modelBuilder.Entity("SocialTennis.Api.Domain.Player", b =>
                 {
                     b.HasOne("SocialTennis.Api.Domain.User", "User")
@@ -2051,6 +2160,13 @@ namespace SocialTennis.Api.Migrations
                     b.Navigation("Stages");
 
                     b.Navigation("Teams");
+                });
+
+            modelBuilder.Entity("SocialTennis.Api.Domain.PastResultsUpload", b =>
+                {
+                    b.Navigation("Refusals");
+
+                    b.Navigation("Results");
                 });
 
             modelBuilder.Entity("SocialTennis.Api.Domain.Player", b =>

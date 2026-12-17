@@ -1460,6 +1460,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/clubs/{clubId}/past-results": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GetPastResults"];
+        put?: never;
+        post: operations["UploadPastResults"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/clubs/{clubId}/past-results/{uploadId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["SavePastResults"];
+        post?: never;
+        delete: operations["RemovePastResults"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -2025,6 +2057,10 @@ export interface components {
         GetNotificationPreferenceResponse: {
             on: boolean;
         };
+        GetPastResultsResponse: {
+            saved: null | components["schemas"]["PastResultsSummary"];
+            preview: null | components["schemas"]["PastResultsSummary"];
+        };
         GetPlayerGamesResponse: {
             leagues: components["schemas"]["PlayerGamesLeague"][];
             standingIn: components["schemas"]["StandingInGame"][];
@@ -2152,6 +2188,8 @@ export interface components {
                 [key: string]: string[];
             };
         };
+        /** Format: binary */
+        IFormFile: string;
         InviteToClubRequest: {
             email: string;
         };
@@ -2433,6 +2471,34 @@ export interface components {
         PartnerLeavesAtCloseRequest: {
             /** Format: uuid */
             playerId: string;
+        };
+        /** @enum {unknown} */
+        PastResultRefusalReason: "PlayerMissing" | "ScoreMissing" | "DateMissing" | "WrongKind" | "SamePersonTwice" | "DateInFuture" | "DateTooOld";
+        PastResultRefusalSummary: {
+            sheet: components["schemas"]["PastResultSheet"];
+            /** Format: int32 */
+            row: number;
+            reason: components["schemas"]["PastResultRefusalReason"];
+        };
+        /** @enum {unknown} */
+        PastResultSheet: "Doubles" | "Singles";
+        PastResultsSummary: {
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            uploadedAt: string;
+            /** Format: int32 */
+            counted: number;
+            /** Format: date */
+            from: null | string;
+            /** Format: date */
+            to: null | string;
+            /** Format: int32 */
+            names: number;
+            /** Format: int32 */
+            matched: number;
+            sharedNames: string[];
+            refused: components["schemas"]["PastResultRefusalSummary"][];
         };
         PendingClubMember: {
             /** Format: uuid */
@@ -3018,6 +3084,10 @@ export interface components {
             riverStart: null | components["schemas"]["RiverStart"];
             singles: components["schemas"]["SocialSingles"];
             note?: null | string;
+        };
+        UploadPastResultsResponse: {
+            /** Format: uuid */
+            id: string;
         };
         UserClubRole: {
             /** Format: uuid */
@@ -9601,6 +9671,207 @@ export interface operations {
             };
             /** @description Unauthorized */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    GetPastResults: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                clubId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GetPastResultsResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    UploadPastResults: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                clubId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    file: components["schemas"]["IFormFile"];
+                };
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UploadPastResultsResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    SavePastResults: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                clubId: string;
+                uploadId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    RemovePastResults: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                clubId: string;
+                uploadId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };

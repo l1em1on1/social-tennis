@@ -64,6 +64,11 @@ export default async function PrivacyPage() {
           </li>
           <li>The name of a guest a social&apos;s manager adds to a week, for someone without an account, and the level they give them.</li>
           <li>An email address a Manager pre-approves for a club, before that person has signed in.</li>
+          <li>
+            A club&apos;s results from before it used the app, if it loads them: each game&apos;s date, the names of who played it, as the
+            club typed them, and its score. They may name people who never join the app. We keep them only to work out ratings, until an
+            Admin removes them.
+          </li>
           <li>Each sign-in link, with the address it went to, until the nightly clean-up after it&apos;s used or expires.</li>
         </ul>
         <p>A Manager may add a member by name and email before they have signed in. Every email we send links to this notice.</p>
@@ -115,7 +120,7 @@ export default async function PrivacyPage() {
 
       <Section title="Who sees it">
         <ul className="list-disc pl-5">
-          <li>Admins: everyone&apos;s email address and roles.</li>
+          <li>Admins: everyone&apos;s email address and roles, and the results a club loads from before it used the app.</li>
           <li>
             Managers: their club&apos;s members with their email addresses, levels and ratings, requests to join, and pre-approved
             addresses.
@@ -154,8 +159,9 @@ export default async function PrivacyPage() {
         <p>
           While you use the app. An account with no sign-in for 24 months is deleted, in the way described below: we record when you last
           signed in for that. An account you have never signed in to is kept, as when a manager adds you and records your scores. A
-          guest&apos;s name is kept with their social&apos;s week for 24 months, then shown as &ldquo;Guest&rdquo;. Backups of the database
-          are kept for up to three weeks.
+          guest&apos;s name is kept with their social&apos;s week for 24 months, then shown as &ldquo;Guest&rdquo;. A club&apos;s results
+          from before it used the app are kept until an Admin removes them, and none goes back more than two years from when they were
+          loaded. Backups of the database are kept for up to three weeks.
         </p>
       </Section>
 

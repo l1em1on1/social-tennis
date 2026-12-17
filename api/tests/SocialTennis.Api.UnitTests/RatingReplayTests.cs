@@ -225,4 +225,17 @@ public class RatingReplayTests
         Assert.Equal([A], ratings.Keys);
         Assert.Equal(990.4, ratings[A], Precision);
     }
+
+    [Fact]
+    public void A_first_Level_given_after_a_past_game_moves_back_to_it_and_no_other_Level_moves()
+    {
+        // A played past games on the 3rd and 5th, and B on the 9th; C none.
+        RatingGame[] past = [Beat(A, D, day: 5), Beat(A, D, day: 3), Beat(B, D, day: 9)];
+
+        var given = RatingReplay.FirstLevelsBefore(
+            [On(10, A, 2), On(12, A, 3), On(8, B, 2), On(10, C, 2), Before(D, 1)], past);
+
+        // A's first back to the 3rd, A's second as given; B's came first, C and D had none before theirs.
+        Assert.Equal([On(3, A, 2), On(12, A, 3), On(8, B, 2), On(10, C, 2), Before(D, 1)], given);
+    }
 }

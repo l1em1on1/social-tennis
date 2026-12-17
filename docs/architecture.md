@@ -205,6 +205,7 @@ A feature's routes, refusals and rules are in its handlers' and contracts' doc c
 |---|---|---|
 | Clubs: members, Level and Rating, joining, courts | `Features/Clubs/`, `Membership/` | `app/(app)/manage/clubs/`, `app/(app)/join/` |
 | The Rating worked out from results: the nightly replay of a Club's games, and the Level changes it reads, each applied at once as it's saved; the Club's switch to it from Levels, and the one rule for which Rating counts | `Jobs/WorkOutRatingsJob.cs`; `Domain/RatingReplay.cs`, `LevelChange.cs`; `Features/Clubs/SetClubMemberLevel.cs`, `SetClubRatingSwitch.cs`; `Membership/ClubRatings.cs` | `components/level-form.tsx`, `club-rating-switch.tsx` |
+| Past results: a Club's games from before it used the app, an Admin's to upload from the Club's spreadsheet, look over, save and remove; stored by name, and matched to members by name at each nightly run | `Features/PastResults/` (the spreadsheet's layout is `PastResultsWorkbook.cs`'s); `Domain/PastResult*.cs`, `PastResultNames.cs`; `Jobs/WorkOutRatingsJob.cs` | — |
 | Players and their default times | `Features/Players/` | `app/(app)/profiles/` |
 | Leagues: Teams, the start, the ladder and Standings, closing a Stage, moves, Withdrawal, the partner swap | `Features/Leagues/`; `Domain/Ladder.cs`, `Standings.cs`, `Relegation.cs` | `app/(app)/leagues/`, `app/(app)/manage/leagues/` |
 | Games: Scores, who plays, Substitutes, arranging, corrections, settling | `Features/Games/`; `Domain/GameRules.cs`, `ScoreRules.cs`, `GameLineup.cs` | `app/(app)/games/` |

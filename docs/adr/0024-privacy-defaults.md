@@ -4,7 +4,7 @@ status: accepted
 
 # Privacy defaults
 
-The app holds members' email addresses and their Players' names, gender, Level and Rating, including Players a parent holds for a child. It starts with the usual, minimal setup for a small UK club app. The notice members read is `web/src/app/privacy/page.tsx`: it lists what is held, who sees it and for how long, and it is the source for those.
+The app holds members' email addresses and their Players' names, gender, Level and Rating, including Players a parent holds for a child, and the names in a Club's results from before it used the app. It starts with the usual, minimal setup for a small UK club app. The notice members read is `web/src/app/privacy/page.tsx`: it lists what is held, who sees it and for how long, and it is the source for those.
 
 ## Decision
 

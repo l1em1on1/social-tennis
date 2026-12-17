@@ -11,7 +11,8 @@ namespace SocialTennis.Api.Data;
 /// <remarks>
 /// Several taken together go in this order, so none can deadlock: roles, sign-in links, admission, a League's entry
 /// then its results, a Social, default times. Several of one kind go by id, and emails in ordinal order. Deleting a
-/// User takes most of them, in this order (<see cref="Accounts.AccountDeletion"/>).
+/// User takes most of them, in this order (<see cref="Accounts.AccountDeletion"/>). A Club's Past results lock is taken
+/// alone.
 /// </remarks>
 public enum AdvisoryLock
 {
@@ -35,6 +36,9 @@ public enum AdvisoryLock
 
     /// <summary>A Social and its weeks.</summary>
     Social = 1_160_007,
+
+    /// <summary>A Club's Past results: its saved upload and its preview.</summary>
+    PastResults = 1_160_009,
 }
 
 /// <summary>

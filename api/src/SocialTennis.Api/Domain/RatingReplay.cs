@@ -19,6 +19,9 @@ namespace SocialTennis.Api.Domain;
 /// so it's 1 to 2. Both Players of a Side move by its amount, so no game moves a Rating 2 × <see cref="K"/> or more.</item>
 /// <item><b>What counts</b> (<see cref="Counts"/>): a game played to its end. A Retirement doesn't, nor a game with no
 /// games played, as a Social's scored 0–0. A Walkover takes no Score, so it never comes in.</item>
+/// <item><b>A Club's Past results</b> (<see cref="PastGames"/>) are games like any other, in full, each name matched to
+/// a Player or to someone the replay doesn't know (<see cref="PastResultNames"/>). A Player's first Level counts from
+/// their first past game (<see cref="FirstLevelsBefore"/>).</item>
 /// </list>
 /// </remarks>
 public static class RatingReplay
@@ -40,6 +43,9 @@ public static class RatingReplay
 
     /// <summary>A League Game counts in full.</summary>
     public const double LeagueGameWeight = 1;
+
+    /// <summary>A Club's Past results count in full, as a League Game does.</summary>
+    public const double PastResultWeight = LeagueGameWeight;
 
     /// <summary>
     /// How much a Social's games count, as its managers set it: in full, as a League Game does; half, a new Social's,
@@ -75,6 +81,43 @@ public static class RatingReplay
     /// <summary>Whether a game moves Ratings: played to its end, with games played and someone on each Side.</summary>
     public static bool Counts(RatingGame game) =>
         !game.Retired && game.FirstGames + game.SecondGames > 0 && game.First.Count > 0 && game.Second.Count > 0;
+
+    /// <summary>
+    /// A Club's Past results as the replay's games, in the order given, each name as <paramref name="names"/> matches it.
+    /// Each Side's games are one set's, so more games is a win, and level games a level score.
+    /// </summary>
+    public static IEnumerable<RatingGame> PastGames(IEnumerable<PastResult> results, PastResultNames names) =>
+        results.Select(r => new RatingGame(
+            r.PlayedOn,
+            [.. r.Home.Select(names.IdOf)],
+            [.. r.Away.Select(names.IdOf)],
+            r.HomeGames > r.AwayGames ? 1 : r.AwayGames > r.HomeGames ? 2 : 0,
+            r.HomeGames,
+            r.AwayGames,
+            Retired: false,
+            PastResultWeight));
+
+    /// <summary>
+    /// <paramref name="levels"/> with each Player's first Level moved back to their first game in
+    /// <paramref name="pastGames"/>, if that came before it. A first Level given in the app is dated after the Club's
+    /// Past results, but it says how the Player played before it: given on its own date, it would fit away what their
+    /// past games did, and their opponents would have met someone at <see cref="Start"/>. Only a Player with Past results
+    /// before their first Level is changed, and for them, any of the Club's own games between the two count from it too.
+    /// A later Level, and anyone else's, is as given.
+    /// </summary>
+    public static IEnumerable<RatingLevel> FirstLevelsBefore(IEnumerable<RatingLevel> levels, IEnumerable<RatingGame> pastGames)
+    {
+        var firstPast = pastGames
+            .SelectMany(g => g.First.Concat(g.Second).Select(player => (player, g.On)))
+            .GroupBy(p => p.player)
+            .ToDictionary(p => p.Key, p => p.Min(g => g.On));
+        var seen = new HashSet<Guid>();
+        foreach (var level in levels)
+        {
+            var first = seen.Add(level.PlayerId);
+            yield return first && firstPast.TryGetValue(level.PlayerId, out var on) && level.On > on ? level with { On = on } : level;
+        }
+    }
 
     /// <summary>
     /// <paramref name="players"/>' Ratings after every game in <paramref name="games"/> and every Level in
@@ -151,7 +194,10 @@ public static class RatingReplay
 /// <param name="FirstGames">The games Side 1 won, a Match Tiebreak as one (<see cref="Standings.GamesOf"/>).</param>
 /// <param name="SecondGames">The games Side 2 won.</param>
 /// <param name="Retired">It ended early: a Retirement.</param>
-/// <param name="Weight">How much it counts: <see cref="RatingReplay.LeagueGameWeight"/>, or its Social's (<see cref="RatingReplay.WeightOf"/>).</param>
+/// <param name="Weight">
+/// How much it counts: <see cref="RatingReplay.LeagueGameWeight"/>, its Social's (<see cref="RatingReplay.WeightOf"/>), or
+/// <see cref="RatingReplay.PastResultWeight"/>.
+/// </param>
 public sealed record RatingGame(
     DateOnly On, IReadOnlyList<Guid> First, IReadOnlyList<Guid> Second, int Winner, int FirstGames, int SecondGames, bool Retired, double Weight);
 

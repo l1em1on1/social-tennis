@@ -96,8 +96,34 @@ public class TennisDbContext(DbContextOptions<TennisDbContext> options) : DbCont
 
     public DbSet<SocialRoundPlace> SocialRoundPlaces => Set<SocialRoundPlace>();
 
+    public DbSet<PastResultsUpload> PastResultsUploads => Set<PastResultsUpload>();
+
+    public DbSet<PastResult> PastResults => Set<PastResult>();
+
+    public DbSet<PastResultRefusal> PastResultRefusals => Set<PastResultRefusal>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        // A Club's Past results: one saved, which the nightly run counts, and one preview, at most, each. The lock that
+        // replaces them keeps it so (PastResultsLock); these indexes say it.
+        modelBuilder.Entity<PastResultsUpload>(upload =>
+        {
+            upload.HasOne(u => u.Club).WithMany().OnDelete(DeleteBehavior.Cascade);
+            upload.HasIndex(u => u.ClubId, "IX_PastResultsUploads_ClubId_Saved").IsUnique().HasFilter("\"SavedAt\" IS NOT NULL");
+            upload.HasIndex(u => u.ClubId, "IX_PastResultsUploads_ClubId_Preview").IsUnique().HasFilter("\"SavedAt\" IS NULL");
+        });
+        // Its rows go with it. A list of names is Postgres's text[] (Npgsql docs, "Arrays").
+        modelBuilder.Entity<PastResult>(result =>
+        {
+            result.HasKey(r => new { r.UploadId, r.Sheet, r.Row });
+            result.HasOne<PastResultsUpload>().WithMany(u => u.Results).HasForeignKey(r => r.UploadId).OnDelete(DeleteBehavior.Cascade);
+        });
+        modelBuilder.Entity<PastResultRefusal>(refusal =>
+        {
+            refusal.HasKey(r => new { r.UploadId, r.Sheet, r.Row });
+            refusal.HasOne<PastResultsUpload>().WithMany(u => u.Refusals).HasForeignKey(r => r.UploadId).OnDelete(DeleteBehavior.Cascade);
+        });
+
         // Socials. Times are time-of-day in the Club's zone: TimeOnly is Postgres's "time without time
         // zone", and DateOnly its "date" (Npgsql docs, default type mappings), so neither needs a conversion.
         modelBuilder.Entity<Social>(social =>
