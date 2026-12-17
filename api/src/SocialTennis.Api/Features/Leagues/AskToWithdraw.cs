@@ -34,11 +34,10 @@ public static class AskToWithdraw
         CancellationToken cancellationToken)
     {
         await using var transaction = await LeagueEntryLock.BeginAsync(db, leagueId, cancellationToken);
-        var team = await LeaguePlayers.ActingAs(db, leagueId, playerId, user.UserId())
-            .Where(p => p.TeamId != null)
-            .Select(p => new { Id = p.TeamId!.Value, Withdrawn = p.Team!.WithdrawnAt != null })
-            .SingleOrDefaultAsync(cancellationToken);
-        if (team is null)
+        if (await LeaguePlayers.ActingAs(db, leagueId, playerId, user.UserId())
+                .Where(p => p.TeamId != null)
+                .Select(p => new { Id = p.TeamId!.Value, Withdrawn = p.Team!.WithdrawnAt != null })
+                .SingleOrDefaultAsync(cancellationToken) is not { } team)
         {
             return TypedResults.NotFound();
         }
