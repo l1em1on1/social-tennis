@@ -363,7 +363,7 @@ export const SOCIAL_ANSWERS: SocialAnswer[] = ["In", "Maybe", "Out"];
  *   plays on it yet;
  * - `maybe`, `out`, or `none` for no reply yet.
  */
-export type SocialPlace =
+type SocialPlace =
   { kind: "playing" } | { kind: "waiting"; line: number } | { kind: "filling" } | { kind: "maybe" } | { kind: "out" } | { kind: "none" };
 
 /**
@@ -390,7 +390,7 @@ export function placeOf(
   return full && line >= 0 ? { kind: "waiting", line: line + 1 } : { kind: "filling" };
 }
 
-export type PlaceTone = "neutral" | "accent" | "success" | "warning" | "info";
+type PlaceTone = "neutral" | "accent" | "success" | "warning" | "info";
 
 /**
  * A place in a word or two, for a badge: "You're playing", "Waiting: 3rd", "Maybe". Said as the week stands: once it's
