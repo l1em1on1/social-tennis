@@ -8,7 +8,7 @@
   </PropertyGroup>
 
   <!-- No Mvc.Testing reference, deliberately: nothing here may start a host or
-       reach a database. See ADR-0010. -->
+       reach a database. See ADR-0009. -->
   <ItemGroup>
     <PackageReference Include="coverlet.collector" Version="6.0.4" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.2" />

@@ -3,7 +3,7 @@ namespace SocialTennis.Api.Domain;
 /// <summary>
 /// One entry in a Score's history (see CONTEXT.md, Score): who changed it,
 /// when, and from what to what. Kept for good, and shown to the League's
-/// Players; in the first release it stands in for Reactions (ADR-0008).
+/// Players; in the first release it stands in for Reactions (CONTEXT.md, Reaction).
 /// </summary>
 public class ScoreChange
 {

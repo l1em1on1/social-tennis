@@ -1,4 +1,4 @@
-# The mock API (ADR-0033), for the e2e suite and for running web without the
+# The mock API (ADR-0009), for the e2e suite and for running web without the
 # real one. Never deployed. Built from web/, since it uses web's src/lib; its
 # ignore file is Dockerfile.dockerignore, beside this one.
 #

@@ -48,7 +48,7 @@ function TakeBack({ league, askerId, label }: { league: PlayerLeague; askerId: s
 /**
  * Where the Player stands in a League they're in: before the start, that
  * the ladder comes then; after it, their Division and the Teams in it they
- * play once each by the deadline (ADR-0031), or that they aren't on the ladder.
+ * play once each by the deadline, or that they aren't on the ladder.
  */
 function LadderState({ league }: { league: PlayerLeague }) {
   const { stage, place } = league;
@@ -173,7 +173,7 @@ function JoinState({ league, playerId }: { league: PlayerLeague; playerId: strin
 }
 
 /**
- * Leagues (wireframe P6), for the Acting Player: the ones they're in, then the
+ * Leagues, for the Acting Player: the ones they're in, then the
  * ones at their Clubs they could join, with the state of any request.
  */
 export default async function LeaguesPage({ searchParams }: PageProps<"/leagues">) {

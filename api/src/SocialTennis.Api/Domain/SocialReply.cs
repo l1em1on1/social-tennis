@@ -1,7 +1,7 @@
 namespace SocialTennis.Api.Domain;
 
 /// <summary>
-/// One name on a week of a Social (ADR-0038): a Player's reply (CONTEXT.md, RSVP), theirs or one a manager
+/// One name on a week of a Social: a Player's reply (CONTEXT.md, RSVP), theirs or one a manager
 /// made by adding them, or a guest the manager added by name (CONTEXT.md, Guest). It belongs to the week's row
 /// (<see cref="SocialSession"/>), which is made when the first one comes, and goes with it.
 /// </summary>
@@ -45,7 +45,7 @@ public class SocialReply
 
     /// <summary>
     /// A guest's Level, <see cref="Player.MinLevel"/> to <see cref="Player.MaxLevel"/>, if the manager gave one: the draw
-    /// counts them at its start, or at Level 1's with none, and so does the nightly replay (ADR-0044). Null for a Player,
+    /// counts them at its start, or at Level 1's with none, and so does the nightly replay. Null for a Player,
     /// whose Level in the Social's Club counts.
     /// </summary>
     public int? GuestLevel { get; set; }

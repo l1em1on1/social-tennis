@@ -7,7 +7,7 @@ namespace SocialTennis.Api.Features.Leagues.Contracts;
 /// Rating of its own (CONTEXT.md, Team).
 /// </param>
 /// <param name="Position">Its place on the current Stage's ladder, 1 at the top; null if it isn't on it (left out, or came in after the start) or the League hasn't started.</param>
-/// <param name="Division">Its Division on that ladder (ADR-0031); null with no place.</param>
+/// <param name="Division">Its Division on that ladder; null with no place.</param>
 /// <param name="Withdrawn">Its withdrawal was accepted: it leaves the ladder at the close.</param>
 /// <param name="LeavingPlayerId">
 /// In doubles, the Team's Player who leaves at the close, while the Team plays on with subs and the

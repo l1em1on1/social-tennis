@@ -21,7 +21,7 @@ public abstract class LeagueFormat
 
     /// <summary>
     /// How many Players a <see cref="Team"/> holds. 1 in Foursomes too, whose Competitors are individual Players: the
-    /// Team of one is how the ladder, Games and Standings hold each of them (ADR-0036).
+    /// Team of one is how the ladder, Games and Standings hold each of them.
     /// </summary>
     public abstract int PlayersPerTeam { get; }
 
@@ -84,7 +84,7 @@ public abstract class LeagueFormat
                 withdrawn);
     }
 
-    /// <summary>Foursomes: Divisions of 4 Players, who partner each of the others once (ADR-0036).</summary>
+    /// <summary>Foursomes: Divisions of 4 Players, who partner each of the others once.</summary>
     private sealed class FoursomesFormat : LeagueFormat
     {
         public override int PlayersPerTeam => 1;

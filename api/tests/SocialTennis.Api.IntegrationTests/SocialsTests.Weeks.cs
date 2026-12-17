@@ -11,7 +11,7 @@ using SocialTennis.Api.Features.Socials.Contracts;
 namespace SocialTennis.Api.IntegrationTests;
 
 /// <summary>
-/// A Social's weeks (ADR-0038): each opens for replies when the one before it ends, where the Club is; a manager
+/// A Social's weeks: each opens for replies when the one before it ends, where the Club is; a manager
 /// opens one early, cancels one, which then counts as ended, and changes one for itself; a change to the Social reaches
 /// the weeks still to start; and ending it keeps the weeks played.
 /// </summary>

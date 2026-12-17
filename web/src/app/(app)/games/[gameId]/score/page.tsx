@@ -23,7 +23,7 @@ const HEADINGS: Record<ScoreEntryMode, string> = {
 };
 
 /**
- * Entering, correcting or overriding a Game's Score (wireframe P4), or a
+ * Entering, correcting or overriding a Game's Score, or a
  * Manager recording one nobody entered: whichever the API permits now. Anyone
  * it permits none goes back to the Match screen, which says why. A correction
  * or override starts from the Score as it is, and one refused because the

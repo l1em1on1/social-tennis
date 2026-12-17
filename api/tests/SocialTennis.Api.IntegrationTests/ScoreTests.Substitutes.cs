@@ -573,7 +573,7 @@ public partial class ScoreTests
         var abVcd = PairedGame((await LadderOfAsync(manager, leagueId)).Divisions.Single(), teams, 0, 1);
         var (ann, bob) = (players[0], players[1]);
         var sam = await MemberAsync(manager, (await LeagueAsync(manager, leagueId)).ClubId, "Sam");
-        // Ann withdraws on her own (ADR-0036); Bob, her partner in this Game, hasn't.
+        // Ann withdraws on her own; Bob, her partner in this Game, hasn't.
         (await manager.PutAsync($"/leagues/{leagueId}/teams/{teams[0]}/withdrawal", null)).EnsureSuccessStatusCode();
 
         Assert.True((await GameAsync(ann.Client, abVcd.Id)).CanNameSubstitutes);

@@ -7,7 +7,7 @@ namespace SocialTennis.Api.Features.Socials;
 
 /// <summary>
 /// The courts the Club's other Socials have at the same time as a Social, or one of its weeks: a heads-up for those
-/// who run it, beside each court they pick, that never stops a pick (ADR-0045). Every court the others have comes,
+/// who run it, beside each court they pick, that never stops a pick. Every court the others have comes,
 /// picked or not, so the page follows its picks before they're saved. A Social that has ended doesn't count, nor a
 /// week cancelled.
 /// </summary>

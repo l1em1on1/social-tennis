@@ -3,7 +3,7 @@ using SocialTennis.Api.Domain;
 namespace SocialTennis.Api.UnitTests;
 
 /// <summary>
-/// Places cut from the top of a week's list (ADR-0038): doubles courts first, two a court for
+/// Places cut from the top of a week's list: doubles courts first, two a court for
 /// singles only, and where singles are allowed, a singles court for two left over when at least two of the Ins ticked
 /// it, anywhere on the list.
 /// </summary>

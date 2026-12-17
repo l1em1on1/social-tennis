@@ -118,7 +118,7 @@ builder.Services.AddAccess();
 // after this, in the handler (MagicLinkCeiling), so a client refused here
 // doesn't use it up. Per-address throttling is in RequestMagicLink.
 // Both windows are in memory, so each replica counts its own: enough while
-// there is one (ADR-0026; ASP.NET Core docs, "Rate limiting with multiple app
+// there is one (ADR-0004; ASP.NET Core docs, "Rate limiting with multiple app
 // instances").
 // Configured through IOptions so the limit is read when the limiter is first
 // used, after test hosts have applied their configuration overrides.

@@ -8,7 +8,7 @@ export type SocialListEntry = components["schemas"]["SocialListEntry"];
 type Places = { playing: number; doublesCourts: number; singlesCourts: number };
 
 /**
- * A week's list as its members see it (ADR-0038): who's playing, cut from the top by the week's courts, who's waiting
+ * A week's list as its members see it: who's playing, cut from the top by the week's courts, who's waiting
  * in order, and the Maybes, who are never placed; by name, guests with a badge. Its managers plan it on their own
  * page (`SocialListPlanner`).
  *

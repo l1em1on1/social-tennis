@@ -4,7 +4,7 @@ namespace SocialTennis.Api.Domain;
 
 /// <summary>
 /// How a <see cref="LeagueStructure.Divisional"/> League's Stages close
-/// (ADR-0013, ADR-0016). Either way a Stage stays open while anything awaits
+/// (ADR-0016). Either way a Stage stays open while anything awaits
 /// the Manager's resolution.
 /// </summary>
 [JsonConverter(typeof(JsonStringEnumConverter<StageRoll>))]

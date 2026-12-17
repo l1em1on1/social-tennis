@@ -26,7 +26,7 @@ import { PageTitle } from "@/components/shell/page-title";
 export const metadata: Metadata = { title: "Match" };
 
 /**
- * One League Game (wireframe P3): both Sides, its Score set by set once
+ * One League Game: both Sides, its Score set by set once
  * entered, who entered it and every change since; until then, the deadline
  * and, for a Player in it, the way to enter it. A Player in it corrects it
  * while the Stage is open; a Manager overrides it at any time; after the

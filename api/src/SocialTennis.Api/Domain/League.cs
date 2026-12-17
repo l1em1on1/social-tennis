@@ -11,14 +11,14 @@ public class League
 {
     public const int NameMaxLength = 200;
 
-    /// <summary>Teams per Division when the Manager doesn't say (ADR-0031).</summary>
+    /// <summary>Teams per Division when the Manager doesn't say.</summary>
     public const int DefaultDivisionSize = 4;
 
     public const int MinDivisionSize = 2;
 
     public const int MaxDivisionSize = 8;
 
-    /// <summary>A Foursomes Division: always 4 Players, never a Bye (ADR-0013).</summary>
+    /// <summary>A Foursomes Division: always 4 Players, never a Bye.</summary>
     public const int FoursomesDivisionSize = 4;
 
     public Guid Id { get; set; }
@@ -48,7 +48,7 @@ public class League
 
     /// <summary>
     /// How many Teams a Division normally holds, for a Divisional League of
-    /// the Team-based Types (ADR-0031): the Start screen proposes Divisions of
+    /// the Team-based Types: the Start screen proposes Divisions of
     /// this size, and the Manager may make any a Team bigger or smaller. Null
     /// for Knockout, which has no Divisions, and Foursomes, whose Divisions are
     /// always 4 Players.

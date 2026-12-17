@@ -5,7 +5,7 @@ namespace SocialTennis.Api.UnitTests;
 
 /// <summary>
 /// A validator is a pure function with no DbContext, which is what qualifies it
-/// for this project (ADR-0010). The 400 it produces is covered end to end by the
+/// for this project (ADR-0009). The 400 it produces is covered end to end by the
 /// integration suite; these cases cover the branches cheaply.
 /// </summary>
 /// <remarks>

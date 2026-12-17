@@ -9,7 +9,7 @@ namespace SocialTennis.Api.Access;
 
 /// <summary>
 /// What the signed-in User may do as a manager, of which Club, League or
-/// Player: the one place that decides it (ADR-0017, ADR-0034). The named
+/// Player: the one place that decides it (ADR-0017, ADR-0003). The named
 /// policies in the routing tables ask it (<see cref="ManagerAuthorizationHandler"/>),
 /// and so do the handlers whose routes are for a League's Players as well as
 /// its managers, which no policy alone can guard.

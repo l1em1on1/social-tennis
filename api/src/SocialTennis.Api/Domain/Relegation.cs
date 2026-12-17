@@ -1,7 +1,7 @@
 namespace SocialTennis.Api.Domain;
 
 /// <summary>
-/// The end-of-Stage movement of a Divisional ladder (ADR-0031; see
+/// The end-of-Stage movement of a Divisional ladder (see
 /// CONTEXT.md, Relegation). Pure, so it is unit-tested; the close screen
 /// works out the same result before the Manager confirms (<c>relegate</c> in
 /// the web app's <c>lib/league.ts</c>): change one, change the other. A

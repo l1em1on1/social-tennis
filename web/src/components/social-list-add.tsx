@@ -9,8 +9,8 @@ import { SOCIAL_LIMITS } from "@/lib/social";
 
 /**
  * Its managers add to a week's list while it's open, and on the night: a member of the Club who isn't In, whatever
- * the Social's limits, or a guest with no account, by name with an optional Level, whose start the draw counts them at
- * (ADR-0044). Either goes In, at the end. One button under the list opens both forms in a sheet; the page says who was
+ * the Social's limits, or a guest with no account, by name with an optional Level, whose start the draw counts them at.
+ * Either goes In, at the end. One button under the list opens both forms in a sheet; the page says who was
  * added.
  */
 export function SocialListAdd({

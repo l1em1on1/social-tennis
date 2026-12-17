@@ -8,7 +8,7 @@ using SocialTennis.Api.Membership;
 namespace SocialTennis.Api.IntegrationTests;
 
 /// <summary>
-/// A Club's join link (ADR-0032): one shared link per Club, which a
+/// A Club's join link: one shared link per Club, which a
 /// Manager turns on, resets and turns off. Opening it lets a Player ask to
 /// join; a Manager still approves.
 /// </summary>

@@ -9,7 +9,7 @@ import { hhmm } from "@/lib/times";
 type Week = components["schemas"]["SocialSessionSummary"];
 
 /**
- * A Social's weeks on its page: those to come, which fit one page, or past ones, a page at a time (ADR-0012). Each
+ * A Social's weeks on its page: those to come, which fit one page, or past ones, a page at a time (ADR-0010). Each
  * opens the week's own page: its managers', where they open it early, cancel it or bring it back, change it, and sort
  * its list; or the members', where they reply and see the list. A row says the week's times and courts, whether it
  * changed anything for itself, and its status.

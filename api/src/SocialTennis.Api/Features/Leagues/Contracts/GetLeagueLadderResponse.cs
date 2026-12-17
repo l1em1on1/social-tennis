@@ -5,8 +5,8 @@ namespace SocialTennis.Api.Features.Leagues.Contracts;
 
 /// <summary>
 /// A League's ladder for its current Stage, as Players and Managers see it:
-/// its Divisions from the top, each with its Teams and their Games
-/// (ADR-0031). There is no Bye. Before the start there is no Stage, and
+/// its Divisions from the top, each with its Teams and their Games.
+/// There is no Bye. Before the start there is no Stage, and
 /// nothing on the ladder.
 /// </summary>
 /// <param name="Stage">The current Stage; null until the League starts.</param>

@@ -52,7 +52,7 @@ test("a form shows it is working and ignores a second press", async ({ page }, t
 test.describe("after asking for a link", () => {
   test.use({ disableAutoSnapshot: true });
 
-  // In every environment: nothing but the email signs anyone in (ADR-0033).
+  // In every environment: nothing but the email signs anyone in (ADR-0009).
   test("the page offers no way to sign in without the email", async ({ page }, testInfo) => {
     await requestSignInLink(page, testInfo, personaEmail(testInfo, "player"));
 

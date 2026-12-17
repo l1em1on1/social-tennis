@@ -4,7 +4,7 @@ using Microsoft.Extensions.Options;
 
 namespace SocialTennis.Api.Email;
 
-/// <summary>Sends through Azure Communication Services Email (ADR-0020).</summary>
+/// <summary>Sends through Azure Communication Services Email (ADR-0019).</summary>
 public class AzureCommunicationEmailSender(
     EmailClient client,
     IOptions<EmailOptions> options,

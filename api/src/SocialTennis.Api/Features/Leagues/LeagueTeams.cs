@@ -11,13 +11,13 @@ namespace SocialTennis.Api.Features.Leagues;
 /// hold together: a singles participant has a Team of one; a doubles Team has
 /// two Players, and a doubles participant is in one or is unpaired; a
 /// <see cref="LeagueType.Foursomes"/> participant has a Team of one too, never
-/// a partner, since partners change every Game (ADR-0036).
+/// a partner, since partners change every Game.
 /// </summary>
 internal static class LeagueTeams
 {
     /// <summary>
     /// Adds a participant, with a Team of one in a singles or a Foursomes League
-    /// (ADR-0036: in Foursomes it holds the Player's place and Sides). In a doubles
+    /// (in Foursomes it holds the Player's place and Sides). In a doubles
     /// League they start unpaired, for the Manager to pair; a pair joining
     /// together comes in through <see cref="EnterAsPairAsync"/>.
     /// </summary>

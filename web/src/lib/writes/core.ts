@@ -188,7 +188,7 @@ export interface Triage<D = unknown> {
   readonly land?: Land | string | ((data: D) => Land | string);
 }
 
-/** A `useActionState` form's state: the API's messages by field (ADR-0011), and "form" for the form's own. */
+/** A `useActionState` form's state: the API's messages by field (ADR-0010), and "form" for the form's own. */
 export interface FormState {
   errors: Record<string, string[]>;
 }

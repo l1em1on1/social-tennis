@@ -1,7 +1,7 @@
 namespace SocialTennis.Api.Domain;
 
 /// <summary>
-/// One week of a <see cref="Social"/> that has something of its own (ADR-0038): a setting its manager changed
+/// One week of a <see cref="Social"/> that has something of its own: a setting its manager changed
 /// for that week (its courts among them), a note, a cancellation, or its opening. A week with nothing of its own has no row, and follows the
 /// Social (<see cref="SocialWeeks"/>).
 /// </summary>

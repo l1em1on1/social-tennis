@@ -18,7 +18,7 @@ const step = cx(
 
 /**
  * A number set by tapping − and +, from 0 to `max`: no keyboard pops up and
- * nothing can be mistyped (wireframe P4, score entry). Each button is a 44px
+ * nothing can be mistyped. Each button is a 44px
  * tap target, and the value is announced as it changes.
  */
 export function Stepper({ label, value, max, onChange, className }: StepperProps) {

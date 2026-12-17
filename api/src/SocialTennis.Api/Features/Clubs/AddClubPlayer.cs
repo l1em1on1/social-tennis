@@ -11,7 +11,7 @@ namespace SocialTennis.Api.Features.Clubs;
 /// <summary>
 /// A Manager adds a Player to the Club by name and email, whether or not that
 /// person has ever signed in. This is how a League is filled before its
-/// players use the app (ADR-0008's phasing). The Player is a member at
+/// players use the app. The Player is a member at
 /// once, and is held by whoever signs in with that email: all of them, if a
 /// parent was given several children's Players under one address. It also joins
 /// any Club that invited the email, and uses that invite up, as a Player the

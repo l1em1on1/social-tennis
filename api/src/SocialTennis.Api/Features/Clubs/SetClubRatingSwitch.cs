@@ -7,7 +7,7 @@ namespace SocialTennis.Api.Features.Clubs;
 
 /// <summary>
 /// A Club's managers switch its Social draws and its League starts' proposed ladders to the Rating worked out from
-/// results, or back to each member's Level (ADR-0044). Nothing is drawn or started again by it: what's worked out after it
+/// results, or back to each member's Level. Nothing is drawn or started again by it: what's worked out after it
 /// reads the Rating switched to. The Ratings themselves, and who sees them, don't change.
 /// </summary>
 public static class SetClubRatingSwitch

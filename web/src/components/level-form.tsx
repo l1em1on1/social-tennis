@@ -6,7 +6,7 @@ import { LEVELS } from "@/lib/club";
 
 /**
  * A Club manager's form for a member's Level, on its Members page: the Club's own for them, which says who its Socials
- * are for and where their Rating starts. Beside it, their Rating worked out from results (ADR-0044), to read: draws
+ * are for and where their Rating starts. Beside it, their Rating worked out from results, to read: draws
  * and proposed ladders use it once the Club switches to it.
  */
 export function LevelForm({

@@ -1,7 +1,7 @@
 namespace SocialTennis.Api.Domain;
 
 /// <summary>
-/// The places on one week of a Social, cut from the top of its list (ADR-0038): how many of
+/// The places on one week of a Social, cut from the top of its list: how many of
 /// the Ins play, on how many courts of each kind. The rest wait, in list order. Worked out on read, from the week's
 /// courts and singles as they are, so the places follow when either changes.
 /// </summary>

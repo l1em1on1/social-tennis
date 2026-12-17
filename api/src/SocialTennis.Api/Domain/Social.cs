@@ -1,7 +1,7 @@
 namespace SocialTennis.Api.Domain;
 
 /// <summary>
-/// A Club's weekly series of informal sessions (CONTEXT.md, Social; ADR-0038), run by a Social manager. It
+/// A Club's weekly series of informal sessions (CONTEXT.md, Social), run by a Social manager. It
 /// runs week after week from <see cref="FirstDate"/> until its manager ends it. Each week is a session: it starts
 /// from these settings, and may change some for itself (<see cref="SocialSession"/>). A week needs no row until it
 /// has something of its own: <see cref="SocialWeeks"/> works the weeks out on read.
@@ -49,7 +49,7 @@ public class Social
     /// <summary>
     /// Its usual courts, picked from the Club's (<see cref="Court"/>), the top court first
     /// (<see cref="CourtPicks"/>). A week can change them for itself. Places are cut from the top of a week's list by
-    /// how many it picks, closed or not (ADR-0045).
+    /// how many it picks, closed or not.
     /// </summary>
     public List<Guid> CourtIds { get; set; } = [];
 
@@ -72,7 +72,7 @@ public class Social
     public bool KeepScores { get; set; }
 
     /// <summary>
-    /// How much its games count toward Rating, for all of them, past ones too (ADR-0044). Its managers see it only while
+    /// How much its games count toward Rating, for all of them, past ones too. Its managers see it only while
     /// it keeps scores. It stays when the Social stops keeping them, and its scored games still count by it.
     /// </summary>
     public SocialRatingWeight RatingWeight { get; set; } = DefaultRatingWeight;

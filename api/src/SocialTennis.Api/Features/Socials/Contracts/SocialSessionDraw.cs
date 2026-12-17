@@ -3,7 +3,7 @@ using SocialTennis.Api.Domain;
 namespace SocialTennis.Api.Features.Socials.Contracts;
 
 /// <summary>
-/// A week's draw (ADR-0038): who plays with and against whom in each round, made by its manager from the week's
+/// A week's draw: who plays with and against whom in each round, made by its manager from the week's
 /// places. Seen by whoever sees the week, by name, guests included.
 /// </summary>
 /// <param name="Format">The format it was made in. The week's own may have changed since: see <paramref name="OutOfDate"/>.</param>

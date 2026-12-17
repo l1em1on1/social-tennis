@@ -11,7 +11,7 @@ namespace SocialTennis.Api.Features.Clubs;
 
 /// <summary>
 /// A Club's courts, by number, closed ones too: for its Managers to list and change, and for its Socials' managers to
-/// pick from. Its members see them as well, as they see its Socials, but not their closures (ADR-0045).
+/// pick from. Its members see them as well, as they see its Socials, but not their closures.
 /// </summary>
 /// <remarks>
 /// Those who pick courts, its managers and Social managers, get each court's closures that aren't over by today where

@@ -12,7 +12,7 @@ namespace SocialTennis.Api.Features.Clubs;
 
 /// <summary>
 /// One of the signed-in User's Players asks to join a Club, through its join
-/// link (ADR-0032): asking needs the link's current code, so a Manager
+/// link: asking needs the link's current code, so a Manager
 /// turning the link off or resetting it stops new requests. The request waits
 /// for a Manager's approval, unless the User is already in the Club (holds an
 /// approved member of it) or a Manager has invited their email: then the

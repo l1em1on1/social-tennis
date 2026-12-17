@@ -7,7 +7,7 @@ namespace SocialTennis.Api.Features.Socials.Contracts;
 /// <param name="Lights">Whether it has lights installed. Shown only.</param>
 /// <param name="Closure">
 /// For a week, to those who run it: the closure it's in on the week's date, a heads-up that changes nothing about the
-/// week (ADR-0045). Of several, the one that ends last. None for a member, and none for a Social's usual courts, which
+/// week. Of several, the one that ends last. None for a member, and none for a Social's usual courts, which
 /// have no date.
 /// </param>
 public record SocialCourt(Guid Id, int Number, CourtSurface Surface, bool Lights, SocialCourtClosure? Closure)

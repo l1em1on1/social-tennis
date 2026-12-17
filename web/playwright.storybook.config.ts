@@ -2,7 +2,7 @@ import { defineConfig } from "@playwright/test";
 
 /**
  * Storybook's checks (storybook-tests/): the accessibility of every story of
- * the built Storybook, in light and dark (ADR-0014), and drags on the Social
+ * the built Storybook, in light and dark (ADR-0009), and drags on the Social
  * list's story, at the phone width its snapshots use. Runs in the `storybook`
  * compose service, after `npm run build-storybook`:
  *

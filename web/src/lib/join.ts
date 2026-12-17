@@ -1,5 +1,5 @@
 /**
- * A Club join link's code (ADR-0032): 22 base64url characters, as the
+ * A Club join link's code: 22 base64url characters, as the
  * API makes them. A code from the URL or a form is checked before it goes
  * into a link, a redirect or an API path, so nothing else rides along.
  */

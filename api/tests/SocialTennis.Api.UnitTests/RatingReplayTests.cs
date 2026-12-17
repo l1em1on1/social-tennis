@@ -3,7 +3,7 @@ using SocialTennis.Api.Domain;
 namespace SocialTennis.Api.UnitTests;
 
 /// <summary>
-/// A Club's Ratings worked out from its results (ADR-0044): where each starts, how far a game moves it, what counts,
+/// A Club's Ratings worked out from its results: where each starts, how far a game moves it, what counts,
 /// and a Level given mid-history. A Rating with no Level starts at 1,000, Level 2 at 1,400.
 /// </summary>
 public class RatingReplayTests

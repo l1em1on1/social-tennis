@@ -122,7 +122,7 @@ public static class GetGame
                 StartTime = g.StartTime,
                 Court = g.Court,
                 DateSetBy = g.DateSetBy == null ? null : g.DateSetBy.Name,
-                // A Side is one Team, or in Foursomes two Players' Teams of one (ADR-0036), grouped by SidesOf, which keeps
+                // A Side is one Team, or in Foursomes two Players' Teams of one, grouped by SidesOf, which keeps
                 // this order.
                 Sides = g.Sides
                     .Select(s => new SideRow

@@ -1,7 +1,7 @@
 namespace SocialTennis.Api.Domain;
 
 /// <summary>
-/// A Club's Ratings worked out from its results (ADR-0044): every game that counts, replayed in date order from each
+/// A Club's Ratings worked out from its results: every game that counts, replayed in date order from each
 /// Player's starting point, each one moving both Sides as an Elo rating does. Pure, so it's unit-tested; the nightly job
 /// (<c>WorkOutRatingsJob</c>) reads a Club's games and Levels into it, and stores what it gives the Club's members.
 /// </summary>

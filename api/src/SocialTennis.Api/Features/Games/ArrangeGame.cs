@@ -15,7 +15,7 @@ namespace SocialTennis.Api.Features.Games;
 /// <summary>
 /// A Player in a League Game sets the Date its Players agreed, with its start
 /// time, and may note the Court. Any of them may, and the last change stands.
-/// Courts are the Players' business (ADR-0006): the note is theirs, and a
+/// Courts are the Players' business (CONTEXT.md, Game): the note is theirs, and a
 /// Manager doesn't set either.
 /// </summary>
 /// <remarks>

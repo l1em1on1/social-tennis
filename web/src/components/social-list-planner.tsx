@@ -118,7 +118,7 @@ function Row({
 }
 
 /**
- * A week's list, as its managers plan it (ADR-0038): every name In, in order, slim, each with its place, its details
+ * A week's list, as its managers plan it: every name In, in order, slim, each with its place, its details
  * on one line and "waiting" when it is, then the Maybes on a line, never placed.
  *
  * Once the draw's made, the draw says who plays: its places are held by the top of the list, as many as it has (the

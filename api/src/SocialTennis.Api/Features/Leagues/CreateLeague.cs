@@ -45,7 +45,7 @@ public static class CreateLeague
             StageLength = request.StageLength,
             StageRoll = request.StageRoll,
             ScoreFormat = request.ScoreFormat,
-            // The size the Manager's Divisions are about, where it's theirs to choose (ADR-0031).
+            // The size the Manager's Divisions are about, where it's theirs to choose.
             DivisionSize = divisional && format.FixedDivisionSize is null
                 ? request.DivisionSize ?? League.DefaultDivisionSize
                 : null,

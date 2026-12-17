@@ -12,7 +12,7 @@ using SocialTennis.Api.Features.Users.Contracts;
 namespace SocialTennis.Api.IntegrationTests;
 
 /// <summary>
-/// League managers (ADR-0034): a role that creates Leagues, and Leagues
+/// League managers (ADR-0003): a role that creates Leagues, and Leagues
 /// given to run, which count only with it. Who may call which route is
 /// <see cref="ManagerAccessTests"/>'; this is what each gets.
 /// </summary>

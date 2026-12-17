@@ -10,7 +10,7 @@ namespace SocialTennis.Api.Features.Leagues.Contracts;
 /// the Manager didn't see.
 /// </summary>
 /// <param name="Ladder">The Teams to place, top first.</param>
-/// <param name="Divisions">The Division sizes, top first, each at least 2, adding up to the ladder (ADR-0031).</param>
+/// <param name="Divisions">The Division sizes, top first, each at least 2, adding up to the ladder.</param>
 /// <param name="LeftOut">The Teams the Manager left out: they stay in the League, not placed.</param>
 /// <param name="Removed">The doubles Players without a partner, whom the start removes.</param>
 public record StartLeagueRequest(

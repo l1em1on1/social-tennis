@@ -132,7 +132,7 @@ test("the League setup form keeps to the rules the API enforces", async ({ page 
   await knockout.check({ force: true });
   await expect(page.getByRole("option", { name: "Foursomes" })).toBeDisabled();
 
-  // Roll mode, and Teams per Division (ADR-0031), are a Divisional League's only.
+  // Roll mode, and Teams per Division, are a Divisional League's only.
   const divisionSize = page.getByLabel("Teams per Division");
   await expect(page.getByRole("group", { name: "When a Stage ends" })).toHaveCount(0);
   await expect(divisionSize).toHaveCount(0);
@@ -426,7 +426,7 @@ test("a Manager starts a League, reordering and leaving one out; each Player see
   }
 
   // Proposed in the order they joined, one Division of 4 (the League's size);
-  // Xan moves above Wes, and Wes is left out: a Division of 3, no Bye (ADR-0031).
+  // Xan moves above Wes, and Wes is left out: a Division of 3, no Bye.
   await manager.getByRole("link", { name: "Start the league" }).click();
   await expect(manager.getByRole("heading", { name: `Start ${league}`, level: 1 })).toBeVisible();
   const division = manager.getByRole("list", { name: "Division 1" });

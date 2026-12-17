@@ -6,14 +6,14 @@ using SocialTennis.Api.Features.Clubs.Contracts;
 namespace SocialTennis.Api.Features.Clubs;
 
 /// <summary>
-/// A Club's manager gives a Player a Level in that Club, or takes it away (ADR-0038): the club's grouping, 1 to
+/// A Club's manager gives a Player a Level in that Club, or takes it away: the club's grouping, 1 to
 /// 5 with 5 the strongest, which says who its Socials are for, and where their Rating starts. For a member or someone
 /// asking to join; each Club sets its own, so this leaves the Player's Level in any other Club alone. The holder sees
 /// it, and doesn't set it.
 /// </summary>
 /// <remarks>
 /// A change is recorded with its time (<see cref="LevelChange"/>), since the worked-out Rating applies each Level from
-/// when it was given (ADR-0044). It fits the stored Rating at once too, as the nightly run will
+/// when it was given. It fits the stored Rating at once too, as the nightly run will
 /// (<see cref="RatingReplay.Fit"/>), so a draw before then sees it; one not worked out yet stays so. The same Level again
 /// changes nothing, so it records nothing.
 /// </remarks>

@@ -123,7 +123,7 @@ public static class MoveTeam
             .ExecuteDeleteAsync(cancellationToken);
 
         // The ladder again, the Team last in its new Division, and every place renumbered: a Division is a run of
-        // consecutive places (ADR-0030), and a place's key is its position.
+        // consecutive places, and a place's key is its position.
         // A withdrawn Team keeps its place, but gets no new Game: nobody could play it, and it would hold up the close.
         var opponents = places.Where(p => p.Division == request.ToDivision && !p.Withdrawn).Select(p => p.TeamId).ToList();
         var order = places

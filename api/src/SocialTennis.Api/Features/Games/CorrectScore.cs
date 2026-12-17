@@ -11,7 +11,7 @@ namespace SocialTennis.Api.Features.Games;
 
 /// <summary>
 /// A Player who played a Game corrects its Score while its Stage is open
-/// (ADR-0008, Phasing): either Side, whoever entered it. The change is
+/// (CONTEXT.md, Score): either Side, whoever entered it. The change is
 /// kept in the Score's history, with the old value, for the League to see.
 /// </summary>
 /// <remarks>

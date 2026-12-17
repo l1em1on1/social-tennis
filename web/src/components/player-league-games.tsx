@@ -81,7 +81,7 @@ function GameRow({ game, children }: { game: Game | StandingIn; children: ReactN
   );
 }
 
-/** One Game to score goes straight to its entry; with more, the first's Match screen, as the wireframe's doubles card does. */
+/** One Game to score goes straight to its entry; with more, the first's Match screen. */
 function ScoreButton({ owed }: { owed: { gameId: string }[] }) {
   if (owed.length === 0) return null;
   return owed.length === 1 ? (
@@ -96,7 +96,7 @@ function ScoreButton({ owed }: { owed: { gameId: string }[] }) {
 }
 
 /**
- * A League's Stage past its deadline and still open, above every card on Home (wireframe P2, "held up"): what holds
+ * A League's Stage past its deadline and still open, above every card on Home ("held up"): what holds
  * it up, counted; the ladder names each. Not a live region: it says how things stand when the page loads.
  */
 export function HeldUpNotice({ league }: { league: League }) {
@@ -137,7 +137,7 @@ export function HeldUpNotice({ league }: { league: League }) {
 }
 
 /**
- * One League on Home (wireframe P2): the Player's Division and where they stand in it so far, as the ladder ranks them,
+ * One League on Home: the Player's Division and where they stand in it so far, as the ladder ranks them,
  * and the deadline. Their Games are in Home's lists, with every League's.
  */
 export function PlayerLeagueCard({ league }: { league: League }) {
@@ -186,7 +186,7 @@ export function PlayerLeagueCard({ league }: { league: League }) {
 
 /**
  * A list of the Player's Games across their Leagues, each naming its League. A card with Games owing a Score is the
- * loudest thing on the page (wireframe P2): an amber edge, the "Score needed" badge, and a primary button to enter it.
+ * loudest thing on the page: an amber edge, the "Score needed" badge, and a primary button to enter it.
  */
 function GamesCard({ title, label, games, playerId }: { title: string; label: string; games: LeagueGame[]; playerId: string }) {
   const owed = owedGames(

@@ -13,8 +13,8 @@ namespace SocialTennis.Api.Features.Socials;
 /// <summary>
 /// A game's score in a week's draw: the games each side won. Entered by anyone in the game, or whoever runs
 /// the Social, during or after the session, where the week keeps scores. It's final at once, and anyone who may enter
-/// it may correct it: no Reactions, votes or queue (ADR-0008 is for League Games). A guest has no account, so the others
-/// in their game, or a manager, enter it.
+/// it may correct it: no Reactions, votes or queue (those are for League Games: CONTEXT.md, Reaction). A guest has
+/// no account, so the others in their game, or a manager, enter it.
 /// </summary>
 /// <remarks>
 /// <list type="bullet">

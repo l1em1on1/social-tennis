@@ -100,8 +100,8 @@ export async function updatePlayer(formData: FormData) {
 }
 
 /**
- * One of this login's Players asks to join a Club through its join link
- * (ADR-0032). A Manager approves it, unless the User's email was pre-approved
+ * One of this login's Players asks to join a Club through its join link.
+ * A Manager approves it, unless the User's email was pre-approved
  * or the User is in the Club already: then they're in at once. Pressing twice
  * asks once: the API's PUT is idempotent.
  *

@@ -5,7 +5,7 @@ using SocialTennis.Api.Domain;
 namespace SocialTennis.Api.UnitTests;
 
 /// <summary>
-/// A week's rounds from its places (ADR-0038). Each name is a letter, A the top of the list: "AD-BC | EH-FG" is A
+/// A week's rounds from its places. Each name is a letter, A the top of the list: "AD-BC | EH-FG" is A
 /// and D against B and C on court 1, and E and H against F and G on court 2. In <see cref="Ranked"/> lists A is also
 /// the strongest, B the next, and so on.
 /// </summary>
@@ -109,7 +109,7 @@ public class SocialRoundsTests
     [Fact]
     public void Neighbouring_courts_keep_names_near_their_level_and_shift_them_between_neighbouring_courts()
     {
-        // ADR-0038's worked example: 12 players, A the best, on 3 courts.
+        // A worked example: 12 players, A the best, on 3 courts.
         var rounds = SocialRounds.Draw(Ranked(12), Shape(SocialFormat.NeighbouringCourts, 6, 3));
 
         Assert.Equal(

@@ -2,8 +2,8 @@ import type { ChromaticConfig } from "@chromatic-com/playwright";
 import { defineConfig } from "@playwright/test";
 
 /**
- * Frontend E2E seam (ADR-0014). Runs inside the `e2e` compose service against
- * the production build of the web app, in two projects; only its API_URL differs (ADR-0033):
+ * Frontend E2E seam (ADR-0009). Runs inside the `e2e` compose service against
+ * the production build of the web app, in two projects; only its API_URL differs (ADR-0009):
  *
  *   mock — web-mock, with the mock API (mock-api/) behind it: fixed data, read
  *          only. It runs the screens' specs, which only look.
@@ -17,7 +17,7 @@ import { defineConfig } from "@playwright/test";
  *           which opens a page. On its own it runs without the stack:
  *           `docker compose --profile e2e run --rm --no-deps e2e npx playwright test --project=logic`.
  *
- * Visual review (ADR-0015): specs import `test` and `expect` from
+ * Visual review (ADR-0009): specs import `test` and `expect` from
  * e2e/support/chromatic.ts, which wraps @chromatic-com/playwright's and keeps
  * the bottom nav off a long page's content. It writes a DOM archive of
  * each test's final page to test-results/chromatic-archives; `npx chromatic
@@ -65,6 +65,8 @@ export default defineConfig<ChromaticConfig>({
       // test under <outputDir>/chromatic-archives, so a shared dir lets this
       // project's empty lists overwrite the mock project's snapshots.
       outputDir: "test-results/real",
+      // Only the mock project is snapshotted. A spec's `test.use({ disableAutoSnapshot })` overrides this, so a spec
+      // that sets it says `true`, never a computed value.
       use: { browserName: "chromium", baseURL: realUrl, disableAutoSnapshot: true },
     },
     { name: "logic", testMatch: LOGIC, outputDir: "test-results/logic" },

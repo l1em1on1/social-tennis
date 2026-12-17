@@ -22,7 +22,7 @@ public sealed record DrawnRound(int Round, IReadOnlyList<DrawnGame> Games);
 public sealed record PlayedGame(int Court, IReadOnlyList<int> Side1, IReadOnlyList<int> Side2, int? Winner);
 
 /// <summary>
-/// Makes a week's rounds from its places (ADR-0038): pure, and the same names in the same order always give the
+/// Makes a week's rounds from its places: pure, and the same names in the same order always give the
 /// same rounds. Nobody sits out: everyone placed plays every round.
 /// </summary>
 /// <remarks>

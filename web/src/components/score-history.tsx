@@ -33,8 +33,8 @@ function describe(snapshot: Snapshot, sides: [string, string], playedOn?: string
 }
 
 /**
- * A Score's history (wireframe P3): every change, the latest first, with who made it, when (in the Club's time zone),
- * and from what to what. In the first release it stands in for voting (ADR-0008, Phasing).
+ * A Score's history: every change, the latest first, with who made it, when (in the Club's time zone),
+ * and from what to what. In the first release it stands in for voting (CONTEXT.md, Reaction).
  */
 export function ScoreHistory({ history, sides, timeZone }: { history: Entry[]; sides: [string, string]; timeZone: string }) {
   return (

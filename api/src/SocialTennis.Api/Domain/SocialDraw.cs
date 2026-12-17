@@ -1,7 +1,7 @@
 namespace SocialTennis.Api.Domain;
 
 /// <summary>
-/// A week's draw (ADR-0038): who plays with and against whom in each round, made by its manager from the week's
+/// A week's draw: who plays with and against whom in each round, made by its manager from the week's
 /// places. It belongs to the week's row (<see cref="SocialSession"/>) and goes with it.
 /// </summary>
 /// <remarks>

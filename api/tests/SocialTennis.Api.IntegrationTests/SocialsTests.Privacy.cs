@@ -12,7 +12,7 @@ using SocialTennis.Api.Jobs;
 namespace SocialTennis.Api.IntegrationTests;
 
 /// <summary>
-/// What happens to a week's replies when it, its Social or a member goes (ADR-0024, ADR-0038): a cancelled week
+/// What happens to a week's replies when it, its Social or a member goes (ADR-0024): a cancelled week
 /// keeps them; the weeks an ended Social drops go with theirs; a guest's name is forgotten 24 months after their week;
 /// and a deleted member's replies go from the weeks to come and stay as "Former player" on those started.
 /// </summary>

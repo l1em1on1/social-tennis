@@ -5,7 +5,7 @@ namespace SocialTennis.Api.Domain;
 /// until its last, or until further notice. A court gone for good has one with no last day.
 /// </summary>
 /// <remarks>
-/// Information for the Club's Socials' managers only (ADR-0045): it changes no week, draw or pick. A week plays on the
+/// Information for the Club's Socials' managers only: it changes no week, draw or pick. A week plays on the
 /// courts it picks, and its managers see which are closed on its date.
 /// </remarks>
 public class CourtClosure

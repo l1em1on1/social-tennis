@@ -115,7 +115,7 @@ export function refuse(rule: Fallback): never {
 }
 
 /**
- * The ids a form names, by field, each one the API could have issued (ADR-0027, `isId`), or null if any isn't: ready
+ * The ids a form names, by field, each one the API could have issued (ADR-0004, `isId`), or null if any isn't: ready
  * to go in an API path as `{ params: { path } }`.
  */
 export function ids<const K extends string>(formData: FormData, ...names: K[]): Record<K, string> | null {

@@ -1,7 +1,7 @@
 namespace SocialTennis.Api.Domain;
 
 /// <summary>
-/// A Social given to someone to run (ADR-0038): the Social manager who created it, or one a Club manager or its
+/// A Social given to someone to run: the Social manager who created it, or one a Club manager or its
 /// own managers gave it to. It counts while they hold the Social manager role in its Club: taking the role
 /// takes what they run, and giving it back gives it back. Any number per Social. Deleted with either. A Club's
 /// manager and an Admin need none: they run every Social in it.

@@ -6,7 +6,7 @@ using SocialTennis.Api.Features.Socials.Contracts;
 namespace SocialTennis.Api.IntegrationTests;
 
 /// <summary>
-/// A week's draw (ADR-0038): made by its manager from the week's places, changed by swaps, following the list
+/// A week's draw: made by its manager from the week's places, changed by swaps, following the list
 /// when someone leaves, saying when the courts have changed under it, and seen by members. A draw is shown as in
 /// <c>SocialRoundsTests</c>: each name is its first letter, "AD-BC | EH-FG" is A and D against B and C on court 1, and
 /// "." is an empty place. The names are letters, and each is stronger than the next, so the list's order is the

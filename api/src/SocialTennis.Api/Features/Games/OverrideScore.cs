@@ -9,7 +9,7 @@ using SocialTennis.Api.Features.Games.Contracts;
 namespace SocialTennis.Api.Features.Games;
 
 /// <summary>
-/// A Manager overrides a Game's Score (ADR-0008, Phasing), whether its
+/// A Manager overrides a Game's Score (CONTEXT.md, Score), whether its
 /// Stage is open or closed. The override is kept in the Score's history, as
 /// the Manager's, with the old value.
 /// </summary>

@@ -17,9 +17,9 @@ export type CourtSurface = Schemas["CourtSurface"];
 export type SocialCourt = Schemas["SocialCourt"];
 /** One of a Club's courts, as its managers list them, with its closures not over yet. */
 export type ClubCourt = Schemas["ClubCourt"];
-/** Days a court is closed: from the first, until the last or until further notice. A heads-up only (ADR-0045). */
+/** Days a court is closed: from the first, until the last or until further notice. A heads-up only. */
 type Closure = Schemas["SocialCourtClosure"];
-/** One of the Club's courts another Social has at the same time: a heads-up beside it once picked (ADR-0045). */
+/** One of the Club's courts another Social has at the same time: a heads-up beside it once picked. */
 export type CourtClash = Schemas["SocialCourtClash"];
 
 /** The API's limits (Social.NameMaxLength, MaxCourts, MinRoundMinutes, MaxRoundMinutes, SocialSession.NoteMaxLength). */
@@ -116,7 +116,7 @@ export const SOCIAL_GENDERS: { value: "" | SocialGender; label: string }[] = [
   { value: "Male", label: "Men" },
 ];
 
-/** How much a Social's games count toward ratings, set while it keeps scores (ADR-0044), with what each means. */
+/** How much a Social's games count toward ratings, set while it keeps scores, with what each means. */
 export const SOCIAL_RATING_WEIGHTS: { value: SocialRatingWeight; label: string; rule: string }[] = [
   { value: "Full", label: "In full", rule: "As much as a league game." },
   { value: "Half", label: "Half", rule: "Half as much as a league game, since social games are shorter." },
@@ -187,7 +187,7 @@ export const WEEK_STATUS: Record<SocialWeekStatus, { label: string; tone: "neutr
   Cancelled: { label: "Cancelled", tone: "warning" },
 };
 
-/** Past weeks a page, as the API pages them by default (ADR-0012). */
+/** Past weeks a page, as the API pages them by default (`GetSocialSessions.DefaultLimit`). */
 export const WEEKS_A_PAGE = 10;
 
 /**

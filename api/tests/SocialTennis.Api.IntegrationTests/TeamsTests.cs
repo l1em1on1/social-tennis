@@ -77,7 +77,7 @@ public class TeamsTests(AuthTestFactory factory) : LeagueArrangements, IClassFix
         var pair = await PairAsync(manager, leagueId, first, second);
 
         Assert.Equal("not-a-doubles-league", await ConflictTypeAsync(pair));
-        // Partners change every Game, so each Player is a Team of one, which places them (ADR-0036).
+        // Partners change every Game, so each Player is a Team of one, which places them.
         var league = await LeagueAsync(manager, leagueId);
         Assert.Equal(2, league.Teams.Count);
         Assert.All(league.Participants, p => Assert.Equal([p.PlayerId], league.Teams.Single(t => t.Id == p.TeamId).PlayerIds));

@@ -16,7 +16,7 @@ import { cspViolations, recordCspViolations } from "./support/csp";
  * nothing to do with the CSP, which still applies in full.
  *
  * `disableAutoSnapshot` here overrides the real project's, so it's `true`, never
- * a computed value (ADR-0015).
+ * a computed value (`playwright.config.ts`).
  */
 test.use({
   launchOptions: { args: ["--disable-features=LocalNetworkAccessChecks,BlockInsecurePrivateNetworkRequests"] },

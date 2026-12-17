@@ -126,7 +126,7 @@ export const RenameRefused: Story = {
   },
 };
 
-/** A Club id the API couldn't have issued (ADR-0027), as a form changed by hand: nothing is sent, and Admin says so. */
+/** A Club id the API couldn't have issued (ADR-0004), as a form changed by hand: nothing is sent, and Admin says so. */
 export const NotAClubId: Story = {
   args: Rename.args,
   parameters: noSnapshot,

@@ -3,7 +3,7 @@ using System.Net.Http.Json;
 namespace SocialTennis.Api.IntegrationTests;
 
 /// <summary>
-/// Rating per Club (ADR-0044): each Club works out its own members' Ratings, and a Social reads the Rating in its own
+/// Rating per Club: each Club works out its own members' Ratings, and a Social reads the Rating in its own
 /// Club, for its list and its draw.
 /// </summary>
 public partial class SocialsTests
@@ -84,7 +84,7 @@ public partial class SocialsTests
 
         (await leaver.Client.DeleteAsync($"/players/{leaver.PlayerId}/clubs/{clubId}")).EnsureSuccessStatusCode();
 
-        // Their reply stays (ADR-0038), and their Level and Rating went with the membership: they read as anyone new does.
+        // Their reply stays, and their Level and Rating went with the membership: they read as anyone new does.
         var entry = Assert.Single(await InsAsync(manager, created.Id, Today));
         Assert.Equal(("Lee Leaver", null, 1_000), (entry.Name, entry.Details!.Level, entry.Details.Rating));
     }

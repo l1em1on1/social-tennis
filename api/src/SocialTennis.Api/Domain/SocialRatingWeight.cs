@@ -2,7 +2,7 @@ using System.Text.Json.Serialization;
 
 namespace SocialTennis.Api.Domain;
 
-/// <summary>How much a Social's games count toward Rating (ADR-0044): its managers say, while it keeps scores.</summary>
+/// <summary>How much a Social's games count toward Rating: its managers say, while it keeps scores.</summary>
 [JsonConverter(typeof(JsonStringEnumConverter<SocialRatingWeight>))]
 public enum SocialRatingWeight
 {

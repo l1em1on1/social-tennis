@@ -6,7 +6,7 @@ namespace SocialTennis.Api.IntegrationTests;
 
 /// <summary>
 /// A court another Social of the Club has at the same time: a heads-up for those who run a Social, beside each court
-/// they pick, which never stops a pick (ADR-0045). A Social's usual courts meet the others' usual courts on its
+/// they pick, which never stops a pick. A Social's usual courts meet the others' usual courts on its
 /// weekday; a week's meet what the others have on its date. Times meet when each starts before the other ends.
 /// </summary>
 public partial class SocialsTests
