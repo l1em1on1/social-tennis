@@ -58,6 +58,15 @@ export const InvitationOnly: Story = {
   },
 };
 
+/** Invitation only, on the members' page: it reads as private, the word members see. */
+export const PrivateForMembers: Story = {
+  args: { social: { ...SOCIAL, invitationOnly: true }, forMembers: true },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText("Private")).toBeVisible();
+    await expect(canvas.queryByText("Invited members")).toBeNull();
+  },
+};
+
 /** As members see it: how it runs and who it's for, and nothing of its managers'. */
 export const ForMembers: Story = {
   args: { forMembers: true },

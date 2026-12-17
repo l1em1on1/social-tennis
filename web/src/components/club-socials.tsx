@@ -38,7 +38,7 @@ export function ClubSocials({ club }: { club: { id: string; canManage: boolean; 
                   )}
                 </div>
                 <p className="text-sm text-fg-muted">
-                  {describeWhen(social.weekday, social.startTime, social.endTime)} · {describeWhoFor(social)}
+                  {describeWhen(social.weekday, social.startTime, social.endTime)} · {describeWhoFor(social, "manager")}
                 </p>
                 {!social.endedAt && next && (
                   <p className="text-sm text-fg-muted">

@@ -134,15 +134,21 @@ export function describeFormat(format: SocialFormat, riverStart: RiverStart | nu
 export const describeSingles = (singles: SocialSingles) =>
   ({ None: "No singles", Allowed: "Singles allowed", Only: "Singles only" })[singles];
 
-/** Who a Social is for: "Invited members", "Levels 3–5 · Women", "Level 2 · Men", or "Anyone". */
-export function describeWhoFor(social: {
-  minLevel: number | null;
-  maxLevel: number | null;
-  gender: SocialGender | null;
-  invitationOnly: boolean;
-}): string {
+/**
+ * Who a Social is for: "Levels 3–5 · Women", "Level 2 · Men" or "Anyone"; one that's invitation only is "Invited
+ * members" to its managers and "Private" to members, the owner's word for what members see.
+ */
+export function describeWhoFor(
+  social: {
+    minLevel: number | null;
+    maxLevel: number | null;
+    gender: SocialGender | null;
+    invitationOnly: boolean;
+  },
+  reader: "manager" | "member",
+): string {
   // Its invitations override its limits.
-  if (social.invitationOnly) return "Invited members";
+  if (social.invitationOnly) return reader === "manager" ? "Invited members" : "Private";
   const { minLevel: min, maxLevel: max } = social;
   const levels = min === null || max === null ? null : min === max ? `Level ${min}` : `Levels ${min}–${max}`;
   const gender = social.gender === "Female" ? "Women" : social.gender === "Male" ? "Men" : null;

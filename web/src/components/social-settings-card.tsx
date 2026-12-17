@@ -69,7 +69,7 @@ export function SocialSettingsCard({
         <dt className="text-fg-muted">Singles</dt>
         <dd>{describeSingles(social.singles)}</dd>
         <dt className="text-fg-muted">For</dt>
-        <dd>{describeWhoFor(social)}</dd>
+        <dd>{describeWhoFor(social, forMembers ? "member" : "manager")}</dd>
         <dt className="text-fg-muted">Scores</dt>
         <dd>{social.keepScores ? "Kept" : "Not kept"}</dd>
         <dt className="text-fg-muted">First week</dt>

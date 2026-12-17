@@ -55,7 +55,7 @@ test("a Social's manager invites a member to an invitation-only Social, who find
   // Ivy finds it on the Socials tab and replies In, though she has no level for it: her invitation lets her.
   await mainNav(ivy.page).getByRole("link", { name: "Socials" }).click();
   const card = ivy.page.getByRole("region", { name: social });
-  await expect(card).toContainText("Invited members");
+  await expect(card).toContainText("Private");
   await card.getByRole("link", { name: /^Reply: / }).click();
   await ivy.page.getByRole("region", { name: ivy.name }).getByRole("button", { name: "In", exact: true }).click();
   await expect(ivy.page.getByRole("status").filter({ hasText: `Got it! ${ivy.name} is in.` })).toBeVisible();
