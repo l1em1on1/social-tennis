@@ -146,6 +146,12 @@ export function notices<const S extends string, const W extends Words>(slot: S, 
 export const withNotice = (to: string, slot: string, code: string) =>
   `${to}${to.includes("?") ? "&" : "?"}${NOTICE}=${encodeURIComponent(`${slot}.${code}`)}`;
 
+/** A refusal that kept nothing, in the words most of them open with, then why. */
+export const didntSave = (description: string) => ({ title: "That didn't save", description });
+
+/** A write refused with no words of its own: the page was out of date. */
+export const THINGS_MOVED = "Things moved while you were looking. Have a look and try again.";
+
 /**
  * What any page says of a conflict nothing has words for: a 409 whose type the action declares neither as a refusal nor
  * as already so. Here, rather than beside a page, since no action declares it: the app's layout shows it above whatever
@@ -153,7 +159,7 @@ export const withNotice = (to: string, slot: string, code: string) =>
  */
 export const pageNotices = notices("page", {
   refused: {
-    conflict: { title: "That didn't go through", description: "Things moved while you were looking. Have a look and try again." },
+    conflict: { title: "That didn't go through", description: THINGS_MOVED },
   },
 });
 
