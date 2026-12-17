@@ -30,6 +30,10 @@ export const partnerNotices = notices("partner", {
       "The new partner is down as a sub in one of the team's games still to play. Take them out of it first, or pick someone else.",
     ),
     "not-the-asker": didntSave("The other player asked to leave. Pick them as the one leaving instead, or decide their request first."),
+    "already-decided": {
+      title: "They've left already",
+      description: "Someone settled it while you were looking: the team withdrew, or the new partner's in.",
+    },
     "already-leaving": didntSave("The other player leaves at the close already. Change them instead, or take that back first."),
     "substitutes-off": didntSave("Subs are off in this league, so the team can't play on until the close. Swap now, or withdraw the team."),
     "last-stage": didntSave("This is the league's last Stage, so nobody would play after the close. Swap now, or withdraw the team."),

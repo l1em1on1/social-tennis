@@ -114,10 +114,9 @@ export default async function MatchPage({ params, searchParams }: PageProps<"/ga
   // Who could stand in, only for someone who may name one now: it lists the Club's members.
   const candidates =
     replaceable.length > 0
-      ? ((
-          await api.GET("/games/{gameId}/substitute-candidates", {
-            params: { path: { gameId }, query: subActor ? { playerId: subActor } : {} },
-          })
+      ? ((subActor
+          ? await api.GET("/games/{gameId}/players/{playerId}/substitute-candidates", { params: { path: { gameId, playerId: subActor } } })
+          : await api.GET("/games/{gameId}/substitute-candidates", { params: { path: { gameId } } })
         ).data?.candidates ?? null)
       : null;
   const named: NamedSub[] = game.substitutes.map((sub) => ({

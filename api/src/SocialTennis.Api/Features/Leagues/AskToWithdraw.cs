@@ -27,18 +27,17 @@ public static class AskToWithdraw
 {
     public static async Task<Results<NoContent, NotFound, ProblemHttpResult>> HandleAsync(
         Guid leagueId,
-        AskToWithdrawRequest request,
+        Guid playerId,
         ClaimsPrincipal user,
         TennisDbContext db,
         TimeProvider clock,
         CancellationToken cancellationToken)
     {
         await using var transaction = await LeagueEntryLock.BeginAsync(db, leagueId, cancellationToken);
-        var team = await LeaguePlayers.ActingAs(db, leagueId, request.PlayerId, user.UserId())
-            .Where(p => p.TeamId != null)
-            .Select(p => new { Id = p.TeamId!.Value, Withdrawn = p.Team!.WithdrawnAt != null })
-            .SingleOrDefaultAsync(cancellationToken);
-        if (team is null)
+        if (await LeaguePlayers.ActingAs(db, leagueId, playerId, user.UserId())
+                .Where(p => p.TeamId != null)
+                .Select(p => new { Id = p.TeamId!.Value, Withdrawn = p.Team!.WithdrawnAt != null })
+                .SingleOrDefaultAsync(cancellationToken) is not { } team)
         {
             return TypedResults.NotFound();
         }
@@ -65,7 +64,7 @@ public static class AskToWithdraw
             Id = Guid.NewGuid(),
             LeagueId = leagueId,
             TeamId = team.Id,
-            PlayerId = request.PlayerId,
+            PlayerId = playerId,
             RequestedAt = clock.GetUtcNow(),
             Status = WithdrawalStatus.Pending,
         });

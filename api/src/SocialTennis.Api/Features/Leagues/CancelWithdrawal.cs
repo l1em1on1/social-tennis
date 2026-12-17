@@ -9,8 +9,8 @@ namespace SocialTennis.Api.Features.Leagues;
 
 /// <summary>
 /// A Player takes back their Team's withdrawal request while it waits:
-/// it goes, as if never asked. Either partner may, in doubles. A Player the
-/// User doesn't hold, one no longer in the League's Club, or no request waiting for their Team: 404.
+/// it goes, as if never asked. Either partner may, in doubles. None waiting for their Team changes nothing. A Player
+/// the User doesn't hold, or one not in the League or no longer in its Club: 404.
 /// </summary>
 public static class CancelWithdrawal
 {
@@ -23,10 +23,15 @@ public static class CancelWithdrawal
     {
         var asPlayer = LeaguePlayers.ActingAs(db, leagueId, playerId, user.UserId());
         await using var transaction = await LeagueEntryLock.BeginAsync(db, leagueId, cancellationToken);
-        var deleted = await db.WithdrawalRequests
+        if (!await asPlayer.AnyAsync(cancellationToken))
+        {
+            return TypedResults.NotFound();
+        }
+
+        await db.WithdrawalRequests
             .Where(r => r.LeagueId == leagueId && r.Status == WithdrawalStatus.Pending && asPlayer.Any(p => p.TeamId == r.TeamId))
             .ExecuteDeleteAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
-        return deleted > 0 ? TypedResults.NoContent() : TypedResults.NotFound();
+        return TypedResults.NoContent();
     }
 }

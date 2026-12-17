@@ -40,8 +40,8 @@ public partial class ScoreTests
     private static Task<HttpResponseMessage> ArrangeAsync(
         (HttpClient Client, Guid PlayerId) player, Guid gameId, string? date, string? court = null, string? startTime = null, bool noTime = false) =>
         player.Client.PutAsJsonAsync(
-            $"/games/{gameId}/date",
-            new { playerId = player.PlayerId, date, startTime = startTime ?? (date is null || noTime ? null : "18:00"), court });
+            $"/games/{gameId}/players/{player.PlayerId}/date",
+            new { date, startTime = startTime ?? (date is null || noTime ? null : "18:00"), court });
 
     [Fact]
     public async Task A_singles_Game_suggests_the_days_both_Players_are_free_from_today()

@@ -38,6 +38,7 @@ public static class ArrangeGame
 {
     public static async Task<Results<NoContent, NotFound, ValidationProblem, ProblemHttpResult>> HandleAsync(
         Guid gameId,
+        Guid playerId,
         ArrangeGameRequest request,
         ClaimsPrincipal user,
         TennisDbContext db,
@@ -46,7 +47,7 @@ public static class ArrangeGame
         CancellationToken cancellationToken)
     {
         var userId = user.UserId();
-        if (!await HeldPlayers.IsHeldByAsync(db, request.PlayerId, userId, cancellationToken))
+        if (!await HeldPlayers.IsHeldByAsync(db, playerId, userId, cancellationToken))
         {
             return TypedResults.NotFound();
         }
@@ -64,7 +65,7 @@ public static class ArrangeGame
             return TypedResults.NotFound();
         }
 
-        var answer = GameRules.For(GameOperation.Arrange, game.State, GameCaller.Player(viewer.Plays(request.PlayerId)));
+        var answer = GameRules.For(GameOperation.Arrange, game.State, GameCaller.Player(viewer.Plays(playerId)));
         if (answer.Verdict is not GameVerdict.Permitted)
         {
             return Refused(answer);
@@ -87,7 +88,7 @@ public static class ArrangeGame
                     .SetProperty(g => g.Date, request.Date)
                     .SetProperty(g => g.StartTime, startTime)
                     .SetProperty(g => g.Court, string.IsNullOrEmpty(court) ? null : court)
-                    .SetProperty(g => g.DateSetById, request.Date is null ? (Guid?)null : request.PlayerId),
+                    .SetProperty(g => g.DateSetById, request.Date is null ? (Guid?)null : playerId),
                 cancellationToken);
         await game.CommitAsync(cancellationToken);
 
@@ -96,8 +97,8 @@ public static class ArrangeGame
         if (request.Date is { } agreed && (agreed != game.Date || startTime != game.StartTime))
         {
             notifier.Raise(
-                new GameDateAgreed(gameId, request.PlayerId, agreed, startTime, string.IsNullOrEmpty(court) ? null : court),
-                NotificationAudience.HoldersOf(lineup.Plays.Select(e => e.PlayerId).Where(id => id != request.PlayerId), game.ClubId, userId));
+                new GameDateAgreed(gameId, playerId, agreed, startTime, string.IsNullOrEmpty(court) ? null : court),
+                NotificationAudience.HoldersOf(lineup.Plays.Select(e => e.PlayerId).Where(id => id != playerId), game.ClubId, userId));
         }
 
         return TypedResults.NoContent();

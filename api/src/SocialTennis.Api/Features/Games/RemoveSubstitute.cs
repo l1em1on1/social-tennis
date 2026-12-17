@@ -13,8 +13,8 @@ namespace SocialTennis.Api.Features.Games;
 /// isn't there changes nothing.
 /// </summary>
 /// <remarks>
-/// <c>?playerId=</c> is the Acting Player, a regular on the replaced Player's Side; left out, the User acts as a
-/// manager of the League. An Acting Player the User doesn't hold, a Game they can't see, or a replaced Player who
+/// <c>playerId</c> in the route is the Acting Player, a regular on the replaced Player's Side; none
+/// (<see cref="RemoveSubstituteAsManager"/>), the User acts as a manager of the League. An Acting Player the User doesn't hold, a Game they can't see, or a replaced Player who
 /// isn't one of its regulars: 404. Otherwise 403 <c>not-on-side</c>, or 409 <c>already-scored</c>,
 /// <c>stage-closed</c> or <c>not-played</c>, as naming one.
 /// </remarks>
@@ -22,8 +22,8 @@ public static class RemoveSubstitute
 {
     public static async Task<Results<NoContent, NotFound, ProblemHttpResult>> HandleAsync(
         Guid gameId,
-        Guid replacedPlayerId,
         Guid? playerId,
+        Guid replacedPlayerId,
         ClaimsPrincipal user,
         TennisDbContext db,
         ManagerAccess access,

@@ -5,6 +5,7 @@ using SocialTennis.Api.Authentication;
 using SocialTennis.Api.Contracts;
 using SocialTennis.Api.Data;
 using SocialTennis.Api.Domain;
+using SocialTennis.Api.Membership;
 
 namespace SocialTennis.Api.Features.Leagues;
 
@@ -15,7 +16,9 @@ namespace SocialTennis.Api.Features.Leagues;
 /// </summary>
 /// <remarks>
 /// The request is addressed by the Player who asked. One the signed-in User
-/// holds neither Player of is a 404, as if it weren't there (ADR-0017). A
+/// holds neither Player of is a 404, as if it weren't there (ADR-0017). None
+/// waiting for a Player the User holds, in the League's Club, changes nothing; a
+/// partner can't be told from anyone else once it's gone, so theirs is a 404. A
 /// decided request is a 409: an approved Player is in the League, and a
 /// rejected one stays rejected.
 /// </remarks>
@@ -30,14 +33,16 @@ public static class TakeBackLeagueJoinRequest
     {
         var userId = user.UserId();
         await using var transaction = await LeagueEntryLock.BeginAsync(db, leagueId, cancellationToken);
-        var joinRequest = await db.LeagueJoinRequests
-            .Where(r => r.LeagueId == leagueId
-                && r.PlayerId == playerId
-                && (r.Player.UserId == userId || (r.Partner != null && r.Partner.UserId == userId)))
-            .SingleOrDefaultAsync(cancellationToken);
-        if (joinRequest is null)
+        if (await db.LeagueJoinRequests
+                .Where(r => r.LeagueId == leagueId
+                    && r.PlayerId == playerId
+                    && (r.Player.UserId == userId || (r.Partner != null && r.Partner.UserId == userId)))
+                .SingleOrDefaultAsync(cancellationToken) is not { } joinRequest)
         {
-            return TypedResults.NotFound();
+            var mayAsk = await ClubMembers.Active(db).AnyAsync(
+                m => m.PlayerId == playerId && m.Player.UserId == userId && db.Leagues.Any(l => l.Id == leagueId && l.ClubId == m.ClubId),
+                cancellationToken);
+            return mayAsk ? TypedResults.NoContent() : TypedResults.NotFound();
         }
 
         if (joinRequest.Status != LeagueJoinRequestStatus.Pending)

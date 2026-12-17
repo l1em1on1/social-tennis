@@ -96,7 +96,7 @@ public partial class ScoreTests(ScoreTests.Factory factory) : LeagueArrangements
 
     private static Task<HttpResponseMessage> SubmitAsync(
         HttpClient client, Guid gameId, Guid playerId, object[] sets, string? playedOn = null, int? retirementWinner = null) =>
-        client.PostAsJsonAsync($"/games/{gameId}/score", new { playerId, playedOn = playedOn ?? Today, sets, retirementWinner });
+        client.PostAsJsonAsync($"/games/{gameId}/players/{playerId}/score", new { playedOn = playedOn ?? Today, sets, retirementWinner });
 
     private static async Task<GetGameResponse> GameAsync(HttpClient client, Guid gameId) =>
         (await client.GetFromJsonAsync<GetGameResponse>($"/games/{gameId}"))!;
@@ -380,7 +380,7 @@ public partial class ScoreTests(ScoreTests.Factory factory) : LeagueArrangements
 
     private static Task<HttpResponseMessage> CorrectAsync(
         HttpClient client, Guid gameId, Guid playerId, uint version, object[] sets, string? playedOn = null, int? retirementWinner = null) =>
-        client.PutAsJsonAsync($"/games/{gameId}/score", new { playerId, playedOn = playedOn ?? Today, sets, retirementWinner, version });
+        client.PutAsJsonAsync($"/games/{gameId}/players/{playerId}/score", new { playedOn = playedOn ?? Today, sets, retirementWinner, version });
 
     private static Task<HttpResponseMessage> OverrideAsync(
         HttpClient client, Guid gameId, uint version, object[] sets, string? playedOn = null, int? retirementWinner = null) =>
@@ -1348,5 +1348,20 @@ public partial class ScoreTests(ScoreTests.Factory factory) : LeagueArrangements
         var home = await HomeAsync(stranger.Client, stranger.PlayerId);
         Assert.Empty(home.Leagues);
         Assert.Equal(0, home.Page.Total);
+    }
+
+    [Fact]
+    public async Task Acting_as_another_Users_Player_in_the_route_is_not_there()
+    {
+        var game = await SinglesAsync(OneSetOf6);
+        var (vic, una) = (game.Vic, game.Una.PlayerId);
+
+        // Vic plays the Game, but Una isn't Vic's to act as.
+        Assert.Equal(HttpStatusCode.NotFound, (await ArrangeAsync((vic.Client, una), game.GameId, Day(7, 20))).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await NameAsync(vic.Client, game.GameId, una, una, game.Wes.PlayerId)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await RemoveAsync(vic.Client, game.GameId, una, una)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await CandidatesAsync(vic.Client, game.GameId, una)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await MarkAsync((vic.Client, una), game.LeagueId, 1, "Up", game.Una.PlayerId)).StatusCode);
+        Assert.Null((await GameAsync(game.Una.Client, game.GameId)).Date);
     }
 }

@@ -4,7 +4,10 @@ using SocialTennis.Api.Data;
 
 namespace SocialTennis.Api.Features.Clubs;
 
-/// <summary>A Club's Manager removes a closure of one of its courts: set by mistake, or called off.</summary>
+/// <summary>
+/// A Club's Manager removes a closure of one of its courts: set by mistake, or called off. One already gone changes
+/// nothing; a court that isn't the Club's is a 404.
+/// </summary>
 public static class RemoveCourtClosure
 {
     public static async Task<Results<NoContent, NotFound>> HandleAsync(
@@ -14,9 +17,14 @@ public static class RemoveCourtClosure
         TennisDbContext db,
         CancellationToken cancellationToken)
     {
-        var removed = await db.CourtClosures
-            .Where(c => c.Id == closureId && c.CourtId == courtId && db.Courts.Any(court => court.Id == courtId && court.ClubId == clubId))
+        if (!await db.Courts.AnyAsync(court => court.Id == courtId && court.ClubId == clubId, cancellationToken))
+        {
+            return TypedResults.NotFound();
+        }
+
+        await db.CourtClosures
+            .Where(c => c.Id == closureId && c.CourtId == courtId)
             .ExecuteDeleteAsync(cancellationToken);
-        return removed == 0 ? TypedResults.NotFound() : TypedResults.NoContent();
+        return TypedResults.NoContent();
     }
 }

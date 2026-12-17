@@ -31,7 +31,10 @@ public partial class ScoreTests
         (await SubmitAsync(game.Una.Client, game.GameId, game.Una.PlayerId, [Set(6, 2)])).EnsureSuccessStatusCode();
         var before = await LadderOfAsync(game.Vic.Client, game.LeagueId);
 
-        Assert.Equal(HttpStatusCode.NoContent, (await DeleteUserAsync(await UserIdAsync(game.Una.Client))).StatusCode);
+        var una = await UserIdAsync(game.Una.Client);
+        Assert.Equal(HttpStatusCode.NoContent, (await DeleteUserAsync(una)).StatusCode);
+        // Deleting her again changes nothing.
+        Assert.Equal(HttpStatusCode.NoContent, (await DeleteUserAsync(una)).StatusCode);
 
         // Una's session went with her.
         Assert.Equal(HttpStatusCode.Unauthorized, (await game.Una.Client.GetAsync("/players")).StatusCode);
@@ -115,7 +118,7 @@ public partial class ScoreTests
         var leagueId = await NewLeagueAsync(manager, clubId, OneSetOf6, "DoublesMix");
         var ann = await MemberAsync(manager, clubId, "Ann");
         var bob = await MemberAsync(manager, clubId, "Bob");
-        (await ann.Client.PostAsJsonAsync($"/leagues/{leagueId}/join-requests", new { playerId = ann.PlayerId, partnerId = bob.PlayerId }))
+        (await ann.Client.PostAsJsonAsync($"/leagues/{leagueId}/join-requests/{ann.PlayerId}", new { partnerId = bob.PlayerId }))
             .EnsureSuccessStatusCode();
 
         (await DeleteUserAsync(await UserIdAsync(bob.Client))).EnsureSuccessStatusCode();
@@ -183,7 +186,7 @@ public partial class ScoreTests
         var email = (await MeAsync(ann.Client)).Email;
 
         var asked = await AskWhileDeletingAsync(
-            email, ann.PlayerId, () => ann.Client.PostAsJsonAsync($"/leagues/{leagueId}/join-requests", new { playerId = ann.PlayerId }));
+            email, ann.PlayerId, () => ann.Client.PostAsJsonAsync($"/leagues/{leagueId}/join-requests/{ann.PlayerId}", new { }));
 
         Assert.Equal(HttpStatusCode.NotFound, asked.StatusCode);
         Assert.False(await AnyEntryOfAsync(ann.PlayerId));
@@ -264,7 +267,8 @@ public partial class ScoreTests
         // Listed in Auth:AdminEmails beside the factory's Admin.
         using var configured = await factory.CreateSignedInClientAsync("someone@example.test");
         Assert.Equal("admin-by-setting", await ProblemTypeAsync(await DeleteUserAsync(await UserIdAsync(configured)), HttpStatusCode.Conflict));
-        Assert.Equal(HttpStatusCode.NotFound, (await DeleteUserAsync(Guid.NewGuid())).StatusCode);
+        // One already gone changes nothing.
+        Assert.Equal(HttpStatusCode.NoContent, (await DeleteUserAsync(Guid.NewGuid())).StatusCode);
 
         using var manager = await factory.CreateManagerClientAsync();
         using var target = await factory.CreateSignedInClientAsync();

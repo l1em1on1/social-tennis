@@ -90,3 +90,19 @@ export const TakenBack: Story = {
     await expect(revalidatePath).toHaveBeenCalledWith("/", "layout");
   },
 };
+
+/** Another manager settled it first: the Team withdrew, or the new partner's in. The page comes back as it is now. */
+export const TakenBackTooLate: Story = {
+  args: LeavingAtTheClose.args,
+  parameters: { chromatic: { disableSnapshot: true } },
+  render: TakenBack.render,
+  beforeEach: () => scriptApi({ "DELETE /leagues/{leagueId}/teams/{teamId}/leaving": { status: 409, body: { type: "already-decided" } } }),
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Name the new partner" }));
+    const sheet = within(await canvas.findByRole("dialog", { name: "Who takes Bob Ray's place?" }));
+    await userEvent.click(sheet.getByRole("button", { name: "Take it back: Bob Ray stays" }));
+    await expect(await canvas.findByText("They've left already")).toBeVisible();
+    await expect(redirect).toHaveBeenCalledWith("/manage/leagues/00000000-0000-4000-8000-000000000001?notice=partner.already-decided");
+    await expect(revalidatePath).toHaveBeenCalledWith("/", "layout");
+  },
+};

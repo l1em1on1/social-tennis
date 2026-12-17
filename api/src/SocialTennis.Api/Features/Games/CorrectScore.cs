@@ -32,6 +32,7 @@ public static class CorrectScore
 {
     public static async Task<Results<NoContent, NotFound, ValidationProblem, ProblemHttpResult>> HandleAsync(
         Guid gameId,
+        Guid playerId,
         CorrectScoreRequest request,
         ClaimsPrincipal user,
         TennisDbContext db,
@@ -40,7 +41,7 @@ public static class CorrectScore
         CancellationToken cancellationToken)
     {
         var userId = user.UserId();
-        if (!await HeldPlayers.IsHeldByAsync(db, request.PlayerId, userId, cancellationToken))
+        if (!await HeldPlayers.IsHeldByAsync(db, playerId, userId, cancellationToken))
         {
             return TypedResults.NotFound();
         }
@@ -58,7 +59,7 @@ public static class CorrectScore
             return TypedResults.NotFound();
         }
 
-        var answer = GameRules.For(GameOperation.CorrectScore, game.State, GameCaller.Player(viewer.Plays(request.PlayerId)));
+        var answer = GameRules.For(GameOperation.CorrectScore, game.State, GameCaller.Player(viewer.Plays(playerId)));
         if (answer.Verdict is not GameVerdict.Permitted)
         {
             return GameScores.Refused(answer);
@@ -73,7 +74,7 @@ public static class CorrectScore
 
         var score = await db.Scores.SingleAsync(s => s.LeagueId == game.LeagueId && s.GameId == gameId, cancellationToken);
         if (await GameScores.ChangeAsync(
-                db, score, request, request.Version, winner, ScoreChangeKind.Corrected, clock.GetUtcNow(), userId, request.PlayerId, cancellationToken) is { } refused)
+                db, score, request, request.Version, winner, ScoreChangeKind.Corrected, clock.GetUtcNow(), userId, playerId, cancellationToken) is { } refused)
         {
             return refused;
         }

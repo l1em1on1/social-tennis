@@ -17,7 +17,7 @@ public class JoinAsTeamTests(AuthTestFactory factory) : LeagueArrangements, ICla
     protected override AuthTestFactory Host => factory;
 
     private static Task<HttpResponseMessage> AskAsync(HttpClient client, Guid leagueId, Guid playerId, Guid? partnerId = null) =>
-        client.PostAsJsonAsync($"/leagues/{leagueId}/join-requests", new { playerId, partnerId });
+        client.PostAsJsonAsync($"/leagues/{leagueId}/join-requests/{playerId}", new { partnerId });
 
     private static Task<HttpResponseMessage> TakeBackAsync(HttpClient client, Guid leagueId, Guid askerId) =>
         client.DeleteAsync($"/leagues/{leagueId}/join-requests/{askerId}");
@@ -214,6 +214,8 @@ public class JoinAsTeamTests(AuthTestFactory factory) : LeagueArrangements, ICla
         Assert.Equal(HttpStatusCode.NoContent, (await TakeBackAsync(alex, leagueId, alexId)).StatusCode);
         (await AskAsync(alex, leagueId, alexId, joId)).EnsureSuccessStatusCode();
         Assert.Equal(HttpStatusCode.NoContent, (await TakeBackAsync(alex, leagueId, alexId)).StatusCode);
+        // Taking it back again changes nothing.
+        Assert.Equal(HttpStatusCode.NoContent, (await TakeBackAsync(alex, leagueId, alexId)).StatusCode);
 
         Assert.Empty((await LeagueAsync(manager, leagueId)).JoinRequests);
     }
@@ -230,7 +232,9 @@ public class JoinAsTeamTests(AuthTestFactory factory) : LeagueArrangements, ICla
         (await AskAsync(alex, leagueId, alexId, joId)).EnsureSuccessStatusCode();
 
         Assert.Equal(HttpStatusCode.NotFound, (await TakeBackAsync(sam, leagueId, alexId)).StatusCode);
-        Assert.Equal(HttpStatusCode.NotFound, (await TakeBackAsync(jo, leagueId, joId)).StatusCode);
+        // Jo asked nothing herself: there's nothing of hers to take back, so nothing changes.
+        Assert.Equal(HttpStatusCode.NoContent, (await TakeBackAsync(jo, leagueId, joId)).StatusCode);
+        Assert.Single((await LeagueAsync(manager, leagueId)).JoinRequests);
 
         (await ApproveAsync(manager, leagueId, alexId)).EnsureSuccessStatusCode();
         Assert.Equal("join-request-decided", await ConflictTypeAsync(await TakeBackAsync(jo, leagueId, alexId)));

@@ -65,7 +65,7 @@ public class RefusedBeforeLockingTests(AuthTestFactory factory) : IClassFixture<
 
         var response = await WhileLockedAsync(
             db => AdvisoryLocks.TakeAsync(db, AdvisoryLock.Admission, email, CancellationToken.None),
-            () => outsider.PostAsJsonAsync($"/leagues/{Guid.NewGuid()}/join-requests", new { playerId }));
+            () => outsider.PostAsJsonAsync($"/leagues/{Guid.NewGuid()}/join-requests/{playerId}", new { }));
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }

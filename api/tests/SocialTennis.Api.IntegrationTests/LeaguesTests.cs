@@ -20,7 +20,7 @@ public class LeaguesTests(AuthTestFactory factory) : LeagueArrangements, IClassF
         (await client.GetFromJsonAsync<GetPlayerLeaguesResponse>($"/players/{playerId}/leagues"))!.Leagues;
 
     private static Task<HttpResponseMessage> AskAsync(HttpClient client, Guid leagueId, Guid playerId) =>
-        client.PostAsJsonAsync($"/leagues/{leagueId}/join-requests", new { playerId });
+        client.PostAsJsonAsync($"/leagues/{leagueId}/join-requests/{playerId}", new { });
 
     private static async Task<ValidationProblemDetails> ValidationProblemAsync(HttpResponseMessage response)
     {

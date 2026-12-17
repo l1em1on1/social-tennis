@@ -243,10 +243,7 @@ export async function updateCourtClosure(formData: FormData) {
   );
 }
 
-/**
- * A Club's manager removes a court's closure: set by mistake, or called off. One gone already (another manager removed
- * it) is a lost race: the page comes back, saying nothing.
- */
+/** A Club's manager removes a court's closure: set by mistake, or called off. One gone already (another manager removed it) changes nothing. */
 export async function removeCourtClosure(formData: FormData) {
   const court = closureCourt(formData, "clubId", "courtId", "closureId");
   if (!court) return;

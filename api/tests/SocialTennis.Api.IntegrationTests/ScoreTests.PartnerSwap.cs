@@ -162,7 +162,7 @@ public partial class ScoreTests
         // In a request to join the League, asking or named as the partner: the Manager decides it first.
         var ivy = await MemberAsync(league.Manager, league.ClubId, "Ivy");
         var jen = await MemberAsync(league.Manager, league.ClubId, "Jen");
-        (await ivy.Client.PostAsJsonAsync($"/leagues/{league.LeagueId}/join-requests", new { playerId = ivy.PlayerId, partnerId = jen.PlayerId }))
+        (await ivy.Client.PostAsJsonAsync($"/leagues/{league.LeagueId}/join-requests/{ivy.PlayerId}", new { partnerId = jen.PlayerId }))
             .EnsureSuccessStatusCode();
         Assert.Equal("in-a-request", await ProblemTypeAsync(await swap(bob.PlayerId, ivy.PlayerId), HttpStatusCode.Conflict));
         Assert.Equal("in-a-request", await ProblemTypeAsync(await swap(bob.PlayerId, jen.PlayerId), HttpStatusCode.Conflict));
@@ -360,12 +360,16 @@ public partial class ScoreTests
     {
         var league = await SwapDoublesAsync();
         var (ann, bob) = (league.Players["Ann"], league.Players["Bob"]);
-        Assert.Equal(HttpStatusCode.NotFound, (await TakeBackLeavingAsync(league.Manager, league.LeagueId, league.AnnBob)).StatusCode);
+        // Nobody leaving changes nothing; a Team not in the League isn't there.
+        Assert.Equal(HttpStatusCode.NoContent, (await TakeBackLeavingAsync(league.Manager, league.LeagueId, league.AnnBob)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await TakeBackLeavingAsync(league.Manager, league.LeagueId, Guid.NewGuid())).StatusCode);
         (await AskToWithdrawAsync(bob, league.LeagueId)).EnsureSuccessStatusCode();
         (await LeavingAtCloseAsync(league.Manager, league.LeagueId, league.AnnBob, bob.PlayerId)).EnsureSuccessStatusCode();
         // Only the League's Manager: a Player in the Team can't.
         Assert.Equal(HttpStatusCode.Forbidden, (await TakeBackLeavingAsync(bob.Client, league.LeagueId, league.AnnBob)).StatusCode);
 
+        Assert.Equal(HttpStatusCode.NoContent, (await TakeBackLeavingAsync(league.Manager, league.LeagueId, league.AnnBob)).StatusCode);
+        // Taking it back again changes nothing.
         Assert.Equal(HttpStatusCode.NoContent, (await TakeBackLeavingAsync(league.Manager, league.LeagueId, league.AnnBob)).StatusCode);
 
         // Bob stays after all: it goes, with the request it came from, and the close no longer waits on the Team.
@@ -376,6 +380,24 @@ public partial class ScoreTests
         // A slip is put right by naming the other Player.
         Assert.Equal(HttpStatusCode.NoContent, (await LeavingAtCloseAsync(league.Manager, league.LeagueId, league.AnnBob, ann.PlayerId)).StatusCode);
         Assert.Equal([league.AnnBob], (await LadderOfAsync(league.Manager, league.LeagueId)).Awaiting.PartnersLeaving);
+    }
+
+    [Fact]
+    public async Task A_partner_leaving_settled_meanwhile_cant_be_taken_back()
+    {
+        var league = await SwapDoublesAsync();
+        var (bob, dan, gus) = (league.Players["Bob"], league.Players["Dan"], league.Players["Gus"]);
+        (await LeavingAtCloseAsync(league.Manager, league.LeagueId, league.AnnBob, bob.PlayerId)).EnsureSuccessStatusCode();
+        (await LeavingAtCloseAsync(league.Manager, league.LeagueId, league.CatDan, dan.PlayerId)).EnsureSuccessStatusCode();
+
+        // Another Manager withdraws one Team, and puts the other's new partner in, while the first still has it open.
+        (await league.Manager.PutAsync($"/leagues/{league.LeagueId}/teams/{league.AnnBob}/withdrawal", null)).EnsureSuccessStatusCode();
+        (await SwapAsync(league.Manager, league.LeagueId, league.CatDan, dan.PlayerId, gus.PlayerId)).EnsureSuccessStatusCode();
+
+        // Bob and Dan have left: neither can stay now.
+        Assert.Equal("already-decided", await ProblemTypeAsync(await TakeBackLeavingAsync(league.Manager, league.LeagueId, league.AnnBob), HttpStatusCode.Conflict));
+        Assert.Equal("already-decided", await ProblemTypeAsync(await TakeBackLeavingAsync(league.Manager, league.LeagueId, league.CatDan), HttpStatusCode.Conflict));
+        Assert.Empty((await LadderOfAsync(league.Manager, league.LeagueId)).Awaiting.PartnersLeaving);
     }
 
     [Fact]

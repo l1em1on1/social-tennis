@@ -52,6 +52,7 @@ public class ClubsEndpointTests(AuthTestFactory factory) : IClassFixture<AuthTes
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
         var created = await response.Content.ReadFromJsonAsync<CreateClubResponse>();
         Assert.Equal(name, created!.Name);
+        Assert.Equal($"/clubs/{created.Id}", response.Headers.Location?.OriginalString);
         await factory.MakeManagerAsync(manager, created.Id);
         Assert.Contains(await ClubsAsync(manager), club => club.Id == created.Id && club.Name == name);
         Assert.Contains(await ClubsAsync(admin), club => club.Id == created.Id);

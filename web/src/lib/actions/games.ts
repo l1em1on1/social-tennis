@@ -67,13 +67,14 @@ export async function submitScore(_previous: SubmitScoreState, formData: FormDat
     retirementWinner: winner === null ? null : Number(winner),
   };
   const path = { params: { path: { gameId } } };
+  const asPlayer = { params: { path: { gameId, playerId: playerId as string } } };
   const score = scoreNotices.at(`/games/${gameId}`);
   return writeForm(
     async (api) =>
       mode === "enter"
-        ? api.POST("/games/{gameId}/score", { ...path, body: { ...entry, playerId: playerId as string } })
+        ? api.POST("/games/{gameId}/players/{playerId}/score", { ...asPlayer, body: entry })
         : mode === "correct"
-          ? api.PUT("/games/{gameId}/score", { ...path, body: { ...entry, playerId: playerId as string, version: version! } })
+          ? api.PUT("/games/{gameId}/players/{playerId}/score", { ...asPlayer, body: { ...entry, version: version! } })
           : mode === "override"
             ? api.PUT("/games/{gameId}/score/override", { ...path, body: { ...entry, version: version! } })
             : api.POST("/games/{gameId}/score/record", { ...path, body: entry }),
@@ -131,10 +132,9 @@ export async function arrangeGame(formData: FormData) {
 
   await write(
     (api) =>
-      api.PUT("/games/{gameId}/date", {
-        params: { path: { gameId } },
+      api.PUT("/games/{gameId}/players/{playerId}/date", {
+        params: { path: { gameId, playerId } },
         body: {
-          playerId,
           date: isDay(date) ? date : null,
           startTime: isDay(date) && isTime(startTime) ? hhmm(startTime) : null,
           court: typeof court === "string" && court.trim() ? court : null,
@@ -175,10 +175,12 @@ export async function nameSubstitute(formData: FormData) {
 
   await write(
     (api) =>
-      api.PUT("/games/{gameId}/substitutes/{replacedPlayerId}", {
-        params: { path: { ...game, ...replaced } },
-        body: { playerId, ...substitute },
-      }),
+      playerId
+        ? api.PUT("/games/{gameId}/players/{playerId}/substitutes/{replacedPlayerId}", {
+            params: { path: { ...game, ...replaced, playerId } },
+            body: substitute,
+          })
+        : api.PUT("/games/{gameId}/substitutes/{replacedPlayerId}", { params: { path: { ...game, ...replaced } }, body: substitute }),
     {
       // 400: not an active member of the Club, by the time it reached the API.
       refused: [sub.on(400, "not-member"), sub.on(403, "not-on-side"), sub.on(409)],
@@ -197,7 +199,10 @@ export async function removeSubstitute(formData: FormData) {
 
   const sub = subNotices.at(`/games/${path.gameId}`);
   await write(
-    (api) => api.DELETE("/games/{gameId}/substitutes/{replacedPlayerId}", { params: { path, query: playerId ? { playerId } : {} } }),
+    (api) =>
+      playerId
+        ? api.DELETE("/games/{gameId}/players/{playerId}/substitutes/{replacedPlayerId}", { params: { path: { ...path, playerId } } })
+        : api.DELETE("/games/{gameId}/substitutes/{replacedPlayerId}", { params: { path } }),
     { refused: [sub.on(403, "not-on-side"), sub.on(409)], land: sub.done("removed") },
   );
 }

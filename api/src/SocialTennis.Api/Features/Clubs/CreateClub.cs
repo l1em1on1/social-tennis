@@ -17,6 +17,6 @@ public static class CreateClub
         db.Clubs.Add(club);
         await db.SaveChangesAsync(cancellationToken);
 
-        return TypedResults.Created((string?)null, new CreateClubResponse(club.Id, club.Name));
+        return TypedResults.Created($"/clubs/{club.Id}", new CreateClubResponse(club.Id, club.Name));
     }
 }

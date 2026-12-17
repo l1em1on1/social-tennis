@@ -65,7 +65,7 @@ const LEAGUE = "00000000-0000-4000-8000-000000000001";
 const BOB = "00000000-0000-4000-8000-000000000002";
 const CAT = "00000000-0000-4000-8000-000000000003";
 const GAME = "00000000-0000-4000-8000-000000000009";
-const MARK = "PUT /leagues/{leagueId}/tie-marks";
+const MARK = "PUT /leagues/{leagueId}/players/{playerId}/tie-marks";
 
 /** The login holds Bob, who's level with Cat for who goes down. */
 const signedInAsBob = (reply: { status: number; body?: unknown }) => () =>
@@ -110,9 +110,9 @@ export const TieMarked: Story = {
     await userEvent.click(canvas.getByRole("radio", { name: "Cat Shaw" }));
     await userEvent.click(canvas.getByRole("button", { name: "Save" }));
     await waitFor(() => expect(redirect).toHaveBeenCalledWith(`/games/${GAME}`));
-    await expect(apiCall).toHaveBeenCalledWith("PUT", "/leagues/{leagueId}/tie-marks", {
-      params: { path: { leagueId: LEAGUE } },
-      body: { playerId: BOB, division: 1, place: "Down", teamId: CAT },
+    await expect(apiCall).toHaveBeenCalledWith("PUT", "/leagues/{leagueId}/players/{playerId}/tie-marks", {
+      params: { path: { leagueId: LEAGUE, playerId: BOB } },
+      body: { division: 1, place: "Down", teamId: CAT },
     });
     await expect(revalidatePath).toHaveBeenCalledWith("/", "layout");
   },

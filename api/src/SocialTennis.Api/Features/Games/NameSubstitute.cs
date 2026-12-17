@@ -12,7 +12,7 @@ namespace SocialTennis.Api.Features.Games;
 
 /// <summary>
 /// Names, or changes, who stands in for a regular Player in one League Game: a Player on
-/// that Side, or a manager of the League. It stands at once, with nothing to accept; the Team is unchanged for every
+/// that Side, the Acting Player in the route, or a manager of the League (<see cref="NameSubstituteAsManager"/>). It stands at once, with nothing to accept; the Team is unchanged for every
 /// other Game. Who may and when are <see cref="Substitutions"/>'s.
 /// </summary>
 /// <remarks>
@@ -34,6 +34,7 @@ public static class NameSubstitute
 {
     public static async Task<Results<NoContent, NotFound, ValidationProblem, ProblemHttpResult>> HandleAsync(
         Guid gameId,
+        Guid? playerId,
         Guid replacedPlayerId,
         NameSubstituteRequest request,
         ClaimsPrincipal user,
@@ -43,7 +44,7 @@ public static class NameSubstitute
         CancellationToken cancellationToken)
     {
         var userId = user.UserId();
-        if (request.PlayerId is { } acting && !await HeldPlayers.IsHeldByAsync(db, acting, userId, cancellationToken))
+        if (playerId is { } acting && !await HeldPlayers.IsHeldByAsync(db, acting, userId, cancellationToken))
         {
             return TypedResults.NotFound();
         }
@@ -55,7 +56,7 @@ public static class NameSubstitute
 
         await using var transaction = await LeagueResultsLock.BeginAsync(db, leagueId, cancellationToken);
         var (game, lineup, notFound, refusal) = await Substitutions.CheckAsync(
-            db, access, user, gameId, request.PlayerId, replacedPlayerId, cancellationToken);
+            db, access, user, gameId, playerId, replacedPlayerId, cancellationToken);
         if (notFound)
         {
             return TypedResults.NotFound();
@@ -100,7 +101,7 @@ public static class NameSubstitute
         }
 
         named.SubstitutePlayerId = request.SubstituteId;
-        named.NamedByPlayerId = request.PlayerId;
+        named.NamedByPlayerId = playerId;
         named.NamedByUserId = userId;
         named.NamedAt = clock.GetUtcNow();
         await db.SaveChangesAsync(cancellationToken);

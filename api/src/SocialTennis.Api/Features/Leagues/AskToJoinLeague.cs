@@ -33,16 +33,21 @@ namespace SocialTennis.Api.Features.Leagues;
 /// </remarks>
 public static class AskToJoinLeague
 {
-    public static async Task<Results<NoContent, NotFound, ProblemHttpResult>> HandleAsync(
+    public static async Task<Results<NoContent, NotFound, ValidationProblem, ProblemHttpResult>> HandleAsync(
         Guid leagueId,
+        Guid playerId,
         AskToJoinLeagueRequest request,
         ClaimsPrincipal user,
         TennisDbContext db,
         TimeProvider clock,
         CancellationToken cancellationToken)
     {
+        if (request.PartnerId == playerId)
+        {
+            return TypedResults.ValidationProblem(new Dictionary<string, string[]> { ["partnerId"] = ["A partner is another Player."] });
+        }
+
         var userId = user.UserId();
-        var playerId = request.PlayerId;
 
         var named = await db.Players
             .Where(p => (p.Id == playerId || p.Id == request.PartnerId) && p.User != null)

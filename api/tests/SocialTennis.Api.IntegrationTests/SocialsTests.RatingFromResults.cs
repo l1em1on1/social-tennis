@@ -65,10 +65,10 @@ public partial class SocialsTests
         var quin = await MemberAsync(manager, clubId, "Quin");
         var sid = await MemberAsync(manager, clubId, "Sid");
         var gameId = await LeagueGameAsync(manager, clubId, pat, quin);
-        (await manager.PutAsJsonAsync($"/games/{gameId}/substitutes/{quin.PlayerId}", new { playerId = (Guid?)null, substituteId = sid.PlayerId }))
+        (await manager.PutAsJsonAsync($"/games/{gameId}/substitutes/{quin.PlayerId}", new { substituteId = sid.PlayerId }))
             .EnsureSuccessStatusCode();
         var playedOn = Iso(Today.AddDays(-6));
-        (await pat.Client.PostAsJsonAsync($"/games/{gameId}/score", new { playerId = pat.PlayerId, playedOn, sets = Sets((6, 4), (6, 4)) }))
+        (await pat.Client.PostAsJsonAsync($"/games/{gameId}/players/{pat.PlayerId}/score", new { playedOn, sets = Sets((6, 4), (6, 4)) }))
             .EnsureSuccessStatusCode();
         (await manager.PutAsJsonAsync($"/clubs/{clubId}/members/{pat.PlayerId}/level", new { level = 2 })).EnsureSuccessStatusCode();
         // Gil is at Level 3 and plays nothing; Hal has no Level and plays nothing.
@@ -105,7 +105,7 @@ public partial class SocialsTests
         // Sid corrects the Score: Sid won, 6–4 6–4. The next run follows it, and Pat's Level still came after.
         var version = (await sid.Client.GetFromJsonAsync<GetGameResponse>($"/games/{gameId}"))!.Score!.Version;
         (await sid.Client.PutAsJsonAsync(
-            $"/games/{gameId}/score", new { playerId = sid.PlayerId, playedOn, sets = Sets((4, 6), (4, 6)), version }))
+            $"/games/{gameId}/players/{sid.PlayerId}/score", new { playedOn, sets = Sets((4, 6), (4, 6)), version }))
             .EnsureSuccessStatusCode();
         Assert.Equal(JobRunner.Succeeded, await WorkOutRatingsAsync());
         expected[sid.PlayerId] = 1_010;
@@ -175,7 +175,7 @@ public partial class SocialsTests
         (await riversideManager.PutAsJsonAsync($"/clubs/{riverside}/members/{pat.PlayerId}/level", new { level = 4 })).EnsureSuccessStatusCode();
         var gameId = await LeagueGameAsync(hillsideManager, hillside, pat, quin);
         (await pat.Client.PostAsJsonAsync(
-            $"/games/{gameId}/score", new { playerId = pat.PlayerId, playedOn = Iso(Today.AddDays(-6)), sets = Sets((6, 4), (6, 4)) }))
+            $"/games/{gameId}/players/{pat.PlayerId}/score", new { playedOn = Iso(Today.AddDays(-6)), sets = Sets((6, 4), (6, 4)) }))
             .EnsureSuccessStatusCode();
 
         Assert.Equal(JobRunner.Succeeded, await WorkOutRatingsAsync());

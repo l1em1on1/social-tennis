@@ -33,6 +33,7 @@ public static class SubmitScore
 {
     public static async Task<Results<NoContent, NotFound, ValidationProblem, ProblemHttpResult>> HandleAsync(
         Guid gameId,
+        Guid playerId,
         SubmitScoreRequest request,
         ClaimsPrincipal user,
         TennisDbContext db,
@@ -41,7 +42,7 @@ public static class SubmitScore
         CancellationToken cancellationToken)
     {
         var userId = user.UserId();
-        if (!await HeldPlayers.IsHeldByAsync(db, request.PlayerId, userId, cancellationToken))
+        if (!await HeldPlayers.IsHeldByAsync(db, playerId, userId, cancellationToken))
         {
             return TypedResults.NotFound();
         }
@@ -59,7 +60,7 @@ public static class SubmitScore
             return TypedResults.NotFound();
         }
 
-        var answer = GameRules.For(GameOperation.EnterScore, game.State, GameCaller.Player(viewer.Plays(request.PlayerId)));
+        var answer = GameRules.For(GameOperation.EnterScore, game.State, GameCaller.Player(viewer.Plays(playerId)));
         if (answer.Verdict is not GameVerdict.Permitted)
         {
             return GameScores.Refused(answer);
@@ -73,7 +74,7 @@ public static class SubmitScore
         }
 
         await GameScores.CreateAsync(
-            db, game, lineup, request, winner, ScoreChangeKind.Entered, clock.GetUtcNow(), userId, request.PlayerId, cancellationToken);
+            db, game, lineup, request, winner, ScoreChangeKind.Entered, clock.GetUtcNow(), userId, playerId, cancellationToken);
         return TypedResults.NoContent();
     }
 }

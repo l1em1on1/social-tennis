@@ -412,7 +412,7 @@ export const MoveInvalid: Story = {
   },
 };
 
-const ASK = "POST /leagues/{leagueId}/join-requests";
+const ASK = "POST /leagues/{leagueId}/join-requests/{playerId}";
 
 /** The login asking holds Ann. */
 const ANN_SIGNED_IN: ApiScript = {
@@ -497,9 +497,9 @@ export const AskedAlready: Story = {
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole("button", { name: "Ask to join Winter Doubles" }));
     await waitFor(() => expect(revalidatePath).toHaveBeenCalledWith("/", "layout"));
-    await expect(apiCall).toHaveBeenCalledWith("POST", "/leagues/{leagueId}/join-requests", {
-      params: { path: { leagueId: LEAGUE } },
-      body: { playerId: ANN, partnerId: BOB },
+    await expect(apiCall).toHaveBeenCalledWith("POST", "/leagues/{leagueId}/join-requests/{playerId}", {
+      params: { path: { leagueId: LEAGUE, playerId: ANN } },
+      body: { partnerId: BOB },
     });
     await expect(redirect).not.toHaveBeenCalled();
   },

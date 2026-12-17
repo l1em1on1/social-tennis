@@ -156,9 +156,9 @@ export async function askToJoinLeague(formData: FormData) {
   const leagues = joinNotices.at("/leagues");
   await write(
     (api) =>
-      api.POST("/leagues/{leagueId}/join-requests", {
-        params: { path: { leagueId: path.leagueId } },
-        body: { playerId: path.playerId, partnerId },
+      api.POST("/leagues/{leagueId}/join-requests/{playerId}", {
+        params: { path },
+        body: { partnerId },
       }),
     {
       refused: [
@@ -233,12 +233,10 @@ export async function removeLeagueParticipant(formData: FormData) {
 export async function askToWithdraw(formData: FormData) {
   const path = ids(formData, "leagueId", "playerId");
   if (!path) return;
-  await write((api) =>
-    api.POST("/leagues/{leagueId}/withdrawals", { params: { path: { leagueId: path.leagueId } }, body: { playerId: path.playerId } }),
-  );
+  await write((api) => api.POST("/leagues/{leagueId}/players/{playerId}/withdrawal", { params: { path } }));
 }
 
-/** A Player takes back their waiting request to leave. A 404 means a Manager decided it first, which the refreshed card shows. */
+/** A Player takes back their waiting request to leave. One a Manager decided first is gone already, which the refreshed card shows. */
 export async function cancelWithdrawal(formData: FormData) {
   const path = ids(formData, "leagueId", "playerId");
   if (!path) return;
@@ -313,14 +311,18 @@ export async function changePartner(formData: FormData) {
 }
 
 /**
- * The League's Manager takes back a partner leaving at the close: they stay after all. Nothing to take back (a 404:
- * it was settled meanwhile) just reloads.
+ * The League's Manager takes back a partner leaving at the close: they stay after all. Nothing left to take back changes
+ * nothing. One another manager settled meanwhile (`already-decided`: the Team withdrew, or the new partner is in) can't
+ * be: the page comes back as it is now, saying so.
  */
 export async function takeBackPartnerLeaving(formData: FormData) {
   const path = ids(formData, "leagueId", "teamId");
   if (!path) return;
+  const back = partnerBack(path.leagueId, formData.get("returnTo"));
   await write((api) => api.DELETE("/leagues/{leagueId}/teams/{teamId}/leaving", { params: { path } }), {
-    land: partnerBack(path.leagueId, formData.get("returnTo")).done("stays"),
+    refused: back.on(409, "changed"),
+    refreshRefused: true,
+    land: back.done("stays"),
   });
 }
 
@@ -501,9 +503,9 @@ export async function markTie(formData: FormData) {
 
   await write(
     (api) =>
-      api.PUT("/leagues/{leagueId}/tie-marks", {
-        params: { path: { leagueId: path.leagueId } },
-        body: { playerId: path.playerId, division, place, teamId: team.teamId },
+      api.PUT("/leagues/{leagueId}/players/{playerId}/tie-marks", {
+        params: { path: { leagueId: path.leagueId, playerId: path.playerId } },
+        body: { division, place, teamId: team.teamId },
       }),
     {
       refused: [

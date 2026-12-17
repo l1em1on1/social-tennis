@@ -60,6 +60,8 @@ import {
  */
 const http = createOpenApiHttp<paths>();
 
+type CandidatesReply = Parameters<Parameters<typeof http.get<"/games/{gameId}/substitute-candidates">>[1]>[0]["response"];
+
 type Schemas = components["schemas"];
 
 // Session tokens must survive a cookie round trip unencoded, like the real API's base64url ones.
@@ -455,6 +457,39 @@ const unanswered = ["/players/:playerId/games", "/players/:playerId/leagues", "/
       : undefined,
   ),
 );
+
+/** Who could stand in for a regular, as the Acting Player or, with none, as a manager of the League. */
+function substituteCandidates(gameId: string, acting: string | undefined, response: CandidatesReply) {
+  const found = gameById(gameId);
+  if (!found) return response(404).empty();
+  const { league, division, game } = found;
+  const { regulars, plays } = lineupOf(division, game);
+  const ownSide = acting ? regulars.find((side) => side.some((p) => p.playerId === acting)) : undefined;
+  if (acting && !ownSide) {
+    return response(403).json(
+      {
+        type: "not-on-side",
+        title: "Only a Player on that side, or a manager of the League, can name a Substitute for them.",
+        status: 403,
+      },
+      problemJson,
+    );
+  }
+  const refused = (type: Schemas["RefusalCode"], title: string) => response(409).json({ type, title, status: 409 }, problemJson);
+  if (game.score) return refused("already-scored", "This game has a score, so who played it is settled.");
+  if (STAGE_CLOSED[league.id]) return refused("stage-closed", "This game's Stage has closed, so it isn't played any more.");
+  if (game.notPlayed) return refused("not-played", "A manager marked this game as not played.");
+  if (!league.substitutesAllowed) return refused("substitutes-off", "This League doesn't allow Substitutes.");
+  if (!(ownSide ?? regulars.flat()).some((p) => !p.withdrawn)) {
+    return refused("team-withdrawn", "Their Team has withdrawn from the League, so a Substitute doesn't play its games.");
+  }
+  const inGame = new Set([...regulars.flat(), ...plays.flat()].map((p) => p.playerId));
+  const candidates = (fixtureMembers[league.clubId]?.members ?? [])
+    .filter((member) => !inGame.has(member.playerId))
+    .map(({ playerId, name }) => ({ playerId, name }))
+    .sort((a, b) => a.name.localeCompare(b.name) || a.playerId.localeCompare(b.playerId));
+  return response(200).json({ candidates, page: wholeList(candidates.length) });
+}
 
 export const handlers = [
   ...unanswered,
@@ -1049,38 +1084,10 @@ export const handlers = [
   }),
 
   // Who could stand in: the Club's members not in the Game, while the Game can still have a sub.
-  http.get("/games/{gameId}/substitute-candidates", ({ params, query, response }) => {
-    const found = gameById(params.gameId);
-    if (!found) return response(404).empty();
-    const { league, division, game } = found;
-    const { regulars, plays } = lineupOf(division, game);
-    const acting = query.get("playerId");
-    const ownSide = acting ? regulars.find((side) => side.some((p) => p.playerId === acting)) : undefined;
-    if (acting && !ownSide) {
-      return response(403).json(
-        {
-          type: "not-on-side",
-          title: "Only a Player on that side, or a manager of the League, can name a Substitute for them.",
-          status: 403,
-        },
-        problemJson,
-      );
-    }
-    const refused = (type: Schemas["RefusalCode"], title: string) => response(409).json({ type, title, status: 409 }, problemJson);
-    if (game.score) return refused("already-scored", "This game has a score, so who played it is settled.");
-    if (STAGE_CLOSED[league.id]) return refused("stage-closed", "This game's Stage has closed, so it isn't played any more.");
-    if (game.notPlayed) return refused("not-played", "A manager marked this game as not played.");
-    if (!league.substitutesAllowed) return refused("substitutes-off", "This League doesn't allow Substitutes.");
-    if (!(ownSide ?? regulars.flat()).some((p) => !p.withdrawn)) {
-      return refused("team-withdrawn", "Their Team has withdrawn from the League, so a Substitute doesn't play its games.");
-    }
-    const inGame = new Set([...regulars.flat(), ...plays.flat()].map((p) => p.playerId));
-    const candidates = (fixtureMembers[league.clubId]?.members ?? [])
-      .filter((member) => !inGame.has(member.playerId))
-      .map(({ playerId, name }) => ({ playerId, name }))
-      .sort((a, b) => a.name.localeCompare(b.name) || a.playerId.localeCompare(b.playerId));
-    return response(200).json({ candidates, page: wholeList(candidates.length) });
-  }),
+  http.get("/games/{gameId}/players/{playerId}/substitute-candidates", ({ params, response }) =>
+    substituteCandidates(params.gameId, params.playerId, response),
+  ),
+  http.get("/games/{gameId}/substitute-candidates", ({ params, response }) => substituteCandidates(params.gameId, undefined, response)),
 
   // An Admin's list of Users: newest first, searchable, by Club, paged.
   http.get("/users", ({ query, response }) => {

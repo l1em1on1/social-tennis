@@ -18,8 +18,8 @@ namespace SocialTennis.Api.Features.Games;
 /// only a guide.
 /// </summary>
 /// <remarks>
-/// <c>?playerId=</c> is the Acting Player, a regular of the Game on either Side; left out, the User acts as a
-/// manager of the League. An Acting Player the User doesn't hold, or a Game they can't see: 404. Otherwise 403
+/// <c>playerId</c> in the route is the Acting Player, a regular of the Game on either Side; none
+/// (<see cref="GetSubstituteCandidatesAsManager"/>), the User acts as a manager of the League. An Acting Player the User doesn't hold, or a Game they can't see: 404. Otherwise 403
 /// <c>not-on-side</c>; 409 <c>already-scored</c>, <c>stage-closed</c> or <c>not-played</c>; 409
 /// <c>substitutes-off</c> in a League that doesn't allow them; or 409 <c>team-withdrawn</c> with nobody on the
 /// Acting Player's Side (for a manager, in the Game) to name one for.

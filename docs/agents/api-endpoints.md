@@ -50,20 +50,16 @@ Return `TypedResults` unions, e.g. `Task<Results<Ok<RedeemMagicLinkResponse>, Un
 
 ## The same case, the same answer
 
-- **A create answers 201 with the new thing's id in its body, and no `Location`:** `TypedResults.Created((string?)null, …)`. The web reads the body. `CreateLeague` and `CreateSocial` send a `Location` too.
-- **A DELETE of something already gone changes nothing: 204.** 404 is for what the route is under (its Club, League, Game or Social) not being there, or not being the caller's to see. `RemoveCourtClosure`, `CancelWithdrawal`, `CancelPartnerLeaving`, `TakeBackLeagueJoinRequest` and `DeleteUser` answer 404 for the thing itself.
+- **A create answers 201 with the new thing's id in its body, and a `Location` to its own GET where it has one:** `TypedResults.Created($"/leagues/{league.Id}", …)`, as `CreateClub`, `CreateLeague` and `CreateSocial` do. With no GET to point at, `TypedResults.Created((string?)null, …)`: a 201's `Location` names where the new thing is read (RFC 9110, "201 Created"; the ASP.NET Core docs' `Created`). The web reads the body.
+- **A DELETE of something already gone changes nothing: 204.** 404 is for what the route is under (its Club, court, League, Team, Game or Social) not being there, or not being the caller's to see, as a Player in the route the User doesn't hold.
 - **An enum is on the wire as it's declared,** in PascalCase: `[JsonConverter(typeof(JsonStringEnumConverter<T>))]` on the enum. Kebab-case (`Json/KebabCaseEnumConverter.cs`) is for a refusal's code, which is a problem's `type`: `RefusalCode`, and `GameOperationAnswer`, which carries the same codes.
 - **A date in a message** is `Validation/MessageDate.cs`'s.
 
 ## The acting Player
 
-A request made as one of the User's Players names that Player as `playerId`:
+A request made as one of the User's Players names that Player in the route, as `{playerId}`, never in the body or the query. Under the thing it's about, the path goes through the Player: `/games/{gameId}/players/{playerId}/score`, `/leagues/{leagueId}/players/{playerId}/withdrawal`; a Player's own things start with them, `/players/{playerId}/…`; and where a collection is keyed by its Player, the key is the Player: `/leagues/{leagueId}/join-requests/{playerId}`, a Social week's `replies/{playerId}`.
 
-- **in the route,** when the path is that Player's own thing: `/players/{playerId}/…`, `/leagues/{leagueId}/players/{playerId}/availability`, a Social week's `replies/{playerId}`;
-- **in the body,** when it's a write with a body to something shared, a Game or a League: `SubmitScore`, `MarkTie`;
-- **in the query,** when that write or read has no body: `RemoveSubstitute`, `GetSubstituteCandidates`.
-
-Where a manager may make the same request as no Player, `playerId` is optional, and left out means "as a manager" (`NameSubstitute`). The handler answers 404 for a Player the User doesn't hold: a Player who isn't theirs is one they can't see. Most check it first, with `Access/HeldPlayers.cs`. `AskToWithdraw`, `CancelWithdrawal`, `TakeBackLeagueJoinRequest`, `SetAvailability` and `ReplyToSocialSession` check it in their own read, under their lock.
+Where a manager may make the same request as no Player, that's an endpoint of its own on the path without the Player, named for it (`NameSubstituteAsManager`), which hands the Player's endpoint none. The handler answers 404 for a Player the User doesn't hold: a Player who isn't theirs is one they can't see. Most check it first, with `Access/HeldPlayers.cs`. `AskToWithdraw`, `CancelWithdrawal`, `TakeBackLeagueJoinRequest`, `SetAvailability` and `ReplyToSocialSession` check it in their own read, under their lock, and `MarkTie` in its own read, before its lock.
 
 ## Validation
 
