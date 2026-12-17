@@ -64,28 +64,20 @@ sbx secret set context7           # the raw key (README, "Context7 API key")
 sbx secret set openai --oauth     # Codex only: your ChatGPT plan (README, "Codex")
 ```
 
-On a remote server, the ChatGPT sign-in returns to `localhost:1455`, so first
-forward that port from the machine whose browser you use:
-`ssh -N -L 1455:127.0.0.1:1455 <user>@<server>`.
+On a remote server, forward the ChatGPT sign-in's port from the machine whose
+browser you use before signing in (`README.md`, "Codex", "Signing in").
 
-## 4. Two clones
+## 4. Two clones, then the first run
 
 Keep a clone for yourself that the sandbox never mounts, and run
-`sandbox.sh` from it, naming the agent's checkout (`README.md`, "Running",
-"Two clones"):
-
-```bash
-./sandbox.sh --workspace <the agent's checkout>                # Claude Code
-./sandbox.sh --agent codex --workspace <the agent's checkout>  # Codex
-```
+`../sandbox.sh --workspace <the agent's checkout>` from it, with
+`--agent codex` for Codex (`README.md`, "Running", "Two clones").
 
 ## 5. After the first run
 
 - **Claude Code:** Remote Control is on; install the boot service to have the
   sandbox start with the host (`README.md`, "Remote Control").
 - **Codex:** trust RTK's hook with `/hooks` on the first session, and pair a
-  device for Remote Control with
-  `sbx exec -it social-tennis-codex codex remote-control pair`
-  (`README.md`, "Codex").
+  device for Remote Control (`README.md`, "Codex").
 - **Ports:** a service in the sandbox is reachable from the host only once
   published: `sbx port publish <name> <host port>:<sandbox port>`.

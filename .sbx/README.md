@@ -114,16 +114,11 @@ prints each kit install hook's output and the startup log. In a sandbox that
 was created, the install logs are at `/var/log/sbx-kits/<kit>/install-<n>.log`
 (`sbx exec <name> cat ...`). By hand:
 
-Store the secrets. Both prompt for the value (see
-[GitHub access](#github-access) and [Context7 API key](#context7-api-key)).
-They are global, for every sandbox: that is sbx's default since v0.38.0, and
-the old `-g` flag now only prints a deprecation warning (#173).
-
-```bash
-sbx secret set github             # PAT of the l1em1on1-claude account
-sbx secret set context7           # raw key, no `Bearer `
-sbx secret set openai --oauth     # Codex only: see Codex below
-```
+Store the secrets: the commands are in [SETUP.md](SETUP.md), "Secrets", and
+what each holds is in [GitHub access](#github-access),
+[Context7 API key](#context7-api-key) and [Codex](#codex). They are global,
+for every sandbox: that is sbx's default since v0.38.0, and the old `-g` flag
+now only prints a deprecation warning (#173).
 
 Then create the sandbox with the kits. The first time, sbx builds the
 toolchain and rtk kits' images, which takes a few minutes. It builds a kit
