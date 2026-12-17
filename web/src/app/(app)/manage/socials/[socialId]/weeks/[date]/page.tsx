@@ -113,7 +113,13 @@ export default async function SocialWeekPage({ params, searchParams }: PageProps
               off={week.status === "Cancelled"}
             />
             {listOpen && addableList && (
-              <SocialListAdd socialId={socialId} date={week.date} clubName={social.clubName} addable={addableList.players} />
+              <SocialListAdd
+                socialId={socialId}
+                date={week.date}
+                clubName={social.clubName}
+                invitationOnly={social.invitationOnly}
+                addable={addableList.players}
+              />
             )}
           </div>
         </Card>

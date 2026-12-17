@@ -20,7 +20,7 @@ export function SocialCard({ social, week }: { social: Schemas["ClubSocial"]; we
     <Card title={social.name} aria-label={social.name} aside={status && <Badge tone={status.tone}>{status.label}</Badge>}>
       <div className="flex flex-col gap-3">
         <p className="text-sm text-fg-muted">
-          {describeWhen(social.weekday, social.startTime, social.endTime)} · {describeWhoFor(social)}
+          {describeWhen(social.weekday, social.startTime, social.endTime)} · {describeWhoFor(social, "member")}
         </p>
         {week ? (
           <div className="flex flex-col gap-2">

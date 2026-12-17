@@ -64,6 +64,14 @@ export const ForWomen: Story = {
   },
 };
 
+/** An invitation-only Social a member's invited to: it reads as private, whatever its limits. */
+export const Private: Story = {
+  args: { social: { ...FRIDAY_MORNINGS, invitationOnly: true }, week: { ...FRIDAY_WEEK, yourPlayers: [yours(PLAYERS.alex, null)] } },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText("Fridays, 10:00–12:00 · Private")).toBeVisible();
+  },
+};
+
 /** A Social with no week left to come. */
 export const NoWeeks: Story = {
   args: { week: null },

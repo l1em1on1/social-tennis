@@ -107,7 +107,14 @@ function Landed({ runsClub }: { runsClub: boolean }) {
     <div role="region" aria-label="Where it landed">
       <SocialNotice
         query={Object.fromEntries(new URL(landed, "http://localhost").searchParams)}
-        social={{ name: "Thursday Club Night", weekday: "Thursday", firstDate: "2026-11-26", endedAt: null, runsClub }}
+        social={{
+          name: "Thursday Club Night",
+          weekday: "Thursday",
+          firstDate: "2026-11-26",
+          endedAt: null,
+          runsClub,
+          invitationOnly: false,
+        }}
       />
     </div>
   ) : null;

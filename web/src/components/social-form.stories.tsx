@@ -126,6 +126,7 @@ const FRIDAY_MORNINGS: SocialSettings = {
   minLevel: 2,
   maxLevel: 4,
   gender: "Female",
+  invitationOnly: false,
   keepScores: true,
   ratingWeight: "Full",
 };
@@ -343,7 +344,14 @@ function Landed() {
     <div role="region" aria-label="Where it landed">
       <SocialNotice
         query={query}
-        social={{ name: "Thursday Club Night", weekday: "Thursday", firstDate: "2026-11-26", endedAt: null, runsClub: true }}
+        social={{
+          name: "Thursday Club Night",
+          weekday: "Thursday",
+          firstDate: "2026-11-26",
+          endedAt: null,
+          runsClub: true,
+          invitationOnly: false,
+        }}
       />
       <WeekNotice query={query} ins={[]} />
     </div>
@@ -447,6 +455,36 @@ export const RatingWeightKept: Story = {
       params: { path: { socialId: SOCIAL_ID } },
       body: expect.objectContaining({ keepScores: false, ratingWeight: "Full" }),
     });
+  },
+};
+
+/** Turned invitation only: the form says who comes off the weeks to come, and it's sent. */
+export const InvitationOnlyTurnedOn: Story = {
+  args: Settings.args,
+  parameters: noSnapshot,
+  render: landing,
+  beforeEach: () => scriptApi({ [SAVE_SETTINGS]: { status: 204 } }),
+  play: async ({ canvas, userEvent }) => {
+    const invitationOnly = canvas.getByRole("checkbox", { name: /Invitation only/ });
+    await expect(invitationOnly).not.toBeChecked();
+    await expect(canvas.queryByText("Anyone not invited comes off the weeks still to come.")).toBeNull();
+    await userEvent.click(invitationOnly);
+    await expect(canvas.getByText("Anyone not invited comes off the weeks still to come.")).toBeVisible();
+    await userEvent.click(canvas.getByRole("button", { name: "Save the settings" }));
+    await landedOn(canvas, `${SOCIAL_PAGE}?notice=social.saved`, /^Got it!/);
+    await expect(apiCall).toHaveBeenCalledWith("PUT", "/socials/{socialId}", {
+      params: { path: { socialId: SOCIAL_ID } },
+      body: expect.objectContaining({ invitationOnly: true }),
+    });
+  },
+};
+
+/** Invitation only already: it shows ticked, with no warning, since nobody comes off by saving it. */
+export const InvitationOnlySettings: Story = {
+  args: { ...Settings.args, social: { ...FRIDAY_MORNINGS, invitationOnly: true } },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole("checkbox", { name: /Invitation only/ })).toBeChecked();
+    await expect(canvas.queryByText("Anyone not invited comes off the weeks still to come.")).toBeNull();
   },
 };
 

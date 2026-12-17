@@ -6,7 +6,7 @@ import { getViewer } from "@/lib/viewer";
 import { SOCIAL_FORMATS, SOCIAL_RATING_WEIGHTS, SOCIAL_SINGLES, isWeekDate } from "@/lib/social";
 import { WEEKDAYS, hhmm, isTime } from "@/lib/times";
 import { ids, refuse, write, writeCall, writeForm, type Reply, type Triage, type Written } from "@/lib/writes";
-import { socialManagerNotices, socialNotices } from "@/app/(app)/manage/socials/[socialId]/notices";
+import { invitationNotices, socialManagerNotices, socialNotices } from "@/app/(app)/manage/socials/[socialId]/notices";
 import {
   drawChangeNotices,
   drawNotices,
@@ -78,7 +78,10 @@ function weekSettingsFromForm(formData: FormData) {
   };
 }
 
-/** A Social's settings from its form: the week's, and its name, round, limits, Keep scores and how much its games count. */
+/**
+ * A Social's settings from its form: the week's, and its name, round, limits, Invitation only, Keep scores and how much
+ * its games count.
+ */
 function socialSettingsFromForm(formData: FormData) {
   const week = weekSettingsFromForm(formData);
   const name = formData.get("name");
@@ -227,6 +230,34 @@ export async function unassignSocialManager(formData: FormData) {
   const path = ids(formData, "socialId", "userId");
   if (!path) return;
   await write((api) => api.DELETE("/socials/{socialId}/managers/{userId}", { params: { path } }), backFromSocialManagers(path.socialId));
+}
+
+/** Back to a Social's page after a change to its invitations, naming whom by the Player: the page has their name. */
+function backFromInvitations(formData: FormData, done: "invited" | "uninvited") {
+  const path = ids(formData, "socialId");
+  if (!path) return null;
+  const player = ids(formData, "playerId");
+  if (!player) refuse(invitationNotices.at(socialPage(path.socialId)).on(400, "pick"));
+  const land = invitationNotices.at(`${socialPage(path.socialId)}?player=${player.playerId}`).done(done);
+  // 403: they don't run it any more themselves, as for its managers (backFromSocialManagers): a lost race.
+  return { path: { ...path, ...player }, triage: { lostRace: [403], land } };
+}
+
+/** Someone who runs a Social invites a member of its Club to it: they're told, unless they've turned emails off. */
+export async function inviteToSocial(formData: FormData) {
+  const back = backFromInvitations(formData, "invited");
+  if (!back) return;
+  await write((api) => api.PUT("/socials/{socialId}/invitations/{playerId}", { params: { path: back.path } }), back.triage);
+}
+
+/**
+ * Someone who runs a Social takes a member off its invitations. While it's invitation only, they come off the weeks
+ * still to come, and no longer see it. Nobody's told.
+ */
+export async function uninviteFromSocial(formData: FormData) {
+  const back = backFromInvitations(formData, "uninvited");
+  if (!back) return;
+  await write((api) => api.DELETE("/socials/{socialId}/invitations/{playerId}", { params: { path: back.path } }), back.triage);
 }
 
 /**

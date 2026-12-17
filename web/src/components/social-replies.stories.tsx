@@ -132,6 +132,18 @@ export const KeptOutButIn: Story = {
   },
 };
 
+/** One of their Players isn't invited to an invitation-only social: no reply to give, and who sends the invitations. */
+export const NotInvited: Story = {
+  args: { ...NotEnoughYet.args, players: [yours(PLAYERS.alex, null), yours(PLAYERS.sam, null, { keptOutBy: "NotInvited" })] },
+  play: async ({ canvas }) => {
+    const sam = canvas.getByRole("region", { name: PLAYERS.sam.name });
+    await expect(within(sam).getByText("Private")).toBeVisible();
+    await expect(within(sam).getByText("A private social, for invited members only. Its managers send the invitations.")).toBeVisible();
+    await expect(within(sam).queryByRole("button")).toBeNull();
+    await expect(within(canvas.getByRole("region", { name: PLAYERS.alex.name })).getByRole("button", { name: "In" })).toBeVisible();
+  },
+};
+
 /** Under way: replies are closed, and each Player's place stays shown. */
 export const UnderWay: Story = {
   args: { status: "Started" },

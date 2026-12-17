@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { SocialInvitations } from "@/components/social-invitations";
 import { SocialManagers } from "@/components/social-managers";
 import { SocialSettingsCard } from "@/components/social-settings-card";
 import { SocialWeeks } from "@/components/social-weeks";
@@ -16,9 +17,9 @@ export const metadata: Metadata = { title: "Social" };
 
 /**
  * One Social as its managers run it: its settings, which they change or end it from; its weeks to come, four weeks
- * ahead on one page, and its past weeks, a page at a time, each opening the week's own page; and who runs it, which a
- * manager of its Club and its own managers decide. A member who can see the Social but doesn't run it is answered as
- * for a page that isn't there.
+ * ahead on one page, and its past weeks, a page at a time, each opening the week's own page; who runs it, which a
+ * manager of its Club and its own managers decide; and who's invited, which they decide too. A member who can see the
+ * Social but doesn't run it is answered as for a page that isn't there.
  */
 export default async function SocialPage({ params, searchParams }: PageProps<"/manage/socials/[socialId]">) {
   const [viewer, api, { socialId }, query] = await Promise.all([getViewer(), apiWithSession(), params, searchParams]);
@@ -38,14 +39,16 @@ export default async function SocialPage({ params, searchParams }: PageProps<"/m
   const past = weeksOffset(query.past);
   const weeks = (pastWeeks: boolean, offset: number, limit: number) =>
     api.GET("/socials/{socialId}/sessions", { params: { path: { socialId }, query: { past: pastWeeks, offset, limit } } });
-  const [{ data: toCome }, { data: played }, { data: addable }] = await Promise.all([
+  const [{ data: toCome }, { data: played }, { data: addable }, { data: invitations }] = await Promise.all([
     weeks(false, 0, WEEKS_TO_COME),
     weeks(true, past, WEEKS_A_PAGE),
     // Who could be given it: the Club's Social managers who don't run it yet, as the API says, emails for its managers.
     api.GET("/socials/{socialId}/addable-managers", { params: { path: { socialId } } }),
+    // Its invitations: the Club's members by name, each saying whether they're invited, emails for its managers.
+    api.GET("/socials/{socialId}/invitations", { params: { path: { socialId } } }),
   ]);
-  if (!toCome || !played || !addable) {
-    throw new Error(`GET /socials/${socialId}/sessions or /addable-managers failed`);
+  if (!toCome || !played || !addable || !invitations) {
+    throw new Error(`GET /socials/${socialId}/sessions, /addable-managers or /invitations failed`);
   }
 
   const ended = social.endedAt !== null;
@@ -59,7 +62,7 @@ export default async function SocialPage({ params, searchParams }: PageProps<"/m
         </p>
       </div>
 
-      <SocialNotice query={query} social={social} />
+      <SocialNotice query={query} social={social} invitees={invitations.players} />
 
       <div className="flex flex-col gap-4 md:grid md:grid-cols-2 md:items-start">
         <SocialSettingsCard social={social} />
@@ -75,6 +78,11 @@ export default async function SocialPage({ params, searchParams }: PageProps<"/m
           }}
           couldRun={addable.managers}
           viewerId={viewer.userId}
+        />
+
+        <SocialInvitations
+          social={{ id: social.id, name: social.name, clubName: social.clubName, ended, invitationOnly: social.invitationOnly }}
+          players={invitations.players}
         />
 
         {!ended && (

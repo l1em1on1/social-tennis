@@ -27,6 +27,7 @@ export const replyNotices = notices("reply", {
     "outside-levels": didntSave("This social is for other levels."),
     "no-level": didntSave("This social is for set levels, and this player hasn't got one yet. A club manager sets levels."),
     "other-gender": didntSave("This social isn't for this player's gender."),
+    "not-invited": didntSave("This social is private, and this player isn't invited."),
     changed: didntSave("Things moved while you were replying. Have a look and try again."),
   },
   done: {
