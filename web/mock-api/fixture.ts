@@ -979,17 +979,6 @@ export const FIXTURE_OUT_OF_DATE_WEEK = "2026-12-17";
 /** Nia Brooks: a Social manager of Riverside and nothing else. Runs Friday Mornings. */
 export const FIXTURE_SOCIAL_MANAGER = nia.email!;
 
-const clubCourt = (
-  n: number,
-  surface: Schemas["CourtSurface"],
-  lights: boolean,
-  closures: Schemas["ClubCourtClosure"][] = [],
-): Schemas["ClubCourt"] => ({ id: id("7", n), number: n, surface, lights, closures });
-
-/**
- * Each Club's courts, by number: Riverside's six, court 6 to be closed for a week while it's resurfaced; Hillside
- * hasn't added any yet.
- */
 /**
  * Each Club's Past results, as its Admin sees them: Riverside's saved, with rows it couldn't read and a name two members
  * share, and a preview to look over; Hillside has none.
@@ -1026,6 +1015,17 @@ export const fixturePastResults: Record<string, Schemas["GetPastResultsResponse"
   [HILLSIDE.id]: { saved: null, preview: null },
 };
 
+const clubCourt = (
+  n: number,
+  surface: Schemas["CourtSurface"],
+  lights: boolean,
+  closures: Schemas["ClubCourtClosure"][] = [],
+): Schemas["ClubCourt"] => ({ id: id("7", n), number: n, surface, lights, closures });
+
+/**
+ * Each Club's courts, by number: Riverside's six, court 6 to be closed for a week while it's resurfaced; Hillside
+ * hasn't added any yet.
+ */
 export const fixtureCourts: Record<string, Schemas["ClubCourt"][]> = {
   [RIVERSIDE.id]: [
     clubCourt(1, "Acrylic", true),
