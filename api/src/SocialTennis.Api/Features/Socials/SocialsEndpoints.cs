@@ -11,8 +11,7 @@ public static class SocialsEndpoints
     /// Socials: a Club's weekly series and their weeks. A Club's members, Social managers and managers see them, but
     /// an invitation-only one only those who run it and those invited; its Social managers create them and run those
     /// they create or are given, and its managers run them all. Who else runs one, its managers and the Club's say. A
-    /// week is named by its date, in the Club's time
-    /// zone (ADR-0016).
+    /// week is named by its date, in the Club's time zone (ADR-0016).
     /// </summary>
     public static IEndpointRouteBuilder MapSocialsEndpoints(this IEndpointRouteBuilder app)
     {

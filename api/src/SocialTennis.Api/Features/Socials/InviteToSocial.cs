@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using SocialTennis.Api.Authentication;
 using SocialTennis.Api.Data;
 using SocialTennis.Api.Domain;
+using SocialTennis.Api.Membership;
 using SocialTennis.Api.Notifications;
 
 namespace SocialTennis.Api.Features.Socials;
@@ -27,12 +28,10 @@ public static class InviteToSocial
     {
         // The holder's admission lock, then the Social's, as adding to a week's list takes them: an invitation made
         // while the account is being deleted waits, then finds the Player in no Club.
-        await using var transaction = await SocialSchedule.LockForPlayerAsync(db, socialId, playerId, cancellationToken);
+        await using var transaction = await SocialLock.BeginForPlayerAsync(db, socialId, playerId, cancellationToken);
         var clubId = await db.Socials.Where(s => s.Id == socialId).Select(s => (Guid?)s.ClubId).SingleOrDefaultAsync(cancellationToken);
         if (clubId is null
-            || !await db.ClubMemberships.AnyAsync(
-                m => m.PlayerId == playerId && m.ClubId == clubId && m.Status == ClubMembershipStatus.Active,
-                cancellationToken))
+            || !await ClubMembers.Active(db).AnyAsync(m => m.PlayerId == playerId && m.ClubId == clubId, cancellationToken))
         {
             return TypedResults.NotFound();
         }
@@ -50,7 +49,7 @@ public static class InviteToSocial
 
     /// <summary>
     /// Puts the Player on the Social's invite list, unless they're on it: true if they weren't. The caller holds the
-    /// locks <see cref="SocialSchedule.LockForPlayerAsync"/> takes, saves, commits, and only then calls <see cref="Tell"/>.
+    /// locks <see cref="SocialLock.BeginForPlayerAsync"/> takes, saves, commits, and only then calls <see cref="Tell"/>.
     /// </summary>
     internal static async Task<bool> AddAsync(TennisDbContext db, Guid socialId, Guid playerId, DateTimeOffset now, CancellationToken cancellationToken)
     {
