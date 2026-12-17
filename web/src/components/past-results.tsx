@@ -40,7 +40,7 @@ export function PastResultsUploadForm({ clubId }: { clubId: string }) {
       <Field
         id="past-results-file"
         label="The club's spreadsheet"
-        hint="An Excel workbook (.xlsx) with a “Doubles results” sheet, a “Singles results” sheet, or both, as the club keeps them. We'll show you what we read before anything's saved."
+        hint="An Excel workbook (.xlsx) with a “Doubles results” sheet, a “Singles results” sheet, or both, as the club keeps them, under 1 MB. We'll show you what we read before anything's saved."
       >
         {(control) => (
           <input
