@@ -279,7 +279,7 @@ public partial class SocialsTests
         var playedOn = Today.AddDays(-6);
         // On one date Pat beats Quin 6–4 6–4 in a League Game, and someone the Club doesn't know 6–0 in a past result.
         var gameId = await LeagueGameAsync(manager, clubId, pat, quin);
-        (await pat.Client.PostAsJsonAsync($"/games/{gameId}/score", new { playerId = pat.PlayerId, playedOn = Iso(playedOn), sets = Sets((6, 4), (6, 4)) }))
+        (await pat.Client.PostAsJsonAsync($"/games/{gameId}/players/{pat.PlayerId}/score", new { playedOn = Iso(playedOn), sets = Sets((6, 4), (6, 4)) }))
             .EnsureSuccessStatusCode();
         await SavedAsync(clubId, SinglesOnly([InWords(playedOn), "Pat Ash", "Stranger Danger", 6, 0]));
 
