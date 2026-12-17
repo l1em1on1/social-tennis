@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { Button } from "./button";
-import { DoneState, EmptyState, ErrorState, Skeleton, SkeletonGroup } from "./states";
+import { DoneState, EmptyState, ErrorState } from "./states";
 
 const meta = {
   title: "UI/States",
@@ -38,15 +38,5 @@ export const Done: Story = {
         Done! Players can bring in a sub now.
       </DoneState>
     </div>
-  ),
-};
-
-export const Loading: Story = {
-  render: () => (
-    <SkeletonGroup>
-      <Skeleton className="h-6 w-2/3" />
-      <Skeleton className="h-20" />
-      <Skeleton className="h-20" />
-    </SkeletonGroup>
   ),
 };

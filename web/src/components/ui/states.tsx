@@ -55,20 +55,3 @@ export function DoneState({
     </p>
   );
 }
-
-/** Placeholder block shaped like the content that's loading. Hidden from assistive tech. */
-export function Skeleton({ className }: { className?: string }) {
-  return <div aria-hidden="true" className={cx("animate-pulse rounded-md bg-surface-muted", className)} />;
-}
-
-/**
- * The loading pattern: a labelled status region wrapping Skeleton blocks, so
- * screen readers hear "Loading" once instead of nothing (the blocks are hidden).
- */
-export function SkeletonGroup({ label = "Loading", children }: { label?: string; children: ReactNode }) {
-  return (
-    <div role="status" aria-label={label} className="flex flex-col gap-3">
-      {children}
-    </div>
-  );
-}
