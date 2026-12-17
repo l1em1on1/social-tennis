@@ -24,6 +24,19 @@ build: |
   COPY config.toml /etc/codex/config.toml
 
 capabilities:
+  # Signed in with a ChatGPT plan, Codex sends its model calls to
+  # chatgpt.com/backend-api/codex (CHATGPT_CODEX_BASE_URL in openai/codex's
+  # model-provider-info), and refreshes the sign-in at auth.openai.com/oauth/token
+  # (login/src/auth/manager.rs). Without this, a ChatGPT-plan sandbox's calls
+  # to chatgpt.com were refused, and the owner had to allow it by hand (#571).
+  # Signed in with an API key, Codex calls api.openai.com/v1 instead.
+  - type: com.docker.sandbox/network-policy@1
+    config:
+      runtime:
+        allow:
+          - chatgpt.com
+          - auth.openai.com
+
   # `rtk init -g --codex` (RTK 1.2.0 has it) registers `rtk hook codex` as a
   # PreToolUse hook in ~/.codex/hooks.json, and references RTK.md from
   # ~/.codex/AGENTS.md. No --auto-patch: --codex refuses it, and asks nothing.

@@ -13,6 +13,9 @@ v3 kits, and a sandbox can't mix v3 kits with older ones.
 `./sandbox.sh` runs Claude Code; `./sandbox.sh --agent codex` runs Codex (see
 [Codex](#codex)).
 
+**Setting up a host for the first time?** Start with [SETUP.md](SETUP.md): the
+network policy, the secrets and the clones, in order.
+
 For any agent:
 
 - `kits/toolchain/`: the .NET 10 SDK (with ICU), Node 24, `csharp-ls` and
@@ -41,7 +44,8 @@ Each agent's own, which `sandbox.sh` adds for that agent only:
   on the subscription's usage; `ENABLE_STOP_REVIEW=0` or
   `ENABLE_COMMIT_REVIEW=0` in the environment turns either off.
 - `kits/codex-setup/`: Codex's Context7 and Playwright MCP servers
-  (`config.toml`, installed as `/etc/codex/config.toml`), and RTK's Codex hook.
+  (`config.toml`, installed as `/etc/codex/config.toml`), RTK's Codex hook, and
+  egress to chatgpt.com and auth.openai.com for a ChatGPT-plan sign-in.
 
 Each kit is a directory with a descriptor, `<kit>.yaml`. The toolchain and rtk
 kits also have `<kit>.dockerfile`, their image content, and codex-setup has
