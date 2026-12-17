@@ -11,6 +11,12 @@
           "Azure.Core": "1.49.0"
         }
       },
+      "ExcelDataReader": {
+        "type": "Direct",
+        "requested": "[3.9.0, )",
+        "resolved": "3.9.0",
+        "contentHash": "3lEkUzG67UWPYj/xlX5Hua3MeQQktnK0B7WGzDjLpdJpBtct7szX0E4WB3Kl6C/8bNnbkyT2eO0FSPV+9CCemw=="
+      },
       "FluentValidation": {
         "type": "Direct",
         "requested": "[12.2.0, )",

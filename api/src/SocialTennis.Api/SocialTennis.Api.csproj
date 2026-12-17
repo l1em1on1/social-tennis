@@ -12,6 +12,11 @@
          resolved from DI, so FluentValidation.DependencyInjectionExtensions
          buys nothing here (ADR-0010). -->
     <PackageReference Include="FluentValidation" Version="12.2.0" />
+    <!-- Reads a Club's Past results from its .xlsx (Features/PastResults/PastResultsWorkbook.cs): MIT, so it fits
+         the app's GPLv3, with no dependencies of its own, maintained, and it reads a sheet a row at a time, with
+         each cell typed as Excel holds it, a date included. ClosedXML loads the whole workbook and brings in
+         SixLabors.Fonts, under its own licence; DocumentFormat.OpenXml leaves telling a date from a number to us. -->
+    <PackageReference Include="ExcelDataReader" Version="3.9.0" />
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.16" />
     <PackageReference Include="Microsoft.Extensions.Diagnostics.HealthChecks.EntityFrameworkCore" Version="10.0.16" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.16">

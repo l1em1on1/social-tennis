@@ -64,6 +64,11 @@
           "System.Memory.Data": "8.0.1"
         }
       },
+      "ExcelDataReader": {
+        "type": "Transitive",
+        "resolved": "3.9.0",
+        "contentHash": "3lEkUzG67UWPYj/xlX5Hua3MeQQktnK0B7WGzDjLpdJpBtct7szX0E4WB3Kl6C/8bNnbkyT2eO0FSPV+9CCemw=="
+      },
       "FluentValidation": {
         "type": "Transitive",
         "resolved": "12.2.0",
@@ -559,6 +564,7 @@
         "type": "Project",
         "dependencies": {
           "Azure.Communication.Email": "[1.1.0, )",
+          "ExcelDataReader": "[3.9.0, )",
           "FluentValidation": "[12.2.0, )",
           "Microsoft.AspNetCore.OpenApi": "[10.0.16, )",
           "Microsoft.EntityFrameworkCore.Relational": "[10.0.16, )",

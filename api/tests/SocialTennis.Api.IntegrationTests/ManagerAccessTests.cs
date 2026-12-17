@@ -176,6 +176,12 @@ public partial class ManagerAccessTests(ManagerAccessTests.Factory factory) : Le
         // Notifications: the signed-in User's own switch, with no User in the path to be anyone else's.
         ["GET /notifications/preference"] = SignedIn,
         ["PUT /notifications/preference"] = SignedIn,
+
+        // A Club's Past results: an Admin's, not its managers'.
+        ["GET /clubs/{clubId}/past-results"] = Policies.Admin,
+        ["POST /clubs/{clubId}/past-results"] = Policies.Admin,
+        ["PUT /clubs/{clubId}/past-results/{uploadId}"] = Policies.Admin,
+        ["DELETE /clubs/{clubId}/past-results/{uploadId}"] = Policies.Admin,
     };
 
     [Fact]

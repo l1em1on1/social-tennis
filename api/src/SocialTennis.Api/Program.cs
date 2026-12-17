@@ -17,6 +17,7 @@ using SocialTennis.Api.Features.Clubs;
 using SocialTennis.Api.Features.Games;
 using SocialTennis.Api.Features.Leagues;
 using SocialTennis.Api.Features.Notifications;
+using SocialTennis.Api.Features.PastResults;
 using SocialTennis.Api.Features.Players;
 using SocialTennis.Api.Features.Socials;
 using SocialTennis.Api.Features.Users;
@@ -35,6 +36,10 @@ if (args is ["healthcheck"])
 // `job <name>` runs one scheduled job and exits instead of serving (ADR-0019):
 // `dotnet SocialTennis.Api.dll job purge-tokens`. The job's words are taken
 // off before the host reads the rest of the command line as configuration.
+// ExcelDataReader's settings look up Windows-1252 as they're made, for .xls and .csv, though Past results are read
+// only from .xlsx; .NET has it once code pages are registered (ExcelDataReader docs, "Code page support").
+System.Text.Encoding.RegisterProvider(System.Text.CodePagesEncodingProvider.Instance);
+
 var jobName = args is ["job", var name, ..] ? name : null;
 var builder = WebApplication.CreateBuilder(jobName is null ? args : args[2..]);
 
@@ -233,6 +238,7 @@ app.MapLeaguesEndpoints();
 app.MapGamesEndpoints();
 app.MapSocialsEndpoints();
 app.MapNotificationsEndpoints();
+app.MapPastResultsEndpoints();
 
 await app.RunAsync();
 return 0;
