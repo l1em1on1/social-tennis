@@ -122,6 +122,36 @@ test("a club name of only spaces is refused with a message", async ({ page }) =>
   await expect(page.getByText("That club name didn't work")).toBeVisible();
 });
 
+test("an Admin opens a Club's past results from its row, and a file that isn't a spreadsheet is refused, without script", async ({
+  page,
+  browser,
+}, testInfo) => {
+  await (await admin()).signIn(page);
+  const name = uniqueName(testInfo, "Zz Past Results Club");
+  await page.goto("/admin");
+  await page.getByRole("button", { name: "Create a club" }).click();
+  const create = page.getByRole("dialog", { name: "Create a club" });
+  await create.getByLabel("Club name").fill(name);
+  await create.getByRole("button", { name: "Create club" }).click();
+  await clubRow(page, name)
+    .getByRole("link", { name: `Past results of ${name}` })
+    .click();
+  await expect(page.getByRole("heading", { name: "Past results" })).toBeVisible();
+  await expect(page.getByText(/None yet/)).toBeVisible();
+
+  // The upload is a plain form: it works without script, and its refusal comes back in the URL.
+  const unscripted = await browser.newContext({ javaScriptEnabled: false, storageState: await page.context().storageState() });
+  const plain = await unscripted.newPage();
+  await plain.goto(new URL(page.url()).pathname);
+  await plain
+    .getByLabel("The club's spreadsheet")
+    .setInputFiles({ name: "results.csv", mimeType: "text/csv", buffer: Buffer.from("Date,Home,Away\n") });
+  await plain.getByRole("button", { name: "Check the file" }).click();
+  await expect(plain.getByText("That file didn't upload")).toBeVisible();
+  await expect(plain).toHaveURL(/notice=past-results\.file/);
+  await unscripted.close();
+});
+
 test("an Admin makes a User a manager of one Club, and it takes effect without signing in again", async ({ page, browser }) => {
   const { email, signIn } = await user();
   // Another Club, so there is one they aren't made a manager of.

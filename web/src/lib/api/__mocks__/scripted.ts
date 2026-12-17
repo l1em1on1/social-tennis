@@ -51,8 +51,10 @@ export const scriptedClient = createClient<paths>({ baseUrl: "https://api.invali
 scriptedClient.use({
   async onRequest({ request, schemaPath, params }) {
     const method = request.method as Method;
-    const body = await request.clone().text();
-    apiCall(method, schemaPath, body ? { params, body: JSON.parse(body) } : { params });
+    // A form (a file upload) is noted as its fields, a JSON body as itself.
+    const form = request.headers.get("content-type")?.startsWith("multipart/form-data") ? await request.clone().formData() : undefined;
+    const body = form ? undefined : await request.clone().text();
+    apiCall(method, schemaPath, form ? { params, body: Object.fromEntries(form) } : body ? { params, body: JSON.parse(body) } : { params });
     const reply = script[`${method} ${schemaPath}` as keyof ApiScript];
     if (!reply) return new Promise<never>(() => {});
     // A 204 has no body: `Response` refuses one.

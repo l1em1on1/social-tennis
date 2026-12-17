@@ -13,7 +13,7 @@ import { Sheet } from "@/components/ui/sheet";
 import { EmptyState, ErrorState } from "@/components/ui/states";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { deleteUser, grantAdmin, makeClubManager, removeClubManager, revokeAdmin } from "@/lib/actions/admin";
-import { adminHref } from "@/lib/admin-href";
+import { adminHref, pastResultsHref } from "@/lib/admin-href";
 import { apiWithSession } from "@/lib/api/server";
 import { pageStart, pagesBeside } from "@/lib/paging";
 import { getViewer } from "@/lib/viewer";
@@ -142,7 +142,10 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
             {clubList.clubs.map((club) => (
               // Keyed by the name too: a rename remounts the row, so its sheet starts closed with the new name.
               <li key={`${club.id}:${club.name}`} className="flex min-h-14 items-center justify-between gap-3 py-2">
-                <span className="font-medium">{club.name}</span>
+                <span className="min-w-0 flex-1 font-medium break-words">{club.name}</span>
+                <Link href={pastResultsHref(club.id)} className="shrink-0 text-sm underline">
+                  Past results<span className="sr-only"> of {club.name}</span>
+                </Link>
                 <Sheet
                   title={`Rename ${club.name}`}
                   trigger={

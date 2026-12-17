@@ -748,6 +748,12 @@ test.describe("an Admin", () => {
     await expect(page.getByLabel("Club", { exact: true })).toHaveValue(RIVERSIDE.id);
   });
 
+  test("a Club's past results: a preview to look over, beside what's saved", async ({ page }, testInfo) => {
+    await as(page, testInfo, FIXTURE_ADMIN, `/admin/clubs/${RIVERSIDE.id}/past-results`);
+    await expect(page.getByRole("heading", { name: "Check before saving" })).toBeVisible();
+    await expectNoSeriousA11yViolations(page);
+  });
+
   test("the bar of tabs at 360px, with all six", async ({ page }, testInfo) => {
     // The most anyone has, Socials among them: each still a 44px target, and nothing wider than the phone.
     await as(page, testInfo, FIXTURE_ADMIN, "/socials");
