@@ -114,7 +114,9 @@ export default async function MatchPage({ params, searchParams }: PageProps<"/ga
         ? api.GET("/games/{gameId}/players/{playerId}/substitute-candidates", { params: { path: { gameId, playerId: subActor } } })
         : api.GET("/games/{gameId}/substitute-candidates", { params: { path: { gameId } } }),
   ]);
-  if ((ladderRead && !ladderRead.data) || (candidatesRead && !candidatesRead.data)) {
+  // A 409 from the candidates is a refusal (the Game was scored or its Stage closed since it was read): no subs card, not an
+  // outage (GetSubstituteCandidates' remarks).
+  if ((ladderRead && !ladderRead.data) || (candidatesRead && !candidatesRead.data && candidatesRead.response.status !== 409)) {
     throw new Error(`GET /leagues/${game.leagueId}/ladder or /games/${gameId}/…/substitute-candidates failed`);
   }
   const division = ladderRead?.data?.divisions.find((candidate) => candidate.number === game.division);
