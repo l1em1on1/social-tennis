@@ -311,6 +311,16 @@ public class PlayersAndMembershipTests(AuthTestFactory factory) : ClubArrangemen
         Assert.Contains(await manager.GetClubInvitesAsync(clubId), i => i.Email == email);
     }
 
+    /// <summary>An Admin passes the policy without a look, so the handler is what finds the Club isn't there.</summary>
+    [Fact]
+    public async Task An_Admin_removing_a_member_or_withdrawing_an_invite_of_a_Club_that_is_not_there_gets_404()
+    {
+        var admin = await factory.AdminClientAsync();
+
+        Assert.Equal(HttpStatusCode.NotFound, (await admin.DeleteAsync($"/clubs/{Guid.NewGuid()}/members/{Guid.NewGuid()}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await admin.DeleteAsync($"/clubs/{Guid.NewGuid()}/invites/{Guid.NewGuid()}")).StatusCode);
+    }
+
     [Fact]
     public async Task A_Player_can_leave_a_Club_or_take_back_a_waiting_request()
     {

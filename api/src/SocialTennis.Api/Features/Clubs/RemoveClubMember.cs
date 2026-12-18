@@ -8,7 +8,7 @@ namespace SocialTennis.Api.Features.Clubs;
 /// <summary>
 /// A Manager declines a request to join, or removes a member: both delete the
 /// row. The Player can ask again, and a Manager decides again. Removing someone
-/// already gone is fine.
+/// already gone is fine; a Club that isn't there is a 404.
 /// </summary>
 /// <remarks>
 /// Any invite left for the holder's email is deleted too, so it can't let the
@@ -22,12 +22,17 @@ namespace SocialTennis.Api.Features.Clubs;
 /// </remarks>
 public static class RemoveClubMember
 {
-    public static async Task<NoContent> HandleAsync(
+    public static async Task<Results<NoContent, NotFound>> HandleAsync(
         Guid clubId,
         Guid playerId,
         TennisDbContext db,
         CancellationToken cancellationToken)
     {
+        if (!await db.Clubs.AnyAsync(c => c.Id == clubId, cancellationToken))
+        {
+            return TypedResults.NotFound();
+        }
+
         var player = await db.Players
             .Where(p => p.Id == playerId)
             .Select(p => new { Email = p.User != null ? p.User.Email : null })
