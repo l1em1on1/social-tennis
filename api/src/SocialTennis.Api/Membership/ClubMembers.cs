@@ -20,6 +20,23 @@ internal static class ClubMembers
     public static Task<bool> HasPlayerAsync(TennisDbContext db, Guid clubId, Guid userId, CancellationToken cancellationToken) =>
         Active(db).AnyAsync(m => m.ClubId == clubId && m.Player.UserId == userId, cancellationToken);
 
+    /// <summary>
+    /// Takes the Player out of the Club, as a member or asking: their membership goes, with its Level and Rating, and so
+    /// do their invitations to its Socials, so one who comes back starts again (CONTEXT.md, Level, Social). Call it
+    /// holding their holder's <see cref="ClubAdmission.LockEmailAsync"/>, which inviting to a Social takes before it
+    /// checks the membership, so an invitation can't land after this; a Former player has no email, and can't be
+    /// invited.
+    /// </summary>
+    public static async Task RemoveAsync(TennisDbContext db, Guid clubId, Guid playerId, CancellationToken cancellationToken)
+    {
+        await db.ClubMemberships
+            .Where(m => m.ClubId == clubId && m.PlayerId == playerId)
+            .ExecuteDeleteAsync(cancellationToken);
+        await db.SocialInvitations
+            .Where(i => i.PlayerId == playerId && i.Social.ClubId == clubId)
+            .ExecuteDeleteAsync(cancellationToken);
+    }
+
     public static ProblemHttpResult NotInClub() =>
         Refusals.Conflict(
             RefusalCode.NoPlayerInClub,

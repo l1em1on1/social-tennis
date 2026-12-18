@@ -63,9 +63,9 @@ internal static class ClubAdmission
             db.ClubMemberships.Add(Membership(clubId, player.Id, ClubMembershipStatus.Active, now));
         }
 
-        // Waiting requests become memberships in one conditional update, so a
-        // Player leaving at this moment (which takes no lock) is skipped
-        // rather than failing.
+        // Waiting requests become memberships in one conditional update, which
+        // skips a row that's gone rather than failing. A Player leaving takes the
+        // same lock as this does (LeaveClub), so it can't be in the middle of this.
         var waiting = players.Where(p => p.IsMember).Select(p => p.Id).ToList();
         await db.ClubMemberships
             .Where(m => m.ClubId == clubId && waiting.Contains(m.PlayerId))

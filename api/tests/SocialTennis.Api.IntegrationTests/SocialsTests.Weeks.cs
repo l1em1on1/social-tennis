@@ -1,4 +1,3 @@
-using System.Globalization;
 using System.Net;
 using System.Net.Http.Json;
 using Microsoft.AspNetCore.Mvc;
@@ -7,6 +6,7 @@ using Microsoft.Extensions.DependencyInjection;
 using SocialTennis.Api.Data;
 using SocialTennis.Api.Domain;
 using SocialTennis.Api.Features.Socials.Contracts;
+using SocialTennis.Api.Validation;
 
 namespace SocialTennis.Api.IntegrationTests;
 
@@ -441,7 +441,7 @@ public partial class SocialsTests
         var refused = await UpdateAsync(manager, created.Id, With(Settings(), ("roundMinutes", 60)));
         Assert.Equal(HttpStatusCode.BadRequest, refused.StatusCode);
         Assert.Equal(
-            [$"The week of {DayOf(saved)} is shorter than a round. It can change from {DayOf(Week(1))}, four weeks before: until then, pick a shorter round."],
+            [$"The week of {MessageDate.Of(saved)} is shorter than a round. It can change from {MessageDate.Of(Week(1))}, four weeks before: until then, pick a shorter round."],
             (await refused.Content.ReadFromJsonAsync<ValidationProblemDetails>())!.Errors["roundMinutes"]);
         Assert.Equal(20, (await SocialAsync(manager, created.Id)).RoundMinutes);
 
@@ -450,9 +450,6 @@ public partial class SocialsTests
         (await EditWeekAsync(manager, created.Id, saved, WeekSettings())).EnsureSuccessStatusCode();
         Assert.Equal(HttpStatusCode.NoContent, (await UpdateAsync(manager, created.Id, With(Settings(), ("roundMinutes", 60)))).StatusCode);
     }
-
-    /// <summary>"19 September", as the API's messages say a week.</summary>
-    private static string DayOf(DateOnly date) => date.ToString("d MMMM", CultureInfo.GetCultureInfo("en-GB"));
 
     [Fact]
     public async Task Ending_a_Social_deletes_a_weeks_row_saved_past_the_range()

@@ -8,12 +8,13 @@ namespace SocialTennis.Api.Features.Clubs;
 /// <summary>
 /// A Manager declines a request to join, or removes a member: both delete the
 /// row. The Player can ask again, and a Manager decides again. Removing someone
-/// already gone is fine.
+/// already gone is fine; a Club that isn't there is a 404.
 /// </summary>
 /// <remarks>
-/// Any invite left for the holder's email is deleted too, so it can't let the
-/// Player straight back in. Invites are used up on joining, so normally
-/// there is none. The User's other Players stay, and while one of them is a
+/// Their invitations to the Club's Socials go with the membership
+/// (<see cref="ClubMembers.RemoveAsync"/>). Any invite left for the holder's
+/// email is deleted too, so it can't let the Player straight back in. Invites
+/// are used up on joining, so normally there is none. The User's other Players stay, and while one of them is a
 /// member, this Player can come back by asking (the app is informal). A
 /// Player removed keeps their Teams' places in the Club's Leagues, listed on
 /// the Club (<see cref="GetClub"/>), but no longer sees those Leagues. They
@@ -22,12 +23,17 @@ namespace SocialTennis.Api.Features.Clubs;
 /// </remarks>
 public static class RemoveClubMember
 {
-    public static async Task<NoContent> HandleAsync(
+    public static async Task<Results<NoContent, NotFound>> HandleAsync(
         Guid clubId,
         Guid playerId,
         TennisDbContext db,
         CancellationToken cancellationToken)
     {
+        if (!await db.Clubs.AnyAsync(c => c.Id == clubId, cancellationToken))
+        {
+            return TypedResults.NotFound();
+        }
+
         var player = await db.Players
             .Where(p => p.Id == playerId)
             .Select(p => new { Email = p.User != null ? p.User.Email : null })
@@ -40,16 +46,12 @@ public static class RemoveClubMember
         // A Former player has no email, so nothing to serialize with: just remove it.
         if (player.Email is not { } email)
         {
-            await db.ClubMemberships
-                .Where(m => m.ClubId == clubId && m.PlayerId == playerId)
-                .ExecuteDeleteAsync(cancellationToken);
+            await ClubMembers.RemoveAsync(db, clubId, playerId, cancellationToken);
             return TypedResults.NoContent();
         }
 
         await using var transaction = await ClubAdmission.LockEmailAsync(db, email, cancellationToken);
-        await db.ClubMemberships
-            .Where(m => m.ClubId == clubId && m.PlayerId == playerId)
-            .ExecuteDeleteAsync(cancellationToken);
+        await ClubMembers.RemoveAsync(db, clubId, playerId, cancellationToken);
         await db.ClubInvites
             .Where(i => i.ClubId == clubId && i.Email == email)
             .ExecuteDeleteAsync(cancellationToken);

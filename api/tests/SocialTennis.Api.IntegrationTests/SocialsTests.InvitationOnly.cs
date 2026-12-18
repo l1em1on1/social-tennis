@@ -245,6 +245,31 @@ public partial class SocialsTests
         await AssertListedAsync(ann.Client, clubId);
     }
 
+    /// <summary>An invitation goes with the membership, as a Level does: one who comes back starts again.</summary>
+    [Theory]
+    [InlineData("left")]
+    [InlineData("removed")]
+    public async Task An_invited_Player_who_comes_back_to_the_Club_is_not_invited(string how)
+    {
+        var (clubId, manager) = await ClubAsync();
+        var ann = await MemberAsync(manager, clubId, "Ann Returns");
+        var made = await ann.Client.PostAsJsonAsync("/players", new { name = "Kit Stays" });
+        var kitId = (await made.Content.ReadFromJsonAsync<CreatePlayerResponse>())!.Id;
+        (await factory.AskToJoinAsync(ann.Client, clubId, kitId)).EnsureSuccessStatusCode();
+        var created = await CreatedAsync(manager, clubId, InvitationOnly());
+        await InvitedAsync(manager, created.Id, ann.PlayerId);
+
+        var gone = how == "left"
+            ? await ann.Client.DeleteAsync($"/players/{ann.PlayerId}/clubs/{clubId}")
+            : await manager.DeleteAsync($"/clubs/{clubId}/members/{ann.PlayerId}");
+        Assert.Equal(HttpStatusCode.NoContent, gone.StatusCode);
+        // Kit keeps their User in the Club, so asking lets Ann straight back in.
+        (await factory.AskToJoinAsync(ann.Client, clubId, ann.PlayerId)).EnsureSuccessStatusCode();
+
+        Assert.False((await InviteesAsync(manager, created.Id)).Single(p => p.PlayerId == ann.PlayerId).Invited);
+        Assert.Equal(HttpStatusCode.NotFound, (await ann.Client.GetAsync($"/socials/{created.Id}")).StatusCode);
+    }
+
     [Fact]
     public async Task A_court_clash_with_an_invitation_only_Social_is_told_without_its_name_to_one_who_does_not_see_it()
     {
