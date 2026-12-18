@@ -18,15 +18,15 @@ public record SavePastResultsRequest(IReadOnlyList<PastResultNameLevel> Levels, 
             RuleFor(request => request.Levels)
                 .Cascade(CascadeMode.Stop)
                 .NotNull()
-                .Must(levels => levels.All(l => l.Level is >= Player.MinLevel and <= Player.MaxLevel))
+                .Must(levels => levels.All(l => l is { Level: >= Player.MinLevel and <= Player.MaxLevel }))
                 .WithMessage($"A level is between {Player.MinLevel} and {Player.MaxLevel}.")
-                .Must(levels => levels.All(l => Named(l.Name)))
+                .Must(levels => levels.All(l => l is not null && Named(l.Name)))
                 .WithMessage("Each level is for a name from the file.")
                 .OverridePropertyName("levels");
             RuleFor(request => request.Picks)
                 .Cascade(CascadeMode.Stop)
                 .NotNull()
-                .Must(picks => picks.All(p => Named(p.Name)))
+                .Must(picks => picks.All(p => p is not null && Named(p.Name)))
                 .WithMessage("Each pick is for a name from the file.")
                 .OverridePropertyName("picks");
         }
