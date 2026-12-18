@@ -31,7 +31,7 @@ const READ: Summary = {
       ],
     },
   ],
-  newNames: ["Dee Hart", "Fin Walsh"],
+  newNames: ["Dee Hart", "Fin Hollis"],
   refused: [
     { sheet: "Doubles", row: 52, reason: "SamePersonTwice" },
     { sheet: "Singles", row: 9, reason: "ScoreMissing" },

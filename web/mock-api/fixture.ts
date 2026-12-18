@@ -1030,7 +1030,7 @@ export const fixturePastResults: Record<string, Schemas["GetPastResultsResponse"
           ],
         },
       ],
-      newNames: ["Dee Hart", "Fin Walsh", "Gus Reid"],
+      newNames: ["Dee Hart", "Fin Hollis", "Gus Reid"],
       refused: [{ sheet: "Doubles", row: 52, reason: "SamePersonTwice" }],
     },
   },
