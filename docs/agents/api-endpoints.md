@@ -59,7 +59,7 @@ Return `TypedResults` unions, e.g. `Task<Results<Ok<RedeemMagicLinkResponse>, Un
 
 A request made as one of the User's Players names that Player in the route, as `{playerId}`, never in the body or the query. Under the thing it's about, the path goes through the Player: `/games/{gameId}/players/{playerId}/score`, `/leagues/{leagueId}/players/{playerId}/withdrawal`; a Player's own things start with them, `/players/{playerId}/…`; and where a collection is keyed by its Player, the key is the Player: `/leagues/{leagueId}/join-requests/{playerId}`, a Social week's `replies/{playerId}`.
 
-Where a manager may make the same request as no Player, that's an endpoint of its own on the path without the Player, named for it (`NameSubstituteAsManager`), which hands the Player's endpoint none. The handler answers 404 for a Player the User doesn't hold: a Player who isn't theirs is one they can't see. Most check it first, with `Access/HeldPlayers.cs`. `AskToWithdraw`, `CancelWithdrawal`, `TakeBackLeagueJoinRequest`, `SetAvailability` and `ReplyToSocialSession` check it in their own read, under their lock, and `MarkTie` in its own read, before its lock.
+Where a manager may make the same request as no Player, that's an endpoint of its own on the path without the Player, named for it (`NameSubstituteAsManager`), which hands the Player's endpoint none. The handler answers 404 for a Player the User doesn't hold: a Player who isn't theirs is one they can't see. Most check it first, with `Access/HeldPlayers.cs`. `AskToWithdraw`, `CancelWithdrawal`, `TakeBackLeagueJoinRequest`, `SetAvailability` and `ReplyToSocialSession` check it in their own read, under their lock, and `MarkTie` and `LeaveClub` in their own read, before their lock.
 
 ## Validation
 

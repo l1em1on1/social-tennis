@@ -3,8 +3,8 @@ namespace SocialTennis.Api.Domain;
 /// <summary>
 /// A Player its managers invited to a Social (CONTEXT.md, Social): while the Social is invitation only, those invited
 /// see it and reply to its weeks, whatever its limits, and nobody else but those who run it sees it. One list for the
-/// series, whichever week. It counts while the Player is a member of the Social's Club, and stays while the Social
-/// isn't invitation only, unused. Deleted with either.
+/// series, whichever week. It stays while the Social isn't invitation only, unused. Deleted with the Social or the
+/// Player, and when the Player leaves its Club or is removed (<see cref="Membership.ClubMembers.RemoveAsync"/>).
 /// </summary>
 public class SocialInvitation
 {
