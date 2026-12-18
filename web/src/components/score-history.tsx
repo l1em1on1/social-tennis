@@ -1,6 +1,6 @@
 import type { components } from "@/lib/api/schema";
-import { formatDate } from "@/lib/league";
-import { formatInstant, formatSets } from "@/lib/score";
+import { formatDate, formatInstant } from "@/lib/dates";
+import { formatSets } from "@/lib/score";
 
 type Entry = components["schemas"]["ScoreHistoryEntry"];
 type Snapshot = components["schemas"]["ScoreSnapshot"];

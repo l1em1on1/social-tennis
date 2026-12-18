@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { formatDate } from "@/lib/dates";
 import { GameArrangement, describeArrangement } from "@/components/game-arrangement";
 import { ResultStatusBadge } from "@/components/result-status-badge";
 import { ScoreHistory } from "@/components/score-history";
@@ -17,7 +18,7 @@ import { unvoidGame, voidGame } from "@/lib/actions/games";
 import { apiWithSession } from "@/lib/api/server";
 import { operationsFor, scoreEntryMode } from "@/lib/game";
 import { isId } from "@/lib/ids";
-import { describeManagers, describeScoreFormat, formatDate } from "@/lib/league";
+import { describeManagers, describeScoreFormat } from "@/lib/league";
 import { getViewer } from "@/lib/viewer";
 import { PageColumn } from "@/components/shell/page-column";
 import { GameNotice } from "./notices";

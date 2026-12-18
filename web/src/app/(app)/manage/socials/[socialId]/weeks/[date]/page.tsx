@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { formatDayWithYear } from "@/lib/dates";
 import { SocialDrawCard } from "@/components/social-draw-card";
 import { SocialListAdd } from "@/components/social-list-add";
 import { SocialListPlanner } from "@/components/social-list-planner";
@@ -10,7 +11,7 @@ import { Card } from "@/components/ui/card";
 import { Icon } from "@/components/ui/icons";
 import { apiWithSession } from "@/lib/api/server";
 import { isId } from "@/lib/ids";
-import { drawPlaces, formatWeekDate, isOver, isWeekDate } from "@/lib/social";
+import { drawPlaces, isOver, isWeekDate } from "@/lib/social";
 import { hhmm } from "@/lib/times";
 import { getViewer } from "@/lib/viewer";
 import { WeekNotice } from "./notices";
@@ -57,7 +58,7 @@ export default async function SocialWeekPage({ params, searchParams }: PageProps
   return (
     <>
       <div className="flex min-w-0 flex-col gap-1">
-        <PageTitle>{formatWeekDate(week.date)}</PageTitle>
+        <PageTitle>{formatDayWithYear(week.date)}</PageTitle>
         <p className="text-fg-muted">
           {week.socialName} · {hhmm(week.startTime)}–{hhmm(week.endTime)}
         </p>

@@ -1,9 +1,10 @@
 import Link from "next/link";
+import { formatDates } from "@/lib/dates";
 import { Badge } from "@/components/ui/badge";
 import { ButtonLink } from "@/components/ui/button";
 import type { components } from "@/lib/api/schema";
 import { endedLeaguesHref } from "@/lib/club";
-import { describeStructure, formatDates, typeLabel } from "@/lib/league";
+import { describeStructure, typeLabel } from "@/lib/league";
 
 type ClubLeague = components["schemas"]["ClubLeague"];
 

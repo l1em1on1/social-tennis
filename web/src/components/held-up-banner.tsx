@@ -1,4 +1,4 @@
-import { formatDate } from "@/lib/league";
+import { formatDate } from "@/lib/dates";
 
 /**
  * A Stage past its deadline and still open ("held up"): what it waits on, named, so the Players see

@@ -1,5 +1,4 @@
 import type { components } from "@/lib/api/schema";
-import { sayDate } from "@/lib/dates";
 import { andList } from "@/lib/list";
 
 type Schemas = components["schemas"];
@@ -86,17 +85,6 @@ export const STANDINGS_MODES: { value: StandingsMode; label: string; rule: strin
     rule: "A point a win, a point a game played and one more for playing them all; level on points, then games difference, then the results between them.",
   },
 ];
-
-/** A date in full, as the app writes it: "1 Dec 2026". */
-const FULL_DATE = { day: "numeric", month: "short", year: "numeric" } as const;
-
-/** A calendar date with its year, as the screens say most dates: "1 Dec 2026". */
-export const formatDate = (date: string) => sayDate(date, FULL_DATE);
-
-/** The day something happened where the Club is (ADR-0016), said as `formatDate` says a date: "1 Dec 2026". */
-export const formatDayOf = (at: string, timeZone: string) => new Date(at).toLocaleDateString("en-GB", { ...FULL_DATE, timeZone });
-
-export const formatDates = (startDate: string, endDate: string) => `${formatDate(startDate)} – ${formatDate(endDate)}`;
 
 /** A Game's Sides, as Team ids: one Team each, or in Foursomes a pair of Players' Teams of one. */
 export function sidesOf(game: {

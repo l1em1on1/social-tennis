@@ -3,7 +3,6 @@ import {
   atTiebreak,
   checkScore,
   entryOf,
-  formatInstant,
   formatSet,
   formatSets,
   isMatchTiebreak,
@@ -314,28 +313,4 @@ test("a Score reads from Side 1's side, or flipped for a line that names Side 2 
   expect(formatSets(score)).toBe("6–5(4) 3–6 [10–12]");
   expect(formatSets(score, 2)).toBe("5–6(4) 6–3 [12–10]");
   expect(formatSets([])).toBe("");
-});
-
-test("an instant is said where the Club is, whatever zone the server keeps", () => {
-  const cases: [string, string, string][] = [
-    // British Summer Time: an hour ahead of UTC.
-    ["2026-10-08T19:40:00Z", "Europe/London", "8 Oct, 20:40"],
-    // Greenwich Mean Time, after the clocks go back.
-    ["2026-11-08T19:40:00Z", "Europe/London", "8 Nov, 19:40"],
-    // Late in the evening in UTC is already tomorrow in summer…
-    ["2026-06-30T23:30:00Z", "Europe/London", "1 Jul, 00:30"],
-    // …and midnight is 00, not 24.
-    ["2026-12-31T00:00:00Z", "Europe/London", "31 Dec, 00:00"],
-    // The hour the clocks go back (25 Oct 2026, 01:00 UTC) happens twice.
-    ["2026-10-25T00:30:00Z", "Europe/London", "25 Oct, 01:30"],
-    ["2026-10-25T01:30:00Z", "Europe/London", "25 Oct, 01:30"],
-    // A Club elsewhere reads the same instant on its own clock, and its own day.
-    ["2026-10-08T19:40:00Z", "Australia/Sydney", "9 Oct, 06:40"],
-    ["2026-10-08T02:40:00Z", "America/New_York", "7 Oct, 22:40"],
-    // An offset in the instant doesn't change what it is.
-    ["2026-10-08T21:40:00+02:00", "Europe/London", "8 Oct, 20:40"],
-  ];
-  for (const [at, timeZone, said] of cases) {
-    expect(formatInstant(at, timeZone), `${at} in ${timeZone}`).toBe(said);
-  }
 });

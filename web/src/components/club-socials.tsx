@@ -1,8 +1,8 @@
 import Link from "next/link";
+import { formatDate } from "@/lib/dates";
 import { Badge } from "@/components/ui/badge";
 import { ButtonLink } from "@/components/ui/button";
 import type { components } from "@/lib/api/schema";
-import { formatDate } from "@/lib/league";
 import { WEEK_STATUS, courtCount, describeWhen, describeWhoFor } from "@/lib/social";
 
 type ClubSocial = components["schemas"]["ClubSocial"];

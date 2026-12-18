@@ -2,7 +2,8 @@ import { Badge } from "@/components/ui/badge";
 import { ButtonLink } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import type { components } from "@/lib/api/schema";
-import { WEEK_STATUS, courtName, describePlace, formatWeekDate, isOver, notEnoughIn, placeOf } from "@/lib/social";
+import { formatDayWithYear } from "@/lib/dates";
+import { WEEK_STATUS, courtName, describePlace, isOver, notEnoughIn, placeOf } from "@/lib/social";
 import { hhmm } from "@/lib/times";
 
 /**
@@ -24,7 +25,7 @@ export function NextSocialCard({ week, playerId }: { week: components["schemas"]
           <div className="min-w-0">
             <p className="font-semibold break-words">{week.socialName}</p>
             <p className="text-sm text-fg-muted">
-              {formatWeekDate(week.date)}, {hhmm(week.startTime)}–{hhmm(week.endTime)}
+              {formatDayWithYear(week.date)}, {hhmm(week.startTime)}–{hhmm(week.endTime)}
             </p>
           </div>
           <Badge tone={tone}>{label}</Badge>

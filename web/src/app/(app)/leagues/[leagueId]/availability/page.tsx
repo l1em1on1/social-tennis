@@ -1,13 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { formatDates } from "@/lib/dates";
 import { AvailabilityForm } from "@/components/availability-form";
 import { PageColumn } from "@/components/shell/page-column";
 import { ButtonLink } from "@/components/ui/button";
 import { DoneState, ErrorState } from "@/components/ui/states";
 import { apiWithSession } from "@/lib/api/server";
 import { isId } from "@/lib/ids";
-import { firstPickableDay, formatDates } from "@/lib/league";
+import { firstPickableDay } from "@/lib/league";
 import { summariseDefaults } from "@/lib/times";
 import { getViewer } from "@/lib/viewer";
 import { availabilityNotices } from "./notices";

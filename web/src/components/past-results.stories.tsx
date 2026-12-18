@@ -38,7 +38,7 @@ type Story = StoryObj<typeof meta>;
 /** A preview to look over before saving: what was read, whose names match, and the rows that weren't. */
 export const Preview: Story = {
   play: async ({ canvas, userEvent }) => {
-    await expect(canvas.getByText("430 results, from 21 November 2025 to 13 November 2026.")).toBeVisible();
+    await expect(canvas.getByText("430 results, from 21 Nov 2025 to 13 Nov 2026.")).toBeVisible();
     await expect(canvas.getByText(/22 names match a member of the club\. The other 37 players count as someone new/)).toBeVisible();
     await expect(canvas.getByText("Chris Taylor")).toBeVisible();
     await userEvent.click(canvas.getByText("2 rows we couldn't read"));

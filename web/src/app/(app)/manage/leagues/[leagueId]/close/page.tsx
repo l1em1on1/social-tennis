@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
+import { formatDate, formatDates } from "@/lib/dates";
 import { GamesToSettle } from "@/components/games-to-settle";
 import { PartnerMessages, partnerSwapData } from "@/components/partner-messages";
 import { PartnerSheet } from "@/components/partner-sheet";
@@ -9,7 +10,7 @@ import { Card } from "@/components/ui/card";
 import { ErrorState } from "@/components/ui/states";
 import { apiWithSession } from "@/lib/api/server";
 import { isId } from "@/lib/ids";
-import { formatDate, formatDates, gameLabel } from "@/lib/league";
+import { gameLabel } from "@/lib/league";
 import { getViewer } from "@/lib/viewer";
 import { PageColumn } from "@/components/shell/page-column";
 import { closeNotices } from "./notices";

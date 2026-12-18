@@ -6,7 +6,7 @@ import { SubmitButton } from "@/components/ui/submit-button";
 import { saveAvailability } from "@/lib/actions/leagues";
 import { firstPickableDay } from "@/lib/league";
 import type { components } from "@/lib/api/schema";
-import { asDate, sayDate } from "@/lib/dates";
+import { asDate, formatDay, formatMonth, formatShortDay } from "@/lib/dates";
 import { WEEKDAYS, describeWindow, type Weekday } from "@/lib/times";
 
 type AvailabilityDay = components["schemas"]["AvailabilityDay"];
@@ -26,7 +26,7 @@ function months(first: string, last: string): { name: string; days: string[] }[]
   const result: { name: string; days: string[] }[] = [];
   for (let time = asDate(first).getTime(); time <= asDate(last).getTime(); time += DAY_MS) {
     const day = asDay(new Date(time));
-    const name = sayDate(day, { month: "long", year: "numeric" });
+    const name = formatMonth(day);
     if (result.at(-1)?.name !== name) result.push({ name, days: [] });
     result.at(-1)!.days.push(day);
   }
@@ -142,7 +142,7 @@ export function AvailabilityForm({
                   value={date}
                   checked={picked.has(date)}
                   onChange={(event) => toggle(date, event.target.checked)}
-                  aria-label={sayDate(date, { weekday: "long", day: "numeric", month: "long" })}
+                  aria-label={formatDay(date)}
                   className="sr-only"
                 />
                 {asDate(date).getUTCDate()}
@@ -177,14 +177,12 @@ export function AvailabilityForm({
                       : "pick your times";
               // Without script every row is open, so its choice can be changed.
               const expanded = !scripted || open === date;
-              const long = sayDate(date, { weekday: "long", day: "numeric", month: "long" });
+              const long = formatDay(date);
               return (
                 <li key={date} className="flex flex-col gap-2 py-3">
                   <div className="flex min-w-0 items-center justify-between gap-3">
                     <p className="min-w-0 text-sm">
-                      <span className="font-semibold tabular-nums">
-                        {sayDate(date, { weekday: "short", day: "numeric", month: "short" })}
-                      </span>
+                      <span className="font-semibold tabular-nums">{formatShortDay(date)}</span>
                       <span className="text-fg-muted"> · {time}</span>{" "}
                       <span
                         className={

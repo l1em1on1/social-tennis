@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { formatDate } from "@/lib/dates";
 import { ScoreEntryForm, type ScoreEntryMode } from "@/components/score-entry-form";
 import { apiWithSession } from "@/lib/api/server";
 import { operationsFor, scoreEntryMode } from "@/lib/game";
 import { isId } from "@/lib/ids";
-import { describeScoreFormat, formatDate } from "@/lib/league";
+import { describeScoreFormat } from "@/lib/league";
 import { entryOf } from "@/lib/score";
 import { getViewer } from "@/lib/viewer";
 import { refuse } from "@/lib/writes";

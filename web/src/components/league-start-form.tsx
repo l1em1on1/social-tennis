@@ -12,7 +12,8 @@ import { SubmitButton } from "@/components/ui/submit-button";
 import { type StartCompetitor, type StartingLadder, toggleId, useStartingLadder } from "@/components/use-starting-ladder";
 import { startLeague } from "@/lib/actions/leagues";
 import { cx } from "@/lib/cx";
-import { formatDates, gamesIn } from "@/lib/league";
+import { formatDates } from "@/lib/dates";
+import { gamesIn } from "@/lib/league";
 
 /**
  * The manager's Start screen: the proposed starting ladder, top first, in Divisions of about the

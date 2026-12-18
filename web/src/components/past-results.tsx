@@ -4,7 +4,7 @@ import { Field, controlClasses } from "@/components/ui/field";
 import { Sheet } from "@/components/ui/sheet";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { removePastResults, savePastResults, uploadPastResults } from "@/lib/actions/past-results";
-import { sayDate } from "@/lib/dates";
+import { formatDate } from "@/lib/dates";
 
 type Schemas = components["schemas"];
 type Summary = Schemas["PastResultsSummary"];
@@ -22,8 +22,6 @@ const REASONS: Record<Schemas["PastResultRefusalReason"], string> = {
 
 /** Each sheet as the spreadsheet names it. */
 const SHEETS: Record<Schemas["PastResultSheet"], string> = { Doubles: "Doubles results", Singles: "Singles results" };
-
-const longDate = (day: string) => sayDate(day, { day: "numeric", month: "long", year: "numeric" });
 
 /** How many of something, in words that agree with it: "1 result", "3 results". */
 const count = (n: number, one: string, many: string) => `${n.toLocaleString("en-GB")} ${n === 1 ? one : many}`;
@@ -67,7 +65,7 @@ function WhatWasRead({ summary }: { summary: Summary }) {
       <p>
         {summary.counted === 0
           ? "No results we could read."
-          : `${count(summary.counted, "result", "results")}, from ${longDate(summary.from!)} to ${longDate(summary.to!)}.`}
+          : `${count(summary.counted, "result", "results")}, from ${formatDate(summary.from!)} to ${formatDate(summary.to!)}.`}
       </p>
       {summary.names > 0 && (
         <p className="text-fg-muted">
