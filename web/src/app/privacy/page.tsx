@@ -142,8 +142,8 @@ export default async function PrivacyPage() {
           <li>
             Other members: players&apos; names in clubs and leagues, and their games and scores. A league says who runs it, by name. A
             game&apos;s agreed date, start time and court note are seen by its league. Each week of a social shows its list, its draw and
-            its scores by name, guests included, to the club. A social only those invited can see is shown to them and to whoever runs it,
-            and to nobody else.
+            its scores by name, guests included, to the club. A social only those invited can see is shown to them, to whoever runs it, and
+            to Admins.
           </li>
           <li>
             The other players in a game: the days and times that suit everyone in it, which shows them where your free times overlap with
