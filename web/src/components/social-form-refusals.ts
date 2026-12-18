@@ -1,4 +1,5 @@
-import { SOCIAL_ENDED, THINGS_MOVED } from "@/lib/social";
+import { SOCIAL_ENDED } from "@/lib/social";
+import { THINGS_MOVED } from "@/lib/writes/core";
 import type { RefusalCode } from "@/lib/writes";
 
 /** Why a Social's form didn't save, by the API's 409 type. */

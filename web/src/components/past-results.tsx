@@ -37,10 +37,11 @@ export function PastResultsUploadForm({ clubId }: { clubId: string }) {
   return (
     <form action={uploadPastResults} className="flex flex-col gap-3">
       <input type="hidden" name="clubId" value={clubId} />
+      {/* Up to 1 MB: the API's limit, PastResultsWorkbook.MaxBytes. */}
       <Field
         id="past-results-file"
         label="The club's spreadsheet"
-        hint="An Excel workbook (.xlsx) with a “Doubles results” sheet, a “Singles results” sheet, or both, as the club keeps them, under 1 MB. We'll show you what we read before anything's saved."
+        hint="An Excel workbook (.xlsx) with a “Doubles results” sheet, a “Singles results” sheet, or both, as the club keeps them, up to 1 MB. We'll show you what we read before anything's saved."
       >
         {(control) => (
           <input

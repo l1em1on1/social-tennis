@@ -114,7 +114,6 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
     throw new Error("The Admin page's data didn't load");
   }
   const users = userList?.users ?? [];
-  // The schema allows a numeric string for an int32 (System.Text.Json reads either); the API sends a number.
   const total = userList?.page.total ?? 0;
   const { previous, next } = pagesBeside({ start, total, size: USERS_PER_PAGE });
   const pageAt = (offset?: number) => (offset === undefined ? undefined : adminHref({ search, club: clubId, offset }));

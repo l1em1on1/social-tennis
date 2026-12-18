@@ -243,7 +243,7 @@ function backFromInvitations(formData: FormData, done: "invited" | "uninvited") 
   return { path: { ...path, ...player }, triage: { lostRace: [403], land } };
 }
 
-/** Someone who runs a Social invites a member of its Club to it: they're told, unless they've turned emails off. */
+/** Someone who runs a Social invites a member of its Club to it: they're told, unless they've turned their emails off. */
 export async function inviteToSocial(formData: FormData) {
   const back = backFromInvitations(formData, "invited");
   if (!back) return;
