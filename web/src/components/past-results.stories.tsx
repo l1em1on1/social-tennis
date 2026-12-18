@@ -11,21 +11,35 @@ type Summary = components["schemas"]["PastResultsSummary"];
 const CLUB = "00000000-0000-4000-8000-0000000000c1";
 const PAGE = `/admin/clubs/${CLUB}/past-results`;
 
-/** What an Admin's upload read: most rows, a name two members share, and two rows it couldn't. */
+const CHRIS = "00000000-0000-4000-8000-0000000000b4";
+
+/** What an Admin's upload read: most rows, a name two players share, two new names, and two rows it couldn't. */
 const READ: Summary = {
   id: "00000000-0000-4000-8000-0000000005a2",
   uploadedAt: "2026-11-19T18:40:00Z",
   counted: 430,
   from: "2025-11-21",
   to: "2026-11-13",
-  names: 60,
+  names: 25,
   matched: 22,
-  sharedNames: ["Chris Taylor"],
+  sharedNames: [
+    {
+      name: "Chris Taylor",
+      players: [
+        { playerId: CHRIS, name: "Chris Taylor", email: "chris.taylor@example.com", level: 2 },
+        { playerId: "00000000-0000-4000-8000-0000000000b9", name: "chris taylor", email: null, level: null },
+      ],
+    },
+  ],
+  newNames: ["Dee Hart", "Fin Walsh"],
   refused: [
     { sheet: "Doubles", row: 52, reason: "SamePersonTwice" },
     { sheet: "Singles", row: 9, reason: "ScoreMissing" },
   ],
 };
+
+/** What the ratings count, saved: every name a player's. */
+const SAVED: Summary = { ...READ, matched: 25, sharedNames: [], newNames: [] };
 
 const meta = {
   title: "Admin/PastResults",
@@ -35,12 +49,18 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** A preview to look over before saving: what was read, whose names match, and the rows that weren't. */
+/**
+ * A preview to look over before saving: what was read, whose names match, whose a shared name is, a level for each new
+ * name, and the rows that weren't read.
+ */
 export const Preview: Story = {
   play: async ({ canvas, userEvent }) => {
     await expect(canvas.getByText("430 results, from 21 November 2025 to 13 November 2026.")).toBeVisible();
-    await expect(canvas.getByText(/22 names match a member of the club\. The other 37 players count as someone new/)).toBeVisible();
-    await expect(canvas.getByText("Chris Taylor")).toBeVisible();
+    await expect(canvas.getByText(/22 names match a player of the club\. 2 names are new: saving adds each/)).toBeVisible();
+    const pick = canvas.getByRole("group", { name: "Which Chris Taylor?" });
+    await expect(within(pick).getByRole("radio", { name: /chris\.taylor@example\.com · level 2/ })).toBeRequired();
+    await expect(within(pick).getByRole("radio", { name: /not given to anyone yet · no level/ })).toBeVisible();
+    await expect(canvas.getByRole("combobox", { name: "Dee Hart" })).toHaveValue("");
     await userEvent.click(canvas.getByText("2 rows we couldn't read"));
     await expect(canvas.getByText("Doubles results, row 52: the same name's in twice")).toBeVisible();
     await expect(canvas.getByText("Singles results, row 9: the score's missing")).toBeVisible();
@@ -57,7 +77,7 @@ export const PreviewReplacing: Story = {
 
 /** A file with nothing in it that could be read. */
 export const PreviewOfNothing: Story = {
-  args: { preview: { ...READ, counted: 0, from: null, to: null, names: 0, matched: 0, sharedNames: [] } },
+  args: { preview: { ...READ, counted: 0, from: null, to: null, names: 0, matched: 0, sharedNames: [], newNames: [] } },
   play: async ({ canvas }) => {
     await expect(canvas.getByText("No results we could read.")).toBeVisible();
   },
@@ -65,6 +85,7 @@ export const PreviewOfNothing: Story = {
 
 /** The results the ratings count, with the way to remove them. */
 export const Saved: Story = {
+  args: { preview: SAVED },
   render: ({ clubId, preview }) => <PastResultsSaved clubId={clubId} saved={preview} />,
   play: async ({ canvas }) => {
     await expect(canvas.getByRole("heading", { name: "Saved results" })).toBeVisible();
@@ -155,16 +176,34 @@ export const UploadRefused: Story = {
   },
 };
 
-/** Saved: the preview by its id, and the page says so. */
+/** Picks whose Chris Taylor is, and gives Dee Hart level 3, as the Admin would before saving. */
+async function decide({ canvas, userEvent }: Parameters<NonNullable<Story["play"]>>[0]) {
+  await userEvent.click(within(canvas.getByRole("group", { name: "Which Chris Taylor?" })).getByRole("radio", { name: /chris\.taylor@/ }));
+  await userEvent.selectOptions(canvas.getByRole("combobox", { name: "Dee Hart" }), "3");
+  await userEvent.click(canvas.getByRole("button", { name: "Save these results" }));
+}
+
+/** Saved: the preview by its id, with whose the shared name is and the levels given, and the page says so. */
 export const SavedIt: Story = {
   parameters: noSnapshot,
   beforeEach: () => scriptApi({ [SAVE]: { status: 204 } }),
-  play: async ({ canvas, userEvent }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Save these results" }));
+  play: async (context) => {
+    await decide(context);
     await waitFor(() => expect(redirect).toHaveBeenCalledWith(`${PAGE}?notice=past-results.saved`));
     await expect(apiCall).toHaveBeenCalledWith("PUT", "/clubs/{clubId}/past-results/{uploadId}", {
       params: { path: { clubId: CLUB, uploadId: READ.id } },
+      body: { levels: [{ name: "Dee Hart", level: 3 }], picks: [{ name: "Chris Taylor", playerId: CHRIS }] },
     });
+  },
+};
+
+/** A name became shared since the page was read: back to the page, to pick. */
+export const SaveRefused: Story = {
+  parameters: noSnapshot,
+  beforeEach: () => scriptApi({ [SAVE]: { status: 409, body: { type: "shared-name-not-picked" } } }),
+  play: async (context) => {
+    await decide(context);
+    await waitFor(() => expect(redirect).toHaveBeenCalledWith(`${PAGE}?notice=past-results.shared-name-not-picked`));
   },
 };
 

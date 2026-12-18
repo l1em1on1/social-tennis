@@ -980,8 +980,20 @@ export const FIXTURE_OUT_OF_DATE_WEEK = "2026-12-17";
 export const FIXTURE_SOCIAL_MANAGER = nia.email!;
 
 /**
- * Each Club's Past results, as its Admin sees them: Riverside's saved, with rows it couldn't read and a name two members
- * share, and a preview to look over; Hillside has none.
+ * Riverside's players from its past results, held by no one, for its managers: one with a name a member has too, and
+ * one the Admin gave a Level. Hillside has none.
+ */
+export const fixtureUnclaimedPlayers: Record<string, Schemas["UnclaimedPlayer"][]> = {
+  [RIVERSIDE.id]: [
+    { playerId: id("4", 1), name: "Ruth Lane", level: 2, workedOutRating: 1_388 },
+    { playerId: id("4", 2), name: "Sam Morgan", level: null, workedOutRating: 1_012 },
+  ],
+  [HILLSIDE.id]: [],
+};
+
+/**
+ * Each Club's Past results, as its Admin sees them: Riverside's saved, with rows it couldn't read, and a preview to look
+ * over, with a name a member and one of the players from the saved results share, and new names; Hillside has none.
  */
 export const fixturePastResults: Record<string, Schemas["GetPastResultsResponse"]> = {
   [RIVERSIDE.id]: {
@@ -992,8 +1004,9 @@ export const fixturePastResults: Record<string, Schemas["GetPastResultsResponse"
       from: "2025-11-07",
       to: "2026-10-30",
       names: 58,
-      matched: 21,
-      sharedNames: ["Chris Taylor"],
+      matched: 58,
+      sharedNames: [],
+      newNames: [],
       refused: [
         { sheet: "Doubles", row: 37, reason: "PlayerMissing" },
         { sheet: "Doubles", row: 118, reason: "DateTooOld" },
@@ -1007,8 +1020,17 @@ export const fixturePastResults: Record<string, Schemas["GetPastResultsResponse"
       from: "2025-11-21",
       to: "2026-11-13",
       names: 60,
-      matched: 22,
-      sharedNames: [],
+      matched: 56,
+      sharedNames: [
+        {
+          name: "Sam Morgan",
+          players: [
+            { playerId: sam.playerId, name: sam.name, email: sam.email, level: sam.level },
+            { playerId: id("4", 2), name: "Sam Morgan", email: null, level: null },
+          ],
+        },
+      ],
+      newNames: ["Dee Hart", "Fin Walsh", "Gus Reid"],
       refused: [{ sheet: "Doubles", row: 52, reason: "SamePersonTwice" }],
     },
   },

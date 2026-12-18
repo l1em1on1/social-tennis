@@ -7,8 +7,8 @@ using SocialTennis.Api.Membership;
 namespace SocialTennis.Api.Jobs;
 
 /// <summary>
-/// Works out each Club's Rating for each of its members from every result in that Club, and stores it on
-/// their membership, replacing last night's. Each Club on its own: its saved Past results, its scored League Games and
+/// Works out each Club's Rating for each of its members and unclaimed Players from every result in that Club, and stores
+/// it on their membership, replacing last night's. Each Club on its own: its saved Past results, its scored League Games and
 /// its Socials' scored games, replayed in date order from each member's Levels as they were given (<see cref="RatingReplay"/>).
 /// </summary>
 /// <remarks>
@@ -19,14 +19,15 @@ namespace SocialTennis.Api.Jobs;
 /// taken off is someone new at 1,000.</item>
 /// <item><b>Within a date,</b> Past results go first, by sheet and row, then League Games, by id, then each Social's
 /// games by round and court, so the same results always give the same Ratings.</item>
-/// <item><b>A Past result's names</b> are matched to the Club's members as they are at the run
-/// (<see cref="PastResultNames"/>), so a member's past games count from the night their name in the app matches. A
-/// member's first Level counts from their first past game (<see cref="RatingReplay.FirstLevelsBefore"/>).</item>
+/// <item><b>A Past result's names</b> are matched to the Player saving bound them to, and the rest to the Club's members
+/// and unclaimed Players as they are at the run (<see cref="PastResultNames"/>), so a member's past games count from the
+/// night their name in the app matches. A first Level counts from their first past game
+/// (<see cref="RatingReplay.FirstLevelsBefore"/>).</item>
 /// <item><b>A Social's games</b> count by its weight, as its managers set it (<see cref="RatingReplay.WeightOf"/>); one
 /// that stopped keeping scores still has its scored games, and they still count by the weight it kept.</item>
 /// </list>
 /// A full replay each run, so a corrected or overridden Score changes the Ratings at the next one, with nothing to undo,
-/// and running it twice, or late, gives the same. Only current members get one: a Player who has left, or asked and
+/// and running it twice, or late, gives the same. Only current members and unclaimed Players get one: a Player who has left, or asked and
 /// not been let in yet, is replayed, and gets none. A Club whose run throws keeps last night's Ratings, and doesn't
 /// stop the others (<see cref="JobItems"/>).
 /// </remarks>
@@ -53,13 +54,12 @@ public sealed class WorkOutRatingsJob(TennisDbContext db, ILogger<WorkOutRatings
     {
         // Each member's Level as it is now: one saved after this read no longer matches, so the update below leaves
         // the Rating that save fitted.
-        var members = await ClubMembers.Active(db)
+        var members = await ClubMembers.Rated(db)
             .Where(m => m.ClubId == clubId)
             .Select(m => new { m.PlayerId, m.Level, m.Player.Name })
             .ToListAsync(cancellationToken);
         var levels = members.ToDictionary(m => m.PlayerId, m => m.Level);
-        var names = new PastResultNames(members.Select(m => (m.PlayerId, m.Name)));
-        var past = await PastGamesAsync(clubId, names, cancellationToken);
+        var past = await PastGamesAsync(clubId, members.Select(m => (m.PlayerId, m.Name)), cancellationToken);
         // Past results first: on a date they share, they came before the Club's own games.
         var games = past
             .Concat(await LeagueGamesAsync(clubId, cancellationToken))
@@ -89,18 +89,26 @@ public sealed class WorkOutRatingsJob(TennisDbContext db, ILogger<WorkOutRatings
         return rated;
     }
 
-    /// <summary>The rows of the Past results the Club's Admin saved, in date order, then as they were on the spreadsheet.</summary>
-    private async Task<List<RatingGame>> PastGamesAsync(Guid clubId, PastResultNames names, CancellationToken cancellationToken) =>
-        [
-            .. RatingReplay.PastGames(
-                await db.PastResults
-                    .Where(r => db.PastResultsUploads.Any(u => u.Id == r.UploadId && u.ClubId == clubId && u.SavedAt != null))
-                    .OrderBy(r => r.PlayedOn)
-                    .ThenBy(r => r.Sheet)
-                    .ThenBy(r => r.Row)
-                    .ToListAsync(cancellationToken),
-                names),
-        ];
+    /// <summary>
+    /// The rows of the Past results the Club's Admin saved, in date order, then as they were on the spreadsheet, each name
+    /// as it's bound or else as one of <paramref name="players"/>.
+    /// </summary>
+    private async Task<List<RatingGame>> PastGamesAsync(
+        Guid clubId, IEnumerable<(Guid PlayerId, string Name)> players, CancellationToken cancellationToken)
+    {
+        var saved = db.PastResultsUploads.Where(u => u.ClubId == clubId && u.SavedAt != null).Select(u => u.Id);
+        var bound = await db.PastResultPlayers
+            .Where(b => saved.Contains(b.UploadId))
+            .Select(b => new { b.Name, b.PlayerId })
+            .ToListAsync(cancellationToken);
+        var results = await db.PastResults
+            .Where(r => saved.Contains(r.UploadId))
+            .OrderBy(r => r.PlayedOn)
+            .ThenBy(r => r.Sheet)
+            .ThenBy(r => r.Row)
+            .ToListAsync(cancellationToken);
+        return [.. RatingReplay.PastGames(results, new PastResultNames(players, bound.Select(b => (b.Name, b.PlayerId))))];
+    }
 
     private async Task<List<RatingGame>> LeagueGamesAsync(Guid clubId, CancellationToken cancellationToken)
     {

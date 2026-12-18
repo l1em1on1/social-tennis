@@ -69,6 +69,10 @@ export default async function PrivacyPage() {
             club typed them, and its score. They may name people who never join the app. We keep them only to work out ratings, until an
             Admin removes them.
           </li>
+          <li>
+            A player from a club&apos;s earlier results, by name and level and without an email address, for its ratings, until a manager
+            gives it to the person or the results are removed. Only the club&apos;s managers see it.
+          </li>
           <li>Each sign-in link, with the address it went to, until the nightly clean-up after it&apos;s used or expires.</li>
         </ul>
         <p>A Manager may add a member by name and email before they have signed in. Every email we send links to this notice.</p>
@@ -122,8 +126,8 @@ export default async function PrivacyPage() {
         <ul className="list-disc pl-5">
           <li>Admins: everyone&apos;s email address and roles, and the results a club loads from before it used the app.</li>
           <li>
-            Managers: their club&apos;s members with their email addresses, levels and ratings, requests to join, and pre-approved
-            addresses.
+            Managers: their club&apos;s members with their email addresses, levels and ratings, requests to join, pre-approved addresses,
+            and the players kept from its earlier results, with their levels and ratings.
           </li>
           <li>
             League managers: the names of the club&apos;s members, to add them to a league, and which of them are league managers too, to

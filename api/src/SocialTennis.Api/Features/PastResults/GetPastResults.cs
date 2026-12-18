@@ -9,7 +9,8 @@ namespace SocialTennis.Api.Features.PastResults;
 
 /// <summary>
 /// A Club's Past results, for its Admin: the saved upload and the preview, each with its rows refused, and how its
-/// names match the Club's members today, as the nightly run will match them (<see cref="PastResultNames"/>).
+/// names match the Club's Players today, as the nightly run will match them (<see cref="PastResultNames"/>): the names
+/// shared, with whose they may be, for the Admin to pick, and the new names, which saving makes unclaimed Players of.
 /// </summary>
 public static class GetPastResults
 {
@@ -23,7 +24,7 @@ public static class GetPastResults
             return TypedResults.NotFound();
         }
 
-        // Rows and refusals are siblings: one query each, rather than one multiplying the other.
+        // Rows, refusals and bound names are siblings: one query each, rather than one multiplying the others.
         var uploads = await db.PastResultsUploads
             .Where(u => u.ClubId == clubId)
             .Select(u => new
@@ -37,19 +38,26 @@ public static class GetPastResults
                     .ThenBy(r => r.Row)
                     .Select(r => new PastResultRefusalSummary(r.Sheet, r.Row, r.Reason))
                     .ToList(),
+                Bound = u.Players.Select(p => new { p.Name, p.PlayerId }).ToList(),
             })
             .AsSplitQuery()
             .ToListAsync(cancellationToken);
-        var members = await ClubMembers.Active(db)
+        var players = await ClubMembers.Rated(db)
             .Where(m => m.ClubId == clubId)
-            .Select(m => new { m.PlayerId, m.Player.Name })
+            .OrderBy(m => m.Player.Name)
+            .Select(m => new PastResultNamePlayer(m.PlayerId, m.Player.Name, m.Player.User != null ? m.Player.User.Email : null, m.Level))
             .ToListAsync(cancellationToken);
-        var names = new PastResultNames(members.Select(m => (m.PlayerId, m.Name)));
 
-        PastResultsSummary? SummaryOf(bool saved) =>
-            uploads.SingleOrDefault(u => u.Saved == saved) is not { } upload
-                ? null
-                : Summary(upload.Id, upload.UploadedAt, [.. upload.Results.Select(r => (r.PlayedOn, r.Home.Concat(r.Away)))], upload.Refused, names);
+        PastResultsSummary? SummaryOf(bool saved)
+        {
+            if (uploads.SingleOrDefault(u => u.Saved == saved) is not { } upload)
+            {
+                return null;
+            }
+
+            var names = new PastResultNames(players.Select(p => (p.PlayerId, p.Name)), upload.Bound.Select(b => (b.Name, b.PlayerId)));
+            return Summary(upload.Id, upload.UploadedAt, [.. upload.Results.Select(r => (r.PlayedOn, r.Home.Concat(r.Away)))], upload.Refused, names, players);
+        }
 
         return TypedResults.Ok(new GetPastResultsResponse(SummaryOf(saved: true), SummaryOf(saved: false)));
     }
@@ -59,12 +67,14 @@ public static class GetPastResults
         DateTimeOffset uploadedAt,
         IReadOnlyList<(DateOnly PlayedOn, IEnumerable<string> Names)> results,
         IReadOnlyList<PastResultRefusalSummary> refused,
-        PastResultNames names)
+        PastResultNames names,
+        IReadOnlyList<PastResultNamePlayer> players)
     {
         var named = results
             .SelectMany(r => r.Names)
             .Select(PastResultNames.KeyOf)
             .Distinct(StringComparer.OrdinalIgnoreCase)
+            .Order(StringComparer.OrdinalIgnoreCase)
             .ToList();
         return new PastResultsSummary(
             id,
@@ -74,7 +84,12 @@ public static class GetPastResults
             results.Count > 0 ? results.Max(r => r.PlayedOn) : null,
             named.Count,
             named.Count(name => names.PlayerOf(name) is not null),
-            [.. named.Where(names.IsShared).Order(StringComparer.OrdinalIgnoreCase)],
+            [
+                .. named
+                    .Where(names.IsShared)
+                    .Select(name => new SharedPastResultName(name, [.. players.Where(p => names.PlayersNamed(name).Contains(p.PlayerId))])),
+            ],
+            [.. named.Where(name => names.PlayersNamed(name).Count == 0 && names.PlayerOf(name) is null)],
             refused);
     }
 }

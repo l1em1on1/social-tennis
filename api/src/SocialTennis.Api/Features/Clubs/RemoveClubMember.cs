@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
 using SocialTennis.Api.Data;
+using SocialTennis.Api.Domain;
 using SocialTennis.Api.Membership;
 
 namespace SocialTennis.Api.Features.Clubs;
@@ -37,11 +38,12 @@ public static class RemoveClubMember
             return TypedResults.NoContent();
         }
 
-        // A Former player has no email, so nothing to serialize with: just remove it.
+        // A Former player has no email, so nothing to serialize with: just remove it. An unclaimed Player isn't a
+        // member, and goes only with its Club's Past results.
         if (player.Email is not { } email)
         {
             await db.ClubMemberships
-                .Where(m => m.ClubId == clubId && m.PlayerId == playerId)
+                .Where(m => m.ClubId == clubId && m.PlayerId == playerId && m.Status != ClubMembershipStatus.Unclaimed)
                 .ExecuteDeleteAsync(cancellationToken);
             return TypedResults.NoContent();
         }
