@@ -4,7 +4,7 @@ import { clubHref, membersHref, membersView } from "@/lib/club";
 import { isDay } from "@/lib/dates";
 import { COURT_NUMBERS, COURT_SURFACES } from "@/lib/social";
 import { ids, refuse, write, type Triage } from "@/lib/writes";
-import { levelNotices } from "@/app/(app)/manage/clubs/[clubId]/members/notices";
+import { claimNotices, levelNotices } from "@/app/(app)/manage/clubs/[clubId]/members/notices";
 import { addNotices, closureNotices, courtNotices } from "@/app/(app)/manage/clubs/[clubId]/notices";
 
 /** One that's on already stays as it is. */
@@ -137,6 +137,26 @@ export async function setLevel(formData: FormData) {
       land: levelNotices.at(`${page}${page.includes("?") ? "&" : "?"}name=${encodeURIComponent(name)}`).done("saved"),
     },
   );
+}
+
+/**
+ * A Club's manager gives one of its players from past results, held by no one, to the person, by email: a member from
+ * now, theirs once they sign in with it, as adding someone by name and email is. Back on the Members page, naming them.
+ */
+export async function claimUnclaimedPlayer(formData: FormData) {
+  const path = ids(formData, "clubId", "playerId");
+  if (!path) return;
+  const email = formData.get("email");
+  const name = formData.get("name");
+  const page = membersHref(path.clubId);
+  const claim = claimNotices.at(page);
+  const badEmail = claim.on(400, "email");
+  if (typeof email !== "string" || typeof name !== "string") refuse(badEmail);
+  await write((api) => api.POST("/clubs/{clubId}/unclaimed-players/{playerId}/claim", { params: { path }, body: { email } }), {
+    refresh: page,
+    refused: [badEmail, claim.on(409), claim.on(404, "gone")],
+    land: claimNotices.at(`${page}?name=${encodeURIComponent(name)}`).done("claimed"),
+  });
 }
 
 /** A court from its form: its number, surface and lights. Null if one isn't as the form offers. */
