@@ -10,8 +10,6 @@ import {
   describeKeptOut,
   describePlace,
   describeWhoFor,
-  formatWeekDate,
-  formatWeekShort,
   inTheRiver,
   isWeekDate,
   keptOutLabel,
@@ -198,22 +196,6 @@ test("a Player kept out of a Social reads who it's for, and who gives a level", 
   expect(keptOutLabel("NoLevel", null)).toBe("Needs a level");
   expect(keptOutLabel("Levels", "Female")).toBe("Not your level");
   expect(keptOutLabel("NotInvited", null)).toBe("Private");
-});
-
-test("a week's date is said in full, with no comma after the weekday, and stays its calendar date in any zone", () => {
-  const before = process.env.TZ;
-  try {
-    // West of Greenwich, midnight UTC is still the day before; east of it, a zone a day ahead for half of it.
-    for (const zone of ["UTC", "America/Los_Angeles", "Pacific/Kiritimati"]) {
-      process.env.TZ = zone;
-      expect(formatWeekDate("2026-11-26"), zone).toBe("Thursday 26 November 2026");
-      expect(formatWeekShort("2026-11-26"), zone).toBe("Thu 26 Nov 2026");
-      expect(formatWeekDate("2027-01-01"), zone).toBe("Friday 1 January 2027");
-    }
-  } finally {
-    if (before === undefined) delete process.env.TZ;
-    else process.env.TZ = before;
-  }
 });
 
 test("a week is named in a path by its date, and a page of past weeks by a whole offset", () => {

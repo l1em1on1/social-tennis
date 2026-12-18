@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { formatDate, formatDates } from "@/lib/dates";
 import { ResultStatusBadge } from "@/components/result-status-badge";
 import { HeldUpBanner } from "@/components/held-up-banner";
 import { describeArrangement } from "@/components/game-arrangement";
@@ -15,7 +16,7 @@ import { apiWithSession } from "@/lib/api/server";
 import type { components } from "@/lib/api/schema";
 import { cx } from "@/lib/cx";
 import { isId } from "@/lib/ids";
-import { describeManagers, formatDate, formatDates, gameLabel, labelledSide, regularsThen, sidesOf, typeLabel } from "@/lib/league";
+import { describeManagers, gameLabel, labelledSide, regularsThen, sidesOf, typeLabel } from "@/lib/league";
 import { formatSets } from "@/lib/score";
 import { getViewer } from "@/lib/viewer";
 import { PageTitle } from "@/components/shell/page-title";

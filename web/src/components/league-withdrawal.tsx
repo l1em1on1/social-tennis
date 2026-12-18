@@ -3,7 +3,7 @@ import { Sheet } from "@/components/ui/sheet";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { askToWithdraw, cancelWithdrawal } from "@/lib/actions/leagues";
 import type { components } from "@/lib/api/schema";
-import { formatDayOf } from "@/lib/league";
+import { formatDayOf } from "@/lib/dates";
 
 type PlayerLeague = components["schemas"]["PlayerLeague"];
 

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { formatDates } from "@/lib/dates";
 import { PartnerMessages, partnerSwapData } from "@/components/partner-messages";
 import { Badge } from "@/components/ui/badge";
 import { ButtonLink } from "@/components/ui/button";
@@ -12,7 +13,7 @@ import { renameLeague, setSubstitutesAllowed } from "@/lib/actions/leagues";
 import { apiWithSession } from "@/lib/api/server";
 import { clubHref } from "@/lib/club";
 import { isId } from "@/lib/ids";
-import { describeScoreFormat, describeStructure, formatDates, isDoubles, typeLabel } from "@/lib/league";
+import { describeScoreFormat, describeStructure, isDoubles, typeLabel } from "@/lib/league";
 import type { Query } from "@/lib/writes/core";
 import { getViewer } from "@/lib/viewer";
 import { AddMemberCard, JoinRequestsCard, PlayersCard } from "./entry";

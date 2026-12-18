@@ -2,7 +2,8 @@ import { Badge } from "@/components/ui/badge";
 import { ButtonLink } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import type { components } from "@/lib/api/schema";
-import { WEEK_STATUS, courtCount, describePlace, describeWhen, describeWhoFor, formatWeekDate, keptOutLabel, placeOf } from "@/lib/social";
+import { formatDayWithYear } from "@/lib/dates";
+import { WEEK_STATUS, courtCount, describePlace, describeWhen, describeWhoFor, keptOutLabel, placeOf } from "@/lib/social";
 import { hhmm } from "@/lib/times";
 
 type Schemas = components["schemas"];
@@ -25,7 +26,7 @@ export function SocialCard({ social, week }: { social: Schemas["ClubSocial"]; we
         {week ? (
           <div className="flex flex-col gap-2">
             <div className="text-sm">
-              <p className="font-semibold">{formatWeekDate(week.date)}</p>
+              <p className="font-semibold">{formatDayWithYear(week.date)}</p>
               <p className="text-fg-muted">
                 {hhmm(week.startTime)}–{hhmm(week.endTime)} · {courtCount(week.courts.length)}
               </p>
@@ -57,7 +58,7 @@ export function SocialCard({ social, week }: { social: Schemas["ClubSocial"]; we
             <ButtonLink
               href={`/socials/${social.id}/weeks/${week.date}`}
               variant={toReply ? "primary" : "secondary"}
-              aria-label={`${toReply ? "Reply" : "See the week"}: ${social.name}, ${formatWeekDate(week.date)}`}
+              aria-label={`${toReply ? "Reply" : "See the week"}: ${social.name}, ${formatDayWithYear(week.date)}`}
             >
               {toReply ? "Reply" : "See the week"}
             </ButtonLink>

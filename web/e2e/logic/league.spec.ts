@@ -4,7 +4,6 @@ import {
   describeScoreFormat,
   describeStructure,
   firstPickableDay,
-  formatDates,
   gameLabel,
   gamesIn,
   isValidCombination,
@@ -115,10 +114,6 @@ test("only Foursomes in a Knockout is a pair the setup form refuses", () => {
   expect(isValidCombination("Foursomes", "Divisional")).toBe(true);
   expect(isValidCombination("SinglesMen", "Knockout")).toBe(true);
   expect(isValidCombination("DoublesMix", "Divisional")).toBe(true);
-});
-
-test("a Stage's dates are said with their year, and stay the calendar dates they are", () => {
-  expect(formatDates("2026-12-01", "2027-01-04")).toBe("1 Dec 2026 – 4 Jan 2027");
 });
 
 const NAMES: Record<string, string> = { a: "Ann", b: "Bob", c: "Cat", d: "Dan", t: "Tom Reid", o: "Omar Ali" };

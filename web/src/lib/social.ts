@@ -1,5 +1,5 @@
 import type { components } from "@/lib/api/schema";
-import { sayDate } from "@/lib/dates";
+import { asDate, formatDayAndMonth } from "@/lib/dates";
 import { ordinal } from "@/lib/ordinal";
 import { hhmm, type Weekday } from "@/lib/times";
 import { andList } from "@/lib/list";
@@ -53,11 +53,10 @@ export function describeCourts(courts: readonly SocialCourt[]): string {
 
 /** A closure's days: "3–10 March", "3 March", or "from 3 March" until further notice. */
 export function describeClosure({ firstDay, lastDay }: Closure): string {
-  const day = (date: string) => sayDate(date, { day: "numeric", month: "long" });
-  if (lastDay === null) return `from ${day(firstDay)}`;
-  if (lastDay === firstDay) return day(firstDay);
+  if (lastDay === null) return `from ${formatDayAndMonth(firstDay)}`;
+  if (lastDay === firstDay) return formatDayAndMonth(firstDay);
   const sameMonth = firstDay.slice(0, 7) === lastDay.slice(0, 7);
-  return `${sameMonth ? sayDate(firstDay, { day: "numeric" }) : day(firstDay)}–${day(lastDay)}`;
+  return `${sameMonth ? asDate(firstDay).getUTCDate() : formatDayAndMonth(firstDay)}–${formatDayAndMonth(lastDay)}`;
 }
 
 /**
@@ -179,17 +178,6 @@ const NO_COURT = "No court now";
  */
 export const courtLabel = (game: { courtNumber?: number | null }) =>
   game.courtNumber === null || game.courtNumber === undefined ? NO_COURT : courtName(game.courtNumber);
-
-/** A date in two parts, so the weekday has no comma after it, as the app writes days ("Friday 20 November"). */
-function sayDay(date: string, length: "long" | "short"): string {
-  return `${sayDate(date, { weekday: length })} ${sayDate(date, { day: "numeric", month: length, year: "numeric" })}`;
-}
-
-/** "Thursday 26 November 2026": a week, named by its date, as its page's heading says it. */
-export const formatWeekDate = (date: string) => sayDay(date, "long");
-
-/** "Thu 26 Nov 2026": a week in a list of weeks. */
-export const formatWeekShort = (date: string) => sayDay(date, "short");
 
 /** A week's status, as its members and managers read it: what it means for replies and the list. */
 export const WEEK_STATUS: Record<SocialWeekStatus, { label: string; tone: "neutral" | "success" | "warning" | "info" }> = {

@@ -1,6 +1,6 @@
+import { formatDate } from "@/lib/dates";
 import { DoneState, ErrorState } from "@/components/ui/states";
 import type { components } from "@/lib/api/schema";
-import { formatDate } from "@/lib/league";
 import { THINGS_MOVED } from "@/lib/social";
 import { notices, type Query } from "@/lib/writes/core";
 

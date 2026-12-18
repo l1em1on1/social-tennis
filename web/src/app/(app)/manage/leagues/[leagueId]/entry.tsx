@@ -1,3 +1,4 @@
+import { formatDayOf } from "@/lib/dates";
 import { WithdrawalConsequences } from "@/components/withdrawal-requests";
 import { Badge } from "@/components/ui/badge";
 import { ButtonRow } from "@/components/ui/button-stack";
@@ -15,7 +16,6 @@ import {
   withdrawTeam,
 } from "@/lib/actions/leagues";
 import type { components } from "@/lib/api/schema";
-import { formatDayOf } from "@/lib/league";
 import { type League, PlaceBadge, type Roster } from "./roster";
 
 type JoinRequest = League["joinRequests"][number];

@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { formatDayWithYear } from "@/lib/dates";
 import { PageColumn } from "@/components/shell/page-column";
 import { SocialForm } from "@/components/social-form";
 import { ButtonLink } from "@/components/ui/button";
 import { apiWithSession } from "@/lib/api/server";
 import { isId } from "@/lib/ids";
-import { describeCourts, describeFormat, describeSingles, formatWeekDate, isWeekDate } from "@/lib/social";
+import { describeCourts, describeFormat, describeSingles, isWeekDate } from "@/lib/social";
 import { hhmm } from "@/lib/times";
 import { getViewer } from "@/lib/viewer";
 import { PageTitle } from "@/components/shell/page-title";
@@ -42,7 +43,7 @@ export default async function EditSocialWeekPage({ params }: PageProps<"/manage/
   return (
     <PageColumn>
       <div className="flex flex-col gap-1">
-        <PageTitle>Change {formatWeekDate(week.date)}</PageTitle>
+        <PageTitle>Change {formatDayWithYear(week.date)}</PageTitle>
         <p className="text-fg-muted">{week.socialName}</p>
       </div>
       <p className="text-sm break-words">

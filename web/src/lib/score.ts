@@ -281,9 +281,3 @@ export const entryOf = (set: Pick<Schemas["SetScore"], "first" | "second" | "fir
   firstPoints: set.firstTiebreak ?? 0,
   secondPoints: set.secondTiebreak ?? 0,
 });
-
-/** When a change was made, where the Club is (ADR-0016): "8 Oct, 20:40". */
-export const formatInstant = (at: string, timeZone: string) =>
-  new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: false, timeZone })
-    .format(new Date(at))
-    .replace(" at ", ", ");

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { formatDate, formatDates, formatDayOf } from "@/lib/dates";
 import { hasWithdrawn, LeagueWithdrawal } from "@/components/league-withdrawal";
 import { Badge } from "@/components/ui/badge";
 import { ButtonLink } from "@/components/ui/button";
@@ -10,7 +11,7 @@ import { SubmitButton } from "@/components/ui/submit-button";
 import { askToJoinLeague, takeBackLeagueJoinRequest } from "@/lib/actions/leagues";
 import { apiWithSession } from "@/lib/api/server";
 import type { components } from "@/lib/api/schema";
-import { describeScoreFormat, describeStructure, formatDate, formatDates, formatDayOf, isDoubles, typeLabel } from "@/lib/league";
+import { describeScoreFormat, describeStructure, isDoubles, typeLabel } from "@/lib/league";
 import { getViewer } from "@/lib/viewer";
 import { joinNotices } from "./notices";
 import { PageTitle } from "@/components/shell/page-title";

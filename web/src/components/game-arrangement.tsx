@@ -4,21 +4,18 @@ import { Field, Input } from "@/components/ui/field";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { arrangeGame } from "@/lib/actions/games";
 import type { components } from "@/lib/api/schema";
-import { sayDate } from "@/lib/dates";
+import { formatShortDay } from "@/lib/dates";
 import { describeWindow, hhmm } from "@/lib/times";
 import { andList } from "@/lib/list";
 
 type Availability = components["schemas"]["GameAvailability"];
-
-/** "Sat 20 Jul". */
-const shortDay = (day: string) => sayDate(day, { weekday: "short", day: "numeric", month: "short" });
 
 /**
  * "Agreed for Sat 20 Jul, 18:30 · 6 - astro": a Game's agreed Date, start time and Court, for anyone who can see it.
  * A Game arranged before times has its Date alone.
  */
 export function describeArrangement(date: string, startTime?: string | null, court?: string | null) {
-  return `Agreed for ${shortDay(date)}${startTime ? `, ${hhmm(startTime)}` : ""}${court ? ` · ${court}` : ""}`;
+  return `Agreed for ${formatShortDay(date)}${startTime ? `, ${hhmm(startTime)}` : ""}${court ? ` · ${court}` : ""}`;
 }
 
 /**
@@ -76,7 +73,7 @@ export function GameArrangement({
             <ul aria-label="Days that suit everyone" className="flex flex-wrap gap-2">
               {shared.map((day) => (
                 <li key={day.date} className="rounded-full border border-border px-3 py-1 tabular-nums">
-                  {shortDay(day.date)}, {describeWindow(day.from, day.to)}
+                  {formatShortDay(day.date)}, {describeWindow(day.from, day.to)}
                 </li>
               ))}
             </ul>

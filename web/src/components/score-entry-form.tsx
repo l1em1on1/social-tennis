@@ -8,7 +8,7 @@ import { Stepper } from "@/components/ui/stepper";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { submitScore, type SubmitScoreState } from "@/lib/actions/games";
 import { cx } from "@/lib/cx";
-import { formatDate } from "@/lib/league";
+import { formatDate } from "@/lib/dates";
 import {
   atTiebreak,
   checkScore,

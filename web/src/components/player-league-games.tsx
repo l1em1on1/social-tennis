@@ -7,7 +7,7 @@ import { ButtonLink } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import type { components } from "@/lib/api/schema";
 import { cx } from "@/lib/cx";
-import { formatDate } from "@/lib/league";
+import { formatDate } from "@/lib/dates";
 import { ordinal } from "@/lib/ordinal";
 import { formatSets } from "@/lib/score";
 
