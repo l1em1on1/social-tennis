@@ -69,7 +69,7 @@ export const FIXTURE_RUNNING_LEAGUE_ID = id("e", 4);
 /** Spring Ladder: its Stage past its deadline, held up by a tie, with a Team waiting for a place. */
 export const FIXTURE_HELD_UP_LEAGUE_ID = id("e", 5);
 /** Summer Doubles: not started, with a Team and a Player without a partner. Alex can join it. */
-const FIXTURE_OPEN_DOUBLES_LEAGUE_ID = id("e", 6);
+export const FIXTURE_OPEN_DOUBLES_LEAGUE_ID = id("e", 6);
 
 /** Thursday Foursomes: Jo, Nia, Ella and Alex in one Division of 4, two of its 3 Games played. */
 export const FIXTURE_FOURSOMES_LEAGUE_ID = id("e", 7);
@@ -732,7 +732,7 @@ export const fixtureLadders: Record<string, Schemas["GetLeagueLadderResponse"]> 
 
 /**
  * Closing a Stage: Spring Ladder's Stage 1, with the tie to order, Sam waiting, and November as Stage 2; and Summer
- * Ladder's Stage 2, with Games still to score.
+ * Ladder's Stage 2, with Games still to score; and Thursday Foursomes' Stage 1, with Jo and Alex's Game to score.
  */
 export const fixtureCloses: Record<string, Schemas["GetStageCloseResponse"]> = {
   [springLadder.id]: {
@@ -755,9 +755,19 @@ export const fixtureCloses: Record<string, Schemas["GetStageCloseResponse"]> = {
     nextStage: { startDate: "2026-12-01", endDate: "2026-12-31" },
     replaceable: [],
   },
+  [thursdayFoursomes.id]: {
+    stage: foursomesStage,
+    leagueEndDate: thursdayFoursomes.endDate,
+    heldUp: fixtureLadders[thursdayFoursomes.id].heldUp,
+    divisions: fixtureLadders[thursdayFoursomes.id].divisions,
+    awaiting: fixtureLadders[thursdayFoursomes.id].awaiting,
+    waiting: [],
+    nextStage: { startDate: "2026-12-01", endDate: "2026-12-31" },
+    replaceable: [],
+  },
 };
 
-/** Starting Winter Singles: Alex and Jo, by join time, as their Ratings are the same; Sam's request is still waiting. */
+/** Starting a League: Winter Singles, Alex and Jo, by join time, as their Ratings are the same; Sam's request is still waiting. */
 export const fixtureLeagueStarts: Record<string, Schemas["GetLeagueStartResponse"]> = {
   [winterSingles.id]: {
     competitors: [
@@ -769,6 +779,25 @@ export const fixtureLeagueStarts: Record<string, Schemas["GetLeagueStartResponse
     unpaired: [],
     waitingRequestCount: 1,
     firstStage: { number: 1, startDate: "2027-01-04", endDate: "2027-02-03" },
+  },
+  // Summer Doubles: Jo and Nia's Team alone, with Ella still to pair, so not enough Teams for a ladder yet.
+  [summerDoubles.id]: {
+    competitors: [
+      {
+        teamId: id("f", 30),
+        players: [
+          { playerId: jo.playerId, name: jo.name },
+          { playerId: nia.playerId, name: nia.name },
+        ],
+        rating: 1_000,
+        joinedAt: "2026-11-10T19:00:00Z",
+      },
+    ],
+    divisionSize: 4,
+    divisions: [],
+    unpaired: [{ playerId: ella.playerId, name: ella.name }],
+    waitingRequestCount: 0,
+    firstStage: { number: 1, startDate: "2027-05-03", endDate: "2027-06-02" },
   },
 };
 

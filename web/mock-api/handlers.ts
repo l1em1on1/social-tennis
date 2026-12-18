@@ -953,13 +953,29 @@ export const handlers = [
     return response(200).json({ players, page: wholeList(players.length) });
   }),
 
-  // Starting a League: what it would do, or, as the API says it, that the League has started.
+  // Starting a League: what it would do, or, as the API's LeagueLadder.CannotStartAsync says it, that the League has
+  // started or, as a Knockout, can't start yet. A fixture League that could start, with no proposal, is a gap in
+  // fixture.ts.
   http.get("/leagues/{leagueId}/start", ({ params, response }) => {
-    if (!fixtureLeaguePages[params.leagueId]) return response(404).empty();
+    const league = fixtureLeaguePages[params.leagueId];
+    if (!league) return response(404).empty();
+    if (league.stage) {
+      return response(409).json({ type: "already-started", title: "This League has already started.", status: 409 }, problemJson);
+    }
+    if (league.structure !== "Divisional") {
+      return response(409).json(
+        {
+          type: "knockout-not-yet",
+          title: "A Knockout League can't start yet.",
+          detail: "Starting a Knockout League, with its Bracket, is still to be built.",
+          status: 409,
+        },
+        problemJson,
+      );
+    }
     const start = fixtureLeagueStarts[params.leagueId];
-    return start
-      ? response(200).json(start)
-      : response(409).json({ type: "already-started", title: "This League has started.", status: 409 }, problemJson);
+    if (!start) throw new Error(`fixture.ts has no start for League ${params.leagueId}`);
+    return response(200).json(start);
   }),
 
   // The ladder: which of its Players are the caller's, and whether they run it.
@@ -990,13 +1006,19 @@ export const handlers = [
     return response(200).json({ ...ladder, yourPlayerIds, canManage });
   }),
 
-  // Closing a Stage: what it would do, or, as the API says it, that its last Stage has closed.
+  // Closing a Stage: what it would do, or, as the API's StageClose.AlreadyClosed says it, that its last Stage has
+  // closed. A fixture League with an open Stage and no close is a gap in fixture.ts.
   http.get("/leagues/{leagueId}/close", ({ params, response }) => {
     if (!fixtureLeaguePages[params.leagueId]?.stage) return response(404).empty();
+    if (STAGE_CLOSED[params.leagueId]) {
+      return response(409).json(
+        { type: "stage-closed", title: "This League's last Stage has closed: the League has ended.", status: 409 },
+        problemJson,
+      );
+    }
     const close = fixtureCloses[params.leagueId];
-    return close
-      ? response(200).json(close)
-      : response(409).json({ type: "stage-closed", title: "This Stage has closed.", status: 409 }, problemJson);
+    if (!close) throw new Error(`fixture.ts has no close for League ${params.leagueId}`);
+    return response(200).json(close);
   }),
 
   // A Game, as the API's GetGame answers the caller.
