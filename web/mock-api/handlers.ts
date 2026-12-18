@@ -24,6 +24,7 @@ import {
   fixtureLeagueStarts,
   fixtureMembers,
   fixturePastResults,
+  fixtureUnclaimedPlayers,
   fixturePlayersOf,
   isFixturePlayer,
   fixtureUsers,
@@ -779,6 +780,12 @@ export const handlers = [
   http.get("/clubs/{clubId}/past-results", ({ params, response }) => {
     const past = fixturePastResults[params.clubId];
     return past ? response(200).json(past) : response(404).empty();
+  }),
+
+  // A Club's players from its past results, held by no one, for its managers.
+  http.get("/clubs/{clubId}/unclaimed-players", ({ params, response }) => {
+    const players = fixtureUnclaimedPlayers[params.clubId];
+    return players ? response(200).json({ players, page: wholeList(players.length) }) : response(404).empty();
   }),
 
   // A Club's Leagues: all of them for its managers, the ones they run for a League manager. Those that still need their

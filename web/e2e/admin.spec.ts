@@ -7,6 +7,7 @@ import { uniqueName } from "./support/auth";
 import { expectNoSeriousA11yViolations } from "./support/axe";
 import { inTheDatabase } from "./support/database";
 import { admin, club, clubManager, clubPlayer, user } from "./support/scenarios";
+import { singlesWorkbook } from "./support/workbook";
 
 const mainNav = (page: Page) => page.getByRole("navigation", { name: "Main" });
 
@@ -159,6 +160,50 @@ test("an Admin opens a Club's past results from its row, and a file that isn't a
   await page.getByRole("button", { name: "Check the file" }).click();
   await expect(page.getByText("That file didn't upload")).toBeVisible();
   await expect(page).toHaveURL(/notice=past-results\.file/);
+});
+
+test("past results add a player for a new name, at the level the Admin picks, which a manager gives to the person by email, without script", async ({
+  page,
+  browser,
+}) => {
+  const { id: clubId } = await club("Zz Unclaimed Club");
+  const manager = await clubManager(clubId);
+  await (await admin()).signIn(page);
+  const lastWeek = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
+  await page.goto(`/admin/clubs/${clubId}/past-results`);
+  await page.getByLabel("The club's spreadsheet").setInputFiles({
+    name: "results.xlsx",
+    mimeType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    buffer: singlesWorkbook([[lastWeek, "Nell Oak", "Pip Quill", 6, 4]]),
+  });
+  await page.getByRole("button", { name: "Check the file" }).click();
+  await expect(page.getByText(/2 names are new/)).toBeVisible();
+  await page.getByRole("combobox", { name: "Nell Oak" }).selectOption("3");
+  await page.getByRole("button", { name: "Save these results" }).click();
+  await expect(page.getByText(/These results count from tonight's ratings/)).toBeVisible();
+
+  // The manager sees them on Members, and gives Nell to her address with a plain form (ADR-0042).
+  const unscripted = await browser.newContext({ javaScriptEnabled: false });
+  const plain = await unscripted.newPage();
+  await manager.signIn(plain);
+  await plain.goto(`/manage/clubs/${clubId}/members`);
+  const fromPast = plain.getByRole("list", { name: "Players from past results" });
+  await expect(fromPast.getByRole("listitem")).toHaveText([/Nell Oak · Level 3/, /Pip Quill · No level/]);
+  const email = `nell+${randomBytes(4).toString("hex")}@example.com`;
+  await plain.getByLabel("Nell Oak's email").fill(email);
+  await fromPast.getByRole("listitem").filter({ hasText: "Nell Oak" }).getByRole("button", { name: "Give to them" }).click();
+  await expect(plain.getByText(/Nell Oak is in the club, with their level and past results/)).toBeVisible();
+  await expect(fromPast.getByRole("listitem")).toHaveText([/Pip Quill/]);
+  await expect(plain.getByRole("list", { name: `Players of ${email}` })).toContainText("Nell Oak · Level 3");
+  await unscripted.close();
+
+  // Signed in with that address, Nell is theirs.
+  const nellsContext = await browser.newContext();
+  const nellsPage = await nellsContext.newPage();
+  await (await user(email)).signIn(nellsPage);
+  await nellsPage.goto("/profiles");
+  await expect(nellsPage.getByText("Nell Oak").first()).toBeVisible();
+  await nellsContext.close();
 });
 
 test("an Admin makes a User a manager of one Club, and it takes effect without signing in again", async ({ page, browser }) => {
