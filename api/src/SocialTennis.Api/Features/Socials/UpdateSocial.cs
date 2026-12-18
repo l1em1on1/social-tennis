@@ -1,8 +1,8 @@
-using System.Globalization;
 using Microsoft.AspNetCore.Http.HttpResults;
 using SocialTennis.Api.Data;
 using SocialTennis.Api.Domain;
 using SocialTennis.Api.Features.Socials.Contracts;
+using SocialTennis.Api.Validation;
 
 namespace SocialTennis.Api.Features.Socials;
 
@@ -57,9 +57,9 @@ public static class UpdateSocial
             {
                 ["roundMinutes"] =
                 [
-                    $"The week of {DayOf(tooShort.Date)} is shorter than a round. " + (inRange
+                    $"The week of {MessageDate.Of(tooShort.Date)} is shorter than a round. " + (inRange
                         ? "Change that week first, or pick a shorter round."
-                        : $"It can change from {DayOf(tooShort.Date.AddDays(-7 * Social.WeeksAhead))}, four weeks before: until then, pick a shorter round."),
+                        : $"It can change from {MessageDate.Of(tooShort.Date.AddDays(-7 * Social.WeeksAhead))}, four weeks before: until then, pick a shorter round."),
                 ],
             });
         }
@@ -73,7 +73,4 @@ public static class UpdateSocial
         await transaction.CommitAsync(cancellationToken);
         return TypedResults.NoContent();
     }
-
-    /// <summary>"19 September": a week's date in a message.</summary>
-    private static string DayOf(DateOnly date) => date.ToString("d MMMM", CultureInfo.GetCultureInfo("en-GB"));
 }
