@@ -6,13 +6,14 @@ import { MemberSheets, RemoveButton, RoleButton } from "@/components/member-shee
 import { Badge } from "@/components/ui/badge";
 import { ButtonLink } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Field } from "@/components/ui/field";
+import { Field, Input } from "@/components/ui/field";
 import { SubmitIconButton } from "@/components/ui/icon-button";
 import { Pager, pageRange } from "@/components/ui/pager";
 import { SearchForm } from "@/components/ui/search-form";
 import { Select } from "@/components/ui/select";
 import { ErrorState } from "@/components/ui/states";
-import { withdrawClubInvite } from "@/lib/actions/clubs";
+import { SubmitButton } from "@/components/ui/submit-button";
+import { claimUnclaimedPlayer, withdrawClubInvite } from "@/lib/actions/clubs";
 import type { components } from "@/lib/api/schema";
 import { apiWithSession } from "@/lib/api/server";
 import { GENDERS, LEVELS, ROLE_NAMES, clubHref, membersHref, membersQuery, membersView, type MembersView } from "@/lib/club";
@@ -44,13 +45,14 @@ export default async function MembersPage({ params, searchParams }: PageProps<"/
   const view = membersView(query);
   const { search, level, gender, offset } = view;
   // Read before the viewer and their Clubs say whether to show them: the API refuses them to anyone they aren't for.
-  const [viewer, clubs, { data: memberList, response }, { data: inviteList }] = await Promise.all([
+  const [viewer, clubs, { data: memberList, response }, { data: inviteList }, { data: unclaimedList }] = await Promise.all([
     getViewer(),
     managedClubs(),
     api.GET("/clubs/{clubId}/members", {
       params: { path: { clubId }, query: { q: search || undefined, level, gender, offset, limit: MEMBERS_PER_PAGE } },
     }),
     api.GET("/clubs/{clubId}/invites", { params: { path: { clubId } } }),
+    api.GET("/clubs/{clubId}/unclaimed-players", { params: { path: { clubId } } }),
   ]);
   if (!viewer.manages) {
     notFound();
@@ -62,8 +64,8 @@ export default async function MembersPage({ params, searchParams }: PageProps<"/
 
   // The filters and the offset are in range, so a 400 is the search's: a control character, say.
   const searchRefused = search !== "" && response.status === 400;
-  if (!inviteList || (!memberList && !searchRefused)) {
-    throw new Error(`GET /clubs/${clubId}/members or /invites failed`);
+  if (!inviteList || !unclaimedList || (!memberList && !searchRefused)) {
+    throw new Error(`GET /clubs/${clubId}/members, /invites or /unclaimed-players failed`);
   }
 
   return (
@@ -80,6 +82,8 @@ export default async function MembersPage({ params, searchParams }: PageProps<"/
         <MemberSearch key={membersQuery({ ...view, offset: 0 })} club={club} view={view} />
         {memberList && <MemberResults club={club} view={view} members={memberList.members} total={memberList.page.total} />}
       </Card>
+
+      {unclaimedList.players.length > 0 && <FromPastResults clubId={club.id} players={unclaimedList.players} />}
 
       {inviteList.invites.length > 0 && <PreApproved clubId={club.id} invites={inviteList.invites} />}
 
@@ -220,6 +224,52 @@ function Login({ clubId, email, held }: { clubId: string; email: string; held: M
         ))}
       </ul>
     </li>
+  );
+}
+
+/**
+ * The players the club's past results added, held by no one: for its managers alone, each with a form to give them to
+ * the person by email. A plain form each, which works without script (ADR-0042).
+ */
+function FromPastResults({ clubId, players }: { clubId: string; players: Schemas["UnclaimedPlayer"][] }) {
+  return (
+    <Card title="From past results, not given to anyone yet">
+      <p className="mb-3 text-sm text-fg-muted">
+        Players in the club&apos;s earlier results who weren&apos;t members. They count in the ratings, but can&apos;t join a league or a
+        social until you give them to the person, with the address they&apos;ll sign in with.
+      </p>
+      <ul aria-label="Players from past results" className="-my-2 divide-y divide-border">
+        {players.map((player) => (
+          <li key={player.playerId} className="flex flex-col gap-2 py-3">
+            <p>
+              <span className="font-medium">{player.name}</span>
+              <span className="text-sm text-fg-muted">
+                {" · "}
+                {[
+                  player.level === null ? "No level" : `Level ${player.level}`,
+                  player.workedOutRating === null ? null : `Rating ${player.workedOutRating}`,
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
+              </span>
+            </p>
+            <form action={claimUnclaimedPlayer} className="flex flex-col gap-2 md:flex-row md:items-end">
+              <input type="hidden" name="clubId" value={clubId} />
+              <input type="hidden" name="playerId" value={player.playerId} />
+              <input type="hidden" name="name" value={player.name} />
+              <div className="md:flex-1">
+                <Field id={`claim-${player.playerId}`} label={`${player.name}'s email`}>
+                  {(control) => <Input {...control} type="email" name="email" required autoComplete="off" />}
+                </Field>
+              </div>
+              <SubmitButton variant="secondary" pendingLabel="Giving…">
+                Give to them
+              </SubmitButton>
+            </form>
+          </li>
+        ))}
+      </ul>
+    </Card>
   );
 }
 
