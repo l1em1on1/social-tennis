@@ -1492,6 +1492,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/clubs/{clubId}/unclaimed-players": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GetUnclaimedPlayers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/clubs/{clubId}/unclaimed-players/{playerId}/claim": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ClaimUnclaimedPlayer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1587,6 +1619,9 @@ export interface components {
             from: null | string;
             /** Format: time */
             to: null | string;
+        };
+        ClaimUnclaimedPlayerRequest: {
+            email: string;
         };
         CloseNextStage: {
             /** Format: date */
@@ -2159,6 +2194,10 @@ export interface components {
             candidates: components["schemas"]["SubstituteCandidate"][];
             page: components["schemas"]["PageInfo"];
         };
+        GetUnclaimedPlayersResponse: {
+            players: components["schemas"]["UnclaimedPlayer"][];
+            page: components["schemas"]["PageInfo"];
+        };
         GetUsersResponse: {
             users: components["schemas"]["UserSummary"][];
             page: components["schemas"]["PageInfo"];
@@ -2458,6 +2497,24 @@ export interface components {
             /** Format: uuid */
             playerId: string;
         };
+        PastResultNameLevel: {
+            name: string;
+            /** Format: int32 */
+            level: number;
+        };
+        PastResultNamePick: {
+            name: string;
+            /** Format: uuid */
+            playerId: string;
+        };
+        PastResultNamePlayer: {
+            /** Format: uuid */
+            playerId: string;
+            name: string;
+            email: null | string;
+            /** Format: int32 */
+            level: null | number;
+        };
         /** @enum {unknown} */
         PastResultRefusalReason: "PlayerMissing" | "ScoreMissing" | "DateMissing" | "WrongKind" | "SamePersonTwice" | "DateInFuture" | "DateTooOld";
         PastResultRefusalSummary: {
@@ -2483,7 +2540,8 @@ export interface components {
             names: number;
             /** Format: int32 */
             matched: number;
-            sharedNames: string[];
+            sharedNames: components["schemas"]["SharedPastResultName"][];
+            newNames: string[];
             refused: components["schemas"]["PastResultRefusalSummary"][];
         };
         PendingClubMember: {
@@ -2650,7 +2708,7 @@ export interface components {
             expiresAt: string;
         };
         /** @enum {unknown} */
-        RefusalCode: "admin-by-setting" | "already-asked" | "already-decided" | "already-in-a-team" | "already-in-game" | "already-in-league" | "already-leaving" | "already-scored" | "already-started" | "already-withdrawn" | "court-number-taken" | "division-too-small" | "draw-changed" | "foursomes-fixed" | "game-scored" | "in-a-request" | "in-a-team" | "join-request-decided" | "knockout-not-yet" | "last-admin" | "last-stage" | "league-changed" | "league-ended" | "list-changed" | "named-as-partner" | "no-draw" | "no-level" | "no-player-in-club" | "no-scores" | "no-tie-to-mark" | "not-a-club-member" | "not-a-doubles-league" | "not-a-league-manager" | "not-a-social-manager" | "not-doubles" | "not-in-division" | "not-in-game" | "not-in-the-draw" | "not-invited" | "not-on-side" | "not-on-the-ladder" | "not-played" | "not-scored" | "not-the-asker" | "not-the-river" | "not-unpaired" | "not-waiting" | "on-the-ladder" | "other-gender" | "outside-levels" | "own-account" | "partner-in-a-request" | "partner-in-a-team" | "partner-leaving" | "partner-not-a-club-member" | "player-limit" | "score-changed" | "self-removal" | "session-cancelled" | "session-ended" | "session-not-open" | "session-not-started" | "session-off" | "session-started" | "side-withdrawn" | "social-ended" | "stage-closed" | "stage-queue-not-empty" | "standings-changed" | "substitutes-off" | "team-has-results" | "team-withdrawn" | "too-few-to-draw";
+        RefusalCode: "admin-by-setting" | "already-asked" | "already-decided" | "already-in-a-team" | "already-in-game" | "already-in-league" | "already-leaving" | "already-scored" | "already-started" | "already-withdrawn" | "court-number-taken" | "division-too-small" | "draw-changed" | "foursomes-fixed" | "game-scored" | "in-a-request" | "in-a-team" | "join-request-decided" | "knockout-not-yet" | "last-admin" | "last-stage" | "league-changed" | "league-ended" | "list-changed" | "name-already-held" | "named-as-partner" | "no-draw" | "no-level" | "no-player-in-club" | "no-scores" | "no-tie-to-mark" | "not-a-club-member" | "not-a-doubles-league" | "not-a-league-manager" | "not-a-social-manager" | "not-doubles" | "not-in-division" | "not-in-game" | "not-in-the-draw" | "not-invited" | "not-on-side" | "not-on-the-ladder" | "not-played" | "not-scored" | "not-the-asker" | "not-the-river" | "not-unpaired" | "not-waiting" | "on-the-ladder" | "other-gender" | "outside-levels" | "own-account" | "partner-in-a-request" | "partner-in-a-team" | "partner-leaving" | "partner-not-a-club-member" | "player-limit" | "score-changed" | "self-removal" | "session-cancelled" | "session-ended" | "session-not-open" | "session-not-started" | "session-off" | "session-started" | "shared-name-not-picked" | "side-withdrawn" | "social-ended" | "stage-closed" | "stage-queue-not-empty" | "standings-changed" | "substitutes-off" | "team-has-results" | "team-withdrawn" | "too-few-to-draw";
         RefusalProblem: {
             type: components["schemas"]["RefusalCode"];
             title: string;
@@ -2674,6 +2732,10 @@ export interface components {
         };
         /** @enum {unknown} */
         RiverStart: "ByLevel" | "AtRandom" | null;
+        SavePastResultsRequest: {
+            levels: components["schemas"]["PastResultNameLevel"][];
+            picks: components["schemas"]["PastResultNamePick"][];
+        };
         /** @enum {unknown} */
         ScoreChangeKind: "Entered" | "Corrected" | "Overridden" | "Recorded";
         ScoreFormat: {
@@ -2746,6 +2808,10 @@ export interface components {
         };
         SetSubstitutesAllowedRequest: {
             allowed: null | boolean;
+        };
+        SharedPastResultName: {
+            name: string;
+            players: components["schemas"]["PastResultNamePlayer"][];
         };
         SharedTime: {
             /** Format: date */
@@ -3019,6 +3085,15 @@ export interface components {
         };
         /** @enum {unknown} */
         TieMarkPlace: "Up" | "Down";
+        UnclaimedPlayer: {
+            /** Format: uuid */
+            playerId: string;
+            name: string;
+            /** Format: int32 */
+            level: null | number;
+            /** Format: int32 */
+            workedOutRating: null | number;
+        };
         UpdateClubCourtRequest: {
             /** Format: int32 */
             number: number;
@@ -9959,7 +10034,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SavePastResultsRequest"];
+            };
+        };
         responses: {
             /** @description No Content */
             204: {
@@ -9967,6 +10046,15 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
             };
             /** @description Unauthorized */
             401: {
@@ -9992,6 +10080,15 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Conflict: shared-name-not-picked */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["RefusalProblem"];
+                };
             };
         };
     };
@@ -10038,6 +10135,121 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    GetUnclaimedPlayers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                clubId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GetUnclaimedPlayersResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ClaimUnclaimedPlayer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                clubId: string;
+                playerId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClaimUnclaimedPlayerRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict: name-already-held */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["RefusalProblem"];
+                };
             };
         };
     };

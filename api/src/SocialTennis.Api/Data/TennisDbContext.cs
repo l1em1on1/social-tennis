@@ -102,6 +102,8 @@ public class TennisDbContext(DbContextOptions<TennisDbContext> options) : DbCont
 
     public DbSet<PastResultRefusal> PastResultRefusals => Set<PastResultRefusal>();
 
+    public DbSet<PastResultPlayer> PastResultPlayers => Set<PastResultPlayer>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         // A Club's Past results: one saved, which the nightly run counts, and one preview, at most, each. The lock that
@@ -122,6 +124,14 @@ public class TennisDbContext(DbContextOptions<TennisDbContext> options) : DbCont
         {
             refusal.HasKey(r => new { r.UploadId, r.Sheet, r.Row });
             refusal.HasOne<PastResultsUpload>().WithMany(u => u.Refusals).HasForeignKey(r => r.UploadId).OnDelete(DeleteBehavior.Cascade);
+        });
+        // A name's Player goes with its upload, and an unclaimed Player removed takes its names with it.
+        modelBuilder.Entity<PastResultPlayer>(bound =>
+        {
+            bound.HasKey(b => new { b.UploadId, b.Name });
+            bound.Property(b => b.Name).HasMaxLength(Player.NameMaxLength);
+            bound.HasOne<PastResultsUpload>().WithMany(u => u.Players).HasForeignKey(b => b.UploadId).OnDelete(DeleteBehavior.Cascade);
+            bound.HasOne<Player>().WithMany().HasForeignKey(b => b.PlayerId).OnDelete(DeleteBehavior.Cascade);
         });
 
         // Socials. Times are time-of-day in the Club's zone: TimeOnly is Postgres's "time without time

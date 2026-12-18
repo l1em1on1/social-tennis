@@ -16,6 +16,13 @@ internal static class ClubMembers
     public static IQueryable<ClubMembership> Active(TennisDbContext db) =>
         db.ClubMemberships.Where(m => m.Status == ClubMembershipStatus.Active);
 
+    /// <summary>
+    /// The Players a Club's Ratings are worked out for, and its Past results' names are matched to: its members, and its
+    /// unclaimed Players (<see cref="ClubMembershipStatus.Unclaimed"/>), who are in it for nothing else.
+    /// </summary>
+    public static IQueryable<ClubMembership> Rated(TennisDbContext db) =>
+        db.ClubMemberships.Where(m => m.Status == ClubMembershipStatus.Active || m.Status == ClubMembershipStatus.Unclaimed);
+
     /// <summary>Whether this User holds a Player in the Club: approved, not just asking.</summary>
     public static Task<bool> HasPlayerAsync(TennisDbContext db, Guid clubId, Guid userId, CancellationToken cancellationToken) =>
         Active(db).AnyAsync(m => m.ClubId == clubId && m.Player.UserId == userId, cancellationToken);
@@ -30,7 +37,7 @@ internal static class ClubMembers
     public static async Task RemoveAsync(TennisDbContext db, Guid clubId, Guid playerId, CancellationToken cancellationToken)
     {
         await db.ClubMemberships
-            .Where(m => m.ClubId == clubId && m.PlayerId == playerId)
+            .Where(m => m.ClubId == clubId && m.PlayerId == playerId && m.Status != ClubMembershipStatus.Unclaimed)
             .ExecuteDeleteAsync(cancellationToken);
         await db.SocialInvitations
             .Where(i => i.PlayerId == playerId && i.Social.ClubId == clubId)
