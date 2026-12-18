@@ -296,6 +296,28 @@ public partial class SocialsTests
     }
 
     [Fact]
+    public async Task A_save_with_a_Level_out_of_range_or_a_blank_name_is_refused_and_nothing_is_saved()
+    {
+        var (clubId, _) = await ClubAsync();
+        var id = await PreviewAsync(clubId, SinglesOnly([InWords(Today), "Nell Oak", "Stranger Danger", 6, 0]));
+        SavePastResultsRequest[] refused =
+        [
+            new([new("Nell Oak", Player.MaxLevel + 1)], []),
+            new([new("Nell Oak", Player.MinLevel - 1)], []),
+            new([new(" ", 3)], []),
+            new([null!], []),
+            new([], [null!]),
+        ];
+
+        foreach (var choices in refused)
+        {
+            Assert.Equal(HttpStatusCode.BadRequest, (await SaveAsync(clubId, id, choices)).StatusCode);
+        }
+
+        Assert.Null((await PastResultsAsync(clubId)).Saved);
+    }
+
+    [Fact]
     public async Task Past_results_are_replayed_before_the_Clubs_own_Games_on_the_same_date()
     {
         var (clubId, manager) = await ClubAsync();

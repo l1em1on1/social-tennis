@@ -71,7 +71,7 @@ export default async function PrivacyPage() {
           </li>
           <li>
             A player from a club&apos;s earlier results, by name and level and without an email address, for its ratings, until a manager
-            gives it to the person or the results are removed. Only the club&apos;s managers see it.
+            gives it to the person or the results are removed. The club&apos;s managers see it, and Admins when they look over an upload.
           </li>
           <li>Each sign-in link, with the address it went to, until the nightly clean-up after it&apos;s used or expires.</li>
         </ul>
