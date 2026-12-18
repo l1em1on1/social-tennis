@@ -57,7 +57,7 @@ public static class UploadPastResults
         db.PastResultsUploads.Add(upload);
         await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
-        return TypedResults.Created((string?)null, new UploadPastResultsResponse(upload.Id));
+        return TypedResults.Created($"/clubs/{clubId}/past-results", new UploadPastResultsResponse(upload.Id));
     }
 
     private static ValidationProblem FileRefused(string message) =>

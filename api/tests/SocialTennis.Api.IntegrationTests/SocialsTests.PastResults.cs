@@ -41,11 +41,12 @@ public partial class SocialsTests
         return await client.PostAsync($"/clubs/{clubId}/past-results", form);
     }
 
-    /// <summary>The Admin uploads the workbook: the preview's id.</summary>
+    /// <summary>The Admin uploads the workbook: the preview's id, read with the Club's Past results.</summary>
     private async Task<Guid> PreviewAsync(Guid clubId, TestWorkbook workbook)
     {
         var uploaded = await UploadAsync(await factory.AdminClientAsync(), clubId, workbook.ToBytes());
         Assert.Equal(HttpStatusCode.Created, uploaded.StatusCode);
+        Assert.Equal($"/clubs/{clubId}/past-results", uploaded.Headers.Location?.OriginalString);
         return (await uploaded.Content.ReadFromJsonAsync<UploadPastResultsResponse>())!.Id;
     }
 
