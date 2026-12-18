@@ -8,6 +8,7 @@ import {
   FIXTURE_UNANSWERED,
   FIXTURE_PAST_CANCELLED_WEEK,
   FIXTURE_CHILD_PLAYER_ID,
+  FIXTURE_DOUBLES_LEAGUE_ID,
   FIXTURE_EMPTY_PLACE_WEEK,
   FIXTURE_ENDED_SOCIAL_ID,
   FIXTURE_FOURSOMES_GAME_IDS,
@@ -23,6 +24,7 @@ import {
   FIXTURE_MEMBER,
   FIXTURE_MEMBER_PLAYER_ID,
   FIXTURE_NEWCOMER,
+  FIXTURE_OPEN_DOUBLES_LEAGUE_ID,
   FIXTURE_OPEN_WEEK,
   FIXTURE_OUTSIDER,
   FIXTURE_PLAYED_WEEK,
@@ -730,6 +732,32 @@ test.describe("a Club's manager", () => {
   test("closing a Stage with games still to settle", async ({ page }, testInfo) => {
     await as(page, testInfo, FIXTURE_MANAGER, `/manage/leagues/${FIXTURE_RUNNING_LEAGUE_ID}/close`);
     await expect(page.getByRole("region", { name: "Settle these first" })).toBeVisible();
+  });
+
+  test("closing Thursday Foursomes' Stage", async ({ page }, testInfo) => {
+    await as(page, testInfo, FIXTURE_MANAGER, `/manage/leagues/${FIXTURE_FOURSOMES_LEAGUE_ID}/close`);
+    await expect(h1(page, "Close Stage 1")).toBeVisible();
+  });
+
+  // The API's 409 stage-closed: the League has ended, so its page, not the close's.
+  test("closing a Stage of a League that has ended", async ({ page }, testInfo) => {
+    await as(page, testInfo, FIXTURE_MANAGER, `/manage/leagues/${FIXTURE_STARTED_LEAGUE_ID}/close`);
+    await expect(page).toHaveURL(`/manage/leagues/${FIXTURE_STARTED_LEAGUE_ID}`);
+    await expect(h1(page, "Autumn Singles")).toBeVisible();
+  });
+
+  // The API's 409 already-started and knockout-not-yet, in the page's words.
+  test("starting a League that has started, or can't start yet", async ({ page }, testInfo) => {
+    await as(page, testInfo, FIXTURE_MANAGER, `/manage/leagues/${FIXTURE_STARTED_LEAGUE_ID}/start`);
+    await expect(page.getByText("This league has already started.")).toBeVisible();
+    await page.goto(`/manage/leagues/${FIXTURE_DOUBLES_LEAGUE_ID}/start`);
+    await expect(page.getByText("Starting a knockout league isn't built yet.")).toBeVisible();
+  });
+
+  test("starting a League with too few Teams", async ({ page }, testInfo) => {
+    await as(page, testInfo, FIXTURE_MANAGER, `/manage/leagues/${FIXTURE_OPEN_DOUBLES_LEAGUE_ID}/start`);
+    await expect(page.getByText("Not enough teams yet")).toBeVisible();
+    await expectNoSeriousA11yViolations(page);
   });
 });
 
