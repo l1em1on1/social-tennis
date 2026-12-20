@@ -1,0 +1,7 @@
+#!/bin/sh
+# Use the same native profile for device login, the daemon, pairing and the TUI.
+set -eu
+unset OPENAI_API_KEY
+export PATH="$HOME/.local/bin:$PATH"
+cd "${WORKSPACE_DIR:-$PWD}"
+exec "$HOME/.local/bin/codex" "$@"

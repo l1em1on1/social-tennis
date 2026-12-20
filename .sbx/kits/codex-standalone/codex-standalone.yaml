@@ -1,0 +1,60 @@
+# syntax=docker/sandbox-kit:3
+schemaVersion: "3"
+kind: mixin
+displayName: Standalone Codex
+description: "Codex CLI and its app-server package for the shell agent"
+sourceUrl: https://github.com/openai/codex
+# Match the Linux and shell pairing tests in #588. The single executable
+# alone can't install the daemon. Keep the release and provides in sync.
+provides:
+  - codex@0.179.0
+
+# A distinct command lets the launcher recognise this kit in a shell sandbox.
+build: |
+  FROM scratch
+  COPY --chmod=755 project-codex /usr/local/bin/project-codex
+
+capabilities:
+  - type: com.docker.sandbox/network-policy@1
+    config:
+      install:
+        allow:
+          - chatgpt.com
+          - releases.openai.com
+          - api.github.com
+          - github.com
+          - release-assets.githubusercontent.com
+      runtime:
+        allow:
+          - releases.openai.com
+
+  - type: com.docker.sandbox/lifecycle@1
+    config:
+      install:
+        - command:
+            - sh
+            - -c
+            - |
+              set -eu
+              installer=$(mktemp)
+              trap 'rm -f "$installer"' EXIT
+              curl -fsSL https://chatgpt.com/codex/install.sh -o "$installer"
+              CODEX_NON_INTERACTIVE=1 sh "$installer" --release 0.179.0
+              mkdir -p "$HOME/.codex"
+          user: agent
+          description: Install the complete standalone package before codex-setup registers RTK
+
+  # Direct the shell agent's kit instructions to Codex's global file, as in
+  # docker/sandbox-kit-spec's examples/codex-mixin.
+  - type: com.docker.sandbox/agent-context@1
+    optional: true
+    config: &context
+      filename: AGENTS.md
+      directory: /home/agent/.codex
+      content: |
+        Use project-codex for the standalone Codex CLI in this workspace.
+        This sandbox stores a native ChatGPT login in the agent's home.
+        Keep login state and pairing codes private.
+  - type: com.docker.sandbox/agent-context@2
+    optional: true
+    config: *context

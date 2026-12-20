@@ -5,13 +5,10 @@ Runs Claude Code or Codex CLI inside a [Docker Sandbox](https://docs.docker.com/
 host (ADR-0005). It is for agents: people edit on the host and run the stack
 with `docker compose` (see the main README).
 
-The sandbox is one of sbx's built-in agents, `claude` or `codex` (Debian 13,
-with the agent's CLI, git, `gh`, and a Docker daemon of its own, which runs
-the compose stack), with **v3 mixin kits**: five for any agent, and the
-agent's own setup kit. They are v3 because sbx 0.51 made the built-in agents
-v3 kits, and a sandbox can't mix v3 kits with older ones.
-`./sandbox.sh` runs Claude Code; `./sandbox.sh --agent codex` runs Codex (see
-[Codex](#codex)).
+The launcher uses sbx's built-in Claude, Codex or shell agent with v3
+mixin kits. All three get the same development tools. The shell agent uses
+the standalone Codex installer and native ChatGPT sign-in for direct mobile
+access. See [Codex](#codex) for the two Codex modes.
 
 **Setting up a host for the first time?** Start with [SETUP.md](SETUP.md): the
 network policy, the secrets and the clones, in order.
@@ -46,6 +43,9 @@ Each agent's own, which `sandbox.sh` adds for that agent only:
 - `kits/codex-setup/`: Codex's Context7 and Playwright MCP servers
   (`config.toml`, installed as `/etc/codex/config.toml`), RTK's Codex hook, and
   egress to chatgpt.com and auth.openai.com for a ChatGPT-plan sign-in.
+- `kits/codex-standalone/`: supplies Codex to `codex-setup` on the shell
+  agent. Its `project-codex` command uses the installed package in the
+  mounted workspace and leaves the host API key out of the process.
 
 Each kit is a directory with a descriptor, `<kit>.yaml`. The toolchain and rtk
 kits also have `<kit>.dockerfile`, their image content, and codex-setup has
@@ -64,7 +64,7 @@ docker buildx build -f .sbx/kits/<kit>/<kit>.yaml -t sbx-kit-<kit>:dev .sbx/kits
 ```
 
 On the host, `sbx kit inspect ./.sbx/kits/<kit>` also checks the kit against
-what that sbx supports. A kit with a build (toolchain, rtk, codex-setup) needs
+what that sbx supports. A kit with a build (toolchain, rtk, codex-setup, codex-standalone) needs
 the Buildx builder `../sandbox.sh` creates, since Docker's default one can't
 export what sbx builds ("OCI exporter is not supported for the docker driver"):
 
@@ -150,9 +150,7 @@ sbx settings set claude.remoteControl true       # see Remote Control below
 sbx run --name social-tennis -- --remote-control
 ```
 
-For Codex, the sandbox is `social-tennis-codex`, the last kit is
-`./.sbx/kits/codex-setup`, the agent is `codex`, and there is no Remote
-Control: `sbx run --name social-tennis-codex`.
+For either Codex mode, follow [Codex](#codex) below.
 
 Kits are attached at creation only. After changing a kit, run
 `sbx rm social-tennis` and then `../sandbox.sh` again (for Codex,
@@ -170,14 +168,14 @@ once.
 
 `../sandbox.sh` creates a sandbox only from `origin/main`'s kits, unless given
 `--any-kits`: one created from an old branch would lack what `main`'s settings
-rely on. It compares the kits that sandbox's agent uses (the five shared ones
-and its setup kit), so a change to the other agent's setup kit doesn't count.
+rely on. It compares the kits that sandbox's agent uses (the shared kits
+and its agent-specific kits), so a change to the other agent's setup kit doesn't count.
 In a Claude sandbox, it records them in `~/.claude/sandbox-kits`, and at the
 start of a session a hook (`.claude/hooks/sandbox-check.sh`) says when the
 sandbox's plugins or those kits are out of date.
 
 For Claude Code, `../sandbox.sh` runs `claude update` inside the sandbox on
-every start, before attaching. Codex stays at the version the codex kit
+every start, before attaching. The built-in Codex agent stays at the version its kit
 carried at creation. A failed update (e.g.
 offline) prints a warning and attaches anyway.
 
@@ -189,6 +187,41 @@ repo's own tracked `CLAUDE.md` and `AGENTS.md` are never modified. The agent
 reads both.
 
 ## Codex
+
+### Standalone Codex for Android
+
+From your own clone on the Linux host, adjust the example path to the
+agent's checkout. Keep your existing sandbox. Use a separate checkout
+if you plan to work in both at once.
+
+```bash
+./sandbox.sh --agent codex-shell --workspace "$HOME/AI/social-tennis-codex" --no-attach
+```
+
+The first run needs a terminal. Complete the device login in your browser.
+The launcher starts the daemon and prints the command to request a short-lived
+pairing code. Run that command on the host and enter the code in the Android
+app while signed in to the same account. Keep both codes private. Check that
+a new task runs in the mounted checkout before enabling unattended startup.
+
+Repeat the launcher command without `--no-attach` for the CLI, or replace it
+with `--install-service` for startup at boot (Linux with systemd). The service reuses
+the login. If it expires, run the launcher interactively again. The shell
+sandbox needs the standalone kit at creation. An existing plain shell
+sandbox cannot acquire it on restart.
+
+**Credentials.** Native device sign-in stores ChatGPT credentials under
+`~/.codex` inside the sandbox. Processes running as the agent can read them.
+GitHub and Context7 still use the host proxy. To stop remote access and
+sign out, disable any boot service first, then run these on the host
+(substitute your name if you used `--name`).
+
+```bash
+sbx exec social-tennis-codex-shell project-codex remote-control stop
+sbx exec social-tennis-codex-shell project-codex logout
+```
+
+### Built-in Codex agent
 
 `./sandbox.sh --agent codex` creates and runs `social-tennis-codex`, beside
 the Claude sandbox, with the same options. Once it exists, the script reads its
@@ -247,7 +280,18 @@ keeps the answer in the sandbox.
   `worktree-remove.sh` itself.
 
 **Remote Control.** Codex has its own: its app-server daemon, which a device
-paired with your ChatGPT account drives. `../sandbox.sh --agent codex` runs
+paired with your ChatGPT account drives. It requires ChatGPT sign-in. The
+launcher skips Remote Control when Codex reports API key authentication.
+The host can use ChatGPT OAuth while the sandbox proxy presents API key
+authentication to Codex. Check the CLI login in the same profile as the
+daemon before changing the host secret or rebuilding the sandbox.
+
+[Issue #588](https://github.com/l1em1on1/social-tennis/issues/588) tracks direct
+Android pairing on Linux. The built-in agent failed to issue a pairing code
+even with a separate ChatGPT profile. A plain shell sandbox with the full
+standalone package succeeded.
+
+When eligible, `../sandbox.sh --agent codex` runs
 `codex remote-control start` in the sandbox on every run (and at boot, with the
 boot service), which turns it on, saves that, and starts the daemon if it isn't
 running. To pair a device, get a short-lived code with
@@ -492,3 +536,12 @@ so a test run in Docker no longer overwrites the language server's restore.
 If C# lookups still report every package type missing (`Fact`, `Assert`,
 `WebApplicationFactory`), csharp-ls loaded the solution before a first-ever
 restore finished: run `/reload-plugins`, or start a new session.
+
+## Launcher checks
+
+From the repo root, exercise the standalone launcher with simulated host
+commands. This checks the launcher without creating a sandbox or signing in.
+
+```bash
+docker compose run --rm -T --no-deps -v "$PWD:/project:ro" -w /project api-tests bash .sbx/test-codex-shell.sh
+```
