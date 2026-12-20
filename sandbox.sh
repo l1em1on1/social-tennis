@@ -598,10 +598,11 @@ fi
 # with a short-lived code from `codex remote-control pair`.
 # https://github.com/openai/codex/blob/main/codex-rs/app-server-daemon/README.md
 if $REMOTE_CONTROL && [[ "$AGENT" == codex ]]; then
-  # start can exit successfully while the daemon is still connecting.
+  # The proxy can present an API key even with host OAuth. The daemon needs ChatGPT login to pair (#588).
   if sbx exec "$NAME" sh -c 'PATH="$HOME/.local/bin:$PATH" codex login status 2>&1' | grep -qi 'API key'; then
     echo "warning: Skipping Remote Control. Codex in $NAME reports API key mode even when the host uses ChatGPT OAuth. See .sbx/README.md (Remote Control) and #588." >&2
   elif sbx exec "$NAME" sh -c 'PATH="$HOME/.local/bin:$PATH" codex remote-control start'; then
+    # start can exit successfully while the daemon is still connecting.
     echo "Once connected, pair a device with: sbx exec -it $NAME codex remote-control pair"
   else
     echo "warning: could not start Codex Remote Control; try sbx exec -it $NAME codex remote-control start" >&2
