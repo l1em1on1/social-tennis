@@ -9,16 +9,13 @@ sourceUrl: https://github.com/l1em1on1/social-tennis
 # agent (.sbx/README.md). sandbox.sh adds it to a Codex sandbox only.
 #
 # Install hooks run in dependency order, a provider's before its requirers'.
-# Requiring codex runs `rtk init` after the codex kit's hook that seeds
-# ~/.codex; requiring rtk puts its binary in place first. The codex kit
-# provides `codex@<version>` (docker/sandbox-kit-spec, examples/codex-mixin).
+# codex-standalone provides codex and installs the package before RTK
+# registers its hook. The rtk kit supplies the hook's executable.
 requires:
   - codex
   - rtk
 
-# The MCP servers as a file in the image, in Codex's system config layer, not
-# in ~/.codex/config.toml: the codex kit writes that at creation, and Docker's
-# docs say to leave an agent kit's config files to it (config.toml says more).
+# Share the MCP servers across CLI and daemon without editing user settings.
 build: |
   FROM scratch
   COPY config.toml /etc/codex/config.toml
@@ -29,7 +26,6 @@ capabilities:
   # model-provider-info), and refreshes the sign-in at auth.openai.com/oauth/token
   # (login/src/auth/manager.rs). Without this, a ChatGPT-plan sandbox's calls
   # to chatgpt.com were refused, and the owner had to allow it by hand (#571).
-  # Signed in with an API key, Codex calls api.openai.com/v1 instead.
   - type: com.docker.sandbox/network-policy@1
     config:
       runtime:
