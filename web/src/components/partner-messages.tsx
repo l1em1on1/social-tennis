@@ -4,12 +4,10 @@ import type { PartnerTeam } from "@/components/partner-sheet";
 import { Badge } from "@/components/ui/badge";
 import { DoneState, ErrorState } from "@/components/ui/states";
 import type { components } from "@/lib/api/schema";
-import { notices, type Query } from "@/lib/writes/core";
+import { didntSave, notices, type Query } from "@/lib/writes/core";
 
 type League = components["schemas"]["GetLeagueResponse"];
 type Addable = components["schemas"]["AddablePlayer"];
-
-const didntSave = (description: string) => ({ title: "That didn't save", description });
 
 /**
  * What a partner change said, back on the page it came from: the League's Manager page, or its close screen

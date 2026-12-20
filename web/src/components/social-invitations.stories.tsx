@@ -142,7 +142,7 @@ export const TakenOff: Story = {
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole("button", { name: "Take Sam Okafor off the invitations" }));
     await expect(await canvas.findByRole("status")).toHaveTextContent(
-      "Done. Sam Okafor is off the invitations, and off the weeks still to come.",
+      "Done! Sam Okafor is off the invitations, and off the weeks still to come.",
     );
     await expect(apiCall).toHaveBeenCalledWith("DELETE", "/socials/{socialId}/invitations/{playerId}", {
       params: { path: { socialId: SOCIAL_ID, playerId: SAM.playerId } },

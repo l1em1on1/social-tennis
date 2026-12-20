@@ -2,7 +2,7 @@
 
 import { cx } from "@/lib/cx";
 
-export interface Choice<T extends string> {
+interface Choice<T extends string> {
   value: T;
   label: string;
   disabled?: boolean;

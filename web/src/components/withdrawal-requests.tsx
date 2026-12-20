@@ -7,7 +7,7 @@ import { SubmitButton } from "@/components/ui/submit-button";
 import { decideWithdrawal } from "@/lib/actions/leagues";
 import { formatDayOf } from "@/lib/dates";
 
-export interface WithdrawalRequestRow {
+interface WithdrawalRequestRow {
   id: string;
   teamId: string;
   /** Who asked: a doubles Team can keep its place with a new partner instead. */

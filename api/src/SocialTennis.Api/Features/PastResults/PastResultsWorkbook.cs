@@ -107,7 +107,7 @@ internal static class PastResultsWorkbook
 
                 if (results.Count + refusals.Count == MaxRows)
                 {
-                    return Unreadable($"This file has more than {MaxRows:N0} results. Leave out the oldest, then try again.");
+                    return Unreadable($"This file has more than {MaxRows:N0} rows. Leave out the oldest, then try again.");
                 }
 
                 var (result, reason) = RowOf(layout, cells, today);

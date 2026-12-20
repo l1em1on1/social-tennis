@@ -1,13 +1,11 @@
 import { DoneState, ErrorState } from "@/components/ui/states";
-import { SOCIAL_ENDED, THINGS_MOVED } from "@/lib/social";
-import { notices, type Query } from "@/lib/writes/core";
+import { DRAW_MOVED, SOCIAL_ENDED } from "@/lib/social";
+import { didntSave, notices, THINGS_MOVED, type Query } from "@/lib/writes/core";
 
 /**
  * What a week's page for its managers says about a write sent back to it, by the place on the page it's about. A
  * score's, which the members' page shows too, are in `components/social-score-notices.tsx`.
  */
-
-const didntSave = (description: string) => ({ title: "That didn't save", description });
 
 /** The week itself: opened early, cancelled or brought back, or its settings changed. */
 export const socialWeekNotices = notices("week", {
@@ -63,9 +61,6 @@ export const listNotices = notices("list", {
  * started can't be drawn again, but its names can still be swapped. The words are the API's titles, except where the
  * page only offers what's allowed, so a refusal means things moved under it.
  */
-
-/** A change to the draw with no words of its own, such as one to a draw made again under it. */
-const DRAW_MOVED = "Things moved while you were looking at the draw. Have a look and try again.";
 
 const notMade = (description: string) => ({ title: "The draw wasn't made", description });
 

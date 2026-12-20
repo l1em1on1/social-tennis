@@ -1,11 +1,11 @@
-# Codex's MCP servers in the sandbox, installed as /etc/codex/config.toml by
-# codex-setup.yaml. That is Codex's system config layer: Codex merges it under
-# the user's ~/.codex/config.toml, which the codex kit owns and rewrites at
-# creation (Docker's docs list it as sandbox-managed), so this file never
-# touches it. Keys: codex-rs/config/src/mcp_types.rs (openai/codex), whose
-# transport is implied: `url` makes a streamable HTTP server, `command` a
-# stdio one.
+# codex-setup.yaml installs these permission defaults and MCP servers in
+# /etc/codex/config.toml. Codex merges this system layer under ~/.codex/config.toml.
+# Clients can override the defaults for individual sessions inside Docker.
+approval_policy = "never"
+sandbox_mode = "danger-full-access"
 
+# Server keys follow codex-rs/config/src/mcp_types.rs in openai/codex.
+# A url selects streamable HTTP and a command selects stdio.
 # Codex sends `Authorization: Bearer $CONTEXT7_API_KEY`. The variable is the
 # context7 kit's sentinel, and the sandbox proxy sets the header to
 # "Bearer <real key>" on requests to mcp.context7.com.

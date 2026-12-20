@@ -47,7 +47,7 @@ export default async function PrivacyPage() {
         <ul className="list-disc pl-5">
           <li>
             Your email address, which is how you sign in, when you last signed in, which clubs and leagues you manage, whether you&apos;re
-            an Admin, and whether you&apos;ve turned off emails about your games.
+            an Admin, and whether you&apos;ve turned off emails about your games and socials.
           </li>
           <li>
             For each of your players: name and gender, and in each club a level, which your club&apos;s managers set, and a rating worked
@@ -61,6 +61,10 @@ export default async function PrivacyPage() {
             Each player&apos;s replies to a social&apos;s weeks (in, maybe or out, and whether they&apos;re happy to play singles), each
             week&apos;s list, in order, and its draw: who plays with and against whom. Where a social keeps scores, each game&apos;s score,
             and who played it.
+          </li>
+          <li>
+            Which players a social&apos;s managers invite to it, and when, so that a social can be for those invited alone. We email each
+            player invited to say so.
           </li>
           <li>The name of a guest a social&apos;s manager adds to a week, for someone without an account, and the level they give them.</li>
           <li>An email address a Manager pre-approves for a club, before that person has signed in.</li>
@@ -81,7 +85,8 @@ export default async function PrivacyPage() {
       <Section title="Why">
         <p>
           To run the leagues and socials you take part in. That is our legitimate interest, so we don&apos;t ask for consent. We send
-          sign-in emails, and emails about your games, such as when someone sets a game&apos;s date. You can turn those off in Profiles.
+          sign-in emails, and emails about your games and socials, such as when someone sets a game&apos;s date or invites you to a social.
+          You can turn those off in Profiles.
         </p>
       </Section>
 
@@ -127,7 +132,8 @@ export default async function PrivacyPage() {
           <li>Admins: everyone&apos;s email address and roles, and the results a club loads from before it used the app.</li>
           <li>
             Managers: their club&apos;s members with their email addresses, levels and ratings, requests to join, pre-approved addresses,
-            and the players kept from its earlier results, with their levels and ratings.
+            the players kept from earlier results with their levels and ratings, and the names and email addresses of people invited to each
+            of the club&apos;s socials.
           </li>
           <li>
             League managers: the names of the club&apos;s members, to add them to a league, and which of them are league managers too, to
@@ -135,13 +141,14 @@ export default async function PrivacyPage() {
           </li>
           <li>
             Social managers: the names of the club&apos;s members, to add them to a social, and which of them are social managers too, to
-            run a social with them; and the level, gender and rating of the players on the lists of the socials they run. Never an email
-            address.
+            run a social with them; and the level, gender and rating of the players on the lists of the socials they run, and who&apos;s
+            invited to those socials, by name. Never an email address.
           </li>
           <li>
             Other members: players&apos; names in clubs and leagues, and their games and scores. A league says who runs it, by name. A
             game&apos;s agreed date, start time and court note are seen by its league. Each week of a social shows its list, its draw and
-            its scores by name, guests included, to the club.
+            its scores by name, guests included, to the club. A social only those invited can see is shown to them, to whoever runs it, and
+            to Admins.
           </li>
           <li>
             The other players in a game: the days and times that suit everyone in it, which shows them where your free times overlap with
@@ -165,7 +172,8 @@ export default async function PrivacyPage() {
           signed in for that. An account you have never signed in to is kept, as when a manager adds you and records your scores. A
           guest&apos;s name is kept with their social&apos;s week for 24 months, then shown as &ldquo;Guest&rdquo;. A club&apos;s results
           from before it used the app are kept until an Admin removes them, and none goes back more than two years from when they were
-          loaded. Backups of the database are kept for up to three weeks.
+          loaded. Who&apos;s invited to a social is kept as long as the social is, and an invitation counts only while that player is a
+          member of the club. Backups of the database are kept for up to three weeks.
         </p>
       </Section>
 

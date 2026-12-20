@@ -5,8 +5,9 @@ export const pastResultsNotices = notices("past-results", {
   refused: {
     file: {
       title: "That file didn't upload",
+      // The API's limits: PastResultsWorkbook.MaxBytes, and MaxRows, which counts the rows it refuses too.
       description:
-        "Upload the club's spreadsheet as an Excel workbook (.xlsx) under 1 MB, with a “Doubles results” or a “Singles results” sheet and up to 5,000 results.",
+        "Upload the club's spreadsheet as an Excel workbook (.xlsx) up to 1 MB, with a “Doubles results” or a “Singles results” sheet and up to 5,000 rows.",
     },
     "shared-name-not-picked": {
       title: "Those results weren't saved",
