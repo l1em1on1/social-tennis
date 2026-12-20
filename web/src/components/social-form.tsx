@@ -40,7 +40,7 @@ interface SocialWeekSettings {
 }
 
 /** A Social's settings: the week's, and the rest that's the Social's alone. */
-export interface SocialSettings extends SocialWeekSettings {
+interface SocialSettings extends SocialWeekSettings {
   name: string;
   weekday: Weekday;
   roundMinutes: number;

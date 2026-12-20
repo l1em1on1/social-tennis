@@ -1,11 +1,12 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
+import type { ComponentProps } from "react";
 import { revalidatePath } from "@storybook/nextjs-vite/cache.mock";
 import { getRouter, redirect } from "@storybook/nextjs-vite/navigation.mock";
 import { expect, mocked, within } from "storybook/test";
 import { SocialNotice } from "@/app/(app)/manage/socials/[socialId]/notices";
 import { WeekNotice } from "@/app/(app)/manage/socials/[socialId]/weeks/[date]/notices";
 import { apiCall, scriptApi, type ApiScript } from "@/lib/api/__mocks__/scripted";
-import { SocialForm, type SocialSettings } from "./social-form";
+import { SocialForm } from "./social-form";
 import { CLUB_COURTS, courtsOf } from "./social-story-data";
 
 const SOCIAL_ID = "00000000-0000-4000-8000-000000000051";
@@ -113,7 +114,7 @@ export const NoCourts: Story = {
 };
 
 /** Friday Mornings' settings, as its manager changes them. */
-const FRIDAY_MORNINGS: SocialSettings = {
+const FRIDAY_MORNINGS: Extract<ComponentProps<typeof SocialForm>, { mode: "edit" }>["social"] = {
   name: "Friday Mornings",
   weekday: "Friday",
   startTime: "10:00:00",

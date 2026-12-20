@@ -1,15 +1,12 @@
 import { formatDate } from "@/lib/dates";
 import { DoneState, ErrorState } from "@/components/ui/states";
 import type { components } from "@/lib/api/schema";
-import { THINGS_MOVED } from "@/lib/social";
-import { notices, type Query } from "@/lib/writes/core";
+import { didntSave, notices, THINGS_MOVED, type Query } from "@/lib/writes/core";
 
 type Social = Pick<
   components["schemas"]["GetSocialResponse"],
   "name" | "weekday" | "firstDate" | "endedAt" | "runsClub" | "invitationOnly"
 >;
-
-const didntSave = (description: string) => ({ title: "That didn't save", description });
 
 /** The Social itself: created, its settings changed, or ended. */
 export const socialNotices = notices("social", {
@@ -57,7 +54,7 @@ export const invitationNotices = notices("invitations", {
     ),
     uninvited: (name: string, { invitationOnly }: Social) => (
       <>
-        Done. <strong>{name}</strong> is off the invitations{invitationOnly ? ", and off the weeks still to come" : ""}.
+        Done! <strong>{name}</strong> is off the invitations{invitationOnly ? ", and off the weeks still to come" : ""}.
       </>
     ),
   },

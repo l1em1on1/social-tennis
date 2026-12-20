@@ -99,7 +99,7 @@ interface Landing<W> {
 }
 
 /** The notices of one slot: a place on a page that says what became of a write. */
-export interface Notices<S extends string, W extends Words> {
+interface Notices<S extends string, W extends Words> {
   readonly slot: S;
   readonly words: W;
   /** The page a write lands on: its path, with any query of its own. */
@@ -146,6 +146,12 @@ export function notices<const S extends string, const W extends Words>(slot: S, 
 export const withNotice = (to: string, slot: string, code: string) =>
   `${to}${to.includes("?") ? "&" : "?"}${NOTICE}=${encodeURIComponent(`${slot}.${code}`)}`;
 
+/** A refusal that kept nothing, in the words most of them open with, then why. */
+export const didntSave = (description: string) => ({ title: "That didn't save", description });
+
+/** A write refused with no words of its own: the page was out of date. */
+export const THINGS_MOVED = "Things moved while you were looking. Have a look and try again.";
+
 /**
  * What any page says of a conflict nothing has words for: a 409 whose type the action declares neither as a refusal nor
  * as already so. Here, rather than beside a page, since no action declares it: the app's layout shows it above whatever
@@ -153,7 +159,7 @@ export const withNotice = (to: string, slot: string, code: string) =>
  */
 export const pageNotices = notices("page", {
   refused: {
-    conflict: { title: "That didn't go through", description: "Things moved while you were looking. Have a look and try again." },
+    conflict: { title: "That didn't go through", description: THINGS_MOVED },
   },
 });
 
@@ -225,7 +231,7 @@ export function replyOf({
 }
 
 /** What became of a write. */
-export type Outcome =
+type Outcome =
   | { readonly kind: "done"; readonly data?: unknown }
   | { readonly kind: "signed-out" }
   | { readonly kind: "invalid"; readonly errors: Readonly<Record<string, string[]>> }
@@ -280,7 +286,7 @@ function pageOf<D>(land: Triage<D>["land"]): string | undefined {
 }
 
 /** One thing the runner does, in order. A redirect ends the action: nothing after it runs. */
-export type Step =
+type Step =
   | { readonly refresh: readonly [path: string, type?: "layout" | "page"] }
   | { readonly redirect: string }
   /** A redirect too, to sign in: the runner knows where, from the request. */

@@ -6,7 +6,7 @@ import { Select } from "@/components/ui/select";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { pairTeam } from "@/lib/actions/leagues";
 
-export interface UnpairedPlayer {
+interface UnpairedPlayer {
   playerId: string;
   name: string;
   gender: "Male" | "Female" | null;
