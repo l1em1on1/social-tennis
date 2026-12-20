@@ -24,8 +24,14 @@ case "$1 $2" in
     *'codex login status 2>&1') echo 'API key configured' ;;
     *'claude update') ;;
     *'test -x /usr/local/bin/project-codex'*) [[ -z "$PLAIN" ]] ;;
-    *'login status') [[ -f signed-in ]] && echo 'Logged in using ChatGPT' ;;
-    *'login --device-auth') touch signed-in ;;
+    *'login status')
+      if [[ -n "$STATUS_ERROR" ]]; then echo 'sandbox unavailable' >&2; exit 125; fi
+      if [[ ! -f signed-in ]]; then echo 'Not logged in' >&2; exit 1; fi
+      echo 'Logged in using ChatGPT' >&2 ;;
+    *'login --device-auth') if [[ -z "$UNSAVED" ]]; then touch signed-in; fi ;;
+    *'app-server daemon version')
+      if [[ -n "$NO_SOCKET" ]]; then exit 1; fi
+      if [[ -n "$SLOW" && ! -f ready ]]; then touch ready; exit 1; fi ;;
     *'remote-control start') [[ -z "$START_FAILS" ]] ;;
     *' project-codex') ;;
     *) exit 2 ;;
@@ -35,7 +41,8 @@ esac
 FAKE
 # No remote or project files are needed for the --any-kits path.
 printf '#!/bin/sh\nexit 0\n' > git
-chmod +x sbx git
+printf '#!/bin/sh\nexit 0\n' > sleep
+chmod +x sbx git sleep
 export BUILDX_BUILDER=test
 script -qec './sandbox.sh --workspace . --agent codex-shell --any-kits' /dev/null
 grep -q '^create --name social-tennis-codex-shell .*codex-standalone .*codex-setup shell ' calls
@@ -43,6 +50,30 @@ grep -q 'login --device-auth' calls
 grep -q 'project-codex remote-control start' calls
 grep -q '^exec -it social-tennis-codex-shell project-codex$' calls
 if grep -q 'secret ls --service openai' calls; then exit 1; fi
+
+# Reproduce the first detached run and restart on the same workspace.
+rm signed-in
+: > calls
+SLOW=yes script -qec './sandbox.sh --agent codex-shell --any-kits --no-attach --workspace "checkout with spaces"' /dev/null
+grep -q 'login --device-auth' calls
+[[ $(grep -c 'login status' calls) == 2 ]]
+[[ $(grep -c 'app-server daemon version' calls) == 2 ]]
+if grep -q '^exec -it .* project-codex$' calls; then exit 1; fi
+export EXISTING='social-tennis-codex-shell shell stopped'
+: > calls
+./sandbox.sh --agent codex-shell --no-create --no-attach --workspace "checkout with spaces"
+grep -q 'app-server daemon version' calls
+if grep -q 'device-auth' calls; then exit 1; fi
+: > calls
+if STATUS_ERROR=yes script -qec './sandbox.sh --agent codex-shell --no-attach' /dev/null; then exit 1; fi
+if grep -q 'device-auth' calls; then exit 1; fi
+if NO_SOCKET=yes ./sandbox.sh --agent codex-shell --no-attach > output; then exit 1; fi
+if grep -q 'To pair' output; then exit 1; fi
+rm signed-in
+: > calls
+if UNSAVED=yes script -qec './sandbox.sh --agent codex-shell --no-attach' /dev/null; then exit 1; fi
+if grep -q 'remote-control start' calls; then exit 1; fi
+touch signed-in
 
 export EXISTING='custom shell running'
 boot=(./sandbox.sh --workspace . --name custom --no-create --no-attach)

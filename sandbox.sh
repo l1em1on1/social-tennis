@@ -568,21 +568,54 @@ if $REMOTE_CONTROL && [[ "$AGENT" == claude ]] && ! sbx exec "$NAME" tmux has-se
   fi
 fi
 
+# Only a confirmed signed-out profile should trigger a device login. An
+# sbx error or an unfamiliar status must not replace an existing login.
+ensure_chatgpt_login() {
+  local message status=0
+  message=$(sbx exec "$NAME" project-codex login status 2>&1) || status=$?
+  if [[ $status == 0 && "$message" == *"Logged in using ChatGPT"* ]]; then
+    return 0
+  fi
+  if [[ $status != 1 || "$message" != *"Not logged in"* ]]; then
+    echo "Could not confirm the ChatGPT login. Check: sbx exec $NAME project-codex login status" >&2
+    return 1
+  fi
+  if [[ ! -t 0 || ! -t 1 ]]; then
+    echo "ChatGPT sign-in required. Run $by_hand in a terminal, then retry." >&2
+    return 1
+  fi
+  sbx exec -it "$NAME" project-codex login --device-auth
+  # Confirm another process can read the saved login before starting the daemon.
+  if ! message=$(sbx exec "$NAME" project-codex login status 2>&1) ||
+     [[ "$message" != *"Logged in using ChatGPT"* ]]; then
+    echo "Device login finished but the ChatGPT login could not be verified in $NAME." >&2
+    return 1
+  fi
+}
+
+# The CLI version alone says nothing about the socket used by pairing.
+# Query the running app-server before suggesting a pairing command.
+start_shell_remote_control() {
+  local attempt
+  sbx exec "$NAME" project-codex remote-control start || return 1
+  for attempt in 1 2 3 4 5; do
+    if sbx exec "$NAME" project-codex app-server daemon version >/dev/null 2>&1; then
+      return 0
+    fi
+    if [[ $attempt != 5 ]]; then sleep 1; fi
+  done
+  echo "Codex started but its local daemon did not respond in $NAME." >&2
+  return 1
+}
+
 # A plain shell reports the same agent in sbx ls. Don't sign in to a
 # pre-existing shell that lacks the project's standalone kit.
 if [[ "$AGENT" == codex-shell ]] && { $REMOTE_CONTROL || $ATTACH; }; then
   sbx exec "$NAME" sh -c 'test -x /usr/local/bin/project-codex' ||
     { echo "$NAME lacks the standalone Codex kit. Create a new sandbox with --name." >&2; exit 1; }
-  if ! login=$(sbx exec "$NAME" project-codex login status 2>&1) ||
-     [[ "$login" != *"Logged in using ChatGPT"* ]]; then
-    if [[ ! -t 0 || ! -t 1 ]]; then
-      echo "ChatGPT sign-in required. Run $by_hand in a terminal, then retry." >&2
-      exit 1
-    fi
-    sbx exec -it "$NAME" project-codex login --device-auth
-  fi
+  ensure_chatgpt_login
   if $REMOTE_CONTROL; then
-    if sbx exec "$NAME" project-codex remote-control start; then
+    if start_shell_remote_control; then
       echo "To pair a device: sbx exec -it $NAME project-codex remote-control pair"
     else
       echo "warning: Remote Control failed. Retry with sbx exec $NAME project-codex remote-control start" >&2

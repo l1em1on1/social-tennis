@@ -203,8 +203,9 @@ if you plan to work in both at once.
 ```
 
 The first run needs a terminal. Complete the device login in your browser.
-The launcher starts the daemon and prints the command to request a short-lived
-pairing code. Run that command on the host and enter the code in the Android
+The launcher verifies the saved login, starts the daemon and checks that
+its local socket responds before printing the command for a short-lived
+pairing code. The relay may still be connecting. Run that command on the host and enter the code in the Android
 app while signed in to the same account. Keep both codes private. Check that
 a new task runs in the mounted checkout before enabling unattended startup.
 
