@@ -21,7 +21,6 @@ case "$1 $2" in
   'secret ls') echo "(global) $4 present" ;;
   'create --name'|'run -d') ;;
   'exec '*) case "$*" in
-    *'codex login status 2>&1') echo 'API key configured' ;;
     *'claude update') ;;
     *'test -x /usr/local/bin/project-codex'*) [[ -z "$PLAIN" ]] ;;
     *'login status')
@@ -44,34 +43,34 @@ printf '#!/bin/sh\nexit 0\n' > git
 printf '#!/bin/sh\nexit 0\n' > sleep
 chmod +x sbx git sleep
 export BUILDX_BUILDER=test
-script -qec './sandbox.sh --workspace . --agent codex-shell --any-kits' /dev/null
-grep -q '^create --name social-tennis-codex-shell .*codex-standalone .*codex-setup shell ' calls
+script -qec './sandbox.sh --workspace . --agent codex --any-kits' /dev/null
+grep -q '^create --name social-tennis-codex .*codex-standalone .*codex-setup shell ' calls
 grep -q 'login --device-auth' calls
 grep -q 'project-codex remote-control start' calls
-grep -q '^exec -it social-tennis-codex-shell project-codex$' calls
+grep -q '^exec -it social-tennis-codex project-codex$' calls
 if grep -q 'secret ls --service openai' calls; then exit 1; fi
 
 # Reproduce the first detached run and restart on the same workspace.
 rm signed-in
 : > calls
-SLOW=yes script -qec './sandbox.sh --agent codex-shell --any-kits --no-attach --workspace "checkout with spaces"' /dev/null
+SLOW=yes script -qec './sandbox.sh --agent codex --any-kits --no-attach --workspace "checkout with spaces"' /dev/null
 grep -q 'login --device-auth' calls
 [[ $(grep -c 'login status' calls) == 2 ]]
 [[ $(grep -c 'app-server daemon version' calls) == 2 ]]
 if grep -q '^exec -it .* project-codex$' calls; then exit 1; fi
-export EXISTING='social-tennis-codex-shell shell stopped'
+export EXISTING='social-tennis-codex shell stopped'
 : > calls
-./sandbox.sh --agent codex-shell --no-create --no-attach --workspace "checkout with spaces"
+./sandbox.sh --agent codex --no-create --no-attach --workspace "checkout with spaces"
 grep -q 'app-server daemon version' calls
 if grep -q 'device-auth' calls; then exit 1; fi
 : > calls
-if STATUS_ERROR=yes script -qec './sandbox.sh --agent codex-shell --no-attach' /dev/null; then exit 1; fi
+if STATUS_ERROR=yes script -qec './sandbox.sh --agent codex --no-attach' /dev/null; then exit 1; fi
 if grep -q 'device-auth' calls; then exit 1; fi
-if NO_SOCKET=yes ./sandbox.sh --agent codex-shell --no-attach > output; then exit 1; fi
+if NO_SOCKET=yes ./sandbox.sh --agent codex --no-attach > output; then exit 1; fi
 if grep -q 'To pair' output; then exit 1; fi
 rm signed-in
 : > calls
-if UNSAVED=yes script -qec './sandbox.sh --agent codex-shell --no-attach' /dev/null; then exit 1; fi
+if UNSAVED=yes script -qec './sandbox.sh --agent codex --no-attach' /dev/null; then exit 1; fi
 if grep -q 'remote-control start' calls; then exit 1; fi
 touch signed-in
 
@@ -91,24 +90,32 @@ grep -q '^exec -it custom project-codex$' calls
 if grep -q 'To pair' output; then exit 1; fi
 if START_FAILS=yes "${boot[@]}"; then exit 1; fi
 if PLAIN=yes "${boot[@]}"; then exit 1; fi
-if "${boot[@]}" --agent codex; then exit 1; fi
+if "${boot[@]}" --agent claude; then exit 1; fi
 # The installed copy has no checkout. It must select the same agent on boot.
 printf '#!/bin/sh\necho yes\n' > loginctl
 printf '#!/bin/sh\nexit 0\n' > systemctl
 chmod +x loginctl systemctl
 export XDG_RUNTIME_DIR=$tmp USER=nobody
 ./sandbox.sh --workspace . --name custom --install-service
-grep -q '^ExecStart=.* --no-attach --no-create --agent codex-shell$' "$HOME/.config/systemd/user/sbx-custom.service"
+grep -q '^ExecStart=.* --no-attach --no-create --agent codex$' "$HOME/.config/systemd/user/sbx-custom.service"
 rm signed-in
 : > calls
 if "${boot[@]}" </dev/null; then exit 1; fi
 if grep -Eq 'device-auth|remote-control start' calls; then exit 1; fi
 
-# Existing agent kits keep their own credential and startup behavior.
+# Old built-in sandboxes cannot be converted in place. Never remove them.
 : > calls
-EXISTING='custom codex running' "${boot[@]}"
-grep -q 'secret ls --service openai' calls
-if grep -q 'remote-control start' calls; then exit 1; fi
+if EXISTING='custom codex running' "${boot[@]}"; then exit 1; fi
+if grep -Eq '^(rm|run|exec|create|secret) ' calls; then exit 1; fi
+if ./sandbox.sh --agent codex-shell; then exit 1; fi
+if ./sandbox.sh --set-secret openai </dev/null; then exit 1; fi
+
+# A paired sandbox keeps its name, workspace and login on the new launcher.
+touch signed-in
+: > calls
+EXISTING='social-tennis-codex-shell shell running' ./sandbox.sh --agent codex --workspace . --name social-tennis-codex-shell --no-create --no-attach
+grep -q '^exec social-tennis-codex-shell project-codex remote-control start$' calls
+if grep -Eq 'device-auth|^create |openai' calls; then exit 1; fi
 : > calls
 EXISTING='custom claude running' "${boot[@]}" --no-remote-control
 grep -q 'exec custom claude update' calls
@@ -121,4 +128,4 @@ FAKE
 chmod +x "$HOME/.local/bin/codex"
 OPENAI_API_KEY=placeholder WORKSPACE_DIR="$tmp/checkout with spaces" \
   /project/.sbx/kits/codex-standalone/project-codex remote-control pair
-echo "Codex shell launcher checks passed"
+echo "Codex launcher checks passed"

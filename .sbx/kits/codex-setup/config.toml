@@ -1,8 +1,6 @@
 # Codex's MCP servers in the sandbox, installed as /etc/codex/config.toml by
 # codex-setup.yaml. That is Codex's system config layer: Codex merges it under
-# the user's ~/.codex/config.toml, which the codex kit owns and rewrites at
-# creation (Docker's docs list it as sandbox-managed), so this file never
-# touches it. Keys: codex-rs/config/src/mcp_types.rs (openai/codex), whose
+# the user's ~/.codex/config.toml. Keys: codex-rs/config/src/mcp_types.rs (openai/codex), whose
 # transport is implied: `url` makes a streamable HTTP server, `command` a
 # stdio one.
 

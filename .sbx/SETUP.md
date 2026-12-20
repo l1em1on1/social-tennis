@@ -61,19 +61,14 @@ missing.
 ```bash
 sbx secret set github             # the l1em1on1-claude account's classic token (README, "GitHub access")
 sbx secret set context7           # the raw key (README, "Context7 API key")
-sbx secret set openai --oauth     # --agent codex only, skip for codex-shell (README, "Codex")
 ```
-
-For `--agent codex` on a remote server, forward the ChatGPT sign-in's port from the machine whose
-browser you use before signing in (`README.md`, "Codex", "Signing in").
 
 ## 4. Two clones, then the first run
 
 Keep a clone for yourself that the sandbox never mounts, and run
 `../sandbox.sh --workspace <the agent's checkout>` from it, with
-`--agent codex` for host-managed credentials or `--agent codex-shell` for
-native ChatGPT device login and Android pairing. The latter stores your
-ChatGPT credentials in the sandbox. See [Codex](README.md#codex).
+`--agent codex` for native ChatGPT device login and Android pairing.
+Codex stores the ChatGPT login in the sandbox. See [Codex](README.md#codex).
 
 ## 5. After the first run
 
