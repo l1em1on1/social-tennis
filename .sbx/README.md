@@ -195,9 +195,7 @@ The launcher installs standalone Codex on sbx's shell agent. The built-in
 Codex kit could not complete Android pairing in [#588](https://github.com/l1em1on1/social-tennis/issues/588).
 Kits are fixed at creation. If an older sandbox occupies the default name,
 add `--name` with the name of an existing paired project shell or a fresh
-sandbox. For example, keep `--name social-tennis-codex-shell` if that is
-where you paired Android. Use the same name when installing the boot service.
-Reinstall any service created with the earlier experimental launcher.
+sandbox. Use the same name when installing or updating the boot service.
 
 ### Sign in and pair Android
 
