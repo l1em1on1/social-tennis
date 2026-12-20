@@ -32,7 +32,7 @@ case "$1 $2" in
       if [[ -n "$NO_SOCKET" ]]; then exit 1; fi
       if [[ -n "$SLOW" && ! -f ready ]]; then touch ready; exit 1; fi ;;
     *'remote-control start') [[ -z "$START_FAILS" ]] ;;
-    *' project-codex') ;;
+    *' project-codex --yolo') ;;
     *) exit 2 ;;
   esac ;;
   *) exit 2 ;;
@@ -47,7 +47,7 @@ script -qec './sandbox.sh --workspace . --agent codex --any-kits' /dev/null
 grep -q '^create --name social-tennis-codex .*codex-standalone .*codex-setup shell ' calls
 grep -q 'login --device-auth' calls
 grep -q 'project-codex remote-control start' calls
-grep -q '^exec -it social-tennis-codex project-codex$' calls
+grep -q '^exec -it social-tennis-codex project-codex --yolo$' calls
 if grep -q 'secret ls --service openai' calls; then exit 1; fi
 
 # Reproduce the first detached run and restart on the same workspace.
@@ -57,7 +57,7 @@ SLOW=yes script -qec './sandbox.sh --agent codex --any-kits --no-attach --worksp
 grep -q 'login --device-auth' calls
 [[ $(grep -c 'login status' calls) == 2 ]]
 [[ $(grep -c 'app-server daemon version' calls) == 2 ]]
-if grep -q '^exec -it .* project-codex$' calls; then exit 1; fi
+if grep -Eq '^exec -it .* project-codex( --yolo)?$' calls; then exit 1; fi
 export EXISTING='social-tennis-codex shell stopped'
 : > calls
 ./sandbox.sh --agent codex --no-create --no-attach --workspace "checkout with spaces"
@@ -86,7 +86,7 @@ if grep -q 'remote-control start' calls; then exit 1; fi
 if grep -q 'login status' calls; then exit 1; fi
 : > calls
 START_FAILS=yes ./sandbox.sh --workspace . --name custom > output
-grep -q '^exec -it custom project-codex$' calls
+grep -q '^exec -it custom project-codex --yolo$' calls
 if grep -q 'To pair' output; then exit 1; fi
 if START_FAILS=yes "${boot[@]}"; then exit 1; fi
 if PLAIN=yes "${boot[@]}"; then exit 1; fi
