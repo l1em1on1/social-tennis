@@ -48,7 +48,9 @@ or later.
 Options:
   --agent AGENT         the agent a new sandbox runs: claude (default), codex
                         (host OAuth or API key), or codex-shell (standalone
-                        Codex with ChatGPT credentials stored in the sandbox)
+                        Codex with ChatGPT credentials stored in the sandbox).
+                        An existing sandbox keeps its agent. Selecting a
+                        different agent for the same name fails.
   --name NAME           use the sandbox NAME instead of the agent's default,
                         e.g. to create a new one beside an existing sandbox
   --workspace DIR       the checkout the sandbox mounts, when it isn't this
@@ -568,7 +570,7 @@ fi
 
 # A plain shell reports the same agent in sbx ls. Don't sign in to a
 # pre-existing shell that lacks the project's standalone kit.
-if [[ "$AGENT" == codex-shell ]]; then
+if [[ "$AGENT" == codex-shell ]] && { $REMOTE_CONTROL || $ATTACH; }; then
   sbx exec "$NAME" sh -c 'test -x /usr/local/bin/project-codex' ||
     { echo "$NAME lacks the standalone Codex kit. Create a new sandbox with --name." >&2; exit 1; }
   if ! login=$(sbx exec "$NAME" project-codex login status 2>&1) ||
@@ -580,8 +582,13 @@ if [[ "$AGENT" == codex-shell ]]; then
     sbx exec -it "$NAME" project-codex login --device-auth
   fi
   if $REMOTE_CONTROL; then
-    sbx exec "$NAME" project-codex remote-control start
-    echo "To pair a device: sbx exec -it $NAME project-codex remote-control pair"
+    if sbx exec "$NAME" project-codex remote-control start; then
+      echo "To pair a device: sbx exec -it $NAME project-codex remote-control pair"
+    else
+      echo "warning: Remote Control failed. Retry with sbx exec $NAME project-codex remote-control start" >&2
+      # Let systemd retry a detached start. Interactive users can still work locally.
+      $ATTACH || exit 1
+    fi
   fi
 fi
 

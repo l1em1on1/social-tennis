@@ -48,8 +48,9 @@ Each agent's own, which `sandbox.sh` adds for that agent only:
   mounted workspace and leaves the host API key out of the process.
 
 Each kit is a directory with a descriptor, `<kit>.yaml`. The toolchain and rtk
-kits also have `<kit>.dockerfile`, their image content, and codex-setup has
-`config.toml`. The format is Docker's
+kits also have `<kit>.dockerfile` for their image content. The Codex kits
+copy `config.toml` (codex-setup) and `project-codex` (codex-standalone) into
+the image. The format is Docker's
 [sandbox kit spec](https://github.com/docker/sandbox-kit-spec), v3. Its
 capabilities include `network-policy@1` (egress), `credential@1` (a
 proxy-held secret), `lifecycle@1` (install hooks) and `agent-context@1`/`@2`
@@ -152,9 +153,12 @@ sbx run --name social-tennis -- --remote-control
 
 For either Codex mode, follow [Codex](#codex) below.
 
-Kits are attached at creation only. After changing a kit, run
-`sbx rm social-tennis` and then `../sandbox.sh` again (for Codex,
-`sbx rm social-tennis-codex` and `../sandbox.sh --agent codex`).
+Kits are attached at creation only. To try a changed kit safely, give the
+launcher a new name and the same agent. To replace a sandbox, remove it
+only after saving any sandbox-local work, then run the original launcher
+command again. For example, after removing the standalone sandbox, repeat
+`../sandbox.sh --agent codex-shell` with the same workspace. You will need
+to sign in and pair again.
 
 **A Claude sandbox created before #558 needs that once.** Its kits moved: the
 plugins and RTK's hook are now in `claude-setup`, which it lacks. It keeps

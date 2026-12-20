@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Run from the repository root. See README.md, "Standalone Codex for Android".
+# Run from the repository root. See README.md, "Launcher checks".
 set -euo pipefail
 if [[ $EUID == 0 ]]; then
   exec runuser -u nobody -- bash "$0"
@@ -26,7 +26,8 @@ case "$1 $2" in
     *'test -x /usr/local/bin/project-codex'*) [[ -z "$PLAIN" ]] ;;
     *'login status') [[ -f signed-in ]] && echo 'Logged in using ChatGPT' ;;
     *'login --device-auth') touch signed-in ;;
-    *'remote-control start'|*' project-codex') ;;
+    *'remote-control start') [[ -z "$START_FAILS" ]] ;;
+    *' project-codex') ;;
     *) exit 2 ;;
   esac ;;
   *) exit 2 ;;
@@ -52,6 +53,12 @@ if grep -Eq 'device-auth|^create |^exec -it' calls; then exit 1; fi
 : > calls
 "${boot[@]}" --no-remote-control
 if grep -q 'remote-control start' calls; then exit 1; fi
+if grep -q 'login status' calls; then exit 1; fi
+: > calls
+START_FAILS=yes ./sandbox.sh --workspace . --name custom > output
+grep -q '^exec -it custom project-codex$' calls
+if grep -q 'To pair' output; then exit 1; fi
+if START_FAILS=yes "${boot[@]}"; then exit 1; fi
 if PLAIN=yes "${boot[@]}"; then exit 1; fi
 if "${boot[@]}" --agent codex; then exit 1; fi
 # The installed copy has no checkout. It must select the same agent on boot.
