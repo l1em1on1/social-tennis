@@ -15,7 +15,7 @@ Use the `LSP` tool for questions about a symbol:
 - `findReferences` before renaming anything or changing a signature.
 - `goToDefinition` and `hover` to see what a type is; on `.cs`, instead of compiling.
 
-If C# lookups report every package type missing, run `/reload-plugins`. If LSP reports "command not found", check the server installation in this session and follow the shared symbol lookup fallback.
+If C# lookups report every package type missing, run `/reload-plugins`. If LSP reports "command not found" on the host, use the shared symbol lookup fallback immediately. The project provides language servers only in the Docker Sandbox.
 
 ### Worktrees
 
