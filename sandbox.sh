@@ -260,7 +260,7 @@ for s in "${SECRETS[@]}"; do
 done
 
 # kit_trees REV — the git trees of this agent's kits at REV, in KITS' order,
-# "none" for one REV lacks. .claude/hooks/sandbox-check.sh computes the same
+# "none" for one REV lacks. .sbx/check-kits.sh computes the same
 # from the kit names in the record below, so the two must agree.
 kit_trees() {
   local k t out=""
@@ -399,6 +399,7 @@ fi
 # --- sandbox: create if missing, then run ---------------------------------
 # sbx builds the local kits itself at creation (the toolchain kit's image takes
 # a few minutes the first time), so there is no template to build here.
+created_from=""
 if ! sandbox_exists; then
   $CREATE ||
     { echo "There is no sandbox $NAME, and --no-create doesn't make one: create it by hand, from your own clone, with $by_hand" >&2; exit 1; }
@@ -461,11 +462,9 @@ fi
 # `sbx run --name` still attaches to it.
 sbx run -d --name "$NAME" >/dev/null
 
-# For .claude/hooks/sandbox-check.sh, which warns once main's kits move on:
-# the agent, its kits' names, and their trees (kit_trees), a line each. It is
-# a Claude Code hook, so Codex has nothing to read the record.
-if [[ -n "${created_from:-}" && "$AGENT" == claude ]]; then
-  sbx exec "$NAME" sh -c 'printf "%s\n" "$1" "$2" "$3" > "$HOME/.claude/sandbox-kits"' sh "$AGENT" "${KITS[*]}" "$created_from" ||
+# Keep the historical record path for both agents. Never relabel a reused sandbox.
+if [[ -n "${created_from:-}" ]]; then
+  sbx exec "$NAME" sh -c 'mkdir -p "$HOME/.claude" && printf "%s\n" "$1" "$2" "$3" > "$HOME/.claude/sandbox-kits"' sh "$AGENT" "${KITS[*]}" "$created_from" ||
     echo "warning: could not record the kits in $NAME; it won't say when they're out of date" >&2
 fi
 

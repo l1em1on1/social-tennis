@@ -173,9 +173,8 @@ once.
 `--any-kits`: one created from an old branch would lack what `main`'s settings
 rely on. It compares the kits that sandbox's agent uses (the shared kits
 and its agent-specific kits), so a change to the other agent's setup kit doesn't count.
-In a Claude sandbox, it records them in `~/.claude/sandbox-kits`, and at the
-start of a session a hook (`.claude/hooks/sandbox-check.sh`) says when the
-sandbox's plugins or those kits are out of date.
+Both agents record their kit fingerprints in `~/.claude/sandbox-kits` on creation.
+The Claude session hook checks the cached `origin/main` and installed plugins.
 
 For Claude Code, `../sandbox.sh` runs `claude update` inside the sandbox on
 every start, before attaching. Codex stays at the version its standalone kit
@@ -275,9 +274,8 @@ keeps the answer in the sandbox.
   plugin. Codex reads its own diff before committing; the PR's review still
   runs.
 - **`.claude/settings.json`'s hooks.** No `SessionStart` restore (there are
-  no language servers to feed), and no `sandbox-check.sh`, so nothing says
-  when the sandbox's kits are behind main: recreate it when a pull changes
-  `.sbx/kits/`. No worktree hooks either, so Codex makes and removes its
+  no language servers to feed). Run the [kit check](#checking-installed-kits)
+  manually in Codex. No worktree hooks either, so Codex makes and removes its
   worktrees by running `.claude/hooks/worktree-create.sh` and
   `worktree-remove.sh` itself.
 
@@ -522,11 +520,28 @@ If C# lookups still report every package type missing (`Fact`, `Assert`,
 `WebApplicationFactory`), csharp-ls loaded the solution before a first-ever
 restore finished: run `/reload-plugins`, or start a new session.
 
+## Checking installed kits
+
+Inside either sandbox run `bash .sbx/check-kits.sh` from the repo root.
+It checks the recorded kit trees against the fetched main and uses
+`git ls-remote` to confirm freshness. It leaves the checkout and sandbox
+alone. Exit 0 means the recorded kits match, 1 means they differ, 2 means
+unknown (including older Codex sandboxes, `--any-kits` or missing tools),
+and 3 means fetch with `git fetch origin main` and retry. The offline
+`--cached` mode skips the remote check. A match covers only recorded kits.
+
+On the host, only the owner decides whether to recreate. Check
+`git worktree list`, save changes in each worktree and push any sandbox-only
+branches first. Preserve notes outside the sandbox. Keep the paired sandbox
+intact while testing a separately named replacement with its own checkout.
+Sign in and pair the replacement afresh, verify remote access and only then
+retire the old one. Never copy credentials into the checkout.
+
 ## Launcher checks
 
 From the repo root, exercise the standalone launcher with simulated host
 commands. This checks the launcher without creating a sandbox or signing in.
 
 ```bash
-docker compose run --rm -T --no-deps -v "$PWD:/project:ro" -w /project api-tests bash .sbx/test-codex.sh
+docker compose run --rm -T --no-deps -v "$PWD:/project:ro" -w /project api-tests bash -c 'bash .sbx/test-codex.sh && bash .sbx/test-kits.sh'
 ```
