@@ -45,6 +45,8 @@ or later.
 Options:
   --agent AGENT         the agent a new sandbox runs: claude (default) or
                         codex (standalone CLI with ChatGPT login in the sandbox).
+                        Interactive Codex runs with --yolo, skipping approvals
+                        and Codex sandboxing inside the Docker sandbox.
                         An existing sandbox keeps its agent. Selecting a
                         different agent for the same name fails.
   --name NAME           use the sandbox NAME instead of the agent's default,
@@ -597,6 +599,6 @@ $ATTACH || { echo "$NAME is running detached. Attach with ./sandbox.sh$agent_fla
 if $REMOTE_CONTROL && [[ "$AGENT" == claude ]]; then
   exec sbx run --name "$NAME" -- --remote-control
 elif [[ "$AGENT" == codex ]]; then
-  exec sbx exec -it "$NAME" project-codex
+  exec sbx exec -it "$NAME" project-codex --yolo
 fi
 exec sbx run --name "$NAME"

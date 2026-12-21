@@ -197,6 +197,11 @@ Kits are fixed at creation. If an older sandbox occupies the default name,
 add `--name` with the name of an existing paired project shell or a fresh
 sandbox. Use the same name when installing or updating the boot service.
 
+Interactive launches with `./sandbox.sh --agent codex` use `--yolo` on both
+first launch and reattach. Codex skips approval prompts and its own sandbox.
+The Docker sandbox still applies. Only use a workspace you trust. This flag
+does not change login, Remote Control or detached startup.
+
 ### Sign in and pair Android
 
 From your own clone on the Linux host, adjust the example path to the
