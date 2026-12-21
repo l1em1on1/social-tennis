@@ -4,6 +4,14 @@ A mobile-first web app where club members join leagues, arrange games and record
 
 These are the rules every coding agent works by. `CLAUDE.md` imports this file and adds what only Claude Code has.
 
+## Check the session
+
+Before the first code read, check which language tools and documentation sources the session exposes. Load deferred tools where available. Check other capabilities as the task needs them. A missing tool differs from a call that failed. For a failure, report the specific error without secrets, retry after correcting the cause and say which checks remain blocked. Continue independent work.
+
+- **Builds and tests.** Check `docker compose version` and `docker info --format '{{.ServerVersion}}'` for the plugin and daemon respectively. If either is unavailable, report the affected checks as not run. Keep builds in Compose.
+- **GitHub.** For an automated PR review, use only the reporting tools and permissions provided by the workflow. For other GitHub writes, verify the acting account and the permission needed for that operation. In the project sandbox follow [GitHub access](.sbx/README.md#github-access). Elsewhere use the authenticated integration available to the session. If identity or permission is unclear, hold the write and report why. Never print credentials.
+- **Hosted sessions.** Check the actual tools and checkout. A hosted session may lack the sandbox kits, installed packages or Docker. The same documentation and verification rules apply.
+
 ## Docker for every build
 
 Run every build, test, migration, package install and codegen as a compose service: `docker compose run --rm <service> <command>` (ADR-0005). The host has Docker and an editor, no toolchain. Write every new workflow, script, README command and CI step the same way.
@@ -16,9 +24,11 @@ Web code is formatted by Prettier. Before committing a change under `web/`, run 
 
 Before writing, changing or reviewing code that uses a library or framework (Next.js, React, EF Core, ASP.NET Core, Npgsql, openapi-fetch, openapi-typescript, Tailwind, xUnit, …), query Context7: `resolve-library-id`, then `query-docs`, one question per concept. The docs outrank memory; when they change a decision, cite them in the code comment or PR. For Next.js, also read the guide in `web/node_modules/next/dist/docs/`.
 
+If Context7 is missing or a query fails, check the installed package docs or the official docs for the version in the repo. Use them for investigation and report the source. They do not satisfy a required Context7 query. Pause edits that require the missing source. In a review, still inspect the diff, including library calls, for issues you can establish from the repository alone. Report any unverified library behaviour and the missing source. Do not claim the required check passed.
+
 ## Symbols and worktrees
 
-Answer a question about a symbol through a language server where your agent has one: its references before renaming anything or changing a signature, its definition and type instead of compiling. The language servers run in the Docker Sandbox (`./sandbox.sh`, `.sbx/README.md`); builds still run in compose. Without one, use `git grep`, and say so in your report.
+Answer a question about a symbol through a language server where your agent has one: its references before renaming anything or changing a signature, its definition and type instead of compiling. The language servers run in the Docker Sandbox (`./sandbox.sh`, `.sbx/README.md`); builds still run in compose. If the tool is missing or the server still fails after troubleshooting, use `git grep` and report the fallback.
 
 Make and remove worktrees with the hooks, so each gets its packages restored and its own compose project (`COMPOSE_PROJECT_NAME` in its `.env`): `echo '{"name":"<name>"}' | bash .claude/hooks/worktree-create.sh`, and `echo '{"worktree_path":"<path>"}' | bash .claude/hooks/worktree-remove.sh`. They live in `.claude/worktrees/` (gitignored). Work from inside the worktree you made. Remove one only once `git -C <path> status --porcelain` prints nothing and its branch is merged or dropped, since the hook deletes uncommitted changes (`git worktree list` lists them).
 

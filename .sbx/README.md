@@ -259,6 +259,8 @@ sbx exec social-tennis-codex project-codex logout
   `PLAYWRIGHT_MCP_*` settings and the proxy variables passed through by name
   (Codex gives a stdio server only a few variables of its own).
 
+In Codex, look for the Context7 library lookup and docs query in the session’s MCP tools, including deferred tools. A successful query confirms the connection. For missing tools or failed calls, follow [Check the session](../AGENTS.md#check-the-session).
+
 It also runs `rtk init -g --codex`, which registers RTK as a `PreToolUse` hook
 in `~/.codex/hooks.json`. **Codex runs that hook only once it is trusted**: on
 the first session it says hooks need review; trust RTK's with `/hooks`. Codex
@@ -459,7 +461,7 @@ Create the token signed in as `l1em1on1-claude`, at
 "$(gh auth token)"`, which a generic sandbox hint suggests for a failed
 push): `gh auth token` prints *your* login, so every PR the agent opens is
 then yours, and GitHub won't let you approve your own PR. Check with `gh api user --jq .login` inside the
-sandbox: it must print `l1em1on1-claude`.
+sandbox: it must print `l1em1on1-claude`. The proxy supplies credentials on the request, so `gh auth status` alone can be misleading. Check repository write access with `gh api repos/l1em1on1/social-tennis --jq .permissions.push`. A true result does not guarantee permission to change settings or push to a protected branch.
 
 Pair the account with a ruleset on `main` that
 requires a PR with a code owner's approval (Repository admin in the bypass list), so the
