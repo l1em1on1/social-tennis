@@ -4,9 +4,8 @@
 # finding is about, plus one summary comment.
 # (#105, #170; high effort was the owner's choice on #172)
 #
-# What a review looks for, and how it reports, is in `.github/review/brief.md`,
-# which Codex's review (`codex-review.yml`, on the `codex-review` label) reads
-# too: the prompt below adds only how Claude reads the PR and posts. (#557)
+# Both Actions reviewers use the Code Review Rules in AGENTS.md and
+# .github/review/brief.md for checkout and reporting instructions. (#557)
 #
 # It is advice, not a gate. The job never fails a PR over what it finds, and
 # its check is not meant to be required: a person still reviews and merges.
@@ -177,9 +176,8 @@ jobs:
             PR NUMBER: ${{ github.event.pull_request.number }}
 
             Review this pull request. Read `.github/review/brief.md` first
-            (from the working directory, i.e. `main`): it says what you have,
-            what to look for and how to report it. The rest of this prompt is
-            how you do that here.
+            from `main` for checkout and reporting instructions. Apply the
+            Code Review Rules in the root `AGENTS.md` from `main`.
 
             - The diff: `gh pr diff`. The summaries and conversation already
               on the PR: `gh pr view --comments`.

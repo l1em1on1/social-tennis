@@ -3,8 +3,9 @@
 # workflow posts what it found as one review: a line comment per finding on a
 # changed line, and the summary. (#557)
 #
-# Both reviews work from one brief, `.github/review/brief.md`: what to look
-# for and how to report it. This file adds how Codex gets the PR (as files) and
+# Both Actions reviewers use the Code Review Rules in AGENTS.md and
+# .github/review/brief.md for checkout and reporting instructions.
+# This file adds how Codex gets the PR (as files) and
 # how its findings come back (as JSON, `.github/review/codex-findings.schema.json`).
 # Claude's review stays the default; this one is for when it's asked for.
 #
@@ -198,7 +199,7 @@ jobs:
         run: |
           {
             printf 'REPO: %s\nPR NUMBER: %s\n\n' "$GITHUB_REPOSITORY" "$PR_NUMBER"
-            echo 'Review this pull request. The brief below says what you have, what to look for and how to report it; the part after it is how you do that here.'
+            echo 'Review this pull request using the Code Review Rules in the root AGENTS.md from main. The brief below covers checkout and reporting.'
             echo
             cat .github/review/brief.md
             cat <<'EOF'
