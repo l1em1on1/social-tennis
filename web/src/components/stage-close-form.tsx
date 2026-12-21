@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useState } from "react";
+import { useScripted } from "@/components/use-scripted";
 import { DivisionMark } from "@/components/division-mark";
 import { Card } from "@/components/ui/card";
 import { Field, Input } from "@/components/ui/field";
@@ -77,6 +78,7 @@ export function StageCloseForm({
   foursomes,
   nextStage,
 }: StageCloseFormProps) {
+  const scripted = useScripted();
   const [state, action] = useActionState<CloseStageState, FormData>(closeStage, { errors: {} });
   const [orders, setOrders] = useState(() => divisions.map((division) => division.teams.map((team) => team.teamId)));
   const [joining, setJoining] = useState<string[]>([]);
@@ -130,12 +132,11 @@ export function StageCloseForm({
       {orders.map((order, index) => (
         <input key={index} type="hidden" name="division" value={order.join(",")} />
       ))}
-      {joining.map((teamId) => (
-        <input key={teamId} type="hidden" name="joining" value={teamId} />
-      ))}
-      {Object.entries(replacements).map(([withdrawnId, teamId]) => (
-        <input key={withdrawnId} type="hidden" name="replacement" value={`${withdrawnId}:${teamId}`} />
-      ))}
+      {scripted && joining.map((teamId) => <input key={teamId} type="hidden" name="joining" value={teamId} />)}
+      {scripted &&
+        Object.entries(replacements).map(([withdrawnId, teamId]) => (
+          <input key={withdrawnId} type="hidden" name="replacement" value={`${withdrawnId}:${teamId}`} />
+        ))}
       {state.errors.form && <ErrorState title="The Stage didn't close" description={state.errors.form.join(" ")} />}
       {/* Who takes a withdrawn Team's place: a Foursomes Player unreplaced, or a Division left under 2. */}
       {state.errors.replacements && <ErrorState title="The Stage didn't close" description={state.errors.replacements.join(" ")} />}
@@ -165,25 +166,45 @@ export function StageCloseForm({
                         key={teamId}
                         className={cx("flex items-center justify-between gap-2 py-1.5 text-sm", tie && "-mx-2 bg-warning-muted px-2")}
                       >
-                        <span className="min-w-0 break-words">
-                          <span className="text-fg-muted">{at + 1}.</span> <span className="font-medium">{team.name}</span>{" "}
-                          <span className="text-fg-muted">· {team.record}</span>
-                          {tie && <span className="sr-only">, tied</span>}
-                        </span>
-                        <span className="flex shrink-0 items-center gap-2">
-                          {next &&
-                            (team.withdrawn ? (
-                              <span className="whitespace-nowrap text-fg-muted">{replacements[teamId] ? "replaced" : "leaves"}</span>
-                            ) : (
-                              destination(division.number, divisionOf(teamId))
-                            ))}
-                          {tie && (
-                            <>
-                              <IconButton icon="up" label={`Move ${team.name} up`} disabled={!canUp} onClick={() => swap(d, at, -1)} />
-                              <IconButton icon="down" label={`Move ${team.name} down`} disabled={!canDown} onClick={() => swap(d, at, 1)} />
-                            </>
-                          )}
-                        </span>
+                        {tie && !scripted ? (
+                          <label className="flex w-full flex-col gap-1">
+                            Place {at + 1} in Division {division.number}
+                            <Select name={`place-${teamId}`} defaultValue={teamId}>
+                              {tie.map((id) => (
+                                <option key={id} value={id}>
+                                  {teams.get(id)!.name} · {teams.get(id)!.record}
+                                </option>
+                              ))}
+                            </Select>
+                          </label>
+                        ) : (
+                          <>
+                            <span className="min-w-0 break-words">
+                              <span className="text-fg-muted">{at + 1}.</span> <span className="font-medium">{team.name}</span>{" "}
+                              <span className="text-fg-muted">· {team.record}</span>
+                              {tie && <span className="sr-only">, tied</span>}
+                            </span>
+                            <span className="flex shrink-0 items-center gap-2">
+                              {next &&
+                                (team.withdrawn ? (
+                                  <span className="whitespace-nowrap text-fg-muted">{replacements[teamId] ? "replaced" : "leaves"}</span>
+                                ) : (
+                                  destination(division.number, divisionOf(teamId))
+                                ))}
+                              {tie && (
+                                <>
+                                  <IconButton icon="up" label={`Move ${team.name} up`} disabled={!canUp} onClick={() => swap(d, at, -1)} />
+                                  <IconButton
+                                    icon="down"
+                                    label={`Move ${team.name} down`}
+                                    disabled={!canDown}
+                                    onClick={() => swap(d, at, 1)}
+                                  />
+                                </>
+                              )}
+                            </span>
+                          </>
+                        )}
                       </li>
                     );
                   })}
@@ -204,19 +225,20 @@ export function StageCloseForm({
           <legend className="px-1 text-base font-semibold">
             {foursomes ? "Places left by withdrawn players" : "Places left by withdrawn Teams"}
           </legend>
-          {tooSmall.map((division) => (
-            <ErrorState
-              key={division.number}
-              title={`Division ${division.number} would have ${division.size === 0 ? "no Teams" : "one Team"}`}
-              description={
-                replaceable.length === 0
-                  ? "Nobody is waiting for a place: add a Team to the league on its page first, then come back to close the Stage."
-                  : freeToName
-                    ? "A Division needs at least 2: name a Team waiting for a place to take a withdrawn Team's place there."
-                    : "A Division needs at least 2, and every Team waiting is joining or taking another place: untick a joining Team, or change a pick, to name it here."
-              }
-            />
-          ))}
+          {scripted &&
+            tooSmall.map((division) => (
+              <ErrorState
+                key={division.number}
+                title={`Division ${division.number} would have ${division.size === 0 ? "no Teams" : "one Team"}`}
+                description={
+                  replaceable.length === 0
+                    ? "Nobody is waiting for a place: add a Team to the league on its page first, then come back to close the Stage."
+                    : freeToName
+                      ? "A Division needs at least 2: name a Team waiting for a place to take a withdrawn Team's place there."
+                      : "A Division needs at least 2, and every Team waiting is joining or taking another place: untick a joining Team, or change a pick, to name it here."
+                }
+              />
+            ))}
           {tooFewWaiting && (
             <ErrorState
               title={
@@ -240,11 +262,18 @@ export function StageCloseForm({
                 key={team.teamId}
                 id={`replace-${team.teamId}`}
                 label={`${team.name}'s place`}
-                hint={chosen ? `${nameOf(chosen)} starts Stage ${stageNumber + 1} in Division ${to}.` : `In Division ${to} next Stage.`}
+                hint={
+                  !scripted
+                    ? undefined
+                    : chosen
+                      ? `${nameOf(chosen)} starts Stage ${stageNumber + 1} in Division ${to}.`
+                      : `In Division ${to} next Stage.`
+                }
               >
                 {(control) => (
                   <Select
                     {...control}
+                    name={scripted ? undefined : "replacement"}
                     value={chosen ?? ""}
                     required={foursomes}
                     onChange={(event) => {
@@ -257,7 +286,11 @@ export function StageCloseForm({
                   >
                     <option value="">{foursomes ? "Pick a player" : "Nobody: the Division is one smaller"}</option>
                     {replaceable.map((candidate) => (
-                      <option key={candidate.teamId} value={candidate.teamId} disabled={!canReplace(candidate.teamId, team.teamId)}>
+                      <option
+                        key={candidate.teamId}
+                        value={scripted ? candidate.teamId : `${team.teamId}:${candidate.teamId}`}
+                        disabled={!canReplace(candidate.teamId, team.teamId)}
+                      >
                         {candidate.name}
                       </option>
                     ))}
@@ -279,6 +312,8 @@ export function StageCloseForm({
             <label key={team.teamId} className="flex min-h-11 items-center gap-3 text-sm">
               <input
                 type="checkbox"
+                name={scripted ? undefined : "joining"}
+                value={team.teamId}
                 className="size-5 accent-accent"
                 checked={joining.includes(team.teamId)}
                 // Taking a withdrawn Team's place, it isn't also joining at the bottom.
@@ -334,7 +369,7 @@ export function StageCloseForm({
         </div>
       )}
 
-      <SubmitButton fullWidth pendingLabel="Closing…" disabled={tooFewWaiting || tooSmall.length > 0}>
+      <SubmitButton fullWidth pendingLabel="Closing…" disabled={tooFewWaiting || (scripted && tooSmall.length > 0)}>
         {ends ? `Close Stage ${stageNumber} and end the League` : `Close Stage ${stageNumber} and open Stage ${stageNumber + 1}`}
       </SubmitButton>
     </form>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, useState } from "react";
+import { useScripted } from "@/components/use-scripted";
 import { Field } from "@/components/ui/field";
 import { Select } from "@/components/ui/select";
 import { SubmitButton } from "@/components/ui/submit-button";
@@ -58,6 +59,7 @@ export function PartnerSwapForm({
   const [when, setWhen] = useState<"now" | "close">("now");
   const [newId, setNewId] = useState("");
   // One per form: the same Team's sheet can be on the page twice, on its row and on a request to leave.
+  const scripted = useScripted();
   const pickerId = useId();
   const leaver = players.find((player) => player.playerId === leavingId);
   const stayer = players.find((player) => player.playerId !== leavingId);
@@ -78,7 +80,7 @@ export function PartnerSwapForm({
     <form action={changePartner} className="flex flex-col gap-4">
       <input type="hidden" name="leagueId" value={leagueId} />
       <input type="hidden" name="teamId" value={teamId} />
-      <input type="hidden" name="when" value={when} />
+      {atClose === null && <input type="hidden" name="when" value="now" />}
       {returnTo && <input type="hidden" name="returnTo" value={returnTo} />}
 
       {leaving ? (
@@ -109,7 +111,7 @@ export function PartnerSwapForm({
           <label className="flex items-start gap-3">
             <input
               type="radio"
-              name="whenChoice"
+              name="when"
               value="now"
               checked={when === "now"}
               onChange={() => setWhen("now")}
@@ -123,7 +125,7 @@ export function PartnerSwapForm({
           <label className="flex items-start gap-3">
             <input
               type="radio"
-              name="whenChoice"
+              name="when"
               value="close"
               checked={when === "close"}
               onChange={() => setWhen("close")}
@@ -147,11 +149,17 @@ export function PartnerSwapForm({
       {when === "now" && (
         <Field
           id={pickerId}
-          label="New partner"
+          label={!scripted && atClose === "allowed" ? "New partner (only for a swap now)" : "New partner"}
           hint="Anyone in the club who isn't in a team or a request to join. Someone new joins the league."
         >
           {(control) => (
-            <Select {...control} name="newPlayerId" required value={newId} onChange={(event) => setNewId(event.target.value)}>
+            <Select
+              {...control}
+              name="newPlayerId"
+              required={scripted || atClose !== "allowed"}
+              value={newId}
+              onChange={(event) => setNewId(event.target.value)}
+            >
               <option value="" disabled>
                 Pick a player…
               </option>
@@ -184,7 +192,11 @@ export function PartnerSwapForm({
       </p>
 
       <SubmitButton fullWidth pendingLabel="Saving…">
-        {when === "now" ? "Swap in the new partner" : `Save: ${leaver?.name ?? "they"} leaves at the close`}
+        {!scripted && atClose === "allowed"
+          ? "Save partner change"
+          : when === "now"
+            ? "Swap in the new partner"
+            : `Save: ${leaver?.name ?? "they"} leaves at the close`}
       </SubmitButton>
     </form>
   );

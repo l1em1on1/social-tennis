@@ -1,11 +1,9 @@
 "use client";
 
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useScripted } from "@/components/use-scripted";
 import { cx } from "@/lib/cx";
 import { hhmm } from "@/lib/times";
-
-/** Nothing to subscribe to: whether script runs never changes once it does. */
-const subscribe = () => () => {};
 
 /**
  * One choice of times: a row of radio buttons styled as a segmented control (the caller's options, e.g. "Usual", "Any
@@ -41,11 +39,7 @@ export function TimesChoice({
   const fromBox = useRef<HTMLInputElement>(null);
   const toBox = useRef<HTMLInputElement>(null);
   const report = (next: string) => onChange?.({ choice: next, from: fromBox.current?.value ?? "", to: toBox.current?.value ?? "" });
-  const scripted = useSyncExternalStore(
-    subscribe,
-    () => true,
-    () => false,
-  );
+  const scripted = useScripted();
   useEffect(() => {
     const form = group.current?.form;
     if (!form) return;

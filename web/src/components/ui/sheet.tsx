@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, useRef, useState, type ReactNode, type RefObject } from "react";
+import { useScripted } from "@/components/use-scripted";
 import { flushSync } from "react-dom";
 import { cx } from "@/lib/cx";
 import { buttonClasses, type ButtonVariant } from "./button";
@@ -33,6 +34,15 @@ type SheetProps = {
     }
 );
 
+export function SheetDetails({ trigger, children }: { trigger: ReactNode; children: ReactNode }) {
+  return (
+    <details className="min-w-0 open:fixed open:inset-x-2 open:top-4 open:z-50 open:max-h-[90dvh] open:overflow-auto open:rounded-md open:border open:border-border open:bg-surface open:p-4 open:text-fg open:shadow-card">
+      <summary className="min-h-11 cursor-pointer p-2 font-semibold wrap-anywhere">{trigger}</summary>
+      <div className="flex flex-col gap-4 pt-3">{children}</div>
+    </details>
+  );
+}
+
 /**
  * Bottom sheet on phones, centred dialog on wider screens. Built on the native
  * `<dialog>` + `showModal()`: the browser supplies the focus trap, Escape to
@@ -43,6 +53,13 @@ export function Sheet(props: SheetProps) {
   const { title, trigger, triggerClassName, children } = props;
   const ref = useRef<HTMLDialogElement>(null);
   const open = () => ref.current?.showModal();
+  if (!useScripted())
+    return (
+      <SheetDetails trigger={props.triggerIcon ? trigger : (props.triggerLabel ?? trigger)}>
+        <h2 className="font-semibold">{title}</h2>
+        {children}
+      </SheetDetails>
+    );
 
   return (
     <>

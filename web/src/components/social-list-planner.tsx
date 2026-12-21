@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useOptimistic, useRef, useState, useTransition } from "react";
+import { useScripted } from "@/components/use-scripted";
 import { useRouter } from "next/navigation";
 import { DragDropProvider } from "@dnd-kit/react";
 import { isSortable, useSortable } from "@dnd-kit/react/sortable";
@@ -9,7 +10,7 @@ import { DRAG_SENSORS, SortToggle, useDragSort } from "@/components/ui/drag-sort
 import { IconButton } from "@/components/ui/icon-button";
 import { Icon } from "@/components/ui/icons";
 import { PickBar, usePick } from "@/components/ui/pick-bar";
-import { SheetDialog, useSheetFor } from "@/components/ui/sheet";
+import { SheetDetails, SheetDialog, useSheetFor } from "@/components/ui/sheet";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { removeFromSocialList, reorderSocialList } from "@/lib/actions/socials";
 import type { components } from "@/lib/api/schema";
@@ -57,7 +58,7 @@ function Row({
   editable,
   picked,
   onTap,
-  onTakeOff,
+  removeButton,
 }: {
   entry: Entry;
   index: number;
@@ -65,7 +66,7 @@ function Row({
   editable: boolean;
   picked: boolean;
   onTap: () => void;
-  onTakeOff: () => void;
+  removeButton: React.ReactNode;
 }) {
   const { ref, handleRef, isDragging } = useSortable({ id: entry.id, index, disabled: !editable });
   const { shown, said } = detailsOf(entry);
@@ -108,7 +109,7 @@ function Row({
           <SortToggle id={toggleId(entry.id)} handleRef={handleRef} picked={picked} onTap={onTap}>
             {content}
           </SortToggle>
-          <IconButton icon="personMinus" tone="danger" label={`Take off ${entry.name}`} aria-haspopup="dialog" onClick={onTakeOff} />
+          {removeButton}
         </>
       ) : (
         <div className="flex min-w-0 flex-1 items-center gap-1 py-1">{content}</div>
@@ -167,6 +168,33 @@ export function SocialListPlanner({
   /** The week is off: its Ins in order, kept for its coming back, with nobody playing or waiting. */
   off?: boolean;
 }) {
+  const scripted = useScripted();
+  const removal = (leaving: Entry) => (
+    <>
+      <p className="text-fg-muted">
+        {leaving.guest
+          ? `${leaving.name} comes off this week's list.`
+          : over
+            ? `${leaving.name} comes off this week's list, with no reply. Replies are closed, so only a manager can put them back.`
+            : `${leaving.name} comes off this week's list, with no reply. They can reply again, and go to the end.`}
+      </p>
+      <form action={removeFromSocialList}>
+        <input type="hidden" name="socialId" value={socialId} />
+        <input type="hidden" name="date" value={date} />
+        <input type="hidden" name="entryId" value={leaving.id} />
+        <input type="hidden" name="name" value={leaving.name} />
+        <SubmitButton variant="danger" fullWidth pendingLabel="Taking off…">
+          Take off the list
+        </SubmitButton>
+      </form>
+    </>
+  );
+  const removeButton = (entry: Entry) =>
+    scripted ? (
+      <IconButton icon="personMinus" tone="danger" label={`Take off ${entry.name}`} aria-haspopup="dialog" onClick={() => takeOff(entry)} />
+    ) : (
+      <SheetDetails trigger={`Take off ${entry.name}`}>{removal(entry)}</SheetDetails>
+    );
   const saved = ins.map((entry) => entry.id);
   // Each move shows at once, until the page comes back with the order as saved (react.dev, "useOptimistic").
   const [order, setOrder] = useOptimistic(saved);
@@ -328,7 +356,7 @@ export function SocialListPlanner({
                 editable={editable}
                 picked={index === pickedAt}
                 onTap={() => !drag.dragging() && tap(index)}
-                onTakeOff={() => takeOff(entry)}
+                removeButton={editable && removeButton(entry)}
               />
             ))}
           </ol>
@@ -349,15 +377,7 @@ export function SocialListPlanner({
                   {entry.guest && " (guest)"}
                   {!editable && index < maybes.length - 1 && ","}
                 </span>
-                {editable && (
-                  <IconButton
-                    icon="personMinus"
-                    tone="danger"
-                    label={`Take off ${entry.name}`}
-                    aria-haspopup="dialog"
-                    onClick={() => takeOff(entry)}
-                  />
-                )}
+                {editable && removeButton(entry)}
               </li>
             ))}
           </ul>
@@ -373,28 +393,9 @@ export function SocialListPlanner({
         </PickBar>
       )}
 
-      {editable && (
+      {editable && scripted && (
         <SheetDialog dialogRef={sheet} title={leaving ? `Take ${leaving.name} off the list?` : "Take them off the list?"}>
-          {leaving && (
-            <>
-              <p className="text-fg-muted">
-                {leaving.guest
-                  ? `${leaving.name} comes off this week's list.`
-                  : over
-                    ? `${leaving.name} comes off this week's list, with no reply. Replies are closed, so only a manager can put them back.`
-                    : `${leaving.name} comes off this week's list, with no reply. They can reply again, and go to the end.`}
-              </p>
-              <form action={removeFromSocialList}>
-                <input type="hidden" name="socialId" value={socialId} />
-                <input type="hidden" name="date" value={date} />
-                <input type="hidden" name="entryId" value={leaving.id} />
-                <input type="hidden" name="name" value={leaving.name} />
-                <SubmitButton variant="danger" fullWidth pendingLabel="Taking off…">
-                  Take off the list
-                </SubmitButton>
-              </form>
-            </>
-          )}
+          {leaving && removal(leaving)}
         </SheetDialog>
       )}
     </div>

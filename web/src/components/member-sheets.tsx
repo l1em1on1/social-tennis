@@ -1,8 +1,9 @@
 "use client";
 
 import { createContext, useContext, type ReactNode } from "react";
+import { useScripted } from "@/components/use-scripted";
 import { IconButton } from "@/components/ui/icon-button";
-import { SheetDialog, useSheetFor } from "@/components/ui/sheet";
+import { SheetDetails, SheetDialog, useSheetFor } from "@/components/ui/sheet";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { grantLeagueManagerRole, grantSocialManagerRole, removeClubMember } from "@/lib/actions/clubs";
 import type { components } from "@/lib/api/schema";
@@ -13,7 +14,7 @@ type Member = Pick<Schemas["ClubMember"], "playerId" | "name">;
 /** A login, the roles it holds and the names of the Players it holds, for the role sheet. */
 type Login = Pick<Schemas["ClubMember"], "email" | "userId" | "roles"> & { names: string[] };
 
-const Open = createContext<{ role: (login: Login) => void; remove: (member: Member) => void } | null>(null);
+const Open = createContext<{ club: Club; role: (login: Login) => void; remove: (member: Member) => void } | null>(null);
 
 /**
  * The role sheet and the remove sheet for a page of a Club's members, which each row's `RoleButton` and `RemoveButton`
@@ -23,7 +24,7 @@ export function MemberSheets({ club, children }: { club: Club; children: ReactNo
   const role = useSheetFor<Login>();
   const remove = useSheetFor<Member>();
   return (
-    <Open.Provider value={{ role: role.open, remove: remove.open }}>
+    <Open.Provider value={{ club, role: role.open, remove: remove.open }}>
       {children}
       <SheetDialog dialogRef={role.dialogRef} title={role.chosen ? `Role for ${role.chosen.names.join(", ")}` : "Role"}>
         {/* Each keyed by whom it's for, so one person's forms never carry over to the next. */}
@@ -39,14 +40,27 @@ export function MemberSheets({ club, children }: { club: Club; children: ReactNo
 /** Opens the role sheet for a login. None for a Club manager, whose role covers both, or for someone who has both. */
 export function RoleButton({ login }: { login: Login }) {
   const open = useContext(Open);
+  const scripted = useScripted();
   const { roles } = login;
   if (roles.includes("Manager") || (roles.includes("LeagueManager") && roles.includes("SocialManager"))) return null;
+  if (!scripted && open)
+    return (
+      <SheetDetails trigger={`Role for ${login.email}`}>
+        <RoleForms club={open.club} login={login} />
+      </SheetDetails>
+    );
   return <IconButton icon="more" label={`Role for ${login.email}`} aria-haspopup="dialog" onClick={() => open?.role(login)} />;
 }
 
 /** Opens the remove sheet for a member: behind a sheet, so a slip on a name in a list removes no one. */
 export function RemoveButton({ member }: { member: Member }) {
   const open = useContext(Open);
+  if (!useScripted() && open)
+    return (
+      <SheetDetails trigger={`Remove ${member.name}`}>
+        <RemoveForm club={open.club} member={member} />
+      </SheetDetails>
+    );
   return (
     <IconButton icon="trash" tone="danger" label={`Remove ${member.name}`} aria-haspopup="dialog" onClick={() => open?.remove(member)} />
   );

@@ -426,6 +426,16 @@ export interface CloseStageState {
 export async function closeStage(_previous: CloseStageState, formData: FormData): Promise<CloseStageState> {
   const leagueId = formData.get("leagueId");
   const divisions = formData.getAll("division").map((value) => (typeof value === "string" && value ? value.split(",") : []));
+  // Without script each tied place is a select keyed by its original occupant.
+  for (const order of divisions) {
+    for (const [index, id] of order.entries()) {
+      const pick = formData.get(`place-${id}`);
+      if (typeof pick === "string") order[index] = pick;
+    }
+    if (new Set(order).size !== order.length) {
+      return { errors: { form: ["Choose each tied Team once in its Division."] } };
+    }
+  }
   const joining = formData.getAll("joining").filter(isId);
   // Who takes each withdrawn Team's place, as "withdrawnTeamId:replacementTeamId".
   const replacements = formData

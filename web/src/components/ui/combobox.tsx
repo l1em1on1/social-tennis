@@ -1,8 +1,10 @@
 "use client";
 
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
+import { useScripted } from "@/components/use-scripted";
 import { cx } from "@/lib/cx";
 import type { FieldControlProps } from "./field";
+import { Select } from "./select";
 import { controlClasses } from "./field";
 
 export interface ComboboxOption {
@@ -47,6 +49,7 @@ export function Combobox({
   pickMessage = "Pick a name from the list, or clear the box.",
   ...described
 }: ComboboxProps) {
+  const scripted = useScripted();
   const listId = `${useId()}-options`;
   const optionId = (index: number) => `${listId}-${index}`;
   const input = useRef<HTMLInputElement>(null);
@@ -119,6 +122,18 @@ export function Combobox({
         break;
     }
   }
+
+  if (!scripted)
+    return (
+      <Select id={id} name={name} {...described}>
+        <option value="">{placeholder ?? "Choose a player"}</option>
+        {options.map((option) => (
+          <option key={option.value} value={option.value}>
+            {option.label}
+          </option>
+        ))}
+      </Select>
+    );
 
   return (
     <div className="relative">

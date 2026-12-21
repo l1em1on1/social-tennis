@@ -1,5 +1,6 @@
 "use server";
 
+import { trimUnusedSets } from "@/lib/score";
 import { isDay } from "@/lib/dates";
 import { isId } from "@/lib/ids";
 import { getViewer } from "@/lib/viewer";
@@ -37,7 +38,8 @@ export async function submitScore(_previous: SubmitScoreState, formData: FormDat
   const seconds = formData.getAll("second").map((value) => wholeNumber(value));
   const firstTiebreaks = formData.getAll("firstTiebreak");
   const secondTiebreaks = formData.getAll("secondTiebreak");
-  const winner = formData.get("retirementWinner");
+  const choice = formData.get("retirementWinner");
+  const winner = choice === "" ? null : choice;
   const invalid = { errors: { form: ["Some of the values weren't ones this form offers. Reload and try again."] } };
   if (!isId(gameId) || typeof playedOn !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(playedOn)) {
     return invalid;
@@ -66,6 +68,13 @@ export async function submitScore(_previous: SubmitScoreState, formData: FormDat
     })),
     retirementWinner: winner === null ? null : Number(winner),
   };
+  // Native controls submit every set and both point boxes, including unused zeros.
+  for (const set of entry.sets) {
+    if (set.firstTiebreak === 0 && set.secondTiebreak === 0) {
+      set.firstTiebreak = set.secondTiebreak = null;
+    }
+  }
+  trimUnusedSets(entry.sets);
   const path = { params: { path: { gameId } } };
   const asPlayer = { params: { path: { gameId, playerId: playerId as string } } };
   const score = scoreNotices.at(`/games/${gameId}`);

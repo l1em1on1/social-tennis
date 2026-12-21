@@ -1,9 +1,11 @@
 "use client";
 
 import { useActionState, useState } from "react";
+import { useScripted } from "@/components/use-scripted";
 import { Badge } from "@/components/ui/badge";
 import { Field, Input } from "@/components/ui/field";
 import { ErrorState } from "@/components/ui/states";
+import { Select } from "@/components/ui/select";
 import { Stepper } from "@/components/ui/stepper";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { submitScore, type SubmitScoreState } from "@/lib/actions/games";
@@ -84,6 +86,7 @@ export function ScoreEntryForm({
   today,
   initial,
 }: ScoreEntryFormProps) {
+  const scripted = useScripted();
   const [state, action] = useActionState<SubmitScoreState, FormData>(submitScore, { errors: {} });
   const [entries, setEntries] = useState<SetEntry[]>(() => [0, 1, 2].map((index) => initial?.sets?.[index] ?? emptySet()));
   const [playedOn, setPlayedOn] = useState(initial?.playedOn ?? today);
@@ -94,7 +97,7 @@ export function ScoreEntryForm({
     mode === "enter" || mode === "record" ? null : entryKey(format, entries, playedOn, retired ? retirementWinner : null),
   );
 
-  const shown = shownSets(format, entries);
+  const shown = scripted ? shownSets(format, entries) : format.setsPerGame;
   const sets = setsToSend(format, entries);
   const check = checkScore(format, sets, retired ? retirementWinner : null);
   const unchanged = startedFrom === entryKey(format, entries, playedOn, retired ? retirementWinner : null);
@@ -118,19 +121,20 @@ export function ScoreEntryForm({
           : check.message;
 
   return (
-    <form action={action} className="flex flex-col gap-4" noValidate>
+    <form action={action} className="flex flex-col gap-4" noValidate={scripted}>
       <input type="hidden" name="gameId" value={gameId} />
       <input type="hidden" name="mode" value={mode} />
       {playerId && <input type="hidden" name="playerId" value={playerId} />}
       {version !== undefined && <input type="hidden" name="version" value={version} />}
-      {sets.map((set, index) => (
-        <span key={index} hidden>
-          <input type="hidden" name="first" value={set.first} />
-          <input type="hidden" name="second" value={set.second} />
-          <input type="hidden" name="firstTiebreak" value={set.firstTiebreak ?? ""} />
-          <input type="hidden" name="secondTiebreak" value={set.secondTiebreak ?? ""} />
-        </span>
-      ))}
+      {scripted &&
+        sets.map((set, index) => (
+          <span key={index} hidden>
+            <input type="hidden" name="first" value={set.first} />
+            <input type="hidden" name="second" value={set.second} />
+            <input type="hidden" name="firstTiebreak" value={set.firstTiebreak ?? ""} />
+            <input type="hidden" name="secondTiebreak" value={set.secondTiebreak ?? ""} />
+          </span>
+        ))}
 
       {state.errors.form && <ErrorState title="That didn't save" description={state.errors.form.join(" ")} />}
 
@@ -154,6 +158,7 @@ export function ScoreEntryForm({
         )}
       </Field>
 
+      {!scripted && <p>Enter the final games, including the game won on a tiebreak. Leave unused sets and tiebreak points at zero.</p>}
       {entries.slice(0, shown).map((entry, index) => {
         const title = setTitle(format, index);
         const matchTiebreak = isMatchTiebreak(format, index);
@@ -184,15 +189,34 @@ export function ScoreEntryForm({
             {sides.map((name, side) => (
               <div key={side} className="flex items-center justify-between gap-3">
                 <span className="min-w-0 font-medium break-words">{name}</span>
-                <Stepper
-                  label={`${title}, ${name}`}
-                  value={side === 0 ? entry.first : entry.second}
-                  max={max}
-                  onChange={(value) => change(index, side === 0 ? { first: value } : { second: value })}
-                />
+                {!scripted ? (
+                  <Input
+                    type="number"
+                    className="max-w-24"
+                    min={0}
+                    max={max}
+                    required
+                    aria-label={`${title}, ${name}`}
+                    name={side === 0 ? "first" : "second"}
+                    defaultValue={side === 0 ? entry.first : entry.second}
+                  />
+                ) : (
+                  <Stepper
+                    label={`${title}, ${name}`}
+                    value={side === 0 ? entry.first : entry.second}
+                    max={max}
+                    onChange={(value) => change(index, side === 0 ? { first: value } : { second: value })}
+                  />
+                )}
               </div>
             ))}
-            {atTiebreak(format, entry, index) && (
+            {!scripted && matchTiebreak && (
+              <>
+                <input type="hidden" name="firstTiebreak" value="" />
+                <input type="hidden" name="secondTiebreak" value="" />
+              </>
+            )}
+            {(scripted ? atTiebreak(format, entry, index) : !matchTiebreak) && (
               <div className="flex flex-col gap-4 rounded-md bg-surface-muted p-3">
                 <p className="flex items-center gap-2 text-sm font-medium">
                   Tiebreak points <Badge tone="accent">{`at ${format.gamesPerSet - 1}–${format.gamesPerSet - 1}`}</Badge>
@@ -200,12 +224,25 @@ export function ScoreEntryForm({
                 {sides.map((name, side) => (
                   <div key={side} className="flex items-center justify-between gap-3">
                     <span className="min-w-0 text-sm break-words">{name}</span>
-                    <Stepper
-                      label={`${title} tiebreak, ${name}`}
-                      value={side === 0 ? entry.firstPoints : entry.secondPoints}
-                      max={MAX_POINTS}
-                      onChange={(value) => change(index, side === 0 ? { firstPoints: value } : { secondPoints: value })}
-                    />
+                    {!scripted ? (
+                      <Input
+                        type="number"
+                        className="max-w-24"
+                        min={0}
+                        max={MAX_POINTS}
+                        required
+                        aria-label={`${title} tiebreak, ${name}`}
+                        name={side === 0 ? "firstTiebreak" : "secondTiebreak"}
+                        defaultValue={side === 0 ? entry.firstPoints : entry.secondPoints}
+                      />
+                    ) : (
+                      <Stepper
+                        label={`${title} tiebreak, ${name}`}
+                        value={side === 0 ? entry.firstPoints : entry.secondPoints}
+                        max={MAX_POINTS}
+                        onChange={(value) => change(index, side === 0 ? { firstPoints: value } : { secondPoints: value })}
+                      />
+                    )}
                   </div>
                 ))}
               </div>
@@ -229,62 +266,83 @@ export function ScoreEntryForm({
       )}
 
       <section aria-label="Retirement" className="flex flex-col gap-3 rounded-md border border-border bg-surface p-4">
-        <label className="flex cursor-pointer items-start justify-between gap-3">
-          <span>
-            <span className="block font-semibold">Stopped early (retirement)</span>
-            <span className="block text-sm text-fg-muted">Injury, rain, court time up. Enter the sets as they stood.</span>
-          </span>
-          <input
-            type="checkbox"
-            role="switch"
-            className="mt-1 size-6 accent-accent"
-            checked={retired}
-            onChange={(event) => setRetired(event.target.checked)}
-          />
-        </label>
-        {retired && (
-          <fieldset className="flex flex-col gap-2">
-            <legend className="mb-1 text-sm font-medium">Who won?</legend>
-            <div className="grid grid-cols-2 gap-2">
-              {sides.map((name, side) => (
-                <label
-                  key={side}
-                  className={cx(
-                    "flex min-h-11 cursor-pointer items-center justify-center rounded-md border px-3 text-center font-semibold wrap-anywhere",
-                    "has-checked:border-accent has-checked:bg-accent-muted has-checked:text-accent",
-                    "has-focus-visible:outline-2 has-focus-visible:outline-accent",
-                    "border-border-strong",
-                  )}
-                >
-                  <input
-                    type="radio"
-                    name="retirementWinner"
-                    value={side + 1}
-                    className="sr-only"
-                    checked={retirementWinner === side + 1}
-                    onChange={() => setRetirementWinner((side + 1) as Side)}
-                  />
+        {!scripted ? (
+          <label>
+            Winner if the game stopped early
+            <Select name="retirementWinner" defaultValue={retirementWinner ?? ""}>
+              <option value="">No retirement</option>
+              {sides.map((name, index) => (
+                <option key={index} value={index + 1}>
                   {name}
-                </label>
+                </option>
               ))}
-            </div>
-          </fieldset>
+            </Select>
+          </label>
+        ) : (
+          <>
+            <label className="flex cursor-pointer items-start justify-between gap-3">
+              <span>
+                <span className="block font-semibold">Stopped early (retirement)</span>
+                <span className="block text-sm text-fg-muted">Injury, rain, court time up. Enter the sets as they stood.</span>
+              </span>
+              <input
+                type="checkbox"
+                role="switch"
+                className="mt-1 size-6 accent-accent"
+                checked={retired}
+                onChange={(event) => setRetired(event.target.checked)}
+              />
+            </label>
+            {retired && (
+              <fieldset className="flex flex-col gap-2">
+                <legend className="mb-1 text-sm font-medium">Who won?</legend>
+                <div className="grid grid-cols-2 gap-2">
+                  {sides.map((name, side) => (
+                    <label
+                      key={side}
+                      className={cx(
+                        "flex min-h-11 cursor-pointer items-center justify-center rounded-md border px-3 text-center font-semibold wrap-anywhere",
+                        "has-checked:border-accent has-checked:bg-accent-muted has-checked:text-accent",
+                        "has-focus-visible:outline-2 has-focus-visible:outline-accent",
+                        "border-border-strong",
+                      )}
+                    >
+                      <input
+                        type="radio"
+                        name="retirementWinner"
+                        value={side + 1}
+                        className="sr-only"
+                        checked={retirementWinner === side + 1}
+                        onChange={() => setRetirementWinner((side + 1) as Side)}
+                      />
+                      {name}
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+            )}
+          </>
         )}
       </section>
 
       <div className="flex flex-col gap-2 rounded-md border border-border bg-surface p-4">
-        <p className="font-mono text-lg font-semibold" aria-label="Score so far">
-          {summary || "—"}
-        </p>
-        <p
-          role="status"
-          className={cx(
-            "text-sm",
-            check.ok && !unchanged && !(retired && retirementWinner === null) ? "font-semibold text-success" : "text-fg-muted",
-          )}
-        >
-          {verdict}
-        </p>
+        {scripted && (
+          <>
+            {" "}
+            <p className="font-mono text-lg font-semibold" aria-label="Score so far">
+              {summary || "—"}
+            </p>
+            <p
+              role="status"
+              className={cx(
+                "text-sm",
+                check.ok && !unchanged && !(retired && retirementWinner === null) ? "font-semibold text-success" : "text-fg-muted",
+              )}
+            >
+              {verdict}
+            </p>
+          </>
+        )}
         {(state.errors.sets ?? state.errors.retirementWinner) && (
           <p className="text-sm font-medium text-danger">{(state.errors.sets ?? state.errors.retirementWinner)?.join(" ")}</p>
         )}
@@ -298,7 +356,7 @@ export function ScoreEntryForm({
         <SubmitButton
           fullWidth
           pendingLabel="Saving…"
-          disabled={!check.ok || !dateOk || unchanged || (retired && retirementWinner === null)}
+          disabled={scripted && (!check.ok || !dateOk || unchanged || (retired && retirementWinner === null))}
         >
           {SAVE[mode]}
         </SubmitButton>

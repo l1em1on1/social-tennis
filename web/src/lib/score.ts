@@ -263,6 +263,11 @@ export function shownSets(format: ScoreFormat, entries: SetEntry[]): number {
 /** The Sets to send: those shown, less any untouched ones after the first. */
 export function setsToSend(format: ScoreFormat, entries: SetEntry[]): ScoreSet[] {
   const sets = entries.slice(0, shownSets(format, entries)).map((entry, index) => recordedSet(format, entry, index));
+  return trimUnusedSets(sets);
+}
+
+/** Both the stepper and the native form can send unused sets after the last one played. */
+export function trimUnusedSets(sets: ScoreSet[]) {
   while (sets.length > 1 && isEmpty(sets[sets.length - 1])) {
     sets.pop();
   }

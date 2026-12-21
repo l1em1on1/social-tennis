@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useSyncExternalStore } from "react";
+import { useState } from "react";
+import { useScripted } from "@/components/use-scripted";
 import { TimesChoice } from "@/components/times-choice";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { saveAvailability } from "@/lib/actions/leagues";
@@ -18,9 +19,6 @@ const LETTERS = ["M", "T", "W", "T", "F", "S", "S"];
 
 const asDay = (date: Date) => date.toISOString().slice(0, 10);
 const weekdayOf = (day: string): Weekday => WEEKDAYS[(asDate(day).getUTCDay() + 6) % 7];
-
-/** Nothing to subscribe to: whether script runs never changes once it does. */
-const subscribe = () => () => {};
 
 function months(first: string, last: string): { name: string; days: string[] }[] {
   const result: { name: string; days: string[] }[] = [];
@@ -72,11 +70,7 @@ export function AvailabilityForm({
   /** The Player's default times; a weekday not listed is any time. */
   defaults: WeekdayTimes[];
 }) {
-  const scripted = useSyncExternalStore(
-    subscribe,
-    () => true,
-    () => false,
-  );
+  const scripted = useScripted();
   const saved = new Map(days.filter((day) => day.date >= today).map((day) => [day.date, day]));
   const [picked, setPicked] = useState(() => new Set(saved.keys()));
   const [open, setOpen] = useState<string | null>(null);
