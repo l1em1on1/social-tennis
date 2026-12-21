@@ -31,6 +31,6 @@ said="This sandbox is out of date: ${problems[0]}"
 said+=". Removal deletes sandbox memory notes. Save them and check worktrees first (.sbx/README.md, Checking installed kits)."
 if [[ -n ${WORKSPACE_DIR:-} ]]; then
   printf -v launch './sandbox.sh --agent claude --name %q --workspace %q' "$SANDBOX_NAME" "$WORKSPACE_DIR"
-  said+=" After owner-approved removal, relaunch from the host clone with $launch."
+  said+=" Only for unpaired Claude after owner-approved removal, relaunch from the host clone with $launch."
 fi
 jq -cn --arg said "$said" '{systemMessage: $said, hookSpecificOutput: {hookEventName: "SessionStart", additionalContext: $said}}'

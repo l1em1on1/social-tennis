@@ -44,6 +44,7 @@ hook() {
   SANDBOX_NAME=test CLAUDE_PROJECT_DIR="$PWD" PATH="$tmp/bin:$PATH" bash "$tmp/hook"
 }
 [[ $(hook) == *"kits have changed"* ]]
+[[ $(WORKSPACE_DIR="/a path" hook) == *'--name test --workspace /a\ path'* ]]
 rm "$record"
 [[ -z $(hook) ]]
 echo sensitive > "$record"

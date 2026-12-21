@@ -152,12 +152,8 @@ sbx run --name social-tennis -- --remote-control
 
 For Codex, follow [Codex](#codex) below.
 
-Kits are attached at creation only. To try a changed kit safely, give the
-launcher a new name and the same agent. To replace a sandbox, remove it
-only after saving any sandbox-local work, then run the original launcher
-command again. For example, after removing the standalone sandbox, repeat
-`../sandbox.sh --agent codex` with the same workspace. You will need
-to sign in and pair again.
+Kits are attached at creation only. To replace them, follow
+[Checking installed kits](#checking-installed-kits).
 
 **A Claude sandbox created before #558 needs that once.** Its kits moved: the
 plugins and RTK's hook are now in `claude-setup`, which it lacks. It keeps
@@ -529,12 +525,16 @@ and 3 means fetch with `git fetch origin main` and retry. The offline
 
 On the host, only the owner decides whether to recreate. Check
 `git worktree list`, save changes in each worktree and push any sandbox-only
-branches first. Preserve notes outside the sandbox. Keep the paired sandbox
-intact while testing a separately named replacement with its own checkout.
-Create it from an up-to-date main without `--any-kits` so it gets a record.
-Note the original name, agent and host workspace path before removal.
-Sign in and pair the replacement afresh, verify remote access and only then
-retire the old one. Never copy credentials into the checkout.
+branches first. Preserve notes outside the sandbox. Record the original
+name, agent and host workspace path. Create from an up-to-date main
+without `--any-kits` so the replacement gets a record.
+
+- Claude with no pairing to preserve. After owner-approved removal, use
+  the hook's quoted launcher command to reuse the original name and workspace.
+- A paired sandbox (including Android Remote Control). Keep the original
+  intact while testing a separately named replacement with its own checkout.
+  Sign in and pair the replacement afresh, verify remote access and only then
+  retire the old one. Never copy credentials into the checkout.
 
 ## Launcher checks
 
