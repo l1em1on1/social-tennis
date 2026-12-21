@@ -36,6 +36,28 @@ if "$picks_one_without_db" && ! "$may_pick_real"; then
   reset_db=false
 fi
 
+if "$reset_db" && [[ -n ${SANDBOX_NAME:-} || -n ${SANDBOX_VM_ID:-} ]]; then
+  # Only expose the project name. The rest of the resolved config may contain secrets.
+  selected=$(compose config | sed -n 's/^name: //p') || selected=""
+  expected=""
+  common=$(git rev-parse --path-format=absolute --git-common-dir) || common=""
+  root=$(pwd -P)
+  if [[ -n $common && -f .git ]]; then
+    prefix="$(cd "$common/.." && pwd -P)/.claude/worktrees/"
+    if [[ $root == "$prefix"* ]]; then
+      expected=$(bash .claude/hooks/worktree-project.sh "${root#"$prefix"}")
+    fi
+  fi
+  if [[ -z $expected || $selected != "$expected" || ! -f .env || -L .env ]] ||
+    ! grep -Fxq "COMPOSE_PROJECT_NAME=$expected" .env; then
+    echo "Refusing E2E reset. Expected project '${expected:-unknown}', selected '${selected:-unknown}'." >&2
+    echo "Use a hook-created worktree, restore its .env assignment and clear Compose overrides." >&2
+    exit 1
+  fi
+  # Keep subsequent commands on the checked project and its project-scoped pgdata volume.
+  compose() { docker compose --profile e2e -p "$expected" -f docker-compose.yml "$@"; }
+fi
+
 # The two webs are one image. Pruned in between: Docker's disk is small, and a prune keeps the images' own layers.
 for images in api "web-e2e web-mock" mock-api; do
   # shellcheck disable=SC2086 # two names, two arguments
