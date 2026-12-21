@@ -9,7 +9,7 @@ These are the rules every coding agent works by. `CLAUDE.md` imports this file a
 Before the first code read, check which language tools and documentation sources the session exposes. Load deferred tools where available. Check other capabilities as the task needs them. A missing tool differs from a call that failed. For a failure, report the specific error without secrets, retry after correcting the cause and say which checks remain blocked. Continue independent work.
 
 - **Builds and tests.** Check `docker compose version` and `docker info --format '{{.ServerVersion}}'` for the plugin and daemon respectively. If either is unavailable, report the affected checks as not run. Keep builds in Compose.
-- **GitHub.** Before a write, verify the acting account and the permission needed for that operation. In the project sandbox follow [GitHub access](.sbx/README.md#github-access). Elsewhere use the authenticated integration available to the session. If identity or permission is unclear, hold the write and report why. Never print credentials.
+- **GitHub.** For an automated PR review, use only the reporting tools and permissions provided by the workflow. For other GitHub writes, verify the acting account and the permission needed for that operation. In the project sandbox follow [GitHub access](.sbx/README.md#github-access). Elsewhere use the authenticated integration available to the session. If identity or permission is unclear, hold the write and report why. Never print credentials.
 - **Hosted sessions.** Check the actual tools and checkout. A hosted session may lack the sandbox kits, installed packages or Docker. The same documentation and verification rules apply.
 
 ## Docker for every build
