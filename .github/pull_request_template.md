@@ -6,8 +6,8 @@
 Give each check and result, including skips and why. Name the regression tests.
 For changes below, include only the evidence that applies.
 
-- Personal data. Who can read or change which data? Compare the handler and
-  web/src/app/privacy/page.tsx. Name a test that allows access and one that denies it.
+- Personal data. What new data is kept and who can read or change it? Check the handler and
+  web/src/app/privacy/page.tsx. Note any change to the notice. Name a test that allows access and one that denies it.
 - API reads. Which statuses are expected refusals? Show how the caller handles
   one and how it handles an outage.
 - Migrations. Can both the previous and new API use the migrated database
