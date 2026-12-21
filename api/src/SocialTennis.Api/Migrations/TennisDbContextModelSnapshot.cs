@@ -696,6 +696,25 @@ namespace SocialTennis.Api.Migrations
                     b.ToTable("PastResults");
                 });
 
+            modelBuilder.Entity("SocialTennis.Api.Domain.PastResultPlayer", b =>
+                {
+                    b.Property<Guid>("UploadId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Name")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<Guid>("PlayerId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("UploadId", "Name");
+
+                    b.HasIndex("PlayerId");
+
+                    b.ToTable("PastResultPlayers");
+                });
+
             modelBuilder.Entity("SocialTennis.Api.Domain.PastResultRefusal", b =>
                 {
                     b.Property<Guid>("UploadId")
@@ -1842,6 +1861,21 @@ namespace SocialTennis.Api.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("SocialTennis.Api.Domain.PastResultPlayer", b =>
+                {
+                    b.HasOne("SocialTennis.Api.Domain.Player", null)
+                        .WithMany()
+                        .HasForeignKey("PlayerId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("SocialTennis.Api.Domain.PastResultsUpload", null)
+                        .WithMany("Players")
+                        .HasForeignKey("UploadId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("SocialTennis.Api.Domain.PastResultRefusal", b =>
                 {
                     b.HasOne("SocialTennis.Api.Domain.PastResultsUpload", null)
@@ -2164,6 +2198,8 @@ namespace SocialTennis.Api.Migrations
 
             modelBuilder.Entity("SocialTennis.Api.Domain.PastResultsUpload", b =>
                 {
+                    b.Navigation("Players");
+
                     b.Navigation("Refusals");
 
                     b.Navigation("Results");

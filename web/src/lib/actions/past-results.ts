@@ -34,15 +34,39 @@ export async function uploadPastResults(formData: FormData) {
   );
 }
 
-/** Saves the preview the Admin looked over, by its id, replacing what was saved before. One gone meanwhile lands quietly. */
+/**
+ * Saves the preview the Admin looked over, by its id, replacing what was saved before: with a level for each new name
+ * given one, and whose each shared name is. One gone meanwhile lands quietly; a shared name left unpicked, or one that
+ * became shared since the page was read, lands back on it, to pick.
+ */
 export async function savePastResults(formData: FormData) {
   const path = ids(formData, "clubId", "uploadId");
   if (!path) return;
   const page = pastResultsHref(path.clubId);
-  await write((api) => api.PUT("/clubs/{clubId}/past-results/{uploadId}", { params: { path } }), {
+  const notices = pastResultsNotices.at(page);
+  await write((api) => api.PUT("/clubs/{clubId}/past-results/{uploadId}", { params: { path }, body: namesDecided(formData) }), {
     refresh: [page, "page"],
-    land: pastResultsNotices.at(page).done("saved"),
+    refused: [notices.on(409), notices.on(400, "invalid")],
+    land: notices.done("saved"),
   });
+}
+
+/** What the preview's form says of its names: each new name's level, beside it, and each shared name's pick. */
+function namesDecided(formData: FormData) {
+  const levels = formData.getAll("level");
+  const newNames = formData.getAll("newName").map((name, i) => [name, levels[i]] as const);
+  const picks = [];
+  for (let i = 0; formData.has(`pickName-${i}`); i++) {
+    const name = formData.get(`pickName-${i}`);
+    const playerId = formData.get(`pick-${i}`);
+    if (typeof name === "string" && typeof playerId === "string") picks.push({ name, playerId });
+  }
+  return {
+    levels: newNames.flatMap(([name, level]) =>
+      typeof name === "string" && typeof level === "string" && /^[1-5]$/.test(level) ? [{ name, level: Number(level) }] : [],
+    ),
+    picks,
+  };
 }
 
 /** Removes an upload: the preview, discarded, or the saved one. */
