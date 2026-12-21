@@ -4,6 +4,10 @@
 
 What follows only Claude Code has. The rules above apply to it as to every agent.
 
+### Deferred tools
+
+Use `ToolSearch` with `select:LSP` for the language server. Search for `Context7` to load its library lookup and docs query tools.
+
 ### Symbols through LSP
 
 Use the `LSP` tool for questions about a symbol:
@@ -11,7 +15,7 @@ Use the `LSP` tool for questions about a symbol:
 - `findReferences` before renaming anything or changing a signature.
 - `goToDefinition` and `hover` to see what a type is; on `.cs`, instead of compiling.
 
-If C# lookups report every package type missing, run `/reload-plugins`. An LSP "command not found" means the session is on the host: say so, and use grep.
+If C# lookups report every package type missing, run `/reload-plugins`. If LSP reports "command not found", check the server installation in this session and follow the shared symbol lookup fallback.
 
 ### Worktrees
 

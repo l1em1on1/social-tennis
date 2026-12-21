@@ -8,7 +8,7 @@
 - **One branch and one PR per ticket,** from `main`. A stack of PRs is for work the owner has said may stack.
 - **Aim for about 800 changed lines a PR,** not counting the generated API client and migrations. It's a strong recommendation, not a cap: a change that makes sense as one PR stays one, rather than being split to fit (owner, 2026-12-12).
 - **Record every change** in a ticket. An ADR is rare, and the owner's call (`docs/agents/domain.md`).
-- **Load LSP and Context7 before the first code read.** Both are deferred tools: `ToolSearch` with `select:LSP`, then Context7's two.
+- [Check the session](../../AGENTS.md#check-the-session) before the first code read.
 
 ## The PR
 
