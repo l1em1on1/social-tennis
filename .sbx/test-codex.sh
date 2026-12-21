@@ -4,6 +4,11 @@ set -euo pipefail
 if [[ $EUID == 0 ]]; then
   exec runuser -u nobody -- bash "$0"
 fi
+# Remote Control reads the kit defaults independently of the terminal flags.
+defaults=$(sed '/^[[:space:]]*\[/,$d' .sbx/kits/codex-setup/config.toml)
+grep -Fxq 'approval_policy = "never"' <<< "$defaults"
+grep -Fxq 'sandbox_mode = "danger-full-access"' <<< "$defaults"
+
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 export HOME=$tmp PATH="$tmp:$PATH" LOG=$tmp/calls

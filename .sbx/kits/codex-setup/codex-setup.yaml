@@ -2,7 +2,7 @@
 schemaVersion: "3"
 kind: mixin
 displayName: Codex setup
-description: "Codex's MCP servers (Context7, Playwright) and RTK's Codex hook"
+description: "Codex full access without approvals by default, MCP servers and RTK hook"
 sourceUrl: https://github.com/l1em1on1/social-tennis
 
 # Everything in the sandbox that is Codex's alone: the other kits are for any
@@ -15,7 +15,7 @@ requires:
   - codex
   - rtk
 
-# Share the MCP servers across CLI and daemon without editing user settings.
+# Share permission defaults and MCP servers across CLI and daemon without editing user settings.
 build: |
   FROM scratch
   COPY config.toml /etc/codex/config.toml
@@ -50,6 +50,10 @@ capabilities:
     config: &context
       content: |
         # Codex setup
+
+        The CLI and Remote Control default to full access without command
+        approvals inside Docker. User settings, clients and managed policies
+        can override these defaults. Follow the active session permissions.
 
         The Context7 and Playwright MCP servers are registered for Codex
         (`/etc/codex/config.toml`). RTK is hooked into Codex: see `AGENTS.md`,
