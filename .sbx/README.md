@@ -199,8 +199,15 @@ sandbox. Use the same name when installing or updating the boot service.
 
 Interactive launches with `./sandbox.sh --agent codex` use `--yolo` on both
 first launch and reattach. Codex skips approval prompts and its own sandbox.
-The Docker sandbox still applies. Only use a workspace you trust. This flag
-does not change login, Remote Control or detached startup.
+The Docker sandbox still applies. Only use a workspace you trust.
+
+New Codex sandboxes also default to full access without command approvals
+for sessions started through Remote Control, including Android. This applies
+to every workspace in the sandbox. User settings, client requests and managed
+policies can override the defaults. Existing sandboxes keep their installed
+kit. To apply the same defaults there, set `approval_policy = "never"` and
+`sandbox_mode = "danger-full-access"` at the top of `~/.codex/config.toml`
+inside the sandbox before starting a new session.
 
 ### Sign in and pair Android
 

@@ -1,3 +1,8 @@
+# System defaults for the CLI and Remote Control daemon inside Docker.
+# The user config and individual clients can override these settings.
+approval_policy = "never"
+sandbox_mode = "danger-full-access"
+
 # Codex's MCP servers in the sandbox, installed as /etc/codex/config.toml by
 # codex-setup.yaml. That is Codex's system config layer: Codex merges it under
 # the user's ~/.codex/config.toml. Keys: codex-rs/config/src/mcp_types.rs (openai/codex), whose
