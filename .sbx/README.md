@@ -201,13 +201,17 @@ Interactive launches with `./sandbox.sh --agent codex` use `--yolo` on both
 first launch and reattach. Codex skips approval prompts and its own sandbox.
 The Docker sandbox still applies. Only use a workspace you trust.
 
-New Codex sandboxes also default to full access without command approvals
-for sessions started through Remote Control, including Android. This applies
-to every workspace in the sandbox. User settings, client requests and managed
-policies can override the defaults. Existing sandboxes keep their installed
-kit. To apply the same defaults there, set `approval_policy = "never"` and
-`sandbox_mode = "danger-full-access"` at the top of `~/.codex/config.toml`
-inside the sandbox before starting a new session.
+By default, anyone who can control Codex through a paired device, including
+Android, can run commands without approval in every workspace in the sandbox.
+Those commands have access to everything the Docker sandbox permits, including
+its GitHub permissions and allowed network destinations. Protect paired devices
+and your ChatGPT account. User settings, clients and managed policies can
+override these defaults.
+
+Existing sandboxes keep their installed kit. To adopt the defaults there,
+copy the two top-level permission settings from `kits/codex-setup/config.toml`
+to the top of `~/.codex/config.toml` inside the sandbox, replacing any existing
+values for those keys. Start a new session.
 
 ### Sign in and pair Android
 
