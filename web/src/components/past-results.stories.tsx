@@ -60,6 +60,11 @@ export const Preview: Story = {
     const pick = canvas.getByRole("group", { name: "Which Chris Taylor?" });
     await expect(within(pick).getByRole("radio", { name: /chris\.taylor@example\.com · level 2/ })).toBeRequired();
     await expect(within(pick).getByRole("radio", { name: /not given to anyone yet · no level/ })).toBeVisible();
+    for (const name of READ.newNames) {
+      const label = canvas.getByText(name);
+      await expect(label.clientWidth).toBeGreaterThan(0);
+      await expect(label.scrollWidth).toBeLessThanOrEqual(label.clientWidth);
+    }
     await expect(canvas.getByRole("combobox", { name: "Dee Hart" })).toHaveValue("");
     await userEvent.click(canvas.getByText("2 rows we couldn't read"));
     await expect(canvas.getByText("Doubles results, row 52: the same name's in twice")).toBeVisible();

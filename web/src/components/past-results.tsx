@@ -135,12 +135,12 @@ function NewNameLevels({ names }: { names: string[] }) {
       </p>
       <ul className="flex flex-col divide-y divide-border">
         {names.map((name, i) => (
-          <li key={name} className="flex items-center gap-3 py-1">
+          <li key={name} className="flex flex-col gap-1 py-2">
             <input type="hidden" name="newName" value={name} />
-            <label htmlFor={`new-level-${i}`} className="min-w-0 flex-1 truncate text-sm font-medium">
+            <label htmlFor={`new-level-${i}`} className="text-sm font-medium wrap-anywhere">
               {name}
             </label>
-            <Select id={`new-level-${i}`} name="level" defaultValue="" className="w-28">
+            <Select id={`new-level-${i}`} name="level" defaultValue="">
               <option value="">No level</option>
               {LEVELS.map((level) => (
                 <option key={level} value={level}>
