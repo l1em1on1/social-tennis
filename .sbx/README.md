@@ -164,10 +164,7 @@ plugins and RTK's hook are now in `claude-setup`, which it lacks. It keeps
 working as it is, but `sandbox-check.sh` reports main's kits as changed until
 it is created again. The workspace is a bind
 mount, so neither touches the repo. `sbx rm` does delete the sandbox's
-`~/.claude`, and the agent's memory notes with it. To try a changed kit beside
-a sandbox that works, `../sandbox.sh --name <another-name> --any-kits` creates
-a second sandbox. Both work on the same checkout, so don't work in both at
-once.
+`~/.claude`, and the agent's memory notes with it. For a replacement, follow [Checking installed kits](#checking-installed-kits).
 
 `../sandbox.sh` creates a sandbox only from `origin/main`'s kits, unless given
 `--any-kits`: one created from an old branch would lack what `main`'s settings
@@ -534,6 +531,8 @@ On the host, only the owner decides whether to recreate. Check
 `git worktree list`, save changes in each worktree and push any sandbox-only
 branches first. Preserve notes outside the sandbox. Keep the paired sandbox
 intact while testing a separately named replacement with its own checkout.
+Create it from an up-to-date main without `--any-kits` so it gets a record.
+Note the original name, agent and host workspace path before removal.
 Sign in and pair the replacement afresh, verify remote access and only then
 retire the old one. Never copy credentials into the checkout.
 
