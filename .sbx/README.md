@@ -248,8 +248,6 @@ sbx exec social-tennis-codex project-codex remote-control stop
 sbx exec social-tennis-codex project-codex logout
 ```
 
-In Codex, look for the Context7 library lookup and docs query in the session’s MCP tools, including deferred tools. The kit configures the server. A successful query confirms the connection. For missing tools or failed calls, follow [Check the session](../AGENTS.md#check-the-session).
-
 **What the codex-setup kit adds.** Its `config.toml` becomes
 `/etc/codex/config.toml`, Codex's system config layer, merged under
 `~/.codex/config.toml`. It configures these servers.
@@ -260,6 +258,8 @@ In Codex, look for the Context7 library lookup and docs query in the session’s
 - Playwright, as `npx @playwright/mcp@latest`, with the toolchain kit's
   `PLAYWRIGHT_MCP_*` settings and the proxy variables passed through by name
   (Codex gives a stdio server only a few variables of its own).
+
+In Codex, look for the Context7 library lookup and docs query in the session’s MCP tools, including deferred tools. A successful query confirms the connection. For missing tools or failed calls, follow [Check the session](../AGENTS.md#check-the-session).
 
 It also runs `rtk init -g --codex`, which registers RTK as a `PreToolUse` hook
 in `~/.codex/hooks.json`. **Codex runs that hook only once it is trusted**: on

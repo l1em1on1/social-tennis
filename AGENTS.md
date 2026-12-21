@@ -24,7 +24,7 @@ Web code is formatted by Prettier. Before committing a change under `web/`, run 
 
 Before writing, changing or reviewing code that uses a library or framework (Next.js, React, EF Core, ASP.NET Core, Npgsql, openapi-fetch, openapi-typescript, Tailwind, xUnit, …), query Context7: `resolve-library-id`, then `query-docs`, one question per concept. The docs outrank memory; when they change a decision, cite them in the code comment or PR. For Next.js, also read the guide in `web/node_modules/next/dist/docs/`.
 
-If Context7 is missing or a query fails, check the installed package docs or the official docs for the version in the repo. Use them for investigation and report the source. They do not satisfy a required Context7 query. If a required source is unavailable, pause the affected code work and report what is missing.
+If Context7 is missing or a query fails, check the installed package docs or the official docs for the version in the repo. Use them for investigation and report the source. They do not satisfy a required Context7 query. Pause edits that require the missing source. In a review, still inspect the diff, including library calls, for issues you can establish from the repository alone. Report any unverified library behaviour and the missing source. Do not claim the required check passed.
 
 ## Symbols and worktrees
 
