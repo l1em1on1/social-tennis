@@ -16,7 +16,7 @@
 2. **Batch changes into few pushes.** Each one the owner approves spends Chromatic snapshots.
 3. **Check the push landed:** `git ls-remote origin refs/pull/<n>/head` matches the branch. Otherwise the review reads the previous commit.
 4. **Open the PR without asking,** under the headings of `.github/pull_request_template.md` (`gh pr create --body` doesn't fill them in).
-5. **Run the review loop:** add the `claude-review` label and wait for the run. Claude's review is the default; add `codex-review` instead, or as well, when the owner asks for Codex's (both work from `.github/review/brief.md`). Answer every finding: fix it (with a test that fails without the fix, where one applies), reply, and resolve the thread. Repeat until a review comes back clean, five rounds at most unless the owner grants more. Then say the PR is ready.
+5. **Run the review loop:** add the `claude-review` label and wait for the run. Claude's review is the default; add `codex-review` instead, or as well, when the owner asks for Codex's (both Actions workflows use [Code Review Rules](../../AGENTS.md#code-review-rules) and report through [the Actions brief](../../.github/review/brief.md)). Answer every finding: fix it (with a test that fails without the fix, where one applies), reply, and resolve the thread. Repeat until a review comes back clean, five rounds at most unless the owner grants more. Then say the PR is ready.
 6. **The owner merges,** and only the owner. `main` then requires the other open PRs to be rebased. Rebasing one only to catch up waits for the owner's go-ahead.
 
 ## In public
