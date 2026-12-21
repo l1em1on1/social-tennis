@@ -4,6 +4,8 @@
 approval_policy = "never"
 sandbox_mode = "danger-full-access"
 
+# Server keys follow codex-rs/config/src/mcp_types.rs in openai/codex.
+# A url selects streamable HTTP and a command selects stdio.
 # Codex sends `Authorization: Bearer $CONTEXT7_API_KEY`. The variable is the
 # context7 kit's sentinel, and the sandbox proxy sets the header to
 # "Bearer <real key>" on requests to mcp.context7.com.
