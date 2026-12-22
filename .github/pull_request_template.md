@@ -1,3 +1,7 @@
+## Why
+
+<!-- Briefly explain the problem and why this change is needed. -->
+
 ## What changed
 
 ## Checked
@@ -21,7 +25,3 @@ See AGENTS.md (Code Review Rules) and docs/architecture.md (Release flow).
 <!-- Only what wasn't agreed before the code was written. None is the aim. -->
 
 ## Owner steps
-
-## Looked up without LSP
-
-<!-- Each symbol looked up with grep, or by reading the source. -->
