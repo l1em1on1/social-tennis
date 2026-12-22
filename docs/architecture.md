@@ -471,6 +471,8 @@ flowchart LR
 
 ### The web: Playwright E2E (ADR-0009)
 
+The infra workflow tests the reset guard with a disposable worktree and simulated Docker commands. Before resetting the database in an agent sandbox, `scripts/e2e.sh` checks the effective Compose project against the worktree path and its `.env`, then pins the checked project for the run (see [local stack](agents/local-stack.md)).
+
 ```mermaid
 flowchart LR
     E["e2e (profile e2e)<br/>mcr.microsoft.com/playwright<br/>npx playwright test"] -->|"project: mock<br/>(screens)"| WM["web-mock<br/>the web image"] --> MA["mock-api<br/>fixed data"]

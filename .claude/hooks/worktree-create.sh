@@ -68,7 +68,7 @@ fi
 # same), so a checksum of the exact name keeps it unique. A reopened worktree
 # keeps the name it has, and one made before this hook gets one.
 if ! grep -q '^COMPOSE_PROJECT_NAME=' "$dir/.env" 2>/dev/null; then
-  project="social-tennis-wt-$(tr 'A-Z' 'a-z' <<<"$name" | tr -c 'a-z0-9_\n-' '-')-$(printf %s "$name" | cksum | cut -d' ' -f1)"
+  project=$(bash "$(dirname "$0")/worktree-project.sh" "$name")
   printf 'COMPOSE_PROJECT_NAME=%s\n' "$project" >>"$dir/.env"
 fi
 
