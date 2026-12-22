@@ -45,7 +45,7 @@ export async function grantAdmin(formData: FormData) {
   await write((api) => api.PUT("/users/{userId}/roles/{role}", { params: { path: { ...path, role: "Admin" } } }));
 }
 
-/** The Admin page at the search, Club and page of the Users list a form was on, to come back to with a refusal. */
+/** The Admin page at the view (a search, a Club or everyone) and page of the Users list a form was on, to come back to with a refusal. */
 function adminPage(formData: FormData): string {
   const search = formData.get("q");
   const club = formData.get("club");
@@ -53,6 +53,7 @@ function adminPage(formData: FormData): string {
   return adminHref({
     search: typeof search === "string" ? search.trim() : "",
     club: isId(club) ? club : "",
+    all: formData.get("all") === "1",
     offset: typeof offset === "string" ? Math.max(0, Number.parseInt(offset, 10) || 0) : 0,
   });
 }

@@ -30,17 +30,20 @@ const USER = "00000000-0000-4000-8000-0000000000c1";
 const REVOKE_ADMIN = "DELETE /users/{userId}/roles/{role}";
 const REMOVE_USER = "DELETE /users/{userId}";
 
-/** The search, Club and page of the Users list a form is on, as the Admin page's hidden fields keep them. */
+/** The view and page of the Users list a form is on, as the Admin page's hidden fields keep them. */
 interface AdminView {
   q: string;
   club: string;
+  all: string;
   offset: string;
 }
 
 /** The second page of a search in one Club. */
-const SEARCHED: AdminView = { q: "sam", club: CLUB, offset: "50" };
-/** The first page, everyone. */
-const EVERYONE: AdminView = { q: "", club: "", offset: "0" };
+const SEARCHED: AdminView = { q: "sam", club: CLUB, all: "", offset: "50" };
+/** As the page opens: without the members. */
+const OPENED: AdminView = { q: "", club: "", all: "", offset: "0" };
+/** The second page of everyone, after "Show all". */
+const EVERYONE: AdminView = { q: "", club: "", all: "1", offset: "50" };
 
 /** Where an action landed, as the Admin page shows it above its Clubs: the redirect, pushed to the router, read by its own refusal. */
 function AdminLanded() {
@@ -64,6 +67,7 @@ const AdminUserForm = ({
       <input type="hidden" name="userId" value={USER} />
       <input type="hidden" name="q" value={view.q} />
       <input type="hidden" name="club" value={view.club} />
+      <input type="hidden" name="all" value={view.all} />
       <input type="hidden" name="offset" value={view.offset} />
       {children}
     </form>
@@ -129,13 +133,25 @@ export const LastAdmin: Story = {
 
 /** A 409 of a type the page has no words for, from the first page: the same words, under the web's name. */
 export const UserKept: Story = {
-  render: () => <RemoveUserForm view={EVERYONE} />,
+  render: () => <RemoveUserForm view={OPENED} />,
   beforeEach: () => scriptApi({ [REMOVE_USER]: { status: 409, body: { type: "something-new", status: 409 } } }),
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole("button", { name: "Remove user" }));
     await expect(await canvas.findByRole("alert")).toHaveTextContent(SAYS_USER_KEPT);
     await expect(redirect).toHaveBeenCalledWith("/admin?notice=removal.user-kept");
     await expect(revalidatePath).not.toHaveBeenCalled();
+  },
+};
+
+/** From "Show all": back to everyone, at the same page, not to the shorter list the page opens on. */
+export const KeptFromShowAll: Story = {
+  render: () => <RemoveUserForm view={EVERYONE} />,
+  beforeEach: () =>
+    scriptApi({ [REMOVE_USER]: { status: 409, body: { type: "last-admin", title: "This User can't be deleted.", status: 409 } } }),
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Remove user" }));
+    await expect(await canvas.findByRole("alert")).toHaveTextContent(SAYS_USER_KEPT);
+    await expect(redirect).toHaveBeenCalledWith("/admin?all=1&offset=50&notice=removal.last-admin");
   },
 };
 

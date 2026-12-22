@@ -3241,6 +3241,7 @@ export interface components {
             admin: boolean;
             adminBySetting: boolean;
             lastAdmin: boolean;
+            signedIn: boolean;
             players: components["schemas"]["UserPlayer"][];
         };
         /** @enum {unknown} */
@@ -5381,6 +5382,7 @@ export interface operations {
                 offset?: number;
                 limit?: number;
                 clubId?: string;
+                includeMembers?: boolean;
             };
             header?: never;
             path?: never;

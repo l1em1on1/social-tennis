@@ -6,6 +6,7 @@ using SocialTennis.Api.Data;
 using SocialTennis.Api.Domain;
 using SocialTennis.Api.Features.Clubs.Contracts;
 using SocialTennis.Api.Features.Players.Contracts;
+using SocialTennis.Api.Features.Users.Contracts;
 
 namespace SocialTennis.Api.IntegrationTests;
 
@@ -346,6 +347,10 @@ public class PlayerDetailsTests(AuthTestFactory factory) : ClubArrangements, ICl
         }
 
         Assert.True((await MemberAsync(manager, clubId, added.PlayerId)).SignedIn);
+        // An Admin's list of Users says the same.
+        var admin = await factory.AdminClientAsync();
+        var users = (await admin.GetFromJsonAsync<GetUsersResponse>($"/users?q={Uri.EscapeDataString(email)}"))!;
+        Assert.True(Assert.Single(users.Users).SignedIn);
     }
 
     [Fact]

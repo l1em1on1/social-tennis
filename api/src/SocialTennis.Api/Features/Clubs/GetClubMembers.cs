@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using SocialTennis.Api.Accounts;
 using SocialTennis.Api.Contracts;
 using SocialTennis.Api.Data;
 using SocialTennis.Api.Domain;
@@ -59,6 +60,7 @@ public static class GetClubMembers
 
         var matching = Matching(db, clubId, q?.Trim(), level, gender);
         var total = await matching.CountAsync(cancellationToken);
+        var signedIn = SignedInUsers.In(db);
         // By name, with a login's Players together, where the first of them comes: a parent and their children are a family.
         var members = await matching
             .OrderBy(m => matching.Where(held => held.Player.UserId == m.Player.UserId).Min(held => held.Player.Name))
@@ -73,9 +75,7 @@ public static class GetClubMembers
                 m.Player.Name,
                 // Held by a User: a Former player is a member of no Club.
                 m.Player.User!.Email,
-                // The sessions are for a User who hasn't signed in since LastSignedInAt was added:
-                // on their own they forget, as the nightly purge deletes ended ones.
-                m.Player.User!.LastSignedInAt != null || db.SessionTokens.Any(s => s.UserId == m.Player.UserId),
+                signedIn.Any(u => u.Id == m.Player.UserId),
                 m.Player.Gender,
                 m.Level,
                 m.WorkedOutRating,
