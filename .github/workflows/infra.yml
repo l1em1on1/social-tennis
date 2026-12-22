@@ -44,8 +44,9 @@ jobs:
       - id: filter
         env:
           BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
-          # Check shared image pins and the worktree reset guard when their inputs change.
-          PATTERN: '^(infra/|\.github/workflows/infra\.yml$|docker-compose\.yml$|\.claude/hooks/worktree-(create|project)\.sh$|scripts/(check|test-check|e2e|test-e2e-reset|check-pins|restore-drill|release-fresh-database)\.sh$)'
+          # Check shared image pins and the worktree reset guard when their inputs change. All three check workflows,
+          # because scripts/check.sh reads their patterns, and its test covers that.
+          PATTERN: '^(infra/|\.github/workflows/(api|infra|web)\.yml$|docker-compose\.yml$|\.claude/hooks/worktree-(create|project)\.sh$|scripts/(check|test-check|e2e|test-e2e-reset|check-pins|restore-drill|release-fresh-database)\.sh$)'
         run: |
           # No usable base (a branch's first push): run everything.
           if ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then

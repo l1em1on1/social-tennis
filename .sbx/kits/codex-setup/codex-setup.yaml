@@ -62,8 +62,7 @@ capabilities:
 
         This sandbox's Codex goes without what Claude Code has here:
 
-        - No LSP tool: find symbols, definitions and references with `git grep`,
-          and say so in your report.
+        - No LSP tool: find symbols, definitions and references with `git grep`.
         - No security-guidance review of commits and pushes: read your own diff
           before `git commit` and `git push`.
         - None of `.claude/settings.json`'s hooks run, so no worktree is made or
