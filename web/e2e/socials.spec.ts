@@ -10,7 +10,7 @@ import { cspViolations, recordCspViolations } from "./support/csp";
 import { addClubPlayer } from "./support/league";
 import { openMember } from "./support/members";
 import { mainNav } from "./support/nav";
-import { suiteClub } from "./support/scenarios";
+import { clubManager, clubPlayer, suiteClub } from "./support/scenarios";
 import { inTheClub, memberSignedIn, weekdayAhead, type Weekday } from "./support/socials";
 
 test.use({ disableAutoSnapshot: true });
@@ -1083,4 +1083,24 @@ test("its manager drags a name up the list by the name, by mouse and by finger, 
   await expect(page.getByRole("status").filter({ hasText: `${names[3]} moved up to place 3, playing.` })).toBeAttached();
   await expect(onTheList(page, names[3])).toHaveAttribute("aria-pressed", "false");
   await expect(page.getByRole("button", { name: "Cancel", exact: true })).toHaveCount(0);
+});
+
+test.describe("without JavaScript", () => {
+  test.use({ javaScriptEnabled: false });
+  test("take a player off the social list", async ({ page }, testInfo) => {
+    const manager = await clubManager();
+    const player = await clubPlayer(manager, "Ken Leaves");
+    const { socialId, date } = await socialOf(uniqueName(testInfo, "List changes"), 1);
+    await asAdmin().PUT("/socials/{socialId}/sessions/{date}/list/players/{playerId}", {
+      params: { path: { socialId, date, playerId: player.playerId } },
+    });
+    await manager.signIn(page);
+    await page.goto(`/manage/socials/${socialId}/weeks/${date}`);
+    await page
+      .locator("summary")
+      .filter({ hasText: `Take off ${player.name}` })
+      .click();
+    await page.getByRole("button", { name: "Take off the list" }).click();
+    await expect(page.getByRole("status").filter({ hasText: `${player.name} is off the list` })).toBeVisible();
+  });
 });

@@ -4,7 +4,8 @@ import { createContext, useContext, type ReactNode } from "react";
 import { useScripted } from "@/components/use-scripted";
 import { LevelForm } from "@/components/level-form";
 import { IconButton } from "@/components/ui/icon-button";
-import { SheetDetails, SheetDialog, useSheetFor } from "@/components/ui/sheet";
+import { MemberAction } from "./member-sheets";
+import { SheetDialog, useSheetFor } from "@/components/ui/sheet";
 
 type Member = Parameters<typeof LevelForm>[0]["member"];
 
@@ -30,9 +31,9 @@ export function LevelButton({ member }: { member: Member }) {
   const sheet = useContext(OpenFor);
   if (!useScripted() && sheet)
     return (
-      <SheetDetails trigger={`Level for ${member.name}`}>
+      <MemberAction id={`level-${member.playerId}`} label={`Level for ${member.name}`}>
         <LevelForm member={member} view={sheet.view} />
-      </SheetDetails>
+      </MemberAction>
     );
   return <IconButton icon="pencil" label={`Level for ${member.name}`} aria-haspopup="dialog" onClick={() => sheet?.open(member)} />;
 }

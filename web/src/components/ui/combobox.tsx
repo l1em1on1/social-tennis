@@ -126,7 +126,7 @@ export function Combobox({
   if (!scripted)
     return (
       <Select id={id} name={name} {...described}>
-        <option value="">{placeholder ?? "Choose a player"}</option>
+        <option value="">No player selected</option>
         {options.map((option) => (
           <option key={option.value} value={option.value}>
             {option.label}

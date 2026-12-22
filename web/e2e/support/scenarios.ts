@@ -92,6 +92,7 @@ export interface StartedLeague extends League {
 }
 
 interface Common {
+  setsPerGame?: 1 | 3;
   /** The Club it's in, and its Manager and Club Players are of, by id: the suite's unless said. */
   club?: string;
   /** The League's name, before its suffix. */
@@ -316,7 +317,7 @@ async function arrange(knobs: Common, stage: "under way" | "to come"): Promise<M
         endDate: ends,
         stageLength: { count: stageMonths, unit: "Months" },
         stageRoll: "Manual",
-        scoreFormat: { gamesPerSet: 6, setsPerGame: 1, matchTiebreakDecider: false },
+        scoreFormat: { gamesPerSet: 6, setsPerGame: knobs.setsPerGame ?? 1, matchTiebreakDecider: false },
       },
     })
   ).data!;

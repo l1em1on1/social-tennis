@@ -34,9 +34,12 @@ type SheetProps = {
     }
 );
 
-export function SheetDetails({ trigger, children }: { trigger: ReactNode; children: ReactNode }) {
+export function SheetDetails({ trigger, children, open }: { trigger: ReactNode; children: ReactNode; open?: boolean }) {
   return (
-    <details className="min-w-0 open:fixed open:inset-x-2 open:top-4 open:z-50 open:max-h-[90dvh] open:overflow-auto open:rounded-md open:border open:border-border open:bg-surface open:p-4 open:text-fg open:shadow-card">
+    <details
+      open={open}
+      className="min-w-0 open:fixed open:inset-x-2 open:top-4 open:z-50 open:max-h-[90dvh] open:overflow-auto open:rounded-md open:border open:border-border open:bg-surface open:p-4 open:text-fg open:shadow-card"
+    >
       <summary className="min-h-11 cursor-pointer p-2 font-semibold wrap-anywhere">{trigger}</summary>
       <div className="flex flex-col gap-4 pt-3">{children}</div>
     </details>

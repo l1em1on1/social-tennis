@@ -28,6 +28,7 @@ const meta = {
   title: "Forms/MemberSheets",
   component: MemberSheets,
   args: {
+    view: "",
     club: CLUB,
     children: (
       <ul>

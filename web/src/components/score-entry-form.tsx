@@ -328,7 +328,6 @@ export function ScoreEntryForm({
       <div className="flex flex-col gap-2 rounded-md border border-border bg-surface p-4">
         {scripted && (
           <>
-            {" "}
             <p className="font-mono text-lg font-semibold" aria-label="Score so far">
               {summary || "—"}
             </p>

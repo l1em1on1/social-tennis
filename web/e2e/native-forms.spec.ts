@@ -53,6 +53,10 @@ test("resolve a tie and add the waiting team", async ({ page }) => {
   const second = page.getByLabel("Place 2 in Division 2");
   const a = await first.inputValue();
   await first.selectOption(await second.inputValue());
+  await page.getByRole("button", { name: "Close Stage 1 and open Stage 2" }).click();
+  await expect(page.getByText("Choose each tied Team once in its Division.")).toBeVisible();
+  await page.goto(league.closePage);
+  await first.selectOption(await second.inputValue());
   await second.selectOption(a);
   await page.getByRole("checkbox", { name: ed.name }).check();
   await page.getByRole("button", { name: "Close Stage 1 and open Stage 2" }).click();
@@ -93,12 +97,54 @@ test("set a member's level", async ({ page }) => {
   const member = await clubPlayer(manager, "Pat Level");
   await manager.signIn(page);
   await openMember(page, member.name);
-  const level = page
-    .locator("details")
-    .filter({ hasText: `Level for ${member.name}` })
-    .last();
-  await level.locator("summary").click();
+  await page.getByRole("link", { name: `Level for ${member.name}` }).click();
+  const level = page.locator("details[open]").filter({ hasText: `Level for ${member.name}` });
   await level.getByLabel("Level", { exact: true }).selectOption("4");
   await level.getByRole("button", { name: /Save/ }).click();
   await expect(page.getByRole("status").filter({ hasText: `${member.name}'s level is saved` })).toBeVisible();
+});
+
+test("save two sets including a tiebreak and leave the third unused", async ({ page }) => {
+  const league = await startedLeague({ players: ["Una Tie", "Vic Tie"], setsPerGame: 3 });
+  const [una, vic] = league.players;
+  await una.signIn(page);
+  await page.goto(`/games/${league.games[0].id}/score`);
+  for (const [label, a, b] of [
+    ["Set 1", "6", "5"],
+    ["Set 1 tiebreak", "7", "3"],
+    ["Set 2", "6", "2"],
+  ]) {
+    await page.getByLabel(`${label}, ${una.name}`, { exact: true }).fill(a);
+    await page.getByLabel(`${label}, ${vic.name}`, { exact: true }).fill(b);
+  }
+  await page.getByRole("button", { name: "Save score" }).click();
+  await expect(page.getByRole("region", { name: "Score" })).toContainText(`${una.name} won`);
+});
+
+test("save a retirement", async ({ page }) => {
+  const league = await startedLeague({ players: ["Una Stops", "Vic Stops"] });
+  const [una, vic] = league.players;
+  await una.signIn(page);
+  await page.goto(`/games/${league.games[0].id}/score`);
+  await page.getByLabel(`Set, ${una.name}`, { exact: true }).fill("2");
+  await page.getByLabel("Winner if the game stopped early").selectOption({ label: vic.name });
+  await page.getByRole("button", { name: "Save score" }).click();
+  await expect(page.getByRole("region", { name: "Score" })).toContainText(`${vic.name} won`);
+});
+
+test("grant a role and remove another member", async ({ page }) => {
+  const manager = await clubManager();
+  const member = await clubPlayer(manager, "Pat Role");
+  const other = await clubPlayer(manager, "Lee Leaving");
+  await manager.signIn(page);
+  await openMember(page, member.name);
+  await page.getByRole("link", { name: `Role for ${member.email}` }).click();
+  await page.getByRole("button", { name: /^Make league manager/ }).click();
+  await openMember(page, member.name);
+  await expect(page.getByText("League manager", { exact: true })).toBeVisible();
+  await openMember(page, other.name);
+  await page.getByRole("link", { name: `Remove ${other.name}` }).click();
+  await page.getByRole("button", { name: "Remove from club" }).click();
+  await openMember(page, other.name);
+  await expect(page.getByRole("status")).toContainText(`No one matches “${other.name}”.`);
 });

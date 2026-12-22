@@ -80,7 +80,15 @@ export default async function MembersPage({ params, searchParams }: PageProps<"/
       <Card title="In the club">
         {/* Keyed by what was asked for: "Show everyone" empties the form, which would keep what was typed in it. */}
         <MemberSearch key={membersQuery({ ...view, offset: 0 })} club={club} view={view} />
-        {memberList && <MemberResults club={club} view={view} members={memberList.members} total={memberList.page.total} />}
+        {memberList && (
+          <MemberResults
+            edit={typeof query.edit === "string" ? query.edit : undefined}
+            club={club}
+            view={view}
+            members={memberList.members}
+            total={memberList.page.total}
+          />
+        )}
       </Card>
 
       {unclaimedList.players.length > 0 && <FromPastResults clubId={club.id} players={unclaimedList.players} />}
@@ -134,7 +142,19 @@ function MemberSearch({ club, view }: { club: Club; view: MembersView }) {
   );
 }
 
-function MemberResults({ club, view, members, total }: { club: Club; view: MembersView; members: Member[]; total: number }) {
+function MemberResults({
+  club,
+  view,
+  members,
+  total,
+  edit,
+}: {
+  edit?: string;
+  club: Club;
+  view: MembersView;
+  members: Member[];
+  total: number;
+}) {
   const { previous, next } = pagesBeside({ start: view.offset, total, size: MEMBERS_PER_PAGE });
   const pageAt = (offset?: number) => (offset === undefined ? undefined : membersHref(club.id, { ...view, offset }));
   return (
@@ -152,7 +172,7 @@ function MemberResults({ club, view, members, total }: { club: Club; view: Membe
       </p>
       {/* One sheet of each kind for them all, which each member's buttons open. */}
       <LevelSheet view={membersQuery(view)}>
-        <MemberSheets club={{ id: club.id, name: club.name }}>
+        <MemberSheets edit={edit} view={membersQuery(view)} club={{ id: club.id, name: club.name }}>
           <ul className="divide-y divide-border">
             {groupByEmail(members).map(([email, held]) => (
               <Login key={email} clubId={club.id} email={email} held={held} />
