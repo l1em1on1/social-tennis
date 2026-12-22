@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ClubNameForm } from "@/components/club-name-form";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button, ButtonLink } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Field } from "@/components/ui/field";
 import { Pager, pageRange } from "@/components/ui/pager";
@@ -144,21 +144,24 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
           <ul className="-my-2 divide-y divide-border">
             {clubList.clubs.map((club) => (
               // Keyed by the name too: a rename remounts the row, so its sheet starts closed with the new name.
-              <li key={`${club.id}:${club.name}`} className="flex min-h-14 items-center justify-between gap-3 py-2">
+              // On a phone the name has its own line, so two buttons beside it don't squeeze it.
+              <li key={`${club.id}:${club.name}`} className="flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:gap-3 sm:py-2">
                 <span className="min-w-0 flex-1 font-medium break-words">{club.name}</span>
-                <Link href={pastResultsHref(club.id)} className="shrink-0 text-sm underline">
-                  Past results<span className="sr-only"> of {club.name}</span>
-                </Link>
-                <Sheet
-                  title={`Rename ${club.name}`}
-                  trigger={
-                    <>
-                      Rename<span className="sr-only"> {club.name}</span>
-                    </>
-                  }
-                >
-                  <ClubNameForm id={`club-name-${club.id}`} submitLabel="Save name" club={club} />
-                </Sheet>
+                <div className="flex shrink-0 gap-2">
+                  <ButtonLink href={pastResultsHref(club.id)} variant="secondary">
+                    Past results<span className="sr-only"> of {club.name}</span>
+                  </ButtonLink>
+                  <Sheet
+                    title={`Rename ${club.name}`}
+                    trigger={
+                      <>
+                        Rename<span className="sr-only"> {club.name}</span>
+                      </>
+                    }
+                  >
+                    <ClubNameForm id={`club-name-${club.id}`} submitLabel="Save name" club={club} />
+                  </Sheet>
+                </div>
               </li>
             ))}
           </ul>

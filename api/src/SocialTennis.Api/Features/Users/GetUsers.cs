@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
+using SocialTennis.Api.Accounts;
 using SocialTennis.Api.Authentication;
 using SocialTennis.Api.Contracts;
 using SocialTennis.Api.Data;
@@ -79,11 +80,11 @@ public static class GetUsers
 
         var auth = authOptions.Value;
         var adminEmails = auth.ConfiguredAdminEmails;
+        var signedIn = SignedInUsers.In(db);
         var listed = matching.Select(u => new
         {
             User = u,
-            // The sessions, as in GetClubMembers: for a User who hasn't signed in since LastSignedInAt was added.
-            SignedIn = u.LastSignedInAt != null || db.SessionTokens.Any(s => s.UserId == u.Id),
+            SignedIn = signedIn.Any(s => s.Id == u.Id),
             Manages = (u.Roles & UserRoles.Admin) == UserRoles.Admin
                 || adminEmails.Contains(u.Email)
                 || db.ClubRoles.Any(r => r.UserId == u.Id && r.Kind == ClubRoleKind.Manager),
