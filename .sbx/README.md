@@ -262,7 +262,7 @@ keeps the answer in the sandbox.
 `agent-context` tells it the same):
 
 - **The LSP plugins.** Codex has no LSP tool, so it finds symbols with
-  `git grep`, and says so in its report.
+  `git grep`.
 - **`security-guidance`'s review of commits and pushes**, a Claude Code
   plugin. Codex reads its own diff before committing; the PR's review still
   runs.

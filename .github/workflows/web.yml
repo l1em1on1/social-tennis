@@ -90,7 +90,7 @@ jobs:
       - id: filter
         env:
           BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
-          PATTERN: '^(web/|api/|docker-compose(\.dev)?\.yml$|\.github/workflows/web\.yml$|scripts/scan-image\.sh$|\.trivyignore\.yaml$)'
+          PATTERN: '^(web/|api/|docker-compose(\.dev)?\.yml$|\.github/workflows/web\.yml$|scripts/(check|scan-image)\.sh$|\.trivyignore\.yaml$)'
           # A part of PATTERN, so the stories never run when the rest doesn't.
           STORIES_PATTERN: '^(web/|docker-compose(\.dev)?\.yml$|\.github/workflows/web\.yml$)'
           GH_TOKEN: ${{ github.token }}
@@ -133,10 +133,7 @@ jobs:
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
       - name: Lint in the dev image, as documented for local dev
-        run: >-
-          docker compose -f docker-compose.yml -f docker-compose.dev.yml
-          run --rm --no-deps web sh -c
-          "npm ci --no-audit --no-fund --loglevel=error && npm run lint && npm run dead-code && npm run format:check"
+        run: scripts/check.sh web-lint
 
   build:
     name: production image build (next build)
@@ -146,17 +143,9 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
-      - name: Build the web image exactly as `docker compose up --build` does
-        run: docker compose build web
-      # The mock API isn't in this image's build context. "mock-session." is
-      # in its handlers (SESSION_PREFIX) and "[MSW]" in MSW itself.
-      - name: The production build contains no mock code
-        run: |
-          docker compose run --rm --no-deps web sh -c '
-            test ! -e node_modules/msw && test ! -e node_modules/openapi-msw && test ! -e mock-api \
-              || { echo "Mock code shipped in the production image"; exit 1; }
-            ! grep -rqs -e "\[MSW\]" -e "mock-session\." -e MOCK_API .next server.js \
-              || { echo "Mock code bundled into the production build"; exit 1; }'
+      # Built exactly as `docker compose up --build` does. A finding in .trivyignore.yaml is accepted.
+      - name: The production build has no mock code, and no critical vulnerability that has a fix
+        run: scripts/check.sh web-image
       # `next build` stopped printing sizes in Next 16.
       - name: Size of what browsers download
         run: |
@@ -166,8 +155,6 @@ jobs:
             echo "| --- | --- |"
             echo "| JavaScript | $(kb js) KB |"
             echo "| CSS | $(kb css) KB |"' >> "$GITHUB_STEP_SUMMARY"
-      - name: Fail on a critical vulnerability that has a fix (.trivyignore.yaml lists accepted ones)
-        run: scripts/scan-image.sh "$(docker compose config --format json | jq -r .name)-web"
 
   e2e:
     name: e2e (Playwright, mocked + real API)
@@ -183,7 +170,7 @@ jobs:
       # real API through a client typed by its contract (#291), so a route or body the API no longer has fails here,
       # before the stack is built. The storybook job's `tsc` covers e2e/ too, but its failure reads as the stories'.
       - name: Type-check the specs and their API client
-        run: docker compose --profile e2e run --rm --no-deps e2e sh -c "npx next typegen && npx tsc --noEmit"
+        run: scripts/check.sh web-types
       - name: Build the e2e stack (web-e2e, web-mock, mock-api, api)
         run: docker compose --profile e2e build
       - name: The web server refuses to start without its settings

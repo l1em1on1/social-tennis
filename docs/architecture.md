@@ -270,7 +270,7 @@ flowchart LR
     SCHEMA --> WRITES["web/src/lib/writes/core.ts<br/>RefusalCode: the notices' codes"]
     SCHEMA --> MOCKS["web/mock-api/handlers.ts<br/>openapi-msw (typed mock API)"]
     SCHEMA --> E2E["web/e2e/support/api.ts<br/>createClient&lt;paths&gt; (openapi-fetch)<br/>the e2e suite's and the guides' calls"]
-    SCHEMA -.->|"regen + git diff --exit-code<br/>= drift check"| CI["CI: api.yml client-drift job"]
+    SCHEMA -.->|"check.sh api-client: generate a copy + diff<br/>= drift check"| CI["CI: api.yml client-drift job"]
 ```
 
 The document says what the API does, so the client's types can't disagree with it:
@@ -525,15 +525,15 @@ There are eight GitHub Actions workflows, and each says in its header what it do
 ```mermaid
 flowchart LR
     subgraph apiwf ["api.yml"]
-        T0["format<br/>dotnet format --verify-no-changes"]
+        T0["format<br/>check.sh api-format"]
         T1["integration-tests<br/>docker compose run --rm api-tests, with coverage<br/>+ list the changed lines no test reached"]
-        T2["client-drift<br/>up api → regen client → git diff --exit-code"]
-        T6["image-scan<br/>docker compose build api<br/>→ scripts/scan-image.sh (Trivy)"]
+        T2["client-drift<br/>check.sh api-client: up api → generate client → diff"]
+        T6["image-scan<br/>check.sh api-image: build<br/>→ scripts/scan-image.sh (Trivy)"]
     end
     subgraph webwf ["web.yml"]
-        T5["lint<br/>npm run lint (eslint)<br/>+ npm run dead-code (knip)<br/>+ npm run format:check (prettier)"]
-        T3["build<br/>docker compose build web<br/>+ assert no mock code in the image<br/>+ size of the browser files<br/>+ scripts/scan-image.sh (Trivy)"]
-        T4["e2e<br/>tsc over the specs, then the built image refuses<br/>to start without its settings (CI only:<br/>scripts/check-web-settings.sh), then<br/>docker compose --profile e2e run --rm e2e<br/>keeps the screens' archives (artifact)<br/>report uploaded on failure"]
+        T5["lint<br/>check.sh web-lint: npm run lint (eslint)<br/>+ npm run dead-code (knip)<br/>+ npm run format:check (prettier)"]
+        T3["build<br/>check.sh web-image: build<br/>+ assert no mock code in the image<br/>+ scripts/scan-image.sh (Trivy)<br/>then size of the browser files"]
+        T4["e2e<br/>check.sh web-types: tsc over the specs, then the<br/>built image refuses to start without its settings<br/>(scripts/check-web-settings.sh), then<br/>docker compose --profile e2e run --rm e2e<br/>keeps the screens' archives (artifact)<br/>report uploaded on failure"]
         T7["storybook, when web/ changed<br/>build-storybook + tsc + axe on every story + the drags, in the storybook service<br/>keeps the build (artifact)"]
         T9["chromatic, after e2e passes and storybook passes or had nothing to do, not on Dependabot PRs<br/>on a PR: waits for approval (chromatic-review)<br/>chromatic --ci --playwright; chromatic --ci --storybook-build-dir --only-changed"]
         T10["chromatic-skip, when changed paths finds nothing for the stories<br/>chromatic --ci --skip, for each project with nothing to do"]
@@ -542,7 +542,7 @@ flowchart LR
         T7 --> T11
     end
     subgraph infrawf ["infra.yml"]
-        T8["validate<br/>scripts/check-pins.sh<br/>terraform fmt -check, init, validate<br/>in the infra toolbox image"]
+        T8["validate<br/>check.sh pins, script-tests,<br/>terraform-format, terraform-validate"]
     end
     subgraph reviewwf ["review.yml"]
         R1["review<br/>Claude reads the PR and comments"]
@@ -561,6 +561,7 @@ flowchart LR
 | What | Where | Reasons |
 |---|---|---|
 | The checks, job by job | `.github/workflows/api.yml`, `web.yml`, `infra.yml` | ADR-0028 |
+| CI's checks, run locally | `scripts/check.sh` | #597 |
 | Claude's review on request, and its one-time setup | `.github/workflows/review.yml` | ADR-0028 |
 | Codex's review on request, and its one-time setup | `.github/workflows/codex-review.yml`; its answer's shape in `.github/review/codex-findings.schema.json` | #557 |
 | Review criteria and Actions reporting | [Code Review Rules](../AGENTS.md#code-review-rules) and `.github/review/brief.md` | #557 |
@@ -575,6 +576,7 @@ flowchart LR
 
 What ties them together:
 
+- **CI and a contributor run the same commands.** `scripts/check.sh` holds each check's command, and the workflows call it by the check's name. Its header says which checks the workflows still run as steps of their own, and which run only on GitHub. It reads the `changed paths` patterns from the workflows, so a local run skips what CI would.
 - **Every check reports on every PR** (ADR-0028). The check workflows have no `paths` filter. Each one's first job, `changed paths`, decides whether the rest have anything to do, and they skip themselves with `if`, which satisfies a required check; they run unless it says there's nothing to do, so a broken detector runs everything. `web.yml`'s job decides twice: a change under `api/` runs the e2e job, which runs the real API, but not the `storybook` job, whose stories only read the API's generated types under `web/`. Chromatic's checks report too: `chromatic-skip` tells each of its two projects to skip a commit whose job had nothing to do, and `ui-tests-dependabot` reports them on Dependabot's PRs, which get no Chromatic token (`web.yml` says why).
 - **Two GitHub Actions reviews share a brief.** A label starts each: `claude-review` for Claude's, the default, and `codex-review` for Codex's. Both read `.github/review/brief.md` and `AGENTS.md` from `main`, and the PR's files, without its agent configuration, from `pr-head/`; each workflow's prompt adds only how its agent reads the PR and posts. Claude comments through its tools. Codex has no network and no GitHub token, so its workflow writes the diff and the conversation out as files first, and a second job posts the JSON it returns as one review. Both are advisory and report failures on the PR. Native Codex review uses the applicable `AGENTS.md` rules independently of these workflows.
 - **Actions are pinned by commit SHA,** with the version in a comment (`uses: actions/checkout@<sha> # v5.1.0`; ADR-0028), and Dependabot moves both.
