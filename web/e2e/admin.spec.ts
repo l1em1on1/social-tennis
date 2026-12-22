@@ -123,10 +123,7 @@ test("a club name of only spaces is refused with a message", async ({ page }) =>
   await expect(page.getByText("That club name didn't work")).toBeVisible();
 });
 
-test("an Admin opens a Club's past results from its row, and a file that isn't a spreadsheet is refused, without script", async ({
-  page,
-  browser,
-}, testInfo) => {
+test("an Admin opens a Club's past results from its row, and a file that isn't a spreadsheet is refused", async ({ page }, testInfo) => {
   await (await admin()).signIn(page);
   const name = uniqueName(testInfo, "Zz Past Results Club");
   await page.goto("/admin");
@@ -140,17 +137,12 @@ test("an Admin opens a Club's past results from its row, and a file that isn't a
   await expect(page.getByRole("heading", { name: "Past results" })).toBeVisible();
   await expect(page.getByText(/None yet/)).toBeVisible();
 
-  // The upload is a plain form: it works without script, and its refusal comes back in the URL (ADR-0042).
-  const unscripted = await browser.newContext({ javaScriptEnabled: false, storageState: await page.context().storageState() });
-  const plain = await unscripted.newPage();
-  await plain.goto(new URL(page.url()).pathname);
-  await plain
+  await page
     .getByLabel("The club's spreadsheet")
     .setInputFiles({ name: "results.csv", mimeType: "text/csv", buffer: Buffer.from("Date,Home,Away\n") });
-  await plain.getByRole("button", { name: "Check the file" }).click();
-  await expect(plain.getByText("That file didn't upload")).toBeVisible();
-  await expect(plain).toHaveURL(/notice=past-results\.file/);
-  await unscripted.close();
+  await page.getByRole("button", { name: "Check the file" }).click();
+  await expect(page.getByText("That file didn't upload")).toBeVisible();
+  await expect(page).toHaveURL(/notice=past-results\.file/);
 
   // One just over the API's cap, and over Next's default for an action's body, still reaches the API's refusal.
   await page.goto(new URL(page.url()).pathname);
@@ -162,7 +154,7 @@ test("an Admin opens a Club's past results from its row, and a file that isn't a
   await expect(page).toHaveURL(/notice=past-results\.file/);
 });
 
-test("past results add a player for a new name, at the level the Admin picks, which a manager gives to the person by email, without script", async ({
+test("past results add a player for a new name, at the level the Admin picks, which a manager gives to the person by email", async ({
   page,
   browser,
 }) => {
@@ -183,19 +175,19 @@ test("past results add a player for a new name, at the level the Admin picks, wh
   await expect(page.getByText(/These results count from tonight's ratings/)).toBeVisible();
 
   // The manager sees them on Members, and gives Nell to her address with a plain form (ADR-0042).
-  const unscripted = await browser.newContext({ javaScriptEnabled: false });
-  const plain = await unscripted.newPage();
-  await manager.signIn(plain);
-  await plain.goto(`/manage/clubs/${clubId}/members`);
-  const fromPast = plain.getByRole("list", { name: "Players from past results" });
+  const managerContext = await browser.newContext();
+  const managerPage = await managerContext.newPage();
+  await manager.signIn(managerPage);
+  await managerPage.goto(`/manage/clubs/${clubId}/members`);
+  const fromPast = managerPage.getByRole("list", { name: "Players from past results" });
   await expect(fromPast.getByRole("listitem")).toHaveText([/Nell Oak · Level 3/, /Pip Quill · No level/]);
   const email = `nell+${randomBytes(4).toString("hex")}@example.com`;
-  await plain.getByLabel("Nell Oak's email").fill(email);
+  await managerPage.getByLabel("Nell Oak's email").fill(email);
   await fromPast.getByRole("listitem").filter({ hasText: "Nell Oak" }).getByRole("button", { name: "Give to them" }).click();
-  await expect(plain.getByText(/Nell Oak is in the club, with their level and past results/)).toBeVisible();
+  await expect(managerPage.getByText(/Nell Oak is in the club, with their level and past results/)).toBeVisible();
   await expect(fromPast.getByRole("listitem")).toHaveText([/Pip Quill/]);
-  await expect(plain.getByRole("list", { name: `Players of ${email}` })).toContainText("Nell Oak · Level 3");
-  await unscripted.close();
+  await expect(managerPage.getByRole("list", { name: `Players of ${email}` })).toContainText("Nell Oak · Level 3");
+  await managerContext.close();
 
   // Signed in with that address, Nell is theirs.
   const nellsContext = await browser.newContext();

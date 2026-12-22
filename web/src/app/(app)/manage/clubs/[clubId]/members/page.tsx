@@ -229,7 +229,7 @@ function Login({ clubId, email, held }: { clubId: string; email: string; held: M
 
 /**
  * The players the club's past results added, held by no one: for its managers alone, each with a form to give them to
- * the person by email. A plain form each, which works without script (ADR-0042).
+ * the person by email. Each player has a separate form.
  */
 function FromPastResults({ clubId, players }: { clubId: string; players: Schemas["UnclaimedPlayer"][] }) {
   return (

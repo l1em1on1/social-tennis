@@ -20,8 +20,6 @@ type SubmitButtonProps = Omit<ComponentProps<"button">, "type"> & {
  *
  * A form with several, each sending its own `name` and `value` (a week's In, Maybe and Out), shows the spinner on the
  * one pressed only, from the data the form is sending (react.dev, `useFormStatus`'s `data`); all of them wait.
- *
- * Before hydration it is an ordinary submit button, and the form still works.
  */
 export function SubmitButton({ variant, fullWidth, pendingLabel, className, children, disabled, ...props }: SubmitButtonProps) {
   const { pending, data } = useFormStatus();

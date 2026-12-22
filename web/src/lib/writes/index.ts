@@ -66,7 +66,7 @@ async function run<D>(send: Send<D>, triage: Triage<D>, form: boolean): Promise<
 }
 
 /**
- * Sends a plain form's write, and lands it: a form that works without script, its refusal in the URL. It may never
+ * Sends a plain form's write and redirects with any refusal in the URL. It may never
  * return, since `redirect` throws: await it or return it, never inside `try` (Next.js docs, `redirect`).
  */
 export async function write<D>(send: Send<D>, triage: Triage<NoInfer<D>> = {}): Promise<void> {

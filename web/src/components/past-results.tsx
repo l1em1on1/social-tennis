@@ -29,9 +29,8 @@ const SHEETS: Record<Schemas["PastResultSheet"], string> = { Doubles: "Doubles r
 const count = (n: number, one: string, many: string) => `${n.toLocaleString("en-GB")} ${n === 1 ? one : many}`;
 
 /**
- * The upload form: the Club's spreadsheet, as it is. It works without script, as a plain form whose action redirects
- * back here with the preview to look over (ADR-0042). Sent with no file, it lands on the same notice as a file the API
- * can't read (`uploadPastResults`).
+ * The upload action redirects here with the preview (ADR-0042). A missing file and a file the API
+ * cannot read show the same notice (`uploadPastResults`).
  */
 export function PastResultsUploadForm({ clubId }: { clubId: string }) {
   return (
