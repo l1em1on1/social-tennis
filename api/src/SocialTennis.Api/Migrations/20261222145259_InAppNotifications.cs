@@ -17,8 +17,9 @@ namespace SocialTennis.Api.Migrations
                 {
                     Id = table.Column<Guid>(type: "uuid", nullable: false),
                     UserId = table.Column<Guid>(type: "uuid", nullable: false),
-                    ClubId = table.Column<Guid>(type: "uuid", nullable: false),
-                    About = table.Column<string>(type: "text", nullable: false),
+                    GameId = table.Column<Guid>(type: "uuid", nullable: true),
+                    SocialId = table.Column<Guid>(type: "uuid", nullable: true),
+                    PlayerId = table.Column<Guid>(type: "uuid", nullable: true),
                     Title = table.Column<string>(type: "text", nullable: false),
                     Lines = table.Column<string[]>(type: "text[]", nullable: false),
                     LinkText = table.Column<string>(type: "text", nullable: true),
@@ -30,10 +31,16 @@ namespace SocialTennis.Api.Migrations
                 {
                     table.PrimaryKey("PK_UserNotifications", x => x.Id);
                     table.ForeignKey(
-                        name: "FK_UserNotifications_Clubs_ClubId",
-                        column: x => x.ClubId,
-                        principalTable: "Clubs",
+                        name: "FK_UserNotifications_Games_GameId",
+                        column: x => x.GameId,
+                        principalTable: "Games",
                         principalColumn: "Id",
+                        onDelete: ReferentialAction.Cascade);
+                    table.ForeignKey(
+                        name: "FK_UserNotifications_SocialInvitations_SocialId_PlayerId",
+                        columns: x => new { x.SocialId, x.PlayerId },
+                        principalTable: "SocialInvitations",
+                        principalColumns: new[] { "SocialId", "PlayerId" },
                         onDelete: ReferentialAction.Cascade);
                     table.ForeignKey(
                         name: "FK_UserNotifications_Users_UserId",
@@ -44,15 +51,21 @@ namespace SocialTennis.Api.Migrations
                 });
 
             migrationBuilder.CreateIndex(
-                name: "IX_UserNotifications_ClubId",
+                name: "IX_UserNotifications_GameId",
                 table: "UserNotifications",
-                column: "ClubId");
+                column: "GameId");
 
             migrationBuilder.CreateIndex(
-                name: "IX_UserNotifications_UserId_About",
+                name: "IX_UserNotifications_SocialId_PlayerId",
                 table: "UserNotifications",
-                columns: new[] { "UserId", "About" },
-                unique: true);
+                columns: new[] { "SocialId", "PlayerId" });
+
+            migrationBuilder.CreateIndex(
+                name: "IX_UserNotifications_UserId_GameId_SocialId_PlayerId",
+                table: "UserNotifications",
+                columns: new[] { "UserId", "GameId", "SocialId", "PlayerId" },
+                unique: true)
+                .Annotation("Npgsql:NullsDistinct", false);
         }
 
         /// <inheritdoc />

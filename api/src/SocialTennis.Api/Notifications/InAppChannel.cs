@@ -15,18 +15,19 @@ public sealed class InAppChannel(TennisDbContext db, TimeProvider clock) : INoti
     /// One statement, so two API instances telling a User about the same thing leave one row. It selects from Users, so
     /// one deleted since the recipients were read is passed over, and the others are still told.
     /// </remarks>
-    public Task DeliverAsync(
-        NotificationMessage message, Guid clubId, IReadOnlyList<NotificationRecipient> recipients, CancellationToken cancellationToken)
+    public Task DeliverAsync(NotificationMessage message, IReadOnlyList<NotificationRecipient> recipients, CancellationToken cancellationToken)
     {
         Guid[] userIds = [.. recipients.Select(r => r.UserId)];
         string[] lines = [.. message.Lines];
+        var (subject, link) = (message.Subject, message.Link);
         return db.Database.ExecuteSqlAsync(
             $"""
-            INSERT INTO "UserNotifications" ("Id", "UserId", "ClubId", "About", "Title", "Lines", "LinkText", "LinkPath", "SentAt")
-            SELECT gen_random_uuid(), u."Id", {clubId}, {message.About}, {message.Title}, {lines}, {message.Link?.Text}, {message.Link?.Path}, {clock.GetUtcNow()}
+            INSERT INTO "UserNotifications" ("Id", "UserId", "GameId", "SocialId", "PlayerId", "Title", "Lines", "LinkText", "LinkPath", "SentAt")
+            SELECT gen_random_uuid(), u."Id", {subject.GameId}::uuid, {subject.SocialId}::uuid, {subject.PlayerId}::uuid,
+                {message.Title}, {lines}, {link?.Text}::text, {link?.Path}::text, {clock.GetUtcNow()}
             FROM "Users" u
             WHERE u."Id" = ANY ({userIds})
-            ON CONFLICT ("UserId", "About") DO UPDATE SET
+            ON CONFLICT ("UserId", "GameId", "SocialId", "PlayerId") DO UPDATE SET
                 "Title" = EXCLUDED."Title",
                 "Lines" = EXCLUDED."Lines",
                 "LinkText" = EXCLUDED."LinkText",

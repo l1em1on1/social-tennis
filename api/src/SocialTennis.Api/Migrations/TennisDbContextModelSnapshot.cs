@@ -1470,11 +1470,7 @@ namespace SocialTennis.Api.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
-                    b.Property<string>("About")
-                        .IsRequired()
-                        .HasColumnType("text");
-
-                    b.Property<Guid>("ClubId")
+                    b.Property<Guid?>("GameId")
                         .HasColumnType("uuid");
 
                     b.PrimitiveCollection<string[]>("Lines")
@@ -1487,11 +1483,17 @@ namespace SocialTennis.Api.Migrations
                     b.Property<string>("LinkText")
                         .HasColumnType("text");
 
+                    b.Property<Guid?>("PlayerId")
+                        .HasColumnType("uuid");
+
                     b.Property<DateTimeOffset?>("ReadAt")
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<DateTimeOffset>("SentAt")
                         .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("SocialId")
+                        .HasColumnType("uuid");
 
                     b.Property<string>("Title")
                         .IsRequired()
@@ -1502,10 +1504,14 @@ namespace SocialTennis.Api.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("ClubId");
+                    b.HasIndex("GameId");
 
-                    b.HasIndex("UserId", "About")
+                    b.HasIndex("SocialId", "PlayerId");
+
+                    b.HasIndex("UserId", "GameId", "SocialId", "PlayerId")
                         .IsUnique();
+
+                    NpgsqlIndexBuilderExtensions.AreNullsDistinct(b.HasIndex("UserId", "GameId", "SocialId", "PlayerId"), false);
 
                     b.ToTable("UserNotifications");
                 });
@@ -2198,11 +2204,10 @@ namespace SocialTennis.Api.Migrations
 
             modelBuilder.Entity("SocialTennis.Api.Domain.UserNotification", b =>
                 {
-                    b.HasOne("SocialTennis.Api.Domain.Club", "Club")
+                    b.HasOne("SocialTennis.Api.Domain.Game", "Game")
                         .WithMany()
-                        .HasForeignKey("ClubId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .HasForeignKey("GameId")
+                        .OnDelete(DeleteBehavior.Cascade);
 
                     b.HasOne("SocialTennis.Api.Domain.User", "User")
                         .WithMany()
@@ -2210,7 +2215,14 @@ namespace SocialTennis.Api.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.Navigation("Club");
+                    b.HasOne("SocialTennis.Api.Domain.SocialInvitation", "Invitation")
+                        .WithMany()
+                        .HasForeignKey("SocialId", "PlayerId")
+                        .OnDelete(DeleteBehavior.Cascade);
+
+                    b.Navigation("Game");
+
+                    b.Navigation("Invitation");
 
                     b.Navigation("User");
                 });

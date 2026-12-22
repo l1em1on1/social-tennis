@@ -166,7 +166,7 @@ sequenceDiagram
     D->>M: ComposeAsync(notification), the composer for its type
     M->>P: the Game's details
     M-->>D: NotificationMessage: title, lines, link, calendar file
-    D->>C: DeliverAsync(message, club, recipients), each selected channel in turn
+    D->>C: DeliverAsync(message, recipients), each selected channel in turn
     C->>P: in the app: kept for each User, in place of the last about the same thing
     C->>E: by email: EmailTemplate, one per User, the file attached
     Note over D,C: a failure is logged; the other channels and Users still go
@@ -180,7 +180,7 @@ Each part says in its own file what it does and its limits.
 |---|---|---|
 | Raising one: what happened, and who it's for | `Notifications/Notifier.cs`, `Notification.cs` | |
 | Carrying it, and what the first queue doesn't do yet | `Notifications/INotificationQueue.cs`, `InProcessNotificationQueue.cs` | |
-| Who hears, and what they're told | `Notifications/NotificationDispatcher.cs`, `INotificationComposer.cs`, `NotificationMessage.cs` | |
+| Who hears, and what they're told | `Notifications/NotificationDispatcher.cs`, `INotificationComposer.cs`, `NotificationMessage.cs`, `NotificationSubject.cs` | |
 | Telling them by email | `Notifications/INotificationChannel.cs`, `EmailChannel.cs`; `Email/EmailTemplate.cs`, `IEmailSender.cs` | |
 | Telling them in the app: keeping it, reading it, marking it read | `Notifications/InAppChannel.cs`, `NotificationInbox.cs`; `Domain/UserNotification.cs`; `Features/Notifications/` | |
 | The switches: everyone's, and each User's | `Notifications/NotificationOptions.cs`, `appsettings.json`; `Features/Notifications/`, `NotificationsOff` in `Domain/User.cs` | `src/components/notification-switch.tsx`, `setNotifications` in `src/lib/actions/players.ts` |
@@ -194,7 +194,7 @@ What ties them together:
 - **Raised after the commit, delivered after the request.** A handler raises once its transaction has committed, so nobody hears of a change that was rolled back, and `Raise` returns at once and never throws. The queue's background service delivers it later, in a scope of its own.
 - **Decided at delivery, in one place.** The dispatcher checks the global switch and routes, then turns the audience's Players still in its Club into Users, as it delivers. So a switch turned off, or a Player who leaves the Club, stops what is queued too.
 - **Kinds and channels meet only in `NotificationMessage`.** A composer writes what its kind says, the same for every channel, and a channel renders any message. So a new kind is a record, its composer and a line in `AddNotifications`, raised by its handler after the commit (`NotificationComposersTests` fails on a kind with no composer). Register a channel there and select its delivery key. A new kind needs an explicit route before anyone hears about it.
-- **In the app, a User reads their own, from Clubs they're still in** (`NotificationInbox`), as it was worded when it was sent. A change that makes one untrue (a Date moved or cleared, its Game dropped, an invitation taken back) deletes it for everyone in the same transaction. `PurgeInactiveAccountsJob` deletes the old ones.
+- **In the app, a User reads their own that still hold,** as they were worded when sent. Each is linked to the Game or invitation it's about and is deleted with it, and `NotificationInbox` leaves out those that stopped being true another way. So a feature that changes a Game or a Social needn't know of them; only `ArrangeGame` does, taking back those about the old Date. `PurgeInactiveAccountsJob` deletes the old ones.
 - **Email goes the sign-in email's way** ("Authentication"): `EmailChannel` writes with `EmailTemplate` and sends through `IEmailSender`, so `Email:Provider` picks who carries both.
 - **A scheduled job raises nothing yet.** A job starts no hosted service, so nothing would deliver what it raised (`InProcessNotificationQueue`, ADR-0040).
 

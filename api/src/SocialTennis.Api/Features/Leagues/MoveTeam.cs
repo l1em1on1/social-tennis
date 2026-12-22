@@ -5,7 +5,6 @@ using SocialTennis.Api.Data;
 using SocialTennis.Api.Domain;
 using SocialTennis.Api.Features.Games;
 using SocialTennis.Api.Features.Leagues.Contracts;
-using SocialTennis.Api.Notifications;
 
 namespace SocialTennis.Api.Features.Leagues;
 
@@ -14,7 +13,7 @@ namespace SocialTennis.Api.Features.Leagues;
 /// Division): the exceptional movement, say to rebalance after a Withdrawal,
 /// by its own code path, not Relegation's. The Team starts at the
 /// bottom of its new Division and plays everyone there still playing; its Games in the
-/// Division it leaves are dropped, none of them having a result, and so is what Users were told of their Dates.
+/// Division it leaves are dropped, none of them having a result.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -119,12 +118,9 @@ public static class MoveTeam
         }
 
         // Its Games in the Division it leaves: none has a Score, so no result or history goes with them.
-        var dropped = await db.Games
+        await db.Games
             .Where(g => g.StageId == stage.Id && g.Score == null && g.Sides.Any(s => s.TeamId == request.TeamId))
-            .Select(g => g.Id)
-            .ToListAsync(cancellationToken);
-        await db.Games.Where(g => dropped.Contains(g.Id)).ExecuteDeleteAsync(cancellationToken);
-        await NotificationInbox.WithdrawAsync(db, [.. dropped.Select(GameDateAgreed.AboutOf)], cancellationToken);
+            .ExecuteDeleteAsync(cancellationToken);
 
         // The ladder again, the Team last in its new Division, and every place renumbered: a Division is a run of
         // consecutive places, and a place's key is its position.

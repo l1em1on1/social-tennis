@@ -201,6 +201,78 @@ public partial class NotificationsTests
     }
 
     [Fact]
+    public async Task A_child_leaving_the_Club_takes_their_invitation_and_leaves_their_parents()
+    {
+        await using var factory = new Factory();
+        var social = await InvitationOnlySocialAsync(factory);
+        var cat = await MemberAsync(factory, social.Manager, social.ClubId, "Cat");
+        var dan = await MemberAsync(factory, social.Manager, social.ClubId, "Dan", holder: cat);
+        foreach (var player in (Member[])[cat, dan])
+        {
+            (await social.Manager.PutAsync($"/socials/{social.SocialId}/invitations/{player.PlayerId}", null)).EnsureSuccessStatusCode();
+        }
+        await InboxAsync(cat.Client, i => i.Notifications.Count == 2);
+
+        (await social.Manager.DeleteAsync($"/clubs/{social.ClubId}/members/{dan.PlayerId}")).EnsureSuccessStatusCode();
+
+        var left = Assert.Single((await InboxAsync(cat.Client, _ => true)).Notifications);
+        Assert.StartsWith("Cat is invited", left.Lines[0], StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task An_ended_Socials_invitation_is_no_longer_shown()
+    {
+        await using var factory = new Factory();
+        var social = await InvitationOnlySocialAsync(factory);
+        var ann = await MemberAsync(factory, social.Manager, social.ClubId, "Ann");
+        (await social.Manager.PutAsync($"/socials/{social.SocialId}/invitations/{ann.PlayerId}", null)).EnsureSuccessStatusCode();
+        await InboxAsync(ann.Client, i => i.Notifications.Count == 1);
+
+        (await social.Manager.PostAsync($"/socials/{social.SocialId}/end", null)).EnsureSuccessStatusCode();
+
+        Assert.Empty((await InboxAsync(ann.Client, _ => true)).Notifications);
+        Assert.Equal(0, await UnreadAsync(ann));
+    }
+
+    [Fact]
+    public async Task A_Game_marked_not_played_isnt_shown_unless_it_is_played_after_all()
+    {
+        await using var factory = new Factory();
+        var game = await GameAsync(factory);
+        var vic = game.Members[1];
+        await AgreeAsync(game.Members[0], game.GameId, 20);
+        await InboxAsync(vic.Client, i => i.Notifications.Count == 1);
+
+        (await game.Manager.PutAsync($"/games/{game.GameId}/not-played", null)).EnsureSuccessStatusCode();
+        Assert.Empty((await InboxAsync(vic.Client, _ => true)).Notifications);
+
+        (await game.Manager.DeleteAsync($"/games/{game.GameId}/not-played")).EnsureSuccessStatusCode();
+        Assert.Single((await InboxAsync(vic.Client, _ => true)).Notifications);
+    }
+
+    [Fact]
+    public async Task Only_whoever_plays_the_Game_now_sees_its_date()
+    {
+        await using var factory = new Factory();
+        var game = await GameAsync(factory);
+        var (una, vic) = (game.Members[0], game.Members[1]);
+        var sam = await MemberAsync(factory, game.Manager, game.ClubId, "Sam");
+        var standIn = $"/games/{game.GameId}/players/{vic.PlayerId}/substitutes/{vic.PlayerId}";
+        await AgreeAsync(una, game.GameId, 20);
+        await InboxAsync(vic.Client, i => i.Notifications.Count == 1);
+
+        // Sam stands in for Vic, who no longer plays; Sam hears of the next date.
+        (await vic.Client.PutAsJsonAsync(standIn, new { substituteId = sam.PlayerId })).EnsureSuccessStatusCode();
+        Assert.Empty((await InboxAsync(vic.Client, _ => true)).Notifications);
+        await AgreeAsync(una, game.GameId, 21);
+        await InboxAsync(sam.Client, i => i.Notifications.Count == 1);
+
+        // Vic plays after all.
+        (await vic.Client.DeleteAsync(standIn)).EnsureSuccessStatusCode();
+        Assert.Empty((await InboxAsync(sam.Client, _ => true)).Notifications);
+    }
+
+    [Fact]
     public async Task Notifications_go_30_days_after_they_were_sent()
     {
         await using var factory = new Factory();

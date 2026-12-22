@@ -1,28 +1,26 @@
-using Microsoft.EntityFrameworkCore;
 using SocialTennis.Api.Data;
 using SocialTennis.Api.Domain;
+using SocialTennis.Api.Features.Games;
 using SocialTennis.Api.Membership;
 
 namespace SocialTennis.Api.Notifications;
 
-/// <summary>The Notifications kept in the app: those a User may read, and taking back what no longer holds.</summary>
+/// <summary>The Notifications a User may read in the app.</summary>
 internal static class NotificationInbox
 {
     /// <summary>
-    /// The User's own, from Clubs they still hold a Player in: what happens in a Club they left isn't theirs to see
-    /// (<see cref="NotificationAudience"/>).
+    /// The User's own that still hold: a Game not marked not played, which a Player of theirs in its Club plays; an
+    /// invitation to a Social that hasn't ended. Decided as they're read, so nothing that changes who plays, or ends a
+    /// Social, has to know of Notifications. A new <see cref="NotificationSubject"/> needs its rule here to be seen.
     /// </summary>
+    /// <remarks>
+    /// The rest goes by itself: a deleted Game or invitation (which leaving the Club deletes) takes its Notifications
+    /// with it (<see cref="TennisDbContext"/>), and arranging a Game takes back those about its old Date.
+    /// </remarks>
     public static IQueryable<UserNotification> Of(TennisDbContext db, Guid userId)
     {
-        var theirs = ClubMembers.Active(db).Where(m => m.Player.UserId == userId);
-        return db.UserNotifications.Where(n => n.UserId == userId && theirs.Any(m => m.ClubId == n.ClubId));
+        var games = GameLineups.PlayedBy(db, ClubMembers.Active(db).Where(m => m.Player.UserId == userId)).Where(g => g.VoidedAt == null);
+        return db.UserNotifications.Where(n => n.UserId == userId
+            && (games.Any(g => g.Id == n.GameId) || (n.Invitation != null && n.Invitation.Social.EndedAt == null)));
     }
-
-    /// <summary>
-    /// Takes back what every User was told about these (<see cref="NotificationMessage.About"/>), read or not, because it
-    /// no longer holds. New news replaces only its own recipients' copies, and never reaches the User who made the
-    /// change. Call it in the change's transaction, so the two go together.
-    /// </summary>
-    public static Task WithdrawAsync(TennisDbContext db, IReadOnlyCollection<string> abouts, CancellationToken cancellationToken) =>
-        db.UserNotifications.Where(n => abouts.Contains(n.About)).ExecuteDeleteAsync(cancellationToken);
 }

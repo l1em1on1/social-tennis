@@ -93,7 +93,9 @@ public static class ArrangeGame
         var moved = request.Date != game.Date || startTime != game.StartTime;
         if (moved)
         {
-            await NotificationInbox.WithdrawAsync(db, [GameDateAgreed.AboutOf(gameId)], cancellationToken);
+            // Every User's, read or not: the news of the new Date never reaches the User who set it, so it wouldn't
+            // replace theirs, and clearing the Date is no news at all.
+            await db.UserNotifications.Where(n => n.GameId == gameId).ExecuteDeleteAsync(cancellationToken);
         }
         await game.CommitAsync(cancellationToken);
 

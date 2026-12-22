@@ -25,6 +25,6 @@ public interface INotificationChannel
 {
     DeliveryChannel Channel { get; }
 
-    /// <summary>Tells these Users this message, of something that happened in this Club.</summary>
-    Task DeliverAsync(NotificationMessage message, Guid clubId, IReadOnlyList<NotificationRecipient> recipients, CancellationToken cancellationToken);
+    /// <summary>Tells these Users this message.</summary>
+    Task DeliverAsync(NotificationMessage message, IReadOnlyList<NotificationRecipient> recipients, CancellationToken cancellationToken);
 }

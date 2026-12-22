@@ -6,11 +6,4 @@ namespace SocialTennis.Api.Notifications;
 /// </summary>
 /// <param name="SocialId">The Social.</param>
 /// <param name="PlayerId">The Player invited.</param>
-public sealed record SocialInvited(Guid SocialId, Guid PlayerId) : Notification
-{
-    /// <summary>
-    /// <see cref="NotificationMessage.About"/> for this invitation. The Player is in it because a parent and a child
-    /// invited to one Social are two pieces of news for one User.
-    /// </summary>
-    public static string AboutOf(Guid socialId, Guid playerId) => $"social-invitation:{socialId}:{playerId}";
-}
+public sealed record SocialInvited(Guid SocialId, Guid PlayerId) : Notification;

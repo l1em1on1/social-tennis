@@ -583,9 +583,12 @@ public class TennisDbContext(DbContextOptions<TennisDbContext> options) : DbCont
         modelBuilder.Entity<UserNotification>(notification =>
         {
             // One per User for each thing: InAppChannel's upsert relies on it. It also finds a User's own.
-            notification.HasIndex(n => new { n.UserId, n.About }).IsUnique();
+            // Nulls count as equal (Npgsql, "Treating nulls as non-distinct"): a Game's has no invitation, and the reverse.
+            notification.HasIndex(n => new { n.UserId, n.GameId, n.SocialId, n.PlayerId }).IsUnique().AreNullsDistinct(false);
             notification.HasOne(n => n.User).WithMany().OnDelete(DeleteBehavior.Cascade);
-            notification.HasOne(n => n.Club).WithMany().OnDelete(DeleteBehavior.Cascade);
+            // What it's about going takes it too, whoever deletes it.
+            notification.HasOne(n => n.Game).WithMany().HasForeignKey(n => n.GameId).OnDelete(DeleteBehavior.Cascade);
+            notification.HasOne(n => n.Invitation).WithMany().HasForeignKey(n => new { n.SocialId, n.PlayerId }).OnDelete(DeleteBehavior.Cascade);
         });
 
         modelBuilder.Entity<SessionToken>(token =>

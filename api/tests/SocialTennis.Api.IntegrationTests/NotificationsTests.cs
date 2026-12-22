@@ -42,7 +42,7 @@ public partial class NotificationsTests
 
         public ConcurrentQueue<(NotificationMessage Message, IReadOnlyList<NotificationRecipient> Recipients)> Deliveries { get; } = new();
 
-        public Task DeliverAsync(NotificationMessage message, Guid clubId, IReadOnlyList<NotificationRecipient> recipients, CancellationToken cancellationToken)
+        public Task DeliverAsync(NotificationMessage message, IReadOnlyList<NotificationRecipient> recipients, CancellationToken cancellationToken)
         {
             Deliveries.Enqueue((message, recipients));
             return Task.CompletedTask;
@@ -65,7 +65,7 @@ public partial class NotificationsTests
     {
         public DeliveryChannel Channel => DeliveryChannel.Push;
 
-        public Task DeliverAsync(NotificationMessage message, Guid clubId, IReadOnlyList<NotificationRecipient> recipients, CancellationToken cancellationToken) =>
+        public Task DeliverAsync(NotificationMessage message, IReadOnlyList<NotificationRecipient> recipients, CancellationToken cancellationToken) =>
             throw new InvalidOperationException("The provider is down.");
     }
 
@@ -90,7 +90,7 @@ public partial class NotificationsTests
 
         public void FinishFirst() => finish.SetResult();
 
-        public async Task DeliverAsync(NotificationMessage message, Guid clubId, IReadOnlyList<NotificationRecipient> recipients, CancellationToken cancellationToken)
+        public async Task DeliverAsync(NotificationMessage message, IReadOnlyList<NotificationRecipient> recipients, CancellationToken cancellationToken)
         {
             if (Interlocked.Increment(ref calls) == 1)
             {

@@ -19,8 +19,7 @@ public sealed class EmailChannel(IEmailSender sender, IOptions<AuthOptions> auth
 {
     public DeliveryChannel Channel => DeliveryChannel.Email;
 
-    public async Task DeliverAsync(
-        NotificationMessage message, Guid clubId, IReadOnlyList<NotificationRecipient> recipients, CancellationToken cancellationToken)
+    public async Task DeliverAsync(NotificationMessage message, IReadOnlyList<NotificationRecipient> recipients, CancellationToken cancellationToken)
     {
         var site = new Uri(new Uri(authOptions.Value.VerifyUrlBase), "/");
         var button = message.Link is { } link ? new EmailButton(link.Text, new Uri(site, link.Path).AbsoluteUri) : null;
