@@ -78,7 +78,7 @@ public sealed class GameDateAgreedComposer(TennisDbContext db, TimeProvider cloc
         var day = agreed.Date.ToString("ddd d MMM", CultureInfo.InvariantCulture);
         var when = agreed.StartTime is { } time ? $"{day}, {time:HH\\:mm}" : day;
         return new NotificationMessage(
-            $"game-date:{game.Id}",
+            GameDateAgreed.AboutOf(game.Id),
             $"Your game's on: {when}",
             [
                 $"{game.SetBy ?? "A player"} set the date for your game.",

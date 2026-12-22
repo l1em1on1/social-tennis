@@ -2,13 +2,14 @@ using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
 using SocialTennis.Api.Data;
 using SocialTennis.Api.Domain;
+using SocialTennis.Api.Notifications;
 
 namespace SocialTennis.Api.Features.Socials;
 
 /// <summary>
 /// Its managers take a Player off the Social's invitations. While it's invitation only, their replies go from its
 /// weeks that haven't started, as a manager's taking off does, and they no longer see it; the weeks that have started
-/// keep what they had. Nobody is told. One not invited changes nothing.
+/// keep what they had. Nobody is told, and the notification that they were invited goes. One not invited changes nothing.
 /// </summary>
 public static class UninviteFromSocial
 {
@@ -34,6 +35,7 @@ public static class UninviteFromSocial
             await SocialInvitations.TakeOffUninvitedAsync(db, schedule, now, playerId, cancellationToken);
         }
 
+        await NotificationInbox.WithdrawAsync(db, SocialInvited.AboutOf(socialId, playerId), cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         return TypedResults.NoContent();
     }

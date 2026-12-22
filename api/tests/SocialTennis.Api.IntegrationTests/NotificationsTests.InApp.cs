@@ -66,6 +66,43 @@ public partial class NotificationsTests
     }
 
     [Fact]
+    public async Task A_date_the_other_player_moves_leaves_the_old_one_in_nobodys_list()
+    {
+        await using var factory = new Factory();
+        var game = await GameAsync(factory);
+        var (una, vic) = (game.Members[0], game.Members[1]);
+        await AgreeAsync(una, game.GameId, 20);
+        await InboxAsync(vic.Client, i => i.Notifications.Count == 1);
+
+        await AgreeAsync(vic, game.GameId, 21);
+
+        Assert.Empty((await InboxAsync(vic.Client, _ => true)).Notifications);
+        var told = Assert.Single((await InboxAsync(una.Client, i => i.Notifications.Count == 1)).Notifications);
+        Assert.Equal(Title(7, 21, "18:30"), told.Title);
+
+        // The Court alone leaves it; clearing the Date takes it back.
+        (await ArrangeAsync(vic, game.GameId, Day(7, 21), court: "2")).EnsureSuccessStatusCode();
+        Assert.Single((await InboxAsync(una.Client, _ => true)).Notifications);
+        (await ArrangeAsync(vic, game.GameId, null)).EnsureSuccessStatusCode();
+        Assert.Empty((await InboxAsync(una.Client, _ => true)).Notifications);
+    }
+
+    [Fact]
+    public async Task An_invitation_taken_back_takes_its_notification_with_it()
+    {
+        await using var factory = new Factory();
+        var social = await InvitationOnlySocialAsync(factory);
+        var ann = await MemberAsync(factory, social.Manager, social.ClubId, "Ann");
+        var invite = $"/socials/{social.SocialId}/invitations/{ann.PlayerId}";
+        (await social.Manager.PutAsync(invite, null)).EnsureSuccessStatusCode();
+        await InboxAsync(ann.Client, i => i.Notifications.Count == 1);
+
+        (await social.Manager.DeleteAsync(invite)).EnsureSuccessStatusCode();
+
+        Assert.Empty((await InboxAsync(ann.Client, _ => true)).Notifications);
+    }
+
+    [Fact]
     public async Task A_parent_and_child_invited_to_one_Social_are_two_notifications_newest_first()
     {
         await using var factory = new Factory();
