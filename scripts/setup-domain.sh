@@ -287,20 +287,25 @@ ask TF_VAR_email_domain "Domain to send email from"
 TF_VAR_email_domain="${TF_VAR_email_domain:-$DEFAULT_DOMAIN}"
 ask TF_VAR_app_domain "Address for the app (the domain itself, or a subdomain of it)"
 TF_VAR_app_domain="${TF_VAR_app_domain:-$TF_VAR_email_domain}"
+# Terraform gives an app at the zone's own name a www record too (infra/modules/domain/main.tf).
+APP_RECORDS="$TF_VAR_app_domain"
+if [[ "$TF_VAR_app_domain" == "$TF_VAR_email_domain" ]]; then
+  APP_RECORDS="$TF_VAR_app_domain or www.$TF_VAR_app_domain"
+fi
 say "Email from: DoNotReply@$TF_VAR_email_domain"
 say "App at:     https://$TF_VAR_app_domain"
 open_url "https://dash.cloudflare.com/?to=/:account/$TF_VAR_email_domain/dns/records"
 step "Look through the zone's DNS records for two things:"
 step "  a TXT record on $TF_VAR_email_domain that starts with v=spf1"
-step "  any A, AAAA or CNAME record on $TF_VAR_app_domain"
+step "  any A, AAAA or CNAME record on $APP_RECORDS"
 warn "A domain may have only one SPF record, and Terraform creates it. If"
 warn "there is one already from Cloudflare Email Routing alone, delete it"
 warn "(if it's locked, unlock it first under Email Routing > Settings):"
 warn "Terraform's covers that. If it names any other sender, stop here: that"
 warn "has to be merged in infra/modules/email/main.tf first."
-warn "Delete any A, AAAA or CNAME record on $TF_VAR_app_domain (registrars"
+warn "Delete any A, AAAA or CNAME record on $APP_RECORDS (registrars"
 warn "often add a parking page). Terraform creates its own and would collide."
-if ! confirm "No v=spf1 record, and no A/AAAA/CNAME left on $TF_VAR_app_domain?"; then
+if ! confirm "No v=spf1 record, and no A/AAAA/CNAME left on $APP_RECORDS?"; then
   exit 1
 fi
 # Ask Cloudflare the question Terraform will ask, before a deploy does. The

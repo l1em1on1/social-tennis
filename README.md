@@ -206,14 +206,14 @@ The app is served at `https://hitsandgiggles.co.uk` with a certificate Azure man
 bash scripts/setup-domain.sh
 ```
 
-`www` goes to the same place by a redirect rule, made once in Cloudflare after the deploy that adds its DNS record: Rules → Redirect Rules → the "Redirect from WWW to root" template.
-
 Until that has been run to the end, the app answers only at the address Azure assigns, and the API logs each sign-in email instead of sending it. A tester's link is then read from the log:
 
 ```sh
 docker compose -f infra/compose.yml run --rm infra \
   az containerapp logs show --name api --resource-group social-tennis --tail 50
 ```
+
+`www` goes to the same place by a redirect rule, made once in Cloudflare after the deploy that adds its DNS record: Rules → Redirect Rules → the "Redirect from WWW to root" template.
 
 Locally nothing is ever sent: the API's `Email:Provider` defaults to `Log`, so the link is in `docker compose logs api`, under the address masked: `a***@example.com` for `admin@example.com`. The compose file sets `Email__AllowLogProvider: "true"` for that; anywhere else outside Development, the API refuses to start on `Log` without it (#107).
 
