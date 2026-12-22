@@ -60,6 +60,7 @@ public class TennisDbContext(DbContextOptions<TennisDbContext> options) : DbCont
     public DbSet<DefaultTime> DefaultTimes => Set<DefaultTime>();
 
     public DbSet<UserNotification> UserNotifications => Set<UserNotification>();
+    public DbSet<PushDevice> PushDevices => Set<PushDevice>();
 
     /// <summary>A time window: any time (no ends), or both ends, the second after the first. Quoted: both names are SQL keywords.</summary>
     private const string WindowCheck = """("From" IS NULL AND "To" IS NULL) OR ("From" IS NOT NULL AND "To" IS NOT NULL AND "From" < "To")""";
@@ -594,6 +595,16 @@ public class TennisDbContext(DbContextOptions<TennisDbContext> options) : DbCont
             // What it's about going takes it too, whoever deletes it.
             notification.HasOne(n => n.Game).WithMany().HasForeignKey(n => n.GameId).OnDelete(DeleteBehavior.Cascade);
             notification.HasOne(n => n.Invitation).WithMany().HasForeignKey(n => new { n.SocialId, n.PlayerId }).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<PushDevice>(device =>
+        {
+            device.Property(d => d.Endpoint).HasMaxLength(PushDevice.MaxEndpointLength);
+            // A device is one User's: SetPushDevice's upsert relies on it.
+            device.HasIndex(d => d.Endpoint).IsUnique();
+            device.HasOne(d => d.User).WithMany().OnDelete(DeleteBehavior.Cascade);
+            // Signing out deletes the device itself; an expired session's clean-up leaves it on.
+            device.HasOne(d => d.SessionToken).WithMany().OnDelete(DeleteBehavior.SetNull);
         });
 
         modelBuilder.Entity<SessionToken>(token =>

@@ -71,6 +71,7 @@ module "compute" {
   long_cooldown = var.long_cooldown
   admin_emails  = var.admin_emails
 
+  push_signing_key      = var.push_signing_key
   privacy_contact_email = var.privacy_contact_email
 
   database_connection_string = module.database.connection_string

@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
 using SocialTennis.Api.Authentication;
@@ -7,26 +8,25 @@ namespace SocialTennis.Api.Features.Auth;
 
 /// <summary>
 /// Logout revokes the presented session server-side — the credential is dead
-/// even if a copy of the cookie survives somewhere.
+/// even if a copy of the cookie survives somewhere. The phone or browser it's
+/// on gets no more notifications.
 /// </summary>
 public static class Logout
 {
     public static async Task<NoContent> HandleAsync(
-        HttpContext context,
+        ClaimsPrincipal user,
         TennisDbContext db,
         TimeProvider clock,
         CancellationToken cancellationToken)
     {
-        // The route needs a signed-in User, so the session scheme has already read this header as a Bearer token.
-        string header = context.Request.Headers.Authorization!;
-        var hash = Tokens.Hash(header["Bearer ".Length..].Trim());
-        var session = await db.SessionTokens
-            .SingleOrDefaultAsync(s => s.TokenHash == hash && s.RevokedAt == null, cancellationToken);
-        if (session is not null)
-        {
-            session.RevokedAt = clock.GetUtcNow();
-            await db.SaveChangesAsync(cancellationToken);
-        }
+        var sessionId = user.SessionId();
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        // The session first: SetPushDevice holds its row while it adds the device.
+        await db.SessionTokens
+            .Where(s => s.Id == sessionId && s.RevokedAt == null)
+            .ExecuteUpdateAsync(set => set.SetProperty(s => s.RevokedAt, clock.GetUtcNow()), cancellationToken);
+        await db.PushDevices.Where(d => d.SessionTokenId == sessionId).ExecuteDeleteAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
 
         return TypedResults.NoContent();
     }

@@ -25,6 +25,9 @@ public class SessionTokenAuthenticationHandler(
 {
     public const string SchemeName = "SessionToken";
 
+    /// <summary>The claim that carries the session's own id (<see cref="ClaimsPrincipalExtensions.SessionId"/>).</summary>
+    public const string SessionIdClaim = "session_id";
+
     protected override async Task<AuthenticateResult> HandleAuthenticateAsync()
     {
         string? header = Request.Headers.Authorization;
@@ -56,6 +59,7 @@ public class SessionTokenAuthenticationHandler(
         [
             new(ClaimTypes.NameIdentifier, session.UserId.ToString()),
             new(ClaimTypes.Email, session.User.Email),
+            new(SessionIdClaim, session.Id.ToString()),
         ];
         if (roles.HasFlag(UserRoles.Admin))
         {

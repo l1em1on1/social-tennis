@@ -182,6 +182,16 @@ The two API credentials live only in the `production-plan` and `production` envi
 
 The privacy notice's contact address is required (#51): the repository **variable** (not secret) `PRIVACY_CONTACT_EMAIL` (ADR-0024), and `TF_VAR_privacy_contact_email` in `infra/.env` for local plans. The wizard sets both. On a setup from before that, run `gh variable set PRIVACY_CONTACT_EMAIL --body <address>` and add `TF_VAR_privacy_contact_email=<address>` to `infra/.env`. Without it, the plan stops with a message saying so.
 
+**Push notifications** need a signing key, in the `PUSH_SIGNING_KEY` secret of both deploy environments. Without it the app sends none, and everything else works. Make it once, then deploy; nothing prints it:
+
+```sh
+key=$(openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:P-256 | openssl pkcs8 -topk8 -nocrypt -outform DER | openssl base64 -A)
+for env in production-plan production; do printf '%s' "$key" | gh secret set PUSH_SIGNING_KEY --env "$env"; done
+unset key
+```
+
+A new key stops every device turned on with the old one until its owner turns it on again, so change it only if it leaks. A local plan without it (`TF_VAR_push_signing_key` in the shell) shows push being turned off.
+
 A setup from before #113 also put `NEON_API_KEY`, `CLOUDFLARE_API_TOKEN`, `ALERT_EMAIL` and `ADMIN_EMAILS` in the repository's secrets, where any branch's workflow can read them. Once the environments have them, delete those: `gh secret delete <NAME>` for each. The wizards warn about any that are left.
 
 The Terraform state's storage account accepts only Entra ID sign-in, with blob versioning and 30-day soft delete. The wizard sets that up on a new account; for one created before it did, run once:

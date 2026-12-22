@@ -187,6 +187,9 @@ public partial class ManagerAccessTests(ManagerAccessTests.Factory factory) : Le
         ["GET /notifications"] = SignedIn,
         ["GET /notifications/unread-count"] = SignedIn,
         ["PUT /notifications/read"] = SignedIn,
+        ["GET /notifications/device"] = SignedIn,
+        ["PUT /notifications/device"] = SignedIn,
+        ["DELETE /notifications/device"] = SignedIn,
 
         // A Club's Past results: an Admin's, not its managers'.
         ["GET /clubs/{clubId}/past-results"] = Policies.Admin,

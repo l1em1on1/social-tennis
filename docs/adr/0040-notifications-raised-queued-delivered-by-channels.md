@@ -14,6 +14,7 @@ Members should hear what happened without opening the app. More kinds of event a
 - **Who hears is decided at delivery, in one place.** Notifications go to Users, each once however many Players they hold, only for Players still in the Club, and never to the User who acted. Both switches (the deployment's and each User's) are read then, so turning one off stops what is queued too.
 - **Configuration selects channels for each kind.** Only explicitly enabled, registered channels can deliver. User preferences can narrow the selection. A missing or failed channel never enables email as a fallback.
 - **One composer per kind writes the message; channels render any message.** The shared `NotificationMessage` has no wording for one channel. A new kind changes no channel, and a new channel changes no kind.
+- **A push names nobody.** A lock screen is read by whoever's near the phone, so a composer writes one line for it that says what happened, with no name, place, date or time.
 - **Every email uses one template,** the sign-in email included.
 - **A sign-in link is not a notification.** It is sent at once, whatever the switches say.
 

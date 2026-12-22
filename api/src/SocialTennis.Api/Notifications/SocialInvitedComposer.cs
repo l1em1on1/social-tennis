@@ -32,6 +32,7 @@ public sealed class SocialInvitedComposer(TennisDbContext db) : NotificationComp
         return new NotificationMessage(
             NotificationSubject.Invitation(invited.SocialId, invited.PlayerId),
             $"You're invited to {invitation.Name}",
+            "You're invited to a social",
             [
                 $"{invitation.PlayerName} is invited to {invitation.Name} at {invitation.ClubName}.",
                 // As the app says when it's played: "Thursdays, 19:00–21:00".

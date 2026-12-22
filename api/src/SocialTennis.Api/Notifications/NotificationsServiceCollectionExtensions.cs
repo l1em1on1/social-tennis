@@ -1,3 +1,5 @@
+using Microsoft.Extensions.Options;
+
 namespace SocialTennis.Api.Notifications;
 
 public static class NotificationsServiceCollectionExtensions
@@ -29,7 +31,23 @@ public static class NotificationsServiceCollectionExtensions
         // The channels, each telling Users its own way.
         services.AddScoped<INotificationChannel, InAppChannel>();
         services.AddScoped<INotificationChannel, EmailChannel>();
+        services.AddPush(configuration);
 
         return services;
+    }
+
+    private static void AddPush(this IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddOptions<PushOptions>()
+            .Bind(configuration.GetSection(PushOptions.SectionName))
+            .ValidateOnStart();
+        services.AddSingleton<IValidateOptions<PushOptions>, PushOptionsValidator>();
+
+        services.AddHttpClient(PushChannel.ClientName, client => client.Timeout = TimeSpan.FromSeconds(10))
+            // The factory logs each request's address, which here is a device's own.
+            .RemoveAllLoggers()
+            // Followed, a redirect would leave the push services a device's address was checked against (PushServices).
+            .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { AllowAutoRedirect = false });
+        services.AddScoped<INotificationChannel, PushChannel>();
     }
 }

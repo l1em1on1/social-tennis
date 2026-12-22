@@ -143,7 +143,7 @@ Feature code tells Users what happened through one seam, and knows nothing of ch
 
 `Notifications:Routes` in `api/src/SocialTennis.Api/appsettings.json` controls each notification by its record name. For each channel (`Email`, `InApp`, `Push`), only an explicit `true` permits delivery. Set a flag to `false` to block that channel. Change the file and redeploy, or override one flag in the API environment and restart. For example, `Notifications__Routes__GameDateAgreed__Push=false` blocks push for agreed dates. Renaming a notification record changes its route key. Rename the matching configuration entry and any environment overrides in the same release.
 
-Only a registered channel can deliver. See `AddNotifications` for the available channels. An unavailable or failed channel never enables a different channel. Push will also need device consent. Sign-in uses `IMagicLinkSender` directly and ignores these settings.
+Only a registered channel can deliver. See `AddNotifications` for the available channels. An unavailable or failed channel never enables a different channel. Push goes only to the devices a User turned on, and only when the deployment has a signing key (README, "Push notifications"). Sign-in uses `IMagicLinkSender` directly and ignores these settings.
 
 The diagram shows the path when game-date email is explicitly enabled.
 
@@ -155,8 +155,9 @@ sequenceDiagram
     participant D as NotificationDispatcher<br/>(own scope, background)
     participant P as Postgres
     participant M as INotificationComposer<br/>(GameDateAgreedComposer)
-    participant C as INotificationChannel<br/>(InAppChannel, EmailChannel)
+    participant C as INotificationChannel<br/>(InAppChannel, EmailChannel, PushChannel)
     participant E as IEmailSender
+    participant S as the browsers' push services
 
     H->>P: save the action, commit
     H->>N: Raise(GameDateAgreed, audience: Players, their Club, raised by User)
@@ -171,6 +172,8 @@ sequenceDiagram
     D->>C: DeliverAsync(message, recipients), each selected channel in turn
     C->>P: in the app: kept for each User, in place of the last about the same thing
     C->>E: by email: EmailTemplate, one per User, the file attached
+    C->>S: by push: the lock-screen line and the link, encrypted for each device
+    S-->>C: gone → the device is deleted
     Note over D,C: a failure is logged; the other channels and Users still go
 ```
 
@@ -185,6 +188,7 @@ Each part says in its own file what it does and its limits.
 | Who hears, and what they're told | `Notifications/NotificationDispatcher.cs`, `INotificationComposer.cs`, `NotificationMessage.cs`, `NotificationSubject.cs` | |
 | Telling them by email | `Notifications/INotificationChannel.cs`, `EmailChannel.cs`; `Email/EmailTemplate.cs`, `IEmailSender.cs` | |
 | Telling them in the app: keeping it, reading it, marking it read | `Notifications/InAppChannel.cs`, `NotificationInbox.cs`; `Domain/UserNotification.cs`; `Features/Notifications/` | the bell, `src/components/shell/notification-bell.tsx`; `src/app/(app)/notifications/`, `src/components/notification-list.tsx`, `src/lib/actions/notifications.ts` |
+| Telling them on their devices: what's sent, where to, and signing it | `Notifications/PushChannel.cs`, `PushServices.cs`, `PushOptions.cs`; `Domain/PushDevice.cs`; the `/device` routes in `Features/Notifications/` | |
 | The switches: everyone's, and each User's | `Notifications/NotificationOptions.cs`, `appsettings.json`; `Features/Notifications/`, `NotificationsOff` in `Domain/User.cs` | `src/components/notification-switch.tsx`, `setNotifications` in `src/lib/actions/players.ts` |
 | The first kind: a Game's Date agreed | raised by `Features/Games/ArrangeGame.cs`; `Notifications/GameDateAgreed.cs`, `GameDateAgreedComposer.cs`, `GameCalendarFile.cs` | `src/lib/calendar.ts` and `src/app/(app)/games/[gameId]/calendar/route.ts`, whose file `GameCalendarFile` matches line for line |
 | The second kind: invited to a Social | raised by `Features/Socials/InviteToSocial.cs`, and by `AddPlayerToSocialList.cs` for one not invited; `Notifications/SocialInvited.cs`, `SocialInvitedComposer.cs` | |
@@ -198,6 +202,7 @@ What ties them together:
 - **Kinds and channels meet only in `NotificationMessage`.** A composer writes what its kind says, the same for every channel, and a channel renders any message. So a new kind is a record, its composer and a line in `AddNotifications`, raised by its handler after the commit (`NotificationComposersTests` fails on a kind with no composer). Register a channel there and select its delivery key. A new kind needs an explicit route before anyone hears about it.
 - **In the app, a User reads their own that still hold,** as they were worded when sent. Each is linked to the Game or invitation it's about and is deleted with it, and `NotificationInbox` leaves out those that stopped being true another way. So a feature that changes a Game or a Social needn't know of them; only `ArrangeGame` does, taking back those about the old Date. `PurgeInactiveAccountsJob` deletes the old ones.
 - **Email goes the sign-in email's way** ("Authentication"): `EmailChannel` writes with `EmailTemplate` and sends through `IEmailSender`, so `Email:Provider` picks who carries both.
+- **A device belongs to a session,** which is one browser's, so "this device" needs no id: turning it off and signing out delete the session's own. It stays on when the session merely expires, since the people who don't open the app are the ones push is for. A push therefore says only the message's `LockScreen` line, which names nobody.
 - **A scheduled job raises nothing yet.** A job starts no hosted service, so nothing would deliver what it raised (`InProcessNotificationQueue`, ADR-0040).
 
 ## Web app shell
@@ -393,6 +398,7 @@ flowchart LR
     G[["GHCR<br/>web and api images"]]
     L[["Log Analytics"]]
     M[["Azure Communication Services<br/>Email, sending as the club's domain"]]
+    P[["Browsers' push services<br/>Apple, Google, Mozilla, Microsoft"]]
     C[["Cloudflare DNS (DNS only, but for www, a redirect)<br/>app address; SPF, DKIM, DMARC"]]
 
     B -->|"https://&lt;app_domain&gt;<br/>Azure-managed certificate"| W
@@ -405,6 +411,7 @@ flowchart LR
     G -.->|"image pull"| W & A & J
     W & A & J & K -.->|"logs"| L
     A -->|"sign-in and notification emails"| M
+    A -->|"encrypted push notifications"| P
     M -.->|"verified against"| C
 ```
 

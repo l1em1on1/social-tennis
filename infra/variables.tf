@@ -76,6 +76,13 @@ variable "admin_emails" {
   sensitive   = true
 }
 
+variable "push_signing_key" {
+  description = "Private key that signs push notifications (README, \"Push notifications\"). Empty: push is off."
+  type        = string
+  default     = ""
+  sensitive   = true
+}
+
 variable "privacy_contact_email" {
   description = "Where members send data requests, shown on the privacy notice (#51). Required: the notice must give the controller's contact details."
   type        = string
