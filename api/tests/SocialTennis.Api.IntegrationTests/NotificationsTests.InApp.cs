@@ -1,0 +1,144 @@
+using System.Net;
+using System.Net.Http.Json;
+using SocialTennis.Api.Domain;
+using SocialTennis.Api.Features.Notifications.Contracts;
+using SocialTennis.Api.Jobs;
+
+namespace SocialTennis.Api.IntegrationTests;
+
+/// <summary>Notifications kept in the app: who sees them, reading them, and how long they stay.</summary>
+public partial class NotificationsTests
+{
+    private static async Task<int> UnreadAsync(Member member) =>
+        (await member.Client.GetFromJsonAsync<GetUnreadNotificationCountResponse>("/notifications/unread-count"))!.Unread;
+
+    private static Task<HttpResponseMessage> MarkReadAsync(Member member, DateTimeOffset? through) =>
+        member.Client.PutAsJsonAsync("/notifications/read", new { through });
+
+    private static async Task AgreeAsync(Member player, Guid gameId, int day) =>
+        Assert.Equal(HttpStatusCode.NoContent, (await ArrangeAsync(player, gameId, Day(7, day))).StatusCode);
+
+    [Fact]
+    public async Task An_agreed_date_is_kept_for_the_other_player_alone_until_they_read_it()
+    {
+        await using var factory = new Factory();
+        var game = await GameAsync(factory);
+        var (una, vic) = (game.Members[0], game.Members[1]);
+
+        await AgreeAsync(una, game.GameId, 20);
+
+        var kept = Assert.Single((await InboxAsync(vic.Client, i => i.Notifications.Count == 1)).Notifications);
+        Assert.Equal(Title(7, 20, "18:30"), kept.Title);
+        Assert.Contains("Una set the date for your game.", kept.Lines);
+        Assert.Equal(new NotificationSummaryLink("See the game", $"/games/{game.GameId}"), kept.Link);
+        Assert.False(kept.Read);
+        Assert.Equal((0, 1), (await UnreadAsync(una), await UnreadAsync(vic)));
+
+        // Una marking hers read leaves Vic's as it was.
+        Assert.Equal(HttpStatusCode.NoContent, (await MarkReadAsync(una, kept.SentAt)).StatusCode);
+        Assert.Equal(1, await UnreadAsync(vic));
+
+        Assert.Equal(HttpStatusCode.NoContent, (await MarkReadAsync(vic, kept.SentAt)).StatusCode);
+        Assert.Equal(0, await UnreadAsync(vic));
+        Assert.True(Assert.Single((await InboxAsync(vic.Client, _ => true)).Notifications).Read);
+    }
+
+    [Fact]
+    public async Task A_date_moved_replaces_the_one_before_and_is_unread_again()
+    {
+        await using var factory = new Factory();
+        var game = await GameAsync(factory);
+        var (una, vic) = (game.Members[0], game.Members[1]);
+        await AgreeAsync(una, game.GameId, 20);
+        var first = Assert.Single((await InboxAsync(vic.Client, i => i.Notifications.Count == 1)).Notifications);
+        (await MarkReadAsync(vic, first.SentAt)).EnsureSuccessStatusCode();
+
+        factory.Clock.Now = factory.Clock.Now.AddHours(1);
+        await AgreeAsync(una, game.GameId, 21);
+
+        var moved = Assert.Single((await InboxAsync(vic.Client, i => i.Notifications.Any(n => !n.Read))).Notifications);
+        Assert.Equal(Title(7, 21, "18:30"), moved.Title);
+        Assert.Equal(first.SentAt.AddHours(1), moved.SentAt);
+
+        // Marking what was on screen before it came leaves it unread.
+        (await MarkReadAsync(vic, first.SentAt)).EnsureSuccessStatusCode();
+        Assert.Equal(1, await UnreadAsync(vic));
+    }
+
+    [Fact]
+    public async Task A_parent_and_child_invited_to_one_Social_are_two_notifications_newest_first()
+    {
+        await using var factory = new Factory();
+        var social = await InvitationOnlySocialAsync(factory);
+        var cat = await MemberAsync(factory, social.Manager, social.ClubId, "Cat");
+        var dan = await MemberAsync(factory, social.Manager, social.ClubId, "Dan", holder: cat);
+
+        (await social.Manager.PutAsync($"/socials/{social.SocialId}/invitations/{cat.PlayerId}", null)).EnsureSuccessStatusCode();
+        await InboxAsync(cat.Client, i => i.Notifications.Count == 1);
+        factory.Clock.Now = factory.Clock.Now.AddMinutes(1);
+        (await social.Manager.PutAsync($"/socials/{social.SocialId}/invitations/{dan.PlayerId}", null)).EnsureSuccessStatusCode();
+
+        var inbox = await InboxAsync(cat.Client, i => i.Notifications.Count == 2);
+        Assert.Equal(["Dan is invited", "Cat is invited"], inbox.Notifications.Select(n => n.Lines[0][.."Dan is invited".Length]));
+        Assert.Equal(2, inbox.Page.Total);
+    }
+
+    [Fact]
+    public async Task Leaving_the_Club_hides_what_happened_there()
+    {
+        await using var factory = new Factory();
+        var social = await InvitationOnlySocialAsync(factory);
+        var ann = await MemberAsync(factory, social.Manager, social.ClubId, "Ann");
+        (await social.Manager.PutAsync($"/socials/{social.SocialId}/invitations/{ann.PlayerId}", null)).EnsureSuccessStatusCode();
+        await InboxAsync(ann.Client, i => i.Notifications.Count == 1);
+
+        (await social.Manager.DeleteAsync($"/clubs/{social.ClubId}/members/{ann.PlayerId}")).EnsureSuccessStatusCode();
+
+        Assert.Empty((await InboxAsync(ann.Client, _ => true)).Notifications);
+        Assert.Equal(0, await UnreadAsync(ann));
+    }
+
+    [Fact]
+    public async Task Notifications_go_30_days_after_they_were_sent()
+    {
+        await using var factory = new Factory();
+        var game = await GameAsync(factory);
+        var vic = game.Members[1];
+        await AgreeAsync(game.Members[0], game.GameId, 20);
+        var sent = Assert.Single((await InboxAsync(vic.Client, i => i.Notifications.Count == 1)).Notifications).SentAt;
+
+        // Asked of the job, not the app: Vic's session has ended by then.
+        async Task<int> KeptAfterAsync(TimeSpan age)
+        {
+            factory.Clock.Now = sent + age;
+            Assert.Equal(JobRunner.Succeeded, await JobRunner.RunAsync(factory.Services, "purge-inactive-accounts", CancellationToken.None));
+            return await factory.KeptNotificationsAsync(vic.UserId);
+        }
+
+        Assert.Equal(1, await KeptAfterAsync(TimeSpan.FromDays(UserNotification.DaysKept)));
+        Assert.Equal(0, await KeptAfterAsync(TimeSpan.FromDays(UserNotification.DaysKept) + TimeSpan.FromMinutes(1)));
+    }
+
+    [Fact]
+    public async Task Deleting_the_account_deletes_its_notifications()
+    {
+        await using var factory = new Factory();
+        var game = await GameAsync(factory);
+        var vic = game.Members[1];
+        await AgreeAsync(game.Members[0], game.GameId, 20);
+        await InboxAsync(vic.Client, i => i.Notifications.Count == 1);
+
+        var admin = await factory.AdminClientAsync();
+        (await admin.DeleteAsync($"/users/{vic.UserId}")).EnsureSuccessStatusCode();
+
+        Assert.Equal(0, await factory.KeptNotificationsAsync(vic.UserId));
+    }
+
+    [Fact]
+    public async Task Marking_read_without_saying_through_when_is_refused()
+    {
+        await using var factory = new Factory();
+        using var client = await factory.CreateSignedInClientAsync();
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.PutAsJsonAsync("/notifications/read", new { })).StatusCode);
+    }
+}

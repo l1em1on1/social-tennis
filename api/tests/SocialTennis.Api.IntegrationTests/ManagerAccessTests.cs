@@ -180,9 +180,12 @@ public partial class ManagerAccessTests(ManagerAccessTests.Factory factory) : Le
         ["PUT /socials/{socialId}/sessions/{date}/games/{gameId}/score"] = Policies.SocialViewer,
         ["POST /socials/{socialId}/sessions/{date}/games"] = Policies.SocialViewer,
 
-        // Notifications: the signed-in User's own switch, with no User in the path to be anyone else's.
+        // Notifications: the signed-in User's own, and their switch, with no User in the path to be anyone else's.
         ["GET /notifications/preference"] = SignedIn,
         ["PUT /notifications/preference"] = SignedIn,
+        ["GET /notifications"] = SignedIn,
+        ["GET /notifications/unread-count"] = SignedIn,
+        ["PUT /notifications/read"] = SignedIn,
 
         // A Club's Past results: an Admin's, not its managers'.
         ["GET /clubs/{clubId}/past-results"] = Policies.Admin,

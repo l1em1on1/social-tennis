@@ -11,7 +11,8 @@ namespace SocialTennis.Api.Jobs;
 /// The daily 24-month retention job (ADR-0024). It deletes the accounts nobody has signed in to for 24 months,
 /// through the same path as an Admin's delete (<see cref="AccountDeletion"/>): their Players become Former players,
 /// and every result stays. And it forgets the names of guests on Social weeks more than 24 months ago: the list
-/// then calls each one "Guest".
+/// then calls each one "Guest". It also deletes Notifications sent more than
+/// <see cref="UserNotification.DaysKept"/> days ago.
 /// </summary>
 /// <remarks>
 /// <list type="bullet">
@@ -19,8 +20,8 @@ namespace SocialTennis.Api.Jobs;
 /// and record their scores, so a regular player may never sign in.</item>
 /// <item><b>An Admin is never deleted by it</b> when that would leave nobody able to act: the deletion
 /// path refuses, as it does for an Admin.</item>
-/// <item><b>Guests' names are here, not in a job of their own:</b> the same 24 months, on the same daily schedule,
-/// with no other cron entry to deploy.</item>
+/// <item><b>Guests' names and Notifications are here, not in jobs of their own:</b> the same daily schedule, with no
+/// other cron entry to deploy.</item>
 /// </list>
 /// Idempotent: a deleted account is gone, and one kept is kept again; a name forgotten stays forgotten. The time
 /// comes from the injected clock (ADR-0016). Someone who signs in while it runs stays: the deletion checks the
@@ -83,6 +84,10 @@ public sealed class PurgeInactiveAccountsJob(
             .Where(k => k.GuestName != null && k.Date < weeksBefore)
             .ExecuteUpdateAsync(set => set.SetProperty(k => k.GuestName, (string?)null), cancellationToken);
         logger.LogInformation("Forgot the names of {Forgotten} guests on Social weeks before {Before}.", forgotten, weeksBefore);
+
+        var sentBefore = clock.GetUtcNow().AddDays(-UserNotification.DaysKept);
+        var expired = await db.UserNotifications.Where(n => n.SentAt < sentBefore).ExecuteDeleteAsync(cancellationToken);
+        logger.LogInformation("Deleted {Expired} notifications sent before {Before}.", expired, sentBefore);
         items.ThrowIfAnyFailed();
     }
 }

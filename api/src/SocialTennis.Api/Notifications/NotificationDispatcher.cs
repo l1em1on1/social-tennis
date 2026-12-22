@@ -62,7 +62,7 @@ public sealed class NotificationDispatcher(
         {
             try
             {
-                await channel.DeliverAsync(message, recipients, cancellationToken);
+                await channel.DeliverAsync(message, audience.ClubId, recipients, cancellationToken);
             }
             catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
             {

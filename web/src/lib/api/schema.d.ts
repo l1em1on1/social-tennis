@@ -1460,6 +1460,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/notifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GetNotifications"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notifications/unread-count": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GetUnreadNotificationCount"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notifications/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["MarkNotificationsRead"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/clubs/{clubId}/past-results": {
         parameters: {
             query?: never;
@@ -2082,6 +2130,10 @@ export interface components {
         GetNotificationPreferenceResponse: {
             on: boolean;
         };
+        GetNotificationsResponse: {
+            notifications: components["schemas"]["NotificationSummary"][];
+            page: components["schemas"]["PageInfo"];
+        };
         GetPastResultsResponse: {
             saved: null | components["schemas"]["PastResultsSummary"];
             preview: null | components["schemas"]["PastResultsSummary"];
@@ -2197,6 +2249,10 @@ export interface components {
         GetUnclaimedPlayersResponse: {
             players: components["schemas"]["UnclaimedPlayer"][];
             page: components["schemas"]["PageInfo"];
+        };
+        GetUnreadNotificationCountResponse: {
+            /** Format: int32 */
+            unread: number;
         };
         GetUsersResponse: {
             users: components["schemas"]["UserSummary"][];
@@ -2436,6 +2492,10 @@ export interface components {
             email: string;
             join?: null | string;
         };
+        MarkNotificationsReadRequest: {
+            /** Format: date-time */
+            through: null | string;
+        };
         MarkTieRequest: {
             /** Format: int32 */
             division: number;
@@ -2462,6 +2522,20 @@ export interface components {
         NameSubstituteRequest: {
             /** Format: uuid */
             substituteId: string;
+        };
+        NotificationSummary: {
+            /** Format: uuid */
+            id: string;
+            title: string;
+            lines: string[];
+            link: null | components["schemas"]["NotificationSummaryLink"];
+            /** Format: date-time */
+            sentAt: string;
+            read: boolean;
+        };
+        NotificationSummaryLink: {
+            text: string;
+            path: string;
         };
         OverrideScoreRequest: {
             /** Format: date */
@@ -9912,6 +9986,104 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    GetNotifications: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GetNotificationsResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    GetUnreadNotificationCount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GetUnreadNotificationCountResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    MarkNotificationsRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MarkNotificationsReadRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
             };
         };
     };

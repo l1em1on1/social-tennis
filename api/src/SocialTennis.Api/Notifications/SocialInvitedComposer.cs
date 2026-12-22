@@ -30,6 +30,8 @@ public sealed class SocialInvitedComposer(TennisDbContext db) : NotificationComp
         }
 
         return new NotificationMessage(
+            // The Player too: a parent and a child invited to one Social are two pieces of news for one User.
+            $"social-invitation:{invited.SocialId}:{invited.PlayerId}",
             $"You're invited to {invitation.Name}",
             [
                 $"{invitation.PlayerName} is invited to {invitation.Name} at {invitation.ClubName}.",

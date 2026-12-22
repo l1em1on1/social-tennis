@@ -26,7 +26,8 @@ public static class NotificationsServiceCollectionExtensions
         services.AddScoped<INotificationComposer, GameDateAgreedComposer>();
         services.AddScoped<INotificationComposer, SocialInvitedComposer>();
 
-        // The channels, each telling Users its own way. Email is the only one so far.
+        // The channels, each telling Users its own way.
+        services.AddScoped<INotificationChannel, InAppChannel>();
         services.AddScoped<INotificationChannel, EmailChannel>();
 
         return services;

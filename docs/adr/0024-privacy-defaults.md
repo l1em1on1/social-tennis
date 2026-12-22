@@ -14,7 +14,7 @@ The app holds members' email addresses and their Players' names, gender, Level a
 - **Members see names and results, never an email address.** Email addresses reach Admins, a Club's own managers, and a League's managers for its Players. Each role sees the least it needs to do its job.
 - **A Rating is profiling, so the notice says how it is worked out** and that a member may object. Members don't see Ratings in the app, their own included, but can ask for theirs.
 - **Deletion keeps other people's results.** An Admin deletes an account on request. The User, their sessions and their memberships go, and their Players stay only where they played, as "Former player" (`Accounts/AccountDeletion.cs`).
-- **Retention is automatic.** A scheduled job deletes, the same way, an account not signed in to for 24 months, and forgets a guest's name after as long. An account never signed in to stays: a manager may add a member and record their scores without them ever signing in.
+- **Retention is automatic.** A scheduled job deletes, the same way, an account not signed in to for 24 months, forgets a guest's name after as long, and deletes a notification kept in the app after 30 days. An account never signed in to stays: a manager may add a member and record their scores without them ever signing in.
 - **What identifies a sign-in request is kept as a hash,** and goes with its link in the nightly purge.
 - **The controller's name and contact address come from configuration,** and a production deploy fails without the address.
 - **The notice is public,** linked from the login page, the app's shell and every email.

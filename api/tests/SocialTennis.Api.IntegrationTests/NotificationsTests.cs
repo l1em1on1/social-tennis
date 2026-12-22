@@ -4,9 +4,11 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
+using SocialTennis.Api.Data;
 using SocialTennis.Api.Features.Auth.Contracts;
 using SocialTennis.Api.Features.Games.Contracts;
 using SocialTennis.Api.Features.Leagues.Contracts;
@@ -40,7 +42,7 @@ public partial class NotificationsTests
 
         public ConcurrentQueue<(NotificationMessage Message, IReadOnlyList<NotificationRecipient> Recipients)> Deliveries { get; } = new();
 
-        public Task DeliverAsync(NotificationMessage message, IReadOnlyList<NotificationRecipient> recipients, CancellationToken cancellationToken)
+        public Task DeliverAsync(NotificationMessage message, Guid clubId, IReadOnlyList<NotificationRecipient> recipients, CancellationToken cancellationToken)
         {
             Deliveries.Enqueue((message, recipients));
             return Task.CompletedTask;
@@ -63,7 +65,7 @@ public partial class NotificationsTests
     {
         public DeliveryChannel Channel => DeliveryChannel.Push;
 
-        public Task DeliverAsync(NotificationMessage message, IReadOnlyList<NotificationRecipient> recipients, CancellationToken cancellationToken) =>
+        public Task DeliverAsync(NotificationMessage message, Guid clubId, IReadOnlyList<NotificationRecipient> recipients, CancellationToken cancellationToken) =>
             throw new InvalidOperationException("The provider is down.");
     }
 
@@ -88,7 +90,7 @@ public partial class NotificationsTests
 
         public void FinishFirst() => finish.SetResult();
 
-        public async Task DeliverAsync(NotificationMessage message, IReadOnlyList<NotificationRecipient> recipients, CancellationToken cancellationToken)
+        public async Task DeliverAsync(NotificationMessage message, Guid clubId, IReadOnlyList<NotificationRecipient> recipients, CancellationToken cancellationToken)
         {
             if (Interlocked.Increment(ref calls) == 1)
             {
@@ -141,6 +143,13 @@ public partial class NotificationsTests
         public bool GameEmail { get; init; }
 
         public DeliveryLog Log { get; } = new();
+
+        /// <summary>How many Notifications are stored for the User, whatever they may see.</summary>
+        public async Task<int> KeptNotificationsAsync(Guid userId)
+        {
+            await using var scope = Services.CreateAsyncScope();
+            return await scope.ServiceProvider.GetRequiredService<TennisDbContext>().UserNotifications.CountAsync(n => n.UserId == userId);
+        }
 
         protected override void ConfigureWebHost(IWebHostBuilder builder)
         {
@@ -283,6 +292,25 @@ public partial class NotificationsTests
     /// <summary>A Game's Date agreed, as its message's title says it.</summary>
     private static string Title(int month, int day, string? time = null) => $"Your game's on: {When(month, day, time)}";
 
+    /// <summary>
+    /// The User's Notifications in the app, once they're as the test waits for: they're kept after the request that
+    /// raised them has answered, and a stopped host can't be asked.
+    /// </summary>
+    private static async Task<GetNotificationsResponse> InboxAsync(HttpClient client, Func<GetNotificationsResponse, bool> until)
+    {
+        var deadline = DateTimeOffset.UtcNow.AddSeconds(30);
+        while (true)
+        {
+            var inbox = (await client.GetFromJsonAsync<GetNotificationsResponse>("/notifications"))!;
+            if (until(inbox))
+            {
+                return inbox;
+            }
+            Assert.True(DateTimeOffset.UtcNow < deadline, $"Not there in time; {inbox.Notifications.Count} kept.");
+            await Task.Delay(TimeSpan.FromMilliseconds(20));
+        }
+    }
+
     private static Guid[] UsersOf(IEnumerable<NotificationRecipient> recipients) => [.. recipients.Select(r => r.UserId).Order()];
 
     private static Guid[] Users(params Member[] members) => [.. members.Select(m => m.UserId).Distinct().Order()];
@@ -301,7 +329,7 @@ public partial class NotificationsTests
 
         Assert.Equal(1, factory.Sender.SentTo(game.Members[1].Email));
         Assert.Equal(1, factory.Sender.SentTo(ann.Email));
-        Assert.Contains("No registered channel is enabled for GameDateAgreed", factory.Log.Decisions);
+        Assert.Empty(factory.Log.Errors);
     }
 
     [Fact]
