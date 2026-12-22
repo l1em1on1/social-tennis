@@ -23,6 +23,7 @@ import {
   fixtureLeaguePages,
   fixtureLeagueStarts,
   fixtureMembers,
+  fixtureNotifications,
   fixturePastResults,
   fixtureUnclaimedPlayers,
   fixturePlayersOf,
@@ -544,6 +545,16 @@ export const handlers = [
   http.get("/notifications/preference", ({ request, response }) =>
     emailOf(request) ? response(200).json({ on: true }) : response(401).json({ title: "Unauthorized", status: 401 }, problemJson),
   ),
+
+  // Fixed, like the rest: reading them changes nothing.
+  http.get("/notifications", ({ request, response }) => {
+    const notifications = fixtureNotifications[emailOf(request) ?? ""] ?? [];
+    return response(200).json({ notifications, page: wholeList(notifications.length) });
+  }),
+  http.get("/notifications/unread-count", ({ request, response }) =>
+    response(200).json({ unread: (fixtureNotifications[emailOf(request) ?? ""] ?? []).filter((one) => !one.read).length }),
+  ),
+  http.put("/notifications/read", ({ response }) => response(204).empty()),
 
   http.get("/players", ({ request, response }) => {
     const players = playersOf(emailOf(request) ?? "");

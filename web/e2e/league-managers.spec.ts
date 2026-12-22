@@ -27,7 +27,7 @@ test("a Club's manager makes a member a League manager, who creates a League and
   // In the Club, and nothing to manage.
   await robin.signIn(page);
   await page.goto("/");
-  await expect(page.getByTestId("acting-player")).toHaveText(name);
+  await expect(page.getByTestId("acting-player")).toHaveAttribute("title", name);
   await expect(mainNav(page).getByRole("link")).toHaveText(["Home", "Leagues", "Socials", "Profiles"]);
 
   await openMember(manager, name);

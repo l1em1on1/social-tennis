@@ -52,5 +52,8 @@ export const formatDayOf = (at: string, timeZone: string) => say(new Date(at), t
 export const formatInstant = (at: string, timeZone: string) =>
   say(new Date(at), timeZone, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: false }).replace(" at ", ", ");
 
+/** The time zone of every Club for now (ADR-0016), for an instant that comes with no Club of its own. */
+export const CLUBS_TIME_ZONE = "Europe/London";
+
 /** A whole day as the API takes it: YYYY-MM-DD. */
 export const isDay = (value: unknown): value is string => typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value);

@@ -192,7 +192,7 @@ test("the guides' screenshots", async ({ browser }) => {
   await signIn(morgan, people.morgan.email);
   await morgan.getByLabel("Your name").fill(people.morgan.name);
   await morgan.getByRole("button", { name: "Save my name" }).click();
-  await expect(morgan.getByTestId("acting-player")).toHaveText(people.morgan.name);
+  await expect(morgan.getByTestId("acting-player")).toHaveAttribute("title", people.morgan.name);
   const userId = async (email: string) =>
     (await admin.GET("/users", { params: { query: { q: email } } })).data!.users.find((user) => user.email === email)!.id;
   await admin.PUT("/clubs/{clubId}/managers/{userId}", {

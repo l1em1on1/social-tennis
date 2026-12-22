@@ -2,8 +2,10 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { BallMark } from "@/components/shell/ball-mark";
 import { BottomNav, type NavKey } from "@/components/shell/bottom-nav";
+import { NotificationBell } from "@/components/shell/notification-bell";
 import { PageNotice } from "@/components/shell/page-notice";
 import { PlayerSwitcher } from "@/components/shell/player-switcher";
+import { unreadNotifications } from "@/lib/notifications";
 import { getViewer } from "@/lib/viewer";
 
 // Every signed-in page is rendered per request: the session check and the
@@ -11,8 +13,8 @@ import { getViewer } from "@/lib/viewer";
 export const dynamic = "force-dynamic";
 
 /**
- * The signed-in app shell (ADR-0014): header with the "Playing as" switcher,
- * the main navigation, and the page. The navigation is in the header, first in
+ * The signed-in app shell (ADR-0014): header with the notifications bell and the
+ * "Playing as" switcher, the main navigation, and the page. The navigation is in the header, first in
  * reading order: on a phone it is the bar of tabs at the bottom, and from the
  * `md` breakpoint a top bar in the header. Content is a phone's width
  * below `md` and up to `max-w-5xl` above it, where pages lay out in columns.
@@ -20,7 +22,7 @@ export const dynamic = "force-dynamic";
  * an Admin — the pages themselves check again.
  */
 export default async function AppLayout({ children }: { children: ReactNode }) {
-  const viewer = await getViewer();
+  const [viewer, unread] = await Promise.all([getViewer(), unreadNotifications()]);
 
   const nav: NavKey[] = ["home", "leagues", "socials", "profiles"];
   if (viewer.manages) nav.push("manage");
@@ -36,7 +38,10 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
             Hits & Giggles
           </span>
           <BottomNav keys={nav} />
-          <PlayerSwitcher viewer={viewer} />
+          <div className="flex min-w-0 items-center gap-1">
+            <NotificationBell unread={unread} />
+            <PlayerSwitcher viewer={viewer} />
+          </div>
         </div>
       </header>
       {/* Below md, bottom padding clears the fixed bar of tabs. */}

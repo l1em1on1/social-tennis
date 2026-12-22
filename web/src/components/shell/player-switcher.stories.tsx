@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
+import { expect } from "storybook/test";
 import type { PlayerSummary, Viewer } from "@/lib/viewer";
 import { PlayerSwitcher } from "./player-switcher";
 
@@ -39,8 +40,16 @@ export const OnePlayer: Story = { args: { viewer: viewer([pat], pat) } };
 /** Several Players held by one login: a parent and their children. */
 export const SeveralPlayers: Story = {};
 
+/** Two of the login's Players share a first name: all of it shows. */
+export const SharedFirstName: Story = {
+  args: { viewer: viewer([alex, { ...sam, name: "Alex Parent" }], alex) },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole("button", { name: /Playing as Alex Junior/ })).toBeVisible();
+  },
+};
+
 export const SwitchOpen: Story = {
   play: async ({ canvas, userEvent }) => {
-    await userEvent.click(canvas.getByRole("button", { name: /Playing as Alex Junior/ }));
+    await userEvent.click(canvas.getByRole("button", { name: /Playing as Alex/ }));
   },
 };

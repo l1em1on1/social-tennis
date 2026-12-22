@@ -52,6 +52,25 @@ test("a Social's manager invites a member to an invitation-only Social, who find
   await expect(page.getByRole("list", { name: `Invited to ${social}` })).toContainText(ivy.name);
   await expectNoSeriousA11yViolations(page);
 
+  // The bell tells Ivy, once it's been sent, in the background. Opening the page clears the count, and it still says New.
+  const bell = ivy.page.getByRole("banner").getByRole("link", { name: /^Notifications/ });
+  await expect(async () => {
+    await ivy.page.reload();
+    await expect(bell).toHaveAccessibleName("Notifications, 1 unread", { timeout: 1_000 });
+  }).toPass();
+  await bell.click();
+  const told = ivy.page.getByRole("listitem").filter({ hasText: `You're invited to ${social}` });
+  await expect(told).toContainText("New");
+  await expect(bell).toHaveAccessibleName("Notifications");
+  await expect(told).toContainText("New");
+  await expectNoSeriousA11yViolations(ivy.page);
+  await told.getByRole("link", { name: /^See the social/ }).click();
+  await expect(ivy.page).toHaveURL(new RegExp(`/socials/${socialId}`));
+  // Back again, it's old news.
+  await bell.click();
+  await expect(told).toBeVisible();
+  await expect(told).not.toContainText("New");
+
   // Ivy finds it on the Socials tab and replies In, though she has no level for it: her invitation lets her.
   await mainNav(ivy.page).getByRole("link", { name: "Socials" }).click();
   const card = ivy.page.getByRole("region", { name: social });
