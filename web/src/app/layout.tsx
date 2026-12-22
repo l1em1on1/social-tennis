@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Big_Shoulders, Figtree, Geist_Mono } from "next/font/google";
 import { connection } from "next/server";
+import { APP_DESCRIPTION, APP_NAME } from "@/lib/app";
 import "./globals.css";
 
 // The text face. Variable fonts, so no weights to list.
@@ -26,10 +27,12 @@ const bigShoulders = Big_Shoulders({
 
 export const metadata: Metadata = {
   title: {
-    default: "Hits & Giggles",
-    template: "%s · Hits & Giggles",
+    default: APP_NAME,
+    template: `%s · ${APP_NAME}`,
   },
-  description: "Club league scores, ladders, and fixtures.",
+  description: APP_DESCRIPTION,
+  // The name under its icon on an iPhone's Home Screen, rather than the title of the page it was added from.
+  appleWebApp: { title: APP_NAME },
 };
 
 export const viewport: Viewport = {
