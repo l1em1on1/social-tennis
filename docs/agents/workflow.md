@@ -22,7 +22,7 @@
    3. **Read what it posted:** the summary (`gh pr view <n> --comments`) and the line comments (`gh api repos/{owner}/{repo}/pulls/<n>/comments`). A passed check only says the run finished, not that it found nothing.
    4. **Answer every finding:** fix it (with a test that fails without the fix, where one applies) or say why not, reply, and resolve the thread.
    5. **Fix what failed in the other checks too,** in the same push.
-   6. **After any push, add the label again.** Repeat until the latest commit has a clean review and passing checks, five rounds at most unless the owner grants more. Then say the PR is ready.
+   6. **After any push, add the label again.** Repeat until the latest commit has a clean review and its checks pass, apart from Chromatic's, which wait for the owner: five rounds at most unless the owner grants more. Then say the PR is ready, and whether Chromatic waits for their approval.
 
    Until then the work isn't finished, so don't end the turn on "the review is running". If the review can't run or doesn't finish, say so, and don't call the PR ready.
 6. **The owner merges,** and only the owner. `main` then requires the other open PRs to be rebased. Rebasing one only to catch up waits for the owner's go-ahead.
