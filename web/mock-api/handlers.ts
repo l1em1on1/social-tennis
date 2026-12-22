@@ -546,7 +546,7 @@ export const handlers = [
     emailOf(request) ? response(200).json({ on: true }) : response(401).json({ title: "Unauthorized", status: 401 }, problemJson),
   ),
 
-  // Fixed, like the rest: reading them changes nothing.
+  // Fixed, like the rest: marking them read answers, as their page does it by itself, and changes nothing.
   http.get("/notifications", ({ request, response }) => {
     const notifications = fixtureNotifications[emailOf(request) ?? ""] ?? [];
     return response(200).json({ notifications, page: wholeList(notifications.length) });

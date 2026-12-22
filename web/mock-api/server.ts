@@ -6,7 +6,8 @@ import { handlers } from "./handlers";
  * The mock API: the MSW handlers behind a plain HTTP server (ADR-0009,
  * ADR-0009). The web app reaches it through API_URL, as it reaches the real
  * API, and nothing in the app knows which one it has. It serves fixed data: it
- * answers reads, signs in and out, and refuses every other write.
+ * answers reads, signs in and out, and refuses every other write but marking
+ * notifications read, which their page sends by itself: that changes nothing.
  */
 const PORT = 8080;
 

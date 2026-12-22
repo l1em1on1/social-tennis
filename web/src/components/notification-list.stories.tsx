@@ -55,25 +55,32 @@ export const OneNew: Story = {
   },
 };
 
-/** The list as its page gives it, then as the refresh gives it back: a press stands in for the refresh. */
+/** What each refresh of the page hands the list: one arrives while it's open, then comes back read. */
+const REFRESHES = [[dated], [invited, dated], [{ ...invited, read: true }, dated]];
+
+/** A press stands in for the page's refresh. */
 function Refreshed() {
-  const [read, setRead] = useState(false);
+  const [refreshes, setRefreshes] = useState(0);
   return (
     <>
-      <NotificationList notifications={[{ ...invited, read }, dated]} />
-      <button type="button" className="sr-only" onClick={() => setRead(true)}>
+      <NotificationList notifications={REFRESHES[refreshes]} />
+      <button type="button" className="sr-only" onClick={() => setRefreshes(refreshes + 1)}>
         Refresh
       </button>
     </>
   );
 }
 
-/** Everything comes back read: what was new when the list opened still says so. */
+/** One that arrives while the list is open is new, and still says so once a refresh brings it back read. */
 export const StillNewOnceRead: Story = {
   render: () => <Refreshed />,
   parameters: { chromatic: { disableSnapshot: true } },
   play: async ({ canvas, userEvent }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Refresh" }));
+    await expect(canvas.queryByText("New")).not.toBeInTheDocument();
+    const refresh = canvas.getByRole("button", { name: "Refresh" });
+    await userEvent.click(refresh);
+    await expect(canvas.getAllByText("New")).toHaveLength(1);
+    await userEvent.click(refresh);
     await expect(canvas.getAllByText("New")).toHaveLength(1);
   },
 };

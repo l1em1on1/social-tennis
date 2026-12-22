@@ -35,8 +35,8 @@ sequenceDiagram
     participant P as Postgres
 
     B->>W: GET /
-    W->>A: GET http://api:8080/auth/me and /players (getViewer, shell layout)
-    A-->>W: 200 { userId, email, admin, manages, managesClub, managesSocials } and { players: [{ id, name, gender, clubs }], page }
+    W->>A: GET http://api:8080/auth/me and /players (getViewer, shell layout),<br/>and /notifications/unread-count (the bell)
+    A-->>W: 200 { userId, email, admin, manages, managesClub, managesSocials },<br/>{ players: [{ id, name, gender, clubs }], page } and { unread }
     W->>A: GET /players/{id}/games and /socials (the page, apiWithSession, typed)
     A->>P: SELECT ... (EF Core)
     P-->>A: rows
@@ -204,7 +204,7 @@ The web UI is built on one foundation (ADR-0014), so a feature adds screens, not
 
 - **Tokens only.** Screens colour with the semantic tokens in `src/app/globals.css`, which clears Tailwind's default palette, so a raw colour utility doesn't exist. The fonts are set in `src/app/layout.tsx`; together they are the Hard court look.
 - **Owned primitives.** Screens build from `src/components/ui/`, and every interaction shows it's working: a form with a server action submits through `SubmitButton` (`SubmitIconButton` on a list row), a link shaped like a button is a `ButtonLink`, and the navigation uses `LinkPending`. Each shows a Spinner until the action, or the next page, is done. Tap targets are at least 44px (ADR-0014).
-- **One shell.** The `(app)` route group's layout holds the header, the navigation (`components/shell/`) and the "Playing as" switcher. Content is a phone's width below `md` and up to `max-w-5xl` above it, where pages lay out in columns; forms and pages about one thing stay a centred column (`components/shell/page-column.tsx`). While the next page loads, the link tapped shows its `LinkPending`. Each segment catches with its `error.tsx`. `app/error.tsx` catches what the shell layout itself throws, since a segment's boundary sits inside its layout, and `app/not-found.tsx` also answers pages a role refuses.
+- **One shell.** The `(app)` route group's layout holds the header, the navigation (`components/shell/`), the notifications bell and the "Playing as" switcher. Content is a phone's width below `md` and up to `max-w-5xl` above it, where pages lay out in columns; forms and pages about one thing stay a centred column (`components/shell/page-column.tsx`). While the next page loads, the link tapped shows its `LinkPending`. Each segment catches with its `error.tsx`. `app/error.tsx` catches what the shell layout itself throws, since a segment's boundary sits inside its layout, and `app/not-found.tsx` also answers pages a role refuses.
 - **The Acting Player** is the `st_player` cookie, set only by `switchActingPlayer` (`lib/actions/players.ts`) to a Player the User holds, and read by `getViewer()` (`lib/viewer/`), which falls back to the first Player.
 
 ### Where each feature lives
@@ -251,7 +251,7 @@ flowchart LR
 
 - **Served by MSW's `getResponse`** over Node's `http`, bundled into one file by esbuild (`mock-api/Dockerfile`, built from `web/` with an ignore file of its own). It publishes no port and is in neither the release nor the infrastructure. `web/.dockerignore` keeps it out of the web image's build, and CI's `build` job checks that image for it.
 - **Typed handlers.** `createOpenApiHttp<paths>` rejects a path, body, or status the contract doesn't declare. The one untyped handler is `/health`, which isn't in the contract, so that web's own `/health` runs for real.
-- **A gap fails loudly.** A read with no handler, or a handler that throws, is logged and its connection dropped, so the page's fetch fails rather than seeing an answer the API never gave. Every write but signing in and out answers 501 `fixed-data`.
+- **A gap fails loudly.** A read with no handler, or a handler that throws, is logged and its connection dropped, so the page's fetch fails rather than seeing an answer the API never gave. Every write but signing in and out answers 501 `fixed-data`, except marking notifications read: their page sends that by itself, so it answers as if it had worked, and changes nothing.
 - **It doesn't check who asks.** Who may see what is the API's rule, tested against it (ADR-0009): a read the API would refuse the caller gets the fixture's answer. Where the fixture's own state would make the API refuse, it refuses as the API does (`handlers.ts`). With no session, `/auth/me` and `/notifications/preference` are a 401: signing in is the mock's own job.
 - **Sign-in links** go to its log (`[mock-api] Sign-in link: …`), as the real API's `Log` email provider writes them.
 - **Mock auth** accepts any magic-link token and keeps it base64url-encoded in the session token. When the token is an email address, the session is that User's. `mock-api/fixture.ts` is the whole world: its header lists who can sign in and what each sees, and its day is fixed (`FIXTURE_TODAY`).
