@@ -35,6 +35,8 @@ run() {
   grep -Fq "playwright test" "$LOG"
 }
 reject "$expected"
+echo "COMPOSE_PROJECT_NAME=shared" >.env
+reject "$expected"
 echo "COMPOSE_PROJECT_NAME=$expected" >.env
 mv .env assignment
 ln -s assignment .env
