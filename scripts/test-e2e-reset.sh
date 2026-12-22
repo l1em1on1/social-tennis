@@ -26,7 +26,7 @@ export SELECTED="$expected"
 reject() {
   >"$LOG"
   if bash scripts/e2e.sh >"$tmp/out" 2>&1; then exit 1; fi
-  grep -Fq "Expected project '$expected', selected '$1'" "$tmp/out"
+  grep -Fq "Expected project '${2:-$expected}', selected '$1'" "$tmp/out"
   [[ $(cat "$LOG") == 'compose --profile e2e config' ]]
 }
 run() {
@@ -36,6 +36,13 @@ run() {
 }
 reject "$expected"
 echo "COMPOSE_PROJECT_NAME=$expected" >.env
+mv .env assignment
+ln -s assignment .env
+reject "$expected"
+mv -f assignment .env
+# The main checkout has no linked worktree assignment even with a matching environment.
+cp -r scripts "$tmp/"
+(cd "$tmp" && reject "$expected" unknown)
 SELECTED=shared reject shared
 SELECTED=social-tennis-wt-other-123 reject social-tennis-wt-other-123
 CONFIG_EXIT=1 reject unknown
