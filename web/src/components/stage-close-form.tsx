@@ -167,16 +167,20 @@ export function StageCloseForm({
                         className={cx("flex items-center justify-between gap-2 py-1.5 text-sm", tie && "-mx-2 bg-warning-muted px-2")}
                       >
                         {tie && !scripted ? (
-                          <label className="flex w-full flex-col gap-1">
-                            Place {at + 1} in Division {division.number}
-                            <Select name={`place-${teamId}`} defaultValue={teamId}>
-                              {tie.map((id) => (
-                                <option key={id} value={id}>
-                                  {teams.get(id)!.name} · {teams.get(id)!.record}
-                                </option>
-                              ))}
-                            </Select>
-                          </label>
+                          <>
+                            <label className="flex min-w-0 flex-1 flex-col gap-1">
+                              Place {at + 1} in Division {division.number}
+                              <Select name={`place-${teamId}`} defaultValue={teamId}>
+                                {tie.map((id) => (
+                                  <option key={id} value={id}>
+                                    {teams.get(id)!.name} · {teams.get(id)!.record}
+                                    {teams.get(id)!.withdrawn ? " · withdrawn" : ""}
+                                  </option>
+                                ))}
+                              </Select>
+                            </label>
+                            {next && destination(division.number, divisionOf(teamId))}
+                          </>
                         ) : (
                           <>
                             <span className="min-w-0 break-words">

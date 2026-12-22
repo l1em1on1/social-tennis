@@ -20,8 +20,10 @@ test("defer a partner change without naming a replacement", async ({ page }) => 
   const [ann, bob] = league.players;
   await league.manager.signIn(page);
   await page.goto(league.managePage);
-  const sheet = page.locator("details").filter({ hasText: `Partner: change ${ann.name} & ${bob.name}'s partner` });
-  await sheet.locator("summary").click();
+  const trigger = page.locator("summary").and(page.getByLabel(`Partner: change ${ann.name} & ${bob.name}'s partner`));
+  await expect(trigger).toHaveText("Partner");
+  await trigger.click();
+  const sheet = page.locator("details[open]").filter({ has: trigger });
   await sheet.getByRole("radio", { name: bob.name }).check();
   await sheet.getByRole("radio", { name: /At the close/ }).check();
   await sheet.getByRole("button", { name: "Save partner change" }).click();
@@ -51,6 +53,7 @@ test("resolve a tie and add the waiting team", async ({ page }) => {
   await page.goto(league.closePage);
   const first = page.getByLabel("Place 1 in Division 2");
   const second = page.getByLabel("Place 2 in Division 2");
+  await expect(page.getByRole("list", { name: "Division 2 order" })).toContainText("▲");
   const a = await first.inputValue();
   await first.selectOption(await second.inputValue());
   await page.getByRole("button", { name: "Close Stage 1 and open Stage 2" }).click();

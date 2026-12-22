@@ -10,7 +10,7 @@ import { DRAG_SENSORS, SortToggle, useDragSort } from "@/components/ui/drag-sort
 import { IconButton } from "@/components/ui/icon-button";
 import { Icon } from "@/components/ui/icons";
 import { PickBar, usePick } from "@/components/ui/pick-bar";
-import { SheetDetails, SheetDialog, useSheetFor } from "@/components/ui/sheet";
+import { SheetLink, SheetDialog, useSheetFor } from "@/components/ui/sheet";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { removeFromSocialList, reorderSocialList } from "@/lib/actions/socials";
 import type { components } from "@/lib/api/schema";
@@ -137,6 +137,7 @@ function Row({
  * coming back (`off`).
  */
 export function SocialListPlanner({
+  edit,
   socialId,
   date,
   courts,
@@ -149,6 +150,7 @@ export function SocialListPlanner({
   over = false,
   off = false,
 }: {
+  edit?: string;
   socialId: string;
   date: string;
   /** The week's courts and singles, as they are: the places follow them. */
@@ -193,7 +195,9 @@ export function SocialListPlanner({
     scripted ? (
       <IconButton icon="personMinus" tone="danger" label={`Take off ${entry.name}`} aria-haspopup="dialog" onClick={() => takeOff(entry)} />
     ) : (
-      <SheetDetails trigger={`Take off ${entry.name}`}>{removal(entry)}</SheetDetails>
+      <SheetLink edit={edit} id={`take-${entry.id}`} icon="personMinus" tone="danger" label={`Take off ${entry.name}`}>
+        {removal(entry)}
+      </SheetLink>
     );
   const saved = ins.map((entry) => entry.id);
   // Each move shows at once, until the page comes back with the order as saved (react.dev, "useOptimistic").

@@ -1096,10 +1096,8 @@ test.describe("without JavaScript", () => {
     });
     await manager.signIn(page);
     await page.goto(`/manage/socials/${socialId}/weeks/${date}`);
-    await page
-      .locator("summary")
-      .filter({ hasText: `Take off ${player.name}` })
-      .click();
+    await expect(page.locator('input[name="entryId"]')).toHaveCount(0);
+    await page.getByRole("link", { name: `Take off ${player.name}` }).click();
     await page.getByRole("button", { name: "Take off the list" }).click();
     await expect(page.getByRole("status").filter({ hasText: `${player.name} is off the list` })).toBeVisible();
   });

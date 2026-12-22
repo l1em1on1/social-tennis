@@ -34,15 +34,66 @@ type SheetProps = {
     }
 );
 
-export function SheetDetails({ trigger, children, open }: { trigger: ReactNode; children: ReactNode; open?: boolean }) {
+function SheetDetails({
+  trigger,
+  children,
+  open,
+  label,
+  classes,
+}: {
+  label?: string;
+  classes?: string;
+  trigger: ReactNode;
+  children: ReactNode;
+  open?: boolean;
+}) {
   return (
     <details
       open={open}
       className="min-w-0 open:fixed open:inset-x-2 open:top-4 open:z-50 open:max-h-[90dvh] open:overflow-auto open:rounded-md open:border open:border-border open:bg-surface open:p-4 open:text-fg open:shadow-card"
     >
-      <summary className="min-h-11 cursor-pointer p-2 font-semibold wrap-anywhere">{trigger}</summary>
+      <summary
+        aria-label={label}
+        title={label}
+        className={cx("cursor-pointer list-none [&::-webkit-details-marker]:hidden", classes ?? "min-h-11 p-2 font-semibold wrap-anywhere")}
+      >
+        {trigger}
+      </summary>
       <div className="flex flex-col gap-4 pt-3">{children}</div>
     </details>
+  );
+}
+
+/** Long lists link to one selected form, keeping the other rows as small as their enhanced buttons. */
+export function SheetLink({
+  id,
+  edit,
+  view,
+  icon,
+  label,
+  tone,
+  children,
+}: {
+  id: string;
+  edit?: string;
+  view?: string;
+  icon: IconName;
+  label: string;
+  tone?: IconButtonTone;
+  children: ReactNode;
+}) {
+  if (edit === id)
+    return (
+      <SheetDetails open trigger={label}>
+        {children}
+      </SheetDetails>
+    );
+  const params = new URLSearchParams(view);
+  params.set("edit", id);
+  return (
+    <a aria-label={label} title={label} className={iconButtonClasses(tone, false)} href={`?${params}`}>
+      <IconButtonContent icon={icon} />
+    </a>
   );
 }
 
@@ -56,9 +107,17 @@ export function Sheet(props: SheetProps) {
   const { title, trigger, triggerClassName, children } = props;
   const ref = useRef<HTMLDialogElement>(null);
   const open = () => ref.current?.showModal();
+  const label = props.triggerIcon ? props.trigger : props.triggerLabel;
+  const classes = cx(
+    props.triggerIcon
+      ? iconButtonClasses(props.triggerTone, Boolean(props.triggerWord))
+      : buttonClasses(props.triggerVariant ?? "secondary"),
+    triggerClassName,
+  );
+  const content = props.triggerIcon ? <IconButtonContent icon={props.triggerIcon} word={props.triggerWord} /> : trigger;
   if (!useScripted())
     return (
-      <SheetDetails trigger={props.triggerIcon ? trigger : (props.triggerLabel ?? trigger)}>
+      <SheetDetails label={label} classes={classes} trigger={content}>
         <h2 className="font-semibold">{title}</h2>
         {children}
       </SheetDetails>
@@ -66,28 +125,16 @@ export function Sheet(props: SheetProps) {
 
   return (
     <>
-      {props.triggerIcon ? (
-        <button
-          type="button"
-          aria-haspopup="dialog"
-          aria-label={props.trigger}
-          title={props.trigger}
-          className={cx(iconButtonClasses(props.triggerTone, Boolean(props.triggerWord)), triggerClassName)}
-          onClick={open}
-        >
-          <IconButtonContent icon={props.triggerIcon} word={props.triggerWord} />
-        </button>
-      ) : (
-        <button
-          type="button"
-          aria-haspopup="dialog"
-          aria-label={props.triggerLabel}
-          className={cx(buttonClasses(props.triggerVariant ?? "secondary"), triggerClassName)}
-          onClick={open}
-        >
-          {trigger}
-        </button>
-      )}
+      <button
+        type="button"
+        aria-haspopup="dialog"
+        aria-label={label}
+        title={props.triggerIcon ? props.trigger : undefined}
+        className={classes}
+        onClick={open}
+      >
+        {content}
+      </button>
       <SheetDialog dialogRef={ref} title={title}>
         {children}
       </SheetDialog>

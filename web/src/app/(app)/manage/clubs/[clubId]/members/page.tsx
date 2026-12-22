@@ -171,7 +171,7 @@ function MemberResults({
         )}
       </p>
       {/* One sheet of each kind for them all, which each member's buttons open. */}
-      <LevelSheet view={membersQuery(view)}>
+      <LevelSheet edit={edit} view={membersQuery(view)}>
         <MemberSheets edit={edit} view={membersQuery(view)} club={{ id: club.id, name: club.name }}>
           <ul className="divide-y divide-border">
             {groupByEmail(members).map(([email, held]) => (

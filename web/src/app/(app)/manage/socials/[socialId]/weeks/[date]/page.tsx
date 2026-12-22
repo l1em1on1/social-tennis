@@ -87,6 +87,7 @@ export default async function SocialWeekPage({ params, searchParams }: PageProps
           <div className="flex flex-col gap-4">
             {/* Keyed by who's on it, so names added or taken off elsewhere start it again from the list as saved. */}
             <SocialListPlanner
+              edit={typeof query.edit === "string" ? query.edit : undefined}
               key={ins
                 .map((entry) => entry.id)
                 .sort()
