@@ -44,7 +44,7 @@ export function NotificationSwitch({ on }: { on: boolean }) {
         onClick={toggle}
         className="flex min-h-11 w-full items-center justify-between gap-3 rounded-md text-left"
       >
-        <span className="font-medium">Email me about my games and socials</span>
+        <span className="font-medium">Allow updates about my games and socials</span>
         <span className="flex shrink-0 items-center gap-2">
           {saving && <Spinner className="text-fg-muted" />}
           {/* The track, its knob and On or Off are for the eye: aria-checked says it to a screen reader. */}
@@ -69,8 +69,8 @@ export function NotificationSwitch({ on }: { on: boolean }) {
       </button>
       <p id={hintId} className="text-sm text-fg-muted">
         {shown
-          ? "We'll email you when someone sets the date for one of your games, ready to add to your calendar, and when you're invited to a social."
-          : "We won't email you about your games or socials. Sign-in links still come."}
+          ? "You can receive updates when available. Check Home for game dates and Socials for invitations."
+          : "You won't get game or social updates. Sign-in links still come."}
       </p>
       <p
         role="status"
@@ -80,8 +80,8 @@ export function NotificationSwitch({ on }: { on: boolean }) {
           said === "failed" && "border-danger bg-danger-muted",
         )}
       >
-        {said === "on" && "Got it! We'll email you about your games and socials."}
-        {said === "off" && "Got it! No more emails about your games and socials."}
+        {said === "on" && "Game and social updates allowed."}
+        {said === "off" && "Game and social updates off."}
         {said === "failed" && "That didn't save. Try again."}
       </p>
     </div>

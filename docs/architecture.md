@@ -139,6 +139,12 @@ What ties them together:
 
 Feature code tells Users what happened through one seam, and knows nothing of channels, providers, switches or delivery. ADR-0040 gives the reasons, and #360 plans the channels and the queue service beyond it.
 
+`Notifications:Routes` in `api/src/SocialTennis.Api/appsettings.json` controls each notification by its record name. For each channel (`Email`, `InApp`, `Push`), only an explicit `true` permits delivery. Set a flag to `false` to block that channel. Change the file and redeploy, or override one flag in the API environment and restart. For example, `Notifications__Routes__GameDateAgreed__Push=false` blocks push for agreed dates. Keep keys stable when renaming records.
+
+Email is the only registered channel. Both current events exclude it by default, so neither sends anything until another permitted channel is installed. An unavailable or failed channel never enables a different channel. Push will also need device consent. Sign-in uses `IMagicLinkSender` directly and ignores these settings.
+
+The diagram shows the path when game-date email is explicitly enabled.
+
 ```mermaid
 sequenceDiagram
     participant H as Handler (ArrangeGame)
@@ -155,12 +161,12 @@ sequenceDiagram
     N->>Q: Enqueue (returns at once, never throws)
     H-->>H: 204 to the caller
     Q->>D: one at a time, after the request
-    D->>D: Notifications:Enabled? (off: stop)
+    D->>D: Select permitted registered channels (disabled or none → stop)
     D->>P: Players still in the Club → their Users, each once, not the one who raised it, none switched off
     D->>M: ComposeAsync(notification), the composer for its type
     M->>P: the Game's details
     M-->>D: NotificationMessage: title, lines, link, calendar file
-    D->>C: DeliverAsync(message, recipients), each channel in turn
+    D->>C: DeliverAsync(message, recipients), each selected channel in turn
     C->>E: EmailTemplate, one email per User, the file attached
     Note over D,C: a failure is logged; the other channels and Users still go
 ```
@@ -184,8 +190,8 @@ Each part says in its own file what it does and its limits.
 What ties them together:
 
 - **Raised after the commit, delivered after the request.** A handler raises once its transaction has committed, so nobody hears of a change that was rolled back, and `Raise` returns at once and never throws. The queue's background service delivers it later, in a scope of its own.
-- **Decided at delivery, in one place.** The dispatcher reads both switches, and turns the audience's Players still in its Club into Users, as it delivers. So a switch turned off, or a Player who leaves the Club, stops what is queued too.
-- **Kinds and channels meet only in `NotificationMessage`.** A composer writes what its kind says, the same for every channel, and a channel renders any message. So a new kind is a record, its composer and a line in `AddNotifications`, raised by its handler after the commit (`NotificationComposersTests` fails on a kind with no composer). A new channel is a class and a line there, and a real queue service replaces the queue's registrations there; the features that raise notifications change for neither.
+- **Decided at delivery, in one place.** The dispatcher checks the global switch and routes, then turns the audience's Players still in its Club into Users, as it delivers. So a switch turned off, or a Player who leaves the Club, stops what is queued too.
+- **Kinds and channels meet only in `NotificationMessage`.** A composer writes what its kind says, the same for every channel, and a channel renders any message. So a new kind is a record, its composer and a line in `AddNotifications`, raised by its handler after the commit (`NotificationComposersTests` fails on a kind with no composer). Register a channel there and select its delivery key. A new kind needs an explicit route before anyone hears about it.
 - **Email goes the sign-in email's way** ("Authentication"): `EmailChannel` writes with `EmailTemplate` and sends through `IEmailSender`, so `Email:Provider` picks who carries both.
 - **A scheduled job raises nothing yet.** A job starts no hosted service, so nothing would deliver what it raised (`InProcessNotificationQueue`, ADR-0040).
 

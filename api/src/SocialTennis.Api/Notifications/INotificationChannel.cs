@@ -3,11 +3,18 @@ namespace SocialTennis.Api.Notifications;
 /// <summary>A User a notification goes to (CONTEXT.md, User): their account, and the address it signs in with.</summary>
 public sealed record NotificationRecipient(Guid UserId, string Email);
 
+/// <summary>Configuration keys. Only registered channels can deliver.</summary>
+public enum DeliveryChannel
+{
+    Email,
+    InApp,
+    Push,
+}
+
 /// <summary>
 /// One way of telling Users (ADR-0040): email is the only one so far (<see cref="EmailChannel"/>). A channel knows
 /// no kinds of notification: it renders a <see cref="NotificationMessage"/>, which a composer wrote, its own way.
-/// Adding a channel is a class that implements this and a line in
-/// <see cref="NotificationsServiceCollectionExtensions.AddNotifications"/>, nothing else.
+/// Register the implementation in <see cref="NotificationsServiceCollectionExtensions.AddNotifications"/>.
 /// </summary>
 /// <remarks>
 /// <see cref="NotificationDispatcher"/> calls it with the message and the recipients already decided: the switches
@@ -16,6 +23,8 @@ public sealed record NotificationRecipient(Guid UserId, string Email);
 /// </remarks>
 public interface INotificationChannel
 {
+    DeliveryChannel Channel { get; }
+
     /// <summary>Tells these Users this message.</summary>
     Task DeliverAsync(NotificationMessage message, IReadOnlyList<NotificationRecipient> recipients, CancellationToken cancellationToken);
 }
