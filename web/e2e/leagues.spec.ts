@@ -558,7 +558,7 @@ test("a Manager starts a League, reordering and leaving one out; each Player see
   await page.goto(ladderPage);
   await page.getByRole("button", { name: /switch player/ }).click();
   await page.getByRole("dialog", { name: "Play as" }).getByRole("button", { name: child }).click();
-  await expect(page.getByTestId("acting-player")).toHaveText(child);
+  await expect(page.getByTestId("acting-player")).toHaveAttribute("title", child);
   await expect(page.getByRole("status")).toContainText(`${child} isn't in this league.`);
   await expect(page.getByText("isn't on the ladder")).toHaveCount(0);
 

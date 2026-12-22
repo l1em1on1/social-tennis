@@ -1491,3 +1491,34 @@ export const fixtureInvitations: Record<string, string[]> = {
 export const fixtureKeptOut: Record<string, Record<string, Schemas["SocialLimit"]>> = {
   [FIXTURE_FRIDAY_SOCIAL_ID]: { [jo.playerId]: "Gender", [sam.playerId]: "NoLevel" },
 };
+
+/** What each User has been told in the app, newest first, by email: Alex's, one of them read. Everyone else has none. */
+export const fixtureNotifications: Record<string, Schemas["NotificationSummary"][]> = {
+  [FIXTURE_MEMBER]: [
+    {
+      id: id("7", 1),
+      title: "You're invited to Thursday Club Night",
+      lines: [
+        "Sam Morgan is invited to Thursday Club Night at Riverside Tennis Club.",
+        "Thursdays, 19:00–21:00",
+        "Say you're in for the weeks you can play.",
+      ],
+      link: { text: "See the social", path: `/socials/${FIXTURE_SOCIAL_ID}` },
+      sentAt: "2026-11-20T09:15:00+00:00",
+      read: false,
+    },
+    {
+      id: id("7", 2),
+      title: "Your game's on: Thu 19 Nov, 18:30",
+      lines: [
+        `${chris.name} set the date for your game.`,
+        `${chris.name} v ${alex.name}`,
+        "Thu 19 Nov, 18:30 · 6 - astro",
+        `${summerLadder.name}, ${RIVERSIDE.name}`,
+      ],
+      link: { text: "See the game", path: `/games/${G.chrisAlex}` },
+      sentAt: "2026-11-16T20:40:00+00:00",
+      read: true,
+    },
+  ],
+};

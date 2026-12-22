@@ -69,7 +69,7 @@ export function NotificationSwitch({ on }: { on: boolean }) {
       </button>
       <p id={hintId} className="text-sm text-fg-muted">
         {shown
-          ? "Check Home for game dates and Socials for invitations."
+          ? "Game dates and social invitations show under the bell, at the top."
           : "You won't get game or social updates. Sign-in links still come."}
       </p>
       <p

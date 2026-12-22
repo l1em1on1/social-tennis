@@ -335,6 +335,21 @@ test.describe("a member, with a child on the same login", () => {
     await expectNoSeriousA11yViolations(page);
   });
 
+  test("Notifications, one of them new", async ({ page }, testInfo) => {
+    await as(page, testInfo, FIXTURE_MEMBER, "/notifications");
+    await expect(page.getByRole("link", { name: "Notifications, 1 unread" })).toBeVisible();
+    await expect(page.getByRole("listitem").filter({ hasText: "You're invited to Thursday Club Night" })).toContainText("New");
+    await expect(page.getByRole("link", { name: /^See the game/ })).toBeVisible();
+    await expectPhoneWidth(page, "Notifications");
+    await expectNoSeriousA11yViolations(page);
+  });
+
+  test("Notifications, with none", async ({ page }, testInfo) => {
+    await as(page, testInfo, FIXTURE_WAITING, "/notifications");
+    await expect(page.getByText("Nothing new")).toBeVisible();
+    await expect(page.getByRole("link", { name: "Notifications", exact: true })).toBeVisible();
+  });
+
   test("the Play as sheet", async ({ page }, testInfo) => {
     await as(page, testInfo, FIXTURE_MEMBER, "/profiles");
     await page.getByRole("button", { name: /switch player/ }).click();
@@ -344,7 +359,7 @@ test.describe("a member, with a child on the same login", () => {
   async function playAsTheChild(page: Page) {
     await page.getByRole("button", { name: /switch player/ }).click();
     await page.getByRole("dialog", { name: "Play as" }).getByRole("button", { name: "Sam Morgan" }).click();
-    await expect(page.getByTestId("acting-player")).toHaveText("Sam Morgan");
+    await expect(page.getByTestId("acting-player")).toHaveAttribute("title", "Sam Morgan");
   }
 
   test("the Leagues page for the child, with a request waiting", async ({ page }, testInfo) => {

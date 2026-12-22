@@ -29,7 +29,7 @@ test("a first sign-in asks for a name; name and gender are edited in Profiles, a
   await sheet.getByLabel("Plays as").selectOption("Female");
   await sheet.getByRole("button", { name: "Save" }).click();
 
-  await expect(page.getByTestId("acting-player")).toHaveText("Samantha Smith");
+  await expect(page.getByTestId("acting-player")).toHaveAttribute("title", "Samantha Smith");
   await expect(page.getByRole("dialog")).toHaveCount(0);
 
   // The line under the name: the gender. A level is said beside each club.
@@ -38,7 +38,7 @@ test("a first sign-in asks for a name; name and gender are edited in Profiles, a
 
   // It is stored, not just shown.
   await page.reload();
-  await expect(page.getByTestId("acting-player")).toHaveText("Samantha Smith");
+  await expect(page.getByTestId("acting-player")).toHaveAttribute("title", "Samantha Smith");
   await expect(details).toBeVisible();
 });
 
@@ -47,7 +47,7 @@ test("your choice about game and social updates stays as you leave it on Profile
   await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Profiles" }).click();
   const updates = page.getByRole("switch", { name: "Game and social notifications" });
   await expect(updates).toBeChecked();
-  await expect(updates).toHaveAccessibleDescription("Check Home for game dates and Socials for invitations.");
+  await expect(updates).toHaveAccessibleDescription("Game dates and social invitations show under the bell, at the top.");
 
   await updates.click();
   await expect(page.getByText("Got it! Your preference is saved.")).toBeVisible();
@@ -335,7 +335,7 @@ test("a Manager adds a Player by name and email, and they hold it on signing in"
 
   // Signing in with that address: the Player is theirs, already a member, with no name to ask for.
   await logIn(page, testInfo, email);
-  await expect(page.getByTestId("acting-player")).toHaveText(child);
+  await expect(page.getByTestId("acting-player")).toHaveAttribute("title", child);
   await expect(page.getByRole("heading", { name: "Welcome! What's your name?" })).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "Join your club" })).toHaveCount(0);
 

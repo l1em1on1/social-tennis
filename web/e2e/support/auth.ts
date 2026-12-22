@@ -78,7 +78,7 @@ export function uniqueName(testInfo: TestInfo, base: string): string {
 export async function addFirstPlayer(page: Page, name: string) {
   await page.getByLabel("Your name").fill(name);
   await page.getByRole("button", { name: "Save my name" }).click();
-  await expect(page.getByTestId("acting-player")).toHaveText(name);
+  await expect(page.getByTestId("acting-player")).toHaveAttribute("title", name);
 }
 
 /** On Profiles: adds another Player to the login. */

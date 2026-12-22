@@ -22,6 +22,24 @@ test("the shell fits a 360px screen with 44px tap targets", async ({ page }, tes
     expect(box?.width).toBeGreaterThanOrEqual(44);
     expect(box?.height).toBeGreaterThanOrEqual(44);
   }
+
+  // The header, with a long first name: the app's name and the bell keep their room, and the Player's name gives way.
+  await addFirstPlayer(page, "Bartholomew-Alexander Smith");
+  const widened = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  expect(widened, "horizontal scroll at 360px, with a Player").toBeLessThanOrEqual(0);
+  const bell = (await page.getByRole("banner").getByRole("link", { name: "Notifications" }).boundingBox())!;
+  const acting = (await page.getByTestId("acting-player").boundingBox())!;
+  expect(bell.width).toBeGreaterThanOrEqual(44);
+  expect(bell.height).toBeGreaterThanOrEqual(44);
+  expect(acting.x).toBeGreaterThanOrEqual(bell.x + bell.width);
+  expect(acting.width, "the Player's name").toBeGreaterThanOrEqual(48);
+
+  // With a second Player it's a button, and "Playing as" still has its one line.
+  await mainNav(page).getByRole("link", { name: "Profiles" }).click();
+  await addAnotherPlayer(page, "Sam Smith");
+  const words = page.getByRole("banner").getByText("Playing as");
+  expect((await words.boundingBox())!.height, "one line of small text").toBeLessThanOrEqual(20);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
 });
 
 test.describe("on a desktop screen", () => {
@@ -123,7 +141,7 @@ test("switching the acting Player survives navigation", async ({ page }, testInf
   await addAnotherPlayer(page, "Alex Junior");
   await addAnotherPlayer(page, "Sam Junior");
   const acting = page.getByTestId("acting-player");
-  await expect(acting).toHaveText("Pat Parent");
+  await expect(acting).toHaveText("Pat");
   await expectButtonsApart(page, "Profiles");
 
   await page.getByRole("button", { name: /switch player/ }).click();
@@ -132,14 +150,14 @@ test("switching the acting Player survives navigation", async ({ page }, testInf
   await expectButtonsApart(page, "Play as");
   await expectNoSeriousA11yViolations(page);
   await sheet.getByRole("button", { name: "Alex Junior" }).click();
-  await expect(acting).toHaveText("Alex Junior");
+  await expect(acting).toHaveText("Alex");
 
   await mainNav(page).getByRole("link", { name: "Leagues" }).click();
   await expect(page.getByRole("heading", { name: "Leagues", level: 1 })).toBeVisible();
-  await expect(acting).toHaveText("Alex Junior");
+  await expect(acting).toHaveText("Alex");
 
   await page.reload();
-  await expect(acting).toHaveText("Alex Junior");
+  await expect(acting).toHaveText("Alex");
 
   await mainNav(page).getByRole("link", { name: "Profiles" }).click();
   await expect(page.getByRole("listitem").filter({ hasText: "Alex Junior" })).toContainText("Playing as");
