@@ -497,14 +497,9 @@ test("members reply to a week: an In takes a place, a reply a limit refuses says
   for (const member of [dee, eve, fay, gus]) await member.close();
 });
 
-test("without script, a member opens a week's page, replies In, and lands on the page saying they're in (#577)", async ({
-  browser,
-}, testInfo) => {
+test("a member opens a week's page, replies In, and lands on the page saying they're in (#577)", async ({ browser }, testInfo) => {
   const { socialId, date } = await socialOf(uniqueName(testInfo, "Plain Night"), 1);
-  const signedIn = await memberSignedIn(browser, testInfo, "Pat Plain");
-  // The same session, in a browser that runs no script: the page must arrive whole, not behind a loading fallback.
-  const unscripted = await browser.newContext({ javaScriptEnabled: false, storageState: await signedIn.page.context().storageState() });
-  const member = { page: await unscripted.newPage(), name: signedIn.name };
+  const member = await memberSignedIn(browser, testInfo, "Pat Plain");
 
   await member.page.goto(`/socials/${socialId}/weeks/${date}`);
   await expect(replyOf(member)).toContainText("No reply yet");
@@ -513,8 +508,7 @@ test("without script, a member opens a week's page, replies In, and lands on the
   // Alone on the list, short of a court's four.
   await expect(replyOf(member)).toContainText("You're in");
 
-  await unscripted.close();
-  await signedIn.close();
+  await member.close();
 });
 
 test("a Social manager makes the draw, swaps two names in a round, gives someone waiting a place, and a member reads their rounds", async ({

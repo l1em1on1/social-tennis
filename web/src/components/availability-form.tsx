@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useSyncExternalStore } from "react";
+import { useState } from "react";
 import { TimesChoice } from "@/components/times-choice";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { saveAvailability } from "@/lib/actions/leagues";
@@ -18,9 +18,6 @@ const LETTERS = ["M", "T", "W", "T", "F", "S", "S"];
 
 const asDay = (date: Date) => date.toISOString().slice(0, 10);
 const weekdayOf = (day: string): Weekday => WEEKDAYS[(asDate(day).getUTCDay() + 6) % 7];
-
-/** Nothing to subscribe to: whether script runs never changes once it does. */
-const subscribe = () => () => {};
 
 function months(first: string, last: string): { name: string; days: string[] }[] {
   const result: { name: string; days: string[] }[] = [];
@@ -45,8 +42,7 @@ const CHOICES = [
  * free. Below, every picked day is listed with its time: the Player's default for its weekday, any time, or its own
  * "From – to", behind "Change". One save sends them all, replacing the last ones.
  *
- * With script the list follows the ticks as they're made. Without it, it lists the days saved, each choice open, and
- * a newly ticked day saves at its default. Every listed day's fields stay in the form when its row is folded away, so
+ * A newly ticked day starts at its default. Every listed day's fields stay in the form when its row is folded away, so
  * its own time is never lost; a day unticked is ignored, whatever its row says (`saveAvailability`). Key it by the
  * days saved, so a save starts it afresh.
  */
@@ -72,11 +68,6 @@ export function AvailabilityForm({
   /** The Player's default times; a weekday not listed is any time. */
   defaults: WeekdayTimes[];
 }) {
-  const scripted = useSyncExternalStore(
-    subscribe,
-    () => true,
-    () => false,
-  );
   const saved = new Map(days.filter((day) => day.date >= today).map((day) => [day.date, day]));
   const [picked, setPicked] = useState(() => new Set(saved.keys()));
   const [open, setOpen] = useState<string | null>(null);
@@ -175,8 +166,7 @@ export function AvailabilityForm({
                     : from && to
                       ? describeWindow(from, to)
                       : "pick your times";
-              // Without script every row is open, so its choice can be changed.
-              const expanded = !scripted || open === date;
+              const expanded = open === date;
               const long = formatDay(date);
               return (
                 <li key={date} className="flex flex-col gap-2 py-3">
@@ -194,18 +184,16 @@ export function AvailabilityForm({
                         {choice === "Default" ? "usual" : "changed"}
                       </span>
                     </p>
-                    {scripted && (
-                      <button
-                        type="button"
-                        onClick={() => setOpen(open === date ? null : date)}
-                        aria-expanded={expanded}
-                        aria-controls={`times-${date}`}
-                        aria-label={`${expanded ? "Done with" : "Change"} ${long}`}
-                        className="min-h-11 shrink-0 px-1 text-sm font-semibold text-accent underline"
-                      >
-                        {expanded ? "Done" : "Change"}
-                      </button>
-                    )}
+                    <button
+                      type="button"
+                      onClick={() => setOpen(open === date ? null : date)}
+                      aria-expanded={expanded}
+                      aria-controls={`times-${date}`}
+                      aria-label={`${expanded ? "Done with" : "Change"} ${long}`}
+                      className="min-h-11 shrink-0 px-1 text-sm font-semibold text-accent underline"
+                    >
+                      {expanded ? "Done" : "Change"}
+                    </button>
                   </div>
                   {/* Folded away but still in the form: its fields are sent either way. */}
                   <div id={`times-${date}`} hidden={!expanded}>

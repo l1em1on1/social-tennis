@@ -7,8 +7,7 @@ import type { Viewer } from "@/lib/viewer";
 /**
  * "Playing as" control in the shell header. A User holding one Player sees
  * just the name; a User holding several opens a sheet and picks one. Each
- * choice is a plain form posting to a server action, so it works before
- * hydration too.
+ * choice posts to a server action.
  */
 export function PlayerSwitcher({ viewer }: { viewer: Viewer }) {
   const { actingPlayer, players } = viewer;

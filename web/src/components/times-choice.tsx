@@ -1,16 +1,13 @@
 "use client";
 
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState } from "react";
 import { cx } from "@/lib/cx";
 import { hhmm } from "@/lib/times";
 
-/** Nothing to subscribe to: whether script runs never changes once it does. */
-const subscribe = () => () => {};
-
 /**
  * One choice of times: a row of radio buttons styled as a segmented control (the caller's options, e.g. "Usual", "Any
- * time", "From – to"), and a From and a To time box in two columns that fit a 320px screen. Without script the boxes
- * always show, so a window can always be given; once script runs they show only for "From – to". They're never
+ * time", "From – to"), and a From and a To time box in two columns that fit a 320px screen. The time boxes
+ * appear only for "From – to". They're never
  * `required`: a row folded away by its list would then block the save with no message, so the server checks instead.
  *
  * Its fields: `name` (the choice), `name-from` and `name-to`. Key it by its saved value: React resets a form once its
@@ -41,11 +38,6 @@ export function TimesChoice({
   const fromBox = useRef<HTMLInputElement>(null);
   const toBox = useRef<HTMLInputElement>(null);
   const report = (next: string) => onChange?.({ choice: next, from: fromBox.current?.value ?? "", to: toBox.current?.value ?? "" });
-  const scripted = useSyncExternalStore(
-    subscribe,
-    () => true,
-    () => false,
-  );
   useEffect(() => {
     const form = group.current?.form;
     if (!form) return;
@@ -86,7 +78,7 @@ export function TimesChoice({
           </label>
         ))}
       </div>
-      <div className="grid grid-cols-2 gap-2" hidden={scripted && !windowed}>
+      <div className="grid grid-cols-2 gap-2" hidden={!windowed}>
         <label className="flex min-w-0 flex-col gap-1 text-sm text-fg-muted">
           From
           <input

@@ -47,12 +47,12 @@ sequenceDiagram
 
 ### Writes: one module sends, triages and lands them (ADR-0042)
 
-A form's write is a server action in `lib/actions/`, one `"use server"` file per area (Players, Clubs, Admin, Past results, Leagues, Games, Socials), and a plain form works without script. Such a file may export only async functions, so nothing re-exports them: an importer names the area's file. Every action that writes sends it through `lib/writes/`, except signing out, acting as another Player, and the notifications switch, which says itself whether it saved. Signing in has two actions of its own, inline in `app/login/page.tsx` and `app/auth/verify/page.tsx`, which land on `/login?error=…`. `writes/index.ts` says which sender each kind of form or call uses, and `writes/core.ts`, pure, holds the triage and the notices. What ties them together:
+The app requires JavaScript. Forms use native HTML where it fits, and interactive controls can rely on React (ADR-0042). A form's write is a server action in `lib/actions/`, one `"use server"` file per area (Players, Clubs, Admin, Past results, Leagues, Games, Socials). Such a file may export only async functions, so nothing re-exports them: an importer names the area's file. Every action that writes sends it through `lib/writes/`, except signing out, acting as another Player, and the notifications switch, which says itself whether it saved. Signing in has two actions of its own, inline in `app/login/page.tsx` and `app/auth/verify/page.tsx`, which land on `/login?error=…`. `writes/index.ts` says which sender each kind of form or call uses, and `writes/core.ts`, pure, holds the triage and the notices. What ties them together:
 
 - **One seam.** A write is one call on `apiWithSession()`, which stories swap for a scripted client ("Testing seam").
 - **The triage's order is fixed** (`outcomeOf`, `writes/core.ts`, which says how each lands): a 2xx; a 401, to sign in, as `getViewer` sends a page load; what a `useActionState` form shows itself; a 409 the action declares already so; the action's refusal rules, in order; a 404 or another lost race; any other 409; anything else, to the error page.
 - **A notice is one query parameter,** `?notice=<slot>.<code>`, beside any query the page needs for itself. Its code is the API's `type` (ADR-0017), or one of the web's own where the API's answer has none, and a code that is neither doesn't compile ("Contract pipeline").
-- **One write sends a file:** a Club's Past results (`lib/actions/past-results.ts`), as a multipart form, the API's only one. The API keeps what it read as a preview, which the page reads back after the redirect, since a form without script can't hold on to a file to send it again with a second button.
+- **One write sends a file:** a Club's Past results (`lib/actions/past-results.ts`), as a multipart form, the API's only one. The API keeps what it read as a preview, which the page reads back after the redirect, so the Admin can review and save the results without uploading the file twice.
 - **A page declares its own slots' words,** in a `notices.ts` beside it (`.tsx` where the words carry markup), and the actions land on those declarations, so a code can't be sent that has no words. A slot two pages show is declared once, beside its form in `components/` or beside one of the pages. The one notice no page declares is the module's own, `pageNotices` (`writes/core.ts`), which the app's layout shows above any page.
 
 ```mermaid
@@ -62,7 +62,7 @@ sequenceDiagram
     participant M as lib/writes
     participant A as api
     participant G as web: the League's Manager page
-    B->>S: POST the form (no script needed)
+    B->>S: POST the form
     S->>M: write(send, { refused: teamNotices…on(409, "conflict") })
     M->>A: DELETE /leagues/{id}/teams/{id} (apiWithSession)
     A-->>M: 409 { type: "on-the-ladder" }
@@ -195,7 +195,7 @@ The web UI is built on one foundation (ADR-0014), so a feature adds screens, not
 
 - **Tokens only.** Screens colour with the semantic tokens in `src/app/globals.css`, which clears Tailwind's default palette, so a raw colour utility doesn't exist. The fonts are set in `src/app/layout.tsx`; together they are the Hard court look.
 - **Owned primitives.** Screens build from `src/components/ui/`, and every interaction shows it's working: a form with a server action submits through `SubmitButton` (`SubmitIconButton` on a list row), a link shaped like a button is a `ButtonLink`, and the navigation uses `LinkPending`. Each shows a Spinner until the action, or the next page, is done. Tap targets are at least 44px (ADR-0014).
-- **One shell.** The `(app)` route group's layout holds the header, the navigation (`components/shell/`) and the "Playing as" switcher. Content is a phone's width below `md` and up to `max-w-5xl` above it, where pages lay out in columns; forms and pages about one thing stay a centred column (`components/shell/page-column.tsx`). A page renders whole, with no `loading.tsx` or other Suspense boundary around its content: a boundary's content streams in hidden until a script swaps it in, so without script only the fallback would show, and the page's forms with it (ADR-0042, #577). While the next page loads, the link tapped shows its `LinkPending`. Each segment catches with its `error.tsx`. `app/error.tsx` catches what the shell layout itself throws, since a segment's boundary sits inside its layout, and `app/not-found.tsx` also answers pages a role refuses.
+- **One shell.** The `(app)` route group's layout holds the header, the navigation (`components/shell/`) and the "Playing as" switcher. Content is a phone's width below `md` and up to `max-w-5xl` above it, where pages lay out in columns; forms and pages about one thing stay a centred column (`components/shell/page-column.tsx`). Pages render as a whole (#577). While the next page loads, the link tapped shows its `LinkPending`. Each segment catches with its `error.tsx`. `app/error.tsx` catches what the shell layout itself throws, since a segment's boundary sits inside its layout, and `app/not-found.tsx` also answers pages a role refuses.
 - **The Acting Player** is the `st_player` cookie, set only by `switchActingPlayer` (`lib/actions/players.ts`) to a Player the User holds, and read by `getViewer()` (`lib/viewer/`), which falls back to the first Player.
 
 ### Where each feature lives
