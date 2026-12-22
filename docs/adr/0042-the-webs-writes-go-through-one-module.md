@@ -18,7 +18,7 @@ Every server action used to repeat the same steps: call the API, tolerate a lost
 
 ## Turned down
 
-- **A separate interface for browsers without JavaScript.** The owner revised this decision on 2026-12-22 after reviewing #606. Maintaining two versions of a score editor or a member list would duplicate controls, validation paths and tests.
+- **A separate interface for browsers without JavaScript.** Maintaining two versions of a score editor or a member list would duplicate controls, validation paths and tests.
 - **Holding every reply in the form's state.** Every form would need script and a client component, and a refusal would be gone on reload.
 - **A parameter name and renamed codes for each page.** Three hops kept in step by hand, and a code could exist without words.
 - **Stand-ins for the actions in Storybook.** A hand-kept copy of every action that tested none of them.

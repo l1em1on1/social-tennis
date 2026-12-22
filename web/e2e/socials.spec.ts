@@ -497,7 +497,7 @@ test("members reply to a week: an In takes a place, a reply a limit refuses says
   for (const member of [dee, eve, fay, gus]) await member.close();
 });
 
-test("a member opens a week's page, replies In, and lands on the page saying they're in (#577)", async ({ browser }, testInfo) => {
+test("a member opens a week's page, replies In, and lands on the page saying they're in", async ({ browser }, testInfo) => {
   const { socialId, date } = await socialOf(uniqueName(testInfo, "Plain Night"), 1);
   const member = await memberSignedIn(browser, testInfo, "Pat Plain");
 
