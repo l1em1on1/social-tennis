@@ -93,7 +93,7 @@ public static class ArrangeGame
         var moved = request.Date != game.Date || startTime != game.StartTime;
         if (moved)
         {
-            await NotificationInbox.WithdrawAsync(db, GameDateAgreed.AboutOf(gameId), cancellationToken);
+            await NotificationInbox.WithdrawAsync(db, [GameDateAgreed.AboutOf(gameId)], cancellationToken);
         }
         await game.CommitAsync(cancellationToken);
 

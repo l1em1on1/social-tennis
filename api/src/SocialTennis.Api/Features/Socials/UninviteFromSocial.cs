@@ -35,7 +35,7 @@ public static class UninviteFromSocial
             await SocialInvitations.TakeOffUninvitedAsync(db, schedule, now, playerId, cancellationToken);
         }
 
-        await NotificationInbox.WithdrawAsync(db, SocialInvited.AboutOf(socialId, playerId), cancellationToken);
+        await NotificationInbox.WithdrawAsync(db, [SocialInvited.AboutOf(socialId, playerId)], cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         return TypedResults.NoContent();
     }

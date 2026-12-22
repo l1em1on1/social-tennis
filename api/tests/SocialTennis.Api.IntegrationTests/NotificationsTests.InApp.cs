@@ -1,8 +1,11 @@
 using System.Net;
 using System.Net.Http.Json;
+using Microsoft.Extensions.DependencyInjection;
 using SocialTennis.Api.Domain;
+using SocialTennis.Api.Features.Leagues.Contracts;
 using SocialTennis.Api.Features.Notifications.Contracts;
 using SocialTennis.Api.Jobs;
+using SocialTennis.Api.Notifications;
 
 namespace SocialTennis.Api.IntegrationTests;
 
@@ -85,6 +88,68 @@ public partial class NotificationsTests
         Assert.Single((await InboxAsync(una.Client, _ => true)).Notifications);
         (await ArrangeAsync(vic, game.GameId, null)).EnsureSuccessStatusCode();
         Assert.Empty((await InboxAsync(una.Client, _ => true)).Notifications);
+    }
+
+    [Fact]
+    public async Task A_date_moved_or_cleared_before_its_news_is_sent_says_nothing()
+    {
+        await using var factory = new Factory();
+        var game = await GameAsync(factory);
+        var (una, vic) = (game.Members[0], game.Members[1]);
+        await AgreeAsync(una, game.GameId, 20);
+        var queued = new GameDateAgreed(game.GameId, una.PlayerId, new DateOnly(Year, 7, 20), new TimeOnly(18, 30), null);
+
+        async Task<NotificationMessage?> ComposeAsync()
+        {
+            await using var scope = factory.Services.CreateAsyncScope();
+            var composer = scope.ServiceProvider.GetServices<INotificationComposer>().Single(c => c.Kind == typeof(GameDateAgreed));
+            return await composer.ComposeAsync(queued, CancellationToken.None);
+        }
+
+        Assert.NotNull(await ComposeAsync());
+        await AgreeAsync(vic, game.GameId, 21);
+        Assert.Null(await ComposeAsync());
+        (await ArrangeAsync(vic, game.GameId, null)).EnsureSuccessStatusCode();
+        Assert.Null(await ComposeAsync());
+    }
+
+    [Fact]
+    public async Task Moving_a_Team_takes_back_the_dates_of_the_Games_it_drops_and_no_others()
+    {
+        await using var factory = new Factory();
+        var clubId = await factory.NewClubAsync();
+        var manager = await factory.CreateManagerClientAsync(clubId);
+        var leagueId = await ClubArrangements.CreateLeagueAsync(manager, clubId, ClubArrangements.ALeague(
+            "SinglesMixed", name: "Moves", startDate: Day(7, 1), endDate: Day(9, 30)));
+        var members = new List<Member>();
+        foreach (var name in (string[])["Ann", "Bob", "Cat", "Dan", "Eve"])
+        {
+            var member = await MemberAsync(factory, manager, clubId, name);
+            (await manager.PutAsync($"/leagues/{leagueId}/participants/{member.PlayerId}", null)).EnsureSuccessStatusCode();
+            members.Add(member);
+        }
+        var (ann, bob, cat) = (members[0], members[1], members[2]);
+        var teams = (await manager.GetFromJsonAsync<GetLeagueResponse>($"/leagues/{leagueId}"))!.Teams;
+        Guid[] ladder = [.. members.Select(m => teams.Single(t => t.PlayerIds.Contains(m.PlayerId)).Id)];
+        int[] divisions = [3, 2];
+        (await manager.PostAsJsonAsync(
+            $"/leagues/{leagueId}/start",
+            new { ladder, divisions, leftOut = Array.Empty<Guid>(), removed = Array.Empty<Guid>() })).EnsureSuccessStatusCode();
+
+        // Ann sets her Game with Bob and her Game with Cat; then Cat's Team moves down.
+        var games = (await ann.Client.GetFromJsonAsync<GetLeagueLadderResponse>($"/leagues/{leagueId}/ladder"))!.Divisions[0].Games;
+        foreach (var game in games)
+        {
+            // The third, Bob v Cat, isn't Ann's to arrange, and is refused.
+            await ArrangeAsync(ann, game.Id, Day(7, 20));
+        }
+        await InboxAsync(bob.Client, i => i.Notifications.Count == 1);
+        await InboxAsync(cat.Client, i => i.Notifications.Count == 1);
+
+        (await manager.PostAsJsonAsync($"/leagues/{leagueId}/moves", new { teamId = ladder[2], toDivision = 2 })).EnsureSuccessStatusCode();
+
+        Assert.Empty((await InboxAsync(cat.Client, _ => true)).Notifications);
+        Assert.Single((await InboxAsync(bob.Client, _ => true)).Notifications);
     }
 
     [Fact]

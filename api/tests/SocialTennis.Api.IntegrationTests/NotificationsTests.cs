@@ -263,14 +263,22 @@ public partial class NotificationsTests
     private static InProcessNotificationQueue QueueOf(Factory factory) =>
         new(factory.Services.GetRequiredService<IServiceScopeFactory>(), factory.Services.GetRequiredService<ILogger<InProcessNotificationQueue>>());
 
-    /// <summary>Three Dates agreed by Una, for Vic, one a day from 20 July.</summary>
-    private static QueuedNotification[] ThreeFor(Arranged game)
+    /// <summary>
+    /// One Date agreed by Una, 20 July, told to Vic three times, with Courts 1 to 3 to tell them apart. The Date is
+    /// stored without the app raising it, so these three are all there is to deliver.
+    /// </summary>
+    private static async Task<QueuedNotification[]> ThreeForAsync(Factory factory, Arranged game)
     {
         var (una, vic) = (game.Members[0], game.Members[1]);
+        var date = new DateOnly(Year, 7, 20);
+        await using var scope = factory.Services.CreateAsyncScope();
+        await scope.ServiceProvider.GetRequiredService<TennisDbContext>().Games
+            .Where(g => g.Id == game.GameId)
+            .ExecuteUpdateAsync(set => set.SetProperty(g => g.Date, date));
         return
         [
-            .. Enumerable.Range(20, 3).Select(day => new QueuedNotification(
-                new GameDateAgreed(game.GameId, una.PlayerId, new DateOnly(Year, 7, day), null, null),
+            .. Enumerable.Range(1, 3).Select(court => new QueuedNotification(
+                new GameDateAgreed(game.GameId, una.PlayerId, date, null, $"{court}"),
                 NotificationAudience.HoldersOf([vic.PlayerId], game.ClubId, una.UserId))),
         ];
     }
@@ -642,7 +650,7 @@ public partial class NotificationsTests
         var game = await GameAsync(factory);
         using var queue = QueueOf(factory);
         await queue.StartAsync(CancellationToken.None);
-        var raised = ThreeFor(game);
+        var raised = await ThreeForAsync(factory, game);
         foreach (var notification in raised)
         {
             queue.Enqueue(notification);
@@ -659,7 +667,7 @@ public partial class NotificationsTests
 
         // All three went: the first from the background service, then the other two from the stop, with the
         // shutdown's token, since the background service stops reading once it's asked to stop.
-        Assert.Equal([Title(7, 20), Title(7, 21), Title(7, 22)], channel.Deliveries.Select(d => d.Message.Title));
+        Assert.Equal([$"{When(7, 20)} · 1", $"{When(7, 20)} · 2", $"{When(7, 20)} · 3"], channel.Deliveries.Select(d => d.Message.Lines[2]));
         Assert.Equal([false, true, true], channel.Deliveries.Select(d => d.Token == shutdown.Token));
         Assert.DoesNotContain(factory.Log.Errors, line => line.Contains("still queued", StringComparison.Ordinal));
     }
@@ -672,7 +680,7 @@ public partial class NotificationsTests
         var game = await GameAsync(factory);
         using var queue = QueueOf(factory);
         await queue.StartAsync(CancellationToken.None);
-        foreach (var notification in ThreeFor(game))
+        foreach (var notification in await ThreeForAsync(factory, game))
         {
             queue.Enqueue(notification);
         }

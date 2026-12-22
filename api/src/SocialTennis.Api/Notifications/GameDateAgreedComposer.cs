@@ -13,14 +13,15 @@ namespace SocialTennis.Api.Notifications;
 /// </summary>
 /// <remarks>
 /// The date, time and Court are the ones raised; the names, League and Club are read as it's sent. Nothing when the
-/// Game has gone meanwhile.
+/// Game has gone meanwhile, or its Date has been moved or cleared: that change took back what was told before it, and
+/// this would tell it again.
 /// </remarks>
 public sealed class GameDateAgreedComposer(TennisDbContext db, TimeProvider clock) : NotificationComposer<GameDateAgreed>
 {
     public override async Task<NotificationMessage?> ComposeAsync(GameDateAgreed agreed, CancellationToken cancellationToken)
     {
         var game = await db.Games
-            .Where(g => g.Id == agreed.GameId)
+            .Where(g => g.Id == agreed.GameId && g.Date == agreed.Date && g.StartTime == agreed.StartTime)
             .Select(g => new
             {
                 g.Id,

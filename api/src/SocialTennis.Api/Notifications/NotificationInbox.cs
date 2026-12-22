@@ -19,10 +19,10 @@ internal static class NotificationInbox
     }
 
     /// <summary>
-    /// Takes back what every User was told about this (<see cref="NotificationMessage.About"/>), read or not, because it
+    /// Takes back what every User was told about these (<see cref="NotificationMessage.About"/>), read or not, because it
     /// no longer holds. New news replaces only its own recipients' copies, and never reaches the User who made the
     /// change. Call it in the change's transaction, so the two go together.
     /// </summary>
-    public static Task WithdrawAsync(TennisDbContext db, string about, CancellationToken cancellationToken) =>
-        db.UserNotifications.Where(n => n.About == about).ExecuteDeleteAsync(cancellationToken);
+    public static Task WithdrawAsync(TennisDbContext db, IReadOnlyCollection<string> abouts, CancellationToken cancellationToken) =>
+        db.UserNotifications.Where(n => abouts.Contains(n.About)).ExecuteDeleteAsync(cancellationToken);
 }
