@@ -24,7 +24,10 @@ export default async function NotificationsPage() {
     <>
       <PageTitle>Notifications</PageTitle>
       {data.notifications.length === 0 ? (
-        <EmptyState title="Nothing new" description="When a game gets a date, or you're invited to a social, you'll see it here." />
+        <EmptyState
+          title="Nothing new"
+          description="When a game gets a date, or you're invited to a social, you'll see it here, unless you've turned notifications off in Profiles."
+        />
       ) : (
         <Card>
           <NotificationList notifications={data.notifications} />
