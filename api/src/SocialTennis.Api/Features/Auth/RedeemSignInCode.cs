@@ -20,36 +20,41 @@ public static class RedeemSignInCode
         TimeProvider clock,
         CancellationToken cancellationToken)
     {
-        if (string.IsNullOrEmpty(request.RequestKey) || string.IsNullOrEmpty(request.Code))
+        // Null when the body leaves them out.
+        if (request.RequestKeys is null || string.IsNullOrEmpty(request.Code))
         {
             return TypedResults.Unauthorized();
         }
 
-        var requestHash = Tokens.Hash(request.RequestKey);
         var now = clock.GetUtcNow();
-
-        // The try is counted before the code is looked at, by one conditional update saved at once: however many
-        // arrive together, no more than the limit get to compare a code.
-        var counted = await db.MagicLinkTokens
-            .Where(t => t.RequestHash == requestHash && t.UsedAt == null && t.ExpiresAt > now && t.CodeTries < SignInCodes.MaxTries)
-            .ExecuteUpdateAsync(set => set.SetProperty(t => t.CodeTries, t => t.CodeTries + 1), cancellationToken);
-        if (counted != 1)
+        foreach (var requestKey in request.RequestKeys.Where(key => !string.IsNullOrEmpty(key)).Take(SignInCodes.MaxRequests))
         {
-            return TypedResults.Unauthorized();
+            // The try is counted before the code is looked at, by one conditional update saved at once: however many
+            // arrive together, no more than the limit get to compare a code. Each request counts its own.
+            var requestHash = Tokens.Hash(requestKey);
+            var counted = await db.MagicLinkTokens
+                .Where(t => t.RequestHash == requestHash && t.UsedAt == null && t.ExpiresAt > now && t.CodeTries < SignInCodes.MaxTries)
+                .ExecuteUpdateAsync(set => set.SetProperty(t => t.CodeTries, t => t.CodeTries + 1), cancellationToken);
+            if (counted != 1)
+            {
+                continue;
+            }
+
+            var codeHash = SignInCodes.Hash(requestKey, request.Code);
+            var magicToken = await db.MagicLinkTokens
+                .Where(t => t.RequestHash == requestHash && t.CodeHash == codeHash)
+                .Select(t => new { t.Id, t.Email })
+                .SingleOrDefaultAsync(cancellationToken);
+            if (magicToken is null)
+            {
+                continue;
+            }
+
+            return await SignIn.CompleteAsync(db, magicToken.Id, magicToken.Email, authOptions.Value, now, cancellationToken) is { } session
+                ? TypedResults.Ok(session)
+                : TypedResults.Unauthorized();
         }
 
-        var codeHash = SignInCodes.Hash(request.RequestKey, request.Code);
-        var magicToken = await db.MagicLinkTokens
-            .Where(t => t.RequestHash == requestHash && t.CodeHash == codeHash)
-            .Select(t => new { t.Id, t.Email })
-            .SingleOrDefaultAsync(cancellationToken);
-        if (magicToken is null)
-        {
-            return TypedResults.Unauthorized();
-        }
-
-        return await SignIn.CompleteAsync(db, magicToken.Id, magicToken.Email, authOptions.Value, now, cancellationToken) is { } session
-            ? TypedResults.Ok(session)
-            : TypedResults.Unauthorized();
+        return TypedResults.Unauthorized();
     }
 }

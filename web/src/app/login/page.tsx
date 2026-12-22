@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
-import { cookies, headers } from "next/headers";
+import { headers } from "next/headers";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { api } from "@/lib/api/client";
 import { CLIENT_ADDRESS_HEADER, clientAddress } from "@/lib/client-address";
-import { isJoinCode, joinPath } from "@/lib/join";
-import { cookieOptions, signInRequestCookie } from "@/lib/session";
+import { isJoinCode, joinPath, loginPath } from "@/lib/join";
+import { keepSignInRequest, signInRequestKeys } from "@/lib/sign-in-requests";
 import { startSession } from "@/lib/start-session";
 import { BallMark } from "@/components/shell/ball-mark";
 import { type CodeState, type Problem, SignInForm, type SignInState } from "./sign-in-form";
@@ -17,8 +17,7 @@ export const metadata: Metadata = { title: "Log in" };
 async function requestMagicLink(_: SignInState, formData: FormData): Promise<SignInState> {
   "use server";
   if (formData.has("again")) {
-    (await cookies()).delete({ name: signInRequestCookie(), ...cookieOptions() });
-    return {};
+    return { again: true };
   }
 
   const email = formData.get("email");
@@ -38,7 +37,12 @@ async function requestMagicLink(_: SignInState, formData: FormData): Promise<Sig
   if (response.ok) {
     // None from an API of the release before codes, for the moments a deploy runs both: its email has only the link.
     if (data) {
-      (await cookies()).set(signInRequestCookie(), data.requestKey, { ...cookieOptions(), expires: new Date(data.expiresAt) });
+      await keepSignInRequest(data);
+      // Off the address that says a link failed, which would say so again, in place of asking for the code, if the
+      // page is opened again.
+      if (formData.has("after-failed-link")) {
+        redirect(loginPath(join));
+      }
     }
     return { sentTo: email };
   }
@@ -53,16 +57,16 @@ async function requestMagicLink(_: SignInState, formData: FormData): Promise<Sig
   return { problem: errors[response.status === 400 ? "invalid-email" : "unexpected"] };
 }
 
-/** Signs in with the emailed code. It works only with what this browser was given when it asked for the email. */
+/** Signs in with the emailed code. It works only with what this browser was given when it asked for an email. */
 async function signInWithCode(_: CodeState, formData: FormData): Promise<CodeState> {
   "use server";
   const code = formData.get("code");
-  const requestKey = (await cookies()).get(signInRequestCookie())?.value;
-  if (typeof code !== "string" || !requestKey) {
+  const requestKeys = await signInRequestKeys();
+  if (typeof code !== "string" || requestKeys.length === 0) {
     return { problem: errors["invalid-code"] };
   }
 
-  const { data, response } = await api.POST("/auth/sessions/code", { body: { requestKey, code } });
+  const { data, response } = await api.POST("/auth/sessions/code", { body: { requestKeys, code } });
   if (!data) {
     return { problem: errors[response.status === 401 ? "invalid-code" : "unexpected"] };
   }
@@ -105,8 +109,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
   const join = isJoinCode(joinParam) ? joinParam : undefined;
   const problem = error === "invalid-link" ? errors[error] : undefined;
   // Asked already, perhaps before the phone closed the app to open the email. A link that failed asks afresh.
-  // By its value: as an action that deletes it renders the page again, the cookie is still listed, empty.
-  const awaitingCode = !problem && Boolean((await cookies()).get(signInRequestCookie())?.value);
+  const awaitingCode = !problem && (await signInRequestKeys()).length > 0;
 
   return (
     <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center gap-6 px-4 py-8">

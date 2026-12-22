@@ -15,6 +15,9 @@ public static class SignInCodes
     /// <summary>How many codes one request's key may try, right or wrong.</summary>
     public const int MaxTries = 5;
 
+    /// <summary>How many of a browser's requests one code is tried against. The web keeps no more (`src/lib/sign-in-requests.ts`).</summary>
+    public const int MaxRequests = 10;
+
     private const int Digits = 8;
 
     public static string New() => RandomNumberGenerator.GetString("0123456789", Digits);

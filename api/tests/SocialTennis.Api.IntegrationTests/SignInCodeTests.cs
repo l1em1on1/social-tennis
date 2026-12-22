@@ -27,7 +27,7 @@ public class SignInCodeTests(AuthTestFactory factory) : IClassFixture<AuthTestFa
     }
 
     private static Task<HttpResponseMessage> TryAsync(HttpClient client, string requestKey, string code) =>
-        client.PostAsJsonAsync("/auth/sessions/code", new { requestKey, code });
+        client.PostAsJsonAsync("/auth/sessions/code", new { requestKeys = new[] { requestKey }, code });
 
     /// <summary>Eight digits that aren't the emailed code.</summary>
     private static string WrongFor(string code) => code.StartsWith('1') ? "2222 2222" : "1111 1111";
@@ -173,10 +173,44 @@ public class SignInCodeTests(AuthTestFactory factory) : IClassFixture<AuthTestFa
         Assert.Equal(HttpStatusCode.Unauthorized, (await TryAsync(client, notSent.RequestKey, factory.Sender.CodeFor(email))).StatusCode);
     }
 
+    // Asking once too often sends nothing, and the last email that did go must still have a code that works.
+    [Fact]
+    public async Task A_code_works_with_any_of_the_browsers_requests()
+    {
+        using var client = factory.CreateClient();
+        var email = UniqueEmail();
+        var asked = await AskAsync(client, email);
+        var later = await AskAsync(client, UniqueEmail());
+
+        var response = await client.PostAsJsonAsync(
+            "/auth/sessions/code",
+            new { requestKeys = new[] { "never-sent", later.RequestKey, asked.RequestKey }, code = factory.Sender.CodeFor(email) });
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task A_request_out_of_tries_stays_so_beside_one_with_tries_left()
+    {
+        using var client = factory.CreateClient();
+        var email = UniqueEmail();
+        var spent = await AskAsync(client, email);
+        var code = factory.Sender.CodeFor(email);
+        for (var i = 0; i < SignInCodes.MaxTries; i++)
+        {
+            await TryAsync(client, spent.RequestKey, WrongFor(code));
+        }
+
+        var fresh = await AskAsync(client, email);
+        var response = await client.PostAsJsonAsync("/auth/sessions/code", new { requestKeys = new[] { fresh.RequestKey, spent.RequestKey }, code });
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
     [Theory]
     [InlineData("{}")]
-    [InlineData("""{"requestKey":null,"code":null}""")]
-    [InlineData("""{"requestKey":"","code":""}""")]
+    [InlineData("""{"requestKeys":null,"code":null}""")]
+    [InlineData("""{"requestKeys":[null,""],"code":"1111 1111"}""")]
     public async Task Nothing_to_go_on_is_the_same_401(string body)
     {
         using var client = factory.CreateClient();

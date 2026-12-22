@@ -523,8 +523,8 @@ export const handlers = [
     if (isJoinCode(join)) link.searchParams.set("join", join);
     console.info(`[mock-api] Sign-in link: ${link.href}`);
     console.info(`[mock-api] Sign-in code: ${MOCK_SIGN_IN_CODE}`);
-    // The address stands in for the key, as it does for the link's token.
-    return response(202).json({ requestKey: email, expiresAt: new Date(Date.now() + 15 * 60 * 1000).toISOString() });
+    // The address stands in for the key, as it does for the link's token, with no "." in it, as in the API's.
+    return response(202).json({ requestKey: btoa(email), expiresAt: new Date(Date.now() + 15 * 60 * 1000).toISOString() });
   }),
 
   http.post("/auth/sessions", async ({ request, response }) => {
@@ -533,11 +533,11 @@ export const handlers = [
   }),
 
   http.post("/auth/sessions/code", async ({ request, response }) => {
-    const { requestKey, code } = await request.json();
+    const { requestKeys, code } = await request.json();
     if (code.replaceAll(" ", "") !== MOCK_SIGN_IN_CODE) {
       return response(401).json({ title: "Unauthorized", status: 401 }, problemJson);
     }
-    return response(200).json(newSession(requestKey));
+    return response(200).json(newSession(atob(requestKeys[0])));
   }),
 
   http.delete("/auth/sessions/current", ({ response }) => response(204).empty()),

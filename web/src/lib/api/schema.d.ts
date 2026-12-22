@@ -2803,7 +2803,7 @@ export interface components {
             expiresAt: string;
         };
         RedeemSignInCodeRequest: {
-            requestKey: string;
+            requestKeys: string[];
             code: string;
         };
         /** @enum {unknown} */

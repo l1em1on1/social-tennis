@@ -10,11 +10,8 @@
  */
 export const sessionCookie = () => (secureCookies() ? "__Host-st_session" : "st_session");
 
-/**
- * What asking for a sign-in email gave this browser: the emailed code works only with it (ADR-0004). It lasts as long
- * as the code, so the page still asks for the code after the phone has closed the app to open the email.
- */
-export const signInRequestCookie = () => (secureCookies() ? "__Host-st_sign_in" : "st_sign_in");
+/** What this browser was given for the sign-in emails it asked for (`./sign-in-requests.ts`). */
+export const signInRequestsCookie = () => (secureCookies() ? "__Host-st_sign_in" : "st_sign_in");
 
 /**
  * Which of the User's Players they are currently acting as (CONTEXT: User —

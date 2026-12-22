@@ -15,6 +15,8 @@ export interface Problem {
 /** What asking for a sign-in link came to: the address it went to, or why it didn't go. */
 export interface SignInState {
   readonly sentTo?: string;
+  /** They want another email, so ask for the address, though the last one's code may still come. */
+  readonly again?: boolean;
   readonly problem?: Problem;
 }
 
@@ -46,7 +48,7 @@ export function SignInForm({ action, codeAction, awaitingCode, join, problem: ar
   const [state, formAction] = useActionState(action, {});
   const problem = state.problem ?? arrivedWith;
 
-  if (state.sentTo || awaitingCode) {
+  if (state.sentTo || (awaitingCode && !state.again && !state.problem)) {
     return (
       <Card title="Check your email">
         <p role="status" className="text-fg-muted">
@@ -75,6 +77,7 @@ export function SignInForm({ action, codeAction, awaitingCode, join, problem: ar
   return (
     <form action={formAction} className="flex flex-col gap-4">
       {problem && <ErrorState title={problem.title} description={problem.description} />}
+      {arrivedWith && <input type="hidden" name="after-failed-link" value="yes" />}
       {join && (
         <>
           <input type="hidden" name="join" value={join} />

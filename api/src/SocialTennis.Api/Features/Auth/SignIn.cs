@@ -19,7 +19,7 @@ internal static class SignIn
         await using var transaction = await AddressLock.BeginAsync(db, email, cancellationToken);
 
         // Claimed by one conditional update, so two redemptions at the same
-        // moment can't both pass the check above and mint two sessions: the
+        // moment can't both pass their caller's check and mint two sessions: the
         // second waits on the row, then finds UsedAt set and updates nothing.
         var claimed = await db.MagicLinkTokens
             .Where(t => t.Id == tokenId && t.UsedAt == null)

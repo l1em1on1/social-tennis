@@ -104,9 +104,19 @@ test("the emailed code goes back to the club's join link the sign-in started fro
 test("asking for a new email goes back to the address", async ({ page }, testInfo) => {
   await requestSignInLink(page, testInfo, personaEmail(testInfo, "player"));
   await page.getByRole("button", { name: "Ask for a new email" }).click();
-  await expect(page.getByLabel("Email address")).toBeVisible();
+  await page.getByLabel("Email address").fill(personaEmail(testInfo, "player"));
+  await page.getByRole("button", { name: "Email me a sign-in link" }).click();
+  await expect(page.getByRole("heading", { name: "Check your email" })).toBeVisible();
+});
+
+test("after a link that failed, the page asks for the new email's code, and still does when opened again", async ({ page }, testInfo) => {
+  await page.goto("/login?error=invalid-link");
+  await page.getByLabel("Email address").fill(personaEmail(testInfo, "player"));
+  await page.getByRole("button", { name: "Email me a sign-in link" }).click();
+  await expect(page.getByLabel("Code from the email")).toBeVisible();
   await page.reload();
-  await expect(page.getByLabel("Email address")).toBeVisible();
+  await expect(page.getByLabel("Code from the email")).toBeVisible();
+  await expect(page.getByText("That link didn't work")).toHaveCount(0);
 });
 
 test("a sign-in address with no token goes back to the login page", async ({ page }) => {
