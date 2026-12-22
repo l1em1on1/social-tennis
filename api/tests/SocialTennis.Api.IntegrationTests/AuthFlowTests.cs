@@ -412,7 +412,7 @@ public class AuthFlowTests(AuthTestFactory factory) : IClassFixture<AuthTestFact
 
     private sealed class ThrowingMagicLinkSender : IMagicLinkSender
     {
-        public Task SendAsync(string email, string link, CancellationToken cancellationToken) =>
+        public Task SendAsync(string email, string link, string code, CancellationToken cancellationToken) =>
             throw new InvalidOperationException("The mail provider is down.");
     }
 

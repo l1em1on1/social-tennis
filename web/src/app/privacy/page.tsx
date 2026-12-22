@@ -116,7 +116,8 @@ export default async function PrivacyPage() {
 
       <Section title="Cookies">
         <p>
-          Two are needed for the app to work: one keeps you signed in, the other remembers which of your players you&apos;re playing as. If
+          Two are needed for the app to work: one keeps you signed in, the other remembers which of your players you&apos;re playing as. While
+          you sign in, another links the emailed code to your device, for a few minutes. If
           you manage more than one club, a third remembers which you opened last, for 30 days or until you sign out. No analytics or
           tracking.
         </p>

@@ -97,7 +97,7 @@ export async function addAnotherPlayer(page: Page, name: string) {
  */
 export async function takeNewestMagicLink(email: string): Promise<string> {
   const token = randomBytes(32).toString("base64url");
-  await replaceNewestMagicLinkToken(email, token);
+  await replaceInNewestMagicLink(email, "TokenHash", token);
   return token;
 }
 
@@ -138,10 +138,16 @@ async function grantRolesNamedInEmail(email: string): Promise<boolean> {
   return true;
 }
 
-async function replaceNewestMagicLinkToken(email: string, rawToken: string) {
-  const hash = createHash("sha256").update(rawToken, "utf8").digest("hex");
+/** As `takeNewestMagicLink`, for the email's code, which works only with the key the browser that asked was given. */
+export async function takeNewestSignInCode(email: string, requestKey: string): Promise<string> {
+  await replaceInNewestMagicLink(email, "CodeHash", `${requestKey}:12345678`);
+  return "1234 5678";
+}
+
+async function replaceInNewestMagicLink(email: string, column: "TokenHash" | "CodeHash", raw: string) {
+  const hash = createHash("sha256").update(raw, "utf8").digest("hex");
   const rowCount = await inTheDatabase(
-    `UPDATE "MagicLinkTokens" SET "TokenHash" = $1
+    `UPDATE "MagicLinkTokens" SET "${column}" = $1
      WHERE "Id" = (
        SELECT t."Id" FROM "MagicLinkTokens" t
        WHERE t."Email" = $2 AND t."UsedAt" IS NULL

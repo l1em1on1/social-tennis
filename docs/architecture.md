@@ -86,14 +86,16 @@ sequenceDiagram
     B->>W: submit email on /login (from a Club join link: /login?join=code)
     W->>A: POST /auth/magic-link { email, join? }<br/>X-Client-Address: right-most X-Forwarded-For
     A->>A: per-client limit, then the ceiling (429)
-    A->>P: under the address's quota? store SHA-256(link token), email, expiry
+    A->>P: under the address's quota? store the hashes of the link token,<br/>the request key and the code, email, expiry
     A->>M: IEmailSender sends the sign-in email<br/>(dev: written to the log)
-    A-->>W: 202 (no user enumeration), or 503 if the email wasn't accepted
-    M-->>B: email with the link (…&join=code when there is one)
+    A-->>W: 202 { request key, expiresAt } (no user enumeration), or 503 if the email wasn't accepted
+    W-->>B: page asking for the code + HttpOnly cookie with the request key
+    M-->>B: email with a code and the link (…&join=code when there is one)
     B->>W: GET /auth/verify?token=…
     W-->>B: page with a "Sign in" button (redeems nothing)
     B->>W: POST (server action) { token }
     W->>A: POST /auth/sessions { token }
+    Note over B,A: or, on /login, the code: POST /auth/sessions/code { request key, code },<br/>a few tries only
     A->>P: token unused + unexpired? mark used, create the User if new, create session (hashed)
     A-->>W: 200 { session token, expiresAt }
     W-->>B: redirect to / (or /join/code) + HttpOnly session cookie (__Host-st_session over https)
@@ -109,7 +111,7 @@ Each part says in its own file what it does, its limits, and its settings and th
 | Part | API | Web | Reasons |
 |---|---|---|---|
 | Asking for a link: the limits, the address's quota | `Features/Auth/RequestMagicLink.cs`; `Authentication/ClientAddress.cs`, `MagicLinkCeiling.cs`; the per-client limiter in `Program.cs` | `src/app/login/`, `src/lib/client-address.ts` | ADR-0004 |
-| Redeeming it: used once, a User for a new address, the session | `Features/Auth/RedeemMagicLink.cs`; `Authentication/UserAccounts.cs`, `Tokens.cs` | `src/app/auth/verify/` | ADR-0004, ADR-0024 |
+| Redeeming it: used once, a User for a new address, the session | `Features/Auth/RedeemMagicLink.cs`, `RedeemSignInCode.cs`, `SignIn.cs`; `Authentication/SignInCodes.cs`, `UserAccounts.cs`, `Tokens.cs` | `src/app/auth/verify/`, `src/app/login/`, `src/lib/start-session.ts` | ADR-0004, ADR-0024 |
 | The session on every call, and logging out | `Authentication/SessionTokenAuthenticationHandler.cs`, `Features/Auth/Logout.cs` | `src/lib/session.ts`, `src/lib/api/server.ts`, `logout` in `src/lib/actions/players.ts` | ADR-0004 |
 | The sign-in email | `Authentication/IMagicLinkSender.cs`, `Email/` | | ADR-0019, ADR-0040 |
 | The browser's hardening: the CSP and the other headers | | `src/proxy.ts`, `src/lib/security-headers.ts`, `next.config.ts`; `e2e/security-headers.spec.ts`, `csp-injection.spec.ts` | ADR-0004 |

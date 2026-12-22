@@ -99,6 +99,7 @@ public class OpenApiContractTests(WebApplicationFactory<Program> factory)
     [
         "POST /auth/magic-link",
         "POST /auth/sessions",
+        "POST /auth/sessions/code",
     ];
 
     [Fact]

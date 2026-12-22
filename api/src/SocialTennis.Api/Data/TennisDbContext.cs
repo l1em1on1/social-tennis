@@ -304,6 +304,11 @@ public class TennisDbContext(DbContextOptions<TennisDbContext> options) : DbCont
         {
             token.Property(t => t.TokenHash).HasMaxLength(64);
             token.HasIndex(t => t.TokenHash).IsUnique();
+            token.Property(t => t.RequestHash).HasMaxLength(64);
+            token.HasIndex(t => t.RequestHash).IsUnique();
+            token.Property(t => t.CodeHash).HasMaxLength(64);
+            // In the database, since the API before this column adds rows without it during a release.
+            token.Property(t => t.CodeTries).HasDefaultValue(0);
             // Same length as User.Email. No foreign key: the User may not exist yet.
             token.Property(t => t.Email).HasMaxLength(320);
             token.Property(t => t.ClientHash).HasMaxLength(64);

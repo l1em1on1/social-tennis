@@ -37,6 +37,7 @@ public partial class ManagerAccessTests(ManagerAccessTests.Factory factory) : Le
         ["GET /openapi/{documentName}.json"] = Anonymous,
         ["POST /auth/magic-link"] = Anonymous,
         ["POST /auth/sessions"] = Anonymous,
+        ["POST /auth/sessions/code"] = Anonymous,
         ["GET /auth/me"] = SignedIn,
         ["DELETE /auth/sessions/current"] = SignedIn,
 
