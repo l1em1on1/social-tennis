@@ -101,12 +101,25 @@ test("the emailed code goes back to the club's join link the sign-in started fro
   await expect(page).toHaveURL(new RegExp(`/join/${join}$`));
 });
 
-test("asking for a new email goes back to the address", async ({ page }, testInfo) => {
-  await requestSignInLink(page, testInfo, personaEmail(testInfo, "player"));
+test("after asking for a new email, the first one's code still signs in", async ({ page }, testInfo) => {
+  const email = personaEmail(testInfo, "player");
+  await requestSignInLink(page, testInfo, email);
+  const key = (await page.context().cookies()).find((cookie) => cookie.name === "st_sign_in")!.value;
+  const firstCode = await takeNewestSignInCode(email, key);
+
+  // The first email turns up while they're about to ask again.
   await page.getByRole("button", { name: "Ask for a new email" }).click();
-  await page.getByLabel("Email address").fill(personaEmail(testInfo, "player"));
+  await expect(page.getByLabel("Email address")).toBeVisible();
+  await page.getByRole("button", { name: "I have a code" }).click();
+  await expect(page.getByLabel("Code from the email")).toBeVisible();
+
+  // Or after they have: the browser keeps what it was given for both.
+  await page.getByRole("button", { name: "Ask for a new email" }).click();
+  await page.getByLabel("Email address").fill(email);
   await page.getByRole("button", { name: "Email me a sign-in link" }).click();
-  await expect(page.getByRole("heading", { name: "Check your email" })).toBeVisible();
+  await page.getByLabel("Code from the email").fill(firstCode);
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Home", level: 1 })).toBeVisible();
 });
 
 test("after a link that failed, the page asks for the new email's code, and still does when opened again", async ({ page }, testInfo) => {

@@ -26,7 +26,7 @@ export interface CodeState {
 }
 
 interface Props {
-  /** Asks for the email. With an `again` field it goes back to asking for the address instead. */
+  /** Asks for the email. An `again` field goes back to asking for the address instead, and `have-code` to the code. */
   action: (state: SignInState, formData: FormData) => Promise<SignInState>;
   codeAction: CodeFormProps["action"];
   /** This browser asked for an email that may still be good, before the page was opened again. */
@@ -75,22 +75,31 @@ export function SignInForm({ action, codeAction, awaitingCode, join, problem: ar
   }
 
   return (
-    <form action={formAction} className="flex flex-col gap-4">
-      {problem && <ErrorState title={problem.title} description={problem.description} />}
-      {arrivedWith && <input type="hidden" name="after-failed-link" value="yes" />}
-      {join && (
-        <>
-          <input type="hidden" name="join" value={join} />
-          <p className="text-fg-muted">Sign in first, then you can ask to join the club.</p>
-        </>
+    <>
+      <form action={formAction} className="flex flex-col gap-4">
+        {problem && <ErrorState title={problem.title} description={problem.description} />}
+        {arrivedWith && <input type="hidden" name="after-failed-link" value="yes" />}
+        {join && (
+          <>
+            <input type="hidden" name="join" value={join} />
+            <p className="text-fg-muted">Sign in first, then you can ask to join the club.</p>
+          </>
+        )}
+        <Field id="email" label="Email address" hint="We'll email you a link to sign in. No password needed.">
+          {(control) => <Input {...control} name="email" type="email" required autoComplete="email" placeholder="you@example.com" />}
+        </Field>
+        <SubmitButton fullWidth pendingLabel="Sending…">
+          Email me a sign-in link
+        </SubmitButton>
+      </form>
+      {awaitingCode && (
+        <form action={formAction}>
+          <SubmitButton name="have-code" value="yes" variant="secondary" fullWidth>
+            I have a code
+          </SubmitButton>
+        </form>
       )}
-      <Field id="email" label="Email address" hint="We'll email you a link to sign in. No password needed.">
-        {(control) => <Input {...control} name="email" type="email" required autoComplete="email" placeholder="you@example.com" />}
-      </Field>
-      <SubmitButton fullWidth pendingLabel="Sending…">
-        Email me a sign-in link
-      </SubmitButton>
-    </form>
+    </>
   );
 }
 

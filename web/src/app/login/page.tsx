@@ -20,6 +20,10 @@ async function requestMagicLink(_: SignInState, formData: FormData): Promise<Sig
     return { again: true };
   }
 
+  if (formData.has("have-code")) {
+    return {};
+  }
+
   const email = formData.get("email");
   // From a Club join link: the emailed link brings them back to it.
   const code = formData.get("join");
