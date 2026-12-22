@@ -251,6 +251,23 @@ public partial class NotificationsTests
     }
 
     [Fact]
+    public async Task A_Game_whose_other_Side_withdraws_isnt_shown()
+    {
+        await using var factory = new Factory();
+        var game = await GameAsync(factory);
+        var (una, vic) = (game.Members[0], game.Members[1]);
+        await AgreeAsync(una, game.GameId, 20);
+        await InboxAsync(vic.Client, i => i.Notifications.Count == 1);
+
+        var teams = (await game.Manager.GetFromJsonAsync<GetLeagueResponse>($"/leagues/{game.LeagueId}"))!.Teams;
+        var unas = teams.Single(t => t.PlayerIds.Contains(una.PlayerId)).Id;
+        (await game.Manager.PutAsync($"/leagues/{game.LeagueId}/teams/{unas}/withdrawal", null)).EnsureSuccessStatusCode();
+
+        Assert.Empty((await InboxAsync(vic.Client, _ => true)).Notifications);
+        Assert.Equal(0, await UnreadAsync(vic));
+    }
+
+    [Fact]
     public async Task Only_whoever_plays_the_Game_now_sees_its_date()
     {
         await using var factory = new Factory();
