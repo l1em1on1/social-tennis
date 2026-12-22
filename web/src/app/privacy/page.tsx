@@ -132,11 +132,14 @@ export default async function PrivacyPage() {
 
       <Section title="Who sees it">
         <ul className="list-disc pl-5">
-          <li>Admins: everyone&apos;s email address and roles, and the results a club loads from before it used the app.</li>
           <li>
-            Managers: their club&apos;s members with their email addresses, levels and ratings, requests to join, pre-approved addresses,
-            the players kept from earlier results with their levels and ratings, and who&apos;s invited to each of the club&apos;s socials,
-            with their email addresses.
+            Admins: everyone&apos;s email address and roles, whether they&apos;ve signed in yet, and the results a club loads from before it
+            used the app.
+          </li>
+          <li>
+            Managers: their club&apos;s members with their email addresses, levels and ratings, and whether they&apos;ve signed in yet,
+            requests to join, pre-approved addresses, the players kept from earlier results with their levels and ratings, and who&apos;s
+            invited to each of the club&apos;s socials, with their email addresses.
           </li>
           <li>
             League managers: the names of the club&apos;s members, to add them to a league, and which of them are league managers too, to

@@ -206,7 +206,7 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
             )}
           </SearchForm>
         </div>
-        <p role="status" className="mb-2 text-sm text-fg-muted">
+        <p role="status" className="text-sm text-fg-muted">
           {users.length > 0
             ? `${pageRange(start, users.length, total)}${search ? ` matching “${search}”` : ""}${inClub}.${narrowed || showAll ? "" : " Those who haven’t signed in yet, then managers and admins."}`
             : total > 0
@@ -215,11 +215,14 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
                 ? `No one matches “${search}”${inClub}.`
                 : inClub
                   ? `No users${inClub}.`
-                  : "No users yet."}{" "}
-          <Link href={narrowed || showAll ? "/admin" : adminHref({ all: true })} className="underline">
-            {narrowed ? "Clear search" : showAll ? "Hide members" : "Show all"}
-          </Link>
+                  : "No users yet."}
         </p>
+        <Link
+          href={narrowed || showAll ? "/admin" : adminHref({ all: true })}
+          className="mb-2 inline-flex min-h-11 items-center font-medium text-accent underline"
+        >
+          {narrowed ? "Clear search" : showAll ? "Hide members" : "Show all"}
+        </Link>
         {/* The rows share the list's columns (subgrid), so names and icons line up whatever each row holds. */}
         <ul className="-my-1 grid grid-cols-[minmax(0,1fr)_auto_auto] gap-x-2 divide-y divide-border md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto_auto]">
           {users.map((user) => {
