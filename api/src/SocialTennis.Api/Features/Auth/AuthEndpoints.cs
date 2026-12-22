@@ -21,7 +21,7 @@ public static class AuthEndpoints
     public static IEndpointRouteBuilder MapAuthEndpoints(this IEndpointRouteBuilder app)
     {
         // The API denies by default (ADR-0017), so only the exceptions are
-        // marked: requesting and redeeming a link are necessarily anonymous.
+        // marked: requesting and redeeming a link or its code are necessarily anonymous.
         var group = app.MapGroup("/auth");
 
         group.MapPost("/magic-link", RequestMagicLink.HandleAsync)
@@ -42,6 +42,11 @@ public static class AuthEndpoints
             .AllowAnonymous()
             .ProducesProblem(StatusCodes.Status401Unauthorized)
             .WithName(nameof(RedeemMagicLink));
+
+        group.MapPost("/sessions/code", RedeemSignInCode.HandleAsync)
+            .AllowAnonymous()
+            .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .WithName(nameof(RedeemSignInCode));
 
         group.MapGet("/me", GetCurrentUser.HandleAsync)
             .WithName(nameof(GetCurrentUser));

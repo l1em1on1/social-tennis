@@ -1,11 +1,10 @@
 import type { Metadata } from "next";
-import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { Card } from "@/components/ui/card";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { api } from "@/lib/api/client";
 import { isJoinCode, joinPath } from "@/lib/join";
-import { cookieOptions, sessionCookie } from "@/lib/session";
+import { startSession } from "@/lib/start-session";
 import { BallMark } from "@/components/shell/ball-mark";
 
 export const dynamic = "force-dynamic";
@@ -37,10 +36,7 @@ async function signIn(formData: FormData) {
     redirect(failed);
   }
 
-  (await cookies()).set(sessionCookie(), data.token, {
-    ...cookieOptions(),
-    expires: new Date(data.expiresAt),
-  });
+  await startSession(data);
   redirect(isJoinCode(join) ? joinPath(join) : "/");
 }
 

@@ -501,6 +501,17 @@ function substituteCandidates(gameId: string, acting: string | undefined, respon
   return response(200).json({ candidates, page: wholeList(candidates.length) });
 }
 
+/** The code that signs in, for every address: the mock sends no email to read one from. */
+const MOCK_SIGN_IN_CODE = "12345678";
+
+function newSession(email: string) {
+  return {
+    // The counter makes every sign-in its own session: base64url has no ".".
+    token: `${SESSION_PREFIX}${Buffer.from(email).toString("base64url")}.${(sessions += 1)}`,
+    expiresAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(),
+  };
+}
+
 export const handlers = [
   ...unanswered,
 
@@ -511,16 +522,22 @@ export const handlers = [
     link.searchParams.set("token", email);
     if (isJoinCode(join)) link.searchParams.set("join", join);
     console.info(`[mock-api] Sign-in link: ${link.href}`);
-    return response(202).empty();
+    console.info(`[mock-api] Sign-in code: ${MOCK_SIGN_IN_CODE}`);
+    // The address stands in for the key, as it does for the link's token, with no "." in it, as in the API's.
+    return response(202).json({ requestKey: btoa(email), expiresAt: new Date(Date.now() + 15 * 60 * 1000).toISOString() });
   }),
 
   http.post("/auth/sessions", async ({ request, response }) => {
     const { token } = await request.json();
-    return response(200).json({
-      // The counter makes every sign-in its own session: base64url has no ".".
-      token: `${SESSION_PREFIX}${Buffer.from(token).toString("base64url")}.${(sessions += 1)}`,
-      expiresAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(),
-    });
+    return response(200).json(newSession(token));
+  }),
+
+  http.post("/auth/sessions/code", async ({ request, response }) => {
+    const { requestKeys, code } = await request.json();
+    if (code.replaceAll(" ", "") !== MOCK_SIGN_IN_CODE) {
+      return response(401).json({ title: "Unauthorized", status: 401 }, problemJson);
+    }
+    return response(200).json(newSession(atob(requestKeys[0])));
   }),
 
   http.delete("/auth/sessions/current", ({ response }) => response(204).empty()),

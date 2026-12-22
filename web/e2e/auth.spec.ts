@@ -1,7 +1,7 @@
 // Runs in the real project only (playwright.config.ts), which takes no snapshots: those come
 // from the fixed data (screens.spec.ts). `test` is e2e/support/chromatic.ts's all the same.
 import { expect, test } from "./support/chromatic";
-import { logIn, personaEmail, requestSignInLink } from "./support/auth";
+import { logIn, personaEmail, requestSignInLink, takeNewestSignInCode } from "./support/auth";
 import { expectNoSeriousA11yViolations } from "./support/axe";
 
 test("an anonymous visitor is sent to the login page", async ({ page }) => {
@@ -59,8 +59,77 @@ test.describe("after asking for a link", () => {
 
     await expect(page.locator('[href*="/auth/verify"]')).toHaveCount(0);
     await expect(page.getByRole("main").getByRole("link")).toHaveText(["Privacy notice"]);
-    await expect(page.getByRole("main").getByRole("button")).toHaveCount(0);
+    await expect(page.getByRole("main").getByRole("button")).toHaveText(["Sign in", "Ask for a new email"]);
   });
+});
+
+test("the emailed code signs in the browser that asked, even after the page is opened again", async ({ page, browser }, testInfo) => {
+  const email = personaEmail(testInfo, "player");
+  await requestSignInLink(page, testInfo, email);
+  const key = (await page.context().cookies()).find((cookie) => cookie.name === "st_sign_in")!.value;
+  const code = await takeNewestSignInCode(email, key);
+
+  // Another browser has no request for the code to answer: it's asked for an address.
+  const other = await (await browser.newContext()).newPage();
+  await other.goto("/login");
+  await expect(other.getByLabel("Code from the email")).toHaveCount(0);
+  await other.context().close();
+
+  // As on a phone that closed the app while its owner read the email.
+  await page.goto("/login");
+  await expect(page.getByRole("heading", { name: "Check your email" })).toBeVisible();
+  await expectNoSeriousA11yViolations(page);
+  await page.getByLabel("Code from the email").fill("0000 0000");
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await expect(page.getByText("That code didn't work")).toBeVisible();
+  await page.getByLabel("Code from the email").fill(code);
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Home", level: 1 })).toBeVisible();
+  expect((await page.context().cookies()).map((cookie) => cookie.name)).not.toContain("st_sign_in");
+});
+
+test("the emailed code goes back to the club's join link the sign-in started from", async ({ page }, testInfo) => {
+  const email = personaEmail(testInfo, "player");
+  const join = "a".repeat(22);
+  await page.goto(`/login?join=${join}`);
+  await page.getByLabel("Email address").fill(email);
+  await page.getByRole("button", { name: "Email me a sign-in link" }).click();
+  await expect(page.getByRole("heading", { name: "Check your email" })).toBeVisible();
+  const key = (await page.context().cookies()).find((cookie) => cookie.name === "st_sign_in")!.value;
+  await page.getByLabel("Code from the email").fill(await takeNewestSignInCode(email, key));
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await expect(page).toHaveURL(new RegExp(`/join/${join}$`));
+});
+
+test("after asking for a new email, the first one's code still signs in", async ({ page }, testInfo) => {
+  const email = personaEmail(testInfo, "player");
+  await requestSignInLink(page, testInfo, email);
+  const key = (await page.context().cookies()).find((cookie) => cookie.name === "st_sign_in")!.value;
+  const firstCode = await takeNewestSignInCode(email, key);
+
+  // The first email turns up while they're about to ask again.
+  await page.getByRole("button", { name: "Ask for a new email" }).click();
+  await expect(page.getByLabel("Email address")).toBeVisible();
+  await page.getByRole("button", { name: "I have a code" }).click();
+  await expect(page.getByLabel("Code from the email")).toBeVisible();
+
+  // Or after they have: the browser keeps what it was given for both.
+  await page.getByRole("button", { name: "Ask for a new email" }).click();
+  await page.getByLabel("Email address").fill(email);
+  await page.getByRole("button", { name: "Email me a sign-in link" }).click();
+  await page.getByLabel("Code from the email").fill(firstCode);
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Home", level: 1 })).toBeVisible();
+});
+
+test("after a link that failed, the page asks for the new email's code, and still does when opened again", async ({ page }, testInfo) => {
+  await page.goto("/login?error=invalid-link");
+  await page.getByLabel("Email address").fill(personaEmail(testInfo, "player"));
+  await page.getByRole("button", { name: "Email me a sign-in link" }).click();
+  await expect(page.getByLabel("Code from the email")).toBeVisible();
+  await page.reload();
+  await expect(page.getByLabel("Code from the email")).toBeVisible();
+  await expect(page.getByText("That link didn't work")).toHaveCount(0);
 });
 
 test("a sign-in address with no token goes back to the login page", async ({ page }) => {

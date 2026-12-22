@@ -54,6 +54,12 @@ public partial class CapturingEmailSender : IEmailSender
         return Uri.UnescapeDataString(token);
     }
 
+    /// <summary>The sign-in code in the last email to this address, spaced as it's shown.</summary>
+    public string CodeFor(string email) => CodePattern().Match(LastTo(email).PlainText).Value;
+
+    [GeneratedRegex(@"^\d{4} \d{4}$", RegexOptions.Multiline)]
+    private static partial Regex CodePattern();
+
     [GeneratedRegex(@"https?://\S+")]
     private static partial Regex LinkPattern();
 }

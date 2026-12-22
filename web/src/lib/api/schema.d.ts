@@ -420,6 +420,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/auth/sessions/code": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["RedeemSignInCode"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/auth/me": {
         parameters: {
             query?: never;
@@ -2492,6 +2508,11 @@ export interface components {
             email: string;
             join?: null | string;
         };
+        MagicLinkResponse: {
+            requestKey: string;
+            /** Format: date-time */
+            expiresAt: string;
+        };
         MarkNotificationsReadRequest: {
             /** Format: date-time */
             through: null | string;
@@ -2780,6 +2801,10 @@ export interface components {
             token: string;
             /** Format: date-time */
             expiresAt: string;
+        };
+        RedeemSignInCodeRequest: {
+            requestKeys: string[];
+            code: string;
         };
         /** @enum {unknown} */
         RefusalCode: "admin-by-setting" | "already-asked" | "already-decided" | "already-in-a-team" | "already-in-game" | "already-in-league" | "already-leaving" | "already-scored" | "already-started" | "already-withdrawn" | "court-number-taken" | "division-too-small" | "draw-changed" | "foursomes-fixed" | "game-scored" | "in-a-request" | "in-a-team" | "join-request-decided" | "knockout-not-yet" | "last-admin" | "last-stage" | "league-changed" | "league-ended" | "list-changed" | "name-already-held" | "named-as-partner" | "no-draw" | "no-level" | "no-player-in-club" | "no-scores" | "no-tie-to-mark" | "not-a-club-member" | "not-a-doubles-league" | "not-a-league-manager" | "not-a-social-manager" | "not-doubles" | "not-in-division" | "not-in-game" | "not-in-the-draw" | "not-invited" | "not-on-side" | "not-on-the-ladder" | "not-played" | "not-scored" | "not-the-asker" | "not-the-river" | "not-unpaired" | "not-waiting" | "on-the-ladder" | "other-gender" | "outside-levels" | "own-account" | "partner-in-a-request" | "partner-in-a-team" | "partner-leaving" | "partner-not-a-club-member" | "player-limit" | "score-changed" | "self-removal" | "session-cancelled" | "session-ended" | "session-not-open" | "session-not-started" | "session-off" | "session-started" | "shared-name-not-picked" | "side-withdrawn" | "social-ended" | "stage-closed" | "stage-queue-not-empty" | "standings-changed" | "substitutes-off" | "team-has-results" | "team-withdrawn" | "too-few-to-draw";
@@ -5002,7 +5027,9 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["MagicLinkResponse"];
+                };
             };
             /** @description Bad Request */
             400: {
@@ -5043,6 +5070,39 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["RedeemMagicLinkRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RedeemMagicLinkResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    RedeemSignInCode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RedeemSignInCodeRequest"];
             };
         };
         responses: {

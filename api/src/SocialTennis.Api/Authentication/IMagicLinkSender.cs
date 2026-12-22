@@ -4,14 +4,14 @@ using SocialTennis.Api.Email;
 namespace SocialTennis.Api.Authentication;
 
 /// <summary>
-/// Delivery seam for magic links: the call site hands over an address and a
-/// link and knows nothing about the transport. Email is the only transport in
+/// Delivery seam for magic links: the call site hands over an address, a
+/// link and its code, and knows nothing about the transport. Email is the only transport in
 /// v1 (ADR-0004); SMS would be a second implementation.
 /// </summary>
 public interface IMagicLinkSender
 {
     /// <exception cref="EmailDeliveryException">The link could not be sent.</exception>
-    Task SendAsync(string email, string link, CancellationToken cancellationToken);
+    Task SendAsync(string email, string link, string code, CancellationToken cancellationToken);
 }
 
 /// <summary>
@@ -22,7 +22,7 @@ public interface IMagicLinkSender
 /// </summary>
 public class EmailMagicLinkSender(IEmailSender emailSender, IOptions<AuthOptions> authOptions) : IMagicLinkSender
 {
-    public Task SendAsync(string email, string link, CancellationToken cancellationToken)
+    public Task SendAsync(string email, string link, string code, CancellationToken cancellationToken)
     {
         var minutes = authOptions.Value.MagicLinkLifetimeMinutes;
 
@@ -33,7 +33,12 @@ public class EmailMagicLinkSender(IEmailSender emailSender, IOptions<AuthOptions
             "Here's your sign-in link",
             // The owner's words for this email (docs/tone-of-voice.md), ending in a full stop here: the link is a
             // paragraph further on, under the template's button.
-            [$"Tap the link below to sign in to Hits & Giggles. It works once, for the next {minutes} minutes.", "Didn't ask for it? You can ignore this email."],
+            [
+                $"Tap the link below to sign in to Hits & Giggles. It works once, for the next {minutes} minutes.",
+                "Or type this code into the page where you asked for this email:",
+                SignInCodes.ForReading(code),
+                "Keep the code to yourself: we'll never ask you for it. Didn't ask for this email? You can ignore it.",
+            ],
             new EmailButton("Sign in", link),
             canTurnOff: false);
 

@@ -10,6 +10,9 @@
  */
 export const sessionCookie = () => (secureCookies() ? "__Host-st_session" : "st_session");
 
+/** What this browser was given for the sign-in emails it asked for (`./sign-in-requests.ts`). */
+export const signInRequestsCookie = () => (secureCookies() ? "__Host-st_sign_in" : "st_sign_in");
+
 /**
  * Which of the User's Players they are currently acting as (CONTEXT: User —
  * a User may hold several Players). Server-held so every server component

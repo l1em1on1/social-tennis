@@ -22,6 +22,18 @@ public class MagicLinkToken
 
     public required string TokenHash { get; set; }
 
+    /// <summary>
+    /// The hash of the request key given to the browser that asked, which the emailed code works only with. Null for a
+    /// link an API from before codes made, during a release.
+    /// </summary>
+    public string? RequestHash { get; set; }
+
+    /// <summary>The emailed code, hashed with the request key (<see cref="Authentication.SignInCodes.Hash"/>).</summary>
+    public string? CodeHash { get; set; }
+
+    /// <summary>How many codes have been tried with the request key, up to <see cref="Authentication.SignInCodes.MaxTries"/>.</summary>
+    public int CodeTries { get; set; }
+
     public DateTimeOffset ExpiresAt { get; set; }
 
     /// <summary>Set on redemption — a used token can never redeem again.</summary>

@@ -47,7 +47,7 @@ sequenceDiagram
 
 ### Writes: one module sends, triages and lands them (ADR-0042)
 
-The app requires JavaScript. Forms use native HTML where it fits, and interactive controls can rely on React (ADR-0042). A form's write is a server action in `lib/actions/`, one `"use server"` file per area (Players, Clubs, Admin, Past results, Leagues, Games, Socials, Notifications). Such a file may export only async functions, so nothing re-exports them: an importer names the area's file. Every action that writes sends it through `lib/writes/`, except signing out, acting as another Player, and the notifications switch, which says itself whether it saved. Signing in has two actions of its own, inline in `app/login/page.tsx` and `app/auth/verify/page.tsx`, which land on `/login?error=…`. `writes/index.ts` says which sender each kind of form or call uses, and `writes/core.ts`, pure, holds the triage and the notices. What ties them together:
+The app requires JavaScript. Forms use native HTML where it fits, and interactive controls can rely on React (ADR-0042). A form's write is a server action in `lib/actions/`, one `"use server"` file per area (Players, Clubs, Admin, Past results, Leagues, Games, Socials, Notifications). Such a file may export only async functions, so nothing re-exports them: an importer names the area's file. Every action that writes sends it through `lib/writes/`, except signing out, acting as another Player, and the notifications switch, which says itself whether it saved. Signing in has actions of its own, inline: asking for the email and trying its code in `app/login/page.tsx`, which answer in the form, and the link's in `app/auth/verify/page.tsx`, which lands on `/login?error=…` when it fails. `writes/index.ts` says which sender each kind of form or call uses, and `writes/core.ts`, pure, holds the triage and the notices. What ties them together:
 
 - **One seam.** A write is one call on `apiWithSession()`, which stories swap for a scripted client ("Testing seam").
 - **The triage's order is fixed** (`outcomeOf`, `writes/core.ts`, which says how each lands): a 2xx; a 401, to sign in, as `getViewer` sends a page load; what a `useActionState` form shows itself; a 409 the action declares already so; the action's refusal rules, in order; a 404 or another lost race; any other 409; anything else, to the error page.
@@ -86,14 +86,16 @@ sequenceDiagram
     B->>W: submit email on /login (from a Club join link: /login?join=code)
     W->>A: POST /auth/magic-link { email, join? }<br/>X-Client-Address: right-most X-Forwarded-For
     A->>A: per-client limit, then the ceiling (429)
-    A->>P: under the address's quota? store SHA-256(link token), email, expiry
+    A->>P: under the address's quota? store the hashes of the link token,<br/>the request key and the code, email, expiry
     A->>M: IEmailSender sends the sign-in email<br/>(dev: written to the log)
-    A-->>W: 202 (no user enumeration), or 503 if the email wasn't accepted
-    M-->>B: email with the link (…&join=code when there is one)
+    A-->>W: 202 { request key, expiresAt } (no user enumeration), or 503 if the email wasn't accepted
+    W-->>B: page asking for the code + HttpOnly cookie with the request key
+    M-->>B: email with a code and the link (…&join=code when there is one)
     B->>W: GET /auth/verify?token=…
     W-->>B: page with a "Sign in" button (redeems nothing)
     B->>W: POST (server action) { token }
     W->>A: POST /auth/sessions { token }
+    Note over B,A: or, on /login, the code: POST /auth/sessions/code { request keys, code },<br/>a few tries only
     A->>P: token unused + unexpired? mark used, create the User if new, create session (hashed)
     A-->>W: 200 { session token, expiresAt }
     W-->>B: redirect to / (or /join/code) + HttpOnly session cookie (__Host-st_session over https)
@@ -109,7 +111,7 @@ Each part says in its own file what it does, its limits, and its settings and th
 | Part | API | Web | Reasons |
 |---|---|---|---|
 | Asking for a link: the limits, the address's quota | `Features/Auth/RequestMagicLink.cs`; `Authentication/ClientAddress.cs`, `MagicLinkCeiling.cs`; the per-client limiter in `Program.cs` | `src/app/login/`, `src/lib/client-address.ts` | ADR-0004 |
-| Redeeming it: used once, a User for a new address, the session | `Features/Auth/RedeemMagicLink.cs`; `Authentication/UserAccounts.cs`, `Tokens.cs` | `src/app/auth/verify/` | ADR-0004, ADR-0024 |
+| Redeeming it: used once, a User for a new address, the session | `Features/Auth/RedeemMagicLink.cs`, `RedeemSignInCode.cs`, `SignIn.cs`; `Authentication/SignInCodes.cs`, `UserAccounts.cs`, `Tokens.cs` | `src/app/auth/verify/`, `src/app/login/`, `src/lib/start-session.ts`, `sign-in-requests.ts` | ADR-0004, ADR-0024 |
 | The session on every call, and logging out | `Authentication/SessionTokenAuthenticationHandler.cs`, `Features/Auth/Logout.cs` | `src/lib/session.ts`, `src/lib/api/server.ts`, `logout` in `src/lib/actions/players.ts` | ADR-0004 |
 | The sign-in email | `Authentication/IMagicLinkSender.cs`, `Email/` | | ADR-0019, ADR-0040 |
 | The browser's hardening: the CSP and the other headers | | `src/proxy.ts`, `src/lib/security-headers.ts`, `next.config.ts`; `e2e/security-headers.spec.ts`, `csp-injection.spec.ts` | ADR-0004 |
@@ -253,7 +255,7 @@ flowchart LR
 - **Typed handlers.** `createOpenApiHttp<paths>` rejects a path, body, or status the contract doesn't declare. The one untyped handler is `/health`, which isn't in the contract, so that web's own `/health` runs for real.
 - **A gap fails loudly.** A read with no handler, or a handler that throws, is logged and its connection dropped, so the page's fetch fails rather than seeing an answer the API never gave. Every write but signing in and out answers 501 `fixed-data`, except marking notifications read: their page sends that by itself, so it answers as if it had worked, and changes nothing.
 - **It doesn't check who asks.** Who may see what is the API's rule, tested against it (ADR-0009): a read the API would refuse the caller gets the fixture's answer. Where the fixture's own state would make the API refuse, it refuses as the API does (`handlers.ts`). With no session, `/auth/me` and `/notifications/preference` are a 401: signing in is the mock's own job.
-- **Sign-in links** go to its log (`[mock-api] Sign-in link: …`), as the real API's `Log` email provider writes them.
+- **Sign-in links and the code** go to its log (`[mock-api] Sign-in link: …`), as the real API's `Log` email provider writes them.
 - **Mock auth** accepts any magic-link token and keeps it base64url-encoded in the session token. When the token is an email address, the session is that User's. `mock-api/fixture.ts` is the whole world: its header lists who can sign in and what each sees, and its day is fixed (`FIXTURE_TODAY`).
 - **The privacy notice** (`src/app/privacy/page.tsx`, ADR-0024) takes its controller and contact address from `PRIVACY_CONTROLLER` and `PRIVACY_CONTACT_EMAIL` (`src/lib/privacy.ts`). Production's address is a repository variable that Terraform passes on (`privacy_contact_email`), and the plan fails without it.
 
@@ -488,7 +490,7 @@ flowchart LR
     E -->|"project: real"| WE["web-e2e<br/>the web image"]
     WE --> A2["api"] --> DB2[("postgres: tennis")]
     E -->|"project: logic<br/>(no page, no stack)"| L["web/src/lib<br/>pure functions"]
-    E -.->|"real logins: seed the<br/>magic-link token hash"| DB2
+    E -.->|"real logins: seed the<br/>magic-link token or code hash"| DB2
     E -->|"arranging, as the persona:<br/>typed client (openapi-fetch)"| A2
     E -->|"mock project:<br/>DOM archives"| AR[/"web/test-results/<br/>chromatic-archives"/]
     AR --> C["chromatic (profiles e2e, storybook)<br/>npx chromatic --playwright"] --> CH(["Chromatic<br/>visual review"])
@@ -497,7 +499,7 @@ flowchart LR
 `web/playwright.config.ts` says what each project runs, and against what. `web/e2e/support/` holds what the specs share, each file saying what it's for. What holds across them:
 
 - **Two projects that open pages, one image.** `real` tests what the app does, against `web-e2e` over the real API and Postgres. `mock` looks at each screen in each state, as the person who sees it, against `web-mock` over the mock API's fixed world. Both are the production image (compose's e2e services).
-- **Arranged through the API, as the persona who would have** (ADR-0009). A test clicks only through what it asserts, and asks `scenarios.ts` for the rest, through the one typed client (`api.ts`). The app has no test-only endpoint, so the suite writes to the database, through `database.ts`, only for what no API call can do: a sign-in link's token, in place of an inbox (`auth.ts`), Users with set creation times, for the order of the Admin's list (`admin.spec.ts`), and a Club's time zone and when someone asked or joined, for a Club whose day isn't UTC's (`scenarios.ts`, `leagues.spec.ts`).
+- **Arranged through the API, as the persona who would have** (ADR-0009). A test clicks only through what it asserts, and asks `scenarios.ts` for the rest, through the one typed client (`api.ts`). The app has no test-only endpoint, so the suite writes to the database, through `database.ts`, only for what no API call can do: a sign-in link's token or code, in place of an inbox (`auth.ts`), Users with set creation times, for the order of the Admin's list (`admin.spec.ts`), and a Club's time zone and when someone asked or joined, for a Club whose day isn't UTC's (`scenarios.ts`, `leagues.spec.ts`).
 - **A third project, `logic`, opens no page.** `e2e/logic/` calls `src/lib`'s pure functions directly: the words, dates and places they return, and the rules the web holds a copy of for its hints and previews (`score.ts`, `relegate`, `placesOf`, `closureOn`), with the API's unit tests' cases. Nothing ties the two tables together: a change to a rule on either side has to copy its cases across. Playwright is the runner because it's the one the web has (ADR-0009). Run alone, it needs no stack (`web/playwright.config.ts` has the command); a screen's behaviour still belongs to `real` and `mock`.
 - **Visual review** (ADR-0009). Only the mock project is snapshotted (`e2e/support/chromatic.ts`), so every snapshot is of fixed data. The `chromatic` job in `.github/workflows/web.yml` publishes it with the stories; its comments say when it runs, what it accepts, and how a Dependabot PR passes.
 - **Accessibility.** Specs check the pages they pass through with `e2e/support/axe.ts`.

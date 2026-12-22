@@ -28,7 +28,7 @@ namespace SocialTennis.Api.Features.Auth;
 /// </summary>
 public static class RequestMagicLink
 {
-    public static async Task<Results<Accepted, ProblemHttpResult>> HandleAsync(
+    public static async Task<Results<Accepted<MagicLinkResponse>, ProblemHttpResult>> HandleAsync(
         MagicLinkRequest request,
         HttpContext http,
         TennisDbContext db,
@@ -50,6 +50,8 @@ public static class RequestMagicLink
         var clientHash = Tokens.Hash(ClientAddress.KeyOf(http));
         var options = authOptions.Value;
         var now = clock.GetUtcNow();
+        var requestKey = Tokens.NewToken();
+        var answer = new MagicLinkResponse(requestKey, now.AddMinutes(options.MagicLinkLifetimeMinutes));
 
         // Count and insert as one step per address. Without the lock, two
         // requests could both count one short of the quota and both send.
@@ -62,10 +64,12 @@ public static class RequestMagicLink
         if (liveFromEveryClient >= options.MaxLiveMagicLinksPerAddress
             || liveFromThisClient >= options.MaxLiveMagicLinksPerAddressAndClient)
         {
-            return TypedResults.Accepted((string?)null);
+            // A key like any other, that no email's code will ever work with.
+            return TypedResults.Accepted((string?)null, answer);
         }
 
         var rawToken = Tokens.NewToken();
+        var code = SignInCodes.New();
         var tokenId = Guid.NewGuid();
         db.MagicLinkTokens.Add(new MagicLinkToken
         {
@@ -73,7 +77,9 @@ public static class RequestMagicLink
             Email = email,
             ClientHash = clientHash,
             TokenHash = Tokens.Hash(rawToken),
-            ExpiresAt = now.AddMinutes(options.MagicLinkLifetimeMinutes),
+            RequestHash = Tokens.Hash(requestKey),
+            CodeHash = SignInCodes.Hash(requestKey, code),
+            ExpiresAt = answer.ExpiresAt,
             CreatedAt = now,
         });
         await db.SaveChangesAsync(cancellationToken);
@@ -88,7 +94,7 @@ public static class RequestMagicLink
 
         try
         {
-            await sender.SendAsync(email, link, cancellationToken);
+            await sender.SendAsync(email, link, code, cancellationToken);
         }
         catch (Exception exception)
         {
@@ -108,6 +114,6 @@ public static class RequestMagicLink
                 detail: "Nothing was sent. Try again in a moment.");
         }
 
-        return TypedResults.Accepted((string?)null);
+        return TypedResults.Accepted((string?)null, answer);
     }
 }
