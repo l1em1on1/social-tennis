@@ -47,7 +47,7 @@ export default async function PrivacyPage() {
         <ul className="list-disc pl-5">
           <li>
             Your email address, which is how you sign in, when you last signed in, which clubs and leagues you manage, whether you&apos;re
-            an Admin, and whether you&apos;ve turned off emails about your games and socials.
+            an Admin, and whether you&apos;ve turned off updates about your games and socials.
           </li>
           <li>
             For each of your players: name and gender, and in each club a level, which your club&apos;s managers set, and a rating worked
@@ -84,9 +84,8 @@ export default async function PrivacyPage() {
 
       <Section title="Why">
         <p>
-          To run the leagues and socials you take part in. That is our legitimate interest, so we don&apos;t ask for consent. We send
-          sign-in emails, and emails about your games and socials, such as when someone sets a game&apos;s date or invites you to a social.
-          You can turn those off in Profiles.
+          To run the leagues and socials you take part in. That is our legitimate interest, so we don&apos;t ask for consent. We email you a
+          link to sign in. You can turn off game and social updates in Profiles.
         </p>
       </Section>
 

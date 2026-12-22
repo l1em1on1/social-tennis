@@ -29,12 +29,12 @@ export const Off: Story = { args: { on: false } };
  */
 export const TappedTwice: Story = {
   play: async ({ canvas, userEvent }) => {
-    const toggle = canvas.getByRole("switch", { name: "Email me about my games and socials" });
+    const toggle = canvas.getByRole("switch", { name: "Game and social notifications" });
     await expect(toggle).toBeChecked();
 
     await userEvent.click(toggle);
     await expect(toggle).not.toBeChecked();
-    await expect(toggle).toHaveAccessibleDescription("We won't email you about your games or socials. Sign-in links still come.");
+    await expect(toggle).toHaveAccessibleDescription("You won't get game or social updates. Sign-in links still come.");
 
     await userEvent.click(toggle);
     await expect(toggle).toBeChecked();

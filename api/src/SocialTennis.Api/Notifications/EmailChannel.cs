@@ -17,6 +17,8 @@ namespace SocialTennis.Api.Notifications;
 /// </remarks>
 public sealed class EmailChannel(IEmailSender sender, IOptions<AuthOptions> authOptions, ILogger<EmailChannel> logger) : INotificationChannel
 {
+    public DeliveryChannel Channel => DeliveryChannel.Email;
+
     public async Task DeliverAsync(NotificationMessage message, IReadOnlyList<NotificationRecipient> recipients, CancellationToken cancellationToken)
     {
         var site = new Uri(new Uri(authOptions.Value.VerifyUrlBase), "/");

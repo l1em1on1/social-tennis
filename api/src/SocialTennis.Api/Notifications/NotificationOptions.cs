@@ -11,4 +11,10 @@ public class NotificationOptions
     /// (<see cref="NotificationDispatcher"/>). Sign-in links aren't notifications, and still go.
     /// </summary>
     public bool Enabled { get; set; } = true;
+
+    /// <summary>Only an explicit true permits delivery. Keys are the notification record names.</summary>
+    public Dictionary<string, Dictionary<DeliveryChannel, bool>> Routes { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+
+    public bool Allows(string kind, DeliveryChannel channel) =>
+        Enabled && Routes.TryGetValue(kind, out var route) && route.GetValueOrDefault(channel);
 }

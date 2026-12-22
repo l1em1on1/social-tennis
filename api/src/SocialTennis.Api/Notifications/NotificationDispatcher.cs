@@ -6,10 +6,8 @@ using SocialTennis.Api.Membership;
 namespace SocialTennis.Api.Notifications;
 
 /// <summary>
-/// Delivers one queued notification (ADR-0040): the one place that decides who hears of it and what it says, and
-/// the only part that knows the channels. In order: the global switch, then the Users holding the audience's Players
-/// still in its Club (each once, not the one who raised it, and none who turned notifications off), then the message,
-/// written once by the composer for the notification's kind, then every channel in turn.
+/// Finds the composer for a notification, selects the permitted channels, then resolves the eligible Users
+/// (ADR-0040). Composes one message and passes it to each selected channel in turn.
 /// </summary>
 /// <remarks>
 /// One channel failing is logged and the others still go. A kind with no composer is an error, logged, and sends
@@ -26,9 +24,24 @@ public sealed class NotificationDispatcher(
     {
         var (notification, audience) = queued;
         var kind = notification.GetType().Name;
-        if (!options.Value.Enabled)
+        // By the notification's own type: a new kind is a record and its composer, never a case here.
+        if (composers.FirstOrDefault(c => c.Kind == notification.GetType()) is not { } composer)
         {
-            logger.LogInformation("Notifications are off (Notifications:Enabled), so a {Notification} notification wasn't sent", kind);
+            logger.LogError("No composer writes {Notification} notifications, so one wasn't sent", kind);
+            return;
+        }
+
+        var selected = channels.Where(channel => options.Value.Allows(kind, channel.Channel)).ToArray();
+        if (selected.Length == 0)
+        {
+            if (!options.Value.Enabled)
+            {
+                logger.LogInformation("Notifications:Enabled is off, skipping {Notification}", kind);
+            }
+            else
+            {
+                logger.LogInformation("No registered channel is enabled for {Notification}", kind);
+            }
             return;
         }
 
@@ -39,20 +52,13 @@ public sealed class NotificationDispatcher(
             return;
         }
 
-        // By the notification's own type: a new kind is a record and its composer, never a case here.
-        if (composers.FirstOrDefault(c => c.Kind == notification.GetType()) is not { } composer)
-        {
-            logger.LogError("No composer writes {Notification} notifications, so one wasn't sent", kind);
-            return;
-        }
-
         if (await composer.ComposeAsync(notification, cancellationToken) is not { } message)
         {
             logger.LogInformation("A {Notification} notification had nothing to say any more, so it wasn't sent", kind);
             return;
         }
 
-        foreach (var channel in channels)
+        foreach (var channel in selected)
         {
             try
             {
@@ -64,7 +70,7 @@ public sealed class NotificationDispatcher(
             }
         }
 
-        logger.LogInformation("A {Notification} notification went to {Count} Users", kind, recipients.Count);
+        logger.LogInformation("Finished dispatching {Notification} for {Count} Users", kind, recipients.Count);
     }
 
     /// <summary>

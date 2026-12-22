@@ -42,26 +42,25 @@ test("a first sign-in asks for a name; name and gender are edited in Profiles, a
   await expect(details).toBeVisible();
 });
 
-test("emails about your games and socials are on until you turn them off on Profiles, and stay as you leave them", async ({
-  page,
-}, testInfo) => {
+test("your choice about game and social updates stays as you leave it on Profiles", async ({ page }, testInfo) => {
   await logIn(page, testInfo, personaEmail(testInfo, "player"));
   await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Profiles" }).click();
-  const emails = page.getByRole("switch", { name: "Email me about my games and socials" });
-  await expect(emails).toBeChecked();
+  const updates = page.getByRole("switch", { name: "Game and social notifications" });
+  await expect(updates).toBeChecked();
+  await expect(updates).toHaveAccessibleDescription("Check Home for game dates and Socials for invitations.");
 
-  await emails.click();
-  await expect(page.getByText("Got it! No more emails about your games and socials.")).toBeVisible();
-  await expect(emails).not.toBeChecked();
-  await expect(emails).toHaveAccessibleDescription("We won't email you about your games or socials. Sign-in links still come.");
+  await updates.click();
+  await expect(page.getByText("Got it! Your preference is saved.")).toBeVisible();
+  await expect(updates).not.toBeChecked();
+  await expect(updates).toHaveAccessibleDescription("You won't get game or social updates. Sign-in links still come.");
   await expectNoSeriousA11yViolations(page);
   await page.reload();
-  await expect(emails).not.toBeChecked();
+  await expect(updates).not.toBeChecked();
 
-  await emails.click();
-  await expect(page.getByText("Got it! We'll email you about your games and socials.")).toBeVisible();
+  await updates.click();
+  await expect(page.getByText("Got it! Your preference is saved.")).toBeVisible();
   await page.reload();
-  await expect(emails).toBeChecked();
+  await expect(updates).toBeChecked();
 });
 
 test("a name of only spaces is refused with a message", async ({ page }, testInfo) => {

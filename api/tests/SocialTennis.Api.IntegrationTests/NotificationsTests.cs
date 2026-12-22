@@ -34,8 +34,10 @@ public partial class NotificationsTests
     private static string Day(int month, int day) => $"{Year}-{month:D2}-{day:D2}";
 
     /// <summary>A channel that records what it's given, in place of email.</summary>
-    private sealed class RecordingChannel : INotificationChannel
+    private sealed class RecordingChannel(DeliveryChannel channel = DeliveryChannel.InApp) : INotificationChannel
     {
+        public DeliveryChannel Channel => channel;
+
         public ConcurrentQueue<(NotificationMessage Message, IReadOnlyList<NotificationRecipient> Recipients)> Deliveries { get; } = new();
 
         public Task DeliverAsync(NotificationMessage message, IReadOnlyList<NotificationRecipient> recipients, CancellationToken cancellationToken)
@@ -59,6 +61,8 @@ public partial class NotificationsTests
     /// <summary>A channel whose provider is down: every delivery throws.</summary>
     private sealed class FailingChannel : INotificationChannel
     {
+        public DeliveryChannel Channel => DeliveryChannel.Push;
+
         public Task DeliverAsync(NotificationMessage message, IReadOnlyList<NotificationRecipient> recipients, CancellationToken cancellationToken) =>
             throw new InvalidOperationException("The provider is down.");
     }
@@ -69,6 +73,8 @@ public partial class NotificationsTests
     /// </summary>
     private sealed class SlowChannel : INotificationChannel
     {
+        public DeliveryChannel Channel => DeliveryChannel.InApp;
+
         private readonly TaskCompletionSource started = new(TaskCreationOptions.RunContinuationsAsynchronously);
         private readonly TaskCompletionSource finish = new(TaskCreationOptions.RunContinuationsAsynchronously);
         private int calls;
@@ -95,9 +101,10 @@ public partial class NotificationsTests
         }
     }
 
-    /// <summary>Every error logged, as category and message.</summary>
-    private sealed class ErrorLog : ILoggerProvider
+    /// <summary>Errors and the dispatcher’s delivery decisions.</summary>
+    private sealed class DeliveryLog : ILoggerProvider
     {
+        public ConcurrentQueue<string> Decisions { get; } = new();
         public ConcurrentQueue<string> Errors { get; } = new();
 
         public ILogger CreateLogger(string categoryName) => new Logger(this, categoryName);
@@ -106,17 +113,21 @@ public partial class NotificationsTests
         {
         }
 
-        private sealed class Logger(ErrorLog log, string category) : ILogger
+        private sealed class Logger(DeliveryLog log, string category) : ILogger
         {
             public IDisposable? BeginScope<TState>(TState state)
                 where TState : notnull => null;
 
-            public bool IsEnabled(LogLevel logLevel) => logLevel >= LogLevel.Error;
+            public bool IsEnabled(LogLevel logLevel) => logLevel >= LogLevel.Error || (logLevel == LogLevel.Information && category == typeof(NotificationDispatcher).FullName);
 
             public void Log<TState>(
                 LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
             {
-                if (IsEnabled(logLevel))
+                if (logLevel == LogLevel.Information && IsEnabled(logLevel))
+                {
+                    log.Decisions.Enqueue(formatter(state, exception));
+                }
+                else if (logLevel >= LogLevel.Error)
                 {
                     log.Errors.Enqueue($"{category}: {formatter(state, exception)}");
                 }
@@ -127,12 +138,18 @@ public partial class NotificationsTests
     /// <summary>The test app with notifications on (unless <paramref name="enabled"/> says not), and these channels in place of email, if any.</summary>
     private sealed class Factory(bool enabled = true, params INotificationChannel[] channels) : ClockedTestFactory
     {
-        public ErrorLog Log { get; } = new();
+        public bool GameEmail { get; init; }
+
+        public DeliveryLog Log { get; } = new();
 
         protected override void ConfigureWebHost(IWebHostBuilder builder)
         {
             base.ConfigureWebHost(builder);
             builder.UseSetting("Notifications:Enabled", enabled ? "true" : "false");
+            if (GameEmail)
+            {
+                builder.UseSetting("Notifications:Routes:GameDateAgreed:Email", "true");
+            }
             builder.ConfigureLogging(logging => logging.AddProvider(Log));
             if (channels.Length > 0)
             {
@@ -271,10 +288,63 @@ public partial class NotificationsTests
     private static Guid[] Users(params Member[] members) => [.. members.Select(m => m.UserId).Distinct().Order()];
 
     [Fact]
+    public async Task Default_routes_keep_sign_in_email_but_send_no_game_or_social_email()
+    {
+        await using var factory = new Factory();
+        var game = await GameAsync(factory);
+        var social = await InvitationOnlySocialAsync(factory);
+        var ann = await MemberAsync(factory, social.Manager, social.ClubId, "Ann");
+
+        Assert.Equal(HttpStatusCode.NoContent, (await ArrangeAsync(game.Members[0], game.GameId, Day(7, 20))).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await social.Manager.PutAsync($"/socials/{social.SocialId}/invitations/{ann.PlayerId}", null)).StatusCode);
+        await factory.DisposeAsync();
+
+        Assert.Equal(1, factory.Sender.SentTo(game.Members[1].Email));
+        Assert.Equal(1, factory.Sender.SentTo(ann.Email));
+        Assert.Contains("No registered channel is enabled for GameDateAgreed", factory.Log.Decisions);
+    }
+
+    [Fact]
+    public async Task Game_dates_allow_push_but_social_invitations_only_allow_in_app()
+    {
+        var push = new RecordingChannel(DeliveryChannel.Push);
+        var inbox = new RecordingChannel();
+        await using var factory = new Factory(true, push, inbox);
+        var game = await GameAsync(factory);
+        var social = await InvitationOnlySocialAsync(factory);
+        var ann = await MemberAsync(factory, social.Manager, social.ClubId, "Ann");
+
+        Assert.Equal(HttpStatusCode.NoContent, (await ArrangeAsync(game.Members[0], game.GameId, Day(7, 20))).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await social.Manager.PutAsync($"/socials/{social.SocialId}/invitations/{ann.PlayerId}", null)).StatusCode);
+        await factory.DisposeAsync();
+
+        Assert.Equal(Users(game.Members[1]), UsersOf(Assert.Single(push.Deliveries).Recipients));
+        Assert.Equal(2, inbox.Deliveries.Count);
+        Assert.Contains(inbox.Deliveries, delivery => delivery.Recipients.Any(user => user.UserId == ann.UserId));
+    }
+
+    [Fact]
+    public void Only_explicit_channels_are_allowed_for_each_event()
+    {
+        var options = new NotificationOptions
+        {
+            Routes =
+            {
+                [nameof(GameDateAgreed)] = new() { [DeliveryChannel.Push] = true },
+                [nameof(SocialInvited)] = new(),
+            },
+        };
+        Assert.True(options.Allows(nameof(GameDateAgreed), DeliveryChannel.Push));
+        Assert.False(options.Allows(nameof(GameDateAgreed), DeliveryChannel.Email));
+        Assert.False(options.Allows(nameof(SocialInvited), DeliveryChannel.Push));
+        Assert.False(options.Allows("Unknown", DeliveryChannel.Email));
+    }
+
+    [Fact]
     public async Task Agreeing_a_Date_emails_the_Games_other_Player_with_the_calendar_file_the_web_gives()
     {
         // The real channel: email, through the capturing sender.
-        await using var factory = new Factory();
+        await using var factory = new Factory { GameEmail = true };
         var game = await GameAsync(factory);
         var (una, vic) = (game.Members[0], game.Members[1]);
 
@@ -429,6 +499,7 @@ public partial class NotificationsTests
         Assert.Equal(new DateOnly(Year, 7, 20), (await GameOfAsync(game.Members[1], game.GameId)).Date);
         await factory.DisposeAsync();
 
+        Assert.Contains("Notifications:Enabled is off, skipping GameDateAgreed", factory.Log.Decisions);
         Assert.Empty(channel.Deliveries);
     }
 
@@ -466,7 +537,8 @@ public partial class NotificationsTests
     public async Task A_channel_that_fails_leaves_the_Date_saved_is_logged_and_the_other_channels_still_go()
     {
         var channel = new RecordingChannel();
-        await using var factory = new Factory(true, new FailingChannel(), channel);
+        var email = new RecordingChannel(DeliveryChannel.Email);
+        await using var factory = new Factory(true, new FailingChannel(), channel, email);
         var game = await GameAsync(factory);
         var (una, vic) = (game.Members[0], game.Members[1]);
 
@@ -476,6 +548,7 @@ public partial class NotificationsTests
         await factory.DisposeAsync();
 
         Assert.Equal(Users(vic), UsersOf(Assert.Single(channel.Deliveries).Recipients));
+        Assert.Empty(email.Deliveries);
         Assert.Contains(
             factory.Log.Errors,
             line => line.StartsWith(typeof(NotificationDispatcher).FullName!, StringComparison.Ordinal)

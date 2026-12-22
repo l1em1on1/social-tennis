@@ -14,7 +14,7 @@ import { cx } from "@/lib/cx";
 export function NotificationSwitch({ on }: { on: boolean }) {
   const [shown, setShown] = useOptimistic(on);
   const [saving, startTransition] = useTransition();
-  const [said, setSaid] = useState<"on" | "off" | "failed" | null>(null);
+  const [said, setSaid] = useState<"saved" | "failed" | null>(null);
   const hintId = useId();
   // Which tap is the latest: only its save's answer is said.
   const latestTap = useRef(0);
@@ -26,9 +26,9 @@ export function NotificationSwitch({ on }: { on: boolean }) {
     startTransition(async () => {
       setShown(next);
       const saved = await setNotifications(next);
-      // An earlier tap's answer, coming while a later save is still going, would say the opposite of the switch.
+      // Only the latest tap can confirm the preference shown.
       if (tap === latestTap.current) {
-        setSaid(saved === "saved" ? (next ? "on" : "off") : "failed");
+        setSaid(saved);
       }
     });
   }
@@ -44,7 +44,7 @@ export function NotificationSwitch({ on }: { on: boolean }) {
         onClick={toggle}
         className="flex min-h-11 w-full items-center justify-between gap-3 rounded-md text-left"
       >
-        <span className="font-medium">Email me about my games and socials</span>
+        <span className="font-medium">Game and social notifications</span>
         <span className="flex shrink-0 items-center gap-2">
           {saving && <Spinner className="text-fg-muted" />}
           {/* The track, its knob and On or Off are for the eye: aria-checked says it to a screen reader. */}
@@ -69,19 +69,18 @@ export function NotificationSwitch({ on }: { on: boolean }) {
       </button>
       <p id={hintId} className="text-sm text-fg-muted">
         {shown
-          ? "We'll email you when someone sets the date for one of your games, ready to add to your calendar, and when you're invited to a social."
-          : "We won't email you about your games or socials. Sign-in links still come."}
+          ? "Check Home for game dates and Socials for invitations."
+          : "You won't get game or social updates. Sign-in links still come."}
       </p>
       <p
         role="status"
         className={cx(
           said && "rounded-md border px-3 py-2 text-sm",
-          (said === "on" || said === "off") && "border-success bg-success-muted",
+          said === "saved" && "border-success bg-success-muted",
           said === "failed" && "border-danger bg-danger-muted",
         )}
       >
-        {said === "on" && "Got it! We'll email you about your games and socials."}
-        {said === "off" && "Got it! No more emails about your games and socials."}
+        {said === "saved" && "Got it! Your preference is saved."}
         {said === "failed" && "That didn't save. Try again."}
       </p>
     </div>
