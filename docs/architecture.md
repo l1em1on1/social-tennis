@@ -270,7 +270,7 @@ flowchart LR
     SCHEMA --> WRITES["web/src/lib/writes/core.ts<br/>RefusalCode: the notices' codes"]
     SCHEMA --> MOCKS["web/mock-api/handlers.ts<br/>openapi-msw (typed mock API)"]
     SCHEMA --> E2E["web/e2e/support/api.ts<br/>createClient&lt;paths&gt; (openapi-fetch)<br/>the e2e suite's and the guides' calls"]
-    SCHEMA -.->|"regen + git diff --exit-code<br/>= drift check"| CI["CI: api.yml client-drift job"]
+    SCHEMA -.->|"check.sh api-client: generate a copy + diff<br/>= drift check"| CI["CI: api.yml client-drift job"]
 ```
 
 The document says what the API does, so the client's types can't disagree with it:

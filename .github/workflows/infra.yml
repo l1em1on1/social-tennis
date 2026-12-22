@@ -1,8 +1,9 @@
-# Infrastructure CI: is the Terraform in infra/ formatted and valid, and do the
-# files that share an image pin agree (scripts/check-pins.sh)?
+# Infrastructure CI: is the Terraform in infra/ formatted and valid, do the
+# files that share an image pin agree (scripts/check-pins.sh), and do the
+# scripts' own tests pass?
 #
-# The Terraform checks run in the infra toolbox image through compose
-# (AGENTS.md, ADR-0005). No cloud credentials are
+# The checks run through compose (AGENTS.md, ADR-0005), by their names in
+# scripts/check.sh. No cloud credentials are
 # involved: `validate` checks the configuration against the providers'
 # schemas without contacting Azure or Neon. Planning against the real
 # environment happens in the deploy workflow, on main only, so a pull request
