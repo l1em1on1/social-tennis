@@ -141,7 +141,7 @@ Feature code tells Users what happened through one seam, and knows nothing of ch
 
 `Notifications:Routes` in `api/src/SocialTennis.Api/appsettings.json` controls each notification by its record name. For each channel (`Email`, `InApp`, `Push`), only an explicit `true` permits delivery. Set a flag to `false` to block that channel. Change the file and redeploy, or override one flag in the API environment and restart. For example, `Notifications__Routes__GameDateAgreed__Push=false` blocks push for agreed dates. Keep keys stable when renaming records.
 
-Email is the only registered channel. Both current events exclude it by default, so neither sends anything until another permitted channel is installed. An unavailable or failed channel never enables a different channel. Push will also need device consent. Sign-in uses `IMagicLinkSender` directly and ignores these settings.
+Only a registered channel can deliver. See `AddNotifications` for the available channels. An unavailable or failed channel never enables a different channel. Push will also need device consent. Sign-in uses `IMagicLinkSender` directly and ignores these settings.
 
 The diagram shows the path when game-date email is explicitly enabled.
 

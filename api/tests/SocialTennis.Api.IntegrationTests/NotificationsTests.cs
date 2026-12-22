@@ -101,9 +101,10 @@ public partial class NotificationsTests
         }
     }
 
-    /// <summary>Every error logged, as category and message.</summary>
-    private sealed class ErrorLog : ILoggerProvider
+    /// <summary>Errors and the dispatcher’s delivery decisions.</summary>
+    private sealed class DeliveryLog : ILoggerProvider
     {
+        public ConcurrentQueue<string> Decisions { get; } = new();
         public ConcurrentQueue<string> Errors { get; } = new();
 
         public ILogger CreateLogger(string categoryName) => new Logger(this, categoryName);
@@ -112,17 +113,21 @@ public partial class NotificationsTests
         {
         }
 
-        private sealed class Logger(ErrorLog log, string category) : ILogger
+        private sealed class Logger(DeliveryLog log, string category) : ILogger
         {
             public IDisposable? BeginScope<TState>(TState state)
                 where TState : notnull => null;
 
-            public bool IsEnabled(LogLevel logLevel) => logLevel >= LogLevel.Error;
+            public bool IsEnabled(LogLevel logLevel) => logLevel >= LogLevel.Error || (logLevel == LogLevel.Information && category == typeof(NotificationDispatcher).FullName);
 
             public void Log<TState>(
                 LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
             {
-                if (IsEnabled(logLevel))
+                if (logLevel == LogLevel.Information && IsEnabled(logLevel))
+                {
+                    log.Decisions.Enqueue(formatter(state, exception));
+                }
+                else if (logLevel >= LogLevel.Error)
                 {
                     log.Errors.Enqueue($"{category}: {formatter(state, exception)}");
                 }
@@ -135,7 +140,7 @@ public partial class NotificationsTests
     {
         public bool GameEmail { get; init; }
 
-        public ErrorLog Log { get; } = new();
+        public DeliveryLog Log { get; } = new();
 
         protected override void ConfigureWebHost(IWebHostBuilder builder)
         {
@@ -296,6 +301,7 @@ public partial class NotificationsTests
 
         Assert.Equal(1, factory.Sender.SentTo(game.Members[1].Email));
         Assert.Equal(1, factory.Sender.SentTo(ann.Email));
+        Assert.Contains("No registered channel is enabled for GameDateAgreed", factory.Log.Decisions);
     }
 
     [Fact]
@@ -493,6 +499,7 @@ public partial class NotificationsTests
         Assert.Equal(new DateOnly(Year, 7, 20), (await GameOfAsync(game.Members[1], game.GameId)).Date);
         await factory.DisposeAsync();
 
+        Assert.Contains("Notifications:Enabled is off, skipping GameDateAgreed", factory.Log.Decisions);
         Assert.Empty(channel.Deliveries);
     }
 

@@ -29,7 +29,7 @@ export const Off: Story = { args: { on: false } };
  */
 export const TappedTwice: Story = {
   play: async ({ canvas, userEvent }) => {
-    const toggle = canvas.getByRole("switch", { name: "Allow updates about my games and socials" });
+    const toggle = canvas.getByRole("switch", { name: "Game and social notifications" });
     await expect(toggle).toBeChecked();
 
     await userEvent.click(toggle);

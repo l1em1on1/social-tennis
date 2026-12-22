@@ -45,11 +45,12 @@ test("a first sign-in asks for a name; name and gender are edited in Profiles, a
 test("your choice about game and social updates stays as you leave it on Profiles", async ({ page }, testInfo) => {
   await logIn(page, testInfo, personaEmail(testInfo, "player"));
   await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Profiles" }).click();
-  const updates = page.getByRole("switch", { name: "Allow updates about my games and socials" });
+  const updates = page.getByRole("switch", { name: "Game and social notifications" });
   await expect(updates).toBeChecked();
+  await expect(updates).toHaveAccessibleDescription("Check Home for game dates and Socials for invitations.");
 
   await updates.click();
-  await expect(page.getByText("Game and social updates off.")).toBeVisible();
+  await expect(page.getByText("Got it! Your preference is saved.")).toBeVisible();
   await expect(updates).not.toBeChecked();
   await expect(updates).toHaveAccessibleDescription("You won't get game or social updates. Sign-in links still come.");
   await expectNoSeriousA11yViolations(page);
@@ -57,7 +58,7 @@ test("your choice about game and social updates stays as you leave it on Profile
   await expect(updates).not.toBeChecked();
 
   await updates.click();
-  await expect(page.getByText("Game and social updates allowed.")).toBeVisible();
+  await expect(page.getByText("Got it! Your preference is saved.")).toBeVisible();
   await page.reload();
   await expect(updates).toBeChecked();
 });
