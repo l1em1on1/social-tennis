@@ -7,7 +7,9 @@ namespace SocialTennis.Api.Domain;
 /// <remarks>
 /// It goes when they sign out on it or turn it off there, when its push service says it has gone, and with the User. It
 /// outlives a session that merely expired: whoever isn't opening the app is who it's for, and what it shows names
-/// nobody (<see cref="Notifications.NotificationMessage.LockScreen"/>).
+/// nobody (<see cref="Notifications.NotificationMessage.LockScreen"/>). Nothing here ties such a device to the next session
+/// on the same browser, so the web must send the browser's subscription again (<c>SetPushDevice</c>) once someone signs in
+/// there: until it does, signing out or turning it off doesn't find the device.
 /// </remarks>
 public class PushDevice
 {

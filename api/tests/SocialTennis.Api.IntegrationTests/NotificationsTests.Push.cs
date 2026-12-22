@@ -197,7 +197,7 @@ public partial class NotificationsTests
     }
 
     [Fact]
-    public async Task A_device_outlives_its_expired_session()
+    public async Task A_device_outlives_its_expired_session_and_goes_with_the_next_that_takes_it_over()
     {
         await using var factory = new Factory { Push = new PushService() };
         var browser = await TurnOnAsync(await factory.CreateSignedInClientAsync());
@@ -212,6 +212,12 @@ public partial class NotificationsTests
 
         Assert.NotNull(userId);
         Assert.Equal(userId, await HolderAsync(factory, browser));
+
+        // Someone signs in on that browser, which gives its subscription again, and signs out.
+        var next = await factory.CreateSignedInClientAsync();
+        await TurnOnAsync(next, browser);
+        (await next.DeleteAsync("/auth/sessions/current")).EnsureSuccessStatusCode();
+        Assert.Null(await HolderAsync(factory, browser));
     }
 
     [Fact]
