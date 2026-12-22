@@ -250,21 +250,29 @@ public partial class NotificationsTests
         Assert.Single((await InboxAsync(vic.Client, _ => true)).Notifications);
     }
 
-    [Fact]
-    public async Task A_Game_whose_other_Side_withdraws_isnt_shown()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task A_Game_whose_other_Side_withdraws_isnt_shown_unless_it_was_played(bool played)
     {
         await using var factory = new Factory();
         var game = await GameAsync(factory);
         var (una, vic) = (game.Members[0], game.Members[1]);
-        await AgreeAsync(una, game.GameId, 20);
+        await AgreeAsync(una, game.GameId, 11);
         await InboxAsync(vic.Client, i => i.Notifications.Count == 1);
+        if (played)
+        {
+            var set = new { first = 6, second = 4 };
+            (await una.Client.PostAsJsonAsync(
+                $"/games/{game.GameId}/players/{una.PlayerId}/score", new { playedOn = Day(7, 11), sets = new[] { set, set } })).EnsureSuccessStatusCode();
+        }
 
         var teams = (await game.Manager.GetFromJsonAsync<GetLeagueResponse>($"/leagues/{game.LeagueId}"))!.Teams;
         var unas = teams.Single(t => t.PlayerIds.Contains(una.PlayerId)).Id;
         (await game.Manager.PutAsync($"/leagues/{game.LeagueId}/teams/{unas}/withdrawal", null)).EnsureSuccessStatusCode();
 
-        Assert.Empty((await InboxAsync(vic.Client, _ => true)).Notifications);
-        Assert.Equal(0, await UnreadAsync(vic));
+        Assert.Equal(played ? 1 : 0, (await InboxAsync(vic.Client, _ => true)).Notifications.Count);
+        Assert.Equal(played ? 1 : 0, await UnreadAsync(vic));
     }
 
     [Fact]

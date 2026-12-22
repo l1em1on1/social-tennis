@@ -10,8 +10,8 @@ internal static class NotificationInbox
 {
     /// <summary>
     /// The User's own that still hold: a Game which a Player of theirs in its Club plays, and which has been played or
-    /// still can be (not marked not played, no Side withdrawn, its Stage open: when <see cref="GameRules"/> lets it be
-    /// arranged); an invitation to a Social that hasn't ended. Decided as they're read, so nothing that changes who plays, or ends a
+    /// still can be (not marked not played, no Side withdrawn; a Stage can't close with one still to play); an
+    /// invitation to a Social that hasn't ended. Decided as they're read, so nothing that changes who plays, or ends a
     /// Social, has to know of Notifications. A new <see cref="NotificationSubject"/> needs its rule here to be seen.
     /// </summary>
     /// <remarks>
@@ -22,7 +22,7 @@ internal static class NotificationInbox
     {
         var games = GameLineups.PlayedBy(db, ClubMembers.Active(db).Where(m => m.Player.UserId == userId))
             .Where(g => g.Score != null
-                || (g.VoidedAt == null && g.Stage.ClosedAt == null && !g.Sides.Any(s => s.Team.WithdrawnAt != null)));
+                || (g.VoidedAt == null && !g.Sides.Any(s => s.Team.WithdrawnAt != null)));
         return db.UserNotifications.Where(n => n.UserId == userId
             && (games.Any(g => g.Id == n.GameId) || (n.Invitation != null && n.Invitation.Social.EndedAt == null)));
     }
