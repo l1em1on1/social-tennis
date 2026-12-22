@@ -1464,6 +1464,58 @@ namespace SocialTennis.Api.Migrations
                     b.ToTable("Users");
                 });
 
+            modelBuilder.Entity("SocialTennis.Api.Domain.UserNotification", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("GameId")
+                        .HasColumnType("uuid");
+
+                    b.PrimitiveCollection<string[]>("Lines")
+                        .IsRequired()
+                        .HasColumnType("text[]");
+
+                    b.Property<string>("LinkPath")
+                        .HasColumnType("text");
+
+                    b.Property<string>("LinkText")
+                        .HasColumnType("text");
+
+                    b.Property<Guid?>("PlayerId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset?>("ReadAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTimeOffset>("SentAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("SocialId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("GameId");
+
+                    b.HasIndex("SocialId", "PlayerId");
+
+                    b.HasIndex("UserId", "GameId", "SocialId", "PlayerId")
+                        .IsUnique();
+
+                    NpgsqlIndexBuilderExtensions.AreNullsDistinct(b.HasIndex("UserId", "GameId", "SocialId", "PlayerId"), false);
+
+                    b.ToTable("UserNotifications");
+                });
+
             modelBuilder.Entity("SocialTennis.Api.Domain.WithdrawalRequest", b =>
                 {
                     b.Property<Guid>("Id")
@@ -2148,6 +2200,31 @@ namespace SocialTennis.Api.Migrations
                     b.Navigation("MarkedBy");
 
                     b.Navigation("Stage");
+                });
+
+            modelBuilder.Entity("SocialTennis.Api.Domain.UserNotification", b =>
+                {
+                    b.HasOne("SocialTennis.Api.Domain.Game", "Game")
+                        .WithMany()
+                        .HasForeignKey("GameId")
+                        .OnDelete(DeleteBehavior.Cascade);
+
+                    b.HasOne("SocialTennis.Api.Domain.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("SocialTennis.Api.Domain.SocialInvitation", "Invitation")
+                        .WithMany()
+                        .HasForeignKey("SocialId", "PlayerId")
+                        .OnDelete(DeleteBehavior.Cascade);
+
+                    b.Navigation("Game");
+
+                    b.Navigation("Invitation");
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("SocialTennis.Api.Domain.WithdrawalRequest", b =>

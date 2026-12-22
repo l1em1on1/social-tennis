@@ -30,6 +30,7 @@ public sealed class SocialInvitedComposer(TennisDbContext db) : NotificationComp
         }
 
         return new NotificationMessage(
+            NotificationSubject.Invitation(invited.SocialId, invited.PlayerId),
             $"You're invited to {invitation.Name}",
             [
                 $"{invitation.PlayerName} is invited to {invitation.Name} at {invitation.ClubName}.",

@@ -83,6 +83,18 @@ public static class GameLineups
     }
 
     /// <summary>
+    /// The Games one of these members plays, in their own Club, by <see cref="GameLineup.Plays"/>'s rule: recorded with
+    /// its Score, or until then a regular nobody stands in for, or a Substitute.
+    /// </summary>
+    public static IQueryable<Game> PlayedBy(TennisDbContext db, IQueryable<ClubMembership> members) =>
+        db.Games.Where(g => members.Any(m => m.ClubId == g.Stage.League.ClubId
+            && (g.Score != null
+                ? db.GamesPlayed.Any(p => p.GameId == g.Id && p.PlayerId == m.PlayerId)
+                : db.GameSubstitutes.Any(s => s.GameId == g.Id && s.SubstitutePlayerId == m.PlayerId)
+                    || (g.Sides.Any(s => s.Team.Members.Any(p => p.PlayerId == m.PlayerId))
+                        && !db.GameSubstitutes.Any(s => s.GameId == g.Id && s.ReplacedPlayerId == m.PlayerId)))));
+
+    /// <summary>
     /// Records who played the Game (<see cref="GamePlayed"/>), as its lineup has it now: in the transaction that
     /// gives it its Score, under the League's results lock, so it is what the Score was entered for.
     /// </summary>

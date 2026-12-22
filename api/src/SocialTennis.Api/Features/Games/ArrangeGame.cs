@@ -32,7 +32,7 @@ namespace SocialTennis.Api.Features.Games;
 /// It holds the League's results lock, as entering a Score does, so it can't land on a Game a close or a
 /// Manager's move is taking away. Once saved, a Date set or moved (a new Date or start time) is a
 /// <see cref="GameDateAgreed"/> notification for the Game's other Players; clearing it, saving it unchanged
-/// or changing only the Court is none.
+/// or changing only the Court is none. Moving or clearing it takes back what Users were told of the old one.
 /// </remarks>
 public static class ArrangeGame
 {
@@ -90,11 +90,18 @@ public static class ArrangeGame
                     .SetProperty(g => g.Court, string.IsNullOrEmpty(court) ? null : court)
                     .SetProperty(g => g.DateSetById, request.Date is null ? (Guid?)null : playerId),
                 cancellationToken);
+        var moved = request.Date != game.Date || startTime != game.StartTime;
+        if (moved)
+        {
+            // Every User's, read or not: the news of the new Date never reaches the User who set it, so it wouldn't
+            // replace theirs, and clearing the Date is no news at all.
+            await db.UserNotifications.Where(n => n.GameId == gameId).ExecuteDeleteAsync(cancellationToken);
+        }
         await game.CommitAsync(cancellationToken);
 
         // Saved, so its other Players hear of it: who plays it, not the Player who set it, nor any other the
         // signed-in User holds. Whether, how and when they're told is the notifications' business (ADR-0040).
-        if (request.Date is { } agreed && (agreed != game.Date || startTime != game.StartTime))
+        if (request.Date is { } agreed && moved)
         {
             notifier.Raise(
                 new GameDateAgreed(gameId, playerId, agreed, startTime, string.IsNullOrEmpty(court) ? null : court),

@@ -59,6 +59,8 @@ public class TennisDbContext(DbContextOptions<TennisDbContext> options) : DbCont
 
     public DbSet<DefaultTime> DefaultTimes => Set<DefaultTime>();
 
+    public DbSet<UserNotification> UserNotifications => Set<UserNotification>();
+
     /// <summary>A time window: any time (no ends), or both ends, the second after the first. Quoted: both names are SQL keywords.</summary>
     private const string WindowCheck = """("From" IS NULL AND "To" IS NULL) OR ("From" IS NOT NULL AND "To" IS NOT NULL AND "From" < "To")""";
 
@@ -576,6 +578,17 @@ public class TennisDbContext(DbContextOptions<TennisDbContext> options) : DbCont
             request.HasOne(r => r.Player).WithMany().HasForeignKey(r => r.PlayerId).OnDelete(DeleteBehavior.Cascade);
             // The partner a doubles request names: it goes with them, as with the asker.
             request.HasOne(r => r.Partner).WithMany().HasForeignKey(r => r.PartnerId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<UserNotification>(notification =>
+        {
+            // One per User for each thing: InAppChannel's upsert relies on it. It also finds a User's own.
+            // Nulls count as equal (Npgsql, "Treating nulls as non-distinct"): a Game's has no invitation, and the reverse.
+            notification.HasIndex(n => new { n.UserId, n.GameId, n.SocialId, n.PlayerId }).IsUnique().AreNullsDistinct(false);
+            notification.HasOne(n => n.User).WithMany().OnDelete(DeleteBehavior.Cascade);
+            // What it's about going takes it too, whoever deletes it.
+            notification.HasOne(n => n.Game).WithMany().HasForeignKey(n => n.GameId).OnDelete(DeleteBehavior.Cascade);
+            notification.HasOne(n => n.Invitation).WithMany().HasForeignKey(n => new { n.SocialId, n.PlayerId }).OnDelete(DeleteBehavior.Cascade);
         });
 
         modelBuilder.Entity<SessionToken>(token =>
