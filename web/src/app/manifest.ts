@@ -1,7 +1,8 @@
 import type { MetadataRoute } from "next";
+import { APP_DESCRIPTION, APP_NAME } from "@/lib/app";
 
 /**
- * Lets a phone add the app to its Home Screen, where it opens without the browser's bars (#628). The proxy lets it and
+ * Lets a phone add the app to its Home Screen, where it opens without the browser's bars. The proxy lets it and
  * its icons through signed out: a browser asks for them without cookies.
  *
  * The icons are icon.svg's ball on a full square, since phones round the corners themselves. The `maskable` one keeps
@@ -10,9 +11,9 @@ import type { MetadataRoute } from "next";
 export default function manifest(): MetadataRoute.Manifest {
   return {
     id: "/",
-    name: "Hits & Giggles",
-    short_name: "Hits & Giggles",
-    description: "Club league scores, ladders, and fixtures.",
+    name: APP_NAME,
+    short_name: APP_NAME,
+    description: APP_DESCRIPTION,
     lang: "en-GB",
     start_url: "/",
     display: "standalone",
