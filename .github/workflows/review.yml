@@ -1,8 +1,8 @@
 # Code review on request. When the `claude-review` label is added to a pull
 # request (by the owner, or by the agent when asked: ADR-0028), Claude (Opus,
-# at high effort) reads it and comments on it directly: on the changed lines a
+# at medium effort) reads it and comments on it directly: on the changed lines a
 # finding is about, plus one summary comment.
-# (#105, #170; high effort was the owner's choice on #172)
+# (#105, #170; medium effort since #560)
 #
 # Both Actions reviewers use the Code Review Rules in AGENTS.md and
 # .github/review/brief.md for checkout and reporting instructions. (#557)
@@ -191,7 +191,7 @@ jobs:
             - Only post GitHub comments. Don't reply with the review as a
               message.
           claude_args: |
-            --model claude-opus-5-5
+            --model claude-opus-5-6
             --effort medium
             --max-turns 40
             --add-dir pr-head
