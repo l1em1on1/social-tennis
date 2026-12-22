@@ -26,6 +26,7 @@ case "$1 $2" in
   'secret ls') echo "(global) $4 present" ;;
   'create --name'|'run -d') ;;
   'exec '*) case "$*" in
+    *'sandbox-kits'*) ;;
     *'claude update') ;;
     *'test -x /usr/local/bin/project-codex'*) [[ -z "$PLAIN" ]] ;;
     *'login status')
@@ -54,6 +55,11 @@ grep -q 'login --device-auth' calls
 grep -q 'project-codex remote-control start' calls
 grep -q '^exec -it social-tennis-codex project-codex --yolo$' calls
 if grep -q 'secret ls --service openai' calls; then exit 1; fi
+
+if grep -q sandbox-kits calls; then exit 1; fi
+printf '#!/bin/sh\nif [ "$1" = rev-parse ]; then printf "%%040d\\n" 1; fi\n' > git
+./sandbox.sh --agent codex --no-attach --workspace .
+grep -q 'sandbox-kits.*sh codex .*codex-setup' calls
 
 # Reproduce the first detached run and restart on the same workspace.
 rm signed-in
