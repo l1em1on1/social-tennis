@@ -16,7 +16,15 @@
 2. **Batch changes into few pushes.** Each one the owner approves spends Chromatic snapshots.
 3. **Check the push landed:** `git ls-remote origin refs/pull/<n>/head` matches the branch. Otherwise the review reads the previous commit.
 4. **Open the PR without asking,** under the headings of `.github/pull_request_template.md` (`gh pr create --body` doesn't fill them in).
-5. **Run the review loop:** add the `claude-review` label and wait for the run. Claude's review is the default; add `codex-review` instead, or as well, when the owner asks for Codex's (both Actions workflows use [Code Review Rules](../../AGENTS.md#code-review-rules) and report through [the Actions brief](../../.github/review/brief.md)). Answer every finding: fix it (with a test that fails without the fix, where one applies), reply, and resolve the thread. Repeat until a review comes back clean, five rounds at most unless the owner grants more. Then say the PR is ready.
+5. **Run the review loop on every PR,** however small, without being asked:
+   1. **Add the `claude-review` label** as soon as the PR is open. Claude's review is the default; add `codex-review` instead, or as well, when the owner asks for Codex's (both Actions workflows use [Code Review Rules](../../AGENTS.md#code-review-rules) and report through [the Actions brief](../../.github/review/brief.md)).
+   2. **Wait for that run in the same turn.** Find it with `gh run list --workflow review.yml --branch <branch>` (`codex-review.yml` for Codex's), newest first and created after the label, then `gh run watch <id>`. Don't wait for all of `gh pr checks`: Chromatic's publish stays pending until the owner approves it.
+   3. **Read what it posted:** the summary (`gh pr view <n> --comments`) and the line comments (`gh api repos/{owner}/{repo}/pulls/<n>/comments`). A passed check only says the run finished, not that it found nothing.
+   4. **Answer every finding:** fix it (with a test that fails without the fix, where one applies) or say why not, reply, and resolve the thread.
+   5. **After a fix, push and add the label again.** Repeat until a review comes back clean, five rounds at most unless the owner grants more.
+   6. **Check the other checks,** and fix what failed. Then say the PR is ready.
+
+   Until then the work isn't finished, so don't end the turn on "the review is running". If the review can't run or doesn't finish, say so, and don't call the PR ready.
 6. **The owner merges,** and only the owner. `main` then requires the other open PRs to be rebased. Rebasing one only to catch up waits for the owner's go-ahead.
 
 ## In public
