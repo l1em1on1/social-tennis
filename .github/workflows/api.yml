@@ -46,7 +46,7 @@ jobs:
       - id: filter
         env:
           BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
-          PATTERN: '^(api/|docker-compose(\.dev)?\.yml$|web/src/lib/api/|web/package(-lock)?\.json$|\.github/workflows/api\.yml$|scripts/(scan-image|untested-lines)\.sh$|\.trivyignore\.yaml$)'
+          PATTERN: '^(api/|docker-compose(\.dev)?\.yml$|web/src/lib/api/|web/package(-lock)?\.json$|\.github/workflows/api\.yml$|scripts/(check|scan-image|untested-lines)\.sh$|\.trivyignore\.yaml$)'
         run: |
           # No usable base (a branch's first push): run everything.
           if ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then
@@ -66,7 +66,7 @@ jobs:
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
       - name: Fail on unformatted C# or a style rule violation
-        run: docker compose run --rm --no-deps api-tests dotnet format --verify-no-changes
+        run: scripts/check.sh api-format
 
   integration-tests:
     name: integration tests (HTTP vs real Postgres)
@@ -93,18 +93,8 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
-      - name: Start the API (production image; migrates on boot)
-        run: docker compose up -d --build api
-      - name: Regenerate the TS client in-container
-        run: >-
-          docker compose -f docker-compose.yml -f docker-compose.dev.yml
-          run --rm --no-deps web sh -c
-          "npm ci --no-audit --no-fund &&
-           i=0; until wget -q --spider http://api:8080/openapi/v1.json;
-           do i=$((i+1)); [ $i -ge 30 ] && echo 'api never came up' && exit 1; sleep 2; done &&
-           npm run api:generate"
-      - name: Fail if the committed client is out of date
-        run: git diff --exit-code -- web/src/lib/api/schema.d.ts
+      - name: Fail if the committed client isn't what the API's contract generates
+        run: scripts/check.sh api-client
 
   image-scan:
     name: image scan (Trivy)
@@ -114,7 +104,6 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
-      - name: Build the api image exactly as `docker compose up --build` does
-        run: docker compose build api
+      # Built exactly as `docker compose up --build` does.
       - name: Fail on a critical vulnerability that has a fix (.trivyignore.yaml lists accepted ones)
-        run: scripts/scan-image.sh "$(docker compose config --format json | jq -r .name)-api"
+        run: scripts/check.sh api-image

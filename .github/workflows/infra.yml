@@ -45,7 +45,7 @@ jobs:
         env:
           BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
           # Check shared image pins and the worktree reset guard when their inputs change.
-          PATTERN: '^(infra/|\.github/workflows/infra\.yml$|docker-compose\.yml$|\.claude/hooks/worktree-(create|project)\.sh$|scripts/(e2e|test-e2e-reset|check-pins|restore-drill|release-fresh-database)\.sh$)'
+          PATTERN: '^(infra/|\.github/workflows/infra\.yml$|docker-compose\.yml$|\.claude/hooks/worktree-(create|project)\.sh$|scripts/(check|test-check|e2e|test-e2e-reset|check-pins|restore-drill|release-fresh-database)\.sh$)'
         run: |
           # No usable base (a branch's first push): run everything.
           if ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then
@@ -65,12 +65,8 @@ jobs:
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
       - name: Shared image pins (Postgres, Azure CLI) are the same everywhere
-        run: scripts/check-pins.sh
-      - name: Sandbox E2E reset guard (stubbed Docker calls)
-        run: docker compose run --rm --no-deps -T -v "$PWD:/project:ro" -w /project api-tests bash scripts/test-e2e-reset.sh
+        run: scripts/check.sh pins
+      - name: The scripts' own tests (stubbed Docker calls)
+        run: scripts/check.sh script-tests
       - name: Format check, then validate against the provider schemas
-        run: >-
-          docker compose -f infra/compose.yml run --rm infra sh -c
-          "terraform fmt -check -recursive -diff &&
-           terraform init -backend=false -input=false -lockfile=readonly &&
-           terraform validate"
+        run: scripts/check.sh terraform-format terraform-validate

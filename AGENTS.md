@@ -16,6 +16,10 @@ Before the first code read, check which language tools and documentation sources
 
 Run every build, test, migration, package install and codegen as a compose service: `docker compose run --rm <service> <command>` (ADR-0005). The host has Docker and an editor, no toolchain. Write every new workflow, script, README command and CI step the same way.
 
+## Check before pushing
+
+`scripts/check.sh` runs CI's quick checks on what you've changed: run it before every push. `--full` adds the tests and image builds; its header has the rest.
+
 ## Format before committing
 
 Web code is formatted by Prettier. Before committing a change under `web/`, run `docker compose -f docker-compose.yml -f docker-compose.dev.yml run --rm --no-deps web sh -c "npm ci --no-audit --no-fund --loglevel=error && npm run format"` (installing first: the service's `node_modules` volume may be empty, or from before Prettier); CI's lint job fails on unformatted code.
@@ -28,7 +32,7 @@ If Context7 is missing or a query fails, check the installed package docs or the
 
 ## Symbols and worktrees
 
-Answer a question about a symbol through a language server where your agent has one: its references before renaming anything or changing a signature, its definition and type instead of compiling. The language servers run in the Docker Sandbox (`./sandbox.sh`, `.sbx/README.md`); builds still run in compose. If the tool is missing or the server still fails after troubleshooting, use `git grep` and report the fallback.
+Answer a question about a symbol through a language server where your agent has one: its references before renaming anything or changing a signature, its definition and type instead of compiling. The language servers run in the Docker Sandbox (`./sandbox.sh`, `.sbx/README.md`); builds still run in compose. If the tool is missing or the server still fails after troubleshooting, use `git grep`.
 
 Make and remove worktrees with the hooks, so each gets its packages restored and its own compose project (`COMPOSE_PROJECT_NAME` in its `.env`): `echo '{"name":"<name>"}' | bash .claude/hooks/worktree-create.sh`, and `echo '{"worktree_path":"<path>"}' | bash .claude/hooks/worktree-remove.sh`. They live in `.claude/worktrees/` (gitignored). Work from inside the worktree you made. Remove one only once `git -C <path> status --porcelain` prints nothing and its branch is merged or dropped, since the hook deletes uncommitted changes (`git worktree list` lists them).
 
@@ -47,7 +51,7 @@ A fact a file holds lives in that file: a version or pin, an endpoint and its re
 
 ## Reports
 
-Report in a few lines: what changed, what was checked (the command and its result), and what the owner needs to do. Leave out routine steps, but always say when a check was skipped or done differently from these rules (grep instead of a language server, say). Reasons belong beside the code, or in the doc that holds the rule: name it.
+Report in a few lines: what changed, what was checked (the command and its result), and what the owner needs to do. Leave out routine steps, but always say when a check was skipped or done differently from these rules. Looking a symbol up with `git grep` needs no mention, in a report or a PR. Reasons belong beside the code, or in the doc that holds the rule: name it.
 
 ## Agent skills
 
