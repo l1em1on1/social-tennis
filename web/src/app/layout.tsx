@@ -30,6 +30,8 @@ export const metadata: Metadata = {
     template: "%s · Hits & Giggles",
   },
   description: "Club league scores, ladders, and fixtures.",
+  // The name under its icon on an iPhone's Home Screen, rather than the title of the page it was added from.
+  appleWebApp: { title: "Hits & Giggles" },
 };
 
 export const viewport: Viewport = {

@@ -52,7 +52,7 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  // Everything but static files, which carry no script and get next.config.ts's
+  // Everything but static files (the icons and the manifest among them), which carry no script and get next.config.ts's
   // static headers. Prefetches still pass through: the route gate must see them.
-  matcher: ["/((?!_next/static|_next/image|icon.svg).*)"],
+  matcher: ["/((?!_next/static|_next/image|icon.svg|apple-icon.png|icons/|manifest.webmanifest).*)"],
 };
