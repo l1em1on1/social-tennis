@@ -391,7 +391,7 @@ flowchart LR
     G[["GHCR<br/>web and api images"]]
     L[["Log Analytics"]]
     M[["Azure Communication Services<br/>Email, sending as the club's domain"]]
-    C[["Cloudflare DNS (DNS only, not proxied)<br/>app address; SPF, DKIM, DMARC"]]
+    C[["Cloudflare DNS (DNS only, but for www, a redirect)<br/>app address; SPF, DKIM, DMARC"]]
 
     B -->|"https://&lt;app_domain&gt;<br/>Azure-managed certificate"| W
     B -.->|"resolves the address"| C

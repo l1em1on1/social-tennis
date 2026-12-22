@@ -68,6 +68,23 @@ resource "cloudflare_dns_record" "app" {
   comment = "The app (Azure Container Apps)"
 }
 
+# Someone typing www. reaches Cloudflare, whose redirect rule sends them to the
+# app's address. So this one is proxied, and nothing is ever asked of 192.0.2.1,
+# an address reserved for documentation. The rule is made by hand (README, "The
+# club's domain"): Terraform would need a token that can edit more than DNS.
+# Only for an app at the zone's own name: a subdomain has no www.
+resource "cloudflare_dns_record" "www" {
+  count = var.domain == var.zone ? 1 : 0
+
+  zone_id = data.cloudflare_zone.this.id
+  name    = "www.${var.zone}"
+  type    = "A"
+  content = "192.0.2.1"
+  ttl     = 1 # Automatic: the only one a proxied record takes.
+  proxied = true
+  comment = "Redirected to the app by a Cloudflare rule"
+}
+
 # Proves to Azure that the hostname is ours to put on the app.
 resource "cloudflare_dns_record" "app_verification" {
   zone_id = data.cloudflare_zone.this.id

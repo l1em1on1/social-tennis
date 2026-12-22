@@ -26,7 +26,7 @@ The app is a proof of concept, and should cost as close to nothing as it can unt
 **The domain**
 
 - **The app answers at the club's own domain,** with a certificate Azure issues and renews. Sign-in links carry the domain the email comes from.
-- **DNS is at Cloudflare, not proxied,** and Terraform owns the records.
+- **DNS is at Cloudflare, not proxied,** and Terraform owns the records. `www` is the exception: it is proxied, only for a Cloudflare rule to redirect it to the app.
 
 ## Turned down
 

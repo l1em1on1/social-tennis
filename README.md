@@ -206,6 +206,8 @@ The app is served at `https://hitsandgiggles.co.uk` with a certificate Azure man
 bash scripts/setup-domain.sh
 ```
 
+`www` goes to the same place by a redirect rule, made once in Cloudflare after the deploy that adds its DNS record: Rules → Redirect Rules → the "Redirect from WWW to root" template.
+
 Until that has been run to the end, the app answers only at the address Azure assigns, and the API logs each sign-in email instead of sending it. A tester's link is then read from the log:
 
 ```sh
