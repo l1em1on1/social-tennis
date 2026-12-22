@@ -46,6 +46,7 @@ test("a form shows it is working and ignores a second press", async ({ page }, t
 
   release();
   await expect(page.getByRole("heading", { name: "Check your email" })).toBeVisible();
+  await expect(page.getByText("Look in your junk or spam folder.")).toBeVisible();
   expect(posts).toBe(1);
 });
 

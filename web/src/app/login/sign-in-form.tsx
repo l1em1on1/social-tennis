@@ -45,6 +45,9 @@ export function SignInForm({ action, join, problem: arrivedWith }: Props) {
             We&apos;ve sent a sign-in link to <strong className="text-fg">{state.sentTo}</strong>. It works once, and only for a few
             minutes.
           </p>
+          <p className="mt-3 text-fg-muted">
+            Can&apos;t see it? Look in your junk or spam folder. If it&apos;s there, mark it as not junk, so the next one is easier to find.
+          </p>
         </Card>
       </div>
     );
