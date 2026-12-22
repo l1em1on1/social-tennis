@@ -51,7 +51,7 @@ Report in a few lines: what changed, what was checked (the command and its resul
 
 ## Agent skills
 
-- **Taking a ticket to a merged PR,** before planning, pushing or opening one: `docs/agents/workflow.md`.
+- **Taking a ticket to a merged PR,** before planning, pushing or opening one: `docs/agents/workflow.md`. Every PR gets a review, and the work isn't finished until its findings are in and answered ("The PR", step 5).
 - Issues, PRs and their bodies: GitHub through `gh`, in `docs/agents/issue-tracker.md`.
 - Building images or running tests in the sandbox, and when either fails: `docs/agents/local-stack.md`.
 - Triage labels: `docs/agents/triage-labels.md`.
