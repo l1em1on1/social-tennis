@@ -88,6 +88,19 @@ test("the emailed code signs in the browser that asked, even after the page is o
   expect((await page.context().cookies()).map((cookie) => cookie.name)).not.toContain("st_sign_in");
 });
 
+test("the emailed code goes back to the club's join link the sign-in started from", async ({ page }, testInfo) => {
+  const email = personaEmail(testInfo, "player");
+  const join = "a".repeat(22);
+  await page.goto(`/login?join=${join}`);
+  await page.getByLabel("Email address").fill(email);
+  await page.getByRole("button", { name: "Email me a sign-in link" }).click();
+  await expect(page.getByRole("heading", { name: "Check your email" })).toBeVisible();
+  const key = (await page.context().cookies()).find((cookie) => cookie.name === "st_sign_in")!.value;
+  await page.getByLabel("Code from the email").fill(await takeNewestSignInCode(email, key));
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await expect(page).toHaveURL(new RegExp(`/join/${join}$`));
+});
+
 test("asking for a new email goes back to the address", async ({ page }, testInfo) => {
   await requestSignInLink(page, testInfo, personaEmail(testInfo, "player"));
   await page.getByRole("button", { name: "Ask for a new email" }).click();

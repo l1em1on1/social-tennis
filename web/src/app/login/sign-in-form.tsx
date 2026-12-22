@@ -37,9 +37,8 @@ interface Props {
 
 /**
  * Asks for a sign-in link, then says where it went and takes the email's code, or says why it didn't go. Both come
- * back as the action's state, never
- * in the page's address: there a browser's history, a proxy's log or a shared screenshot would keep the email
- * address, and a reload would repeat an error a later try got past. It shows without
+ * back as the action's state, never in the page's address: there a browser's history, a proxy's log or a shared
+ * screenshot would keep the email address, and a reload would repeat an error a later try got past. It shows without
  * JavaScript too: React renders a Server Function's answer into the page the form's post gets back (React docs,
  * `useActionState`).
  */

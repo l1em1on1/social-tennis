@@ -105,7 +105,8 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
   const join = isJoinCode(joinParam) ? joinParam : undefined;
   const problem = error === "invalid-link" ? errors[error] : undefined;
   // Asked already, perhaps before the phone closed the app to open the email. A link that failed asks afresh.
-  const awaitingCode = !problem && (await cookies()).has(signInRequestCookie());
+  // By its value: as an action that deletes it renders the page again, the cookie is still listed, empty.
+  const awaitingCode = !problem && Boolean((await cookies()).get(signInRequestCookie())?.value);
 
   return (
     <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center gap-6 px-4 py-8">
