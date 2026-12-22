@@ -93,7 +93,7 @@ export const EveryPrimitive: Story = {
             hint="Part of an email address or a player's name."
             defaultValue="anna"
           />
-          <p className="text-sm text-fg-muted">{pageRange(50, 50, 312)} matching “anna”, newest first.</p>
+          <p className="text-sm text-fg-muted">{pageRange(50, 50, 312)} matching “anna”.</p>
           <Pager label="users, first page" nextHref="/admin?offset=50" />
           <Pager label="users, middle page" previousHref="/admin" nextHref="/admin?offset=100" />
           <Pager label="users, last page" previousHref="/admin?offset=250" />

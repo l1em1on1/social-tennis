@@ -30,7 +30,7 @@ async function rolesOf(page: Page, email: string) {
 
 /**
  * On Admin, searches for this email and returns its row. The Users list is
- * paged, newest first, so a User may not be on the first page.
+ * paged, and leaves the members out until asked, so a User may not be on it.
  */
 async function findUser(page: Page, email: string) {
   await page.goto("/admin");
@@ -41,8 +41,8 @@ async function findUser(page: Page, email: string) {
 }
 
 /**
- * Adds Users with these emails straight to the database, each a second older
- * than the one before, so newest first is the order given. It names every
+ * Adds Users with these emails straight to the database. They have never
+ * signed in and hold no Player, so the list has them by email. It names every
  * NOT NULL column: the schema holds the model's defaults and no others
  * (docs/architecture.md, "Database and migrations"), so a column left out
  * fails the insert.
@@ -50,8 +50,8 @@ async function findUser(page: Page, email: string) {
 async function addUsers(emails: string[]) {
   await inTheDatabase(
     `INSERT INTO "Users" ("Id", "Email", "CreatedAt", "Roles", "NotificationsOff")
-     SELECT gen_random_uuid(), email, now() - make_interval(secs => n), 0, false
-     FROM unnest($1::text[]) WITH ORDINALITY AS added(email, n)`,
+     SELECT gen_random_uuid(), email, now(), 0, false
+     FROM unnest($1::text[]) AS added(email)`,
     [emails],
   );
 }
@@ -297,10 +297,14 @@ test("an Admin can't remove themselves", async ({ page }) => {
 test("the Admin set in the app's configuration can't be demoted here", async ({ page }) => {
   await (await admin()).signIn(page);
   // admin@example.com: listed in the api's Auth__AdminEmails (docker-compose.yml).
-  // A whole email is listed first, whatever newer addresses contain it.
+  // A whole email is listed first, whatever other addresses contain it.
   const row = await findUser(page, "admin@example.com");
-  await expect(row).toContainText("Admin in the app's configuration");
-  await expect(row.getByRole("button")).toHaveCount(0);
+  await expect(row.getByText("Admin", { exact: true })).toBeVisible();
+  await expect(row.getByRole("button", { name: "Remove admin@example.com" })).toHaveCount(0);
+  await row.getByRole("button", { name: "Roles for admin@example.com" }).click();
+  const sheet = page.getByRole("dialog", { name: /^Roles for / });
+  await expect(sheet).toContainText("An Admin in the app's configuration");
+  await expect(sheet.getByRole("button", { name: /Remove admin|Make admin/ })).toHaveCount(0);
 });
 
 test("an Admin finds a User by searching, one page at a time", async ({ page }) => {
@@ -338,21 +342,21 @@ test("an Admin lists a Club's Users, once there are two Clubs", async ({ page })
   await expectNoSeriousA11yViolations(page);
 
   await search("Riverside Tennis Club");
-  await expect(page.getByText(`1–1 of 1 matching “${tag}” in Riverside Tennis Club, newest first.`)).toBeVisible();
+  await expect(page.getByText(`1–1 of 1 matching “${tag}” in Riverside Tennis Club.`)).toBeVisible();
   await expect(userRow(page, inside)).toBeVisible();
   await expect(userRow(page, outside)).toHaveCount(0);
   await expect(page).toHaveURL(/[?&]club=/);
   const riverside = new URL(page.url()).searchParams.get("club")!;
   // The id in any case, as a link may have it; and a Club that isn't there filters nothing, and says so.
   await page.goto(`/admin?q=${tag}&club=${riverside.toUpperCase()}`);
-  await expect(page.getByText(`1–1 of 1 matching “${tag}” in Riverside Tennis Club, newest first.`)).toBeVisible();
+  await expect(page.getByText(`1–1 of 1 matching “${tag}” in Riverside Tennis Club.`)).toBeVisible();
   await expect(page.getByLabel("Club", { exact: true })).toHaveValue(riverside);
   await page.goto(`/admin?q=${tag}&club=00000000-0000-4000-8000-000000000000`);
-  await expect(page.getByText(`1–2 of 2 matching “${tag}”, newest first.`)).toBeVisible();
+  await expect(page.getByText(`1–2 of 2 matching “${tag}”.`)).toBeVisible();
   await expect(page.getByLabel("Club", { exact: true })).toHaveValue("");
 
   await search("All clubs");
-  await expect(page.getByText(`1–2 of 2 matching “${tag}”, newest first.`)).toBeVisible();
+  await expect(page.getByText(`1–2 of 2 matching “${tag}”.`)).toBeVisible();
   // A role there counts as well: the one in no Club is made this one's manager.
   await search(other);
   await expect(page.getByText(`No one matches “${tag}” in ${other}.`)).toBeVisible();
@@ -360,10 +364,10 @@ test("an Admin lists a Club's Users, once there are two Clubs", async ({ page })
   await (await rolesOf(page, outside)).getByRole("button", { name: `Make manager of ${other} (${outside})` }).click();
   await expect(userRow(page, outside).getByText("Manager", { exact: true })).toBeVisible();
   await search(other);
-  await expect(page.getByText(`1–1 of 1 matching “${tag}” in ${other}, newest first.`)).toBeVisible();
+  await expect(page.getByText(`1–1 of 1 matching “${tag}” in ${other}.`)).toBeVisible();
   await expect(userRow(page, outside)).toBeVisible();
 
-  await page.getByRole("link", { name: "Show everyone" }).click();
+  await page.getByRole("link", { name: "Clear search" }).click();
   await expect(page).toHaveURL(/\/admin$/);
   await expect(page.getByLabel("Find a user")).toHaveValue("");
   await expect(page.getByLabel("Club", { exact: true })).toHaveValue("");
@@ -372,7 +376,7 @@ test("an Admin lists a Club's Users, once there are two Clubs", async ({ page })
 test("an Admin pages through a search with Next and Previous", async ({ page }) => {
   // A page is 50 Users, so this needs 51 that match, added straight to the database.
   const tag = `pager-${randomBytes(4).toString("hex")}`;
-  await addUsers(Array.from({ length: 51 }, (_, i) => `${tag}-${i}@example.com`));
+  await addUsers(Array.from({ length: 51 }, (_, i) => `${tag}-${String(i).padStart(2, "0")}@example.com`));
   await (await admin()).signIn(page);
   await page.goto("/admin");
   await page.getByLabel("Find a user").fill(tag);

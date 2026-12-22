@@ -11,6 +11,7 @@ namespace SocialTennis.Api.Features.Users.Contracts;
 /// The only Admin there is, with no address in Auth:AdminEmails to fall back on. Removing
 /// their Admin role is refused, so the app is never left with nobody able to act.
 /// </param>
+/// <param name="SignedIn">Whether they've ever signed in. False: a Manager added them, and they haven't used it yet.</param>
 public record UserSummary(
     Guid Id,
     string Email,
@@ -18,4 +19,5 @@ public record UserSummary(
     bool Admin,
     bool AdminBySetting,
     bool LastAdmin,
+    bool SignedIn,
     IReadOnlyList<UserPlayer> Players);

@@ -1126,7 +1126,7 @@ export const handlers = [
   ),
   http.get("/games/{gameId}/substitute-candidates", ({ params, response }) => substituteCandidates(params.gameId, undefined, response)),
 
-  // An Admin's list of Users: newest first, searchable, by Club, paged.
+  // An Admin's list of Users, in the fixture's order: searchable, by Club, with or without the members, paged.
   http.get("/users", ({ query, response }) => {
     const search = (query.get("q") ?? "").trim().toLowerCase();
     const clubId = query.get("clubId");
@@ -1135,7 +1135,9 @@ export const handlers = [
     const players = clubId ? [...fixtureMembers[clubId].members, ...fixtureMembers[clubId].asking] : [];
     const inClub = (user: Schemas["UserSummary"]) =>
       !clubId || user.clubs.some((held) => held.clubId === clubId) || players.some((player) => player.email === user.email);
+    const toLookAt = (user: Schemas["UserSummary"]) => !user.signedIn || user.admin || user.clubs.some((held) => held.role === "Manager");
     const matching = fixtureUsers
+      .filter((user) => query.get("includeMembers") !== "false" || toLookAt(user))
       .filter((user) => inClub(user))
       .filter((user) => !search || user.email.includes(search) || user.players.some((p) => p.name.toLowerCase().includes(search)))
       .sort((a, b) => Number(b.email === search) - Number(a.email === search));

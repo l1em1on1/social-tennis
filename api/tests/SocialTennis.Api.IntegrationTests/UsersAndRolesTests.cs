@@ -161,25 +161,61 @@ public class UsersAndRolesTests(AuthTestFactory factory) : ClubArrangements, ICl
     }
 
     [Fact]
-    public async Task Users_come_newest_first_one_page_at_a_time()
+    public async Task Users_not_signed_in_yet_come_first_then_managers_then_members_by_name_one_page_at_a_time()
     {
-        var admin = await factory.AdminClientAsync();
         var token = Guid.NewGuid().ToString("N")[..12];
-        var ids = new List<Guid>();
-        foreach (var n in new[] { 1, 2, 3 })
+        var admin = await factory.AdminClientAsync();
+        var club = await NewClubAsync();
+        var manager = await factory.CreateManagerClientAsync(club);
+        async Task<Guid> SignedInAsync(string name)
         {
             using var client = await factory.CreateSignedInClientAsync();
-            await client.PostAsJsonAsync("/players", new { name = $"Pager {token} {n}" });
-            ids.Add((await MeAsync(client)).UserId);
+            (await client.PostAsJsonAsync("/players", new { name })).EnsureSuccessStatusCode();
+            return (await MeAsync(client)).UserId;
         }
 
-        var first = (await admin.GetFromJsonAsync<GetUsersResponse>($"/users?q={token}&limit=2"))!;
-        var second = (await admin.GetFromJsonAsync<GetUsersResponse>($"/users?q={token}&offset=2&limit=2"))!;
+        async Task AddedAsync(string name) =>
+            (await manager.PostAsJsonAsync($"/clubs/{club}/players", new { name, email = $"{Guid.NewGuid():N}@example.test" })).EnsureSuccessStatusCode();
 
-        Assert.Equal([ids[2], ids[1]], first.Users.Select(user => user.Id));
-        Assert.Equal((3, 0, 2), (first.Page.Total, first.Page.Offset, first.Page.Limit));
-        Assert.Equal([ids[0]], second.Users.Select(user => user.Id));
-        Assert.Equal((3, 2, 2), (second.Page.Total, second.Page.Offset, second.Page.Limit));
+        // Each group's names out of order, and in mixed case: neither when they came nor their capitals decide.
+        await SignedInAsync($"Zoe {token}");
+        await SignedInAsync($"adam {token}");
+        var clubManager = await SignedInAsync($"Yan {token}");
+        (await admin.PutAsync($"/clubs/{club}/managers/{clubManager}", null)).EnsureSuccessStatusCode();
+        var grantedAdmin = await SignedInAsync($"Bea {token}");
+        (await admin.PutAsync($"/users/{grantedAdmin}/roles/Admin", null)).EnsureSuccessStatusCode();
+        await AddedAsync($"Xena {token}");
+        await AddedAsync($"carl {token}");
+
+        async Task<(GetUsersResponse Page, IEnumerable<string> Names)> ListAsync(string query)
+        {
+            var page = (await admin.GetFromJsonAsync<GetUsersResponse>($"/users?q={token}&{query}"))!;
+            return (page, page.Users.Select(user => user.Players.Single().Name.Split(' ')[0]));
+        }
+
+        var everyone = await ListAsync("limit=100");
+        Assert.Equal(["carl", "Xena", "Bea", "Yan", "adam", "Zoe"], everyone.Names);
+        Assert.Equal([false, false, true, true, true, true], everyone.Page.Users.Select(user => user.SignedIn));
+
+        var second = await ListAsync("offset=2&limit=3");
+        Assert.Equal(["Bea", "Yan", "adam"], second.Names);
+        Assert.Equal((6, 2, 3), (second.Page.Page.Total, second.Page.Page.Offset, second.Page.Page.Limit));
+
+        // Without the members: neither listed nor counted.
+        var toLookAt = await ListAsync("includeMembers=false");
+        Assert.Equal(["carl", "Xena", "Bea", "Yan"], toLookAt.Names);
+        Assert.Equal(4, toLookAt.Page.Page.Total);
+    }
+
+    [Fact]
+    public async Task The_configured_Admin_is_listed_without_the_members()
+    {
+        var admin = await factory.AdminClientAsync();
+        var me = await MeAsync(admin);
+
+        var list = (await admin.GetFromJsonAsync<GetUsersResponse>($"/users?q={Uri.EscapeDataString(me.Email)}&includeMembers=false"))!;
+
+        Assert.Contains(list.Users, user => user.Id == me.UserId && user.SignedIn);
     }
 
     [Theory]

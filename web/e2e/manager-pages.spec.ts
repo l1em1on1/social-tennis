@@ -568,8 +568,17 @@ test("Admin, from fixed data", async ({ page }, testInfo) => {
   await page.goto("/admin");
 
   await expect(page.getByRole("heading", { name: "Admin", level: 1 })).toBeVisible();
-  await expect(page.getByText("Users (11)")).toBeVisible();
+  // Who hasn't signed in yet, then who manages. The members come when asked for.
+  await expect(page.getByText("1–3 of 3.")).toBeVisible();
+  await expect(page.getByRole("listitem").filter({ hasText: "Chris Lee" })).toContainText("Not signed in yet");
+  await expect(page.getByText("Priya Shah", { exact: true })).toHaveCount(0);
   await expectNoSeriousA11yViolations(page);
+
+  await page.getByRole("link", { name: "Show all" }).click();
+  await expect(page.getByText("1–11 of 11.")).toBeVisible();
+  await expect(page.getByText("Priya Shah", { exact: true })).toBeVisible();
+  await page.getByRole("link", { name: "Hide members" }).click();
+  await expect(page.getByText("1–3 of 3.")).toBeVisible();
 });
 
 /**
@@ -621,9 +630,14 @@ test.describe("on a desktop screen", () => {
   test("Admin, from fixed data, on a desktop", async ({ page }, testInfo) => {
     test.skip(testInfo.project.name !== "mock", "the fixed data is the mock's");
     await logIn(page, testInfo, FIXTURE_ADMIN);
-    await page.goto("/admin");
+    await page.goto("/admin?all=1");
 
-    await expect(page.getByText("Users (11)")).toBeVisible();
+    await expect(page.getByText("1–11 of 11.")).toBeVisible();
+    // Every name starts at the same place, whatever badges and icons its row holds.
+    const names = await page.getByText(/^(Chris Lee|Priya Shah|No player yet)$/).all();
+    expect(names.length).toBeGreaterThan(3);
+    const lefts = await Promise.all(names.map(async (name) => Math.round((await name.boundingBox())!.x)));
+    expect(new Set(lefts).size).toBe(1);
     await expectNoSeriousA11yViolations(page);
   });
 });

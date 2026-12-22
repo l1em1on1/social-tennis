@@ -87,12 +87,13 @@ const USERS_PER_PAGE = 50;
  * Clubs and roles: an Admin creates and renames Clubs, makes Users managers of
  * Clubs or Admins, and removes Users. Admins only — refused here as well as
  * hidden from the nav, and the API refuses each call by role. Users come a page
- * at a time, newest first, searchable by email or Player name, and by Club once
- * there are two.
+ * at a time: those who haven't signed in yet and those who manage, with the other
+ * members behind "Show all". A search by email or Player name, or by Club once
+ * there are two, looks across everyone.
  */
 export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
   const [viewer, api, query] = await Promise.all([getViewer(), apiWithSession(), searchParams]);
-  const { q, club, offset } = query;
+  const { q, club, all, offset } = query;
   if (!viewer.admin) {
     notFound();
   }
@@ -104,8 +105,10 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
   // An id in any case, as a link may have it.
   const chosenClub = typeof club === "string" ? clubList?.clubs.find((candidate) => candidate.id === club.toLowerCase()) : undefined;
   const clubId = chosenClub?.id;
+  const narrowed = search !== "" || clubId !== undefined;
+  const showAll = all === "1";
   const { data: userList, response: usersResponse } = await api.GET("/users", {
-    params: { query: { q: search || undefined, clubId, offset: start, limit: USERS_PER_PAGE } },
+    params: { query: { q: search || undefined, clubId, includeMembers: narrowed || showAll, offset: start, limit: USERS_PER_PAGE } },
   });
   // A 400 is a search the API won't run (a control character, say): say so, list no one.
   // The offset is kept in range above, so without a search a 400 is a fault, not a refusal.
@@ -116,13 +119,14 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
   const users = userList?.users ?? [];
   const total = userList?.page.total ?? 0;
   const { previous, next } = pagesBeside({ start, total, size: USERS_PER_PAGE });
-  const pageAt = (offset?: number) => (offset === undefined ? undefined : adminHref({ search, club: clubId, offset }));
+  const pageAt = (offset?: number) => (offset === undefined ? undefined : adminHref({ search, club: clubId, all: showAll, offset }));
   const inClub = chosenClub ? ` in ${chosenClub.name}` : "";
-  // A refused role change or removal comes back to this search, Club and page, with its notice.
+  // A refused role change or removal comes back to this view and page, with its notice.
   const keepView = (
     <>
       <input type="hidden" name="q" value={search} />
       <input type="hidden" name="club" value={clubId ?? ""} />
+      <input type="hidden" name="all" value={showAll ? "1" : ""} />
       <input type="hidden" name="offset" value={start} />
     </>
   );
@@ -168,14 +172,14 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
         </div>
       </Card>
 
-      <Card title={`Users (${total})`}>
+      <Card title="Users">
         <p className="mb-3 text-sm text-fg-muted">
           A club&apos;s managers approve who joins it and run its leagues. Admins manage every club, and can do everything on this page. A
           change takes effect straight away. Removing someone deletes their account; their players stay in results as &ldquo;Former
           player&rdquo;.
         </p>
         <div className="mb-3">
-          {/* Keyed by what was asked for: "Show everyone" empties the form, which would keep what was typed in it. */}
+          {/* Keyed by what was asked for: a link to another view empties the form, which would keep what was typed in it. */}
           <SearchForm
             key={pageAt(0)}
             action="/admin"
@@ -204,83 +208,81 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
         </div>
         <p role="status" className="mb-2 text-sm text-fg-muted">
           {users.length > 0
-            ? `${pageRange(start, users.length, total)}${search ? ` matching “${search}”` : ""}${inClub}, newest first.`
+            ? `${pageRange(start, users.length, total)}${search ? ` matching “${search}”` : ""}${inClub}.${narrowed || showAll ? "" : " Those who haven’t signed in yet, then managers and admins."}`
             : total > 0
               ? "No users on this page."
               : search
                 ? `No one matches “${search}”${inClub}.`
                 : inClub
                   ? `No users${inClub}.`
-                  : "No users yet."}
-          {(search || clubId) && (
-            <>
-              {" "}
-              <Link href="/admin" className="underline">
-                Show everyone
-              </Link>
-            </>
-          )}
+                  : "No users yet."}{" "}
+          <Link href={narrowed || showAll ? "/admin" : adminHref({ all: true })} className="underline">
+            {narrowed ? "Clear search" : showAll ? "Hide members" : "Show all"}
+          </Link>
         </p>
-        <ul className="-my-1 divide-y divide-border">
+        {/* The rows share the list's columns (subgrid), so names and icons line up whatever each row holds. */}
+        <ul className="-my-1 grid grid-cols-[minmax(0,1fr)_auto_auto] gap-x-2 divide-y divide-border md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto_auto]">
           {users.map((user) => {
             const you = user.id === viewer.userId;
             const who = user.players.length > 0 ? user.players.map((player) => player.name).join(", ") : user.email;
             const removable = !you && !user.adminBySetting && !user.lastAdmin;
             return (
-              // One line per User: who, their roles, and two icons for what can change. From md,
+              // One row per User: who and what they are, and two icons for what can change. From md,
               // the email and the Players sit side by side, like a table's columns.
-              <li key={user.id} className="flex items-center gap-2 py-1.5">
-                <div className="min-w-0 flex-1 md:grid md:grid-cols-2 md:items-center md:gap-4">
+              <li key={user.id} className="col-span-full grid grid-cols-subgrid items-center py-1.5">
+                <div className="min-w-0 md:contents">
                   <p className="truncate font-medium">
                     <span>{user.email}</span>
                     {you && <span className="font-normal text-fg-muted"> (you)</span>}
                   </p>
-                  <p className="truncate text-sm text-fg-muted">
-                    {user.adminBySetting
-                      ? "Admin in the app's configuration. It can only be changed where the app is deployed."
-                      : user.players.length > 0
-                        ? user.players.map((player) => player.name).join(", ")
-                        : "No player yet"}
-                  </p>
-                </div>
-                {user.admin && <Badge tone="accent">Admin</Badge>}
-                {user.clubs.some((held) => held.role === "Manager") && !user.admin && <Badge tone="accent">Manager</Badge>}
-                {!user.adminBySetting && (
-                  <Sheet title={`Roles for ${who}`} triggerIcon="more" trigger={`Roles for ${user.email}`}>
-                    <p className="text-fg-muted">
-                      A club&apos;s managers approve who joins it and run its leagues. An Admin manages every club, can create clubs, and
-                      can change anyone&apos;s roles, including yours.
+                  <div className="flex min-w-0 items-center gap-2">
+                    <p className="truncate text-sm text-fg-muted">
+                      {user.players.length > 0 ? user.players.map((player) => player.name).join(", ") : "No player yet"}
                     </p>
-                    <ClubManagerForms user={user} who={who} clubs={clubList.clubs} />
-                    {user.admin ? (
-                      user.lastAdmin ? (
-                        <>
-                          <Button variant="secondary" fullWidth disabled aria-describedby={`last-admin-${user.id}`}>
-                            Remove admin
-                          </Button>
-                          <p id={`last-admin-${user.id}`} className="text-sm text-fg-muted">
-                            The only Admin. Make someone else an Admin first.
-                          </p>
-                        </>
-                      ) : (
-                        <form action={revokeAdmin}>
-                          <input type="hidden" name="userId" value={user.id} />
-                          {keepView}
-                          <SubmitButton variant="secondary" fullWidth pendingLabel="Removing…">
-                            Remove admin<span className="sr-only"> from {who}</span>
-                          </SubmitButton>
-                        </form>
-                      )
+                    {user.admin && <Badge tone="accent">Admin</Badge>}
+                    {user.clubs.some((held) => held.role === "Manager") && !user.admin && <Badge tone="accent">Manager</Badge>}
+                    {!user.signedIn && <Badge>Not signed in yet</Badge>}
+                  </div>
+                </div>
+                <Sheet title={`Roles for ${who}`} triggerIcon="more" trigger={`Roles for ${user.email}`}>
+                  <p className="text-fg-muted">
+                    A club&apos;s managers approve who joins it and run its leagues. An Admin manages every club, can create clubs, and can
+                    change anyone&apos;s roles, including yours.
+                  </p>
+                  <ClubManagerForms user={user} who={who} clubs={clubList.clubs} />
+                  {user.adminBySetting ? (
+                    <p className="text-sm text-fg-muted">
+                      An Admin in the app&apos;s configuration. That can only be changed where the app is deployed.
+                    </p>
+                  ) : user.admin ? (
+                    user.lastAdmin ? (
+                      <>
+                        <Button variant="secondary" fullWidth disabled aria-describedby={`last-admin-${user.id}`}>
+                          Remove admin
+                        </Button>
+                        <p id={`last-admin-${user.id}`} className="text-sm text-fg-muted">
+                          The only Admin. Make someone else an Admin first.
+                        </p>
+                      </>
                     ) : (
-                      <form action={grantAdmin}>
+                      <form action={revokeAdmin}>
                         <input type="hidden" name="userId" value={user.id} />
-                        <SubmitButton fullWidth pendingLabel="Saving…">
-                          Make admin<span className="sr-only"> of {who}</span>
+                        {keepView}
+                        <SubmitButton variant="secondary" fullWidth pendingLabel="Removing…">
+                          Remove admin<span className="sr-only"> from {who}</span>
                         </SubmitButton>
                       </form>
-                    )}
-                  </Sheet>
-                )}
+                    )
+                  ) : (
+                    <form action={grantAdmin}>
+                      <input type="hidden" name="userId" value={user.id} />
+                      <SubmitButton fullWidth pendingLabel="Saving…">
+                        Make admin<span className="sr-only"> of {who}</span>
+                      </SubmitButton>
+                    </form>
+                  )}
+                </Sheet>
+                {/* Placed by column, so a row without it keeps its place. */}
                 {removable && (
                   <Sheet title={`Remove ${user.email}?`} triggerIcon="trash" triggerTone="danger" trigger={`Remove ${user.email}`}>
                     <p className="text-fg-muted">

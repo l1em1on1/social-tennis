@@ -812,6 +812,7 @@ const user = (
   admin: false,
   adminBySetting: false,
   lastAdmin: false,
+  signedIn: true,
   players,
   ...roles,
 });
@@ -821,24 +822,27 @@ const holds = (email: string) =>
     .filter((player) => player.email === email)
     .map(({ id, name }) => ({ id, name }));
 
-/** Newest first, as the API lists them. Chris Lee's User was made when a Manager added him. */
+/**
+ * As the API lists them: not signed in yet, then managers and Admins, then members, each by name. Chris Lee's User was
+ * made when a Manager added him.
+ */
 export const fixtureUsers: Schemas["UserSummary"][] = [
-  user(FIXTURE_OUTSIDER, holds(FIXTURE_OUTSIDER)),
-  user(FIXTURE_NEWCOMER, []),
+  user(chris.email!, holds(chris.email!), { signedIn: false }),
+  user(FIXTURE_ADMIN, [], { admin: true, adminBySetting: true }),
+  user(FIXTURE_MANAGER, [], { clubs: CLUBS.map(({ id, name }) => ({ clubId: id, clubName: name, role: "Manager" as const })) }),
+  user(alex.email!, holds(alex.email!)),
   user(ella.email!, holds(ella.email!)),
-  user(nia.email!, holds(nia.email!), { clubs: [{ clubId: RIVERSIDE.id, clubName: RIVERSIDE.name, role: "SocialManager" }] }),
-  user(tom.email!, holds(tom.email!)),
-  user(priya.email!, holds(priya.email!)),
-  user(chris.email!, holds(chris.email!)),
   user(jo.email!, holds(jo.email!), {
     clubs: [
       { clubId: RIVERSIDE.id, clubName: RIVERSIDE.name, role: "LeagueManager" },
       { clubId: RIVERSIDE.id, clubName: RIVERSIDE.name, role: "SocialManager" },
     ],
   }),
-  user(alex.email!, holds(alex.email!)),
-  user(FIXTURE_MANAGER, [], { clubs: CLUBS.map(({ id, name }) => ({ clubId: id, clubName: name, role: "Manager" as const })) }),
-  user(FIXTURE_ADMIN, [], { admin: true, adminBySetting: true }),
+  user(FIXTURE_NEWCOMER, []),
+  user(nia.email!, holds(nia.email!), { clubs: [{ clubId: RIVERSIDE.id, clubName: RIVERSIDE.name, role: "SocialManager" }] }),
+  user(FIXTURE_OUTSIDER, holds(FIXTURE_OUTSIDER)),
+  user(priya.email!, holds(priya.email!)),
+  user(tom.email!, holds(tom.email!)),
 ];
 
 const snapshot = (gameScore: Schemas["LadderGameScore"], playedOn: string) => ({ ...gameScore, playedOn });

@@ -13,8 +13,9 @@ using SocialTennis.Api.Validation;
 namespace SocialTennis.Api.Features.Users;
 
 /// <summary>
-/// Users with their roles and Players, for an Admin granting roles: newest
-/// first, optionally searched by email or Player name and limited to a Club,
+/// Users with their roles and Players, for an Admin granting roles: those who
+/// haven't signed in yet, then Club managers and Admins, then everyone else, each
+/// by name. Optionally searched by email or Player name and limited to a Club,
 /// one page at a time, since all of them in one response grows with the Club
 /// until the Admin page is too slow to use.
 /// </summary>
@@ -26,12 +27,20 @@ public static class GetUsers
     /// <summary>The longest an email or a Player's name can be.</summary>
     public const int MaxSearchLength = 320;
 
+    /// <summary>
+    /// Sorts "adam" before "Zoe". Named, since a database's own collation varies: in the Alpine image, capitals come first.
+    /// </summary>
+    private const string AnyCase = "und-x-icu";
+
     /// <param name="q">Part of an email or of a Player's name, any case. Empty: everyone.</param>
     /// <param name="offset">How many matching Users to skip.</param>
     /// <param name="limit">How many to return, 1 to <see cref="MaxLimit"/>.</param>
     /// <param name="clubId">
     /// Only Users of this Club: with a Player in it or asking to be, or a role there, which a League of its
     /// they run comes with. One that isn't there matches nobody.
+    /// </param>
+    /// <param name="includeMembers">
+    /// False leaves out everyone else: those who have signed in, and are neither a Club manager nor an Admin.
     /// </param>
     public static async Task<Results<Ok<GetUsersResponse>, ValidationProblem>> HandleAsync(
         TennisDbContext db,
@@ -40,6 +49,7 @@ public static class GetUsers
         [FromQuery] int offset = 0,
         [FromQuery] int limit = DefaultLimit,
         [FromQuery] Guid? clubId = null,
+        [FromQuery] bool includeMembers = true,
         CancellationToken cancellationToken = default)
     {
         var errors = new Dictionary<string, string[]>();
@@ -67,25 +77,45 @@ public static class GetUsers
                 || db.ClubRoles.Any(r => r.ClubId == club && r.UserId == u.Id));
         }
 
-        var total = await matching.CountAsync(cancellationToken);
-        // Newest first. A search that is someone's whole email puts them first,
-        // so an exact address is never pushed off the page by newer Users whose
-        // addresses merely contain it. Emails are stored lower-case.
+        var auth = authOptions.Value;
+        var adminEmails = auth.ConfiguredAdminEmails;
+        var listed = matching.Select(u => new
+        {
+            User = u,
+            // The sessions, as in GetClubMembers: for a User who hasn't signed in since LastSignedInAt was added.
+            SignedIn = u.LastSignedInAt != null || db.SessionTokens.Any(s => s.UserId == u.Id),
+            Manages = (u.Roles & UserRoles.Admin) == UserRoles.Admin
+                || adminEmails.Contains(u.Email)
+                || db.ClubRoles.Any(r => r.UserId == u.Id && r.Kind == ClubRoleKind.Manager),
+            // The first of the Players the row names, in the same order.
+            Name = db.Players.Where(p => p.UserId == u.Id).OrderBy(p => p.CreatedAt).Select(p => p.Name).FirstOrDefault() ?? u.Email,
+        });
+        if (!includeMembers)
+        {
+            listed = listed.Where(row => !row.SignedIn || row.Manages);
+        }
+
+        var total = await listed.CountAsync(cancellationToken);
+        // A search that is someone's whole email puts them first, so an exact
+        // address is never pushed off the page by Users whose addresses merely
+        // contain it. Emails are stored lower-case.
         var exactEmail = search?.ToLowerInvariant();
-        var ordered = string.IsNullOrEmpty(exactEmail)
-            ? matching.OrderByDescending(u => u.CreatedAt)
-            : matching.OrderByDescending(u => u.Email == exactEmail).ThenByDescending(u => u.CreatedAt);
-        var rows = await ordered
-            .ThenBy(u => u.Id)
+        var rows = await listed
+            .OrderByDescending(row => row.User.Email == exactEmail)
+            .ThenBy(row => row.SignedIn)
+            .ThenByDescending(row => row.Manages)
+            .ThenBy(row => EF.Functions.Collate(row.Name, AnyCase))
+            .ThenBy(row => row.User.Id)
             .Skip(offset)
             .Take(limit)
-            .Select(u => new
+            .Select(row => new
             {
-                u.Id,
-                u.Email,
-                u.Roles,
+                row.User.Id,
+                row.User.Email,
+                row.User.Roles,
+                row.SignedIn,
                 Clubs = db.ClubRoles
-                    .Where(r => r.UserId == u.Id)
+                    .Where(r => r.UserId == row.User.Id)
                     .OrderBy(r => r.Club.Name)
                     .ThenBy(r => r.ClubId)
                     // A League manager can be a Social manager there too: one entry each.
@@ -93,7 +123,7 @@ public static class GetUsers
                     .Select(r => new UserClubRole(r.ClubId, r.Club.Name, r.Kind))
                     .ToList(),
                 Players = db.Players
-                    .Where(p => p.UserId == u.Id)
+                    .Where(p => p.UserId == row.User.Id)
                     .OrderBy(p => p.CreatedAt)
                     .Select(p => new UserPlayer(p.Id, p.Name))
                     .ToList(),
@@ -106,7 +136,6 @@ public static class GetUsers
         // Across every User, not just this page: whether an Admin is the last
         // one doesn't depend on what the Admin page is showing.
         var grantedAdmins = await db.Users.CountAsync(u => (u.Roles & UserRoles.Admin) == UserRoles.Admin, cancellationToken);
-        var auth = authOptions.Value;
         var users = rows
             .Select(u =>
             {
@@ -120,6 +149,7 @@ public static class GetUsers
                     Admin: granted || bySetting,
                     AdminBySetting: bySetting,
                     LastAdmin: granted && refusal == AdminRoleRules.Refusal.LastAdmin,
+                    u.SignedIn,
                     u.Players);
             })
             .ToList();

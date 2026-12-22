@@ -46,6 +46,9 @@ public class AuthOptions
     /// </summary>
     public bool IsAdminEmail(string email) => AdminEmailSet.Contains(EmailAddress.Normalize(email));
 
+    /// <summary>The same addresses, normalized as Users' emails are, for a query to match them against.</summary>
+    public IReadOnlyCollection<string> ConfiguredAdminEmails => AdminEmailSet;
+
     /// <summary>Name of the rate-limiting policy on the magic-link request route.</summary>
     public const string MagicLinkRateLimitPolicy = "magic-link";
 
