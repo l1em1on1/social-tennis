@@ -1,0 +1,68 @@
+import type { Meta, StoryObj } from "@storybook/nextjs-vite";
+import { expect } from "storybook/test";
+import { PushDeviceSwitch } from "./push-device-switch";
+import { Card } from "./ui/card";
+
+/** A browser that answers as the story says, whatever the one showing it would. Returns the way back. */
+function browser(permission: NotificationPermission, { push = true, userAgent = "Android" } = {}) {
+  const was = [
+    [window, "PushManager"],
+    [window, "Notification"],
+    [navigator, "userAgent"],
+  ].map(([on, name]) => ({ on: on as object, name: name as string, own: Object.getOwnPropertyDescriptor(on, name as string) }));
+  if (push) {
+    Object.defineProperty(window, "PushManager", { value: function PushManager() {}, configurable: true });
+  } else {
+    Reflect.deleteProperty(window, "PushManager");
+  }
+  Object.defineProperty(window, "Notification", { value: { permission, requestPermission: async () => permission }, configurable: true });
+  Object.defineProperty(navigator, "userAgent", { value: userAgent, configurable: true });
+  return () => {
+    for (const { on, name, own } of was) {
+      if (own) Object.defineProperty(on, name, own);
+      else Reflect.deleteProperty(on, name);
+    }
+  };
+}
+
+const meta = {
+  title: "Profiles/PushDeviceSwitch",
+  component: PushDeviceSwitch,
+  args: { on: false, publicKey: "key", userId: "00000000-0000-4000-8000-000000000001" },
+  beforeEach: () => browser("default"),
+  // As Profiles shows it, on its card.
+  decorators: [
+    (Story) => (
+      <Card title="Notifications">
+        <Story />
+      </Card>
+    ),
+  ],
+} satisfies Meta<typeof PushDeviceSwitch>;
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+export const Off: Story = {};
+
+export const On: Story = { args: { on: true }, beforeEach: () => browser("granted") };
+
+/** The browser asked, and the member closed the question without allowing it. */
+export const NotAllowed: Story = {
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole("switch", { name: "Notifications on this device" }));
+    await expect(await canvas.findByText(/They're still off/)).toBeVisible();
+    await expect(canvas.getByRole("switch")).not.toBeChecked();
+  },
+};
+
+export const Blocked: Story = { beforeEach: () => browser("denied") };
+
+export const OnAnIPhoneInSafari: Story = {
+  beforeEach: () => browser("default", { push: false, userAgent: "iPhone" }),
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText(/add the app to your Home Screen first/)).toBeVisible();
+    await expect(canvas.queryByRole("switch")).toBeNull();
+  },
+};
+
+export const BrowserCant: Story = { beforeEach: () => browser("default", { push: false }) };

@@ -1,0 +1,219 @@
+// Runs in the real project only (playwright.config.ts), which takes no snapshots.
+import type { BrowserContext, Page } from "@playwright/test";
+import { logIn, personaEmail } from "./support/auth";
+import { inTheDatabase } from "./support/database";
+import { cspViolations, recordCspViolations } from "./support/csp";
+import { expect, test } from "./support/chromatic";
+
+// A browser has service workers only on https or localhost: this lets the e2e network's plain http pass. It takes the
+// whole Chromium, as the headless shell the other specs run in ignores the flag.
+test.use({
+  channel: "chromium",
+  launchOptions: {
+    args: ["--lang=en-GB", `--unsafely-treat-insecure-origin-as-secure=${process.env.E2E_REAL_URL ?? "http://web-e2e:3000"}`],
+    env: { LANGUAGE: "en_GB" },
+  },
+});
+
+/**
+ * Stands in for the browser's push service, which the test browser has none of: subscribing gives a new address, kept
+ * across pages as a browser keeps it. The rest is real: the permission, the service worker, the API.
+ */
+async function withPushService(page: Page) {
+  await page.addInitScript(() => {
+    const KEPT = "test-subscription";
+    const KEY = "test-subscription-key";
+    const subscription = (endpoint: string) => ({
+      get options() {
+        const key = localStorage.getItem(KEY)!.replaceAll("-", "+").replaceAll("_", "/");
+        return { applicationServerKey: Uint8Array.from(atob(key), (one) => one.charCodeAt(0)).buffer };
+      },
+      toJSON: () => ({ endpoint, keys: { p256dh: "B".padEnd(86, "A") + "A", auth: "A".repeat(22) } }),
+      unsubscribe: async () => {
+        localStorage.removeItem(KEPT);
+        return true;
+      },
+    });
+    Object.assign(PushManager.prototype, {
+      subscribe: async ({ applicationServerKey }: { applicationServerKey: string }) => {
+        localStorage.setItem(KEY, applicationServerKey);
+        // Kept until unsubscribed, whoever signs in meanwhile.
+        const endpoint = `https://fcm.googleapis.com/fcm/send/${Math.random().toString(36).slice(2)}`;
+        localStorage.setItem(KEPT, endpoint);
+        return subscription(endpoint);
+      },
+      getSubscription: async () => {
+        const kept = localStorage.getItem(KEPT);
+        return kept && subscription(kept);
+      },
+    });
+  });
+}
+
+const kept = (page: Page) => page.evaluate(() => localStorage.getItem("test-subscription"));
+const theSwitch = (page: Page) => page.getByRole("switch", { name: "Notifications on this device" });
+
+async function turnOn(page: Page) {
+  await page.goto("/profiles");
+  await expect(theSwitch(page)).not.toBeChecked();
+  await theSwitch(page).click();
+  await expect(page.getByText("All set! We'll tell you here when a game date's agreed.")).toBeVisible();
+  await expect(theSwitch(page)).toBeChecked();
+}
+
+/** As when 30 days are up: the browser has no session any more, and nobody logged out. */
+const expireSession = (context: BrowserContext) => context.clearCookies();
+
+test.describe("a browser that allows notifications", () => {
+  test.beforeEach(async ({ page, context }) => {
+    await context.grantPermissions(["notifications"]);
+    await withPushService(page);
+  });
+
+  test("notifications on this device stay as you leave them", async ({ page }, testInfo) => {
+    await recordCspViolations(page);
+    await logIn(page, testInfo, personaEmail(testInfo, "player"));
+    await turnOn(page);
+    expect(await cspViolations(page)).toEqual([]);
+    await page.reload();
+    await expect(theSwitch(page)).toBeChecked();
+
+    await theSwitch(page).click();
+    await expect(page.getByText("Got it! No more notifications on this device.")).toBeVisible();
+    await expect(theSwitch(page)).not.toBeChecked();
+    expect(await kept(page)).toBeNull();
+  });
+
+  test("logging out turns them off", async ({ page }, testInfo) => {
+    const email = personaEmail(testInfo, "player");
+    await logIn(page, testInfo, email);
+    await turnOn(page);
+    await page.getByRole("button", { name: "Log out" }).click();
+    await expect(page).toHaveURL(/\/login/);
+    expect(await kept(page)).toBeNull();
+
+    await logIn(page, testInfo, email);
+    await page.goto("/profiles");
+    await expect(theSwitch(page)).not.toBeChecked();
+  });
+
+  test("after an expired session they come back for you, and not for someone else", async ({ page, context }, testInfo) => {
+    const email = personaEmail(testInfo, "player");
+    await logIn(page, testInfo, email);
+    await turnOn(page);
+
+    await expireSession(context);
+    await logIn(page, testInfo, email);
+    await page.goto("/profiles");
+    await expect(theSwitch(page)).toBeChecked();
+
+    await expireSession(context);
+    await logIn(page, testInfo, personaEmail(testInfo, "player"));
+    await expect.poll(() => kept(page)).toBeNull();
+    await page.goto("/profiles");
+    await expect(theSwitch(page)).not.toBeChecked();
+  });
+
+  test("once the browser has dropped them, the switch says off", async ({ page }, testInfo) => {
+    await logIn(page, testInfo, personaEmail(testInfo, "player"));
+    await turnOn(page);
+    // As a browser does when notifications are blocked in its settings, then allowed again.
+    await page.evaluate(() => localStorage.removeItem("test-subscription"));
+
+    await page.reload();
+    await expect(theSwitch(page)).not.toBeChecked();
+    await page.reload();
+    await expect(theSwitch(page)).not.toBeChecked();
+  });
+
+  test("they stay on for the key they were made with, and go off when it's replaced", async ({ page }, testInfo) => {
+    await logIn(page, testInfo, personaEmail(testInfo, "player"));
+    await turnOn(page);
+    await page.reload();
+    await page.waitForLoadState("networkidle");
+    await expect(theSwitch(page)).toBeChecked();
+
+    await page.evaluate(() => localStorage.setItem("test-subscription-key", "B".padEnd(87, "A")));
+    await page.reload();
+    await expect(theSwitch(page)).not.toBeChecked();
+    expect(await kept(page)).toBeNull();
+  });
+
+  test("turned off, they stay off when the answer never came", async ({ page }, testInfo) => {
+    await logIn(page, testInfo, personaEmail(testInfo, "player"));
+    await turnOn(page);
+    // The save goes nowhere, as with no signal, and the app is opened again.
+    await page.route("**/profiles", (route) => (route.request().method() === "POST" ? route.abort() : route.continue()));
+    await theSwitch(page).click();
+    await expect(page.getByText("That didn't save. Try again.")).toBeVisible();
+    await page.unroute("**/profiles");
+
+    await page.goto("/profiles");
+    await expect(theSwitch(page)).not.toBeChecked();
+  });
+
+  test("a switch tapped after the session ended goes to sign in", async ({ page, context }, testInfo) => {
+    const email = personaEmail(testInfo, "player");
+    await logIn(page, testInfo, email);
+    await turnOn(page);
+    await expireSession(context);
+    await theSwitch(page).click();
+    await expect(page).toHaveURL(/\/login/);
+
+    // The cookie still there, and the API no longer taking it.
+    await logIn(page, testInfo, email);
+    await turnOn(page);
+    await inTheDatabase(`UPDATE "SessionTokens" SET "RevokedAt" = now() WHERE "UserId" = (SELECT "Id" FROM "Users" WHERE "Email" = $1)`, [
+      email,
+    ]);
+    await theSwitch(page).click();
+    await expect(page).toHaveURL(/\/login/);
+  });
+
+  test("a push shows its one line, and a tap brings an open page up to date", async ({ page, context, baseURL }, testInfo) => {
+    await logIn(page, testInfo, personaEmail(testInfo, "player"));
+    await turnOn(page);
+
+    const devtools = await context.newCDPSession(page);
+    const registration = new Promise<string>((resolve) =>
+      devtools.on("ServiceWorker.workerRegistrationUpdated", ({ registrations }) => {
+        const ours = registrations.find((one) => one.scopeURL.startsWith(baseURL!));
+        if (ours) resolve(ours.registrationId);
+      }),
+    );
+    await devtools.send("ServiceWorker.enable");
+    await devtools.send("ServiceWorker.deliverPushMessage", {
+      origin: baseURL!,
+      registrationId: await registration,
+      data: JSON.stringify({ title: "A game date has been agreed", path: "/profiles" }),
+    });
+
+    const shown = () =>
+      page.evaluate(async () => {
+        const { getNotifications } = ServiceWorkerRegistration.prototype;
+        const all = await getNotifications.call(await navigator.serviceWorker.ready);
+        return all.map(({ title, tag, data }) => ({ title, tag, data }));
+      });
+    await expect.poll(shown).toEqual([{ title: "A game date has been agreed", tag: "/profiles", data: { path: "/profiles" } }]);
+
+    // A tap, as the browser tells the worker of one. No test can give it the right to focus or open a window.
+    const refreshed = page.waitForRequest((request) => request.headers()["rsc"] === "1" && request.url().includes("/profiles"));
+    const [worker] = context.serviceWorkers();
+    await worker!.evaluate(async () => {
+      const scope = globalThis as unknown as { registration: ServiceWorkerRegistration } & EventTarget;
+      const [notification] = await scope.registration.getNotifications();
+      const Tap = (globalThis as unknown as { NotificationEvent: new (type: string, init: object) => Event }).NotificationEvent;
+      scope.dispatchEvent(new Tap("notificationclick", { notification }));
+    });
+    await refreshed;
+    await expect.poll(shown).toEqual([]);
+  });
+});
+
+test("a browser that blocks notifications says how to allow them", async ({ page }, testInfo) => {
+  await page.addInitScript(() => Object.defineProperty(Notification, "permission", { get: () => "denied" }));
+  await logIn(page, testInfo, personaEmail(testInfo, "player"));
+  await page.goto("/profiles");
+  await expect(page.getByText(/You've blocked notifications for this app/)).toBeVisible();
+  await expect(theSwitch(page)).toHaveCount(0);
+});
