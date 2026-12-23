@@ -45,9 +45,9 @@ export default async function StartLeaguePage({ params, searchParams }: PageProp
 
   const cantStart = (reason: string) => (
     <PageColumn>
+      {back}
       <PageTitle>Start {league.name}</PageTitle>
       <ErrorState title="This league can't start" description={reason} />
-      <div>{back}</div>
     </PageColumn>
   );
   const start = await api.GET("/leagues/{leagueId}/start", { params: { path: { leagueId } } });
@@ -66,6 +66,7 @@ export default async function StartLeaguePage({ params, searchParams }: PageProp
   const foursomes = league.type === "Foursomes";
   return (
     <PageColumn>
+      {back}
       <div className="flex flex-col gap-1">
         <PageTitle>Start {league.name}</PageTitle>
         <p className="text-fg-muted">
@@ -105,7 +106,6 @@ export default async function StartLeaguePage({ params, searchParams }: PageProp
           foursomes={foursomes}
         />
       )}
-      <div>{back}</div>
     </PageColumn>
   );
 }

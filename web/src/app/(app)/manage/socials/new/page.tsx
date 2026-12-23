@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { PageColumn } from "@/components/shell/page-column";
+import { BackLink } from "@/components/ui/back-link";
+import { clubHref } from "@/lib/club";
 import { SocialForm } from "@/components/social-form";
 import { apiWithSession } from "@/lib/api/server";
 import { isId } from "@/lib/ids";
@@ -35,6 +37,7 @@ export default async function NewSocialPage({ searchParams }: PageProps<"/manage
 
   return (
     <PageColumn>
+      <BackLink href={clubHref(club.id)}>Back to Manage</BackLink>
       <div>
         <PageTitle>New social</PageTitle>
         <p className="text-fg-muted">{club.name}</p>

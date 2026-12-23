@@ -890,3 +890,25 @@ test.describe("on a desktop screen", () => {
     await expect(page.getByRole("button", { name: "Move Ella Grant up" })).toBeVisible();
   });
 });
+
+test("a page another opened starts with the way back, above its title", async ({ page }, testInfo) => {
+  await as(page, testInfo, FIXTURE_MANAGER, "/manage");
+  const opened = await Promise.all(
+    ["New league", "New social"].map((name) => page.getByRole("link", { name, exact: true }).getAttribute("href")),
+  );
+  for (const path of [
+    ...opened.map(String),
+    `/leagues/${FIXTURE_RUNNING_LEAGUE_ID}`,
+    `/leagues/${FIXTURE_DOUBLES_LEAGUE_ID}`,
+    `/manage/leagues/${FIXTURE_RUNNING_LEAGUE_ID}`,
+    `/manage/leagues/${FIXTURE_HELD_UP_LEAGUE_ID}/close`,
+    `/manage/leagues/${FIXTURE_DOUBLES_LEAGUE_ID}/start`,
+    `/manage/leagues/${FIXTURE_OPEN_DOUBLES_LEAGUE_ID}/start`,
+    `/games/${FIXTURE_RUNNING_GAME_IDS.chrisAlex}`,
+    `/socials/${FIXTURE_SOCIAL_ID}`,
+  ]) {
+    await page.goto(path);
+    // In the page's order: the first link or title in its content.
+    await expect(page.locator("main").locator("a, h1").first(), path).toHaveText(/^Back to /);
+  }
+});

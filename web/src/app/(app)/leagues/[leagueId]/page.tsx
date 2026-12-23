@@ -90,13 +90,13 @@ export default async function LadderPage({ params, searchParams }: PageProps<"/l
   if (!stage) {
     return (
       <>
+        {back}
         {heading}
         <EmptyState
           title="Not started yet"
           description="The manager's still adding players. The ladder shows up once they start the league."
         />
         {setup}
-        {back}
       </>
     );
   }
@@ -123,6 +123,7 @@ export default async function LadderPage({ params, searchParams }: PageProps<"/l
 
   return (
     <>
+      {back}
       {heading}
       <p className="text-sm">
         <strong>Stage {stage.number}</strong>{" "}
@@ -272,7 +273,6 @@ export default async function LadderPage({ params, searchParams }: PageProps<"/l
         })}
       </ol>
       {setup}
-      {back}
     </>
   );
 }

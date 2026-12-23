@@ -15,8 +15,6 @@ import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { Field, Input } from "@/components/ui/field";
 import { LinkPending } from "@/components/ui/link-pending";
-import { HiddenFields } from "@/components/ui/hidden-fields";
-import { Sheet } from "@/components/ui/sheet";
 import { RemoveSheet } from "@/components/ui/remove-sheet";
 import { Approve, Decline, RequestRow } from "@/components/ui/request-row";
 import { SubmitButton } from "@/components/ui/submit-button";
@@ -316,38 +314,24 @@ const REMOVALS = {
 
 /** Takes back a role the Club's managers gave. Someone with both has one button too, and its sheet asks which. */
 function RemoveRole({ club, userId, email, roles }: { club: Club; userId: string; email: string; roles: (keyof typeof REMOVALS)[] }) {
-  const fields = { clubId: club.id, userId };
-  const nameOf = (role: keyof typeof REMOVALS) => ROLE_NAMES[role].toLowerCase();
-  if (roles.length === 0) return null;
-  if (roles.length === 1) {
-    const [role] = roles;
-    return (
-      <RemoveSheet
-        label={`Remove ${email} as ${nameOf(role)}`}
-        title={`Remove as ${nameOf(role)}?`}
-        action={REMOVALS[role].action}
-        fields={fields}
-        confirm={`Remove as ${nameOf(role)}`}
-      >
-        {email} won&apos;t create or run {REMOVALS[role].runs} at {club.name} any more. Give the role back, and they run the same ones
-        again.
-      </RemoveSheet>
-    );
-  }
+  const [first, second] = roles.map((role) => {
+    const { action, runs } = REMOVALS[role];
+    const name = ROLE_NAMES[role].toLowerCase();
+    return { action, runs, name, confirm: `Remove as ${name}` };
+  });
+  if (!first) return null;
   return (
-    <Sheet title="Remove which role?" triggerIcon="trash" triggerTone="danger" triggerWord="Remove" trigger={`Remove a role from ${email}`}>
-      <p className="text-fg-muted">
-        {email} won&apos;t create or run those at {club.name} any more. Give the role back, and they run the same ones again.
-      </p>
-      {roles.map((role) => (
-        <form key={role} action={REMOVALS[role].action}>
-          <HiddenFields fields={fields} />
-          <SubmitButton variant="danger" fullWidth pendingLabel="Removing…">
-            Remove as {nameOf(role)}
-          </SubmitButton>
-        </form>
-      ))}
-    </Sheet>
+    <RemoveSheet
+      label={second ? `Remove a role from ${email}` : `Remove ${email} as ${first.name}`}
+      title={second ? "Remove which role?" : `Remove as ${first.name}?`}
+      action={first.action}
+      fields={{ clubId: club.id, userId }}
+      confirm={first.confirm}
+      or={second && { action: second.action, confirm: second.confirm }}
+    >
+      {email} won&apos;t create or run {second ? `${first.runs}, or ${second.runs},` : first.runs} at {club.name} any more. Give the role
+      back, and they run the same ones again.
+    </RemoveSheet>
   );
 }
 
