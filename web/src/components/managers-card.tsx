@@ -65,7 +65,7 @@ export function ManagersCard({
                       confirm="Remove as a manager"
                     >
                       They won&apos;t be on this list any more, or run {run.name}, unless they manage the club.
-                      {children ? " You can give it to them again." : null}
+                      {children && name ? " You can give it to them again." : null}
                     </RemoveSheet>
                   )
                 }

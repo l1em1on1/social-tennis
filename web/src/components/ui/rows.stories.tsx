@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect, fn, within } from "storybook/test";
+import { expect, fn, waitFor, within } from "storybook/test";
 import { ActionRow } from "./action-row";
 import { RemoveSheet } from "./remove-sheet";
 import { Approve, Decline, RequestRow } from "./request-row";
@@ -73,5 +73,36 @@ export const Actions: Story = {
     await userEvent.click(within(sheet).getByRole("button", { name: "Remove as a manager" }));
     await expect(act).toHaveBeenCalledOnce();
     await expect(sheet).not.toBeVisible();
+  },
+};
+
+/** Sent: the sheet closes, and the row's own button shows it's working until it's done. */
+export const Removing: Story = {
+  parameters: { chromatic: { disableSnapshot: true } },
+  render: () => (
+    <ul>
+      <ActionRow
+        title="Jo Bennett"
+        actions={
+          <RemoveSheet
+            label="Remove Jo Bennett"
+            title="Remove Jo Bennett?"
+            action={() => new Promise<void>(() => {})}
+            fields={{ userId: "jo" }}
+            confirm="Remove from league"
+          >
+            They can ask to join again.
+          </RemoveSheet>
+        }
+      />
+    </ul>
+  ),
+  play: async ({ canvas, userEvent }) => {
+    const remove = canvas.getByRole("button", { name: "Remove Jo Bennett" });
+    await userEvent.click(remove);
+    await userEvent.click(canvas.getByRole("button", { name: "Remove from league" }));
+    await expect(canvas.queryByRole("dialog")).toBeNull();
+    await waitFor(() => expect(remove).toBeDisabled());
+    await expect(remove).toHaveAttribute("aria-busy", "true");
   },
 };

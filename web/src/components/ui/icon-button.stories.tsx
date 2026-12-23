@@ -11,23 +11,10 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-const icons: IconName[] = [
-  "trash",
-  "check",
-  "cross",
-  "more",
-  "up",
-  "down",
-  "next",
-  "pencil",
-  "leave",
-  "personMinus",
-  "personPlus",
-  "unlink",
-];
+const icons: IconName[] = ["trash", "cross", "more", "up", "down", "next", "pencil", "leave", "personMinus", "personPlus", "unlink"];
 const tones: { tone: IconButtonTone; icon: IconName; label: string }[] = [
   { tone: "neutral", icon: "more", label: "Actions for anna@example.com" },
-  { tone: "accent", icon: "check", label: "Approve Anna Smith" },
+  { tone: "accent", icon: "personPlus", label: "Add Anna Smith" },
   { tone: "danger", icon: "trash", label: "Remove Anna Smith" },
 ];
 
@@ -44,7 +31,7 @@ export const Icons: Story = {
   ),
 };
 
-/** Each tone on a row's line: quiet, approve, remove. 44px, and named by its label alone. */
+/** Each tone on a row's line: quiet, useful, remove. 44px, and named by its label alone. */
 export const Tones: Story = {
   render: () => (
     <div className="flex gap-2">

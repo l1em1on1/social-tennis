@@ -46,8 +46,8 @@ export function SocialInvitations({
                     confirm="Remove from the invitations"
                   >
                     {social.invitationOnly
-                      ? `They won't see ${social.name} any more, and they come off its weeks still to come. We don't tell them.`
-                      : `They won't be invited when ${social.name} is invitation only again. We don't tell them.`}
+                      ? `They won't be invited to ${social.name} any more, and they come off its weeks still to come. We don't tell them.`
+                      : `They won't be on the list if you make ${social.name} invitation only. We don't tell them.`}
                   </RemoveSheet>
                 )
               }
