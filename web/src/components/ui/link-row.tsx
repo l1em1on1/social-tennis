@@ -28,7 +28,7 @@ export function LinkRow({
   action?: string;
   /** Quiet lines under the title. */
   children?: ReactNode;
-}) {
+}): ReactNode {
   return (
     <li
       className={cx(

@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { LinkRow } from "@/components/ui/link-row";
@@ -37,7 +38,7 @@ export function SocialWeeks({
   empty: string;
   previousHref?: string;
   nextHref?: string;
-}) {
+}): ReactNode {
   return (
     <Card title={total === undefined ? title : `${title} (${total})`}>
       {weeks.length === 0 ? (

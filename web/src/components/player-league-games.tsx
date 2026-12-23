@@ -59,7 +59,7 @@ function fromSide(score: Game["score"], yourSide: Game["yourSide"]) {
  * A Game on Home, opening its Match screen: who's in it, then the lines about it (the children), and its result or,
  * still to play, when it's agreed for, and where its result stands.
  */
-function GameRow({ game, title, children }: { game: Game | StandingIn; title: ReactNode; children: ReactNode }) {
+function GameRow({ game, title, children }: { game: Game | StandingIn; title: ReactNode; children: ReactNode }): ReactNode {
   const score = fromSide(game.score, game.yourSide);
   return (
     <LinkRow
@@ -188,7 +188,7 @@ export function PlayerLeagueCard({ league }: { league: League }) {
  * A list of the Player's Games across their Leagues, each naming its League. A card with Games owing a Score is the
  * loudest thing on the page: an amber edge, the "Score needed" badge, and a primary button to enter it.
  */
-function GamesCard({ title, label, games, playerId }: { title: string; label: string; games: LeagueGame[]; playerId: string }) {
+function GamesCard({ title, label, games, playerId }: { title: string; label: string; games: LeagueGame[]; playerId: string }): ReactNode {
   const owed = owedGames(
     games.map(({ game }) => game),
     playerId,
@@ -245,7 +245,7 @@ export function PlayerGames({ leagues, playerId }: { leagues: League[]; playerId
  * The Games the Player stands in for, on Home beside their own: in Leagues they may not be in, so each opens its
  * Match screen, never the ladder. One still to score is theirs to enter, as in their own Leagues.
  */
-export function StandingInGames({ games }: { games: StandingIn[] }) {
+export function StandingInGames({ games }: { games: StandingIn[] }): ReactNode {
   const owed = owedStandingIn(games);
   return (
     <Card

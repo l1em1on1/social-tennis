@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { SocialCard } from "@/components/social-card";
 import { LinkRow } from "@/components/ui/link-row";
 import { EmptyState } from "@/components/ui/states";
@@ -16,7 +17,7 @@ export function SocialsAtClub({
 }: {
   club: { id: string; name: string };
   socials: { social: Schemas["ClubSocial"]; week: Schemas["GetSocialSessionResponse"] | null }[];
-}) {
+}): ReactNode {
   const running = socials.filter(({ social }) => social.endedAt === null);
   const ended = socials.filter(({ social }) => social.endedAt !== null);
   const headingId = `club-${club.id}`;

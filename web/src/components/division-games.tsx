@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { describeArrangement } from "@/components/game-arrangement";
 import { ResultStatusBadge } from "@/components/result-status-badge";
 import { LinkRow } from "@/components/ui/link-row";
@@ -13,7 +14,7 @@ type LadderGame = Pick<components["schemas"]["LadderGame"], "id" | "date" | "sta
 };
 
 /** A Division's Games on the ladder, under its Standings, each opening its Match screen. */
-export function DivisionGames({ division, games }: { division: number; games: LadderGame[] }) {
+export function DivisionGames({ division, games }: { division: number; games: LadderGame[] }): ReactNode {
   return (
     <>
       <h3 className="mt-3 text-sm font-semibold">

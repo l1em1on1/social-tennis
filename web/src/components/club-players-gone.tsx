@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { LinkRow } from "@/components/ui/link-row";
 import type { components } from "@/lib/api/schema";
 
@@ -8,7 +9,7 @@ type LeagueWithPlayersGone = components["schemas"]["LeagueWithPlayersGone"];
  * Nothing withdraws their Team by itself: each League opens its own page, where a manager withdraws it or swaps in a
  * new partner.
  */
-export function ClubPlayersGone({ leagues }: { leagues: LeagueWithPlayersGone[] }) {
+export function ClubPlayersGone({ leagues }: { leagues: LeagueWithPlayersGone[] }): ReactNode {
   return (
     <section aria-labelledby="players-gone" className="flex flex-col gap-2">
       <h3 id="players-gone" className="font-semibold">

@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -39,7 +40,7 @@ const names = (competitor: Competitor) => competitor.players.map((player) => pla
  * Games of rotating pairs, ranked by the games each Player banked; a Player's
  * own Games name their partner first.
  */
-export default async function LadderPage({ params, searchParams }: PageProps<"/leagues/[leagueId]">) {
+export default async function LadderPage({ params, searchParams }: PageProps<"/leagues/[leagueId]">): Promise<ReactNode> {
   const [viewer, api, { leagueId }, query] = await Promise.all([getViewer(), apiWithSession(), params, searchParams]);
   const tieNotice = tieNotices.read(query);
   if (!isId(leagueId)) {

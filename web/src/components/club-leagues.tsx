@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import Link from "next/link";
 import { formatDates } from "@/lib/dates";
 import { Badge } from "@/components/ui/badge";
@@ -47,7 +48,7 @@ export function ClubLeagues({
 }
 
 /** Leagues, each opening its own page, and "Ended" on one that has, or "Started" on one under way. */
-export function LeagueRows({ leagues }: { leagues: ClubLeague[] }) {
+export function LeagueRows({ leagues }: { leagues: ClubLeague[] }): ReactNode {
   return (
     <ul className="divide-y divide-border">
       {leagues.map((league) => (

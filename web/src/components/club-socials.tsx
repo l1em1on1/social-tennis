@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { formatDate } from "@/lib/dates";
 import { Badge } from "@/components/ui/badge";
 import { ButtonLink } from "@/components/ui/button";
@@ -12,7 +13,11 @@ type ClubSocial = components["schemas"]["ClubSocial"];
  * create one there. A Club's managers run every Social; a Social manager the ones they created or were given. Ended
  * ones stay listed, last.
  */
-export function ClubSocials({ club }: { club: { id: string; canManage: boolean; canCreateSocials: boolean; socials: ClubSocial[] } }) {
+export function ClubSocials({
+  club,
+}: {
+  club: { id: string; canManage: boolean; canCreateSocials: boolean; socials: ClubSocial[] };
+}): ReactNode {
   const run = club.socials.filter((social) => social.canManage);
   return (
     <section aria-labelledby={`socials-${club.id}`} className="flex flex-col gap-2">
