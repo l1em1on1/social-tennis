@@ -51,7 +51,7 @@ test("your choice about game and social updates stays as you leave it on Profile
   await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Profiles" }).click();
   const updates = page.getByRole("switch", { name: "Game and social notifications" });
   await expect(updates).toBeChecked();
-  await expect(updates).toHaveAccessibleDescription("Game dates and social invitations show under the bell, at the top.");
+  await expect(updates).toHaveAccessibleDescription("They show under the bell, at the top. Pick which ones you get below.");
 
   await updates.click();
   await expect(page.getByText("Got it! Your preference is saved.")).toBeVisible();
@@ -60,11 +60,28 @@ test("your choice about game and social updates stays as you leave it on Profile
   await expectNoSeriousA11yViolations(page);
   await page.reload();
   await expect(updates).not.toBeChecked();
+  await expect(page.getByRole("switch", { name: "Socials" })).toHaveCount(0);
 
   await updates.click();
   await expect(page.getByText("Got it! Your preference is saved.")).toBeVisible();
   await page.reload();
   await expect(updates).toBeChecked();
+});
+
+test("one group of updates can be turned off on Profiles, and the others stay on", async ({ page }, testInfo) => {
+  await logIn(page, testInfo, personaEmail(testInfo, "player"));
+  await page.goto("/profiles");
+  const [games, socials] = ["Games", "Socials"].map((name) => page.getByRole("switch", { name, exact: true }));
+  await expect(games).toBeChecked();
+  await expect(socials).toBeChecked();
+
+  await socials.click();
+  await expect(page.getByText("Got it! Your preference is saved.")).toBeVisible();
+  await expect(socials).toHaveAccessibleDescription("You won't hear about invitations.");
+  await expectNoSeriousA11yViolations(page);
+  await page.reload();
+  await expect(socials).not.toBeChecked();
+  await expect(games).toBeChecked();
 });
 
 test("a name of only spaces is refused with a message", async ({ page }, testInfo) => {

@@ -1,7 +1,12 @@
+import type { ReactElement } from "react";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect } from "storybook/test";
+import { getRouter } from "@storybook/nextjs-vite/navigation.mock";
+import { expect, waitFor } from "storybook/test";
+import { apiCall, scriptApi } from "@/lib/api/__mocks__/scripted";
 import { Card } from "./ui/card";
-import { NotificationSwitch } from "./notification-switch";
+import { NotificationGroupSwitches, NotificationSwitch } from "./notification-switch";
+
+const GROUP = "PUT /notifications/preference/groups/{group}";
 
 const meta = {
   title: "Profiles/NotificationSwitch",
@@ -19,9 +24,19 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const On: Story = {};
+/** With its groups under it, as Profiles shows them while it's on. */
+const withGroups = (on: { Games: boolean; Socials: boolean }): ReactElement => (
+  <div className="flex flex-col gap-4">
+    <NotificationSwitch on />
+    <NotificationGroupSwitches on={on} />
+  </div>
+);
+
+export const On: Story = { render: () => withGroups({ Games: true, Socials: true }) };
 
 export const Off: Story = { args: { on: false } };
+
+export const OneGroupOff: Story = { render: () => withGroups({ Games: true, Socials: false }) };
 
 /**
  * Two taps in a row: off, then on again, each at once, while the saves are still going (Storybook's never finish, so
@@ -41,5 +56,41 @@ export const TappedTwice: Story = {
     await expect(toggle).toHaveAttribute("aria-busy", "true");
     // Nothing is said until the last tap's save answers.
     await expect(canvas.getByRole("status")).toBeEmptyDOMElement();
+  },
+};
+
+/** One group turned off: only its own is sent, and it says so under that switch. */
+export const GroupTurnedOff: Story = {
+  render: () => withGroups({ Games: true, Socials: true }),
+  beforeEach: () => scriptApi({ [GROUP]: { status: 204 } }),
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole("switch", { name: "Socials" }));
+    await expect(await canvas.findByText("Got it! Your preference is saved.")).toBeVisible();
+    await expect(apiCall).toHaveBeenCalledWith("PUT", "/notifications/preference/groups/{group}", {
+      params: { path: { group: "Socials" } },
+      body: { on: false },
+    });
+    await expect(canvas.getByRole("switch", { name: "Games" })).toBeChecked();
+  },
+};
+
+/** A save that fails puts the switch back, and says so. */
+export const GroupFails: Story = {
+  render: () => withGroups({ Games: true, Socials: true }),
+  beforeEach: () => scriptApi({ [GROUP]: { status: 500 } }),
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole("switch", { name: "Games" }));
+    await expect(await canvas.findByText("That didn't save. Try again.")).toBeVisible();
+    // It goes back as the save's transition ends, just after that's said.
+    await waitFor(() => expect(canvas.getByRole("switch", { name: "Games" })).toBeChecked());
+  },
+};
+
+/** The session has gone since the page loaded: to sign in. */
+export const SignedOut: Story = {
+  beforeEach: () => scriptApi({ "PUT /notifications/preference": { status: 401 } }),
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole("switch"));
+    await waitFor(() => expect(getRouter().replace).toHaveBeenCalledWith("/login"));
   },
 };
