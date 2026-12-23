@@ -182,11 +182,26 @@ test.describe("a browser that allows notifications", () => {
       }),
     );
     await devtools.send("ServiceWorker.enable");
+    // Asked what's showing while it's still putting one up, Chromium now and then drops it: so nothing asks until the
+    // worker has shown it.
+    const [worker] = context.serviceWorkers();
+    await worker!.evaluate(() => {
+      const scope = globalThis as unknown as { registration: ServiceWorkerRegistration; hasShown: Promise<void> };
+      const show = scope.registration.showNotification.bind(scope.registration);
+      scope.hasShown = new Promise((resolve, reject) => {
+        scope.registration.showNotification = (...args) => {
+          const showing = show(...args);
+          showing.then(resolve, reject);
+          return showing;
+        };
+      });
+    });
     await devtools.send("ServiceWorker.deliverPushMessage", {
       origin: baseURL!,
       registrationId: await registration,
       data: JSON.stringify({ title: "A game date has been agreed", path: "/profiles" }),
     });
+    await worker!.evaluate(() => (globalThis as unknown as { hasShown: Promise<void> }).hasShown);
 
     const shown = () =>
       page.evaluate(async () => {
@@ -194,11 +209,10 @@ test.describe("a browser that allows notifications", () => {
         const all = await getNotifications.call(await navigator.serviceWorker.ready);
         return all.map(({ title, tag, data }) => ({ title, tag, data }));
       });
-    await expect.poll(shown).toEqual([{ title: "A game date has been agreed", tag: "/profiles", data: { path: "/profiles" } }]);
+    expect(await shown()).toEqual([{ title: "A game date has been agreed", tag: "/profiles", data: { path: "/profiles" } }]);
 
     // A tap, as the browser tells the worker of one. No test can give it the right to focus or open a window.
     const refreshed = page.waitForRequest((request) => request.headers()["rsc"] === "1" && request.url().includes("/profiles"));
-    const [worker] = context.serviceWorkers();
     await worker!.evaluate(async () => {
       const scope = globalThis as unknown as { registration: ServiceWorkerRegistration } & EventTarget;
       const [notification] = await scope.registration.getNotifications();
