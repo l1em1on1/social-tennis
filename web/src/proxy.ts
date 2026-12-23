@@ -17,7 +17,10 @@ const PUBLIC_PATH = /^\/(login|auth\/verify|health|privacy)(\/|$)/;
  * 2. Route gate: anonymous visitors are redirected to /login everywhere except
  *    the auth surface, /health and the privacy notice. Presence-only check:
  *    session validity is enforced by the API on every call, and pages redirect
- *    on 401.
+ *    on 401. So a save from a page left open past the session's end goes on to
+ *    its server action, which the API's 401 sends to sign in: redirected here,
+ *    the browser would post it to /login, which has no such action, and the
+ *    person would be left where they were.
  */
 export function proxy(request: NextRequest) {
   const https = secureCookies();
@@ -27,8 +30,12 @@ export function proxy(request: NextRequest) {
   // eslint-disable-next-line no-restricted-syntax -- a runtime setting could weaken the policy in production
   const csp = contentSecurityPolicy(nonce, { https, dev: process.env.NODE_ENV === "development" });
 
+  // Next's client calls a server action by a POST to its page (Next docs, "Proxy", "Execution order"), marked with a
+  // header the docs don't name: `ACTION_HEADER` in Next's `client/components/app-router-headers`.
+  const save = request.method === "POST" && request.headers.has("next-action");
+
   let response: NextResponse;
-  if (!PUBLIC_PATH.test(request.nextUrl.pathname) && !request.cookies.get(sessionCookie())) {
+  if (!PUBLIC_PATH.test(request.nextUrl.pathname) && !save && !request.cookies.get(sessionCookie())) {
     // From a Club join link, with its code, so the emailed sign-in link brings them back to it.
     response = new NextResponse(null, { status: 307, headers: { Location: publicUrl(loginPath(joinCodeIn(request.nextUrl.pathname))) } });
   } else {

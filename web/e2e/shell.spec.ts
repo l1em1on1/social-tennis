@@ -2,6 +2,7 @@
 // from the fixed data (screens.spec.ts). `test` is e2e/support/chromatic.ts's all the same.
 import { expect, test } from "./support/chromatic";
 import type { Page } from "@playwright/test";
+import { api } from "./support/api";
 import { addAnotherPlayer, addFirstPlayer, logIn, personaEmail } from "./support/auth";
 import { expectNoSeriousA11yViolations } from "./support/axe";
 import { expectButtonsApart } from "./support/spacing";
@@ -174,4 +175,35 @@ test("the pages are British English, and so is the browser the tests run: its ti
   await page.setContent('<input type="time" value="18:30"> <input type="date" value="2027-03-05">');
   const width = (type: string) => page.locator(`input[type=${type}]`).evaluate((box) => box.getBoundingClientRect().width);
   expect((await width("time")) / (await width("date"))).toBeLessThan(0.75);
+});
+
+test("saving from a page left open past the session's end goes to sign in", async ({ page }, testInfo) => {
+  const email = personaEmail(testInfo, "player");
+  const updates = page.getByRole("switch", { name: "Game and social notifications" });
+  const openProfiles = async () => {
+    await logIn(page, testInfo, email);
+    await page.goto("/profiles");
+    await expect(updates).toBeChecked();
+  };
+  // The cookie goes as the session expires, so a page left open has none to save with.
+  const expire = () => page.context().clearCookies();
+
+  await openProfiles();
+  await expire();
+  await updates.click();
+  await expect(page, "a tap that saves by itself").toHaveURL(/\/login$/);
+
+  await openProfiles();
+  await page.getByRole("button", { name: "Add yourself" }).click();
+  await page.getByLabel("Name", { exact: true }).fill("Pat");
+  await expire();
+  await page.getByRole("button", { name: "Add player" }).click();
+  await expect(page, "a form").toHaveURL(/\/login$/);
+
+  // The cookie still there, and the API no longer taking it, as after signing out elsewhere with a copy of it.
+  await openProfiles();
+  const session = (await page.context().cookies()).find((cookie) => cookie.name === "st_session")!.value;
+  await api(session).DELETE("/auth/sessions/current");
+  await updates.click();
+  await expect(page, "a session the API refuses").toHaveURL(/\/login$/);
 });
