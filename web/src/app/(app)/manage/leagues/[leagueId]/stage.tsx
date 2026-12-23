@@ -59,7 +59,7 @@ export function CurrentStage({
  * What the manager settles before the Stage can close: each Game nobody scored, to record or mark not played on its
  * Match screen; each tie that decides who moves, which they order when they close it; and each partner leaving then.
  */
-function ToDo({ ladder, stageNumber, swap }: { ladder: Ladder; stageNumber: number; swap: PartnerSwap }) {
+function ToDo({ ladder, stageNumber, swap }: { ladder: Ladder; stageNumber: number; swap: PartnerSwap }): ReactNode {
   if (ladder.ended) {
     return (
       <Card title="The league's over" aria-label="To do">

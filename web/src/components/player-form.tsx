@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { Field, Input } from "@/components/ui/field";
 import { Select } from "@/components/ui/select";
 import { SubmitButton } from "@/components/ui/submit-button";
@@ -29,7 +30,7 @@ interface PlayerFormProps {
  * A Player's own fields, the same at the first sign-in and on Profiles: adds one, or edits the one given. Level isn't the holder's: a Club manager gives it on Manage,
  * each Club its own, so an edited Player's Levels are shown. Their Rating, worked out from results, isn't.
  */
-export function PlayerForm({ id, label, hint, submitLabel, from, player }: PlayerFormProps) {
+export function PlayerForm({ id, label, hint, submitLabel, from, player }: PlayerFormProps): ReactNode {
   return (
     <form action={player ? updatePlayer : createPlayer} className="flex flex-col gap-4">
       <input type="hidden" name="from" value={from} />

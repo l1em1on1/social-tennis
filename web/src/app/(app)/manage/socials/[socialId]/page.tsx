@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { SocialInvitations } from "@/components/social-invitations";
@@ -21,7 +22,7 @@ export const metadata: Metadata = { title: "Social" };
  * manager of its Club and its own managers decide; and who's invited, which they decide too. A member who can see the
  * Social but doesn't run it is answered as for a page that isn't there.
  */
-export default async function SocialPage({ params, searchParams }: PageProps<"/manage/socials/[socialId]">) {
+export default async function SocialPage({ params, searchParams }: PageProps<"/manage/socials/[socialId]">): Promise<ReactNode> {
   const [viewer, api, { socialId }, query] = await Promise.all([getViewer(), apiWithSession(), params, searchParams]);
   if (!viewer.manages || !isId(socialId)) {
     notFound();

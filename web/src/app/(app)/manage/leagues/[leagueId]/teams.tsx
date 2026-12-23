@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { PartnerSheet } from "@/components/partner-sheet";
 import { TeamPairingForm } from "@/components/team-pairing-form";
 import { WithdrawalRequests } from "@/components/withdrawal-requests";
@@ -10,7 +11,7 @@ import { isDoubles } from "@/lib/league";
 import { type League, type PartnerSwap, PlaceBadge, PlaceMark, type Roster } from "./roster";
 
 /** A doubles League's Teams, and the Players without a partner, to pair. */
-export function TeamsCard({ league, roster, swap }: { league: League; roster: Roster; swap: PartnerSwap }) {
+export function TeamsCard({ league, roster, swap }: { league: League; roster: Roster; swap: PartnerSwap }): ReactNode {
   const unpaired = league.participants.filter((participant) => participant.teamId === null);
   return (
     <Card title={`Teams (${league.teams.length})`}>

@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { CourtList } from "@/components/court-list";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
@@ -38,7 +39,8 @@ export function WeekDetails({ week }: { week: Week }) {
   );
 }
 
-export function WeekNote({ note }: { note: string }) {
+/** The managers' note for the week. */
+export function WeekNote({ note }: { note: string }): ReactNode {
   return (
     <Note compact>
       <p className="font-semibold">Note</p>

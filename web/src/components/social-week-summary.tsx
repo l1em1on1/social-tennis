@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { SocialWeekActions, weekChangeable, weekNow } from "@/components/social-week-actions";
 import { WeekDetails, WeekNote } from "@/components/social-week-card";
 import { Badge, type BadgeTone } from "@/components/ui/badge";
@@ -70,7 +70,7 @@ export function SocialWeekSummary({
   week: Week;
   /** The Social has ended: nothing about its weeks changes. */
   ended: boolean;
-}) {
+}): ReactNode {
   const [open, setOpen] = useState(false);
   const heading = `week-${week.date}`;
   const panel = `week-change-${week.date}`;

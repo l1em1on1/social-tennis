@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useState, type ReactNode } from "react";
 import { DivisionMark } from "@/components/division-mark";
 import { Card } from "@/components/ui/card";
 import { Field, Input } from "@/components/ui/field";
@@ -77,7 +77,7 @@ export function StageCloseForm({
   replaceable,
   foursomes,
   nextStage,
-}: StageCloseFormProps) {
+}: StageCloseFormProps): ReactNode {
   const [state, action] = useActionState<CloseStageState, FormData>(closeStage, { errors: {} });
   const [orders, setOrders] = useState(() => divisions.map((division) => division.teams.map((team) => team.teamId)));
   const [joining, setJoining] = useState<string[]>([]);

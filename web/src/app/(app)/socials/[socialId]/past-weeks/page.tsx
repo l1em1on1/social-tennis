@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { SocialWeeks } from "@/components/social-weeks";
@@ -13,7 +14,10 @@ export const metadata: Metadata = { title: "Past weeks" };
  * A Social's past weeks as its members see them: the latest first, a page at a time (`?past=`), each opening the
  * week's page with its list and its draw. A tap from the Social's page, which shows only the weeks coming up.
  */
-export default async function SocialPastWeeksPage({ params, searchParams }: PageProps<"/socials/[socialId]/past-weeks">) {
+export default async function SocialPastWeeksPage({
+  params,
+  searchParams,
+}: PageProps<"/socials/[socialId]/past-weeks">): Promise<ReactNode> {
   const [api, { socialId }, query] = await Promise.all([apiWithSession(), params, searchParams]);
   if (!isId(socialId)) {
     notFound();

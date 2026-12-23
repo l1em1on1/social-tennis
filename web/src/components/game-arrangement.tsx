@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { GameDayForm } from "@/components/game-day-form";
 import { Card } from "@/components/ui/card";
 import { IconLink } from "@/components/ui/icon-button";

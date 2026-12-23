@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { DefaultTimesForm } from "@/components/default-times-form";
@@ -18,7 +19,10 @@ export const metadata: Metadata = { title: "Your usual week" };
  * holds; a parent sets each child's. `league`, a League id, is where "Back"
  * goes when the Player came from its days.
  */
-export default async function DefaultTimesPage({ params, searchParams }: PageProps<"/profiles/[playerId]/default-times">) {
+export default async function DefaultTimesPage({
+  params,
+  searchParams,
+}: PageProps<"/profiles/[playerId]/default-times">): Promise<ReactNode> {
   const [viewer, api, { playerId }, query] = await Promise.all([getViewer(), apiWithSession(), params, searchParams]);
   const player = viewer.players.find((p) => p.id === playerId);
   if (!isId(playerId) || !player) {

@@ -79,7 +79,7 @@ export default async function ClubPage({ params, searchParams }: PageProps<"/man
 }
 
 /** Links to the other Clubs they manage. */
-function OtherClubs({ clubs }: { clubs: Club[] }) {
+function OtherClubs({ clubs }: { clubs: Club[] }): ReactNode {
   return (
     <nav aria-label="Your other clubs" className="flex flex-wrap items-center gap-x-4">
       <span className="text-fg-muted">Your other clubs:</span>
@@ -313,7 +313,17 @@ const REMOVALS = {
 } as const;
 
 /** Takes back a role the Club's managers gave. Someone with both has one button too, and its sheet asks which. */
-function RemoveRole({ club, userId, email, roles }: { club: Club; userId: string; email: string; roles: (keyof typeof REMOVALS)[] }) {
+function RemoveRole({
+  club,
+  userId,
+  email,
+  roles,
+}: {
+  club: Club;
+  userId: string;
+  email: string;
+  roles: (keyof typeof REMOVALS)[];
+}): ReactNode {
   const [first, second] = roles.map((role) => {
     const { action, runs } = REMOVALS[role];
     const name = ROLE_NAMES[role].toLowerCase();
@@ -338,7 +348,7 @@ function RemoveRole({ club, userId, email, roles }: { club: Club; userId: string
 }
 
 /** One form for both ways in: a name adds that Player now, none pre-approves the email. */
-function AddSomeone({ clubId }: { clubId: string }) {
+function AddSomeone({ clubId }: { clubId: string }): ReactNode {
   return (
     <Section id="add" title="Add someone">
       <form action={addToClub} className="flex flex-col gap-3">

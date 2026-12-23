@@ -15,7 +15,7 @@ export function ActionRow({
   title: ReactNode;
   children?: ReactNode;
   actions?: ReactNode;
-}) {
+}): ReactNode {
   return (
     <li className="flex min-h-12 items-center gap-3 py-2">
       {mark}

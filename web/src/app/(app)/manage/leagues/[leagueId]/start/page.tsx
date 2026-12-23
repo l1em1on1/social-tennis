@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { LeagueStartForm } from "@/components/league-start-form";
@@ -26,7 +27,7 @@ const CANT_START: Record<string, string> = {
  * often the proposal is the order Players joined. A Foursomes ladder is
  * Divisions of exactly 4 Players: it starts once the count fits.
  */
-export default async function StartLeaguePage({ params, searchParams }: PageProps<"/manage/leagues/[leagueId]/start">) {
+export default async function StartLeaguePage({ params, searchParams }: PageProps<"/manage/leagues/[leagueId]/start">): Promise<ReactNode> {
   const [viewer, api, { leagueId }, query] = await Promise.all([getViewer(), apiWithSession(), params, searchParams]);
   const notice = startNotices.read(query);
   if (!viewer.manages || !isId(leagueId)) {
@@ -43,7 +44,7 @@ export default async function StartLeaguePage({ params, searchParams }: PageProp
   }
   const back = <BackLink href={`/manage/leagues/${league.id}`}>Back to {league.name}</BackLink>;
 
-  const cantStart = (reason: string) => (
+  const cantStart = (reason: string): ReactNode => (
     <PageColumn>
       {back}
       <PageTitle>Start {league.name}</PageTitle>

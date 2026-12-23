@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { formatDayWithYear } from "@/lib/dates";
@@ -25,7 +26,7 @@ export const metadata: Metadata = { title: "A week of a social" };
  * order and the Maybes, guests included. Once there's a draw, it says who plays. Whoever runs it also has the way to
  * its managers' page.
  */
-export default async function MemberWeekPage({ params, searchParams }: PageProps<"/socials/[socialId]/weeks/[date]">) {
+export default async function MemberWeekPage({ params, searchParams }: PageProps<"/socials/[socialId]/weeks/[date]">): Promise<ReactNode> {
   const [api, { socialId, date }, query] = await Promise.all([apiWithSession(), params, searchParams]);
   if (!isId(socialId) || !isWeekDate(date)) {
     notFound();

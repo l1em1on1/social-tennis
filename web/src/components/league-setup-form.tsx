@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useState, type ReactNode } from "react";
 import { ChoiceGroup } from "@/components/ui/choice-group";
 import { Checkbox, Field, Input } from "@/components/ui/field";
 import { Select } from "@/components/ui/select";
@@ -32,7 +32,7 @@ const initialState: CreateLeagueState = { errors: {} };
  * of Teams ranks. The API still decides, and its messages show next to the fields they name. Change one, change the
  * other.
  */
-export function LeagueSetupForm({ clubId, today }: { clubId: string; today: string }) {
+export function LeagueSetupForm({ clubId, today }: { clubId: string; today: string }): ReactNode {
   const [state, formAction] = useActionState(createLeague, initialState);
   const [type, setType] = useState<LeagueType>("SinglesMixed");
   const [structure, setStructure] = useState<LeagueStructure>("Divisional");

@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { PageColumn } from "@/components/shell/page-column";
@@ -14,7 +15,7 @@ export const metadata: Metadata = { title: "Change a social" };
  * Its manager changes a Social's settings: the same form as a new one's, without the day, which stays. An ended
  * Social changes no more, so its page has no way here.
  */
-export default async function EditSocialPage({ params }: PageProps<"/manage/socials/[socialId]/edit">) {
+export default async function EditSocialPage({ params }: PageProps<"/manage/socials/[socialId]/edit">): Promise<ReactNode> {
   const [viewer, api, { socialId }] = await Promise.all([getViewer(), apiWithSession(), params]);
   if (!viewer.manages || !isId(socialId)) {
     notFound();

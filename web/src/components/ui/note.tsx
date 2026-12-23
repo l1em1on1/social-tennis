@@ -21,7 +21,7 @@ export function Note({
   compact?: boolean;
   label?: string;
   children: ReactNode;
-}) {
+}): ReactNode {
   const className = cx("flex flex-col gap-1 rounded-md border text-sm break-words", tones[tone], compact ? "px-3 py-2" : "px-4 py-3");
   return label ? (
     <section aria-label={label} className={className}>

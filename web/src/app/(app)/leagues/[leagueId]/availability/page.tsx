@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { formatDates } from "@/lib/dates";
@@ -24,7 +25,10 @@ export const metadata: Metadata = { title: "Your availability" };
  * here. Only theirs: nobody else sees this. A Player not in the League, or a
  * League not started or ended, gets a 404.
  */
-export default async function AvailabilityPage({ params, searchParams }: PageProps<"/leagues/[leagueId]/availability">) {
+export default async function AvailabilityPage({
+  params,
+  searchParams,
+}: PageProps<"/leagues/[leagueId]/availability">): Promise<ReactNode> {
   const [viewer, api, { leagueId }, query] = await Promise.all([getViewer(), apiWithSession(), params, searchParams]);
   const acting = viewer.actingPlayer;
   const notice = availabilityNotices.read(query);

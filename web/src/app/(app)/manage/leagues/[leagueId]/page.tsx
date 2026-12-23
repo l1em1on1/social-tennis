@@ -32,7 +32,7 @@ export const metadata: Metadata = { title: "League" };
 const NAME_MAX_LENGTH = 200;
 
 /** One League as a manager runs it. */
-export default async function LeaguePage({ params, searchParams }: PageProps<"/manage/leagues/[leagueId]">) {
+export default async function LeaguePage({ params, searchParams }: PageProps<"/manage/leagues/[leagueId]">): Promise<ReactNode> {
   const [viewer, { leagueId }, query] = await Promise.all([getViewer(), params, searchParams]);
   if (!viewer.manages || !isId(leagueId)) {
     notFound();

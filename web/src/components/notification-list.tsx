@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
 import { TextLink } from "@/components/ui/text-link";
 import { markNotificationsRead } from "@/lib/actions/notifications";
@@ -14,7 +14,7 @@ type Notification = components["schemas"]["NotificationSummary"];
  * only prefetches (Next.js docs, "Prefetching"). That refreshes the page and the bell, so any seen unread here,
  * when the list opened or in a later refresh, are remembered, and stay marked "New" until it's left.
  */
-export function NotificationList({ notifications }: { notifications: Notification[] }) {
+export function NotificationList({ notifications }: { notifications: Notification[] }): ReactNode {
   const [seenNew, setSeenNew] = useState<ReadonlySet<string>>(new Set());
   const unseen = notifications.filter((one) => !one.read && !seenNew.has(one.id));
   // Set while rendering, from what the refresh brought (react.dev, `useState`, "Storing information from previous renders").

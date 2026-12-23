@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { formatDate, formatDates } from "@/lib/dates";
@@ -27,7 +28,7 @@ const typed = (value: string | string[] | undefined) => (typeof value === "strin
  * who moves, ticks the Teams waiting for a place, checks the next Stage's
  * dates, and confirms.
  */
-export default async function CloseStagePage({ params, searchParams }: PageProps<"/manage/leagues/[leagueId]/close">) {
+export default async function CloseStagePage({ params, searchParams }: PageProps<"/manage/leagues/[leagueId]/close">): Promise<ReactNode> {
   const [viewer, api, { leagueId }, query] = await Promise.all([getViewer(), apiWithSession(), params, searchParams]);
   const { start, end } = query;
   const notice = closeNotices.read(query);

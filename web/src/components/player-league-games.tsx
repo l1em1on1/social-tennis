@@ -89,7 +89,7 @@ function NextButton({ owed }: { owed: (Game | StandingIn)[] }): ReactNode {
  * A League's Stage past its deadline and still open, above every card on Home ("held up"): what holds
  * it up, counted; the ladder names each. Not a live region: it says how things stand when the page loads.
  */
-export function HeldUpNotice({ league }: { league: League }) {
+export function HeldUpNotice({ league }: { league: League }): ReactNode {
   const { stage } = league;
   const unscored = league.unscoredGames;
   const ties = league.openTies;
@@ -125,7 +125,7 @@ export function HeldUpNotice({ league }: { league: League }) {
  * One League on Home: the Player's Division and where they stand in it so far, as the ladder ranks them,
  * and the deadline. Their Games are in Home's lists, with every League's.
  */
-export function PlayerLeagueCard({ league }: { league: League }) {
+export function PlayerLeagueCard({ league }: { league: League }): ReactNode {
   const { stage, standing } = league;
   const division = league.division ?? null;
   return (

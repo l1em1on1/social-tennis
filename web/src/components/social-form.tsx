@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useState, type ReactNode } from "react";
 import { CourtPicker } from "@/components/court-picker";
 import { ChoiceGroup } from "@/components/ui/choice-group";
 import { Checkbox, Field, Input, controlClasses } from "@/components/ui/field";
@@ -98,7 +98,7 @@ const NEW_SOCIAL: SocialSettings = {
  * settings (its weekday stays: each week is a date on it), or changes one week: its times, courts, format, singles
  * and a note. Round 1's start shows only for up and down the river, and a summary says what a week makes.
  */
-export function SocialForm(props: SocialFormProps) {
+export function SocialForm(props: SocialFormProps): ReactNode {
   const action = props.mode === "create" ? createSocial : props.mode === "edit" ? updateSocial : updateSocialWeek;
   const [state, formAction] = useActionState(action, initialState);
   const start: SocialSettings =

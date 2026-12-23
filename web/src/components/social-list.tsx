@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Section } from "@/components/ui/section";
 import type { components } from "@/lib/api/schema";
@@ -44,7 +45,7 @@ export function SocialList({
   over?: boolean;
   /** The week is off: its Ins in order, with no places, since nobody plays. */
   off?: boolean;
-}) {
+}): ReactNode {
   const places = drawn ? { ...drawn, playing: Math.min(drawn.places, ins.length) } : cut;
   const empty = drawn ? Math.max(0, drawn.places - ins.length) : 0;
   const playing = ins.slice(0, places.playing);

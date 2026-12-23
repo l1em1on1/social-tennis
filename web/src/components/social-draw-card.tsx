@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { SocialAddGame } from "@/components/social-add-game";
 import { SocialBoard } from "@/components/social-board";
 import { SocialDraw } from "@/components/social-draw";
@@ -69,7 +70,7 @@ export function SocialDrawCard({
   manage: boolean;
   /** The Social has ended: nothing about its weeks changes. */
   ended: boolean;
-}) {
+}): ReactNode {
   const { draw, list, status, date } = week;
   const open = status === "Open" && !ended;
   const fields = (

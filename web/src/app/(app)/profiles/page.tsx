@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { Metadata } from "next";
 import { LogOutForm } from "@/components/log-out-form";
 import { NotificationSwitch } from "@/components/notification-switch";
@@ -33,7 +34,7 @@ async function pushDevice() {
 }
 
 /** The Players on this login: add one, edit one, choose who to play as, leave a Club. Notifications, and sign-out. */
-export default async function ProfilesPage({ searchParams }: PageProps<"/profiles">) {
+export default async function ProfilesPage({ searchParams }: PageProps<"/profiles">): Promise<ReactNode> {
   // The switch's read never throws, so a session the API no longer honours still reaches getViewer's redirect to /login.
   const [viewer, query, notifications, device] = await Promise.all([getViewer(), searchParams, notificationsOn(), pushDevice()]);
   if (notifications === null) {

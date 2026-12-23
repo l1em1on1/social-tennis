@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ClubNameForm } from "@/components/club-name-form";
@@ -91,7 +92,7 @@ const USERS_PER_PAGE = 50;
  * members behind "Show all". A search by email or Player name, or by Club once
  * there are two, looks across everyone.
  */
-export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
+export default async function AdminPage({ searchParams }: PageProps<"/admin">): Promise<ReactNode> {
   const [viewer, api, query] = await Promise.all([getViewer(), apiWithSession(), searchParams]);
   const { q, club, all, offset } = query;
   if (!viewer.admin) {

@@ -37,7 +37,7 @@ const MEMBERS_PER_PAGE = 50;
 const SEARCH_REFUSED = { title: "That search didn't work", description: "Search with letters, numbers, spaces and punctuation." };
 
 /** A Club's members and its pre-approved emails, for its managers. */
-export default async function MembersPage({ params, searchParams }: PageProps<"/manage/clubs/[clubId]/members">) {
+export default async function MembersPage({ params, searchParams }: PageProps<"/manage/clubs/[clubId]/members">): Promise<ReactNode> {
   const [api, { clubId }, query] = await Promise.all([apiWithSession(), params, searchParams]);
   // Only an id goes into an API path (lib/ids.ts): checked before the reads start, since nothing else has matched it yet.
   if (!isId(clubId)) {

@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useEffect, useOptimistic, useRef, useState, useTransition } from "react";
+import { Fragment, useEffect, useOptimistic, useRef, useState, useTransition, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { SocialScoreSheet } from "@/components/social-score-sheet";
 import { PickBar, usePick } from "@/components/ui/pick-bar";
@@ -160,7 +160,7 @@ export function SocialDraw({
   waiting: Entry[];
   /** Its managers can change it now: until the week ends, on the night too. */
   swappable: boolean;
-}) {
+}): ReactNode {
   const [shown, change] = useOptimistic<Shown, Change>({ rounds: draw.rounds, waiting, places: draw.places }, changed);
   // A place given goes to every round still to score once one has a score.
   const every = shown.rounds.some((round) => round.scored) ? "in every round without a score" : "in every round";

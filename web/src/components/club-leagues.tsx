@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { formatDates } from "@/lib/dates";
 import { Badge } from "@/components/ui/badge";
 import { ButtonLink } from "@/components/ui/button";
@@ -24,7 +25,7 @@ export function ClubLeagues({
   club: { id: string; canManage: boolean; canCreateLeagues: boolean };
   leagues: ClubLeague[];
   endedCount: number;
-}) {
+}): ReactNode {
   if (!club.canManage && !club.canCreateLeagues && leagues.length === 0 && endedCount === 0) return null;
   const none = endedCount > 0 ? "None running or still to start." : club.canManage ? "No leagues yet." : "You don't run a league here yet.";
   return (

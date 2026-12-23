@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { formatDate } from "@/lib/dates";
@@ -32,7 +33,7 @@ const HEADINGS: Record<ScoreEntryMode, string> = {
  * or override starts from the Score as it is, and one refused because the
  * Score changed meanwhile comes back here with the new one (ADR-0018).
  */
-export default async function ScorePage({ params, searchParams }: PageProps<"/games/[gameId]/score">) {
+export default async function ScorePage({ params, searchParams }: PageProps<"/games/[gameId]/score">): Promise<ReactNode> {
   const [viewer, api, { gameId }, query] = await Promise.all([getViewer(), apiWithSession(), params, searchParams]);
   const changed = scoreFormNotices.read(query);
   if (!isId(gameId)) {

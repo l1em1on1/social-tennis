@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { DivisionMark } from "@/components/division-mark";
 import type { partnerSwapData } from "@/components/partner-messages";
 import { Badge } from "@/components/ui/badge";
@@ -23,14 +24,14 @@ export function rosterOf(league: League, ladder: Ladder | undefined) {
 }
 
 /** A Team's Division, before its names, once the League has started: a space for one off the ladder, so names line up. */
-export function PlaceMark({ league, teamId }: { league: League; teamId: string | null }) {
+export function PlaceMark({ league, teamId }: { league: League; teamId: string | null }): ReactNode {
   if (!league.stage) return null;
   const division = league.teams.find((team) => team.id === teamId)?.division;
   return division == null ? <span className="w-7 shrink-0" /> : <DivisionMark division={division} />;
 }
 
 /** After a Team's names, once the League has started: it has withdrawn, or isn't on the ladder. */
-export function PlaceBadge({ league, teamId }: { league: League; teamId: string | null }) {
+export function PlaceBadge({ league, teamId }: { league: League; teamId: string | null }): ReactNode {
   if (!league.stage) return null;
   const team = league.teams.find((candidate) => candidate.id === teamId);
   if (team?.withdrawn) return <Badge>Withdrawn</Badge>;

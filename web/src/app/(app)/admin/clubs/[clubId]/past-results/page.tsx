@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { PastResultsPreview, PastResultsSaved, PastResultsUploadForm } from "@/components/past-results";
@@ -17,7 +18,10 @@ export const metadata: Metadata = { title: "Past results" };
  * only, as on the Admin page: upload the Club's spreadsheet, look over what was read, then save it or discard it; and
  * remove what's saved.
  */
-export default async function PastResultsPage({ params, searchParams }: PageProps<"/admin/clubs/[clubId]/past-results">) {
+export default async function PastResultsPage({
+  params,
+  searchParams,
+}: PageProps<"/admin/clubs/[clubId]/past-results">): Promise<ReactNode> {
   const [viewer, api, { clubId }, query] = await Promise.all([getViewer(), apiWithSession(), params, searchParams]);
   // Only an id goes into an API path (lib/ids.ts).
   if (!viewer.admin || !isId(clubId)) {

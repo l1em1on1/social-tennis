@@ -20,7 +20,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
  * The privacy notice (ADR-0024): public, so it opens without signing in.
  * The controller and the contact address come from configuration.
  */
-export default async function PrivacyPage() {
+export default async function PrivacyPage(): Promise<ReactNode> {
   // Configuration is read per request (Next.js docs, "Runtime environment variables").
   await connection();
   const { controller, email } = privacyContact();

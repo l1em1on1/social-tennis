@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { formatDayWithYear } from "@/lib/dates";
@@ -17,7 +18,9 @@ export const metadata: Metadata = { title: "Change a week" };
  * Its manager changes one week of a Social, for that week alone: its times, courts, format, singles and a note, until
  * it starts. The Social's own settings are beside it, to set anything back to.
  */
-export default async function EditSocialWeekPage({ params }: PageProps<"/manage/socials/[socialId]/weeks/[date]/edit">) {
+export default async function EditSocialWeekPage({
+  params,
+}: PageProps<"/manage/socials/[socialId]/weeks/[date]/edit">): Promise<ReactNode> {
   const [viewer, api, { socialId, date }] = await Promise.all([getViewer(), apiWithSession(), params]);
   if (!viewer.manages || !isId(socialId) || !isWeekDate(date)) {
     notFound();

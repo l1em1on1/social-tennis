@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { formatDate } from "@/lib/dates";
 import { Note } from "@/components/ui/note";
 
@@ -23,7 +24,7 @@ export function HeldUpBanner({
   ties: { division: number; teamIds: string[]; names: string[] }[];
   /** Each doubles Team whose partner leaves at this close, by name: the manager names the new partner. */
   partnersLeaving?: { teamId: string; name: string }[];
-}) {
+}): ReactNode {
   const waiting = unscored.length > 0 || ties.length > 0 || partnersLeaving.length > 0;
   return (
     <Note tone="warning" label="Stage held up">

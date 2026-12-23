@@ -14,7 +14,7 @@ export function Section({
   count?: number;
   note?: ReactNode;
   children: ReactNode;
-}) {
+}): ReactNode {
   return (
     <section aria-labelledby={id} className="flex flex-col gap-2">
       <h3 id={id} className="scroll-mt-28 font-semibold">

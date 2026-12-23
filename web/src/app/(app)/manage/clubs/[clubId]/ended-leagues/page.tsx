@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { LeagueRows } from "@/components/club-leagues";
@@ -16,7 +17,7 @@ export const metadata: Metadata = { title: "Ended leagues" };
  * A Club's Leagues that have ended, linked from its page: all of them for its managers, and their own for a League
  * manager, as the API gives them.
  */
-export default async function EndedLeaguesPage({ params }: PageProps<"/manage/clubs/[clubId]/ended-leagues">) {
+export default async function EndedLeaguesPage({ params }: PageProps<"/manage/clubs/[clubId]/ended-leagues">): Promise<ReactNode> {
   const [api, { clubId }] = await Promise.all([apiWithSession(), params]);
   // Only an id goes into an API path (lib/ids.ts): checked before the read starts, since nothing else has matched it yet.
   if (!isId(clubId)) {

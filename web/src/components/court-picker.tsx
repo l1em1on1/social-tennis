@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
 import { IconButton } from "@/components/ui/icon-button";
 import { Note } from "@/components/ui/note";
@@ -58,7 +58,7 @@ export function CourtPicker({
   onChange: (picked: string[]) => void;
   hint?: string;
   error?: string;
-}) {
+}): ReactNode {
   const byId = new Map(courts.map((court) => [court.id, court]));
   // The Club's alone: the API leaves out any other.
   const pickedIds = picked.filter((courtId) => byId.has(courtId));

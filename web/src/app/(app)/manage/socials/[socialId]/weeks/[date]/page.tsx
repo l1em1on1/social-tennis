@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { formatDayWithYear } from "@/lib/dates";
@@ -27,7 +28,10 @@ export const metadata: Metadata = { title: "A week of a social" };
  * to, and take anyone off, while it's open and on the night, until it ends. A member who can see the Social but doesn't
  * run it is answered as for a page that isn't there.
  */
-export default async function SocialWeekPage({ params, searchParams }: PageProps<"/manage/socials/[socialId]/weeks/[date]">) {
+export default async function SocialWeekPage({
+  params,
+  searchParams,
+}: PageProps<"/manage/socials/[socialId]/weeks/[date]">): Promise<ReactNode> {
   const [viewer, api, { socialId, date }, query] = await Promise.all([getViewer(), apiWithSession(), params, searchParams]);
   if (!viewer.manages || !isId(socialId) || !isWeekDate(date)) {
     notFound();

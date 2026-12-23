@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { SocialSettingsCard } from "@/components/social-settings-card";
@@ -17,7 +18,7 @@ export const metadata: Metadata = { title: "Social" };
  * opened early after (`comingUp`), each opening the week's page with its list. Its past weeks are a tap away, on a page
  * of their own. Anyone who sees the Social sees this; whoever runs it also has the way to its managers' page.
  */
-export default async function MemberSocialPage({ params }: PageProps<"/socials/[socialId]">) {
+export default async function MemberSocialPage({ params }: PageProps<"/socials/[socialId]">): Promise<ReactNode> {
   const [api, { socialId }] = await Promise.all([apiWithSession(), params]);
   if (!isId(socialId)) {
     notFound();
