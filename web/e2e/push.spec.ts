@@ -58,7 +58,7 @@ async function turnOn(page: Page) {
   await page.goto("/profiles");
   await expect(theSwitch(page)).not.toBeChecked();
   await theSwitch(page).click();
-  await expect(page.getByText("All set! We'll tell you here when a game date's agreed.")).toBeVisible();
+  await expect(page.getByText("All set! We'll tell you here when a game date's agreed or cleared.")).toBeVisible();
   await expect(theSwitch(page)).toBeChecked();
 }
 
@@ -113,7 +113,7 @@ test.describe("a browser that allows notifications", () => {
     await expectNoSeriousA11yViolations(page);
 
     await page.getByRole("button", { name: "Turn on notifications" }).click();
-    await expect(page.getByText("All set! We'll tell you here when a game date's agreed.")).toBeVisible();
+    await expect(page.getByText("All set! We'll tell you here when a game date's agreed or cleared.")).toBeVisible();
     await openHome(page);
     await expect(offer(page)).toHaveCount(0);
     await page.goto("/profiles");

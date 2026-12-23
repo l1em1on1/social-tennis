@@ -1,8 +1,5 @@
-using System.Globalization;
 using System.Text;
-using Microsoft.EntityFrameworkCore;
 using SocialTennis.Api.Data;
-using SocialTennis.Api.Features.Games;
 
 namespace SocialTennis.Api.Notifications;
 
@@ -20,75 +17,37 @@ public sealed class GameDateAgreedComposer(TennisDbContext db, TimeProvider cloc
 {
     public override async Task<NotificationMessage?> ComposeAsync(GameDateAgreed agreed, CancellationToken cancellationToken)
     {
-        var game = await db.Games
-            .Where(g => g.Id == agreed.GameId && g.Date == agreed.Date && g.StartTime == agreed.StartTime)
-            .Select(g => new
-            {
-                g.Id,
-                g.Division,
-                StageNumber = g.Stage.Number,
-                LeagueName = g.Stage.League.Name,
-                ClubName = g.Stage.League.Club.Name,
-                g.Stage.League.Club.TimeZone,
-                g.Stage.League.ScoreFormat,
-                // As the Match screen orders a Side's Teams (GetGame): by ladder place, then Team.
-                Sides = g.Sides
-                    .Select(s => new
-                    {
-                        s.Side,
-                        s.TeamId,
-                        Place = db.LadderPlaces.Where(p => p.StageId == g.StageId && p.TeamId == s.TeamId).Select(p => p.Position).FirstOrDefault(),
-                    })
-                    .OrderBy(s => s.Side)
-                    .ThenBy(s => s.Place)
-                    .ThenBy(s => s.TeamId)
-                    .ToList(),
-                SetBy = db.Players.Where(p => p.Id == agreed.SetById).Select(p => p.Name).FirstOrDefault(),
-            })
-            .SingleOrDefaultAsync(cancellationToken);
-        if (game is null)
+        var game = await GameNews.OfAsync(db, agreed.GameId, agreed.SetById, cancellationToken);
+        if (game is null || game.Date != agreed.Date || game.StartTime != agreed.StartTime)
         {
             return null;
         }
 
-        // Who plays each Side, Substitutes in the place of those they stand in for, as the Match screen names them.
-        // Grouping keeps the read's order, of the Sides and of the Teams on each.
-        var lineup = await GameLineups.OfAsync(db, game.Id, cancellationToken);
-        IReadOnlyList<IReadOnlyList<string>> sides =
-        [
-            .. game.Sides
-                .GroupBy(s => s.Side)
-                .Select(side => (IReadOnlyList<string>)
-                [
-                    .. side.SelectMany(team => lineup.Plays.Where(e => e.TeamId == team.TeamId).Select(e => e.Name)),
-                ]),
-        ];
         var calendar = GameCalendarFile.Write(
             new GameCalendarEvent(
-                game.Id,
+                agreed.GameId,
                 agreed.Date,
                 agreed.StartTime,
                 game.TimeZone,
                 game.ScoreFormat.SetsPerGame,
-                GameCalendarFile.Summary(sides),
+                GameCalendarFile.Summary(game.Sides),
                 GameCalendarFile.Description(game.LeagueName, game.ClubName, game.Division, game.StageNumber),
                 agreed.Court),
             clock.GetUtcNow());
 
-        // "Sat 12 Dec, 18:30 · 6 - astro", as the Game says it once it's agreed.
-        var day = agreed.Date.ToString("ddd d MMM", CultureInfo.InvariantCulture);
-        var when = agreed.StartTime is { } time ? $"{day}, {time:HH\\:mm}" : day;
+        var when = GameNews.When(agreed.Date, agreed.StartTime);
         return new NotificationMessage(
-            NotificationSubject.Game(game.Id),
+            NotificationSubject.Game(agreed.GameId),
             $"Your game's on: {when}",
             "A game date has been agreed",
             [
-                $"{game.SetBy ?? "A player"} set the date for your game.",
-                $"{string.Join(" & ", sides[0])} v {string.Join(" & ", sides[1])}",
+                $"{game.ChangedBy} set the date for your game.",
+                game.Match,
+                // "Sat 12 Dec, 18:30 · 6 - astro".
                 string.IsNullOrEmpty(agreed.Court) ? when : $"{when} · {agreed.Court}",
-                $"{game.LeagueName}, {game.ClubName}",
+                game.Where,
             ],
-            new NotificationLink("See the game", $"/games/{game.Id}"),
+            GameNews.LinkTo(agreed.GameId),
             [new NotificationAttachment(GameCalendarFile.FileName(agreed.Date), GameCalendarFile.ContentType, Encoding.UTF8.GetBytes(calendar))]);
     }
 }

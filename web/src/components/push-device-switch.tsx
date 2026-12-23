@@ -56,8 +56,8 @@ export function PushDeviceSwitch({
         {!games
           ? "Only game dates come here for now, and you've turned Games off above."
           : on
-            ? "We'll tell you here when a game date's agreed. It won't say who's playing."
-            : "Hear when a game date's agreed, even with the app closed."}
+            ? "We'll tell you here when a game date's agreed or cleared. It won't say who's playing."
+            : "Hear when a game date's agreed or cleared, even with the app closed."}
       </p>
       <SwitchStatus said={said === "on" && !games ? ON_GAMES_OFF : said && PUSH_SAID[said]} />
     </div>

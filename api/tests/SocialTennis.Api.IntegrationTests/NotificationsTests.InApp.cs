@@ -83,11 +83,15 @@ public partial class NotificationsTests
         var told = Assert.Single((await InboxAsync(una.Client, i => i.Notifications.Count == 1)).Notifications);
         Assert.Equal(Title(7, 21, "18:30"), told.Title);
 
-        // The Court alone leaves it; clearing the Date takes it back.
+        // The Court alone leaves it; clearing the Date takes it back, and says so.
         (await ArrangeAsync(vic, game.GameId, Day(7, 21), court: "2")).EnsureSuccessStatusCode();
         Assert.Single((await InboxAsync(una.Client, _ => true)).Notifications);
         (await ArrangeAsync(vic, game.GameId, null)).EnsureSuccessStatusCode();
-        Assert.Empty((await InboxAsync(una.Client, _ => true)).Notifications);
+        var cleared = Assert.Single(
+            (await InboxAsync(una.Client, i => i.Notifications is [var only] && only.Title != told.Title)).Notifications);
+        Assert.Equal(ClearedTitle(7, 21, "18:30"), cleared.Title);
+        Assert.False(cleared.Read);
+        Assert.Empty((await InboxAsync(vic.Client, _ => true)).Notifications);
     }
 
     [Fact]
@@ -97,20 +101,26 @@ public partial class NotificationsTests
         var game = await GameAsync(factory);
         var (una, vic) = (game.Members[0], game.Members[1]);
         await AgreeAsync(una, game.GameId, 20);
-        var queued = new GameDateAgreed(game.GameId, una.PlayerId, new DateOnly(Year, 7, 20), new TimeOnly(18, 30), null);
+        var agreed = new GameDateAgreed(game.GameId, una.PlayerId, new DateOnly(Year, 7, 20), new TimeOnly(18, 30), null);
+        var cleared = new GameDateCleared(game.GameId, vic.PlayerId, new DateOnly(Year, 7, 21), new TimeOnly(18, 30));
 
-        async Task<NotificationMessage?> ComposeAsync()
+        async Task<NotificationMessage?> ComposeAsync(Notification queued)
         {
             await using var scope = factory.Services.CreateAsyncScope();
-            var composer = scope.ServiceProvider.GetServices<INotificationComposer>().Single(c => c.Kind == typeof(GameDateAgreed));
+            var composer = scope.ServiceProvider.GetServices<INotificationComposer>().Single(c => c.Kind == queued.GetType());
             return await composer.ComposeAsync(queued, CancellationToken.None);
         }
 
-        Assert.NotNull(await ComposeAsync());
+        Assert.NotNull(await ComposeAsync(agreed));
         await AgreeAsync(vic, game.GameId, 21);
-        Assert.Null(await ComposeAsync());
+        Assert.Null(await ComposeAsync(agreed));
         (await ArrangeAsync(vic, game.GameId, null)).EnsureSuccessStatusCode();
-        Assert.Null(await ComposeAsync());
+        Assert.Null(await ComposeAsync(agreed));
+
+        // Nor does one cleared, once there's a Date again.
+        Assert.NotNull(await ComposeAsync(cleared));
+        await AgreeAsync(una, game.GameId, 22);
+        Assert.Null(await ComposeAsync(cleared));
     }
 
     [Fact]
