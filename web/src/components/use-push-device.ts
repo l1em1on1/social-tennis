@@ -1,7 +1,7 @@
 import { useRouter } from "next/navigation";
-import { useSyncExternalStore } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 import { turnOffDevice, turnOnDevice } from "@/lib/actions/notifications";
-import { claim, pushSupport, subscribe, turnDown, unsubscribe, type PushSupport } from "@/lib/push";
+import { claim, ownDevice, pushSupport, subscribe, turnDown, unsubscribe, type PushSupport } from "@/lib/push";
 import type { Written } from "@/lib/writes";
 
 /** Why notifications can't be turned on in this browser, and what to do about it. */
@@ -31,10 +31,23 @@ export function onReturn(changed: () => void) {
  * Turning notifications on and off for the phone or browser in hand (ADR-0040): what this browser can do, which only
  * it knows (null until then), and both ways, each answering what to say. Turning on asks the member first, so call it
  * straight from a tap.
+ *
+ * The browser may have dropped the subscription, as when notifications were blocked and allowed again, or hold one for
+ * a signing key since replaced: nothing would come, so where the API has it `on`, it's turned off there too.
  */
-export function usePushDevice(publicKey: string, userId: string) {
+export function usePushDevice({ on, publicKey, userId }: { on: boolean; publicKey: string; userId: string }) {
   const support = useSyncExternalStore(onReturn, pushSupport, () => null);
   const router = useRouter();
+
+  useEffect(() => {
+    if (!on || support !== "ready") return;
+    ownDevice(userId, publicKey)
+      .then(async (device) => {
+        if (!device) await turnOffDevice();
+      })
+      // It asks again the next time the page opens.
+      .catch(() => undefined);
+  }, [on, support, userId, publicKey]);
 
   /**
    * A session that has gone lands on signing in: the API's 401 says where, and with no cookie left the proxy turns the

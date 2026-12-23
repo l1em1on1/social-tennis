@@ -200,12 +200,22 @@ test.describe("a browser that allows notifications", () => {
     // As a browser does when notifications are blocked in its settings, then allowed again.
     await page.evaluate(() => localStorage.removeItem("test-subscription"));
 
-    await page.reload();
-    await expect(theSwitch(page)).not.toBeChecked();
-    await page.reload();
-    await expect(theSwitch(page)).not.toBeChecked();
+    // Straight to Home, which finds it gone as Profiles would.
     await openHome(page);
     await expect(offer(page)).toBeVisible();
+
+    await page.goto("/profiles");
+    await expect(theSwitch(page)).not.toBeChecked();
+    await page.reload();
+    await expect(theSwitch(page)).not.toBeChecked();
+  });
+
+  test("once the browser has dropped them, Profiles alone turns the switch off", async ({ page }, testInfo) => {
+    await logIn(page, testInfo, personaEmail(testInfo, "player"));
+    await turnOn(page);
+    await page.evaluate(() => localStorage.removeItem("test-subscription"));
+    await page.reload();
+    await expect(theSwitch(page)).not.toBeChecked();
   });
 
   test("they stay on for the key they were made with, and go off when it's replaced", async ({ page }, testInfo) => {

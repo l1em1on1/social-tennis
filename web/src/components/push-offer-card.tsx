@@ -14,7 +14,7 @@ import { CANT_PUSH, onReturn, PUSH_SAID, usePushDevice, type PushSaid } from "./
  * comes once the page is running. Turned on, it says so, until the page is next opened.
  */
 export function PushOfferCard({ on, publicKey, userId }: { on: boolean; publicKey: string; userId: string }) {
-  const { support, turnOn } = usePushDevice(publicKey, userId);
+  const { support, turnOn } = usePushDevice({ on, publicKey, userId });
   const offered = useSyncExternalStore(
     onReturn,
     () => offersPush(userId),
