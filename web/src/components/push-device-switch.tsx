@@ -16,11 +16,13 @@ const CANT: Record<Exclude<PushSupport, "ready">, string> = {
 
 const SAID = {
   on: { tone: "good", words: "All set! We'll tell you here when a game date's agreed." },
-  "on-games-off": { tone: "good", words: "This device is on. Turn Games on above to hear about game dates." },
   off: { tone: "good", words: "Got it! No more notifications on this device." },
   "not-allowed": { tone: "bad", words: "They're still off. To turn them on, tap again and allow notifications." },
   failed: { tone: "bad", words: "That didn't save. Try again." },
 } as const;
+
+/** In place of `SAID.on` while Games is off, which the member may change after this is said. */
+const ON_GAMES_OFF = { tone: "good", words: "This device is on. Turn Games on above to hear about game dates." } as const;
 
 /** The member may allow or block notifications in the browser's own settings, and come back. */
 function onReturn(changed: () => void) {
@@ -88,7 +90,7 @@ export function PushDeviceSwitch({
     // Before it's saved: the page shows it on as the save answers, and looks for this User's subscription.
     claim(userId);
     const saved = await turnOnDevice(device).catch(() => undefined);
-    if (saved === "saved") return games ? "on" : "on-games-off";
+    if (saved === "saved") return "on";
     await unsubscribe();
     return refusal(saved);
   }
@@ -120,7 +122,7 @@ export function PushDeviceSwitch({
             ? "We'll tell you here when a game date's agreed. It won't say who's playing."
             : "Hear when a game date's agreed, even with the app closed."}
       </p>
-      <SwitchStatus said={said && SAID[said]} />
+      <SwitchStatus said={said === "on" && !games ? ON_GAMES_OFF : said && SAID[said]} />
     </div>
   );
 }

@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
+import { useState, type ComponentProps } from "react";
 import { expect } from "storybook/test";
 import { scriptApi } from "@/lib/api/__mocks__/scripted";
 import { PushDeviceSwitch } from "./push-device-switch";
@@ -76,22 +77,38 @@ function subscribes() {
   };
 }
 
-/** Turned on as the story's `games` stands: only what will come is promised. */
-const turnedOn = (games: boolean, words: string): Story => ({
-  args: { games },
+/** Its own Games switch in place of the one above it on Profiles. */
+function WithGames(args: ComponentProps<typeof PushDeviceSwitch>) {
+  const [games, setGames] = useState(args.games);
+  return (
+    <>
+      <PushDeviceSwitch {...args} games={games} />
+      <button type="button" className="min-h-11" onClick={() => setGames(!games)}>
+        Games
+      </button>
+    </>
+  );
+}
+
+/** Turned on, it promises only what will come, and keeps to that as Games is turned off and on. */
+export const TurnedOn: Story = {
+  render: (args) => <WithGames {...args} />,
   beforeEach: () => {
     const undo = [browser("granted"), subscribes(), scriptApi({ "PUT /notifications/device": { status: 204 } })];
     return () => undo.forEach((back) => back());
   },
   play: async ({ canvas, userEvent }) => {
+    const promised = "All set! We'll tell you here when a game date's agreed.";
     await userEvent.click(canvas.getByRole("switch"));
-    await expect(await canvas.findByText(words)).toBeVisible();
+    await expect(await canvas.findByText(promised)).toBeVisible();
+
+    await userEvent.click(canvas.getByRole("button", { name: "Games" }));
+    await expect(canvas.getByRole("status")).toHaveTextContent("This device is on. Turn Games on above to hear about game dates.");
+
+    await userEvent.click(canvas.getByRole("button", { name: "Games" }));
+    await expect(canvas.getByRole("status")).toHaveTextContent(promised);
   },
-});
-
-export const TurnedOn = turnedOn(true, "All set! We'll tell you here when a game date's agreed.");
-
-export const TurnedOnWithGamesOff = turnedOn(false, "This device is on. Turn Games on above to hear about game dates.");
+};
 
 /** The browser asked, and the member closed the question without allowing it. */
 export const NotAllowed: Story = {

@@ -49,8 +49,8 @@ async function findUser(page: Page, email: string) {
  */
 async function addUsers(emails: string[]) {
   await inTheDatabase(
-    `INSERT INTO "Users" ("Id", "Email", "CreatedAt", "Roles", "NotificationsOff")
-     SELECT gen_random_uuid(), email, now(), 0, false
+    `INSERT INTO "Users" ("Id", "Email", "CreatedAt", "Roles", "NotificationsOff", "NotificationGroupsOff")
+     SELECT gen_random_uuid(), email, now(), 0, false, 0
      FROM unnest($1::text[]) AS added(email)`,
     [emails],
   );
