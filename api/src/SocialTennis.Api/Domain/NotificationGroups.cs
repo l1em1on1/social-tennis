@@ -1,0 +1,18 @@
+namespace SocialTennis.Api.Domain;
+
+/// <summary>
+/// What a User may turn off on its own, below their main switch (ADR-0040): each kind of Notification is in one group.
+/// Stored as a number, so a value keeps its meaning for good. A group is added with its first kind, so Profiles never
+/// offers a switch for nothing.
+/// </summary>
+[Flags]
+public enum NotificationGroups
+{
+    None = 0,
+
+    /// <summary>League Games: their Dates.</summary>
+    Games = 1,
+
+    /// <summary>Socials: invitations to them.</summary>
+    Socials = 2,
+}

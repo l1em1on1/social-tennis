@@ -1,12 +1,10 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { apiWithSession } from "@/lib/api/server";
 import { isJoinCode, joinPath, type NameFormPage } from "@/lib/join";
 import { ACTING_PLAYER_COOKIE, LAST_CLUB_COOKIE, cookieOptions, sessionCookie } from "@/lib/session";
-import { signInPath } from "@/lib/sign-in";
 import { getViewer } from "@/lib/viewer";
 import { WEEKDAYS, windowOf } from "@/lib/times";
 import { ids, refuse, write } from "@/lib/writes";
@@ -134,21 +132,6 @@ export async function leaveClub(formData: FormData) {
     return;
   }
   await write((api) => api.DELETE("/players/{playerId}/clubs/{clubId}", { params: { path } }));
-}
-
-/**
- * The signed-in User turns their notifications on or off, on Profiles. Answers whether it saved, for the switch
- * to say so; Profiles comes back with the switch as saved.
- */
-export async function setNotifications(on: boolean): Promise<"saved" | "failed"> {
-  if (typeof on !== "boolean") return "failed";
-
-  const api = await apiWithSession();
-  const { response } = await api.PUT("/notifications/preference", { body: { on } });
-  if (response.status === 401) redirect(await signInPath());
-  if (!response.ok) return "failed";
-  revalidatePath("/profiles");
-  return "saved";
 }
 
 /**
