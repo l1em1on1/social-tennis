@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { LeagueStartForm } from "@/components/league-start-form";
-import { ButtonLink } from "@/components/ui/button";
 import { ErrorState } from "@/components/ui/states";
 import { apiWithSession } from "@/lib/api/server";
 import { isId } from "@/lib/ids";
@@ -10,6 +9,7 @@ import { getViewer } from "@/lib/viewer";
 import { PageColumn } from "@/components/shell/page-column";
 import { startNotices } from "./notices";
 import { PageTitle } from "@/components/shell/page-title";
+import { BackLink } from "@/components/ui/back-link";
 
 export const metadata: Metadata = { title: "Start the league" };
 
@@ -41,11 +41,7 @@ export default async function StartLeaguePage({ params, searchParams }: PageProp
   if (!league) {
     throw new Error(`GET /leagues/${leagueId} failed with ${response.status}`);
   }
-  const back = (
-    <ButtonLink href={`/manage/leagues/${league.id}`} variant="secondary">
-      Back to {league.name}
-    </ButtonLink>
-  );
+  const back = <BackLink href={`/manage/leagues/${league.id}`}>Back to {league.name}</BackLink>;
 
   const cantStart = (reason: string) => (
     <PageColumn>

@@ -8,6 +8,7 @@ import { Badge, type BadgeTone } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Icon } from "@/components/ui/icons";
+import { Note } from "@/components/ui/note";
 import type { components } from "@/lib/api/schema";
 import {
   WEEK_STATUS,
@@ -97,7 +98,7 @@ export function SocialWeekSummary({
           </div>
           <p className="text-sm text-fg-muted">{weekNow(week.status, ended, week.draw !== null)}</p>
           {closed.length > 0 && (
-            <div className="flex flex-col gap-1 rounded-md border border-warning bg-warning-muted px-3 py-2 text-sm text-fg">
+            <Note tone="warning" compact>
               {closed.map(({ court, closure }) => (
                 <p key={court.id}>
                   <strong>
@@ -111,7 +112,7 @@ export function SocialWeekSummary({
                   {closed.length === 1 ? "Pick another court" : "Pick other courts"}
                 </Link>
               </p>
-            </div>
+            </Note>
           )}
           <div id={panel} hidden={!open} className="border-t border-border pt-4">
             <div className="flex flex-col gap-4">

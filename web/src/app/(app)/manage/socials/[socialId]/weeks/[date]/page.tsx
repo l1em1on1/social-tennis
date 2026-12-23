@@ -6,7 +6,6 @@ import { SocialListAdd } from "@/components/social-list-add";
 import { SocialListPlanner } from "@/components/social-list-planner";
 import { SocialScoreNotice } from "@/components/social-score-notices";
 import { SocialWeekSummary } from "@/components/social-week-summary";
-import { ButtonLink } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Icon } from "@/components/ui/icons";
 import { apiWithSession } from "@/lib/api/server";
@@ -16,6 +15,7 @@ import { hhmm } from "@/lib/times";
 import { getViewer } from "@/lib/viewer";
 import { WeekNotice } from "./notices";
 import { PageTitle } from "@/components/shell/page-title";
+import { BackLink } from "@/components/ui/back-link";
 
 export const metadata: Metadata = { title: "A week of a social" };
 
@@ -57,6 +57,7 @@ export default async function SocialWeekPage({ params, searchParams }: PageProps
 
   return (
     <>
+      <BackLink href={`/manage/socials/${socialId}`}>Back to {week.socialName}</BackLink>
       <div className="flex min-w-0 flex-col gap-1">
         <PageTitle>{formatDayWithYear(week.date)}</PageTitle>
         <p className="text-fg-muted">
@@ -125,10 +126,6 @@ export default async function SocialWeekPage({ params, searchParams }: PageProps
           </div>
         </Card>
       </div>
-
-      <ButtonLink href={`/manage/socials/${socialId}`} variant="ghost" className="md:self-start">
-        Back to {week.socialName}
-      </ButtonLink>
     </>
   );
 }

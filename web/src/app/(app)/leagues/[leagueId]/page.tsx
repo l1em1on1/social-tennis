@@ -21,6 +21,8 @@ import { describeManagers, gameLabel, labelledSide, regularsThen, sidesOf, typeL
 import { formatSets } from "@/lib/score";
 import { getViewer } from "@/lib/viewer";
 import { PageTitle } from "@/components/shell/page-title";
+import { BackLink } from "@/components/ui/back-link";
+import { Note } from "@/components/ui/note";
 import { andList } from "@/lib/list";
 import { describeStanding } from "@/lib/ordinal";
 
@@ -57,13 +59,7 @@ export default async function LadderPage({ params, searchParams }: PageProps<"/l
     throw new Error(`GET /leagues/${leagueId}/ladder failed with ${response.status}`);
   }
 
-  const back = (
-    <div>
-      <ButtonLink href="/leagues" variant="secondary">
-        All leagues
-      </ButtonLink>
-    </div>
-  );
+  const back = <BackLink href="/leagues">Back to Leagues</BackLink>;
   const heading = (
     <div className="flex flex-col gap-1">
       <PageTitle>{ladder.name}</PageTitle>
@@ -142,9 +138,9 @@ export default async function LadderPage({ params, searchParams }: PageProps<"/l
       </p>
 
       {ladder.ended && (
-        <p role="note" className="rounded-md border border-border bg-surface-muted px-4 py-3 text-sm">
-          That&apos;s a wrap: the league&apos;s over, and this is how its last Stage finished.
-        </p>
+        <Note>
+          <p>That&apos;s a wrap: the league&apos;s over, and this is how its last Stage finished.</p>
+        </Note>
       )}
       {ladder.heldUp && (
         <HeldUpBanner

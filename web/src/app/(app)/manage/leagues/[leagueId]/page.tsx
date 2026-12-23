@@ -24,6 +24,7 @@ import { type Ladder, type League, rosterOf } from "./roster";
 import { CurrentStage } from "./stage";
 import { TeamsCard, WithdrawalRequestsCard } from "./teams";
 import { PageTitle } from "@/components/shell/page-title";
+import { BackLink } from "@/components/ui/back-link";
 
 export const metadata: Metadata = { title: "League" };
 
@@ -44,6 +45,7 @@ export default async function LeaguePage({ params, searchParams }: PageProps<"/m
 
   return (
     <>
+      <BackLink href={clubHref(league.clubId)}>Back to Manage</BackLink>
       <LeagueHeading league={league} />
 
       {stage ? (
@@ -68,10 +70,6 @@ export default async function LeaguePage({ params, searchParams }: PageProps<"/m
         <AddMemberCard league={league} addable={addable} />
         <LeagueManagers league={league} couldManage={couldManage} viewerId={viewer.userId} />
       </div>
-
-      <ButtonLink href={clubHref(league.clubId)} variant="ghost" className="md:self-start">
-        Back to Manage
-      </ButtonLink>
     </>
   );
 }

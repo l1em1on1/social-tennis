@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { PastResultsPreview, PastResultsSaved, PastResultsUploadForm } from "@/components/past-results";
 import { PageTitle } from "@/components/shell/page-title";
-import { ButtonLink } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { DoneState, ErrorState } from "@/components/ui/states";
+import { BackLink } from "@/components/ui/back-link";
 import { apiWithSession } from "@/lib/api/server";
 import { isId } from "@/lib/ids";
 import { getViewer } from "@/lib/viewer";
@@ -38,6 +38,7 @@ export default async function PastResultsPage({ params, searchParams }: PageProp
 
   return (
     <>
+      <BackLink href="/admin">Back to Admin</BackLink>
       <div>
         <PageTitle>Past results</PageTitle>
         <p className="text-fg-muted">{club.name}</p>
@@ -57,10 +58,6 @@ export default async function PastResultsPage({ params, searchParams }: PageProp
         </p>
         <PastResultsUploadForm clubId={clubId} />
       </Card>
-
-      <ButtonLink href="/admin" variant="ghost" className="md:self-start">
-        Back to Admin
-      </ButtonLink>
     </>
   );
 }

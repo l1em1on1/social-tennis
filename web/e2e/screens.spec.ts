@@ -100,9 +100,9 @@ test("a join link that doesn't work", async ({ page }, testInfo) => {
 });
 
 test.describe("someone new", () => {
-  test("Home on a first sign-in, asking for a name", async ({ page }, testInfo) => {
+  test("Home on a first sign-in, asking who plays", async ({ page }, testInfo) => {
     await as(page, testInfo, FIXTURE_NEWCOMER, "/");
-    await expect(page.getByRole("heading", { name: "Welcome! What's your name?" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Welcome! Who's playing?" })).toBeVisible();
     await expectNoSeriousA11yViolations(page);
   });
 

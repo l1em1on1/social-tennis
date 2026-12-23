@@ -5,7 +5,6 @@ import { GamesToSettle } from "@/components/games-to-settle";
 import { PartnerMessages, partnerSwapData } from "@/components/partner-messages";
 import { PartnerSheet } from "@/components/partner-sheet";
 import { StageCloseForm } from "@/components/stage-close-form";
-import { ButtonLink } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { ErrorState } from "@/components/ui/states";
 import { apiWithSession } from "@/lib/api/server";
@@ -15,6 +14,7 @@ import { getViewer } from "@/lib/viewer";
 import { PageColumn } from "@/components/shell/page-column";
 import { closeNotices } from "./notices";
 import { PageTitle } from "@/components/shell/page-title";
+import { BackLink } from "@/components/ui/back-link";
 
 export const metadata: Metadata = { title: "Close the Stage" };
 
@@ -84,6 +84,7 @@ export default async function CloseStagePage({ params, searchParams }: PageProps
 
   return (
     <PageColumn>
+      <BackLink href={`/manage/leagues/${leagueId}`}>Back to the league</BackLink>
       <div className="flex flex-col gap-1">
         <PageTitle>Close Stage {stage.number}</PageTitle>
         <p className="text-fg-muted">
@@ -170,12 +171,6 @@ export default async function CloseStagePage({ params, searchParams }: PageProps
           }
         />
       )}
-
-      <div>
-        <ButtonLink href={`/manage/leagues/${leagueId}`} variant="secondary">
-          Back to the league
-        </ButtonLink>
-      </div>
     </PageColumn>
   );
 }

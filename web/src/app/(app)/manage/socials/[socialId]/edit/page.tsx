@@ -2,11 +2,11 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { PageColumn } from "@/components/shell/page-column";
 import { SocialForm } from "@/components/social-form";
-import { ButtonLink } from "@/components/ui/button";
 import { apiWithSession } from "@/lib/api/server";
 import { isId } from "@/lib/ids";
 import { getViewer } from "@/lib/viewer";
 import { PageTitle } from "@/components/shell/page-title";
+import { BackLink } from "@/components/ui/back-link";
 
 export const metadata: Metadata = { title: "Change a social" };
 
@@ -34,6 +34,7 @@ export default async function EditSocialPage({ params }: PageProps<"/manage/soci
 
   return (
     <PageColumn>
+      <BackLink href={`/manage/socials/${social.id}`}>Back to {social.name}</BackLink>
       <div className="flex flex-col gap-1">
         <PageTitle>Change {social.name}</PageTitle>
         <p className="text-fg-muted">
@@ -64,11 +65,6 @@ export default async function EditSocialPage({ params }: PageProps<"/manage/soci
           ratingWeight: social.ratingWeight,
         }}
       />
-      <div>
-        <ButtonLink href={`/manage/socials/${social.id}`} variant="secondary">
-          Back to {social.name}
-        </ButtonLink>
-      </div>
     </PageColumn>
   );
 }

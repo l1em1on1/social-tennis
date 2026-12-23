@@ -3,6 +3,7 @@ import { formatDate } from "@/lib/dates";
 import { Badge } from "@/components/ui/badge";
 import { ButtonLink } from "@/components/ui/button";
 import { LinkRow } from "@/components/ui/link-row";
+import { Section } from "@/components/ui/section";
 import type { components } from "@/lib/api/schema";
 import { WEEK_STATUS, courtCount, describeWhen, describeWhoFor } from "@/lib/social";
 
@@ -20,10 +21,7 @@ export function ClubSocials({
 }): ReactNode {
   const run = club.socials.filter((social) => social.canManage);
   return (
-    <section aria-labelledby={`socials-${club.id}`} className="flex flex-col gap-2">
-      <h3 id={`socials-${club.id}`} className="font-semibold">
-        Socials ({run.length})
-      </h3>
+    <Section id={`socials-${club.id}`} title="Socials" count={run.length}>
       {run.length === 0 ? (
         <p className="text-sm text-fg-muted">{club.canManage ? "No socials yet." : "You don't run a social here yet."}</p>
       ) : (
@@ -61,6 +59,6 @@ export function ClubSocials({
           New social
         </ButtonLink>
       )}
-    </section>
+    </Section>
   );
 }

@@ -1,6 +1,7 @@
 import { CourtList } from "@/components/court-list";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
+import { Note } from "@/components/ui/note";
 import type { components } from "@/lib/api/schema";
 import { WEEK_STATUS, describeFormat, describeSingles, roundsIn } from "@/lib/social";
 import { hhmm } from "@/lib/times";
@@ -39,10 +40,10 @@ export function WeekDetails({ week }: { week: Week }) {
 
 export function WeekNote({ note }: { note: string }) {
   return (
-    <div className="rounded-md border border-border bg-surface-muted px-3 py-2 text-sm">
+    <Note compact>
       <p className="font-semibold">Note</p>
       <p className="whitespace-pre-line">{note}</p>
-    </div>
+    </Note>
   );
 }
 

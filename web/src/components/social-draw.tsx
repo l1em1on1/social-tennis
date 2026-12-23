@@ -4,6 +4,7 @@ import { Fragment, useEffect, useOptimistic, useRef, useState, useTransition } f
 import { useRouter } from "next/navigation";
 import { SocialScoreSheet } from "@/components/social-score-sheet";
 import { PickBar, usePick } from "@/components/ui/pick-bar";
+import { Section } from "@/components/ui/section";
 import { giveSocialDrawPlace, swapInSocialDraw } from "@/lib/actions/socials";
 import type { components } from "@/lib/api/schema";
 import { cx } from "@/lib/cx";
@@ -362,10 +363,7 @@ export function SocialDraw({
         })}
 
         {swappable && shown.waiting.length > 0 && (
-          <section aria-labelledby={`not-drawn-${date}`} className="flex flex-col gap-1">
-            <h3 id={`not-drawn-${date}`} className="font-semibold">
-              Not in the draw ({shown.waiting.length}) <span className="text-sm font-normal text-fg-muted">· in list order</span>
-            </h3>
+          <Section id={`not-drawn-${date}`} title="Not in the draw" count={shown.waiting.length} note="in list order">
             <ul aria-label="Not in the draw" className="grid grid-cols-2 gap-x-2 gap-y-4">
               {shown.waiting.map((entry, index) => (
                 // Keyed by its spot in the line, so focus stays there when the name in it changes.
@@ -383,7 +381,7 @@ export function SocialDraw({
                 </li>
               ))}
             </ul>
-          </section>
+          </Section>
         )}
       </div>
 

@@ -1,10 +1,8 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { formatDates } from "@/lib/dates";
 import { AvailabilityForm } from "@/components/availability-form";
 import { PageColumn } from "@/components/shell/page-column";
-import { ButtonLink } from "@/components/ui/button";
 import { DoneState, ErrorState } from "@/components/ui/states";
 import { apiWithSession } from "@/lib/api/server";
 import { isId } from "@/lib/ids";
@@ -13,6 +11,8 @@ import { summariseDefaults } from "@/lib/times";
 import { getViewer } from "@/lib/viewer";
 import { availabilityNotices } from "./notices";
 import { PageTitle } from "@/components/shell/page-title";
+import { BackLink } from "@/components/ui/back-link";
+import { TextLink } from "@/components/ui/text-link";
 
 export const metadata: Metadata = { title: "Your availability" };
 
@@ -51,6 +51,7 @@ export default async function AvailabilityPage({ params, searchParams }: PagePro
   const daysLeft = firstPickableDay(data.today, stage.startDate) <= data.lastDay;
   return (
     <PageColumn>
+      <BackLink href={`/leagues/${leagueId}`}>Back to the ladder</BackLink>
       <div className="flex flex-col gap-1">
         <PageTitle>Your availability</PageTitle>
         <p className="text-fg-muted">
@@ -66,12 +67,7 @@ export default async function AvailabilityPage({ params, searchParams }: PagePro
       <div className="flex flex-col gap-1 rounded-md border border-border bg-surface px-4 py-3 text-sm">
         <div className="flex items-center justify-between gap-3">
           <span className="font-semibold">Your usual week</span>
-          <Link
-            href={`/profiles/${acting.id}/default-times?league=${leagueId}`}
-            className="min-h-11 content-center font-medium text-accent underline"
-          >
-            Change
-          </Link>
+          <TextLink href={`/profiles/${acting.id}/default-times?league=${leagueId}`}>Change</TextLink>
         </div>
         <p className="text-fg-muted">{summariseDefaults(week.data.days)}</p>
       </div>
@@ -89,11 +85,6 @@ export default async function AvailabilityPage({ params, searchParams }: PagePro
         days={data.days}
         defaults={week.data.days}
       />
-      <div>
-        <ButtonLink href={`/leagues/${leagueId}`} variant="secondary">
-          Back to the ladder
-        </ButtonLink>
-      </div>
     </PageColumn>
   );
 }

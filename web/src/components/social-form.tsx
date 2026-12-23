@@ -7,6 +7,7 @@ import { Checkbox, Field, Input, controlClasses } from "@/components/ui/field";
 import { Select } from "@/components/ui/select";
 import { ErrorState } from "@/components/ui/states";
 import { SubmitButton } from "@/components/ui/submit-button";
+import { Note } from "@/components/ui/note";
 import { createSocial, type SocialFormState, updateSocial, updateSocialWeek } from "@/lib/actions/socials";
 import { cx } from "@/lib/cx";
 import {
@@ -405,10 +406,12 @@ export function SocialForm(props: SocialFormProps) {
       )}
 
       {rounds > 0 && courts > 0 && (
-        <p className="rounded-md border border-border bg-surface-muted px-4 py-3 text-sm">
-          <strong>{props.mode === "week" ? "This week:" : "Each week:"}</strong> {rounds} {rounds === 1 ? "round" : "rounds"} of {round}{" "}
-          minutes, on {courts} {courts === 1 ? "court" : "courts"}, for up to {places} players.
-        </p>
+        <Note>
+          <p>
+            <strong>{props.mode === "week" ? "This week:" : "Each week:"}</strong> {rounds} {rounds === 1 ? "round" : "rounds"} of {round}{" "}
+            minutes, on {courts} {courts === 1 ? "court" : "courts"}, for up to {places} players.
+          </p>
+        </Note>
       )}
 
       {props.mode === "edit" && (

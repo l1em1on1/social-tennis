@@ -1,9 +1,9 @@
-import type { ReactNode } from "react";
-import Link from "next/link";
 import { formatDates } from "@/lib/dates";
 import { Badge } from "@/components/ui/badge";
 import { ButtonLink } from "@/components/ui/button";
 import { LinkRow } from "@/components/ui/link-row";
+import { TextLink } from "@/components/ui/text-link";
+import { Section } from "@/components/ui/section";
 import type { components } from "@/lib/api/schema";
 import { endedLeaguesHref } from "@/lib/club";
 import { describeStructure, typeLabel } from "@/lib/league";
@@ -28,22 +28,15 @@ export function ClubLeagues({
   if (!club.canManage && !club.canCreateLeagues && leagues.length === 0 && endedCount === 0) return null;
   const none = endedCount > 0 ? "None running or still to start." : club.canManage ? "No leagues yet." : "You don't run a league here yet.";
   return (
-    <section aria-labelledby="leagues" className="flex flex-col gap-2">
-      <h3 id="leagues" className="font-semibold">
-        Leagues ({leagues.length})
-      </h3>
+    <Section id="leagues" title="Leagues" count={leagues.length}>
       {leagues.length === 0 ? <p className="text-sm text-fg-muted">{none}</p> : <LeagueRows leagues={leagues} />}
-      {endedCount > 0 && (
-        <Link href={endedLeaguesHref(club.id)} className="inline-flex min-h-11 items-center self-start font-medium text-accent underline">
-          Ended leagues ({endedCount})
-        </Link>
-      )}
+      {endedCount > 0 && <TextLink href={endedLeaguesHref(club.id)}>Ended leagues ({endedCount})</TextLink>}
       {club.canCreateLeagues && (
         <ButtonLink href={`/manage/leagues/new?club=${club.id}`} variant="secondary">
           New league
         </ButtonLink>
       )}
-    </section>
+    </Section>
   );
 }
 

@@ -8,6 +8,7 @@ import { Select } from "@/components/ui/select";
 import { IconButton } from "@/components/ui/icon-button";
 import { ErrorState } from "@/components/ui/states";
 import { SubmitButton } from "@/components/ui/submit-button";
+import { Note } from "@/components/ui/note";
 import { closeStage, type CloseStageState } from "@/lib/actions/leagues";
 import { cx } from "@/lib/cx";
 import { formatDate } from "@/lib/dates";
@@ -141,9 +142,9 @@ export function StageCloseForm({
       {state.errors.replacements && <ErrorState title="The Stage didn't close" description={state.errors.replacements.join(" ")} />}
 
       {ends && (
-        <p role="note" className="rounded-md border border-border bg-surface-muted px-4 py-3 text-sm">
-          This is the League&apos;s last Stage: it ended on {formatDate(leagueEnd)}. Closing it ends the League, and nobody moves.
-        </p>
+        <Note>
+          <p>This is the League&apos;s last Stage: it ended on {formatDate(leagueEnd)}. Closing it ends the League, and nobody moves.</p>
+        </Note>
       )}
 
       <ol aria-label="Divisions" className="flex flex-col gap-3">

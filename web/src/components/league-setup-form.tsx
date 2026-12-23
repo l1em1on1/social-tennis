@@ -6,6 +6,7 @@ import { Checkbox, Field, Input } from "@/components/ui/field";
 import { Select } from "@/components/ui/select";
 import { ErrorState } from "@/components/ui/states";
 import { SubmitButton } from "@/components/ui/submit-button";
+import { Note } from "@/components/ui/note";
 import { createLeague, type CreateLeagueState } from "@/lib/actions/leagues";
 import {
   DIVISION_SIZE,
@@ -269,9 +270,11 @@ export function LeagueSetupForm({ clubId, today }: { clubId: string; today: stri
         <p className="text-sm font-medium text-danger">{error("scoreFormat.matchTiebreakDecider")}</p>
       )}
 
-      <p className="rounded-md border border-border bg-surface-muted px-4 py-3 text-sm">
-        <strong>Format:</strong> {preview}.
-      </p>
+      <Note>
+        <p>
+          <strong>Format:</strong> {preview}.
+        </p>
+      </Note>
 
       {/* Subs: on unless the Manager unticks it, and changeable later on the League's page. */}
       <Checkbox

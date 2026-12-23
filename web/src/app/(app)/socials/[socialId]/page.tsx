@@ -7,6 +7,7 @@ import { apiWithSession } from "@/lib/api/server";
 import { isId } from "@/lib/ids";
 import { WEEKS_TO_COME, comingUp, describeWhen } from "@/lib/social";
 import { PageTitle } from "@/components/shell/page-title";
+import { BackLink } from "@/components/ui/back-link";
 
 export const metadata: Metadata = { title: "Social" };
 
@@ -43,6 +44,7 @@ export default async function MemberSocialPage({ params }: PageProps<"/socials/[
 
   return (
     <>
+      <BackLink href="/socials">Back to Socials</BackLink>
       <div className="flex min-w-0 flex-col gap-1">
         <PageTitle>{social.name}</PageTitle>
         <p className="text-fg-muted">
@@ -72,9 +74,6 @@ export default async function MemberSocialPage({ params }: PageProps<"/socials/[
           Run it on Manage
         </ButtonLink>
       )}
-      <ButtonLink href="/socials" variant="ghost" className="md:self-start">
-        Back to Socials
-      </ButtonLink>
     </>
   );
 }

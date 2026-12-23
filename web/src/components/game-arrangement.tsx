@@ -1,8 +1,7 @@
-import type { ReactNode } from "react";
-import Link from "next/link";
 import { GameDayForm } from "@/components/game-day-form";
 import { Card } from "@/components/ui/card";
 import { IconLink } from "@/components/ui/icon-button";
+import { TextLink } from "@/components/ui/text-link";
 import type { components } from "@/lib/api/schema";
 import { formatShortDay } from "@/lib/dates";
 import { hhmm } from "@/lib/times";
@@ -78,12 +77,7 @@ export function GameArrangement({
             </p>
           )}
           <p>
-            <Link
-              href={`/leagues/${leagueId}/availability`}
-              className="inline-flex min-h-11 items-center font-medium text-accent underline"
-            >
-              Your availability
-            </Link>
+            <TextLink href={`/leagues/${leagueId}/availability`}>Your availability</TextLink>
           </p>
         </GameDayForm>
       </div>

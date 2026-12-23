@@ -2,13 +2,13 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { DefaultTimesForm } from "@/components/default-times-form";
 import { PageColumn } from "@/components/shell/page-column";
-import { ButtonLink } from "@/components/ui/button";
 import { DoneState, ErrorState } from "@/components/ui/states";
 import { apiWithSession } from "@/lib/api/server";
 import { isId } from "@/lib/ids";
 import { getViewer } from "@/lib/viewer";
 import { weekNotices } from "./notices";
 import { PageTitle } from "@/components/shell/page-title";
+import { BackLink } from "@/components/ui/back-link";
 
 export const metadata: Metadata = { title: "Your usual week" };
 
@@ -38,6 +38,9 @@ export default async function DefaultTimesPage({ params, searchParams }: PagePro
 
   return (
     <PageColumn>
+      <BackLink href={leagueId ? `/leagues/${leagueId}/availability` : "/profiles"}>
+        {leagueId ? "Back to your availability" : "Back to Profiles"}
+      </BackLink>
       <div className="flex flex-col gap-1">
         <PageTitle>Your usual week</PageTitle>
         <p className="break-words text-fg-muted">{player.name} · for all your leagues</p>
@@ -54,11 +57,6 @@ export default async function DefaultTimesPage({ params, searchParams }: PagePro
         leagueId={leagueId}
         defaults={data.days}
       />
-      <div>
-        <ButtonLink href={leagueId ? `/leagues/${leagueId}/availability` : "/profiles"} variant="secondary">
-          {leagueId ? "Back to your availability" : "Back to Profiles"}
-        </ButtonLink>
-      </div>
     </PageColumn>
   );
 }

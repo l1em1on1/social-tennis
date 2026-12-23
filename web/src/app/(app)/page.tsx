@@ -65,7 +65,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
 
       {/* First sign-in: nobody to play as yet. Not a gate: a login that only runs leagues can leave it. */}
       {!actingPlayer && (
-        <Card title="Welcome! What's your name?">
+        <Card title="Welcome! Who's playing?">
           {welcome && (
             <div className="mb-4">
               <ErrorState {...welcome.words} />
@@ -74,8 +74,8 @@ export default async function Home({ searchParams }: PageProps<"/">) {
           <PlayerForm
             id="welcome-name"
             label="Your name"
-            hint="It's the name other players see on ladders and scores. You can change it in Profiles."
-            submitLabel="Save my name"
+            hint="It's the name other players see on ladders and scores."
+            submitLabel="Save"
             from="/"
           />
         </Card>

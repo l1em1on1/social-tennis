@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { connection } from "next/server";
 import type { ReactNode } from "react";
 import { privacyContact } from "@/lib/privacy";
 import { PageTitle } from "@/components/shell/page-title";
+import { BackLink } from "@/components/ui/back-link";
 
 export const metadata: Metadata = { title: "Privacy" };
 
@@ -34,6 +34,7 @@ export default async function PrivacyPage() {
 
   return (
     <main className="mx-auto flex w-full max-w-md flex-col gap-6 px-4 py-8 leading-relaxed">
+      <BackLink href="/">Back to the app</BackLink>
       <PageTitle>Privacy notice</PageTitle>
 
       <Section title="Who we are">
@@ -208,10 +209,6 @@ export default async function PrivacyPage() {
           what we decide.
         </p>
       </Section>
-
-      <Link href="/" className="text-accent underline">
-        Back to the app
-      </Link>
     </main>
   );
 }

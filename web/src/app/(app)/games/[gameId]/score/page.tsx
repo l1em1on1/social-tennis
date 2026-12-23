@@ -13,6 +13,8 @@ import { PageColumn } from "@/components/shell/page-column";
 import { scoreFormClosedNotices } from "../notices";
 import { scoreFormNotices } from "./notices";
 import { PageTitle } from "@/components/shell/page-title";
+import { BackLink } from "@/components/ui/back-link";
+import { Note } from "@/components/ui/note";
 
 export const metadata: Metadata = { title: "Score" };
 
@@ -67,6 +69,7 @@ export default async function ScorePage({ params, searchParams }: PageProps<"/ga
       : undefined;
   return (
     <PageColumn>
+      <BackLink href={`/games/${game.id}`}>Back to the game</BackLink>
       <div className="flex flex-col gap-1">
         <PageTitle>{HEADINGS[mode]}</PageTitle>
         <p className="break-words text-fg-muted">
@@ -85,9 +88,9 @@ export default async function ScorePage({ params, searchParams }: PageProps<"/ga
         )}
       </div>
       {changed && (
-        <p role="note" className="rounded-md border border-warning bg-warning-muted px-4 py-3 text-sm">
-          {changed.words}
-        </p>
+        <Note tone="warning">
+          <p>{changed.words}</p>
+        </Note>
       )}
       <ScoreEntryForm
         key={score?.version ?? "new"}

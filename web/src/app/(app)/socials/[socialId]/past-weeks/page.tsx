@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { SocialWeeks } from "@/components/social-weeks";
-import { ButtonLink } from "@/components/ui/button";
 import { apiWithSession } from "@/lib/api/server";
 import { isId } from "@/lib/ids";
 import { WEEKS_A_PAGE, describeWhen, pastWeeksPager, weeksOffset } from "@/lib/social";
 import { PageTitle } from "@/components/shell/page-title";
+import { BackLink } from "@/components/ui/back-link";
 
 export const metadata: Metadata = { title: "Past weeks" };
 
@@ -36,6 +36,7 @@ export default async function SocialPastWeeksPage({ params, searchParams }: Page
 
   return (
     <>
+      <BackLink href={basePath}>Back to {social.name}</BackLink>
       <div className="flex min-w-0 flex-col gap-1">
         <PageTitle>{social.name}</PageTitle>
         <p className="text-fg-muted">
@@ -55,10 +56,6 @@ export default async function SocialPastWeeksPage({ params, searchParams }: Page
           {...pastWeeksPager(`${basePath}/past-weeks`, offset, total)}
         />
       </div>
-
-      <ButtonLink href={basePath} variant="ghost" className="md:self-start">
-        Back to {social.name}
-      </ButtonLink>
     </>
   );
 }

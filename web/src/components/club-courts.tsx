@@ -4,6 +4,7 @@ import { Checkbox, Field, Input } from "@/components/ui/field";
 import { Select } from "@/components/ui/select";
 import { Sheet } from "@/components/ui/sheet";
 import { SubmitButton } from "@/components/ui/submit-button";
+import { Section } from "@/components/ui/section";
 import { addClubCourt, addCourtClosure, removeCourtClosure, updateClubCourt, updateCourtClosure } from "@/lib/actions/clubs";
 import { COURT_NUMBERS, COURT_SURFACES, courtName, describeClosure, describeCourt, type ClubCourt } from "@/lib/social";
 
@@ -126,10 +127,7 @@ function CourtClosures({ clubId, court }: { clubId: string; court: ClubCourt }) 
 export function ClubCourts({ club }: { club: { id: string; name: string; courts: readonly ClubCourt[] } }): ReactNode {
   const headingId = `courts-${club.id}`;
   return (
-    <section aria-labelledby={headingId} className="flex flex-col gap-2">
-      <h3 id={headingId} className="font-semibold">
-        Courts ({club.courts.length})
-      </h3>
+    <Section id={headingId} title="Courts" count={club.courts.length}>
       {club.courts.length === 0 ? (
         <p className="text-sm text-fg-muted">None yet. Add the club&apos;s courts, and its socials pick theirs from them.</p>
       ) : (
@@ -164,6 +162,6 @@ export function ClubCourts({ club }: { club: { id: string; name: string; courts:
           <CourtForm clubId={club.id} />
         </Sheet>
       </div>
-    </section>
+    </Section>
   );
 }

@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { SubmitButton } from "@/components/ui/submit-button";
+import { Section } from "@/components/ui/section";
 import { setClubRatingSwitch } from "@/lib/actions/clubs";
 
 /**
@@ -9,10 +10,7 @@ import { setClubRatingSwitch } from "@/lib/actions/clubs";
  */
 export function ClubRatingSwitch({ clubId, usesWorkedOutRating }: { clubId: string; usesWorkedOutRating: boolean }): ReactNode {
   return (
-    <section aria-labelledby="ratings" className="flex flex-col gap-2">
-      <h3 id="ratings" className="font-semibold">
-        Ratings
-      </h3>
+    <Section id="ratings" title="Ratings">
       {usesWorkedOutRating ? (
         <p className="text-sm text-fg-muted">
           Social draws and the order we suggest when a league starts use the ratings we work out from results each night, starting at each
@@ -31,6 +29,6 @@ export function ClubRatingSwitch({ clubId, usesWorkedOutRating }: { clubId: stri
           {usesWorkedOutRating ? "Go by levels" : "Use ratings from results"}
         </SubmitButton>
       </form>
-    </section>
+    </Section>
   );
 }

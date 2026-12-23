@@ -321,7 +321,7 @@ const NOT_HELD = "00000000-0000-4000-8000-0000000000a2";
 
 /** The session gone on a join link's page: to sign in with the link's code, which the proxy puts on the request. */
 export const SignedOutOnAJoinLink: Story = {
-  render: () => <PlayerForm id="welcome-name" label="Your name" submitLabel="Save my name" from={`/join/${JOIN_CODE}`} />,
+  render: () => <PlayerForm id="welcome-name" label="Your name" submitLabel="Save" from={`/join/${JOIN_CODE}`} />,
   beforeEach: () => {
     const unscript = scriptApi({ "POST /players": { status: 401 } });
     headers().set(JOIN_CODE_HEADER, JOIN_CODE);
@@ -332,7 +332,7 @@ export const SignedOutOnAJoinLink: Story = {
   },
   play: async ({ canvas, userEvent }) => {
     await userEvent.type(canvas.getByLabelText("Your name"), "Sam Morgan");
-    await userEvent.click(canvas.getByRole("button", { name: "Save my name" }));
+    await userEvent.click(canvas.getByRole("button", { name: "Save" }));
     await waitFor(() => expect(redirect).toHaveBeenCalledWith(`/login?join=${JOIN_CODE}`));
     await expect(revalidatePath).not.toHaveBeenCalled();
   },

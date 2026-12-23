@@ -1,8 +1,8 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Badge } from "@/components/ui/badge";
+import { TextLink } from "@/components/ui/text-link";
 import { markNotificationsRead } from "@/lib/actions/notifications";
 import type { components } from "@/lib/api/schema";
 import { CLUBS_TIME_ZONE, formatInstant } from "@/lib/dates";
@@ -42,10 +42,10 @@ export function NotificationList({ notifications }: { notifications: Notificatio
           ))}
           <p className="text-sm text-fg-muted">{formatInstant(sentAt, CLUBS_TIME_ZONE)}</p>
           {link && (
-            <Link href={link.path} className="inline-flex min-h-11 items-center self-start font-medium text-accent underline">
+            <TextLink href={link.path}>
               {link.text}
               <span className="sr-only">: {title}</span>
-            </Link>
+            </TextLink>
           )}
         </li>
       ))}

@@ -3,13 +3,13 @@ import { notFound } from "next/navigation";
 import { formatDayWithYear } from "@/lib/dates";
 import { PageColumn } from "@/components/shell/page-column";
 import { SocialForm } from "@/components/social-form";
-import { ButtonLink } from "@/components/ui/button";
 import { apiWithSession } from "@/lib/api/server";
 import { isId } from "@/lib/ids";
 import { describeCourts, describeFormat, describeSingles, isWeekDate } from "@/lib/social";
 import { hhmm } from "@/lib/times";
 import { getViewer } from "@/lib/viewer";
 import { PageTitle } from "@/components/shell/page-title";
+import { BackLink } from "@/components/ui/back-link";
 
 export const metadata: Metadata = { title: "Change a week" };
 
@@ -42,6 +42,7 @@ export default async function EditSocialWeekPage({ params }: PageProps<"/manage/
 
   return (
     <PageColumn>
+      <BackLink href={`/manage/socials/${socialId}/weeks/${week.date}`}>Back to the week</BackLink>
       <div className="flex flex-col gap-1">
         <PageTitle>Change {formatDayWithYear(week.date)}</PageTitle>
         <p className="text-fg-muted">{week.socialName}</p>
@@ -68,11 +69,6 @@ export default async function EditSocialWeekPage({ params }: PageProps<"/manage/
         }}
         roundMinutes={week.roundMinutes}
       />
-      <div>
-        <ButtonLink href={`/manage/socials/${socialId}/weeks/${week.date}`} variant="secondary">
-          Back to the week
-        </ButtonLink>
-      </div>
     </PageColumn>
   );
 }

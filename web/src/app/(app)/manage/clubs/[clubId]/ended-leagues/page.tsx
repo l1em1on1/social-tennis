@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { LeagueRows } from "@/components/club-leagues";
-import { ButtonLink } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { apiWithSession } from "@/lib/api/server";
 import { clubHref } from "@/lib/club";
@@ -9,6 +8,7 @@ import { isId } from "@/lib/ids";
 import { managedClubs } from "@/lib/managed-clubs";
 import { getViewer } from "@/lib/viewer";
 import { PageTitle } from "@/components/shell/page-title";
+import { BackLink } from "@/components/ui/back-link";
 
 export const metadata: Metadata = { title: "Ended leagues" };
 
@@ -41,6 +41,7 @@ export default async function EndedLeaguesPage({ params }: PageProps<"/manage/cl
 
   return (
     <>
+      <BackLink href={clubHref(club.id)}>Back to Manage</BackLink>
       <div>
         <PageTitle>Ended leagues</PageTitle>
         <p className="text-fg-muted">{club.name}</p>
@@ -53,10 +54,6 @@ export default async function EndedLeaguesPage({ params }: PageProps<"/manage/cl
           <LeagueRows leagues={leagueList.leagues} />
         )}
       </Card>
-
-      <ButtonLink href={clubHref(club.id)} variant="ghost" className="md:self-start">
-        Back to Manage
-      </ButtonLink>
     </>
   );
 }

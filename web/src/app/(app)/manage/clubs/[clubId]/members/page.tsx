@@ -5,7 +5,6 @@ import { notFound } from "next/navigation";
 import { LevelButton, LevelSheet } from "@/components/level-sheet";
 import { MemberSheets, RemoveButton, RoleButton } from "@/components/member-sheets";
 import { Badge } from "@/components/ui/badge";
-import { ButtonLink } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Field, Input } from "@/components/ui/field";
 import { SubmitIconButton } from "@/components/ui/icon-button";
@@ -24,6 +23,7 @@ import { pagesBeside } from "@/lib/paging";
 import { getViewer } from "@/lib/viewer";
 import { MembersNotice } from "./notices";
 import { PageTitle } from "@/components/shell/page-title";
+import { BackLink } from "@/components/ui/back-link";
 
 export const metadata: Metadata = { title: "Members" };
 
@@ -71,6 +71,7 @@ export default async function MembersPage({ params, searchParams }: PageProps<"/
 
   return (
     <>
+      <BackLink href={clubHref(club.id)}>Back to Manage</BackLink>
       <div>
         <PageTitle>Members</PageTitle>
         <p className="text-fg-muted">{club.name}</p>
@@ -87,10 +88,6 @@ export default async function MembersPage({ params, searchParams }: PageProps<"/
       {unclaimedList.players.length > 0 && <FromPastResults clubId={club.id} players={unclaimedList.players} />}
 
       {inviteList.invites.length > 0 && <PreApproved clubId={club.id} invites={inviteList.invites} />}
-
-      <ButtonLink href={clubHref(club.id)} variant="ghost" className="md:self-start">
-        Back to Manage
-      </ButtonLink>
     </>
   );
 }
