@@ -87,13 +87,19 @@ export function GameDayForm({
         <HiddenFields fields={{ gameId, playerId }} />
         <Field id="game-date" label="Agreed date" hint="Any of you can set it or change it. Leave it empty to clear it.">
           {(control) => (
-            <Input {...control} name="date" ref={readDate} type="date" min={stageStart} defaultValue={firstDate} onChange={(event) => setDate(event.target.value)} />
+            <Input
+              {...control}
+              name="date"
+              ref={readDate}
+              type="date"
+              min={stageStart}
+              defaultValue={firstDate}
+              onChange={(event) => setDate(event.target.value)}
+            />
           )}
         </Field>
         <Field id="game-start" label="Start time" hint="Needed with the date.">
-          {(control) => (
-            <Input {...control} name="startTime" ref={startBox} type="time" defaultValue={startsAt ? hhmm(startsAt) : ""} />
-          )}
+          {(control) => <Input {...control} name="startTime" ref={startBox} type="time" defaultValue={startsAt ? hhmm(startsAt) : ""} />}
         </Field>
         <Field id="game-court" label="Court (optional)" hint="For yourselves, e.g. 6 - astro.">
           {(control) => <Input {...control} name="court" maxLength={50} autoComplete="off" defaultValue={agreed?.court ?? ""} />}

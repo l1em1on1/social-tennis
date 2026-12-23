@@ -263,6 +263,36 @@ test.describe("a member, with a child on the same login", () => {
     await expectNoSeriousA11yViolations(page);
   });
 
+  test("a Game's Date and time typed before the page's scripts run stay as typed", async ({ page }, testInfo) => {
+    await as(page, testInfo, FIXTURE_MEMBER, "/");
+    let runScripts = () => {};
+    const held = new Promise<void>((resolve) => (runScripts = resolve));
+    await page.route("**/_next/static/**/*.js*", async (route) => {
+      await held;
+      await route.continue();
+    });
+    await page.goto(`/games/${FIXTURE_RUNNING_GAME_IDS.chrisAlex}`, { waitUntil: "commit" });
+    const when = page.getByRole("region", { name: "When to play" });
+    const date = when.getByLabel("Agreed date");
+    const start = when.getByLabel("Start time");
+    const friday = when.getByRole("button", { name: "Fri 27 Nov, any time" });
+    await date.fill("2026-11-27");
+    await start.fill("20:15");
+    // Nothing has run yet: the day they typed isn't marked.
+    await expect(friday).toHaveAttribute("aria-pressed", "false");
+
+    runScripts();
+    await expect(friday).toHaveAttribute("aria-pressed", "true");
+    await expect(date).toHaveValue("2026-11-27");
+    await expect(start).toHaveValue("20:15");
+    // Changing one leaves the other alone, and a day tapped after that still fills both in.
+    await start.fill("20:30");
+    await expect(date).toHaveValue("2026-11-27");
+    await when.getByRole("button", { name: "Tue 24 Nov, 18:30–22:00" }).click();
+    await expect(date).toHaveValue("2026-11-24");
+    await expect(start).toHaveValue("18:30");
+  });
+
   test("a Game the Player stands in for, as the sub", async ({ page }, testInfo) => {
     // Alex plays for Nia: shown as a sub, Alex enters its score, and the way back is Home, not the ladder.
     await as(page, testInfo, FIXTURE_MEMBER, `/games/${FIXTURE_RUNNING_GAME_IDS.ellaNia}`);
