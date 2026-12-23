@@ -15,6 +15,7 @@ namespace SocialTennis.Api.Features.Leagues.Contracts;
 /// <param name="Date">The Date its Players agreed; none until one of them sets it.</param>
 /// <param name="StartTime">When it starts on its Date, in the Club's time zone.</param>
 /// <param name="Court">Where, as its Players noted it.</param>
+/// <param name="Withdrawn">Someone it needs has left the League: it isn't arranged any more, though a Score from before still goes in.</param>
 public record StandingInGame(
     Guid GameId,
     Guid LeagueId,
@@ -30,4 +31,5 @@ public record StandingInGame(
     bool NotPlayed,
     DateOnly? Date,
     TimeOnly? StartTime,
-    string? Court);
+    string? Court,
+    bool Withdrawn = false);

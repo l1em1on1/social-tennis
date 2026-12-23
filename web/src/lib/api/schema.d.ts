@@ -2688,6 +2688,8 @@ export interface components {
             startTime: null | string;
             court: null | string;
             substitutes: components["schemas"]["PlayerGameSubstitute"][];
+            /** @default false */
+            withdrawn: boolean;
         };
         PlayerGamesLeague: {
             /** Format: uuid */
@@ -3172,6 +3174,8 @@ export interface components {
             /** Format: time */
             startTime: null | string;
             court: null | string;
+            /** @default false */
+            withdrawn: boolean;
         };
         /** @enum {unknown} */
         StandingMove: "Up" | "Down" | "Stays" | null;

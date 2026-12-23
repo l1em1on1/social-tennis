@@ -10,6 +10,7 @@ namespace SocialTennis.Api.Features.Leagues.Contracts;
 /// <param name="StartTime">When it starts on its Date, in the Club's time zone; none until agreed, or for a Game arranged before start times came in.</param>
 /// <param name="Court">Where, as its Players noted it; none if they didn't.</param>
 /// <param name="Substitutes">Who stands in for whom in it, on either Side, the Player included; none if nobody does.</param>
+/// <param name="Withdrawn">Someone it needs has left the League: it isn't arranged any more, though a Score from before still goes in.</param>
 public record PlayerGame(
     Guid GameId,
     int YourSide,
@@ -20,4 +21,5 @@ public record PlayerGame(
     DateOnly? Date,
     TimeOnly? StartTime,
     string? Court,
-    IReadOnlyList<PlayerGameSubstitute> Substitutes);
+    IReadOnlyList<PlayerGameSubstitute> Substitutes,
+    bool Withdrawn = false);

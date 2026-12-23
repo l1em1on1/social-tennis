@@ -22,14 +22,15 @@ interface LeagueGame {
   game: Game;
 }
 
-/** The Games still owing the Player a Score: none, not marked not played, and not one a sub plays for them. */
+/** Nothing more happens in it: played, marked not played, or left by someone in it, which a manager then marks. */
+const over = (game: Game | StandingIn) => Boolean(game.score) || game.notPlayed || game.withdrawn;
+
+/** The Games still owing the Player a Score: not over, and not one a sub plays for them. */
 export const owedGames = (games: Game[], playerId: string) =>
-  games.filter((game) => !game.score && !game.notPlayed && !game.substitutes.some((sub) => sub.subForPlayerId === playerId));
+  games.filter((game) => !over(game) && !game.substitutes.some((sub) => sub.subForPlayerId === playerId));
 
 /** The Games the Player stands in for still owing a Score: theirs to enter. */
-export const owedStandingIn = (games: StandingIn[]) => games.filter((game) => !game.score && !game.notPlayed);
-
-const over = (game: Game) => Boolean(game.score) || game.notPlayed;
+export const owedStandingIn = (games: StandingIn[]) => games.filter((game) => !over(game));
 
 /**
  * By date, a Game with no start time first on its day, as the Games the Player stands in for are; those with no date
@@ -58,7 +59,11 @@ function GameRow({ game, title, children }: { game: Game | StandingIn; title: Re
       href={`/games/${game.gameId}`}
       title={title}
       aside={
-        <ResultStatusBadge status={game.score ? (game.score.retired ? "retirement" : "played") : game.notPlayed ? "void" : "pending"} />
+        !game.score && !game.notPlayed && game.withdrawn ? (
+          <Badge>Withdrawn</Badge>
+        ) : (
+          <ResultStatusBadge status={game.score ? (game.score.retired ? "retirement" : "played") : game.notPlayed ? "void" : "pending"} />
+        )
       }
     >
       {children}
@@ -68,7 +73,7 @@ function GameRow({ game, title, children }: { game: Game | StandingIn; title: Re
           {score.retired ? " (retired)" : ""}
         </p>
       )}
-      {!score && !game.notPlayed && game.date && <p>{describeArrangement(game.date, game.startTime, game.court)}</p>}
+      {!over(game) && game.date && <p>{describeArrangement(game.date, game.startTime, game.court)}</p>}
     </LinkRow>
   );
 }
@@ -219,7 +224,7 @@ function GamesCard({ title, label, games, playerId }: { title: string; label: st
 
 /**
  * The Player's Games this Stage on Home, across their Leagues, in up to three lists: to play, with an agreed date, the
- * soonest first; to arrange, with none; and those over, played or marked not played. Each shows only when it has a Game.
+ * soonest first; to arrange, with none; and those over: played, marked not played, or left by someone in it. Each shows only when it has a Game.
  */
 export function PlayerGames({ leagues, playerId }: { leagues: League[]; playerId: string }) {
   const games = leagues.flatMap((league) => league.games.map((game) => ({ league, game })));

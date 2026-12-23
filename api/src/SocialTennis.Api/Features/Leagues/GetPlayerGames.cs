@@ -39,7 +39,8 @@ public static class GetPlayerGames
         bool NotPlayed,
         DateOnly? Date,
         TimeOnly? StartTime,
-        string? Court);
+        string? Court,
+        bool Withdrawn);
 
     /// <summary>One of the Player's Games on a ladder, with each Side's Teams.</summary>
     private sealed record OwnGame(LadderGame Game, Guid[] First, Guid[] Second);
@@ -167,7 +168,8 @@ public static class GetPlayerGames
             game.Game.Date,
             game.Game.StartTime,
             game.Game.Court,
-            [.. lineup.Substitutes.Select(e => new PlayerGameSubstitute(e.Name, e.SubForPlayerId!.Value, e.SubFor!))]);
+            [.. lineup.Substitutes.Select(e => new PlayerGameSubstitute(e.Name, e.SubForPlayerId!.Value, e.SubFor!))],
+            division.Competitors.Any(c => c.Withdrawn && (game.First.Contains(c.TeamId) || game.Second.Contains(c.TeamId))));
     }
 
     /// <summary>
@@ -203,6 +205,7 @@ public static class GetPlayerGames
                 g.Date,
                 g.StartTime,
                 g.Court,
+                Withdrawn = g.Sides.Any(s => s.Team.WithdrawnAt != null),
             })
             .ToListAsync(cancellationToken);
         return
@@ -217,7 +220,8 @@ public static class GetPlayerGames
                 g.NotPlayed,
                 g.Date,
                 g.StartTime,
-                g.Court)),
+                g.Court,
+                g.Withdrawn)),
         ];
     }
 
@@ -242,7 +246,8 @@ public static class GetPlayerGames
                 g.Game.NotPlayed,
                 g.Game.Date,
                 g.Game.StartTime,
-                g.Game.Court)),
+                g.Game.Court,
+                g.Game.Withdrawn)),
     ];
 
     private static Guid[] SideOf(Guid team, Guid? partner) => partner is { } other ? [team, other] : [team];

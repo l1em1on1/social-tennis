@@ -241,7 +241,7 @@ test.describe("a member, with a child on the same login", () => {
     await as(page, testInfo, FIXTURE_MEMBER, `/leagues/${FIXTURE_STARTED_LEAGUE_ID}`);
     await expect(page.getByRole("note")).toContainText("the league's over");
     // Over: it says where Alex finished, and asks nobody to play.
-    await expect(page.getByRole("status")).toContainText(/You (finished|were) .*Division/);
+    await expect(page.getByRole("status")).toContainText("You finished 3rd of 3 in Division 1.");
     await expect(page.getByText(/arrange each game|plays everyone else/)).toHaveCount(0);
   });
 

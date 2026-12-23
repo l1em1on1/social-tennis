@@ -14,6 +14,7 @@ const game = (gameId: string, opponents: string[], extra: Record<string, unknown
   startTime: null,
   court: null,
   substitutes: [],
+  withdrawn: false,
   ...extra,
 });
 
@@ -124,6 +125,19 @@ export const NothingAgreedYet: Story = {
     await expect(toArrange[1]).toHaveTextContent("v Liam MossWinter SinglesScore needed");
     await expect(toArrange[2]).toHaveTextContent("With Anna Price v Jo Bell & Kit LaneMixed DoublesScore needed");
     await expect(canvas.queryByRole("link", { name: /Enter/ })).toBeNull();
+  },
+};
+
+/**
+ * Someone in a Game left the League: it can't be arranged, so it's with those over and the button passes to the next.
+ * It still opens, as a score from before they left can go in.
+ */
+export const OpponentWithdrew: Story = {
+  args: { leagues: [{ ...winterSingles, games: [game("g1", ["Dev Shah"], { withdrawn: true }), game("g3", ["Liam Moss"])] }] },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole("list", { name: "Your results" })).toHaveTextContent(/^v Dev ShahWinter SinglesWithdrawn$/);
+    await expect(canvas.getByRole("link", { name: "v Dev Shah" })).toHaveAttribute("href", "/games/g1");
+    await expect(canvas.getByRole("link", { name: "Arrange game" })).toHaveAttribute("href", "/games/g3");
   },
 };
 
@@ -259,6 +273,7 @@ const standing = (gameId: string, extra: Record<string, unknown> = {}) => ({
   date: null,
   startTime: null,
   court: null,
+  withdrawn: false,
   ...extra,
 });
 
