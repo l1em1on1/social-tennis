@@ -14,7 +14,7 @@ const meta = {
       {
         ...unplayed,
         id: "g1",
-        label: "Alex Hart v Dev Shah",
+        sides: ["Alex Hart", "Dev Shah"],
         ours: true,
         score: {
           winner: 1,
@@ -23,9 +23,9 @@ const meta = {
         },
         result: "6–4",
       },
-      { ...unplayed, id: "g2", label: "Alex Hart v Bea Moss", ours: true, date: "2026-11-21", startTime: "19:00:00", court: "Court 2" },
-      { ...unplayed, id: "g3", label: "Dev Shah v Bea Moss" },
-      { ...unplayed, id: "g4", label: "Maximiliana Featherstonehaugh v Bartholomew Cholmondeley", notPlayed: true },
+      { ...unplayed, id: "g2", sides: ["Alex Hart", "Bea Moss"], ours: true, date: "2026-11-21", startTime: "19:00:00", court: "Court 2" },
+      { ...unplayed, id: "g3", sides: ["Dev Shah", "Bea Moss"] },
+      { ...unplayed, id: "g4", sides: ["Maximiliana Featherstonehaugh", "Bartholomew Cholmondeley"], notPlayed: true },
     ],
   },
   render: (args) => (

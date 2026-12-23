@@ -2,11 +2,13 @@ import type { ReactNode } from "react";
 import { describeArrangement } from "@/components/game-arrangement";
 import { ResultStatusBadge } from "@/components/result-status-badge";
 import { LinkRow } from "@/components/ui/link-row";
+import { Phrases } from "@/components/ui/phrases";
+import { Versus } from "@/components/ui/versus";
 import type { components } from "@/lib/api/schema";
 
 type LadderGame = Pick<components["schemas"]["LadderGame"], "id" | "date" | "startTime" | "court" | "score" | "notPlayed"> & {
   /** Who plays whom, the reader's own side first. */
-  label: string;
+  sides: [first: string, second: string];
   /** The reader plays in it: shown in bold. */
   ours: boolean;
   /** Its Score from the side named first, once there is one. */
@@ -21,11 +23,19 @@ export function DivisionGames({ division, games }: { division: number; games: La
         Games <span className="font-normal text-fg-muted">· {games.length}</span>
       </h3>
       <ul aria-label={`Division ${division} Games`} className="divide-y divide-border text-sm">
-        {games.map(({ id, label, ours, result, score, notPlayed, date, startTime, court }) => (
+        {games.map(({ id, sides, ours, result, score, notPlayed, date, startTime, court }) => (
           <LinkRow
             key={id}
             href={`/games/${id}`}
-            title={ours ? <strong>{label}</strong> : label}
+            title={
+              ours ? (
+                <strong>
+                  <Versus sides={sides} />
+                </strong>
+              ) : (
+                <Versus sides={sides} />
+              )
+            }
             aside={
               <>
                 {result && <span className="font-mono text-xs">{result}</span>}
@@ -33,7 +43,11 @@ export function DivisionGames({ division, games }: { division: number; games: La
               </>
             }
           >
-            {!score && !notPlayed && date && <p>{describeArrangement(date, startTime, court)}</p>}
+            {!score && !notPlayed && date && (
+              <p>
+                <Phrases>{describeArrangement(date, startTime, court)}</Phrases>
+              </p>
+            )}
           </LinkRow>
         ))}
       </ul>

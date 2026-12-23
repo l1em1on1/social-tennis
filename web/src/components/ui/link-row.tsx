@@ -22,25 +22,25 @@ export function LinkRow({
   href: string;
   /** What it opens, and the link's name. */
   title: ReactNode;
-  /** At the right, before the arrow: a Badge, or a Score. */
+  /** At the right of the title, before the arrow: a Badge, or a Score. */
   aside?: ReactNode;
   /** A word beside the arrow, for a row that opens something to do: "Settle". It joins the link's name. */
   action?: string;
-  /** Quiet lines under the title. */
+  /** Quiet lines under the title and `aside`, with the row's full width, so few of them wrap on a phone. */
   children?: ReactNode;
 }): ReactNode {
   return (
     <li
       className={cx(
-        "group relative flex min-h-12 items-center justify-between gap-3 py-2",
+        "group relative flex min-h-12 flex-col justify-center py-2",
         // Room for the arrow, which is inside the link and placed on the row.
         action ? "pr-18" : "pr-7",
       )}
     >
-      <div className="min-w-0 break-words">
+      <div className="flex items-center justify-between gap-3">
         <Link
           href={href}
-          className="font-medium text-accent outline-none group-hover:underline after:absolute after:inset-0 after:rounded-md focus-visible:after:outline-2 focus-visible:after:outline-accent"
+          className="min-w-0 font-medium break-words text-accent outline-none group-hover:underline after:absolute after:inset-0 after:rounded-md focus-visible:after:outline-2 focus-visible:after:outline-accent"
         >
           {title}
           {/* The spinner needs to be inside the link (Next.js docs, `useLinkStatus`). The space keeps the name's words apart. */}
@@ -51,9 +51,9 @@ export function LinkRow({
             </LinkPending>
           </span>
         </Link>
-        {children && <div className="flex flex-col gap-0.5 text-sm text-fg-muted">{children}</div>}
+        {aside && <div className="flex shrink-0 items-center gap-2">{aside}</div>}
       </div>
-      {aside && <div className="flex shrink-0 items-center gap-2">{aside}</div>}
+      {children && <div className="flex flex-col gap-0.5 text-sm break-words text-fg-muted">{children}</div>}
     </li>
   );
 }

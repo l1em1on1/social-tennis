@@ -593,7 +593,7 @@ test("a Player enters a Game's score set by set, and the League sees it on the G
   await page.goto("/");
   const home = page.getByRole("region", { name: league, exact: true });
   const homeGames = page.getByRole("list", { name: "Games still to arrange" });
-  await expect(homeGames.getByRole("listitem")).toHaveText([new RegExp(`v ${vic.name}${league}Score needed`)]);
+  await expect(homeGames.getByRole("listitem")).toHaveText([new RegExp(`v ${vic.name}Score needed${league}`)]);
   await expect(home).toContainText(`Stage 1 · play by ${shortDate(scoring.stage.ends)}`);
   await expect(home.getByText("Division 1", { exact: true })).toBeVisible();
   await expect(page.getByText("1 score needed")).toBeVisible();

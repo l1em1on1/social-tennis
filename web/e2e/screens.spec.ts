@@ -185,7 +185,7 @@ test.describe("a member, with a child on the same login", () => {
     );
     // Standing in as a sub, for Nia in a Division Alex doesn't play in: Alex's to score.
     const standingIn = page.getByRole("region", { name: "Standing in" });
-    await expect(standingIn.getByRole("listitem")).toContainText("For Nia Brooks: v Ella Grant");
+    await expect(standingIn.getByRole("listitem")).toContainText(/v Ella Grant.*For Nia Brooks/);
     await expect(standingIn.getByRole("link", { name: "Enter score" })).toHaveAttribute(
       "href",
       `/games/${FIXTURE_RUNNING_GAME_IDS.ellaNia}/score`,
