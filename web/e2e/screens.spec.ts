@@ -162,13 +162,13 @@ test.describe("a member, with a child on the same login", () => {
     await as(page, testInfo, FIXTURE_MEMBER, "/");
     // Alex's Games in both Leagues: the one with a date first, then those played without one; one still to arrange.
     await expect(page.getByRole("list", { name: "Your games by date" }).getByRole("listitem")).toHaveText([
-      /^v Chris LeeSummer LadderAgreed for Thu 19 Nov, 18:30 · 6 - astroScore needed$/,
-      /^v Sam MorganSummer LadderLost/,
-      /^With Ella Grant v Jo Bennett & Nia BrooksThursday FoursomesLost/,
-      /^With Nia Brooks v Jo Bennett & Ella GrantThursday FoursomesWon/,
+      /^v Chris LeeScore neededSummer LadderAgreed for Thu 19 Nov, 18:30 · 6 - astro$/,
+      /^v Sam MorganPlayedSummer LadderLost/,
+      /^With Ella Grant v Jo Bennett & Nia BrooksPlayedThursday FoursomesLost/,
+      /^With Nia Brooks v Jo Bennett & Ella GrantPlayedThursday FoursomesWon/,
     ]);
     await expect(page.getByRole("list", { name: "Games still to arrange" }).getByRole("listitem")).toHaveText([
-      /^With Jo Bennett v Nia Brooks & Ella GrantThursday FoursomesScore needed$/,
+      /^With Jo Bennett v Nia Brooks & Ella GrantScore neededThursday Foursomes$/,
     ]);
     // Each League's Division, with Alex's standing in it, as its ladder ranks it.
     await expect(page.getByRole("region", { name: "Summer Ladder", exact: true })).toContainText("Division 2 · 3rd of 3");
