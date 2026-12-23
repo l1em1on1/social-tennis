@@ -649,7 +649,7 @@ test("a Player enters a Game's score set by set, and the League sees it on the G
   await vicPage.goto("/");
   // On Vic's Home it's from his side: a loss, his games first. And his standing, as the ladder ranks him.
   await expect(vicPage.getByRole("list", { name: "Your results" }).getByRole("listitem")).toHaveText([
-    new RegExp(`v ${una.name}.*Lost 3–6.*Played`),
+    new RegExp(`v ${una.name}Played${league}Lost 3–6`),
   ]);
   await expect(vicPage.getByRole("region", { name: league, exact: true })).toContainText("Division 1 · 2nd of 2");
   await expect(vicPage.getByText("no scores owed")).toBeVisible();
