@@ -54,7 +54,7 @@ export const ToCome: Story = {
     const rows = within(canvas.getByRole("list", { name: "Weeks to come" })).getAllByRole("listitem");
     await expect(rows).toHaveLength(4);
     await expect(rows[0]).toHaveTextContent("Thu 26 Nov 2026");
-    await expect(rows[0]).toHaveTextContent("19:00–21:00 · 1 court · changed · a note");
+    await expect(rows[0]).toHaveTextContent("19:00–21:00 · 1 courtChanged, with a note");
     await expect(rows[0]).toHaveTextContent("Open");
     await expect(rows[1]).toHaveTextContent("Cancelled");
     await expect(rows[2]).toHaveTextContent("Not open yet");

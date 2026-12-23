@@ -4,6 +4,7 @@ import { formatDates } from "@/lib/dates";
 import { Badge } from "@/components/ui/badge";
 import { ButtonLink } from "@/components/ui/button";
 import { LinkRow } from "@/components/ui/link-row";
+import { Phrases } from "@/components/ui/phrases";
 import type { components } from "@/lib/api/schema";
 import { endedLeaguesHref } from "@/lib/club";
 import { describeStructure, typeLabel } from "@/lib/league";
@@ -65,10 +66,10 @@ export function LeagueRows({ leagues }: { leagues: ClubLeague[] }): ReactNode {
           }
         >
           <p>
-            {typeLabel(league.type)} · {describeStructure(league)}
+            <Phrases>{`${typeLabel(league.type)} · ${describeStructure(league)}`}</Phrases>
           </p>
           <p>
-            {formatDates(league.startDate, league.endDate)} · {league.participantCount} in
+            <Phrases>{`${formatDates(league.startDate, league.endDate)} · ${league.participantCount} in`}</Phrases>
           </p>
         </LinkRow>
       ))}

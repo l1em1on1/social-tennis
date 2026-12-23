@@ -23,6 +23,7 @@ import { getViewer } from "@/lib/viewer";
 import { PageColumn } from "@/components/shell/page-column";
 import { GameNotice } from "./notices";
 import { PageTitle } from "@/components/shell/page-title";
+import { Versus } from "@/components/ui/versus";
 
 export const metadata: Metadata = { title: "Match" };
 
@@ -140,7 +141,7 @@ export default async function MatchPage({ params, searchParams }: PageProps<"/ga
     <PageColumn>
       <div className="flex flex-col gap-1">
         <PageTitle>
-          {sides[0]} v {sides[1]}
+          <Versus sides={[sides[0], sides[1]]} />
         </PageTitle>
         <p className="text-fg-muted">
           {game.leagueName} · Division {game.division} · {stageName}
