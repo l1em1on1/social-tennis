@@ -7,7 +7,7 @@ import { ButtonLink } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { LinkRow } from "@/components/ui/link-row";
 import { Phrases } from "@/components/ui/phrases";
-import { Versus } from "@/components/ui/versus";
+import { UnderVersus, Versus } from "@/components/ui/versus";
 import type { components } from "@/lib/api/schema";
 import { cx } from "@/lib/cx";
 import { formatDate } from "@/lib/dates";
@@ -71,18 +71,20 @@ function GameRow({ game, title, children }: { game: Game | StandingIn; title: Re
         <ResultStatusBadge status={game.score ? (game.score.retired ? "retirement" : "played") : game.notPlayed ? "void" : "pending"} />
       }
     >
-      {children}
-      {score && (
-        <p>
-          {score.won ? "Won" : "Lost"} <span className="font-mono">{score.line}</span>
-          {score.retired ? " (retired)" : ""}
-        </p>
-      )}
-      {!score && !game.notPlayed && game.date && (
-        <p>
-          <Phrases>{describeArrangement(game.date, game.startTime, game.court)}</Phrases>
-        </p>
-      )}
+      <UnderVersus>
+        {children}
+        {score && (
+          <p>
+            {score.won ? "Won" : "Lost"} <span className="font-mono">{score.line}</span>
+            {score.retired ? " (retired)" : ""}
+          </p>
+        )}
+        {!score && !game.notPlayed && game.date && (
+          <p>
+            <Phrases>{describeArrangement(game.date, game.startTime, game.court)}</Phrases>
+          </p>
+        )}
+      </UnderVersus>
     </LinkRow>
   );
 }

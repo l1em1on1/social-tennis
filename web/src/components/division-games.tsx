@@ -3,7 +3,7 @@ import { describeArrangement } from "@/components/game-arrangement";
 import { ResultStatusBadge } from "@/components/result-status-badge";
 import { LinkRow } from "@/components/ui/link-row";
 import { Phrases } from "@/components/ui/phrases";
-import { Versus } from "@/components/ui/versus";
+import { UnderVersus, Versus } from "@/components/ui/versus";
 import type { components } from "@/lib/api/schema";
 
 type LadderGame = Pick<components["schemas"]["LadderGame"], "id" | "date" | "startTime" | "court" | "score" | "notPlayed"> & {
@@ -45,9 +45,11 @@ export function DivisionGames({ division, games }: { division: number; games: La
             }
           >
             {!score && !notPlayed && date && (
-              <p>
-                <Phrases>{describeArrangement(date, startTime, court)}</Phrases>
-              </p>
+              <UnderVersus>
+                <p>
+                  <Phrases>{describeArrangement(date, startTime, court)}</Phrases>
+                </p>
+              </UnderVersus>
             )}
           </LinkRow>
         ))}
