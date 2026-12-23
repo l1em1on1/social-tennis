@@ -61,7 +61,8 @@ export function GameArrangement({
           </div>
         )}
         <GameDayForm
-          key={[date, startTime, court].join("|")}
+          // It starts again when what's agreed changes, or, with nothing agreed, the day it suggests: naming a sub can move it.
+          key={(date ? [date, startTime, court] : [shared[0]?.date, shared[0]?.from]).join("|")}
           gameId={gameId}
           playerId={playerId}
           shared={shared}

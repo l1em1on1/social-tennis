@@ -14,7 +14,7 @@ type SharedDay = components["schemas"]["GameAvailability"]["shared"][number];
 
 /**
  * The days that suit everyone in a Game, and the form that agrees one. Tapping a day fills in its date, and its start
- * time if it has one; nothing is saved until Save. Give it a `key` of what's agreed, so it starts again when that changes.
+ * time if it has one; nothing is saved until Save. Give it a `key` of the day it starts on, so it starts again when that changes.
  */
 export function GameDayForm({
   gameId,
