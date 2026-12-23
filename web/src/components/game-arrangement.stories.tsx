@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { useState, type ComponentProps } from "react";
+import { useState, type ComponentProps, type ReactNode } from "react";
 import { expect, within } from "storybook/test";
 import { GameArrangement } from "./game-arrangement";
 
@@ -67,7 +67,8 @@ export const DaysChange: Story = {
   },
 };
 
-function WithASub(args: ComponentProps<typeof GameArrangement>) {
+/** The same Game before and after a sub is named, whose days differ. */
+function WithASub(args: ComponentProps<typeof GameArrangement>): ReactNode {
   const [named, setNamed] = useState(false);
   const shared = [{ date: "2026-11-28", from: "10:00:00", to: "12:00:00" }];
   return (

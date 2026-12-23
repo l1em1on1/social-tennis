@@ -265,7 +265,7 @@ test.describe("a member, with a child on the same login", () => {
 
   test("a Game's Date and time typed before the page's scripts run stay as typed", async ({ page }, testInfo) => {
     await as(page, testInfo, FIXTURE_MEMBER, "/");
-    let runScripts = () => {};
+    let runScripts = (): void => {};
     const held = new Promise<void>((resolve) => (runScripts = resolve));
     await page.route("**/_next/static/**/*.js*", async (route) => {
       await held;

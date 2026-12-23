@@ -390,10 +390,10 @@ export const ArrangedButWithdrawn = refused({
 const SUB = "PUT /games/{gameId}/players/{playerId}/substitutes/{replacedPlayerId}";
 
 /** The form that names one is in a sheet. */
-const openSubs = async ({ canvas, userEvent }: Play) => userEvent.click(canvas.getByRole("button", { name: "Pick a sub" }));
+const openSubs = async ({ canvas, userEvent }: Play): Promise<void> => userEvent.click(canvas.getByRole("button", { name: "Pick a sub" }));
 
 /** Who plays for Ann, with Sam to pick, or in for her already; as Ann, or as the League's manager (no Player). */
-const subs = (reply: Reply, named = false, as: string | null = ANN) => ({
+const subs = (reply: Reply, named = false, as: string | null = ANN): Pick<RoundTrip, "form" | "fill" | "press" | "script"> => ({
   form: (
     <SubstitutesCard
       gameId={GAME}

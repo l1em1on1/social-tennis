@@ -1,11 +1,11 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { cx } from "@/lib/cx";
 import type { FieldControlProps } from "./field";
 import { controlClasses } from "./field";
 
-export interface ComboboxOption {
+interface ComboboxOption {
   value: string;
   label: string;
 }
@@ -46,7 +46,7 @@ export function Combobox({
   noMatches = "No one by that name.",
   pickMessage = "Pick a name from the list, or clear the box.",
   ...described
-}: ComboboxProps) {
+}: ComboboxProps): ReactNode {
   const listId = `${useId()}-options`;
   const optionId = (index: number) => `${listId}-${index}`;
   const input = useRef<HTMLInputElement>(null);

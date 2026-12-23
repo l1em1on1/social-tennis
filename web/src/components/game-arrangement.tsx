@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import Link from "next/link";
 import { GameDayForm } from "@/components/game-day-form";
 import { Card } from "@/components/ui/card";
@@ -45,7 +46,7 @@ export function GameArrangement({
   dateSetBy?: string | null;
   /** The first day it can be played. */
   stageStart: string;
-}) {
+}): ReactNode {
   const { shared, notGiven } = availability;
   return (
     <Card title="When to play" aria-label="When to play">

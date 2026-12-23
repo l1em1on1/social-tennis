@@ -8,7 +8,7 @@ import { addClubPlayer, createLeague } from "./support/league";
 import { datesFor } from "./support/scenarios";
 
 /** On a Match screen's Subs card: picks a club member by name and saves them as the sub. */
-async function nameSub(page: Page, label: string, name: string) {
+async function nameSub(page: Page, label: string, name: string): Promise<void> {
   const subs = page.getByRole("region", { name: "Subs" });
   // Open already, for one who had to say who can't play first.
   if (!(await subs.getByRole("dialog").isVisible())) await subs.getByRole("button", { name: "Pick a sub" }).click();

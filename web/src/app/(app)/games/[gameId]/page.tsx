@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { formatDate } from "@/lib/dates";
@@ -40,7 +41,7 @@ export const metadata: Metadata = { title: "Match" };
  * the Game, or the League's manager, names or takes one out until it has a
  * score.
  */
-export default async function MatchPage({ params, searchParams }: PageProps<"/games/[gameId]">) {
+export default async function MatchPage({ params, searchParams }: PageProps<"/games/[gameId]">): Promise<ReactNode> {
   const [viewer, api, { gameId }, query] = await Promise.all([getViewer(), apiWithSession(), params, searchParams]);
   const tieNotice = tieNotices.read(query);
   if (!isId(gameId)) {

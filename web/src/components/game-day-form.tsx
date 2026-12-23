@@ -33,7 +33,7 @@ export function GameDayForm({
   stageStart: string;
   /** What's said when no day suits everyone, and the way to change when you're free. */
   children: ReactNode;
-}) {
+}): ReactNode {
   const firstDate = agreed?.date ?? shared[0]?.date ?? "";
   const startsAt = agreed ? agreed.startTime : shared[0]?.from;
   // The boxes keep their own values, and state only says which day is marked: one typed before the page's script runs
@@ -46,7 +46,7 @@ export function GameDayForm({
     if (box) setDate(box.value);
   }, []);
 
-  function pick(day: SharedDay) {
+  function pick(day: SharedDay): void {
     if (dateBox.current) dateBox.current.value = day.date;
     if (day.from && startBox.current) startBox.current.value = hhmm(day.from);
     setDate(day.date);

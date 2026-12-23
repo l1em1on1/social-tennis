@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { DoneState, ErrorState } from "@/components/ui/states";
 import { didntSave, notices, type Query } from "@/lib/writes/core";
 
@@ -63,7 +64,7 @@ export const subNotices = notices("sub", {
 });
 
 /** What became of the write the Match screen was sent back with, under its heading. */
-export function GameNotice({ query, stage }: { query: Query; stage: string }) {
+export function GameNotice({ query, stage }: { query: Query; stage: string }): ReactNode {
   const notice = scoreNotices.read(query) ?? arrangementNotices.read(query) ?? subNotices.read(query);
   if (!notice) return null;
   const words = typeof notice.words === "function" ? notice.words(stage) : notice.words;

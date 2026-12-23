@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { Card } from "@/components/ui/card";
 import { Combobox } from "@/components/ui/combobox";
 import { Field } from "@/components/ui/field";
@@ -40,7 +41,7 @@ export function SubstitutesCard({
   replaceable: SubPlayer[];
   /** Club members who could stand in; null when naming isn't offered. */
   candidates: SubPlayer[] | null;
-}) {
+}): ReactNode {
   const naming = candidates !== null && replaceable.length > 0;
   const forYou = playerId !== null && replaceable.length === 1 && replaceable[0].playerId === playerId;
   return (

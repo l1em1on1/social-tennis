@@ -84,7 +84,7 @@ export function IconLink({
   label,
   tone,
   ...props
-}: Pick<IconButtonProps, "icon" | "label" | "tone"> & { href: string; download?: boolean }) {
+}: Pick<IconButtonProps, "icon" | "label" | "tone"> & { href: string; download?: boolean }): ReactNode {
   return (
     <a {...props} aria-label={label} title={label} className={iconButtonClasses(tone)}>
       <IconButtonContent icon={icon} />
