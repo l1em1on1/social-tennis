@@ -17,6 +17,11 @@ type LadderGame = Pick<components["schemas"]["LadderGame"], "id" | "date" | "sta
   result: string | null;
 };
 
+/** One set, played out: short enough to sit beside the names on a phone. Anything longer goes under them. */
+function isShort(score: LadderGame["score"]): boolean {
+  return score?.sets.length === 1 && !score.retired;
+}
+
 /**
  * A Division's Games on the ladder, under its Standings, each opening its Match screen. "Score needed" is only on the
  * reader's own; anyone else's still to play says when it's agreed for, or that it hasn't been played.
@@ -29,9 +34,10 @@ export function DivisionGames({ division, games }: { division: number; games: La
       </h3>
       <ul aria-label={`Division ${division} Games`} className="divide-y divide-border text-sm">
         {games.map((game) => {
-          const { id, sides, ours, result, date, startTime, court } = game;
+          const { id, sides, ours, result, score, date, startTime, court } = game;
           const status = resultStatus(game);
           const open = status === "pending";
+          const short = isShort(score);
           const names = <Versus sides={sides} />;
           return (
             <LinkRow
@@ -40,12 +46,17 @@ export function DivisionGames({ division, games }: { division: number; games: La
               title={ours ? <strong>{names}</strong> : names}
               aside={
                 <>
-                  {result && <span className="font-mono text-base font-semibold">{result}</span>}
+                  {result && short && <span className="font-mono text-base font-semibold">{result}</span>}
                   {/* A score says it was played: a badge is for what it doesn't say. */}
                   {status !== "played" && (!open || ours) && <ResultStatusBadge status={status} />}
                 </>
               }
             >
+              {result && !short && (
+                <UnderVersus>
+                  <p className="font-mono font-semibold text-fg">{result}</p>
+                </UnderVersus>
+              )}
               {open && (date || !ours) && (
                 <UnderVersus>
                   <p>{date ? <Phrases>{describeArrangement(date, startTime, court)}</Phrases> : "Not played yet"}</p>
