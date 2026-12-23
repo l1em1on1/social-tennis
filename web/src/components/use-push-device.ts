@@ -22,9 +22,17 @@ export const PUSH_SAID = {
 export type PushSaid = keyof typeof PUSH_SAID;
 
 /** The member may allow or block notifications in the browser's own settings, and come back. */
-export function onReturn(changed: () => void) {
+export function onReturn(changed: () => void): () => void {
   document.addEventListener("visibilitychange", changed);
   return () => document.removeEventListener("visibilitychange", changed);
+}
+
+/** What a component gets to turn this device on and off with. */
+interface PushDeviceControls {
+  /** What this browser can do; null until it has said. */
+  support: PushSupport | null;
+  turnOn: () => Promise<PushSaid>;
+  turnOff: () => Promise<PushSaid>;
 }
 
 /**
@@ -35,7 +43,7 @@ export function onReturn(changed: () => void) {
  * The browser may have dropped the subscription, as when notifications were blocked and allowed again, or hold one for
  * a signing key since replaced: nothing would come, so where the API has it `on`, it's turned off there too.
  */
-export function usePushDevice({ on, publicKey, userId }: { on: boolean; publicKey: string; userId: string }) {
+export function usePushDevice({ on, publicKey, userId }: { on: boolean; publicKey: string; userId: string }): PushDeviceControls {
   const support = useSyncExternalStore(onReturn, pushSupport, () => null);
   const router = useRouter();
 
@@ -59,6 +67,7 @@ export function usePushDevice({ on, publicKey, userId }: { on: boolean; publicKe
     return "failed";
   }
 
+  /** Asks the browser, then saves this device. */
   async function subscribeAndSave(): Promise<PushSaid> {
     const device = await subscribe(publicKey);
     if (!device) return "not-allowed";
@@ -70,6 +79,7 @@ export function usePushDevice({ on, publicKey, userId }: { on: boolean; publicKe
     return refusal(saved);
   }
 
+  /** Stops it in the browser, then for the API. */
   async function unsubscribeAndSave(): Promise<PushSaid> {
     // Their no is the tap, whether or not the rest works.
     turnDown();

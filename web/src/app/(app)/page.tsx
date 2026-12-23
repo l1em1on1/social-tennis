@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { NextSocialCard } from "@/components/next-social-card";
 import { PlayerForm } from "@/components/player-form";
 import { HeldUpNotice, owedGames, owedStandingIn, PlayerGames, PlayerLeagueCard, StandingInGames } from "@/components/player-league-games";
@@ -22,7 +23,7 @@ import { PageTitle } from "@/components/shell/page-title";
  * through their Club's join link, or a Manager adds them, so a Player in no
  * Club yet is told how to get in.
  */
-export default async function Home({ searchParams }: PageProps<"/">) {
+export default async function Home({ searchParams }: PageProps<"/">): Promise<ReactNode> {
   const [viewer, api, query] = await Promise.all([getViewer(), apiWithSession(), searchParams]);
   const { actingPlayer } = viewer;
   const welcome = welcomeNotices.read(query);

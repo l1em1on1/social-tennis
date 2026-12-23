@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState, useTransition } from "react";
+import { useId, useState, useTransition, type ReactNode } from "react";
 import { Switch, SwitchStatus } from "@/components/ui/switch";
 import { CANT_PUSH, PUSH_SAID, usePushDevice, type PushSaid } from "./use-push-device";
 
@@ -23,7 +23,7 @@ export function PushDeviceSwitch({
   userId: string;
   /** Their Games group is on: what comes to a device is a Game's Date, so with it off nothing would. */
   games: boolean;
-}) {
+}): ReactNode {
   const { support, turnOn, turnOff } = usePushDevice({ on, publicKey, userId });
   const [saving, startTransition] = useTransition();
   const [said, setSaid] = useState<PushSaid | null>(null);
@@ -39,7 +39,8 @@ export function PushDeviceSwitch({
     );
   }
 
-  function toggle() {
+  /** Turns this device on or off, and says how it went. */
+  function toggle(): void {
     // The browser may be asking: a second tap has nothing to add.
     if (saving) return;
     setSaid(null);

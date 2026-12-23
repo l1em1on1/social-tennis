@@ -8,7 +8,10 @@ const USER = "00000000-0000-4000-8000-000000000001";
 
 /** A browser that can, with nothing turned on or down in it yet, unless `kept` says. */
 const ready =
-  (permission: NotificationPermission, { kept = {}, api = {} }: { kept?: Record<string, string>; api?: ApiScript } = {}) =>
+  (
+    permission: NotificationPermission,
+    { kept = {}, api = {} }: { kept?: Record<string, string>; api?: ApiScript } = {},
+  ): (() => () => void) =>
   () => {
     const undo = [browser(permission), subscribes(), scriptApi(api)];
     for (const [key, value] of Object.entries(kept)) localStorage.setItem(key, value);

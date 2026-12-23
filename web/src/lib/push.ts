@@ -60,7 +60,8 @@ const base64Url = (bytes: ArrayBuffer) =>
 /** They don't want notifications in this browser: they turned down Home's offer, or turned them off. */
 const TURNED_DOWN = "push-turned-down";
 
-export function turnDown() {
+/** Remembers that no, until `claim`. */
+export function turnDown(): void {
   localStorage.setItem(TURNED_DOWN, "1");
 }
 
@@ -73,7 +74,7 @@ export function offersPush(userId: string): boolean {
 }
 
 /** This browser's subscription is this User's, from now until it's forgotten. */
-export function claim(userId: string) {
+export function claim(userId: string): void {
   localStorage.setItem(OWNER, userId);
   localStorage.removeItem(TURNED_DOWN);
 }

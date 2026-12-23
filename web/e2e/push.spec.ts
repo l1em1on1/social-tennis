@@ -1,5 +1,5 @@
 // Runs in the real project only (playwright.config.ts), which takes no snapshots.
-import type { BrowserContext, Page, TestInfo } from "@playwright/test";
+import type { BrowserContext, Page, TestInfo, Locator } from "@playwright/test";
 import { addFirstPlayer, logIn, personaEmail } from "./support/auth";
 import { expectNoSeriousA11yViolations } from "./support/axe";
 import { inTheDatabase } from "./support/database";
@@ -85,15 +85,15 @@ test.describe("a browser that allows notifications", () => {
     expect(await kept(page)).toBeNull();
   });
 
-  const offer = (page: Page) => page.getByRole("heading", { name: "Know when your game's on" });
+  const offer = (page: Page): Locator => page.getByRole("heading", { name: "Know when your game's on" });
 
   /** Home as it opens, scripts and all: only then would the offer show. */
-  async function openHome(page: Page) {
+  async function openHome(page: Page): Promise<void> {
     await page.goto("/");
     await page.waitForLoadState("networkidle");
   }
 
-  async function logInAgain(page: Page, testInfo: TestInfo, email: string) {
+  async function logInAgain(page: Page, testInfo: TestInfo, email: string): Promise<void> {
     await page.goto("/profiles");
     await page.getByRole("button", { name: "Log out" }).click();
     await expect(page).toHaveURL(/\/login/);

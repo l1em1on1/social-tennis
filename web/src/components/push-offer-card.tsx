@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useSyncExternalStore, useTransition } from "react";
+import { useState, useSyncExternalStore, useTransition, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Spinner } from "@/components/ui/spinner";
@@ -13,7 +13,7 @@ import { CANT_PUSH, onReturn, PUSH_SAID, usePushDevice, type PushSaid } from "./
  * (`PushDeviceSwitch`). Not where they're on, turned down or off here before, or can't be had: only the browser knows, so it
  * comes once the page is running. Turned on, it says so, until the page is next opened.
  */
-export function PushOfferCard({ on, publicKey, userId }: { on: boolean; publicKey: string; userId: string }) {
+export function PushOfferCard({ on, publicKey, userId }: { on: boolean; publicKey: string; userId: string }): ReactNode {
   const { support, turnOn } = usePushDevice({ on, publicKey, userId });
   const offered = useSyncExternalStore(
     onReturn,
@@ -29,7 +29,7 @@ export function PushOfferCard({ on, publicKey, userId }: { on: boolean; publicKe
   if (dismissed || support === null || support === "none") return null;
   if (!answering && (on || !offered || support === "blocked")) return null;
 
-  function dismiss() {
+  function dismiss(): void {
     turnDown();
     setDismissed(true);
   }
