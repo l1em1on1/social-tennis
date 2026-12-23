@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
 import type { ButtonVariant } from "@/components/ui/button";
 import { SubmitButton } from "@/components/ui/submit-button";
@@ -18,7 +19,7 @@ export function TakeBackRequest({
   askerId: string;
   label: string;
   variant?: ButtonVariant;
-}) {
+}): ReactNode {
   return (
     <form action={takeBackLeagueJoinRequest}>
       <input type="hidden" name="leagueId" value={league.id} />
@@ -42,7 +43,7 @@ export function NamedAsPartner({
   league: PlayerLeague;
   /** How its Take back looks: `ghost` on a card with a main button, outlined on one without. */
   takeBack?: ButtonVariant;
-}) {
+}): ReactNode {
   const named = league.partnerRequest;
   if (!named) return null;
   return (

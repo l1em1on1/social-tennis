@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Sheet } from "@/components/ui/sheet";
 import { SubmitButton } from "@/components/ui/submit-button";
@@ -16,7 +17,7 @@ export function hasWithdrawn(league: PlayerLeague) {
  * Where leaving a League stands, on the Player's card on Leagues: that their Team has withdrawn, that a partner leaves
  * at the close, a request waiting on a Manager, or a Manager's "no". Otherwise nothing.
  */
-export function WithdrawalState({ league, playerId }: { league: PlayerLeague; playerId: string }) {
+export function WithdrawalState({ league, playerId }: { league: PlayerLeague; playerId: string }): ReactNode {
   const { withdrawal, stage, place, partnerName, ended } = league;
   const who = partnerName ? `You and ${partnerName}` : "You";
   const day = (instant: string | null | undefined) => (instant ? formatDayOf(instant, league.timeZone) : "");
@@ -81,7 +82,7 @@ export function WithdrawalState({ league, playerId }: { league: PlayerLeague; pl
  * asking a Manager to take them out; a partner's leaving at the close is the Manager's to undo; and once they've
  * withdrawn or the League has ended, there's nothing left to leave.
  */
-export function LeaveLeague({ league, playerId }: { league: PlayerLeague; playerId: string }) {
+export function LeaveLeague({ league, playerId }: { league: PlayerLeague; playerId: string }): ReactNode {
   const { withdrawal, stage, place, partnerName, ended } = league;
   if (!stage || !place || ended || withdrawal?.status === "Accepted" || withdrawal?.status === "PartnerLeaving") return null;
   if (withdrawal?.status === "Pending") {

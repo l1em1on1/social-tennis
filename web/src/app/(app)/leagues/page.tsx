@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { Metadata } from "next";
 import { LeagueCard } from "@/components/league-card";
 import { LeagueToJoinCard } from "@/components/league-to-join-card";
@@ -13,7 +14,7 @@ export const metadata: Metadata = { title: "Leagues" };
  * Leagues, for the Acting Player: the ones they're in, then the
  * ones at their Clubs they could join, with the state of any request.
  */
-export default async function LeaguesPage({ searchParams }: PageProps<"/leagues">) {
+export default async function LeaguesPage({ searchParams }: PageProps<"/leagues">): Promise<ReactNode> {
   const [viewer, api, query] = await Promise.all([getViewer(), apiWithSession(), searchParams]);
   const { actingPlayer } = viewer;
 

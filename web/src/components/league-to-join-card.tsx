@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { LeagueSetupLines } from "@/components/league-setup-lines";
 import { NamedAsPartner, TakeBackRequest } from "@/components/league-partner-request";
 import { Badge } from "@/components/ui/badge";
@@ -17,7 +18,7 @@ type PlayerLeague = components["schemas"]["PlayerLeague"];
  * asking. In a doubles League they may name a partner, and someone may
  * have named them: either of the two can take that request back.
  */
-function JoinState({ league, playerId }: { league: PlayerLeague; playerId: string }) {
+function JoinState({ league, playerId }: { league: PlayerLeague; playerId: string }): ReactNode {
   const partners = league.partnerCandidates;
   const request = league.joinRequest;
   const asked = request?.partnerName ? ` with ${request.partnerName}` : "";
@@ -81,7 +82,7 @@ function JoinState({ league, playerId }: { league: PlayerLeague; playerId: strin
 }
 
 /** A League at the Player's Club they aren't in, on Leagues: how it's played, then asking to join. */
-export function LeagueToJoinCard({ league, playerId }: { league: PlayerLeague; playerId: string }) {
+export function LeagueToJoinCard({ league, playerId }: { league: PlayerLeague; playerId: string }): ReactNode {
   return (
     <Card title={league.name} aria-label={league.name}>
       <div className="flex flex-col gap-3">
