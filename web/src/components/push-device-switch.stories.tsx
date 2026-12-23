@@ -6,7 +6,7 @@ import { PushDeviceSwitch } from "./push-device-switch";
 import { Card } from "./ui/card";
 
 /** A browser that answers as the story says, whatever the one showing it would. Returns the way back. */
-function browser(permission: NotificationPermission, { push = true, userAgent = "Android" } = {}) {
+function browser(permission: NotificationPermission, { push = true, userAgent = "Android" } = {}): () => void {
   const was = [
     [window, "PushManager"],
     [window, "Notification"],
@@ -60,7 +60,7 @@ export const GamesOff: Story = {
 };
 
 /** A service worker whose push service gives a subscription. Returns the way back. */
-function subscribes() {
+function subscribes(): () => void {
   const pushManager = {
     getSubscription: async () => null,
     subscribe: async () => ({ toJSON: () => ({ endpoint: "https://push.invalid/1", keys: { p256dh: "p", auth: "a" } }) }),
