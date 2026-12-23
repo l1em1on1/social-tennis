@@ -577,7 +577,7 @@ test.describe("a member, with a child on the same login", () => {
     await as(page, testInfo, FIXTURE_MEMBER, `/socials/${FIXTURE_SOCIAL_ID}`);
     await expect(page.getByRole("heading", { name: "How it runs" })).toBeVisible();
     // Coming up: the open week and the one after it, which is off, then the two its managers opened early.
-    await expect(page.getByRole("list", { name: "Coming up" }).getByRole("link")).toHaveText([
+    await expect(page.getByRole("list", { name: "Coming up" }).getByRole("listitem")).toHaveText([
       /Thu 26 Nov 2026.*Open/,
       /Thu 3 Dec 2026.*Cancelled/,
       /Thu 10 Dec 2026.*Open/,
@@ -601,7 +601,7 @@ test.describe("a member, with a child on the same login", () => {
   test("a Social's page on the night, as a member", async ({ page }, testInfo) => {
     await as(page, testInfo, FIXTURE_MEMBER, `/socials/${FIXTURE_FRIDAY_SOCIAL_ID}`);
     // Today's week, under way, and the next, opened early: not the three after, which aren't open yet.
-    await expect(page.getByRole("list", { name: "Coming up" }).getByRole("link")).toHaveText([
+    await expect(page.getByRole("list", { name: "Coming up" }).getByRole("listitem")).toHaveText([
       /Fri 20 Nov 2026.*Under way/,
       /Fri 27 Nov 2026.*Open/,
     ]);

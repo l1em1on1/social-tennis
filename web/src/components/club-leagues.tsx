@@ -2,6 +2,7 @@ import Link from "next/link";
 import { formatDates } from "@/lib/dates";
 import { Badge } from "@/components/ui/badge";
 import { ButtonLink } from "@/components/ui/button";
+import { LinkRow } from "@/components/ui/link-row";
 import type { components } from "@/lib/api/schema";
 import { endedLeaguesHref } from "@/lib/club";
 import { describeStructure, typeLabel } from "@/lib/league";
@@ -50,23 +51,25 @@ export function LeagueRows({ leagues }: { leagues: ClubLeague[] }) {
   return (
     <ul className="divide-y divide-border">
       {leagues.map((league) => (
-        <li key={league.id} className="flex flex-col gap-1 py-3">
-          <div className="flex items-center justify-between gap-3">
-            <Link href={`/manage/leagues/${league.id}`} className="font-medium text-accent underline">
-              {league.name}
-            </Link>
-            <div className="flex gap-1">
+        <LinkRow
+          key={league.id}
+          href={`/manage/leagues/${league.id}`}
+          title={league.name}
+          aside={
+            // One above the other: side by side, two leave its lines too little room on a phone.
+            <div className="flex flex-col items-end gap-1">
               {league.ended ? <Badge>Ended</Badge> : league.stage && <Badge tone="success">Started</Badge>}
               {league.pendingRequestCount > 0 && <Badge tone="warning">{`${league.pendingRequestCount} asking`}</Badge>}
             </div>
-          </div>
-          <p className="text-sm text-fg-muted">
+          }
+        >
+          <p>
             {typeLabel(league.type)} · {describeStructure(league)}
           </p>
-          <p className="text-sm text-fg-muted">
+          <p>
             {formatDates(league.startDate, league.endDate)} · {league.participantCount} in
           </p>
-        </li>
+        </LinkRow>
       ))}
     </ul>
   );

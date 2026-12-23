@@ -1,7 +1,7 @@
-import Link from "next/link";
 import { formatDate } from "@/lib/dates";
 import { Badge } from "@/components/ui/badge";
 import { ButtonLink } from "@/components/ui/button";
+import { LinkRow } from "@/components/ui/link-row";
 import type { components } from "@/lib/api/schema";
 import { WEEK_STATUS, courtCount, describeWhen, describeWhoFor } from "@/lib/social";
 
@@ -26,26 +26,27 @@ export function ClubSocials({ club }: { club: { id: string; canManage: boolean; 
           {run.map((social) => {
             const next = social.nextSession;
             return (
-              <li key={social.id} className="flex flex-col gap-1 py-3">
-                <div className="flex items-center justify-between gap-3">
-                  <Link href={`/manage/socials/${social.id}`} className="min-w-0 font-medium break-words text-accent underline">
-                    {social.name}
-                  </Link>
-                  {social.endedAt ? (
+              <LinkRow
+                key={social.id}
+                href={`/manage/socials/${social.id}`}
+                title={social.name}
+                aside={
+                  social.endedAt ? (
                     <Badge>Ended</Badge>
                   ) : (
                     next && <Badge tone={WEEK_STATUS[next.status].tone}>{WEEK_STATUS[next.status].label}</Badge>
-                  )}
-                </div>
-                <p className="text-sm text-fg-muted">
+                  )
+                }
+              >
+                <p>
                   {describeWhen(social.weekday, social.startTime, social.endTime)} · {describeWhoFor(social, "manager")}
                 </p>
                 {!social.endedAt && next && (
-                  <p className="text-sm text-fg-muted">
+                  <p>
                     Next: {formatDate(next.date)} · {courtCount(next.courts.length)}
                   </p>
                 )}
-              </li>
+              </LinkRow>
             );
           })}
         </ul>

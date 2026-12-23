@@ -188,14 +188,14 @@ test("a Social's page, from fixed data", async ({ page }, testInfo) => {
 
   await expect(page.getByRole("heading", { name: "Thursday Club Night", level: 1 })).toBeVisible();
   // Four weeks ahead, on one page: the open one first, then a cancelled one.
-  const toCome = page.getByRole("list", { name: "Weeks to come" }).getByRole("link");
+  const toCome = page.getByRole("list", { name: "Weeks to come" }).getByRole("listitem");
   await expect(toCome).toHaveCount(4);
   await expect(toCome.first()).toContainText("Thu 26 Nov 2026");
   await expect(toCome.first()).toContainText("Open");
   await expect(toCome.nth(1)).toContainText("Cancelled");
   await expect(toCome.last()).toContainText("Thu 17 Dec 2026");
   await expect(page.getByRole("navigation", { name: "Pages of weeks to come" })).toHaveCount(0);
-  await expect(page.getByRole("list", { name: "Past weeks" }).getByRole("link").first()).toContainText("Thu 19 Nov 2026");
+  await expect(page.getByRole("list", { name: "Past weeks" }).getByRole("listitem").first()).toContainText("Thu 19 Nov 2026");
   // Jo runs it; a Club's manager could give it to Nia, the other Social manager.
   await expect(page.getByRole("list", { name: "Managers of Thursday Club Night" })).toContainText("Jo Bennett");
   await expect(page.getByLabel("Give this social to")).toContainText("Nia Brooks (nia.brooks@example.com)");
@@ -210,7 +210,7 @@ test("a Social's weeks to come on its own day, from fixed data", async ({ page }
   await page.goto(`/manage/socials/${FIXTURE_FRIDAY_SOCIAL_ID}`);
 
   // Today's week, under way, and four more: five, on one page.
-  const toCome = page.getByRole("list", { name: "Weeks to come" }).getByRole("link");
+  const toCome = page.getByRole("list", { name: "Weeks to come" }).getByRole("listitem");
   await expect(toCome).toHaveCount(5);
   await expect(toCome.first()).toContainText("Fri 20 Nov 2026");
   await expect(toCome.first()).toContainText("Under way");
@@ -512,7 +512,7 @@ test("an ended League's ladder, from fixed data", async ({ page }, testInfo) => 
     /Alex Morgan v Chris Lee/,
   ]);
   // Each Game is a row to tap: 44px, on one line too.
-  for (const row of await division.getByRole("list", { name: "Division 1 Games" }).getByRole("link").all()) {
+  for (const row of await division.getByRole("list", { name: "Division 1 Games" }).getByRole("listitem").all()) {
     expect((await row.boundingBox())!.height, await row.innerText()).toBeGreaterThanOrEqual(44);
   }
   await expectNoSeriousA11yViolations(page);

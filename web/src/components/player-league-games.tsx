@@ -5,6 +5,7 @@ import { ResultStatusBadge } from "@/components/result-status-badge";
 import { Badge } from "@/components/ui/badge";
 import { ButtonLink } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { LinkRow } from "@/components/ui/link-row";
 import type { components } from "@/lib/api/schema";
 import { cx } from "@/lib/cx";
 import { formatDate } from "@/lib/dates";
@@ -55,29 +56,28 @@ function fromSide(score: Game["score"], yourSide: Game["yourSide"]) {
 }
 
 /**
- * A Game on Home, opening its Match screen: who's in it (the children), then its result or, still to play, when it's
- * agreed for, and where its result stands.
+ * A Game on Home, opening its Match screen: who's in it, then the lines about it (the children), and its result or,
+ * still to play, when it's agreed for, and where its result stands.
  */
-function GameRow({ game, children }: { game: Game | StandingIn; children: ReactNode }) {
+function GameRow({ game, title, children }: { game: Game | StandingIn; title: ReactNode; children: ReactNode }) {
   const score = fromSide(game.score, game.yourSide);
   return (
-    <li>
-      <Link href={`/games/${game.gameId}`} className="flex min-h-11 items-center justify-between gap-2 py-2 hover:underline">
-        <span className="min-w-0 break-words">
-          {children}
-          {score && (
-            <span className="block text-xs text-fg-muted">
-              {score.won ? "Won" : "Lost"} <span className="font-mono">{score.line}</span>
-              {score.retired ? " (retired)" : ""}
-            </span>
-          )}
-          {!score && !game.notPlayed && game.date && (
-            <span className="block text-xs text-fg-muted">{describeArrangement(game.date, game.startTime, game.court)}</span>
-          )}
-        </span>
+    <LinkRow
+      href={`/games/${game.gameId}`}
+      title={title}
+      aside={
         <ResultStatusBadge status={game.score ? (game.score.retired ? "retirement" : "played") : game.notPlayed ? "void" : "pending"} />
-      </Link>
-    </li>
+      }
+    >
+      {children}
+      {score && (
+        <p>
+          {score.won ? "Won" : "Lost"} <span className="font-mono">{score.line}</span>
+          {score.retired ? " (retired)" : ""}
+        </p>
+      )}
+      {!score && !game.notPlayed && game.date && <p>{describeArrangement(game.date, game.startTime, game.court)}</p>}
+    </LinkRow>
   );
 }
 
@@ -198,15 +198,22 @@ function GamesCard({ title, label, games, playerId }: { title: string; label: st
       <div className="flex flex-col gap-3">
         <ul aria-label={label} className="divide-y divide-border text-sm">
           {games.map(({ league, game }) => (
-            <GameRow key={game.gameId} game={game}>
-              {game.partners.length > 0 && <>With {game.partners.join(" & ")} </>}v <strong>{game.opponents.join(" & ")}</strong>
+            <GameRow
+              key={game.gameId}
+              game={game}
+              title={
+                <>
+                  {game.partners.length > 0 && <>With {game.partners.join(" & ")} </>}v <strong>{game.opponents.join(" & ")}</strong>
+                </>
+              }
+            >
               {/* Who stands in: for the Player themselves, said to them. */}
               {game.substitutes.map((sub) => (
-                <span key={sub.subForPlayerId} className="block text-xs text-fg-muted">
+                <p key={sub.subForPlayerId}>
                   {sub.subForPlayerId === playerId ? `${sub.name} is playing for you` : `${sub.name}, sub for ${sub.subFor}`}
-                </span>
+                </p>
               ))}
-              <span className="block text-xs text-fg-muted">{league.leagueName}</span>
+              <p>{league.leagueName}</p>
             </GameRow>
           ))}
         </ul>
@@ -250,12 +257,19 @@ export function StandingInGames({ games }: { games: StandingIn[] }) {
       <div className="flex flex-col gap-3">
         <ul aria-label="Games you're standing in for" className="divide-y divide-border text-sm">
           {games.map((game) => (
-            <GameRow key={game.gameId} game={game}>
-              For {game.subFor}: {game.partners.length > 0 && <>with {game.partners.join(" & ")} </>}v{" "}
-              <strong>{game.opponents.join(" & ")}</strong>
-              <span className="block text-xs text-fg-muted">
+            <GameRow
+              key={game.gameId}
+              game={game}
+              title={
+                <>
+                  For {game.subFor}: {game.partners.length > 0 && <>with {game.partners.join(" & ")} </>}v{" "}
+                  <strong>{game.opponents.join(" & ")}</strong>
+                </>
+              }
+            >
+              <p>
                 {game.leagueName} · play by {formatDate(game.stage.endDate)}
-              </span>
+              </p>
             </GameRow>
           ))}
         </ul>

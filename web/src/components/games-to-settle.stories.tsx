@@ -25,6 +25,6 @@ type Story = StoryObj<typeof meta>;
 export const Rows: Story = {
   play: async ({ canvas }) => {
     const row = canvas.getByRole("link", { name: "Division 1 Nia Brooks v Ella Grant Settle" });
-    await expect(row.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
+    await expect(row.closest("li")!.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
   },
 };

@@ -1,6 +1,6 @@
-import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
+import { LinkRow } from "@/components/ui/link-row";
 import { Pager, pageRange } from "@/components/ui/pager";
 import type { components } from "@/lib/api/schema";
 import { formatShortDayWithYear } from "@/lib/dates";
@@ -46,19 +46,18 @@ export function SocialWeeks({
         <div className="flex flex-col gap-3">
           <ul aria-label={title} className="divide-y divide-border">
             {weeks.map((week) => (
-              <li key={week.date}>
-                <Link href={`${basePath}/weeks/${week.date}`} className="flex min-h-12 items-center justify-between gap-3 py-2">
-                  <span className="min-w-0">
-                    <span className="block font-medium text-accent underline">{formatShortDayWithYear(week.date)}</span>
-                    <span className="block text-sm text-fg-muted">
-                      {hhmm(week.startTime)}–{hhmm(week.endTime)} · {courtCount(week.courts.length)}
-                      {week.changed && " · changed"}
-                      {week.note && " · a note"}
-                    </span>
-                  </span>
-                  <Badge tone={WEEK_STATUS[week.status].tone}>{WEEK_STATUS[week.status].label}</Badge>
-                </Link>
-              </li>
+              <LinkRow
+                key={week.date}
+                href={`${basePath}/weeks/${week.date}`}
+                title={formatShortDayWithYear(week.date)}
+                aside={<Badge tone={WEEK_STATUS[week.status].tone}>{WEEK_STATUS[week.status].label}</Badge>}
+              >
+                <p>
+                  {hhmm(week.startTime)}–{hhmm(week.endTime)} · {courtCount(week.courts.length)}
+                  {week.changed && " · changed"}
+                  {week.note && " · a note"}
+                </p>
+              </LinkRow>
             ))}
           </ul>
           {(previousHref || nextHref) && <p className="text-sm text-fg-muted">{pageRange(offset, weeks.length, total ?? weeks.length)}</p>}
