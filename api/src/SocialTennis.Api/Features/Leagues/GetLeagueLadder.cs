@@ -40,6 +40,8 @@ public static class GetLeagueLadder
                 l.Name,
                 ClubName = l.Club.Name,
                 l.Type,
+                Setup = new LeagueSetup(
+                    l.Structure, l.StartDate, l.EndDate, l.StageLength, l.StageRoll, l.ScoreFormat, l.DivisionSize, l.StandingsMode),
                 l.Club.TimeZone,
                 Yours = l.Participants
                     .Where(p => p.Player.UserId == userId && members.Any(m => m.ClubId == l.ClubId && m.PlayerId == p.PlayerId))
@@ -59,7 +61,7 @@ public static class GetLeagueLadder
         if (league.Stage is null)
         {
             return TypedResults.Ok(new GetLeagueLadderResponse(
-                leagueId, league.Name, league.ClubName, league.Type, null, [], false, new LadderAwaiting([], [], []), false, league.Yours, managers, manages));
+                leagueId, league.Name, league.ClubName, league.Type, null, [], false, new LadderAwaiting([], [], []), false, league.Yours, managers, manages, league.Setup));
         }
 
         var (divisions, awaiting, _) = await StageLadder.BuildAsync(db, league.Stage.Id, cancellationToken);
@@ -80,6 +82,7 @@ public static class GetLeagueLadder
             league.Stage.Closed,
             league.Yours,
             managers,
-            manages));
+            manages,
+            league.Setup));
     }
 }

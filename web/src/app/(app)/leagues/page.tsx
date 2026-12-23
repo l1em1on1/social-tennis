@@ -1,177 +1,13 @@
 import type { Metadata } from "next";
-import { formatDate, formatDates, formatDayOf } from "@/lib/dates";
-import { hasWithdrawn, LeagueWithdrawal } from "@/components/league-withdrawal";
-import { Badge } from "@/components/ui/badge";
-import { ButtonLink } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import { Combobox } from "@/components/ui/combobox";
-import { Field } from "@/components/ui/field";
+import { LeagueCard } from "@/components/league-card";
+import { LeagueToJoinCard } from "@/components/league-to-join-card";
+import { PageTitle } from "@/components/shell/page-title";
 import { EmptyState, ErrorState } from "@/components/ui/states";
-import { SubmitButton } from "@/components/ui/submit-button";
-import { askToJoinLeague, takeBackLeagueJoinRequest } from "@/lib/actions/leagues";
 import { apiWithSession } from "@/lib/api/server";
-import type { components } from "@/lib/api/schema";
-import { describeScoreFormat, describeStructure, isDoubles, typeLabel } from "@/lib/league";
 import { getViewer } from "@/lib/viewer";
 import { joinNotices } from "./notices";
-import { PageTitle } from "@/components/shell/page-title";
-import { andList } from "@/lib/list";
 
 export const metadata: Metadata = { title: "Leagues" };
-
-type PlayerLeague = components["schemas"]["PlayerLeague"];
-
-function LeagueFacts({ league }: { league: PlayerLeague }) {
-  return (
-    <>
-      <p className="text-sm text-fg-muted">
-        {typeLabel(league.type)} · {describeScoreFormat(league.scoreFormat)}
-      </p>
-      <p className="text-sm text-fg-muted">
-        {describeStructure(league)} · {formatDates(league.startDate, league.endDate)}
-      </p>
-    </>
-  );
-}
-
-function TakeBack({ league, askerId, label }: { league: PlayerLeague; askerId: string; label: string }) {
-  return (
-    <form action={takeBackLeagueJoinRequest}>
-      <input type="hidden" name="leagueId" value={league.id} />
-      <input type="hidden" name="playerId" value={askerId} />
-      <SubmitButton variant="secondary" pendingLabel="Taking back…" aria-label={label}>
-        Take back
-      </SubmitButton>
-    </form>
-  );
-}
-
-/**
- * Where the Player stands in a League they're in: before the start, that
- * the ladder comes then; after it, their Division and the Teams in it they
- * play once each by the deadline, or that they aren't on the ladder.
- */
-function LadderState({ league }: { league: PlayerLeague }) {
-  const { stage, place } = league;
-  if (!stage) {
-    return (
-      <p className="mt-2 text-sm text-fg-muted">
-        {league.participantCount} {league.participantCount === 1 ? "player" : "players"} so far. The ladder shows up once the manager starts
-        the league.
-      </p>
-    );
-  }
-  if (!place) {
-    return (
-      <p className="mt-2 text-sm">
-        <Badge>Not on the ladder</Badge>{" "}
-        <span className="text-fg-muted">
-          The league&apos;s started, but you&apos;re not on its ladder. If that&apos;s a mistake, ask the manager.
-        </span>
-      </p>
-    );
-  }
-  const opponents = place.opponents.map((opponent) => opponent.names.join(" & "));
-  const list = andList(opponents);
-  return (
-    <p className="mt-2 text-sm">
-      <Badge tone="accent">{`Division ${place.division}`}</Badge> You play <strong>{list}</strong>, once each.{" "}
-      <span className="text-fg-muted">
-        Stage {stage.number} runs to {formatDate(stage.endDate)}: sort out when to play between you.
-      </span>
-    </p>
-  );
-}
-
-/**
- * A waiting request in which someone named this Player as their partner,
- * with Take back. Shown wherever the Player's card is: they may already be in
- * the League without a partner, or have been turned down themselves.
- */
-function NamedAsPartner({ league }: { league: PlayerLeague }) {
-  const named = league.partnerRequest;
-  if (!named) return null;
-  return (
-    <div className="flex flex-col gap-2">
-      <p className="text-sm">
-        <Badge tone="warning">Asked with you</Badge>{" "}
-        <span className="text-fg-muted">
-          {named.name} asked to join with you as partners on {formatDayOf(named.requestedAt, league.timeZone)}. A manager decides. Not
-          playing together? Take it back.
-        </span>
-      </p>
-      <TakeBack league={league} askerId={named.playerId} label={`Take back ${named.name}'s request to join ${league.name} with you`} />
-    </div>
-  );
-}
-
-/**
- * What the Player can do about a League they aren't in, or what became of
- * asking. In a doubles League they may name a partner, and someone may
- * have named them: either of the two can take that request back.
- */
-function JoinState({ league, playerId }: { league: PlayerLeague; playerId: string }) {
-  const partners = league.partnerCandidates;
-  const request = league.joinRequest;
-  const asked = request?.partnerName ? ` with ${request.partnerName}` : "";
-  if (request?.status === "Pending") {
-    return (
-      <div className="flex flex-col gap-2">
-        <p className="text-sm">
-          <Badge tone="warning">Request sent</Badge>{" "}
-          <span className="text-fg-muted">
-            You asked{asked} on {formatDayOf(request.requestedAt, league.timeZone)}. A manager decides.
-          </span>
-        </p>
-        <TakeBack league={league} askerId={playerId} label={`Take back the request to join ${league.name}`} />
-      </div>
-    );
-  }
-  if (request?.status === "Rejected") {
-    return (
-      <div className="flex flex-col gap-2">
-        <p className="text-sm">
-          <Badge tone="danger">Not accepted</Badge>{" "}
-          <span className="text-fg-muted">
-            A manager turned this one down. If you think that&apos;s a mistake, ask them: they can still add you.
-          </span>
-        </p>
-        <NamedAsPartner league={league} />
-      </div>
-    );
-  }
-  if (league.partnerRequest) {
-    return <NamedAsPartner league={league} />;
-  }
-  return (
-    <form action={askToJoinLeague} className="flex flex-col gap-3">
-      <input type="hidden" name="leagueId" value={league.id} />
-      <input type="hidden" name="playerId" value={playerId} />
-      {partners && partners.length > 0 && (
-        <Field
-          id={`partner-${league.id}`}
-          label="Partner (optional)"
-          hint="Agreed to play with someone? Name them here. Leave it empty to join alone, and the manager pairs you up."
-        >
-          {(control) => (
-            <Combobox
-              {...control}
-              name="partnerId"
-              listLabel="Club members"
-              placeholder="Type a name…"
-              options={partners.map((partner) => ({ value: partner.playerId, label: partner.name }))}
-            />
-          )}
-        </Field>
-      )}
-      <div>
-        <SubmitButton pendingLabel="Asking…" aria-label={`Ask to join ${league.name}`}>
-          Ask to join
-        </SubmitButton>
-      </div>
-    </form>
-  );
-}
 
 /**
  * Leagues, for the Acting Player: the ones they're in, then the
@@ -213,35 +49,7 @@ export default async function LeaguesPage({ searchParams }: PageProps<"/leagues"
         {mine.length === 0 ? (
           <EmptyState title="Not in a league yet" description="Ask to join one below, or a manager can add you." />
         ) : (
-          mine.map((league) => (
-            <Card key={league.id} title={league.name} aria-label={league.name} aside={<Badge tone="accent">Joined</Badge>}>
-              <LeagueFacts league={league} />
-              {isDoubles(league.type) && (
-                <p className="mt-2 text-sm">
-                  {league.partnerName ? (
-                    <>
-                      Partner: <strong>{league.partnerName}</strong>
-                    </>
-                  ) : (
-                    "No partner yet: the manager pairs you up."
-                  )}
-                </p>
-              )}
-              {/* Once the Team has withdrawn, that's where the Player stands: no Division to play in. */}
-              {!hasWithdrawn(league) && <LadderState league={league} />}
-              <LeagueWithdrawal league={league} playerId={actingPlayer.id} />
-              <div className="mt-3">
-                <ButtonLink href={`/leagues/${league.id}`} variant="secondary" aria-label={`Open the ladder of ${league.name}`}>
-                  Open the ladder
-                </ButtonLink>
-              </div>
-              {league.partnerRequest && (
-                <div className="mt-3">
-                  <NamedAsPartner league={league} />
-                </div>
-              )}
-            </Card>
-          ))
+          mine.map((league) => <LeagueCard key={league.id} league={league} playerId={actingPlayer.id} />)
         )}
       </section>
 
@@ -259,19 +67,7 @@ export default async function LeaguesPage({ searchParams }: PageProps<"/leagues"
             }
           />
         ) : (
-          joinable.map((league) => (
-            <Card key={league.id} title={league.name} aria-label={league.name}>
-              <div className="flex flex-col gap-3">
-                <div>
-                  <LeagueFacts league={league} />
-                  {league.stage && (
-                    <p className="text-sm text-fg-muted">Already started: if you join now, you wait for a place on the ladder.</p>
-                  )}
-                </div>
-                <JoinState league={league} playerId={actingPlayer.id} />
-              </div>
-            </Card>
-          ))
+          joinable.map((league) => <LeagueToJoinCard key={league.id} league={league} playerId={actingPlayer.id} />)
         )}
         {viewer.players.length > 1 && (
           <p className="text-sm text-fg-muted">

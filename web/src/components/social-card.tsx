@@ -57,13 +57,12 @@ export function SocialCard({ social, week }: { social: Schemas["ClubSocial"]; we
           {week && (
             <ButtonLink
               href={`/socials/${social.id}/weeks/${week.date}`}
-              variant={toReply ? "primary" : "secondary"}
               aria-label={`${toReply ? "Reply" : "See the week"}: ${social.name}, ${formatDayWithYear(week.date)}`}
             >
               {toReply ? "Reply" : "See the week"}
             </ButtonLink>
           )}
-          <ButtonLink href={`/socials/${social.id}`} variant="ghost" aria-label={`All its weeks: ${social.name}`}>
+          <ButtonLink href={`/socials/${social.id}`} variant={week ? "ghost" : "secondary"} aria-label={`All its weeks: ${social.name}`}>
             All its weeks
           </ButtonLink>
         </div>

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { formatDate, formatDates } from "@/lib/dates";
 import { DivisionGames } from "@/components/division-games";
+import { LeagueSetupLines } from "@/components/league-setup-lines";
 import { HeldUpBanner } from "@/components/held-up-banner";
 import { StandingsTable } from "@/components/standings-table";
 import { TieMarkForm, describePlayersTie, markedOtherWay } from "@/components/tie-mark-form";
@@ -81,6 +82,14 @@ export default async function LadderPage({ params, searchParams }: PageProps<"/l
     </div>
   );
 
+  const setup = ladder.setup && (
+    <Card title="How it's played" aria-label="How it's played">
+      <div className="text-sm text-fg-muted">
+        <LeagueSetupLines setup={ladder.setup} />
+      </div>
+    </Card>
+  );
+
   const { stage } = ladder;
   if (!stage) {
     return (
@@ -90,6 +99,7 @@ export default async function LadderPage({ params, searchParams }: PageProps<"/l
           title="Not started yet"
           description="The manager's still adding players. The ladder shows up once they start the league."
         />
+        {setup}
         {back}
       </>
     );
@@ -265,6 +275,7 @@ export default async function LadderPage({ params, searchParams }: PageProps<"/l
           );
         })}
       </ol>
+      {setup}
       {back}
     </>
   );

@@ -6,7 +6,7 @@ import { LinkPending } from "./link-pending";
 /**
  * How much a button asks for attention. A card or a sheet has at most one `primary`, for what most people came to do.
  * `secondary` is for the other useful things there. `ghost` is for the rare ones and the ways out (leave, take back,
- * decline), placed last. `danger` is only for the step that confirms something that can't be undone.
+ * decline), placed last; one alone on a card is `secondary`, as plain text there wouldn't look like a button. `danger` is only for the step that confirms something that can't be undone.
  */
 export type ButtonVariant = "primary" | "secondary" | "ghost" | "danger";
 

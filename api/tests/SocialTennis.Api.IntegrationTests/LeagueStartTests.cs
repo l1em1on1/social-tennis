@@ -589,6 +589,12 @@ public class LeagueStartTests(AuthTestFactory factory) : LeagueArrangements, ICl
         var seen = (await (await LadderAsync(players[0].Client, leagueId)).Content.ReadFromJsonAsync<GetLeagueLadderResponse>())!;
 
         Assert.Equal(new LeagueStageSummary(1, new DateOnly(2026, 12, 1), new DateOnly(2026, 12, 31)), seen.Stage);
+        // How it's played, as the League's own page says it.
+        var league = (await manager.GetFromJsonAsync<GetLeagueResponse>($"/leagues/{leagueId}"))!;
+        Assert.Equal(
+            new LeagueSetup(
+                league.Structure, league.StartDate, league.EndDate, league.StageLength, league.StageRoll, league.ScoreFormat, league.DivisionSize, league.StandingsMode),
+            seen.Setup);
         Assert.Equal([1, 2], seen.Divisions.Select(d => d.Number));
         Assert.Equal(
             [["One", "Two"], ["Three", "Four", "Five"]],
@@ -660,6 +666,7 @@ public class LeagueStartTests(AuthTestFactory factory) : LeagueArrangements, ICl
 
         Assert.Equal(((LeagueStageSummary?)null, 0), (seen.Stage, seen.Divisions.Count));
         Assert.Equal("Winter Singles", seen.Name);
+        Assert.Equal(LeagueStructure.Divisional, seen.Setup?.Structure);
     }
 
     [Fact]

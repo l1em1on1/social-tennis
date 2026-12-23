@@ -23,6 +23,7 @@ namespace SocialTennis.Api.Features.Leagues.Contracts;
 /// </param>
 /// <param name="Managers">Who runs it, by name; none if its Club's managers do.</param>
 /// <param name="CanManage">The signed-in User runs it.</param>
+/// <param name="Setup">How it's played. Optional, as the web can be released a moment before the API that sends it.</param>
 public record GetLeagueLadderResponse(
     Guid Id,
     string Name,
@@ -35,4 +36,5 @@ public record GetLeagueLadderResponse(
     bool Ended,
     IReadOnlyList<Guid> YourPlayerIds,
     IReadOnlyList<LeagueManagerName> Managers,
-    bool CanManage);
+    bool CanManage,
+    LeagueSetup? Setup = null);
