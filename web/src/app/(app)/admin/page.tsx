@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ClubNameForm } from "@/components/club-name-form";
 import { Badge } from "@/components/ui/badge";
@@ -12,6 +11,7 @@ import { Select } from "@/components/ui/select";
 import { Sheet } from "@/components/ui/sheet";
 import { EmptyState, ErrorState } from "@/components/ui/states";
 import { SubmitButton } from "@/components/ui/submit-button";
+import { TextLink } from "@/components/ui/text-link";
 import { deleteUser, grantAdmin, makeClubManager, removeClubManager, revokeAdmin } from "@/lib/actions/admin";
 import { adminHref, pastResultsHref } from "@/lib/admin-href";
 import { apiWithSession } from "@/lib/api/server";
@@ -220,12 +220,11 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
                   ? `No users${inClub}.`
                   : "No users yet."}
         </p>
-        <Link
-          href={narrowed || showAll ? "/admin" : adminHref({ all: true })}
-          className="mb-2 inline-flex min-h-11 items-center font-medium text-accent underline"
-        >
-          {narrowed ? "Clear search" : showAll ? "Hide members" : "Show all"}
-        </Link>
+        <div className="mb-2 flex">
+          <TextLink href={narrowed || showAll ? "/admin" : adminHref({ all: true })}>
+            {narrowed ? "Clear search" : showAll ? "Hide members" : "Show all"}
+          </TextLink>
+        </div>
         {/* The rows share the list's columns (subgrid), so names and icons line up whatever each row holds. */}
         <ul className="-my-1 grid grid-cols-[minmax(0,1fr)_auto_auto] gap-x-2 divide-y divide-border md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto_auto]">
           {users.map((user) => {

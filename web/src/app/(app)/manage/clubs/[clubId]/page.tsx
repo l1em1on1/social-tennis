@@ -329,8 +329,10 @@ function RemoveRole({ club, userId, email, roles }: { club: Club; userId: string
       confirm={first.confirm}
       or={second && { action: second.action, confirm: second.confirm }}
     >
-      {email} won&apos;t create or run {second ? `${first.runs}, or ${second.runs},` : first.runs} at {club.name} any more. Give the role
-      back, and they run the same ones again.
+      {second
+        ? `As ${first.name}, ${email} creates and runs ${first.runs} at ${club.name}; as ${second.name}, ${second.runs}. They keep the role you don't remove.`
+        : `${email} won't create or run ${first.runs} at ${club.name} any more.`}{" "}
+      Give the role back, and they run the same ones again.
     </RemoveSheet>
   );
 }

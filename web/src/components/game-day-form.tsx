@@ -3,6 +3,7 @@
 import { useCallback, useRef, useState, type ReactNode } from "react";
 import { Field, Input } from "@/components/ui/field";
 import { HiddenFields } from "@/components/ui/hidden-fields";
+import { Section } from "@/components/ui/section";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { arrangeGame } from "@/lib/actions/games";
 import type { components } from "@/lib/api/schema";
@@ -54,8 +55,7 @@ export function GameDayForm({
 
   return (
     <>
-      <div className="flex flex-col gap-1">
-        <h3 className="font-semibold">Days that suit everyone</h3>
+      <Section id="shared-days" title="Days that suit everyone">
         {shared.length > 0 && (
           <>
             <p className="text-fg-muted">Tap one to fill it in below.</p>
@@ -82,7 +82,7 @@ export function GameDayForm({
           </>
         )}
         {children}
-      </div>
+      </Section>
       <form action={arrangeGame} onReset={() => setDate(firstDate)} className="flex flex-col gap-3 border-t border-border pt-3">
         <HiddenFields fields={{ gameId, playerId }} />
         <Field id="game-date" label="Agreed date" hint="Any of you can set it or change it. Leave it empty to clear it.">

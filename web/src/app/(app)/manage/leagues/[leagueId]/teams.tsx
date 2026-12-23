@@ -3,6 +3,7 @@ import { TeamPairingForm } from "@/components/team-pairing-form";
 import { WithdrawalRequests } from "@/components/withdrawal-requests";
 import { ActionRow } from "@/components/ui/action-row";
 import { Card } from "@/components/ui/card";
+import { Section } from "@/components/ui/section";
 import { SubmitIconButton } from "@/components/ui/icon-button";
 import { unpairTeam } from "@/lib/actions/leagues";
 import { isDoubles } from "@/lib/league";
@@ -47,26 +48,27 @@ export function TeamsCard({ league, roster, swap }: { league: League; roster: Ro
           })}
         </ul>
       )}
-      <div className="mt-4 flex flex-col gap-3">
-        <h3 className="font-semibold">Without a partner ({unpaired.length})</h3>
-        {unpaired.length === 0 ? (
-          <p className="text-sm text-fg-muted">Everyone in the league has a partner.</p>
-        ) : (
-          <ul aria-label="Players without a partner" className="text-sm">
-            {unpaired.map((participant) => (
-              <li key={participant.playerId}>{participant.name}</li>
-            ))}
-          </ul>
-        )}
-        {unpaired.length >= 2 && (
-          <TeamPairingForm
-            // A new list after a pairing remounts the form, so it doesn't keep the paired Players' ids.
-            key={unpaired.map((participant) => participant.playerId).join()}
-            leagueId={league.id}
-            mixed={league.type === "DoublesMix"}
-            players={unpaired.map(({ playerId, name, gender }) => ({ playerId, name, gender }))}
-          />
-        )}
+      <div className="mt-4">
+        <Section id="unpaired" title="Without a partner" count={unpaired.length}>
+          {unpaired.length === 0 ? (
+            <p className="text-sm text-fg-muted">Everyone in the league has a partner.</p>
+          ) : (
+            <ul aria-label="Players without a partner" className="text-sm">
+              {unpaired.map((participant) => (
+                <li key={participant.playerId}>{participant.name}</li>
+              ))}
+            </ul>
+          )}
+          {unpaired.length >= 2 && (
+            <TeamPairingForm
+              // A new list after a pairing remounts the form, so it doesn't keep the paired Players' ids.
+              key={unpaired.map((participant) => participant.playerId).join()}
+              leagueId={league.id}
+              mixed={league.type === "DoublesMix"}
+              players={unpaired.map(({ playerId, name, gender }) => ({ playerId, name, gender }))}
+            />
+          )}
+        </Section>
       </div>
     </Card>
   );
