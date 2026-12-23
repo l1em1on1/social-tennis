@@ -1315,10 +1315,13 @@ test("two Players say when they're free, see the time that suits both, and agree
   ]);
   await expect(when.getByLabel("Agreed date")).toHaveValue(isoThu);
   await expect(when.getByLabel("Start time")).toHaveValue("19:00");
-  // A date needs a start time.
+  // A date needs a start time; tapping a day fills in both.
+  await when.getByLabel("Agreed date").fill("");
+  await when.getByRole("button", { name: `${short(thu)}, 19:00–22:00` }).click();
+  await expect(when.getByLabel("Agreed date")).toHaveValue(isoThu);
   await when.getByLabel("Start time").fill("");
   await when.getByRole("button", { name: "Save" }).click();
-  await expect(vicPage.getByRole("status").filter({ hasText: "Add a start time to go with the date." })).toBeVisible();
+  await expect(vicPage.getByRole("alert").filter({ hasText: "Add a start time to go with the date." })).toBeVisible();
   // A court note with a semicolon and a comma, which a calendar file must escape.
   await vicPage.getByRole("region", { name: "When to play" }).getByLabel("Court (optional)").fill("6; astro, back");
   await vicPage.getByRole("region", { name: "When to play" }).getByRole("button", { name: "Save" }).click();
@@ -1363,9 +1366,7 @@ test("two Players say when they're free, see the time that suits both, and agree
   await page.getByRole("button", { name: "Mark not played (manager)" }).click();
   await expect(page.getByRole("region", { name: "Not played" })).toBeVisible();
   await vicPage.getByRole("region", { name: "When to play" }).getByRole("button", { name: "Save" }).click();
-  await expect(
-    vicPage.getByRole("status").filter({ hasText: "That didn't save. A manager has marked this game as not played." }),
-  ).toBeVisible();
+  await expect(vicPage.getByRole("alert").filter({ hasText: "A manager has marked this game as not played." })).toBeVisible();
   await vicContext.close();
 });
 
@@ -1450,6 +1451,8 @@ test("a Player asks to leave and takes it back, a Manager declines one and accep
     .getByRole("link", { name: new RegExp(`${una.name} v ${vic.name}|${vic.name} v ${una.name}`) })
     .click();
   await expect(page.getByRole("note").filter({ hasText: "left the league, so this game won't be played" })).toContainText(vic.name);
+  await expect(page.getByRole("region", { name: "No score yet" })).toContainText("Withdrawn");
+  await expect(page.getByText(/^Play it by/)).toHaveCount(0);
   await expectNoSeriousA11yViolations(page);
 
   // The Manager marks every Game left not played, then closes: Vic and Xan leave, nobody else moves.

@@ -257,7 +257,9 @@ test.describe("a member, with a child on the same login", () => {
       "Fri 27 Nov, any time",
     ]);
     // Can't make it: a club member can play it for Alex.
-    await expect(page.getByRole("region", { name: "Subs" }).getByRole("combobox", { name: "Who's playing for you?" })).toBeVisible();
+    await expectNoSeriousA11yViolations(page);
+    await page.getByRole("button", { name: "Pick a sub" }).click();
+    await expect(page.getByRole("dialog", { name: "Pick a sub" }).getByRole("combobox", { name: "Who's playing for you?" })).toBeVisible();
     await expectNoSeriousA11yViolations(page);
   });
 
@@ -276,7 +278,7 @@ test.describe("a member, with a child on the same login", () => {
   test("a Game whose new Date was refused, as a Player in it", async ({ page }, testInfo) => {
     // Where arranging sends a Date that isn't a day, or one the API refuses.
     await as(page, testInfo, FIXTURE_MEMBER, `/games/${FIXTURE_RUNNING_GAME_IDS.chrisAlex}?notice=arrange.invalid`);
-    await expect(page.getByRole("status").filter({ hasText: "Pick a day from the Stage's start to the league's end" })).toBeVisible();
+    await expect(page.getByRole("alert").filter({ hasText: "Pick a day from the Stage's start to the league's end" })).toBeVisible();
   });
 
   test("entering the score of an arranged Game, as a Player in it", async ({ page }, testInfo) => {
@@ -318,6 +320,7 @@ test.describe("a member, with a child on the same login", () => {
   test("a Game two others play, as a Player in the League", async ({ page }, testInfo) => {
     await as(page, testInfo, FIXTURE_MEMBER, `/games/${FIXTURE_RUNNING_GAME_IDS.joElla}`);
     await expect(h1(page, "Jo Bennett v Ella Grant")).toBeVisible();
+    await expect(page.getByText("Score needed")).toHaveCount(0);
     await expect(page.getByRole("link", { name: "Enter score" })).toHaveCount(0);
   });
 
@@ -406,7 +409,7 @@ test.describe("a member, with a child on the same login", () => {
 
       // Nor by the score form's address.
       await page.goto(`/games/${FIXTURE_RUNNING_GAME_IDS.chrisAlex}/score`);
-      await expect(page.getByRole("status").filter({ hasText: "Only the players in this game can enter its score." })).toBeVisible();
+      await expect(page.getByRole("alert").filter({ hasText: "Only the players in this game can enter its score." })).toBeVisible();
     });
   });
 
@@ -724,6 +727,7 @@ test.describe("a League manager who plays too", () => {
     // Alex stands in for Nia: the manager can take Alex out, or name a sub for either side.
     const subs = page.getByRole("region", { name: "Subs" });
     await expect(subs.getByRole("button", { name: "Take out Alex Morgan, sub for Nia Brooks" })).toBeVisible();
+    await subs.getByRole("button", { name: "Pick a sub" }).click();
     await expect(subs.getByRole("group", { name: "Who can't play?" }).getByRole("radio")).toHaveCount(2);
     await expectNoSeriousA11yViolations(page);
   });

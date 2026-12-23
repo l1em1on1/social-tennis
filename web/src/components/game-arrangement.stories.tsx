@@ -37,6 +37,23 @@ export const SharedDays: Story = {
   },
 };
 
+/** Tapping a day fills in its date and when it starts. One that suits any time leaves the time as it was. */
+export const PickADay: Story = {
+  play: async ({ canvas, userEvent }) => {
+    const [tuesday, friday] = within(canvas.getByRole("list", { name: "Days that suit everyone" })).getAllByRole("button");
+    await expect(tuesday).toHaveAttribute("aria-pressed", "true");
+    await userEvent.click(friday);
+    await expect(friday).toHaveAttribute("aria-pressed", "true");
+    await expect(tuesday).toHaveAttribute("aria-pressed", "false");
+    await expect(canvas.getByLabelText("Agreed date")).toHaveValue("2026-11-27");
+    await expect(canvas.getByLabelText("Start time")).toHaveValue("18:30");
+    await userEvent.clear(canvas.getByLabelText("Start time"));
+    await userEvent.click(tuesday);
+    await expect(canvas.getByLabelText("Agreed date")).toHaveValue("2026-11-24");
+    await expect(canvas.getByLabelText("Start time")).toHaveValue("18:30");
+  },
+};
+
 /** Agreed, with who set it; any of them can change it. */
 export const Agreed: Story = {
   args: { date: "2026-11-27", startTime: "19:00:00", court: "6 - astro", dateSetBy: "Chris Lee" },

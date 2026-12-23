@@ -1,5 +1,5 @@
-import { DoneState } from "@/components/ui/states";
-import { notices, type Query } from "@/lib/writes/core";
+import { DoneState, ErrorState } from "@/components/ui/states";
+import { didntSave, notices, type Query } from "@/lib/writes/core";
 
 /**
  * What the Match screen says about a write sent back to it, by what it was about: the Score, when it's played and its
@@ -28,13 +28,13 @@ export const scoreNotices = notices("score", {
 /** The Date, start time and Court its Players agreed. The Score's refusals of the same types talk about scores. */
 export const arrangementNotices = notices("arrange", {
   refused: {
-    invalid: "That didn't save. Pick a day from the Stage's start to the league's end, and check the court note isn't too long.",
-    time: "That didn't save. Add a start time to go with the date.",
-    "stage-closed": (stage: string) => `That didn't save. ${stage} has closed, so there's nothing to arrange now.`,
-    "not-in-game": "That didn't save. Only the players in this game can arrange it.",
-    "not-played": "That didn't save. A manager has marked this game as not played.",
-    "already-scored": "That didn't save. This game has a score now, so it's been played.",
-    "side-withdrawn": "That didn't save. Someone in this game has left the league, so it won't be played.",
+    invalid: "Pick a day from the Stage's start to the league's end, and check the court note isn't too long.",
+    time: "Add a start time to go with the date.",
+    "stage-closed": (stage: string) => `${stage} has closed, so there's nothing to arrange now.`,
+    "not-in-game": "Only the players in this game can arrange it.",
+    "not-played": "A manager has marked this game as not played.",
+    "already-scored": "This game has a score now, so it's been played.",
+    "side-withdrawn": "Someone in this game has left the league, so it won't be played.",
   },
   done: {
     arranged: "All set! Everyone in the game can see when it's on.",
@@ -45,16 +45,16 @@ export const arrangementNotices = notices("arrange", {
 /** A sub named, or taken out. The League's Manager page turns subs on and off, in a slot of its own ("subs"). */
 export const subNotices = notices("sub", {
   refused: {
-    who: "That didn't save. Pick who can't play, then save again.",
-    pick: "That didn't save. Pick who's playing from the list, then save again.",
-    "not-member": "That didn't save. They're not a member of the club any more. Pick someone else.",
-    "already-in-game": "That didn't save. They're already playing in this game. Pick someone else.",
-    "substitutes-off": "That didn't save. The league's manager has turned subs off.",
-    "team-withdrawn": "That didn't save. That team has left the league, so its games aren't played.",
-    "already-scored": "That didn't save. This game has a score now, so who played it is settled.",
-    "stage-closed": (stage: string) => `That didn't save. ${stage} has closed.`,
-    "not-played": "That didn't save. A manager has marked this game as not played.",
-    "not-on-side": "That didn't save. Only a player on that side, or the league's manager, can pick their sub.",
+    who: "Pick who can't play, then save again.",
+    pick: "Pick who's playing from the list, then save again.",
+    "not-member": "They're not a member of the club any more. Pick someone else.",
+    "already-in-game": "They're already playing in this game. Pick someone else.",
+    "substitutes-off": "The league's manager has turned subs off.",
+    "team-withdrawn": "That team has left the league, so its games aren't played.",
+    "already-scored": "This game has a score now, so who played it is settled.",
+    "stage-closed": (stage: string) => `${stage} has closed.`,
+    "not-played": "A manager has marked this game as not played.",
+    "not-on-side": "Only a player on that side, or the league's manager, can pick their sub.",
   },
   done: {
     named: "All set! The sub plays this game now: they arrange it and enter its score.",
@@ -66,9 +66,6 @@ export const subNotices = notices("sub", {
 export function GameNotice({ query, stage }: { query: Query; stage: string }) {
   const notice = scoreNotices.read(query) ?? arrangementNotices.read(query) ?? subNotices.read(query);
   if (!notice) return null;
-  return (
-    <DoneState tone={notice.kind === "done" ? "success" : "neutral"}>
-      {typeof notice.words === "function" ? notice.words(stage) : notice.words}
-    </DoneState>
-  );
+  const words = typeof notice.words === "function" ? notice.words(stage) : notice.words;
+  return notice.kind === "refused" ? <ErrorState {...didntSave(words)} /> : <DoneState tone="success">{words}</DoneState>;
 }

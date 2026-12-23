@@ -77,6 +77,8 @@ export default async function MatchPage({ params, searchParams }: PageProps<"/ga
     .filter((names) => names !== "");
   const leaving = !score && !game.notPlayed && game.sides.some((side) => side.withdrawn);
   const stageName = `Stage ${stage.number}`;
+  // Its own Players agree when to play it. Until they have, that's the main thing to do, and after it the score.
+  const arranging = may.arrange === "permitted" && acting !== null ? game.availability : null;
 
   // Each Side's regulars: who plays there and isn't standing in, and whoever a sub plays for.
   const regulars = game.sides.flatMap((side) => [
@@ -178,18 +180,17 @@ export default async function MatchPage({ params, searchParams }: PageProps<"/ga
 
       {leaving && (
         <p role="note" className="rounded-md border border-border bg-surface-muted px-4 py-3 text-sm">
-          <Badge>Withdrawn</Badge> {withdrawn.join(" and ")} left the league, so this game won&apos;t be played: a manager will mark it not
-          played. If it was played before they left, its score can still go in.
+          {withdrawn.join(" and ")} left the league, so this game won&apos;t be played: a manager will mark it not played.
         </p>
       )}
 
       {/* Arranging it: its own Players, while it can be arranged; everyone else reads the agreed Date. */}
-      {may.arrange === "permitted" && acting && game.availability && (
+      {arranging && acting && (
         <GameArrangement
           gameId={game.id}
           leagueId={game.leagueId}
           playerId={acting.id}
-          availability={game.availability}
+          availability={arranging}
           date={game.date}
           startTime={game.startTime}
           court={game.court}
@@ -252,17 +253,28 @@ export default async function MatchPage({ params, searchParams }: PageProps<"/ga
           </div>
         </Card>
       ) : (
-        <Card title="No score yet" aria-label="No score yet" aside={<ResultStatusBadge status="pending" />}>
+        <Card
+          title="No score yet"
+          aria-label="No score yet"
+          // "Score needed" is for whoever can enter it, not for others reading.
+          aside={leaving ? <ResultStatusBadge status="withdrawn" /> : entry && <ResultStatusBadge status="pending" />}
+        >
           <ButtonStack>
             {stage.closed ? (
               <p className="text-sm">{stageName} closed without a score for this game, so the manager sorts it out.</p>
+            ) : leaving ? (
+              <p className="text-sm">If it was played before they left, its score can still go in.</p>
             ) : (
               <p className="text-sm">
                 Play it by <strong>{formatDate(stage.endDate)}</strong>. Whoever plays can enter the score.
               </p>
             )}
             {entry === "enter" ? (
-              <ButtonLink href={`/games/${game.id}/score`} fullWidth>
+              <ButtonLink
+                href={`/games/${game.id}/score`}
+                variant={leaving || (arranging && !game.date) ? "secondary" : "primary"}
+                fullWidth
+              >
                 Enter score
               </ButtonLink>
             ) : entry === "record" ? (

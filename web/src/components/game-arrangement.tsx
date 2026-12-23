@@ -1,11 +1,10 @@
 import Link from "next/link";
+import { GameDayForm } from "@/components/game-day-form";
 import { Card } from "@/components/ui/card";
-import { Field, Input } from "@/components/ui/field";
-import { SubmitButton } from "@/components/ui/submit-button";
-import { arrangeGame } from "@/lib/actions/games";
+import { IconLink } from "@/components/ui/icon-button";
 import type { components } from "@/lib/api/schema";
 import { formatShortDay } from "@/lib/dates";
-import { describeWindow, hhmm } from "@/lib/times";
+import { hhmm } from "@/lib/times";
 import { andList } from "@/lib/list";
 
 type Availability = components["schemas"]["GameAvailability"];
@@ -47,40 +46,32 @@ export function GameArrangement({
   /** The first day it can be played. */
   stageStart: string;
 }) {
-  const { shared } = availability;
-  // The first shared day starts the form, with its window's start, until a Date is agreed.
-  const firstDay = shared[0];
+  const { shared, notGiven } = availability;
   return (
     <Card title="When to play" aria-label="When to play">
       <div className="flex flex-col gap-3 text-sm">
         {date && (
-          <p role="note" className="rounded-md border border-accent bg-accent-muted px-3 py-2">
-            <strong>{describeArrangement(date, startTime, court)}</strong>
-            {dateSetBy ? <span className="text-fg-muted">, set by {dateSetBy}</span> : null}
-          </p>
+          <div className="flex items-center gap-2 rounded-md border border-accent bg-accent-muted py-1 pr-1 pl-3">
+            <p role="note" className="min-w-0 flex-1 py-1 break-words">
+              <strong>{describeArrangement(date, startTime, court)}</strong>
+              {dateSetBy ? <span className="text-fg-muted">, set by {dateSetBy}</span> : null}
+            </p>
+            {/* A calendar file for the agreed Date: a plain link, so the phone hands it to its calendar. */}
+            <IconLink icon="calendar" tone="accent" label="Add to calendar" href={`/games/${gameId}/calendar`} download />
+          </div>
         )}
-        {date && (
-          // A calendar file for the agreed Date: a plain link, so the phone hands it to its calendar.
-          <p>
-            <a href={`/games/${gameId}/calendar`} download className="font-medium text-accent underline">
-              Add to calendar
-            </a>
-          </p>
-        )}
-        <div className="flex flex-col gap-1">
-          <h3 className="font-semibold">Days that suit everyone</h3>
-          {shared.length > 0 ? (
-            <ul aria-label="Days that suit everyone" className="flex flex-wrap gap-2">
-              {shared.map((day) => (
-                <li key={day.date} className="rounded-full border border-border px-3 py-1 tabular-nums">
-                  {formatShortDay(day.date)}, {describeWindow(day.from, day.to)}
-                </li>
-              ))}
-            </ul>
-          ) : (
+        <GameDayForm
+          key={[date, startTime, court].join("|")}
+          gameId={gameId}
+          playerId={playerId}
+          shared={shared}
+          agreed={date ? { date, startTime, court } : null}
+          stageStart={stageStart}
+        >
+          {shared.length === 0 && (
             <p className="text-fg-muted">
-              {availability.notGiven.length > 0
-                ? `None yet: waiting for ${andList(availability.notGiven)} to say when they're free.`
+              {notGiven.length > 0
+                ? `None yet: waiting for ${andList(notGiven)} to say when they're free.`
                 : "None yet: no day suits everyone."}
             </p>
           )}
@@ -92,30 +83,7 @@ export function GameArrangement({
               Your availability
             </Link>
           </p>
-        </div>
-        <form action={arrangeGame} className="flex flex-col gap-3 border-t border-border pt-3">
-          <input type="hidden" name="gameId" value={gameId} />
-          <input type="hidden" name="playerId" value={playerId} />
-          <Field id="game-date" label="Agreed date" hint="Any of you can set it or change it. Leave it empty to clear it.">
-            {(control) => <Input {...control} name="date" type="date" min={stageStart} defaultValue={date ?? firstDay?.date ?? ""} />}
-          </Field>
-          <Field id="game-start" label="Start time" hint="Needed with the date.">
-            {(control) => (
-              <Input
-                {...control}
-                name="startTime"
-                type="time"
-                defaultValue={startTime ? hhmm(startTime) : !date && firstDay?.from ? hhmm(firstDay.from) : ""}
-              />
-            )}
-          </Field>
-          <Field id="game-court" label="Court (optional)" hint="For yourselves, e.g. 6 - astro.">
-            {(control) => <Input {...control} name="court" maxLength={50} autoComplete="off" defaultValue={court ?? ""} />}
-          </Field>
-          <div>
-            <SubmitButton pendingLabel="Saving…">{date ? "Change" : "Save"}</SubmitButton>
-          </div>
-        </form>
+        </GameDayForm>
       </div>
     </Card>
   );

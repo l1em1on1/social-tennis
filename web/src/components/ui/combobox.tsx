@@ -50,6 +50,7 @@ export function Combobox({
   const listId = `${useId()}-options`;
   const optionId = (index: number) => `${listId}-${index}`;
   const input = useRef<HTMLInputElement>(null);
+  const list = useRef<HTMLUListElement>(null);
   const [text, setText] = useState("");
   const [chosen, setChosen] = useState<ComboboxOption | null>(null);
   const [open, setOpen] = useState(false);
@@ -67,6 +68,11 @@ export function Combobox({
       document.getElementById(`${listId}-${active}`)?.scrollIntoView({ block: "nearest" });
     }
   }, [expanded, active, listId]);
+
+  // Low in a sheet, the list opens past its edge: bring it into view.
+  useEffect(() => {
+    if (expanded) list.current?.scrollIntoView({ block: "nearest" });
+  }, [expanded]);
 
   function choose(option: ComboboxOption) {
     setChosen(option);
@@ -147,6 +153,7 @@ export function Combobox({
         className={controlClasses}
       />
       <ul
+        ref={list}
         id={listId}
         role="listbox"
         aria-label={listLabel}

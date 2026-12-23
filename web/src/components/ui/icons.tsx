@@ -20,6 +20,8 @@ const paths = {
   // Two arrows passing: a partner swapped.
   swap: "M7 4 3 8l4 4M3 8h14M17 12l4 4-4 4M21 16H7",
   bell: "M6 16V10.5a6 6 0 0 1 12 0V16l2 2H4zM10 21h4M12 4.5V3",
+  // A month page, its two rings and its heading's line.
+  calendar: "M4 6h16v14H4zM4 10.5h16M8 3v5M16 3v5",
   // Three bars: a handle to drag a row by.
   grip: "M5 8h14M5 12h14M5 16h14",
 } as const;

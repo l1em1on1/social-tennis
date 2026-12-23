@@ -10,6 +10,8 @@ import { datesFor } from "./support/scenarios";
 /** On a Match screen's Subs card: picks a club member by name and saves them as the sub. */
 async function nameSub(page: Page, label: string, name: string) {
   const subs = page.getByRole("region", { name: "Subs" });
+  // Open already, for one who had to say who can't play first.
+  if (!(await subs.getByRole("dialog").isVisible())) await subs.getByRole("button", { name: "Pick a sub" }).click();
   await subs.getByRole("combobox", { name: label }).fill(name);
   await subs.getByRole("option", { name }).click();
   await subs.getByRole("button", { name: "Save the sub" }).click();
@@ -63,10 +65,11 @@ test("a Player names a sub, who scores the Game for them; subs turned off still 
   await manager.getByRole("switch", { name: "Players can bring in a sub" }).click();
   await expect(manager.getByRole("status").filter({ hasText: "No new subs from now on." })).toBeVisible();
   const picking = page.getByRole("region", { name: "Subs" });
+  await picking.getByRole("button", { name: "Pick a sub" }).click();
   await picking.getByRole("combobox", { name: "Who's playing for you?" }).fill(sam.name);
   await picking.getByRole("option", { name: sam.name }).click();
   await picking.getByRole("button", { name: "Save the sub" }).click();
-  await expect(page.getByRole("status").filter({ hasText: "That didn't save. The league's manager has turned subs off." })).toBeVisible();
+  await expect(page.getByRole("alert").filter({ hasText: "The league's manager has turned subs off." })).toBeVisible();
   await expect(page.getByRole("list", { name: "Subs", exact: true })).toHaveCount(0);
   await expect(page.getByRole("region", { name: "Subs" })).toHaveCount(0);
   // Allowed again, she names Sam.
@@ -94,7 +97,7 @@ test("a Player names a sub, who scores the Game for them; subs turned off still 
   await page.goto(matchUrl);
   const subs = page.getByRole("region", { name: "Subs" });
   await expect(subs.getByRole("list", { name: "Subs in this game" })).toHaveText(new RegExp(`${sam.name}, sub for ${una.name}`));
-  await expect(subs.getByRole("combobox")).toHaveCount(0);
+  await expect(subs.getByRole("button", { name: "Pick a sub" })).toHaveCount(0);
   await subs.getByRole("button", { name: `Take out ${sam.name}, sub for ${una.name}` }).click();
   await expect(page.getByRole("status").filter({ hasText: "The sub's out" })).toBeVisible();
   await expect(page.getByRole("heading", { name: `${una.name} v ${vic.name}`, level: 1 })).toBeVisible();
@@ -107,6 +110,7 @@ test("a Player names a sub, who scores the Game for them; subs turned off still 
   await manager.getByRole("switch", { name: "Players can bring in a sub" }).click();
   await expect(manager.getByRole("status").filter({ hasText: "Players can bring in a sub now." })).toBeVisible();
   await manager.goto(matchUrl);
+  await manager.getByRole("button", { name: "Pick a sub" }).click();
   await manager.getByRole("region", { name: "Subs" }).getByRole("radio", { name: una.name }).check();
   await nameSub(manager, "Who's playing instead?", sam.name);
   await managerContext.close();
