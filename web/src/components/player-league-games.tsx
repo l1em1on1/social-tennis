@@ -7,7 +7,7 @@ import { ButtonLink } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { LinkRow } from "@/components/ui/link-row";
 import { Phrases } from "@/components/ui/phrases";
-import { Versus } from "@/components/ui/versus";
+import { UnderVersus, Versus } from "@/components/ui/versus";
 import type { components } from "@/lib/api/schema";
 import { cx } from "@/lib/cx";
 import { formatDate } from "@/lib/dates";
@@ -57,19 +57,27 @@ function fromSide(score: Game["score"], yourSide: Game["yourSide"]) {
 function GameRow({ game, title, children }: { game: Game | StandingIn; title: ReactNode; children: ReactNode }): ReactNode {
   const score = fromSide(game.score, game.yourSide);
   return (
-    <LinkRow href={`/games/${game.gameId}`} title={title} aside={<ResultStatusBadge status={resultStatus(game)} />}>
-      {children}
-      {score && (
-        <p>
-          {score.won ? "Won" : "Lost"} <span className="font-mono">{score.line}</span>
-          {score.retired ? " (retired)" : ""}
-        </p>
-      )}
-      {!over(game) && game.date && (
-        <p>
-          <Phrases>{describeArrangement(game.date, game.startTime, game.court)}</Phrases>
-        </p>
-      )}
+    <LinkRow
+      href={`/games/${game.gameId}`}
+      title={title}
+      aside={
+        <ResultStatusBadge status={game.score ? (game.score.retired ? "retirement" : "played") : game.notPlayed ? "void" : "pending"} />
+      }
+    >
+      <UnderVersus>
+        {children}
+        {score && (
+          <p>
+            {score.won ? "Won" : "Lost"} <span className="font-mono">{score.line}</span>
+            {score.retired ? " (retired)" : ""}
+          </p>
+        )}
+        {!over(game) && game.date && (
+          <p>
+            <Phrases>{describeArrangement(game.date, game.startTime, game.court)}</Phrases>
+          </p>
+        )}
+      </UnderVersus>
     </LinkRow>
   );
 }
