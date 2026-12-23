@@ -1503,6 +1503,11 @@ namespace SocialTennis.Api.Migrations
                     b.Property<DateTimeOffset?>("LastSignedInAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<int>("NotificationGroupsOff")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0);
+
                     b.Property<bool>("NotificationsOff")
                         .HasColumnType("boolean");
 

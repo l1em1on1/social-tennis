@@ -28,7 +28,7 @@ function browser(permission: NotificationPermission, { push = true, userAgent = 
 const meta = {
   title: "Profiles/PushDeviceSwitch",
   component: PushDeviceSwitch,
-  args: { on: false, publicKey: "key", userId: "00000000-0000-4000-8000-000000000001" },
+  args: { on: false, publicKey: "key", userId: "00000000-0000-4000-8000-000000000001", games: true },
   beforeEach: () => browser("default"),
   // As Profiles shows it, on its card.
   decorators: [
@@ -45,6 +45,17 @@ type Story = StoryObj<typeof meta>;
 export const Off: Story = {};
 
 export const On: Story = { args: { on: true }, beforeEach: () => browser("granted") };
+
+/** What would come here is turned off above. */
+export const GamesOff: Story = {
+  args: { on: true, games: false },
+  beforeEach: () => browser("granted"),
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole("switch")).toHaveAccessibleDescription(
+      "Only game dates come here for now, and you've turned Games off above.",
+    );
+  },
+};
 
 /** The browser asked, and the member closed the question without allowing it. */
 export const NotAllowed: Story = {

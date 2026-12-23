@@ -1,5 +1,6 @@
 "use server";
 
+import type { NotificationGroup } from "@/lib/notification-groups";
 import type { PushDevice } from "@/lib/push";
 import { writeCall } from "@/lib/writes";
 
@@ -9,6 +10,18 @@ import { writeCall } from "@/lib/writes";
  */
 export async function markNotificationsRead(through: string) {
   return await writeCall((api) => api.PUT("/notifications/read", { body: { through } }));
+}
+
+/** The signed-in User turns their notifications on or off, all of them. Profiles comes back with the switch as saved. */
+export async function setNotifications(on: boolean) {
+  return await writeCall((api) => api.PUT("/notifications/preference", { body: { on } }), { refresh: "/profiles" });
+}
+
+/** And one group of them. */
+export async function setNotificationGroup(group: NotificationGroup, on: boolean) {
+  return await writeCall((api) => api.PUT("/notifications/preference/groups/{group}", { params: { path: { group } }, body: { on } }), {
+    refresh: "/profiles",
+  });
 }
 
 /** Notifications come to the phone or browser this session is on, at the address its browser gave. */

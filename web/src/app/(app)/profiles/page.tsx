@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { LogOutForm } from "@/components/log-out-form";
-import { NotificationSwitch } from "@/components/notification-switch";
+import { NotificationGroupSwitches, NotificationSwitch } from "@/components/notification-switch";
 import { PlayerForm } from "@/components/player-form";
 import { PushDeviceSwitch } from "@/components/push-device-switch";
 import { Badge } from "@/components/ui/badge";
@@ -18,11 +18,11 @@ import { PageTitle } from "@/components/shell/page-title";
 
 export const metadata: Metadata = { title: "Profiles" };
 
-/** The signed-in User's notification switch; null if the API didn't answer, which the page reports. */
-async function notificationsOn(): Promise<boolean | null> {
+/** The signed-in User's notification switches; undefined if the API didn't answer, which the page reports. */
+async function notificationPreference() {
   const api = await apiWithSession();
   const { data } = await api.GET("/notifications/preference");
-  return data?.on ?? null;
+  return data;
 }
 
 /** Whether notifications come to this phone or browser, and the key to turn them on with; undefined if the API didn't answer. */
@@ -35,8 +35,8 @@ async function pushDevice() {
 /** The Players on this login: add one, edit one, choose who to play as, leave a Club. Notifications, and sign-out. */
 export default async function ProfilesPage({ searchParams }: PageProps<"/profiles">) {
   // The switch's read never throws, so a session the API no longer honours still reaches getViewer's redirect to /login.
-  const [viewer, query, notifications, device] = await Promise.all([getViewer(), searchParams, notificationsOn(), pushDevice()]);
-  if (notifications === null) {
+  const [viewer, query, notifications, device] = await Promise.all([getViewer(), searchParams, notificationPreference(), pushDevice()]);
+  if (!notifications) {
     throw new Error("GET /notifications/preference failed");
   }
   if (!device) {
@@ -161,11 +161,14 @@ export default async function ProfilesPage({ searchParams }: PageProps<"/profile
         </div>
       </Card>
 
-      {/* The login's, not a Player's: one switch for every Player it holds. Turned off, nothing comes to a device either. */}
+      {/* The login's, not a Player's: its switches are for every Player it holds. With the main one off, nothing comes to a device either. */}
       <Card title="Notifications">
         <div className="flex flex-col gap-4">
-          <NotificationSwitch on={notifications} />
-          {notifications && device.publicKey && <PushDeviceSwitch on={device.on} publicKey={device.publicKey} userId={viewer.userId} />}
+          <NotificationSwitch on={notifications.on} />
+          {notifications.on && <NotificationGroupSwitches on={{ Games: notifications.games, Socials: notifications.socials }} />}
+          {notifications.on && device.publicKey && (
+            <PushDeviceSwitch on={device.on} publicKey={device.publicKey} userId={viewer.userId} games={notifications.games} />
+          )}
         </div>
       </Card>
 

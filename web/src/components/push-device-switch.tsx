@@ -33,7 +33,18 @@ function onReturn(changed: () => void) {
  * instead, which only the browser knows: nothing until then. The browser may also have dropped the subscription, as when
  * notifications were blocked and allowed again, or hold one for a signing key since replaced: nothing would come, so it's turned off for the API too.
  */
-export function PushDeviceSwitch({ on, publicKey, userId }: { on: boolean; publicKey: string; userId: string }) {
+export function PushDeviceSwitch({
+  on,
+  publicKey,
+  userId,
+  games,
+}: {
+  on: boolean;
+  publicKey: string;
+  userId: string;
+  /** Their Games group is on: what comes to a device is a Game's Date, so with it off nothing would. */
+  games: boolean;
+}) {
   const support = useSyncExternalStore(onReturn, pushSupport, () => null);
   const [saving, startTransition] = useTransition();
   const [said, setSaid] = useState<keyof typeof SAID | null>(null);
@@ -102,9 +113,11 @@ export function PushDeviceSwitch({ on, publicKey, userId }: { on: boolean; publi
     <div className="flex flex-col gap-2">
       <Switch label="Notifications on this device" on={on} saving={saving} hintId={hintId} onToggle={toggle} />
       <p id={hintId} className="text-sm text-fg-muted">
-        {on
-          ? "We'll tell you here when a game date's agreed. It won't say who's playing."
-          : "Hear when a game date's agreed, even with the app closed."}
+        {!games
+          ? "Only game dates come here for now, and you've turned Games off above."
+          : on
+            ? "We'll tell you here when a game date's agreed. It won't say who's playing."
+            : "Hear when a game date's agreed, even with the app closed."}
       </p>
       <SwitchStatus said={said && SAID[said]} />
     </div>
