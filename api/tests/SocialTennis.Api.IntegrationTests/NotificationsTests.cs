@@ -501,12 +501,7 @@ public partial class NotificationsTests
             cleared =>
             {
                 Assert.Equal(ClearedTitle(7, 20, "19:00"), cleared.Message.Title);
-                Assert.Equal(
-                    [
-                        "Dan cleared the date for your game.", match, "There's no agreed date now. Any of you can set one.",
-                        $"Summer Ladder, {clubName}",
-                    ],
-                    cleared.Message.Lines);
+                Assert.Equal(["Dan cleared the date for your game.", match, $"Summer Ladder, {clubName}"], cleared.Message.Lines);
                 Assert.Equal(new NotificationLink("See the game", $"/games/{game.GameId}"), cleared.Message.Link);
                 Assert.Empty(cleared.Message.Attachments);
                 Assert.Equal(Users(ann, bob), UsersOf(cleared.Recipients));
