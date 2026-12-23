@@ -35,6 +35,12 @@ public class User
     public bool NotificationsOff { get; set; }
 
     /// <summary>
+    /// The groups of notifications the User turned off on their own, which count while <see cref="NotificationsOff"/>
+    /// doesn't turn off everything. Stored as "off" for the same reason, so a group added later is on for everyone.
+    /// </summary>
+    public NotificationGroups NotificationGroupsOff { get; set; }
+
+    /// <summary>
     /// External OAuth/OIDC identities (ADR-0004). Empty in v1 — the table
     /// exists so adding a provider later is additive, not a restructuring.
     /// </summary>

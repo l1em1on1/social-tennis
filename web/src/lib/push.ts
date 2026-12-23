@@ -57,9 +57,26 @@ const base64Url = (bytes: ArrayBuffer) =>
     .replaceAll("/", "_")
     .replaceAll("=", "");
 
+/** They don't want notifications in this browser: they turned down Home's offer, or turned them off. */
+const TURNED_DOWN = "push-turned-down";
+
+/** Remembers that no, until `claim`. */
+export function turnDown(): void {
+  localStorage.setItem(TURNED_DOWN, "1");
+}
+
+/**
+ * Whether Home may offer to turn notifications on: not once turned down here, nor while this browser's subscription is
+ * this User's, which PushDeviceKeeper gives the API again as they sign in.
+ */
+export function offersPush(userId: string): boolean {
+  return localStorage.getItem(TURNED_DOWN) === null && localStorage.getItem(OWNER) !== userId;
+}
+
 /** This browser's subscription is this User's, from now until it's forgotten. */
-export function claim(userId: string) {
+export function claim(userId: string): void {
   localStorage.setItem(OWNER, userId);
+  localStorage.removeItem(TURNED_DOWN);
 }
 
 /** Ends the browser's subscription, whoever's it was. Nothing it has already been sent is taken back. */
@@ -75,9 +92,13 @@ export async function unsubscribe() {
  * another key than `publicKey`, where that's known: its push service refuses whatever we send now.
  */
 export async function ownDevice(userId: string, publicKey?: string): Promise<PushDevice | null> {
-  if (pushSupport() !== "ready" || Notification.permission !== "granted") return null;
-  const subscription = await currentSubscription();
-  if (!subscription) return null;
+  if (pushSupport() !== "ready") return null;
+  const subscription = Notification.permission === "granted" ? await currentSubscription() : null;
+  if (!subscription) {
+    // The browser dropped it, so it's nobody's, and Home may offer again.
+    localStorage.removeItem(OWNER);
+    return null;
+  }
   const key = subscription.options.applicationServerKey;
   const outdated = publicKey !== undefined && key !== null && base64Url(key) !== publicKey;
   if (localStorage.getItem(OWNER) === userId && !outdated) return deviceOf(subscription);
