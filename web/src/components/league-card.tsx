@@ -49,7 +49,7 @@ function WhatsNext({ league }: { league: PlayerLeague }) {
     <p className="text-sm">
       {league.type === "Foursomes" ? "You play 3 games with and against " : "You play "}
       <strong>{opponents}</strong>
-      {league.type === "Foursomes" ? "" : ", once each"} by <strong>{formatDate(stage.endDate)}</strong>.
+      {league.type !== "Foursomes" && place.opponents.length > 1 && ", once each,"} by <strong>{formatDate(stage.endDate)}</strong>.
     </p>
   );
 }

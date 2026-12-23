@@ -16,7 +16,7 @@ export const Playing: Story = {
   play: async ({ canvas }) => {
     const card = canvas.getByRole("region", { name: "Winter Singles" });
     await expect(card).toHaveTextContent("Division 2");
-    await expect(card).toHaveTextContent("You play Omar Ali, once each by 31 Dec 2026.");
+    await expect(card).toHaveTextContent("You play Omar Ali by 31 Dec 2026.");
     const ladder = canvas.getByRole("link", { name: "Open the ladder of Winter Singles" });
     const leave = canvas.getByRole("button", { name: "Ask to leave" });
     await expect(ladder.compareDocumentPosition(leave)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
@@ -43,7 +43,9 @@ export const Doubles: Story = {
     },
   },
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole("region")).toHaveTextContent("You play Omar Ali & Bea Moss and Jo Bell & Kit Lane, once each");
+    await expect(canvas.getByRole("region")).toHaveTextContent(
+      "You play Omar Ali & Bea Moss and Jo Bell & Kit Lane, once each, by 31 Dec 2026.",
+    );
     await expect(canvas.getByRole("region")).toHaveTextContent("Partner: Sam Cole");
   },
 };
