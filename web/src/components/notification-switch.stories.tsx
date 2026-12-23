@@ -1,3 +1,4 @@
+import type { ReactElement } from "react";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { getRouter } from "@storybook/nextjs-vite/navigation.mock";
 import { expect, waitFor } from "storybook/test";
@@ -24,7 +25,7 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 /** With its groups under it, as Profiles shows them while it's on. */
-const withGroups = (on: { Games: boolean; Socials: boolean }) => (
+const withGroups = (on: { Games: boolean; Socials: boolean }): ReactElement => (
   <div className="flex flex-col gap-4">
     <NotificationSwitch on />
     <NotificationGroupSwitches on={on} />

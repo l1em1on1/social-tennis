@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { LogOutForm } from "@/components/log-out-form";
 import { NotificationGroupSwitches, NotificationSwitch } from "@/components/notification-switch";
 import { PlayerForm } from "@/components/player-form";
@@ -10,30 +11,33 @@ import { Sheet } from "@/components/ui/sheet";
 import { EmptyState, ErrorState } from "@/components/ui/states";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { leaveClub, switchActingPlayer } from "@/lib/actions/players";
+import type { components } from "@/lib/api/schema";
 import { apiWithSession } from "@/lib/api/server";
 import { getViewer } from "@/lib/viewer";
 import { PageColumn } from "@/components/shell/page-column";
 import { playerNotices } from "./notices";
 import { PageTitle } from "@/components/shell/page-title";
 
+type Schemas = components["schemas"];
+
 export const metadata: Metadata = { title: "Profiles" };
 
 /** The signed-in User's notification switches; undefined if the API didn't answer, which the page reports. */
-async function notificationPreference() {
+async function notificationPreference(): Promise<Schemas["GetNotificationPreferenceResponse"] | undefined> {
   const api = await apiWithSession();
   const { data } = await api.GET("/notifications/preference");
   return data;
 }
 
 /** Whether notifications come to this phone or browser, and the key to turn them on with; undefined if the API didn't answer. */
-async function pushDevice() {
+async function pushDevice(): Promise<Schemas["GetPushDeviceResponse"] | undefined> {
   const api = await apiWithSession();
   const { data } = await api.GET("/notifications/device");
   return data;
 }
 
 /** The Players on this login: add one, edit one, choose who to play as, leave a Club. Notifications, and sign-out. */
-export default async function ProfilesPage({ searchParams }: PageProps<"/profiles">) {
+export default async function ProfilesPage({ searchParams }: PageProps<"/profiles">): Promise<ReactNode> {
   // The switch's read never throws, so a session the API no longer honours still reaches getViewer's redirect to /login.
   const [viewer, query, notifications, device] = await Promise.all([getViewer(), searchParams, notificationPreference(), pushDevice()]);
   if (!notifications) {

@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { useState, type ComponentProps } from "react";
+import { useState, type ComponentProps, type ReactNode } from "react";
 import { expect } from "storybook/test";
 import { scriptApi } from "@/lib/api/__mocks__/scripted";
 import { PushDeviceSwitch } from "./push-device-switch";
@@ -78,7 +78,7 @@ function subscribes() {
 }
 
 /** Its own Games switch in place of the one above it on Profiles. */
-function WithGames(args: ComponentProps<typeof PushDeviceSwitch>) {
+function WithGames(args: ComponentProps<typeof PushDeviceSwitch>): ReactNode {
   const [games, setGames] = useState(args.games);
   return (
     <>
