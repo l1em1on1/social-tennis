@@ -16,6 +16,7 @@ import { scoreFormNotices } from "./notices";
 import { PageTitle } from "@/components/shell/page-title";
 import { BackLink } from "@/components/ui/back-link";
 import { Note } from "@/components/ui/note";
+import { Versus } from "@/components/ui/versus";
 
 export const metadata: Metadata = { title: "Score" };
 
@@ -74,8 +75,9 @@ export default async function ScorePage({ params, searchParams }: PageProps<"/ga
       <div className="flex flex-col gap-1">
         <PageTitle>{HEADINGS[mode]}</PageTitle>
         <p className="break-words text-fg-muted">
-          {sides[0]} v {sides[1]} · {describeScoreFormat(game.scoreFormat)}
+          <Versus sides={[sides[0], sides[1]]} />
         </p>
+        <p className="text-sm text-fg-muted">{describeScoreFormat(game.scoreFormat)}</p>
         {score && (
           <p className="text-sm text-fg-muted">
             {score.recordedByManager ? "Recorded by a manager" : `Entered by ${score.submittedBy ?? "a player"}`}, played{" "}

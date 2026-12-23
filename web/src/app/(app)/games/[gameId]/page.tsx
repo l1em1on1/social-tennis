@@ -26,6 +26,7 @@ import { GameNotice } from "./notices";
 import { PageTitle } from "@/components/shell/page-title";
 import { BackLink } from "@/components/ui/back-link";
 import { Note } from "@/components/ui/note";
+import { Versus } from "@/components/ui/versus";
 
 export const metadata: Metadata = { title: "Match" };
 
@@ -146,7 +147,7 @@ export default async function MatchPage({ params, searchParams }: PageProps<"/ga
       <BackLink href={standingIn ? "/" : `/leagues/${game.leagueId}`}>{standingIn ? "Back to Home" : "Back to the ladder"}</BackLink>
       <div className="flex flex-col gap-1">
         <PageTitle>
-          {sides[0]} v {sides[1]}
+          <Versus sides={[sides[0], sides[1]]} />
         </PageTitle>
         <p className="text-fg-muted">
           {game.leagueName} · Division {game.division} · {stageName}

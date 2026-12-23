@@ -4,6 +4,7 @@ import { Badge } from "@/components/ui/badge";
 import { ButtonLink } from "@/components/ui/button";
 import { LinkRow } from "@/components/ui/link-row";
 import { Section } from "@/components/ui/section";
+import { Phrases } from "@/components/ui/phrases";
 import type { components } from "@/lib/api/schema";
 import { WEEK_STATUS, courtCount, describeWhen, describeWhoFor } from "@/lib/social";
 
@@ -42,11 +43,11 @@ export function ClubSocials({
                 }
               >
                 <p>
-                  {describeWhen(social.weekday, social.startTime, social.endTime)} · {describeWhoFor(social, "manager")}
+                  <Phrases>{`${describeWhen(social.weekday, social.startTime, social.endTime)} · ${describeWhoFor(social, "manager")}`}</Phrases>
                 </p>
                 {!social.endedAt && next && (
                   <p>
-                    Next: {formatDate(next.date)} · {courtCount(next.courts.length)}
+                    <Phrases>{`Next: ${formatDate(next.date)} · ${courtCount(next.courts.length)}`}</Phrases>
                   </p>
                 )}
               </LinkRow>

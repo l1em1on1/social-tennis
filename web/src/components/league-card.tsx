@@ -4,6 +4,7 @@ import { hasWithdrawn, LeaveLeague, WithdrawalState } from "@/components/league-
 import { Badge } from "@/components/ui/badge";
 import { ButtonLink } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { Phrases } from "@/components/ui/phrases";
 import type { components } from "@/lib/api/schema";
 import { formatDate, formatDates } from "@/lib/dates";
 import { isDoubles, typeLabel } from "@/lib/league";
@@ -63,7 +64,7 @@ export function LeagueCard({ league, playerId }: { league: PlayerLeague; playerI
     <Card title={league.name} aria-label={league.name} aside={<StatusBadge league={league} />}>
       <div className="flex flex-col gap-3">
         <p className="text-sm text-fg-muted">
-          {typeLabel(league.type)} · {formatDates(league.startDate, league.endDate)}
+          <Phrases>{`${typeLabel(league.type)} · ${formatDates(league.startDate, league.endDate)}`}</Phrases>
         </p>
         {/* Once the Team has withdrawn, that's where the Player stands: nobody to play. */}
         {!hasWithdrawn(league) && <WhatsNext league={league} />}
