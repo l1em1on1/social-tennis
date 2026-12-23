@@ -3,6 +3,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { LinkRow } from "@/components/ui/link-row";
 import { Pager, pageRange } from "@/components/ui/pager";
+import { Phrases } from "@/components/ui/phrases";
 import type { components } from "@/lib/api/schema";
 import { formatShortDayWithYear } from "@/lib/dates";
 import { WEEK_STATUS, courtCount } from "@/lib/social";
@@ -54,10 +55,9 @@ export function SocialWeeks({
                 aside={<Badge tone={WEEK_STATUS[week.status].tone}>{WEEK_STATUS[week.status].label}</Badge>}
               >
                 <p>
-                  {hhmm(week.startTime)}–{hhmm(week.endTime)} · {courtCount(week.courts.length)}
-                  {week.changed && " · changed"}
-                  {week.note && " · a note"}
+                  <Phrases>{`${hhmm(week.startTime)}–${hhmm(week.endTime)} · ${courtCount(week.courts.length)}`}</Phrases>
                 </p>
+                {(week.changed || week.note) && <p>{week.changed ? (week.note ? "Changed, with a note" : "Changed") : "With a note"}</p>}
               </LinkRow>
             ))}
           </ul>

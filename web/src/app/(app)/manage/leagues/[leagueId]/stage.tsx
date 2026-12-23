@@ -11,7 +11,7 @@ import { Select } from "@/components/ui/select";
 import { DoneState, ErrorState } from "@/components/ui/states";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { moveTeam } from "@/lib/actions/leagues";
-import { gameLabel } from "@/lib/league";
+import { sideNames } from "@/lib/league";
 import type { Notice, Query } from "@/lib/writes/core";
 import { moveNotices } from "./notices";
 import type { Ladder, League, PartnerSwap } from "./roster";
@@ -96,7 +96,7 @@ function ToDo({ ladder, stageNumber, swap }: { ladder: Ladder; stageNumber: numb
                 games={unscored.map(({ game, division }) => ({
                   id: game.id,
                   division,
-                  label: gameLabel(game, name),
+                  sides: sideNames(game, name),
                 }))}
               />
             </div>
