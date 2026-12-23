@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useId, useState, useSyncExternalStore, useTransition } from "react";
+import { useEffect, useId, useState, useSyncExternalStore, useTransition, type ReactNode } from "react";
 import { Switch, SwitchStatus } from "@/components/ui/switch";
 import { turnOffDevice, turnOnDevice } from "@/lib/actions/notifications";
 import type { Written } from "@/lib/writes";
@@ -21,8 +21,11 @@ const SAID = {
   failed: { tone: "bad", words: "That didn't save. Try again." },
 } as const;
 
+/** In place of `SAID.on` while Games is off, which the member may change after this is said. */
+const ON_GAMES_OFF = { tone: "good", words: "This device is on. Turn Games on above to hear about game dates." } as const;
+
 /** The member may allow or block notifications in the browser's own settings, and come back. */
-function onReturn(changed: () => void) {
+function onReturn(changed: () => void): () => void {
   document.addEventListener("visibilitychange", changed);
   return () => document.removeEventListener("visibilitychange", changed);
 }
@@ -33,7 +36,18 @@ function onReturn(changed: () => void) {
  * instead, which only the browser knows: nothing until then. The browser may also have dropped the subscription, as when
  * notifications were blocked and allowed again, or hold one for a signing key since replaced: nothing would come, so it's turned off for the API too.
  */
-export function PushDeviceSwitch({ on, publicKey, userId }: { on: boolean; publicKey: string; userId: string }) {
+export function PushDeviceSwitch({
+  on,
+  publicKey,
+  userId,
+  games,
+}: {
+  on: boolean;
+  publicKey: string;
+  userId: string;
+  /** Their Games group is on: what comes to a device is a Game's Date, so with it off nothing would. */
+  games: boolean;
+}): ReactNode {
   const support = useSyncExternalStore(onReturn, pushSupport, () => null);
   const [saving, startTransition] = useTransition();
   const [said, setSaid] = useState<keyof typeof SAID | null>(null);
@@ -64,13 +78,14 @@ export function PushDeviceSwitch({ on, publicKey, userId }: { on: boolean; publi
    * A session that has gone lands on signing in: the API's 401 says where, and with no cookie left the proxy turns the
    * save away, and then this page too, once it's read again.
    */
-  function refusal(saved?: Exclude<Written, "saved">) {
+  function refusal(saved?: Exclude<Written, "saved">): "failed" {
     if (saved) router.replace(saved.refused);
     else router.refresh();
-    return "failed" as const;
+    return "failed";
   }
 
-  async function turnOn() {
+  /** Asks the browser, then saves this device: what to say of it. */
+  async function turnOn(): Promise<keyof typeof SAID> {
     const device = await subscribe(publicKey);
     if (!device) return "not-allowed";
     // Before it's saved: the page shows it on as the save answers, and looks for this User's subscription.
@@ -81,7 +96,8 @@ export function PushDeviceSwitch({ on, publicKey, userId }: { on: boolean; publi
     return refusal(saved);
   }
 
-  async function turnOff() {
+  /** Stops it in the browser, then for the API: what to say of it. */
+  async function turnOff(): Promise<keyof typeof SAID> {
     // The browser's half first: left for after an answer that never comes, it would be turned on again as the app opens.
     await unsubscribe();
     const saved = await turnOffDevice();
@@ -89,7 +105,8 @@ export function PushDeviceSwitch({ on, publicKey, userId }: { on: boolean; publi
     return "off";
   }
 
-  function toggle() {
+  /** Turns this device on or off, and says how it went. */
+  function toggle(): void {
     // The browser may be asking: a second tap has nothing to add.
     if (saving) return;
     setSaid(null);
@@ -102,11 +119,13 @@ export function PushDeviceSwitch({ on, publicKey, userId }: { on: boolean; publi
     <div className="flex flex-col gap-2">
       <Switch label="Notifications on this device" on={on} saving={saving} hintId={hintId} onToggle={toggle} />
       <p id={hintId} className="text-sm text-fg-muted">
-        {on
-          ? "We'll tell you here when a game date's agreed. It won't say who's playing."
-          : "Hear when a game date's agreed, even with the app closed."}
+        {!games
+          ? "Only game dates come here for now, and you've turned Games off above."
+          : on
+            ? "We'll tell you here when a game date's agreed. It won't say who's playing."
+            : "Hear when a game date's agreed, even with the app closed."}
       </p>
-      <SwitchStatus said={said && SAID[said]} />
+      <SwitchStatus said={said === "on" && !games ? ON_GAMES_OFF : said && SAID[said]} />
     </div>
   );
 }

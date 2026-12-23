@@ -1,21 +1,42 @@
 "use client";
 
-import { useId, useOptimistic, useRef, useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
+import { useId, useOptimistic, useRef, useState, useTransition, type ReactNode } from "react";
 import { Switch, SwitchStatus } from "@/components/ui/switch";
-import { setNotifications } from "@/lib/actions/players";
+import { setNotificationGroup, setNotifications } from "@/lib/actions/notifications";
+import type { NotificationGroup } from "@/lib/notification-groups";
+import type { Written } from "@/lib/writes";
 
 const SAID = {
   saved: { tone: "good", words: "Got it! Your preference is saved." },
   failed: { tone: "bad", words: "That didn't save. Try again." },
 } as const;
 
+/** Each group's switch, in the order Profiles shows them. */
+const GROUPS: { group: NotificationGroup; hint: { on: string; off: string } }[] = [
+  { group: "Games", hint: { on: "When your game's date is agreed or moved.", off: "You won't hear about game dates." } },
+  { group: "Socials", hint: { on: "When you're invited to a social.", off: "You won't hear about invitations." } },
+];
+
 /**
- * The signed-in User's own notification switch, on Profiles (ADR-0040): on unless they turn it off, for every Player
- * they hold. A tap flips it at once (react.dev, `useOptimistic`) and saves it in a transition, with a spinner until
- * the server answers; a second tap meanwhile flips it back, and Next.js sends the two saves one after the other. Only
- * the last tap's answer is said. A save that fails puts the switch back as it was saved, and says so.
+ * One of the signed-in User's own switches. A tap flips it at once (react.dev, `useOptimistic`) and saves it in a
+ * transition, with a spinner until the server answers; a second tap meanwhile flips it back, and Next.js sends the two
+ * saves one after the other. Only the last tap's answer is said. A save that fails puts the switch back as it was
+ * saved, and says so. A session that has gone lands on signing in.
  */
-export function NotificationSwitch({ on }: { on: boolean }) {
+function PreferenceSwitch({
+  label,
+  on,
+  hint,
+  save,
+}: {
+  label: string;
+  on: boolean;
+  /** What it does, as it stands. */
+  hint: { on: string; off: string };
+  save: (on: boolean) => Promise<Written>;
+}): ReactNode {
+  const router = useRouter();
   const [shown, setShown] = useOptimistic(on);
   const [saving, startTransition] = useTransition();
   const [said, setSaid] = useState<"saved" | "failed" | null>(null);
@@ -23,29 +44,57 @@ export function NotificationSwitch({ on }: { on: boolean }) {
   // Which tap is the latest: only its save's answer is said.
   const latestTap = useRef(0);
 
-  function toggle() {
+  /** Flips the switch at once, and saves it. */
+  function toggle(): void {
     const next = !shown;
     const tap = ++latestTap.current;
     setSaid(null);
     startTransition(async () => {
       setShown(next);
-      const saved = await setNotifications(next);
-      // Only the latest tap can confirm the preference shown.
+      const saved = await save(next).catch(() => undefined);
+      if (typeof saved === "object") {
+        router.replace(saved.refused);
+        return;
+      }
       if (tap === latestTap.current) {
-        setSaid(saved);
+        setSaid(saved ?? "failed");
       }
     });
   }
 
   return (
     <div className="flex flex-col gap-2">
-      <Switch label="Game and social notifications" on={shown} saving={saving} hintId={hintId} onToggle={toggle} />
+      <Switch label={label} on={shown} saving={saving} hintId={hintId} onToggle={toggle} />
       <p id={hintId} className="text-sm text-fg-muted">
-        {shown
-          ? "Game dates and social invitations show under the bell, at the top."
-          : "You won't get game or social updates. Sign-in links still come."}
+        {shown ? hint.on : hint.off}
       </p>
       <SwitchStatus said={said && SAID[said]} />
+    </div>
+  );
+}
+
+/** The main switch, on Profiles (ADR-0040): on unless they turn it off, for every Player they hold and every group. */
+export function NotificationSwitch({ on }: { on: boolean }): ReactNode {
+  return (
+    <PreferenceSwitch
+      label="Game and social notifications"
+      on={on}
+      hint={{
+        on: "They show under the bell, at the top. Pick which ones you get below.",
+        off: "You won't get game or social updates. Sign-in links still come.",
+      }}
+      save={setNotifications}
+    />
+  );
+}
+
+/** A switch for each group, under the main one while that's on. A group turned off comes nowhere, the bell included. */
+export function NotificationGroupSwitches({ on }: { on: Record<NotificationGroup, boolean> }): ReactNode {
+  return (
+    <div role="group" aria-label="Which notifications you get" className="flex flex-col gap-4 border-l-2 border-border pl-4">
+      {GROUPS.map(({ group, hint }) => (
+        <PreferenceSwitch key={group} label={group} on={on[group]} hint={hint} save={(next) => setNotificationGroup(group, next)} />
+      ))}
     </div>
   );
 }

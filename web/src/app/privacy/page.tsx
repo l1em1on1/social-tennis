@@ -20,7 +20,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
  * The privacy notice (ADR-0024): public, so it opens without signing in.
  * The controller and the contact address come from configuration.
  */
-export default async function PrivacyPage() {
+export default async function PrivacyPage(): Promise<ReactNode> {
   // Configuration is read per request (Next.js docs, "Runtime environment variables").
   await connection();
   const { controller, email } = privacyContact();
@@ -68,7 +68,7 @@ export default async function PrivacyPage() {
           </li>
           <li>
             The updates we send you in the app, such as a game&apos;s date or an invitation to a social, and when you read them. They can
-            name the other players in the game. Only you see yours.
+            name the other players in the game. Only you see yours. We also keep which kinds you&apos;ve turned off.
           </li>
           <li>
             If you turn on notifications for a phone or browser: its address at its maker&apos;s notification service, and the keys that
