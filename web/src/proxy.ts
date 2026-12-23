@@ -30,7 +30,8 @@ export function proxy(request: NextRequest) {
   // eslint-disable-next-line no-restricted-syntax -- a runtime setting could weaken the policy in production
   const csp = contentSecurityPolicy(nonce, { https, dev: process.env.NODE_ENV === "development" });
 
-  // How Next's client marks the POST that calls a server action (Next docs, "Proxy", "Execution order").
+  // Next's client calls a server action by a POST to its page (Next docs, "Proxy", "Execution order"), marked with a
+  // header the docs don't name: `ACTION_HEADER` in Next's `client/components/app-router-headers`.
   const save = request.method === "POST" && request.headers.has("next-action");
 
   let response: NextResponse;
