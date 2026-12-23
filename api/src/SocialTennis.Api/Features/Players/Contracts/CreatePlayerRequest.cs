@@ -4,7 +4,7 @@ using SocialTennis.Api.Domain;
 namespace SocialTennis.Api.Features.Players.Contracts;
 
 /// <summary>No Level and no Rating: a Club manager gives those.</summary>
-/// <param name="Gender">Optional: the first sign-in asks only for a name.</param>
+/// <param name="Gender">Optional: they may leave it for later.</param>
 public record CreatePlayerRequest(string Name, PlayerGender? Gender = null)
 {
     public sealed class Validator : AbstractValidator<CreatePlayerRequest>

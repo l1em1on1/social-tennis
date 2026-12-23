@@ -33,7 +33,7 @@ public class Player
 
     public required string Name { get; set; }
 
-    /// <summary>Not asked at first sign-in, so it may be unset.</summary>
+    /// <summary>They may leave it for later, so it can be unset.</summary>
     public PlayerGender? Gender { get; set; }
 
     /// <summary>

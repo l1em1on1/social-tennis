@@ -162,7 +162,7 @@ export const AsManyAsYouMayAdd: Story = {
   },
 };
 
-/** The welcome card on Home has its own words for a refused name: the form there asks only for one. */
+/** A name refused on Home's welcome card: Home says so, in the words Profiles uses for its own form. */
 export const WelcomeNameRefused: Story = {
   parameters: noSnapshot,
   render: landing,
