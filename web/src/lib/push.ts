@@ -91,9 +91,13 @@ export async function unsubscribe() {
  * another key than `publicKey`, where that's known: its push service refuses whatever we send now.
  */
 export async function ownDevice(userId: string, publicKey?: string): Promise<PushDevice | null> {
-  if (pushSupport() !== "ready" || Notification.permission !== "granted") return null;
-  const subscription = await currentSubscription();
-  if (!subscription) return null;
+  if (pushSupport() !== "ready") return null;
+  const subscription = Notification.permission === "granted" ? await currentSubscription() : null;
+  if (!subscription) {
+    // The browser dropped it, so it's nobody's, and Home may offer again.
+    localStorage.removeItem(OWNER);
+    return null;
+  }
   const key = subscription.options.applicationServerKey;
   const outdated = publicKey !== undefined && key !== null && base64Url(key) !== publicKey;
   if (localStorage.getItem(OWNER) === userId && !outdated) return deviceOf(subscription);

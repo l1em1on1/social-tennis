@@ -1,5 +1,5 @@
 // Runs in the real project only (playwright.config.ts), which takes no snapshots.
-import type { BrowserContext, Page } from "@playwright/test";
+import type { BrowserContext, Page, TestInfo } from "@playwright/test";
 import { addFirstPlayer, logIn, personaEmail } from "./support/auth";
 import { expectNoSeriousA11yViolations } from "./support/axe";
 import { inTheDatabase } from "./support/database";
@@ -85,36 +85,82 @@ test.describe("a browser that allows notifications", () => {
     expect(await kept(page)).toBeNull();
   });
 
-  test("Home offers them, and once turned on or down doesn't again", async ({ page }, testInfo) => {
-    const email = personaEmail(testInfo, "player");
-    const offer = page.getByRole("heading", { name: "Know when your game's on" });
+  const offer = (page: Page) => page.getByRole("heading", { name: "Know when your game's on" });
+
+  /** Home as it opens, scripts and all: only then would the offer show. */
+  async function openHome(page: Page) {
+    await page.goto("/");
+    await page.waitForLoadState("networkidle");
+  }
+
+  async function logInAgain(page: Page, testInfo: TestInfo, email: string) {
+    await page.goto("/profiles");
+    await page.getByRole("button", { name: "Log out" }).click();
+    await expect(page).toHaveURL(/\/login/);
     await logIn(page, testInfo, email);
-    // Who they are comes first.
+  }
+
+  test("Home offers them once you've said who you are, until they're on", async ({ page }, testInfo) => {
+    const email = personaEmail(testInfo, "player");
+    await logIn(page, testInfo, email);
+    await openHome(page);
     await expect(page.getByLabel("Your name")).toBeVisible();
-    await expect(offer).toHaveCount(0);
+    await expect(offer(page)).toHaveCount(0);
     await addFirstPlayer(page, "Pat");
-    await expect(offer).toBeVisible();
+    await expect(offer(page)).toBeVisible();
     await expectNoSeriousA11yViolations(page);
 
     await page.getByRole("button", { name: "Turn on notifications" }).click();
     await expect(page.getByText("All set! We'll tell you here when a game date's agreed.")).toBeVisible();
-    await page.reload();
-    // Loaded, scripts and all: only then would the offer show.
-    await page.waitForLoadState("networkidle");
-    await expect(offer).toHaveCount(0);
+    await openHome(page);
+    await expect(offer(page)).toHaveCount(0);
     await page.goto("/profiles");
     await expect(theSwitch(page)).toBeChecked();
 
-    // Logging out turns them off without a no, so it's offered to whoever signs in next.
-    await page.getByRole("button", { name: "Log out" }).click();
-    await expect(page).toHaveURL(/\/login/);
+    // Logging out turns them off, and isn't a no.
+    await logInAgain(page, testInfo, email);
+    await expect(offer(page)).toBeVisible();
+  });
+
+  test("Home doesn't offer them after a no, there or on Profiles, until they've been on again", async ({ page }, testInfo) => {
+    const email = personaEmail(testInfo, "player");
     await logIn(page, testInfo, email);
+    await addFirstPlayer(page, "Pat");
     await page.getByRole("button", { name: "No thanks" }).click();
-    await expect(offer).toHaveCount(0);
-    await page.reload();
-    // Loaded, scripts and all: only then would the offer show.
-    await page.waitForLoadState("networkidle");
-    await expect(offer).toHaveCount(0);
+    await expect(offer(page)).toHaveCount(0);
+    await openHome(page);
+    await expect(offer(page)).toHaveCount(0);
+
+    // Turning them on takes the no back.
+    await turnOn(page);
+    await logInAgain(page, testInfo, email);
+    await expect(offer(page)).toBeVisible();
+
+    await turnOn(page);
+    await theSwitch(page).click();
+    await expect(page.getByText("Got it! No more notifications on this device.")).toBeVisible();
+    await openHome(page);
+    await expect(offer(page)).toHaveCount(0);
+  });
+
+  test("Home doesn't offer them while Games, or everything, is off", async ({ page }, testInfo) => {
+    await logIn(page, testInfo, personaEmail(testInfo, "player"));
+    await addFirstPlayer(page, "Pat");
+    await expect(offer(page)).toBeVisible();
+    for (const name of ["Games", "Game and social notifications"]) {
+      const its = page.getByRole("switch", { name, exact: true });
+      await page.goto("/profiles");
+      await its.click();
+      await expect(page.getByText("Got it! Your preference is saved.")).toBeVisible();
+      await openHome(page);
+      await expect(offer(page)).toHaveCount(0);
+
+      await page.goto("/profiles");
+      await its.click();
+      await expect(page.getByText("Got it! Your preference is saved.")).toBeVisible();
+      await openHome(page);
+      await expect(offer(page)).toBeVisible();
+    }
   });
 
   test("logging out turns them off", async ({ page }, testInfo) => {
@@ -147,8 +193,9 @@ test.describe("a browser that allows notifications", () => {
     await expect(theSwitch(page)).not.toBeChecked();
   });
 
-  test("once the browser has dropped them, the switch says off", async ({ page }, testInfo) => {
+  test("once the browser has dropped them, the switch says off, and Home offers them again", async ({ page }, testInfo) => {
     await logIn(page, testInfo, personaEmail(testInfo, "player"));
+    await addFirstPlayer(page, "Pat");
     await turnOn(page);
     // As a browser does when notifications are blocked in its settings, then allowed again.
     await page.evaluate(() => localStorage.removeItem("test-subscription"));
@@ -157,6 +204,8 @@ test.describe("a browser that allows notifications", () => {
     await expect(theSwitch(page)).not.toBeChecked();
     await page.reload();
     await expect(theSwitch(page)).not.toBeChecked();
+    await openHome(page);
+    await expect(offer(page)).toBeVisible();
   });
 
   test("they stay on for the key they were made with, and go off when it's replaced", async ({ page }, testInfo) => {
@@ -174,6 +223,7 @@ test.describe("a browser that allows notifications", () => {
 
   test("turned off, they stay off when the answer never came", async ({ page }, testInfo) => {
     await logIn(page, testInfo, personaEmail(testInfo, "player"));
+    await addFirstPlayer(page, "Pat");
     await turnOn(page);
     // The save goes nowhere, as with no signal, and the app is opened again.
     await page.route("**/profiles", (route) => (route.request().method() === "POST" ? route.abort() : route.continue()));
@@ -183,6 +233,9 @@ test.describe("a browser that allows notifications", () => {
 
     await page.goto("/profiles");
     await expect(theSwitch(page)).not.toBeChecked();
+    // It was still a no.
+    await openHome(page);
+    await expect(offer(page)).toHaveCount(0);
   });
 
   test("a switch tapped after the session ended goes to sign in", async ({ page, context }, testInfo) => {
