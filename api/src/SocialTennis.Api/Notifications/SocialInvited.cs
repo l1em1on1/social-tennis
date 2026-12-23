@@ -1,3 +1,5 @@
+using SocialTennis.Api.Domain;
+
 namespace SocialTennis.Api.Notifications;
 
 /// <summary>
@@ -6,4 +8,7 @@ namespace SocialTennis.Api.Notifications;
 /// </summary>
 /// <param name="SocialId">The Social.</param>
 /// <param name="PlayerId">The Player invited.</param>
-public sealed record SocialInvited(Guid SocialId, Guid PlayerId) : Notification;
+public sealed record SocialInvited(Guid SocialId, Guid PlayerId) : Notification
+{
+    public override NotificationGroups Group => NotificationGroups.Socials;
+}

@@ -20,7 +20,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
  * The privacy notice (ADR-0024): public, so it opens without signing in.
  * The controller and the contact address come from configuration.
  */
-export default async function PrivacyPage() {
+export default async function PrivacyPage(): Promise<ReactNode> {
   // Configuration is read per request (Next.js docs, "Runtime environment variables").
   await connection();
   const { controller, email } = privacyContact();
@@ -68,7 +68,7 @@ export default async function PrivacyPage() {
           </li>
           <li>
             The updates we send you in the app, such as a game&apos;s date or an invitation to a social, and when you read them. They can
-            name the other players in the game. Only you see yours.
+            name the other players in the game. Only you see yours. We also keep which kinds you&apos;ve turned off.
           </li>
           <li>
             If you turn on notifications for a phone or browser: its address at its maker&apos;s notification service, and the keys that
@@ -123,7 +123,8 @@ export default async function PrivacyPage() {
           Two are needed for the app to work: one keeps you signed in, the other remembers which of your players you&apos;re playing as.
           While you sign in, another links the emailed code to your device, for a few minutes. If you manage more than one club, one more
           remembers which you opened last, for 30 days or until you sign out. If you turn on notifications here, your browser also keeps a
-          note that they&apos;re yours, until you turn them off or sign out. No analytics or tracking.
+          note that they&apos;re yours, until you turn them off or sign out. If you turn them off or say no to our offer, it remembers that,
+          so we don&apos;t ask again. No analytics or tracking.
         </p>
       </Section>
 
