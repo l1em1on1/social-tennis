@@ -15,6 +15,11 @@ type LadderGame = Pick<components["schemas"]["LadderGame"], "id" | "date" | "sta
   result: string | null;
 };
 
+/** One set, played out: short enough to sit beside the names on a phone. Anything longer goes under them. */
+function isShort(score: LadderGame["score"]): boolean {
+  return score?.sets.length === 1 && !score.retired;
+}
+
 /** A Division's Games on the ladder, under its Standings, each opening its Match screen. */
 export function DivisionGames({ division, games }: { division: number; games: LadderGame[] }): ReactNode {
   return (
@@ -23,36 +28,44 @@ export function DivisionGames({ division, games }: { division: number; games: La
         Games <span className="font-normal text-fg-muted">· {games.length}</span>
       </h3>
       <ul aria-label={`Division ${division} Games`} className="divide-y divide-border text-sm">
-        {games.map(({ id, sides, ours, result, score, notPlayed, date, startTime, court }) => (
-          <LinkRow
-            key={id}
-            href={`/games/${id}`}
-            title={
-              ours ? (
-                <strong>
+        {games.map(({ id, sides, ours, result, score, notPlayed, date, startTime, court }) => {
+          const short = isShort(score);
+          return (
+            <LinkRow
+              key={id}
+              href={`/games/${id}`}
+              title={
+                ours ? (
+                  <strong>
+                    <Versus sides={sides} />
+                  </strong>
+                ) : (
                   <Versus sides={sides} />
-                </strong>
-              ) : (
-                <Versus sides={sides} />
-              )
-            }
-            aside={
-              <>
-                {result && <span className="font-mono text-base font-semibold">{result}</span>}
-                {/* A score says it was played: a badge is for what it doesn't say. */}
-                {(!score || score.retired) && <ResultStatusBadge status={score ? "retirement" : notPlayed ? "void" : "pending"} />}
-              </>
-            }
-          >
-            {!score && !notPlayed && date && (
-              <UnderVersus>
-                <p>
-                  <Phrases>{describeArrangement(date, startTime, court)}</Phrases>
-                </p>
-              </UnderVersus>
-            )}
-          </LinkRow>
-        ))}
+                )
+              }
+              aside={
+                <>
+                  {result && short && <span className="font-mono text-base font-semibold">{result}</span>}
+                  {/* A score says it was played: a badge is for what it doesn't say. */}
+                  {(!score || score.retired) && <ResultStatusBadge status={score ? "retirement" : notPlayed ? "void" : "pending"} />}
+                </>
+              }
+            >
+              {result && !short && (
+                <UnderVersus>
+                  <p className="font-mono font-semibold text-fg">{result}</p>
+                </UnderVersus>
+              )}
+              {!score && !notPlayed && date && (
+                <UnderVersus>
+                  <p>
+                    <Phrases>{describeArrangement(date, startTime, court)}</Phrases>
+                  </p>
+                </UnderVersus>
+              )}
+            </LinkRow>
+          );
+        })}
       </ul>
     </>
   );

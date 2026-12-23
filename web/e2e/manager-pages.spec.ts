@@ -526,7 +526,7 @@ test("a Game's Match screen, from fixed data", async ({ page }, testInfo) => {
   await page.goto(`/leagues/${FIXTURE_STARTED_LEAGUE_ID}`);
   await expect(page.getByRole("list", { name: "Division 1 Games" }).getByRole("listitem")).toHaveText([
     /Jo Bennett v Alex Morgan.*6–5\(4\)$/,
-    /Jo Bennett v Chris Lee.*2–4.*Retirement/,
+    /Jo Bennett v Chris LeeRetirement2–4$/,
     /Alex Morgan v Chris Lee.*Void/,
   ]);
 
