@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect } from "storybook/test";
+import { scriptApi } from "@/lib/api/__mocks__/scripted";
 import { PushDeviceSwitch } from "./push-device-switch";
 import { Card } from "./ui/card";
 
@@ -56,6 +57,41 @@ export const GamesOff: Story = {
     );
   },
 };
+
+/** A service worker whose push service gives a subscription. Returns the way back. */
+function subscribes() {
+  const pushManager = {
+    getSubscription: async () => null,
+    subscribe: async () => ({ toJSON: () => ({ endpoint: "https://push.invalid/1", keys: { p256dh: "p", auth: "a" } }) }),
+  };
+  const registration = { pushManager };
+  Object.defineProperty(navigator, "serviceWorker", {
+    value: { register: async () => registration, ready: Promise.resolve(registration), getRegistration: async () => registration },
+    configurable: true,
+  });
+  return () => {
+    // Its own is the prototype's, which this uncovers.
+    Reflect.deleteProperty(navigator, "serviceWorker");
+    localStorage.removeItem("push-owner");
+  };
+}
+
+/** Turned on as the story's `games` stands: only what will come is promised. */
+const turnedOn = (games: boolean, words: string): Story => ({
+  args: { games },
+  beforeEach: () => {
+    const undo = [browser("granted"), subscribes(), scriptApi({ "PUT /notifications/device": { status: 204 } })];
+    return () => undo.forEach((back) => back());
+  },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole("switch"));
+    await expect(await canvas.findByText(words)).toBeVisible();
+  },
+});
+
+export const TurnedOn = turnedOn(true, "All set! We'll tell you here when a game date's agreed.");
+
+export const TurnedOnWithGamesOff = turnedOn(false, "This device is on. Turn Games on above to hear about game dates.");
 
 /** The browser asked, and the member closed the question without allowing it. */
 export const NotAllowed: Story = {

@@ -80,7 +80,8 @@ export const GroupFails: Story = {
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole("switch", { name: "Games" }));
     await expect(await canvas.findByText("That didn't save. Try again.")).toBeVisible();
-    await expect(canvas.getByRole("switch", { name: "Games" })).toBeChecked();
+    // It goes back as the save's transition ends, just after that's said.
+    await waitFor(() => expect(canvas.getByRole("switch", { name: "Games" })).toBeChecked());
   },
 };
 
