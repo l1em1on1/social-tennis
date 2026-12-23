@@ -15,7 +15,7 @@ export type PlayerGender = "Male" | "Female";
 export interface PlayerSummary {
   id: string;
   name: string;
-  /** Not asked at first sign-in, so it may be unset. */
+  /** They may leave it for later, so it can be unset. */
   gender: PlayerGender | null;
   /** Each with its own Level for the Player. */
   clubs: PlayerClub[];
