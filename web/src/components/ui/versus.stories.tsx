@@ -10,11 +10,12 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** The second side has a line of its own, however much room there is. */
+/** Each side has a line of its own, however much room there is, and both names start on one edge. */
 export const Sides: Story = {
   play: async ({ canvas }) => {
-    const first = canvas.getByText("Ann Lee & Bob Ray").getBoundingClientRect();
-    await expect(canvas.getByText("v Cat Moss & Dan Hill").getBoundingClientRect().top).toBeGreaterThanOrEqual(first.bottom);
+    const [first, second] = ["Ann Lee & Bob Ray", "Cat Moss & Dan Hill"].map((side) => canvas.getByText(side).getBoundingClientRect());
+    await expect(second.top).toBeGreaterThanOrEqual(first.bottom);
+    await expect(second.left).toBe(first.left);
   },
 };
 
