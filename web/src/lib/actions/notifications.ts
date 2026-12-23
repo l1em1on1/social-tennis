@@ -24,12 +24,15 @@ export async function setNotificationGroup(group: NotificationGroup, on: boolean
   });
 }
 
-/** Notifications come to the phone or browser this session is on, at the address its browser gave. */
+/**
+ * Notifications come to the phone or browser this session is on, at the address its browser gave. The whole app
+ * refreshes, since Home and Profiles both show whether this device is on.
+ */
 export async function turnOnDevice({ endpoint, p256dh, auth }: PushDevice): Promise<Written> {
-  return await writeCall((api) => api.PUT("/notifications/device", { body: { endpoint, p256dh, auth } }), { refresh: "/profiles" });
+  return await writeCall((api) => api.PUT("/notifications/device", { body: { endpoint, p256dh, auth } }));
 }
 
-/** Notifications stop coming to the phone or browser this session is on. */
+/** And stop coming to it, refreshing the same. */
 export async function turnOffDevice(): Promise<Written> {
-  return await writeCall((api) => api.DELETE("/notifications/device"), { refresh: "/profiles" });
+  return await writeCall((api) => api.DELETE("/notifications/device"));
 }
