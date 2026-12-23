@@ -58,10 +58,11 @@ export function usePushDevice(publicKey: string, userId: string) {
   }
 
   async function unsubscribeAndSave(): Promise<PushSaid> {
-    // The browser's half first: left for after an answer that never comes, it would be turned on again as the app opens.
-    await unsubscribe();
-    // Their no is the tap, whether or not it saves.
+    // Their no is the tap, whether or not the rest works.
     turnDown();
+    // The browser's half before the save: left for after an answer that never comes, it would be turned on again as the
+    // app opens.
+    await unsubscribe();
     const saved = await turnOffDevice();
     if (saved !== "saved") return refusal(saved);
     return "off";
