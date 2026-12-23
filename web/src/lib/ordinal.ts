@@ -7,5 +7,5 @@ export function ordinal(n: number): string {
 }
 
 /** "3rd of 5", or "=2nd of 5" where the tie-breaks don't separate them, marked as the ladder's Standings mark it ("=2"). */
-export const describeStanding = ({ rank, tied, of }: { rank: number; tied: boolean; of: number }) =>
+export const describeStanding = ({ rank, tied, of }: { rank: number; tied: boolean; of: number }): string =>
   `${tied ? "=" : ""}${ordinal(rank)} of ${of}`;

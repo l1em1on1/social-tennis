@@ -359,7 +359,7 @@ const teamOf = (league: Schemas["GetLeagueResponse"], playerId: string) =>
   league.participants.find((participant) => participant.playerId === playerId)?.teamId ?? null;
 
 /** Whether one of these Teams has left the League. */
-const hasWithdrawn = (division: Schemas["LadderDivision"], teamIds: string[]) =>
+const hasWithdrawn = (division: Schemas["LadderDivision"], teamIds: string[]): boolean =>
   division.competitors.some((competitor) => competitor.withdrawn && teamIds.includes(competitor.teamId));
 
 /** A Game, wherever it is: its League, Division, ladder entry and Players. */

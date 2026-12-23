@@ -1,9 +1,13 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, within } from "storybook/test";
+import type { components } from "@/lib/api/schema";
 import { HeldUpNotice, PlayerGames, PlayerLeagueCard, StandingInGames } from "./player-league-games";
 
+type Schemas = components["schemas"];
+
 const set = (first: number, second: number) => ({ first, second, firstTiebreak: null, secondTiebreak: null, matchTiebreak: false });
-const game = (gameId: string, opponents: string[], extra: Record<string, unknown> = {}) => ({
+/** A Game not played yet, first Side the Player's, with what a story changes. */
+const game = (gameId: string, opponents: string[], extra: Partial<Schemas["PlayerGame"]> = {}): Schemas["PlayerGame"] => ({
   gameId,
   yourSide: 1,
   partners: [],
@@ -257,7 +261,8 @@ export const HeldUpSettled: Story = {
   },
 };
 
-const standing = (gameId: string, extra: Record<string, unknown> = {}) => ({
+/** One the Player stands in for as a sub, not played yet, with what a story changes. */
+const standing = (gameId: string, extra: Partial<Schemas["StandingInGame"]> = {}): Schemas["StandingInGame"] => ({
   gameId,
   leagueId: "00000000-0000-4000-8000-000000000003",
   leagueName: "Summer Doubles",

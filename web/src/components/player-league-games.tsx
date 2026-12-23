@@ -23,14 +23,14 @@ interface LeagueGame {
 }
 
 /** Nothing more happens in it: played, marked not played, or left by someone in it, which a manager then marks. */
-const over = (game: Game | StandingIn) => Boolean(game.score) || game.notPlayed || game.withdrawn;
+const over = (game: Game | StandingIn): boolean => Boolean(game.score) || game.notPlayed || game.withdrawn;
 
 /** The Games still owing the Player a Score: not over, and not one a sub plays for them. */
-export const owedGames = (games: Game[], playerId: string) =>
+export const owedGames = (games: Game[], playerId: string): Game[] =>
   games.filter((game) => !over(game) && !game.substitutes.some((sub) => sub.subForPlayerId === playerId));
 
 /** The Games the Player stands in for still owing a Score: theirs to enter. */
-export const owedStandingIn = (games: StandingIn[]) => games.filter((game) => !over(game));
+export const owedStandingIn = (games: StandingIn[]): StandingIn[] => games.filter((game) => !over(game));
 
 /**
  * By date, a Game with no start time first on its day, as the Games the Player stands in for are; those with no date
@@ -72,7 +72,7 @@ function GameRow({ game, title, children }: { game: Game | StandingIn; title: Re
  * What's next for the first of the Games owing a Score, as a card's main button: agree a day where it has none, or
  * enter its score. With more than one, it says whose Game it opens.
  */
-function NextButton({ owed }: { owed: (Game | StandingIn)[] }) {
+function NextButton({ owed }: { owed: (Game | StandingIn)[] }): ReactNode {
   if (owed.length === 0) return null;
   const [{ gameId, date, opponents }] = owed;
   const which = owed.length > 1 ? ` v ${opponents.join(" & ")}` : "";
@@ -216,7 +216,7 @@ function GamesCard({ title, label, games, playerId }: { title: string; label: st
  * The Player's Games this Stage on Home, across their Leagues, in up to three lists: to play, with an agreed date, the
  * soonest first; to arrange, with none; and those over: played, marked not played, or left by someone in it. Each shows only when it has a Game.
  */
-export function PlayerGames({ leagues, playerId }: { leagues: League[]; playerId: string }) {
+export function PlayerGames({ leagues, playerId }: { leagues: League[]; playerId: string }): ReactNode {
   const games = leagues.flatMap((league) => league.games.map((game) => ({ league, game })));
   const toPlay = games.filter(({ game }) => !over(game) && game.date).sort(byDate);
   const toArrange = games.filter(({ game }) => !over(game) && !game.date);
