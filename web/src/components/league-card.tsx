@@ -1,5 +1,4 @@
 import { NamedAsPartner } from "@/components/league-partner-request";
-import { LeagueSetupLines } from "@/components/league-setup-lines";
 import { hasWithdrawn, LeaveLeague, WithdrawalState } from "@/components/league-withdrawal";
 import { Badge } from "@/components/ui/badge";
 import { ButtonLink } from "@/components/ui/button";
@@ -56,25 +55,15 @@ function WhatsNext({ league }: { league: PlayerLeague }) {
 
 /**
  * A League the Player is in, on Leagues, laid out as a Social's card is: its name and where they stand, when it runs,
- * what they do next, the way to its ladder once there is one, and last, leaving. How it's played is on the ladder's
- * page, and here only until there is one.
+ * what they do next, the way to its page, and last, leaving. How it's played and who runs it are on that page.
  */
 export function LeagueCard({ league, playerId }: { league: PlayerLeague; playerId: string }) {
   return (
     <Card title={league.name} aria-label={league.name} aside={<StatusBadge league={league} />}>
       <div className="flex flex-col gap-3">
-        <div className="text-sm text-fg-muted">
-          {league.stage ? (
-            <p>
-              {typeLabel(league.type)} · {formatDates(league.startDate, league.endDate)}
-            </p>
-          ) : (
-            <>
-              <p>{typeLabel(league.type)}</p>
-              <LeagueSetupLines setup={league} />
-            </>
-          )}
-        </div>
+        <p className="text-sm text-fg-muted">
+          {typeLabel(league.type)} · {formatDates(league.startDate, league.endDate)}
+        </p>
         {/* Once the Team has withdrawn, that's where the Player stands: nobody to play. */}
         {!hasWithdrawn(league) && <WhatsNext league={league} />}
         {isDoubles(league.type) && (league.partnerName || !league.ended) && (
@@ -89,19 +78,18 @@ export function LeagueCard({ league, playerId }: { league: PlayerLeague; playerI
           </p>
         )}
         <WithdrawalState league={league} playerId={playerId} />
-        {league.stage && (
-          <div className="flex flex-wrap gap-2">
-            <ButtonLink
-              href={`/leagues/${league.id}`}
-              variant={league.ended ? "secondary" : "primary"}
-              aria-label={`Open the ladder of ${league.name}`}
-            >
-              Open the ladder
-            </ButtonLink>
-            <LeaveLeague league={league} playerId={playerId} />
-          </div>
-        )}
-        <NamedAsPartner league={league} />
+        <div className="flex flex-wrap gap-2">
+          {/* Before the start its page has no ladder, but says who runs it and how it's played. */}
+          <ButtonLink
+            href={`/leagues/${league.id}`}
+            variant={league.stage && !league.ended ? "primary" : "secondary"}
+            aria-label={league.stage ? `Open the ladder of ${league.name}` : `See the league: ${league.name}`}
+          >
+            {league.stage ? "Open the ladder" : "See the league"}
+          </ButtonLink>
+          <LeaveLeague league={league} playerId={playerId} />
+        </div>
+        <NamedAsPartner league={league} takeBack="ghost" />
       </div>
     </Card>
   );

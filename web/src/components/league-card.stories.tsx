@@ -83,15 +83,33 @@ export const AskedToLeave: Story = {
   },
 };
 
-/** Before the start there's no ladder to open, so how it's played is here. */
+/** Before the start there's no ladder, but the League's page says who runs it and how it's played. */
 export const NotStarted: Story = {
   args: { league: { ...RUNNING_LEAGUE, stage: null, place: null } },
   play: async ({ canvas }) => {
     const card = canvas.getByRole("region");
     await expect(card).toHaveTextContent("Joined");
     await expect(card).toHaveTextContent("8 players so far. The ladder shows up once the manager starts the league.");
-    await expect(card).toHaveTextContent("Divisions of 4");
-    await expect(canvas.queryByRole("link")).toBeNull();
+    await expect(canvas.getByRole("link", { name: "See the league: Winter Singles" })).toBeVisible();
+    await expect(canvas.queryByRole("link", { name: /ladder/ })).toBeNull();
+  },
+};
+
+/** In without a partner, and someone has asked to join with them: either of the two can take it back. */
+export const NamedAsPartner: Story = {
+  args: {
+    league: {
+      ...RUNNING_LEAGUE,
+      name: "Winter Doubles",
+      type: "DoublesMix",
+      place: null,
+      partnerRequest: { playerId: "00000000-0000-4000-8000-000000000009", name: "Sam Cole", requestedAt: "2026-12-10T09:00:00Z" },
+    },
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole("region")).toHaveTextContent("No partner yet: the manager pairs you up.");
+    await expect(canvas.getByRole("region")).toHaveTextContent("Sam Cole asked to join with you as partners on 10 Dec 2026.");
+    await expect(canvas.getByRole("button", { name: "Take back Sam Cole's request to join Winter Doubles with you" })).toBeVisible();
   },
 };
 

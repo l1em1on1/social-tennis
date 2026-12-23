@@ -1,4 +1,5 @@
 import { Badge } from "@/components/ui/badge";
+import type { ButtonVariant } from "@/components/ui/button";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { takeBackLeagueJoinRequest } from "@/lib/actions/leagues";
 import type { components } from "@/lib/api/schema";
@@ -7,12 +8,22 @@ import { formatDayOf } from "@/lib/dates";
 type PlayerLeague = components["schemas"]["PlayerLeague"];
 
 /** Takes back a waiting request to join, the Player's own or one that names them. */
-export function TakeBackRequest({ league, askerId, label }: { league: PlayerLeague; askerId: string; label: string }) {
+export function TakeBackRequest({
+  league,
+  askerId,
+  label,
+  variant = "secondary",
+}: {
+  league: PlayerLeague;
+  askerId: string;
+  label: string;
+  variant?: ButtonVariant;
+}) {
   return (
     <form action={takeBackLeagueJoinRequest}>
       <input type="hidden" name="leagueId" value={league.id} />
       <input type="hidden" name="playerId" value={askerId} />
-      <SubmitButton variant="secondary" pendingLabel="Taking back…" aria-label={label}>
+      <SubmitButton variant={variant} pendingLabel="Taking back…" aria-label={label}>
         Take back
       </SubmitButton>
     </form>
@@ -24,7 +35,14 @@ export function TakeBackRequest({ league, askerId, label }: { league: PlayerLeag
  * with Take back. Shown wherever the Player's card is: they may already be in
  * the League without a partner, or have been turned down themselves.
  */
-export function NamedAsPartner({ league }: { league: PlayerLeague }) {
+export function NamedAsPartner({
+  league,
+  takeBack,
+}: {
+  league: PlayerLeague;
+  /** How its Take back looks: `ghost` on a card with a main button, outlined on one without. */
+  takeBack?: ButtonVariant;
+}) {
   const named = league.partnerRequest;
   if (!named) return null;
   return (
@@ -37,6 +55,7 @@ export function NamedAsPartner({ league }: { league: PlayerLeague }) {
         </span>
       </p>
       <TakeBackRequest
+        variant={takeBack}
         league={league}
         askerId={named.playerId}
         label={`Take back ${named.name}'s request to join ${league.name} with you`}
