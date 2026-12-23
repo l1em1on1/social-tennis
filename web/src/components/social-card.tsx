@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
 import { ButtonLink } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { Phrases } from "@/components/ui/phrases";
 import type { components } from "@/lib/api/schema";
 import { formatDayWithYear } from "@/lib/dates";
 import { WEEK_STATUS, courtCount, describePlace, describeWhen, describeWhoFor, keptOutLabel, placeOf } from "@/lib/social";
@@ -28,14 +29,14 @@ export function SocialCard({
     <Card title={social.name} aria-label={social.name} aside={status && <Badge tone={status.tone}>{status.label}</Badge>}>
       <div className="flex flex-col gap-3">
         <p className="text-sm text-fg-muted">
-          {describeWhen(social.weekday, social.startTime, social.endTime)} · {describeWhoFor(social, "member")}
+          <Phrases>{`${describeWhen(social.weekday, social.startTime, social.endTime)} · ${describeWhoFor(social, "member")}`}</Phrases>
         </p>
         {week ? (
           <div className="flex flex-col gap-2">
             <div className="text-sm">
               <p className="font-semibold">{formatDayWithYear(week.date)}</p>
               <p className="text-fg-muted">
-                {hhmm(week.startTime)}–{hhmm(week.endTime)} · {courtCount(week.courts.length)}
+                <Phrases>{`${hhmm(week.startTime)}–${hhmm(week.endTime)} · ${courtCount(week.courts.length)}`}</Phrases>
               </p>
               {week.note && <p className="mt-1 break-words whitespace-pre-line">{week.note}</p>}
             </div>
