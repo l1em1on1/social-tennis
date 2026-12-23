@@ -29,6 +29,7 @@ export function PushOfferCard({ on, publicKey, userId }: { on: boolean; publicKe
   if (dismissed || support === null || support === "none") return null;
   if (!answering && (on || !offered || support === "blocked")) return null;
 
+  /** Takes the offer away, and has this browser remember the no. */
   function dismiss(): void {
     turnDown();
     setDismissed(true);

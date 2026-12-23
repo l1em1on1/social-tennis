@@ -85,6 +85,7 @@ test.describe("a browser that allows notifications", () => {
     expect(await kept(page)).toBeNull();
   });
 
+  /** Home's card that offers notifications, by its title. */
   const offer = (page: Page): Locator => page.getByRole("heading", { name: "Know when your game's on" });
 
   /** Home as it opens, scripts and all: only then would the offer show. */
@@ -93,6 +94,7 @@ test.describe("a browser that allows notifications", () => {
     await page.waitForLoadState("networkidle");
   }
 
+  /** Out by the button on Profiles, and in again as whoever is named. */
   async function logInAgain(page: Page, testInfo: TestInfo, email: string): Promise<void> {
     await page.goto("/profiles");
     await page.getByRole("button", { name: "Log out" }).click();
