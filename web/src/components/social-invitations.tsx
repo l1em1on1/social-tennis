@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { ActionRow } from "@/components/ui/action-row";
 import { Card } from "@/components/ui/card";
 import { Field } from "@/components/ui/field";
@@ -20,7 +21,7 @@ export function SocialInvitations({
   social: { id: string; name: string; clubName: string; ended: boolean; invitationOnly: boolean };
   /** The Club's members by name, each saying whether they're invited; with emails for a Club manager. */
   players: components["schemas"]["SocialInvitee"][];
-}) {
+}): ReactNode {
   const invited = players.filter((player) => player.invited);
   const others = players.filter((player) => !player.invited);
   return (

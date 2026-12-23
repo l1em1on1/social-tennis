@@ -67,7 +67,7 @@ export function WithdrawalRequests({
   requests: WithdrawalRequestRow[];
   /** In doubles, the Team kept with a new partner in place of the one asking. */
   keepTeam?: (request: WithdrawalRequestRow) => ReactNode;
-}) {
+}): ReactNode {
   if (requests.length === 0) return null;
   return (
     <Card title="Asking to leave" aside={<Badge tone="warning">{`${requests.length} waiting`}</Badge>}>

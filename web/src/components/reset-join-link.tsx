@@ -1,12 +1,13 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { ConfirmSheet } from "@/components/ui/confirm-sheet";
 import { Spinner } from "@/components/ui/spinner";
 import { resetJoinLink } from "@/lib/actions/clubs";
 
 /** Swaps a Club's join link for a new one, asking first: the one already shared stops working. */
-export function ResetJoinLink({ clubId }: { clubId: string }) {
+export function ResetJoinLink({ clubId }: { clubId: string }): ReactNode {
   return (
     <ConfirmSheet
       title="Reset the join link?"

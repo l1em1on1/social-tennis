@@ -132,7 +132,7 @@ export const RenameConflict: Story = {
 };
 
 /** The Subs card's form: it says which way it went, in the card. */
-const SubsForm = ({ allowed }: { allowed: boolean }) => (
+const SubsForm = ({ allowed }: { allowed: boolean }): ReactNode => (
   <div className="flex flex-col gap-3">
     <Landed
       shows={(query) => {

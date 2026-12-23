@@ -42,7 +42,7 @@ export function ManagersCard({
   /** Takes it back from one of them. */
   remove: (formData: FormData) => Promise<void>;
   children: ReactNode;
-}) {
+}): ReactNode {
   return (
     <Card title={`Managers (${managers.length})`}>
       <p className="text-sm text-fg-muted">{intro}</p>

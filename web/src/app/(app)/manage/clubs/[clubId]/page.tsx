@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Link from "next/link";
@@ -74,6 +75,7 @@ export default async function ClubPage({ params, searchParams }: PageProps<"/man
   );
 }
 
+/** Links to the other Clubs they manage. */
 function OtherClubs({ clubs }: { clubs: Club[] }) {
   return (
     <nav aria-label="Your other clubs" className="flex flex-wrap items-center gap-x-4">
@@ -87,7 +89,8 @@ function OtherClubs({ clubs }: { clubs: Club[] }) {
   );
 }
 
-async function ClubForItsManagers({ club }: { club: Club }) {
+/** Everything a manager of the Club runs: its people, Leagues, Socials, courts and settings. */
+async function ClubForItsManagers({ club }: { club: Club }): Promise<ReactNode> {
   const api = await apiWithSession();
   const params = { params: { path: { clubId: club.id } } };
   const [{ data: people }, { data: leagueList }, { data: socialList }, { data: courtList }, { data: joinLink }] = await Promise.all([
@@ -150,7 +153,7 @@ async function ClubForItsHelpers({ club }: { club: Club }) {
 }
 
 /** How many are in, or on their way in, each opening them: one that counts no one opens nothing, but for the members. */
-function ClubNumbers({ clubId, people }: { clubId: string; people: Schemas["GetClubResponse"] }) {
+function ClubNumbers({ clubId, people }: { clubId: string; people: Schemas["GetClubResponse"] }): ReactNode {
   const members = membersHref(clubId);
   const numbers = [
     { label: "Members", count: people.memberCount, href: members },
@@ -187,7 +190,7 @@ function ClubNumbers({ clubId, people }: { clubId: string; people: Schemas["GetC
 }
 
 /** One shared link per Club: opening it lets someone ask to join. */
-function JoinLink({ club, code }: { club: Club; code: string | null }) {
+function JoinLink({ club, code }: { club: Club; code: string | null }): ReactNode {
   const fields = { clubId: club.id };
   return (
     <section aria-labelledby="join-link" className="flex flex-col gap-2">
@@ -221,7 +224,8 @@ function JoinLink({ club, code }: { club: Club; code: string | null }) {
   );
 }
 
-function AskingToJoin({ clubId, asking }: { clubId: string; asking: Schemas["PendingClubMember"][] }) {
+/** Who's waiting to be let in, each to approve or decline. */
+function AskingToJoin({ clubId, asking }: { clubId: string; asking: Schemas["PendingClubMember"][] }): ReactNode {
   return (
     // Its heading is what the number above goes to, below the page's sticky header.
     <section aria-labelledby="asking" className="flex flex-col">
@@ -266,7 +270,7 @@ function byPerson(roles: Role[]): [string, Role[]][] {
  * Who has a role in a Club: its managers, whom an Admin chooses, and the League and Social managers its managers
  * choose, whom they can take the role from here.
  */
-function ClubManagers({ club, roles }: { club: Club; roles: Role[] }) {
+function ClubManagers({ club, roles }: { club: Club; roles: Role[] }): ReactNode {
   const people = byPerson(roles);
   const removals = {
     LeagueManager: { action: removeLeagueManagerRole, runs: "leagues" },

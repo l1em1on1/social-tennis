@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { formatDates } from "@/lib/dates";
@@ -165,7 +166,7 @@ function FormatCard({ league }: { league: League }) {
 }
 
 /** Subs can be turned on or off at any time until the League has ended. */
-function SubsCard({ league, query }: { league: League; query: Query }) {
+function SubsCard({ league, query }: { league: League; query: Query }): ReactNode {
   const notice = subsNotices.read(query);
   return (
     <Card title="Subs" aria-label="Subs">

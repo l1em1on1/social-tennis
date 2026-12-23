@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { revalidatePath } from "@storybook/nextjs-vite/cache.mock";
 import { headers } from "@storybook/nextjs-vite/headers.mock";
@@ -47,7 +48,7 @@ const formOf = (fields: Record<string, string>) => {
 const queryOf = (url: string) => Object.fromEntries(new URL(url, "http://localhost").searchParams);
 
 /** As on the page of a Club whose join link is off. */
-const JoinLinkForm = () => (
+const JoinLinkForm = (): ReactNode => (
   <SwitchForm action={turnOnJoinLink} fields={{ clubId: CLUB }} label="People can ask to join with a link" on={false}>
     As it stands.
   </SwitchForm>

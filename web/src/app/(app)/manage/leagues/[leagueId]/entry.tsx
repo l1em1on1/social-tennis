@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { formatDayOf } from "@/lib/dates";
 import { WithdrawalConsequences } from "@/components/withdrawal-requests";
 import { ActionRow } from "@/components/ui/action-row";
@@ -29,7 +30,8 @@ const mixedOfOneGender = (league: League, request: JoinRequest) =>
 
 const rejectedIn = (league: League) => league.joinRequests.filter((request) => request.status === "Rejected");
 
-export function JoinRequestsCard({ league }: { league: League }) {
+/** Who's asked to join, to approve or decline, then those declined. */
+export function JoinRequestsCard({ league }: { league: League }): ReactNode {
   const pending = league.joinRequests.filter((request) => request.status === "Pending");
   const rejected = rejectedIn(league);
   return (
@@ -85,7 +87,8 @@ export function JoinRequestsCard({ league }: { league: League }) {
   );
 }
 
-export function PlayersCard({ league, roster }: { league: League; roster: Roster }) {
+/** Who's in the League, each to remove or, once their Team is on the ladder, to withdraw. */
+export function PlayersCard({ league, roster }: { league: League; roster: Roster }): ReactNode {
   const turnedDown = new Set(rejectedIn(league).map((request) => request.playerId));
   return (
     <Card title={`Players (${league.participants.length})`}>

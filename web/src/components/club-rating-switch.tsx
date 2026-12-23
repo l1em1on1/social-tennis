@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { setClubRatingSwitch } from "@/lib/actions/clubs";
 
@@ -6,7 +7,7 @@ import { setClubRatingSwitch } from "@/lib/actions/clubs";
  * each member's level, or by the ratings worked out from results each night. Off for every Club until its
  * managers trust what they see on the members' sheets.
  */
-export function ClubRatingSwitch({ clubId, usesWorkedOutRating }: { clubId: string; usesWorkedOutRating: boolean }) {
+export function ClubRatingSwitch({ clubId, usesWorkedOutRating }: { clubId: string; usesWorkedOutRating: boolean }): ReactNode {
   return (
     <section aria-labelledby="ratings" className="flex flex-col gap-2">
       <h3 id="ratings" className="font-semibold">

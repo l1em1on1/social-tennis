@@ -4,7 +4,7 @@ import { type FormFields, HiddenFields } from "./hidden-fields";
 import { SubmitButton } from "./submit-button";
 
 /** Someone waiting for an answer: who, what about, and the answers under them, `Approve` first and `Decline` after. */
-export function RequestRow({ title, children, answers }: { title: ReactNode; children?: ReactNode; answers: ReactNode }) {
+export function RequestRow({ title, children, answers }: { title: ReactNode; children?: ReactNode; answers: ReactNode }): ReactNode {
   return (
     <li className="flex flex-col gap-2 py-3">
       <div className="min-w-0">
@@ -23,7 +23,8 @@ interface AnswerProps {
   label: string;
 }
 
-export function Approve({ action, fields, label }: AnswerProps) {
+/** Says yes to a `RequestRow`: the main answer, outlined. */
+export function Approve({ action, fields, label }: AnswerProps): ReactNode {
   return (
     <form action={action}>
       <HiddenFields fields={fields} />
@@ -34,7 +35,8 @@ export function Approve({ action, fields, label }: AnswerProps) {
   );
 }
 
-export function Decline({ action, fields, label }: AnswerProps) {
+/** Says no to one: the quiet answer. */
+export function Decline({ action, fields, label }: AnswerProps): ReactNode {
   return (
     <form action={action}>
       <HiddenFields fields={fields} />

@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { GiveToManager, ManagersCard, NobodyToGiveTo } from "@/components/managers-card";
 import { assignSocialManager, unassignSocialManager } from "@/lib/actions/socials";
 import type { components } from "@/lib/api/schema";
@@ -26,7 +27,7 @@ export function SocialManagers({
   couldRun: { userId: string; names: string[]; email: string | null }[];
   /** Who's looking, so their own row has no Remove unless they run the Club. */
   viewerId: string;
-}) {
+}): ReactNode {
   const { managers, runsClub } = social;
   const run = { field: "socialId", id: social.id, name: social.name } as const;
   return (

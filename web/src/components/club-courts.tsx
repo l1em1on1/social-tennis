@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox, Field, Input } from "@/components/ui/field";
 import { Select } from "@/components/ui/select";
@@ -122,7 +123,7 @@ function CourtClosures({ clubId, court }: { clubId: string; court: ClubCourt }) 
  * deleted: one gone for good is closed until further notice, so the weeks played on it still show it. Its Socials
  * pick theirs from these.
  */
-export function ClubCourts({ club }: { club: { id: string; name: string; courts: readonly ClubCourt[] } }) {
+export function ClubCourts({ club }: { club: { id: string; name: string; courts: readonly ClubCourt[] } }): ReactNode {
   const headingId = `courts-${club.id}`;
   return (
     <section aria-labelledby={headingId} className="flex flex-col gap-2">

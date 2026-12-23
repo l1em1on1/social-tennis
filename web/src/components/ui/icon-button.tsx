@@ -1,6 +1,6 @@
 "use client";
 
-import type { ComponentProps } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import { useFormStatus } from "react-dom";
 import { cx } from "@/lib/cx";
 import { Icon, type IconName } from "./icons";
@@ -51,7 +51,18 @@ type IconButtonProps = Omit<ComponentProps<"button">, "children" | "aria-label">
   pending?: boolean;
 };
 
-export function IconButton({ icon, label, word, tone, pending = false, className, disabled, type = "button", ...props }: IconButtonProps) {
+/** A list row's button: an icon, named by its `label`, 44px to tap. */
+export function IconButton({
+  icon,
+  label,
+  word,
+  tone,
+  pending = false,
+  className,
+  disabled,
+  type = "button",
+  ...props
+}: IconButtonProps): ReactNode {
   return (
     <button
       type={type}
@@ -71,7 +82,15 @@ export function IconButton({ icon, label, word, tone, pending = false, className
  * The icon submit button of a form with a server action: like `SubmitButton`,
  * a spinner and disabled while the action runs, so a second press sends nothing.
  */
-export function SubmitIconButton({ icon, label, word, tone, className, disabled, ...props }: Omit<IconButtonProps, "type" | "pending">) {
+export function SubmitIconButton({
+  icon,
+  label,
+  word,
+  tone,
+  className,
+  disabled,
+  ...props
+}: Omit<IconButtonProps, "type" | "pending">): ReactNode {
   const { pending } = useFormStatus();
   return (
     <button

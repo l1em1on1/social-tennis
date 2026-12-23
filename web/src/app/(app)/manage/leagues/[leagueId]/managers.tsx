@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { GiveToManager, ManagersCard, NobodyToGiveTo } from "@/components/managers-card";
 import { assignLeagueManager, unassignLeagueManager } from "@/lib/actions/leagues";
 import type { components } from "@/lib/api/schema";
@@ -15,7 +16,7 @@ export function LeagueManagers({
   league: League;
   couldManage: components["schemas"]["GetLeagueAddableManagersResponse"]["managers"];
   viewerId: string;
-}) {
+}): ReactNode {
   const run = { field: "leagueId", id: league.id, name: league.name } as const;
   return (
     <ManagersCard

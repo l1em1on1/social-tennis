@@ -25,7 +25,7 @@ export function LevelSheet({ view, children }: { view: string; children: ReactNo
 }
 
 /** A member's pencil, inside a `LevelSheet`: opens it with their level and rating from results. */
-export function LevelButton({ member }: { member: Member }) {
+export function LevelButton({ member }: { member: Member }): ReactNode {
   const open = useContext(OpenFor);
   return <IconButton icon="pencil" word="Level" label={`Level for ${member.name}`} aria-haspopup="dialog" onClick={() => open?.(member)} />;
 }

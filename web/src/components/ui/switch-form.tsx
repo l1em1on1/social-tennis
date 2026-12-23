@@ -19,7 +19,7 @@ export function SwitchForm({
   label: string;
   on: boolean;
   children: ReactNode;
-}) {
+}): ReactNode {
   const hintId = useId();
   return (
     <form action={action} className="flex flex-col gap-1">
@@ -32,7 +32,8 @@ export function SwitchForm({
   );
 }
 
-function SubmitSwitch(props: { label: string; on: boolean; hintId: string }) {
+/** The switch itself, which sends its form at a tap and shows a spinner until it's saved. */
+function SubmitSwitch(props: { label: string; on: boolean; hintId: string }): ReactNode {
   const { pending } = useFormStatus();
   return <Switch {...props} saving={pending} />;
 }

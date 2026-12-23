@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -188,7 +189,7 @@ function groupByEmail(members: Member[]): [string, Member[]][] {
 }
 
 /** A login and the Players it holds: a parent and their children sit together. */
-function Login({ clubId, email, held }: { clubId: string; email: string; held: Member[] }) {
+function Login({ clubId, email, held }: { clubId: string; email: string; held: Member[] }): ReactNode {
   const [{ userId, signedIn, roles }] = held;
   return (
     <li className="flex flex-col py-2">
@@ -273,7 +274,8 @@ function FromPastResults({ clubId, players }: { clubId: string; players: Schemas
   );
 }
 
-function PreApproved({ clubId, invites }: { clubId: string; invites: Schemas["ClubInviteSummary"][] }) {
+/** The addresses let in without asking once they sign in, each with a way to take it back. */
+function PreApproved({ clubId, invites }: { clubId: string; invites: Schemas["ClubInviteSummary"][] }): ReactNode {
   return (
     <Card title="Pre-approved, no player yet" id={PRE_APPROVED} className="scroll-mt-28">
       <ul aria-label="Pre-approved addresses" className="-my-2 divide-y divide-border">

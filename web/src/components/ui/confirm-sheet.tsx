@@ -27,10 +27,10 @@ export function ConfirmSheet({
   confirm,
   children,
   trigger,
-}: ConfirmSheetProps & { trigger: (open: () => void, pending: boolean) => ReactNode }) {
+}: ConfirmSheetProps & { trigger: (open: () => void, pending: boolean) => ReactNode }): ReactNode {
   const { dialogRef, chosen: opened, open } = useSheetFor<true>();
   const [pending, start] = useTransition();
-  const send = (formData: FormData) =>
+  const send = (formData: FormData): void =>
     start(async () => {
       await action(formData);
     });

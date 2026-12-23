@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { formatDates } from "@/lib/dates";
 import { DivisionMark } from "@/components/division-mark";
 import { GamesToSettle } from "@/components/games-to-settle";
@@ -28,7 +29,7 @@ export function CurrentStage({
   ladder: Ladder | undefined;
   swap: PartnerSwap;
   query: Query;
-}) {
+}): ReactNode {
   return (
     <div className="flex flex-col gap-4">
       <p className="text-sm">

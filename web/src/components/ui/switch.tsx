@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { Spinner } from "./spinner";
 import { cx } from "@/lib/cx";
 
@@ -16,7 +17,7 @@ export function Switch({
   hintId: string;
   /** Without it, the switch submits its form (`SwitchForm`), once at a time. */
   onToggle?: () => void;
-}) {
+}): ReactNode {
   return (
     <button
       type={onToggle ? "button" : "submit"}
