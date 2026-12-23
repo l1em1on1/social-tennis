@@ -320,7 +320,8 @@ test("a Club's manager changes a Social, gives it to a Social manager who opens 
   await expectNoSeriousA11yViolations(page);
 
   // The Club's manager takes it back: it's off their Manage.
-  await manager.getByRole("button", { name: `Take ${social} back from ${runner}` }).click();
+  await manager.getByRole("button", { name: `Remove ${runner} as a manager of ${social}` }).click();
+  await manager.getByRole("dialog").getByRole("button", { name: "Remove as a manager" }).click();
   await expect(managers).toHaveCount(0);
   await mainNav(page).getByRole("link", { name: "Manage" }).click();
   await expect(page.getByRole("link", { name: social })).toHaveCount(0);
@@ -362,11 +363,11 @@ test("a Social's manager gives it to another Social manager to run beside them, 
   });
   await page.reload();
 
-  // Its own manager offers the club's social managers alone, by name, and has no cross on their own row.
+  // Its own manager offers the club's social managers alone, by name, and has no Remove on their own row.
   await createSocial(page, social);
   const managers = page.getByRole("list", { name: `Managers of ${social}` });
   await expect(managers).toContainText(owner);
-  await expect(page.getByRole("button", { name: `Take ${social} back from ${owner}` })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: `Remove ${owner} as a manager of ${social}` })).toHaveCount(0);
   const giveTo = page.getByLabel("Give this social to");
   await expect(giveTo.getByRole("option", { name: member })).toHaveCount(0);
   await giveTo.selectOption({ label: helper });
@@ -376,7 +377,8 @@ test("a Social's manager gives it to another Social manager to run beside them, 
   await expectNoSeriousA11yViolations(page);
 
   // And takes it back from them.
-  await page.getByRole("button", { name: `Take ${social} back from ${helper}` }).click();
+  await page.getByRole("button", { name: `Remove ${helper} as a manager of ${social}` }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Remove as a manager" }).click();
   await expect(managers).not.toContainText(helper);
   await expect(managers).toContainText(owner);
 });

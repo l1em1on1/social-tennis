@@ -8,6 +8,7 @@ import { LeagueRefusal, moveNotices, subsNotices } from "@/app/(app)/manage/leag
 import { SubmitIconButton } from "@/components/ui/icon-button";
 import { ErrorState } from "@/components/ui/states";
 import { SubmitButton } from "@/components/ui/submit-button";
+import { SwitchForm } from "@/components/ui/switch-form";
 import {
   approveLeagueJoinRequest,
   askToJoinLeague,
@@ -139,13 +140,14 @@ const SubsForm = ({ allowed }: { allowed: boolean }) => (
         return notice && <p role="status">{notice.words}</p>;
       }}
     />
-    <form action={setSubstitutesAllowed}>
-      <input type="hidden" name="leagueId" value={LEAGUE} />
-      <input type="hidden" name="allowed" value={String(allowed)} />
-      <SubmitButton variant="secondary" pendingLabel="Saving…">
-        {allowed ? "Allow subs" : "Turn subs off"}
-      </SubmitButton>
-    </form>
+    <SwitchForm
+      action={setSubstitutesAllowed}
+      fields={{ leagueId: LEAGUE, allowed: String(allowed) }}
+      label="Players can bring in a sub"
+      on={!allowed}
+    >
+      As it stands.
+    </SwitchForm>
   </div>
 );
 
@@ -156,7 +158,7 @@ export const SubsAllowed: Story = {
   render: () => <SubsForm allowed />,
   beforeEach: () => scriptApi({ [SUBS]: { status: 204 } }),
   play: async ({ canvas, userEvent }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Allow subs" }));
+    await userEvent.click(canvas.getByRole("switch", { name: "Players can bring in a sub" }));
     await expect(await canvas.findByRole("region", { name: "Where it landed" })).toHaveTextContent(
       /^Done! Players can bring in a sub now\.$/,
     );
@@ -174,7 +176,7 @@ export const SubsTurnedOff: Story = {
   render: () => <SubsForm allowed={false} />,
   beforeEach: () => scriptApi({ [SUBS]: { status: 204 } }),
   play: async ({ canvas, userEvent }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Turn subs off" }));
+    await userEvent.click(canvas.getByRole("switch", { name: "Players can bring in a sub" }));
     await expect(await canvas.findByRole("region", { name: "Where it landed" })).toHaveTextContent(/^Done! No new subs from now on\.$/);
     await expect(redirect).toHaveBeenCalledWith(`${PAGE}?notice=subs.off`);
   },

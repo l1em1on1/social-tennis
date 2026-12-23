@@ -16,7 +16,7 @@ import { SubmitButton } from "@/components/ui/submit-button";
 import { claimUnclaimedPlayer, withdrawClubInvite } from "@/lib/actions/clubs";
 import type { components } from "@/lib/api/schema";
 import { apiWithSession } from "@/lib/api/server";
-import { GENDERS, LEVELS, ROLE_NAMES, clubHref, membersHref, membersQuery, membersView, type MembersView } from "@/lib/club";
+import { GENDERS, LEVELS, PRE_APPROVED, ROLE_NAMES, clubHref, membersHref, membersQuery, membersView, type MembersView } from "@/lib/club";
 import { isId } from "@/lib/ids";
 import { managedClubs } from "@/lib/managed-clubs";
 import { pagesBeside } from "@/lib/paging";
@@ -210,7 +210,7 @@ function Login({ clubId, email, held }: { clubId: string; email: string; held: M
       <ul aria-label={`Players of ${email}`} className="flex flex-col">
         {held.map((member) => (
           <li key={member.playerId} className="flex items-center gap-2">
-            <p className="min-w-0 flex-1 truncate">
+            <p className="min-w-0 flex-1 break-words">
               <span className="font-medium">{member.name}</span>
               <span className="text-sm text-fg-muted">
                 {" · "}
@@ -275,7 +275,7 @@ function FromPastResults({ clubId, players }: { clubId: string; players: Schemas
 
 function PreApproved({ clubId, invites }: { clubId: string; invites: Schemas["ClubInviteSummary"][] }) {
   return (
-    <Card title="Pre-approved, no player yet">
+    <Card title="Pre-approved, no player yet" id={PRE_APPROVED} className="scroll-mt-28">
       <ul aria-label="Pre-approved addresses" className="-my-2 divide-y divide-border">
         {invites.map((invite) => (
           <li key={invite.id} className="flex items-center gap-2 py-0.5">
@@ -283,7 +283,7 @@ function PreApproved({ clubId, invites }: { clubId: string; invites: Schemas["Cl
             <form action={withdrawClubInvite}>
               <input type="hidden" name="clubId" value={clubId} />
               <input type="hidden" name="inviteId" value={invite.id} />
-              <SubmitIconButton icon="cross" tone="danger" label={`Withdraw pre-approval for ${invite.email}`} />
+              <SubmitIconButton icon="cross" tone="danger" word="Withdraw" label={`Withdraw pre-approval for ${invite.email}`} />
             </form>
           </li>
         ))}

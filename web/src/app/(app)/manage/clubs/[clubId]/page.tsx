@@ -9,12 +9,14 @@ import { ClubSocials } from "@/components/club-socials";
 import { CopyField } from "@/components/copy-field";
 import { RememberClub } from "@/components/remember-club";
 import { Badge } from "@/components/ui/badge";
-import { ButtonLink } from "@/components/ui/button";
-import { ButtonRow } from "@/components/ui/button-stack";
 import { Card } from "@/components/ui/card";
 import { Field, Input } from "@/components/ui/field";
-import { SubmitIconButton } from "@/components/ui/icon-button";
+import { HiddenFields } from "@/components/ui/hidden-fields";
+import { RemoveSheet } from "@/components/ui/remove-sheet";
+import { Approve, Decline, RequestRow } from "@/components/ui/request-row";
+import { Sheet } from "@/components/ui/sheet";
 import { SubmitButton } from "@/components/ui/submit-button";
+import { SwitchForm } from "@/components/ui/switch-form";
 import {
   addToClub,
   approveClubMember,
@@ -27,7 +29,8 @@ import {
 } from "@/lib/actions/clubs";
 import type { components } from "@/lib/api/schema";
 import { apiWithSession } from "@/lib/api/server";
-import { ROLE_NAMES, clubHref, membersHref } from "@/lib/club";
+import { PRE_APPROVED, ROLE_NAMES, clubHref, membersHref } from "@/lib/club";
+import { cx } from "@/lib/cx";
 import { joinPath } from "@/lib/join";
 import { managedClubs } from "@/lib/managed-clubs";
 import { publicUrl } from "@/lib/session";
@@ -102,20 +105,24 @@ async function ClubForItsManagers({ club }: { club: Club }) {
   return (
     <div className="flex flex-col gap-5">
       <ClubNumbers clubId={club.id} people={people} />
-      {/* From md, two columns: what the Club runs | who's in it. */}
+      {/* What waits for an answer comes first, then what the Club runs and who's in it, then what's rarely changed. */}
+      {people.pendingMembers.length > 0 && <AskingToJoin clubId={club.id} asking={people.pendingMembers} />}
+      {people.leaguesWithPlayersGone.length > 0 && <ClubPlayersGone leagues={people.leaguesWithPlayersGone} />}
       <div className="flex flex-col gap-5 md:grid md:grid-cols-2 md:gap-x-8">
         <div className="flex flex-col gap-5">
-          {people.leaguesWithPlayersGone.length > 0 && <ClubPlayersGone leagues={people.leaguesWithPlayersGone} />}
           <ClubLeagues club={club} leagues={leagueList.leagues} endedCount={leagueList.endedCount} />
           <ClubSocials club={{ ...club, socials: socialList.socials }} />
-          <ClubCourts club={{ ...club, courts: courtList.courts }} />
-          <JoinLink club={club} code={joinLink.code ?? null} />
-          <ClubRatingSwitch clubId={club.id} usesWorkedOutRating={people.usesWorkedOutRating} />
         </div>
         <div className="flex flex-col gap-5">
-          <AskingToJoin clubId={club.id} asking={people.pendingMembers} />
-          <ClubManagers clubId={club.id} roles={people.roles} />
+          <ClubManagers club={club} roles={people.roles} />
           <AddSomeone clubId={club.id} />
+        </div>
+      </div>
+      <div className="flex flex-col gap-5 md:grid md:grid-cols-2 md:gap-x-8">
+        <ClubCourts club={{ ...club, courts: courtList.courts }} />
+        <div className="flex flex-col gap-5">
+          <JoinLink club={club} code={joinLink.code ?? null} />
+          <ClubRatingSwitch clubId={club.id} usesWorkedOutRating={people.usesWorkedOutRating} />
         </div>
       </div>
     </div>
@@ -143,69 +150,79 @@ async function ClubForItsHelpers({ club }: { club: Club }) {
   );
 }
 
+/** How many are in, or on their way in, each opening them: one that counts no one opens nothing, but for the members. */
 function ClubNumbers({ clubId, people }: { clubId: string; people: Schemas["GetClubResponse"] }) {
+  const members = membersHref(clubId);
   const numbers = [
-    { label: "Members", count: people.memberCount },
-    { label: "Asking to join", count: people.pendingMembers.length },
-    { label: "Pre-approved", count: people.inviteCount },
+    { label: "Members", count: people.memberCount, href: members },
+    { label: "Asking to join", count: people.pendingMembers.length, href: people.pendingMembers.length > 0 && "#asking" },
+    { label: "Pre-approved", count: people.inviteCount, href: people.inviteCount > 0 && `${members}#${PRE_APPROVED}` },
   ];
   return (
-    <div className="flex flex-col gap-3">
-      <dl className="grid grid-cols-3 gap-2">
-        {numbers.map(({ label, count }) => (
-          <div key={label} className="flex flex-col-reverse justify-end rounded-md bg-surface-muted px-2 py-3 text-center">
-            <dt className="text-sm text-fg-muted">{label}</dt>
-            <dd className="font-display text-3xl leading-none font-black">{count}</dd>
-          </div>
-        ))}
-      </dl>
-      <ButtonLink href={membersHref(clubId)} variant="secondary" className="md:self-start">
-        See the members
-      </ButtonLink>
-    </div>
+    <ul aria-label="Who's in the club" className="grid grid-cols-3 gap-2">
+      {numbers.map(({ label, count, href }) => {
+        const number = (
+          <>
+            <span className="font-display text-3xl leading-none font-black">{count}</span> <span className="text-sm">{label}</span>
+          </>
+        );
+        const box = "flex h-full flex-col items-center gap-1 rounded-md px-2 py-3 text-center";
+        return (
+          <li key={label}>
+            {href ? (
+              <Link href={href} className={cx(box, "border-2 border-accent text-accent hover:bg-accent-muted")}>
+                {number}
+              </Link>
+            ) : (
+              <p className={cx(box, "border-2 border-transparent bg-surface-muted text-fg-muted")}>{number}</p>
+            )}
+          </li>
+        );
+      })}
+    </ul>
   );
 }
 
 /** One shared link per Club: opening it lets someone ask to join. */
 function JoinLink({ club, code }: { club: Club; code: string | null }) {
+  const fields = { clubId: club.id };
   return (
     <section aria-labelledby="join-link" className="flex flex-col gap-2">
       <h3 id="join-link" className="font-semibold">
         Join link
       </h3>
-      {code ? (
+      <SwitchForm
+        action={code ? turnOffJoinLink : turnOnJoinLink}
+        fields={fields}
+        label="People can ask to join with a link"
+        on={code !== null}
+      >
+        {code
+          ? "You approve whoever asks, at the top of this page. Turn it off, and this link stops working for good."
+          : "Turn it on to get a link to share: whoever opens it can ask to join."}
+      </SwitchForm>
+      {code && (
         <>
           <CopyField
             id="join-link-url"
             label={`Link to ask to join ${club.name}`}
-            hint="Share it in the club's chat or by email. Whoever opens it can ask to join, and you approve them below."
+            hint="Share it in the club's chat or by email."
             value={publicUrl(joinPath(code))}
           />
-          <ButtonRow>
-            <form action={resetJoinLink}>
-              <input type="hidden" name="clubId" value={club.id} />
-              <SubmitButton variant="secondary" pendingLabel="Resetting…">
-                Reset link
-              </SubmitButton>
-            </form>
-            <form action={turnOffJoinLink}>
-              <input type="hidden" name="clubId" value={club.id} />
-              <SubmitButton variant="secondary" pendingLabel="Turning off…">
-                Turn off
-              </SubmitButton>
-            </form>
-          </ButtonRow>
-          <p className="text-sm text-fg-muted">Resetting makes a new link, and the old one stops working.</p>
-        </>
-      ) : (
-        <>
-          <p className="text-sm text-fg-muted">It&apos;s off. Turn it on to get a link to share: whoever opens it can ask to join.</p>
-          <form action={turnOnJoinLink}>
-            <input type="hidden" name="clubId" value={club.id} />
-            <SubmitButton variant="secondary" pendingLabel="Turning on…">
-              Turn on the join link
-            </SubmitButton>
-          </form>
+          <div>
+            <Sheet title="Reset the join link?" trigger="Reset link" triggerVariant="secondary">
+              <p className="text-fg-muted">
+                You get a new link, and the one you&apos;ve shared stops working. Anyone who still has the old one needs the new one to ask
+                to join.
+              </p>
+              <form action={resetJoinLink}>
+                <HiddenFields fields={fields} />
+                <SubmitButton variant="danger" fullWidth pendingLabel="Resetting…">
+                  Reset it
+                </SubmitButton>
+              </form>
+            </Sheet>
+          </div>
         </>
       )}
     </section>
@@ -214,34 +231,30 @@ function JoinLink({ club, code }: { club: Club; code: string | null }) {
 
 function AskingToJoin({ clubId, asking }: { clubId: string; asking: Schemas["PendingClubMember"][] }) {
   return (
-    <section aria-labelledby="asking" className="flex flex-col gap-2">
-      <h3 id="asking" className="font-semibold">
+    // Its heading is what the number above goes to, below the page's sticky header.
+    <section aria-labelledby="asking" className="flex flex-col">
+      <h3 id="asking" className="scroll-mt-28 font-semibold">
         Asking to join ({asking.length})
       </h3>
-      {asking.length === 0 ? (
-        <p className="text-sm text-fg-muted">Nobody is waiting.</p>
-      ) : (
-        <ul className="divide-y divide-border">
-          {asking.map((player) => (
-            <li key={player.playerId} className="flex items-center gap-2 py-1.5">
-              <div className="min-w-0 flex-1">
-                <p className="truncate font-medium">{player.name}</p>
-                <p className="truncate text-sm text-fg-muted">{player.email}</p>
-              </div>
-              <form action={approveClubMember}>
-                <input type="hidden" name="clubId" value={clubId} />
-                <input type="hidden" name="playerId" value={player.playerId} />
-                <SubmitIconButton icon="check" tone="accent" label={`Approve ${player.name}`} />
-              </form>
-              <form action={removeClubMember}>
-                <input type="hidden" name="clubId" value={clubId} />
-                <input type="hidden" name="playerId" value={player.playerId} />
-                <SubmitIconButton icon="cross" tone="danger" label={`Decline ${player.name}`} />
-              </form>
-            </li>
-          ))}
-        </ul>
-      )}
+      <ul aria-labelledby="asking" className="divide-y divide-border">
+        {asking.map((player) => {
+          const fields = { clubId, playerId: player.playerId };
+          return (
+            <RequestRow
+              key={player.playerId}
+              title={player.name}
+              answers={
+                <>
+                  <Approve action={approveClubMember} fields={fields} label={`Approve ${player.name}`} />
+                  <Decline action={removeClubMember} fields={fields} label={`Decline ${player.name}`} />
+                </>
+              }
+            >
+              {player.email}
+            </RequestRow>
+          );
+        })}
+      </ul>
     </section>
   );
 }
@@ -261,9 +274,12 @@ function byPerson(roles: Role[]): [string, Role[]][] {
  * Who has a role in a Club: its managers, whom an Admin chooses, and the League and Social managers its managers
  * choose, whom they can take the role from here.
  */
-function ClubManagers({ clubId, roles }: { clubId: string; roles: Role[] }) {
+function ClubManagers({ club, roles }: { club: Club; roles: Role[] }) {
   const people = byPerson(roles);
-  const removals = { LeagueManager: removeLeagueManagerRole, SocialManager: removeSocialManagerRole } as const;
+  const removals = {
+    LeagueManager: { action: removeLeagueManagerRole, runs: "leagues" },
+    SocialManager: { action: removeSocialManagerRole, runs: "socials" },
+  } as const;
   return (
     <section aria-labelledby="managers" className="flex flex-col gap-2">
       <h3 id="managers" className="font-semibold">
@@ -280,20 +296,22 @@ function ClubManagers({ clubId, roles }: { clubId: string; roles: Role[] }) {
             <p className="text-sm break-all">{held[0].email}</p>
             <ul aria-label={`Roles of ${held[0].email}`} className="flex flex-col gap-1">
               {held.map((role) => {
-                const remove = role.role === "Manager" ? undefined : removals[role.role];
+                const removal = role.role === "Manager" ? undefined : removals[role.role];
+                const roleName = ROLE_NAMES[role.role].toLowerCase();
                 return (
-                  <li key={role.role} className="flex items-center justify-between gap-2">
+                  <li key={role.role} className="flex min-h-11 items-center justify-between gap-2">
                     <Badge tone={role.role === "Manager" ? "accent" : undefined}>{ROLE_NAMES[role.role]}</Badge>
-                    {remove && (
-                      <form action={remove}>
-                        <input type="hidden" name="clubId" value={clubId} />
-                        <input type="hidden" name="userId" value={userId} />
-                        <SubmitIconButton
-                          icon="cross"
-                          tone="danger"
-                          label={`Remove ${role.email} as ${ROLE_NAMES[role.role].toLowerCase()}`}
-                        />
-                      </form>
+                    {removal && (
+                      <RemoveSheet
+                        label={`Remove ${role.email} as ${roleName}`}
+                        title={`Remove as ${roleName}?`}
+                        action={removal.action}
+                        fields={{ clubId: club.id, userId }}
+                        confirm={`Remove as ${roleName}`}
+                      >
+                        {role.email} won&apos;t create or run {removal.runs} at {club.name} any more. Give the role back, and they run the
+                        same ones again.
+                      </RemoveSheet>
                     )}
                   </li>
                 );

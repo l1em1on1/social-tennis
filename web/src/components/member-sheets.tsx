@@ -41,14 +41,21 @@ export function RoleButton({ login }: { login: Login }) {
   const open = useContext(Open);
   const { roles } = login;
   if (roles.includes("Manager") || (roles.includes("LeagueManager") && roles.includes("SocialManager"))) return null;
-  return <IconButton icon="more" label={`Role for ${login.email}`} aria-haspopup="dialog" onClick={() => open?.role(login)} />;
+  return <IconButton icon="more" word="Role" label={`Role for ${login.email}`} aria-haspopup="dialog" onClick={() => open?.role(login)} />;
 }
 
 /** Opens the remove sheet for a member: behind a sheet, so a slip on a name in a list removes no one. */
 export function RemoveButton({ member }: { member: Member }) {
   const open = useContext(Open);
   return (
-    <IconButton icon="trash" tone="danger" label={`Remove ${member.name}`} aria-haspopup="dialog" onClick={() => open?.remove(member)} />
+    <IconButton
+      icon="trash"
+      tone="danger"
+      word="Remove"
+      label={`Remove ${member.name}`}
+      aria-haspopup="dialog"
+      onClick={() => open?.remove(member)}
+    />
   );
 }
 

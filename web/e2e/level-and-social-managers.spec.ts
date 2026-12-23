@@ -114,6 +114,7 @@ test("a Club's manager makes a member a Social manager and a League manager, and
   await manager.goto("/manage");
   const roles = manager.getByRole("list", { name: `Roles of ${email}` });
   await manager.getByRole("button", { name: `Remove ${email} as social manager` }).click();
+  await manager.getByRole("dialog").getByRole("button", { name: "Remove as social manager" }).click();
   await expect(roles).not.toContainText("Social manager");
   await expect(roles).toContainText("League manager");
   await page.reload();

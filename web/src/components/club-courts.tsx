@@ -143,7 +143,12 @@ export function ClubCourts({ club }: { club: { id: string; name: string; courts:
                   </Badge>
                 ))}
               </span>
-              <Sheet title={courtName(court.number)} triggerIcon="pencil" trigger={`Change ${courtName(court.number)}`}>
+              <Sheet
+                title={courtName(court.number)}
+                triggerIcon="pencil"
+                triggerWord="Change"
+                trigger={`Change ${courtName(court.number)}`}
+              >
                 <div className="flex flex-col gap-5">
                   <CourtForm clubId={club.id} court={court} />
                   <CourtClosures clubId={club.id} court={court} />

@@ -2,13 +2,13 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { formatDates } from "@/lib/dates";
 import { PartnerMessages, partnerSwapData } from "@/components/partner-messages";
-import { Badge } from "@/components/ui/badge";
 import { ButtonLink } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Field, Input } from "@/components/ui/field";
 import { Sheet } from "@/components/ui/sheet";
 import { DoneState } from "@/components/ui/states";
 import { SubmitButton } from "@/components/ui/submit-button";
+import { SwitchForm } from "@/components/ui/switch-form";
 import { renameLeague, setSubstitutesAllowed } from "@/lib/actions/leagues";
 import { apiWithSession } from "@/lib/api/server";
 import { clubHref } from "@/lib/club";
@@ -168,28 +168,23 @@ function FormatCard({ league }: { league: League }) {
 function SubsCard({ league, query }: { league: League; query: Query }) {
   const notice = subsNotices.read(query);
   return (
-    <Card
-      title="Subs"
-      aside={<Badge tone={league.substitutesAllowed ? "success" : "neutral"}>{league.substitutesAllowed ? "Allowed" : "Off"}</Badge>}
-    >
+    <Card title="Subs" aria-label="Subs">
       <div className="flex flex-col gap-3">
         {notice && (
           <DoneState tone="success" compact>
             {notice.words}
           </DoneState>
         )}
-        <p className="text-sm text-fg-muted">
+        <SwitchForm
+          action={setSubstitutesAllowed}
+          fields={{ leagueId: league.id, allowed: String(!league.substitutesAllowed) }}
+          label="Players can bring in a sub"
+          on={league.substitutesAllowed}
+        >
           {league.substitutesAllowed
             ? "If a player can't make a game, someone from the club can play it for them. The players name the sub, and so can you."
             : "Nobody can bring in a new sub. Any already named still play, and you or the players can take them out."}
-        </p>
-        <form action={setSubstitutesAllowed}>
-          <input type="hidden" name="leagueId" value={league.id} />
-          <input type="hidden" name="allowed" value={league.substitutesAllowed ? "false" : "true"} />
-          <SubmitButton variant="secondary" fullWidth pendingLabel="Saving…">
-            {league.substitutesAllowed ? "Turn subs off" : "Allow subs"}
-          </SubmitButton>
-        </form>
+        </SwitchForm>
       </div>
     </Card>
   );

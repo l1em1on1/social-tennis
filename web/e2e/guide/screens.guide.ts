@@ -203,7 +203,7 @@ test("the guides' screenshots", async ({ browser }) => {
   await openManage(morgan);
   await expect(morgan.getByRole("heading", { name: CLUB, level: 2 })).toBeVisible();
   await shot(morgan, "club-01-manage", { ring: morgan.getByRole("link", { name: "Manage" }) });
-  const turnOn = morgan.getByRole("button", { name: "Turn on the join link" });
+  const turnOn = morgan.getByRole("switch", { name: "People can ask to join with a link" });
   await shot(morgan, "club-02-link-off", { top: morgan.getByRole("heading", { name: "Join link" }), ring: turnOn });
   await turnOn.click();
   const link = morgan.getByLabel(`Link to ask to join ${CLUB}`);
@@ -360,7 +360,7 @@ test("the guides' screenshots", async ({ browser }) => {
   await shot(jo, "league-11-started");
   // Subs can be turned off at any time; the league keeps them on.
   const subsCard = card(jo, /^Subs$/);
-  await shot(jo, "league-12-subs", { top: subsCard, ring: subsCard.getByRole("button", { name: "Turn subs off" }) });
+  await shot(jo, "league-12-subs", { top: subsCard, ring: subsCard.getByRole("switch", { name: "Players can bring in a sub" }) });
 
   // ---- Member: this month's games, the ladder, and a score.
   await alex.goto("/");
@@ -701,7 +701,7 @@ test("the guides' screenshots", async ({ browser }) => {
   await shot(jo, "league-23-asking-to-leave", {
     top: asking,
     ring: [
-      requests.first().getByRole("button", { name: /^Accept / }),
+      requests.first().getByRole("button", { name: /^Approve / }),
       requests.first().getByRole("button", { name: /^Decline/ }),
       requests.first().getByRole("button", { name: "Keep the team, new partner" }),
     ],
@@ -709,11 +709,11 @@ test("the guides' screenshots", async ({ browser }) => {
   // Ben's team leaves: Nia and Ben keep their place until the close.
   await requests
     .filter({ hasText: ben })
-    .getByRole("button", { name: /^Accept / })
+    .getByRole("button", { name: /^Approve / })
     .click();
   const accepting = jo.getByRole("dialog", { name: new RegExp(`^${teamOf(ben)} leaving\\?$`) });
-  await shot(jo, "league-24-accept", { ring: accepting.getByRole("button", { name: /^Accept: / }) });
-  await accepting.getByRole("button", { name: /^Accept: / }).click();
+  await shot(jo, "league-24-accept", { ring: accepting.getByRole("button", { name: /^Approve: / }) });
+  await accepting.getByRole("button", { name: /^Approve: / }).click();
   await expect(requests).toHaveCount(1);
   // Chris's team stays, with Dana as Priya's new partner.
   await requests.filter({ hasText: chris }).getByRole("button", { name: "Keep the team, new partner" }).click();

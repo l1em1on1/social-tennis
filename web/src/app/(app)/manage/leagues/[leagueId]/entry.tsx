@@ -1,9 +1,10 @@
 import { formatDayOf } from "@/lib/dates";
 import { WithdrawalConsequences } from "@/components/withdrawal-requests";
+import { ActionRow } from "@/components/ui/action-row";
 import { Badge } from "@/components/ui/badge";
-import { ButtonRow } from "@/components/ui/button-stack";
 import { Card } from "@/components/ui/card";
 import { Field } from "@/components/ui/field";
+import { Approve, Decline, RequestRow } from "@/components/ui/request-row";
 import { Select } from "@/components/ui/select";
 import { Sheet } from "@/components/ui/sheet";
 import { EmptyState } from "@/components/ui/states";
@@ -41,42 +42,38 @@ export function JoinRequestsCard({ league }: { league: League }) {
       ) : (
         <ul className="divide-y divide-border">
           {pending.map((request) => (
-            <li key={request.playerId} className="flex flex-col gap-2 py-3">
-              <div>
-                <p className="font-medium">{whoAsked(request)}</p>
-                <p className="text-sm text-fg-muted">
-                  {request.partner ? "Asked together" : "Asked"} {formatDayOf(request.requestedAt, league.timeZone)}
-                </p>
-                {mixedOfOneGender(league, request) && (
-                  <p className="text-sm text-fg-muted">
-                    Both are the same gender. A mixed doubles team is usually a man and a woman, but you can still approve them.
-                  </p>
-                )}
-              </div>
-              <ButtonRow>
-                <form action={approveLeagueJoinRequest}>
-                  <input type="hidden" name="leagueId" value={league.id} />
-                  <input type="hidden" name="playerId" value={request.playerId} />
-                  <SubmitButton pendingLabel="Approving…" aria-label={`Approve ${whoAsked(request)}`}>
-                    Approve
-                  </SubmitButton>
-                </form>
-                <form action={rejectLeagueJoinRequest}>
-                  <input type="hidden" name="leagueId" value={league.id} />
-                  <input type="hidden" name="playerId" value={request.playerId} />
-                  <SubmitButton variant="secondary" pendingLabel="Rejecting…" aria-label={`Reject ${whoAsked(request)}`}>
-                    Reject
-                  </SubmitButton>
-                </form>
-              </ButtonRow>
-            </li>
+            <RequestRow
+              key={request.playerId}
+              title={whoAsked(request)}
+              answers={
+                <>
+                  <Approve
+                    action={approveLeagueJoinRequest}
+                    fields={{ leagueId: league.id, playerId: request.playerId }}
+                    label={`Approve ${whoAsked(request)}`}
+                  />
+                  <Decline
+                    action={rejectLeagueJoinRequest}
+                    fields={{ leagueId: league.id, playerId: request.playerId }}
+                    label={`Decline ${whoAsked(request)}`}
+                  />
+                </>
+              }
+            >
+              <p>
+                {request.partner ? "Asked together" : "Asked"} {formatDayOf(request.requestedAt, league.timeZone)}
+              </p>
+              {mixedOfOneGender(league, request) && (
+                <p>Both are the same gender. A mixed doubles team is usually a man and a woman, but you can still approve them.</p>
+              )}
+            </RequestRow>
           ))}
         </ul>
       )}
       {rejected.length > 0 && (
         <div className="mt-3 flex flex-col gap-1">
-          <p className="text-sm font-medium">Rejected</p>
-          <ul aria-label="Rejected requests" className="text-sm text-fg-muted">
+          <p className="text-sm font-medium">Declined</p>
+          <ul aria-label="Declined requests" className="text-sm text-fg-muted">
             {rejected.map((request) => (
               <li key={request.playerId}>{whoAsked(request)}</li>
             ))}
@@ -99,28 +96,32 @@ export function PlayersCard({ league, roster }: { league: League; roster: Roster
       ) : (
         <ul aria-label="Players in the league" className="divide-y divide-border">
           {league.participants.map((participant) => (
-            <li key={participant.playerId} className="flex min-h-12 items-center justify-between gap-3 py-2">
-              <div className="min-w-0">
-                <p className="font-medium break-words">
+            <ActionRow
+              key={participant.playerId}
+              title={
+                <>
                   {participant.name} <PlaceBadge league={league} teamId={participant.teamId} />
-                </p>
-                <p className="text-sm text-fg-muted">Joined {formatDayOf(participant.joinedAt, league.timeZone)}</p>
-              </div>
-              <div className="flex shrink-0 items-center gap-3">
-                {/* On the ladder, leaving is a Withdrawal. */}
-                {league.stage && participant.teamId && roster.canWithdraw(participant.teamId) && (
-                  <WithdrawSheet
-                    league={league}
-                    stageNumber={league.stage.number}
-                    teamId={participant.teamId}
-                    teamName={roster.teamName(participant.teamId)}
-                  />
-                )}
-                {roster.canLeave(participant.teamId) && (
-                  <RemoveSheet league={league} participant={participant} turnedDown={turnedDown.has(participant.playerId)} />
-                )}
-              </div>
-            </li>
+                </>
+              }
+              actions={
+                <>
+                  {/* On the ladder, leaving is a Withdrawal. */}
+                  {league.stage && participant.teamId && roster.canWithdraw(participant.teamId) && (
+                    <WithdrawSheet
+                      league={league}
+                      stageNumber={league.stage.number}
+                      teamId={participant.teamId}
+                      teamName={roster.teamName(participant.teamId)}
+                    />
+                  )}
+                  {roster.canLeave(participant.teamId) && (
+                    <RemoveSheet league={league} participant={participant} turnedDown={turnedDown.has(participant.playerId)} />
+                  )}
+                </>
+              }
+            >
+              Joined {formatDayOf(participant.joinedAt, league.timeZone)}
+            </ActionRow>
           ))}
         </ul>
       )}

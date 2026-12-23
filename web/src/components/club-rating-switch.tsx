@@ -20,7 +20,7 @@ export function ClubRatingSwitch({ clubId, usesWorkedOutRating }: { clubId: stri
       ) : (
         <p className="text-sm text-fg-muted">
           Social draws and the order we suggest when a league starts go by each member&apos;s level. We also work out a rating from their
-          results each night, shown on each member&apos;s sheet under See the members. Switch once it looks right.
+          results each night, shown on each member&apos;s sheet under Members. Switch once it looks right.
         </p>
       )}
       <form action={setClubRatingSwitch}>

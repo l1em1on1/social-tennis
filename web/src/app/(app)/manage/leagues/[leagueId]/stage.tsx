@@ -32,9 +32,9 @@ export function CurrentStage({
   return (
     <div className="flex flex-col gap-4">
       <p className="text-sm">
-        <Badge tone="success">Started</Badge>{" "}
+        {ladder?.ended ? <Badge>Ended</Badge> : <Badge tone="success">Started</Badge>}{" "}
         <span className="text-fg-muted">
-          Stage {stage.number} runs {formatDates(stage.startDate, stage.endDate)}.
+          Stage {stage.number} {ladder?.ended ? "ran" : "runs"} {formatDates(stage.startDate, stage.endDate)}.
         </span>
       </p>
       <div>

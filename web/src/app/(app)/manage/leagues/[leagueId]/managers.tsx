@@ -16,7 +16,7 @@ export function LeagueManagers({
   couldManage: components["schemas"]["GetLeagueAddableManagersResponse"]["managers"];
   viewerId: string;
 }) {
-  const run = { field: "leagueId", id: league.id } as const;
+  const run = { field: "leagueId", id: league.id, name: league.name } as const;
   return (
     <ManagersCard
       run={run}
@@ -32,7 +32,7 @@ export function LeagueManagers({
       }
       listLabel="Managers of this league"
       unnamed="manager"
-      removal={{ action: unassignLeagueManager, label: (who) => `Remove ${who} as a manager of ${league.name}` }}
+      remove={unassignLeagueManager}
     >
       {couldManage.length === 0 ? (
         <NobodyToGiveTo>

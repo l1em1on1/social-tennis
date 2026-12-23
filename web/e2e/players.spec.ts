@@ -210,7 +210,7 @@ test("someone a Manager invited by email is in the Club as soon as they save the
   await manager.getByLabel("Their email address").fill(email);
   await manager.getByRole("button", { name: "Add", exact: true }).click();
   await expect(manager.getByRole("status")).toContainText(`${email} is pre-approved`);
-  await manager.getByRole("link", { name: "See the members" }).click();
+  await manager.getByRole("link", { name: /^\d+ Members$/ }).click();
   const invite = manager.getByRole("list", { name: "Pre-approved addresses" }).getByRole("listitem").filter({ hasText: email });
   await expect(invite).toBeVisible();
 
@@ -245,7 +245,7 @@ test("a Manager removes a member, and withdraws an invite", async ({ page, brows
   await expect(manager.getByRole("button", { name: `Approve ${mona}` })).toHaveCount(0);
 
   // Found among the members by name. Removing asks first.
-  await manager.getByRole("link", { name: "See the members" }).click();
+  await manager.getByRole("link", { name: /^\d+ Members$/ }).click();
   await manager.getByLabel("Find a member").fill(mona);
   await manager.getByRole("button", { name: "Search" }).click();
   await manager.getByRole("button", { name: `Remove ${mona}` }).click();
@@ -261,7 +261,7 @@ test("a Manager removes a member, and withdraws an invite", async ({ page, brows
   await manager.getByLabel("Their email address").fill(email);
   await manager.getByRole("button", { name: "Add", exact: true }).click();
   await expect(manager.getByRole("status")).toContainText(`${email} is pre-approved`);
-  await manager.getByRole("link", { name: "See the members" }).click();
+  await manager.getByRole("link", { name: /^\d+ Members$/ }).click();
   await manager.getByRole("button", { name: `Withdraw pre-approval for ${email}` }).click();
   await expect(manager.getByRole("list", { name: "Pre-approved addresses" }).getByText(email)).toHaveCount(0);
   await managerContext.close();

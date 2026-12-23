@@ -74,7 +74,7 @@ export const withdrawalNotices = notices("withdrawals", {
   refused: {
     "already-decided": {
       title: "Someone got there first",
-      description: "Another manager accepted or declined it first. The lists below are up to date.",
+      description: "Another manager approved or declined it first. The lists below are up to date.",
     },
     "already-withdrawn": { title: "That team has withdrawn already", description: "The lists below are up to date." },
     "not-on-the-ladder": {
