@@ -7,14 +7,19 @@ import { didntSave, notices, type Query } from "@/lib/writes/core";
  * subs. Words that name the Stage take it from the screen ("Stage 1").
  */
 
+/** Why this reader can't give the Game a Score. */
+const CANT_SCORE = {
+  "not-in-game": "Only the players in this game can enter its score.",
+  "stage-closed": (stage: string) => `${stage} has closed, so its players can't change this game's score any more.`,
+  "not-played": "A manager has marked this game as not played, so there's no score to enter.",
+} as const;
+
 /** Its Score entered, corrected, overridden or recorded, or the Game marked not played. */
 export const scoreNotices = notices("score", {
   refused: {
     "already-scored": "Someone got there first: here's the score they entered.",
-    "not-in-game": "Only the players in this game can enter its score.",
-    "stage-closed": (stage: string) => `${stage} has closed, so its players can't change this game's score any more.`,
+    ...CANT_SCORE,
     "not-scored": "This game has no score to change yet.",
-    "not-played": "A manager has marked this game as not played, so there's no score to enter.",
   },
   done: {
     enter: "Got it! The score's in, and everyone in the league can see it.",
@@ -25,6 +30,9 @@ export const scoreNotices = notices("score", {
     unvoid: "Done! It's back on, so it can be played and scored.",
   },
 });
+
+/** The score form opened by someone who can't use it, and sent back here: nothing was entered, so nothing failed to save. */
+export const scoreFormClosedNotices = notices("score-form-closed", { refused: CANT_SCORE });
 
 /** The Date, start time and Court its Players agreed. The Score's refusals of the same types talk about scores. */
 export const arrangementNotices = notices("arrange", {
@@ -63,10 +71,12 @@ export const subNotices = notices("sub", {
   },
 });
 
-/** What became of the write the Match screen was sent back with, under its heading. */
+/** What became of the write the Match screen was sent back with, or why the score form didn't open, under its heading. */
 export function GameNotice({ query, stage }: { query: Query; stage: string }): ReactNode {
-  const notice = scoreNotices.read(query) ?? arrangementNotices.read(query) ?? subNotices.read(query);
+  const closed = scoreFormClosedNotices.read(query);
+  const notice = closed ?? scoreNotices.read(query) ?? arrangementNotices.read(query) ?? subNotices.read(query);
   if (!notice) return null;
   const words = typeof notice.words === "function" ? notice.words(stage) : notice.words;
+  if (closed) return <ErrorState title="You can't enter this score" description={words} />;
   return notice.kind === "refused" ? <ErrorState {...didntSave(words)} /> : <DoneState tone="success">{words}</DoneState>;
 }

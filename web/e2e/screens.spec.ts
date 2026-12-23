@@ -439,7 +439,9 @@ test.describe("a member, with a child on the same login", () => {
 
       // Nor by the score form's address.
       await page.goto(`/games/${FIXTURE_RUNNING_GAME_IDS.chrisAlex}/score`);
-      await expect(page.getByRole("alert").filter({ hasText: "Only the players in this game can enter its score." })).toBeVisible();
+      await expect(page.getByRole("alert").filter({ hasText: "Only the players in this game can enter its score." })).toContainText(
+        "You can't enter this score",
+      );
     });
   });
 
