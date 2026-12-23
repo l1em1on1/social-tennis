@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useCallback, useRef, useState, type ReactNode } from "react";
 import { Field, Input } from "@/components/ui/field";
 import { HiddenFields } from "@/components/ui/hidden-fields";
 import { SubmitButton } from "@/components/ui/submit-button";
@@ -34,13 +34,22 @@ export function GameDayForm({
   /** What's said when no day suits everyone, and the way to change when you're free. */
   children: ReactNode;
 }) {
-  const [date, setDate] = useState(agreed?.date ?? shared[0]?.date ?? "");
+  const firstDate = agreed?.date ?? shared[0]?.date ?? "";
   const startsAt = agreed ? agreed.startTime : shared[0]?.from;
-  const [startTime, setStartTime] = useState(startsAt ? hhmm(startsAt) : "");
+  // The boxes keep their own values, and state only says which day is marked: one typed before the page's script runs
+  // stays as typed (ADR-0042), and is read here once it does.
+  const [date, setDate] = useState(firstDate);
+  const dateBox = useRef<HTMLInputElement>(null);
+  const startBox = useRef<HTMLInputElement>(null);
+  const readDate = useCallback((box: HTMLInputElement | null) => {
+    dateBox.current = box;
+    if (box) setDate(box.value);
+  }, []);
 
   function pick(day: SharedDay) {
+    if (dateBox.current) dateBox.current.value = day.date;
+    if (day.from && startBox.current) startBox.current.value = hhmm(day.from);
     setDate(day.date);
-    if (day.from) setStartTime(hhmm(day.from));
   }
 
   return (
@@ -74,16 +83,16 @@ export function GameDayForm({
         )}
         {children}
       </div>
-      <form action={arrangeGame} className="flex flex-col gap-3 border-t border-border pt-3">
+      <form action={arrangeGame} onReset={() => setDate(firstDate)} className="flex flex-col gap-3 border-t border-border pt-3">
         <HiddenFields fields={{ gameId, playerId }} />
         <Field id="game-date" label="Agreed date" hint="Any of you can set it or change it. Leave it empty to clear it.">
           {(control) => (
-            <Input {...control} name="date" type="date" min={stageStart} value={date} onChange={(event) => setDate(event.target.value)} />
+            <Input {...control} name="date" ref={readDate} type="date" min={stageStart} defaultValue={firstDate} onChange={(event) => setDate(event.target.value)} />
           )}
         </Field>
         <Field id="game-start" label="Start time" hint="Needed with the date.">
           {(control) => (
-            <Input {...control} name="startTime" type="time" value={startTime} onChange={(event) => setStartTime(event.target.value)} />
+            <Input {...control} name="startTime" ref={startBox} type="time" defaultValue={startsAt ? hhmm(startsAt) : ""} />
           )}
         </Field>
         <Field id="game-court" label="Court (optional)" hint="For yourselves, e.g. 6 - astro.">
