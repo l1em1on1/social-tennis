@@ -8,14 +8,13 @@ import { ClubRatingSwitch } from "@/components/club-rating-switch";
 import { ClubSocials } from "@/components/club-socials";
 import { CopyField } from "@/components/copy-field";
 import { RememberClub } from "@/components/remember-club";
+import { ResetJoinLink } from "@/components/reset-join-link";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { Field, Input } from "@/components/ui/field";
-import { HiddenFields } from "@/components/ui/hidden-fields";
 import { LinkPending } from "@/components/ui/link-pending";
 import { RemoveSheet } from "@/components/ui/remove-sheet";
 import { Approve, Decline, RequestRow } from "@/components/ui/request-row";
-import { Sheet } from "@/components/ui/sheet";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { SwitchForm } from "@/components/ui/switch-form";
 import {
@@ -24,7 +23,6 @@ import {
   removeClubMember,
   removeLeagueManagerRole,
   removeSocialManagerRole,
-  resetJoinLink,
   turnOffJoinLink,
   turnOnJoinLink,
 } from "@/lib/actions/clubs";
@@ -215,18 +213,7 @@ function JoinLink({ club, code }: { club: Club; code: string | null }) {
             value={publicUrl(joinPath(code))}
           />
           <div>
-            <Sheet title="Reset the join link?" trigger="Reset link" triggerVariant="secondary">
-              <p className="text-fg-muted">
-                You get a new link, and the one you&apos;ve shared stops working. Anyone who still has the old one needs the new one to ask
-                to join.
-              </p>
-              <form action={resetJoinLink}>
-                <HiddenFields fields={fields} />
-                <SubmitButton variant="danger" fullWidth pendingLabel="Resetting…">
-                  Reset it
-                </SubmitButton>
-              </form>
-            </Sheet>
+            <ResetJoinLink clubId={club.id} />
           </div>
         </>
       )}
