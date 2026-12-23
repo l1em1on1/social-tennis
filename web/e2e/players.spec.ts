@@ -6,7 +6,9 @@ import { sharedJoinLink } from "./support/join";
 import { openMember } from "./support/members";
 import { expectNoSeriousA11yViolations } from "./support/axe";
 
-test("a first sign-in asks for a name and who they play as; both are edited in Profiles, and the level is the club's", async ({ page }, testInfo) => {
+test("a first sign-in asks for a name and who they play as; both are edited in Profiles, and the level is the club's", async ({
+  page,
+}, testInfo) => {
   await logIn(page, testInfo, personaEmail(testInfo, "player"));
 
   // Nobody to play as yet: no "Playing as", and the question is on Home.

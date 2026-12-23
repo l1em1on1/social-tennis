@@ -23,7 +23,6 @@ export const Notes: Story = {
   render: () => (
     <div className="flex flex-col gap-3">
       <Note>That&apos;s a wrap: the league&apos;s over.</Note>
-      <Note tone="yours">You&apos;re 2nd in Division 1.</Note>
       <Note tone="warning">Someone changed this score while you had it open.</Note>
       <Note compact>Bring a jumper: it&apos;s cold by the end.</Note>
     </div>
