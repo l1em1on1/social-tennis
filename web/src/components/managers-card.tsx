@@ -64,7 +64,8 @@ export function ManagersCard({
                       fields={{ [run.field]: run.id, userId }}
                       confirm="Remove as a manager"
                     >
-                      They won&apos;t run {run.name} any more. You can give it to them again.
+                      They won&apos;t be on this list any more, or run {run.name}, unless they manage the club.
+                      {children ? " You can give it to them again." : null}
                     </RemoveSheet>
                   )
                 }

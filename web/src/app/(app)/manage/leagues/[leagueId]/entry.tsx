@@ -4,6 +4,7 @@ import { ActionRow } from "@/components/ui/action-row";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { Field } from "@/components/ui/field";
+import { RemoveSheet } from "@/components/ui/remove-sheet";
 import { Approve, Decline, RequestRow } from "@/components/ui/request-row";
 import { Select } from "@/components/ui/select";
 import { Sheet } from "@/components/ui/sheet";
@@ -115,7 +116,19 @@ export function PlayersCard({ league, roster }: { league: League; roster: Roster
                     />
                   )}
                   {roster.canLeave(participant.teamId) && (
-                    <RemoveSheet league={league} participant={participant} turnedDown={turnedDown.has(participant.playerId)} />
+                    <RemoveSheet
+                      label={`Remove ${participant.name}`}
+                      title={`Remove ${participant.name}?`}
+                      action={removeLeagueParticipant}
+                      fields={{ leagueId: league.id, playerId: participant.playerId }}
+                      confirm="Remove from league"
+                    >
+                      {participant.name} will no longer be in {league.name}.{" "}
+                      {/* The API keeps a rejected request and refuses another, so only a manager can add them back. */}
+                      {turnedDown.has(participant.playerId)
+                        ? "Their request to join was declined, so they can't ask again, but you can add them back."
+                        : "They can ask to join again, or you can add them back."}
+                    </RemoveSheet>
                   )}
                 </>
               }
@@ -148,41 +161,6 @@ function WithdrawSheet({
         <input type="hidden" name="teamId" value={teamId} />
         <SubmitButton variant="danger" fullWidth pendingLabel="Withdrawing…">
           Withdraw from the league
-        </SubmitButton>
-      </form>
-    </Sheet>
-  );
-}
-
-/** `turnedDown`: the API keeps a rejected request and refuses another, so only a manager can add them back. */
-function RemoveSheet({
-  league,
-  participant,
-  turnedDown,
-}: {
-  league: League;
-  participant: League["participants"][number];
-  turnedDown: boolean;
-}) {
-  return (
-    <Sheet
-      title={`Remove ${participant.name}?`}
-      triggerIcon="trash"
-      triggerTone="danger"
-      triggerWord="Remove"
-      trigger={`Remove ${participant.name}`}
-    >
-      <p className="text-fg-muted">
-        {participant.name} will no longer be in {league.name}.{" "}
-        {turnedDown
-          ? "Their request to join was turned down, so they can't ask again, but you can add them back."
-          : "They can ask to join again, or you can add them back."}
-      </p>
-      <form action={removeLeagueParticipant}>
-        <input type="hidden" name="leagueId" value={league.id} />
-        <input type="hidden" name="playerId" value={participant.playerId} />
-        <SubmitButton variant="danger" fullWidth pendingLabel="Removing…">
-          Remove from league
         </SubmitButton>
       </form>
     </Sheet>

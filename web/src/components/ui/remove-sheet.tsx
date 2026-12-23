@@ -31,7 +31,7 @@ export function RemoveSheet({
   const { dialogRef, chosen: opened, open } = useSheetFor<true>();
   return (
     <>
-      <IconButton icon="cross" tone="danger" word="Remove" label={label} aria-haspopup="dialog" onClick={() => open(true)} />
+      <IconButton icon="trash" tone="danger" word="Remove" label={label} aria-haspopup="dialog" onClick={() => open(true)} />
       {opened && (
         <SheetDialog dialogRef={dialogRef} title={title}>
           <p className="text-fg-muted">{children}</p>

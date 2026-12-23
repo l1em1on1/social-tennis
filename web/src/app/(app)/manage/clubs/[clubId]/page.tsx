@@ -12,6 +12,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { Field, Input } from "@/components/ui/field";
 import { HiddenFields } from "@/components/ui/hidden-fields";
+import { LinkPending } from "@/components/ui/link-pending";
 import { RemoveSheet } from "@/components/ui/remove-sheet";
 import { Approve, Decline, RequestRow } from "@/components/ui/request-row";
 import { Sheet } from "@/components/ui/sheet";
@@ -163,7 +164,11 @@ function ClubNumbers({ clubId, people }: { clubId: string; people: Schemas["GetC
       {numbers.map(({ label, count, href }) => {
         const number = (
           <>
-            <span className="font-display text-3xl leading-none font-black">{count}</span> <span className="text-sm">{label}</span>
+            <span className="font-display text-3xl leading-none font-black">
+              {/* The members' page can take a moment on a cold server: a spinner meanwhile. */}
+              {href ? <LinkPending className="size-7">{count}</LinkPending> : count}
+            </span>{" "}
+            <span className="text-sm">{label}</span>
           </>
         );
         const box = "flex h-full flex-col items-center gap-1 rounded-md px-2 py-3 text-center";
