@@ -28,6 +28,8 @@ export function contentSecurityPolicy(nonce: string, { https, dev }: { https: bo
     "img-src 'self' blob: data:",
     "font-src 'self'",
     "connect-src 'self'",
+    // The service worker (public/sw.js). Left out, it falls back to script-src, whose 'strict-dynamic' ignores 'self'.
+    "worker-src 'self'",
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",

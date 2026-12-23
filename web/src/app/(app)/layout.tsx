@@ -5,6 +5,7 @@ import { BottomNav, type NavKey } from "@/components/shell/bottom-nav";
 import { NotificationBell } from "@/components/shell/notification-bell";
 import { PageNotice } from "@/components/shell/page-notice";
 import { PlayerSwitcher } from "@/components/shell/player-switcher";
+import { PushDeviceKeeper } from "@/components/shell/push-device-keeper";
 import { unreadNotifications } from "@/lib/notifications";
 import { getViewer } from "@/lib/viewer";
 
@@ -30,6 +31,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
 
   return (
     <div className="flex min-h-dvh flex-col">
+      <PushDeviceKeeper userId={viewer.userId} />
       {/* On the court's blue, ruled with a white line near its edge. */}
       <header className="sticky top-0 z-10 bg-court pb-2 text-court-fg shadow-[inset_0_-4px_0_var(--st-court),inset_0_-7px_0_#fff]">
         <div className="mx-auto flex min-h-14 max-w-md items-center justify-between gap-3 px-4 md:max-w-5xl">

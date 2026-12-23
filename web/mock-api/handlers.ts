@@ -563,6 +563,13 @@ export const handlers = [
     emailOf(request) ? response(200).json({ on: true }) : response(401).json({ title: "Unauthorized", status: 401 }, problemJson),
   ),
 
+  // No push here, so Profiles leaves its switch out: what it shows depends on the browser. Its stories show each state.
+  http.get("/notifications/device", ({ request, response }) =>
+    emailOf(request)
+      ? response(200).json({ on: false, publicKey: null })
+      : response(401).json({ title: "Unauthorized", status: 401 }, problemJson),
+  ),
+
   // Fixed, like the rest: marking them read answers, as their page does it by itself, and changes nothing.
   http.get("/notifications", ({ request, response }) => {
     const notifications = fixtureNotifications[emailOf(request) ?? ""] ?? [];

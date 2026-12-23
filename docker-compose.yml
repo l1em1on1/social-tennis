@@ -44,6 +44,9 @@ services:
       # arrange through the API, so the limit across all clients is lifted too.
       Auth__MagicLinkRequestsPerClientPerMinute: "1000"
       Auth__MagicLinkRequestsPerMinute: "1000"
+      # Local only, and no secret: a key made for this file, so Profiles shows the
+      # push switch. Production has its own (README, "Push notifications").
+      Push__SigningKey: "MIGHAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBG0wawIBAQQg/BehQIH/D8iU2/HNwOA31a1dYiKY//xQZrF1PcxEZV6hRANCAAQ5XDIKQHf0uors/xwLGHcVBEY4G2qhe/o97hJuFR3LGwO8u/ns6ldDBjWjjvuxYvqJ/EMiFiNsxnMYwO45lvY1"
     depends_on:
       postgres:
         condition: service_healthy

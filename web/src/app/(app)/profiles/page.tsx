@@ -1,13 +1,15 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { LogOutForm } from "@/components/log-out-form";
 import { NotificationSwitch } from "@/components/notification-switch";
 import { PlayerForm } from "@/components/player-form";
+import { PushDeviceSwitch } from "@/components/push-device-switch";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { Sheet } from "@/components/ui/sheet";
 import { EmptyState, ErrorState } from "@/components/ui/states";
 import { SubmitButton } from "@/components/ui/submit-button";
-import { leaveClub, logout, switchActingPlayer } from "@/lib/actions/players";
+import { leaveClub, switchActingPlayer } from "@/lib/actions/players";
 import { apiWithSession } from "@/lib/api/server";
 import { getViewer } from "@/lib/viewer";
 import { PageColumn } from "@/components/shell/page-column";
@@ -23,12 +25,22 @@ async function notificationsOn(): Promise<boolean | null> {
   return data?.on ?? null;
 }
 
+/** Whether notifications come to this phone or browser, and the key to turn them on with; undefined if the API didn't answer. */
+async function pushDevice() {
+  const api = await apiWithSession();
+  const { data } = await api.GET("/notifications/device");
+  return data;
+}
+
 /** The Players on this login: add one, edit one, choose who to play as, leave a Club. Notifications, and sign-out. */
 export default async function ProfilesPage({ searchParams }: PageProps<"/profiles">) {
   // The switch's read never throws, so a session the API no longer honours still reaches getViewer's redirect to /login.
-  const [viewer, query, notifications] = await Promise.all([getViewer(), searchParams, notificationsOn()]);
+  const [viewer, query, notifications, device] = await Promise.all([getViewer(), searchParams, notificationsOn(), pushDevice()]);
   if (notifications === null) {
     throw new Error("GET /notifications/preference failed");
+  }
+  if (!device) {
+    throw new Error("GET /notifications/device failed");
   }
   const notice = playerNotices.read(query);
 
@@ -149,18 +161,17 @@ export default async function ProfilesPage({ searchParams }: PageProps<"/profile
         </div>
       </Card>
 
-      {/* The login's, not a Player's: one switch for every Player it holds. */}
+      {/* The login's, not a Player's: one switch for every Player it holds. Turned off, nothing comes to a device either. */}
       <Card title="Notifications">
-        <NotificationSwitch on={notifications} />
+        <div className="flex flex-col gap-4">
+          <NotificationSwitch on={notifications} />
+          {notifications && device.publicKey && <PushDeviceSwitch on={device.on} publicKey={device.publicKey} userId={viewer.userId} />}
+        </div>
       </Card>
 
       <Card title="Account">
         <p className="mb-3 text-sm text-fg-muted">Signed in as {viewer.email}</p>
-        <form action={logout}>
-          <SubmitButton variant="secondary" fullWidth pendingLabel="Logging out…">
-            Log out
-          </SubmitButton>
-        </form>
+        <LogOutForm />
       </Card>
     </PageColumn>
   );

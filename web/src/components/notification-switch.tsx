@@ -1,9 +1,13 @@
 "use client";
 
 import { useId, useOptimistic, useRef, useState, useTransition } from "react";
-import { Spinner } from "@/components/ui/spinner";
+import { Switch, SwitchStatus } from "@/components/ui/switch";
 import { setNotifications } from "@/lib/actions/players";
-import { cx } from "@/lib/cx";
+
+const SAID = {
+  saved: { tone: "good", words: "Got it! Your preference is saved." },
+  failed: { tone: "bad", words: "That didn't save. Try again." },
+} as const;
 
 /**
  * The signed-in User's own notification switch, on Profiles (ADR-0040): on unless they turn it off, for every Player
@@ -35,54 +39,13 @@ export function NotificationSwitch({ on }: { on: boolean }) {
 
   return (
     <div className="flex flex-col gap-2">
-      <button
-        type="button"
-        role="switch"
-        aria-checked={shown}
-        aria-describedby={hintId}
-        aria-busy={saving || undefined}
-        onClick={toggle}
-        className="flex min-h-11 w-full items-center justify-between gap-3 rounded-md text-left"
-      >
-        <span className="font-medium">Game and social notifications</span>
-        <span className="flex shrink-0 items-center gap-2">
-          {saving && <Spinner className="text-fg-muted" />}
-          {/* The track, its knob and On or Off are for the eye: aria-checked says it to a screen reader. */}
-          <span
-            aria-hidden="true"
-            className={cx(
-              "relative inline-flex h-7 w-12 items-center rounded-full border-2 transition-colors",
-              shown ? "border-accent bg-accent" : "border-border-strong bg-surface-muted",
-            )}
-          >
-            <span
-              className={cx(
-                "absolute size-5 rounded-full transition-transform motion-reduce:transition-none",
-                shown ? "translate-x-5.5 bg-surface" : "translate-x-0.5 bg-fg-muted",
-              )}
-            />
-          </span>
-          <span aria-hidden="true" className="w-7 text-sm text-fg-muted">
-            {shown ? "On" : "Off"}
-          </span>
-        </span>
-      </button>
+      <Switch label="Game and social notifications" on={shown} saving={saving} hintId={hintId} onToggle={toggle} />
       <p id={hintId} className="text-sm text-fg-muted">
         {shown
           ? "Game dates and social invitations show under the bell, at the top."
           : "You won't get game or social updates. Sign-in links still come."}
       </p>
-      <p
-        role="status"
-        className={cx(
-          said && "rounded-md border px-3 py-2 text-sm",
-          said === "saved" && "border-success bg-success-muted",
-          said === "failed" && "border-danger bg-danger-muted",
-        )}
-      >
-        {said === "saved" && "Got it! Your preference is saved."}
-        {said === "failed" && "That didn't save. Try again."}
-      </p>
+      <SwitchStatus said={said && SAID[said]} />
     </div>
   );
 }
