@@ -633,7 +633,7 @@ test("a Player enters a Game's score set by set, and the League sees it on the G
   await expectNoSeriousA11yViolations(page);
   await page.getByRole("link", { name: "Back to the ladder" }).click();
   const games = page.getByRole("list", { name: "Division 1 Games" });
-  await expect(games.getByRole("listitem")).toHaveText([new RegExp(`${una.name} v ${vic.name}.*6–3.*Played`)]);
+  await expect(games.getByRole("listitem")).toHaveText([new RegExp(`${una.name} v ${vic.name}.*6–3$`)]);
   // The Standings follow: one Division, so nobody moves.
   const standings = page
     .getByRole("table", { name: "Division 1 standings" })
@@ -691,7 +691,7 @@ test("a Player enters a Game's score set by set, and the League sees it on the G
   await expect(page.getByRole("button", { name: "Save correction" })).toBeDisabled();
   await expectNoSeriousA11yViolations(page);
   await page.goto(ladderUrl);
-  await expect(games.getByRole("listitem")).toHaveText([new RegExp(`${una.name} v ${vic.name}.*6–4.*Played`)]);
+  await expect(games.getByRole("listitem")).toHaveText([new RegExp(`${una.name} v ${vic.name}.*6–4$`)]);
 
   // The Manager closes Stage 1: Vic can't change its score any more, the Manager can still override it.
   const managerAgain = await browser.newContext();
@@ -899,7 +899,7 @@ test("a Manager settles Games nobody scored from the to-do list: records one, ma
   // The ladder shows both; only Ben v Cy is left to settle.
   await page.getByRole("link", { name: "Back to the ladder" }).click();
   await expect(page.getByRole("list", { name: "Division 1 Games" }).getByRole("listitem")).toHaveText([
-    new RegExp(`${ada.name} v ${ben.name}.*6–0.*Played`),
+    new RegExp(`${ada.name} v ${ben.name}.*6–0$`),
     new RegExp(`${ada.name} v ${cy.name}.*Void`),
     new RegExp(`${ben.name} v ${cy.name}.*Score needed`),
   ]);

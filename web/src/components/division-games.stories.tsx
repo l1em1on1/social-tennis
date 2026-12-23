@@ -43,7 +43,7 @@ export const EachState: Story = {
     const rows = within(canvas.getByRole("list", { name: "Division 1 Games" })).getAllByRole("listitem");
     await expect(rows).toHaveLength(4);
     await expect(within(rows[0]).getByRole("link", { name: "Alex Hart v Dev Shah" })).toHaveAttribute("href", "/games/g1");
-    await expect(rows[0]).toHaveTextContent("6–4Played");
+    await expect(rows[0]).toHaveTextContent(/^Alex Hart v Dev Shah6–4$/);
     await expect(rows[1]).toHaveTextContent("Agreed for Sat 21 Nov, 19:00 · Court 2");
     await expect(rows[3]).toHaveTextContent("Void");
   },

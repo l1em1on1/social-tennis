@@ -38,8 +38,9 @@ export function DivisionGames({ division, games }: { division: number; games: La
             }
             aside={
               <>
-                {result && <span className="font-mono text-xs">{result}</span>}
-                <ResultStatusBadge status={score ? (score.retired ? "retirement" : "played") : notPlayed ? "void" : "pending"} />
+                {result && <span className="font-mono text-base font-semibold">{result}</span>}
+                {/* A score says it was played: a badge is for what it doesn't say. */}
+                {(!score || score.retired) && <ResultStatusBadge status={score ? "retirement" : notPlayed ? "void" : "pending"} />}
               </>
             }
           >
