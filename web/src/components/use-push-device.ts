@@ -1,0 +1,74 @@
+import { useRouter } from "next/navigation";
+import { useSyncExternalStore } from "react";
+import { turnOffDevice, turnOnDevice } from "@/lib/actions/notifications";
+import { claim, pushSupport, subscribe, turnDown, unsubscribe, type PushSupport } from "@/lib/push";
+import type { Written } from "@/lib/writes";
+
+/** Why notifications can't be turned on in this browser, and what to do about it. */
+export const CANT_PUSH: Record<Exclude<PushSupport, "ready">, string> = {
+  blocked: "You've blocked notifications for this app. Allow them in your phone or browser's settings, then come back here.",
+  "home-screen": "On an iPhone or iPad, add the app to your Home Screen first. Then open it from there and turn this on.",
+  none: "This browser can't show notifications. Try your phone.",
+};
+
+/** What became of a tap, for whatever was tapped to say. */
+export const PUSH_SAID = {
+  on: { tone: "good", words: "All set! We'll tell you here when a game date's agreed." },
+  off: { tone: "good", words: "Got it! No more notifications on this device." },
+  "not-allowed": { tone: "bad", words: "They're still off. To turn them on, tap again and allow notifications." },
+  failed: { tone: "bad", words: "That didn't save. Try again." },
+} as const;
+
+export type PushSaid = keyof typeof PUSH_SAID;
+
+/** The member may allow or block notifications in the browser's own settings, and come back. */
+export function onReturn(changed: () => void) {
+  document.addEventListener("visibilitychange", changed);
+  return () => document.removeEventListener("visibilitychange", changed);
+}
+
+/**
+ * Turning notifications on and off for the phone or browser in hand (ADR-0040): what this browser can do, which only
+ * it knows (null until then), and both ways, each answering what to say. Turning on asks the member first, so call it
+ * straight from a tap.
+ */
+export function usePushDevice(publicKey: string, userId: string) {
+  const support = useSyncExternalStore(onReturn, pushSupport, () => null);
+  const router = useRouter();
+
+  /**
+   * A session that has gone lands on signing in: the API's 401 says where, and with no cookie left the proxy turns the
+   * save away, and then this page too, once it's read again.
+   */
+  function refusal(saved?: Exclude<Written, "saved">): PushSaid {
+    if (saved) router.replace(saved.refused);
+    else router.refresh();
+    return "failed";
+  }
+
+  async function subscribeAndSave(): Promise<PushSaid> {
+    const device = await subscribe(publicKey);
+    if (!device) return "not-allowed";
+    // Before it's saved: the page shows it on as the save answers, and looks for this User's subscription.
+    claim(userId);
+    const saved = await turnOnDevice(device).catch(() => undefined);
+    if (saved === "saved") return "on";
+    await unsubscribe();
+    return refusal(saved);
+  }
+
+  async function unsubscribeAndSave(): Promise<PushSaid> {
+    // The browser's half first: left for after an answer that never comes, it would be turned on again as the app opens.
+    await unsubscribe();
+    const saved = await turnOffDevice();
+    if (saved !== "saved") return refusal(saved);
+    turnDown();
+    return "off";
+  }
+
+  return {
+    support,
+    turnOn: () => subscribeAndSave().catch(() => refusal()),
+    turnOff: () => unsubscribeAndSave().catch(() => refusal()),
+  };
+}

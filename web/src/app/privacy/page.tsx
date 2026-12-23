@@ -123,7 +123,8 @@ export default async function PrivacyPage(): Promise<ReactNode> {
           Two are needed for the app to work: one keeps you signed in, the other remembers which of your players you&apos;re playing as.
           While you sign in, another links the emailed code to your device, for a few minutes. If you manage more than one club, one more
           remembers which you opened last, for 30 days or until you sign out. If you turn on notifications here, your browser also keeps a
-          note that they&apos;re yours, until you turn them off or sign out. No analytics or tracking.
+          note that they&apos;re yours, until you turn them off or sign out. If you turn them off or say no to our offer, it remembers that,
+          so we don&apos;t ask again. No analytics or tracking.
         </p>
       </Section>
 

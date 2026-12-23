@@ -1,6 +1,7 @@
 // Runs in the real project only (playwright.config.ts), which takes no snapshots.
 import type { BrowserContext, Page } from "@playwright/test";
-import { logIn, personaEmail } from "./support/auth";
+import { addFirstPlayer, logIn, personaEmail } from "./support/auth";
+import { expectNoSeriousA11yViolations } from "./support/axe";
 import { inTheDatabase } from "./support/database";
 import { cspViolations, recordCspViolations } from "./support/csp";
 import { expect, test } from "./support/chromatic";
@@ -82,6 +83,38 @@ test.describe("a browser that allows notifications", () => {
     await expect(page.getByText("Got it! No more notifications on this device.")).toBeVisible();
     await expect(theSwitch(page)).not.toBeChecked();
     expect(await kept(page)).toBeNull();
+  });
+
+  test("Home offers them, and once turned on or down doesn't again", async ({ page }, testInfo) => {
+    const email = personaEmail(testInfo, "player");
+    const offer = page.getByRole("heading", { name: "Know when your game's on" });
+    await logIn(page, testInfo, email);
+    // Who they are comes first.
+    await expect(page.getByLabel("Your name")).toBeVisible();
+    await expect(offer).toHaveCount(0);
+    await addFirstPlayer(page, "Pat");
+    await expect(offer).toBeVisible();
+    await expectNoSeriousA11yViolations(page);
+
+    await page.getByRole("button", { name: "Turn on notifications" }).click();
+    await expect(page.getByText("All set! We'll tell you here when a game date's agreed.")).toBeVisible();
+    await page.reload();
+    // Loaded, scripts and all: only then would the offer show.
+    await page.waitForLoadState("networkidle");
+    await expect(offer).toHaveCount(0);
+    await page.goto("/profiles");
+    await expect(theSwitch(page)).toBeChecked();
+
+    // Logging out turns them off without a no, so it's offered to whoever signs in next.
+    await page.getByRole("button", { name: "Log out" }).click();
+    await expect(page).toHaveURL(/\/login/);
+    await logIn(page, testInfo, email);
+    await page.getByRole("button", { name: "No thanks" }).click();
+    await expect(offer).toHaveCount(0);
+    await page.reload();
+    // Loaded, scripts and all: only then would the offer show.
+    await page.waitForLoadState("networkidle");
+    await expect(offer).toHaveCount(0);
   });
 
   test("logging out turns them off", async ({ page }, testInfo) => {

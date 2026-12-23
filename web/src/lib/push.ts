@@ -57,9 +57,25 @@ const base64Url = (bytes: ArrayBuffer) =>
     .replaceAll("/", "_")
     .replaceAll("=", "");
 
+/** They don't want notifications in this browser: they turned down Home's offer, or turned them off. */
+const TURNED_DOWN = "push-turned-down";
+
+export function turnDown() {
+  localStorage.setItem(TURNED_DOWN, "1");
+}
+
+/**
+ * Whether Home may offer to turn notifications on: not once turned down here, nor while this browser's subscription is
+ * this User's, which PushDeviceKeeper gives the API again as they sign in.
+ */
+export function offersPush(userId: string): boolean {
+  return localStorage.getItem(TURNED_DOWN) === null && localStorage.getItem(OWNER) !== userId;
+}
+
 /** This browser's subscription is this User's, from now until it's forgotten. */
 export function claim(userId: string) {
   localStorage.setItem(OWNER, userId);
+  localStorage.removeItem(TURNED_DOWN);
 }
 
 /** Ends the browser's subscription, whoever's it was. Nothing it has already been sent is taken back. */
