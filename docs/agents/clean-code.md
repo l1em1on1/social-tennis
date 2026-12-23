@@ -28,6 +28,8 @@ The rules the owner chose on 2026-12-10 for the code written and reviewed here (
 
 ## The web (TypeScript)
 
+- **Every named function declares its types,** its parameters' and what it returns, so a reader has them without a language server and a change to what it gives back fails at the function. A component returns `ReactNode`, a page `Promise<ReactNode>`, a server action what its caller gets (`Promise<Written>`). A callback written in place (`.map((game) => …)`, `onClick`) takes its types from where it's passed.
+- **And says what it's for,** in a doc comment of a line or so: what it does or gives, and what its name and types can't say (when it's `undefined`, who may call it). One that only repeats the name doesn't count.
 - **A switch over a union is fine when a new case fails the build.** It names every case, has no `default`, and every case returns under a declared return type (`describePlace` in `lib/social.ts`). A switch that doesn't return ends with a `never` check: `const unhandled: never = value`.
 - **A page reads its data and lays out named section components.** Each section is one job.
 - **A refusal's code is checked by the build.** The write's words table has a code's words (`.on(409, "admin-kept")` in `lib/actions/admin.ts`, ADR-0042): a code with no words doesn't compile, and nor do words for a code that's neither in the API's contract nor the web's own.
@@ -35,4 +37,4 @@ The rules the owner chose on 2026-12-10 for the code written and reviewed here (
 
 ## Catching up
 
-Older code doesn't match yet. #372 holds the review of both projects against this doc and the list of what's known: the comment sweep, and the API's longest functions. Until each lands, its rule applies to the lines a PR adds or changes: Boy Scout leaves that work to its own PR, so a one-line fix doesn't strip a file's old comments. The review flags changed lines only.
+Older code doesn't match yet. #372 holds the review of both projects against this doc and the list of what's known: the comment sweep, the API's longest functions, and the web's functions without types or a description. Until each lands, its rule applies to the lines a PR adds or changes: Boy Scout leaves that work to its own PR, so a one-line fix doesn't strip a file's old comments. The review flags changed lines only.
