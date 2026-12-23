@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { Phrases } from "@/components/ui/phrases";
 import type { components } from "@/lib/api/schema";
 import { formatDates } from "@/lib/dates";
 import { describeScoreFormat, describeStructure } from "@/lib/league";
@@ -8,7 +9,9 @@ export function LeagueSetupLines({ setup }: { setup: components["schemas"]["Leag
   return (
     <>
       <p>{describeScoreFormat(setup.scoreFormat)}</p>
-      <p>{describeStructure(setup)}</p>
+      <p>
+        <Phrases>{describeStructure(setup)}</Phrases>
+      </p>
       <p>{formatDates(setup.startDate, setup.endDate)}</p>
     </>
   );

@@ -54,10 +54,21 @@ function fromSide(score: Game["score"], yourSide: Game["yourSide"]) {
  * A Game on Home, opening its Match screen: who's in it, then the lines about it (the children), and its result or,
  * still to play, when it's agreed for, and where its result stands.
  */
-function GameRow({ game, title, children }: { game: Game | StandingIn; title: ReactNode; children: ReactNode }): ReactNode {
+function GameRow({ game, children }: { game: Game | StandingIn; children: ReactNode }): ReactNode {
   const score = fromSide(game.score, game.yourSide);
   return (
-    <LinkRow href={`/games/${game.gameId}`} title={title} aside={<ResultStatusBadge status={resultStatus(game)} />}>
+    <LinkRow
+      href={`/games/${game.gameId}`}
+      title={
+        <Versus
+          sides={[
+            game.partners.length > 0 && `With ${game.partners.join(" & ")}`,
+            <strong key="opponents">{game.opponents.join(" & ")}</strong>,
+          ]}
+        />
+      }
+      aside={<ResultStatusBadge status={resultStatus(game)} />}
+    >
       <UnderVersus>
         {children}
         {score && (
@@ -195,18 +206,7 @@ function GamesCard({ title, label, games, playerId }: { title: string; label: st
       <div className="flex flex-col gap-3">
         <ul aria-label={label} className="divide-y divide-border text-sm">
           {games.map(({ league, game }) => (
-            <GameRow
-              key={game.gameId}
-              game={game}
-              title={
-                <Versus
-                  sides={[
-                    game.partners.length > 0 && `With ${game.partners.join(" & ")}`,
-                    <strong key="opponents">{game.opponents.join(" & ")}</strong>,
-                  ]}
-                />
-              }
-            >
+            <GameRow key={game.gameId} game={game}>
               {/* Who stands in: for the Player themselves, said to them. */}
               {game.substitutes.map((sub) => (
                 <p key={sub.subForPlayerId}>
@@ -257,18 +257,7 @@ export function StandingInGames({ games }: { games: StandingIn[] }): ReactNode {
       <div className="flex flex-col gap-3">
         <ul aria-label="Games you're standing in for" className="divide-y divide-border text-sm">
           {games.map((game) => (
-            <GameRow
-              key={game.gameId}
-              game={game}
-              title={
-                <Versus
-                  sides={[
-                    game.partners.length > 0 && `With ${game.partners.join(" & ")}`,
-                    <strong key="opponents">{game.opponents.join(" & ")}</strong>,
-                  ]}
-                />
-              }
-            >
+            <GameRow key={game.gameId} game={game}>
               <p>For {game.subFor}</p>
               <p>
                 <Phrases>{`${game.leagueName} · play by ${formatDate(game.stage.endDate)}`}</Phrases>
