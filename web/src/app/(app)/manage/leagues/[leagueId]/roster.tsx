@@ -22,16 +22,18 @@ export function rosterOf(league: League, ladder: Ladder | undefined) {
   };
 }
 
-/** A Team's Division, once the League has started. A withdrawn one keeps its place until the close. */
+/** A Team's Division, before its names, once the League has started: a space for one off the ladder, so names line up. */
+export function PlaceMark({ league, teamId }: { league: League; teamId: string | null }) {
+  if (!league.stage) return null;
+  const division = league.teams.find((team) => team.id === teamId)?.division;
+  return division == null ? <span className="w-7 shrink-0" /> : <DivisionMark division={division} />;
+}
+
+/** After a Team's names, once the League has started: it has withdrawn, or isn't on the ladder. */
 export function PlaceBadge({ league, teamId }: { league: League; teamId: string | null }) {
   if (!league.stage) return null;
   const team = league.teams.find((candidate) => candidate.id === teamId);
-  const withdrawn = team?.withdrawn && <Badge>Withdrawn</Badge>;
+  if (team?.withdrawn) return <Badge>Withdrawn</Badge>;
   // A Team on the ladder has its place's Division; one off it has neither (GetLeague).
-  if (team?.division == null) return withdrawn || <Badge>Not on the ladder</Badge>;
-  return (
-    <>
-      <DivisionMark division={team.division} /> {withdrawn}
-    </>
-  );
+  return team?.division == null ? <Badge>Not on the ladder</Badge> : null;
 }

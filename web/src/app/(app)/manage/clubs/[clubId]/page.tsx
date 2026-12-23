@@ -10,10 +10,13 @@ import { ClubSocials } from "@/components/club-socials";
 import { CopyField } from "@/components/copy-field";
 import { RememberClub } from "@/components/remember-club";
 import { ResetJoinLink } from "@/components/reset-join-link";
+import { ActionRow } from "@/components/ui/action-row";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { Field, Input } from "@/components/ui/field";
 import { LinkPending } from "@/components/ui/link-pending";
+import { HiddenFields } from "@/components/ui/hidden-fields";
+import { Sheet } from "@/components/ui/sheet";
 import { RemoveSheet } from "@/components/ui/remove-sheet";
 import { Approve, Decline, RequestRow } from "@/components/ui/request-row";
 import { SubmitButton } from "@/components/ui/submit-button";
@@ -268,10 +271,6 @@ function byPerson(roles: Role[]): [string, Role[]][] {
  */
 function ClubManagers({ club, roles }: { club: Club; roles: Role[] }): ReactNode {
   const people = byPerson(roles);
-  const removals = {
-    LeagueManager: { action: removeLeagueManagerRole, runs: "leagues" },
-    SocialManager: { action: removeSocialManagerRole, runs: "socials" },
-  } as const;
   return (
     <Section id="managers" title="Managers" count={people.length}>
       <p className="text-sm text-fg-muted">
@@ -279,37 +278,76 @@ function ClubManagers({ club, roles }: { club: Club; roles: Role[] }): ReactNode
         managers create socials, and run those they create or are given.
       </p>
       <ul className="divide-y divide-border">
-        {people.map(([userId, held]) => (
-          <li key={userId} className="flex flex-col gap-1 py-1.5">
-            {/* The email is all that says who they are: never cut short. */}
-            <p className="text-sm break-all">{held[0].email}</p>
-            <ul aria-label={`Roles of ${held[0].email}`} className="flex flex-col gap-1">
-              {held.map((role) => {
-                const removal = role.role === "Manager" ? undefined : removals[role.role];
-                const roleName = ROLE_NAMES[role.role].toLowerCase();
-                return (
-                  <li key={role.role} className="flex min-h-11 items-center justify-between gap-2">
-                    <Badge tone={role.role === "Manager" ? "accent" : undefined}>{ROLE_NAMES[role.role]}</Badge>
-                    {removal && (
-                      <RemoveSheet
-                        label={`Remove ${role.email} as ${roleName}`}
-                        title={`Remove as ${roleName}?`}
-                        action={removal.action}
-                        fields={{ clubId: club.id, userId }}
-                        confirm={`Remove as ${roleName}`}
-                      >
-                        {role.email} won&apos;t create or run {removal.runs} at {club.name} any more. Give the role back, and they run the
-                        same ones again.
-                      </RemoveSheet>
-                    )}
+        {people.map(([userId, held]) => {
+          const { email } = held[0];
+          return (
+            <ActionRow
+              key={userId}
+              // The email is all that says who they are: never cut short.
+              title={<span className="break-all">{email}</span>}
+              actions={
+                <RemoveRole
+                  club={club}
+                  userId={userId}
+                  email={email}
+                  roles={held.flatMap(({ role }) => (role === "Manager" ? [] : [role]))}
+                />
+              }
+            >
+              <ul aria-label={`Roles of ${email}`} className="flex flex-wrap gap-1 pt-1">
+                {held.map(({ role }) => (
+                  <li key={role}>
+                    <Badge tone={role === "Manager" ? "accent" : undefined}>{ROLE_NAMES[role]}</Badge>
                   </li>
-                );
-              })}
-            </ul>
-          </li>
-        ))}
+                ))}
+              </ul>
+            </ActionRow>
+          );
+        })}
       </ul>
     </Section>
+  );
+}
+
+const REMOVALS = {
+  LeagueManager: { action: removeLeagueManagerRole, runs: "leagues" },
+  SocialManager: { action: removeSocialManagerRole, runs: "socials" },
+} as const;
+
+/** Takes back a role the Club's managers gave. Someone with both has one button too, and its sheet asks which. */
+function RemoveRole({ club, userId, email, roles }: { club: Club; userId: string; email: string; roles: (keyof typeof REMOVALS)[] }) {
+  const fields = { clubId: club.id, userId };
+  const nameOf = (role: keyof typeof REMOVALS) => ROLE_NAMES[role].toLowerCase();
+  if (roles.length === 0) return null;
+  if (roles.length === 1) {
+    const [role] = roles;
+    return (
+      <RemoveSheet
+        label={`Remove ${email} as ${nameOf(role)}`}
+        title={`Remove as ${nameOf(role)}?`}
+        action={REMOVALS[role].action}
+        fields={fields}
+        confirm={`Remove as ${nameOf(role)}`}
+      >
+        {email} won&apos;t create or run {REMOVALS[role].runs} at {club.name} any more. Give the role back, and they run the same ones
+        again.
+      </RemoveSheet>
+    );
+  }
+  return (
+    <Sheet title="Remove which role?" triggerIcon="trash" triggerTone="danger" triggerWord="Remove" trigger={`Remove a role from ${email}`}>
+      <p className="text-fg-muted">
+        {email} won&apos;t create or run those at {club.name} any more. Give the role back, and they run the same ones again.
+      </p>
+      {roles.map((role) => (
+        <form key={role} action={REMOVALS[role].action}>
+          <HiddenFields fields={fields} />
+          <SubmitButton variant="danger" fullWidth pendingLabel="Removing…">
+            Remove as {nameOf(role)}
+          </SubmitButton>
+        </form>
+      ))}
+    </Sheet>
   );
 }
 

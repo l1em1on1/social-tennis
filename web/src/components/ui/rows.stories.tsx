@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, fn, waitFor, within } from "storybook/test";
+import { DivisionMark } from "../division-mark";
 import { ActionRow } from "./action-row";
 import { RemoveSheet } from "./remove-sheet";
 import { Approve, Decline, RequestRow } from "./request-row";
@@ -73,6 +74,23 @@ export const Actions: Story = {
     await userEvent.click(within(sheet).getByRole("button", { name: "Remove as a manager" }));
     await expect(act).toHaveBeenCalledOnce();
     await expect(sheet).not.toBeVisible();
+  },
+};
+
+/** With a mark before each name, one of two digits included, the names line up. */
+export const Marked: Story = {
+  render: () => (
+    <ul className="divide-y divide-border">
+      {[1, 12].map((division) => (
+        <ActionRow key={division} mark={<DivisionMark division={division} />} title={`Player ${division}`}>
+          Joined 2 Sept 2026
+        </ActionRow>
+      ))}
+    </ul>
+  ),
+  play: async ({ canvas }) => {
+    const [one, twelve] = [canvas.getByText("Player 1"), canvas.getByText("Player 12")];
+    await expect(one.getBoundingClientRect().left).toBe(twelve.getBoundingClientRect().left);
   },
 };
 

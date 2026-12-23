@@ -1,12 +1,12 @@
 /**
- * A Division beside names, in a row's space: its number in a ring. The word is there for a screen reader, and for
+ * A Division before names, in a row's space: its number in a ring, one width up to 99 so the names line up. The word is there for a screen reader, and for
  * anyone reading the page's text.
  */
 export function DivisionMark({ division }: { division: number }) {
   return (
     <span
       title={`Division ${division}`}
-      className="relative inline-flex h-6 min-w-6 shrink-0 items-center justify-center rounded-full border-2 border-accent px-1 align-middle text-xs leading-none font-bold text-accent tabular-nums"
+      className="relative inline-flex h-7 min-w-7 shrink-0 items-center justify-center rounded-full border-2 border-accent px-1 align-middle text-xs leading-none font-bold text-accent tabular-nums"
     >
       <span className="sr-only">Division </span>
       {division}

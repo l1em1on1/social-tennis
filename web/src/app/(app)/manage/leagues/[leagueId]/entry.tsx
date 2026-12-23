@@ -19,7 +19,7 @@ import {
   withdrawTeam,
 } from "@/lib/actions/leagues";
 import type { components } from "@/lib/api/schema";
-import { type League, PlaceBadge, type Roster } from "./roster";
+import { type League, PlaceBadge, PlaceMark, type Roster } from "./roster";
 
 type JoinRequest = League["joinRequests"][number];
 
@@ -102,6 +102,7 @@ export function PlayersCard({ league, roster }: { league: League; roster: Roster
           {league.participants.map((participant) => (
             <ActionRow
               key={participant.playerId}
+              mark={<PlaceMark league={league} teamId={participant.teamId} />}
               title={
                 <>
                   {participant.name} <PlaceBadge league={league} teamId={participant.teamId} />

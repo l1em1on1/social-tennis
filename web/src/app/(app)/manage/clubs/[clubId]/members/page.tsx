@@ -282,7 +282,7 @@ function PreApproved({ clubId, invites }: { clubId: string; invites: Schemas["Cl
             <form action={withdrawClubInvite}>
               <input type="hidden" name="clubId" value={clubId} />
               <input type="hidden" name="inviteId" value={invite.id} />
-              <SubmitIconButton icon="cross" tone="danger" word="Withdraw" label={`Withdraw pre-approval for ${invite.email}`} />
+              <SubmitIconButton icon="leave" tone="danger" word="Withdraw" label={`Withdraw pre-approval for ${invite.email}`} />
             </form>
           </li>
         ))}

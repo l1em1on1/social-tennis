@@ -14,9 +14,9 @@ export function GamesToSettle({ games }: { games: { id: string; division: number
           key={game.id}
           href={`/games/${game.id}`}
           title={
-            <>
-              <DivisionMark division={game.division} /> {game.label}
-            </>
+            <span className="flex items-center gap-3">
+              <DivisionMark division={game.division} /> <span className="min-w-0">{game.label}</span>
+            </span>
           }
           action="Settle"
         />
