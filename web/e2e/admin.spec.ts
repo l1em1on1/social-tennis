@@ -47,7 +47,7 @@ async function findUser(page: Page, email: string) {
  * (docs/architecture.md, "Database and migrations"), so a column left out
  * fails the insert.
  */
-async function addUsers(emails: string[]) {
+async function addUsers(emails: string[]): Promise<void> {
   await inTheDatabase(
     `INSERT INTO "Users" ("Id", "Email", "CreatedAt", "Roles", "NotificationsOff", "NotificationGroupsOff")
      SELECT gen_random_uuid(), email, now(), 0, false, 0
