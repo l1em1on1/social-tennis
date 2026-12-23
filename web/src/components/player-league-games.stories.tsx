@@ -75,30 +75,36 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 /**
- * In two Leagues: one list of the Games to play with a date, the soonest first whatever their League, each naming it,
- * then those over, played on an earlier date or not played; and those still to arrange, apart. Each list's Games owing
- * a score open the first's Match screen.
+ * In two Leagues: the Games to play, the soonest first whatever their League, each naming it; those still to arrange;
+ * and those over, played or not. The button is for the first in its list, and says which: its score, or a day for it.
  */
 export const TwoLeagues: Story = {
   play: async ({ canvas }) => {
-    const dated = within(canvas.getByRole("list", { name: "Your games by date" })).getAllByRole("listitem");
-    await expect(dated).toHaveLength(5);
+    const dated = within(canvas.getByRole("list", { name: "Games to play" })).getAllByRole("listitem");
+    await expect(dated).toHaveLength(3);
     await expect(dated[0]).toHaveTextContent("With Anna Price v Bea Moss & Tom HillMixed DoublesAgreed for Sat 14 Nov, 18:00Score needed");
     await expect(dated[1]).toHaveTextContent("With Anna Price v Cara Diaz & Ed FoxMixed DoublesAgreed for Sat 21 NovScore needed");
     await expect(dated[2]).toHaveTextContent("v Dev ShahWinter SinglesAgreed for Sat 21 Nov, 19:00 · Court 2Score needed");
-    // Played on 12 Nov, before the others' dates: over, so after every Game still to play.
-    await expect(dated[3]).toHaveTextContent("v Ravi RaoWinter SinglesWon 6–4 6–3Played");
-    await expect(dated[4]).toHaveTextContent("With Anna Price v Gus Ray & Ivy RayMixed DoublesVoid");
-    const yourGames = canvas.getByRole("region", { name: "Your games" });
-    await expect(within(yourGames).getByRole("link", { name: "Enter a score" })).toHaveAttribute("href", "/games/g5");
+    const toPlay = canvas.getByRole("region", { name: "To play" });
+    await expect(within(toPlay).getByRole("link", { name: "Enter score v Bea Moss & Tom Hill" })).toHaveAttribute(
+      "href",
+      "/games/g5/score",
+    );
 
-    const toArrange = within(canvas.getByRole("list", { name: "Games still to arrange" })).getAllByRole("listitem");
+    const toArrange = within(canvas.getByRole("list", { name: "Games to arrange" })).getAllByRole("listitem");
     await expect(toArrange).toHaveLength(2);
     await expect(toArrange[0]).toHaveTextContent("v Liam MossWinter SinglesScore needed");
     await expect(toArrange[1]).toHaveTextContent("With Anna Price v Jo Bell & Kit LaneMixed DoublesScore needed");
     await expect(within(toArrange[0]).getByRole("link")).toHaveAttribute("href", "/games/g3");
-    const stillToArrange = canvas.getByRole("region", { name: "Still to arrange" });
-    await expect(within(stillToArrange).getByRole("link", { name: "Enter a score" })).toHaveAttribute("href", "/games/g3");
+    const noDate = canvas.getByRole("region", { name: "To arrange" });
+    await expect(within(noDate).getByRole("link", { name: "Arrange game v Liam Moss" })).toHaveAttribute("href", "/games/g3");
+
+    const results = canvas.getByRole("region", { name: "Results" });
+    const over = within(results).getAllByRole("listitem");
+    await expect(over).toHaveLength(2);
+    await expect(over[0]).toHaveTextContent("v Ravi RaoWinter SinglesWon 6–4 6–3Played");
+    await expect(over[1]).toHaveTextContent("With Anna Price v Gus Ray & Ivy RayMixed DoublesVoid");
+    await expect(within(results).queryByRole("link", { name: /Enter|Arrange/ })).toBeNull();
   },
 };
 
@@ -111,12 +117,13 @@ export const NothingAgreedYet: Story = {
     ],
   },
   play: async ({ canvas }) => {
-    await expect(canvas.queryByRole("region", { name: "Your games" })).toBeNull();
-    const toArrange = within(canvas.getByRole("list", { name: "Games still to arrange" })).getAllByRole("listitem");
+    await expect(canvas.queryByRole("region", { name: /To play|Results/ })).toBeNull();
+    const toArrange = within(canvas.getByRole("list", { name: "Games to arrange" })).getAllByRole("listitem");
     await expect(toArrange).toHaveLength(3);
     await expect(toArrange[0]).toHaveTextContent("v Dev ShahWinter SinglesScore needed");
     await expect(toArrange[1]).toHaveTextContent("v Liam MossWinter SinglesScore needed");
     await expect(toArrange[2]).toHaveTextContent("With Anna Price v Jo Bell & Kit LaneMixed DoublesScore needed");
+    await expect(canvas.queryByRole("link", { name: /Enter/ })).toBeNull();
   },
 };
 
@@ -124,9 +131,9 @@ export const NothingAgreedYet: Story = {
 export const AllScored: Story = {
   args: { leagues: [{ ...winterSingles, games: [winterSingles.games[1]] }] },
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole("list", { name: "Your games by date" })).toHaveTextContent("Won 6–4 6–3");
-    await expect(canvas.queryByRole("region", { name: "Still to arrange" })).toBeNull();
-    await expect(canvas.queryByRole("link", { name: /Enter/ })).toBeNull();
+    await expect(canvas.getByRole("list", { name: "Your results" })).toHaveTextContent("Won 6–4 6–3");
+    await expect(canvas.queryByRole("region", { name: /To play|To arrange/ })).toBeNull();
+    await expect(canvas.queryByRole("link", { name: /Enter|Arrange/ })).toBeNull();
   },
 };
 
@@ -149,11 +156,11 @@ export const WithSubs: Story = {
     ],
   },
   play: async ({ canvas }) => {
-    const games = within(canvas.getByRole("list", { name: "Games still to arrange" })).getAllByRole("listitem");
+    const games = within(canvas.getByRole("list", { name: "Games to arrange" })).getAllByRole("listitem");
     await expect(games[0]).toHaveTextContent("v Dev ShahSam Lee is playing for you");
     await expect(games[1]).toHaveTextContent("v Ravi RaoNia Patel, sub for Ravi Rao");
-    // Only the second is the Player's to score.
-    await expect(canvas.getByRole("link", { name: "Enter score" })).toHaveAttribute("href", "/games/g7/score");
+    // Only the second is the Player's to arrange and score, so the button needn't say which.
+    await expect(canvas.getByRole("link", { name: "Arrange game" })).toHaveAttribute("href", "/games/g7");
   },
 };
 

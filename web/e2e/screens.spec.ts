@@ -160,14 +160,17 @@ test.describe("a list page whose read fails", () => {
 test.describe("a member, with a child on the same login", () => {
   test("Home with games to score", async ({ page }, testInfo) => {
     await as(page, testInfo, FIXTURE_MEMBER, "/");
-    // Alex's Games in both Leagues: the one with a date first, then those played without one; one still to arrange.
-    await expect(page.getByRole("list", { name: "Your games by date" }).getByRole("listitem")).toHaveText([
+    // Alex's Games in both Leagues: one to play, one still to arrange, and those played.
+    await expect(page.getByRole("list", { name: "Games to play" }).getByRole("listitem")).toHaveText([
       /^v Chris LeeSummer LadderAgreed for Thu 19 Nov, 18:30 · 6 - astroScore needed$/,
+    ]);
+    await expect(page.getByRole("region", { name: "To arrange" }).getByRole("link", { name: "Arrange game" })).toBeVisible();
+    await expect(page.getByRole("list", { name: "Your results" }).getByRole("listitem")).toHaveText([
       /^v Sam MorganSummer LadderLost/,
       /^With Ella Grant v Jo Bennett & Nia BrooksThursday FoursomesLost/,
       /^With Nia Brooks v Jo Bennett & Ella GrantThursday FoursomesWon/,
     ]);
-    await expect(page.getByRole("list", { name: "Games still to arrange" }).getByRole("listitem")).toHaveText([
+    await expect(page.getByRole("list", { name: "Games to arrange" }).getByRole("listitem")).toHaveText([
       /^With Jo Bennett v Nia Brooks & Ella GrantThursday FoursomesScore needed$/,
     ]);
     // Each League's Division, with Alex's standing in it, as its ladder ranks it.
@@ -183,12 +186,12 @@ test.describe("a member, with a child on the same login", () => {
       "href",
       `/socials/${FIXTURE_FRIDAY_SOCIAL_ID}/weeks/${FIXTURE_STARTED_WEEK}`,
     );
-    // Standing in as a sub, for Nia in a Division Alex doesn't play in: Alex's to score.
+    // Standing in as a sub, for Nia in a Division Alex doesn't play in: Alex's to arrange, with no day agreed yet.
     const standingIn = page.getByRole("region", { name: "Standing in" });
     await expect(standingIn.getByRole("listitem")).toContainText("For Nia Brooks: v Ella Grant");
-    await expect(standingIn.getByRole("link", { name: "Enter score" })).toHaveAttribute(
+    await expect(standingIn.getByRole("link", { name: "Arrange game" })).toHaveAttribute(
       "href",
-      `/games/${FIXTURE_RUNNING_GAME_IDS.ellaNia}/score`,
+      `/games/${FIXTURE_RUNNING_GAME_IDS.ellaNia}`,
     );
     await expectNoSeriousA11yViolations(page);
   });
@@ -237,6 +240,9 @@ test.describe("a member, with a child on the same login", () => {
   test("a ladder whose League has ended, as a Player in it", async ({ page }, testInfo) => {
     await as(page, testInfo, FIXTURE_MEMBER, `/leagues/${FIXTURE_STARTED_LEAGUE_ID}`);
     await expect(page.getByRole("note")).toContainText("the league's over");
+    // Over: it says where Alex finished, and asks nobody to play.
+    await expect(page.getByRole("status")).toContainText(/You (finished|were) .*Division/);
+    await expect(page.getByText(/arrange each game|plays everyone else/)).toHaveCount(0);
   });
 
   test("a Game with no score, as a Player in it", async ({ page }, testInfo) => {
@@ -819,7 +825,7 @@ test.describe("on a desktop screen", () => {
 
   test("Home with games to score, on a desktop", async ({ page }, testInfo) => {
     await as(page, testInfo, FIXTURE_MEMBER, "/");
-    await expect(page.getByRole("list", { name: "Your games by date" })).toBeVisible();
+    await expect(page.getByRole("list", { name: "Games to play" })).toBeVisible();
   });
 
   test("the Socials page, on a desktop", async ({ page }, testInfo) => {

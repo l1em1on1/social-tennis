@@ -9,7 +9,7 @@ import { LinkRow } from "@/components/ui/link-row";
 import type { components } from "@/lib/api/schema";
 import { cx } from "@/lib/cx";
 import { formatDate } from "@/lib/dates";
-import { ordinal } from "@/lib/ordinal";
+import { describeStanding } from "@/lib/ordinal";
 import { formatSets } from "@/lib/score";
 
 type League = components["schemas"]["PlayerGamesLeague"];
@@ -31,22 +31,14 @@ export const owedStandingIn = (games: StandingIn[]) => games.filter((game) => !g
 
 const over = (game: Game) => Boolean(game.score) || game.notPlayed;
 
-const toArrange = (game: Game) => !game.date && !over(game);
-
 /**
- * The Games still to play first, so the next one to play stays at the top: the soonest agreed date first, a Game with
- * no start time first on its day, as the Games the Player stands in for are. Then those over, played or marked not
- * played, by date, those with none last. Otherwise as listed: by League, then ladder order.
+ * By date, a Game with no start time first on its day, as the Games the Player stands in for are; those with no date
+ * last. Otherwise as listed: by League, then ladder order.
  */
 function byDate({ game: a }: LeagueGame, { game: b }: LeagueGame) {
-  if (over(a) !== over(b)) return Number(over(a)) - Number(over(b));
   if (!a.date || !b.date) return Number(!a.date) - Number(!b.date);
   return a.date.localeCompare(b.date) || (a.startTime ?? "").localeCompare(b.startTime ?? "");
 }
-
-/** "3rd of 5", or "=2nd of 5" where the tie-breaks don't separate them, marked as the ladder's Standings mark it ("=2"). */
-const describeStanding = ({ rank, tied, of }: components["schemas"]["PlayerGamesStanding"]) =>
-  `${tied ? "=" : ""}${ordinal(rank)} of ${of}`;
 
 /** A Score from the side the Player plays: their games first, and whether they won. */
 function fromSide(score: Game["score"], yourSide: Game["yourSide"]) {
@@ -81,16 +73,18 @@ function GameRow({ game, title, children }: { game: Game | StandingIn; title: Re
   );
 }
 
-/** One Game to score goes straight to its entry; with more, the first's Match screen. */
-function ScoreButton({ owed }: { owed: { gameId: string }[] }) {
+/**
+ * What's next for the first of the Games owing a Score, as a card's main button: agree a day where it has none, or
+ * enter its score. With more than one, it says whose Game it opens.
+ */
+function NextButton({ owed }: { owed: (Game | StandingIn)[] }) {
   if (owed.length === 0) return null;
-  return owed.length === 1 ? (
-    <ButtonLink href={`/games/${owed[0].gameId}/score`} fullWidth>
-      Enter score
-    </ButtonLink>
-  ) : (
-    <ButtonLink href={`/games/${owed[0].gameId}`} fullWidth>
-      Enter a score
+  const [{ gameId, date, opponents }] = owed;
+  const which = owed.length > 1 ? ` v ${opponents.join(" & ")}` : "";
+  return (
+    <ButtonLink href={date ? `/games/${gameId}/score` : `/games/${gameId}`} fullWidth>
+      {date ? "Enter score" : "Arrange game"}
+      {which}
     </ButtonLink>
   );
 }
@@ -186,7 +180,7 @@ export function PlayerLeagueCard({ league }: { league: League }) {
 
 /**
  * A list of the Player's Games across their Leagues, each naming its League. A card with Games owing a Score is the
- * loudest thing on the page: an amber edge, the "Score needed" badge, and a primary button to enter it.
+ * loudest thing on the page: an amber edge, the "Score needed" badge, and a primary button for what's next.
  */
 function GamesCard({ title, label, games, playerId }: { title: string; label: string; games: LeagueGame[]; playerId: string }): ReactNode {
   const owed = owedGames(
@@ -217,33 +211,33 @@ function GamesCard({ title, label, games, playerId }: { title: string; label: st
             </GameRow>
           ))}
         </ul>
-        <ScoreButton owed={owed} />
+        <NextButton owed={owed} />
       </div>
     </Card>
   );
 }
 
 /**
- * The Player's Games this Stage on Home, across their Leagues, in two lists: those with an agreed date, the soonest
- * first, with those played; and those still to arrange. Each list shows only when it has a Game.
+ * The Player's Games this Stage on Home, across their Leagues, in up to three lists: to play, with an agreed date, the
+ * soonest first; to arrange, with none; and those over, played or marked not played. Each shows only when it has a Game.
  */
 export function PlayerGames({ leagues, playerId }: { leagues: League[]; playerId: string }) {
   const games = leagues.flatMap((league) => league.games.map((game) => ({ league, game })));
-  const dated = games.filter(({ game }) => !toArrange(game)).sort(byDate);
-  const stillToArrange = games.filter(({ game }) => toArrange(game));
+  const toPlay = games.filter(({ game }) => !over(game) && game.date).sort(byDate);
+  const toArrange = games.filter(({ game }) => !over(game) && !game.date);
+  const results = games.filter(({ game }) => over(game)).sort(byDate);
   return (
     <>
-      {dated.length > 0 && <GamesCard title="Your games" label="Your games by date" games={dated} playerId={playerId} />}
-      {stillToArrange.length > 0 && (
-        <GamesCard title="Still to arrange" label="Games still to arrange" games={stillToArrange} playerId={playerId} />
-      )}
+      {toPlay.length > 0 && <GamesCard title="To play" label="Games to play" games={toPlay} playerId={playerId} />}
+      {toArrange.length > 0 && <GamesCard title="To arrange" label="Games to arrange" games={toArrange} playerId={playerId} />}
+      {results.length > 0 && <GamesCard title="Results" label="Your results" games={results} playerId={playerId} />}
     </>
   );
 }
 
 /**
  * The Games the Player stands in for, on Home beside their own: in Leagues they may not be in, so each opens its
- * Match screen, never the ladder. One still to score is theirs to enter, as in their own Leagues.
+ * Match screen, never the ladder. One still to play is theirs to arrange and score, as in their own Leagues.
  */
 export function StandingInGames({ games }: { games: StandingIn[] }): ReactNode {
   const owed = owedStandingIn(games);
@@ -273,7 +267,7 @@ export function StandingInGames({ games }: { games: StandingIn[] }): ReactNode {
             </GameRow>
           ))}
         </ul>
-        <ScoreButton owed={owed} />
+        <NextButton owed={owed} />
       </div>
     </Card>
   );

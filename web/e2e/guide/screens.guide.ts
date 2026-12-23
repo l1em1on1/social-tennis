@@ -527,7 +527,7 @@ test("the guides' screenshots", async ({ browser }) => {
   await dana.goto("/");
   const standingIn = dana.getByRole("region", { name: "Standing in" });
   await expect(standingIn).toContainText(`For ${people.alex.name}`);
-  await shot(dana, "member-19-standing-in", { ring: standingIn.getByRole("link", { name: "Enter score" }) });
+  await shot(dana, "member-19-standing-in", { ring: standingIn.getByRole("link", { name: "Arrange game" }) });
   // The League manager can name or take out a sub for either side.
   await jo.goto(`/games/${benGame.id}`);
   const joSubs = card(jo, "Can't make it?");

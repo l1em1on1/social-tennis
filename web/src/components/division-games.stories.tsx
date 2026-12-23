@@ -25,6 +25,8 @@ const meta = {
       },
       { ...unplayed, id: "g2", label: "Alex Hart v Bea Moss", ours: true, date: "2026-11-21", startTime: "19:00:00", court: "Court 2" },
       { ...unplayed, id: "g3", label: "Dev Shah v Bea Moss" },
+      { ...unplayed, id: "g5", label: "Dev Shah v Cara Diaz", date: "2026-11-22" },
+      { ...unplayed, id: "g6", label: "Alex Hart v Cara Diaz", ours: true },
       { ...unplayed, id: "g4", label: "Maximiliana Featherstonehaugh v Bartholomew Cholmondeley", notPlayed: true },
     ],
   },
@@ -37,14 +39,17 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** Each row opens its Game: one played, one with a date, one with nothing agreed, and one that won't be played. */
+/** Each row opens its Game. Only the reader's own ask for a score; others' say when they're agreed for, or "Not played yet". */
 export const EachState: Story = {
   play: async ({ canvas }) => {
     const rows = within(canvas.getByRole("list", { name: "Division 1 Games" })).getAllByRole("listitem");
-    await expect(rows).toHaveLength(4);
+    await expect(rows).toHaveLength(6);
     await expect(within(rows[0]).getByRole("link", { name: "Alex Hart v Dev Shah" })).toHaveAttribute("href", "/games/g1");
     await expect(rows[0]).toHaveTextContent("6–4Played");
-    await expect(rows[1]).toHaveTextContent("Agreed for Sat 21 Nov, 19:00 · Court 2");
-    await expect(rows[3]).toHaveTextContent("Void");
+    await expect(rows[1]).toHaveTextContent("Agreed for Sat 21 Nov, 19:00 · Court 2Score needed");
+    await expect(rows[2]).toHaveTextContent(/^Dev Shah v Bea MossNot played yet$/);
+    await expect(rows[3]).toHaveTextContent(/^Dev Shah v Cara DiazAgreed for Sun 22 Nov$/);
+    await expect(rows[4]).toHaveTextContent(/^Alex Hart v Cara DiazScore needed$/);
+    await expect(rows[5]).toHaveTextContent("Void");
   },
 };
