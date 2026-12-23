@@ -1476,6 +1476,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/notifications/preference/groups/{group}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["SetNotificationGroup"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/notifications": {
         parameters: {
             query?: never;
@@ -2161,6 +2177,8 @@ export interface components {
         };
         GetNotificationPreferenceResponse: {
             on: boolean;
+            games: boolean;
+            socials: boolean;
         };
         GetNotificationsResponse: {
             notifications: components["schemas"]["NotificationSummary"][];
@@ -2912,6 +2930,9 @@ export interface components {
         };
         SetDefaultTimesRequest: {
             days: components["schemas"]["WeekdayTimes"][];
+        };
+        SetNotificationGroupRequest: {
+            on: null | boolean;
         };
         SetNotificationPreferenceRequest: {
             on: null | boolean;
@@ -10043,6 +10064,55 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["SetNotificationPreferenceRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    SetNotificationGroup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                group: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetNotificationGroupRequest"];
             };
         };
         responses: {

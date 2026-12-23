@@ -9,6 +9,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
 using SocialTennis.Api.Data;
+using SocialTennis.Api.Domain;
 using SocialTennis.Api.Features.Auth.Contracts;
 using SocialTennis.Api.Features.Games.Contracts;
 using SocialTennis.Api.Features.Leagues.Contracts;
@@ -578,6 +579,71 @@ public partial class NotificationsTests
             channel.Deliveries.Select(delivery => UsersOf(delivery.Recipients)));
     }
 
+    private static async Task SwitchGroupAsync(Member member, string group, bool on) =>
+        Assert.Equal(
+            HttpStatusCode.NoContent,
+            (await member.Client.PutAsJsonAsync($"/notifications/preference/groups/{group}", new { on })).StatusCode);
+
+    private static async Task<GetNotificationPreferenceResponse> SwitchesAsync(Member member) =>
+        (await member.Client.GetFromJsonAsync<GetNotificationPreferenceResponse>("/notifications/preference"))!;
+
+    [Fact]
+    public async Task A_group_turned_off_stops_its_kinds_on_every_channel_and_the_other_group_still_comes()
+    {
+        var channels = new[] { new RecordingChannel(), new RecordingChannel(DeliveryChannel.Push) };
+        await using var factory = new Factory(true, channels[0], channels[1]);
+        var game = await GameAsync(factory);
+        var (ann, bob) = (game.Members[0], game.Members[1]);
+        var social = await InvitationOnlySocialAsync(factory);
+        var inSocial = await MemberAsync(factory, social.Manager, social.ClubId, "Bob", holder: bob);
+        (await social.Manager.PutAsync($"/clubs/{social.ClubId}/members/{inSocial.PlayerId}/approval", null)).EnsureSuccessStatusCode();
+        var invite = $"/socials/{social.SocialId}/invitations/{inSocial.PlayerId}";
+
+        // Games off: he hears of the invitation, and not of the Date.
+        await SwitchGroupAsync(bob, "Games", on: false);
+        (await ArrangeAsync(ann, game.GameId, Day(7, 20))).EnsureSuccessStatusCode();
+        (await social.Manager.PutAsync(invite, null)).EnsureSuccessStatusCode();
+        await channels[0].WaitForAsync(1);
+        // Socials off in its place: the Date, and not the invitation.
+        await SwitchGroupAsync(bob, "Games", on: true);
+        await SwitchGroupAsync(bob, "Socials", on: false);
+        (await social.Manager.DeleteAsync(invite)).EnsureSuccessStatusCode();
+        (await social.Manager.PutAsync(invite, null)).EnsureSuccessStatusCode();
+        (await ArrangeAsync(ann, game.GameId, Day(7, 21))).EnsureSuccessStatusCode();
+        await factory.DisposeAsync();
+
+        string[] heard = ["You're invited to Secret Social", Title(7, 21, "18:30")];
+        Assert.Equal(heard, channels[0].Deliveries.Select(delivery => delivery.Message.Title));
+        // Push has a route for a Date alone.
+        Assert.Equal(heard[1..], channels[1].Deliveries.Select(delivery => delivery.Message.Title));
+        Assert.All(channels.SelectMany(channel => channel.Deliveries), delivery => Assert.Equal(Users(bob), UsersOf(delivery.Recipients)));
+    }
+
+    [Fact]
+    public async Task The_groups_are_on_to_start_with_each_on_its_own_and_kept_while_the_main_switch_is_off()
+    {
+        await using var factory = new Factory(true, new RecordingChannel());
+        var game = await GameAsync(factory);
+        var (ann, bob) = (game.Members[0], game.Members[1]);
+        Assert.Equal(new(On: true, Games: true, Socials: true), await SwitchesAsync(bob));
+
+        await SwitchGroupAsync(bob, "Socials", on: false);
+        // Off again changes nothing, and so does on for one that is.
+        await SwitchGroupAsync(bob, "Socials", on: false);
+        await SwitchGroupAsync(bob, "Games", on: true);
+        Assert.Equal(new(On: true, Games: true, Socials: false), await SwitchesAsync(bob));
+        Assert.Equal(new(On: true, Games: true, Socials: true), await SwitchesAsync(ann));
+
+        (await bob.Client.PutAsJsonAsync("/notifications/preference", new { on = false })).EnsureSuccessStatusCode();
+        Assert.Equal(new(On: false, Games: true, Socials: false), await SwitchesAsync(bob));
+        (await bob.Client.PutAsJsonAsync("/notifications/preference", new { on = true })).EnsureSuccessStatusCode();
+        Assert.Equal(new(On: true, Games: true, Socials: false), await SwitchesAsync(bob));
+
+        // A switch left out is refused, not read as off, and a group there isn't is no page.
+        Assert.Equal(HttpStatusCode.BadRequest, (await bob.Client.PutAsJsonAsync("/notifications/preference/groups/Games", new { })).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await bob.Client.PutAsJsonAsync("/notifications/preference/groups/None", new { on = false })).StatusCode);
+    }
+
     [Fact]
     public async Task A_channel_that_fails_leaves_the_Date_saved_is_logged_and_the_other_channels_still_go()
     {
@@ -630,7 +696,10 @@ public partial class NotificationsTests
     }
 
     /// <summary>A kind of notification no composer writes: only a test can raise one (see NotificationComposersTests).</summary>
-    private sealed record Unwritten : Notification;
+    private sealed record Unwritten : Notification
+    {
+        public override NotificationGroups Group => NotificationGroups.Games;
+    }
 
     [Fact]
     public async Task A_kind_no_composer_writes_is_logged_and_nothing_is_sent()

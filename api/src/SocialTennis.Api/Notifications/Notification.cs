@@ -1,3 +1,5 @@
+using SocialTennis.Api.Domain;
+
 namespace SocialTennis.Api.Notifications;
 
 /// <summary>
@@ -10,7 +12,11 @@ namespace SocialTennis.Api.Notifications;
 /// It says what happened, never how to say it: no wording, no address, no channel. A new kind is a record here, a
 /// <see cref="NotificationComposer{T}"/> for it, and its line in <c>AddNotifications</c>; no channel changes.
 /// </remarks>
-public abstract record Notification;
+public abstract record Notification
+{
+    /// <summary>The one group whose switch turns this kind off for a User, on every channel.</summary>
+    public abstract NotificationGroups Group { get; }
+}
 
 /// <summary>
 /// Who a <see cref="Notification"/> is for: the Users holding these Players (CONTEXT.md, User and Player), each

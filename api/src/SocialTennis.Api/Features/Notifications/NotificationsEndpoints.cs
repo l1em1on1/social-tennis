@@ -6,7 +6,7 @@ namespace SocialTennis.Api.Features.Notifications;
 public static class NotificationsEndpoints
 {
     /// <summary>
-    /// The signed-in User's Notifications in the app, and their own switch (ADR-0040): on unless they turn it off, on
+    /// The signed-in User's Notifications in the app, and their own switches (ADR-0040): on unless they turn them off, on
     /// Profiles. Any signed-in User, about themselves only: there is no User id in the path.
     /// </summary>
     public static IEndpointRouteBuilder MapNotificationsEndpoints(this IEndpointRouteBuilder app)
@@ -19,6 +19,11 @@ public static class NotificationsEndpoints
         group.MapPut("/preference", SetNotificationPreference.HandleAsync)
             .ValidatesBody<SetNotificationPreferenceRequest, SetNotificationPreferenceRequest.Validator>()
             .WithName(nameof(SetNotificationPreference));
+
+        // The groups Domain/NotificationGroups.cs has.
+        group.MapPut("/preference/groups/{group:regex(^(Games|Socials)$)}", SetNotificationGroup.HandleAsync)
+            .ValidatesBody<SetNotificationGroupRequest, SetNotificationGroupRequest.Validator>()
+            .WithName(nameof(SetNotificationGroup));
 
         group.MapGet("", GetNotifications.HandleAsync)
             .WithName(nameof(GetNotifications));
