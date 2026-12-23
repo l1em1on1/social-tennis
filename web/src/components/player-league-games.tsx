@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { describeArrangement } from "@/components/game-arrangement";
-import { ResultStatusBadge } from "@/components/result-status-badge";
+import { ResultStatusBadge, resultStatus } from "@/components/result-status-badge";
 import { Badge } from "@/components/ui/badge";
 import { ButtonLink } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -55,17 +55,7 @@ function fromSide(score: Game["score"], yourSide: Game["yourSide"]) {
 function GameRow({ game, title, children }: { game: Game | StandingIn; title: ReactNode; children: ReactNode }): ReactNode {
   const score = fromSide(game.score, game.yourSide);
   return (
-    <LinkRow
-      href={`/games/${game.gameId}`}
-      title={title}
-      aside={
-        !game.score && !game.notPlayed && game.withdrawn ? (
-          <Badge>Withdrawn</Badge>
-        ) : (
-          <ResultStatusBadge status={game.score ? (game.score.retired ? "retirement" : "played") : game.notPlayed ? "void" : "pending"} />
-        )
-      }
-    >
+    <LinkRow href={`/games/${game.gameId}`} title={title} aside={<ResultStatusBadge status={resultStatus(game)} />}>
       {children}
       {score && (
         <p>

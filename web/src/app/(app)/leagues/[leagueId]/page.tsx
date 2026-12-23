@@ -253,6 +253,9 @@ export default async function LadderPage({ params, searchParams }: PageProps<"/l
                     ours: sidesOf(game)
                       .flat()
                       .some((teamId) => myTeams.includes(teamId)),
+                    withdrawn: division.competitors.some(
+                      (competitor) => competitor.withdrawn && sidesOf(game).flat().includes(competitor.teamId),
+                    ),
                     // From the side named first: a Foursomes Player's own pair may be Side 2.
                     result: game.score && formatSets(game.score.sets, labelledSide(game, myTeams)),
                   }))}

@@ -358,11 +358,11 @@ const leagueFacts = (league: Schemas["GetLeagueResponse"]) => ({
 const teamOf = (league: Schemas["GetLeagueResponse"], playerId: string) =>
   league.participants.find((participant) => participant.playerId === playerId)?.teamId ?? null;
 
-/** A Game, wherever it is: its League, Division, ladder entry and Players. */
 /** Whether one of these Teams has left the League. */
 const hasWithdrawn = (division: Schemas["LadderDivision"], teamIds: string[]) =>
   division.competitors.some((competitor) => competitor.withdrawn && teamIds.includes(competitor.teamId));
 
+/** A Game, wherever it is: its League, Division, ladder entry and Players. */
 function gameById(gameId: string) {
   for (const [leagueId, ladder] of Object.entries(fixtureLadders)) {
     for (const division of ladder.divisions) {

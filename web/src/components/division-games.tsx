@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { describeArrangement } from "@/components/game-arrangement";
-import { ResultStatusBadge } from "@/components/result-status-badge";
+import { ResultStatusBadge, resultStatus } from "@/components/result-status-badge";
 import { LinkRow } from "@/components/ui/link-row";
 import type { components } from "@/lib/api/schema";
 
@@ -9,6 +9,8 @@ type LadderGame = Pick<components["schemas"]["LadderGame"], "id" | "date" | "sta
   label: string;
   /** The reader plays in it: shown in bold. */
   ours: boolean;
+  /** Someone in it has left the League. */
+  withdrawn: boolean;
   /** Its Score from the side named first, once there is one. */
   result: string | null;
 };
@@ -24,8 +26,10 @@ export function DivisionGames({ division, games }: { division: number; games: La
         Games <span className="font-normal text-fg-muted">· {games.length}</span>
       </h3>
       <ul aria-label={`Division ${division} Games`} className="divide-y divide-border text-sm">
-        {games.map(({ id, label, ours, result, score, notPlayed, date, startTime, court }) => {
-          const open = !score && !notPlayed;
+        {games.map((game) => {
+          const { id, label, ours, result, date, startTime, court } = game;
+          const status = resultStatus(game);
+          const open = status === "pending";
           return (
             <LinkRow
               key={id}
@@ -34,9 +38,7 @@ export function DivisionGames({ division, games }: { division: number; games: La
               aside={
                 <>
                   {result && <span className="font-mono text-xs">{result}</span>}
-                  {(!open || ours) && (
-                    <ResultStatusBadge status={score ? (score.retired ? "retirement" : "played") : notPlayed ? "void" : "pending"} />
-                  )}
+                  {(!open || ours) && <ResultStatusBadge status={status} />}
                 </>
               }
             >
