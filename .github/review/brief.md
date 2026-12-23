@@ -1,8 +1,7 @@
 # Reviewing a pull request
 
-This brief covers the two GitHub Actions reviewers, Claude
-(`.github/workflows/review.yml`) and Codex (`.github/workflows/codex-review.yml`).
-Each workflow's prompt says where to find the diff and the pull request's
+This brief is for the GitHub Actions reviewer, Claude
+(`.github/workflows/review.yml`). The workflow's prompt says where to find the diff and the pull request's
 conversation, and how to post what you find.
 
 ## What you have

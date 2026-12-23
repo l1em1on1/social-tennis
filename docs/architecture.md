@@ -530,7 +530,7 @@ flowchart LR
 
 ## CI
 
-There are eight GitHub Actions workflows, and each says in its header what it does and why. The three that check a change, `api.yml` and `web.yml` (one per half of the repo, ADR-0001) and `infra.yml`, run on every pull request and every push to `main`. Their builds, tests and checks run in containers, with the same images and commands as local dev (ADR-0005):
+There are seven GitHub Actions workflows, and each says in its header what it does and why. The three that check a change, `api.yml` and `web.yml` (one per half of the repo, ADR-0001) and `infra.yml`, run on every pull request and every push to `main`. Their builds, tests and checks run in containers, with the same images and commands as local dev (ADR-0005):
 
 ```mermaid
 flowchart LR
@@ -557,13 +557,9 @@ flowchart LR
     subgraph reviewwf ["review.yml"]
         R1["review<br/>Claude reads the PR and comments"]
     end
-    subgraph codexwf ["codex-review.yml"]
-        R2["review<br/>Codex reads the PR, as files, read-only, no network<br/>and returns its findings as JSON"] --> R3["post<br/>one PR review: a line comment per finding"]
-    end
-    BR[/".github/review/brief.md<br/>Actions review context and reporting"/] -.-> R1 & R2
+    BR[/".github/review/brief.md<br/>Actions review context and reporting"/] -.-> R1
     PR["Pull request / push to main<br/>each workflow's changed paths job decides what runs"] --> apiwf & webwf & infrawf
     LBL["claude-review label on a PR"] --> reviewwf
-    LBL2["codex-review label on a PR"] --> codexwf
 ```
 
 ### Where each part lives
@@ -573,7 +569,6 @@ flowchart LR
 | The checks, job by job | `.github/workflows/api.yml`, `web.yml`, `infra.yml` | ADR-0028 |
 | CI's checks, run locally | `scripts/check.sh` | #597 |
 | Claude's review on request, and its one-time setup | `.github/workflows/review.yml` | ADR-0028 |
-| Codex's review on request, and its one-time setup | `.github/workflows/codex-review.yml`; its answer's shape in `.github/review/codex-findings.schema.json` | #557 |
 | Review criteria and Actions reporting | [Code Review Rules](../AGENTS.md#code-review-rules) and `.github/review/brief.md` | #557 |
 | The how-to guides, on GitHub Pages | `.github/workflows/pages.yml` | |
 | Releases, and the uptime check | `deploy.yml`, `uptime.yml`: "Deployment (PoC)", above | |
@@ -588,10 +583,10 @@ What ties them together:
 
 - **CI and a contributor run the same commands.** `scripts/check.sh` holds each check's command, and the workflows call it by the check's name. Its header says which checks the workflows still run as steps of their own, and which run only on GitHub. It reads the `changed paths` patterns from the workflows, so a local run skips what CI would.
 - **Every check reports on every PR** (ADR-0028). The check workflows have no `paths` filter. Each one's first job, `changed paths`, decides whether the rest have anything to do, and they skip themselves with `if`, which satisfies a required check; they run unless it says there's nothing to do, so a broken detector runs everything. `web.yml`'s job decides twice: a change under `api/` runs the e2e job, which runs the real API, but not the `storybook` job, whose stories only read the API's generated types under `web/`. Chromatic's checks report too: `chromatic-skip` tells each of its two projects to skip a commit whose job had nothing to do, and `ui-tests-dependabot` reports them on Dependabot's PRs, which get no Chromatic token (`web.yml` says why).
-- **Two GitHub Actions reviews share a brief.** A label starts each: `claude-review` for Claude's, the default, and `codex-review` for Codex's. Both read `.github/review/brief.md` and `AGENTS.md` from `main`, and the PR's files, without its agent configuration, from `pr-head/`; each workflow's prompt adds only how its agent reads the PR and posts. Claude comments through its tools. Codex has no network and no GitHub token, so its workflow writes the diff and the conversation out as files first, and a second job posts the JSON it returns as one review. Both are advisory and report failures on the PR. Native Codex review uses the applicable `AGENTS.md` rules independently of these workflows.
+- **One GitHub Actions review, Claude's.** The `claude-review` label starts it. It reads `.github/review/brief.md` and `AGENTS.md` from `main`, and the PR's files, without its agent configuration, from `pr-head/`, and comments through its tools. It's advisory, and says on the PR when it fails. Codex's review isn't a workflow: the owner comments `@codex review`, which their ChatGPT plan covers, and it follows the same rules in `AGENTS.md`. A workflow would need OpenAI API credit instead (#599).
 - **Actions are pinned by commit SHA,** with the version in a comment (`uses: actions/checkout@<sha> # v5.1.0`; ADR-0028), and Dependabot moves both.
 
-**Merging to `main`** is set in GitHub, not in a file. Branch protection requires ten checks of everyone but admins: `format and analyzers (dotnet format)`, `integration tests (HTTP vs real Postgres)`, `OpenAPI client drift`, `image scan (Trivy)`, `lint (eslint)`, `production image build (next build)`, `e2e (Playwright, mocked + real API)`, `terraform fmt and validate`, `UI Tests: social-tennis` and `UI Tests: social-tennis_storybook`. A failed `storybook` job holds the merge as well, since it leaves both `UI Tests` checks unreported; Claude's and Codex's reviews are advice, and never required (ADR-0028). A ruleset on the default branch adds the rest: changes arrive by pull request with a code owner's approval and are squash-merged; the branch can't be deleted or force-pushed; and a CodeQL alert at error level, or a security alert of high severity or above, blocks the merge. CodeQL runs as GitHub's default setup, with no workflow file, on Actions, C# and JavaScript/TypeScript, and reads the model packs on its own.
+**Merging to `main`** is set in GitHub, not in a file. Branch protection requires ten checks of everyone but admins: `format and analyzers (dotnet format)`, `integration tests (HTTP vs real Postgres)`, `OpenAPI client drift`, `image scan (Trivy)`, `lint (eslint)`, `production image build (next build)`, `e2e (Playwright, mocked + real API)`, `terraform fmt and validate`, `UI Tests: social-tennis` and `UI Tests: social-tennis_storybook`. A failed `storybook` job holds the merge as well, since it leaves both `UI Tests` checks unreported; reviews by Claude and Codex are advice, and never required (ADR-0028). A ruleset on the default branch adds the rest: changes arrive by pull request with a code owner's approval and are squash-merged; the branch can't be deleted or force-pushed; and a CodeQL alert at error level, or a security alert of high severity or above, blocks the merge. CodeQL runs as GitHub's default setup, with no workflow file, on Actions, C# and JavaScript/TypeScript, and reads the model packs on its own.
 
 ## Pins
 
