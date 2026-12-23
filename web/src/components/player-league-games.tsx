@@ -6,6 +6,8 @@ import { Badge } from "@/components/ui/badge";
 import { ButtonLink } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { LinkRow } from "@/components/ui/link-row";
+import { Phrases } from "@/components/ui/phrases";
+import { Versus } from "@/components/ui/versus";
 import type { components } from "@/lib/api/schema";
 import { cx } from "@/lib/cx";
 import { formatDate } from "@/lib/dates";
@@ -63,7 +65,11 @@ function GameRow({ game, title, children }: { game: Game | StandingIn; title: Re
           {score.retired ? " (retired)" : ""}
         </p>
       )}
-      {!over(game) && game.date && <p>{describeArrangement(game.date, game.startTime, game.court)}</p>}
+      {!over(game) && game.date && (
+        <p>
+          <Phrases>{describeArrangement(game.date, game.startTime, game.court)}</Phrases>
+        </p>
+      )}
     </LinkRow>
   );
 }
@@ -191,9 +197,12 @@ function GamesCard({ title, label, games, playerId }: { title: string; label: st
               key={game.gameId}
               game={game}
               title={
-                <>
-                  {game.partners.length > 0 && <>With {game.partners.join(" & ")} </>}v <strong>{game.opponents.join(" & ")}</strong>
-                </>
+                <Versus
+                  sides={[
+                    game.partners.length > 0 && `With ${game.partners.join(" & ")}`,
+                    <strong key="opponents">{game.opponents.join(" & ")}</strong>,
+                  ]}
+                />
               }
             >
               {/* Who stands in: for the Player themselves, said to them. */}
@@ -250,14 +259,17 @@ export function StandingInGames({ games }: { games: StandingIn[] }): ReactNode {
               key={game.gameId}
               game={game}
               title={
-                <>
-                  For {game.subFor}: {game.partners.length > 0 && <>with {game.partners.join(" & ")} </>}v{" "}
-                  <strong>{game.opponents.join(" & ")}</strong>
-                </>
+                <Versus
+                  sides={[
+                    game.partners.length > 0 && `With ${game.partners.join(" & ")}`,
+                    <strong key="opponents">{game.opponents.join(" & ")}</strong>,
+                  ]}
+                />
               }
             >
+              <p>For {game.subFor}</p>
               <p>
-                {game.leagueName} · play by {formatDate(game.stage.endDate)}
+                <Phrases>{`${game.leagueName} · play by ${formatDate(game.stage.endDate)}`}</Phrases>
               </p>
             </GameRow>
           ))}

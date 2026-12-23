@@ -17,7 +17,7 @@ import { apiWithSession } from "@/lib/api/server";
 import type { components } from "@/lib/api/schema";
 import { cx } from "@/lib/cx";
 import { isId } from "@/lib/ids";
-import { describeManagers, gameLabel, labelledSide, regularsThen, sidesOf, typeLabel } from "@/lib/league";
+import { describeManagers, gameLabel, labelledSide, regularsThen, sideNames, sidesOf, typeLabel } from "@/lib/league";
 import { formatSets } from "@/lib/score";
 import { getViewer } from "@/lib/viewer";
 import { PageTitle } from "@/components/shell/page-title";
@@ -259,7 +259,7 @@ export default async function LadderPage({ params, searchParams }: PageProps<"/l
                   division={division.number}
                   games={division.games.map((game) => ({
                     ...game,
-                    label: gameLabel(game, regularsThen(game, nameOf, playersOf), myTeams),
+                    sides: sideNames(game, regularsThen(game, nameOf, playersOf), myTeams),
                     ours: sidesOf(game)
                       .flat()
                       .some((teamId) => myTeams.includes(teamId)),

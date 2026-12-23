@@ -10,7 +10,7 @@ import { Card } from "@/components/ui/card";
 import { ErrorState } from "@/components/ui/states";
 import { apiWithSession } from "@/lib/api/server";
 import { isId } from "@/lib/ids";
-import { gameLabel } from "@/lib/league";
+import { sideNames } from "@/lib/league";
 import { getViewer } from "@/lib/viewer";
 import { PageColumn } from "@/components/shell/page-column";
 import { closeNotices } from "./notices";
@@ -62,7 +62,7 @@ export default async function CloseStagePage({ params, searchParams }: PageProps
       .map((game) => ({
         id: game.id,
         division: division.number,
-        label: gameLabel(game, teamName),
+        sides: sideNames(game, teamName),
       })),
   );
   // Doubles Teams whose partner leaves at this close: the Manager names each new partner here, or takes

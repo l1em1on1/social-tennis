@@ -17,9 +17,9 @@ type Story = StoryObj<typeof meta>;
  */
 export const Replied: Story = {
   play: async ({ canvas }) => {
-    await expect(canvas.getByText("Thursdays, 19:00–21:00 · Anyone")).toBeVisible();
+    await expect(canvas.getByRole("region")).toHaveTextContent("Thursdays, 19:00–21:00 · Anyone");
     await expect(canvas.getByText("Thursday 26 November 2026")).toBeVisible();
-    await expect(canvas.getByText("19:00–21:00 · 1 court")).toBeVisible();
+    await expect(canvas.getByRole("region")).toHaveTextContent("19:00–21:00 · 1 court");
     await expect(canvas.getByText("Just court 3 this week: the juniors have the rest.")).toBeVisible();
     const replies = within(canvas.getByRole("list", { name: "Your replies to Thursday Club Night" })).getAllByRole("listitem");
     await expect(replies[0]).toHaveTextContent("Alex MorganYou're playing");
@@ -48,7 +48,7 @@ export const ToReply: Story = {
 export const KeptOut: Story = {
   args: { social: FRIDAY_MORNINGS, week: FRIDAY_WEEK },
   play: async ({ canvas }) => {
-    await expect(canvas.getByText("Fridays, 10:00–12:00 · Levels 2–4 · Women")).toBeVisible();
+    await expect(canvas.getByRole("region")).toHaveTextContent("Fridays, 10:00–12:00 · Levels 2–4 · Women");
     const replies = within(canvas.getByRole("list", { name: "Your replies to Friday Mornings" })).getAllByRole("listitem");
     await expect(replies[0]).toHaveTextContent("Alex MorganNo reply yet");
     await expect(replies[1]).toHaveTextContent("Sam MorganNeeds a level");
@@ -68,7 +68,7 @@ export const ForWomen: Story = {
 export const Private: Story = {
   args: { social: { ...FRIDAY_MORNINGS, invitationOnly: true }, week: { ...FRIDAY_WEEK, yourPlayers: [yours(PLAYERS.alex, null)] } },
   play: async ({ canvas }) => {
-    await expect(canvas.getByText("Fridays, 10:00–12:00 · Private")).toBeVisible();
+    await expect(canvas.getByRole("region")).toHaveTextContent("Fridays, 10:00–12:00 · Private");
   },
 };
 
