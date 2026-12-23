@@ -57,13 +57,7 @@ function fromSide(score: Game["score"], yourSide: Game["yourSide"]) {
 function GameRow({ game, title, children }: { game: Game | StandingIn; title: ReactNode; children: ReactNode }): ReactNode {
   const score = fromSide(game.score, game.yourSide);
   return (
-    <LinkRow
-      href={`/games/${game.gameId}`}
-      title={title}
-      aside={
-        <ResultStatusBadge status={game.score ? (game.score.retired ? "retirement" : "played") : game.notPlayed ? "void" : "pending"} />
-      }
-    >
+    <LinkRow href={`/games/${game.gameId}`} title={title} aside={<ResultStatusBadge status={resultStatus(game)} />}>
       <UnderVersus>
         {children}
         {score && (
