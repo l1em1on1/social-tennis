@@ -46,6 +46,7 @@ export function GameDayForm({
     if (box) setDate(box.value);
   }, []);
 
+  /** Fills in the day's date, and its start time if it has one: a day that suits any time leaves the time as it was. */
   function pick(day: SharedDay): void {
     if (dateBox.current) dateBox.current.value = day.date;
     if (day.from && startBox.current) startBox.current.value = hhmm(day.from);
