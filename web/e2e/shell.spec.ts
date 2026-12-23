@@ -2,8 +2,8 @@
 // from the fixed data (screens.spec.ts). `test` is e2e/support/chromatic.ts's all the same.
 import { expect, test } from "./support/chromatic";
 import type { Page } from "@playwright/test";
+import { api } from "./support/api";
 import { addAnotherPlayer, addFirstPlayer, logIn, personaEmail } from "./support/auth";
-import { inTheDatabase } from "./support/database";
 import { expectNoSeriousA11yViolations } from "./support/axe";
 import { expectButtonsApart } from "./support/spacing";
 
@@ -202,9 +202,8 @@ test("saving from a page left open past the session's end goes to sign in", asyn
 
   // The cookie still there, and the API no longer taking it, as after signing out elsewhere with a copy of it.
   await openProfiles();
-  await inTheDatabase(`UPDATE "SessionTokens" SET "RevokedAt" = now() WHERE "UserId" = (SELECT "Id" FROM "Users" WHERE "Email" = $1)`, [
-    email,
-  ]);
+  const session = (await page.context().cookies()).find((cookie) => cookie.name === "st_session")!.value;
+  await api(session).DELETE("/auth/sessions/current");
   await updates.click();
   await expect(page, "a session the API refuses").toHaveURL(/\/login$/);
 });
