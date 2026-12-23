@@ -805,6 +805,43 @@ namespace SocialTennis.Api.Migrations
                     b.ToTable("Players");
                 });
 
+            modelBuilder.Entity("SocialTennis.Api.Domain.PushDevice", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("AuthSecret")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Endpoint")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
+                    b.Property<string>("PublicKey")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<Guid?>("SessionTokenId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Endpoint")
+                        .IsUnique();
+
+                    b.HasIndex("SessionTokenId");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("PushDevices");
+                });
+
             modelBuilder.Entity("SocialTennis.Api.Domain.Score", b =>
                 {
                     b.Property<Guid>("GameId")
@@ -1970,6 +2007,24 @@ namespace SocialTennis.Api.Migrations
                         .WithMany()
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("SocialTennis.Api.Domain.PushDevice", b =>
+                {
+                    b.HasOne("SocialTennis.Api.Domain.SessionToken", "SessionToken")
+                        .WithMany()
+                        .HasForeignKey("SessionTokenId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("SocialTennis.Api.Domain.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("SessionToken");
 
                     b.Navigation("User");
                 });

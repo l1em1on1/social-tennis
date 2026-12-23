@@ -81,6 +81,7 @@ public sealed class GameDateAgreedComposer(TennisDbContext db, TimeProvider cloc
         return new NotificationMessage(
             NotificationSubject.Game(game.Id),
             $"Your game's on: {when}",
+            "A game date has been agreed",
             [
                 $"{game.SetBy ?? "A player"} set the date for your game.",
                 $"{string.Join(" & ", sides[0])} v {string.Join(" & ", sides[1])}",

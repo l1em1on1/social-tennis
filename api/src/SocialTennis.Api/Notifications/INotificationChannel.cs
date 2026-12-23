@@ -12,7 +12,8 @@ public enum DeliveryChannel
 }
 
 /// <summary>
-/// One way of telling Users (ADR-0040): in the app (<see cref="InAppChannel"/>) and by email (<see cref="EmailChannel"/>). A channel knows
+/// One way of telling Users (ADR-0040): in the app (<see cref="InAppChannel"/>), by email (<see cref="EmailChannel"/>) and
+/// on their devices (<see cref="PushChannel"/>). A channel knows
 /// no kinds of notification: it renders a <see cref="NotificationMessage"/>, which a composer wrote, its own way.
 /// Register the implementation in <see cref="NotificationsServiceCollectionExtensions.AddNotifications"/>.
 /// </summary>

@@ -119,6 +119,7 @@ jobs:
       TF_VAR_neon_org_id: ${{ vars.NEON_ORG_ID }}
       TF_VAR_alert_email: ${{ secrets.ALERT_EMAIL }}
       TF_VAR_admin_emails: ${{ secrets.ADMIN_EMAILS }}
+      TF_VAR_push_signing_key: ${{ secrets.PUSH_SIGNING_KEY }}
       # Public, shown on the privacy notice (#51): a repository variable, not a secret.
       TF_VAR_privacy_contact_email: ${{ vars.PRIVACY_CONTACT_EMAIL }}
       TF_VAR_always_on: ${{ inputs.always_on }}
@@ -235,6 +236,7 @@ jobs:
       TF_VAR_neon_org_id: ${{ vars.NEON_ORG_ID }}
       TF_VAR_alert_email: ${{ secrets.ALERT_EMAIL }}
       TF_VAR_admin_emails: ${{ secrets.ADMIN_EMAILS }}
+      TF_VAR_push_signing_key: ${{ secrets.PUSH_SIGNING_KEY }}
       # Public, shown on the privacy notice (#51): a repository variable, not a secret.
       TF_VAR_privacy_contact_email: ${{ vars.PRIVACY_CONTACT_EMAIL }}
       TF_VAR_image_tag: ${{ needs.plan.outputs.image_tag }}

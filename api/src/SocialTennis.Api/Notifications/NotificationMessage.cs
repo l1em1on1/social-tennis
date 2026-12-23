@@ -7,11 +7,15 @@ namespace SocialTennis.Api.Notifications;
 /// </summary>
 /// <param name="Subject">What it's news of. A channel that keeps messages replaces a User's earlier one about the same thing.</param>
 /// <param name="Title">The one line that says it all, such as "Your game's on: Sat 12 Dec, 18:30".</param>
+/// <param name="LockScreen">
+/// What a phone shows on its lock screen, where anyone may read it: what happened, with no name, place, date or time.
+/// </param>
 /// <param name="Lines">Short lines of plain text, in order.</param>
 /// <param name="Link">Where to see it in the web app, if anywhere.</param>
 /// <param name="Attachments">Files that go with it. A channel that can't carry files leaves them out.</param>
 public sealed record NotificationMessage(
-    NotificationSubject Subject, string Title, IReadOnlyList<string> Lines, NotificationLink? Link, IReadOnlyList<NotificationAttachment> Attachments);
+    NotificationSubject Subject, string Title, string LockScreen, IReadOnlyList<string> Lines, NotificationLink? Link,
+    IReadOnlyList<NotificationAttachment> Attachments);
 
 /// <summary>A link into the web app.</summary>
 /// <param name="Text">What it says, such as "See the game".</param>

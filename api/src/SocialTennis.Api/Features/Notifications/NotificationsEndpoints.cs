@@ -30,6 +30,17 @@ public static class NotificationsEndpoints
             .ValidatesBody<MarkNotificationsReadRequest, MarkNotificationsReadRequest.Validator>()
             .WithName(nameof(MarkNotificationsRead));
 
+        // The phone or browser asking, which its session tells apart: nobody names a device in a path.
+        group.MapGet("/device", GetPushDevice.HandleAsync)
+            .WithName(nameof(GetPushDevice));
+
+        group.MapPut("/device", SetPushDevice.HandleAsync)
+            .ValidatesBody<SetPushDeviceRequest, SetPushDeviceRequest.Validator>()
+            .WithName(nameof(SetPushDevice));
+
+        group.MapDelete("/device", RemovePushDevice.HandleAsync)
+            .WithName(nameof(RemovePushDevice));
+
         return app;
     }
 }

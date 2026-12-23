@@ -142,6 +142,9 @@ public partial class NotificationsTests
     {
         public bool GameEmail { get; init; }
 
+        /// <summary>In place of the browsers' push services, with a signing key: without one, push is off.</summary>
+        public PushService? Push { get; init; }
+
         public DeliveryLog Log { get; } = new();
 
         /// <summary>How many Notifications are stored for the User, whatever they may see.</summary>
@@ -158,6 +161,12 @@ public partial class NotificationsTests
             if (GameEmail)
             {
                 builder.UseSetting("Notifications:Routes:GameDateAgreed:Email", "true");
+            }
+            if (Push is { } push)
+            {
+                builder.UseSetting("Push:SigningKey", PushService.SigningKey);
+                builder.ConfigureServices(services =>
+                    services.AddHttpClient(PushChannel.ClientName).ConfigurePrimaryHttpMessageHandler(() => push));
             }
             builder.ConfigureLogging(logging => logging.AddProvider(Log));
             if (channels.Length > 0)

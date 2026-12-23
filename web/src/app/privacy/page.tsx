@@ -70,6 +70,10 @@ export default async function PrivacyPage() {
             The updates we send you in the app, such as a game&apos;s date or an invitation to a social, and when you read them. They can
             name the other players in the game. Only you see yours.
           </li>
+          <li>
+            If you turn on notifications for a phone or browser: its address at its maker&apos;s notification service, and the keys that
+            encrypt what we send it.
+          </li>
           <li>The name of a guest a social&apos;s manager adds to a week, for someone without an account, and the level they give them.</li>
           <li>An email address a Manager pre-approves for a club, before that person has signed in.</li>
           <li>
@@ -168,28 +172,32 @@ export default async function PrivacyPage() {
         </ul>
         <p>
           Outside the club, nobody: we don&apos;t sell or share it. The app runs on Microsoft Azure, which also sends the emails, with its
-          database at Neon. If you open it at its www. address, Cloudflare sends you on to the usual one.
+          database at Neon. If you open it at its www. address, Cloudflare sends you on to the usual one. Notifications on a phone or
+          browser are carried by its maker&apos;s service: Apple, Google, Mozilla or Microsoft. They&apos;re encrypted, so the service
+          can&apos;t read them, and they say what happened without naming anyone.
           {email && " If you email us about your data, it reaches us through Cloudflare."}
         </p>
       </Section>
 
       <Section title="How long we keep it">
         <p>
-          While you use the app. Updates in the app go after 30 days, and still say the names they were sent with until then. An account
-          with no sign-in for 24 months is deleted, in the way described below: we record when you last signed in for that. An account you
-          have never signed in to is kept, as when a manager adds you and records your scores. A guest&apos;s name is kept with their
-          social&apos;s week for 24 months, then shown as &ldquo;Guest&rdquo;. A club&apos;s results from before it used the app are kept
-          until an Admin removes them, and none goes back more than two years from when they were loaded. Who&apos;s invited to a social is
-          kept as long as the social is, and an invitation counts only while that player is a member of the club. Backups of the database
-          are kept for up to three weeks.
+          While you use the app. Updates in the app go after 30 days, and still say the names they were sent with until then. A phone or
+          browser you turned notifications on for is forgotten when you turn them off or sign out there, or when its notification service
+          tells us it&apos;s gone. An account with no sign-in for 24 months is deleted, in the way described below: we record when you last
+          signed in for that. An account you have never signed in to is kept, as when a manager adds you and records your scores. A
+          guest&apos;s name is kept with their social&apos;s week for 24 months, then shown as &ldquo;Guest&rdquo;. A club&apos;s results
+          from before it used the app are kept until an Admin removes them, and none goes back more than two years from when they were
+          loaded. Who&apos;s invited to a social is kept as long as the social is, and an invitation counts only while that player is a
+          member of the club. Backups of the database are kept for up to three weeks.
         </p>
       </Section>
 
       <Section title="Seeing, correcting or deleting your data">
         <p>
-          Email {contact}, and we&apos;ll do it. When an account is deleted, its login goes, and its players are kept as &ldquo;Former
-          player&rdquo;, so other members&apos; results stay correct. The days they picked and their usual week go, and so do their replies
-          to socials still to come; on socials already played they stay, as &ldquo;Former player&rdquo;.
+          Email {contact}, and we&apos;ll do it. When an account is deleted, its login goes, with any phone or browser it had notifications
+          on for, and its players are kept as &ldquo;Former player&rdquo;, so other members&apos; results stay correct. The days they picked
+          and their usual week go, and so do their replies to socials still to come; on socials already played they stay, as &ldquo;Former
+          player&rdquo;.
         </p>
       </Section>
 

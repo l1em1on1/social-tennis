@@ -45,6 +45,12 @@ variable "admin_emails" {
   sensitive   = true
 }
 
+variable "push_signing_key" {
+  description = "Private key that signs push notifications. Empty: push is off."
+  type        = string
+  sensitive   = true
+}
+
 variable "privacy_contact_email" {
   description = "Data-request address shown on the privacy notice. May be empty."
   type        = string
@@ -88,6 +94,10 @@ variable "email_from_address" {
 
 locals {
   min_replicas = var.always_on ? 1 : 0
+
+  # Whether there is a key, which may be known: a sensitive value can't decide
+  # whether a block exists.
+  push_enabled = nonsensitive(var.push_signing_key != "")
 
   # How long an app stays up after its last request before scaling to zero.
   # 300 is Azure's default. Both apps together use 0.5 vCPU and 1 GiB, so the
@@ -244,6 +254,14 @@ resource "azurerm_container_app" "api" {
     }
   }
 
+  dynamic "secret" {
+    for_each = local.push_enabled ? [1] : []
+    content {
+      name  = "push-signing-key"
+      value = var.push_signing_key
+    }
+  }
+
   # Internal only: reachable from other apps in the environment, never from
   # the internet (ADR-0001). https only (#111): web calls the internal FQDN
   # over TLS, and a plain-http request is redirected to https.
@@ -309,6 +327,15 @@ resource "azurerm_container_app" "api" {
         content {
           name        = "Email__AzureCommunicationServices__ConnectionString"
           secret_name = "email-connection-string"
+        }
+      }
+
+      # Without it the API sends no push notifications, and says so in its log.
+      dynamic "env" {
+        for_each = local.push_enabled ? [1] : []
+        content {
+          name        = "Push__SigningKey"
+          secret_name = "push-signing-key"
         }
       }
 
