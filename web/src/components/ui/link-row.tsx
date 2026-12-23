@@ -32,7 +32,7 @@ export function LinkRow({
   return (
     <li
       className={cx(
-        "relative flex min-h-12 items-center justify-between gap-3 py-2 transition-colors hover:bg-surface-muted",
+        "group relative flex min-h-12 items-center justify-between gap-3 py-2",
         // Room for the arrow, which is inside the link and placed on the row.
         action ? "pr-18" : "pr-7",
       )}
@@ -40,7 +40,7 @@ export function LinkRow({
       <div className="min-w-0 break-words">
         <Link
           href={href}
-          className="font-medium text-accent outline-none after:absolute after:inset-0 after:rounded-md focus-visible:after:outline-2 focus-visible:after:outline-accent"
+          className="font-medium text-accent outline-none group-hover:underline after:absolute after:inset-0 after:rounded-md focus-visible:after:outline-2 focus-visible:after:outline-accent"
         >
           {title}
           {/* The spinner needs to be inside the link (Next.js docs, `useLinkStatus`). The space keeps the name's words apart. */}
