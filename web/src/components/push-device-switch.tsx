@@ -1,9 +1,11 @@
 "use client";
 
-import { useId, useState, useSyncExternalStore, useTransition } from "react";
+import { useRouter } from "next/navigation";
+import { useEffect, useId, useState, useSyncExternalStore, useTransition } from "react";
 import { Switch, SwitchStatus } from "@/components/ui/switch";
 import { turnOffDevice, turnOnDevice } from "@/lib/actions/notifications";
-import { claim, pushSupport, subscribe, unsubscribe, type PushSupport } from "@/lib/push";
+import type { Written } from "@/lib/writes";
+import { claim, ownDevice, pushSupport, subscribe, unsubscribe, type PushSupport } from "@/lib/push";
 
 /** Why there's no switch, and what to do about it. */
 const CANT: Record<Exclude<PushSupport, "ready">, string> = {
@@ -28,13 +30,25 @@ function onReturn(changed: () => void) {
 /**
  * Notifications on the phone or browser in hand, on Profiles (ADR-0040): off until the member turns it on, when the
  * browser asks whether to allow them. It moves only once that's answered and saved. Where a browser can't, it says why
- * instead, which only the browser knows: nothing until then.
+ * instead, which only the browser knows: nothing until then. The browser may also have dropped the subscription, as when
+ * notifications were blocked and allowed again: nothing would come, so it's turned off for the API too.
  */
 export function PushDeviceSwitch({ on, publicKey, userId }: { on: boolean; publicKey: string; userId: string }) {
   const support = useSyncExternalStore(onReturn, pushSupport, () => null);
   const [saving, startTransition] = useTransition();
   const [said, setSaid] = useState<keyof typeof SAID | null>(null);
   const hintId = useId();
+  const router = useRouter();
+
+  useEffect(() => {
+    if (!on || support !== "ready") return;
+    ownDevice(userId)
+      .then(async (device) => {
+        if (!device) await turnOffDevice();
+      })
+      // Profiles asks again the next time it opens.
+      .catch(() => undefined);
+  }, [on, support, userId]);
 
   if (support === null) return null;
   if (support !== "ready") {
@@ -46,16 +60,30 @@ export function PushDeviceSwitch({ on, publicKey, userId }: { on: boolean; publi
     );
   }
 
+  /**
+   * A session that has gone lands on signing in: the API's 401 says where, and with no cookie left the proxy turns the
+   * save away, and then this page too, once it's read again.
+   */
+  function refusal(saved?: Exclude<Written, "saved">) {
+    if (saved) router.replace(saved.refused);
+    else router.refresh();
+    return "failed" as const;
+  }
+
   async function turnOn() {
     const device = await subscribe(publicKey);
     if (!device) return "not-allowed";
-    if ((await turnOnDevice(device)) !== "saved") return "failed";
+    // Before it's saved: the page shows it on as the save answers, and looks for this User's subscription.
     claim(userId);
-    return "on";
+    const saved = await turnOnDevice(device).catch(() => undefined);
+    if (saved === "saved") return "on";
+    await unsubscribe();
+    return refusal(saved);
   }
 
   async function turnOff() {
-    if ((await turnOffDevice()) !== "saved") return "failed";
+    const saved = await turnOffDevice();
+    if (saved !== "saved") return refusal(saved);
     await unsubscribe();
     return "off";
   }
@@ -65,7 +93,7 @@ export function PushDeviceSwitch({ on, publicKey, userId }: { on: boolean; publi
     if (saving) return;
     setSaid(null);
     startTransition(async () => {
-      setSaid(await (on ? turnOff() : turnOn()).catch(() => "failed" as const));
+      setSaid(await (on ? turnOff() : turnOn()).catch(() => refusal()));
     });
   }
 

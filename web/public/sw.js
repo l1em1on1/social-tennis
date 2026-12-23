@@ -24,7 +24,10 @@ self.addEventListener("notificationclick", (event) => {
   event.waitUntil(
     self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((windows) => {
       const open = windows.find((one) => one.url === url);
-      return open ? open.focus() : self.clients.openWindow(url);
+      if (!open) return self.clients.openWindow(url);
+      // The page was read before this news: push-device-keeper.tsx reads it again.
+      open.postMessage("refresh");
+      return open.focus();
     }),
   );
 });

@@ -1,6 +1,7 @@
 // Runs in the real project only (playwright.config.ts), which takes no snapshots.
 import type { BrowserContext, Page } from "@playwright/test";
 import { logIn, personaEmail } from "./support/auth";
+import { inTheDatabase } from "./support/database";
 import { cspViolations, recordCspViolations } from "./support/csp";
 import { expect, test } from "./support/chromatic";
 
@@ -107,7 +108,38 @@ test.describe("a browser that allows notifications", () => {
     await expect(theSwitch(page)).not.toBeChecked();
   });
 
-  test("a push shows its one line, and keeps where a tap goes", async ({ page, context, baseURL }, testInfo) => {
+  test("once the browser has dropped them, the switch says off", async ({ page }, testInfo) => {
+    await logIn(page, testInfo, personaEmail(testInfo, "player"));
+    await turnOn(page);
+    // As a browser does when notifications are blocked in its settings, then allowed again.
+    await page.evaluate(() => localStorage.removeItem("test-subscription"));
+
+    await page.reload();
+    await expect(theSwitch(page)).not.toBeChecked();
+    await page.reload();
+    await expect(theSwitch(page)).not.toBeChecked();
+  });
+
+  test("a switch tapped after the session ended goes to sign in", async ({ page, context }, testInfo) => {
+    const email = personaEmail(testInfo, "player");
+    await logIn(page, testInfo, email);
+    await turnOn(page);
+    await expireSession(context);
+    await theSwitch(page).click();
+    await expect(page).toHaveURL(/\/login/);
+
+    // The cookie still there, and the API no longer taking it.
+    await logIn(page, testInfo, email);
+    await page.goto("/profiles");
+    await expect(theSwitch(page)).toBeChecked();
+    await inTheDatabase(`UPDATE "SessionTokens" SET "RevokedAt" = now() WHERE "UserId" = (SELECT "Id" FROM "Users" WHERE "Email" = $1)`, [
+      email,
+    ]);
+    await theSwitch(page).click();
+    await expect(page).toHaveURL(/\/login/);
+  });
+
+  test("a push shows its one line, and a tap brings an open page up to date", async ({ page, context, baseURL }, testInfo) => {
     await logIn(page, testInfo, personaEmail(testInfo, "player"));
     await turnOn(page);
 
@@ -122,7 +154,7 @@ test.describe("a browser that allows notifications", () => {
     await devtools.send("ServiceWorker.deliverPushMessage", {
       origin: baseURL!,
       registrationId: await registration,
-      data: JSON.stringify({ title: "A game date has been agreed", path: "/games/one" }),
+      data: JSON.stringify({ title: "A game date has been agreed", path: "/profiles" }),
     });
 
     const shown = () =>
@@ -131,7 +163,19 @@ test.describe("a browser that allows notifications", () => {
         const all = await getNotifications.call(await navigator.serviceWorker.ready);
         return all.map(({ title, tag, data }) => ({ title, tag, data }));
       });
-    await expect.poll(shown).toEqual([{ title: "A game date has been agreed", tag: "/games/one", data: { path: "/games/one" } }]);
+    await expect.poll(shown).toEqual([{ title: "A game date has been agreed", tag: "/profiles", data: { path: "/profiles" } }]);
+
+    // A tap, as the browser tells the worker of one. No test can give it the right to focus or open a window.
+    const refreshed = page.waitForRequest((request) => request.headers()["rsc"] === "1" && request.url().includes("/profiles"));
+    const [worker] = context.serviceWorkers();
+    await worker!.evaluate(async () => {
+      const scope = globalThis as unknown as { registration: ServiceWorkerRegistration } & EventTarget;
+      const [notification] = await scope.registration.getNotifications();
+      const Tap = (globalThis as unknown as { NotificationEvent: new (type: string, init: object) => Event }).NotificationEvent;
+      scope.dispatchEvent(new Tap("notificationclick", { notification }));
+    });
+    await refreshed;
+    await expect.poll(shown).toEqual([]);
   });
 });
 
