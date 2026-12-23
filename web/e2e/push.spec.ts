@@ -22,7 +22,12 @@ test.use({
 async function withPushService(page: Page) {
   await page.addInitScript(() => {
     const KEPT = "test-subscription";
+    const KEY = "test-subscription-key";
     const subscription = (endpoint: string) => ({
+      get options() {
+        const key = localStorage.getItem(KEY)!.replaceAll("-", "+").replaceAll("_", "/");
+        return { applicationServerKey: Uint8Array.from(atob(key), (one) => one.charCodeAt(0)).buffer };
+      },
       toJSON: () => ({ endpoint, keys: { p256dh: "B".padEnd(86, "A") + "A", auth: "A".repeat(22) } }),
       unsubscribe: async () => {
         localStorage.removeItem(KEPT);
@@ -30,7 +35,8 @@ async function withPushService(page: Page) {
       },
     });
     Object.assign(PushManager.prototype, {
-      subscribe: async () => {
+      subscribe: async ({ applicationServerKey }: { applicationServerKey: string }) => {
+        localStorage.setItem(KEY, applicationServerKey);
         // Kept until unsubscribed, whoever signs in meanwhile.
         const endpoint = `https://fcm.googleapis.com/fcm/send/${Math.random().toString(36).slice(2)}`;
         localStorage.setItem(KEPT, endpoint);
@@ -120,6 +126,32 @@ test.describe("a browser that allows notifications", () => {
     await expect(theSwitch(page)).not.toBeChecked();
   });
 
+  test("they stay on for the key they were made with, and go off when it's replaced", async ({ page }, testInfo) => {
+    await logIn(page, testInfo, personaEmail(testInfo, "player"));
+    await turnOn(page);
+    await page.reload();
+    await page.waitForLoadState("networkidle");
+    await expect(theSwitch(page)).toBeChecked();
+
+    await page.evaluate(() => localStorage.setItem("test-subscription-key", "B".padEnd(87, "A")));
+    await page.reload();
+    await expect(theSwitch(page)).not.toBeChecked();
+    expect(await kept(page)).toBeNull();
+  });
+
+  test("turned off, they stay off when the answer never came", async ({ page }, testInfo) => {
+    await logIn(page, testInfo, personaEmail(testInfo, "player"));
+    await turnOn(page);
+    // The save goes nowhere, as with no signal, and the app is opened again.
+    await page.route("**/profiles", (route) => (route.request().method() === "POST" ? route.abort() : route.continue()));
+    await theSwitch(page).click();
+    await expect(page.getByText("That didn't save. Try again.")).toBeVisible();
+    await page.unroute("**/profiles");
+
+    await page.goto("/profiles");
+    await expect(theSwitch(page)).not.toBeChecked();
+  });
+
   test("a switch tapped after the session ended goes to sign in", async ({ page, context }, testInfo) => {
     const email = personaEmail(testInfo, "player");
     await logIn(page, testInfo, email);
@@ -130,8 +162,7 @@ test.describe("a browser that allows notifications", () => {
 
     // The cookie still there, and the API no longer taking it.
     await logIn(page, testInfo, email);
-    await page.goto("/profiles");
-    await expect(theSwitch(page)).toBeChecked();
+    await turnOn(page);
     await inTheDatabase(`UPDATE "SessionTokens" SET "RevokedAt" = now() WHERE "UserId" = (SELECT "Id" FROM "Users" WHERE "Email" = $1)`, [
       email,
     ]);

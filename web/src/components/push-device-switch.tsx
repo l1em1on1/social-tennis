@@ -31,7 +31,7 @@ function onReturn(changed: () => void) {
  * Notifications on the phone or browser in hand, on Profiles (ADR-0040): off until the member turns it on, when the
  * browser asks whether to allow them. It moves only once that's answered and saved. Where a browser can't, it says why
  * instead, which only the browser knows: nothing until then. The browser may also have dropped the subscription, as when
- * notifications were blocked and allowed again: nothing would come, so it's turned off for the API too.
+ * notifications were blocked and allowed again, or hold one for a signing key since replaced: nothing would come, so it's turned off for the API too.
  */
 export function PushDeviceSwitch({ on, publicKey, userId }: { on: boolean; publicKey: string; userId: string }) {
   const support = useSyncExternalStore(onReturn, pushSupport, () => null);
@@ -42,13 +42,13 @@ export function PushDeviceSwitch({ on, publicKey, userId }: { on: boolean; publi
 
   useEffect(() => {
     if (!on || support !== "ready") return;
-    ownDevice(userId)
+    ownDevice(userId, publicKey)
       .then(async (device) => {
         if (!device) await turnOffDevice();
       })
       // Profiles asks again the next time it opens.
       .catch(() => undefined);
-  }, [on, support, userId]);
+  }, [on, support, userId, publicKey]);
 
   if (support === null) return null;
   if (support !== "ready") {
@@ -82,9 +82,10 @@ export function PushDeviceSwitch({ on, publicKey, userId }: { on: boolean; publi
   }
 
   async function turnOff() {
+    // The browser's half first: left for after an answer that never comes, it would be turned on again as the app opens.
+    await unsubscribe();
     const saved = await turnOffDevice();
     if (saved !== "saved") return refusal(saved);
-    await unsubscribe();
     return "off";
   }
 

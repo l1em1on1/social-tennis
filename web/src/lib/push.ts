@@ -50,6 +50,13 @@ export async function subscribe(publicKey: string): Promise<PushDevice | null> {
   return deviceOf(await pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: publicKey }));
 }
 
+/** As the API writes the key. */
+const base64Url = (bytes: ArrayBuffer) =>
+  btoa(String.fromCharCode(...new Uint8Array(bytes)))
+    .replaceAll("+", "-")
+    .replaceAll("/", "_")
+    .replaceAll("=", "");
+
 /** This browser's subscription is this User's, from now until it's forgotten. */
 export function claim(userId: string) {
   localStorage.setItem(OWNER, userId);
@@ -64,13 +71,16 @@ export async function unsubscribe() {
 
 /**
  * The subscription this User turned on in this browser earlier, to give the API again: their session may be a new one.
- * One that someone else left here is ended instead, so their notifications don't come to this User.
+ * One that someone else left here is ended instead, so their notifications don't come to this User. So is one made for
+ * another key than `publicKey`, where that's known: its push service refuses whatever we send now.
  */
-export async function ownDevice(userId: string): Promise<PushDevice | null> {
+export async function ownDevice(userId: string, publicKey?: string): Promise<PushDevice | null> {
   if (pushSupport() !== "ready" || Notification.permission !== "granted") return null;
   const subscription = await currentSubscription();
   if (!subscription) return null;
-  if (localStorage.getItem(OWNER) === userId) return deviceOf(subscription);
+  const key = subscription.options.applicationServerKey;
+  const outdated = publicKey !== undefined && key !== null && base64Url(key) !== publicKey;
+  if (localStorage.getItem(OWNER) === userId && !outdated) return deviceOf(subscription);
   await unsubscribe();
   return null;
 }
