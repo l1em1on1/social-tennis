@@ -83,8 +83,8 @@ module "compute" {
 
   web_image     = var.web_image_digest != null ? "${var.image_repository_prefix}-web@${var.web_image_digest}" : "${var.image_repository_prefix}-web:${var.image_tag}"
   api_image     = var.api_image_digest != null ? "${var.image_repository_prefix}-api@${var.api_image_digest}" : "${var.image_repository_prefix}-api:${var.image_tag}"
-  always_on     = var.always_on
-  long_cooldown = var.long_cooldown
+  web_always_on = var.web_always_on
+  api_always_on = var.api_always_on
   admin_emails  = var.admin_emails
 
   push_signing_key      = var.push_signing_key
@@ -127,7 +127,8 @@ module "domain" {
   environment_static_ip             = module.compute.environment_static_ip
 }
 
-# Leaving the free grant should arrive as an email, not as a surprise invoice.
+# Emails the owner once a month's cost reaches the budget, or is forecast to. It stops nothing, and a month that costs
+# less says nothing, even past the free grant.
 resource "azurerm_consumption_budget_resource_group" "this" {
   name              = "${local.name}-budget"
   resource_group_id = azurerm_resource_group.this.id

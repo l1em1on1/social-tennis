@@ -6,7 +6,7 @@
 #
 # Why this and not an Azure availability test (owner, 2026-11-28): those run
 # every 15 minutes at the least, which would keep the app awake and spend its
-# free grant; three checks a day wake it three times, at no cost.
+# free grant; three checks a day keep it up for about 45 of the 100 free hours a month.
 #
 # The address: the repository variable UPTIME_URL if set, else
 # https://<APP_DOMAIN> once the custom domain is live (APP_DOMAIN_READY).

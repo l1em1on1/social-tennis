@@ -1,6 +1,6 @@
 # The compute: a Container Apps environment with the two apps in it.
 #
-# Both apps scale to zero unless always_on is set. Neither runs more than one
+# Each app scales to zero unless its always_on is set. Neither runs more than one
 # replica: the API applies migrations on startup, which suits a single
 # instance only (ADR-0019).
 
@@ -29,13 +29,13 @@ variable "api_image" {
   type        = string
 }
 
-variable "always_on" {
-  description = "Keep one replica of each app running."
+variable "web_always_on" {
+  description = "Keep one replica of web running."
   type        = bool
 }
 
-variable "long_cooldown" {
-  description = "Keep each app running for 30 minutes after its last request, not 5."
+variable "api_always_on" {
+  description = "Keep one replica of api running."
   type        = bool
 }
 
@@ -93,17 +93,15 @@ variable "email_from_address" {
 }
 
 locals {
-  min_replicas = var.always_on ? 1 : 0
-
   # Whether there is a key, which may be known: a sensitive value can't decide
   # whether a block exists.
   push_enabled = nonsensitive(var.push_signing_key != "")
 
   # How long an app stays up after its last request before scaling to zero.
-  # 300 is Azure's default. Both apps together use 0.5 vCPU and 1 GiB, so the
+  # Azure's default is 300. Both apps together use 0.5 vCPU and 1 GiB, so the
   # free grant covers about 100 hours of running a month: at 1800, roughly six
-  # separate visits a day. No effect when always_on is set.
-  cooldown_seconds = var.long_cooldown ? 1800 : 300
+  # separate visits a day, and uptime.yml's checks can be three of them. No effect on an app that is always on.
+  cooldown_seconds = 1800
 
   # An app with external ingress is served at <app>.<environment domain>.
   # Building the address from the environment, not from the web app's own
@@ -277,7 +275,7 @@ resource "azurerm_container_app" "api" {
   }
 
   template {
-    min_replicas = local.min_replicas
+    min_replicas = var.api_always_on ? 1 : 0
     max_replicas = 1
 
     cooldown_period_in_seconds = local.cooldown_seconds
@@ -379,7 +377,7 @@ resource "azurerm_container_app" "web" {
   }
 
   template {
-    min_replicas = local.min_replicas
+    min_replicas = var.web_always_on ? 1 : 0
     max_replicas = 1
 
     cooldown_period_in_seconds = local.cooldown_seconds
