@@ -120,7 +120,7 @@ test("an Admin creates a Club and renames it; on Manage its join link is turned 
   // It asks first, so a tap before the page is ready to ask does nothing.
   const notReady = await browser.newContext({ javaScriptEnabled: false, storageState: await page.context().storageState() });
   const early = await notReady.newPage();
-  await early.goto(new URL(page.url()).href);
+  await early.goto(page.url());
   const tooSoon = early.getByRole("switch", { name: "People can ask to join with a link" });
   await tooSoon.click();
   await early.reload();
