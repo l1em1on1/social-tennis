@@ -31,10 +31,10 @@ public class EmailMagicLinkSender(IEmailSender emailSender, IOptions<AuthOptions
         var body = EmailTemplate.Write(
             new Uri(new Uri(link), "/"),
             "Here's your sign-in link",
-            // The owner's words for this email (docs/tone-of-voice.md), ending in a full stop here: the link is a
-            // paragraph further on, under the template's button.
+            // Who it's from and why they got it come first, for them and for a spam filter.
             [
-                $"Tap the link below to sign in to Hits & Giggles. It works once, for the next {minutes} minutes.",
+                "Hits & Giggles is the app for tennis club leagues and socials. You're getting this email because someone asked to sign in with your address.",
+                $"If that was you, tap Sign in below. It works once, for the next {minutes} minutes.",
                 "Or type this code into the page where you asked for this email:",
                 SignInCodes.ForReading(code),
                 "Keep the code to yourself: we'll never ask you for it. Didn't ask for this email? You can ignore it.",

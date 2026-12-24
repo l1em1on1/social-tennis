@@ -16,8 +16,9 @@ public sealed record EmailBody(string PlainText, string Html);
 /// </summary>
 /// <remarks>
 /// In plain text each link sits on a line of its own (docs/tone-of-voice.md): mail clients turn it into a link, and
-/// the dev log and the tests read the sign-in link from there, the first address in the email. In HTML the button's
-/// address is printed beneath it too, for a mail client that shows no button. The footer always links the privacy
+/// the dev log and the tests read the sign-in link from there, the first address in the email. In HTML the
+/// address is the button's alone: a long one with a token, printed out, is what a phishing email looks like to a spam
+/// filter. A mail client that shows no HTML shows the plain text. The footer always links the privacy
 /// notice and, for notifications, where to turn them off.
 /// </remarks>
 public static class EmailTemplate
@@ -65,7 +66,6 @@ public static class EmailTemplate
         {
             var url = Encode(button.Url);
             lines.Add($"<p><a href=\"{url}\" style=\"display: inline-block; padding: 12px 20px; border-radius: 8px; background: #166534; color: #ffffff; font-weight: 600; text-decoration: none;\">{Encode(button.Text)}</a></p>");
-            lines.Add($"<p>Button not working? Copy this address into your browser:<br><a href=\"{url}\">{url}</a></p>");
         }
 
         lines.AddRange(footer.Select(link => $"<p><a href=\"{Encode(link.Url)}\">{Encode(link.Text)}</a></p>"));

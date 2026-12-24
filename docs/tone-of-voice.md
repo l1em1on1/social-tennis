@@ -39,7 +39,7 @@ These are the owner's picks from #299 (2026-12-01), signing in and joining:
 | --- | --- |
 | Press the button to sign in on this device. | Nearly there! Tap Sign in to finish signing in on this device. |
 | Alex is a member · Alex is in Riverside already. | You're all set · Alex is a member of Riverside already. Your leagues and games are on Home. |
-| Open this link to sign in to Hits & Giggles: (the email) | Tap the link below to sign in to Hits & Giggles: |
+| Open this link to sign in to Hits & Giggles: (the email) | If that was you, tap Sign in below. (Reworded for #624: it says first who it's from, and why they got it.) |
 | A sign-in link is on its way to you@…. It works once and expires shortly. | We've sent a sign-in link to you@…. It works once, and only for a few minutes. |
 
 ## Where the voice leaves room

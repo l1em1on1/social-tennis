@@ -89,16 +89,15 @@ public class EmailTemplateTests
     }
 
     [Fact]
-    public void A_button_is_printed_with_its_address_beneath_for_a_client_that_shows_no_button_and_none_without_one()
+    public void A_buttons_address_is_printed_in_plain_text_alone_and_theres_no_button_without_one()
     {
         var with = EmailTemplate.Write(Site, "Heading", ["A line."], new EmailButton("Sign in", "https://app.example.test/x"), canTurnOff: false);
         var without = EmailTemplate.Write(Site, "Heading", ["A line."], null, canTurnOff: false);
 
-        Assert.Contains(
-            "Button not working? Copy this address into your browser:<br><a href=\"https://app.example.test/x\">https://app.example.test/x</a>",
-            with.Html,
-            StringComparison.Ordinal);
-        Assert.DoesNotContain("Button not working?", without.Html, StringComparison.Ordinal);
+        Assert.Contains("Sign in:\nhttps://app.example.test/x\n", with.PlainText.ReplaceLineEndings("\n"), StringComparison.Ordinal);
+        Assert.Contains(">Sign in</a>", with.Html, StringComparison.Ordinal);
+        // Once, as where the button goes: never as words to read.
+        Assert.Equal(2, with.Html.Split("https://app.example.test/x").Length);
         Assert.DoesNotContain("background: #166534", without.Html, StringComparison.Ordinal);
         Assert.Equal("Heading\n\nA line.\n\nHow we use your data:\nhttps://app.example.test/privacy\n", without.PlainText.ReplaceLineEndings("\n"));
     }
