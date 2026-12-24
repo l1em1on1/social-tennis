@@ -11,15 +11,36 @@ export const CANT_PUSH: Record<Exclude<PushSupport, "ready">, string> = {
   none: "This browser can't show notifications. Try your phone.",
 };
 
-/** What became of a tap, for whatever was tapped to say. */
-export const PUSH_SAID = {
-  on: { tone: "good", words: "All set! We'll tell you here when a game date's agreed or cleared." },
+/** Which of the member's own groups are on, of those with news that goes to a device. */
+export interface PushGroups {
+  games: boolean;
+  socials: boolean;
+}
+
+/** What would come to a device, to follow "when": only news in a group that's on, so none with both off. */
+export function pushedNews({ games, socials }: PushGroups): string | null {
+  const news = [games && "a game date's agreed or cleared", socials && "a social week's off or back on"].filter(Boolean);
+  return news.length > 0 ? news.join(", or ") : null;
+}
+
+/** What became of a tap, but for turning it on, whose words follow the groups (`pushSaid`). */
+const PUSH_SAID = {
   off: { tone: "good", words: "Got it! No more notifications on this device." },
   "not-allowed": { tone: "bad", words: "They're still off. To turn them on, tap again and allow notifications." },
   failed: { tone: "bad", words: "That didn't save. Try again." },
 } as const;
 
-export type PushSaid = keyof typeof PUSH_SAID;
+export type PushSaid = "on" | keyof typeof PUSH_SAID;
+
+/** What to say of a tap. The member may change the groups after it's said, and the words keep to them. */
+export function pushSaid(said: PushSaid, groups: PushGroups): { tone: "good" | "bad"; words: string } {
+  if (said !== "on") return PUSH_SAID[said];
+  const news = pushedNews(groups);
+  return {
+    tone: "good",
+    words: news ? `All set! We'll tell you here when ${news}.` : "This device is on. Turn Games or Socials on above to hear from us here.",
+  };
+}
 
 /** The member may allow or block notifications in the browser's own settings, and come back. */
 export function onReturn(changed: () => void): () => void {

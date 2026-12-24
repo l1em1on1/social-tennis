@@ -55,8 +55,8 @@ public sealed class PushChannel(
         var push = new PushMessage(JsonSerializer.Serialize(new { title = message.LockScreen, path = message.Link?.Path }, JsonSerializerOptions.Web))
         {
             TimeToLive = (int)KeptFor.TotalSeconds,
-            // One still waiting for the phone is replaced by a later one about the same Game. At most 32 characters.
-            Topic = message.Subject.GameId?.ToString("N"),
+            // One still waiting for the phone is replaced by a later one about the same thing.
+            Topic = TopicOf(message.Subject),
         };
 
         foreach (var device in devices)
@@ -64,6 +64,17 @@ public sealed class PushChannel(
             await SendAsync(service, authentication, push, device, cancellationToken);
         }
     }
+
+    /// <summary>
+    /// A Game's, or a Social's week's; an invitation has none. A topic is at most 32 characters, so a week's gives up
+    /// the end of the Social's id for its date.
+    /// </summary>
+    private static string? TopicOf(NotificationSubject subject) => subject switch
+    {
+        { GameId: { } gameId } => gameId.ToString("N"),
+        { SocialId: { } socialId, WeekDate: { } date } => $"{socialId.ToString("N")[..24]}{date:yyyyMMdd}",
+        _ => null,
+    };
 
     private async Task SendAsync(
         PushServiceClient service, VapidAuthentication authentication, PushMessage push, PushDevice device, CancellationToken cancellationToken)

@@ -21,7 +21,7 @@ const ready =
 const meta = {
   title: "Home/PushOfferCard",
   component: PushOfferCard,
-  args: { on: false, publicKey: "key", userId: USER },
+  args: { on: false, publicKey: "key", userId: USER, groups: { games: true, socials: true } },
   beforeEach: ready("default"),
 } satisfies Meta<typeof PushOfferCard>;
 export default meta;
@@ -32,12 +32,23 @@ const noSnapshot = { chromatic: { disableSnapshot: true } };
 
 export const Offered: Story = {};
 
+/** It offers only what would come. */
+export const OfferedForSocials: Story = {
+  args: { groups: { games: false, socials: true } },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole("heading", { name: "Know if your social's off" })).toBeVisible();
+    await expect(canvas.getByText(/^We can tell you on this device when a social week's off or back on, even/)).toBeVisible();
+  },
+};
+
 /** Turned on, it says so, and stays to say it. */
 export const TurnedOn: Story = {
   beforeEach: ready("granted", { api: { "PUT /notifications/device": { status: 204 } } }),
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole("button", { name: "Turn on notifications" }));
-    await expect(await canvas.findByText("All set! We'll tell you here when a game date's agreed or cleared.")).toBeVisible();
+    await expect(
+      await canvas.findByText("All set! We'll tell you here when a game date's agreed or cleared, or a social week's off or back on."),
+    ).toBeVisible();
     await expect(canvas.queryByRole("button")).toBeNull();
   },
 };
@@ -87,6 +98,7 @@ const nothing = (story: Partial<Story>): Story => ({
 });
 
 export const AlreadyOn = nothing({ args: { on: true } });
+export const EveryGroupOff = nothing({ args: { groups: { games: false, socials: false } } });
 export const TurnedDownBefore = nothing({ beforeEach: ready("default", { kept: { "push-turned-down": "1" } }) });
 /** Signed in again: PushDeviceKeeper is about to give the API this browser's subscription. */
 export const OnBeforeSigningInAgain = nothing({ beforeEach: ready("granted", { kept: { "push-owner": USER } }) });

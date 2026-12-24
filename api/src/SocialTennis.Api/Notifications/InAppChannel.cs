@@ -22,12 +22,12 @@ public sealed class InAppChannel(TennisDbContext db, TimeProvider clock) : INoti
         var (subject, link) = (message.Subject, message.Link);
         return db.Database.ExecuteSqlAsync(
             $"""
-            INSERT INTO "UserNotifications" ("Id", "UserId", "GameId", "SocialId", "PlayerId", "Title", "Lines", "LinkText", "LinkPath", "SentAt")
-            SELECT gen_random_uuid(), u."Id", {subject.GameId}::uuid, {subject.SocialId}::uuid, {subject.PlayerId}::uuid,
+            INSERT INTO "UserNotifications" ("Id", "UserId", "GameId", "SocialId", "PlayerId", "WeekDate", "Title", "Lines", "LinkText", "LinkPath", "SentAt")
+            SELECT gen_random_uuid(), u."Id", {subject.GameId}::uuid, {subject.SocialId}::uuid, {subject.PlayerId}::uuid, {subject.WeekDate}::date,
                 {message.Title}, {lines}, {link?.Text}::text, {link?.Path}::text, {clock.GetUtcNow()}
             FROM "Users" u
             WHERE u."Id" = ANY ({userIds})
-            ON CONFLICT ("UserId", "GameId", "SocialId", "PlayerId") DO UPDATE SET
+            ON CONFLICT ("UserId", "GameId", "SocialId", "PlayerId", "WeekDate") DO UPDATE SET
                 "Title" = EXCLUDED."Title",
                 "Lines" = EXCLUDED."Lines",
                 "LinkText" = EXCLUDED."LinkText",

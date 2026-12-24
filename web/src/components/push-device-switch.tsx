@@ -2,10 +2,7 @@
 
 import { useId, useState, useTransition, type ReactNode } from "react";
 import { Switch, SwitchStatus } from "@/components/ui/switch";
-import { CANT_PUSH, PUSH_SAID, usePushDevice, type PushSaid } from "./use-push-device";
-
-/** In place of `PUSH_SAID.on` while Games is off, which the member may change after this is said. */
-const ON_GAMES_OFF = { tone: "good", words: "This device is on. Turn Games on above to hear about game dates." } as const;
+import { CANT_PUSH, pushedNews, pushSaid, usePushDevice, type PushGroups, type PushSaid } from "./use-push-device";
 
 /**
  * Notifications on the phone or browser in hand, on Profiles (ADR-0040): off until the member turns it on, when the
@@ -16,13 +13,13 @@ export function PushDeviceSwitch({
   on,
   publicKey,
   userId,
-  games,
+  groups,
 }: {
   on: boolean;
   publicKey: string;
   userId: string;
-  /** Their Games group is on: what comes to a device is a Game's Date, so with it off nothing would. */
-  games: boolean;
+  /** Their switches for each group, above this one on Profiles: only what's on comes here. */
+  groups: PushGroups;
 }): ReactNode {
   const { support, turnOn, turnOff } = usePushDevice({ on, publicKey, userId });
   const [saving, startTransition] = useTransition();
@@ -39,6 +36,8 @@ export function PushDeviceSwitch({
     );
   }
 
+  const news = pushedNews(groups);
+
   /** Turns this device on or off, and says how it went. */
   function toggle(): void {
     // The browser may be asking: a second tap has nothing to add.
@@ -53,13 +52,13 @@ export function PushDeviceSwitch({
     <div className="flex flex-col gap-2">
       <Switch label="Notifications on this device" on={on} saving={saving} hintId={hintId} onToggle={toggle} />
       <p id={hintId} className="text-sm text-fg-muted">
-        {!games
-          ? "Only game dates come here for now, and you've turned Games off above."
+        {!news
+          ? "Nothing comes here while Games and Socials are off above."
           : on
-            ? "We'll tell you here when a game date's agreed or cleared. It won't say who's playing."
-            : "Hear when a game date's agreed or cleared, even with the app closed."}
+            ? `We'll tell you here when ${news}. It won't say who's playing.`
+            : `Hear when ${news}, even with the app closed.`}
       </p>
-      <SwitchStatus said={said === "on" && !games ? ON_GAMES_OFF : said && PUSH_SAID[said]} />
+      <SwitchStatus said={said && pushSaid(said, groups)} />
     </div>
   );
 }
