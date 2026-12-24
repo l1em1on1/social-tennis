@@ -100,7 +100,7 @@ locals {
   # How long an app stays up after its last request before scaling to zero.
   # Azure's default is 300. Both apps together use 0.5 vCPU and 1 GiB, so the
   # free grant covers about 100 hours of running a month: at 1800, roughly six
-  # separate visits a day. No effect on an app that is always on.
+  # separate visits a day, and uptime.yml's checks can be three of them. No effect on an app that is always on.
   cooldown_seconds = 1800
 
   # An app with external ingress is served at <app>.<environment domain>.

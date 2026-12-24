@@ -57,7 +57,7 @@ on:
         type: boolean
         default: false
       skip_backup:
-        description: "Deploy without backing up the database first. Only when the backup itself is broken, or the README or a script says to"
+        description: "Deploy without backing up the database first. Only when the backup itself is broken, or the README, a runbook or a script says to"
         required: false
         type: boolean
         default: false
