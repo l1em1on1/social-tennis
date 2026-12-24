@@ -1560,16 +1560,24 @@ namespace SocialTennis.Api.Migrations
                     b.Property<Guid>("UserId")
                         .HasColumnType("uuid");
 
+                    b.Property<DateOnly?>("WeekDate")
+                        .HasColumnType("date");
+
                     b.HasKey("Id");
 
                     b.HasIndex("GameId");
 
                     b.HasIndex("SocialId", "PlayerId");
 
+                    b.HasIndex("SocialId", "WeekDate");
+
                     b.HasIndex("UserId", "GameId", "SocialId", "PlayerId")
                         .IsUnique();
 
-                    NpgsqlIndexBuilderExtensions.AreNullsDistinct(b.HasIndex("UserId", "GameId", "SocialId", "PlayerId"), false);
+                    b.HasIndex("UserId", "GameId", "SocialId", "PlayerId", "WeekDate")
+                        .IsUnique();
+
+                    NpgsqlIndexBuilderExtensions.AreNullsDistinct(b.HasIndex("UserId", "GameId", "SocialId", "PlayerId", "WeekDate"), false);
 
                     b.ToTable("UserNotifications");
                 });
@@ -2296,11 +2304,18 @@ namespace SocialTennis.Api.Migrations
                         .HasForeignKey("SocialId", "PlayerId")
                         .OnDelete(DeleteBehavior.Cascade);
 
+                    b.HasOne("SocialTennis.Api.Domain.SocialSession", "Week")
+                        .WithMany()
+                        .HasForeignKey("SocialId", "WeekDate")
+                        .OnDelete(DeleteBehavior.Cascade);
+
                     b.Navigation("Game");
 
                     b.Navigation("Invitation");
 
                     b.Navigation("User");
+
+                    b.Navigation("Week");
                 });
 
             modelBuilder.Entity("SocialTennis.Api.Domain.WithdrawalRequest", b =>

@@ -15,7 +15,13 @@ const SAID = {
 /** Each group's switch, in the order Profiles shows them. */
 const GROUPS: { group: NotificationGroup; hint: { on: string; off: string } }[] = [
   { group: "Games", hint: { on: "When your game's date is agreed, moved or cleared.", off: "You won't hear about game dates." } },
-  { group: "Socials", hint: { on: "When you're invited to a social.", off: "You won't hear about invitations." } },
+  {
+    group: "Socials",
+    hint: {
+      on: "When you're invited to a social, or a week you're on the list for is off or back on.",
+      off: "You won't hear about invitations or weeks that are off.",
+    },
+  },
 ];
 
 /**

@@ -3,7 +3,7 @@ namespace SocialTennis.Api.Domain;
 /// <summary>
 /// A Notification kept for a User to read in the app (CONTEXT.md, Notification; ADR-0040), as it was worded when it was
 /// sent. One per User for each thing it's about: news of the same thing replaces it, unread again. Deleted with the
-/// User, or with the Game or invitation, and <see cref="DaysKept"/> days after it was sent (<see cref="Jobs.PurgeInactiveAccountsJob"/>).
+/// User, or with the Game, invitation or week, and <see cref="DaysKept"/> days after it was sent (<see cref="Jobs.PurgeInactiveAccountsJob"/>).
 /// </summary>
 public class UserNotification
 {
@@ -16,17 +16,21 @@ public class UserNotification
 
     public User User { get; set; } = null!;
 
-    /// <summary>The Game whose Date it's about; none for an invitation (<see cref="Notifications.NotificationSubject"/>).</summary>
+    /// <summary>The Game whose Date it's about; none for news of a Social (<see cref="Notifications.NotificationSubject"/>).</summary>
     public Guid? GameId { get; set; }
 
     public Game? Game { get; set; }
 
-    /// <summary>With <see cref="PlayerId"/>, the invitation it's about; none for a Game.</summary>
+    /// <summary>With <see cref="PlayerId"/>, the invitation it's about; with <see cref="WeekDate"/>, the week. None for a Game.</summary>
     public Guid? SocialId { get; set; }
 
     public Guid? PlayerId { get; set; }
 
     public SocialInvitation? Invitation { get; set; }
+
+    public DateOnly? WeekDate { get; set; }
+
+    public SocialSession? Week { get; set; }
 
     public required string Title { get; set; }
 

@@ -1,19 +1,24 @@
+using System.Security.Claims;
 using Microsoft.AspNetCore.Http.HttpResults;
 using SocialTennis.Api.Data;
 using SocialTennis.Api.Domain;
+using SocialTennis.Api.Notifications;
 
 namespace SocialTennis.Api.Features.Socials;
 
 /// <summary>
 /// Its manager brings back a cancelled week of a Social, until it starts. A week after it that opened meanwhile
-/// stays open. One not cancelled changes nothing.
+/// stays open. Once saved, those on its list are told (<see cref="SocialWeekCancelled"/>). One not cancelled changes
+/// nothing, and tells nobody.
 /// </summary>
 public static class UncancelSocialSession
 {
     public static async Task<Results<NoContent, NotFound, ProblemHttpResult>> HandleAsync(
         Guid socialId,
         DateOnly date,
+        ClaimsPrincipal user,
         TennisDbContext db,
+        Notifier notifier,
         TimeProvider clock,
         CancellationToken cancellationToken)
     {
@@ -41,8 +46,7 @@ public static class UncancelSocialSession
         schedule.KeepOpen(db, now);
         var row = await SocialSchedule.RowAsync(db, socialId, date, cancellationToken);
         row.CancelledAt = null;
-        await db.SaveChangesAsync(cancellationToken);
-        await transaction.CommitAsync(cancellationToken);
+        await WeekCancellation.SaveAsync(db, transaction, notifier, user, schedule.Social, date, backOn: true, cancellationToken);
         return TypedResults.NoContent();
     }
 }

@@ -59,7 +59,7 @@ export const TurnedOn: Story = {
     return () => undo.forEach((back) => back());
   },
   play: async ({ canvas, userEvent }) => {
-    const promised = "All set! We'll tell you here when a game date's agreed or cleared.";
+    const promised = "All set! We'll tell you here when a game date's agreed or cleared, or a social week's off or back on.";
     await userEvent.click(canvas.getByRole("switch"));
     await expect(await canvas.findByText(promised)).toBeVisible();
 

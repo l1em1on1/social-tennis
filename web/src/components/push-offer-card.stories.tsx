@@ -37,7 +37,9 @@ export const TurnedOn: Story = {
   beforeEach: ready("granted", { api: { "PUT /notifications/device": { status: 204 } } }),
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole("button", { name: "Turn on notifications" }));
-    await expect(await canvas.findByText("All set! We'll tell you here when a game date's agreed or cleared.")).toBeVisible();
+    await expect(
+      await canvas.findByText("All set! We'll tell you here when a game date's agreed or cleared, or a social week's off or back on."),
+    ).toBeVisible();
     await expect(canvas.queryByRole("button")).toBeNull();
   },
 };

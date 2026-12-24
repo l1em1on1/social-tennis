@@ -42,7 +42,7 @@ export function PushOfferCard({ on, publicKey, userId }: { on: boolean; publicKe
           <>
             <p className="text-fg-muted">
               {support === "ready"
-                ? "We can tell you on this device when a game date's agreed or cleared, even with the app closed. It won't say who's playing."
+                ? "We can tell you on this device when a game date's agreed or cleared, or a social week's off or back on, even with the app closed. It won't say who's playing."
                 : CANT_PUSH[support]}
             </p>
             <div className="flex flex-wrap gap-3">
