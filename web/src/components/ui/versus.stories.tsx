@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect } from "storybook/test";
-import { Versus } from "./versus";
+import { PageTitle } from "@/components/shell/page-title";
+import { Versus, VersusTitle } from "./versus";
 
 const meta = {
   title: "UI/Versus",
@@ -38,3 +39,20 @@ export const LongNames: Story = {
 
 /** Singles on your own list: only who you play. */
 export const NobodyFirst: Story = { args: { sides: [null, "Dev Shah"] } };
+
+/** A game's page: the ball on a line between the two, and still one title to a screen reader. */
+export const Title: Story = {
+  render: ({ sides: [first, second] }) => (
+    <PageTitle>
+      <VersusTitle sides={[String(first), String(second)]} />
+    </PageTitle>
+  ),
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole("heading", { name: "Ann Lee & Bob Ray v Cat Moss & Dan Hill" })).toBeVisible();
+    const [first, ball, second] = ["Ann Lee & Bob Ray", "v", "Cat Moss & Dan Hill"].map((words) =>
+      canvas.getByText(words).getBoundingClientRect(),
+    );
+    await expect(ball.top).toBeGreaterThanOrEqual(first.bottom);
+    await expect(second.top).toBeGreaterThanOrEqual(ball.bottom);
+  },
+};
