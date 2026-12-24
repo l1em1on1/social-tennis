@@ -77,7 +77,7 @@ test("one group of updates can be turned off on Profiles, and the others stay on
 
   await socials.click();
   await expect(page.getByText("Got it! Your preference is saved.")).toBeVisible();
-  await expect(socials).toHaveAccessibleDescription("You won't hear about invitations or weeks that are off.");
+  await expect(socials).toHaveAccessibleDescription("You won't hear about invitations or changes to a week.");
   await expectNoSeriousA11yViolations(page);
   await page.reload();
   await expect(socials).not.toBeChecked();

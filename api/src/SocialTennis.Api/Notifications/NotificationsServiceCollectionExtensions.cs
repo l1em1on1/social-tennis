@@ -31,6 +31,7 @@ public static class NotificationsServiceCollectionExtensions
         services.AddScoped<INotificationComposer, SubstituteNotNeededComposer>();
         services.AddScoped<INotificationComposer, SocialInvitedComposer>();
         services.AddScoped<INotificationComposer, SocialWeekCancelledComposer>();
+        services.AddScoped<INotificationComposer, SocialWeekMovedComposer>();
 
         // The channels, each telling Users its own way.
         services.AddScoped<INotificationChannel, InAppChannel>();

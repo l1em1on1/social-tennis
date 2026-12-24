@@ -24,8 +24,8 @@ const GROUPS: { group: NotificationGroup; hint: { on: string; off: string } }[] 
   {
     group: "Socials",
     hint: {
-      on: "When you're invited to a social, or a week you're on the list for is off or back on.",
-      off: "You won't hear about invitations or weeks that are off.",
+      on: "When you're invited to a social, or a week you're on the list for is off, back on or at a new time.",
+      off: "You won't hear about invitations or changes to a week.",
     },
   },
 ];

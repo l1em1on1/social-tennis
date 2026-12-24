@@ -19,7 +19,7 @@ internal static class NotificationInbox
     /// <remarks>
     /// The rest goes by itself: a deleted Game, week or invitation (which leaving the Club deletes) takes its Notifications
     /// with it (<see cref="TennisDbContext"/>), and arranging a Game takes back those about its old Date,
-    /// as cancelling a week or bringing it back does those about that week.
+    /// as cancelling a week, bringing it back or moving its times does those about that week.
     /// The exception is a Substitute: whatever changes who stands in for a Game must take back what that Player was told
     /// before (<see cref="Features.Games.Substitutions.TakeBackNewsAsync"/>), since this shows whichever is kept.
     /// </remarks>

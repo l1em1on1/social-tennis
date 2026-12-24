@@ -1,5 +1,4 @@
 using System.Security.Claims;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 using SocialTennis.Api.Authentication;
 using SocialTennis.Api.Data;
@@ -21,14 +20,9 @@ internal static class WeekCancellation
         bool backOn, CancellationToken cancellationToken)
     {
         await db.SaveChangesAsync(cancellationToken);
-        // Every User's: the news never reaches the manager who made the change, so it wouldn't replace theirs.
-        await db.UserNotifications.Where(n => n.SocialId == social.Id && n.WeekDate == date).ExecuteDeleteAsync(cancellationToken);
-        var players = await db.SocialReplies
-            .Where(r => r.SocialId == social.Id && r.Date == date && r.Answer != SocialAnswer.Out && r.PlayerId != null)
-            .Select(r => r.PlayerId!.Value)
-            .ToListAsync(cancellationToken);
+        var listed = await WeekNews.TakeBackAsync(db, social.Id, [date], cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         notifier.Raise(
-            new SocialWeekCancelled(social.Id, date, backOn), NotificationAudience.HoldersOf(players, social.ClubId, user.UserId()));
+            new SocialWeekCancelled(social.Id, date, backOn), NotificationAudience.HoldersOf([.. listed[date]], social.ClubId, user.UserId()));
     }
 }

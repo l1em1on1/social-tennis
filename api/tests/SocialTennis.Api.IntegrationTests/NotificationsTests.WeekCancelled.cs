@@ -82,7 +82,7 @@ public partial class NotificationsTests
         Assert.Equal(UsersOf(told).Order(), UsersOf(toldBack).Order());
         Assert.Equal(weekly.BackTitle, back.Title);
         Assert.Equal(
-            [$"Secret Social at {social.ClubName} was off on {day}. Now it's on again.", "The list is as it was, so check you can still play."],
+            [$"Secret Social at {social.ClubName} was off on {day}. Now it's on again, 19:00–21:00.", "The list is as it was, so check you can still play."],
             back.Lines);
     }
 

@@ -38,6 +38,9 @@ internal sealed record GameNews(
         return startTime is { } time ? $"{day}, {time:HH\\:mm}" : day;
     }
 
+    /// <summary>"18:30–20:30".</summary>
+    public static string Times(TimeOnly startTime, TimeOnly endTime) => $"{startTime:HH\\:mm}–{endTime:HH\\:mm}";
+
     public static NotificationLink LinkTo(Guid gameId) => new("See the game", $"/games/{gameId}");
 
     /// <summary>
