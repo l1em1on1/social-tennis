@@ -58,7 +58,10 @@ async function addUsers(emails: string[]): Promise<void> {
 
 test.use({ disableAutoSnapshot: true });
 
-test("an Admin creates a Club and renames it; on Manage its join link is turned on, reset and turned off", async ({ page }, testInfo) => {
+test("an Admin creates a Club and renames it; on Manage its join link is turned on, reset and turned off", async ({
+  page,
+  browser,
+}, testInfo) => {
   // Two axe scans of a page that lists every Club: slow against a database many runs have filled.
   test.slow();
   // "Zz": sorts after the suite's Club, where an Admin's Manage opens first.
@@ -114,7 +117,16 @@ test("an Admin creates a Club and renames it; on Manage its join link is turned 
   // Off: no link at all. Manage opens at the Club it was left at.
   await page.goto("/manage");
   await expect(page.getByRole("heading", { level: 2, name: renamed, exact: true })).toBeVisible();
-  // It asks first: closed without an answer, the link stays.
+  // It asks first, so a tap before the page is ready to ask does nothing.
+  const notReady = await browser.newContext({ javaScriptEnabled: false, storageState: await page.context().storageState() });
+  const early = await notReady.newPage();
+  await early.goto(new URL(page.url()).href);
+  const tooSoon = early.getByRole("switch", { name: "People can ask to join with a link" });
+  await tooSoon.click();
+  await early.reload();
+  await expect(tooSoon).toBeChecked();
+  await notReady.close();
+  // Closed without an answer, the link stays.
   await canAsk.click();
   const turningOff = page.getByRole("dialog", { name: "Turn off the join link?" });
   await expect(turningOff).toContainText("stops working for good");
