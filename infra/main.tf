@@ -42,6 +42,13 @@ module "database" {
   neon_region = var.neon_region
 }
 
+locals {
+  # Unique across Azure, not per subscription. Named here, not in the module,
+  # as adopting the sender below needs it: an import that reads the module it
+  # imports into is a cycle.
+  email_service_name = "${local.name}-email-${substr(sha1(azurerm_resource_group.this.id), 0, 6)}"
+}
+
 # Absent until a domain is named, so the app can be deployed without one.
 module "email" {
   source = "./modules/email"
@@ -50,8 +57,17 @@ module "email" {
   name                = local.name
   resource_group_name = azurerm_resource_group.this.name
   resource_group_id   = azurerm_resource_group.this.id
+  service_name        = local.email_service_name
   domain              = var.email_domain
   domain_verified     = var.email_domain_verified
+}
+
+# Azure made the sender with the domain, so Terraform adopts it to name it
+# (modules/email). Where it's already in the state, this does nothing.
+import {
+  for_each = var.email_domain != "" && var.email_domain_verified ? { email = 0 } : {}
+  to       = module.email[each.value].azurerm_email_communication_service_domain_sender_username.this[0]
+  id       = "${azurerm_resource_group.this.id}/providers/Microsoft.Communication/emailServices/${local.email_service_name}/domains/${var.email_domain}/senderUsernames/DoNotReply"
 }
 
 locals {
