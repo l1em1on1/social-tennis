@@ -37,15 +37,35 @@ self.addEventListener("notificationclick", (event) => {
 // wait before showing an error of their own. An awake app starts to answer well within this.
 const SLOW_MS = 6_000;
 
+// What the ingress answers for an app that isn't up. A 500 is the app's own, and shown.
+const NOT_UP = [502, 503, 504];
+
+// /health has just answered the waiting page. The page it opens next is waited for, however long it takes, and shown
+// whatever it says: otherwise one that stays slow, or keeps failing, would go round for ever.
+let awake = false;
+
 self.addEventListener("fetch", (event) => {
-  // Opening a page, and nothing else: a form without script posts, and is never sent twice.
-  if (event.request.mode === "navigate" && event.request.method === "GET") event.respondWith(openPage(event.request));
+  const { request } = event;
+  // Opening a page: a form without script posts, and is never sent twice.
+  if (request.mode === "navigate" && request.method === "GET") {
+    event.respondWith(awake ? fetch(request) : openPage(request));
+    awake = false;
+  } else if (new URL(request.url).pathname === "/health") {
+    event.respondWith(askHealth(request));
+  }
 });
+
+async function askHealth(request) {
+  const response = await fetch(request);
+  awake = response.ok;
+  return response;
+}
 
 async function openPage(request) {
   const slow = new Promise((resolve) => setTimeout(resolve, SLOW_MS));
   try {
-    return (await Promise.race([fetch(request), slow])) ?? wakingPage();
+    const response = await Promise.race([fetch(request), slow]);
+    return response && !NOT_UP.includes(response.status) ? response : wakingPage();
   } catch {
     return wakingPage();
   }
