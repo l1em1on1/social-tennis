@@ -128,7 +128,8 @@ module "domain" {
   environment_static_ip             = module.compute.environment_static_ip
 }
 
-# Leaving the free grant should arrive as an email, not as a surprise invoice.
+# Emails the owner once a month's cost reaches the budget, or is forecast to. It stops nothing, and a month that costs
+# less says nothing, even past the free grant.
 resource "azurerm_consumption_budget_resource_group" "this" {
   name              = "${local.name}-budget"
   resource_group_id = azurerm_resource_group.this.id
