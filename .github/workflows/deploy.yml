@@ -57,7 +57,7 @@ on:
         type: boolean
         default: false
       skip_backup:
-        description: "Skip the database backup that runs before applying (e.g. a web-only change, or while the backup job can't write yet)"
+        description: "Emergency only: deploy without backing up the database first, when the backup itself is broken"
         required: false
         type: boolean
         default: false
