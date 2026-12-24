@@ -89,6 +89,16 @@ export const Off: Story = {
   },
 };
 
+/** Everyone in the draw has left, with enough waiting for a court: they aren't too few, a manager has to give them the places. */
+export const DrawnAndEveryoneLeft: Story = {
+  args: { ins: [ALEX, ELLA, CHRIS], maybes: [], drawn: { places: 2, empty: 2, doublesCourts: 0, singlesCourts: 1 } },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText("Everyone in the draw has left.")).toBeVisible();
+    await expect(canvas.queryByText(/Not enough in/)).toBeNull();
+    await expect(names(canvas, "Waiting")).toHaveLength(3);
+  },
+};
+
 /** A week played with too few for a court: as it was, with no "yet" about it. */
 export const PlayedTooFew: Story = {
   args: { ins: [ALEX, ELLA], maybes: [], cut: { playing: 0, doublesCourts: 0, singlesCourts: 0 }, over: true },

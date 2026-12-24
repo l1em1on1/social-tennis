@@ -50,7 +50,7 @@ function emptyPlaces(empty: number, reader: "member" | "manager" | "over", someo
   if (reader === "member") return `${which}. Whoever runs this social fills ${it}.`;
   return someoneWaiting
     ? `${which}. To fill ${empty === 1 ? "it, tap it" : "one, tap it"}, then someone not in the draw.`
-    : `${which}: nobody's waiting to take ${it}. Once someone's in, you can give ${it} to them.`;
+    : `${which}: nobody's waiting to take ${it}. Once someone's in, you can give ${empty === 1 ? "it to them" : "them one"}.`;
 }
 
 /**

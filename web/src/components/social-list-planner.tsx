@@ -272,7 +272,7 @@ export function SocialListPlanner({
             <span className="font-semibold">{ordered.length} in</span>{" "}
             <span className="text-fg-muted">· it&apos;s off, so nobody plays</span>
           </>
-        ) : playing.length === 0 ? (
+        ) : playing.length === 0 && !drawn ? (
           notEnoughIn(singles, over)
         ) : (
           <>

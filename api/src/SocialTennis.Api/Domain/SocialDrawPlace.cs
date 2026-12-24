@@ -3,7 +3,7 @@ namespace SocialTennis.Api.Domain;
 /// <summary>
 /// One place in a week's draw: its number, the same in every round, and the name on the list that holds it. A
 /// place is numbered from the top of the list the draw was made from, so place 1 was the first on it. Empty once its
-/// holder left with nobody waiting to take it: deleting the holder's name empties it in the database.
+/// holder left, until a manager gives it to someone: deleting the holder's name empties it in the database.
 /// </summary>
 public class SocialDrawPlace
 {

@@ -288,6 +288,15 @@ export const DrawnWithAnEmptyPlace: Story = {
   },
 };
 
+/** Everyone in the draw has left, with others waiting: its places are empty, not the list too short. */
+export const DrawnAndEveryoneLeft: Story = {
+  args: { ins: [JO, NIA, ALEX], drawn: { places: 2, empty: 2, doublesCourts: 0, singlesCourts: 1 } },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText(/in the draw, on .*, 2 places empty/)).toBeVisible();
+    await expect(canvas.queryByText(/Not enough in/)).toBeNull();
+  },
+};
+
 /** After someone left with others waiting: they wait still, though a place is empty, until a manager gives it to one. */
 export const DrawnWithAnEmptyPlaceAndSomeoneWaiting: Story = {
   args: { ins: [JO, NIA, ALEX, ELLA, CHRIS], drawn: { places: 4, empty: 1, doublesCourts: 1, singlesCourts: 0 } },

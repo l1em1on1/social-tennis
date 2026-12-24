@@ -8,5 +8,5 @@ namespace SocialTennis.Api.Features.Socials.Contracts;
 /// <param name="EntryId">The name's id on the week's list; null when it's empty.</param>
 /// <param name="PlayerId">The Player; null for a guest, or an empty place.</param>
 /// <param name="Name">As on the list ("Guest" once a guest's name is forgotten); null when it's empty.</param>
-/// <param name="Empty">Its holder left with nobody waiting to take it: the screens highlight it.</param>
+/// <param name="Empty">Its holder left, and no manager has given it to anyone: the screens highlight it.</param>
 public record SocialGamePlace(int Place, Guid? EntryId, Guid? PlayerId, string? Name, bool Guest, bool Empty);

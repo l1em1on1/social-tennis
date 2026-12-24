@@ -85,7 +85,13 @@ export function SocialList({
           >
             {playing.length === 0 ? (
               <p className="text-sm text-fg-muted">
-                {ins.length === 0 ? (over ? "Nobody's on the list." : "Nobody's in yet.") : notEnoughIn(singles, over)}
+                {ins.length === 0
+                  ? over
+                    ? "Nobody's on the list."
+                    : "Nobody's in yet."
+                  : drawn
+                    ? "Everyone in the draw has left."
+                    : notEnoughIn(singles, over)}
               </p>
             ) : (
               <ol aria-label="Playing" className="divide-y divide-border">
