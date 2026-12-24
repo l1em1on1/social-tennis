@@ -6,6 +6,7 @@ import { ButtonLink } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Combobox } from "@/components/ui/combobox";
 import { Field } from "@/components/ui/field";
+import { Phrases } from "@/components/ui/phrases";
 import { EmptyState, ErrorState } from "@/components/ui/states";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { askToJoinLeague, takeBackLeagueJoinRequest } from "@/lib/actions/leagues";
@@ -25,10 +26,10 @@ function LeagueFacts({ league }: { league: PlayerLeague }) {
   return (
     <>
       <p className="text-sm text-fg-muted">
-        {typeLabel(league.type)} · {describeScoreFormat(league.scoreFormat)}
+        <Phrases>{`${typeLabel(league.type)} · ${describeScoreFormat(league.scoreFormat)}`}</Phrases>
       </p>
       <p className="text-sm text-fg-muted">
-        {describeStructure(league)} · {formatDates(league.startDate, league.endDate)}
+        <Phrases>{`${describeStructure(league)} · ${formatDates(league.startDate, league.endDate)}`}</Phrases>
       </p>
     </>
   );

@@ -55,9 +55,9 @@ async function createSocial(
   await expect(page.getByRole("status").filter({ hasText: "is open for replies now" })).toBeVisible();
 
   const socialId = /\/manage\/socials\/([0-9a-f-]+)/.exec(page.url())![1];
-  const first = page.getByRole("list", { name: "Weeks to come" }).getByRole("link").first();
+  const first = page.getByRole("list", { name: "Weeks to come" }).getByRole("listitem").first();
   await expect(first).toContainText("Open");
-  const date = /\/weeks\/(\d{4}-\d{2}-\d{2})$/.exec((await first.getAttribute("href"))!)![1];
+  const date = /\/weeks\/(\d{4}-\d{2}-\d{2})$/.exec((await first.getByRole("link").getAttribute("href"))!)![1];
   return { socialId, date };
 }
 
@@ -279,7 +279,7 @@ test("a Club's manager changes a Social, gives it to a Social manager who opens 
   await manager.getByRole("checkbox", { name: courtLabel(3), exact: true }).check();
   await manager.getByRole("button", { name: "Save the settings" }).click();
   await expect(manager.getByRole("status").filter({ hasText: "The weeks still to come follow the new settings" })).toBeVisible();
-  await expect(manager.getByRole("list", { name: "Weeks to come" }).getByRole("link").first()).toContainText("3 courts");
+  await expect(manager.getByRole("list", { name: "Weeks to come" }).getByRole("listitem").first()).toContainText("3 courts");
 
   // Their role is taken meanwhile: giving it to them is refused, and the page says why.
   const runnerRole = { params: { path: { clubId: suiteClub(), userId: await userIdOf(email) } } };
@@ -302,7 +302,7 @@ test("a Club's manager changes a Social, gives it to a Social manager who opens 
   await page.reload();
   await mainNav(page).getByRole("link", { name: "Manage" }).click();
   await page.getByRole("link", { name: social }).click();
-  const second = page.getByRole("list", { name: "Weeks to come" }).getByRole("link").nth(1);
+  const second = page.getByRole("list", { name: "Weeks to come" }).getByRole("listitem").nth(1);
   await expect(second).toContainText("Not open yet");
   await second.click();
   // Each under the week's "Change ⋯".

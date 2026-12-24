@@ -1,7 +1,9 @@
-import Link from "next/link";
+import type { ReactNode } from "react";
 import { formatDate } from "@/lib/dates";
 import { Badge } from "@/components/ui/badge";
 import { ButtonLink } from "@/components/ui/button";
+import { LinkRow } from "@/components/ui/link-row";
+import { Phrases } from "@/components/ui/phrases";
 import type { components } from "@/lib/api/schema";
 import { WEEK_STATUS, courtCount, describeWhen, describeWhoFor } from "@/lib/social";
 
@@ -12,7 +14,11 @@ type ClubSocial = components["schemas"]["ClubSocial"];
  * create one there. A Club's managers run every Social; a Social manager the ones they created or were given. Ended
  * ones stay listed, last.
  */
-export function ClubSocials({ club }: { club: { id: string; canManage: boolean; canCreateSocials: boolean; socials: ClubSocial[] } }) {
+export function ClubSocials({
+  club,
+}: {
+  club: { id: string; canManage: boolean; canCreateSocials: boolean; socials: ClubSocial[] };
+}): ReactNode {
   const run = club.socials.filter((social) => social.canManage);
   return (
     <section aria-labelledby={`socials-${club.id}`} className="flex flex-col gap-2">
@@ -26,26 +32,27 @@ export function ClubSocials({ club }: { club: { id: string; canManage: boolean; 
           {run.map((social) => {
             const next = social.nextSession;
             return (
-              <li key={social.id} className="flex flex-col gap-1 py-3">
-                <div className="flex items-center justify-between gap-3">
-                  <Link href={`/manage/socials/${social.id}`} className="min-w-0 font-medium break-words text-accent underline">
-                    {social.name}
-                  </Link>
-                  {social.endedAt ? (
+              <LinkRow
+                key={social.id}
+                href={`/manage/socials/${social.id}`}
+                title={social.name}
+                aside={
+                  social.endedAt ? (
                     <Badge>Ended</Badge>
                   ) : (
                     next && <Badge tone={WEEK_STATUS[next.status].tone}>{WEEK_STATUS[next.status].label}</Badge>
-                  )}
-                </div>
-                <p className="text-sm text-fg-muted">
-                  {describeWhen(social.weekday, social.startTime, social.endTime)} · {describeWhoFor(social, "manager")}
+                  )
+                }
+              >
+                <p>
+                  <Phrases>{`${describeWhen(social.weekday, social.startTime, social.endTime)} · ${describeWhoFor(social, "manager")}`}</Phrases>
                 </p>
                 {!social.endedAt && next && (
-                  <p className="text-sm text-fg-muted">
-                    Next: {formatDate(next.date)} · {courtCount(next.courts.length)}
+                  <p>
+                    <Phrases>{`Next: ${formatDate(next.date)} · ${courtCount(next.courts.length)}`}</Phrases>
                   </p>
                 )}
-              </li>
+              </LinkRow>
             );
           })}
         </ul>

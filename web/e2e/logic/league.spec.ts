@@ -10,6 +10,7 @@ import {
   labelledSide,
   regularsThen,
   relegate,
+  sideNames,
 } from "../../src/lib/league";
 
 /** Divisions of Teams by number, as RelegationTests (api/tests) writes them: the close screen previews the API's move. */
@@ -125,7 +126,7 @@ test.describe("a Game in words", () => {
 
   test("a Team Game keeps the ladder's order, whoever reads it", () => {
     expect(gameLabel(teams, name)).toBe("Tom Reid v Omar Ali");
-    expect(gameLabel(teams, name, ["o"])).toBe("Tom Reid v Omar Ali");
+    expect(sideNames(teams, name, ["o"])).toEqual(["Tom Reid", "Omar Ali"]);
     expect(labelledSide(teams, ["o"])).toBe(1);
     expect(gameLabel({ ...teams, firstPartnerTeamId: null, secondPartnerTeamId: null }, name)).toBe("Tom Reid v Omar Ali");
   });
@@ -143,7 +144,7 @@ test.describe("a Game in words", () => {
       [["b", "d"], "Bob & Ann v Dan & Cat", 1],
     ];
     for (const [mine, label, side] of cases) {
-      expect(gameLabel(foursomes, name, mine), `as ${mine.join("+") || "anyone"}`).toBe(label);
+      expect(sideNames(foursomes, name, mine).join(" v "), `as ${mine.join("+") || "anyone"}`).toBe(label);
       // The score is shown from the Side named first (formatSets).
       expect(labelledSide(foursomes, mine), `as ${mine.join("+") || "anyone"}`).toBe(side);
     }

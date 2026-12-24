@@ -100,7 +100,7 @@ export function sidesOf(game: {
 }
 
 /**
- * The Side `gameLabel` names first: Side 1, unless the Game is Foursomes and
+ * The Side `sideNames` names first: Side 1, unless the Game is Foursomes and
  * `mine` is on Side 2. Its score is then shown from Side 2's side too
  * (`formatSets`), so the games read against the right pair.
  */
@@ -111,20 +111,30 @@ export function labelledSide(game: Parameters<typeof sidesOf>[0], mine: string[]
 }
 
 /**
- * A Game in words: "Tom Reid v Omar Ali", or in Foursomes "Ann & Bob v Cat &
+ * A Game's two sides in words: "Tom Reid" and "Omar Ali", or in Foursomes "Ann & Bob" and "Cat &
  * Dan". With `mine`, a Foursomes Player's own pair comes first, them first,
- * so the partner is named first after them: "Dan & Ann v Bob &
+ * so the partner is named first after them: "Dan & Ann" and "Bob &
  * Cat"; show its score from `labelledSide`. Team Games keep the ladder's order.
  */
-export function gameLabel(game: Parameters<typeof sidesOf>[0], name: (teamId: string) => string, mine: string[] = []): string {
+export function sideNames(
+  game: Parameters<typeof sidesOf>[0],
+  name: (teamId: string) => string,
+  mine: string[] = [],
+): [first: string, second: string] {
   const [first, second] = sidesOf(game);
   const ordered = labelledSide(game, mine) === 2 ? [second, first] : [first, second];
   const mineFirst = (side: string[]) => [...side].sort((a, b) => Number(mine.includes(b)) - Number(mine.includes(a)));
-  return ordered.map((side) => mineFirst(side).map(name).join(" & ")).join(" v ");
+  const words = (side: string[]): string => mineFirst(side).map(name).join(" & ");
+  return [words(ordered[0]), words(ordered[1])];
+}
+
+/** A Game in one line of words, for a sentence: "Tom Reid v Omar Ali". A list uses `Versus`, a title `VersusTitle`. */
+export function gameLabel(game: Parameters<typeof sidesOf>[0], name: (teamId: string) => string): string {
+  return sideNames(game, name).join(" v ");
 }
 
 /**
- * Names a Game's Teams for `gameLabel` as it was played: a scored Game's Side whose pair has changed
+ * Names a Game's Teams for `sideNames` as it was played: a scored Game's Side whose pair has changed
  * since, by a partner swap, keeps the regulars who played it, so an old Game still says "Ann & Bob" after Bob is
  * swapped for Gus. A pair as it is now keeps `name`'s order, as does a Game still to play, and a Side of two Teams of
  * one (Foursomes), whose Players don't change.

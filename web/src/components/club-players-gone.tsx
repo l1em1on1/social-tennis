@@ -1,4 +1,5 @@
-import Link from "next/link";
+import type { ReactNode } from "react";
+import { LinkRow } from "@/components/ui/link-row";
 import type { components } from "@/lib/api/schema";
 
 type LeagueWithPlayersGone = components["schemas"]["LeagueWithPlayersGone"];
@@ -8,7 +9,7 @@ type LeagueWithPlayersGone = components["schemas"]["LeagueWithPlayersGone"];
  * Nothing withdraws their Team by itself: each League opens its own page, where a manager withdraws it or swaps in a
  * new partner.
  */
-export function ClubPlayersGone({ leagues }: { leagues: LeagueWithPlayersGone[] }) {
+export function ClubPlayersGone({ leagues }: { leagues: LeagueWithPlayersGone[] }): ReactNode {
   return (
     <section aria-labelledby="players-gone" className="flex flex-col gap-2">
       <h3 id="players-gone" className="font-semibold">
@@ -20,12 +21,9 @@ export function ClubPlayersGone({ leagues }: { leagues: LeagueWithPlayersGone[] 
       </p>
       <ul className="divide-y divide-border">
         {leagues.map((league) => (
-          <li key={league.id} className="flex flex-col gap-1 py-3">
-            <Link href={`/manage/leagues/${league.id}`} className="font-medium break-words text-accent underline">
-              {league.name}
-            </Link>
-            <p className="text-sm">{league.players.join(", ")}</p>
-          </li>
+          <LinkRow key={league.id} href={`/manage/leagues/${league.id}`} title={league.name}>
+            <p>{league.players.join(", ")}</p>
+          </LinkRow>
         ))}
       </ul>
     </section>
