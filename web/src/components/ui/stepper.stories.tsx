@@ -18,6 +18,7 @@ type Story = StoryObj<typeof meta>;
 
 /** At 0, "One less" is off. */
 export const AtZero: Story = {
+  parameters: { chromatic: { disableSnapshot: false } },
   play: async ({ canvas }) => {
     await expect(canvas.getByRole("button", { name: "One less" })).toBeDisabled();
   },

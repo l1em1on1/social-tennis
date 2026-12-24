@@ -20,7 +20,6 @@ export const Conflict: Story = {
 export const NotForTheLayout: Story = {
   parameters: {
     nextjs: { navigation: { query: { notice: "teams.conflict" } } },
-    chromatic: { disableSnapshot: true },
   },
   play: async ({ canvas }) => {
     await expect(canvas.queryByRole("alert")).toBeNull();

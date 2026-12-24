@@ -30,6 +30,7 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const EveryPrimitive: Story = {
+  parameters: { chromatic: { disableSnapshot: false } },
   args: { children: null },
   render: () => (
     <div className="flex flex-col gap-4">

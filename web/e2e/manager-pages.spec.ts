@@ -1,7 +1,7 @@
-// Chromatic's test captures a DOM snapshot at the end of every test (mock project only;
+// Chromatic's test captures a DOM snapshot at the end of each test marked PICTURED (mock project only;
 // see playwright.config.ts), through e2e/support/chromatic.ts, which keeps the bottom
 // nav off a long page's content. Otherwise identical to @playwright/test.
-import { expect, test } from "./support/chromatic";
+import { expect, PICTURED, test } from "./support/chromatic";
 import type { Page } from "@playwright/test";
 import {
   FIXTURE_ADMIN,
@@ -32,7 +32,7 @@ async function expectPhoneWidth(page: Page, where: string) {
 }
 
 /**
- * Snapshots of the Manager and Admin pages. The specs that use these
+ * The Manager and Admin pages, some of them PICTURED. The specs that use these
  * pages run the Manager in a second browser context, which Chromatic doesn't
  * archive, over data the whole suite shares. Here the persona signs in on the
  * test's own page and reads the mock's fixed world (mock-api/fixture.ts), so
@@ -40,7 +40,7 @@ async function expectPhoneWidth(page: Page, where: string) {
  * the same address.
  */
 
-test("a Club's page, from fixed data", async ({ page }, testInfo) => {
+test("a Club's page, from fixed data", PICTURED, async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== "mock", "the fixed data is the mock's");
   await logIn(page, testInfo, FIXTURE_MANAGER);
   await page.goto("/manage");
@@ -135,9 +135,6 @@ test("a Club's members, from fixed data", async ({ page }, testInfo) => {
 });
 
 test.describe("more than one Club", () => {
-  // Hillside's page is Riverside's with nothing in it.
-  test.use({ disableAutoSnapshot: true });
-
   test("Manage opens at the Club opened last", async ({ page }, testInfo) => {
     test.skip(testInfo.project.name !== "mock", "the fixed data is the mock's");
     await logIn(page, testInfo, FIXTURE_MANAGER);
@@ -242,7 +239,7 @@ async function expectOpenWeek(page: Page) {
   await expect(page.getByRole("list", { name: "Maybes" }).getByRole("listitem")).toHaveCount(1);
 }
 
-test("an open week's list, from fixed data", async ({ page }, testInfo) => {
+test("an open week's list, from fixed data", PICTURED, async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== "mock", "the fixed data is the mock's");
   await logIn(page, testInfo, FIXTURE_MANAGER);
   await page.goto(`/manage/socials/${FIXTURE_SOCIAL_ID}/weeks/${FIXTURE_OPEN_WEEK}`);
@@ -434,7 +431,7 @@ test("a cancelled week, from fixed data", async ({ page }, testInfo) => {
   await expect(page.getByRole("button", { name: "Bring it back" })).toBeHidden();
 });
 
-test("a League's Manager page, from fixed data", async ({ page }, testInfo) => {
+test("a League's Manager page, from fixed data", PICTURED, async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== "mock", "the fixed data is the mock's");
   await logIn(page, testInfo, FIXTURE_MANAGER);
   await page.goto(`/manage/leagues/${FIXTURE_LEAGUE_ID}`);
@@ -574,7 +571,7 @@ test("a Game's Match screen, from fixed data", async ({ page }, testInfo) => {
   await expect(page.getByRole("button", { name: "Save override" })).toBeDisabled();
 });
 
-test("Admin, from fixed data", async ({ page }, testInfo) => {
+test("Admin, from fixed data", PICTURED, async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== "mock", "the fixed data is the mock's");
   await logIn(page, testInfo, FIXTURE_ADMIN);
   await page.goto("/admin");
@@ -598,7 +595,7 @@ test("Admin, from fixed data", async ({ page }, testInfo) => {
  * Chromatic for now, which is kept to a phone to save snapshots.
  */
 test.describe("on a desktop screen", () => {
-  test.use({ viewport: { width: 1280, height: 800 }, isMobile: false, hasTouch: false, disableAutoSnapshot: true });
+  test.use({ viewport: { width: 1280, height: 800 }, isMobile: false, hasTouch: false });
 
   test("a Club's page, from fixed data, on a desktop", async ({ page }, testInfo) => {
     test.skip(testInfo.project.name !== "mock", "the fixed data is the mock's");

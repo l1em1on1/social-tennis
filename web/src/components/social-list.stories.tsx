@@ -57,6 +57,7 @@ const names = (canvas: Parameters<NonNullable<Story["play"]>>[0]["canvas"], list
  * The line of those waiting counts from its first, as a member's own place says it ("Waiting: 1st").
  */
 export const ForMembers: Story = {
+  parameters: { chromatic: { disableSnapshot: false } },
   play: async ({ canvas }) => {
     await expect(names(canvas, "Playing")).toEqual(["1. Jo Bennett", "2. Nia Brooks", "3. Alex Morgan", "4. Pat Visitor Guest"]);
     await expect(names(canvas, "Waiting")).toEqual(["1. Ella Grant", "2. Chris Lee"]);
@@ -120,6 +121,7 @@ export const PlayedEmpty: Story = {
  * cut would fill one court and leave three waiting, and it says a place is empty.
  */
 export const DrawnWithAnEmptyPlace: Story = {
+  parameters: { chromatic: { disableSnapshot: false } },
   args: {
     courts: 2,
     ins: [JO, NIA, ALEX, CHRIS, ELLA, PAT, guest(8, "Robin Fairway")],

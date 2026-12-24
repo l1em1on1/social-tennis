@@ -105,13 +105,11 @@ export const OnASinglesCourt: Story = {
 };
 
 /*
- * The real `addSocialGame` (ADR-0042), with the API's reply scripted. It lands on the week's page it came from, which
- * is snapshotted from e2e, so these render what that page says above its cards, and take no snapshot.
+ * The real `addSocialGame` (ADR-0042), with the API's reply scripted. It lands on the week's page it came from, so
+ * these render what that page says above its cards.
  */
 const ADD = "POST /socials/{socialId}/sessions/{date}/games";
 const PAGE = `/socials/${FRIDAY_ID}/weeks/2026-11-20`;
-const noSnapshot = { chromatic: { disableSnapshot: true } };
-
 type Play = Parameters<NonNullable<Story["play"]>>[0];
 
 const queryOf = (url: string) => Object.fromEntries(new URL(url, "http://localhost").searchParams);
@@ -149,7 +147,6 @@ async function addGame({ canvas, canvasElement, userEvent }: Play, [first, secon
 
 /** Added: the whole app refreshes, and the page says so. */
 export const Added: Story = {
-  parameters: noSnapshot,
   render: landing,
   beforeEach: () => scriptApi({ [ADD]: { status: 201, body: { id: "00000000-0000-4000-8000-000000000901" } } }),
   play: async (context) => {
@@ -168,7 +165,6 @@ export const Added: Story = {
 
 /** Refused: back to the week's page, refreshed with the draw as it is now, saying why. */
 const addRefused = (games: [string, string], reply: Reply, notice: string, says: RegExp): Story => ({
-  parameters: noSnapshot,
   render: landing,
   beforeEach: () => scriptApi({ [ADD]: reply }),
   play: async (context) => {
@@ -216,7 +212,6 @@ export const GameChanged = addRefused(
  * sent, and the page says what it takes.
  */
 export const GamesLeftOut: Story = {
-  parameters: noSnapshot,
   play: async () => {
     const form = new FormData();
     for (const [name, value] of Object.entries({ socialId: FRIDAY_ID, date: "2026-11-20", round: "3", court: "1", side1Games: "6" })) {

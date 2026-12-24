@@ -24,9 +24,18 @@ export function browser(permission: NotificationPermission, { push = true, userA
 
 /** A service worker whose push service gives a subscription. Returns the way back. */
 export function subscribes(): () => void {
+  const subscription = {
+    toJSON: () => ({ endpoint: "https://push.invalid/1", keys: { p256dh: "p", auth: "a" } }),
+    options: { applicationServerKey: null },
+    unsubscribe: async () => {
+      held = null;
+      return true;
+    },
+  };
+  let held: typeof subscription | null = null;
   const pushManager = {
-    getSubscription: async () => null,
-    subscribe: async () => ({ toJSON: () => ({ endpoint: "https://push.invalid/1", keys: { p256dh: "p", auth: "a" } }) }),
+    getSubscription: async () => held,
+    subscribe: async () => (held = subscription),
   };
   const registration = { pushManager };
   Object.defineProperty(navigator, "serviceWorker", {

@@ -130,6 +130,7 @@ export const River: Story = {
  * button says which round and court, for a screen reader among several.
  */
 export const WithScores: Story = {
+  parameters: { chromatic: { disableSnapshot: false } },
   args: {
     players: [{ ...yours(PLAYERS.alex, "In"), rounds: roundsIn(RIVER_SCORED_DRAW, PLAYERS.alex.id) }],
     scoring: { socialId: FRIDAY_ID, date: "2026-11-20", draw: RIVER_SCORED_DRAW },

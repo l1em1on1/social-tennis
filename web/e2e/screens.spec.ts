@@ -1,7 +1,7 @@
-// Chromatic's test captures a DOM snapshot at the end of every test (mock project only;
-// see playwright.config.ts), through e2e/support/chromatic.ts. Otherwise identical to
+// Chromatic's test captures a DOM snapshot at the end of each test marked PICTURED (mock project
+// only; see playwright.config.ts), through e2e/support/chromatic.ts. Otherwise identical to
 // @playwright/test.
-import { expect, test } from "./support/chromatic";
+import { expect, PICTURED, test } from "./support/chromatic";
 import type { Page, TestInfo } from "@playwright/test";
 import {
   FIXTURE_ADMIN,
@@ -41,7 +41,7 @@ import { logIn, requestSignInLink } from "./support/auth";
 import { expectNoSeriousA11yViolations } from "./support/axe";
 
 /**
- * The app's screens, from the mock API's fixed world: one snapshot per
+ * The app's screens, from the mock API's fixed world: one test per
  * screen and state, each as the person who sees it. Nothing here changes
  * anything, so each runs alone and looks the same every time. What the
  * screens do is tested against the real API, by the other specs.
@@ -65,7 +65,7 @@ async function as(page: Page, testInfo: TestInfo, email: string, path: string) {
 }
 
 test.describe("signed out", () => {
-  test("the login page", async ({ page }) => {
+  test("the login page", PICTURED, async ({ page }) => {
     await page.goto("/login");
     await expect(page.getByRole("button", { name: "Email me a sign-in link" })).toBeVisible();
     await expectNoSeriousA11yViolations(page);
@@ -158,7 +158,7 @@ test.describe("a list page whose read fails", () => {
 });
 
 test.describe("a member, with a child on the same login", () => {
-  test("Home with games to score", async ({ page }, testInfo) => {
+  test("Home with games to score", PICTURED, async ({ page }, testInfo) => {
     await as(page, testInfo, FIXTURE_MEMBER, "/");
     // Alex's Games in both Leagues: one to play, one still to arrange, and those played.
     await expect(page.getByRole("list", { name: "Games to play" }).getByRole("listitem")).toHaveText([
@@ -202,7 +202,7 @@ test.describe("a member, with a child on the same login", () => {
     await expectNoSeriousA11yViolations(page);
   });
 
-  test("a ladder, as a Player in it", async ({ page }, testInfo) => {
+  test("a ladder, as a Player in it", PICTURED, async ({ page }, testInfo) => {
     await as(page, testInfo, FIXTURE_MEMBER, `/leagues/${FIXTURE_RUNNING_LEAGUE_ID}`);
     await expect(page.getByRole("status")).toContainText("You're in Division 2");
     await expect(page.getByRole("region", { name: "How it's played" })).toContainText("Divisions of 3");
@@ -293,7 +293,7 @@ test.describe("a member, with a child on the same login", () => {
     await expect(start).toHaveValue("18:30");
   });
 
-  test("a Game the Player stands in for, as the sub", async ({ page }, testInfo) => {
+  test("a Game the Player stands in for, as the sub", PICTURED, async ({ page }, testInfo) => {
     // Alex plays for Nia: shown as a sub, Alex enters its score, and the way back is Home, not the ladder.
     await as(page, testInfo, FIXTURE_MEMBER, `/games/${FIXTURE_RUNNING_GAME_IDS.ellaNia}`);
     await expect(h1(page, "Alex Morgan v Ella Grant")).toBeVisible();
@@ -354,7 +354,7 @@ test.describe("a member, with a child on the same login", () => {
     await expect(page.getByRole("link", { name: "Enter score" })).toHaveCount(0);
   });
 
-  test("entering a score", async ({ page }, testInfo) => {
+  test("entering a score", PICTURED, async ({ page }, testInfo) => {
     await as(page, testInfo, FIXTURE_MEMBER, `/games/${FIXTURE_RUNNING_GAME_IDS.chrisAlex}/score`);
     const more = page.getByRole("group", { name: "Set, Alex Morgan" }).getByRole("button", { name: "One more" });
     for (let games = 0; games < 6; games++) await more.click();
@@ -367,7 +367,7 @@ test.describe("a member, with a child on the same login", () => {
     await expect(page.getByRole("note")).toContainText("can't be changed any more");
   });
 
-  test("Profiles with two Players on one login", async ({ page }, testInfo) => {
+  test("Profiles with two Players on one login", PICTURED, async ({ page }, testInfo) => {
     await as(page, testInfo, FIXTURE_MEMBER, "/profiles");
     await expect(page.getByRole("button", { name: "Edit Sam Morgan" })).toBeVisible();
     // One switch for the login, under its Players.
@@ -410,9 +410,6 @@ test.describe("a member, with a child on the same login", () => {
   });
 
   test.describe("a write that conflicted, with no words for why", () => {
-    // The notice is snapshotted as a story (Shell/PageNotice).
-    test.use({ disableAutoSnapshot: true });
-
     test("says so above the page", async ({ page }, testInfo) => {
       const said = "Things moved while you were looking. Have a look and try again.";
       await as(page, testInfo, FIXTURE_MEMBER, "/leagues?notice=page.conflict");
@@ -421,9 +418,6 @@ test.describe("a member, with a child on the same login", () => {
   });
 
   test.describe("a Game Alex plays, acting as the child", () => {
-    // Another Game without a score is snapshotted above.
-    test.use({ disableAutoSnapshot: true });
-
     test("offers no score to enter, and no day to arrange (#289)", async ({ page }, testInfo) => {
       // The API's answer is about the User, who holds Alex too.
       await as(page, testInfo, FIXTURE_MEMBER, `/games/${FIXTURE_RUNNING_GAME_IDS.chrisAlex}`);
@@ -462,7 +456,7 @@ test.describe("a member, with a child on the same login", () => {
     await expectNoSeriousA11yViolations(page);
   });
 
-  test("a week's page, open, as a member with two Players", async ({ page }, testInfo) => {
+  test("a week's page, open, as a member with two Players", PICTURED, async ({ page }, testInfo) => {
     await as(page, testInfo, FIXTURE_MEMBER, `/socials/${FIXTURE_SOCIAL_ID}/weeks/${FIXTURE_OPEN_WEEK}`);
     await expect(h1(page, "Thursday 26 November 2026")).toBeVisible();
     const alex = page.getByRole("region", { name: "Alex Morgan" });
@@ -500,7 +494,7 @@ test.describe("a member, with a child on the same login", () => {
     await expectNoSeriousA11yViolations(page);
   });
 
-  test("a week's page, kept out by a limit, as a member and their child", async ({ page }, testInfo) => {
+  test("a week's page, kept out by a limit, as a member and their child", PICTURED, async ({ page }, testInfo) => {
     await as(page, testInfo, FIXTURE_MEMBER, `/socials/${FIXTURE_FRIDAY_SOCIAL_ID}/weeks/${FIXTURE_FRIDAY_OPEN_WEEK}`);
     // Alex can reply; Sam has no level, so sees who it's for, and nothing to tap.
     await expect(page.getByRole("region", { name: "Alex Morgan" }).getByRole("button")).toHaveCount(3);
@@ -640,7 +634,7 @@ test.describe("a member, with a child on the same login", () => {
     await expectNoSeriousA11yViolations(page);
   });
 
-  test("a Social's page on the night, as a member", async ({ page }, testInfo) => {
+  test("a Social's page on the night, as a member", PICTURED, async ({ page }, testInfo) => {
     await as(page, testInfo, FIXTURE_MEMBER, `/socials/${FIXTURE_FRIDAY_SOCIAL_ID}`);
     // Today's week, under way, and the next, opened early: not the three after, which aren't open yet.
     await expect(page.getByRole("list", { name: "Coming up" }).getByRole("listitem")).toHaveText([
@@ -856,9 +850,9 @@ test.describe("an Admin", () => {
   });
 });
 
-/** The wide layouts: tested, and not sent to Chromatic for now, which is kept to a phone to save snapshots. */
+/** The wide layouts. None is sent to Chromatic for now, which is kept to a phone to save snapshots. */
 test.describe("on a desktop screen", () => {
-  test.use({ viewport: { width: 1280, height: 800 }, isMobile: false, hasTouch: false, disableAutoSnapshot: true });
+  test.use({ viewport: { width: 1280, height: 800 }, isMobile: false, hasTouch: false });
 
   test("Home with games to score, on a desktop", async ({ page }, testInfo) => {
     await as(page, testInfo, FIXTURE_MEMBER, "/");

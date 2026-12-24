@@ -75,6 +75,7 @@ export const SetOfNine: Story = {
 
 /** Best of three: the third set is held back until one set all. */
 export const BestOfThreeStraightSets: Story = {
+  parameters: { chromatic: { disableSnapshot: false } },
   args: { format: bestOf3, initial: { sets: [set(6, 4), set(6, 3)] } },
   play: async ({ canvas }) => {
     await expect(canvas.getByRole("region", { name: "Set 3" })).toHaveTextContent("Only at one set all");
@@ -124,6 +125,7 @@ export const TiebreakEnteredAsSixFive: Story = {
 
 /** 6–6 can't happen in sets of 6: the set says so in red, and the steppers stop at 6. */
 export const Impossible: Story = {
+  parameters: { chromatic: { disableSnapshot: false } },
   args: { initial: { sets: [set(6, 6)] } },
   play: async ({ canvas }) => {
     await expect(

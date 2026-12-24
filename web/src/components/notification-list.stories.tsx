@@ -74,7 +74,6 @@ function Refreshed() {
 /** One that arrives while the list is open is new, and still says so once a refresh brings it back read. */
 export const StillNewOnceRead: Story = {
   render: () => <Refreshed />,
-  parameters: { chromatic: { disableSnapshot: true } },
   play: async ({ canvas, userEvent }) => {
     await expect(canvas.queryByText("New")).not.toBeInTheDocument();
     const refresh = canvas.getByRole("button", { name: "Refresh" });

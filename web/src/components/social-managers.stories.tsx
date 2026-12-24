@@ -90,14 +90,11 @@ export const SocialManager: Story = {
 
 /*
  * The real `assignSocialManager` and `unassignSocialManager` (ADR-0042), with the API's reply scripted. They land on
- * the Social's page, which is snapshotted from e2e, so these render what it says above its cards, for who's reading
- * it, and take no snapshot.
+ * the Social's page, so these render what it says above its cards, for who's reading it.
  */
 const PAGE = `/manage/socials/${meta.args.social.id}`;
 const GIVE = "PUT /socials/{socialId}/managers/{userId}";
 const TAKE_BACK = "DELETE /socials/{socialId}/managers/{userId}";
-const noSnapshot = { chromatic: { disableSnapshot: true } };
-
 type Play = Parameters<NonNullable<Story["play"]>>[0];
 
 /** Where the action landed, as the Social's page reads the redirect's query. */
@@ -134,7 +131,6 @@ async function giveNia({ canvas, userEvent }: Play) {
 
 /** Given: the whole app refreshes, and the page lists Nia, without any message from before. */
 export const Given: Story = {
-  parameters: noSnapshot,
   render: landing,
   beforeEach: () => scriptApi({ [GIVE]: { status: 204 } }),
   play: async (context) => {
@@ -151,7 +147,6 @@ export const Given: Story = {
 /** Whoever gave it doesn't run it any more (a 403): a lost race, as if it went through, and the page isn't theirs now. */
 export const NotTheirsToGive: Story = {
   args: SocialManager.args,
-  parameters: noSnapshot,
   render: landing,
   beforeEach: () => scriptApi({ [GIVE]: { status: 403 } }),
   play: async (context) => {
@@ -171,7 +166,6 @@ async function refusedOn({ canvas }: Play, notice: string, says: RegExp) {
 
 /** Nia isn't a Social manager any more: a Club's manager reads where to make her one again. */
 export const NoLongerASocialManager: Story = {
-  parameters: noSnapshot,
   render: landing,
   beforeEach: () => scriptApi({ [GIVE]: { status: 409, body: { type: "not-a-social-manager" } } }),
   play: async (context) => {
@@ -187,7 +181,6 @@ export const NoLongerASocialManager: Story = {
 /** The same to one of its own managers, who can't make anyone one: only a manager of the Club can. */
 export const NoLongerASocialManagerToItsOwn: Story = {
   args: SocialManager.args,
-  parameters: noSnapshot,
   render: landing,
   beforeEach: () => scriptApi({ [GIVE]: { status: 409, body: { type: "not-a-social-manager" } } }),
   play: async (context) => {
@@ -202,7 +195,6 @@ export const NoLongerASocialManagerToItsOwn: Story = {
 
 /** Taking it back refused by a type the page has no words for: things moved. */
 export const ManagersChanged: Story = {
-  parameters: noSnapshot,
   render: landing,
   beforeEach: () => scriptApi({ [TAKE_BACK]: { status: 409, body: { type: "something-new" } } }),
   play: async (context) => {

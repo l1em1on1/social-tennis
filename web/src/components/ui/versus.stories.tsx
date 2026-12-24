@@ -22,6 +22,7 @@ export const Sides: Story = {
 
 /** A side that takes two lines: the ball stays where the two meet. */
 export const LongNames: Story = {
+  parameters: { chromatic: { disableSnapshot: false } },
   args: { sides: ["Ann Lee & Bob Ray", "Maximiliana Featherstonehaugh & Bartholomew Cholmondeley"] },
   render: (args) => (
     <p className="w-60">
@@ -59,6 +60,7 @@ export const Title: Story = {
 
 /** A name that's one very long word breaks in a phone's title, rather than widening the page. */
 export const TitleWithALongName: Story = {
+  parameters: { chromatic: { disableSnapshot: false } },
   render: () => (
     <div data-testid="phone" className="w-80">
       <PageTitle>

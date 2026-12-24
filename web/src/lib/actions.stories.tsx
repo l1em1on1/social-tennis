@@ -19,13 +19,11 @@ import { apiCall, scriptApi, type ApiScript } from "@/lib/api/__mocks__/scripted
 import { JOIN_CODE_HEADER } from "@/lib/join";
 
 /**
- * The real server actions (ADR-0042), each through every way its write can go, with the API's reply scripted:
- * the form each page has, pressed as a Manager would. Where an action lands is the page's to show (the round trip
- * below aside), so these take no snapshot.
+ * The real server actions (ADR-0042), each through every way its write can go, with the API's reply scripted: the form
+ * each page has, pressed as a Manager would. Where an action lands is the page's to show (the round trip below aside).
  */
 const meta = {
   title: "Writes/Server actions",
-  parameters: { chromatic: { disableSnapshot: true } },
 } satisfies Meta;
 export default meta;
 type Story = StoryObj<typeof meta>;
@@ -199,7 +197,6 @@ function LeaguePageNotice() {
 
 /** The page side, as a round trip: the action's redirect, read by the League page's declaration, and its words. */
 export const UnpairRoundTrip: Story = {
-  parameters: { chromatic: { disableSnapshot: false } },
   render: () => (
     <div className="flex flex-col gap-4">
       <LeaguePageNotice />

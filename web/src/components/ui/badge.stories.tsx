@@ -9,6 +9,7 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Tones: Story = {
+  parameters: { chromatic: { disableSnapshot: false } },
   args: { children: "" },
   render: () => (
     <div className="flex flex-wrap gap-2">
@@ -37,6 +38,7 @@ export const Dashed: Story = {
 
 /** Where a Game's result stands (CONTEXT.md: Game, Score, Retirement, Walkover, Void). */
 export const ResultStatuses: Story = {
+  parameters: { chromatic: { disableSnapshot: false } },
   args: { children: "" },
   render: () => (
     <div className="flex flex-wrap gap-2">

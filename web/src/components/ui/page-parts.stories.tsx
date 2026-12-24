@@ -20,6 +20,7 @@ export const WayBack: Story = {
 };
 
 export const Notes: Story = {
+  parameters: { chromatic: { disableSnapshot: false } },
   render: () => (
     <div className="flex flex-col gap-3">
       <Note>That&apos;s a wrap: the league&apos;s over.</Note>
@@ -31,6 +32,7 @@ export const Notes: Story = {
 
 /** A heading, how many, a few quiet words, and what's under it. */
 export const Sections: Story = {
+  parameters: { chromatic: { disableSnapshot: false } },
   render: () => (
     <Card title="Thursday">
       <div className="flex flex-col gap-4">

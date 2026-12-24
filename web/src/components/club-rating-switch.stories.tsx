@@ -36,11 +36,10 @@ export const On: Story = {
 
 /*
  * The real `setClubRatingSwitch` (ADR-0042), with the API's reply scripted. The Club's page shows the switch as it is
- * now once it refreshes, and is snapshotted from e2e, so these take no snapshot.
+ * now once it refreshes.
  */
 const switched = (usesWorkedOutRating: boolean, button: string): Story => ({
   args: { usesWorkedOutRating: !usesWorkedOutRating },
-  parameters: { chromatic: { disableSnapshot: true } },
   beforeEach: () => scriptApi({ [SWITCH]: { status: 204 } }),
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole("button", { name: button }));

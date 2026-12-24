@@ -92,6 +92,7 @@ const toggle = (canvas: Canvas, name: string) => canvas.getByRole("button", { na
  * a screen reader, and "waiting" past the courts' cut; the Maybes on a line under it.
  */
 export const OpenWeek: Story = {
+  parameters: { chromatic: { disableSnapshot: false } },
   play: async ({ canvas }) => {
     await expect(canvas.getByText("4 playing")).toBeVisible();
     await expect(canvas.getByText("· 1 doubles court, of 1 court")).toBeVisible();
@@ -300,6 +301,7 @@ export const DrawnAndEveryoneLeft: Story = {
 
 /** After someone left with others waiting: they wait still, though a place is empty, until a manager gives it to one. */
 export const DrawnWithAnEmptyPlaceAndSomeoneWaiting: Story = {
+  parameters: { chromatic: { disableSnapshot: false } },
   args: { ins: [JO, NIA, ALEX, ELLA, CHRIS], drawn: { places: 4, empty: 1, doublesCourts: 1, singlesCourts: 0 } },
   play: async ({ canvas }) => {
     await expect(canvas.getByText("3 playing")).toBeVisible();
@@ -344,14 +346,11 @@ export const Empty: Story = {
 
 /*
  * The real `reorderSocialList` and `removeFromSocialList` (ADR-0042), with the API's reply scripted. Refused, or with
- * someone taken off, they land on the week's page for its managers, which is snapshotted from e2e, so these render
- * what it says above its cards, and take no snapshot.
+ * someone taken off, they land on the week's page for its managers, so these render what it says above its cards.
  */
 const { socialId, date } = meta.args;
 const PAGE = `/manage/socials/${socialId}/weeks/${date}`;
 const REORDER = "PUT /socials/{socialId}/sessions/{date}/list";
-const noSnapshot = { chromatic: { disableSnapshot: true } };
-
 /** Where the action landed, as the week's page reads the redirect's query. */
 function Landed() {
   const landed = mocked(getRouter().push).mock.lastCall?.[0];
@@ -371,7 +370,6 @@ const landing: Story["render"] = (args) => (
 
 /** A move saved: the whole order is sent, and the app refreshes where it is, dropping any message from before. */
 export const MoveSaved: Story = {
-  parameters: noSnapshot,
   render: landing,
   beforeEach: () => scriptApi({ [REORDER]: { status: 204 } }),
   play: async ({ canvas, userEvent }) => {
@@ -389,7 +387,6 @@ export const MoveSaved: Story = {
 
 /** A move refused: the list loads again as it is, saying why, with nothing refreshed. */
 const moveRefused = (reply: Reply, notice: string, says: RegExp): Story => ({
-  parameters: noSnapshot,
   render: landing,
   beforeEach: () => scriptApi({ [REORDER]: reply }),
   play: async ({ canvas, userEvent }) => {
@@ -424,7 +421,6 @@ export const MoveChanged = moveRefused(
 
 /** Pat taken off, from the sheet: the whole app refreshes, and the page names who went. */
 export const TakenOff: Story = {
-  parameters: noSnapshot,
   render: landing,
   beforeEach: () => scriptApi({ "DELETE /socials/{socialId}/sessions/{date}/list/{entryId}": { status: 204 } }),
   play: async ({ canvas, canvasElement, userEvent }) => {

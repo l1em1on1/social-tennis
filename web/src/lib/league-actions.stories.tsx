@@ -24,14 +24,12 @@ import { apiCall, scriptApi, type ApiScript } from "@/lib/api/__mocks__/scripted
 import { pageNotices, type Query } from "@/lib/writes/core";
 
 /**
- * The League actions whose forms sit in a page, not a component (ADR-0042): the League's Manager page, and
- * the Leagues page's ask to join. Each refusal and confirmation makes the round trip: the API's reply scripted, the
- * button pressed, the redirect, and the words the page reads from it through its own declaration. Those pages are
- * snapshotted from e2e, so these take no snapshot.
+ * The League actions whose forms sit in a page, not a component (ADR-0042): the League's Manager page, and the Leagues
+ * page's ask to join. Each refusal and confirmation makes the round trip: the API's reply scripted, the button
+ * pressed, the redirect, and the words the page reads from it through its own declaration.
  */
 const meta = {
   title: "Writes/League actions",
-  parameters: { chromatic: { disableSnapshot: true } },
 } satisfies Meta;
 export default meta;
 type Story = StoryObj<typeof meta>;

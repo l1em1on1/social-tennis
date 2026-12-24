@@ -51,12 +51,8 @@ function Landed() {
   return notice?.code === "created" ? <p role="status">{notice.words("Winter Ladder")}</p> : null;
 }
 
-/**
- * Created: the whole app refreshes, then the new League's page, by the id the API gave it, says it's ready. That page is
- * snapshotted from e2e, so this takes no snapshot.
- */
+/** Created: the whole app refreshes, then the new League's page, by the id the API gave it, says it's ready. */
 export const Created: Story = {
-  parameters: { chromatic: { disableSnapshot: true } },
   render: (args) => (
     <div className="flex flex-col gap-4">
       <Landed />
@@ -81,7 +77,6 @@ export const Created: Story = {
  * answer would name, it's the error page's, rather than a press that seems to do nothing. Called as the form would.
  */
 export const Conflict: Story = {
-  parameters: { chromatic: { disableSnapshot: true } },
   beforeEach: () => scriptApi({ "POST /clubs/{clubId}/leagues": { status: 409, body: { type: "something-new" } } }),
   play: async ({ args }) => {
     const form = new FormData();

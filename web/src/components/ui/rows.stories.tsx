@@ -14,6 +14,7 @@ type Story = StoryObj<typeof meta>;
 
 /** Waiting for an answer: Approve first, Decline quieter beside it, whatever they asked for. */
 export const Requests: Story = {
+  parameters: { chromatic: { disableSnapshot: false } },
   render: () => (
     <ul className="divide-y divide-border">
       {["Priya Shah", "Bartholomew Featherstonehaugh & Alexandra Constantinopoulos"].map((name) => (
@@ -114,6 +115,7 @@ export const RemoveWhich: Story = {
 
 /** With a mark before each name, one of two digits included, the names line up. */
 export const Marked: Story = {
+  parameters: { chromatic: { disableSnapshot: false } },
   render: () => (
     <ul className="divide-y divide-border">
       {[1, 12].map((division) => (
@@ -131,7 +133,6 @@ export const Marked: Story = {
 
 /** Sent: the sheet closes, and the row's own button shows it's working until it's done. */
 export const Removing: Story = {
-  parameters: { chromatic: { disableSnapshot: true } },
   render: () => (
     <ul>
       <ActionRow

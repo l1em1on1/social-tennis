@@ -116,6 +116,7 @@ export const AfterSomeoneLeft: Story = {
  * doesn't, and it takes focus to scroll by keyboard. Scrolled to its last round, the names are where they were.
  */
 export const ManyRoundsAndLongNames: Story = {
+  parameters: { chromatic: { disableSnapshot: false } },
   args: {
     draw: drawOf(
       [...CLUB_NIGHT_LIST.playing.slice(0, 3), named(9, { guest: "Bartholomew Featherstonehaugh-Cholmondeley" })],

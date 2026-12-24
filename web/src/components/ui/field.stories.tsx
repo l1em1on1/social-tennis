@@ -13,6 +13,7 @@ type Story = StoryObj<typeof meta>;
 export const WithHint: Story = { args: { hint: "As it appears on the ladder." } };
 
 export const WithError: Story = {
+  parameters: { chromatic: { disableSnapshot: false } },
   args: {
     id: "email",
     label: "Email",
@@ -34,6 +35,7 @@ export const Disabled: Story = {
 };
 
 export const WithSelect: Story = {
+  parameters: { chromatic: { disableSnapshot: false } },
   args: {
     id: "format",
     label: "Score format",

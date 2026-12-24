@@ -65,13 +65,9 @@ function Landed() {
   ) : null;
 }
 
-/**
- * Bob stays after all: the whole app refreshes, and the League's page says nothing waits on the close for them. That
- * page is snapshotted from e2e, so this takes no snapshot.
- */
+/** Bob stays after all: the whole app refreshes, and the League's page says nothing waits on the close for them. */
 export const TakenBack: Story = {
   args: LeavingAtTheClose.args,
-  parameters: { chromatic: { disableSnapshot: true } },
   render: (args) => (
     <div className="flex flex-col gap-4">
       <Landed />
@@ -94,7 +90,6 @@ export const TakenBack: Story = {
 /** Another manager settled it first: the Team withdrew, or the new partner's in. The page comes back as it is now. */
 export const TakenBackTooLate: Story = {
   args: LeavingAtTheClose.args,
-  parameters: { chromatic: { disableSnapshot: true } },
   render: TakenBack.render,
   beforeEach: () => scriptApi({ "DELETE /leagues/{leagueId}/teams/{teamId}/leaving": { status: 409, body: { type: "already-decided" } } }),
   play: async ({ canvas, userEvent }) => {

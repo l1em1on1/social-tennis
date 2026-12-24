@@ -87,13 +87,10 @@ export const NamingTheReplacement: Story = {
 
 /*
  * The real `changePartner` (ADR-0042), with the API's reply scripted. It lands on the page the form was on, the
- * League's or its close screen, which are snapshotted from e2e, so these render what `PartnerMessages` says there,
- * and take no snapshot.
+ * League's or its close screen, so these render what `PartnerMessages` says there.
  */
 const LEAGUE_PAGE = "/manage/leagues/00000000-0000-4000-8000-000000000001";
 const NOW = "PUT /leagues/{leagueId}/teams/{teamId}/partner";
-const noSnapshot = { chromatic: { disableSnapshot: true } };
-
 type Play = Parameters<NonNullable<Story["play"]>>[0];
 
 /** Where the action landed, as the page reads the redirect's query. */
@@ -121,7 +118,6 @@ async function swapInHal({ canvas, userEvent }: Play) {
 
 /** Refused: back to the League's page, unrefreshed, saying why. */
 const swapRefused = (reply: { status: number; body?: unknown }, notice: string, says: RegExp): Story => ({
-  parameters: noSnapshot,
   render: landing,
   beforeEach: () => scriptApi({ [NOW]: reply }),
   play: async (context) => {
@@ -135,7 +131,6 @@ const swapRefused = (reply: { status: number; body?: unknown }, notice: string, 
 /** From the close screen, naming who takes Bob's place: the whole app refreshes, and the close screen says so. */
 export const Swapped: Story = {
   args: { leaving: BOB, atClose: null, returnTo: "close" },
-  parameters: noSnapshot,
   render: landing,
   beforeEach: () => scriptApi({ [NOW]: { status: 204 } }),
   play: async ({ canvas, userEvent }) => {
@@ -155,7 +150,6 @@ export const Swapped: Story = {
 
 /** Bob leaves at the close: the whole app refreshes, and the League's page says the Team plays on with subs. */
 export const LeavesAtTheClose: Story = {
-  parameters: noSnapshot,
   render: landing,
   beforeEach: () => scriptApi({ "PUT /leagues/{leagueId}/teams/{teamId}/leaving": { status: 204 } }),
   play: async ({ canvas, userEvent }) => {
@@ -199,7 +193,6 @@ export const SwapInvalid = swapRefused(
  * sent, and the page asks for one.
  */
 export const NoNewPartnerPicked: Story = {
-  parameters: noSnapshot,
   play: async () => {
     const form = new FormData();
     for (const [name, value] of Object.entries({

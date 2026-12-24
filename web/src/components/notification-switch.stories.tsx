@@ -39,7 +39,10 @@ export const Off: Story = { args: { on: false } };
 /** Someone who runs a Club has a switch of their own. */
 export const ForManagers: Story = { render: () => withGroups({ Games: true, Socials: true, Managing: true }) };
 
-export const OneGroupOff: Story = { render: () => withGroups({ Games: true, Socials: false }) };
+export const OneGroupOff: Story = {
+  parameters: { chromatic: { disableSnapshot: false } },
+  render: () => withGroups({ Games: true, Socials: false }),
+};
 
 /**
  * Two taps in a row: off, then on again, each at once, while the saves are still going (Storybook's never finish, so
@@ -64,6 +67,7 @@ export const TappedTwice: Story = {
 
 /** One group turned off: only its own is sent, and it says so under that switch. */
 export const GroupTurnedOff: Story = {
+  parameters: { chromatic: { disableSnapshot: false } },
   render: () => withGroups({ Games: true, Socials: true }),
   beforeEach: () => scriptApi({ [GROUP]: { status: 204 } }),
   play: async ({ canvas, userEvent }) => {
@@ -79,6 +83,7 @@ export const GroupTurnedOff: Story = {
 
 /** A save that fails puts the switch back, and says so. */
 export const GroupFails: Story = {
+  parameters: { chromatic: { disableSnapshot: false } },
   render: () => withGroups({ Games: true, Socials: true }),
   beforeEach: () => scriptApi({ [GROUP]: { status: 500 } }),
   play: async ({ canvas, userEvent }) => {

@@ -53,12 +53,23 @@ async function navInFlow(page: Page) {
 }
 
 /**
+ * Put on a `mock` test, sends the page it ends on to Chromatic: `test("…", PICTURED, async …)`. Snapshots are a paid
+ * allowance, so only the busiest pages have it (ADR-0009). It's a tag, not a `describe` with `test.use`, since
+ * Chromatic finds a page's baseline by its file, `describe` and title, which a tag stays out of.
+ */
+export const PICTURED = { tag: "@pictured" };
+
+/**
  * `test` from `@chromatic-com/playwright`, whose `chromaticSnapshot` fixture
  * takes the automatic snapshot as it is torn down. This fixture depends on it,
  * so Playwright tears it down first: the page's streamed content is showing,
  * and the nav in flow, by the time the snapshot is taken.
  */
 export const test = base.extend<{ chromaticNavInFlow: void }>({
+  // Off for the whole `real` project in its config, whatever a test there is marked.
+  disableAutoSnapshot: async ({ disableAutoSnapshot }, provide, testInfo) => {
+    await provide(disableAutoSnapshot || !testInfo.tags.includes(PICTURED.tag));
+  },
   chromaticNavInFlow: [
     async ({ page, chromaticSnapshot, disableAutoSnapshot }, use, testInfo) => {
       void chromaticSnapshot;

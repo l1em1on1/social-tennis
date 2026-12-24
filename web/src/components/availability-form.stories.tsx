@@ -30,6 +30,7 @@ type Story = StoryObj<typeof meta>;
 
 /** The calendar ticks the days picked; the list below gives each its time, a day's own marked as such. */
 export const PickedDays: Story = {
+  parameters: { chromatic: { disableSnapshot: false } },
   play: async ({ canvas }) => {
     await expect(canvas.getByRole("checkbox", { name: "Tuesday 24 November" })).toBeChecked();
     await expect(canvas.getByRole("checkbox", { name: "Wednesday 25 November" })).not.toBeChecked();

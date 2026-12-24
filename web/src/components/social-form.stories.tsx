@@ -37,6 +37,7 @@ const picked = (canvas: HTMLElement) =>
 
 /** A new social: every setting, and the club's courts to pick from, with what a week makes. */
 export const New: Story = {
+  parameters: { chromatic: { disableSnapshot: false } },
   args: CREATE,
   play: async ({ canvas, canvasElement, userEvent }) => {
     await expect(canvas.getByLabelText("Day")).toHaveValue("");
@@ -326,10 +327,9 @@ export const WeekWithAClashingCourt: Story = {
 
 /*
  * The real `createSocial`, `updateSocial` and `updateSocialWeek` (ADR-0042), with the API's reply scripted. Saved,
- * they land on the Social's page or the week's, which are snapshotted from e2e, so these render what those pages say,
- * and take no snapshot. Refused, the form says why, and keeps what was typed.
+ * they land on the Social's page or the week's, so these render what those pages say. Refused, the form says why, and
+ * keeps what was typed.
  */
-const noSnapshot = { chromatic: { disableSnapshot: true } };
 const SAVE_SETTINGS = "PUT /socials/{socialId}";
 const SAVE_WEEK = "PUT /socials/{socialId}/sessions/{date}";
 const SOCIAL_PAGE = `/manage/socials/${SOCIAL_ID}`;
@@ -376,7 +376,6 @@ async function landedOn(canvas: Play["canvas"], url: string, says: RegExp) {
 /** Created: its page, by the id the API gave it, says when it starts. */
 export const Created: Story = {
   args: CREATE,
-  parameters: noSnapshot,
   render: landing,
   beforeEach: () => scriptApi({ "POST /clubs/{clubId}/socials": { status: 201, body: { id: SOCIAL_ID } } }),
   play: async ({ canvas, userEvent }) => {
@@ -398,7 +397,6 @@ export const Created: Story = {
 /** A new social keeping scores: its games count half toward ratings unless its manager picks otherwise, and that's sent. */
 export const CreatedWithScores: Story = {
   args: CREATE,
-  parameters: noSnapshot,
   render: landing,
   beforeEach: () => scriptApi({ "POST /clubs/{clubId}/socials": { status: 201, body: { id: SOCIAL_ID } } }),
   play: async ({ canvas, userEvent }) => {
@@ -421,7 +419,6 @@ export const CreatedWithScores: Story = {
 /** Its settings saved: back to its page, which says which weeks follow them. */
 export const SettingsSaved: Story = {
   args: Settings.args,
-  parameters: noSnapshot,
   render: landing,
   beforeEach: () => scriptApi({ [SAVE_SETTINGS]: { status: 204 } }),
   play: async ({ canvas, userEvent }) => {
@@ -440,7 +437,6 @@ export const SettingsSaved: Story = {
  */
 export const RatingWeightKept: Story = {
   args: Settings.args,
-  parameters: noSnapshot,
   render: landing,
   beforeEach: () => scriptApi({ [SAVE_SETTINGS]: { status: 204 } }),
   play: async ({ canvas, userEvent }) => {
@@ -462,7 +458,6 @@ export const RatingWeightKept: Story = {
 /** Turned invitation only: the form says who comes off the weeks to come, and it's sent. */
 export const InvitationOnlyTurnedOn: Story = {
   args: Settings.args,
-  parameters: noSnapshot,
   render: landing,
   beforeEach: () => scriptApi({ [SAVE_SETTINGS]: { status: 204 } }),
   play: async ({ canvas, userEvent }) => {
@@ -492,7 +487,6 @@ export const InvitationOnlySettings: Story = {
 /** One week saved: back to the week's page, which says so. */
 export const WeekSaved: Story = {
   args: Week.args,
-  parameters: noSnapshot,
   render: landing,
   beforeEach: () => scriptApi({ [SAVE_WEEK]: { status: 204 } }),
   play: async ({ canvas, userEvent }) => {
@@ -508,7 +502,6 @@ export const WeekSaved: Story = {
 /** The Social is gone: a lost race, back to its page, refreshed, saying nothing. */
 export const SettingsGone: Story = {
   args: Settings.args,
-  parameters: noSnapshot,
   render: landing,
   beforeEach: () => scriptApi({ [SAVE_SETTINGS]: { status: 404 } }),
   play: async ({ canvas, userEvent }) => {
@@ -526,7 +519,6 @@ const refusedInTheForm = (
   says: RegExp,
 ): Story => ({
   args,
-  parameters: noSnapshot,
   beforeEach: () => scriptApi(script),
   play: async ({ canvas, userEvent }) => {
     await userEvent.clear(canvas.getByLabelText(field));

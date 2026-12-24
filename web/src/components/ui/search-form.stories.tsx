@@ -35,4 +35,7 @@ export const WithAnotherField: Story = {
 };
 
 /** A long address must fit the box at 360px. */
-export const WithSearch: Story = { args: { defaultValue: "search-admin@example.com" } };
+export const WithSearch: Story = {
+  parameters: { chromatic: { disableSnapshot: false } },
+  args: { defaultValue: "search-admin@example.com" },
+};

@@ -19,15 +19,13 @@ import { apiCall, scriptApi, type ApiScript, type Reply } from "@/lib/api/__mock
 import type { Query } from "@/lib/writes/core";
 
 /**
- * The Game actions (ADR-0042): its Score, marking it not played, when it's played and its subs, which land on
- * the Match screen, and the days and times a Player is free. Each refusal and confirmation makes the round trip: the
- * API's reply scripted, the form's button pressed, the redirect, and the words the page reads from it through its own
- * declaration. How the forms look is in their own stories, and the pages are snapshotted from e2e, so these take no
- * snapshot.
+ * The Game actions (ADR-0042): its Score, marking it not played, when it's played and its subs, which land on the
+ * Match screen, and the days and times a Player is free. Each refusal and confirmation makes the round trip: the API's
+ * reply scripted, the form's button pressed, the redirect, and the words the page reads from it through its own
+ * declaration. How the forms look is in their own stories.
  */
 const meta = {
   title: "Writes/Game actions",
-  parameters: { chromatic: { disableSnapshot: true } },
 } satisfies Meta;
 export default meta;
 type Story = StoryObj<typeof meta>;

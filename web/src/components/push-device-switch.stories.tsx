@@ -1,10 +1,12 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { useState, type ComponentProps, type ReactNode } from "react";
-import { expect } from "storybook/test";
+import { revalidatePath } from "@storybook/nextjs-vite/cache.mock";
+import { useEffect, useId, useState, type ComponentProps, type ReactNode } from "react";
+import { expect, mocked } from "storybook/test";
 import { browser, subscribes } from "@/lib/__mocks__/push-browser";
 import { scriptApi } from "@/lib/api/__mocks__/scripted";
 import { PushDeviceSwitch } from "./push-device-switch";
 import { Card } from "./ui/card";
+import { Switch } from "./ui/switch";
 
 const meta = {
   title: "Profiles/PushDeviceSwitch",
@@ -61,46 +63,60 @@ export const BothOff: Story = {
   },
 };
 
-/** Its own Games and Socials switches in place of those above it on Profiles. */
-function WithGroups(args: ComponentProps<typeof PushDeviceSwitch>): ReactNode {
-  const [{ games, socials, managing }, setGroups] = useState(args.groups);
+/** Under the Games and Socials switches, as on Profiles, which shows this device on once it's saved. */
+function UnderGroups({ on: startsOn, groups: startsWith, ...args }: ComponentProps<typeof PushDeviceSwitch>): ReactNode {
+  const [on, setOn] = useState(startsOn);
+  const [groups, setGroups] = useState(startsWith);
+  useEffect(() => {
+    mocked(revalidatePath).mockImplementation(() => setOn(true));
+  }, []);
   return (
-    <>
-      <PushDeviceSwitch {...args} groups={{ games, socials, managing }} />
-      <button type="button" className="min-h-11" onClick={() => setGroups({ games: !games, socials, managing })}>
-        Games
-      </button>
-      <button type="button" className="min-h-11" onClick={() => setGroups({ games, socials: !socials, managing })}>
-        Socials
-      </button>
-    </>
+    <div className="flex flex-col gap-4">
+      <GroupSwitch label="Games" on={groups.games} onToggle={() => setGroups({ ...groups, games: !groups.games })} />
+      <GroupSwitch label="Socials" on={groups.socials} onToggle={() => setGroups({ ...groups, socials: !groups.socials })} />
+      <PushDeviceSwitch {...args} on={on} groups={groups} />
+    </div>
+  );
+}
+
+function GroupSwitch({ label, on, onToggle }: { label: string; on: boolean; onToggle: () => void }): ReactNode {
+  const hintId = useId();
+  return (
+    <div className="flex flex-col gap-2 border-l-2 border-border pl-4">
+      <Switch label={label} on={on} saving={false} hintId={hintId} onToggle={onToggle} />
+      <p id={hintId} className="text-sm text-fg-muted">
+        {on ? "You'll hear about these." : "You won't hear about these."}
+      </p>
+    </div>
   );
 }
 
 /** Turned on, it promises only what will come, and keeps to that as Games and Socials are turned off and on. */
 export const TurnedOn: Story = {
-  render: (args) => <WithGroups {...args} />,
+  render: (args) => <UnderGroups {...args} />,
   beforeEach: () => {
     const undo = [browser("granted"), subscribes(), scriptApi({ "PUT /notifications/device": { status: 204 } })];
     return () => undo.forEach((back) => back());
   },
   play: async ({ canvas, userEvent }) => {
     const promised = "All set! We'll tell you here when there's news of your games, or of a social week you're on the list for.";
-    await userEvent.click(canvas.getByRole("switch"));
+    const device = canvas.getByRole("switch", { name: "Notifications on this device" });
+    await userEvent.click(device);
     await expect(await canvas.findByText(promised)).toBeVisible();
+    await expect(device).toBeChecked();
 
-    await userEvent.click(canvas.getByRole("button", { name: "Games" }));
+    await userEvent.click(canvas.getByRole("switch", { name: "Games" }));
     await expect(canvas.getByRole("status")).toHaveTextContent(
       "All set! We'll tell you here when there's news of a social week you're on the list for.",
     );
 
-    await userEvent.click(canvas.getByRole("button", { name: "Socials" }));
+    await userEvent.click(canvas.getByRole("switch", { name: "Socials" }));
     await expect(canvas.getByRole("status")).toHaveTextContent(
       "This device is on. Pick something to hear about above, and we'll tell you here.",
     );
 
-    await userEvent.click(canvas.getByRole("button", { name: "Games" }));
-    await userEvent.click(canvas.getByRole("button", { name: "Socials" }));
+    await userEvent.click(canvas.getByRole("switch", { name: "Games" }));
+    await userEvent.click(canvas.getByRole("switch", { name: "Socials" }));
     await expect(canvas.getByRole("status")).toHaveTextContent(promised);
   },
 };
@@ -117,6 +133,7 @@ export const NotAllowed: Story = {
 export const Blocked: Story = { beforeEach: () => browser("denied") };
 
 export const OnAnIPhoneInSafari: Story = {
+  parameters: { chromatic: { disableSnapshot: false } },
   beforeEach: () => browser("default", { push: false, userAgent: "iPhone" }),
   play: async ({ canvas }) => {
     await expect(canvas.getByText(/add the app to your Home Screen first/)).toBeVisible();

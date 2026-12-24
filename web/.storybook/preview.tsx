@@ -20,7 +20,10 @@ const preview: Preview = {
     // Every page is in the app router, so next/link, next/form and usePathname get its mocks.
     nextjs: { appDirectory: true },
     layout: "fullscreen",
-    chromatic: { modes: { light: allModes.light } },
+    // Snapshots are a paid allowance, so a story goes to Chromatic only if it asks to, with
+    // `chromatic: { disableSnapshot: false }`: one for each look, not one for each wording (ADR-0009). Turning one off
+    // or renaming it drops its baseline.
+    chromatic: { disableSnapshot: true, modes: { light: allModes.light } },
   },
   decorators: [
     (Story) => (

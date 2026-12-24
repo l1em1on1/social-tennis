@@ -515,7 +515,7 @@ flowchart LR
 - **Two projects that open pages, one image.** `real` tests what the app does, against `web-e2e` over the real API and Postgres. `mock` looks at each screen in each state, as the person who sees it, against `web-mock` over the mock API's fixed world. Both are the production image (compose's e2e services).
 - **Arranged through the API, as the persona who would have** (ADR-0009). A test clicks only through what it asserts, and asks `scenarios.ts` for the rest, through the one typed client (`api.ts`). The app has no test-only endpoint, so the suite writes to the database, through `database.ts`, only for what no API call can do: a sign-in link's token or code, in place of an inbox (`auth.ts`), Users with set creation times, for the order of the Admin's list (`admin.spec.ts`), and a Club's time zone and when someone asked or joined, for a Club whose day isn't UTC's (`scenarios.ts`, `leagues.spec.ts`).
 - **A third project, `logic`, opens no page.** `e2e/logic/` calls `src/lib`'s pure functions directly: the words, dates and places they return, and the rules the web holds a copy of for its hints and previews (`score.ts`, `relegate`, `placesOf`, `closureOn`), with the API's unit tests' cases. Nothing ties the two tables together: a change to a rule on either side has to copy its cases across. Playwright is the runner because it's the one the web has (ADR-0009). Run alone, it needs no stack (`web/playwright.config.ts` has the command); a screen's behaviour still belongs to `real` and `mock`.
-- **Visual review** (ADR-0009). Only the mock project is snapshotted (`e2e/support/chromatic.ts`), so every snapshot is of fixed data. The `chromatic` job in `.github/workflows/web.yml` publishes it with the stories; its comments say when it runs, what it accepts, and how a Dependabot PR passes.
+- **Visual review** (ADR-0009). Only the mock project's tests marked `PICTURED` are snapshotted (`e2e/support/chromatic.ts`), so every snapshot is of fixed data. The `chromatic` job in `.github/workflows/web.yml` publishes it with the stories; its comments say when it runs, what it accepts, and how a Dependabot PR passes.
 - **Accessibility.** Specs check the pages they pass through with `e2e/support/axe.ts`.
 
 ### Components: Storybook
@@ -529,10 +529,10 @@ flowchart LR
 
 `web/.storybook/` sets Storybook up. `web/storybook-tests/` checks the built stories, with `web/playwright.storybook.config.ts`, and needs no app. What holds across them:
 
-- **Components have stories, beside them; pages don't.** A page is snapshotted from the mock project instead (ADR-0009). The server actions' own stories are in `src/lib/*actions.stories.tsx`, one file per area: the forms that sit in a page rather than a component, and each write's round trip to the words its page shows.
+- **Components have stories, beside them; pages don't.** The mock project looks at the pages instead (ADR-0009). The server actions' own stories are in `src/lib/*actions.stories.tsx`, one file per area: the forms that sit in a page rather than a component, and each write's round trip to the words its page shows.
 - **The real server actions run** (ADR-0042). `preview.tsx` swaps the one seam, `src/lib/api/server.ts`, for `src/lib/api/__mocks__/`, whose files say how a story scripts the API's replies.
 - **Every story is checked in light and dark** with the e2e suite's axe check: that is what holds the tokens to AA contrast (ADR-0014). It runs before the upload, so a failure holds the PR (`web.yml`'s `storybook` job).
-- **Snapshots go to a second Chromatic project,** in `modes.ts`'s modes, and only for the stories a change reaches (TurboSnap): the `chromatic` job's upload says how and why. `web/.dockerignore` keeps the stories and their mocks out of the app's image.
+- **Snapshots go to a second Chromatic project,** in `modes.ts`'s modes, and only for the stories that ask for one (`preview.tsx`) and that a change reaches (TurboSnap): the `chromatic` job's upload says how and why. `web/.dockerignore` keeps the stories and their mocks out of the app's image.
 
 ## CI
 

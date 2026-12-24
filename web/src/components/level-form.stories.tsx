@@ -64,12 +64,9 @@ export const NotGivenYet: Story = {
 
 /*
  * The real `setLevel` (ADR-0042), with the API's reply scripted. Where it lands is the Members page's to show, so a
- * story renders what that page reads from the query it's sent back with (`MembersNotice`). The page is snapshotted
- * from e2e, so these take no snapshot.
+ * story renders what that page reads from the query it's sent back with (`MembersNotice`).
  */
 const LEVEL = "PUT /clubs/{clubId}/members/{playerId}/level";
-const noSnapshot = { chromatic: { disableSnapshot: true } };
-
 const MEMBERS = "/manage/clubs/00000000-0000-4000-8000-0000000000a1/members";
 
 const queryOf = (url: string) => Object.fromEntries(new URL(url, "http://localhost").searchParams);
@@ -93,7 +90,6 @@ const save = ({ canvas, userEvent }: Play) => userEvent.click(canvas.getByRole("
 
 /** Saved: the Level alone, only the Members page refreshed, and it says so by name, at the view they were on. */
 export const Saved: Story = {
-  parameters: noSnapshot,
   render: landing,
   beforeEach: () => scriptApi({ [LEVEL]: { status: 204 } }),
   play: async (context) => {
@@ -113,7 +109,6 @@ export const Saved: Story = {
 
 /** Taken away: "Not set" sends none. */
 export const TakenAway: Story = {
-  parameters: noSnapshot,
   render: landing,
   beforeEach: () => scriptApi({ [LEVEL]: { status: 204 } }),
   play: async (context) => {
@@ -131,7 +126,6 @@ export const TakenAway: Story = {
 
 /** The API refused the Level: the page says what it takes, and nothing refreshes. */
 export const Refused: Story = {
-  parameters: noSnapshot,
   render: landing,
   beforeEach: () => scriptApi({ [LEVEL]: { status: 400, body: { errors: { Level: ["The level is 1 to 5."] } } } }),
   play: async (context) => {
@@ -146,7 +140,6 @@ export const Refused: Story = {
 
 /** They left the club while the sheet was open: nothing saved, and the page says why. */
 export const LeftTheClub: Story = {
-  parameters: noSnapshot,
   render: landing,
   beforeEach: () => scriptApi({ [LEVEL]: { status: 404 } }),
   play: async (context) => {

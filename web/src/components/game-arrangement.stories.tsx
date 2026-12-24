@@ -25,6 +25,7 @@ type Story = StoryObj<typeof meta>;
 
 /** Two days suit everyone, each with the time they share; nothing agreed yet: the form starts on the first of them. */
 export const SharedDays: Story = {
+  parameters: { chromatic: { disableSnapshot: false } },
   play: async ({ canvas }) => {
     await expect(canvas.queryByRole("link", { name: "Add to calendar" })).toBeNull();
     await expect(

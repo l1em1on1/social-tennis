@@ -91,12 +91,9 @@ export const Ended: Story = {
 
 /*
  * The real `inviteToSocial` and `uninviteFromSocial` (ADR-0042), with the API's reply scripted. They land on the
- * Social's page, which names the member from its list, so these render what it says above its cards, and take no
- * snapshot.
+ * Social's page, which names the member from its list, so these render what it says above its cards.
  */
 const PAGE = `/manage/socials/${SOCIAL_ID}`;
-const noSnapshot = { chromatic: { disableSnapshot: true } };
-
 /** Where the action landed, as the Social's page reads the redirect's query. */
 function Landed({ invitationOnly }: { invitationOnly: boolean }) {
   const landed = mocked(getRouter().push).mock.lastCall?.[0];
@@ -127,7 +124,6 @@ const landing: Story["render"] = (args) => (
 
 /** Invited: the page names them. */
 export const Invited: Story = {
-  parameters: noSnapshot,
   render: landing,
   beforeEach: () => scriptApi({ "PUT /socials/{socialId}/invitations/{playerId}": { status: 204 } }),
   play: async ({ canvas, userEvent }) => {
@@ -144,7 +140,6 @@ export const Invited: Story = {
 
 /** Taken off an invitation-only Social: off the weeks still to come too. */
 export const TakenOff: Story = {
-  parameters: noSnapshot,
   render: landing,
   beforeEach: () => scriptApi({ "DELETE /socials/{socialId}/invitations/{playerId}": { status: 204 } }),
   play: async ({ canvas, userEvent }) => {
@@ -161,7 +156,6 @@ export const TakenOff: Story = {
 
 /** Whoever invited doesn't run it any more (a 403): a lost race, as if it went through, and no notice. */
 export const NotTheirsToInvite: Story = {
-  parameters: noSnapshot,
   render: landing,
   beforeEach: () => scriptApi({ "PUT /socials/{socialId}/invitations/{playerId}": { status: 403 } }),
   play: async ({ canvas, userEvent }) => {
@@ -175,7 +169,6 @@ export const NotTheirsToInvite: Story = {
 
 /** Nor taking someone off (a 403): the same. */
 export const NotTheirsToTakeOff: Story = {
-  parameters: noSnapshot,
   render: landing,
   beforeEach: () => scriptApi({ "DELETE /socials/{socialId}/invitations/{playerId}": { status: 403 } }),
   play: async ({ canvas, userEvent }) => {

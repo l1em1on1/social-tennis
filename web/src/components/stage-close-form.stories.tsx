@@ -39,6 +39,7 @@ const order = (canvas: Canvas, division: number) =>
 
 /** Where everyone goes: Ravi down, Omar up for now, and the next Stage's dates proposed. */
 export const Proposed: Story = {
+  parameters: { chromatic: { disableSnapshot: false } },
   play: async ({ canvas }) => {
     await expect(order(canvas, 1)[1]).toHaveTextContent("Ravi Rao · 0–1, -4▼ to Division 2");
     await expect(order(canvas, 2)[0]).toHaveTextContent("Omar Ali · 0–0, 0, tied▲ to Division 1");
@@ -194,7 +195,7 @@ export const DivisionTooSmallJoinerTicked: Story = {
 /*
  * The real `closeStage` (ADR-0042), through each way its write can go, with the API's reply scripted. Its Teams have
  * ids the API could have issued, or the action wouldn't send the close. A redirect mounts the form again as it was,
- * and the page it lands on isn't here, so only the refusal the form itself shows takes a snapshot.
+ * and the page it lands on isn't here.
  */
 const LEAGUE = "00000000-0000-4000-8000-000000000001";
 const teamId = (n: number) => `00000000-0000-4000-8000-0000000000${n}`;
@@ -207,8 +208,6 @@ const SENT = {
   replaceable: [],
 };
 const CLOSE = "POST /leagues/{leagueId}/close";
-const noSnapshot = { chromatic: { disableSnapshot: true } };
-
 const closeIt = (canvas: Canvas, userEvent: Parameters<NonNullable<Story["play"]>>[0]["userEvent"]) =>
   userEvent.click(canvas.getByRole("button", { name: "Close Stage 1 and open Stage 2" }));
 
@@ -217,7 +216,6 @@ const queryOf = (url: string) => Object.fromEntries(new URL(url, "http://localho
 /** It closed: the whole app refreshes, then the League's page says so. */
 export const Closed: Story = {
   args: SENT,
-  parameters: noSnapshot,
   beforeEach: () => scriptApi({ [CLOSE]: { status: 204 } }),
   play: async ({ canvas, userEvent }) => {
     await closeIt(canvas, userEvent);
@@ -270,7 +268,6 @@ export const DatesRefused: Story = {
 /** A Score or a waiting Team changed since the screen loaded: back to it, keeping the dates, saying so. Nothing refreshes. */
 export const ThingsChanged: Story = {
   args: SENT,
-  parameters: noSnapshot,
   beforeEach: () => scriptApi({ [CLOSE]: { status: 409, body: { type: "standings-changed" } } }),
   play: async ({ canvas, userEvent }) => {
     await closeIt(canvas, userEvent);
@@ -284,7 +281,6 @@ export const ThingsChanged: Story = {
 /** A Game has no Score after all: back to the screen, saying so, without the dates. */
 export const GameUnscored: Story = {
   args: SENT,
-  parameters: noSnapshot,
   beforeEach: () => scriptApi({ [CLOSE]: { status: 409, body: { type: "stage-queue-not-empty" } } }),
   play: async ({ canvas, userEvent }) => {
     await closeIt(canvas, userEvent);
@@ -304,7 +300,6 @@ export const GameUnscored: Story = {
  */
 export const LeagueChanged: Story = {
   args: SENT,
-  parameters: noSnapshot,
   beforeEach: () => scriptApi({ [CLOSE]: { status: 409, body: { type: "league-changed" } } }),
   play: async ({ canvas, userEvent }) => {
     await closeIt(canvas, userEvent);
@@ -318,7 +313,6 @@ export const LeagueChanged: Story = {
 /** A doubles Team's partner leaves at this close: back to the screen, without the dates, saying what to do. */
 export const PartnerLeaving: Story = {
   args: SENT,
-  parameters: noSnapshot,
   beforeEach: () => scriptApi({ [CLOSE]: { status: 409, body: { type: "partner-leaving" } } }),
   play: async ({ canvas, userEvent }) => {
     await closeIt(canvas, userEvent);
@@ -335,7 +329,6 @@ export const PartnerLeaving: Story = {
 /** Someone got there first, and it was the last Stage: the League's page, refreshed, without "closed". */
 export const ClosedAlready: Story = {
   args: SENT,
-  parameters: noSnapshot,
   beforeEach: () => scriptApi({ [CLOSE]: { status: 409, body: { type: "stage-closed" } } }),
   play: async ({ canvas, userEvent }) => {
     await closeIt(canvas, userEvent);
@@ -347,7 +340,6 @@ export const ClosedAlready: Story = {
 /** Anything else is the error page's: the error names the call. Called here as the form would, since it throws. */
 export const CloseFails: Story = {
   args: SENT,
-  parameters: noSnapshot,
   beforeEach: () => scriptApi({ [CLOSE]: { status: 500 } }),
   play: async () => {
     const form = new FormData();

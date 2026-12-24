@@ -33,6 +33,7 @@ export const Open: Story = {
   // A whole screen, so Chromatic's snapshot reaches the sheet at the bottom.
   parameters: {
     chromatic: {
+      disableSnapshot: false,
       modes: {
         light: { ...allModes.light, viewport: screen },
       },

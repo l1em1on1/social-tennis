@@ -51,7 +51,6 @@ export const Waiting: Story = {
 
 /** The day is the Club's: asked at 23:30 UTC on a summer's 10th, it was the 11th in London already. */
 export const AskedLateInTheClubsDay: Story = {
-  parameters: { chromatic: { disableSnapshot: true } },
   args: { requests: [{ ...meta.args.requests[0], requestedAt: "2026-07-10T23:30:00Z" }] },
   play: async ({ canvas }) => {
     await expect(canvas.getByRole("listitem")).toHaveTextContent("Vic PatelAsked 11 Jul 2026");
@@ -89,8 +88,7 @@ export const NoneWaiting: Story = {
 
 /*
  * The real `decideWithdrawal` (ADR-0042), declining Vic's request with the API's reply scripted. A refusal lands on
- * the League's Manager page, which is snapshotted from e2e, so these render what it says above its cards, and take no
- * snapshot.
+ * the League's Manager page, so these render what it says above its cards.
  */
 const DECIDE = "PUT /leagues/{leagueId}/withdrawals/{requestId}";
 const PAGE = "/manage/leagues/00000000-0000-4000-8000-000000000001";
@@ -103,7 +101,6 @@ function Landed() {
 
 /** Declined, and refused: back to the League's page, unrefreshed, saying why. */
 const declineRefused = (type: string, notice: string, says: RegExp): Story => ({
-  parameters: { chromatic: { disableSnapshot: true } },
   render: (args) => (
     <div className="flex flex-col gap-4">
       <Landed />

@@ -4,7 +4,7 @@ type Schemas = components["schemas"];
 
 /**
  * The mock API's whole world (ADR-0009): fixed data, read by the
- * Chromatic snapshots of every screen (e2e/screens.spec.ts and
+ * Chromatic snapshots of the screens (e2e/screens.spec.ts and
  * e2e/manager-pages.spec.ts). Nothing writes to it, so a page looks the same
  * on every run. Behaviour is tested against the real API.
  *

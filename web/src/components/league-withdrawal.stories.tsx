@@ -146,7 +146,6 @@ export const Withdrawn: Story = {
 
 /** The day is the Club's: accepted at 23:30 UTC on a summer's 10th, it was the 11th in London already. */
 export const WithdrawnLateInTheClubsDay: Story = {
-  parameters: { chromatic: { disableSnapshot: true } },
   args: {
     league: { ...running, withdrawal: { status: "Accepted", requestedAt: "2026-07-09T09:00:00Z", decidedAt: "2026-07-10T23:30:00Z" } },
   },
