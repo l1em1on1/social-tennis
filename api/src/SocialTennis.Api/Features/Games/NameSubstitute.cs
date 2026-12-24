@@ -122,7 +122,6 @@ public static class NameSubstitute
                 notifier.Raise(new SubstituteNotNeeded(gameId, before), NotificationAudience.HoldersOf([before], game.ClubId, userId));
             }
 
-            // Last, so a phone holding both keeps this one.
             notifier.Raise(
                 new SubstituteNamed(gameId, request.SubstituteId, replacedPlayerId),
                 NotificationAudience.HoldersOf([request.SubstituteId], game.ClubId, userId));
