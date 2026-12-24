@@ -25,6 +25,11 @@ variable "name" {
   type        = string
 }
 
+variable "service_name" {
+  description = "Name of the Email Communication Service, unique across Azure."
+  type        = string
+}
+
 variable "resource_group_name" {
   description = "Resource group to create everything in."
   type        = string
@@ -46,6 +51,10 @@ variable "domain_verified" {
 }
 
 locals {
+  # The sender Azure creates on every custom domain. Spelled as Azure does, and
+  # as infra/main.tf adopts it: another case would replace it.
+  sender = "DoNotReply"
+
   # Communication Services names are unique across Azure, not per subscription.
   suffix = substr(sha1(var.resource_group_id), 0, 6)
 
@@ -62,7 +71,7 @@ locals {
 }
 
 resource "azurerm_email_communication_service" "this" {
-  name                = "${var.name}-email-${local.suffix}"
+  name                = var.service_name
   resource_group_name = var.resource_group_name
   data_location       = "UK"
 }
@@ -85,6 +94,18 @@ resource "azurerm_communication_service_email_domain_association" "this" {
 
   communication_service_id = azurerm_communication_service.this.id
   email_service_domain_id  = azurerm_email_communication_service_domain.this.id
+}
+
+# Who an email says it's from: its name in an inbox, beside the address. Azure
+# makes this sender, named after its address, with every custom domain, so
+# infra/main.tf adopts it. Only once the domain is verified: on the apply that
+# creates the domain there's none to adopt yet.
+resource "azurerm_email_communication_service_domain_sender_username" "this" {
+  count = var.domain_verified ? 1 : 0
+
+  name                    = local.sender
+  email_service_domain_id = azurerm_email_communication_service_domain.this.id
+  display_name            = "Hits & Giggles"
 }
 
 data "cloudflare_zone" "this" {
@@ -167,8 +188,8 @@ output "connection_string" {
 }
 
 output "from_address" {
-  description = "Sender address. Azure creates DoNotReply on every custom domain."
-  value       = "DoNotReply@${var.domain}"
+  description = "Sender address."
+  value       = "${local.sender}@${var.domain}"
 }
 
 output "email_service_name" {
