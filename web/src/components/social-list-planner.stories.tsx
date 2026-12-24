@@ -293,6 +293,7 @@ export const DrawnAndEveryoneLeft: Story = {
   args: { ins: [JO, NIA, ALEX], drawn: { places: 2, empty: 2, doublesCourts: 0, singlesCourts: 1 } },
   play: async ({ canvas }) => {
     await expect(canvas.getByText(/in the draw, on .*, 2 places empty/)).toBeVisible();
+    await expect(canvas.queryByText(/The draw follows the list/)).toBeNull();
     await expect(canvas.queryByText(/Not enough in/)).toBeNull();
   },
 };

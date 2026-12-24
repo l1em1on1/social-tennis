@@ -285,7 +285,7 @@ export function SocialListPlanner({
           </>
         )}
       </p>
-      {drawn && editable && ordered.length > playing.length && (
+      {drawn && editable && playing.length > 0 && ordered.length > playing.length && (
         <p className="text-sm">
           The draw follows the list: move someone down to waiting, and whoever moves up takes their place in every round.
         </p>
