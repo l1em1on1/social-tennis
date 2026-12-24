@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { revalidatePath } from "@storybook/nextjs-vite/cache.mock";
 import { headers } from "@storybook/nextjs-vite/headers.mock";
@@ -10,6 +11,7 @@ import { Field, Input } from "@/components/ui/field";
 import { SubmitIconButton } from "@/components/ui/icon-button";
 import { ErrorState } from "@/components/ui/states";
 import { SubmitButton } from "@/components/ui/submit-button";
+import { SwitchForm } from "@/components/ui/switch-form";
 import { addToClub, turnOnJoinLink } from "@/lib/actions/clubs";
 import { askToJoinClub } from "@/lib/actions/players";
 import { unpairTeam } from "@/lib/actions/leagues";
@@ -46,13 +48,10 @@ const formOf = (fields: Record<string, string>) => {
 const queryOf = (url: string) => Object.fromEntries(new URL(url, "http://localhost").searchParams);
 
 /** As on the page of a Club whose join link is off. */
-const JoinLinkForm = () => (
-  <form action={turnOnJoinLink}>
-    <input type="hidden" name="clubId" value={CLUB} />
-    <SubmitButton variant="secondary" pendingLabel="Turning on…">
-      Turn on the join link
-    </SubmitButton>
-  </form>
+const JoinLinkForm = (): ReactNode => (
+  <SwitchForm action={turnOnJoinLink} fields={{ clubId: CLUB }} label="People can ask to join with a link" on={false}>
+    As it stands.
+  </SwitchForm>
 );
 
 /** As on the League's Manager page, for a Team not on the ladder. */
@@ -69,7 +68,7 @@ export const JoinLinkTurnedOn: Story = {
   render: () => <JoinLinkForm />,
   beforeEach: () => scriptApi({ [JOIN_LINK]: { status: 204 } }),
   play: async ({ canvas, userEvent }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Turn on the join link" }));
+    await userEvent.click(canvas.getByRole("switch", { name: "People can ask to join with a link" }));
     await waitFor(() => expect(revalidatePath).toHaveBeenCalledWith(CLUB_PAGE));
     await expect(revalidatePath).toHaveBeenCalledOnce();
     await expect(apiCall).toHaveBeenCalledWith("PUT", "/clubs/{clubId}/join-link", { params: { path: { clubId: CLUB } } });
@@ -82,7 +81,7 @@ const joinLinkQuietOn = (reply: ApiScript[typeof JOIN_LINK]): Story => ({
   render: () => <JoinLinkForm />,
   beforeEach: () => scriptApi({ [JOIN_LINK]: reply }),
   play: async ({ canvas, userEvent }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Turn on the join link" }));
+    await userEvent.click(canvas.getByRole("switch", { name: "People can ask to join with a link" }));
     await waitFor(() => expect(revalidatePath).toHaveBeenCalledWith(CLUB_PAGE));
     await expect(redirect).not.toHaveBeenCalled();
   },
@@ -110,7 +109,7 @@ export const SignedOut: Story = {
   render: () => <JoinLinkForm />,
   beforeEach: () => scriptApi({ [JOIN_LINK]: { status: 401 } }),
   play: async ({ canvas, userEvent }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Turn on the join link" }));
+    await userEvent.click(canvas.getByRole("switch", { name: "People can ask to join with a link" }));
     await waitFor(() => expect(redirect).toHaveBeenCalledWith("/login"));
     await expect(revalidatePath).not.toHaveBeenCalled();
   },

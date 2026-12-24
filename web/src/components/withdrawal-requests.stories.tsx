@@ -37,13 +37,13 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** Who asked and when; in doubles, for which Team. Each Accept is named for its Team. */
+/** Who asked and when; in doubles, for which Team. Each Approve is named for its Team. */
 export const Waiting: Story = {
   play: async ({ canvas }) => {
     const rows = within(canvas.getByRole("list", { name: "Requests to leave" })).getAllByRole("listitem");
     await expect(rows[0]).toHaveTextContent("Vic PatelAsked 10 Dec 2026");
     await expect(rows[1]).toHaveTextContent("Ann LeeFor Ann Lee & Bob Ray. Asked 12 Dec 2026");
-    await expect(canvas.getByRole("button", { name: "Accept Ann Lee & Bob Ray leaving" })).toBeEnabled();
+    await expect(canvas.getByRole("button", { name: "Approve Ann Lee & Bob Ray leaving" })).toBeEnabled();
     await expect(canvas.getByRole("button", { name: "Decline Ann Lee's request to leave" })).toBeEnabled();
     await expect(canvas.getByText("2 waiting")).toBeVisible();
   },
@@ -58,14 +58,14 @@ export const AskedLateInTheClubsDay: Story = {
   },
 };
 
-/** Accept opens a sheet that says what follows before anything changes. */
-export const AcceptSheet: Story = {
+/** Approve opens a sheet that says what follows before anything changes. */
+export const ApproveSheet: Story = {
   play: async ({ canvas, userEvent }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Accept Vic Patel leaving" }));
+    await userEvent.click(canvas.getByRole("button", { name: "Approve Vic Patel leaving" }));
     const sheet = within(canvas.getByRole("dialog", { name: "Vic Patel leaving?" }));
     await expect(sheet.getByText(/Vic Patel keeps its place until Stage 1 closes/)).toBeVisible();
     await expect(sheet.getByText(/it leaves the ladder, or you name a player waiting for a place to take it/)).toBeVisible();
-    await expect(sheet.getByRole("button", { name: "Accept: Vic Patel leaves the league" })).toBeEnabled();
+    await expect(sheet.getByRole("button", { name: "Approve: Vic Patel leaves the league" })).toBeEnabled();
   },
 };
 
@@ -73,7 +73,7 @@ export const AcceptSheet: Story = {
 export const Foursomes: Story = {
   args: { foursomes: true },
   play: async ({ canvas, userEvent }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Accept Vic Patel leaving" }));
+    await userEvent.click(canvas.getByRole("button", { name: "Approve Vic Patel leaving" }));
     const sheet = within(canvas.getByRole("dialog", { name: "Vic Patel leaving?" }));
     await expect(sheet.getByText(/so the Division stays 4/)).toBeVisible();
   },
@@ -126,7 +126,7 @@ const declineRefused = (type: string, notice: string, says: RegExp): Story => ({
 export const DecidedAlready = declineRefused(
   "already-decided",
   "already-decided",
-  /^Someone got there firstAnother manager accepted or declined it first\. The lists below are up to date\.$/,
+  /^Someone got there firstAnother manager approved or declined it first\. The lists below are up to date\.$/,
 );
 
 /** The Stage closed, or the League ended, since the page loaded. */

@@ -50,19 +50,19 @@ export const teamNotices = notices("teams", {
   },
 });
 
-/** Who's in: a Join Request approved or rejected, or a Player added or removed. */
+/** Who's in: a Join Request approved or declined, or a Player added or removed. */
 export const entryNotices = notices("entry", {
   refused: {
     // A pair the partner keeps from being approved has its own words, so the Manager knows pressing again won't help.
     "already-in-a-team": {
       title: "That pair can't be approved",
       description:
-        "One of them already has a partner in this league. Unpair them first, or the player who asked can take the request back and ask with someone else. Rejecting it stops them asking again, though you can still add them.",
+        "One of them already has a partner in this league. Unpair them first, or the player who asked can take the request back and ask with someone else. Declining it stops them asking again, though you can still add them.",
     },
     "partner-not-a-club-member": {
       title: "That pair can't be approved",
       description:
-        "The partner they named isn't a member of the club any more. The player who asked can take the request back and ask with someone else. Rejecting it stops them asking again, though you can still add them.",
+        "The partner they named isn't a member of the club any more. The player who asked can take the request back and ask with someone else. Declining it stops them asking again, though you can still add them.",
     },
     "on-the-ladder": onTheLadder,
     conflict,
@@ -74,7 +74,7 @@ export const withdrawalNotices = notices("withdrawals", {
   refused: {
     "already-decided": {
       title: "Someone got there first",
-      description: "Another manager accepted or declined it first. The lists below are up to date.",
+      description: "Another manager approved or declined it first. The lists below are up to date.",
     },
     "already-withdrawn": { title: "That team has withdrawn already", description: "The lists below are up to date." },
     "not-on-the-ladder": {

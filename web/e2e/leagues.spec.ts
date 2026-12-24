@@ -89,8 +89,8 @@ test("a rejected Player sees the outcome; a Manager adds a club member straight 
   const manager = await managerContext.newPage();
   await summer.manager.signIn(manager);
   await manager.goto(summer.managePage);
-  await manager.getByRole("button", { name: `Reject ${dana.name}` }).click();
-  await expect(manager.getByRole("list", { name: "Rejected requests" })).toContainText(dana.name);
+  await manager.getByRole("button", { name: `Decline ${dana.name}` }).click();
+  await expect(manager.getByRole("list", { name: "Declined requests" })).toContainText(dana.name);
 
   // Ed never asked: the Manager puts him in.
   await manager.getByLabel("Player", { exact: true }).selectOption({ label: `${ed.name} (${ed.email})` });
@@ -1419,10 +1419,10 @@ test("a Player asks to leave and takes it back, a Manager declines one and accep
   await expect(wesCard.getByText(/A manager kept you in on/)).toBeVisible();
   await wesContext.close();
 
-  // The Manager accepts Vic's, after a sheet that says what follows, and withdraws Xan directly.
-  await page.getByRole("button", { name: `Accept ${vic.name} leaving` }).click();
+  // The Manager approves Vic's, after a sheet that says what follows, and withdraws Xan directly.
+  await page.getByRole("button", { name: `Approve ${vic.name} leaving` }).click();
   await expect(page.getByRole("dialog", { name: `${vic.name} leaving?` })).toContainText("Its games without a score go to your to-do");
-  await page.getByRole("button", { name: `Accept: ${vic.name} leaves the league` }).click();
+  await page.getByRole("button", { name: `Approve: ${vic.name} leaves the league` }).click();
   await expect(page.getByRole("list", { name: "Requests to leave" })).toHaveCount(0);
   const playerRow = (name: string) =>
     page.getByRole("list", { name: "Players in the league" }).getByRole("listitem").filter({ hasText: name });

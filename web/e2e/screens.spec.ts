@@ -710,8 +710,8 @@ test.describe("a League manager who plays too", () => {
     await as(page, testInfo, FIXTURE_LEAGUE_MANAGER, `/manage/leagues/${FIXTURE_RUNNING_LEAGUE_ID}`);
     await expect(page.getByRole("list", { name: "Games with no score" })).toBeVisible();
     // Subs: allowed, and the Manager can turn them off.
-    await expect(page.getByRole("button", { name: "Turn subs off" })).toBeVisible();
-    // Who else runs it is theirs to say too, but their own row has no cross; Jo is Riverside's only League manager.
+    await expect(page.getByRole("switch", { name: "Players can bring in a sub" })).toBeChecked();
+    // Who else runs it is theirs to say too, but their own row has no Remove; Jo is Riverside's only League manager.
     await expect(page.getByRole("list", { name: "Managers of this league" })).toContainText("Jo Bennett");
     await expect(page.getByRole("button", { name: /^Remove Jo Bennett as a manager/ })).toHaveCount(0);
     await expect(page.getByText(/^Every league manager at .+ runs it already\./)).toBeVisible();

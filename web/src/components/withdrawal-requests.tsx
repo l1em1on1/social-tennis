@@ -1,7 +1,8 @@
 import type { ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
-import { ButtonRow } from "@/components/ui/button-stack";
 import { Card } from "@/components/ui/card";
+import { HiddenFields } from "@/components/ui/hidden-fields";
+import { Decline, RequestRow } from "@/components/ui/request-row";
 import { Sheet } from "@/components/ui/sheet";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { decideWithdrawal } from "@/lib/actions/leagues";
@@ -19,7 +20,7 @@ interface WithdrawalRequestRow {
 }
 
 /**
- * What withdrawing does, as the Manager confirms it: said the same way when they accept a request and when they
+ * What withdrawing does, as the Manager confirms it: said the same way when they approve a request and when they
  * withdraw a Team themselves.
  */
 export function WithdrawalConsequences({
@@ -47,7 +48,7 @@ export function WithdrawalConsequences({
 }
 
 /**
- * Requests to leave the League, on its Manager page: who asked, for which Team, and when, with Accept behind a sheet
+ * Requests to leave the League, on its Manager page: who asked, for which Team, and when, with Approve behind a sheet
  * that says what follows, and Decline, which changes nothing. Shown only while one is waiting.
  */
 export function WithdrawalRequests({
@@ -66,51 +67,46 @@ export function WithdrawalRequests({
   requests: WithdrawalRequestRow[];
   /** In doubles, the Team kept with a new partner in place of the one asking. */
   keepTeam?: (request: WithdrawalRequestRow) => ReactNode;
-}) {
+}): ReactNode {
   if (requests.length === 0) return null;
   return (
     <Card title="Asking to leave" aside={<Badge tone="warning">{`${requests.length} waiting`}</Badge>}>
       <ul aria-label="Requests to leave" className="divide-y divide-border">
         {requests.map((request) => (
-          <li key={request.id} className="flex flex-col gap-2 py-3">
-            <div className="min-w-0">
-              <p className="font-medium break-words">{request.playerName}</p>
-              <p className="text-sm text-fg-muted">
-                {request.teamName !== request.playerName && <>For {request.teamName}. </>}
-                Asked {formatDayOf(request.requestedAt, timeZone)}
-              </p>
-            </div>
-            <ButtonRow>
-              <Sheet
-                title={`${request.teamName} leaving?`}
-                trigger={
-                  <>
-                    Accept<span className="sr-only"> {request.teamName} leaving</span>
-                  </>
-                }
-                triggerVariant="primary"
-              >
-                <WithdrawalConsequences teamName={request.teamName} stageNumber={stageNumber} foursomes={foursomes} />
-                <form action={decideWithdrawal}>
-                  <input type="hidden" name="leagueId" value={leagueId} />
-                  <input type="hidden" name="requestId" value={request.id} />
-                  <input type="hidden" name="accept" value="true" />
-                  <SubmitButton fullWidth pendingLabel="Accepting…" aria-label={`Accept: ${request.teamName} leaves the league`}>
-                    Accept: {request.teamName} leaves
-                  </SubmitButton>
-                </form>
-              </Sheet>
-              <form action={decideWithdrawal}>
-                <input type="hidden" name="leagueId" value={leagueId} />
-                <input type="hidden" name="requestId" value={request.id} />
-                <input type="hidden" name="accept" value="false" />
-                <SubmitButton variant="secondary" pendingLabel="Declining…" aria-label={`Decline ${request.playerName}'s request to leave`}>
-                  Decline
-                </SubmitButton>
-              </form>
-              {keepTeam?.(request)}
-            </ButtonRow>
-          </li>
+          <RequestRow
+            key={request.id}
+            title={request.playerName}
+            answers={
+              <>
+                <Sheet
+                  title={`${request.teamName} leaving?`}
+                  trigger={
+                    <>
+                      Approve<span className="sr-only"> {request.teamName} leaving</span>
+                    </>
+                  }
+                  triggerVariant="secondary"
+                >
+                  <WithdrawalConsequences teamName={request.teamName} stageNumber={stageNumber} foursomes={foursomes} />
+                  <form action={decideWithdrawal}>
+                    <HiddenFields fields={{ leagueId, requestId: request.id, accept: "true" }} />
+                    <SubmitButton fullWidth pendingLabel="Approving…" aria-label={`Approve: ${request.teamName} leaves the league`}>
+                      Approve: {request.teamName} leaves
+                    </SubmitButton>
+                  </form>
+                </Sheet>
+                {keepTeam?.(request)}
+                <Decline
+                  action={decideWithdrawal}
+                  fields={{ leagueId, requestId: request.id, accept: "false" }}
+                  label={`Decline ${request.playerName}'s request to leave`}
+                />
+              </>
+            }
+          >
+            {request.teamName !== request.playerName && <>For {request.teamName}. </>}
+            Asked {formatDayOf(request.requestedAt, timeZone)}
+          </RequestRow>
         ))}
       </ul>
     </Card>

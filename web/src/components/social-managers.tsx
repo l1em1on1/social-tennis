@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { GiveToManager, ManagersCard, NobodyToGiveTo } from "@/components/managers-card";
 import { assignSocialManager, unassignSocialManager } from "@/lib/actions/socials";
 import type { components } from "@/lib/api/schema";
@@ -6,7 +7,7 @@ import type { components } from "@/lib/api/schema";
  * Who runs a Social, besides its Club's managers, as a League's Managers card says it. Whoever runs it gives it to
  * another Social manager of the Club, and takes it back: a manager of the Club, or one of its own managers, for when
  * they're away. Only someone holding the Social manager role is offered: a Social is given to a Social manager. Its
- * own managers can't take it from themselves, so their own row has no cross: a manager of the Club does that.
+ * own managers can't take it from themselves, so their own row has no Remove: a manager of the Club does that.
  */
 export function SocialManagers({
   social,
@@ -24,11 +25,11 @@ export function SocialManagers({
   };
   /** The Club's Social managers who don't run it yet, one per login: their Players' names, and their email for a Club manager. */
   couldRun: { userId: string; names: string[]; email: string | null }[];
-  /** Who's looking, so their own row has no cross unless they run the Club. */
+  /** Who's looking, so their own row has no Remove unless they run the Club. */
   viewerId: string;
-}) {
+}): ReactNode {
   const { managers, runsClub } = social;
-  const run = { field: "socialId", id: social.id } as const;
+  const run = { field: "socialId", id: social.id, name: social.name } as const;
   return (
     <ManagersCard
       run={run}
@@ -44,7 +45,7 @@ export function SocialManagers({
       }
       listLabel={`Managers of ${social.name}`}
       unnamed="social manager"
-      removal={{ action: unassignSocialManager, label: (who) => `Take ${social.name} back from ${who}` }}
+      remove={unassignSocialManager}
     >
       {!social.ended &&
         (couldRun.length === 0 ? (

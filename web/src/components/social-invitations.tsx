@@ -1,13 +1,15 @@
+import type { ReactNode } from "react";
+import { ActionRow } from "@/components/ui/action-row";
 import { Card } from "@/components/ui/card";
 import { Field } from "@/components/ui/field";
-import { SubmitIconButton } from "@/components/ui/icon-button";
+import { RemoveSheet } from "@/components/ui/remove-sheet";
 import { Select } from "@/components/ui/select";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { inviteToSocial, uninviteFromSocial } from "@/lib/actions/socials";
 import type { components } from "@/lib/api/schema";
 
 /**
- * Who's invited to a Social, for those who run it: each member invited, taken off with a tap, and the Club's other
+ * Who's invited to a Social, for those who run it: each member invited, taken off behind a sheet that says what follows, and the Club's other
  * members to invite, picked by name as a week's list adds one. While it's invitation only, only they see it and reply,
  * whatever its limits. While it isn't, the list is kept for when it is again. Taken off, they come off the weeks
  * still to come, and nobody's told.
@@ -19,7 +21,7 @@ export function SocialInvitations({
   social: { id: string; name: string; clubName: string; ended: boolean; invitationOnly: boolean };
   /** The Club's members by name, each saying whether they're invited; with emails for a Club manager. */
   players: components["schemas"]["SocialInvitee"][];
-}) {
+}): ReactNode {
   const invited = players.filter((player) => player.invited);
   const others = players.filter((player) => !player.invited);
   return (
@@ -32,19 +34,27 @@ export function SocialInvitations({
       {invited.length > 0 && (
         <ul aria-label={`Invited to ${social.name}`} className="mt-2 divide-y divide-border">
           {invited.map((player) => (
-            <li key={player.playerId} className="flex min-h-12 items-center gap-2 py-1.5">
-              <div className="min-w-0 flex-1">
-                <p className="truncate font-medium">{player.name}</p>
-                {player.email && <p className="truncate text-sm text-fg-muted">{player.email}</p>}
-              </div>
-              {!social.ended && (
-                <form action={uninviteFromSocial}>
-                  <input type="hidden" name="socialId" value={social.id} />
-                  <input type="hidden" name="playerId" value={player.playerId} />
-                  <SubmitIconButton icon="cross" tone="danger" label={`Take ${player.name} off the invitations`} />
-                </form>
-              )}
-            </li>
+            <ActionRow
+              key={player.playerId}
+              title={player.name}
+              actions={
+                !social.ended && (
+                  <RemoveSheet
+                    label={`Remove ${player.name} from the invitations`}
+                    title={`Remove ${player.name}?`}
+                    action={uninviteFromSocial}
+                    fields={{ socialId: social.id, playerId: player.playerId }}
+                    confirm="Remove from the invitations"
+                  >
+                    {social.invitationOnly
+                      ? `They won't be invited to ${social.name} any more, and they come off its weeks still to come. We don't tell them.`
+                      : `They won't be on the list if you make ${social.name} invitation only. We don't tell them.`}
+                  </RemoveSheet>
+                )
+              }
+            >
+              {player.email}
+            </ActionRow>
           ))}
         </ul>
       )}

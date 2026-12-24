@@ -60,7 +60,7 @@ test("a Player names a sub, who scores the Game for them; subs turned off still 
 
   // While she picks, the Manager turns subs off: her save is refused, and the page says why.
   await manager.goto(leagueUrl);
-  await manager.getByRole("button", { name: "Turn subs off" }).click();
+  await manager.getByRole("switch", { name: "Players can bring in a sub" }).click();
   await expect(manager.getByRole("status").filter({ hasText: "No new subs from now on." })).toBeVisible();
   const picking = page.getByRole("region", { name: "Subs" });
   await picking.getByRole("combobox", { name: "Who's playing for you?" }).fill(sam.name);
@@ -71,7 +71,7 @@ test("a Player names a sub, who scores the Game for them; subs turned off still 
   await expect(page.getByRole("region", { name: "Subs" })).toHaveCount(0);
   // Allowed again, she names Sam.
   await manager.goto(leagueUrl);
-  await manager.getByRole("button", { name: "Allow subs" }).click();
+  await manager.getByRole("switch", { name: "Players can bring in a sub" }).click();
   await expect(manager.getByRole("status").filter({ hasText: "Players can bring in a sub now." })).toBeVisible();
   await page.goto(matchUrl);
   await nameSub(page, "Who's playing for you?", sam.name);
@@ -89,7 +89,7 @@ test("a Player names a sub, who scores the Game for them; subs turned off still 
 
   // The Manager turns subs off: Sam still plays, nobody new can be named, and Una can still take Sam out.
   await manager.goto(leagueUrl);
-  await manager.getByRole("button", { name: "Turn subs off" }).click();
+  await manager.getByRole("switch", { name: "Players can bring in a sub" }).click();
   await expect(manager.getByRole("status").filter({ hasText: "No new subs from now on." })).toBeVisible();
   await page.goto(matchUrl);
   const subs = page.getByRole("region", { name: "Subs" });
@@ -104,7 +104,7 @@ test("a Player names a sub, who scores the Game for them; subs turned off still 
 
   // Allowed again, the Manager names Sam for Una, from either side's players.
   await manager.goto(leagueUrl);
-  await manager.getByRole("button", { name: "Allow subs" }).click();
+  await manager.getByRole("switch", { name: "Players can bring in a sub" }).click();
   await expect(manager.getByRole("status").filter({ hasText: "Players can bring in a sub now." })).toBeVisible();
   await manager.goto(matchUrl);
   await manager.getByRole("region", { name: "Subs" }).getByRole("radio", { name: una.name }).check();

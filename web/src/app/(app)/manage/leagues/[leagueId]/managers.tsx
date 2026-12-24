@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { GiveToManager, ManagersCard, NobodyToGiveTo } from "@/components/managers-card";
 import { assignLeagueManager, unassignLeagueManager } from "@/lib/actions/leagues";
 import type { components } from "@/lib/api/schema";
@@ -15,8 +16,8 @@ export function LeagueManagers({
   league: League;
   couldManage: components["schemas"]["GetLeagueAddableManagersResponse"]["managers"];
   viewerId: string;
-}) {
-  const run = { field: "leagueId", id: league.id } as const;
+}): ReactNode {
+  const run = { field: "leagueId", id: league.id, name: league.name } as const;
   return (
     <ManagersCard
       run={run}
@@ -32,7 +33,7 @@ export function LeagueManagers({
       }
       listLabel="Managers of this league"
       unnamed="manager"
-      removal={{ action: unassignLeagueManager, label: (who) => `Remove ${who} as a manager of ${league.name}` }}
+      remove={unassignLeagueManager}
     >
       {couldManage.length === 0 ? (
         <NobodyToGiveTo>

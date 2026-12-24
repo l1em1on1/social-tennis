@@ -1,0 +1,108 @@
+import type { Meta, StoryObj } from "@storybook/nextjs-vite";
+import { expect, fn, waitFor, within } from "storybook/test";
+import { ActionRow } from "./action-row";
+import { RemoveSheet } from "./remove-sheet";
+import { Approve, Decline, RequestRow } from "./request-row";
+
+const act = fn(async () => {});
+
+/** The rows a manager acts on: who's waiting for an answer, and who can be taken off a list. */
+const meta = { title: "UI/Rows", args: {} } satisfies Meta;
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+/** Waiting for an answer: Approve first, Decline quieter beside it, whatever they asked for. */
+export const Requests: Story = {
+  render: () => (
+    <ul className="divide-y divide-border">
+      {["Priya Shah", "Bartholomew Featherstonehaugh & Alexandra Constantinopoulos"].map((name) => (
+        <RequestRow
+          key={name}
+          title={name}
+          answers={
+            <>
+              <Approve action={act} fields={{ who: name }} label={`Approve ${name}`} />
+              <Decline action={act} fields={{ who: name }} label={`Decline ${name}`} />
+            </>
+          }
+        >
+          Asked 10 Dec 2026
+        </RequestRow>
+      ))}
+    </ul>
+  ),
+  play: async ({ canvas }) => {
+    const [first] = canvas.getAllByRole("listitem");
+    await expect(
+      within(first)
+        .getAllByRole("button")
+        .map((button) => button.textContent),
+    ).toEqual(["Approve", "Decline"]);
+  },
+};
+
+/** What can be done to each is an icon with its word. Remove asks first, and only then sends its form. */
+export const Actions: Story = {
+  render: () => (
+    <ul className="divide-y divide-border">
+      <ActionRow
+        title="Jo Bennett"
+        actions={
+          <RemoveSheet
+            label="Remove Jo Bennett as a manager of Winter Singles"
+            title="Remove Jo Bennett as a manager?"
+            action={act}
+            fields={{ userId: "jo" }}
+            confirm="Remove as a manager"
+          >
+            They won&apos;t run Winter Singles any more. You can give it to them again.
+          </RemoveSheet>
+        }
+      >
+        jo.bennett@example.com
+      </ActionRow>
+      <ActionRow title="Sam Okafor">sam.okafor@example.com</ActionRow>
+    </ul>
+  ),
+  play: async ({ canvas, userEvent }) => {
+    act.mockClear();
+    await expect(canvas.getByText("Remove")).toBeVisible();
+    await userEvent.click(canvas.getByRole("button", { name: "Remove Jo Bennett as a manager of Winter Singles" }));
+    const sheet = canvas.getByRole("dialog", { name: "Remove Jo Bennett as a manager?" });
+    await expect(act).not.toHaveBeenCalled();
+    await userEvent.click(within(sheet).getByRole("button", { name: "Remove as a manager" }));
+    await expect(act).toHaveBeenCalledOnce();
+    await expect(sheet).not.toBeVisible();
+  },
+};
+
+/** Sent: the sheet closes, and the row's own button shows it's working until it's done. */
+export const Removing: Story = {
+  parameters: { chromatic: { disableSnapshot: true } },
+  render: () => (
+    <ul>
+      <ActionRow
+        title="Jo Bennett"
+        actions={
+          <RemoveSheet
+            label="Remove Jo Bennett"
+            title="Remove Jo Bennett?"
+            action={() => new Promise<void>(() => {})}
+            fields={{ userId: "jo" }}
+            confirm="Remove from league"
+          >
+            They can ask to join again.
+          </RemoveSheet>
+        }
+      />
+    </ul>
+  ),
+  play: async ({ canvas, userEvent }) => {
+    const remove = canvas.getByRole("button", { name: "Remove Jo Bennett" });
+    await userEvent.click(remove);
+    await userEvent.click(canvas.getByRole("button", { name: "Remove from league" }));
+    await expect(canvas.queryByRole("dialog")).toBeNull();
+    await waitFor(() => expect(remove).toBeDisabled());
+    await expect(remove).toHaveAttribute("aria-busy", "true");
+  },
+};

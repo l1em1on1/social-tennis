@@ -47,8 +47,11 @@ test("a Club's page, from fixed data", async ({ page }, testInfo) => {
 
   await expect(page.getByRole("heading", { name: "Manage", level: 1 })).toBeVisible();
   await expect(page.getByRole("navigation", { name: "Your other clubs" }).getByRole("link")).toHaveText([HILLSIDE.name]);
-  await expect(page.getByRole("term")).toHaveText(["Members", "Asking to join", "Pre-approved"]);
-  await expect(page.getByRole("definition")).toHaveText(["6", "2", "2"]);
+  // Each number opens what it counts.
+  const numbers = page.getByRole("list", { name: "Who's in the club" }).getByRole("link");
+  await expect(numbers).toHaveText(["6 Members", "2 Asking to join", "2 Pre-approved"]);
+  await numbers.filter({ hasText: "Asking to join" }).click();
+  await expect(page.getByRole("heading", { name: "Asking to join (2)" })).toBeInViewport();
   await expect(page.getByRole("link", { name: "Winter Singles" })).toBeVisible();
   // Its Leagues still to end: Autumn Singles has ended, so it's behind the link.
   await expect(page.getByRole("heading", { name: "Leagues (6)" })).toBeVisible();
@@ -94,7 +97,10 @@ test("a Club's members, from fixed data", async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== "mock", "the fixed data is the mock's");
   await logIn(page, testInfo, FIXTURE_MANAGER);
   await page.goto("/manage");
-  await page.getByRole("link", { name: "See the members" }).click();
+  await page.getByRole("link", { name: "2 Pre-approved" }).click();
+  await expect(page.getByRole("heading", { name: "Pre-approved, no player yet" })).toBeInViewport();
+  await page.getByRole("link", { name: "Back to Manage" }).click();
+  await page.getByRole("link", { name: "6 Members" }).click();
 
   await expect(page.getByRole("heading", { name: "Members", level: 1 })).toBeVisible();
   // Two at level 3: Alex without Sam, who shares the login.
@@ -138,7 +144,10 @@ test.describe("more than one Club", () => {
     await page.goto("/manage");
     await page.getByRole("link", { name: HILLSIDE.name }).click();
     await expect(page.getByRole("heading", { name: HILLSIDE.name, level: 2 })).toBeVisible();
-    await expect(page.getByText("Nobody is waiting.")).toBeVisible();
+    // Nobody's asking: no list of them, and a number that opens nothing.
+    await expect(page.getByRole("list", { name: "Who's in the club" })).toContainText("0 Asking to join");
+    await expect(page.getByRole("link", { name: /Asking to join$/ })).toHaveCount(0);
+    await expect(page.getByRole("heading", { name: /^Asking to join/ })).toHaveCount(0);
 
     const mainNav = page.getByRole("navigation", { name: "Main" });
     await mainNav.getByRole("link", { name: "Home" }).click();
@@ -159,7 +168,7 @@ test("Manage, as a Social manager, from fixed data", async ({ page }, testInfo) 
   await expect(page.getByRole("link", { name: "Friday Mornings" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Thursday Club Night" })).toHaveCount(0);
   await expect(page.getByRole("heading", { name: /^Leagues/ })).toHaveCount(0);
-  await expect(page.getByRole("link", { name: "See the members" })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: /Members$/ })).toHaveCount(0);
   await expect(page.getByRole("heading", { name: /^Courts/ })).toHaveCount(0);
   await expectPhoneWidth(page, "Manage, as a Social manager");
   await expectNoSeriousA11yViolations(page);
@@ -477,7 +486,8 @@ test("an ended League's Manager page, from fixed data", async ({ page }, testInf
   await page.goto(`/manage/leagues/${FIXTURE_STARTED_LEAGUE_ID}`);
 
   await expect(page.getByRole("heading", { name: "Autumn Singles", level: 1 })).toBeVisible();
-  await expect(page.getByText("Stage 1 runs 1 Oct 2026 – 31 Oct 2026.")).toBeVisible();
+  await expect(page.getByText("Ended", { exact: true })).toBeVisible();
+  await expect(page.getByText("Stage 1 ran 1 Oct 2026 – 31 Oct 2026.")).toBeVisible();
   // Its one Stage has closed: nothing left to settle, and nobody to move.
   await expect(page.getByRole("region", { name: "To do" })).toContainText("The league's over");
   await expect(page.getByRole("region", { name: "Move a Team" })).toHaveCount(0);

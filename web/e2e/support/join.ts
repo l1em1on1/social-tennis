@@ -10,9 +10,9 @@ export async function sharedJoinLink(manager: Page): Promise<{ path: string; clu
   await manager.goto("/manage");
   const clubName = (await manager.getByRole("heading", { level: 2 }).textContent()) ?? "";
   const section = manager.getByRole("region", { name: "Join link" });
-  const turnOn = section.getByRole("button", { name: "Turn on the join link" });
-  if (await turnOn.isVisible()) {
-    await turnOn.click();
+  const joinLink = section.getByRole("switch", { name: "People can ask to join with a link" });
+  if (!(await joinLink.isChecked())) {
+    await joinLink.click();
   }
   const field = section.getByLabel(`Link to ask to join ${clubName}`);
   await expect(field).toBeVisible();

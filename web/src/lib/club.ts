@@ -20,6 +20,9 @@ export const clubHref = (clubId: string) => `/manage/clubs/${clubId}`;
 /** The page of a Club's Leagues that have ended, linked from its own. */
 export const endedLeaguesHref = (clubId: string) => `${clubHref(clubId)}/ended-leagues`;
 
+/** The part of the members' page with the addresses pre-approved, for a link to it. */
+export const PRE_APPROVED = "pre-approved";
+
 export interface MembersView {
   search: string;
   level?: number;

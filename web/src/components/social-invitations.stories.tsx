@@ -27,14 +27,22 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** A Club's manager: who's invited, with emails, taken off with a tap, and the others to invite. */
+/** A Club's manager: who's invited, with emails, each taken off behind a sheet that asks first, and the others to invite. */
 export const ClubManager: Story = {
   play: async ({ canvas }) => {
     await expect(canvas.getByRole("heading", { name: "Invited (2)" })).toBeVisible();
     await expect(canvas.getByRole("list", { name: "Invited to Thursday Club Night" })).toHaveTextContent("alex.carter@example.com");
-    await expect(canvas.getByRole("button", { name: "Take Sam Okafor off the invitations" })).toBeVisible();
+    await expect(canvas.getByRole("button", { name: "Remove Sam Okafor from the invitations" })).toBeVisible();
     await expect(canvas.getByRole("option", { name: "Jo Bennett (jo.bennett@example.com)" })).toBeInTheDocument();
     await expect(canvas.queryByRole("option", { name: /Alex Carter/ })).toBeNull();
+  },
+};
+
+/** Remove says what follows first: on an invitation-only Social, off the weeks still to come too. */
+export const RemoveAsksFirst: Story = {
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Remove Sam Okafor from the invitations" }));
+    await expect(canvas.getByRole("dialog", { name: "Remove Sam Okafor?" })).toHaveTextContent(/they come off its weeks still to come/);
   },
 };
 
@@ -76,7 +84,7 @@ export const EveryoneInvited: Story = {
 export const Ended: Story = {
   args: { social: { ...SOCIAL, ended: true } },
   play: async ({ canvas }) => {
-    await expect(canvas.queryByRole("button", { name: /off the invitations/ })).toBeNull();
+    await expect(canvas.queryByRole("button", { name: /from the invitations/ })).toBeNull();
     await expect(canvas.queryByLabelText("Invite a member")).toBeNull();
   },
 };
@@ -140,7 +148,8 @@ export const TakenOff: Story = {
   render: landing,
   beforeEach: () => scriptApi({ "DELETE /socials/{socialId}/invitations/{playerId}": { status: 204 } }),
   play: async ({ canvas, userEvent }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Take Sam Okafor off the invitations" }));
+    await userEvent.click(canvas.getByRole("button", { name: "Remove Sam Okafor from the invitations" }));
+    await userEvent.click(canvas.getByRole("button", { name: "Remove from the invitations" }));
     await expect(await canvas.findByRole("status")).toHaveTextContent(
       "Done! Sam Okafor is off the invitations, and off the weeks still to come.",
     );
@@ -170,7 +179,8 @@ export const NotTheirsToTakeOff: Story = {
   render: landing,
   beforeEach: () => scriptApi({ "DELETE /socials/{socialId}/invitations/{playerId}": { status: 403 } }),
   play: async ({ canvas, userEvent }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Take Sam Okafor off the invitations" }));
+    await userEvent.click(canvas.getByRole("button", { name: "Remove Sam Okafor from the invitations" }));
+    await userEvent.click(canvas.getByRole("button", { name: "Remove from the invitations" }));
     await expect(await canvas.findByRole("region", { name: "Where it landed" })).toBeEmptyDOMElement();
     await expect(redirect).toHaveBeenCalledWith(`${PAGE}?player=${SAM.playerId}`);
     await expect(revalidatePath).toHaveBeenCalledWith("/", "layout");

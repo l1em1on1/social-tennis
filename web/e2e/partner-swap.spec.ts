@@ -123,7 +123,7 @@ test("a Manager keeps a Team whose Player asked to leave, the ladder keeps the G
   await page.getByRole("button", { name: `Ask to leave ${league}` }).click();
   await expect(page.getByRole("region", { name: league }).getByText("Asked to leave")).toBeVisible();
   await manager.goto(leagueUrl);
-  // Accept, Decline and Keep the team on one request.
+  // Approve, Decline and Keep the team on one request.
   await fitsAPhone(manager);
   await manager.getByRole("button", { name: "Keep the team, new partner" }).click();
   const keep = manager.getByRole("dialog", { name: `Change ${annBob}'s partner?` });

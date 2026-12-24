@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { Spinner } from "./spinner";
 import { cx } from "@/lib/cx";
 
@@ -14,11 +15,13 @@ export function Switch({
   saving: boolean;
   /** The id of the text that says what it does as it stands. */
   hintId: string;
-  onToggle: () => void;
-}) {
+  /** Without it, the switch submits its form (`SwitchForm`), once at a time. */
+  onToggle?: () => void;
+}): ReactNode {
   return (
     <button
-      type="button"
+      type={onToggle ? "button" : "submit"}
+      disabled={!onToggle && saving}
       role="switch"
       aria-checked={on}
       aria-describedby={hintId}

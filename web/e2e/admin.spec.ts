@@ -90,16 +90,23 @@ test("an Admin creates a Club and renames it; on Manage its join link is turned 
   await page.getByRole("navigation", { name: "Your other clubs" }).getByRole("link", { name: renamed, exact: true }).click();
   await expect(page.getByRole("heading", { level: 2, name: renamed, exact: true })).toBeVisible();
   const joinLink = page.getByRole("region", { name: "Join link" });
-  await expect(joinLink).toContainText("It's off.");
+  const canAsk = joinLink.getByRole("switch", { name: "People can ask to join with a link" });
+  await expect(canAsk).not.toBeChecked();
 
-  await joinLink.getByRole("button", { name: "Turn on the join link" }).click();
+  await canAsk.click();
   const field = joinLink.getByLabel(`Link to ask to join ${renamed}`);
   await expect(field).toHaveValue(/\/join\/[A-Za-z0-9_-]{22}$/);
   const first = await field.inputValue();
   await expectNoSeriousA11yViolations(page);
 
-  // Reset: a new link, and the old one stops working.
+  await expect(canAsk).toBeChecked();
+
+  // Reset, which asks first: a new link, and the old one stops working.
   await joinLink.getByRole("button", { name: "Reset link" }).click();
+  const resetting = page.getByRole("dialog", { name: "Reset the join link?" });
+  await expect(resetting).toBeVisible();
+  await expectNoSeriousA11yViolations(page);
+  await resetting.getByRole("button", { name: "Reset it" }).click();
   await expect(field).not.toHaveValue(first);
   await page.goto(new URL(first).pathname);
   await expect(page.getByRole("heading", { name: "This link doesn't work any more" })).toBeVisible();
@@ -107,8 +114,8 @@ test("an Admin creates a Club and renames it; on Manage its join link is turned 
   // Off: no link at all. Manage opens at the Club it was left at.
   await page.goto("/manage");
   await expect(page.getByRole("heading", { level: 2, name: renamed, exact: true })).toBeVisible();
-  await joinLink.getByRole("button", { name: "Turn off" }).click();
-  await expect(joinLink).toContainText("It's off.");
+  await canAsk.click();
+  await expect(canAsk).not.toBeChecked();
   await expect(field).toHaveCount(0);
 });
 

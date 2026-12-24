@@ -1,12 +1,12 @@
 "use client";
 
-import type { ComponentProps } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import { useFormStatus } from "react-dom";
 import { cx } from "@/lib/cx";
 import { Icon, type IconName } from "./icons";
 import { Spinner } from "./spinner";
 
-/** An icon button's colour: quiet by default, red for removing, green for approving. */
+/** An icon button's colour: quiet by default, red for removing, the accent for something useful to do. */
 export type IconButtonTone = "neutral" | "danger" | "accent";
 
 const tones: Record<IconButtonTone, string> = {
@@ -47,12 +47,33 @@ type IconButtonProps = Omit<ComponentProps<"button">, "children" | "aria-label">
    */
   word?: string;
   tone?: IconButtonTone;
+  /** What it started is still running: a spinner, and disabled so a second press does nothing. */
+  pending?: boolean;
 };
 
-export function IconButton({ icon, label, word, tone, className, type = "button", ...props }: IconButtonProps) {
+/** A list row's button: an icon, named by its `label`, 44px to tap. */
+export function IconButton({
+  icon,
+  label,
+  word,
+  tone,
+  pending = false,
+  className,
+  disabled,
+  type = "button",
+  ...props
+}: IconButtonProps): ReactNode {
   return (
-    <button type={type} aria-label={label} title={label} className={cx(iconButtonClasses(tone, Boolean(word)), className)} {...props}>
-      <IconButtonContent icon={icon} word={word} />
+    <button
+      type={type}
+      aria-label={label}
+      title={label}
+      disabled={disabled || pending}
+      aria-busy={pending || undefined}
+      className={cx(iconButtonClasses(tone, Boolean(word)), className)}
+      {...props}
+    >
+      <IconButtonContent icon={icon} word={word} pending={pending} />
     </button>
   );
 }
@@ -61,7 +82,15 @@ export function IconButton({ icon, label, word, tone, className, type = "button"
  * The icon submit button of a form with a server action: like `SubmitButton`,
  * a spinner and disabled while the action runs, so a second press sends nothing.
  */
-export function SubmitIconButton({ icon, label, word, tone, className, disabled, ...props }: Omit<IconButtonProps, "type">) {
+export function SubmitIconButton({
+  icon,
+  label,
+  word,
+  tone,
+  className,
+  disabled,
+  ...props
+}: Omit<IconButtonProps, "type" | "pending">): ReactNode {
   const { pending } = useFormStatus();
   return (
     <button
