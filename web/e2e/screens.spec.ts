@@ -856,9 +856,9 @@ test.describe("an Admin", () => {
   });
 });
 
-/** The wide layouts: Chromatic snapshots each test at its own viewport. */
+/** The wide layouts: tested, and not sent to Chromatic for now, which is kept to a phone to save snapshots. */
 test.describe("on a desktop screen", () => {
-  test.use({ viewport: { width: 1280, height: 800 }, isMobile: false, hasTouch: false });
+  test.use({ viewport: { width: 1280, height: 800 }, isMobile: false, hasTouch: false, disableAutoSnapshot: true });
 
   test("Home with games to score, on a desktop", async ({ page }, testInfo) => {
     await as(page, testInfo, FIXTURE_MEMBER, "/");

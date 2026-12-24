@@ -5,6 +5,6 @@
  */
 export const allModes = {
   light: { viewport: 360, colorScheme: "light" },
-  /** From the md breakpoint up the shell changes: the stories of what changes add this mode. */
+  /** From the md breakpoint up the shell changes. No story uses it for now, to save snapshots. */
   desktop: { viewport: 1280, colorScheme: "light" },
 } as const;

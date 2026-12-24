@@ -594,12 +594,11 @@ test("Admin, from fixed data", async ({ page }, testInfo) => {
 });
 
 /**
- * The same fixed world on a desktop screen: Chromatic snapshots each
- * test at its own viewport, so these review the wide layouts, where the nav is
- * a top bar and the pages lay out in columns.
+ * The same fixed world on a desktop screen, where the nav is a top bar and the pages lay out in columns. Not sent to
+ * Chromatic for now, which is kept to a phone to save snapshots.
  */
 test.describe("on a desktop screen", () => {
-  test.use({ viewport: { width: 1280, height: 800 }, isMobile: false, hasTouch: false });
+  test.use({ viewport: { width: 1280, height: 800 }, isMobile: false, hasTouch: false, disableAutoSnapshot: true });
 
   test("a Club's page, from fixed data, on a desktop", async ({ page }, testInfo) => {
     test.skip(testInfo.project.name !== "mock", "the fixed data is the mock's");
