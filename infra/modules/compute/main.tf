@@ -39,11 +39,6 @@ variable "api_always_on" {
   type        = bool
 }
 
-variable "long_cooldown" {
-  description = "Keep each app running for 30 minutes after its last request, not 5."
-  type        = bool
-}
-
 variable "admin_emails" {
   description = "Email addresses that are Admins, separated by commas. May be empty."
   type        = string
@@ -103,11 +98,10 @@ locals {
   push_enabled = nonsensitive(var.push_signing_key != "")
 
   # How long an app stays up after its last request before scaling to zero.
-  # 300 is Azure's default. Both apps together use 0.5 vCPU and 1 GiB, so the
+  # Azure's default is 300. Both apps together use 0.5 vCPU and 1 GiB, so the
   # free grant covers about 100 hours of running a month: at 1800, roughly six
-  # separate visits a day. No effect on an app that
-  # is always on.
-  cooldown_seconds = var.long_cooldown ? 1800 : 300
+  # separate visits a day. No effect on an app that is always on.
+  cooldown_seconds = 1800
 
   # An app with external ingress is served at <app>.<environment domain>.
   # Building the address from the environment, not from the web app's own

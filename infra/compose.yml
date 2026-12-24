@@ -58,7 +58,6 @@ services:
       - TF_VAR_api_image_digest
       - TF_VAR_web_always_on
       - TF_VAR_api_always_on
-      - TF_VAR_long_cooldown
 
   # Formats the files. Terraform alone, so it builds in the agent's sandbox,
   # where the toolbox image can't.

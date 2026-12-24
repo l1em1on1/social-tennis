@@ -56,11 +56,6 @@ on:
         required: false
         type: boolean
         default: false
-      long_cooldown:
-        description: "Keep the apps running 30 minutes after the last request, not 5 (fewer cold starts; spends the free grant faster)"
-        required: false
-        type: boolean
-        default: false
       skip_backup:
         description: "Skip the database backup that runs before applying (e.g. a web-only change, or while the backup job can't write yet)"
         required: false
@@ -129,7 +124,6 @@ jobs:
       TF_VAR_privacy_contact_email: ${{ vars.PRIVACY_CONTACT_EMAIL }}
       TF_VAR_web_always_on: ${{ inputs.web_always_on }}
       TF_VAR_api_always_on: ${{ inputs.api_always_on }}
-      TF_VAR_long_cooldown: ${{ inputs.long_cooldown }}
       # The club's domain (ADR-0019). Unset until
       # scripts/setup-domain.sh has run: no domain means the app answers only
       # at Azure's address and the API logs sign-in links.
@@ -250,7 +244,6 @@ jobs:
       TF_VAR_api_image_digest: ${{ needs.plan.outputs.api_digest }}
       TF_VAR_web_always_on: ${{ inputs.web_always_on }}
       TF_VAR_api_always_on: ${{ inputs.api_always_on }}
-      TF_VAR_long_cooldown: ${{ inputs.long_cooldown }}
       # The club's domain (ADR-0019). Unset until
       # scripts/setup-domain.sh has run: no domain means the app answers only
       # at Azure's address and the API logs sign-in links.

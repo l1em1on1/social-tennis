@@ -85,7 +85,6 @@ module "compute" {
   api_image     = var.api_image_digest != null ? "${var.image_repository_prefix}-api@${var.api_image_digest}" : "${var.image_repository_prefix}-api:${var.image_tag}"
   web_always_on = var.web_always_on
   api_always_on = var.api_always_on
-  long_cooldown = var.long_cooldown
   admin_emails  = var.admin_emails
 
   push_signing_key      = var.push_signing_key
