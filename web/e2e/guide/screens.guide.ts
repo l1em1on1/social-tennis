@@ -512,10 +512,11 @@ test("the guides' screenshots", async ({ browser }) => {
   const benGame = gameOf(people.alex.name, ben);
   await alex.goto(`/games/${benGame.id}`);
   const cantMakeIt = card(alex, "Can't make it?");
+  await cantMakeIt.getByRole("button", { name: "Pick a sub" }).click();
   await cantMakeIt.getByRole("combobox", { name: "Who's playing for you?" }).fill(people.dana.name);
   await cantMakeIt.getByRole("option", { name: people.dana.name }).click();
   const saveSub = cantMakeIt.getByRole("button", { name: "Save the sub" });
-  await shot(alex, "member-17-cant-make-it", { top: cantMakeIt, ring: saveSub });
+  await shot(alex, "member-17-cant-make-it", { ring: saveSub });
   await saveSub.click();
   // The game is theirs now: its heading names Dana for Alex.
   await expect(alex.getByRole("heading", { name: new RegExp(people.dana.name), level: 1 })).toBeVisible();
@@ -533,7 +534,7 @@ test("the guides' screenshots", async ({ browser }) => {
   const joSubs = card(jo, "Can't make it?");
   await shot(jo, "league-13-sub", {
     top: joSubs,
-    ring: [joSubs.getByRole("button", { name: /^Take out/ }), joSubs.getByRole("button", { name: "Save the sub" })],
+    ring: [joSubs.getByRole("button", { name: /^Take out/ }), joSubs.getByRole("button", { name: "Pick a sub" })],
   });
   // Dana plays it and enters the score; the win is Alex's.
   const [danaPlayer] = (await (await signedIn(people.dana.email)).GET("/players")).data!.players;

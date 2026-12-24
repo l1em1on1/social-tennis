@@ -10,7 +10,7 @@ import { entryOf } from "@/lib/score";
 import { getViewer } from "@/lib/viewer";
 import { refuse } from "@/lib/writes";
 import { PageColumn } from "@/components/shell/page-column";
-import { scoreNotices } from "../notices";
+import { scoreFormClosedNotices } from "../notices";
 import { scoreFormNotices } from "./notices";
 import { PageTitle } from "@/components/shell/page-title";
 import { Versus } from "@/components/ui/versus";
@@ -52,7 +52,7 @@ export default async function ScorePage({ params, searchParams }: PageProps<"/ga
   if (!mode) {
     // Nothing was sent, so there's no status: the Match screen says what the API's refusal would.
     const why = (score ? may.correctScore : may.enterScore) ?? may.recordScore;
-    refuse(scoreNotices.at(`/games/${gameId}`).on(409, why === "not-played" || why === "stage-closed" ? why : "not-in-game"));
+    refuse(scoreFormClosedNotices.at(`/games/${gameId}`).on(409, why === "not-played" || why === "stage-closed" ? why : "not-in-game"));
   }
 
   const sides = game.sides.map((side) => side.players.map((player) => player.name).join(" & ")) as [string, string];

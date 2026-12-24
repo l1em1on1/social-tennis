@@ -234,21 +234,21 @@ export const ScoreChangedMeanwhile = refused({
 export const ScoredMeanwhile = refused({
   ...score("enter", "Save score", { status: 409, body: { type: "already-scored" } }),
   landed: `/games/${GAME}?notice=score.already-scored`,
-  says: "Someone got there first: here's the score they entered.",
+  says: "That didn't saveSomeone got there first: here's the score they entered.",
 });
 
 /** The Stage closed: the Match screen's words name it. */
 export const StageClosedMeanwhile = refused({
   ...score("correct", "Save correction", { status: 409, body: { type: "stage-closed" } }),
   landed: `/games/${GAME}?notice=score.stage-closed`,
-  says: "Stage 1 has closed, so its players can't change this game's score any more.",
+  says: "That didn't saveStage 1 has closed, so its players can't change this game's score any more.",
 });
 
 /** A sub was named for Ann since the form opened, so they enter the Score. */
 export const NotTheirsToScore = refused({
   ...score("enter", "Save score", { status: 403, body: { type: "not-in-game" } }),
   landed: `/games/${GAME}?notice=score.not-in-game`,
-  says: "Only the players in this game can enter its score.",
+  says: "That didn't saveOnly the players in this game can enter its score.",
 });
 
 /** The Game went (a 404): a lost race. The whole app refreshes, and the Match screen comes back with nothing said. */
@@ -307,14 +307,14 @@ export const BackOn = wentThrough({
 export const NotPlayedButScored = refused({
   ...notPlayed({ status: 409, body: { type: "already-scored" } }),
   landed: `/games/${GAME}?notice=score.already-scored`,
-  says: "Someone got there first: here's the score they entered.",
+  says: "That didn't saveSomeone got there first: here's the score they entered.",
 });
 
 /** Its Stage closed since. */
 export const BackOnTooLate = refused({
   ...undoNotPlayed({ status: 409, body: { type: "stage-closed" } }),
   landed: `/games/${GAME}?notice=score.stage-closed`,
-  says: "Stage 1 has closed, so its players can't change this game's score any more.",
+  says: "That didn't saveStage 1 has closed, so its players can't change this game's score any more.",
 });
 
 const DATE = "PUT /games/{gameId}/players/{playerId}/date";
@@ -363,34 +363,37 @@ export const DateWithoutATime = refused({
   ...arrangement({ status: 204 }),
   fill: async ({ canvas, userEvent }) => userEvent.clear(canvas.getByLabelText("Start time")),
   landed: `/games/${GAME}?notice=arrange.time`,
-  says: "That didn't save. Add a start time to go with the date.",
+  says: "That didn't saveAdd a start time to go with the date.",
 });
 
 /** A day the Stage doesn't take, or too long a court note. */
 export const DateNotTaken = refused({
   ...arrangement({ status: 400, body: { errors: { date: ["Pick a day in the Stage."] } } }),
   landed: `/games/${GAME}?notice=arrange.invalid`,
-  says: "That didn't save. Pick a day from the Stage's start to the league's end, and check the court note isn't too long.",
+  says: "That didn't savePick a day from the Stage's start to the league's end, and check the court note isn't too long.",
 });
 
 /** It was scored since the page loaded: its words are about arranging, not the Score's. */
 export const ArrangedButScored = refused({
   ...arrangement({ status: 409, body: { type: "already-scored" } }),
   landed: `/games/${GAME}?notice=arrange.already-scored`,
-  says: "That didn't save. This game has a score now, so it's been played.",
+  says: "That didn't saveThis game has a score now, so it's been played.",
 });
 
 /** Someone in it has left the League since. */
 export const ArrangedButWithdrawn = refused({
   ...arrangement({ status: 409, body: { type: "side-withdrawn" } }),
   landed: `/games/${GAME}?notice=arrange.side-withdrawn`,
-  says: "That didn't save. Someone in this game has left the league, so it won't be played.",
+  says: "That didn't saveSomeone in this game has left the league, so it won't be played.",
 });
 
 const SUB = "PUT /games/{gameId}/players/{playerId}/substitutes/{replacedPlayerId}";
 
+/** The form that names one is in a sheet. */
+const openSubs = async ({ canvas, userEvent }: Play): Promise<void> => userEvent.click(canvas.getByRole("button", { name: "Pick a sub" }));
+
 /** Who plays for Ann, with Sam to pick, or in for her already; as Ann, or as the League's manager (no Player). */
-const subs = (reply: Reply, named = false, as: string | null = ANN) => ({
+const subs = (reply: Reply, named = false, as: string | null = ANN): Pick<RoundTrip, "form" | "fill" | "press" | "script"> => ({
   form: (
     <SubstitutesCard
       gameId={GAME}
@@ -400,7 +403,10 @@ const subs = (reply: Reply, named = false, as: string | null = ANN) => ({
       candidates={[{ playerId: SAM, name: "Sam Lee" }]}
     />
   ),
-  fill: async ({ canvas, userEvent }: Play) => userEvent.type(canvas.getByRole("combobox", { name: "Who's playing for you?" }), "Sam Lee"),
+  fill: async (play: Play) => {
+    await openSubs(play);
+    await play.userEvent.type(play.canvas.getByRole("combobox", { name: "Who's playing for you?" }), "Sam Lee");
+  },
   press: "Save the sub",
   script: {
     [SUB]: reply,
@@ -450,9 +456,9 @@ export const SubTakenOutByManager = sends(
 /** Nobody picked: nothing is sent. */
 export const NobodyPicked = refused({
   ...subs({ status: 204 }),
-  fill: undefined,
+  fill: openSubs,
   landed: `/games/${GAME}?notice=sub.pick`,
-  says: "That didn't save. Pick who's playing from the list, then save again.",
+  says: "That didn't savePick who's playing from the list, then save again.",
 });
 
 /** A manager didn't say whose place it is (the browser asks first, so called as a form changed by hand would). */
@@ -473,14 +479,14 @@ export const NobodyToReplace: Story = {
 export const SubNotAMember = refused({
   ...subs({ status: 400, body: { errors: { substituteId: ["Not a member."] } } }),
   landed: `/games/${GAME}?notice=sub.not-member`,
-  says: "That didn't save. They're not a member of the club any more. Pick someone else.",
+  says: "That didn't saveThey're not a member of the club any more. Pick someone else.",
 });
 
 /** The League's manager turned subs off since: the API's type travels. */
 export const SubsOff = refused({
   ...subs({ status: 409, body: { type: "substitutes-off" } }),
   landed: `/games/${GAME}?notice=sub.substitutes-off`,
-  says: "That didn't save. The league's manager has turned subs off.",
+  says: "That didn't saveThe league's manager has turned subs off.",
 });
 
 /** Ann isn't on that side any more. */
@@ -489,7 +495,7 @@ export const NotOnThatSide = refused({
   fill: undefined,
   press: "Take out Sam Lee, sub for Ann Lee",
   landed: `/games/${GAME}?notice=sub.not-on-side`,
-  says: "That didn't save. Only a player on that side, or the league's manager, can pick their sub.",
+  says: "That didn't saveOnly a player on that side, or the league's manager, can pick their sub.",
 });
 
 const usualWeek = [{ weekday: "Tuesday" as const, from: "18:00:00", to: "22:00:00" }];
