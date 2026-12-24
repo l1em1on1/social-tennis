@@ -48,7 +48,7 @@ export default async function PrivacyPage(): Promise<ReactNode> {
         <ul className="list-disc pl-5">
           <li>
             Your email address, which is how you sign in, when you last signed in, which clubs and leagues you manage, whether you&apos;re
-            an Admin, and whether you&apos;ve turned off updates about your games and socials.
+            an Admin, and whether you&apos;ve turned off the updates we send you.
           </li>
           <li>
             For each of your players: name and gender, and in each club a level, which your club&apos;s managers set, and a rating worked
