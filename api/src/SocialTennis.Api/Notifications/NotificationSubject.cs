@@ -48,7 +48,10 @@ public sealed record NotificationSubject
     public static NotificationSubject Place(Guid socialId, DateOnly date, IReadOnlyList<Guid> playerIds) =>
         new() { SocialId = socialId, WeekDate = date, PlacePlayerIds = playerIds };
 
-    /// <summary>A Player taken off the list: news of the week too.</summary>
+    /// <summary>
+    /// A Player taken off the list. Apart from the week's other news in the app, which may be of another Player of theirs;
+    /// on a phone, the two replace each other.
+    /// </summary>
     public static NotificationSubject TakenOff(Guid socialId, DateOnly date, Guid playerId) =>
         new() { SocialId = socialId, WeekDate = date, TakenOffPlayerId = playerId };
 }

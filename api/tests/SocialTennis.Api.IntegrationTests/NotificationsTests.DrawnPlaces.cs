@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json.Nodes;
 using Microsoft.Extensions.DependencyInjection;
+using SocialTennis.Api.Features.Notifications.Contracts;
 using SocialTennis.Api.Features.Socials.Contracts;
 using SocialTennis.Api.Notifications;
 
@@ -360,6 +361,24 @@ public partial class NotificationsTests
         await week.Weekly.CancelAsync();
         await KeepsAsync(bob, week.Weekly.OffTitle());
         await KeepsAsync(ann, week.TakenOffTitle);
+    }
+
+    [Fact]
+    public async Task Being_off_the_list_is_kept_beside_news_of_the_Users_other_Player()
+    {
+        await using var factory = new Factory();
+        var week = await DrawnWeekAsync(factory, guests: 3);
+        var dan = await ListedAsync(factory, week, "Dan");
+        var cat = await ListedAsync(factory, week, "Cat", holder: dan);
+        await week.TakeOffAsync("Cat");
+        await KeepsAsync(dan, week.TakenOffTitle);
+
+        await week.DrawAsync();
+        await InboxAsync(cat.Client, i => Titles(i).SequenceEqual(new[] { week.PlayingTitle, week.TakenOffTitle }.Order()));
+        await week.TakeOffAsync("Dan");
+        await InboxAsync(cat.Client, i => Titles(i).SequenceEqual([week.TakenOffTitle, week.TakenOffTitle]));
+
+        static IEnumerable<string> Titles(GetNotificationsResponse inbox) => inbox.Notifications.Select(n => n.Title).Order();
     }
 
     [Fact]

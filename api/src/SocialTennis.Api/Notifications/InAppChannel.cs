@@ -28,9 +28,8 @@ public sealed class InAppChannel(TennisDbContext db, TimeProvider clock) : INoti
                 {placed}::uuid[], {subject.TakenOffPlayerId}::uuid, {message.Title}, {lines}, {link?.Text}::text, {link?.Path}::text, {clock.GetUtcNow()}
             FROM "Users" u
             WHERE u."Id" = ANY ({userIds})
-            ON CONFLICT ("UserId", "GameId", "SocialId", "PlayerId", "WeekDate", "ClubId") DO UPDATE SET
+            ON CONFLICT ("UserId", "GameId", "SocialId", "PlayerId", "WeekDate", "ClubId", "TakenOffPlayerId") DO UPDATE SET
                 "PlacePlayerIds" = EXCLUDED."PlacePlayerIds",
-                "TakenOffPlayerId" = EXCLUDED."TakenOffPlayerId",
                 "Title" = EXCLUDED."Title",
                 "Lines" = EXCLUDED."Lines",
                 "LinkText" = EXCLUDED."LinkText",

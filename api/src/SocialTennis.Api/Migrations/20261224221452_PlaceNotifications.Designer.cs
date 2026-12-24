@@ -13,7 +13,7 @@ using SocialTennis.Api.Data;
 namespace SocialTennis.Api.Migrations
 {
     [DbContext(typeof(TennisDbContext))]
-    [Migration("20261224214329_PlaceNotifications")]
+    [Migration("20261224221452_PlaceNotifications")]
     partial class PlaceNotifications
     {
         /// <inheritdoc />
@@ -1594,7 +1594,11 @@ namespace SocialTennis.Api.Migrations
                     b.HasIndex("UserId", "GameId", "SocialId", "PlayerId", "WeekDate", "ClubId")
                         .IsUnique();
 
-                    NpgsqlIndexBuilderExtensions.AreNullsDistinct(b.HasIndex("UserId", "GameId", "SocialId", "PlayerId", "WeekDate", "ClubId"), false);
+                    b.HasIndex("UserId", "GameId", "SocialId", "PlayerId", "WeekDate", "ClubId", "TakenOffPlayerId")
+                        .IsUnique()
+                        .HasDatabaseName("IX_UserNotifications_UserId_GameId_SocialId_PlayerId_WeekDate~1");
+
+                    NpgsqlIndexBuilderExtensions.AreNullsDistinct(b.HasIndex("UserId", "GameId", "SocialId", "PlayerId", "WeekDate", "ClubId", "TakenOffPlayerId"), false);
 
                     b.ToTable("UserNotifications");
                 });
