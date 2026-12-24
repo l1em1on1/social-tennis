@@ -1,50 +1,22 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, within } from "storybook/test";
-import type { components } from "@/lib/api/schema";
-import { LeagueWithdrawal } from "./league-withdrawal";
+import { RUNNING_LEAGUE as running } from "./league-story-data";
+import { LeaveLeague, WithdrawalState } from "./league-withdrawal";
 import { Card } from "./ui/card";
-
-type PlayerLeague = components["schemas"]["PlayerLeague"];
-
-/** A singles League under way, with this Player in Division 2 of Stage 1. */
-const running: PlayerLeague = {
-  id: "00000000-0000-4000-8000-000000000001",
-  clubId: "00000000-0000-4000-8000-000000000002",
-  clubName: "Riverside Tennis Club",
-  timeZone: "Europe/London",
-  name: "Winter Singles",
-  type: "SinglesMixed",
-  structure: "Divisional",
-  startDate: "2026-12-01",
-  endDate: "2027-03-31",
-  stageLength: { count: 1, unit: "Months" },
-  stageRoll: "Manual",
-  scoreFormat: { gamesPerSet: 6, setsPerGame: 3, matchTiebreakDecider: true },
-  divisionSize: 4,
-  standingsMode: "Standard",
-  participantCount: 8,
-  joined: true,
-  joinRequest: null,
-  partnerName: null,
-  partnerRequest: null,
-  stage: { number: 1, startDate: "2026-12-01", endDate: "2026-12-31" },
-  place: { division: 2, opponents: [{ teamId: "t2", names: ["Omar Ali"] }] },
-  withdrawal: null,
-  ended: false,
-};
 
 const meta = {
   title: "League/LeagueWithdrawal",
-  component: LeagueWithdrawal,
+  component: LeaveLeague,
   args: { league: running, playerId: "00000000-0000-4000-8000-000000000003" },
-  decorators: [
-    (Story) => (
-      <Card title="Winter Singles">
-        <Story />
-      </Card>
-    ),
-  ],
-} satisfies Meta<typeof LeagueWithdrawal>;
+  render: (args) => (
+    <Card title="Winter Singles">
+      <div className="flex flex-col items-start gap-3">
+        <WithdrawalState {...args} />
+        <LeaveLeague {...args} />
+      </div>
+    </Card>
+  ),
+} satisfies Meta<typeof LeaveLeague>;
 export default meta;
 type Story = StoryObj<typeof meta>;
 

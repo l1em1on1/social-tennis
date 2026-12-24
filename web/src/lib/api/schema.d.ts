@@ -2131,6 +2131,7 @@ export interface components {
             yourPlayerIds: string[];
             managers: components["schemas"]["LeagueManagerName"][];
             canManage: boolean;
+            setup?: null | components["schemas"]["LeagueSetup"];
         };
         GetLeagueResponse: {
             /** Format: uuid */
@@ -2483,6 +2484,19 @@ export interface components {
             /** Format: uuid */
             playerId: string;
             name: string;
+        };
+        LeagueSetup: {
+            structure: components["schemas"]["LeagueStructure"];
+            /** Format: date */
+            startDate: string;
+            /** Format: date */
+            endDate: string;
+            stageLength: components["schemas"]["StageLength"];
+            stageRoll: null | components["schemas"]["StageRoll"];
+            scoreFormat: components["schemas"]["ScoreFormat"];
+            /** Format: int32 */
+            divisionSize: null | number;
+            standingsMode: null | components["schemas"]["StandingsMode"];
         };
         LeagueStageSummary: {
             /** Format: int32 */

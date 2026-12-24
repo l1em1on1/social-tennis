@@ -1044,6 +1044,8 @@ export const handlers = [
     const mine = playerIdsOf(email);
     const yourPlayerIds = league.participants.filter((p) => mine.has(p.playerId)).map((p) => p.playerId);
     const canManage = rolesOf(email).runs(league);
+    const { structure, startDate, endDate, stageLength, stageRoll, scoreFormat, divisionSize, standingsMode } = league;
+    const setup = { structure, startDate, endDate, stageLength, stageRoll, scoreFormat, divisionSize, standingsMode };
     const ladder = fixtureLadders[params.leagueId];
     if (!ladder) {
       return response(200).json({
@@ -1059,9 +1061,10 @@ export const handlers = [
         heldUp: false,
         awaiting: { unscoredGameIds: [], ties: [], partnersLeaving: [] },
         ended: false,
+        setup,
       });
     }
-    return response(200).json({ ...ladder, yourPlayerIds, canManage });
+    return response(200).json({ ...ladder, yourPlayerIds, canManage, setup });
   }),
 
   // Closing a Stage: what it would do, or, as the API's StageClose.AlreadyClosed says it, that its last Stage has

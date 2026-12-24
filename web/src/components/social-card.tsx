@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
 import { ButtonLink } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -15,7 +16,13 @@ type Schemas = components["schemas"];
  * while the week is open and one of them hasn't replied yet and isn't kept out; otherwise "See the week". Its other
  * weeks, past ones too, are on its own page.
  */
-export function SocialCard({ social, week }: { social: Schemas["ClubSocial"]; week: Schemas["GetSocialSessionResponse"] | null }) {
+export function SocialCard({
+  social,
+  week,
+}: {
+  social: Schemas["ClubSocial"];
+  week: Schemas["GetSocialSessionResponse"] | null;
+}): ReactNode {
   const status = week ? WEEK_STATUS[week.status] : null;
   const toReply = week?.status === "Open" && week.yourPlayers.some((player) => !player.keptOutBy && !player.answer);
   return (
@@ -58,13 +65,12 @@ export function SocialCard({ social, week }: { social: Schemas["ClubSocial"]; we
           {week && (
             <ButtonLink
               href={`/socials/${social.id}/weeks/${week.date}`}
-              variant={toReply ? "primary" : "secondary"}
               aria-label={`${toReply ? "Reply" : "See the week"}: ${social.name}, ${formatDayWithYear(week.date)}`}
             >
               {toReply ? "Reply" : "See the week"}
             </ButtonLink>
           )}
-          <ButtonLink href={`/socials/${social.id}`} variant="ghost" aria-label={`All its weeks: ${social.name}`}>
+          <ButtonLink href={`/socials/${social.id}`} variant={week ? "ghost" : "secondary"} aria-label={`All its weeks: ${social.name}`}>
             All its weeks
           </ButtonLink>
         </div>

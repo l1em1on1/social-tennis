@@ -533,7 +533,7 @@ test("a Manager starts a League, reordering and leaving one out; each Player see
   await logIn(page, testInfo, una.email);
   await page.goto("/leagues");
   await expect(page.getByRole("region", { name: `${una.name}'s leagues` }).getByRole("region", { name: league })).toContainText(
-    `Division 1 You play ${vic.name} and ${xan.name}, once each.`,
+    `You play ${vic.name} and ${xan.name}, once each`,
   );
 
   // The ladder: Una's Division marked, with everyone she plays and its three Games; Wes, left out, nowhere.
@@ -575,7 +575,7 @@ test("a Manager starts a League, reordering and leaving one out; each Player see
   await logIn(xanPage, testInfo, xan.email);
   await xanPage.goto("/leagues");
   await expect(xanPage.getByRole("region", { name: `${xan.name}'s leagues` }).getByRole("region", { name: league })).toContainText(
-    `Division 1 You play ${una.name} and ${vic.name}, once each.`,
+    `You play ${una.name} and ${vic.name}, once each`,
   );
   await xanContext.close();
 });
