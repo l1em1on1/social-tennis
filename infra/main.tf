@@ -83,7 +83,8 @@ module "compute" {
 
   web_image     = var.web_image_digest != null ? "${var.image_repository_prefix}-web@${var.web_image_digest}" : "${var.image_repository_prefix}-web:${var.image_tag}"
   api_image     = var.api_image_digest != null ? "${var.image_repository_prefix}-api@${var.api_image_digest}" : "${var.image_repository_prefix}-api:${var.image_tag}"
-  always_on     = var.always_on
+  web_always_on = var.web_always_on
+  api_always_on = var.api_always_on
   long_cooldown = var.long_cooldown
   admin_emails  = var.admin_emails
 

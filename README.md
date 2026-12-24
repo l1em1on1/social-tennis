@@ -212,7 +212,7 @@ Releases normally go through GitHub: a merge to `main` that changes `web/` or `a
 bash scripts/release-fresh-database.sh
 ```
 
-By hand, `terraform apply` with the same arguments deploys that image tag. `-var always_on=true` keeps one replica of each app running, which removes cold starts and leaves the free grant. `-var long_cooldown=true` is the cheaper half-step: the apps stay up for 30 minutes after the last request instead of 5. Both are tick boxes on the deploy workflow, and both apply to that deploy only: the next deploy without them puts the default back.
+By hand, `terraform apply` with the same arguments deploys that image tag. `-var web_always_on=true` keeps the web app running, so something always answers, though the first page still waits for the API to wake. `-var api_always_on=true` keeps the API running: with both, only the database still wakes. Either leaves the free grant. `-var long_cooldown=true` is the cheaper half-step: the apps stay up for 30 minutes after the last request instead of 5. All three are tick boxes on the deploy workflow, and apply to that deploy only: the next deploy without them puts the default back.
 
 ### The club's domain: address and email
 

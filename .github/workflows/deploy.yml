@@ -46,8 +46,13 @@ on:
         description: "Commit SHA to deploy (full, 40 characters). Empty: the newest published images."
         required: false
         type: string
-      always_on:
-        description: "Keep one replica of each app running (no cold starts; leaves the free grant)"
+      web_always_on:
+        description: "Keep the web app running (something always answers; the first page still waits for the API; leaves the free grant)"
+        required: false
+        type: boolean
+        default: false
+      api_always_on:
+        description: "Keep the API running (with the web app too: no cold starts but the database's; leaves the free grant)"
         required: false
         type: boolean
         default: false
@@ -122,7 +127,8 @@ jobs:
       TF_VAR_push_signing_key: ${{ secrets.PUSH_SIGNING_KEY }}
       # Public, shown on the privacy notice (#51): a repository variable, not a secret.
       TF_VAR_privacy_contact_email: ${{ vars.PRIVACY_CONTACT_EMAIL }}
-      TF_VAR_always_on: ${{ inputs.always_on }}
+      TF_VAR_web_always_on: ${{ inputs.web_always_on }}
+      TF_VAR_api_always_on: ${{ inputs.api_always_on }}
       TF_VAR_long_cooldown: ${{ inputs.long_cooldown }}
       # The club's domain (ADR-0019). Unset until
       # scripts/setup-domain.sh has run: no domain means the app answers only
@@ -242,7 +248,8 @@ jobs:
       TF_VAR_image_tag: ${{ needs.plan.outputs.image_tag }}
       TF_VAR_web_image_digest: ${{ needs.plan.outputs.web_digest }}
       TF_VAR_api_image_digest: ${{ needs.plan.outputs.api_digest }}
-      TF_VAR_always_on: ${{ inputs.always_on }}
+      TF_VAR_web_always_on: ${{ inputs.web_always_on }}
+      TF_VAR_api_always_on: ${{ inputs.api_always_on }}
       TF_VAR_long_cooldown: ${{ inputs.long_cooldown }}
       # The club's domain (ADR-0019). Unset until
       # scripts/setup-domain.sh has run: no domain means the app answers only

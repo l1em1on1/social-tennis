@@ -32,7 +32,7 @@ The app is a proof of concept, and should cost as close to nothing as it can unt
 
 - **AWS EC2 and RDS.** About $40 a month, which a proof of concept doesn't justify.
 - **One small VPS running the compose file.** No cold starts, but not free. It is the next step if cold starts become the complaint.
-- **One replica always running.** It leaves the free grant. Terraform keeps it as a switch.
+- **One replica always running.** It leaves the free grant. Terraform keeps it as a switch for each app.
 - **Another email provider** (Resend, Postmark). A second account and key, set up outside Terraform.
 - **Cloudflare's proxy in front.** Azure still needs the domain and a certificate, so it adds a layer and removes none.
 

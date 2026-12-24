@@ -52,8 +52,14 @@ variable "api_image_digest" {
   }
 }
 
-variable "always_on" {
-  description = "Keep one replica of web and api running. Removes cold starts and leaves the free grant (ADR-0019)."
+variable "web_always_on" {
+  description = "Keep one replica of web running, so something always answers: a first page still waits while the API wakes. Leaves the free grant (ADR-0019)."
+  type        = bool
+  default     = false
+}
+
+variable "api_always_on" {
+  description = "Keep one replica of api running. With web_always_on, removes cold starts but for the database's. Leaves the free grant (ADR-0019)."
   type        = bool
   default     = false
 }
@@ -96,7 +102,7 @@ variable "privacy_contact_email" {
 variable "monthly_budget" {
   description = "Budget for the resource group, in the subscription's billing currency. The alert fires at 100% of it."
   type        = number
-  default     = 5
+  default     = 10
 }
 
 variable "budget_start_date" {
