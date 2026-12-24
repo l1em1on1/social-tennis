@@ -33,6 +33,9 @@ public static class RatingReplay
     /// <summary>A League Game counts in full.</summary>
     public const double LeagueGameWeight = 1;
 
+    /// <summary>Every game counts in full toward its Social's own rating, whatever it, or a League Game, counts toward the Club's.</summary>
+    public const double SocialOwnWeight = 1;
+
     /// <summary>A Club's Past results count in full, as a League Game does.</summary>
     public const double PastResultWeight = LeagueGameWeight;
 

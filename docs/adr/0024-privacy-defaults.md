@@ -12,7 +12,7 @@ The app holds members' email addresses and their Players' names, gender, Level a
 - **Only strictly necessary cookies.** No analytics and no tracking.
 - **Children don't sign in.** A child's Player is held by a parent's login, with no email of its own.
 - **Members see names and results, never an email address.** Email addresses reach Admins, a Club's own managers, and a League's managers for its Players. Each role sees the least it needs to do its job.
-- **A Rating is profiling, so the notice says how it is worked out** and that a member may object. Members don't see Ratings in the app, their own included, but can ask for theirs.
+- **A Rating is profiling, so the notice says how it is worked out** and that a member may object. Members don't see a Club's Ratings in the app, their own included, but can ask for theirs. A Social's own rating (CONTEXT.md, Social rating) is the exception: everyone who sees the Social's lists sees it.
 - **Deletion keeps other people's results.** An Admin deletes an account on request. The User, their sessions and their memberships go, and their Players stay only where they played, as "Former player" (`Accounts/AccountDeletion.cs`).
 - **Retention is automatic.** A scheduled job deletes, the same way, an account not signed in to for 24 months, forgets a guest's name after as long, and deletes a notification kept in the app after 30 days. An account never signed in to stays: a manager may add a member and record their scores without them ever signing in.
 - **What identifies a sign-in request is kept as a hash,** and goes with its link in the nightly purge.

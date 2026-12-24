@@ -102,7 +102,7 @@ public sealed class WorkOutRatingsJob(TennisDbContext db, ILogger<WorkOutRatings
     private static List<SocialRating> SocialRatingsOf(
         Guid clubId, IEnumerable<(Guid SocialId, RatingGame Game)> socials, IReadOnlyList<RatingLevel> given) =>
         [
-            .. socials.GroupBy(s => s.SocialId, s => s.Game with { Weight = RatingReplay.LeagueGameWeight }).SelectMany(social =>
+            .. socials.GroupBy(s => s.SocialId, s => s.Game with { Weight = RatingReplay.SocialOwnWeight }).SelectMany(social =>
             {
                 var counted = RatingReplay.GamesCounted(social);
                 return RatingReplay.Replay(RatingFormula.Social, counted.Keys, social, given).Select(rating => new SocialRating

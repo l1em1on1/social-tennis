@@ -117,7 +117,8 @@ export default async function PrivacyPage(): Promise<ReactNode> {
         <p>
           A social that keeps scores also has a rating of its own for each of its players, worked out the same way from that social&apos;s
           games alone, and how many games it&apos;s from. This one isn&apos;t only for managers: everyone who can see the social&apos;s
-          lists sees it by the player&apos;s name. It goes when the player leaves the club.
+          lists sees it by the player&apos;s name. It starts from the player&apos;s level, so others can roughly tell that level from it, a
+          child&apos;s player included. It goes when the player leaves the club.
         </p>
       </Section>
 
@@ -166,8 +167,8 @@ export default async function PrivacyPage(): Promise<ReactNode> {
           <li>
             Other members: players&apos; names in clubs and leagues, and their games and scores. A league says who runs it, by name. A
             game&apos;s agreed date, start time and court note are seen by its league. Each week of a social shows its list, its draw and
-            its scores by name, guests included, to the club, and where it keeps scores, each player&apos;s rating in it. A social only
-            those invited can see is shown to them, to whoever runs it, and to Admins.
+            its scores by name, guests included, to the club, and where it keeps scores, each player&apos;s rating in it, which gives a
+            rough idea of their level. A social only those invited can see is shown to them, to whoever runs it, and to Admins.
           </li>
           <li>
             The other players in a game: the days and times that suit everyone in it, which shows them where your free times overlap with
