@@ -56,3 +56,18 @@ export const Title: Story = {
     await expect(second.top).toBeGreaterThanOrEqual(ball.bottom);
   },
 };
+
+/** A name that's one very long word breaks in a phone's title, rather than widening the page. */
+export const TitleWithALongName: Story = {
+  render: () => (
+    <div data-testid="phone" className="w-80">
+      <PageTitle>
+        <VersusTitle sides={["Maximiliana Featherstonehaughcholmondeley", "Bea Moss"]} />
+      </PageTitle>
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    const phone = canvas.getByTestId("phone");
+    await expect(phone.scrollWidth).toBe(phone.clientWidth);
+  },
+};
