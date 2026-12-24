@@ -524,7 +524,7 @@ flowchart LR
 flowchart LR
     SB["storybook (profile storybook)<br/>own node_modules volume<br/>npm run build-storybook (--stats-json)"] --> ST[/"web/storybook-static<br/>+ preview-stats.json"/]
     ST --> AX["storybook<br/>npm run test-storybook<br/>axe on every story, light + dark<br/>drag after drag on the Social list"]
-    ST --> C2["chromatic (profiles e2e, storybook)<br/>npx chromatic --storybook-build-dir --only-changed"] --> CH2(["Chromatic Storybook project<br/>light at 360px<br/>(and 1280px where md changes it)"])
+    ST --> C2["chromatic (profiles e2e, storybook)<br/>npx chromatic --storybook-build-dir --only-changed"] --> CH2(["Chromatic Storybook project<br/>light at 360px"])
 ```
 
 `web/.storybook/` sets Storybook up. `web/storybook-tests/` checks the built stories, with `web/playwright.storybook.config.ts`, and needs no app. What holds across them:

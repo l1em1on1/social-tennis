@@ -199,8 +199,9 @@ public static class AccountDeletion
     }
 
     /// <summary>
-    /// A Former player won't come to a Social: their replies to the weeks still to start go, so the next one waiting
-    /// moves up, those past the range too. Those to weeks started stay, as Former player's.
+    /// A Former player won't come to a Social: their replies to the weeks still to start go, those past the range
+    /// too. The next one waiting moves up, or once there's a draw, their place stays empty for a manager to fill. Those
+    /// to weeks started stay, as Former player's.
     /// </summary>
     private static async Task LeaveSocialsAsync(
         TennisDbContext db,
