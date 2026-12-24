@@ -464,8 +464,10 @@ public partial class NotificationsTests
         var game = await GameAsync(factory, doubles: true);
         var (ann, bob, cat, dan) = (game.Members[0], game.Members[1], game.Members[2], game.Members[3]);
 
-        // Ann sets it: Bob, and the parent holding Cat and Dan, once.
+        // Ann sets it: Bob, and the parent holding Cat and Dan, once. Each is waited for before the next
+        // change: read as it's sent, it says what's agreed by then, and nothing once that's cleared.
         (await ArrangeAsync(ann, game.GameId, Day(7, 20))).EnsureSuccessStatusCode();
+        await channel.WaitForAsync(1);
         // The same Date and time again, with a Court noted: nothing new to tell.
         (await ArrangeAsync(bob, game.GameId, Day(7, 20), court: "6 - astro")).EnsureSuccessStatusCode();
         // Cat moves the time: Ann and Bob, not the parent who moved it, though they hold Dan too.
@@ -473,6 +475,7 @@ public partial class NotificationsTests
         // The match as the Match screen names it.
         var match = string.Join(" v ", (await GameOfAsync(ann, game.GameId)).Sides.Select(side => string.Join(" & ", side.Players.Select(p => p.Name))));
         var clubName = (await game.Manager.GetClubAsync(game.ClubId)).Name;
+        await channel.WaitForAsync(2);
         // Dan clears it: Ann and Bob again. Cleared already, clearing it once more is no news.
         (await ArrangeAsync(dan, game.GameId, null)).EnsureSuccessStatusCode();
         await channel.WaitForAsync(3);
@@ -691,14 +694,18 @@ public partial class NotificationsTests
         (await vic.Client.PutAsJsonAsync($"/games/{game.GameId}/players/{vic.PlayerId}/substitutes/{vic.PlayerId}", new { substituteId = sam.PlayerId }))
             .EnsureSuccessStatusCode();
 
+        await channel.WaitForAsync(1);
+
         // Una sets it: Sam, who plays it, and not Vic, who doesn't.
         (await ArrangeAsync(una, game.GameId, Day(7, 20))).EnsureSuccessStatusCode();
+        await channel.WaitForAsync(2);
         // Sam moves the time: Una, not Sam who moved it, and still not Vic.
         (await ArrangeAsync(sam, game.GameId, Day(7, 20), startTime: "19:00")).EnsureSuccessStatusCode();
         await factory.DisposeAsync();
 
         Assert.Collection(
-            channel.Deliveries,
+            // Not the first, which told Sam of being named.
+            channel.Deliveries.Skip(1),
             set => Assert.Equal(Users(sam), UsersOf(set.Recipients)),
             moved =>
             {

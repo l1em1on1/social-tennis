@@ -7,6 +7,7 @@ using SocialTennis.Api.Domain;
 using SocialTennis.Api.Features.Games;
 using SocialTennis.Api.Features.Leagues.Contracts;
 using SocialTennis.Api.Membership;
+using SocialTennis.Api.Notifications;
 
 namespace SocialTennis.Api.Features.Leagues;
 
@@ -41,6 +42,7 @@ public static class SwapPartner
         SwapPartnerRequest request,
         ClaimsPrincipal user,
         TennisDbContext db,
+        Notifier notifier,
         TimeProvider clock,
         CancellationToken cancellationToken)
     {
@@ -129,10 +131,15 @@ public static class SwapPartner
         }
 
         var now = clock.GetUtcNow();
-        // A sub for the Player leaving goes: the new partner plays.
-        await db.GameSubstitutes
-            .Where(s => toPlay.Contains(s.GameId) && s.ReplacedPlayerId == leaving.PlayerId)
-            .ExecuteDeleteAsync(cancellationToken);
+        // A sub for the Player leaving goes: the new partner plays. They hear of it, unless the Game won't be played.
+        var standIns = db.GameSubstitutes.Where(s => toPlay.Contains(s.GameId) && s.ReplacedPlayerId == leaving.PlayerId);
+        var notNeeded = await standIns
+            .Where(s => s.SubstitutePlayerId != request.NewPlayerId)
+            .Select(s => new SubstituteNotNeeded(s.GameId, s.SubstitutePlayerId))
+            .ToListAsync(cancellationToken);
+        await standIns.ExecuteDeleteAsync(cancellationToken);
+        await Substitutions.TakeBackNewsAsync(
+            db, toPlay, [request.NewPlayerId, .. notNeeded.Select(n => n.SubstituteId)], cancellationToken);
 
         // The Player leaving leaves the League, with their approved request to join and their free
         // days in it. The Games they played keep them, through the record kept with each Score, so
@@ -164,6 +171,11 @@ public static class SwapPartner
         team.PartnerSwappedAt = now;
         await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
+        foreach (var news in notNeeded)
+        {
+            notifier.Raise(news, NotificationAudience.HoldersOf([news.SubstituteId], league.ClubId, user.UserId()));
+        }
+
         return TypedResults.NoContent();
     }
 }

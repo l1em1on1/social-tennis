@@ -195,8 +195,8 @@ public partial class NotificationsTests
         var pushes = push.Pushes.ToArray();
         Assert.Equal(3, pushes.Length);
         var path = $"/socials/{weekly.Social.SocialId}/weeks/{weekly.Date:yyyy-MM-dd}";
-        Assert.Equal($$"""{"title":"A week of your social is off","path":"{{path}}"}""", device.Read(pushes[0].Body).GetRawText());
-        Assert.Equal($$"""{"title":"A week of your social is back on","path":"{{path}}"}""", device.Read(pushes[1].Body).GetRawText());
+        Assert.Equal($$"""{"title":"A week of your social is off","path":"{{path}}","tag":"{{pushes[0].Topic}}"}""", device.Read(pushes[0].Body).GetRawText());
+        Assert.Equal($$"""{"title":"A week of your social is back on","path":"{{path}}","tag":"{{pushes[1].Topic}}"}""", device.Read(pushes[1].Body).GetRawText());
         // One topic a week, so a phone that was off shows only a week's latest, and no other week's in its place.
         Assert.Equal(pushes[0].Topic, pushes[1].Topic);
         Assert.NotEqual(pushes[1].Topic, pushes[2].Topic);

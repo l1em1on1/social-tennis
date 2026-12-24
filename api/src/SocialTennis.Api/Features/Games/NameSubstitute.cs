@@ -7,6 +7,7 @@ using SocialTennis.Api.Data;
 using SocialTennis.Api.Domain;
 using SocialTennis.Api.Features.Games.Contracts;
 using SocialTennis.Api.Membership;
+using SocialTennis.Api.Notifications;
 
 namespace SocialTennis.Api.Features.Games;
 
@@ -40,6 +41,7 @@ public static class NameSubstitute
         ClaimsPrincipal user,
         TennisDbContext db,
         ManagerAccess access,
+        Notifier notifier,
         TimeProvider clock,
         CancellationToken cancellationToken)
     {
@@ -100,12 +102,32 @@ public static class NameSubstitute
             db.GameSubstitutes.Add(named);
         }
 
+        // Nobody yet, for a new row.
+        var before = named.SubstitutePlayerId;
         named.SubstitutePlayerId = request.SubstituteId;
         named.NamedByPlayerId = playerId;
         named.NamedByUserId = userId;
         named.NamedAt = clock.GetUtcNow();
         await db.SaveChangesAsync(cancellationToken);
+        if (before != request.SubstituteId)
+        {
+            await Substitutions.TakeBackNewsAsync(db, [gameId], [before, request.SubstituteId], cancellationToken);
+        }
+
         await transaction.CommitAsync(cancellationToken);
+        if (before != request.SubstituteId)
+        {
+            if (before != Guid.Empty)
+            {
+                notifier.Raise(new SubstituteNotNeeded(gameId, before), NotificationAudience.HoldersOf([before], game.ClubId, userId));
+            }
+
+            // Last, so a phone holding both keeps this one.
+            notifier.Raise(
+                new SubstituteNamed(gameId, request.SubstituteId, replacedPlayerId),
+                NotificationAudience.HoldersOf([request.SubstituteId], game.ClubId, userId));
+        }
+
         return TypedResults.NoContent();
     }
 }

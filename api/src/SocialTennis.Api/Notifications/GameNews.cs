@@ -6,14 +6,16 @@ using SocialTennis.Api.Features.Games;
 
 namespace SocialTennis.Api.Notifications;
 
-/// <summary>What every notification about a Game's Date says alike, read as it's sent.</summary>
+/// <summary>What every notification about a Game says alike, its Date's and its Substitutes', read as it's sent.</summary>
 /// <param name="Date">The Date agreed now, if any.</param>
 /// <param name="StartTime">When it starts that day, if that's agreed.</param>
-/// <param name="ChangedBy">The Player who changed the Date, by name.</param>
+/// <param name="WontBePlayed">It has no Score and won't get one: marked not played, or a Side has withdrawn.</param>
+/// <param name="ChangedBy">The Player who changed the Date, by name, for news of that.</param>
 /// <param name="Sides">Who plays each Side, by name, as the Match screen names them.</param>
 internal sealed record GameNews(
     DateOnly? Date,
     TimeOnly? StartTime,
+    bool WontBePlayed,
     string ChangedBy,
     IReadOnlyList<IReadOnlyList<string>> Sides,
     int Division,
@@ -38,15 +40,23 @@ internal sealed record GameNews(
 
     public static NotificationLink LinkTo(Guid gameId) => new("See the game", $"/games/{gameId}");
 
+    /// <summary>
+    /// The Games whose news holds: played, or still to be. Not one marked not played, nor one a Side has withdrawn from.
+    /// </summary>
+    public static IQueryable<Game> Standing(TennisDbContext db) =>
+        db.Games.Where(g => g.Score != null || (g.VoidedAt == null && !g.Sides.Any(s => s.Team.WithdrawnAt != null)));
+
     /// <summary>The Game as it stands; none when it has gone.</summary>
-    public static async Task<GameNews?> OfAsync(TennisDbContext db, Guid gameId, Guid changedById, CancellationToken cancellationToken)
+    public static async Task<GameNews?> OfAsync(TennisDbContext db, Guid gameId, Guid? changedById, CancellationToken cancellationToken)
     {
+        var standing = Standing(db);
         var game = await db.Games
             .Where(g => g.Id == gameId)
             .Select(g => new
             {
                 g.Date,
                 g.StartTime,
+                WontBePlayed = !standing.Any(s => s.Id == g.Id),
                 g.Division,
                 StageNumber = g.Stage.Number,
                 LeagueName = g.Stage.League.Name,
@@ -86,7 +96,7 @@ internal sealed record GameNews(
                 ]),
         ];
         return new GameNews(
-            game.Date, game.StartTime, game.ChangedBy ?? "A player", sides, game.Division, game.StageNumber, game.LeagueName,
+            game.Date, game.StartTime, game.WontBePlayed, game.ChangedBy ?? "A player", sides, game.Division, game.StageNumber, game.LeagueName,
             game.ClubName, game.TimeZone, game.ScoreFormat);
     }
 }

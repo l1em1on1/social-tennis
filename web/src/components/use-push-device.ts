@@ -17,10 +17,13 @@ export interface PushGroups {
   socials: boolean;
 }
 
-/** What would come to a device, to follow "when": only news in a group that's on, so none with both off. */
+/**
+ * What would come to a device, to follow "when": only news in a group that's on, so none with both off. What counts as
+ * news, the groups' own switches say (`notification-switch.tsx`).
+ */
 export function pushedNews({ games, socials }: PushGroups): string | null {
-  const news = [games && "a game date's agreed or cleared", socials && "a social week's off or back on"].filter(Boolean);
-  return news.length > 0 ? news.join(", or ") : null;
+  const news = [...(games ? ["your games"] : []), ...(socials ? ["a social week you're on the list for"] : [])];
+  return news.length > 0 ? `there's news of ${news.join(", or of ")}` : null;
 }
 
 /** What became of a tap, but for turning it on, whose words follow the groups (`pushSaid`). */

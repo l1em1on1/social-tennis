@@ -33,7 +33,7 @@ export const GamesOff: Story = {
   beforeEach: () => browser("granted"),
   play: async ({ canvas }) => {
     await expect(canvas.getByRole("switch")).toHaveAccessibleDescription(
-      "We'll tell you here when a social week's off or back on. It won't say who's playing.",
+      "We'll tell you here when there's news of a social week you're on the list for. It won't say who's playing.",
     );
   },
 };
@@ -41,9 +41,7 @@ export const GamesOff: Story = {
 export const SocialsOff: Story = {
   args: { groups: { games: true, socials: false } },
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole("switch")).toHaveAccessibleDescription(
-      "Hear when a game date's agreed or cleared, even with the app closed.",
-    );
+    await expect(canvas.getByRole("switch")).toHaveAccessibleDescription("Hear when there's news of your games, even with the app closed.");
   },
 };
 
@@ -80,12 +78,14 @@ export const TurnedOn: Story = {
     return () => undo.forEach((back) => back());
   },
   play: async ({ canvas, userEvent }) => {
-    const promised = "All set! We'll tell you here when a game date's agreed or cleared, or a social week's off or back on.";
+    const promised = "All set! We'll tell you here when there's news of your games, or of a social week you're on the list for.";
     await userEvent.click(canvas.getByRole("switch"));
     await expect(await canvas.findByText(promised)).toBeVisible();
 
     await userEvent.click(canvas.getByRole("button", { name: "Games" }));
-    await expect(canvas.getByRole("status")).toHaveTextContent("All set! We'll tell you here when a social week's off or back on.");
+    await expect(canvas.getByRole("status")).toHaveTextContent(
+      "All set! We'll tell you here when there's news of a social week you're on the list for.",
+    );
 
     await userEvent.click(canvas.getByRole("button", { name: "Socials" }));
     await expect(canvas.getByRole("status")).toHaveTextContent("This device is on. Turn Games or Socials on above to hear from us here.");

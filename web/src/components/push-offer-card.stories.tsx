@@ -37,7 +37,9 @@ export const OfferedForSocials: Story = {
   args: { groups: { games: false, socials: true } },
   play: async ({ canvas }) => {
     await expect(canvas.getByRole("heading", { name: "Know if your social's off" })).toBeVisible();
-    await expect(canvas.getByText(/^We can tell you on this device when a social week's off or back on, even/)).toBeVisible();
+    await expect(
+      canvas.getByText(/^We can tell you on this device when there's news of a social week you're on the list for, even/),
+    ).toBeVisible();
   },
 };
 
@@ -47,7 +49,7 @@ export const TurnedOn: Story = {
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole("button", { name: "Turn on notifications" }));
     await expect(
-      await canvas.findByText("All set! We'll tell you here when a game date's agreed or cleared, or a social week's off or back on."),
+      await canvas.findByText("All set! We'll tell you here when there's news of your games, or of a social week you're on the list for."),
     ).toBeVisible();
     await expect(canvas.queryByRole("button")).toBeNull();
   },

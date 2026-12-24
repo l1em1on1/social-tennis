@@ -59,7 +59,7 @@ async function turnOn(page: Page) {
   await expect(theSwitch(page)).not.toBeChecked();
   await theSwitch(page).click();
   await expect(
-    page.getByText("All set! We'll tell you here when a game date's agreed or cleared, or a social week's off or back on."),
+    page.getByText("All set! We'll tell you here when there's news of your games, or of a social week you're on the list for."),
   ).toBeVisible();
   await expect(theSwitch(page)).toBeChecked();
 }
@@ -116,7 +116,7 @@ test.describe("a browser that allows notifications", () => {
 
     await page.getByRole("button", { name: "Turn on notifications" }).click();
     await expect(
-      page.getByText("All set! We'll tell you here when a game date's agreed or cleared, or a social week's off or back on."),
+      page.getByText("All set! We'll tell you here when there's news of your games, or of a social week you're on the list for."),
     ).toBeVisible();
     await openHome(page);
     await expect(offer(page)).toHaveCount(0);
@@ -303,7 +303,7 @@ test.describe("a browser that allows notifications", () => {
     await devtools.send("ServiceWorker.deliverPushMessage", {
       origin: baseURL!,
       registrationId: await registration,
-      data: JSON.stringify({ title: "A game date has been agreed", path: "/profiles" }),
+      data: JSON.stringify({ title: "A game date has been agreed", path: "/profiles", tag: "the-game" }),
     });
     await worker!.evaluate(() => (globalThis as unknown as { hasShown: Promise<void> }).hasShown);
 
@@ -313,7 +313,7 @@ test.describe("a browser that allows notifications", () => {
         const all = await getNotifications.call(await navigator.serviceWorker.ready);
         return all.map(({ title, tag, data }) => ({ title, tag, data }));
       });
-    expect(await shown()).toEqual([{ title: "A game date has been agreed", tag: "/profiles", data: { path: "/profiles" } }]);
+    expect(await shown()).toEqual([{ title: "A game date has been agreed", tag: "the-game", data: { path: "/profiles" } }]);
 
     // A tap, as the browser tells the worker of one. No test can give it the right to focus or open a window.
     const refreshed = page.waitForRequest((request) => request.headers()["rsc"] === "1" && request.url().includes("/profiles"));

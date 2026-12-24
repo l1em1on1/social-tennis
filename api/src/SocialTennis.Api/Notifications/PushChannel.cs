@@ -52,11 +52,12 @@ public sealed class PushChannel(
         using var authentication = new VapidAuthentication(keys.Public, keys.Private) { Subject = Site() };
         // The library waits as long as a busy service asks, over and over, unless told not to: the queue would wait too.
         var service = new PushServiceClient(clients.CreateClient(ClientName)) { AutoRetryAfter = false };
-        var push = new PushMessage(JsonSerializer.Serialize(new { title = message.LockScreen, path = message.Link?.Path }, JsonSerializerOptions.Web))
+        // A later one about the same thing replaces it: one still waiting for the phone by its topic, one on show by its tag.
+        var topic = TopicOf(message.Subject);
+        var push = new PushMessage(JsonSerializer.Serialize(new { title = message.LockScreen, path = message.Link?.Path, tag = topic }, JsonSerializerOptions.Web))
         {
             TimeToLive = (int)KeptFor.TotalSeconds,
-            // One still waiting for the phone is replaced by a later one about the same thing.
-            Topic = TopicOf(message.Subject),
+            Topic = topic,
         };
 
         foreach (var device in devices)
@@ -66,11 +67,13 @@ public sealed class PushChannel(
     }
 
     /// <summary>
-    /// A Game's, or a Social's week's; an invitation has none. A topic is at most 32 characters, so a week's gives up
-    /// the end of the Social's id for its date.
+    /// A Game's, a Player's standing in for one, or a Social's week's; an invitation has none. A topic is at most 32
+    /// characters, so a stand-in's has the second half of each id, and a week's gives up the end of the Social's id for
+    /// its date.
     /// </summary>
     private static string? TopicOf(NotificationSubject subject) => subject switch
     {
+        { GameId: { } gameId, PlayerId: { } playerId } => $"{gameId.ToString("N")[16..]}{playerId.ToString("N")[16..]}",
         { GameId: { } gameId } => gameId.ToString("N"),
         { SocialId: { } socialId, WeekDate: { } date } => $"{socialId.ToString("N")[..24]}{date:yyyyMMdd}",
         _ => null,
