@@ -43,8 +43,8 @@ public static class UpdateSocial
             return refused;
         }
 
-        // Both from the settings as they were: which weeks are open, and what those it can't reach had. Every week that
-        // has started keeps what it had, back to the first, so this is the change that reads every row.
+        // All from the settings as they were: when its weeks are on, which are open, and what those it can't reach had.
+        // Every week that has started keeps what it had, back to the first, so this is the change that reads every row.
         var now = clock.GetUtcNow();
         var times = WeekTimes.Before(db, schedule, now);
         schedule.KeepOpen(db, now);
