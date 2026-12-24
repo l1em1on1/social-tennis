@@ -162,6 +162,10 @@ internal static class SocialList
         {
             reply = new SocialReply { Id = Guid.NewGuid(), SocialId = socialId, Date = date, PlayerId = playerId };
             db.SocialReplies.Add(reply);
+            // On the list again, so the news that they were taken off it is over, whatever they answer later.
+            await db.UserNotifications
+                .Where(n => n.SocialId == socialId && n.WeekDate == date && n.TakenOffPlayerId == playerId)
+                .ExecuteDeleteAsync(cancellationToken);
         }
         else if (reply.Answer == answer)
         {

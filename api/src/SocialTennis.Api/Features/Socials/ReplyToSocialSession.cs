@@ -89,6 +89,7 @@ public static class ReplyToSocialSession
             return SocialList.KeptOut(limit, schedule.Social);
         }
 
+        var places = await DrawnPlaces.BeforeAsync(db, schedule, now, cancellationToken);
         // A week with replies stays open, whatever happens to the weeks before it.
         schedule.KeepOpen(db, now);
         await SocialSchedule.RowAsync(db, socialId, date, cancellationToken);
@@ -96,6 +97,7 @@ public static class ReplyToSocialSession
         reply.HappyToPlaySingles = answer != SocialAnswer.Out && request.HappyToPlaySingles;
         await db.SaveChangesAsync(cancellationToken);
         await SocialDrawing.FollowAsync(db, socialId, date, cancellationToken);
+        await places.TakeBackAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         return TypedResults.NoContent();
     }

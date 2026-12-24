@@ -33,6 +33,15 @@ public class UserNotification
 
     public SocialSession? Week { get; set; }
 
+    /// <summary>
+    /// The Players it says have a place on the <see cref="Week"/>, or wait for one again; none for any other news. It's
+    /// taken back by these once one of them isn't where it says (<see cref="Features.Socials.DrawnPlaces"/>).
+    /// </summary>
+    public List<Guid>? PlacePlayerIds { get; set; }
+
+    /// <summary>The Player it says was taken off the <see cref="Week"/>'s list; none for any other news.</summary>
+    public Guid? TakenOffPlayerId { get; set; }
+
     /// <summary>With <see cref="PlayerId"/>, the Club that Player asks to join.</summary>
     public Guid? ClubId { get; set; }
 

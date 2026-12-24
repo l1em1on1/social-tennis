@@ -1544,6 +1544,9 @@ namespace SocialTennis.Api.Migrations
                     b.Property<string>("LinkText")
                         .HasColumnType("text");
 
+                    b.PrimitiveCollection<List<Guid>>("PlacePlayerIds")
+                        .HasColumnType("uuid[]");
+
                     b.Property<Guid?>("PlayerId")
                         .HasColumnType("uuid");
 
@@ -1554,6 +1557,9 @@ namespace SocialTennis.Api.Migrations
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<Guid?>("SocialId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("TakenOffPlayerId")
                         .HasColumnType("uuid");
 
                     b.Property<string>("Title")

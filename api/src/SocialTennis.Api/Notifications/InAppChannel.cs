@@ -20,14 +20,17 @@ public sealed class InAppChannel(TennisDbContext db, TimeProvider clock) : INoti
         Guid[] userIds = [.. recipients.Select(r => r.UserId)];
         string[] lines = [.. message.Lines];
         var (subject, link) = (message.Subject, message.Link);
+        Guid[]? placed = subject.PlacePlayerIds is { } players ? [.. players] : null;
         return db.Database.ExecuteSqlAsync(
             $"""
-            INSERT INTO "UserNotifications" ("Id", "UserId", "GameId", "SocialId", "PlayerId", "WeekDate", "ClubId", "Title", "Lines", "LinkText", "LinkPath", "SentAt")
+            INSERT INTO "UserNotifications" ("Id", "UserId", "GameId", "SocialId", "PlayerId", "WeekDate", "ClubId", "PlacePlayerIds", "TakenOffPlayerId", "Title", "Lines", "LinkText", "LinkPath", "SentAt")
             SELECT gen_random_uuid(), u."Id", {subject.GameId}::uuid, {subject.SocialId}::uuid, {subject.PlayerId}::uuid, {subject.WeekDate}::date, {subject.ClubId}::uuid,
-                {message.Title}, {lines}, {link?.Text}::text, {link?.Path}::text, {clock.GetUtcNow()}
+                {placed}::uuid[], {subject.TakenOffPlayerId}::uuid, {message.Title}, {lines}, {link?.Text}::text, {link?.Path}::text, {clock.GetUtcNow()}
             FROM "Users" u
             WHERE u."Id" = ANY ({userIds})
             ON CONFLICT ("UserId", "GameId", "SocialId", "PlayerId", "WeekDate", "ClubId") DO UPDATE SET
+                "PlacePlayerIds" = EXCLUDED."PlacePlayerIds",
+                "TakenOffPlayerId" = EXCLUDED."TakenOffPlayerId",
                 "Title" = EXCLUDED."Title",
                 "Lines" = EXCLUDED."Lines",
                 "LinkText" = EXCLUDED."LinkText",

@@ -30,8 +30,10 @@ public static class UninviteFromSocial
         var taken = await db.SocialInvitations.Where(i => i.SocialId == socialId && i.PlayerId == playerId).ExecuteDeleteAsync(cancellationToken);
         if (taken > 0 && schedule.Social.InvitationOnly)
         {
+            var places = await DrawnPlaces.BeforeAsync(db, schedule, now, cancellationToken);
             schedule.KeepOpen(db, now);
             await SocialInvitations.TakeOffUninvitedAsync(db, schedule, now, playerId, cancellationToken);
+            await places.TakeBackAsync(cancellationToken);
         }
 
         await transaction.CommitAsync(cancellationToken);

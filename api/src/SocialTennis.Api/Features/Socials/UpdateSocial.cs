@@ -72,7 +72,9 @@ public static class UpdateSocial
 
         if (invitationOnlyNow)
         {
+            var places = await DrawnPlaces.BeforeAsync(db, schedule, now, cancellationToken);
             await SocialInvitations.TakeOffUninvitedAsync(db, schedule, now, playerId: null, cancellationToken);
+            await places.TakeBackAsync(cancellationToken);
         }
 
         await db.SaveChangesAsync(cancellationToken);

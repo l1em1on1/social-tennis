@@ -24,6 +24,12 @@ public sealed record NotificationSubject
     /// <summary>With <see cref="SocialId"/>, the week: one piece of news for a User, however many of their Players are on its list.</summary>
     public DateOnly? WeekDate { get; private init; }
 
+    /// <summary>The Players whose place on the week it tells of, kept with it so it can be taken back when one of them moves.</summary>
+    public IReadOnlyList<Guid>? PlacePlayerIds { get; private init; }
+
+    /// <summary>The Player taken off the week's list, kept with it since they aren't there to say whose it is.</summary>
+    public Guid? TakenOffPlayerId { get; private init; }
+
     public static NotificationSubject Game(Guid gameId) => new() { GameId = gameId };
 
     /// <summary>
@@ -37,4 +43,12 @@ public sealed record NotificationSubject
     public static NotificationSubject Membership(Guid clubId, Guid playerId) => new() { ClubId = clubId, PlayerId = playerId };
 
     public static NotificationSubject Week(Guid socialId, DateOnly date) => new() { SocialId = socialId, WeekDate = date };
+
+    /// <summary>Whether these Players have a place. News of the week like any other, so it replaces a User's last about it.</summary>
+    public static NotificationSubject Place(Guid socialId, DateOnly date, IReadOnlyList<Guid> playerIds) =>
+        new() { SocialId = socialId, WeekDate = date, PlacePlayerIds = playerIds };
+
+    /// <summary>A Player taken off the list: news of the week too.</summary>
+    public static NotificationSubject TakenOff(Guid socialId, DateOnly date, Guid playerId) =>
+        new() { SocialId = socialId, WeekDate = date, TakenOffPlayerId = playerId };
 }
