@@ -128,7 +128,7 @@ export function sideNames(
   return [words(ordered[0]), words(ordered[1])];
 }
 
-/** A Game in one line of words, for a sentence: "Tom Reid v Omar Ali". A list or a title uses `Versus`. */
+/** A Game in one line of words, for a sentence: "Tom Reid v Omar Ali". A list uses `Versus`, a title `VersusTitle`. */
 export function gameLabel(game: Parameters<typeof sidesOf>[0], name: (teamId: string) => string): string {
   return sideNames(game, name).join(" v ");
 }

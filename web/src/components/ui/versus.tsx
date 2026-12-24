@@ -42,7 +42,7 @@ export function UnderVersus({ children }: { children: ReactNode }): ReactNode {
  */
 export function VersusTitle({ sides: [first, second] }: { sides: readonly [first: string, second: string] }): ReactNode {
   return (
-    <span className="grid w-fit max-w-full">
+    <span className="grid w-fit max-w-full grid-cols-[minmax(0,auto)]">
       <span>{first} </span>
       <span className="my-1 flex items-center gap-2">
         <Ball className="size-6 text-sm" />
