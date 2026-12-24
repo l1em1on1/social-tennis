@@ -654,7 +654,14 @@ public partial class ScoreTests
         Assert.Equal((On(7, 20), new TimeOnly(18, 0), "6 - astro", false), (standing.Date, standing.StartTime, standing.Court, standing.NotPlayed));
         Assert.Null(standing.Score);
 
-        // Played, it stays until the Stage closes.
+        // Vic leaves: this Game won't be played, on Sam's Home and Una's, and Una's with Wes still will.
+        var league = await LeagueAsync(three.Manager, three.LeagueId);
+        Assert.False(standing.Withdrawn);
+        (await three.Manager.PutAsync($"/leagues/{three.LeagueId}/teams/{TeamOf(league, three.Vic.PlayerId)}/withdrawal", null)).EnsureSuccessStatusCode();
+        Assert.True(Assert.Single((await HomeOfAsync(sam)).StandingIn).Withdrawn);
+        Assert.Equal([three.UnaVic], (await HomeOfAsync(three.Una)).Leagues.Single().Games.Where(g => g.Withdrawn).Select(g => g.GameId));
+
+        // Played before he left, it stays until the Stage closes.
         (await SubmitAsync(sam.Client, three.UnaVic, sam.PlayerId, [Set(6, 3)])).EnsureSuccessStatusCode();
         Assert.Equal(1, Assert.Single((await HomeOfAsync(sam)).StandingIn).Score!.Winner);
         await CloseStageAsync(three.LeagueId);

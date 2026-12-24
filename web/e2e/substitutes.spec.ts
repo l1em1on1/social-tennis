@@ -50,7 +50,7 @@ test("a Player names a sub, who scores the Game for them; subs turned off still 
   // Una can't make her Game: she picks Sam, who plays it at once.
   await logIn(page, testInfo, una.email);
   await page
-    .getByRole("list", { name: "Games still to arrange" })
+    .getByRole("list", { name: "Games to arrange" })
     .getByRole("link", { name: new RegExp(`v ${vic.name}`) })
     .click();
   await expect(page.getByRole("region", { name: "Subs" })).toContainText("Someone from the club can play this game for you.");
@@ -84,7 +84,7 @@ test("a Player names a sub, who scores the Game for them; subs turned off still 
   );
   // Her Home says so, and owes nothing.
   await page.goto("/");
-  await expect(page.getByRole("list", { name: "Games still to arrange" })).toContainText(`${sam.name} is playing for you`);
+  await expect(page.getByRole("list", { name: "Games to arrange" })).toContainText(`${sam.name} is playing for you`);
   await expect(page.getByText("no scores owed")).toBeVisible();
 
   // The Manager turns subs off: Sam still plays, nobody new can be named, and Una can still take Sam out.
@@ -120,7 +120,9 @@ test("a Player names a sub, who scores the Game for them; subs turned off still 
   await expect(standingIn.getByRole("listitem")).toContainText(`For ${una.name}`);
   await expect(samPage.getByText("1 score needed")).toBeVisible();
   await expectNoSeriousA11yViolations(samPage);
-  await standingIn.getByRole("link", { name: "Enter score" }).click();
+  // No day agreed yet, so Home offers to arrange it; its score can go in from there all the same.
+  await standingIn.getByRole("link", { name: "Arrange game" }).click();
+  await samPage.getByRole("link", { name: "Enter score" }).click();
   await expect(samPage.getByRole("heading", { name: "Enter score", level: 1 })).toBeVisible();
   const more = samPage.getByRole("group", { name: `Set, ${sam.name}` }).getByRole("button", { name: "One more" });
   for (let i = 0; i < 6; i++) await more.click();

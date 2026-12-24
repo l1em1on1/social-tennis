@@ -116,6 +116,9 @@ public partial class ScoreTests
         // The Match read says so before anyone tries, and that its Score may still go in.
         Assert.Equal((GameOperationAnswer.SideWithdrawn, GameOperationAnswer.Permitted), (seen.Operations.Arrange, seen.Operations.EnterScore));
 
+        // So does Home, which then doesn't ask her to arrange it.
+        Assert.True((await HomeOfAsync(game.Una)).Leagues.Single().Games.Single().Withdrawn);
+
         // Played before Vic left: its Score still goes in.
         Assert.Equal(HttpStatusCode.NoContent, (await SubmitAsync(game.Una.Client, game.GameId, game.Una.PlayerId, [Set(6, 2)], $"{Year}-07-10")).StatusCode);
     }

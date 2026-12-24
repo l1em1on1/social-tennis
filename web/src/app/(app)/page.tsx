@@ -14,7 +14,7 @@ import { PageTitle } from "@/components/shell/page-title";
 
 /**
  * Home: the Acting Player's Games this Stage across their
- * Leagues, by agreed date, with those still to arrange apart; the Scores they
+ * Leagues, to play by agreed date, still to arrange, and over; the Scores they
  * still owe; the Games they stand in for as a sub; each League's Division with
  * where they stand in it and the deadline; any Stage held up; and their next
  * social, the soonest week they've said In or Maybe to. It offers notifications

@@ -21,6 +21,7 @@ import { formatSets } from "@/lib/score";
 import { getViewer } from "@/lib/viewer";
 import { PageTitle } from "@/components/shell/page-title";
 import { andList } from "@/lib/list";
+import { describeStanding } from "@/lib/ordinal";
 
 export const metadata: Metadata = { title: "Ladder" };
 
@@ -109,6 +110,10 @@ export default async function LadderPage({ params, searchParams }: PageProps<"/l
   };
   const list = andList(opponents);
   const myTeams = competitors.filter(isMe).map((competitor) => competitor.teamId);
+  // Where the Acting Player is in their Division, once it has a Score: before one, everyone's level.
+  const myStanding = mine?.standings.some((standing) => standing.played > 0)
+    ? mine.standings.find((standing) => myTeams.includes(standing.teamId))
+    : undefined;
 
   return (
     <>
@@ -116,11 +121,13 @@ export default async function LadderPage({ params, searchParams }: PageProps<"/l
       <p className="text-sm">
         <strong>Stage {stage.number}</strong>{" "}
         <span className="text-fg-muted">
-          {formatDates(stage.startDate, stage.endDate)}.{" "}
-          {foursomes
-            ? "Each Division plays 3 games, everyone partnering each of the others once, by "
-            : "Everyone in a Division plays everyone else in it once, by "}
-          {formatDate(stage.endDate)}.
+          {formatDates(stage.startDate, stage.endDate)}.
+          {!ladder.ended &&
+            ` ${
+              foursomes
+                ? "Each Division plays 3 games, everyone partnering each of the others once, by"
+                : "Everyone in a Division plays everyone else in it once, by"
+            } ${formatDate(stage.endDate)}.`}
         </span>
       </p>
 
@@ -149,7 +156,19 @@ export default async function LadderPage({ params, searchParams }: PageProps<"/l
 
       {tieNotice && <ErrorState {...tieNotice.words} />}
 
-      {mine ? (
+      {mine && ladder.ended ? (
+        <DoneState tone="accent">
+          {myStanding ? (
+            <>
+              You finished <strong>{describeStanding({ ...myStanding, of: mine.standings.length })}</strong> in Division {mine.number}.
+            </>
+          ) : (
+            <>
+              You were in <strong>Division {mine.number}</strong>.
+            </>
+          )}
+        </DoneState>
+      ) : mine ? (
         <DoneState tone="accent">
           You&apos;re in <strong>Division {mine.number}</strong>.{" "}
           {foursomes ? (
@@ -164,7 +183,10 @@ export default async function LadderPage({ params, searchParams }: PageProps<"/l
           )}
         </DoneState>
       ) : actingInLeague ? (
-        <DoneState>{viewer.actingPlayer?.name} isn&apos;t on the ladder this Stage. If that&apos;s a mistake, ask the manager.</DoneState>
+        <DoneState>
+          {viewer.actingPlayer?.name} {ladder.ended ? "wasn't on the ladder for the last Stage" : "isn't on the ladder this Stage"}. If
+          that&apos;s a mistake, ask the manager.
+        </DoneState>
       ) : (
         // Not in this League: another of the login's Players is, or a Manager is looking.
         viewer.actingPlayer && (
@@ -231,6 +253,9 @@ export default async function LadderPage({ params, searchParams }: PageProps<"/l
                     ours: sidesOf(game)
                       .flat()
                       .some((teamId) => myTeams.includes(teamId)),
+                    withdrawn: division.competitors.some(
+                      (competitor) => competitor.withdrawn && sidesOf(game).flat().includes(competitor.teamId),
+                    ),
                     // From the side named first: a Foursomes Player's own pair may be Side 2.
                     result: game.score && formatSets(game.score.sets, labelledSide(game, myTeams)),
                   }))}

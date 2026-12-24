@@ -358,6 +358,10 @@ const leagueFacts = (league: Schemas["GetLeagueResponse"]) => ({
 const teamOf = (league: Schemas["GetLeagueResponse"], playerId: string) =>
   league.participants.find((participant) => participant.playerId === playerId)?.teamId ?? null;
 
+/** Whether one of these Teams has left the League. */
+const hasWithdrawn = (division: Schemas["LadderDivision"], teamIds: string[]): boolean =>
+  division.competitors.some((competitor) => competitor.withdrawn && teamIds.includes(competitor.teamId));
+
 /** A Game, wherever it is: its League, Division, ladder entry and Players. */
 function gameById(gameId: string) {
   for (const [leagueId, ladder] of Object.entries(fixtureLadders)) {
@@ -633,6 +637,7 @@ export const handlers = [
                     subForPlayerId: sub.replaced.playerId,
                     subFor: sub.replaced.name,
                   })),
+                  withdrawn: hasWithdrawn(division, [...ours, ...theirs]),
                 };
               }),
           },
@@ -663,6 +668,7 @@ export const handlers = [
           date: found.game.date ?? null,
           startTime: found.game.startTime ?? null,
           court: found.game.court ?? null,
+          withdrawn: hasWithdrawn(found.division, sidesOf(found.game).flat()),
         },
       ];
     });

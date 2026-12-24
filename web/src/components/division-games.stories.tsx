@@ -3,7 +3,7 @@ import { expect, within } from "storybook/test";
 import { DivisionGames } from "./division-games";
 import { Card } from "./ui/card";
 
-const unplayed = { score: null, notPlayed: false, result: null, ours: false };
+const unplayed = { score: null, notPlayed: false, withdrawn: false, result: null, ours: false };
 
 const meta = {
   title: "Ladder/DivisionGames",
@@ -40,6 +40,9 @@ const meta = {
       },
       { ...unplayed, id: "g2", sides: ["Alex Hart", "Bea Moss"], ours: true, date: "2026-11-21", startTime: "19:00:00", court: "Court 2" },
       { ...unplayed, id: "g3", sides: ["Dev Shah", "Bea Moss"] },
+      { ...unplayed, id: "g5", sides: ["Dev Shah", "Cara Diaz"], date: "2026-11-22" },
+      { ...unplayed, id: "g6", sides: ["Alex Hart", "Cara Diaz"], ours: true },
+      { ...unplayed, id: "g7", sides: ["Alex Hart", "Tom Hill"], ours: true, withdrawn: true, date: "2026-11-23" },
       { ...unplayed, id: "g4", sides: ["Maximiliana Featherstonehaugh", "Bartholomew Cholmondeley"], notPlayed: true },
     ],
   },
@@ -52,16 +55,21 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** Each row opens its Game: one played, one with a date, one with nothing agreed, and one that won't be played. */
+/** Each row opens its Game. Only the reader's own ask for a score; others' say when they're agreed for, or "Not played yet". */
 export const EachState: Story = {
   play: async ({ canvas }) => {
     const rows = within(canvas.getByRole("list", { name: "Division 1 Games" })).getAllByRole("listitem");
-    await expect(rows).toHaveLength(5);
+    await expect(rows).toHaveLength(8);
     await expect(within(rows[0]).getByRole("link", { name: "Alex Hart v Dev Shah" })).toHaveAttribute("href", "/games/g1");
     await expect(rows[0]).toHaveTextContent(/^Alex Hart v Dev Shah6–4$/);
     // Too long to sit beside the names on a phone, so under them.
     await expect(rows[1]).toHaveTextContent(/^Priya Featherstone v Dev ShahRetirement6–5\(4\) 5–6\(3\) 2–1$/);
-    await expect(rows[2]).toHaveTextContent("Agreed for Sat 21 Nov, 19:00 · Court 2");
-    await expect(rows[4]).toHaveTextContent("Void");
+    await expect(rows[2]).toHaveTextContent("Score neededAgreed for Sat 21 Nov, 19:00 · Court 2");
+    await expect(rows[3]).toHaveTextContent(/^Dev Shah v Bea MossNot played yet$/);
+    await expect(rows[4]).toHaveTextContent(/^Dev Shah v Cara DiazAgreed for Sun 22 Nov$/);
+    await expect(rows[5]).toHaveTextContent(/^Alex Hart v Cara DiazScore needed$/);
+    // Someone left: it won't be played, whatever was agreed.
+    await expect(rows[6]).toHaveTextContent(/^Alex Hart v Tom HillWithdrawn$/);
+    await expect(rows[7]).toHaveTextContent("Void");
   },
 };

@@ -592,7 +592,7 @@ test("a Player enters a Game's score set by set, and the League sees it on the G
   await una.signIn(page);
   await page.goto("/");
   const home = page.getByRole("region", { name: league, exact: true });
-  const homeGames = page.getByRole("list", { name: "Games still to arrange" });
+  const homeGames = page.getByRole("list", { name: "Games to arrange" });
   await expect(homeGames.getByRole("listitem")).toHaveText([new RegExp(`v ${vic.name}Score needed${league}`)]);
   await expect(home).toContainText(`Stage 1 · play by ${shortDate(scoring.stage.ends)}`);
   await expect(home.getByText("Division 1", { exact: true })).toBeVisible();
@@ -648,7 +648,7 @@ test("a Player enters a Game's score set by set, and the League sees it on the G
   await vic.signIn(vicPage);
   await vicPage.goto("/");
   // On Vic's Home it's from his side: a loss, his games first. And his standing, as the ladder ranks him.
-  await expect(vicPage.getByRole("list", { name: "Your games by date" }).getByRole("listitem")).toHaveText([
+  await expect(vicPage.getByRole("list", { name: "Your results" }).getByRole("listitem")).toHaveText([
     new RegExp(`v ${una.name}Played${league}Lost 3–6`),
   ]);
   await expect(vicPage.getByRole("region", { name: league, exact: true })).toContainText("Division 1 · 2nd of 2");
@@ -771,7 +771,7 @@ test.describe("with a Player whose name is one long word", () => {
     await una.signIn(page);
     await page.goto("/");
     const home = page.getByRole("region", { name: league, exact: true });
-    await expect(page.getByRole("list", { name: "Games still to arrange" })).toContainText(long.name);
+    await expect(page.getByRole("list", { name: "Games to arrange" })).toContainText(long.name);
     await expectNoSidewaysScroll(page, "Home");
     // "Your availability": a line of its own below the Stage's deadline, so a phone doesn't break it in two beside it.
     const deadline = (await home.locator("p", { hasText: "play by" }).boundingBox())!;
@@ -901,7 +901,7 @@ test("a Manager settles Games nobody scored from the to-do list: records one, ma
   await expect(page.getByRole("list", { name: "Division 1 Games" }).getByRole("listitem")).toHaveText([
     new RegExp(`${ada.name} v ${ben.name}.*6–0$`),
     new RegExp(`${ada.name} v ${cy.name}.*Void`),
-    new RegExp(`${ben.name} v ${cy.name}.*Score needed`),
+    new RegExp(`${ben.name} v ${cy.name}.*Not played yet`),
   ]);
   await page.goto(leaguePage);
   await expect(toDo.getByRole("listitem")).toHaveText([new RegExp(`${ben.name} v ${cy.name}`)]);
@@ -1039,9 +1039,9 @@ test("a Manager moves a Team to another Division mid-Stage, not a withdrawn one,
     new RegExp(`${al.name} v ${bea.name}`),
   ]);
   await expect(page.getByRole("list", { name: "Division 2 Games" }).getByRole("listitem")).toHaveText([
-    new RegExp(`${cy.name} v ${di.name}.*Score needed`),
-    new RegExp(`${cy.name} v ${em.name}.*Score needed`),
-    new RegExp(`${di.name} v ${em.name}.*Score needed`),
+    new RegExp(`${cy.name} v ${di.name}.*Not played yet`),
+    new RegExp(`${cy.name} v ${em.name}.*Not played yet`),
+    new RegExp(`${di.name} v ${em.name}.*Not played yet`),
   ]);
 
   // A withdrawn Team stays in its place until the close. Em withdraws in another tab while this one has her
@@ -1343,7 +1343,7 @@ test("two Players say when they're free, see the time that suits both, and agree
 
   // Una sees it on Home and on the ladder.
   await unaPage.goto("/");
-  await expect(unaPage.getByRole("list", { name: "Your games by date" })).toContainText(
+  await expect(unaPage.getByRole("list", { name: "Games to play" })).toContainText(
     `${league}Agreed for ${short(thu)}, 19:00 · 6; astro, back`,
   );
   await unaPage.goto(ladder);
