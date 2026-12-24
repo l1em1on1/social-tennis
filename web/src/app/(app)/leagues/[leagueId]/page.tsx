@@ -1,10 +1,10 @@
+import type { ReactNode } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { formatDate, formatDates } from "@/lib/dates";
-import { ResultStatusBadge } from "@/components/result-status-badge";
+import { DivisionGames } from "@/components/division-games";
 import { HeldUpBanner } from "@/components/held-up-banner";
-import { describeArrangement } from "@/components/game-arrangement";
 import { StandingsTable } from "@/components/standings-table";
 import { TieMarkForm, describePlayersTie, markedOtherWay } from "@/components/tie-mark-form";
 import { tieNotices } from "@/components/tie-mark-notices";
@@ -16,7 +16,7 @@ import { apiWithSession } from "@/lib/api/server";
 import type { components } from "@/lib/api/schema";
 import { cx } from "@/lib/cx";
 import { isId } from "@/lib/ids";
-import { describeManagers, gameLabel, labelledSide, regularsThen, sidesOf, typeLabel } from "@/lib/league";
+import { describeManagers, gameLabel, labelledSide, regularsThen, sideNames, sidesOf, typeLabel } from "@/lib/league";
 import { formatSets } from "@/lib/score";
 import { getViewer } from "@/lib/viewer";
 import { PageTitle } from "@/components/shell/page-title";
@@ -40,7 +40,7 @@ const names = (competitor: Competitor) => competitor.players.map((player) => pla
  * Games of rotating pairs, ranked by the games each Player banked; a Player's
  * own Games name their partner first.
  */
-export default async function LadderPage({ params, searchParams }: PageProps<"/leagues/[leagueId]">) {
+export default async function LadderPage({ params, searchParams }: PageProps<"/leagues/[leagueId]">): Promise<ReactNode> {
   const [viewer, api, { leagueId }, query] = await Promise.all([getViewer(), apiWithSession(), params, searchParams]);
   const tieNotice = tieNotices.read(query);
   if (!isId(leagueId)) {
@@ -223,41 +223,18 @@ export default async function LadderPage({ params, searchParams }: PageProps<"/l
                     </p>
                   ),
                 )}
-                <h3 className="mt-3 text-sm font-semibold">
-                  Games <span className="font-normal text-fg-muted">· {division.games.length}</span>
-                </h3>
-                <ul aria-label={`Division ${division.number} Games`} className="divide-y divide-border text-sm">
-                  {division.games.map((game) => {
-                    const ourGame = sidesOf(game)
+                <DivisionGames
+                  division={division.number}
+                  games={division.games.map((game) => ({
+                    ...game,
+                    sides: sideNames(game, regularsThen(game, nameOf, playersOf), myTeams),
+                    ours: sidesOf(game)
                       .flat()
-                      .some((teamId) => myTeams.includes(teamId));
-                    const { score } = game;
-                    return (
-                      <li key={game.id}>
-                        <Link
-                          href={`/games/${game.id}`}
-                          className="flex min-h-11 items-center justify-between gap-2 py-1.5 hover:underline"
-                        >
-                          <span className={cx("min-w-0 break-words", ourGame && "font-semibold")}>
-                            {gameLabel(game, regularsThen(game, nameOf, playersOf), myTeams)}
-                            {!score && !game.notPlayed && game.date && (
-                              <span className="block text-xs font-normal text-fg-muted">
-                                {describeArrangement(game.date, game.startTime, game.court)}
-                              </span>
-                            )}
-                          </span>
-                          <span className="flex shrink-0 items-center gap-2">
-                            {/* From the side named first: a Foursomes Player's own pair may be Side 2. */}
-                            {score && <span className="font-mono text-xs">{formatSets(score.sets, labelledSide(game, myTeams))}</span>}
-                            <ResultStatusBadge
-                              status={score ? (score.retired ? "retirement" : "played") : game.notPlayed ? "void" : "pending"}
-                            />
-                          </span>
-                        </Link>
-                      </li>
-                    );
-                  })}
-                </ul>
+                      .some((teamId) => myTeams.includes(teamId)),
+                    // From the side named first: a Foursomes Player's own pair may be Side 2.
+                    result: game.score && formatSets(game.score.sets, labelledSide(game, myTeams)),
+                  }))}
+                />
               </Card>
             </li>
           );

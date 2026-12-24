@@ -116,7 +116,8 @@ test("a Player names a sub, who scores the Game for them; subs turned off still 
   const samPage = await samContext.newPage();
   await logIn(samPage, testInfo, sam.email);
   const standingIn = samPage.getByRole("region", { name: "Standing in" });
-  await expect(standingIn.getByRole("listitem")).toContainText(`For ${una.name}: v ${vic.name}`);
+  await expect(standingIn.getByRole("listitem")).toContainText(`v ${vic.name}`);
+  await expect(standingIn.getByRole("listitem")).toContainText(`For ${una.name}`);
   await expect(samPage.getByText("1 score needed")).toBeVisible();
   await expectNoSeriousA11yViolations(samPage);
   await standingIn.getByRole("link", { name: "Enter score" }).click();

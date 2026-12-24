@@ -3,6 +3,11 @@ import type { ComponentProps } from "react";
 import { cx } from "@/lib/cx";
 import { LinkPending } from "./link-pending";
 
+/**
+ * How much a button asks for attention. A card or a sheet has at most one `primary`, for what most people came to do.
+ * `secondary` is for the other useful things there. `ghost` is for the rare ones and the ways out (leave, take back,
+ * decline), placed last. `danger` is only for the step that confirms something that can't be undone.
+ */
 export type ButtonVariant = "primary" | "secondary" | "ghost" | "danger";
 
 const variants: Record<ButtonVariant, string> = {

@@ -162,13 +162,13 @@ test.describe("a member, with a child on the same login", () => {
     await as(page, testInfo, FIXTURE_MEMBER, "/");
     // Alex's Games in both Leagues: the one with a date first, then those played without one; one still to arrange.
     await expect(page.getByRole("list", { name: "Your games by date" }).getByRole("listitem")).toHaveText([
-      /^v Chris LeeSummer LadderAgreed for Thu 19 Nov, 18:30 · 6 - astroScore needed$/,
-      /^v Sam MorganSummer LadderLost/,
-      /^With Ella Grant v Jo Bennett & Nia BrooksThursday FoursomesLost/,
-      /^With Nia Brooks v Jo Bennett & Ella GrantThursday FoursomesWon/,
+      /^v Chris LeeScore neededSummer LadderAgreed for Thu 19 Nov, 18:30 · 6 - astro$/,
+      /^v Sam MorganPlayedSummer LadderLost/,
+      /^With Ella Grant v Jo Bennett & Nia BrooksPlayedThursday FoursomesLost/,
+      /^With Nia Brooks v Jo Bennett & Ella GrantPlayedThursday FoursomesWon/,
     ]);
     await expect(page.getByRole("list", { name: "Games still to arrange" }).getByRole("listitem")).toHaveText([
-      /^With Jo Bennett v Nia Brooks & Ella GrantThursday FoursomesScore needed$/,
+      /^With Jo Bennett v Nia Brooks & Ella GrantScore neededThursday Foursomes$/,
     ]);
     // Each League's Division, with Alex's standing in it, as its ladder ranks it.
     await expect(page.getByRole("region", { name: "Summer Ladder", exact: true })).toContainText("Division 2 · 3rd of 3");
@@ -185,7 +185,7 @@ test.describe("a member, with a child on the same login", () => {
     );
     // Standing in as a sub, for Nia in a Division Alex doesn't play in: Alex's to score.
     const standingIn = page.getByRole("region", { name: "Standing in" });
-    await expect(standingIn.getByRole("listitem")).toContainText("For Nia Brooks: v Ella Grant");
+    await expect(standingIn.getByRole("listitem")).toContainText(/v Ella Grant.*For Nia Brooks/);
     await expect(standingIn.getByRole("link", { name: "Enter score" })).toHaveAttribute(
       "href",
       `/games/${FIXTURE_RUNNING_GAME_IDS.ellaNia}/score`,
@@ -577,7 +577,7 @@ test.describe("a member, with a child on the same login", () => {
     await as(page, testInfo, FIXTURE_MEMBER, `/socials/${FIXTURE_SOCIAL_ID}`);
     await expect(page.getByRole("heading", { name: "How it runs" })).toBeVisible();
     // Coming up: the open week and the one after it, which is off, then the two its managers opened early.
-    await expect(page.getByRole("list", { name: "Coming up" }).getByRole("link")).toHaveText([
+    await expect(page.getByRole("list", { name: "Coming up" }).getByRole("listitem")).toHaveText([
       /Thu 26 Nov 2026.*Open/,
       /Thu 3 Dec 2026.*Cancelled/,
       /Thu 10 Dec 2026.*Open/,
@@ -601,7 +601,7 @@ test.describe("a member, with a child on the same login", () => {
   test("a Social's page on the night, as a member", async ({ page }, testInfo) => {
     await as(page, testInfo, FIXTURE_MEMBER, `/socials/${FIXTURE_FRIDAY_SOCIAL_ID}`);
     // Today's week, under way, and the next, opened early: not the three after, which aren't open yet.
-    await expect(page.getByRole("list", { name: "Coming up" }).getByRole("link")).toHaveText([
+    await expect(page.getByRole("list", { name: "Coming up" }).getByRole("listitem")).toHaveText([
       /Fri 20 Nov 2026.*Under way/,
       /Fri 27 Nov 2026.*Open/,
     ]);

@@ -8,8 +8,8 @@ const meta = {
   component: GamesToSettle,
   args: {
     games: [
-      { id: "a1", division: 1, label: "Nia Brooks v Ella Grant" },
-      { id: "a2", division: 2, label: "Maximiliana Featherstonehaugh v Ben Whitfield" },
+      { id: "a1", division: 1, sides: ["Nia Brooks", "Ella Grant"] },
+      { id: "a2", division: 2, sides: ["Maximiliana Featherstonehaugh", "Ben Whitfield"] },
     ],
   },
   render: (args) => (
@@ -25,6 +25,11 @@ type Story = StoryObj<typeof meta>;
 export const Rows: Story = {
   play: async ({ canvas }) => {
     const row = canvas.getByRole("link", { name: "Division 1 Nia Brooks v Ella Grant Settle" });
-    await expect(row.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
+    await expect(row.closest("li")!.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
+    // Both sides' names start on one edge, clear of the Division's ring.
+    const [first, second] = [canvas.getByText("Nia Brooks"), canvas.getByText("Ella Grant")].map((side) => side.getBoundingClientRect());
+    await expect(second.left).toBe(first.left);
+    await expect(second.top).toBeGreaterThanOrEqual(first.bottom);
+    await expect(first.left).toBeGreaterThan(canvas.getByTitle("Division 1").getBoundingClientRect().right);
   },
 };

@@ -51,14 +51,14 @@ type Story = StoryObj<typeof meta>;
 export const ToCome: Story = {
   play: async ({ canvas }) => {
     await expect(canvas.getByRole("heading", { name: "Weeks to come (4)" })).toBeVisible();
-    const rows = within(canvas.getByRole("list", { name: "Weeks to come" })).getAllByRole("link");
+    const rows = within(canvas.getByRole("list", { name: "Weeks to come" })).getAllByRole("listitem");
     await expect(rows).toHaveLength(4);
     await expect(rows[0]).toHaveTextContent("Thu 26 Nov 2026");
-    await expect(rows[0]).toHaveTextContent("19:00–21:00 · 1 court · changed · a note");
+    await expect(rows[0]).toHaveTextContent("19:00–21:00 · 1 courtChanged, with a note");
     await expect(rows[0]).toHaveTextContent("Open");
     await expect(rows[1]).toHaveTextContent("Cancelled");
     await expect(rows[2]).toHaveTextContent("Not open yet");
-    await expect(rows[0]).toHaveAttribute("href", `/manage/socials/${SOCIAL_ID}/weeks/2026-11-26`);
+    await expect(within(rows[0]).getByRole("link")).toHaveAttribute("href", `/manage/socials/${SOCIAL_ID}/weeks/2026-11-26`);
     await expect(canvas.queryByRole("navigation")).toBeNull();
   },
 };
@@ -73,7 +73,7 @@ export const Past: Story = {
     previousHref: `/manage/socials/${SOCIAL_ID}`,
   },
   play: async ({ canvas }) => {
-    await expect(within(canvas.getByRole("list", { name: "Past weeks" })).getAllByRole("link")[0]).toHaveTextContent("Played");
+    await expect(within(canvas.getByRole("list", { name: "Past weeks" })).getAllByRole("listitem")[0]).toHaveTextContent("Played");
     await expect(canvas.getByText("11–13 of 13")).toBeVisible();
     await expect(canvas.getByRole("navigation", { name: "Pages of past weeks" })).toBeVisible();
   },
@@ -98,8 +98,8 @@ export const ComingUp: Story = {
   },
   play: async ({ canvas }) => {
     await expect(canvas.getByRole("heading", { name: "Coming up" })).toBeVisible();
-    const rows = within(canvas.getByRole("list", { name: "Coming up" })).getAllByRole("link");
-    await expect(rows.map((row) => row.getAttribute("href"))).toEqual(
+    const rows = within(canvas.getByRole("list", { name: "Coming up" })).getAllByRole("listitem");
+    await expect(rows.map((row) => within(row).getByRole("link").getAttribute("href"))).toEqual(
       ["2026-12-17", "2026-12-24", "2026-12-31", "2027-01-07"].map((date) => `/socials/${SOCIAL_ID}/weeks/${date}`),
     );
     await expect(rows[2]).toHaveTextContent("Open");
@@ -120,7 +120,7 @@ export const ComingUpAWeekOffBetween: Story = {
     total: undefined,
   },
   play: async ({ canvas }) => {
-    const rows = within(canvas.getByRole("list", { name: "Coming up" })).getAllByRole("link");
+    const rows = within(canvas.getByRole("list", { name: "Coming up" })).getAllByRole("listitem");
     await expect(rows).toHaveLength(3);
     await expect(rows[1]).toHaveTextContent("Cancelled");
     await expect(rows[2]).toHaveTextContent("Thu 10 Dec 2026");
@@ -142,7 +142,7 @@ export const ComingUpOnTheNight: Story = {
     total: undefined,
   },
   play: async ({ canvas }) => {
-    const rows = within(canvas.getByRole("list", { name: "Coming up" })).getAllByRole("link");
+    const rows = within(canvas.getByRole("list", { name: "Coming up" })).getAllByRole("listitem");
     await expect(rows).toHaveLength(3);
     await expect(rows[0]).toHaveTextContent("Under way");
     await expect(rows[1]).toHaveTextContent("Thu 3 Dec 2026");
