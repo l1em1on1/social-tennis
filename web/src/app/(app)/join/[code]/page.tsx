@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { Metadata } from "next";
 import { PlayerForm } from "@/components/player-form";
 import { ButtonLink } from "@/components/ui/button";
@@ -22,7 +23,7 @@ export const metadata: Metadata = { title: "Join a club" };
  * doesn't work. Signed out, the proxy sends the visitor to sign in with the
  * code, and the emailed link brings them back here.
  */
-export default async function JoinPage({ params, searchParams }: PageProps<"/join/[code]">) {
+export default async function JoinPage({ params, searchParams }: PageProps<"/join/[code]">): Promise<ReactNode> {
   const [{ code }, query, viewer, api] = await Promise.all([params, searchParams, getViewer(), apiWithSession()]);
   const welcome = welcomeNotices.read(query);
   const lookup = isJoinCode(code) ? await api.POST("/join-links/club", { body: { code } }) : null;
@@ -53,7 +54,7 @@ export default async function JoinPage({ params, searchParams }: PageProps<"/joi
 
       {!actingPlayer ? (
         // A first sign-in: a name to ask as, then the button below.
-        <Card title="Welcome! What's your name?">
+        <Card title="Welcome! Who's playing?">
           {welcome && (
             <div className="mb-4">
               <ErrorState {...welcome.words} />
@@ -62,8 +63,8 @@ export default async function JoinPage({ params, searchParams }: PageProps<"/joi
           <PlayerForm
             id="welcome-name"
             label="Your name"
-            hint="It's the name other players see on ladders and scores. You can change it in Profiles."
-            submitLabel="Save my name"
+            hint="It's the name other players see on ladders and scores."
+            submitLabel="Save"
             from={joinPath(code)}
           />
         </Card>

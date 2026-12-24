@@ -1,7 +1,10 @@
+import type { ReactNode } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { LeagueSetupForm } from "@/components/league-setup-form";
 import { PageColumn } from "@/components/shell/page-column";
+import { BackLink } from "@/components/ui/back-link";
+import { clubHref } from "@/lib/club";
 import { managedClubs } from "@/lib/managed-clubs";
 import { getViewer } from "@/lib/viewer";
 import { PageTitle } from "@/components/shell/page-title";
@@ -9,7 +12,7 @@ import { PageTitle } from "@/components/shell/page-title";
 export const metadata: Metadata = { title: "New league" };
 
 /** League setup, for the Club named in `?club=`. */
-export default async function NewLeaguePage({ searchParams }: PageProps<"/manage/leagues/new">) {
+export default async function NewLeaguePage({ searchParams }: PageProps<"/manage/leagues/new">): Promise<ReactNode> {
   const [viewer, clubs, { club: clubId }] = await Promise.all([getViewer(), managedClubs(), searchParams]);
   if (!viewer.manages) {
     notFound();
@@ -23,6 +26,7 @@ export default async function NewLeaguePage({ searchParams }: PageProps<"/manage
 
   return (
     <PageColumn>
+      <BackLink href={clubHref(club.id)}>Back to Manage</BackLink>
       <div>
         <PageTitle>New league</PageTitle>
         <p className="text-fg-muted">{club.name}</p>

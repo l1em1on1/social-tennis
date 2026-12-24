@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { formatDate } from "@/lib/dates";
@@ -13,6 +14,8 @@ import { PageColumn } from "@/components/shell/page-column";
 import { scoreFormClosedNotices } from "../notices";
 import { scoreFormNotices } from "./notices";
 import { PageTitle } from "@/components/shell/page-title";
+import { BackLink } from "@/components/ui/back-link";
+import { Note } from "@/components/ui/note";
 import { Versus } from "@/components/ui/versus";
 
 export const metadata: Metadata = { title: "Score" };
@@ -31,7 +34,7 @@ const HEADINGS: Record<ScoreEntryMode, string> = {
  * or override starts from the Score as it is, and one refused because the
  * Score changed meanwhile comes back here with the new one (ADR-0018).
  */
-export default async function ScorePage({ params, searchParams }: PageProps<"/games/[gameId]/score">) {
+export default async function ScorePage({ params, searchParams }: PageProps<"/games/[gameId]/score">): Promise<ReactNode> {
   const [viewer, api, { gameId }, query] = await Promise.all([getViewer(), apiWithSession(), params, searchParams]);
   const changed = scoreFormNotices.read(query);
   if (!isId(gameId)) {
@@ -68,6 +71,7 @@ export default async function ScorePage({ params, searchParams }: PageProps<"/ga
       : undefined;
   return (
     <PageColumn>
+      <BackLink href={`/games/${game.id}`}>Back to the game</BackLink>
       <div className="flex flex-col gap-1">
         <PageTitle>{HEADINGS[mode]}</PageTitle>
         <p className="break-words text-fg-muted">
@@ -87,9 +91,9 @@ export default async function ScorePage({ params, searchParams }: PageProps<"/ga
         )}
       </div>
       {changed && (
-        <p role="note" className="rounded-md border border-warning bg-warning-muted px-4 py-3 text-sm">
-          {changed.words}
-        </p>
+        <Note tone="warning">
+          <p>{changed.words}</p>
+        </Note>
       )}
       <ScoreEntryForm
         key={score?.version ?? "new"}

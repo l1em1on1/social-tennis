@@ -1,8 +1,8 @@
 "use client";
 
-import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
+import { TextLink } from "@/components/ui/text-link";
 import { markNotificationsRead } from "@/lib/actions/notifications";
 import type { components } from "@/lib/api/schema";
 import { CLUBS_TIME_ZONE, formatInstant } from "@/lib/dates";
@@ -14,7 +14,7 @@ type Notification = components["schemas"]["NotificationSummary"];
  * only prefetches (Next.js docs, "Prefetching"). That refreshes the page and the bell, so any seen unread here,
  * when the list opened or in a later refresh, are remembered, and stay marked "New" until it's left.
  */
-export function NotificationList({ notifications }: { notifications: Notification[] }) {
+export function NotificationList({ notifications }: { notifications: Notification[] }): ReactNode {
   const [seenNew, setSeenNew] = useState<ReadonlySet<string>>(new Set());
   const unseen = notifications.filter((one) => !one.read && !seenNew.has(one.id));
   // Set while rendering, from what the refresh brought (react.dev, `useState`, "Storing information from previous renders").
@@ -42,10 +42,10 @@ export function NotificationList({ notifications }: { notifications: Notificatio
           ))}
           <p className="text-sm text-fg-muted">{formatInstant(sentAt, CLUBS_TIME_ZONE)}</p>
           {link && (
-            <Link href={link.path} className="inline-flex min-h-11 items-center self-start font-medium text-accent underline">
+            <TextLink href={link.path}>
               {link.text}
               <span className="sr-only">: {title}</span>
-            </Link>
+            </TextLink>
           )}
         </li>
       ))}

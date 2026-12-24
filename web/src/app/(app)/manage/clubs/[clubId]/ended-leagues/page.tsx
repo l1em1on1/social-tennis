@@ -1,7 +1,7 @@
+import type { ReactNode } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { LeagueRows } from "@/components/club-leagues";
-import { ButtonLink } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { apiWithSession } from "@/lib/api/server";
 import { clubHref } from "@/lib/club";
@@ -9,6 +9,7 @@ import { isId } from "@/lib/ids";
 import { managedClubs } from "@/lib/managed-clubs";
 import { getViewer } from "@/lib/viewer";
 import { PageTitle } from "@/components/shell/page-title";
+import { BackLink } from "@/components/ui/back-link";
 
 export const metadata: Metadata = { title: "Ended leagues" };
 
@@ -16,7 +17,7 @@ export const metadata: Metadata = { title: "Ended leagues" };
  * A Club's Leagues that have ended, linked from its page: all of them for its managers, and their own for a League
  * manager, as the API gives them.
  */
-export default async function EndedLeaguesPage({ params }: PageProps<"/manage/clubs/[clubId]/ended-leagues">) {
+export default async function EndedLeaguesPage({ params }: PageProps<"/manage/clubs/[clubId]/ended-leagues">): Promise<ReactNode> {
   const [api, { clubId }] = await Promise.all([apiWithSession(), params]);
   // Only an id goes into an API path (lib/ids.ts): checked before the read starts, since nothing else has matched it yet.
   if (!isId(clubId)) {
@@ -41,6 +42,7 @@ export default async function EndedLeaguesPage({ params }: PageProps<"/manage/cl
 
   return (
     <>
+      <BackLink href={clubHref(club.id)}>Back to Manage</BackLink>
       <div>
         <PageTitle>Ended leagues</PageTitle>
         <p className="text-fg-muted">{club.name}</p>
@@ -53,10 +55,6 @@ export default async function EndedLeaguesPage({ params }: PageProps<"/manage/cl
           <LeagueRows leagues={leagueList.leagues} />
         )}
       </Card>
-
-      <ButtonLink href={clubHref(club.id)} variant="ghost" className="md:self-start">
-        Back to Manage
-      </ButtonLink>
     </>
   );
 }

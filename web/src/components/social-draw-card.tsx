@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { SocialAddGame } from "@/components/social-add-game";
 import { SocialBoard } from "@/components/social-board";
 import { SocialDraw } from "@/components/social-draw";
@@ -8,6 +9,7 @@ import { ButtonStack } from "@/components/ui/button-stack";
 import { Card } from "@/components/ui/card";
 import { Sheet } from "@/components/ui/sheet";
 import { SubmitButton } from "@/components/ui/submit-button";
+import { Note } from "@/components/ui/note";
 import { makeSocialDraw, removeSocialDraw } from "@/lib/actions/socials";
 import type { components } from "@/lib/api/schema";
 import {
@@ -68,7 +70,7 @@ export function SocialDrawCard({
   manage: boolean;
   /** The Social has ended: nothing about its weeks changes. */
   ended: boolean;
-}) {
+}): ReactNode {
   const { draw, list, status, date } = week;
   const open = status === "Open" && !ended;
   const fields = (
@@ -128,21 +130,23 @@ export function SocialDrawCard({
         </div>
 
         {empty > 0 && status !== "Cancelled" && (
-          <p className="rounded-md border-2 border-dashed border-warning bg-warning-muted px-3 py-2 text-sm text-fg">
-            {/* Under way, its managers still add to the list, so whoever they add fills it. */}
-            {emptyPlaces(empty, open || (manage && swappable))}
-          </p>
+          <Note tone="warning" compact>
+            <p>
+              {/* Under way, its managers still add to the list, so whoever they add fills it. */}
+              {emptyPlaces(empty, open || (manage && swappable))}
+            </p>
+          </Note>
         )}
 
         {outOfDate && (
-          <div className="flex flex-col gap-1 rounded-md border-2 border-warning bg-warning-muted px-3 py-2 text-sm text-fg">
+          <Note tone="warning" compact>
             <p className="font-semibold">The draw&apos;s out of date</p>
             {whyOutOfDate(week, list, draw).map((reason) => (
               <p key={reason}>{reason}</p>
             ))}
             {moves && <p>{moves}</p>}
             <p>{open ? "Make it again to bring it up to date." : "It's under way, so it stays as it is: swap names to change it."}</p>
-          </div>
+          </Note>
         )}
 
         {swappable && (

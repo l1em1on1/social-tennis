@@ -10,6 +10,7 @@ import { ClubSocials } from "@/components/club-socials";
 import { CopyField } from "@/components/copy-field";
 import { RememberClub } from "@/components/remember-club";
 import { ResetJoinLink } from "@/components/reset-join-link";
+import { ActionRow } from "@/components/ui/action-row";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { Field, Input } from "@/components/ui/field";
@@ -37,6 +38,8 @@ import { publicUrl } from "@/lib/session";
 import { getViewer } from "@/lib/viewer";
 import { ClubNotice } from "./notices";
 import { PageTitle } from "@/components/shell/page-title";
+import { TextLink } from "@/components/ui/text-link";
+import { Section } from "@/components/ui/section";
 
 export const metadata: Metadata = { title: "Manage" };
 
@@ -76,14 +79,14 @@ export default async function ClubPage({ params, searchParams }: PageProps<"/man
 }
 
 /** Links to the other Clubs they manage. */
-function OtherClubs({ clubs }: { clubs: Club[] }) {
+function OtherClubs({ clubs }: { clubs: Club[] }): ReactNode {
   return (
     <nav aria-label="Your other clubs" className="flex flex-wrap items-center gap-x-4">
       <span className="text-fg-muted">Your other clubs:</span>
       {clubs.map((club) => (
-        <Link key={club.id} href={clubHref(club.id)} className="inline-flex min-h-11 items-center font-medium text-accent underline">
+        <TextLink key={club.id} href={clubHref(club.id)}>
           {club.name}
-        </Link>
+        </TextLink>
       ))}
     </nav>
   );
@@ -193,10 +196,7 @@ function ClubNumbers({ clubId, people }: { clubId: string; people: Schemas["GetC
 function JoinLink({ club, code }: { club: Club; code: string | null }): ReactNode {
   const fields = { clubId: club.id };
   return (
-    <section aria-labelledby="join-link" className="flex flex-col gap-2">
-      <h3 id="join-link" className="font-semibold">
-        Join link
-      </h3>
+    <Section id="join-link" title="Join link">
       <SwitchForm
         action={code ? turnOffJoinLink : turnOnJoinLink}
         fields={fields}
@@ -220,7 +220,7 @@ function JoinLink({ club, code }: { club: Club; code: string | null }): ReactNod
           </div>
         </>
       )}
-    </section>
+    </Section>
   );
 }
 
@@ -228,10 +228,7 @@ function JoinLink({ club, code }: { club: Club; code: string | null }): ReactNod
 function AskingToJoin({ clubId, asking }: { clubId: string; asking: Schemas["PendingClubMember"][] }): ReactNode {
   return (
     // Its heading is what the number above goes to, below the page's sticky header.
-    <section aria-labelledby="asking" className="flex flex-col">
-      <h3 id="asking" className="scroll-mt-28 font-semibold">
-        Asking to join ({asking.length})
-      </h3>
+    <Section id="asking" title="Asking to join" count={asking.length}>
       <ul aria-labelledby="asking" className="divide-y divide-border">
         {asking.map((player) => {
           const fields = { clubId, playerId: player.playerId };
@@ -251,7 +248,7 @@ function AskingToJoin({ clubId, asking }: { clubId: string; asking: Schemas["Pen
           );
         })}
       </ul>
-    </section>
+    </Section>
   );
 }
 
@@ -272,61 +269,88 @@ function byPerson(roles: Role[]): [string, Role[]][] {
  */
 function ClubManagers({ club, roles }: { club: Club; roles: Role[] }): ReactNode {
   const people = byPerson(roles);
-  const removals = {
-    LeagueManager: { action: removeLeagueManagerRole, runs: "leagues" },
-    SocialManager: { action: removeSocialManagerRole, runs: "socials" },
-  } as const;
   return (
-    <section aria-labelledby="managers" className="flex flex-col gap-2">
-      <h3 id="managers" className="font-semibold">
-        Managers ({people.length})
-      </h3>
+    <Section id="managers" title="Managers" count={people.length}>
       <p className="text-sm text-fg-muted">
         Managers run the club, and an Admin chooses them. League managers create leagues, and run those they create or are given. Social
         managers create socials, and run those they create or are given.
       </p>
       <ul className="divide-y divide-border">
-        {people.map(([userId, held]) => (
-          <li key={userId} className="flex flex-col gap-1 py-1.5">
-            {/* The email is all that says who they are: never cut short. */}
-            <p className="text-sm break-all">{held[0].email}</p>
-            <ul aria-label={`Roles of ${held[0].email}`} className="flex flex-col gap-1">
-              {held.map((role) => {
-                const removal = role.role === "Manager" ? undefined : removals[role.role];
-                const roleName = ROLE_NAMES[role.role].toLowerCase();
-                return (
-                  <li key={role.role} className="flex min-h-11 items-center justify-between gap-2">
-                    <Badge tone={role.role === "Manager" ? "accent" : undefined}>{ROLE_NAMES[role.role]}</Badge>
-                    {removal && (
-                      <RemoveSheet
-                        label={`Remove ${role.email} as ${roleName}`}
-                        title={`Remove as ${roleName}?`}
-                        action={removal.action}
-                        fields={{ clubId: club.id, userId }}
-                        confirm={`Remove as ${roleName}`}
-                      >
-                        {role.email} won&apos;t create or run {removal.runs} at {club.name} any more. Give the role back, and they run the
-                        same ones again.
-                      </RemoveSheet>
-                    )}
+        {people.map(([userId, held]) => {
+          const { email } = held[0];
+          return (
+            <ActionRow
+              key={userId}
+              // The email is all that says who they are: never cut short.
+              title={<span className="break-all">{email}</span>}
+              actions={
+                <RemoveRole
+                  club={club}
+                  userId={userId}
+                  email={email}
+                  roles={held.flatMap(({ role }) => (role === "Manager" ? [] : [role]))}
+                />
+              }
+            >
+              <ul aria-label={`Roles of ${email}`} className="flex flex-wrap gap-1 pt-1">
+                {held.map(({ role }) => (
+                  <li key={role}>
+                    <Badge tone={role === "Manager" ? "accent" : undefined}>{ROLE_NAMES[role]}</Badge>
                   </li>
-                );
-              })}
-            </ul>
-          </li>
-        ))}
+                ))}
+              </ul>
+            </ActionRow>
+          );
+        })}
       </ul>
-    </section>
+    </Section>
+  );
+}
+
+const REMOVALS = {
+  LeagueManager: { action: removeLeagueManagerRole, runs: "leagues" },
+  SocialManager: { action: removeSocialManagerRole, runs: "socials" },
+} as const;
+
+/** Takes back a role the Club's managers gave. Someone with both has one button too, and its sheet asks which. */
+function RemoveRole({
+  club,
+  userId,
+  email,
+  roles,
+}: {
+  club: Club;
+  userId: string;
+  email: string;
+  roles: (keyof typeof REMOVALS)[];
+}): ReactNode {
+  const [first, second] = roles.map((role) => {
+    const { action, runs } = REMOVALS[role];
+    const name = ROLE_NAMES[role].toLowerCase();
+    return { action, runs, name, confirm: `Remove as ${name}` };
+  });
+  if (!first) return null;
+  return (
+    <RemoveSheet
+      label={second ? `Remove a role from ${email}` : `Remove ${email} as ${first.name}`}
+      title={second ? "Remove which role?" : `Remove as ${first.name}?`}
+      action={first.action}
+      fields={{ clubId: club.id, userId }}
+      confirm={first.confirm}
+      or={second && { action: second.action, confirm: second.confirm }}
+    >
+      {second
+        ? `As ${first.name}, ${email} creates and runs ${first.runs} at ${club.name}; as ${second.name}, ${second.runs}. They keep the role you don't remove.`
+        : `${email} won't create or run ${first.runs} at ${club.name} any more.`}{" "}
+      Give the role back, and they run the same ones again.
+    </RemoveSheet>
   );
 }
 
 /** One form for both ways in: a name adds that Player now, none pre-approves the email. */
-function AddSomeone({ clubId }: { clubId: string }) {
+function AddSomeone({ clubId }: { clubId: string }): ReactNode {
   return (
-    <section aria-labelledby="add" className="flex flex-col gap-3">
-      <h3 id="add" className="font-semibold">
-        Add someone
-      </h3>
+    <Section id="add" title="Add someone">
       <form action={addToClub} className="flex flex-col gap-3">
         <input type="hidden" name="clubId" value={clubId} />
         <Field id="add-email" label="Their email address">
@@ -343,6 +367,6 @@ function AddSomeone({ clubId }: { clubId: string }) {
           Add
         </SubmitButton>
       </form>
-    </section>
+    </Section>
   );
 }

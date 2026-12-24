@@ -1,11 +1,12 @@
+import type { ReactNode } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { SocialWeeks } from "@/components/social-weeks";
-import { ButtonLink } from "@/components/ui/button";
 import { apiWithSession } from "@/lib/api/server";
 import { isId } from "@/lib/ids";
 import { WEEKS_A_PAGE, describeWhen, pastWeeksPager, weeksOffset } from "@/lib/social";
 import { PageTitle } from "@/components/shell/page-title";
+import { BackLink } from "@/components/ui/back-link";
 
 export const metadata: Metadata = { title: "Past weeks" };
 
@@ -13,7 +14,10 @@ export const metadata: Metadata = { title: "Past weeks" };
  * A Social's past weeks as its members see them: the latest first, a page at a time (`?past=`), each opening the
  * week's page with its list and its draw. A tap from the Social's page, which shows only the weeks coming up.
  */
-export default async function SocialPastWeeksPage({ params, searchParams }: PageProps<"/socials/[socialId]/past-weeks">) {
+export default async function SocialPastWeeksPage({
+  params,
+  searchParams,
+}: PageProps<"/socials/[socialId]/past-weeks">): Promise<ReactNode> {
   const [api, { socialId }, query] = await Promise.all([apiWithSession(), params, searchParams]);
   if (!isId(socialId)) {
     notFound();
@@ -36,6 +40,7 @@ export default async function SocialPastWeeksPage({ params, searchParams }: Page
 
   return (
     <>
+      <BackLink href={basePath}>Back to {social.name}</BackLink>
       <div className="flex min-w-0 flex-col gap-1">
         <PageTitle>{social.name}</PageTitle>
         <p className="text-fg-muted">
@@ -55,10 +60,6 @@ export default async function SocialPastWeeksPage({ params, searchParams }: Page
           {...pastWeeksPager(`${basePath}/past-weeks`, offset, total)}
         />
       </div>
-
-      <ButtonLink href={basePath} variant="ghost" className="md:self-start">
-        Back to {social.name}
-      </ButtonLink>
     </>
   );
 }

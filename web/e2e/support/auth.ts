@@ -75,9 +75,9 @@ export function uniqueName(testInfo: TestInfo, base: string): string {
 }
 
 /** Answers Home's first-sign-in question, which makes `name` the Acting Player. */
-export async function addFirstPlayer(page: Page, name: string) {
+export async function addFirstPlayer(page: Page, name: string): Promise<void> {
   await page.getByLabel("Your name").fill(name);
-  await page.getByRole("button", { name: "Save my name" }).click();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.getByTestId("acting-player")).toHaveAttribute("title", name);
 }
 

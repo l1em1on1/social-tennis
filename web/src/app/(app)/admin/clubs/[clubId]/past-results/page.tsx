@@ -1,10 +1,11 @@
+import type { ReactNode } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { PastResultsPreview, PastResultsSaved, PastResultsUploadForm } from "@/components/past-results";
 import { PageTitle } from "@/components/shell/page-title";
-import { ButtonLink } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { DoneState, ErrorState } from "@/components/ui/states";
+import { BackLink } from "@/components/ui/back-link";
 import { apiWithSession } from "@/lib/api/server";
 import { isId } from "@/lib/ids";
 import { getViewer } from "@/lib/viewer";
@@ -17,7 +18,10 @@ export const metadata: Metadata = { title: "Past results" };
  * only, as on the Admin page: upload the Club's spreadsheet, look over what was read, then save it or discard it; and
  * remove what's saved.
  */
-export default async function PastResultsPage({ params, searchParams }: PageProps<"/admin/clubs/[clubId]/past-results">) {
+export default async function PastResultsPage({
+  params,
+  searchParams,
+}: PageProps<"/admin/clubs/[clubId]/past-results">): Promise<ReactNode> {
   const [viewer, api, { clubId }, query] = await Promise.all([getViewer(), apiWithSession(), params, searchParams]);
   // Only an id goes into an API path (lib/ids.ts).
   if (!viewer.admin || !isId(clubId)) {
@@ -38,6 +42,7 @@ export default async function PastResultsPage({ params, searchParams }: PageProp
 
   return (
     <>
+      <BackLink href="/admin">Back to Admin</BackLink>
       <div>
         <PageTitle>Past results</PageTitle>
         <p className="text-fg-muted">{club.name}</p>
@@ -57,10 +62,6 @@ export default async function PastResultsPage({ params, searchParams }: PageProp
         </p>
         <PastResultsUploadForm clubId={clubId} />
       </Card>
-
-      <ButtonLink href="/admin" variant="ghost" className="md:self-start">
-        Back to Admin
-      </ButtonLink>
     </>
   );
 }

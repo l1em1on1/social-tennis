@@ -1,11 +1,12 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useState, type ReactNode } from "react";
 import { ChoiceGroup } from "@/components/ui/choice-group";
 import { Checkbox, Field, Input } from "@/components/ui/field";
 import { Select } from "@/components/ui/select";
 import { ErrorState } from "@/components/ui/states";
 import { SubmitButton } from "@/components/ui/submit-button";
+import { Note } from "@/components/ui/note";
 import { createLeague, type CreateLeagueState } from "@/lib/actions/leagues";
 import {
   DIVISION_SIZE,
@@ -31,7 +32,7 @@ const initialState: CreateLeagueState = { errors: {} };
  * of Teams ranks. The API still decides, and its messages show next to the fields they name. Change one, change the
  * other.
  */
-export function LeagueSetupForm({ clubId, today }: { clubId: string; today: string }) {
+export function LeagueSetupForm({ clubId, today }: { clubId: string; today: string }): ReactNode {
   const [state, formAction] = useActionState(createLeague, initialState);
   const [type, setType] = useState<LeagueType>("SinglesMixed");
   const [structure, setStructure] = useState<LeagueStructure>("Divisional");
@@ -269,9 +270,11 @@ export function LeagueSetupForm({ clubId, today }: { clubId: string; today: stri
         <p className="text-sm font-medium text-danger">{error("scoreFormat.matchTiebreakDecider")}</p>
       )}
 
-      <p className="rounded-md border border-border bg-surface-muted px-4 py-3 text-sm">
-        <strong>Format:</strong> {preview}.
-      </p>
+      <Note>
+        <p>
+          <strong>Format:</strong> {preview}.
+        </p>
+      </Note>
 
       {/* Subs: on unless the Manager unticks it, and changeable later on the League's page. */}
       <Checkbox

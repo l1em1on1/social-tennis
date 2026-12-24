@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { DragDropProvider } from "@dnd-kit/react";
 import { useSortable } from "@dnd-kit/react/sortable";
 import { Button } from "@/components/ui/button";
@@ -10,6 +11,7 @@ import { Icon } from "@/components/ui/icons";
 import { PickBar } from "@/components/ui/pick-bar";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { type StartCompetitor, type StartingLadder, toggleId, useStartingLadder } from "@/components/use-starting-ladder";
+import { Section } from "@/components/ui/section";
 import { startLeague } from "@/lib/actions/leagues";
 import { cx } from "@/lib/cx";
 import { formatDates } from "@/lib/dates";
@@ -147,18 +149,18 @@ function DivisionCount({ start: { ladder, sizes, changeDivisions } }: { start: S
 }
 
 /** A Division, from 0, and the line below it. */
-function Division({ start, division, foursomes }: { start: StartingLadder; division: number; foursomes: boolean }) {
+function Division({ start, division, foursomes }: { start: StartingLadder; division: number; foursomes: boolean }): ReactNode {
   const size = start.sizes[division];
   return (
-    <section aria-labelledby={`division-${division + 1}`} className="flex flex-col gap-1">
-      <h3 id={`division-${division + 1}`} className="text-sm font-semibold">
-        Division {division + 1}{" "}
-        <span className="font-normal text-fg-muted">
-          {foursomes
-            ? "· 4 Players · 3 Games"
-            : `· ${size} ${size === 1 ? "Team" : "Teams"} · ${gamesIn(size)} ${gamesIn(size) === 1 ? "Game" : "Games"}`}
-        </span>
-      </h3>
+    <Section
+      id={`division-${division + 1}`}
+      title={`Division ${division + 1}`}
+      note={
+        foursomes
+          ? "4 Players · 3 Games"
+          : `${size} ${size === 1 ? "Team" : "Teams"} · ${gamesIn(size)} ${gamesIn(size) === 1 ? "Game" : "Games"}`
+      }
+    >
       <SortedTeams
         key={start.drag.drops}
         start={start}
@@ -168,7 +170,7 @@ function Division({ start, division, foursomes }: { start: StartingLadder; divis
         group={division}
       />
       {division < start.sizes.length - 1 && !foursomes && <DivisionLine start={start} division={division} />}
-    </section>
+    </Section>
   );
 }
 
@@ -289,16 +291,14 @@ function DivisionLine({ start: { sizes, moveLine }, division }: { start: Startin
 }
 
 /** Foursomes: the Players below the last full Division of 4, until someone is left out or more join. */
-function SparePlayers({ start }: { start: StartingLadder }) {
+function SparePlayers({ start }: { start: StartingLadder }): ReactNode {
   const { ladder, spare } = start;
   return (
-    <section aria-labelledby="spare" className="flex flex-col gap-1">
-      <h3 id="spare" className="text-sm font-semibold">
-        Not in a Division{" "}
-        <span className="font-normal text-fg-muted">
-          · {ladder.length >= 4 ? `leave out ${spare.length}, or add ${4 - spare.length} more` : `add ${4 - spare.length} more`}
-        </span>
-      </h3>
+    <Section
+      id="spare"
+      title="Not in a Division"
+      note={ladder.length >= 4 ? `leave out ${spare.length}, or add ${4 - spare.length} more` : `add ${4 - spare.length} more`}
+    >
       <SortedTeams
         key={start.drag.drops}
         start={start}
@@ -307,17 +307,14 @@ function SparePlayers({ start }: { start: StartingLadder }) {
         from={start.placed}
         group={start.sizes.length}
       />
-    </section>
+    </Section>
   );
 }
 
 /** Too few for a Division: the Teams still on the ladder stay in view, to leave out or add to. */
-function TooFewTeams({ start: { ladder, nameOf, leaveOut } }: { start: StartingLadder }) {
+function TooFewTeams({ start: { ladder, nameOf, leaveOut } }: { start: StartingLadder }): ReactNode {
   return (
-    <section aria-labelledby="too-few" className="flex flex-col gap-1">
-      <h3 id="too-few" className="text-sm font-semibold">
-        On the ladder <span className="font-normal text-fg-muted">· a Division needs at least two</span>
-      </h3>
+    <Section id="too-few" title="On the ladder" note="a Division needs at least two">
       <ol aria-label="On the ladder" className="divide-y divide-border">
         {ladder.map((teamId) => (
           <li key={teamId} className="flex items-center justify-between gap-2 py-1">
@@ -332,16 +329,14 @@ function TooFewTeams({ start: { ladder, nameOf, leaveOut } }: { start: StartingL
           </li>
         ))}
       </ol>
-    </section>
+    </Section>
   );
 }
 
-function LeftOutTeams({ start: { leftOut, nameOf, putBack } }: { start: StartingLadder }) {
+/** The Teams or Players the manager has left out of the start, each to put back. */
+function LeftOutTeams({ start: { leftOut, nameOf, putBack } }: { start: StartingLadder }): ReactNode {
   return (
-    <section aria-labelledby="left-out" className="flex flex-col gap-1">
-      <h3 id="left-out" className="text-sm font-semibold">
-        Left out <span className="font-normal text-fg-muted">· in the league, without a place</span>
-      </h3>
+    <Section id="left-out" title="Left out" note="in the league, without a place">
       <ul aria-label="Left out" className="divide-y divide-border">
         {leftOut.map((teamId) => (
           <li key={teamId} className="flex items-center justify-between gap-2 py-1 text-fg-muted">
@@ -356,7 +351,7 @@ function LeftOutTeams({ start: { leftOut, nameOf, putBack } }: { start: Starting
           </li>
         ))}
       </ul>
-    </section>
+    </Section>
   );
 }
 

@@ -7,7 +7,7 @@ const meta = { title: "Ladder/DivisionMark", component: DivisionMark, args: { di
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** Beside names, on a card; two figures widen the ring. */
+/** Beside names, on a card; two figures fit the same ring. */
 export const BesideNames: Story = {
   render: () => (
     <Card title="Teams">

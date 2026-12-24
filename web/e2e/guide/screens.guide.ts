@@ -191,7 +191,7 @@ test("the guides' screenshots", async ({ browser }) => {
   const morgan = await newPage(browser);
   await signIn(morgan, people.morgan.email);
   await morgan.getByLabel("Your name").fill(people.morgan.name);
-  await morgan.getByRole("button", { name: "Save my name" }).click();
+  await morgan.getByRole("button", { name: "Save", exact: true }).click();
   await expect(morgan.getByTestId("acting-player")).toHaveAttribute("title", people.morgan.name);
   const userId = async (email: string) =>
     (await admin.GET("/users", { params: { query: { q: email } } })).data!.users.find((user) => user.email === email)!.id;
@@ -226,8 +226,8 @@ test("the guides' screenshots", async ({ browser }) => {
   await shot(alex, "member-03-finish", { ring: finish });
   await finish.click();
   await alex.getByLabel("Your name").fill(people.alex.name);
-  await shot(alex, "member-04-name", { ring: alex.getByRole("button", { name: "Save my name" }) });
-  await alex.getByRole("button", { name: "Save my name" }).click();
+  await shot(alex, "member-04-name", { ring: alex.getByRole("button", { name: "Save", exact: true }) });
+  await alex.getByRole("button", { name: "Save", exact: true }).click();
   const ask = alex.getByRole("button", { name: `Ask to join ${CLUB}` });
   await expect(ask).toBeVisible();
   await shot(alex, "member-05-ask", { ring: ask });
@@ -506,7 +506,7 @@ test("the guides' screenshots", async ({ browser }) => {
   const dana = await newPage(browser);
   await signIn(dana, people.dana.email);
   await dana.getByLabel("Your name").fill(people.dana.name);
-  await dana.getByRole("button", { name: "Save my name" }).click();
+  await dana.getByRole("button", { name: "Save", exact: true }).click();
   await expect(dana.getByText("No games yet")).toBeVisible();
   // Alex can't make the game against Ben, and picks Dana to play it.
   const benGame = gameOf(people.alex.name, ben);

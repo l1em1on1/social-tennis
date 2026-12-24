@@ -1,4 +1,3 @@
-import Link from "next/link";
 import type { ReactNode } from "react";
 import { describeArrangement } from "@/components/game-arrangement";
 import { ResultStatusBadge, resultStatus } from "@/components/result-status-badge";
@@ -6,6 +5,8 @@ import { Badge } from "@/components/ui/badge";
 import { ButtonLink } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { LinkRow } from "@/components/ui/link-row";
+import { TextLink } from "@/components/ui/text-link";
+import { Note } from "@/components/ui/note";
 import { Phrases } from "@/components/ui/phrases";
 import { UnderVersus, Versus } from "@/components/ui/versus";
 import type { components } from "@/lib/api/schema";
@@ -107,17 +108,14 @@ function NextButton({ owed }: { owed: (Game | StandingIn)[] }): ReactNode {
  * A League's Stage past its deadline and still open, above every card on Home ("held up"): what holds
  * it up, counted; the ladder names each. Not a live region: it says how things stand when the page loads.
  */
-export function HeldUpNotice({ league }: { league: League }) {
+export function HeldUpNotice({ league }: { league: League }): ReactNode {
   const { stage } = league;
   const unscored = league.unscoredGames;
   const ties = league.openTies;
   // Doubles Teams whose partner leaves at this close: the manager names each new partner.
   const partners = league.partnersLeaving ?? 0;
   return (
-    <section
-      aria-label={`${league.leagueName}: Stage held up`}
-      className="flex flex-col gap-1 rounded-md border border-warning bg-warning-muted px-4 py-3 text-sm"
-    >
+    <Note tone="warning" label={`${league.leagueName}: Stage held up`}>
       <p className="font-semibold">
         {league.leagueName}: Stage {stage.number} ended on {formatDate(stage.endDate)} and is held up
       </p>
@@ -137,10 +135,8 @@ export function HeldUpNotice({ league }: { league: League }) {
               .replace(/^./, (first) => first.toUpperCase())}. Your manager settles them; scores stay editable until it closes.`
           : "Everything is settled: your manager closes it next."}
       </p>
-      <Link href={`/leagues/${league.leagueId}`} className="inline-flex min-h-11 items-center font-medium text-accent underline">
-        See what&apos;s waiting
-      </Link>
-    </section>
+      <TextLink href={`/leagues/${league.leagueId}`}>See what&apos;s waiting</TextLink>
+    </Note>
   );
 }
 
@@ -148,7 +144,7 @@ export function HeldUpNotice({ league }: { league: League }) {
  * One League on Home: the Player's Division and where they stand in it so far, as the ladder ranks them,
  * and the deadline. Their Games are in Home's lists, with every League's.
  */
-export function PlayerLeagueCard({ league }: { league: League }) {
+export function PlayerLeagueCard({ league }: { league: League }): ReactNode {
   const { stage, standing } = league;
   const division = league.division ?? null;
   return (
@@ -176,12 +172,7 @@ export function PlayerLeagueCard({ league }: { league: League }) {
           </p>
           {/* A line of its own: beside the deadline it breaks in two on a phone. */}
           <p>
-            <Link
-              href={`/leagues/${league.leagueId}/availability`}
-              className="inline-flex min-h-11 items-center font-medium text-accent underline"
-            >
-              Your availability
-            </Link>
+            <TextLink href={`/leagues/${league.leagueId}/availability`}>Your availability</TextLink>
           </p>
         </div>
         <ButtonLink href={`/leagues/${league.leagueId}`} variant="secondary" fullWidth>

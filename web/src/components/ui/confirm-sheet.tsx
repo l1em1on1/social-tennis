@@ -5,12 +5,17 @@ import { type FormFields, HiddenFields } from "./hidden-fields";
 import { SheetDialog, useSheetFor } from "./sheet";
 import { SubmitButton } from "./submit-button";
 
-export interface ConfirmSheetProps {
-  title: string;
+/** What a red button does, and its words. */
+interface Confirm {
   action: (formData: FormData) => Promise<void>;
-  fields: FormFields;
-  /** The red button's words. */
   confirm: string;
+}
+
+export interface ConfirmSheetProps extends Confirm {
+  title: string;
+  fields: FormFields;
+  /** Something else it could do instead, for a sheet that asks which: a red button each. */
+  or?: Confirm;
   /** What follows. */
   children: ReactNode;
 }
@@ -25,27 +30,33 @@ export function ConfirmSheet({
   action,
   fields,
   confirm,
+  or,
   children,
   trigger,
 }: ConfirmSheetProps & { trigger: (open: () => void, pending: boolean) => ReactNode }): ReactNode {
   const { dialogRef, chosen: opened, open } = useSheetFor<true>();
   const [pending, start] = useTransition();
-  const send = (formData: FormData): void =>
-    start(async () => {
-      await action(formData);
-    });
   return (
     <>
       {trigger(() => open(true), pending)}
       {opened && (
         <SheetDialog dialogRef={dialogRef} title={title}>
           <p className="text-fg-muted">{children}</p>
-          <form action={send}>
-            <HiddenFields fields={fields} />
-            <SubmitButton variant="danger" fullWidth>
-              {confirm}
-            </SubmitButton>
-          </form>
+          {[{ action, confirm }, ...(or ? [or] : [])].map((choice) => (
+            <form
+              key={choice.confirm}
+              action={(formData) =>
+                start(async () => {
+                  await choice.action(formData);
+                })
+              }
+            >
+              <HiddenFields fields={fields} />
+              <SubmitButton variant="danger" fullWidth>
+                {choice.confirm}
+              </SubmitButton>
+            </form>
+          ))}
         </SheetDialog>
       )}
     </>

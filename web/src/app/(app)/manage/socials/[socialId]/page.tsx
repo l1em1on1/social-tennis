@@ -1,10 +1,10 @@
+import type { ReactNode } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { SocialInvitations } from "@/components/social-invitations";
 import { SocialManagers } from "@/components/social-managers";
 import { SocialSettingsCard } from "@/components/social-settings-card";
 import { SocialWeeks } from "@/components/social-weeks";
-import { ButtonLink } from "@/components/ui/button";
 import { apiWithSession } from "@/lib/api/server";
 import { clubHref } from "@/lib/club";
 import { isId } from "@/lib/ids";
@@ -12,6 +12,7 @@ import { WEEKS_A_PAGE, WEEKS_TO_COME, describeWhen, pastWeeksPager, weeksOffset 
 import { getViewer } from "@/lib/viewer";
 import { SocialNotice } from "./notices";
 import { PageTitle } from "@/components/shell/page-title";
+import { BackLink } from "@/components/ui/back-link";
 
 export const metadata: Metadata = { title: "Social" };
 
@@ -21,7 +22,7 @@ export const metadata: Metadata = { title: "Social" };
  * manager of its Club and its own managers decide; and who's invited, which they decide too. A member who can see the
  * Social but doesn't run it is answered as for a page that isn't there.
  */
-export default async function SocialPage({ params, searchParams }: PageProps<"/manage/socials/[socialId]">) {
+export default async function SocialPage({ params, searchParams }: PageProps<"/manage/socials/[socialId]">): Promise<ReactNode> {
   const [viewer, api, { socialId }, query] = await Promise.all([getViewer(), apiWithSession(), params, searchParams]);
   if (!viewer.manages || !isId(socialId)) {
     notFound();
@@ -55,6 +56,7 @@ export default async function SocialPage({ params, searchParams }: PageProps<"/m
 
   return (
     <>
+      <BackLink href={clubHref(social.clubId)}>Back to Manage</BackLink>
       <div className="flex min-w-0 flex-col gap-1">
         <PageTitle>{social.name}</PageTitle>
         <p className="text-fg-muted">
@@ -104,10 +106,6 @@ export default async function SocialPage({ params, searchParams }: PageProps<"/m
           {...pastWeeksPager(`/manage/socials/${social.id}`, past, played.page.total)}
         />
       </div>
-
-      <ButtonLink href={clubHref(social.clubId)} variant="ghost" className="md:self-start">
-        Back to Manage
-      </ButtonLink>
     </>
   );
 }

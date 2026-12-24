@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useState, type ReactNode } from "react";
 import { DivisionMark } from "@/components/division-mark";
 import { Card } from "@/components/ui/card";
 import { Field, Input } from "@/components/ui/field";
@@ -8,6 +8,7 @@ import { Select } from "@/components/ui/select";
 import { IconButton } from "@/components/ui/icon-button";
 import { ErrorState } from "@/components/ui/states";
 import { SubmitButton } from "@/components/ui/submit-button";
+import { Note } from "@/components/ui/note";
 import { closeStage, type CloseStageState } from "@/lib/actions/leagues";
 import { cx } from "@/lib/cx";
 import { formatDate } from "@/lib/dates";
@@ -76,7 +77,7 @@ export function StageCloseForm({
   replaceable,
   foursomes,
   nextStage,
-}: StageCloseFormProps) {
+}: StageCloseFormProps): ReactNode {
   const [state, action] = useActionState<CloseStageState, FormData>(closeStage, { errors: {} });
   const [orders, setOrders] = useState(() => divisions.map((division) => division.teams.map((team) => team.teamId)));
   const [joining, setJoining] = useState<string[]>([]);
@@ -141,9 +142,9 @@ export function StageCloseForm({
       {state.errors.replacements && <ErrorState title="The Stage didn't close" description={state.errors.replacements.join(" ")} />}
 
       {ends && (
-        <p role="note" className="rounded-md border border-border bg-surface-muted px-4 py-3 text-sm">
-          This is the League&apos;s last Stage: it ended on {formatDate(leagueEnd)}. Closing it ends the League, and nobody moves.
-        </p>
+        <Note>
+          <p>This is the League&apos;s last Stage: it ended on {formatDate(leagueEnd)}. Closing it ends the League, and nobody moves.</p>
+        </Note>
       )}
 
       <ol aria-label="Divisions" className="flex flex-col gap-3">

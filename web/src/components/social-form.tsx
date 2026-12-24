@@ -1,12 +1,13 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useState, type ReactNode } from "react";
 import { CourtPicker } from "@/components/court-picker";
 import { ChoiceGroup } from "@/components/ui/choice-group";
 import { Checkbox, Field, Input, controlClasses } from "@/components/ui/field";
 import { Select } from "@/components/ui/select";
 import { ErrorState } from "@/components/ui/states";
 import { SubmitButton } from "@/components/ui/submit-button";
+import { Note } from "@/components/ui/note";
 import { createSocial, type SocialFormState, updateSocial, updateSocialWeek } from "@/lib/actions/socials";
 import { cx } from "@/lib/cx";
 import {
@@ -97,7 +98,7 @@ const NEW_SOCIAL: SocialSettings = {
  * settings (its weekday stays: each week is a date on it), or changes one week: its times, courts, format, singles
  * and a note. Round 1's start shows only for up and down the river, and a summary says what a week makes.
  */
-export function SocialForm(props: SocialFormProps) {
+export function SocialForm(props: SocialFormProps): ReactNode {
   const action = props.mode === "create" ? createSocial : props.mode === "edit" ? updateSocial : updateSocialWeek;
   const [state, formAction] = useActionState(action, initialState);
   const start: SocialSettings =
@@ -405,10 +406,12 @@ export function SocialForm(props: SocialFormProps) {
       )}
 
       {rounds > 0 && courts > 0 && (
-        <p className="rounded-md border border-border bg-surface-muted px-4 py-3 text-sm">
-          <strong>{props.mode === "week" ? "This week:" : "Each week:"}</strong> {rounds} {rounds === 1 ? "round" : "rounds"} of {round}{" "}
-          minutes, on {courts} {courts === 1 ? "court" : "courts"}, for up to {places} players.
-        </p>
+        <Note>
+          <p>
+            <strong>{props.mode === "week" ? "This week:" : "Each week:"}</strong> {rounds} {rounds === 1 ? "round" : "rounds"} of {round}{" "}
+            minutes, on {courts} {courts === 1 ? "court" : "courts"}, for up to {places} players.
+          </p>
+        </Note>
       )}
 
       {props.mode === "edit" && (

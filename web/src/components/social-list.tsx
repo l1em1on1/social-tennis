@@ -1,4 +1,6 @@
+import type { ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
+import { Section } from "@/components/ui/section";
 import type { components } from "@/lib/api/schema";
 import { courtCount, describeCourtsFilled, notEnoughIn, type SocialSingles } from "@/lib/social";
 
@@ -43,7 +45,7 @@ export function SocialList({
   over?: boolean;
   /** The week is off: its Ins in order, with no places, since nobody plays. */
   off?: boolean;
-}) {
+}): ReactNode {
   const places = drawn ? { ...drawn, playing: Math.min(drawn.places, ins.length) } : cut;
   const empty = drawn ? Math.max(0, drawn.places - ins.length) : 0;
   const playing = ins.slice(0, places.playing);
@@ -60,10 +62,7 @@ export function SocialList({
   return (
     <div className="flex flex-col gap-4">
       {off ? (
-        <section aria-labelledby={`in-${date}`} className="flex flex-col gap-1">
-          <h3 id={`in-${date}`} className="font-semibold">
-            In ({ins.length}) <span className="text-sm font-normal text-fg-muted">· it&apos;s off, so nobody plays</span>
-          </h3>
+        <Section id={`in-${date}`} title="In" count={ins.length} note="it's off, so nobody plays">
           {ins.length === 0 ? (
             <p className="text-sm text-fg-muted">Nobody&apos;s on the list.</p>
           ) : (
@@ -71,18 +70,19 @@ export function SocialList({
               {ins.map((entry, offset) => row(entry, offset + 1))}
             </ol>
           )}
-        </section>
+        </Section>
       ) : (
         <>
-          <section aria-labelledby={`playing-${date}`} className="flex flex-col gap-1">
-            <h3 id={`playing-${date}`} className="font-semibold">
-              Playing ({playing.length}){" "}
-              <span className="text-sm font-normal text-fg-muted">
-                {drawn
-                  ? `· in the draw, on ${describeCourtsFilled(places)}${empty > 0 ? `, ${empty === 1 ? "a place" : `${empty} places`} empty` : ""}`
-                  : `· ${describeCourtsFilled(places)}, of ${courtCount(courts)}`}
-              </span>
-            </h3>
+          <Section
+            id={`playing-${date}`}
+            title="Playing"
+            count={playing.length}
+            note={
+              drawn
+                ? `in the draw, on ${describeCourtsFilled(places)}${empty > 0 ? `, ${empty === 1 ? "a place" : `${empty} places`} empty` : ""}`
+                : `${describeCourtsFilled(places)}, of ${courtCount(courts)}`
+            }
+          >
             {playing.length === 0 ? (
               <p className="text-sm text-fg-muted">
                 {ins.length === 0 ? (over ? "Nobody's on the list." : "Nobody's in yet.") : notEnoughIn(singles, over)}
@@ -92,32 +92,25 @@ export function SocialList({
                 {playing.map((entry, offset) => row(entry, offset + 1))}
               </ol>
             )}
-          </section>
+          </Section>
 
           {waiting.length > 0 && (
-            <section aria-labelledby={`waiting-${date}`} className="flex flex-col gap-1">
-              <h3 id={`waiting-${date}`} className="font-semibold">
-                Waiting ({waiting.length}){" "}
-                <span className="text-sm font-normal text-fg-muted">· in order: the first moves up when someone leaves</span>
-              </h3>
+            <Section id={`waiting-${date}`} title="Waiting" count={waiting.length} note="in order: the first moves up when someone leaves">
               {/* The line counts from its first, as a member's own place says it ("Waiting: 2nd"). */}
               <ol aria-label="Waiting" className="divide-y divide-border">
                 {waiting.map((entry, offset) => row(entry, offset + 1))}
               </ol>
-            </section>
+            </Section>
           )}
         </>
       )}
 
       {maybes.length > 0 && (
-        <section aria-labelledby={`maybes-${date}`} className="flex flex-col gap-1">
-          <h3 id={`maybes-${date}`} className="font-semibold">
-            Maybes ({maybes.length}) <span className="text-sm font-normal text-fg-muted">· never given a place</span>
-          </h3>
+        <Section id={`maybes-${date}`} title="Maybes" count={maybes.length} note="never given a place">
           <ul aria-label="Maybes" className="divide-y divide-border">
             {maybes.map((entry) => row(entry, null))}
           </ul>
-        </section>
+        </Section>
       )}
     </div>
   );

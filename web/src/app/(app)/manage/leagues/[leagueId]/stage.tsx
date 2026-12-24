@@ -6,6 +6,7 @@ import { PartnerSheet } from "@/components/partner-sheet";
 import { Badge } from "@/components/ui/badge";
 import { ButtonLink } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { Section } from "@/components/ui/section";
 import { Field } from "@/components/ui/field";
 import { Select } from "@/components/ui/select";
 import { DoneState, ErrorState } from "@/components/ui/states";
@@ -58,7 +59,7 @@ export function CurrentStage({
  * What the manager settles before the Stage can close: each Game nobody scored, to record or mark not played on its
  * Match screen; each tie that decides who moves, which they order when they close it; and each partner leaving then.
  */
-function ToDo({ ladder, stageNumber, swap }: { ladder: Ladder; stageNumber: number; swap: PartnerSwap }) {
+function ToDo({ ladder, stageNumber, swap }: { ladder: Ladder; stageNumber: number; swap: PartnerSwap }): ReactNode {
   if (ladder.ended) {
     return (
       <Card title="The league's over" aria-label="To do">
@@ -88,10 +89,7 @@ function ToDo({ ladder, stageNumber, swap }: { ladder: Ladder; stageNumber: numb
       ) : (
         <div className="flex flex-col gap-3 text-sm">
           {unscored.length > 0 && (
-            <div className="flex flex-col gap-1">
-              <h3 className="font-semibold">
-                Games with no score <span className="font-normal text-fg-muted">· by Division</span>
-              </h3>
+            <Section id="no-score" title="Games with no score" note="by Division">
               <GamesToSettle
                 games={unscored.map(({ game, division }) => ({
                   id: game.id,
@@ -99,11 +97,10 @@ function ToDo({ ladder, stageNumber, swap }: { ladder: Ladder; stageNumber: numb
                   sides: sideNames(game, name),
                 }))}
               />
-            </div>
+            </Section>
           )}
           {ties.length > 0 && (
-            <div className="flex flex-col gap-1">
-              <h3 className="font-semibold">Ties that decide who moves</h3>
+            <Section id="ties" title="Ties that decide who moves">
               <ul aria-label="Ties that decide who moves" className="flex flex-col gap-2">
                 {ties.map((tie) => (
                   <li key={`${tie.division}:${tie.teamIds.join()}`} className="flex items-center gap-2">
@@ -116,11 +113,10 @@ function ToDo({ ladder, stageNumber, swap }: { ladder: Ladder; stageNumber: numb
                 ))}
               </ul>
               <p className="text-fg-muted">You put them in order when you close the Stage.</p>
-            </div>
+            </Section>
           )}
           {partnersLeaving.length > 0 && (
-            <div className="flex flex-col gap-1">
-              <h3 className="font-semibold">Partners leaving at the close</h3>
+            <Section id="partners-leaving" title="Partners leaving at the close">
               <ul aria-label="Partners leaving at the close" className="flex flex-col gap-2">
                 {partnersLeaving.map((teamId) => (
                   <li key={teamId} className="flex flex-wrap items-center justify-between gap-2">
@@ -129,7 +125,7 @@ function ToDo({ ladder, stageNumber, swap }: { ladder: Ladder; stageNumber: numb
                   </li>
                 ))}
               </ul>
-            </div>
+            </Section>
           )}
         </div>
       )}

@@ -1,15 +1,16 @@
+import type { ReactNode } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { formatDayWithYear } from "@/lib/dates";
 import { PageColumn } from "@/components/shell/page-column";
 import { SocialForm } from "@/components/social-form";
-import { ButtonLink } from "@/components/ui/button";
 import { apiWithSession } from "@/lib/api/server";
 import { isId } from "@/lib/ids";
 import { describeCourts, describeFormat, describeSingles, isWeekDate } from "@/lib/social";
 import { hhmm } from "@/lib/times";
 import { getViewer } from "@/lib/viewer";
 import { PageTitle } from "@/components/shell/page-title";
+import { BackLink } from "@/components/ui/back-link";
 
 export const metadata: Metadata = { title: "Change a week" };
 
@@ -17,7 +18,9 @@ export const metadata: Metadata = { title: "Change a week" };
  * Its manager changes one week of a Social, for that week alone: its times, courts, format, singles and a note, until
  * it starts. The Social's own settings are beside it, to set anything back to.
  */
-export default async function EditSocialWeekPage({ params }: PageProps<"/manage/socials/[socialId]/weeks/[date]/edit">) {
+export default async function EditSocialWeekPage({
+  params,
+}: PageProps<"/manage/socials/[socialId]/weeks/[date]/edit">): Promise<ReactNode> {
   const [viewer, api, { socialId, date }] = await Promise.all([getViewer(), apiWithSession(), params]);
   if (!viewer.manages || !isId(socialId) || !isWeekDate(date)) {
     notFound();
@@ -42,6 +45,7 @@ export default async function EditSocialWeekPage({ params }: PageProps<"/manage/
 
   return (
     <PageColumn>
+      <BackLink href={`/manage/socials/${socialId}/weeks/${week.date}`}>Back to the week</BackLink>
       <div className="flex flex-col gap-1">
         <PageTitle>Change {formatDayWithYear(week.date)}</PageTitle>
         <p className="text-fg-muted">{week.socialName}</p>
@@ -68,11 +72,6 @@ export default async function EditSocialWeekPage({ params }: PageProps<"/manage/
         }}
         roundMinutes={week.roundMinutes}
       />
-      <div>
-        <ButtonLink href={`/manage/socials/${socialId}/weeks/${week.date}`} variant="secondary">
-          Back to the week
-        </ButtonLink>
-      </div>
     </PageColumn>
   );
 }

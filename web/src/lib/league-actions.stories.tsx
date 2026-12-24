@@ -234,7 +234,7 @@ export const SelfRemoval = refusedOnManagerPage({
     <form action={unassignLeagueManager}>
       <input type="hidden" name="leagueId" value={LEAGUE} />
       <input type="hidden" name="userId" value={SAM} />
-      <SubmitIconButton icon="cross" tone="danger" label="Remove Sam Lee as a manager of Winter Ladder" />
+      <SubmitIconButton icon="trash" tone="danger" label="Remove Sam Lee as a manager of Winter Ladder" />
     </form>
   ),
   press: "Remove Sam Lee as a manager of Winter Ladder",

@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { formatDate, formatDates } from "@/lib/dates";
@@ -5,7 +6,6 @@ import { GamesToSettle } from "@/components/games-to-settle";
 import { PartnerMessages, partnerSwapData } from "@/components/partner-messages";
 import { PartnerSheet } from "@/components/partner-sheet";
 import { StageCloseForm } from "@/components/stage-close-form";
-import { ButtonLink } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { ErrorState } from "@/components/ui/states";
 import { apiWithSession } from "@/lib/api/server";
@@ -15,6 +15,7 @@ import { getViewer } from "@/lib/viewer";
 import { PageColumn } from "@/components/shell/page-column";
 import { closeNotices } from "./notices";
 import { PageTitle } from "@/components/shell/page-title";
+import { BackLink } from "@/components/ui/back-link";
 
 export const metadata: Metadata = { title: "Close the Stage" };
 
@@ -27,7 +28,7 @@ const typed = (value: string | string[] | undefined) => (typeof value === "strin
  * who moves, ticks the Teams waiting for a place, checks the next Stage's
  * dates, and confirms.
  */
-export default async function CloseStagePage({ params, searchParams }: PageProps<"/manage/leagues/[leagueId]/close">) {
+export default async function CloseStagePage({ params, searchParams }: PageProps<"/manage/leagues/[leagueId]/close">): Promise<ReactNode> {
   const [viewer, api, { leagueId }, query] = await Promise.all([getViewer(), apiWithSession(), params, searchParams]);
   const { start, end } = query;
   const notice = closeNotices.read(query);
@@ -84,6 +85,7 @@ export default async function CloseStagePage({ params, searchParams }: PageProps
 
   return (
     <PageColumn>
+      <BackLink href={`/manage/leagues/${leagueId}`}>Back to the league</BackLink>
       <div className="flex flex-col gap-1">
         <PageTitle>Close Stage {stage.number}</PageTitle>
         <p className="text-fg-muted">
@@ -170,12 +172,6 @@ export default async function CloseStagePage({ params, searchParams }: PageProps
           }
         />
       )}
-
-      <div>
-        <ButtonLink href={`/manage/leagues/${leagueId}`} variant="secondary">
-          Back to the league
-        </ButtonLink>
-      </div>
     </PageColumn>
   );
 }

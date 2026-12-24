@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
 import { IconButton } from "@/components/ui/icon-button";
+import { Note } from "@/components/ui/note";
 import { closureOn, courtName, describeClash, describeClosure, describeCourt, type ClubCourt, type CourtClash } from "@/lib/social";
 
 /** Whether courts are in number order, so a court picked joins them in it. */
@@ -57,7 +58,7 @@ export function CourtPicker({
   onChange: (picked: string[]) => void;
   hint?: string;
   error?: string;
-}) {
+}): ReactNode {
   const byId = new Map(courts.map((court) => [court.id, court]));
   // The Club's alone: the API leaves out any other.
   const pickedIds = picked.filter((courtId) => byId.has(courtId));
@@ -160,9 +161,9 @@ export function CourtPicker({
         </p>
       )}
       {courts.length === 0 ? (
-        <p className="rounded-md border border-border bg-surface-muted px-4 py-3 text-sm">
-          This club has no courts yet. Its managers add them on Manage, and then you can pick them here.
-        </p>
+        <Note>
+          <p>This club has no courts yet. Its managers add them on Manage, and then you can pick them here.</p>
+        </Note>
       ) : (
         <>
           {pickedCourts.length > 0 && (

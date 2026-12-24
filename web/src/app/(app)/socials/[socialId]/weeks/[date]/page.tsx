@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { formatDayWithYear } from "@/lib/dates";
@@ -14,6 +15,7 @@ import { drawPlaces, isOver, isWeekDate } from "@/lib/social";
 import { hhmm } from "@/lib/times";
 import { ReplyNotice } from "./notices";
 import { PageTitle } from "@/components/shell/page-title";
+import { BackLink } from "@/components/ui/back-link";
 
 export const metadata: Metadata = { title: "A week of a social" };
 
@@ -24,7 +26,7 @@ export const metadata: Metadata = { title: "A week of a social" };
  * order and the Maybes, guests included. Once there's a draw, it says who plays. Whoever runs it also has the way to
  * its managers' page.
  */
-export default async function MemberWeekPage({ params, searchParams }: PageProps<"/socials/[socialId]/weeks/[date]">) {
+export default async function MemberWeekPage({ params, searchParams }: PageProps<"/socials/[socialId]/weeks/[date]">): Promise<ReactNode> {
   const [api, { socialId, date }, query] = await Promise.all([apiWithSession(), params, searchParams]);
   if (!isId(socialId) || !isWeekDate(date)) {
     notFound();
@@ -47,6 +49,7 @@ export default async function MemberWeekPage({ params, searchParams }: PageProps
 
   return (
     <>
+      <BackLink href={`/socials/${socialId}`}>Back to {week.socialName}</BackLink>
       <div className="flex min-w-0 flex-col gap-1">
         <PageTitle>{formatDayWithYear(week.date)}</PageTitle>
         <p className="text-fg-muted">
@@ -112,9 +115,6 @@ export default async function MemberWeekPage({ params, searchParams }: PageProps
           Run this week
         </ButtonLink>
       )}
-      <ButtonLink href={`/socials/${socialId}`} variant="ghost" className="md:self-start">
-        Back to {week.socialName}
-      </ButtonLink>
     </>
   );
 }

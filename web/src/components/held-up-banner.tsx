@@ -1,4 +1,6 @@
+import type { ReactNode } from "react";
 import { formatDate } from "@/lib/dates";
+import { Note } from "@/components/ui/note";
 
 /**
  * A Stage past its deadline and still open ("held up"): what it waits on, named, so the Players see
@@ -22,10 +24,10 @@ export function HeldUpBanner({
   ties: { division: number; teamIds: string[]; names: string[] }[];
   /** Each doubles Team whose partner leaves at this close, by name: the manager names the new partner. */
   partnersLeaving?: { teamId: string; name: string }[];
-}) {
+}): ReactNode {
   const waiting = unscored.length > 0 || ties.length > 0 || partnersLeaving.length > 0;
   return (
-    <section aria-label="Stage held up" className="flex flex-col gap-1 rounded-md border border-warning bg-warning-muted px-4 py-3 text-sm">
+    <Note tone="warning" label="Stage held up">
       <p className="font-semibold">
         Stage {stageNumber} ended on {formatDate(endDate)}
         {waiting ? " and is held up" : " and is waiting to close"}
@@ -50,6 +52,6 @@ export function HeldUpBanner({
       ) : (
         <p className="text-fg-muted">Everything is settled: the manager closes it next.</p>
       )}
-    </section>
+    </Note>
   );
 }

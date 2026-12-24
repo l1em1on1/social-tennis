@@ -24,6 +24,8 @@ import { getViewer } from "@/lib/viewer";
 import { PageColumn } from "@/components/shell/page-column";
 import { GameNotice } from "./notices";
 import { PageTitle } from "@/components/shell/page-title";
+import { BackLink } from "@/components/ui/back-link";
+import { Note } from "@/components/ui/note";
 import { VersusTitle } from "@/components/ui/versus";
 
 export const metadata: Metadata = { title: "Match" };
@@ -142,6 +144,7 @@ export default async function MatchPage({ params, searchParams }: PageProps<"/ga
 
   return (
     <PageColumn>
+      <BackLink href={standingIn ? "/" : `/leagues/${game.leagueId}`}>{standingIn ? "Back to Home" : "Back to the ladder"}</BackLink>
       <div className="flex flex-col gap-1">
         <PageTitle>
           <VersusTitle sides={[sides[0], sides[1]]} />
@@ -181,9 +184,9 @@ export default async function MatchPage({ params, searchParams }: PageProps<"/ga
         ))}
 
       {leaving && (
-        <p role="note" className="rounded-md border border-border bg-surface-muted px-4 py-3 text-sm">
-          {withdrawn.join(" and ")} left the league, so this game won&apos;t be played: a manager will mark it not played.
-        </p>
+        <Note>
+          <p>{withdrawn.join(" and ")} left the league, so this game won&apos;t be played: a manager will mark it not played.</p>
+        </Note>
       )}
 
       {/* Arranging it: its own Players, while it can be arranged; everyone else reads the agreed Date. */}
@@ -201,9 +204,9 @@ export default async function MatchPage({ params, searchParams }: PageProps<"/ga
         />
       )}
       {!score && !game.notPlayed && !leaving && !playing && game.date && (
-        <p role="note" className="rounded-md border border-border bg-surface-muted px-4 py-3 text-sm">
-          {describeArrangement(game.date, game.startTime, game.court)}
-        </p>
+        <Note>
+          <p>{describeArrangement(game.date, game.startTime, game.court)}</p>
+        </Note>
       )}
 
       {score ? (
@@ -232,10 +235,12 @@ export default async function MatchPage({ params, searchParams }: PageProps<"/ga
               </>
             ) : (
               may.correctScore === "stage-closed" && (
-                <p role="note" className="rounded-md border border-border bg-surface-muted px-3 py-2 text-sm">
-                  <strong>🔒 {stageName} is closed.</strong> This score can&apos;t be changed any more. If it&apos;s wrong, ask the manager
-                  to fix it.
-                </p>
+                <Note compact>
+                  <p>
+                    <strong>🔒 {stageName} is closed.</strong> This score can&apos;t be changed any more. If it&apos;s wrong, ask the
+                    manager to fix it.
+                  </p>
+                </Note>
               )
             )}
           </div>
@@ -332,18 +337,6 @@ export default async function MatchPage({ params, searchParams }: PageProps<"/ga
       <Card title="Format">
         <p className="text-sm text-fg-muted">{describeScoreFormat(game.scoreFormat)}.</p>
       </Card>
-
-      <div>
-        {standingIn ? (
-          <ButtonLink href="/" variant="secondary">
-            Back to Home
-          </ButtonLink>
-        ) : (
-          <ButtonLink href={`/leagues/${game.leagueId}`} variant="secondary">
-            Back to the ladder
-          </ButtonLink>
-        )}
-      </div>
     </PageColumn>
   );
 }

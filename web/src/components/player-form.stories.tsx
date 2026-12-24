@@ -17,12 +17,18 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** The first sign-in asks only for a name. */
-export const FirstSignIn: Story = { args: { hint: "As it appears on the ladder." } };
+/** The first sign-in asks the name and who they play as, which can wait. */
+export const FirstSignIn: Story = {
+  args: { hint: "It's the name other players see on ladders and scores.", submitLabel: "Save" },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByLabelText("Plays as")).toHaveValue("");
+    await expect(canvas.getByLabelText("Plays as")).not.toBeRequired();
+  },
+};
 
-/** Profiles adds a Player with a gender. Its Level is the club's to give, so it isn't asked. */
+/** Profiles asks the same to add another. Their Level is the club's to give, so it isn't asked. */
 export const AddWithDetails: Story = {
-  args: { id: "new-player", label: "Player's name", submitLabel: "Add player", from: "/profiles", details: true },
+  args: { id: "new-player", label: "Player's name", submitLabel: "Add player", from: "/profiles" },
   play: async ({ canvas }) => {
     await expect(canvas.getByLabelText("Plays as")).toBeVisible();
     await expect(canvas.queryByText("Level")).toBeNull();
@@ -39,7 +45,6 @@ export const Edit: Story = {
     label: "Name",
     submitLabel: "Save",
     from: "/profiles",
-    details: true,
     player: {
       id: "p1",
       name: "Alex Junior",
@@ -157,7 +162,7 @@ export const AsManyAsYouMayAdd: Story = {
   },
 };
 
-/** The welcome card on Home has its own words for a refused name: the form there asks only for one. */
+/** A name refused on Home's welcome card: Home says so, in words of its own. */
 export const WelcomeNameRefused: Story = {
   parameters: noSnapshot,
   render: landing,

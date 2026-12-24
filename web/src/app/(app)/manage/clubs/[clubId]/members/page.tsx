@@ -5,7 +5,6 @@ import { notFound } from "next/navigation";
 import { LevelButton, LevelSheet } from "@/components/level-sheet";
 import { MemberSheets, RemoveButton, RoleButton } from "@/components/member-sheets";
 import { Badge } from "@/components/ui/badge";
-import { ButtonLink } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Field, Input } from "@/components/ui/field";
 import { SubmitIconButton } from "@/components/ui/icon-button";
@@ -24,6 +23,7 @@ import { pagesBeside } from "@/lib/paging";
 import { getViewer } from "@/lib/viewer";
 import { MembersNotice } from "./notices";
 import { PageTitle } from "@/components/shell/page-title";
+import { BackLink } from "@/components/ui/back-link";
 
 export const metadata: Metadata = { title: "Members" };
 
@@ -37,7 +37,7 @@ const MEMBERS_PER_PAGE = 50;
 const SEARCH_REFUSED = { title: "That search didn't work", description: "Search with letters, numbers, spaces and punctuation." };
 
 /** A Club's members and its pre-approved emails, for its managers. */
-export default async function MembersPage({ params, searchParams }: PageProps<"/manage/clubs/[clubId]/members">) {
+export default async function MembersPage({ params, searchParams }: PageProps<"/manage/clubs/[clubId]/members">): Promise<ReactNode> {
   const [api, { clubId }, query] = await Promise.all([apiWithSession(), params, searchParams]);
   // Only an id goes into an API path (lib/ids.ts): checked before the reads start, since nothing else has matched it yet.
   if (!isId(clubId)) {
@@ -71,6 +71,7 @@ export default async function MembersPage({ params, searchParams }: PageProps<"/
 
   return (
     <>
+      <BackLink href={clubHref(club.id)}>Back to Manage</BackLink>
       <div>
         <PageTitle>Members</PageTitle>
         <p className="text-fg-muted">{club.name}</p>
@@ -87,10 +88,6 @@ export default async function MembersPage({ params, searchParams }: PageProps<"/
       {unclaimedList.players.length > 0 && <FromPastResults clubId={club.id} players={unclaimedList.players} />}
 
       {inviteList.invites.length > 0 && <PreApproved clubId={club.id} invites={inviteList.invites} />}
-
-      <ButtonLink href={clubHref(club.id)} variant="ghost" className="md:self-start">
-        Back to Manage
-      </ButtonLink>
     </>
   );
 }
@@ -285,7 +282,7 @@ function PreApproved({ clubId, invites }: { clubId: string; invites: Schemas["Cl
             <form action={withdrawClubInvite}>
               <input type="hidden" name="clubId" value={clubId} />
               <input type="hidden" name="inviteId" value={invite.id} />
-              <SubmitIconButton icon="cross" tone="danger" word="Withdraw" label={`Withdraw pre-approval for ${invite.email}`} />
+              <SubmitIconButton icon="leave" tone="danger" word="Withdraw" label={`Withdraw pre-approval for ${invite.email}`} />
             </form>
           </li>
         ))}

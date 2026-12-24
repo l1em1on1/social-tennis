@@ -1,6 +1,5 @@
-import type { Metadata } from "next";
-import Link from "next/link";
 import type { ReactNode } from "react";
+import type { Metadata } from "next";
 import { LogOutForm } from "@/components/log-out-form";
 import { NotificationGroupSwitches, NotificationSwitch } from "@/components/notification-switch";
 import { PlayerForm } from "@/components/player-form";
@@ -17,6 +16,7 @@ import { getViewer } from "@/lib/viewer";
 import { PageColumn } from "@/components/shell/page-column";
 import { playerNotices } from "./notices";
 import { PageTitle } from "@/components/shell/page-title";
+import { TextLink } from "@/components/ui/text-link";
 
 type Schemas = components["schemas"];
 
@@ -75,17 +75,12 @@ export default async function ProfilesPage({ searchParams }: PageProps<"/profile
                     <div className="flex shrink-0 items-center gap-2">
                       {acting && <Badge tone="accent">Playing as</Badge>}
                       <Sheet title={`Edit ${player.name}`} triggerIcon="pencil" triggerWord="Edit" trigger={`Edit ${player.name}`}>
-                        <PlayerForm id={`player-${player.id}`} label="Name" submitLabel="Save" from="/profiles" details player={player} />
+                        <PlayerForm id={`player-${player.id}`} label="Name" submitLabel="Save" from="/profiles" player={player} />
                       </Sheet>
                     </div>
                   </div>
                   <div className="flex flex-col text-sm">
-                    <Link
-                      href={`/profiles/${player.id}/default-times`}
-                      className="inline-flex min-h-11 items-center self-start font-medium text-accent underline"
-                    >
-                      Your usual week
-                    </Link>
+                    <TextLink href={`/profiles/${player.id}/default-times`}>Your usual week</TextLink>
                     <p className="text-fg-muted">The times you can normally play each day</p>
                   </div>
                   {player.clubs.length === 0 ? (
@@ -159,7 +154,6 @@ export default async function ProfilesPage({ searchParams }: PageProps<"/profile
               }
               submitLabel="Add player"
               from="/profiles"
-              details
             />
           </Sheet>
         </div>

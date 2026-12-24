@@ -24,6 +24,7 @@ import { type Ladder, type League, rosterOf } from "./roster";
 import { CurrentStage } from "./stage";
 import { TeamsCard, WithdrawalRequestsCard } from "./teams";
 import { PageTitle } from "@/components/shell/page-title";
+import { BackLink } from "@/components/ui/back-link";
 
 export const metadata: Metadata = { title: "League" };
 
@@ -31,7 +32,7 @@ export const metadata: Metadata = { title: "League" };
 const NAME_MAX_LENGTH = 200;
 
 /** One League as a manager runs it. */
-export default async function LeaguePage({ params, searchParams }: PageProps<"/manage/leagues/[leagueId]">) {
+export default async function LeaguePage({ params, searchParams }: PageProps<"/manage/leagues/[leagueId]">): Promise<ReactNode> {
   const [viewer, { leagueId }, query] = await Promise.all([getViewer(), params, searchParams]);
   if (!viewer.manages || !isId(leagueId)) {
     notFound();
@@ -44,6 +45,7 @@ export default async function LeaguePage({ params, searchParams }: PageProps<"/m
 
   return (
     <>
+      <BackLink href={clubHref(league.clubId)}>Back to Manage</BackLink>
       <LeagueHeading league={league} />
 
       {stage ? (
@@ -68,10 +70,6 @@ export default async function LeaguePage({ params, searchParams }: PageProps<"/m
         <AddMemberCard league={league} addable={addable} />
         <LeagueManagers league={league} couldManage={couldManage} viewerId={viewer.userId} />
       </div>
-
-      <ButtonLink href={clubHref(league.clubId)} variant="ghost" className="md:self-start">
-        Back to Manage
-      </ButtonLink>
     </>
   );
 }

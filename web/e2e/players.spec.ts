@@ -6,16 +6,19 @@ import { sharedJoinLink } from "./support/join";
 import { openMember } from "./support/members";
 import { expectNoSeriousA11yViolations } from "./support/axe";
 
-test("a first sign-in asks for a name; name and gender are edited in Profiles, and the level is the club's", async ({ page }, testInfo) => {
+test("a first sign-in asks for a name and who they play as; both are edited in Profiles, and the level is the club's", async ({
+  page,
+}, testInfo) => {
   await logIn(page, testInfo, personaEmail(testInfo, "player"));
 
   // Nobody to play as yet: no "Playing as", and the question is on Home.
   await expect(page.getByTestId("acting-player")).toHaveCount(0);
-  await expect(page.getByRole("heading", { name: "Welcome! What's your name?" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Welcome! Who's playing?" })).toBeVisible();
   await expectNoSeriousA11yViolations(page);
 
+  await page.getByLabel("Plays as").selectOption("Male");
   await addFirstPlayer(page, "Sam Smith");
-  await expect(page.getByRole("heading", { name: "Welcome! What's your name?" })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Welcome! Who's playing?" })).toHaveCount(0);
 
   await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Profiles" }).click();
   await page.getByRole("button", { name: "Edit Sam Smith" }).click();
@@ -25,6 +28,7 @@ test("a first sign-in asks for a name; name and gender are edited in Profiles, a
   await expect(sheet.getByText("Not set yet")).toBeVisible();
   await expect(sheet.getByText(/Each club sets its own/)).toBeVisible();
   await expect(sheet.getByRole("combobox", { name: "Level" })).toHaveCount(0);
+  await expect(sheet.getByLabel("Plays as")).toHaveValue("Male");
   await sheet.getByLabel("Name").fill("Samantha Smith");
   await sheet.getByLabel("Plays as").selectOption("Female");
   await sheet.getByRole("button", { name: "Save" }).click();
@@ -83,7 +87,7 @@ test("one group of updates can be turned off on Profiles, and the others stay on
 test("a name of only spaces is refused with a message", async ({ page }, testInfo) => {
   await logIn(page, testInfo, personaEmail(testInfo, "player"));
   await page.getByLabel("Your name").fill("   ");
-  await page.getByRole("button", { name: "Save my name" }).click();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
 
   await expect(page.getByText("That name didn't work")).toBeVisible();
   await expect(page.getByTestId("acting-player")).toHaveCount(0);
@@ -178,7 +182,7 @@ test("a form sent once the session has ended goes to sign in", async ({ page }, 
   await page.getByLabel("Your name").fill("Sam Smith");
   // It ends while the page is open: the API's 401 is the write's, not a page load's.
   await page.context().addCookies([{ name: "st_session", value: "ended", url: testInfo.project.use.baseURL! }]);
-  await page.getByRole("button", { name: "Save my name" }).click();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page).toHaveURL("/login");
   await expect(page.getByRole("button", { name: "Email me a sign-in link" })).toBeVisible();
 });
@@ -353,7 +357,7 @@ test("a Manager adds a Player by name and email, and they hold it on signing in"
   // Signing in with that address: the Player is theirs, already a member, with no name to ask for.
   await logIn(page, testInfo, email);
   await expect(page.getByTestId("acting-player")).toHaveAttribute("title", child);
-  await expect(page.getByRole("heading", { name: "Welcome! What's your name?" })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Welcome! Who's playing?" })).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "Join your club" })).toHaveCount(0);
 
   // Their Rating is the managers' business: Profiles neither shows nor edits it.
