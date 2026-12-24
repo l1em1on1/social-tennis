@@ -114,7 +114,16 @@ test("an Admin creates a Club and renames it; on Manage its join link is turned 
   // Off: no link at all. Manage opens at the Club it was left at.
   await page.goto("/manage");
   await expect(page.getByRole("heading", { level: 2, name: renamed, exact: true })).toBeVisible();
+  // It asks first: closed without an answer, the link stays.
   await canAsk.click();
+  const turningOff = page.getByRole("dialog", { name: "Turn off the join link?" });
+  await expect(turningOff).toContainText("stops working for good");
+  await expectNoSeriousA11yViolations(page);
+  await turningOff.getByRole("button", { name: "Close" }).click();
+  await expect(turningOff).toBeHidden();
+  await expect(canAsk).toBeChecked();
+  await canAsk.click();
+  await turningOff.getByRole("button", { name: "Turn it off" }).click();
   await expect(canAsk).not.toBeChecked();
   await expect(field).toHaveCount(0);
 });

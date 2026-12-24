@@ -8,6 +8,7 @@ import { ClubPlayersGone } from "@/components/club-players-gone";
 import { ClubRatingSwitch } from "@/components/club-rating-switch";
 import { ClubSocials } from "@/components/club-socials";
 import { CopyField } from "@/components/copy-field";
+import { JoinLinkSwitch } from "@/components/join-link-switch";
 import { RememberClub } from "@/components/remember-club";
 import { ResetJoinLink } from "@/components/reset-join-link";
 import { ActionRow } from "@/components/ui/action-row";
@@ -18,16 +19,7 @@ import { LinkPending } from "@/components/ui/link-pending";
 import { RemoveSheet } from "@/components/ui/remove-sheet";
 import { Approve, Decline, RequestRow } from "@/components/ui/request-row";
 import { SubmitButton } from "@/components/ui/submit-button";
-import { SwitchForm } from "@/components/ui/switch-form";
-import {
-  addToClub,
-  approveClubMember,
-  removeClubMember,
-  removeLeagueManagerRole,
-  removeSocialManagerRole,
-  turnOffJoinLink,
-  turnOnJoinLink,
-} from "@/lib/actions/clubs";
+import { addToClub, approveClubMember, removeClubMember, removeLeagueManagerRole, removeSocialManagerRole } from "@/lib/actions/clubs";
 import type { components } from "@/lib/api/schema";
 import { apiWithSession } from "@/lib/api/server";
 import { PRE_APPROVED, ROLE_NAMES, clubHref, membersHref } from "@/lib/club";
@@ -194,19 +186,9 @@ function ClubNumbers({ clubId, people }: { clubId: string; people: Schemas["GetC
 
 /** One shared link per Club: opening it lets someone ask to join. */
 function JoinLink({ club, code }: { club: Club; code: string | null }): ReactNode {
-  const fields = { clubId: club.id };
   return (
     <Section id="join-link" title="Join link">
-      <SwitchForm
-        action={code ? turnOffJoinLink : turnOnJoinLink}
-        fields={fields}
-        label="People can ask to join with a link"
-        on={code !== null}
-      >
-        {code
-          ? "You approve whoever asks, at the top of this page. Turn it off, and this link stops working for good."
-          : "Turn it on to get a link to share: whoever opens it can ask to join."}
-      </SwitchForm>
+      <JoinLinkSwitch clubId={club.id} on={code !== null} />
       {code && (
         <>
           <CopyField
