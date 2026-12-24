@@ -88,7 +88,7 @@ test.describe("a browser that allows notifications", () => {
   });
 
   /** Home's card that offers notifications, by its title. */
-  const offer = (page: Page): Locator => page.getByRole("heading", { name: "Know when your game's on" });
+  const offer = (page: Page): Locator => page.getByRole("heading", { name: /^Know (when your game's on|if your social's off)$/ });
 
   /** Home as it opens, scripts and all: only then would the offer show. */
   async function openHome(page: Page): Promise<void> {
@@ -149,24 +149,26 @@ test.describe("a browser that allows notifications", () => {
     await expect(offer(page)).toHaveCount(0);
   });
 
-  test("Home doesn't offer them while Games, or everything, is off", async ({ page }, testInfo) => {
+  test("Home offers only what would come, and nothing with everything off", async ({ page }, testInfo) => {
     await logIn(page, testInfo, personaEmail(testInfo, "player"));
     await addFirstPlayer(page, "Pat");
     await expect(offer(page)).toBeVisible();
-    for (const name of ["Games", "Game and social notifications"]) {
-      const its = page.getByRole("switch", { name, exact: true });
+    /** Taps one of the switches on Profiles, then opens Home. */
+    async function flip(name: string): Promise<void> {
       await page.goto("/profiles");
-      await its.click();
+      await page.getByRole("switch", { name, exact: true }).click();
       await expect(page.getByText("Got it! Your preference is saved.")).toBeVisible();
       await openHome(page);
-      await expect(offer(page)).toHaveCount(0);
-
-      await page.goto("/profiles");
-      await its.click();
-      await expect(page.getByText("Got it! Your preference is saved.")).toBeVisible();
-      await openHome(page);
-      await expect(offer(page)).toBeVisible();
     }
+
+    await flip("Games");
+    await expect(offer(page)).toHaveText("Know if your social's off");
+    await flip("Socials");
+    await expect(offer(page)).toHaveCount(0);
+    await flip("Games");
+    await expect(offer(page)).toHaveText("Know when your game's on");
+    await flip("Game and social notifications");
+    await expect(offer(page)).toHaveCount(0);
   });
 
   test("logging out turns them off", async ({ page }, testInfo) => {
