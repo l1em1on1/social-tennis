@@ -18,9 +18,8 @@ internal sealed class SocialGaps
 {
     /// <summary>One week, as it stands.</summary>
     /// <param name="Courts">How many courts the list fills.</param>
-    /// <param name="Placed">How many Ins that takes.</param>
     /// <param name="Empty">The empty places in its draw; none without one. None count once every round has a score.</param>
-    private sealed record Fill(int Ins, int Courts, int Placed, int? Empty);
+    private sealed record Fill(int Ins, int Courts, int? Empty);
 
     private readonly TennisDbContext db;
     private readonly SocialSchedule schedule;
@@ -50,7 +49,7 @@ internal sealed class SocialGaps
                let had = before.GetValueOrDefault(week.Key)
                where had is not null && week.Value.Ins < had.Ins
                    && (week.Value.Empty is { } empty ? empty > (had.Empty ?? 0) : week.Value.Courts < had.Courts)
-               select new SocialGap(schedule.Social.Id, week.Key, week.Value.Empty is null ? had.Placed : null),
+               select new SocialGap(schedule.Social.Id, week.Key, week.Value.Empty is null ? had.Courts : null),
         ];
     }
 
@@ -94,7 +93,6 @@ internal sealed class SocialGaps
                 return new Fill(
                     ticks.Count,
                     places.DoublesCourts + places.SinglesCourts,
-                    places.Playing,
                     empty.TryGetValue(w.Date, out var left) ? left : null);
             });
     }

@@ -12,9 +12,9 @@ namespace SocialTennis.Api.Features.Notifications;
 public static class GetNotifications
 {
     public static async Task<GetNotificationsResponse> HandleAsync(
-        ClaimsPrincipal user, TennisDbContext db, CancellationToken cancellationToken)
+        ClaimsPrincipal user, TennisDbContext db, TimeProvider clock, CancellationToken cancellationToken)
     {
-        var notifications = await NotificationInbox.Of(db, user)
+        var notifications = await NotificationInbox.Of(db, user, clock)
             .OrderByDescending(n => n.SentAt)
             .ThenBy(n => n.Id)
             .Select(n => new NotificationSummary(

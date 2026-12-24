@@ -13,7 +13,7 @@ public sealed class SocialGapComposer(TennisDbContext db, TimeProvider clock) : 
 {
     public override async Task<NotificationMessage?> ComposeAsync(SocialGap gap, CancellationToken cancellationToken)
     {
-        var (socialId, date, insToFill) = gap;
+        var (socialId, date, courtsToFill) = gap;
         var now = clock.GetUtcNow();
         if (await SocialSchedule.ReadAsync(db, socialId, WeekRows.Around(now), cancellationToken) is not { Social.EndedAt: null } schedule
             || schedule.Weeks.Week(date, now) is not { Status: SocialSessionStatus.Open or SocialSessionStatus.Started } week)
@@ -22,33 +22,55 @@ public sealed class SocialGapComposer(TennisDbContext db, TimeProvider clock) : 
         }
 
         var social = schedule.Social;
-        var ins = await db.SocialReplies.CountAsync(
-            r => r.SocialId == socialId && r.Date == date && r.Answer == SocialAnswer.In, cancellationToken);
+        var ticks = await db.SocialReplies
+            .Where(r => r.SocialId == socialId && r.Date == date && r.Answer == SocialAnswer.In)
+            .Select(r => r.HappyToPlaySingles)
+            .ToListAsync(cancellationToken);
         var drawn = await db.SocialDraws.AnyAsync(d => d.SocialId == socialId && d.Date == date, cancellationToken);
-        List<string>? lines = insToFill is { } wanted
-            ? drawn ? null : ShortOfACourt(wanted - ins, social.Club.Name)
-            : await EmptyPlacesAsync(socialId, date, ins, social.Club.Name, cancellationToken);
+        List<string>? lines = courtsToFill is { } courts
+            ? drawn ? null : ShortOfACourt(week, ticks, courts, social.Club.Name)
+            : await EmptyPlacesAsync(socialId, date, ticks.Count, social.Club.Name, cancellationToken);
         if (lines is null)
         {
             return null;
         }
 
-        var day = GameNews.When(date, null);
         return new NotificationMessage(
-            NotificationSubject.Gap(socialId, social.ClubId, date, insToFill),
-            $"{social.Name} is short of players: {day}, {GameNews.Times(week.Settings.StartTime, week.Settings.EndTime)}",
+            NotificationSubject.Gap(socialId, social.ClubId, date, courtsToFill),
+            $"{social.Name} is short of players: {GameNews.When(date, null)}",
             "A social you run is short of players",
             lines,
             SocialPlaceNews.LinkTo(socialId, date),
             []);
     }
 
-    private static List<string>? ShortOfACourt(int missing, string club) => missing switch
+    /// <summary>The fewest more it takes: those happy to play singles, where only they would do.</summary>
+    private static List<string>? ShortOfACourt(SocialWeek week, List<bool> ticks, int courts, string club)
     {
-        <= 0 => null,
-        1 => [$"Someone's off the list at {club}. One more player would fill the court again."],
-        _ => [$"Someone's off the list at {club}. {missing} more players would fill the court again."],
-    };
+        int? Missing(bool ticked)
+        {
+            // A court takes four at most.
+            for (var more = 0; more <= 4; more++)
+            {
+                var places = SocialPlaces.Of(week.Settings.Singles, week.Courts.Count, [.. ticks, .. Enumerable.Repeat(ticked, more)]);
+                if (places.DoublesCourts + places.SinglesCourts >= courts)
+                {
+                    return more;
+                }
+            }
+
+            return null;
+        }
+
+        if (Missing(ticked: true) is not { } missing || missing == 0)
+        {
+            return null;
+        }
+
+        var players = missing == 1 ? "One more player" : $"{missing} more players";
+        var singles = missing == Missing(ticked: false) ? "" : ", happy to play singles,";
+        return [$"Someone's off the list at {club}. {players}{singles} would fill the court again."];
+    }
 
     private async Task<List<string>?> EmptyPlacesAsync(Guid socialId, DateOnly date, int ins, string club, CancellationToken cancellationToken)
     {

@@ -8,8 +8,8 @@ namespace SocialTennis.Api.Notifications;
 /// </summary>
 /// <param name="SocialId">The Social.</param>
 /// <param name="Date">The week's date, in the Club's time zone.</param>
-/// <param name="InsToFill">Before the draw, how many must be In to fill that court again. None once there's a draw: its empty places say.</param>
-public sealed record SocialGap(Guid SocialId, DateOnly Date, int? InsToFill) : Notification
+/// <param name="CourtsToFill">Before the draw, how many courts the list filled. None once there's a draw: its empty places say.</param>
+public sealed record SocialGap(Guid SocialId, DateOnly Date, int? CourtsToFill) : Notification
 {
     public override NotificationGroups Group => NotificationGroups.Managing;
 }

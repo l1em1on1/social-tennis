@@ -33,8 +33,8 @@ public sealed record NotificationSubject
     /// <summary>The Player taken off the week's list, kept with it since they aren't there to say whose it is.</summary>
     public Guid? TakenOffPlayerId { get; private init; }
 
-    /// <summary>How many must be In to fill the court a week is short of, kept with it so it goes once they are.</summary>
-    public int? InsToFill { get; private init; }
+    /// <summary>How many courts a week short of one filled before, kept with it so it goes once the list fills them again.</summary>
+    public int? CourtsToFill { get; private init; }
 
     public static NotificationSubject Game(Guid gameId) => new() { GameId = gameId };
 
@@ -62,6 +62,6 @@ public sealed record NotificationSubject
         new() { SocialId = socialId, WeekDate = date, TakenOffPlayerId = playerId };
 
     /// <summary>A week short of players, for those who run its Social.</summary>
-    public static NotificationSubject Gap(Guid socialId, Guid clubId, DateOnly date, int? insToFill) =>
-        new() { SocialId = socialId, ClubId = clubId, WeekDate = date, InsToFill = insToFill };
+    public static NotificationSubject Gap(Guid socialId, Guid clubId, DateOnly date, int? courtsToFill) =>
+        new() { SocialId = socialId, ClubId = clubId, WeekDate = date, CourtsToFill = courtsToFill };
 }

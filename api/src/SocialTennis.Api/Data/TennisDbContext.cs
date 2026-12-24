@@ -107,8 +107,16 @@ public class TennisDbContext(DbContextOptions<TennisDbContext> options) : DbCont
 
     public DbSet<PastResultPlayer> PastResultPlayers => Set<PastResultPlayer>();
 
+    /// <summary>
+    /// A moment as a clock in this time zone shows it, for a query to take a Club's date from: Postgres's own
+    /// <c>timezone</c>. Npgsql translates <see cref="TimeZoneInfo"/>'s conversions for a column only, not for the time now.
+    /// </summary>
+    public static DateTime ClockIn(string timeZone, DateTime utc) => throw new NotSupportedException("For a query alone.");
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        modelBuilder.HasDbFunction(() => ClockIn("", default)).HasName("timezone").IsBuiltIn().HasStoreType("timestamp without time zone");
+
         // A Club's Past results: one saved, which the nightly run counts, and one preview, at most, each. The lock that
         // replaces them keeps it so (PastResultsLock); these indexes say it.
         modelBuilder.Entity<PastResultsUpload>(upload =>

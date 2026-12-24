@@ -495,7 +495,7 @@ resource "azurerm_container_app_job" "scheduled" {
 
       # What a job raises, it sends itself: to phones as the API does, and in
       # the app. No kind goes by email, so it gets no mail provider, and the
-      # API's own check has to be told that's meant (#107).
+      # API's own check has to be told that's meant.
       env {
         name  = "Auth__VerifyUrlBase"
         value = "${local.web_url}/auth/verify"

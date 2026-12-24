@@ -11,7 +11,7 @@ namespace SocialTennis.Api.Migrations
         protected override void Up(MigrationBuilder migrationBuilder)
         {
             migrationBuilder.AddColumn<int>(
-                name: "InsToFill",
+                name: "CourtsToFill",
                 table: "UserNotifications",
                 type: "integer",
                 nullable: true);
@@ -21,7 +21,7 @@ namespace SocialTennis.Api.Migrations
         protected override void Down(MigrationBuilder migrationBuilder)
         {
             migrationBuilder.DropColumn(
-                name: "InsToFill",
+                name: "CourtsToFill",
                 table: "UserNotifications");
         }
     }

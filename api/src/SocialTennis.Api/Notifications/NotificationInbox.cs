@@ -28,12 +28,12 @@ internal static class NotificationInbox
     /// The other exception is a Substitute: whatever changes who stands in for a Game must take back what that Player was told
     /// before (<see cref="Features.Games.Substitutions.TakeBackNewsAsync"/>), since this shows whichever is kept.
     /// </remarks>
-    public static IQueryable<UserNotification> Of(TennisDbContext db, ClaimsPrincipal user)
+    public static IQueryable<UserNotification> Of(TennisDbContext db, ClaimsPrincipal user, TimeProvider clock)
     {
         var userId = user.UserId();
         var isAdmin = user.IsInRole(SessionRoles.Admin);
         var managed = ClubManagers.ManagedBy(db, userId);
-        var given = SocialRunners.Given(db).Where(m => m.UserId == userId);
+        var gaps = GapsStanding(db, userId, managed, clock.GetUtcNow().UtcDateTime);
         var standing = GameNews.Standing(db);
         var games = GameLineups.PlayedBy(db, ClubMembers.Active(db).Where(m => m.Player.UserId == userId))
             .Where(g => standing.Any(s => s.Id == g.Id));
@@ -51,15 +51,44 @@ internal static class NotificationInbox
                 || (n.Membership != null && n.Membership.Status == ClubMembershipStatus.Pending
                     && (isAdmin || managed.Contains(n.Membership.ClubId)))
                 || (n.Invitation != null && n.Invitation.Social.EndedAt == null)
-                || (n.ClubId != null && n.Week != null && n.Week.CancelledAt == null && n.Week.Social.EndedAt == null
-                    && (managed.Contains(n.Week.Social.ClubId) || given.Any(m => m.SocialId == n.SocialId))
-                    && (n.InsToFill == null
-                        ? db.SocialDrawPlaces.Any(p => p.SocialId == n.SocialId && p.Date == n.WeekDate && p.EntryId == null)
-                        : !db.SocialDraws.Any(d => d.SocialId == n.SocialId && d.Date == n.WeekDate)
-                            && db.SocialReplies.Count(r => r.SocialId == n.SocialId && r.Date == n.WeekDate && r.Answer == SocialAnswer.In) < n.InsToFill))
+                || gaps.Any(g => g.Id == n.Id)
                 || (n.ClubId == null && n.TakenOffPlayerId == null && weeks.Any(r => r.SocialId == n.SocialId && r.Date == n.WeekDate))
                 || (n.TakenOffPlayerId != null && n.Week != null && n.Week.Social.EndedAt == null
                     && members.Any(m => m.PlayerId == n.TakenOffPlayerId && m.ClubId == n.Week.Social.ClubId)
                     && !weeks.Any(r => r.SocialId == n.SocialId && r.Date == n.WeekDate && r.PlayerId == n.TakenOffPlayerId))));
+    }
+
+    /// <summary>
+    /// A User's news that a week is short of players, while it is, for a Social they run: until the week's date is over, in
+    /// its Club's time zone. After the draw, while a place is empty; before it, while the list fills fewer courts than it
+    /// did, by the rule of <see cref="SocialPlaces"/>.
+    /// </summary>
+    private static IQueryable<UserNotification> GapsStanding(TennisDbContext db, Guid userId, IQueryable<Guid> managed, DateTime utcNow)
+    {
+        var given = SocialRunners.Given(db).Where(m => m.UserId == userId);
+        return db.UserNotifications
+            .Where(n => n.UserId == userId && n.ClubId != null && n.Week != null
+                && n.Week.CancelledAt == null
+                && n.Week.Social.EndedAt == null
+                && n.WeekDate >= DateOnly.FromDateTime(TennisDbContext.ClockIn(n.Week.Social.Club.TimeZone, utcNow))
+                && (managed.Contains(n.Week.Social.ClubId) || given.Any(m => m.SocialId == n.SocialId)))
+            .Select(n => new
+            {
+                Notification = n,
+                Drawn = db.SocialDraws.Any(d => d.SocialId == n.SocialId && d.Date == n.WeekDate),
+                Empty = db.SocialDrawPlaces.Any(p => p.SocialId == n.SocialId && p.Date == n.WeekDate && p.EntryId == null),
+                Singles = n.Week!.Singles ?? n.Week.Social.Singles,
+                Courts = n.CourtsToFill,
+                Ins = db.SocialReplies.Count(r => r.SocialId == n.SocialId && r.Date == n.WeekDate && r.Answer == SocialAnswer.In),
+                Ticks = db.SocialReplies.Count(
+                    r => r.SocialId == n.SocialId && r.Date == n.WeekDate && r.Answer == SocialAnswer.In && r.HappyToPlaySingles),
+            })
+            .Where(g => g.Courts == null
+                ? g.Empty
+                : !g.Drawn && !(g.Singles == SocialSingles.Only
+                    ? g.Ins >= g.Courts * 2
+                    : g.Ins >= g.Courts * 4
+                        || (g.Singles == SocialSingles.Allowed && g.Ins == (g.Courts * 4) - 2 && g.Ticks >= 2)))
+            .Select(g => g.Notification);
     }
 }

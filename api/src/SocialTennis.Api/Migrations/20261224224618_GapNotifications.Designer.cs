@@ -13,7 +13,7 @@ using SocialTennis.Api.Data;
 namespace SocialTennis.Api.Migrations
 {
     [DbContext(typeof(TennisDbContext))]
-    [Migration("20261224222543_GapNotifications")]
+    [Migration("20261224224618_GapNotifications")]
     partial class GapNotifications
     {
         /// <inheritdoc />
@@ -1534,11 +1534,11 @@ namespace SocialTennis.Api.Migrations
                     b.Property<Guid?>("ClubId")
                         .HasColumnType("uuid");
 
+                    b.Property<int?>("CourtsToFill")
+                        .HasColumnType("integer");
+
                     b.Property<Guid?>("GameId")
                         .HasColumnType("uuid");
-
-                    b.Property<int?>("InsToFill")
-                        .HasColumnType("integer");
 
                     b.PrimitiveCollection<string[]>("Lines")
                         .IsRequired()

@@ -1,8 +1,10 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Text.Json.Nodes;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using SocialTennis.Api.Data;
+using SocialTennis.Api.Features.Clubs.Contracts;
 using SocialTennis.Api.Features.Notifications.Contracts;
 using SocialTennis.Api.Jobs;
 using SocialTennis.Api.Notifications;
@@ -13,7 +15,7 @@ namespace SocialTennis.Api.IntegrationTests;
 public partial class NotificationsTests
 {
     private static string ShortTitle(DrawnWeek week) =>
-        $"Secret Social is short of players: {When(week.Weekly.Date.Month, week.Weekly.Date.Day)}, 19:00–21:00";
+        $"Secret Social is short of players: {When(week.Weekly.Date.Month, week.Weekly.Date.Day)}";
 
     /// <summary>Whether the User has the week's gap in the app.</summary>
     private static bool Short(GetNotificationsResponse inbox, DrawnWeek week) => inbox.Notifications.Any(n => n.Title == ShortTitle(week));
@@ -182,6 +184,81 @@ public partial class NotificationsTests
     }
 
     [Fact]
+    public async Task Taking_someone_off_or_turning_the_social_invitation_only_tells_whoever_else_runs_it()
+    {
+        var channel = new RecordingChannel();
+        await using var factory = new Factory(true, channel);
+        var week = await DrawnWeekAsync(factory, guests: 3);
+        var sam = await RunnerAsync(factory, week, "Sam");
+        await ListedAsync(factory, week, "Ann");
+
+        await week.TakeOffAsync("Ann");
+        await channel.WaitForAsync(2);
+        await ListedAsync(factory, week, "Bob");
+        var path = $"/socials/{week.Weekly.Social.SocialId}";
+        var settings = (await week.Manager.GetFromJsonAsync<JsonObject>(path))!;
+        settings["courtIds"] ??= new JsonArray([.. settings["courts"]!.AsArray().Select(c => c!["id"]!.DeepClone())]);
+        settings["invitationOnly"] = true;
+        Assert.Equal(HttpStatusCode.NoContent, (await week.Manager.PutAsJsonAsync(path, settings)).StatusCode);
+        await factory.DisposeAsync();
+
+        var gaps = channel.Deliveries.Where(d => d.Message.Title == ShortTitle(week)).ToList();
+        Assert.Equal(2, gaps.Count);
+        Assert.All(gaps, d => Assert.Equal([sam.UserId], UsersOf(d.Recipients)));
+    }
+
+    [Fact]
+    public async Task A_singles_court_is_short_until_someone_happy_to_play_singles_joins()
+    {
+        await using var factory = new Factory();
+        var week = await DrawnWeekAsync(factory, guests: 4);
+        var clubPath = $"/clubs/{week.Weekly.Social.ClubId}/courts";
+        (await week.Manager.PostAsJsonAsync(clubPath, new { number = 2, surface = "Astro", lights = false })).EnsureSuccessStatusCode();
+        var courts = (await week.Manager.GetFromJsonAsync<GetClubCourtsResponse>(clubPath))!.Courts.Select(c => c.Id);
+        (await week.Manager.PutAsJsonAsync(
+            week.Weekly.Path, new { startTime = "19:00", endTime = "21:00", courtIds = courts, format = "FullRedraw", singles = "Allowed" })).EnsureSuccessStatusCode();
+        var ann = await MemberAsync(factory, week.Manager, week.Weekly.Social.ClubId, "Ann");
+        var bob = await MemberAsync(factory, week.Manager, week.Weekly.Social.ClubId, "Bob");
+        await HappyAsync(ann);
+        await HappyAsync(bob);
+
+        (await ReplyAsync(week.Weekly, bob, "Out")).EnsureSuccessStatusCode();
+        await InboxAsync(week.Manager, i => Short(i, week));
+        var gap = new SocialGap(week.Weekly.Social.SocialId, week.Weekly.Date, CourtsToFill: 2);
+        Assert.Equal(
+            [$"Someone's off the list at {week.Weekly.Social.ClubName}. One more player, happy to play singles, would fill the court again."],
+            (await SaidAsync(factory, gap))!.Lines);
+        // As many as before, but one of the two over doesn't play singles.
+        (await ReplyAsync(week.Weekly, bob, "In")).EnsureSuccessStatusCode();
+        Assert.True(Short(await InboxAsync(week.Manager, _ => true), week));
+
+        await HappyAsync(bob);
+        Assert.False(Short(await InboxAsync(week.Manager, _ => true), week));
+
+        async Task HappyAsync(Member member) =>
+            (await member.Client.PutAsJsonAsync($"{week.Weekly.Path}/replies/{member.PlayerId}", new { answer = "In", happyToPlaySingles = true }))
+                .EnsureSuccessStatusCode();
+    }
+
+    [Fact]
+    public async Task A_gap_never_filled_leaves_the_bell_once_the_weeks_date_is_over_in_the_Club()
+    {
+        await using var factory = new Factory();
+        var week = await DrawnWeekAsync(factory, guests: 3);
+        var ann = await ListedAsync(factory, week, "Ann");
+        (await ReplyAsync(week.Weekly, ann, "Out")).EnsureSuccessStatusCode();
+        await InboxAsync(week.Manager, i => Short(i, week));
+
+        // In summer London's midnight is 23:00 UTC, so a minute before it is still the week's date.
+        StartWeek(factory, week.Weekly);
+        var midnight = factory.Clock.Now.AddHours(4.5);
+        factory.Clock.Now = midnight.AddMinutes(-1);
+        Assert.True(Short(await InboxAsync(week.Manager, _ => true), week));
+        factory.Clock.Now = midnight;
+        Assert.False(Short(await InboxAsync(week.Manager, _ => true), week));
+    }
+
+    [Fact]
     public async Task An_account_deleted_leaves_a_gap_whether_an_Admin_deletes_it_or_the_retention_job()
     {
         var channel = new RecordingChannel();
@@ -243,12 +320,12 @@ public partial class NotificationsTests
         await UntilAsync(() => Task.FromResult(push.Pushes.Count == 1));
 
         Assert.Equal("A social you run is short of players", device.Read(Assert.Single(push.Pushes).Body).GetProperty("title").GetString());
-        var gap = new SocialGap(socialId, date, InsToFill: 4);
+        var gap = new SocialGap(socialId, date, CourtsToFill: 1);
         Assert.Equal(
             [$"Someone's off the list at {week.Weekly.Social.ClubName}. One more player would fill the court again."], (await SaidAsync(factory, gap))!.Lines);
         (await ReplyAsync(week.Weekly, ann, "In")).EnsureSuccessStatusCode();
         Assert.Null(await SaidAsync(factory, gap));
-        Assert.Null(await SaidAsync(factory, gap with { InsToFill = null }));
+        Assert.Null(await SaidAsync(factory, gap with { CourtsToFill = null }));
         Assert.Equal(HttpStatusCode.NoContent, (await ReplyAsync(week.Weekly, ann, "Out")).StatusCode);
         (await week.Manager.PostAsync($"/socials/{socialId}/end", null)).EnsureSuccessStatusCode();
         Assert.Null(await SaidAsync(factory, gap));

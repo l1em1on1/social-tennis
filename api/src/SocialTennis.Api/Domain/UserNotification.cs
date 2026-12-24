@@ -43,10 +43,10 @@ public class UserNotification
     public Guid? TakenOffPlayerId { get; set; }
 
     /// <summary>
-    /// For those who run a Social, told its <see cref="Week"/> is short: how many must be In to fill the court again. None
+    /// For those who run a Social, told its <see cref="Week"/> is short: how many courts its list filled before. None
     /// once there was a draw, whose empty places say, and none for any other news.
     /// </summary>
-    public int? InsToFill { get; set; }
+    public int? CourtsToFill { get; set; }
 
     /// <summary>With <see cref="PlayerId"/>, the Club that Player asks to join.</summary>
     public Guid? ClubId { get; set; }
