@@ -32,7 +32,7 @@ async function expectPhoneWidth(page: Page, where: string) {
 }
 
 /**
- * Snapshots of the Manager and Admin pages. The specs that use these
+ * The Manager and Admin pages, some of them PICTURED. The specs that use these
  * pages run the Manager in a second browser context, which Chromatic doesn't
  * archive, over data the whole suite shares. Here the persona signs in on the
  * test's own page and reads the mock's fixed world (mock-api/fixture.ts), so

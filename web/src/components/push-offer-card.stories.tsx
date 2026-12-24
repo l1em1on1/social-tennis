@@ -27,7 +27,6 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** Nothing to look at: the card isn't there, which its play checks. */
 export const Offered: Story = {};
 
 /** It offers only what would come. */

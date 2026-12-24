@@ -41,7 +41,7 @@ import { logIn, requestSignInLink } from "./support/auth";
 import { expectNoSeriousA11yViolations } from "./support/axe";
 
 /**
- * The app's screens, from the mock API's fixed world: one snapshot per
+ * The app's screens, from the mock API's fixed world: one test per
  * screen and state, each as the person who sees it. Nothing here changes
  * anything, so each runs alone and looks the same every time. What the
  * screens do is tested against the real API, by the other specs.
