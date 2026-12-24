@@ -106,10 +106,14 @@ function wakingPage() {
   const say = (text) => { if (words.textContent !== text) words.textContent = text; };
   const again = document.getElementById("again");
   again.addEventListener("click", () => location.reload());
-  const giveUpAt = Date.now() + 120000;
+  let giveUpAt = Date.now() + 120000;
   (async () => {
     while (Date.now() < giveUpAt) {
-      say(navigator.onLine ? warmingUp : "You look to be offline. We'll open this once you're back.");
+      if (navigator.onLine) say(warmingUp);
+      else {
+        say("You look to be offline. We'll open this once you're back.");
+        giveUpAt = Date.now() + 120000;
+      }
       try {
         const health = await fetch("/health", { cache: "no-store", signal: AbortSignal.timeout(30000) });
         if (health.ok) return location.reload();

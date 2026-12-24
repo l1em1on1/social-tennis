@@ -24,9 +24,12 @@ test("a page opened offline says so, then opens by itself once back", async ({ p
   await context.setOffline(true);
   // Playwright cuts the network, but leaves `navigator.onLine` as it was for a page the worker answers.
   await page.addInitScript(() => Object.defineProperty(navigator, "onLine", { get: () => false }));
+  await page.clock.install();
   await page.goto("/privacy");
   await expect(page.getByRole("status")).toHaveText("You look to be offline. We'll open this once you're back.");
   await expectNoSeriousA11yViolations(page);
+  // However long that is: only an app that can't be reached is given up on.
+  await page.clock.runFor("05:00");
 
   await context.setOffline(false);
   await expect(thePage(page)).toBeVisible();
