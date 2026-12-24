@@ -30,6 +30,7 @@ export const ForYou: Story = {
   play: async ({ canvas }) => {
     const card = canvas.getByRole("region", { name: "Subs" });
     await expect(card).toHaveTextContent("Someone from the club can play this game for you.");
+    await userEvent.click(canvas.getByRole("button", { name: "Pick a sub" }));
     // Only one Player it could be: no question of who can't play.
     await expect(canvas.queryByRole("group", { name: "Who can't play?" })).toBeNull();
     const box = canvas.getByRole("combobox", { name: "Who's playing for you?" });
@@ -48,6 +49,7 @@ export const Doubles: Story = {
     ],
   },
   play: async ({ canvas }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Pick a sub" }));
     const group = canvas.getByRole("group", { name: "Who can't play?" });
     await expect(within(group).getByRole("radio", { name: "Alex Hart (you)" })).toBeChecked();
     await expect(within(group).getByRole("radio", { name: "Bea Moss" })).not.toBeChecked();
@@ -85,10 +87,11 @@ export const Manager: Story = {
     await expect(canvas.getByRole("region", { name: "Subs" })).toHaveTextContent(
       "Someone from the club can play this game for a player who can't make it.",
     );
+    await expect(canvas.getByRole("button", { name: "Take out Tom Reed, sub for Cara Diaz" })).toBeVisible();
+    await userEvent.click(canvas.getByRole("button", { name: "Pick a sub" }));
     for (const radio of canvas.getAllByRole("radio")) {
       await expect(radio).not.toBeChecked();
     }
-    await expect(canvas.getByRole("button", { name: "Take out Tom Reed, sub for Cara Diaz" })).toBeVisible();
   },
 };
 
@@ -102,6 +105,6 @@ export const SubsOff: Story = {
   play: async ({ canvas }) => {
     await expect(canvas.getByRole("list", { name: "Subs in this game" })).toHaveTextContent("Sam Lee, sub for Alex Hart");
     await expect(canvas.queryByRole("combobox")).toBeNull();
-    await expect(canvas.queryByRole("button", { name: "Save the sub" })).toBeNull();
+    await expect(canvas.queryByRole("button", { name: "Pick a sub" })).toBeNull();
   },
 };

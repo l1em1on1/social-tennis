@@ -78,6 +78,20 @@ export function IconButton({
   );
 }
 
+/** A plain link that looks like an icon button, for a file to download. */
+export function IconLink({
+  icon,
+  label,
+  tone,
+  ...props
+}: Pick<IconButtonProps, "icon" | "label" | "tone"> & { href: string; download?: boolean }): ReactNode {
+  return (
+    <a {...props} aria-label={label} title={label} className={iconButtonClasses(tone)}>
+      <IconButtonContent icon={icon} />
+    </a>
+  );
+}
+
 /**
  * The icon submit button of a form with a server action: like `SubmitButton`,
  * a spinner and disabled while the action runs, so a second press sends nothing.

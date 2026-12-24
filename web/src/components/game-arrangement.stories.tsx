@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
+import { useState, type ComponentProps, type ReactNode } from "react";
 import { expect, within } from "storybook/test";
 import { GameArrangement } from "./game-arrangement";
 
@@ -36,6 +37,49 @@ export const SharedDays: Story = {
     await expect(canvas.getByRole("button", { name: "Save" })).toBeVisible();
   },
 };
+
+/** Tapping a day fills in its date and when it starts. One that suits any time leaves the time as it was. */
+export const PickADay: Story = {
+  play: async ({ canvas, userEvent }) => {
+    const [tuesday, friday] = within(canvas.getByRole("list", { name: "Days that suit everyone" })).getAllByRole("button");
+    await expect(tuesday).toHaveAttribute("aria-pressed", "true");
+    await userEvent.click(friday);
+    await expect(friday).toHaveAttribute("aria-pressed", "true");
+    await expect(tuesday).toHaveAttribute("aria-pressed", "false");
+    await expect(canvas.getByLabelText("Agreed date")).toHaveValue("2026-11-27");
+    await expect(canvas.getByLabelText("Start time")).toHaveValue("18:30");
+    await userEvent.clear(canvas.getByLabelText("Start time"));
+    await userEvent.click(tuesday);
+    await expect(canvas.getByLabelText("Agreed date")).toHaveValue("2026-11-24");
+    await expect(canvas.getByLabelText("Start time")).toHaveValue("18:30");
+  },
+};
+
+/** The days change under the form, as when a sub is named: it starts on the new first day, and marks it. */
+export const DaysChange: Story = {
+  render: (args) => <WithASub {...args} />,
+  play: async ({ canvas, userEvent }) => {
+    await expect(canvas.getByLabelText("Agreed date")).toHaveValue("2026-11-24");
+    await userEvent.click(canvas.getByRole("button", { name: "Name a sub" }));
+    await expect(canvas.getByLabelText("Agreed date")).toHaveValue("2026-11-28");
+    await expect(canvas.getByLabelText("Start time")).toHaveValue("10:00");
+    await expect(canvas.getByRole("button", { name: "Sat 28 Nov, 10:00–12:00" })).toHaveAttribute("aria-pressed", "true");
+  },
+};
+
+/** The same Game before and after a sub is named, whose days differ. */
+function WithASub(args: ComponentProps<typeof GameArrangement>): ReactNode {
+  const [named, setNamed] = useState(false);
+  const shared = [{ date: "2026-11-28", from: "10:00:00", to: "12:00:00" }];
+  return (
+    <>
+      <button type="button" onClick={() => setNamed(true)}>
+        Name a sub
+      </button>
+      <GameArrangement {...args} availability={named ? { shared, notGiven: [] } : args.availability} />
+    </>
+  );
+}
 
 /** Agreed, with who set it; any of them can change it. */
 export const Agreed: Story = {
