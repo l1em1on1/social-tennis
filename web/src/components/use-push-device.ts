@@ -13,7 +13,7 @@ export const CANT_PUSH: Record<Exclude<PushSupport, "ready">, string> = {
 
 /** What became of a tap, for whatever was tapped to say. */
 export const PUSH_SAID = {
-  on: { tone: "good", words: "All set! We'll tell you here when a game date's agreed." },
+  on: { tone: "good", words: "All set! We'll tell you here when a game date's agreed or cleared." },
   off: { tone: "good", words: "Got it! No more notifications on this device." },
   "not-allowed": { tone: "bad", words: "They're still off. To turn them on, tap again and allow notifications." },
   failed: { tone: "bad", words: "That didn't save. Try again." },

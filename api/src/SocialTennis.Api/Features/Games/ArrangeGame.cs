@@ -31,8 +31,8 @@ namespace SocialTennis.Api.Features.Games;
 /// </list>
 /// It holds the League's results lock, as entering a Score does, so it can't land on a Game a close or a
 /// Manager's move is taking away. Once saved, a Date set or moved (a new Date or start time) is a
-/// <see cref="GameDateAgreed"/> notification for the Game's other Players; clearing it, saving it unchanged
-/// or changing only the Court is none. Moving or clearing it takes back what Users were told of the old one.
+/// <see cref="GameDateAgreed"/> notification for the Game's other Players, and one cleared a
+/// <see cref="GameDateCleared"/>; saving it unchanged or changing only the Court is none. Moving or clearing it takes back what Users were told of the old one.
 /// </remarks>
 public static class ArrangeGame
 {
@@ -94,17 +94,23 @@ public static class ArrangeGame
         if (moved)
         {
             // Every User's, read or not: the news of the new Date never reaches the User who set it, so it wouldn't
-            // replace theirs, and clearing the Date is no news at all.
+            // replace theirs.
             await db.UserNotifications.Where(n => n.GameId == gameId).ExecuteDeleteAsync(cancellationToken);
         }
         await game.CommitAsync(cancellationToken);
 
         // Saved, so its other Players hear of it: who plays it, not the Player who set it, nor any other the
         // signed-in User holds. Whether, how and when they're told is the notifications' business (ADR-0040).
-        if (request.Date is { } agreed && moved)
+        Notification? news = (moved, request.Date, game.Date) switch
+        {
+            (true, { } agreed, _) => new GameDateAgreed(gameId, playerId, agreed, startTime, string.IsNullOrEmpty(court) ? null : court),
+            (true, null, { } cleared) => new GameDateCleared(gameId, playerId, cleared, game.StartTime),
+            _ => null,
+        };
+        if (news is not null)
         {
             notifier.Raise(
-                new GameDateAgreed(gameId, playerId, agreed, startTime, string.IsNullOrEmpty(court) ? null : court),
+                news,
                 NotificationAudience.HoldersOf(lineup.Plays.Select(e => e.PlayerId).Where(id => id != playerId), game.ClubId, userId));
         }
 

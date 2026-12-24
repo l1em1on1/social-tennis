@@ -128,6 +128,28 @@ public partial class NotificationsTests
     }
 
     [Fact]
+    public async Task A_cleared_date_is_pushed_too_in_place_of_the_agreed_one_naming_nobody()
+    {
+        var push = new PushService();
+        await using var factory = new Factory { Push = push };
+        var game = await GameAsync(factory);
+        var (una, vic) = (game.Members[0], game.Members[1]);
+        var device = await TurnOnAsync(vic.Client);
+
+        await AgreeAsync(una, game.GameId, 20);
+        await UntilAsync(() => Task.FromResult(push.Pushes.Count == 1));
+        (await ArrangeAsync(una, game.GameId, null)).EnsureSuccessStatusCode();
+        await factory.DisposeAsync();
+
+        Assert.Equal(2, push.Pushes.Count);
+        var cleared = push.Pushes.Last();
+        Assert.Equal(
+            $$"""{"title":"A game date has been cleared","path":"/games/{{game.GameId}}"}""", device.Read(cleared.Body).GetRawText());
+        // The same topic as the agreed one's, so a phone that was off shows only this.
+        Assert.Equal(game.GameId.ToString("N"), cleared.Topic);
+    }
+
+    [Fact]
     public async Task A_device_that_has_gone_is_deleted_and_one_that_fails_is_kept_and_neither_stops_the_rest()
     {
         var push = new PushService();

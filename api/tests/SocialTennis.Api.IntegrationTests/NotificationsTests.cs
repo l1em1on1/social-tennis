@@ -20,7 +20,7 @@ using SocialTennis.Api.Notifications;
 namespace SocialTennis.Api.IntegrationTests;
 
 /// <summary>
-/// Notifications (ADR-0040), through a Game's Date agreed: who hears of it, the two switches, the email with its
+/// Notifications (ADR-0040), through a Game's Date agreed or cleared: who hears of it, the two switches, the email with its
 /// calendar file, and a failure that leaves the action as it was. A Social's invitation is
 /// <c>NotificationsTests.SocialInvited.cs</c>.
 /// </summary>
@@ -310,6 +310,9 @@ public partial class NotificationsTests
     /// <summary>A Game's Date agreed, as its message's title says it.</summary>
     private static string Title(int month, int day, string? time = null) => $"Your game's on: {When(month, day, time)}";
 
+    /// <summary>A Game's Date cleared, as its message's title says it.</summary>
+    private static string ClearedTitle(int month, int day, string? time = null) => $"Your game's not on {When(month, day, time)} any more";
+
     /// <summary>
     /// The User's Notifications in the app, once they're as the test waits for: they're kept after the request that
     /// raised them has answered, and a stopped host can't be asked.
@@ -454,7 +457,7 @@ public partial class NotificationsTests
     }
 
     [Fact]
-    public async Task It_goes_to_each_User_holding_the_other_Players_once_and_only_when_the_Date_or_time_moves()
+    public async Task It_goes_to_each_User_holding_the_other_Players_once_and_only_when_the_Date_or_time_changes()
     {
         var channel = new RecordingChannel();
         await using var factory = new Factory(true, channel);
@@ -470,7 +473,9 @@ public partial class NotificationsTests
         // The match as the Match screen names it.
         var match = string.Join(" v ", (await GameOfAsync(ann, game.GameId)).Sides.Select(side => string.Join(" & ", side.Players.Select(p => p.Name))));
         var clubName = (await game.Manager.GetClubAsync(game.ClubId)).Name;
-        // Cleared: nothing agreed, nothing to tell.
+        // Dan clears it: Ann and Bob again. Cleared already, clearing it once more is no news.
+        (await ArrangeAsync(dan, game.GameId, null)).EnsureSuccessStatusCode();
+        await channel.WaitForAsync(3);
         (await ArrangeAsync(dan, game.GameId, null)).EnsureSuccessStatusCode();
         await factory.DisposeAsync();
 
@@ -492,6 +497,14 @@ public partial class NotificationsTests
                 Assert.Equal(Title(7, 20, "19:00"), moved.Message.Title);
                 Assert.Equal(["Cat set the date for your game.", match, $"{When(7, 20, "19:00")} · 6 - astro"], moved.Message.Lines.Take(3));
                 Assert.Equal(Users(ann, bob), UsersOf(moved.Recipients));
+            },
+            cleared =>
+            {
+                Assert.Equal(ClearedTitle(7, 20, "19:00"), cleared.Message.Title);
+                Assert.Equal(["Dan cleared the date for your game.", match, $"Summer Ladder, {clubName}"], cleared.Message.Lines);
+                Assert.Equal(new NotificationLink("See the game", $"/games/{game.GameId}"), cleared.Message.Link);
+                Assert.Empty(cleared.Message.Attachments);
+                Assert.Equal(Users(ann, bob), UsersOf(cleared.Recipients));
             });
     }
 
