@@ -116,10 +116,8 @@ export const UploadForm: Story = {
 };
 
 /*
- * The real actions (ADR-0042), with the API's reply scripted. The page shows where each lands, and is snapshotted from
- * e2e, so these take no snapshot.
+ * The real actions (ADR-0042), with the API's reply scripted. The page shows where each lands.
  */
-const noSnapshot = { chromatic: { disableSnapshot: true } };
 const UPLOAD = "POST /clubs/{clubId}/past-results";
 const SAVE = "PUT /clubs/{clubId}/past-results/{uploadId}";
 const REMOVE = "DELETE /clubs/{clubId}/past-results/{uploadId}";
@@ -140,7 +138,6 @@ function chooseFile(input: HTMLElement) {
 /** Uploaded: the file goes to the API as a form, and the page comes back with the preview to look over. */
 export const Uploaded: Story = {
   render: UploadForm.render,
-  parameters: noSnapshot,
   beforeEach: () => scriptApi({ [UPLOAD]: { status: 201, body: { id: READ.id } } }),
   play: async ({ canvas, userEvent }) => {
     chooseFile(canvas.getByLabelText("The club's spreadsheet"));
@@ -158,7 +155,6 @@ export const Uploaded: Story = {
 /** Sent with no file chosen: the same notice, without asking the API. */
 export const UploadWithNoFile: Story = {
   render: UploadForm.render,
-  parameters: noSnapshot,
   beforeEach: () => scriptApi({}),
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole("button", { name: "Check the file" }));
@@ -170,7 +166,6 @@ export const UploadWithNoFile: Story = {
 /** A file the API can't read: the page says what a file needs, and nothing refreshes. */
 export const UploadRefused: Story = {
   render: UploadForm.render,
-  parameters: noSnapshot,
   beforeEach: () => scriptApi({ [UPLOAD]: { status: 400, body: { errors: { file: ["This isn't an .xlsx file we can read."] } } } }),
   play: async ({ canvas, userEvent }) => {
     chooseFile(canvas.getByLabelText("The club's spreadsheet"));
@@ -190,7 +185,6 @@ async function decide({ canvas, userEvent }: Parameters<NonNullable<Story["play"
 
 /** Saved: the preview by its id, with whose the shared name is and the levels given, and the page says so. */
 export const SavedIt: Story = {
-  parameters: noSnapshot,
   beforeEach: () => scriptApi({ [SAVE]: { status: 204 } }),
   play: async (context) => {
     await decide(context);
@@ -204,7 +198,6 @@ export const SavedIt: Story = {
 
 /** A name became shared since the page was read: back to the page, to pick. */
 export const SaveRefused: Story = {
-  parameters: noSnapshot,
   beforeEach: () => scriptApi({ [SAVE]: { status: 409, body: { type: "shared-name-not-picked" } } }),
   play: async (context) => {
     await decide(context);
@@ -214,7 +207,6 @@ export const SaveRefused: Story = {
 
 /** Discarded: the preview is removed, and the page says nothing was saved. */
 export const Discarded: Story = {
-  parameters: noSnapshot,
   beforeEach: () => scriptApi({ [REMOVE]: { status: 204 } }),
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole("button", { name: "Discard" }));
@@ -225,7 +217,6 @@ export const Discarded: Story = {
 /** The saved results removed, from the sheet that asks first. */
 export const Removed: Story = {
   render: Saved.render,
-  parameters: noSnapshot,
   beforeEach: () => scriptApi({ [REMOVE]: { status: 204 } }),
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole("button", { name: "Remove past results" }));

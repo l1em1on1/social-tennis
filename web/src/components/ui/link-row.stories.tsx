@@ -22,6 +22,7 @@ type Story = StoryObj<typeof meta>;
 
 /** The link is named by the title alone, and a tap anywhere on the row lands on it, on its badge too. */
 export const WithLinesAndBadge: Story = {
+  parameters: { chromatic: { disableSnapshot: false } },
   args: {
     aside: <Badge tone="success">Started</Badge>,
     children: (
@@ -60,6 +61,7 @@ export const WithAction: Story = {
 
 /** Long names wrap, and never run under the badge or the arrow. */
 export const LongName: Story = {
+  parameters: { chromatic: { disableSnapshot: false } },
   args: {
     title: "The Maximiliana Featherstonehaugh Memorial Midwinter Mixed Doubles League",
     aside: <Badge tone="warning">12 asking</Badge>,

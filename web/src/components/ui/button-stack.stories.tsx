@@ -9,6 +9,7 @@ type Story = StoryObj<typeof meta>;
 
 /** 16px between two buttons, one above the other. */
 export const Stacked: Story = {
+  parameters: { chromatic: { disableSnapshot: false } },
   render: () => (
     <ButtonStack>
       <Button variant="secondary" fullWidth>

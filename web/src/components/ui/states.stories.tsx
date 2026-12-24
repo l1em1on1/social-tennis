@@ -12,9 +12,13 @@ type Story = StoryObj<typeof meta>;
 
 export const Empty: Story = {};
 
-export const EmptyWithAction: Story = { args: { action: <Button>Create a club</Button> } };
+export const EmptyWithAction: Story = {
+  parameters: { chromatic: { disableSnapshot: false } },
+  args: { action: <Button>Create a club</Button> },
+};
 
 export const ErrorMessage: Story = {
+  parameters: { chromatic: { disableSnapshot: false } },
   render: () => (
     <ErrorState
       title="That search didn't work"
@@ -26,6 +30,7 @@ export const ErrorMessage: Story = {
 
 /** Each tone, and the compact box a Card holds. */
 export const Done: Story = {
+  parameters: { chromatic: { disableSnapshot: false } },
   render: () => (
     <div className="flex flex-col gap-3">
       <DoneState>Got it! Your game&apos;s in, score and all.</DoneState>

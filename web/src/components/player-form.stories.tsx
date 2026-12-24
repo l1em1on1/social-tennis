@@ -78,12 +78,11 @@ export const EditWithNoLevel: Story = {
 /*
  * The real `createPlayer` and `updatePlayer` (ADR-0042), with the API's reply scripted. Where a refusal lands is
  * Profiles' or the welcome card's to show, so a story renders what the page reads from the query it's sent back with,
- * through the page's own declaration. Those words show elsewhere, so these take no snapshot.
+ * through the page's own declaration.
  */
 const PLAYER = "00000000-0000-4000-8000-0000000000a1";
 const ADD = "POST /players";
 const SAVE = "PUT /players/{playerId}";
-const noSnapshot = { chromatic: { disableSnapshot: true } };
 /** The API's 400 for a name it won't take: a validation problem, whose `type` has no words of its own here. */
 const NAME_REFUSED = {
   status: 400,
@@ -113,7 +112,6 @@ const landing: Story["render"] = (args) => (
 /** Added on Profiles: the whole app refreshes (the header's "Playing as"), then Profiles comes back, saying nothing. */
 export const Added: Story = {
   args: AddWithDetails.args,
-  parameters: noSnapshot,
   beforeEach: () => scriptApi({ [ADD]: { status: 201, body: { id: PLAYER, name: "Sam Morgan" } } }),
   play: async ({ canvas, userEvent }) => {
     await userEvent.type(canvas.getByLabelText("Player's name"), "Sam Morgan");
@@ -133,7 +131,6 @@ export const Added: Story = {
 /** The API refused the name: Profiles says why, and nothing refreshes. */
 export const NameRefused: Story = {
   args: AddWithDetails.args,
-  parameters: noSnapshot,
   render: landing,
   beforeEach: () => scriptApi({ [ADD]: NAME_REFUSED }),
   play: async ({ canvas, userEvent }) => {
@@ -149,7 +146,6 @@ export const NameRefused: Story = {
 /** The login holds as many Players as one may add: the API's type travels, and Profiles says so. */
 export const AsManyAsYouMayAdd: Story = {
   args: AddWithDetails.args,
-  parameters: noSnapshot,
   render: landing,
   beforeEach: () => scriptApi({ [ADD]: { status: 409, body: { type: "player-limit" } } }),
   play: async ({ canvas, userEvent }) => {
@@ -164,7 +160,6 @@ export const AsManyAsYouMayAdd: Story = {
 
 /** A name refused on Home's welcome card: Home says so, in words of its own. */
 export const WelcomeNameRefused: Story = {
-  parameters: noSnapshot,
   render: landing,
   beforeEach: () => scriptApi({ [ADD]: NAME_REFUSED }),
   play: async ({ canvas, userEvent }) => {
@@ -179,7 +174,6 @@ export const WelcomeNameRefused: Story = {
 /** A gender the form doesn't offer: nothing is sent, and Profiles says why, as it does when the API refuses one. */
 export const NotAGenderOffered: Story = {
   args: AddWithDetails.args,
-  parameters: noSnapshot,
   play: async () => {
     const form = new FormData();
     form.set("from", "/profiles");
@@ -195,7 +189,6 @@ export const NotAGenderOffered: Story = {
 /** Changed: the whole app refreshes, then Profiles comes back without a refusal from before. */
 export const Saved: Story = {
   args: { ...Edit.args, player: { id: PLAYER, name: "Alex Junior", gender: "Male", clubs: [] } },
-  parameters: noSnapshot,
   beforeEach: () => scriptApi({ [SAVE]: { status: 204 } }),
   play: async ({ canvas, userEvent }) => {
     await userEvent.selectOptions(canvas.getByLabelText("Plays as"), "");
@@ -212,7 +205,6 @@ export const Saved: Story = {
 /** The API refused the change: Profiles says why, as for a Player added. */
 export const SaveRefused: Story = {
   args: Saved.args,
-  parameters: noSnapshot,
   render: landing,
   beforeEach: () => scriptApi({ [SAVE]: NAME_REFUSED }),
   play: async ({ canvas, userEvent }) => {

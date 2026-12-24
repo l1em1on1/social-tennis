@@ -75,16 +75,13 @@ export const EveryoneIn: Story = {
 
 /*
  * The real `addPlayerToSocialList` and `addGuestToSocialList` (ADR-0042), with the API's reply scripted. They land on
- * the week's page for its managers, which is snapshotted from e2e, so these render what it says above its cards, with
- * Sam on its list, and take no snapshot.
+ * the week's page for its managers, so these render what it says above its cards, with Sam on its list.
  */
 const { socialId, date } = meta.args;
 const [SAM] = meta.args.addable;
 const PAGE = `/manage/socials/${socialId}/weeks/${date}`;
 const ADD = "PUT /socials/{socialId}/sessions/{date}/list/players/{playerId}";
 const ADD_GUEST = "POST /socials/{socialId}/sessions/{date}/list/guests";
-const noSnapshot = { chromatic: { disableSnapshot: true } };
-
 const queryOf = (url: string) => Object.fromEntries(new URL(url, "http://localhost").searchParams);
 
 /** Where the action landed, as the week's page reads the redirect's query. */
@@ -119,7 +116,6 @@ async function addPat(context: Context) {
 
 /** A member added: the whole app refreshes, and the page names them, from its list. */
 export const MemberAdded: Story = {
-  parameters: noSnapshot,
   render: landing,
   beforeEach: () => scriptApi({ [ADD]: { status: 204 } }),
   play: async (context) => {
@@ -137,7 +133,6 @@ export const MemberAdded: Story = {
 
 /** A guest added, with a level: the page names them as they were typed. */
 export const GuestAdded: Story = {
-  parameters: noSnapshot,
   render: landing,
   beforeEach: () => scriptApi({ [ADD_GUEST]: { status: 201, body: { id: "00000000-0000-4000-8000-000000000601" } } }),
   play: async (context) => {
@@ -156,7 +151,6 @@ export const GuestAdded: Story = {
 
 /** The member, or the week, is gone: a lost race, back to the page, refreshed, saying nothing. */
 export const MemberGone: Story = {
-  parameters: noSnapshot,
   render: landing,
   beforeEach: () => scriptApi({ [ADD]: { status: 404 } }),
   play: async (context) => {
@@ -169,7 +163,6 @@ export const MemberGone: Story = {
 
 /** Refused: back to the week's page, unrefreshed, saying why. */
 const addRefused = (add: (context: Context) => Promise<void>, script: ApiScript, notice: string, says: RegExp): Story => ({
-  parameters: noSnapshot,
   render: landing,
   beforeEach: () => scriptApi(script),
   play: async (context) => {
@@ -209,7 +202,6 @@ export const AddChanged = addRefused(
  * page says to pick one.
  */
 export const NobodyPicked: Story = {
-  parameters: noSnapshot,
   play: async () => {
     const form = new FormData();
     form.set("socialId", socialId);

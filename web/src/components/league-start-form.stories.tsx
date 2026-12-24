@@ -40,6 +40,7 @@ const toggle = (canvas: Canvas, name: string) => canvas.getByRole("button", { na
 
 /** Ten in Divisions of about 4: no Bye, the bigger Division at the bottom, and each Division's Games. */
 export const Proposed: Story = {
+  parameters: { chromatic: { disableSnapshot: false } },
   play: async ({ canvas }) => {
     await expect([1, 2, 3].map((n) => division(canvas, n).length)).toEqual([3, 3, 4]);
     await expect(canvas.getByRole("heading", { name: /Division 3 · 4 Teams · 6 Games/ })).toBeVisible();
@@ -229,13 +230,11 @@ export const Foursomes: Story = {
 
 /*
  * The real `startLeague` (ADR-0042), with the API's reply scripted: four Teams in two Divisions of 2. Where it lands
- * is the League's page, or the Start screen again, which are snapshotted from e2e, so these take no snapshot.
+ * is the League's page, or the Start screen again.
  */
 const START = "POST /leagues/{leagueId}/start";
 const LEAGUE_PAGE = "/manage/leagues/00000000-0000-4000-8000-000000000001";
 const four = { competitors: singles(4), divisions: [2, 2] };
-const noSnapshot = { chromatic: { disableSnapshot: true } };
-
 /** Where the action landed, as that page reads the redirect's query: the League's page, or the Start screen. */
 function Landed() {
   const landed = mocked(getRouter().push).mock.lastCall?.[0];
@@ -261,7 +260,6 @@ const landing: Story["render"] = (args) => (
 /** Started: the whole app refreshes, then the League's page says so, with the first Stage's deadline. */
 export const Started: Story = {
   args: four,
-  parameters: noSnapshot,
   render: landing,
   beforeEach: () => scriptApi({ [START]: { status: 204 } }),
   play: async ({ canvas, userEvent }) => {
@@ -281,7 +279,6 @@ export const Started: Story = {
 /** Started already (another Manager, another tab): the whole app refreshes, and the League's page says nothing. */
 export const StartedAlready: Story = {
   args: four,
-  parameters: noSnapshot,
   render: landing,
   beforeEach: () => scriptApi({ [START]: { status: 409, body: { type: "already-started" } } }),
   play: async ({ canvas, userEvent }) => {
@@ -295,7 +292,6 @@ export const StartedAlready: Story = {
 /** Someone was added, paired or removed meanwhile: the Start screen again, unrefreshed, with the new proposal. */
 export const LeagueChanged: Story = {
   args: four,
-  parameters: noSnapshot,
   render: landing,
   beforeEach: () => scriptApi({ [START]: { status: 409, body: { type: "league-changed" } } }),
   play: async ({ canvas, userEvent }) => {
@@ -311,7 +307,6 @@ export const LeagueChanged: Story = {
 /** The API refused the ladder (in Foursomes, a Division that isn't 4): the Start screen says what it takes. */
 export const LadderRefused: Story = {
   args: four,
-  parameters: noSnapshot,
   render: landing,
   beforeEach: () => scriptApi({ [START]: { status: 400, body: { errors: { divisions: ["A Foursomes Division is always 4 Players."] } } } }),
   play: async ({ canvas, userEvent }) => {

@@ -35,6 +35,7 @@ export const Empty: Story = {};
 
 /** Typing filters by any part of the name; the arrow keys move through what's left. */
 export const Suggesting: Story = {
+  parameters: { chromatic: { disableSnapshot: false } },
   play: async ({ canvas, userEvent }) => {
     await userEvent.type(canvas.getByRole("combobox", { name: "Partner" }), "morgan");
     await userEvent.keyboard("{ArrowDown}");

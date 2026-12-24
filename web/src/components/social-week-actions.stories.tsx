@@ -58,13 +58,10 @@ export const UnderWay: Story = {
 
 /*
  * The real `openSocialWeek`, `cancelSocialWeek` and `uncancelSocialWeek` (ADR-0042), with the API's reply scripted.
- * They land on the week's page for its managers, which is snapshotted from e2e, so these render what it says above
- * its cards, and take no snapshot.
+ * They land on the week's page for its managers, so these render what it says above its cards.
  */
 const PAGE = `/manage/socials/${meta.args.socialId}/weeks/${meta.args.date}`;
 const OPEN = "PUT /socials/{socialId}/sessions/{date}/open";
-const noSnapshot = { chromatic: { disableSnapshot: true } };
-
 type Play = Parameters<NonNullable<Story["play"]>>[0];
 
 /** Where the action landed, as the week's page reads the redirect's query. */
@@ -92,7 +89,6 @@ async function landedOn(canvas: Play["canvas"], query: string, says: RegExp) {
 }
 
 export const OpenedEarly: Story = {
-  parameters: noSnapshot,
   render: landing,
   beforeEach: () => scriptApi({ [OPEN]: { status: 204 } }),
   play: async ({ canvas, userEvent }) => {
@@ -105,7 +101,6 @@ export const OpenedEarly: Story = {
 };
 
 export const CancelIt: Story = {
-  parameters: noSnapshot,
   render: landing,
   beforeEach: () => scriptApi({ "PUT /socials/{socialId}/sessions/{date}/cancelled": { status: 204 } }),
   play: async ({ canvas, canvasElement, userEvent }) => {
@@ -118,7 +113,6 @@ export const CancelIt: Story = {
 
 export const BringItBack: Story = {
   args: Cancelled.args,
-  parameters: noSnapshot,
   render: landing,
   beforeEach: () => scriptApi({ "DELETE /socials/{socialId}/sessions/{date}/cancelled": { status: 204 } }),
   play: async ({ canvas, userEvent }) => {
@@ -129,7 +123,6 @@ export const BringItBack: Story = {
 
 /** The week is gone: a lost race, back to its page, refreshed, saying nothing. */
 export const WeekGone: Story = {
-  parameters: noSnapshot,
   render: landing,
   beforeEach: () => scriptApi({ [OPEN]: { status: 404 } }),
   play: async ({ canvas, userEvent }) => {
@@ -140,7 +133,6 @@ export const WeekGone: Story = {
 
 /** Opening it refused: back to the week's page, unrefreshed, saying why. */
 const openRefused = (type: string, notice: string, says: RegExp): Story => ({
-  parameters: noSnapshot,
   render: landing,
   beforeEach: () => scriptApi({ [OPEN]: { status: 409, body: { type } } }),
   play: async ({ canvas, userEvent }) => {

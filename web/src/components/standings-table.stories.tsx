@@ -53,6 +53,7 @@ const rows = (canvas: Parameters<NonNullable<Story["play"]>>[0]["canvas"]) =>
 
 /** Mid-Stage: first goes up, last goes down, the Acting Player's Team in bold. */
 export const MidStage: Story = {
+  parameters: { chromatic: { disableSnapshot: false } },
   play: async ({ canvas }) => {
     const [first, , , last] = rows(canvas);
     await expect(first).toHaveTextContent("1Omar Ali220+7▲ up");
@@ -109,6 +110,7 @@ function onOneLine(cell: HTMLElement, word: string) {
  * then it must, or the table would be wider than the card.
  */
 export const LongNames: Story = {
+  parameters: { chromatic: { disableSnapshot: false } },
   args: { names: { ...names, t2: "OpponentWithAnUnusuallyLongUnbrokenName", t3: "Christopher Featherstone" } },
   decorators: [
     (Story) => (

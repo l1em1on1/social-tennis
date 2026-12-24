@@ -13,6 +13,7 @@ type Story = StoryObj<typeof meta>;
 
 /** Under way: the Division, who they play and by when; the ladder is the main button, and leaving is last. */
 export const Playing: Story = {
+  parameters: { chromatic: { disableSnapshot: false } },
   play: async ({ canvas }) => {
     const card = canvas.getByRole("region", { name: "Winter Singles" });
     await expect(card).toHaveTextContent("Division 2");

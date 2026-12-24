@@ -8,6 +8,7 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Variants: Story = {
+  parameters: { chromatic: { disableSnapshot: false } },
   render: () => (
     <div className="flex flex-wrap gap-2">
       {variants.map((variant) => (
@@ -20,6 +21,7 @@ export const Variants: Story = {
 };
 
 export const Disabled: Story = {
+  parameters: { chromatic: { disableSnapshot: false } },
   render: () => (
     <div className="flex flex-wrap gap-2">
       {variants.map((variant) => (

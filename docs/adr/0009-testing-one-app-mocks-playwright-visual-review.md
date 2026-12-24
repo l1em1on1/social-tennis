@@ -29,4 +29,4 @@ Tests are only worth trusting when they run what ships. The seams, and what each
 ## Consequences
 
 - A new screen or state for review goes into the fixture (`web/mock-api/fixture.ts`) with a test in the `mock` project. A new component comes with a story.
-- Chromatic's snapshots are a paid allowance. What is snapshotted, and when it is published, is set in `.github/workflows/web.yml` with the reasons beside it.
+- Chromatic's snapshots are a paid allowance, so nothing is sent unless it asks: a story with `disableSnapshot: false`, a page test with `PICTURED`. One picture for each look, not for each wording; phone only. The rest are still opened, checked and tested. Choosing one spends snapshots on every build, so add it only for a look nothing else shows. When they're published is set in `.github/workflows/web.yml`, with the reasons beside it.

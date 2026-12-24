@@ -26,6 +26,7 @@ type Story = StoryObj<typeof meta>;
 
 /** Home's card for the Player's next social: when, their place, the week's note, and the way to it. */
 export const Playing: Story = {
+  parameters: { chromatic: { disableSnapshot: false } },
   play: async ({ canvas }) => {
     await expect(canvas.getByRole("region", { name: "Your next social" })).toBeVisible();
     await expect(canvas.getByText("Thursday Club Night")).toBeVisible();

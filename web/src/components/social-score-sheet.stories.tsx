@@ -81,6 +81,7 @@ export const Short: Story = {
  * the same height, under their labels.
  */
 export const LongNamesLineUp: Story = {
+  parameters: { chromatic: { disableSnapshot: false } },
   args: {
     game: {
       ...clubNightGame,
@@ -103,13 +104,10 @@ export const LongNamesLineUp: Story = {
 
 /*
  * The real `scoreSocialGame` (ADR-0042), with the API's reply scripted. It lands on the week's page it came from, its
- * members' or its managers', which are snapshotted from e2e, so these render what those pages say above their cards,
- * and take no snapshot.
+ * members' or its managers', so these render what those pages say above their cards.
  */
 const SCORE = "PUT /socials/{socialId}/sessions/{date}/games/{gameId}/score";
 const PAGE = `/socials/${CLUB_NIGHT_ID}/weeks/2026-11-26?game=${clubNightGame.id}`;
-const noSnapshot = { chromatic: { disableSnapshot: true } };
-
 type Play = Parameters<NonNullable<Story["play"]>>[0];
 
 const queryOf = (url: string) => Object.fromEntries(new URL(url, "http://localhost").searchParams);
@@ -150,7 +148,6 @@ async function score({ canvas, canvasElement, userEvent }: Play, games: [string,
 
 /** Saved: the whole app refreshes, and the members' page says it, from the draw as it is now. */
 export const Saved: Story = {
-  parameters: noSnapshot,
   render: landing,
   beforeEach: () => scriptApi({ [SCORE]: { status: 204 } }),
   play: async (context) => {
@@ -170,7 +167,6 @@ export const Saved: Story = {
 /** Refused: back to the week's page it came from, refreshed with the draw as it is now, saying why. */
 const scoreRefused = (args: Story["args"], games: [string, string], reply: Reply, landed: string, says: RegExp): Story => ({
   args,
-  parameters: noSnapshot,
   render: landing,
   beforeEach: () => scriptApi({ [SCORE]: reply }),
   play: async (context) => {
@@ -213,7 +209,6 @@ export const GameGone = scoreRefused(
  * sent, and the page says what it takes.
  */
 export const GamesLeftOut: Story = {
-  parameters: noSnapshot,
   play: async () => {
     const form = new FormData();
     for (const [name, value] of Object.entries({ socialId: CLUB_NIGHT_ID, date: "2026-11-26", gameId: clubNightGame.id, side1: "6" })) {

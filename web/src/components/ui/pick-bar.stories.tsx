@@ -36,6 +36,7 @@ type Story = StoryObj<typeof meta>;
 
 /** While a name is picked: what a second tap does, as seen, and Cancel, described by the page's status line. */
 export const Picked: Story = {
+  parameters: { chromatic: { disableSnapshot: false } },
   render: (args) => (
     <>
       <p id={args.statusId} role="status" className="sr-only">

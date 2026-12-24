@@ -18,6 +18,7 @@ type Story = StoryObj<typeof meta>;
 
 /** On, with what that means under it. A tap sends its form. */
 export const On: Story = {
+  parameters: { chromatic: { disableSnapshot: false } },
   play: async ({ args, canvas, userEvent }) => {
     const control = canvas.getByRole("switch", { name: "Players can bring in a sub" });
     await expect(control).toBeChecked();
@@ -28,6 +29,7 @@ export const On: Story = {
 };
 
 export const Off: Story = {
+  parameters: { chromatic: { disableSnapshot: false } },
   args: { on: false, fields: { leagueId: "winter", allowed: "true" }, children: "Nobody can bring in a new sub." },
   play: async ({ canvas }) => {
     await expect(canvas.getByRole("switch")).not.toBeChecked();
@@ -36,7 +38,6 @@ export const Off: Story = {
 
 /** Saving: a spinner, and a second tap sends nothing. */
 export const Saving: Story = {
-  parameters: { chromatic: { disableSnapshot: true } },
   args: { action: fn(() => new Promise<void>(() => {})) },
   play: async ({ args, canvas, userEvent }) => {
     const control = canvas.getByRole("switch");

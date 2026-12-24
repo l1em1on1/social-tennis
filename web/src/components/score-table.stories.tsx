@@ -37,6 +37,7 @@ export const Won: Story = {
 
 /** A name that is one long word breaks inside it, so the table keeps to its card on a phone. */
 export const LongName: Story = {
+  parameters: { chromatic: { disableSnapshot: false } },
   args: { sides: ["OpponentWithAnUnusuallyLongUnbrokenName", "Alex Morgan"] },
   play: async ({ canvas }) => {
     await document.fonts.ready;

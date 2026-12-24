@@ -51,6 +51,7 @@ const reply = (canvas: Parameters<NonNullable<Story["play"]>>[0]["canvas"], name
  * stand. A tap shows it's working on that answer alone, and holds the others.
  */
 export const Open: Story = {
+  parameters: { chromatic: { disableSnapshot: false } },
   play: async ({ canvas, userEvent }) => {
     await expect(canvas.getByRole("heading", { name: "Your replies" })).toBeVisible();
     const alex = reply(canvas, "Alex Morgan");
@@ -102,6 +103,7 @@ export const NotEnoughYet: Story = {
  * no buttons at all.
  */
 export const KeptOut: Story = {
+  parameters: { chromatic: { disableSnapshot: false } },
   args: { ...NotEnoughYet.args, players: FRIDAY_WEEK.yourPlayers },
   play: async ({ canvas }) => {
     const alex = reply(canvas, "Alex Morgan");
@@ -255,13 +257,10 @@ export const NotOpenYet: Story = {
 
 /*
  * The real `replyToSocialWeek` (ADR-0042), with the API's reply scripted, for a login that holds Alex and Sam. It
- * lands on the week's page for members, which is snapshotted from e2e, so these render what it says above its cards,
- * and take no snapshot.
+ * lands on the week's page for members, so these render what it says above its cards.
  */
 const REPLY = "PUT /socials/{socialId}/sessions/{date}/replies/{playerId}";
 const PAGE = `/socials/${CLUB_NIGHT_ID}/weeks/2026-11-26`;
-const noSnapshot = { chromatic: { disableSnapshot: true } };
-
 const repliedWith = (answer: Reply) => () =>
   scriptApi({
     "GET /auth/me": {
@@ -297,7 +296,6 @@ const landing: Story["render"] = (args) => (
 
 /** Alex says Maybe, and would play singles: the whole app refreshes, and the page says where they stand. */
 export const Replied: Story = {
-  parameters: noSnapshot,
   render: landing,
   beforeEach: repliedWith({ status: 204 }),
   play: async ({ canvas, userEvent }) => {
@@ -316,7 +314,6 @@ export const Replied: Story = {
 
 /** Sam's reply refused: back to the week's page, unrefreshed, saying whose it was, and why. */
 const replyRefused = (answer: Reply, notice: string, says: RegExp): Story => ({
-  parameters: noSnapshot,
   render: landing,
   beforeEach: repliedWith(answer),
   play: async ({ canvas, userEvent }) => {

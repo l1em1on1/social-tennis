@@ -57,6 +57,7 @@ type Story = StoryObj<typeof meta>;
 
 /** Each row opens its Game. Only the reader's own ask for a score; others' say when they're agreed for, or "Not played yet". */
 export const EachState: Story = {
+  parameters: { chromatic: { disableSnapshot: false } },
   play: async ({ canvas }) => {
     const rows = within(canvas.getByRole("list", { name: "Division 1 Games" })).getAllByRole("listitem");
     await expect(rows).toHaveLength(8);

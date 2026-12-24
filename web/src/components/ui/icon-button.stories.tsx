@@ -33,6 +33,7 @@ export const Icons: Story = {
 
 /** Each tone on a row's line: quiet, useful, remove. 44px, and named by its label alone. */
 export const Tones: Story = {
+  parameters: { chromatic: { disableSnapshot: false } },
   render: () => (
     <div className="flex gap-2">
       {tones.map(({ tone, icon, label }) => (

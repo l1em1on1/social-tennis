@@ -49,6 +49,7 @@ export const OneOfSeveral: Story = {
 
 /** From the press until the server answers: disabled, with a spinner and its pending label. */
 export const Pending: Story = {
+  parameters: { chromatic: { disableSnapshot: false } },
   args: { fullWidth: true },
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole("button", { name: "Save name" }));

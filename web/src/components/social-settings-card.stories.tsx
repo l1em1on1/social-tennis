@@ -110,12 +110,8 @@ function Landed() {
   ) : null;
 }
 
-/**
- * Ended from its sheet: the whole app refreshes, and its page says so. That page is snapshotted from e2e, so this takes
- * no snapshot.
- */
+/** Ended from its sheet: the whole app refreshes, and its page says so. */
 export const EndIt: Story = {
-  parameters: { chromatic: { disableSnapshot: true } },
   render: (args) => (
     <div className="flex flex-col gap-4">
       <Landed />

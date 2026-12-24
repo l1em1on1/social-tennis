@@ -84,6 +84,7 @@ type Story = StoryObj<typeof meta>;
  * and those over, played or not. The button is for the first in its list, and says which: its score, or a day for it.
  */
 export const TwoLeagues: Story = {
+  parameters: { chromatic: { disableSnapshot: false } },
   play: async ({ canvas }) => {
     const dated = within(canvas.getByRole("list", { name: "Games to play" })).getAllByRole("listitem");
     await expect(dated).toHaveLength(3);

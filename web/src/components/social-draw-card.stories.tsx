@@ -89,6 +89,7 @@ export const TooFewToDraw: Story = {
  * and nothing to tap. Sam, a Maybe on the same login, has no night.
  */
 export const ForMembers: Story = {
+  parameters: { chromatic: { disableSnapshot: false } },
   args: {
     manage: false,
     week: weekOf({
@@ -179,6 +180,7 @@ export const SwapInARound: Story = {
  * puts focus back on the name. The bar goes with the pick.
  */
 export const PickedBar: Story = {
+  parameters: { chromatic: { disableSnapshot: false } },
   play: async ({ canvas, userEvent }) => {
     const jo = canvas.getByRole("button", { name: "Jo Bennett, round 2, Court 3" });
     await userEvent.click(jo);
@@ -261,6 +263,7 @@ export const GiveAPlace: Story = {
  * once someone's in. They can still swap it, to another court say.
  */
 export const EmptyPlace: Story = {
+  parameters: { chromatic: { disableSnapshot: false } },
   args: { week: weekOf({ courts: CLUB_NIGHT_COURTS, endTime: "20:00:00", list: EMPTY_PLACE_LIST, draw: EMPTY_PLACE_DRAW }) },
   play: async ({ canvas }) => {
     await expect(canvas.getByText("Full redraw · 2 rounds · 2 doubles courts")).toBeVisible();
@@ -499,6 +502,7 @@ export const KeptRound: Story = {
 
 /** Last week's river, for members: every round's score, from their side and for everyone. */
 export const PlayedWithScores: Story = {
+  parameters: { chromatic: { disableSnapshot: false } },
   args: {
     manage: false,
     socialId: FRIDAY_ID,
@@ -544,16 +548,13 @@ export const Played: Story = {
 
 /*
  * The real `makeSocialDraw`, `removeSocialDraw`, `swapInSocialDraw` and `giveSocialDrawPlace` (ADR-0042), with the
- * API's reply scripted. They land on the week's page for its managers, which is snapshotted from e2e, so these render
- * what it says above its cards, and take no snapshot.
+ * API's reply scripted. They land on the week's page for its managers, so these render what it says above its cards.
  */
 const PAGE = `/manage/socials/${CLUB_NIGHT_ID}/weeks/2026-11-26`;
 const DRAW = "PUT /socials/{socialId}/sessions/{date}/draw";
 const REMOVE = "DELETE /socials/{socialId}/sessions/{date}/draw";
 const SWAP = "POST /socials/{socialId}/sessions/{date}/draw/rounds/{round}/swaps";
 const GIVE = "PUT /socials/{socialId}/sessions/{date}/draw/places/{place}";
-const noSnapshot = { chromatic: { disableSnapshot: true } };
-
 type Play = Parameters<NonNullable<Story["play"]>>[0];
 
 const queryOf = (url: string) => Object.fromEntries(new URL(url, "http://localhost").searchParams);
@@ -589,7 +590,6 @@ const takeItAway: Press = (context) => pressInSheet(context, "Take the draw away
 /** Done: the whole app refreshes, and the week's page says so. */
 const drawDone = (args: Story["args"], press: Press, script: ApiScript, notice: string, says: RegExp): Story => ({
   args,
-  parameters: noSnapshot,
   render: landing,
   beforeEach: () => scriptApi(script),
   play: async (context) => {
@@ -628,7 +628,6 @@ export const TakenAway = drawDone(
 /** Refused: back to the week's page, unrefreshed, saying why. */
 const drawRefused = (args: Story["args"], press: Press, script: ApiScript, notice: string, says: RegExp): Story => ({
   args,
-  parameters: noSnapshot,
   render: landing,
   beforeEach: () => scriptApi(script),
   play: async (context) => {
@@ -687,7 +686,6 @@ const giveEllaNiasPlace: Press = async ({ canvas, userEvent }) => {
 
 /** Swapped: the app refreshes where it is, dropping any message from before, and the line keeps what was done. */
 export const Swapped: Story = {
-  parameters: noSnapshot,
   beforeEach: () => scriptApi({ [SWAP]: { status: 204 } }),
   play: async (context) => {
     await swapPatAndJo(context);
@@ -707,7 +705,6 @@ export const Swapped: Story = {
  * page, refreshed with the draw as it is now, which says why.
  */
 const changeRefused = (press: Press, script: ApiScript, notice: string, description: string): Story => ({
-  parameters: noSnapshot,
   beforeEach: () => scriptApi(script),
   play: async (context) => {
     const { canvas } = context;
@@ -742,7 +739,6 @@ export const SwapChanged = changeRefused(
 
 /** The session gone since the page loaded (a 401): the names go back, and the draw goes to sign in. */
 export const SwapSignedOut: Story = {
-  parameters: noSnapshot,
   beforeEach: () => scriptApi({ [SWAP]: { status: 401 } }),
   play: async (context) => {
     const { canvas } = context;

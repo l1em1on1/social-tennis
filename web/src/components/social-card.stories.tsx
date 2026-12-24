@@ -16,6 +16,7 @@ type Story = StoryObj<typeof meta>;
  * places. Both have replied, so the week's page is to see.
  */
 export const Replied: Story = {
+  parameters: { chromatic: { disableSnapshot: false } },
   play: async ({ canvas }) => {
     await expect(canvas.getByRole("region")).toHaveTextContent("Thursdays, 19:00–21:00 · Anyone");
     await expect(canvas.getByText("Thursday 26 November 2026")).toBeVisible();

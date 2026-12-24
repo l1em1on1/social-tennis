@@ -34,13 +34,12 @@ export const Saving: Story = {
 };
 
 /*
- * The real `createClub` and `renameClub` (ADR-0042), with the API's reply scripted. Where a refusal lands is the
- * Admin page's to show, so a story renders what the page reads from the query it's sent back with, through the page's
- * own `AdminRefusal`. The Admin page is snapshotted from e2e, so these take no snapshot.
+ * The real `createClub` and `renameClub` (ADR-0042), with the API's reply scripted. Where a refusal lands is the Admin
+ * page's to show, so a story renders what the page reads from the query it's sent back with, through the page's own
+ * `AdminRefusal`.
  */
 const CREATE = "POST /clubs";
 const RENAME = "PUT /clubs/{clubId}";
-const noSnapshot = { chromatic: { disableSnapshot: true } };
 /** The API's 400 for a name it won't take: a validation problem, whose `type` has no words of its own here. */
 const NAME_REFUSED = {
   status: 400,
@@ -68,7 +67,6 @@ const landing: Story["render"] = (args) => (
 
 /** Created: the whole app refreshes, then Admin comes back, saying nothing. */
 export const Created: Story = {
-  parameters: noSnapshot,
   beforeEach: () => scriptApi({ [CREATE]: { status: 201, body: { id: CLUB, name: "Hilltop Tennis Club" } } }),
   play: async ({ canvas, userEvent }) => {
     await userEvent.type(canvas.getByLabelText("Club name"), "Hilltop Tennis Club");
@@ -82,7 +80,6 @@ export const Created: Story = {
 
 /** The API refused the name: Admin says what it takes, and nothing refreshes. */
 export const CreateRefused: Story = {
-  parameters: noSnapshot,
   render: landing,
   beforeEach: () => scriptApi({ [CREATE]: NAME_REFUSED }),
   play: async ({ canvas, userEvent }) => {
@@ -97,7 +94,6 @@ export const CreateRefused: Story = {
 /** Renamed: as for a Club created. */
 export const Renamed: Story = {
   args: Rename.args,
-  parameters: noSnapshot,
   beforeEach: () => scriptApi({ [RENAME]: { status: 204 } }),
   play: async ({ canvas, userEvent }) => {
     await userEvent.clear(canvas.getByLabelText("Club name"));
@@ -115,7 +111,6 @@ export const Renamed: Story = {
 /** The API refused the new name: Admin says what it takes, as for a Club created. */
 export const RenameRefused: Story = {
   args: Rename.args,
-  parameters: noSnapshot,
   render: landing,
   beforeEach: () => scriptApi({ [RENAME]: NAME_REFUSED }),
   play: async ({ canvas, userEvent }) => {
@@ -129,7 +124,6 @@ export const RenameRefused: Story = {
 /** A Club id the API couldn't have issued (ADR-0004), as a form changed by hand: nothing is sent, and Admin says so. */
 export const NotAClubId: Story = {
   args: Rename.args,
-  parameters: noSnapshot,
   play: async () => {
     const form = new FormData();
     form.set("clubId", "../users");

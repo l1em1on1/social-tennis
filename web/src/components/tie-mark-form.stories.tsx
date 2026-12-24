@@ -58,8 +58,8 @@ export const OtherWayMarked: Story = {
 
 /*
  * The real `markTie` (ADR-0042), with the API's reply scripted, for Teams with ids the API could have issued. The
- * Player saying it is one the login holds. It lands where it was said, the ladder or a Game's Match screen, which are
- * snapshotted from e2e, so these render what those pages say, and take no snapshot.
+ * Player saying it is one the login holds. It lands where it was said, the ladder or a Game's Match screen, so these
+ * render what those pages say.
  */
 const LEAGUE = "00000000-0000-4000-8000-000000000001";
 const BOB = "00000000-0000-4000-8000-000000000002";
@@ -103,7 +103,6 @@ const landing: Story["render"] = (args) => (
 /** Cat goes down, said from a Game: the whole app refreshes, and the Match screen shows the tie as marked. */
 export const TieMarked: Story = {
   args: { ...level, gameId: GAME },
-  parameters: { chromatic: { disableSnapshot: true } },
   render: landing,
   beforeEach: signedInAsBob({ status: 204 }),
   play: async ({ canvas, userEvent }) => {
@@ -121,7 +120,6 @@ export const TieMarked: Story = {
 /** Refused, said from the ladder: back to it, unrefreshed, saying why. */
 const tieRefused = (reply: { status: number; body?: unknown }, notice: string, says: RegExp): Story => ({
   args: level,
-  parameters: { chromatic: { disableSnapshot: true } },
   render: landing,
   beforeEach: signedInAsBob(reply),
   play: async ({ canvas, userEvent }) => {
@@ -157,7 +155,6 @@ export const NotInTheDivisionNow = tieRefused(
 /** Nobody picked (the browser asks first, so called as a form changed by hand would): nothing is sent, and it asks. */
 export const PickWhoGoes: Story = {
   args: level,
-  parameters: { chromatic: { disableSnapshot: true } },
   beforeEach: signedInAsBob({ status: 204 }),
   play: async () => {
     const form = new FormData();

@@ -28,8 +28,6 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 /** Nothing to look at: the card isn't there, which its play checks. */
-const noSnapshot = { chromatic: { disableSnapshot: true } };
-
 export const Offered: Story = {};
 
 /** It offers only what would come. */
@@ -83,7 +81,6 @@ export const SaveFails: Story = {
 
 /** Turned down, it goes, and the browser remembers. */
 export const TurnedDown: Story = {
-  parameters: noSnapshot,
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole("button", { name: "No thanks" }));
     await expect(canvas.queryByRole("heading")).toBeNull();
@@ -102,7 +99,6 @@ export const OnAnIPhoneInSafari: Story = {
 /** Nothing to offer, so nothing shows. */
 const nothing = (story: Partial<Story>): Story => ({
   ...story,
-  parameters: noSnapshot,
   play: async ({ canvas }) => {
     await expect(canvas.queryByRole("heading")).toBeNull();
   },

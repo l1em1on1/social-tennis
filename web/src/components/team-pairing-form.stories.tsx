@@ -38,13 +38,11 @@ export const MixedSameGender: Story = {
 };
 
 /*
- * The real `pairTeam` (ADR-0042), with the API's reply scripted. A refusal lands on the League's Manager page, which
- * is snapshotted from e2e, so these render what it says above its cards, and take no snapshot.
+ * The real `pairTeam` (ADR-0042), with the API's reply scripted. A refusal lands on the League's Manager page, so
+ * these render what it says above its cards.
  */
 const PAIR = "POST /leagues/{leagueId}/teams";
 const PAGE = "/manage/leagues/00000000-0000-4000-8000-000000000001";
-const noSnapshot = { chromatic: { disableSnapshot: true } };
-
 /** Where the action landed, as the League's Manager page reads the redirect's query. */
 function Landed() {
   const landed = mocked(getRouter().push).mock.lastCall?.[0];
@@ -67,7 +65,6 @@ async function pair({ canvas, userEvent }: Play) {
 
 /** One of them was paired meanwhile, or left the League: any 409 is the conflict, and nothing refreshes. */
 export const PairConflict: Story = {
-  parameters: noSnapshot,
   render: landing,
   beforeEach: () => scriptApi({ [PAIR]: { status: 409, body: { type: "not-unpaired" } } }),
   play: async (context) => {
@@ -82,7 +79,6 @@ export const PairConflict: Story = {
 
 /** The API wouldn't pair them: the page says who it pairs. */
 export const PairRefused: Story = {
-  parameters: noSnapshot,
   render: landing,
   beforeEach: () => scriptApi({ [PAIR]: { status: 400, body: { errors: { secondPlayerId: ["Pick two different players."] } } } }),
   play: async (context) => {

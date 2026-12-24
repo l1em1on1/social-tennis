@@ -20,6 +20,7 @@ export const WithTitle: Story = {
 };
 
 export const WithTitleAndAside: Story = {
+  parameters: { chromatic: { disableSnapshot: false } },
   args: { title: "Join requests", aside: <Badge tone="warning">2 waiting</Badge> },
 };
 

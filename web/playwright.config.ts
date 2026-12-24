@@ -19,9 +19,9 @@ import { defineConfig } from "@playwright/test";
  *
  * Visual review (ADR-0009): specs import `test` and `expect` from
  * e2e/support/chromatic.ts, which wraps @chromatic-com/playwright's and keeps
- * the bottom nav off a long page's content. It writes a DOM archive of
- * each test's final page to test-results/chromatic-archives; `npx chromatic
- * --playwright` uploads them. Only the mock project archives: its data is
+ * the bottom nav off a long page's content. It writes a DOM archive of the
+ * final page of each test marked PICTURED to test-results/chromatic-archives;
+ * `npx chromatic --playwright` uploads them. Only the mock project archives: its data is
  * fixed, while the real project's Users and timestamps differ every run.
  * Phones first: a 360px-wide touch viewport, the narrowest the shell supports.
  */
