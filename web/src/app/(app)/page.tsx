@@ -42,12 +42,12 @@ export default async function Home({ searchParams }: PageProps<"/">): Promise<Re
   if (actingPlayer && inAClub && !games) {
     throw new Error(`GET /players/${actingPlayer.id}/games failed`);
   }
-  // Not before they've said who they are, and not where none would come: only game dates go to a device. What didn't load
+  // Not before they've said who they are, and not with notifications off. What didn't load
   // leaves the offer out.
   const [{ data: notifications }, { data: device }] = actingPlayer
     ? await Promise.all([api.GET("/notifications/preference"), api.GET("/notifications/device")])
     : [{ data: undefined }, { data: undefined }];
-  const publicKey = notifications?.on && notifications.games ? device?.publicKey : null;
+  const publicKey = notifications?.on ? device?.publicKey : null;
   // Socials that didn't load leave the card out: Home is still about the Games.
   const nextSocial = actingPlayer && socials ? nextAnswered(socials, actingPlayer.id) : null;
   const owed =
@@ -114,7 +114,9 @@ export default async function Home({ searchParams }: PageProps<"/">): Promise<Re
           <HeldUpNotice key={league.leagueId} league={league} />
         ))}
 
-      {device && publicKey && <PushOfferCard on={device.on} publicKey={publicKey} userId={viewer.userId} />}
+      {notifications && device && publicKey && (
+        <PushOfferCard on={device.on} publicKey={publicKey} userId={viewer.userId} groups={notifications} />
+      )}
 
       {/* Their next social, the night they're coming to: above the Games, and from md half the width, as a League's card is. */}
       {actingPlayer && nextSocial && (

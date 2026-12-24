@@ -5,7 +5,7 @@ namespace SocialTennis.Api.Notifications;
 
 /// <summary>
 /// What a <see cref="SocialWeekCancelled"/> says, on any channel: which week of which Social is off, or on again, at
-/// which Club and when, and a link to it. Read as it's sent: nothing when the week has changed back meanwhile, or gone
+/// which Club, and a link to it. Not its times, which may still change while this is kept. Read as it's sent: nothing when the week has changed back meanwhile, or gone
 /// with its Social's end.
 /// </summary>
 public sealed class SocialWeekCancelledComposer(TennisDbContext db) : NotificationComposer<SocialWeekCancelled>
@@ -19,8 +19,6 @@ public sealed class SocialWeekCancelledComposer(TennisDbContext db) : Notificati
             {
                 w.Social.Name,
                 ClubName = w.Social.Club.Name,
-                StartTime = w.StartTime ?? w.Social.StartTime,
-                EndTime = w.EndTime ?? w.Social.EndTime,
             })
             .SingleOrDefaultAsync(cancellationToken);
         if (week is null)
@@ -31,12 +29,12 @@ public sealed class SocialWeekCancelledComposer(TennisDbContext db) : Notificati
         var day = GameNews.When(date, null);
         return new NotificationMessage(
             NotificationSubject.Week(socialId, date),
-            backOn ? $"{week.Name} is back on: {GameNews.When(date, week.StartTime)}" : $"{week.Name} is off on {day}",
+            backOn ? $"{week.Name} is back on: {day}" : $"{week.Name} is off on {day}",
             backOn ? "A week of your social is back on" : "A week of your social is off",
             backOn
                 ?
                 [
-                    $"{week.Name} at {week.ClubName} was off on {day}. Now it's on again, {week.StartTime:HH\\:mm}–{week.EndTime:HH\\:mm}.",
+                    $"{week.Name} at {week.ClubName} was off on {day}. Now it's on again.",
                     "The list is as it was, so check you can still play.",
                 ]
                 :

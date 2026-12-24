@@ -6,14 +6,25 @@ import { Card } from "@/components/ui/card";
 import { Spinner } from "@/components/ui/spinner";
 import { SwitchStatus } from "@/components/ui/switch";
 import { offersPush, turnDown } from "@/lib/push";
-import { CANT_PUSH, onReturn, PUSH_SAID, usePushDevice, type PushSaid } from "./use-push-device";
+import { CANT_PUSH, onReturn, pushedNews, pushSaid, usePushDevice, type PushGroups, type PushSaid } from "./use-push-device";
 
 /**
  * Offers notifications on the phone or browser in hand, on Home, so nobody has to find the switch in Profiles
  * (`PushDeviceSwitch`). Not where they're on, turned down or off here before, or can't be had: only the browser knows, so it
- * comes once the page is running. Turned on, it says so, until the page is next opened.
+ * comes once the page is running. Nor with every group off, as nothing would come. Turned on, it says so, until the page is next opened.
  */
-export function PushOfferCard({ on, publicKey, userId }: { on: boolean; publicKey: string; userId: string }): ReactNode {
+export function PushOfferCard({
+  on,
+  publicKey,
+  userId,
+  groups,
+}: {
+  on: boolean;
+  publicKey: string;
+  userId: string;
+  /** Their switches for each group in Profiles: it offers only what would come. */
+  groups: PushGroups;
+}): ReactNode {
   const { support, turnOn } = usePushDevice({ on, publicKey, userId });
   const offered = useSyncExternalStore(
     onReturn,
@@ -26,7 +37,8 @@ export function PushOfferCard({ on, publicKey, userId }: { on: boolean; publicKe
 
   // Once tapped, it stays to say what became of it.
   const answering = saving || said !== null;
-  if (dismissed || support === null || support === "none") return null;
+  const news = pushedNews(groups);
+  if (!news || dismissed || support === null || support === "none") return null;
   if (!answering && (on || !offered || support === "blocked")) return null;
 
   /** Takes the offer away, and has this browser remember the no. */
@@ -36,13 +48,13 @@ export function PushOfferCard({ on, publicKey, userId }: { on: boolean; publicKe
   }
 
   return (
-    <Card title="Know when your game's on">
+    <Card title={groups.games ? "Know when your game's on" : "Know if your social's off"}>
       <div className="flex flex-col gap-4">
         {said !== "on" && (
           <>
             <p className="text-fg-muted">
               {support === "ready"
-                ? "We can tell you on this device when a game date's agreed or cleared, or a social week's off or back on, even with the app closed. It won't say who's playing."
+                ? `We can tell you on this device when ${news}, even with the app closed. It won't say who's playing.`
                 : CANT_PUSH[support]}
             </p>
             <div className="flex flex-wrap gap-3">
@@ -59,7 +71,7 @@ export function PushOfferCard({ on, publicKey, userId }: { on: boolean; publicKe
           </>
         )}
         {/* Blocked just now, the words above say what to do. */}
-        <SwitchStatus said={said && support === "ready" ? PUSH_SAID[said] : null} />
+        <SwitchStatus said={said && support === "ready" ? pushSaid(said, groups) : null} />
         {support === "ready" && <p className="text-sm text-fg-muted">You can change this in Profiles any time.</p>}
       </div>
     </Card>
