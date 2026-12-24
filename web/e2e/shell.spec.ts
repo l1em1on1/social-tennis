@@ -179,7 +179,7 @@ test("the pages are British English, and so is the browser the tests run: its ti
 
 test("saving from a page left open past the session's end goes to sign in", async ({ page }, testInfo) => {
   const email = personaEmail(testInfo, "player");
-  const updates = page.getByRole("switch", { name: "Game and social notifications" });
+  const updates = page.getByRole("switch", { name: "All notifications" });
   const openProfiles = async () => {
     await logIn(page, testInfo, email);
     await page.goto("/profiles");

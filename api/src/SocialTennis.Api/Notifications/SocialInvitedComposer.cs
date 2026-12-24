@@ -36,7 +36,7 @@ public sealed class SocialInvitedComposer(TennisDbContext db) : NotificationComp
             [
                 $"{invitation.PlayerName} is invited to {invitation.Name} at {invitation.ClubName}.",
                 // As the app says when it's played: "Thursdays, 19:00–21:00".
-                $"{invitation.Weekday}s, {invitation.StartTime:HH\\:mm}–{invitation.EndTime:HH\\:mm}",
+                $"{invitation.Weekday}s, {GameNews.Times(invitation.StartTime, invitation.EndTime)}",
                 "Say you're in for the weeks you can play.",
             ],
             new NotificationLink("See the social", $"/socials/{invited.SocialId}"),

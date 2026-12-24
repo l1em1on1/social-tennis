@@ -109,7 +109,7 @@ export default async function SocialWeekPage({
               }}
               drawn={
                 draw && {
-                  places: drawPlaces(draw).places,
+                  ...drawPlaces(draw),
                   doublesCourts: draw.doublesCourts,
                   singlesCourts: draw.singlesCourts,
                 }

@@ -87,6 +87,16 @@ public static class Substitutions
         return new Outcome(game, lineup, Refusal: refusal);
     }
 
+    /// <summary>
+    /// Takes back what these Players were told of standing in for these Games, named or not needed: before the change
+    /// that makes it untrue is committed, since the next news never reaches the User who made it.
+    /// </summary>
+    public static Task TakeBackNewsAsync(
+        TennisDbContext db, IReadOnlyCollection<Guid> gameIds, IReadOnlyCollection<Guid> playerIds, CancellationToken cancellationToken) =>
+        db.UserNotifications
+            .Where(n => n.GameId != null && gameIds.Contains(n.GameId.Value) && n.PlayerId != null && playerIds.Contains(n.PlayerId.Value))
+            .ExecuteDeleteAsync(cancellationToken);
+
     public static ProblemHttpResult NotOnSide() =>
         Refusals.Forbidden(
             RefusalCode.NotOnSide,

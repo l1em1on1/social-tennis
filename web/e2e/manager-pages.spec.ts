@@ -361,7 +361,9 @@ test("a week whose draw has a place empty, from fixed data", async ({ page }, te
 
   // Drawn for eight on two courts; Sam went Maybe with nobody waiting. The place is empty, and highlighted.
   await expect(page.getByRole("heading", { name: "Thursday 10 December 2026", level: 1 })).toBeVisible();
-  await expect(page.getByText("A place is empty in every round: nobody's waiting to take it. Whoever's in next fills it.")).toBeVisible();
+  await expect(
+    page.getByText("A place is empty in every round: nobody's waiting to take it. Once someone's in, you can give it to them."),
+  ).toBeVisible();
   await expect(page.getByRole("button", { name: "Empty place: nobody's waiting, round 1, Court 4" })).toBeVisible();
   await expect(page.getByRole("list", { name: "This week at a glance" })).toContainText("1 empty");
   await expect(page.getByRole("list", { name: "Not in the draw" })).toHaveCount(0);
@@ -592,12 +594,11 @@ test("Admin, from fixed data", async ({ page }, testInfo) => {
 });
 
 /**
- * The same fixed world on a desktop screen: Chromatic snapshots each
- * test at its own viewport, so these review the wide layouts, where the nav is
- * a top bar and the pages lay out in columns.
+ * The same fixed world on a desktop screen, where the nav is a top bar and the pages lay out in columns. Not sent to
+ * Chromatic for now, which is kept to a phone to save snapshots.
  */
 test.describe("on a desktop screen", () => {
-  test.use({ viewport: { width: 1280, height: 800 }, isMobile: false, hasTouch: false });
+  test.use({ viewport: { width: 1280, height: 800 }, isMobile: false, hasTouch: false, disableAutoSnapshot: true });
 
   test("a Club's page, from fixed data, on a desktop", async ({ page }, testInfo) => {
     test.skip(testInfo.project.name !== "mock", "the fixed data is the mock's");

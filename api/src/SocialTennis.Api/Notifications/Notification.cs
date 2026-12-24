@@ -19,16 +19,24 @@ public abstract record Notification
 }
 
 /// <summary>
-/// Who a <see cref="Notification"/> is for: the Users holding these Players (CONTEXT.md, User and Player), each
+/// Who a <see cref="Notification"/> is for. Most are for the Users holding these Players (CONTEXT.md, User and Player), each
 /// once, however many of the Players they hold, while the Players are in the Club it happened in. A Former player,
 /// held by nobody, is told nothing, nor is a Player removed from the Club, or who left: what happens there isn't
-/// theirs to see.
+/// theirs to see. One that waits on those who run the Club is for its managers and every Admin instead, whether or not
+/// they hold a Player there.
 /// </summary>
-/// <param name="PlayerIds">The Players it concerns.</param>
+/// <param name="PlayerIds">The Players it concerns; none for one to those who run the Club.</param>
 /// <param name="ClubId">The Club it happened in.</param>
 /// <param name="RaisedBy">The User whose action raised it, who is never told: they know already.</param>
-public sealed record NotificationAudience(IReadOnlyList<Guid> PlayerIds, Guid ClubId, Guid? RaisedBy)
+/// <param name="Managers">It's for the Club's managers and every Admin.</param>
+public sealed record NotificationAudience(IReadOnlyList<Guid> PlayerIds, Guid ClubId, Guid? RaisedBy, bool Managers = false)
 {
+    /// <summary>There's nobody it could be for.</summary>
+    public bool IsEmpty => PlayerIds.Count == 0 && !Managers;
+
+    /// <summary>The Club's managers and every Admin, but the one who raised it.</summary>
+    public static NotificationAudience ManagersOf(Guid clubId, Guid? raisedBy) => new([], clubId, raisedBy, Managers: true);
+
     /// <summary>The Users holding these Players while they're in the Club, but the one who raised it.</summary>
     public static NotificationAudience HoldersOf(IEnumerable<Guid> playerIds, Guid clubId, Guid? raisedBy) =>
         new([.. playerIds.Distinct()], clubId, raisedBy);

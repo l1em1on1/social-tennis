@@ -8,6 +8,12 @@ import { SwitchStatus } from "@/components/ui/switch";
 import { offersPush, turnDown } from "@/lib/push";
 import { CANT_PUSH, onReturn, pushedNews, pushSaid, usePushDevice, type PushGroups, type PushSaid } from "./use-push-device";
 
+/** The first thing that would come, as a reason to turn them on. */
+function offerTitle({ games, socials }: PushGroups): string {
+  if (games) return "Know when your game's on";
+  return socials ? "Know if your social's off" : "Know when someone wants to join";
+}
+
 /**
  * Offers notifications on the phone or browser in hand, on Home, so nobody has to find the switch in Profiles
  * (`PushDeviceSwitch`). Not where they're on, turned down or off here before, or can't be had: only the browser knows, so it
@@ -48,7 +54,7 @@ export function PushOfferCard({
   }
 
   return (
-    <Card title={groups.games ? "Know when your game's on" : "Know if your social's off"}>
+    <Card title={offerTitle(groups)}>
       <div className="flex flex-col gap-4">
         {said !== "on" && (
           <>

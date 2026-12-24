@@ -9,8 +9,9 @@ namespace SocialTennis.Api.Features.Socials;
 
 /// <summary>
 /// Its manager gives someone waiting a place in a week's draw, for every round. Whoever held it waits instead:
-/// the two swap places on the list too, so the list shows who's playing, and the draw made again keeps it, as one of
-/// the manager's moves on the list.
+/// the two swap places on the list too. An empty place, which only this fills, moves them up the list instead, to just
+/// below those playing. Either way the list shows who's playing, and the draw made again keeps it, as one of the
+/// manager's moves on the list.
 /// </summary>
 /// <remarks>
 /// <list type="bullet">
@@ -70,16 +71,27 @@ public static class GiveSocialDrawPlace
                 title: "Only someone waiting can take a place in the draw.");
         }
 
-        // They swap places on the list; the draw follows it, so the one waiting takes this place in every round.
+        schedule.KeepOpen(db, now);
         if (holderId is { } id)
         {
+            // They swap places on the list; the draw follows it, so the one waiting takes this place in every round.
             var holder = await db.SocialReplies.SingleAsync(r => r.Id == id, cancellationToken);
             (holder.Position, waiting.Position) = (waiting.Position, holder.Position);
+            await db.SaveChangesAsync(cancellationToken);
+            await SocialDrawing.FollowAsync(db, socialId, date, cancellationToken);
+        }
+        else
+        {
+            var ins = await SocialList.InsAsync(db, socialId, date, cancellationToken);
+            ins.Remove(waiting);
+            ins.Insert(holders.Values.Count(h => h is not null), waiting);
+            SocialList.Order(ins);
+            await db.SaveChangesAsync(cancellationToken);
+            await db.SocialDrawPlaces
+                .Where(p => p.SocialId == socialId && p.Date == date && p.Place == place)
+                .ExecuteUpdateAsync(set => set.SetProperty(p => p.EntryId, (Guid?)waiting.Id), cancellationToken);
         }
 
-        schedule.KeepOpen(db, now);
-        await db.SaveChangesAsync(cancellationToken);
-        await SocialDrawing.FollowAsync(db, socialId, date, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         return TypedResults.NoContent();
     }

@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Http.HttpResults;
 using SocialTennis.Api.Access;
 using SocialTennis.Api.Data;
 using SocialTennis.Api.Features.Games.Contracts;
+using SocialTennis.Api.Notifications;
 
 namespace SocialTennis.Api.Features.Games;
 
@@ -19,7 +20,8 @@ public static class NameSubstituteAsManager
         ClaimsPrincipal user,
         TennisDbContext db,
         ManagerAccess access,
+        Notifier notifier,
         TimeProvider clock,
         CancellationToken cancellationToken) =>
-        NameSubstitute.HandleAsync(gameId, null, replacedPlayerId, request, user, db, access, clock, cancellationToken);
+        NameSubstitute.HandleAsync(gameId, null, replacedPlayerId, request, user, db, access, notifier, clock, cancellationToken);
 }

@@ -318,13 +318,13 @@ test.describe("a Player's place on a week", () => {
     const courtFree = { list: five, courts: courts(2), draw: null };
 
     expect(placeOf(full, player("Ann", "In"))).toEqual({ kind: "playing" });
-    expect(placeOf(full, player("Eve", "In"))).toEqual({ kind: "waiting", line: 1 });
-    expect(placeOf(full, player("Fay", "In"))).toEqual({ kind: "waiting", line: 2 });
+    expect(placeOf(full, player("Eve", "In"))).toEqual({ kind: "waiting", line: 1, played: false });
+    expect(placeOf(full, player("Fay", "In"))).toEqual({ kind: "waiting", line: 2, played: false });
     // A court still free, and too few in to fill it: nobody's ahead of them in a line.
     expect(placeOf(courtFree, player("Eve", "In"))).toEqual({ kind: "filling" });
     // A singles court counts toward the courts filled.
     const withSingles = { list: list(["Ann", "Bob", "Cat", "Dan", "Eve", "Fay"], ["Gus"], 1, 1), courts: courts(2), draw: null };
-    expect(placeOf(withSingles, player("Gus", "In"))).toEqual({ kind: "waiting", line: 1 });
+    expect(placeOf(withSingles, player("Gus", "In"))).toEqual({ kind: "waiting", line: 1, played: false });
   });
 
   test("once there's a draw, the draw says it: rounds are a place, and the line counts those holding none", () => {
@@ -336,15 +336,37 @@ test.describe("a Player's place on a week", () => {
     };
 
     expect(placeOf(week, player("Eve", "In", 6))).toEqual({ kind: "playing" });
-    expect(placeOf(week, player("Fay", "In"))).toEqual({ kind: "waiting", line: 1 });
-    expect(placeOf(week, player("Gus", "In"))).toEqual({ kind: "waiting", line: 2 });
+    expect(placeOf(week, player("Fay", "In"))).toEqual({ kind: "waiting", line: 1, played: false });
+    expect(placeOf(week, player("Gus", "In"))).toEqual({ kind: "waiting", line: 2, played: false });
     expect(names(waitingForDraw(week.list, week.draw))).toEqual(["Fay", "Gus"]);
   });
 
-  test("an empty place in a draw holds nobody, so nobody waits behind it", () => {
+  test("an empty place in a draw holds nobody", () => {
     const week = { list: list(["Ann", "Bob", "Cat"], [], 0), draw: draw(["Ann", "Bob", "Cat", null]) };
 
     expect(waitingForDraw(week.list, week.draw)).toEqual([]);
+  });
+
+  test("a place left empty is nobody's until a manager gives it: whoever's waiting still waits", () => {
+    // Bob left with Eve waiting. The list's cut by the courts would place her, but the draw doesn't.
+    const week = {
+      list: list(["Ann", "Cat", "Dan", "Eve"], ["Fay"], 1),
+      courts: courts(1),
+      draw: draw(["Ann", null, "Cat", "Dan"]),
+    };
+
+    expect(placeOf(week, player("Ann", "In", 6))).toEqual({ kind: "playing" });
+    expect(placeOf(week, player("Eve", "In"))).toEqual({ kind: "waiting", line: 1, played: false });
+    expect(placeOf(week, player("Fay", "In"))).toEqual({ kind: "waiting", line: 2, played: false });
+  });
+  test("someone taken off after a scored round and added back waits, and has played once it's over", () => {
+    // Bob played round 1, was taken off, and is back on the list: his place is still empty.
+    const week = { list: list(["Ann", "Cat", "Dan", "Bob"], [], 1), courts: courts(1), draw: draw(["Ann", null, "Cat", "Dan"]) };
+    const bob = placeOf(week, player("Bob", "In", 1));
+
+    expect(bob).toEqual({ kind: "waiting", line: 1, played: true });
+    expect(describePlace(bob, "Started").label).toBe("Waiting: 1st");
+    expect(describePlace(bob, "Ended").label).toBe("You played");
   });
 });
 
@@ -353,17 +375,17 @@ test("a place is said in a word or two, as the week stands", () => {
     [{ kind: "playing" }, "Open", "You're playing"],
     [{ kind: "playing" }, "Started", "You're playing"],
     [{ kind: "playing" }, "Ended", "You played"],
-    [{ kind: "waiting", line: 1 }, "Open", "Waiting: 1st"],
-    [{ kind: "waiting", line: 2 }, "Open", "Waiting: 2nd"],
-    [{ kind: "waiting", line: 3 }, "Started", "Waiting: 3rd"],
-    [{ kind: "waiting", line: 11 }, "Open", "Waiting: 11th"],
-    [{ kind: "waiting", line: 22 }, "Open", "Waiting: 22nd"],
-    [{ kind: "waiting", line: 3 }, "Ended", "Didn't get a place"],
+    [{ kind: "waiting", line: 1, played: false }, "Open", "Waiting: 1st"],
+    [{ kind: "waiting", line: 2, played: false }, "Open", "Waiting: 2nd"],
+    [{ kind: "waiting", line: 3, played: false }, "Started", "Waiting: 3rd"],
+    [{ kind: "waiting", line: 11, played: false }, "Open", "Waiting: 11th"],
+    [{ kind: "waiting", line: 22, played: false }, "Open", "Waiting: 22nd"],
+    [{ kind: "waiting", line: 3, played: false }, "Ended", "Didn't get a place"],
     [{ kind: "filling" }, "Open", "You're in"],
     [{ kind: "filling" }, "Ended", "Didn't get a place"],
     // A week that's off: nobody plays or waits, though the list is kept.
     [{ kind: "playing" }, "Cancelled", "It's off"],
-    [{ kind: "waiting", line: 2 }, "Cancelled", "It's off"],
+    [{ kind: "waiting", line: 2, played: false }, "Cancelled", "It's off"],
     [{ kind: "filling" }, "Cancelled", "It's off"],
     [{ kind: "maybe" }, "Cancelled", "Maybe"],
     [{ kind: "out" }, "Open", "Out"],

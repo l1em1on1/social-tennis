@@ -143,6 +143,9 @@ public partial class NotificationsTests
     {
         public bool GameEmail { get; init; }
 
+        /// <summary>Whether asking to join a Club tells its managers: off, or every member a test adds would.</summary>
+        public bool Approvals { get; init; }
+
         /// <summary>In place of the browsers' push services, with a signing key: without one, push is off.</summary>
         public PushService? Push { get; init; }
 
@@ -159,6 +162,11 @@ public partial class NotificationsTests
         {
             base.ConfigureWebHost(builder);
             builder.UseSetting("Notifications:Enabled", enabled ? "true" : "false");
+            if (!Approvals)
+            {
+                builder.UseSetting("Notifications:Routes:ApprovalWaiting:InApp", "false");
+                builder.UseSetting("Notifications:Routes:ApprovalWaiting:Push", "false");
+            }
             if (GameEmail)
             {
                 builder.UseSetting("Notifications:Routes:GameDateAgreed:Email", "true");
@@ -464,8 +472,10 @@ public partial class NotificationsTests
         var game = await GameAsync(factory, doubles: true);
         var (ann, bob, cat, dan) = (game.Members[0], game.Members[1], game.Members[2], game.Members[3]);
 
-        // Ann sets it: Bob, and the parent holding Cat and Dan, once.
+        // Ann sets it: Bob, and the parent holding Cat and Dan, once. Each is waited for before the next
+        // change: read as it's sent, it says what's agreed by then, and nothing once that's cleared.
         (await ArrangeAsync(ann, game.GameId, Day(7, 20))).EnsureSuccessStatusCode();
+        await channel.WaitForAsync(1);
         // The same Date and time again, with a Court noted: nothing new to tell.
         (await ArrangeAsync(bob, game.GameId, Day(7, 20), court: "6 - astro")).EnsureSuccessStatusCode();
         // Cat moves the time: Ann and Bob, not the parent who moved it, though they hold Dan too.
@@ -473,6 +483,7 @@ public partial class NotificationsTests
         // The match as the Match screen names it.
         var match = string.Join(" v ", (await GameOfAsync(ann, game.GameId)).Sides.Select(side => string.Join(" & ", side.Players.Select(p => p.Name))));
         var clubName = (await game.Manager.GetClubAsync(game.ClubId)).Name;
+        await channel.WaitForAsync(2);
         // Dan clears it: Ann and Bob again. Cleared already, clearing it once more is no news.
         (await ArrangeAsync(dan, game.GameId, null)).EnsureSuccessStatusCode();
         await channel.WaitForAsync(3);
@@ -638,19 +649,19 @@ public partial class NotificationsTests
         await using var factory = new Factory(true, new RecordingChannel());
         var game = await GameAsync(factory);
         var (ann, bob) = (game.Members[0], game.Members[1]);
-        Assert.Equal(new(On: true, Games: true, Socials: true), await SwitchesAsync(bob));
+        Assert.Equal(new(On: true, Games: true, Socials: true, Managing: null), await SwitchesAsync(bob));
 
         await SwitchGroupAsync(bob, "Socials", on: false);
         // Off again changes nothing, and so does on for one that is.
         await SwitchGroupAsync(bob, "Socials", on: false);
         await SwitchGroupAsync(bob, "Games", on: true);
-        Assert.Equal(new(On: true, Games: true, Socials: false), await SwitchesAsync(bob));
-        Assert.Equal(new(On: true, Games: true, Socials: true), await SwitchesAsync(ann));
+        Assert.Equal(new(On: true, Games: true, Socials: false, Managing: null), await SwitchesAsync(bob));
+        Assert.Equal(new(On: true, Games: true, Socials: true, Managing: null), await SwitchesAsync(ann));
 
         (await bob.Client.PutAsJsonAsync("/notifications/preference", new { on = false })).EnsureSuccessStatusCode();
-        Assert.Equal(new(On: false, Games: true, Socials: false), await SwitchesAsync(bob));
+        Assert.Equal(new(On: false, Games: true, Socials: false, Managing: null), await SwitchesAsync(bob));
         (await bob.Client.PutAsJsonAsync("/notifications/preference", new { on = true })).EnsureSuccessStatusCode();
-        Assert.Equal(new(On: true, Games: true, Socials: false), await SwitchesAsync(bob));
+        Assert.Equal(new(On: true, Games: true, Socials: false, Managing: null), await SwitchesAsync(bob));
 
         // A switch left out is refused, not read as off, and a group there isn't is no page.
         Assert.Equal(HttpStatusCode.BadRequest, (await bob.Client.PutAsJsonAsync("/notifications/preference/groups/Games", new { })).StatusCode);
@@ -691,14 +702,18 @@ public partial class NotificationsTests
         (await vic.Client.PutAsJsonAsync($"/games/{game.GameId}/players/{vic.PlayerId}/substitutes/{vic.PlayerId}", new { substituteId = sam.PlayerId }))
             .EnsureSuccessStatusCode();
 
+        await channel.WaitForAsync(1);
+
         // Una sets it: Sam, who plays it, and not Vic, who doesn't.
         (await ArrangeAsync(una, game.GameId, Day(7, 20))).EnsureSuccessStatusCode();
+        await channel.WaitForAsync(2);
         // Sam moves the time: Una, not Sam who moved it, and still not Vic.
         (await ArrangeAsync(sam, game.GameId, Day(7, 20), startTime: "19:00")).EnsureSuccessStatusCode();
         await factory.DisposeAsync();
 
         Assert.Collection(
-            channel.Deliveries,
+            // Not the first, which told Sam of being named.
+            channel.Deliveries.Skip(1),
             set => Assert.Equal(Users(sam), UsersOf(set.Recipients)),
             moved =>
             {

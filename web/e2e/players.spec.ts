@@ -46,17 +46,17 @@ test("a first sign-in asks for a name and who they play as; both are edited in P
   await expect(details).toBeVisible();
 });
 
-test("your choice about game and social updates stays as you leave it on Profiles", async ({ page }, testInfo) => {
+test("your choice about notifications stays as you leave it on Profiles", async ({ page }, testInfo) => {
   await logIn(page, testInfo, personaEmail(testInfo, "player"));
   await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Profiles" }).click();
-  const updates = page.getByRole("switch", { name: "Game and social notifications" });
+  const updates = page.getByRole("switch", { name: "All notifications" });
   await expect(updates).toBeChecked();
   await expect(updates).toHaveAccessibleDescription("They show under the bell, at the top. Pick which ones you get below.");
 
   await updates.click();
   await expect(page.getByText("Got it! Your preference is saved.")).toBeVisible();
   await expect(updates).not.toBeChecked();
-  await expect(updates).toHaveAccessibleDescription("You won't get game or social updates. Sign-in links still come.");
+  await expect(updates).toHaveAccessibleDescription("You won't get any updates. Sign-in links still come.");
   await expectNoSeriousA11yViolations(page);
   await page.reload();
   await expect(updates).not.toBeChecked();
@@ -68,16 +68,31 @@ test("your choice about game and social updates stays as you leave it on Profile
   await expect(updates).toBeChecked();
 });
 
+test("a manager can stop hearing who asks to join, on Profiles", async ({ page }, testInfo) => {
+  await logIn(page, testInfo, personaEmail(testInfo, "manager"));
+  await page.goto("/profiles");
+  const managing = page.getByRole("switch", { name: "For managers" });
+  await expect(managing).toBeChecked();
+
+  await managing.click();
+  await expect(page.getByText("Got it! Your preference is saved.")).toBeVisible();
+  await page.reload();
+  await expect(managing).not.toBeChecked();
+  await expect(managing).toHaveAccessibleDescription("You won't hear when someone asks to join.");
+});
+
 test("one group of updates can be turned off on Profiles, and the others stay on", async ({ page }, testInfo) => {
   await logIn(page, testInfo, personaEmail(testInfo, "player"));
   await page.goto("/profiles");
   const [games, socials] = ["Games", "Socials"].map((name) => page.getByRole("switch", { name, exact: true }));
   await expect(games).toBeChecked();
   await expect(socials).toBeChecked();
+  // Only for someone who runs a club.
+  await expect(page.getByRole("switch", { name: "For managers" })).toHaveCount(0);
 
   await socials.click();
   await expect(page.getByText("Got it! Your preference is saved.")).toBeVisible();
-  await expect(socials).toHaveAccessibleDescription("You won't hear about invitations or weeks that are off.");
+  await expect(socials).toHaveAccessibleDescription("You won't hear about invitations or changes to a week.");
   await expectNoSeriousA11yViolations(page);
   await page.reload();
   await expect(socials).not.toBeChecked();

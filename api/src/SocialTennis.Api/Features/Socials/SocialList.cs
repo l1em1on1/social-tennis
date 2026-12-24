@@ -119,6 +119,27 @@ internal static class SocialList
             places.SinglesCourts);
     }
 
+    /// <summary>The week's Ins, in the list's order, tracked to change.</summary>
+    public static Task<List<SocialReply>> InsAsync(TennisDbContext db, Guid socialId, DateOnly date, CancellationToken cancellationToken) =>
+        db.SocialReplies
+            .Where(r => r.SocialId == socialId && r.Date == date && r.Answer == SocialAnswer.In)
+            .OrderBy(r => r.Position)
+            .ThenBy(r => r.RepliedAt)
+            .ThenBy(r => r.Id)
+            .ToListAsync(cancellationToken);
+
+    /// <summary>
+    /// Puts the week's Ins in the order given: they take the positions they held between them, so the Maybes keep theirs
+    /// and a new reply still goes to the end.
+    /// </summary>
+    public static void Order(IReadOnlyList<SocialReply> ins)
+    {
+        foreach (var (reply, position) in ins.Zip(ins.Select(r => r.Position).Order().ToList()))
+        {
+            reply.Position = position;
+        }
+    }
+
     /// <summary>The position after every name on the week: a new answer, or a name added, goes to the end.</summary>
     public static async Task<int> NextPositionAsync(TennisDbContext db, Guid socialId, DateOnly date, CancellationToken cancellationToken) =>
         (await db.SocialReplies.Where(r => r.SocialId == socialId && r.Date == date).MaxAsync(r => (int?)r.Position, cancellationToken) ?? 0) + 1;

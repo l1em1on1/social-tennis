@@ -12,5 +12,5 @@ public static class GetUnreadNotificationCount
 {
     public static async Task<GetUnreadNotificationCountResponse> HandleAsync(
         ClaimsPrincipal user, TennisDbContext db, CancellationToken cancellationToken) =>
-        new(await NotificationInbox.Of(db, user.UserId()).CountAsync(n => n.ReadAt == null, cancellationToken));
+        new(await NotificationInbox.Of(db, user).CountAsync(n => n.ReadAt == null, cancellationToken));
 }

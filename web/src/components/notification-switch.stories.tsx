@@ -25,16 +25,19 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 /** With its groups under it, as Profiles shows them while it's on. */
-const withGroups = (on: { Games: boolean; Socials: boolean }): ReactElement => (
+const withGroups = (on: { Games: boolean; Socials: boolean; Managing?: boolean }): ReactElement => (
   <div className="flex flex-col gap-4">
     <NotificationSwitch on />
-    <NotificationGroupSwitches on={on} />
+    <NotificationGroupSwitches on={{ Managing: null, ...on }} />
   </div>
 );
 
 export const On: Story = { render: () => withGroups({ Games: true, Socials: true }) };
 
 export const Off: Story = { args: { on: false } };
+
+/** Someone who runs a Club has a switch of their own. */
+export const ForManagers: Story = { render: () => withGroups({ Games: true, Socials: true, Managing: true }) };
 
 export const OneGroupOff: Story = { render: () => withGroups({ Games: true, Socials: false }) };
 
@@ -44,12 +47,12 @@ export const OneGroupOff: Story = { render: () => withGroups({ Games: true, Soci
  */
 export const TappedTwice: Story = {
   play: async ({ canvas, userEvent }) => {
-    const toggle = canvas.getByRole("switch", { name: "Game and social notifications" });
+    const toggle = canvas.getByRole("switch", { name: "All notifications" });
     await expect(toggle).toBeChecked();
 
     await userEvent.click(toggle);
     await expect(toggle).not.toBeChecked();
-    await expect(toggle).toHaveAccessibleDescription("You won't get game or social updates. Sign-in links still come.");
+    await expect(toggle).toHaveAccessibleDescription("You won't get any updates. Sign-in links still come.");
 
     await userEvent.click(toggle);
     await expect(toggle).toBeChecked();

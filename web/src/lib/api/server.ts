@@ -1,6 +1,7 @@
 import "server-only";
 import { cookies } from "next/headers";
 import createClient from "openapi-fetch";
+import { fetchRetryingReads } from "./retry-reads";
 import type { paths } from "./schema";
 import { sessionCookie } from "@/lib/session";
 
@@ -14,6 +15,7 @@ export async function apiWithSession() {
   const session = (await cookies()).get(sessionCookie())?.value;
   return createClient<paths>({
     baseUrl: process.env.API_URL,
+    fetch: fetchRetryingReads,
     headers: session ? { Authorization: `Bearer ${session}` } : undefined,
   });
 }

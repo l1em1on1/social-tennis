@@ -19,7 +19,7 @@ public static class MarkNotificationsRead
         // Npgsql writes a timestamptz only at offset zero.
         var through = request.Through!.Value.ToUniversalTime();
         var now = clock.GetUtcNow();
-        await NotificationInbox.Of(db, user.UserId())
+        await NotificationInbox.Of(db, user)
             .Where(n => n.ReadAt == null && n.SentAt <= through)
             .ExecuteUpdateAsync(set => set.SetProperty(n => n.ReadAt, now), cancellationToken);
         return TypedResults.NoContent();

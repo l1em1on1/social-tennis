@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
+using SocialTennis.Api.Access;
 using SocialTennis.Api.Authentication;
 using SocialTennis.Api.Data;
 using SocialTennis.Api.Domain;
@@ -15,15 +16,18 @@ public static class GetNotificationPreference
         ClaimsPrincipal user, TennisDbContext db, CancellationToken cancellationToken)
     {
         var userId = user.UserId();
+        var isAdmin = user.IsInRole(SessionRoles.Admin);
+        var managed = ClubManagers.ManagedBy(db, userId);
         var off = await db.Users
             .Where(u => u.Id == userId)
-            .Select(u => new { All = u.NotificationsOff, Groups = u.NotificationGroupsOff })
+            .Select(u => new { All = u.NotificationsOff, Groups = u.NotificationGroupsOff, Manages = isAdmin || managed.Any() })
             .SingleOrDefaultAsync(cancellationToken);
         return off is null
             ? TypedResults.NotFound()
             : TypedResults.Ok(new GetNotificationPreferenceResponse(
                 !off.All,
                 !off.Groups.HasFlag(NotificationGroups.Games),
-                !off.Groups.HasFlag(NotificationGroups.Socials)));
+                !off.Groups.HasFlag(NotificationGroups.Socials),
+                off.Manages ? !off.Groups.HasFlag(NotificationGroups.Managing) : null));
     }
 }

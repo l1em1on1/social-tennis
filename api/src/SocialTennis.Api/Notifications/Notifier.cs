@@ -12,7 +12,7 @@ public sealed class Notifier(INotificationQueue queue, ILogger<Notifier> logger)
 {
     public void Raise(Notification notification, NotificationAudience audience)
     {
-        if (audience.PlayerIds.Count == 0)
+        if (audience.IsEmpty)
         {
             return;
         }

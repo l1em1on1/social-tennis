@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Big_Shoulders, Figtree, Geist_Mono } from "next/font/google";
 import { connection } from "next/server";
+import { ServiceWorkerKeeper } from "@/components/shell/service-worker-keeper";
 import { APP_DESCRIPTION, APP_NAME } from "@/lib/app";
 import "./globals.css";
 
@@ -50,7 +51,10 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
   await connection();
   return (
     <html lang="en-GB" className={`${figtree.variable} ${geistMono.variable} ${bigShoulders.variable} h-full antialiased`}>
-      <body className="min-h-full">{children}</body>
+      <body className="min-h-full">
+        {children}
+        <ServiceWorkerKeeper />
+      </body>
     </html>
   );
 }

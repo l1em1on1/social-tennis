@@ -1,6 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect } from "storybook/test";
-import { allModes } from "../../../.storybook/modes";
 import { BottomNav } from "./bottom-nav";
 
 const meta = {
@@ -9,8 +8,6 @@ const meta = {
   args: { keys: ["home", "leagues", "socials", "profiles"] },
   parameters: {
     nextjs: { navigation: { pathname: "/" } },
-    // A phone's bar of tabs, and from md a top bar.
-    chromatic: { modes: { light: allModes.light, desktop: allModes.desktop } },
   },
   decorators: [
     // The nav is fixed to the bottom of the screen. A transform makes this box

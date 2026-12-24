@@ -371,7 +371,7 @@ test.describe("a member, with a child on the same login", () => {
     await as(page, testInfo, FIXTURE_MEMBER, "/profiles");
     await expect(page.getByRole("button", { name: "Edit Sam Morgan" })).toBeVisible();
     // One switch for the login, under its Players.
-    await expect(page.getByRole("switch", { name: "Game and social notifications" })).toBeChecked();
+    await expect(page.getByRole("switch", { name: "All notifications" })).toBeChecked();
     await expectNoSeriousA11yViolations(page);
   });
 
@@ -685,7 +685,7 @@ test.describe("other members, on Socials (#15)", () => {
     for (const words of ["19:00", "Court 4", "with Chris Lee", "Alex Morgan & an empty place"]) {
       await expect(first).toContainText(words);
     }
-    await expect(page.getByText("A place is empty in every round: nobody's waiting to take it. Whoever's in next fills it.")).toBeVisible();
+    await expect(page.getByText("A place is empty in every round. Whoever runs this social fills it.")).toBeVisible();
     // The board's last row is the empty place, muted.
     await expect(
       page
@@ -856,9 +856,9 @@ test.describe("an Admin", () => {
   });
 });
 
-/** The wide layouts: Chromatic snapshots each test at its own viewport. */
+/** The wide layouts: tested, and not sent to Chromatic for now, which is kept to a phone to save snapshots. */
 test.describe("on a desktop screen", () => {
-  test.use({ viewport: { width: 1280, height: 800 }, isMobile: false, hasTouch: false });
+  test.use({ viewport: { width: 1280, height: 800 }, isMobile: false, hasTouch: false, disableAutoSnapshot: true });
 
   test("Home with games to score, on a desktop", async ({ page }, testInfo) => {
     await as(page, testInfo, FIXTURE_MEMBER, "/");

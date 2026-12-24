@@ -299,12 +299,13 @@ public partial class NotificationsTests
         // Sam stands in for Vic, who no longer plays; Sam hears of the next date.
         (await vic.Client.PutAsJsonAsync(standIn, new { substituteId = sam.PlayerId })).EnsureSuccessStatusCode();
         Assert.Empty((await InboxAsync(vic.Client, _ => true)).Notifications);
+        await InboxAsync(sam.Client, i => i.Notifications is [var only] && only.Title == $"{NamedTitle}: {When(7, 20, "18:30")}");
         await AgreeAsync(una, game.GameId, 21);
-        await InboxAsync(sam.Client, i => i.Notifications.Count == 1);
+        await InboxAsync(sam.Client, i => i.Notifications is [var only] && only.Title == Title(7, 21, "18:30"));
 
-        // Vic plays after all.
+        // Vic plays after all, which is all Sam sees.
         (await vic.Client.DeleteAsync(standIn)).EnsureSuccessStatusCode();
-        Assert.Empty((await InboxAsync(sam.Client, _ => true)).Notifications);
+        await InboxAsync(sam.Client, i => i.Notifications is [var only] && only.Title == NotNeededTitle);
     }
 
     [Fact]

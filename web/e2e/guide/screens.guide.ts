@@ -974,8 +974,13 @@ test("the guides' screenshots", async ({ browser }) => {
     niaPage.getByRole("status").filter({ hasText: `Done! ${people.jo.name} takes ${zoe}'s place, in every round.` }),
   ).toBeVisible();
   await expect(niaPage.locator("[aria-busy=true]")).toHaveCount(0);
-  // Tom can't come after all: the next one waiting, Zoe, takes his place in every round.
+  // Tom can't come after all: his place is empty, and Nia gives it to Zoe, waiting.
   await reply(clubNightId, night, tom, "Out");
+  await niaPage.goto(`${clubNightPath}/weeks/${night}`);
+  await niaPage.getByRole("button", { name: /^Empty place: tap to fill, round 1, / }).click();
+  await niaPage.getByRole("button", { name: `${zoe}, not in the draw` }).click();
+  await expect(niaPage.getByRole("status").filter({ hasText: `Done! ${zoe} takes the empty place, in every round.` })).toBeVisible();
+  await expect(niaPage.locator("[aria-busy=true]")).toHaveCount(0);
 
   // ---- Club manager: court 3 closes on the night, for its lights to be fixed. Club Night still plays on it.
   await openManage(morgan);

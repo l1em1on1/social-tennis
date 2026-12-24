@@ -21,7 +21,7 @@ const ready =
 const meta = {
   title: "Home/PushOfferCard",
   component: PushOfferCard,
-  args: { on: false, publicKey: "key", userId: USER, groups: { games: true, socials: true } },
+  args: { on: false, publicKey: "key", userId: USER, groups: { games: true, socials: true, managing: null } },
   beforeEach: ready("default"),
 } satisfies Meta<typeof PushOfferCard>;
 export default meta;
@@ -34,10 +34,21 @@ export const Offered: Story = {};
 
 /** It offers only what would come. */
 export const OfferedForSocials: Story = {
-  args: { groups: { games: false, socials: true } },
+  args: { groups: { games: false, socials: true, managing: null } },
   play: async ({ canvas }) => {
     await expect(canvas.getByRole("heading", { name: "Know if your social's off" })).toBeVisible();
-    await expect(canvas.getByText(/^We can tell you on this device when a social week's off or back on, even/)).toBeVisible();
+    await expect(
+      canvas.getByText(/^We can tell you on this device when there's news of a social week you're on the list for, even/),
+    ).toBeVisible();
+  },
+};
+
+/** With Games and Socials off, a manager still hears who asks to join. */
+export const OfferedForManaging: Story = {
+  args: { groups: { games: false, socials: false, managing: true } },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole("heading", { name: "Know when someone wants to join" })).toBeVisible();
+    await expect(canvas.getByText(/^We can tell you on this device when someone asks to join a club you look after, even/)).toBeVisible();
   },
 };
 
@@ -47,7 +58,7 @@ export const TurnedOn: Story = {
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole("button", { name: "Turn on notifications" }));
     await expect(
-      await canvas.findByText("All set! We'll tell you here when a game date's agreed or cleared, or a social week's off or back on."),
+      await canvas.findByText("All set! We'll tell you here when there's news of your games, or of a social week you're on the list for."),
     ).toBeVisible();
     await expect(canvas.queryByRole("button")).toBeNull();
   },
@@ -98,7 +109,7 @@ const nothing = (story: Partial<Story>): Story => ({
 });
 
 export const AlreadyOn = nothing({ args: { on: true } });
-export const EveryGroupOff = nothing({ args: { groups: { games: false, socials: false } } });
+export const EveryGroupOff = nothing({ args: { groups: { games: false, socials: false, managing: null } } });
 export const TurnedDownBefore = nothing({ beforeEach: ready("default", { kept: { "push-turned-down": "1" } }) });
 /** Signed in again: PushDeviceKeeper is about to give the API this browser's subscription. */
 export const OnBeforeSigningInAgain = nothing({ beforeEach: ready("granted", { kept: { "push-owner": USER } }) });

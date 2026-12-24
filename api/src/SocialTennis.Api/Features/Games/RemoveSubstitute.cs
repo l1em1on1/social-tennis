@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using SocialTennis.Api.Access;
 using SocialTennis.Api.Authentication;
 using SocialTennis.Api.Data;
+using SocialTennis.Api.Notifications;
 
 namespace SocialTennis.Api.Features.Games;
 
@@ -27,6 +28,7 @@ public static class RemoveSubstitute
         ClaimsPrincipal user,
         TennisDbContext db,
         ManagerAccess access,
+        Notifier notifier,
         CancellationToken cancellationToken)
     {
         var userId = user.UserId();
@@ -55,7 +57,20 @@ public static class RemoveSubstitute
         await db.GameSubstitutes
             .Where(s => s.GameId == gameId && s.ReplacedPlayerId == replacedPlayerId)
             .ExecuteDeleteAsync(cancellationToken);
+        var removed = outcome.Lineup!.Substitutes.SingleOrDefault(e => e.SubForPlayerId == replacedPlayerId);
+        if (removed is not null)
+        {
+            await Substitutions.TakeBackNewsAsync(db, [gameId], [removed.PlayerId], cancellationToken);
+        }
+
         await transaction.CommitAsync(cancellationToken);
+        if (removed is not null)
+        {
+            notifier.Raise(
+                new SubstituteNotNeeded(gameId, removed.PlayerId),
+                NotificationAudience.HoldersOf([removed.PlayerId], outcome.Game!.ClubId, userId));
+        }
+
         return TypedResults.NoContent();
     }
 }

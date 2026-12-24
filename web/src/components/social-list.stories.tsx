@@ -89,6 +89,16 @@ export const Off: Story = {
   },
 };
 
+/** Everyone in the draw has left, with enough waiting for a court: they aren't too few, a manager has to give them the places. */
+export const DrawnAndEveryoneLeft: Story = {
+  args: { ins: [ALEX, ELLA, CHRIS], maybes: [], drawn: { places: 2, empty: 2, doublesCourts: 0, singlesCourts: 1 } },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText("Everyone in the draw has left.")).toBeVisible();
+    await expect(canvas.queryByText(/Not enough in/)).toBeNull();
+    await expect(names(canvas, "Waiting")).toHaveLength(3);
+  },
+};
+
 /** A week played with too few for a court: as it was, with no "yet" about it. */
 export const PlayedTooFew: Story = {
   args: { ins: [ALEX, ELLA], maybes: [], cut: { playing: 0, doublesCourts: 0, singlesCourts: 0 }, over: true },
@@ -113,7 +123,7 @@ export const DrawnWithAnEmptyPlace: Story = {
   args: {
     courts: 2,
     ins: [JO, NIA, ALEX, CHRIS, ELLA, PAT, guest(8, "Robin Fairway")],
-    drawn: { places: 8, doublesCourts: 2, singlesCourts: 0 },
+    drawn: { places: 8, empty: 1, doublesCourts: 2, singlesCourts: 0 },
   },
   play: async ({ canvas }) => {
     await expect(canvas.getByRole("heading", { name: /Playing \(7\)/ })).toHaveTextContent(
@@ -121,6 +131,16 @@ export const DrawnWithAnEmptyPlace: Story = {
     );
     await expect(names(canvas, "Playing")).toHaveLength(7);
     await expect(canvas.queryByRole("list", { name: "Waiting" })).toBeNull();
+  },
+};
+
+/** After someone left with others waiting: they wait still, though a place is empty, and it says who fills it. */
+export const DrawnWithAnEmptyPlaceAndSomeoneWaiting: Story = {
+  args: { ins: [JO, NIA, ALEX, ELLA, CHRIS], drawn: { places: 4, empty: 1, doublesCourts: 1, singlesCourts: 0 } },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole("heading", { name: /Playing \(3\)/ })).toHaveTextContent("a place empty");
+    await expect(names(canvas, "Waiting")).toHaveLength(2);
+    await expect(canvas.getByRole("heading", { name: /Waiting \(2\)/ })).toHaveTextContent("a manager fills any place that comes up");
   },
 };
 

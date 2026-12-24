@@ -1,4 +1,5 @@
 import type { components } from "@/lib/api/schema";
+import { registerServiceWorker } from "@/lib/service-worker";
 
 /**
  * The browser's half of notifications on this device: its permission, its subscription to its maker's push service,
@@ -43,7 +44,7 @@ function deviceOf(subscription: PushSubscription): PushDevice {
  */
 export async function subscribe(publicKey: string): Promise<PushDevice | null> {
   if ((await Notification.requestPermission()) !== "granted") return null;
-  await navigator.serviceWorker.register("/sw.js", { scope: "/", updateViaCache: "none" });
+  await registerServiceWorker();
   const { pushManager } = await navigator.serviceWorker.ready;
   // One made with another key would be refused rather than replaced.
   await (await pushManager.getSubscription())?.unsubscribe();

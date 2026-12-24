@@ -1,5 +1,4 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { allModes } from "../../.storybook/modes";
 import { expect, within } from "storybook/test";
 import { SocialsAtClub } from "./socials-at-club";
 import { CLUB_NIGHT, FRIDAY_MORNINGS, FRIDAY_WEEK, SUMMER_EVENINGS, weekOf } from "./social-story-data";
@@ -15,8 +14,6 @@ const meta = {
       { social: SUMMER_EVENINGS, week: null },
     ],
   },
-  // From md the cards sit two by two.
-  parameters: { chromatic: { modes: { light: allModes.light, desktop: allModes.desktop } } },
 } satisfies Meta<typeof SocialsAtClub>;
 export default meta;
 type Story = StoryObj<typeof meta>;
