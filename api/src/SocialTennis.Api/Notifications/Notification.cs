@@ -22,20 +22,26 @@ public abstract record Notification
 /// Who a <see cref="Notification"/> is for. Most are for the Users holding these Players (CONTEXT.md, User and Player), each
 /// once, however many of the Players they hold, while the Players are in the Club it happened in. A Former player,
 /// held by nobody, is told nothing, nor is a Player removed from the Club, or who left: what happens there isn't
-/// theirs to see. One that waits on those who run the Club is for its managers and every Admin instead, whether or not
-/// they hold a Player there.
+/// theirs to see. One that waits on those who run the Club is for its managers and every Admin instead, and one that waits
+/// on those who run a Social is for its Club's managers and the Social managers given it, whether or not they hold a
+/// Player there.
 /// </summary>
-/// <param name="PlayerIds">The Players it concerns; none for one to those who run the Club.</param>
+/// <param name="PlayerIds">The Players it concerns; none for one to those who run the Club, or the Social.</param>
 /// <param name="ClubId">The Club it happened in.</param>
 /// <param name="RaisedBy">The User whose action raised it, who is never told: they know already.</param>
 /// <param name="Managers">It's for the Club's managers and every Admin.</param>
-public sealed record NotificationAudience(IReadOnlyList<Guid> PlayerIds, Guid ClubId, Guid? RaisedBy, bool Managers = false)
+/// <param name="SocialId">It's for those who run this Social of the Club's.</param>
+public sealed record NotificationAudience(
+    IReadOnlyList<Guid> PlayerIds, Guid ClubId, Guid? RaisedBy, bool Managers = false, Guid? SocialId = null)
 {
     /// <summary>There's nobody it could be for.</summary>
-    public bool IsEmpty => PlayerIds.Count == 0 && !Managers;
+    public bool IsEmpty => PlayerIds.Count == 0 && !Managers && SocialId is null;
 
     /// <summary>The Club's managers and every Admin, but the one who raised it.</summary>
     public static NotificationAudience ManagersOf(Guid clubId, Guid? raisedBy) => new([], clubId, raisedBy, Managers: true);
+
+    /// <summary>Those who run the Social, but the one who raised it.</summary>
+    public static NotificationAudience RunnersOf(Guid socialId, Guid clubId, Guid? raisedBy) => new([], clubId, raisedBy, SocialId: socialId);
 
     /// <summary>The Users holding these Players while they're in the Club, but the one who raised it.</summary>
     public static NotificationAudience HoldersOf(IEnumerable<Guid> playerIds, Guid clubId, Guid? raisedBy) =>

@@ -34,8 +34,8 @@ const GROUPS: { group: NotificationGroup; label: string; hint: { on: string; off
     group: "Managing",
     label: "For managers",
     hint: {
-      on: "When someone asks to join a club you look after.",
-      off: "You won't hear when someone asks to join.",
+      on: "When someone asks to join a club you look after, or a social you run is short of players.",
+      off: "You won't hear when someone asks to join, or a social is short of players.",
     },
   },
 ];

@@ -36,6 +36,7 @@ public static class NotificationsServiceCollectionExtensions
         services.AddScoped<INotificationComposer, SocialPlaceGivenComposer>();
         services.AddScoped<INotificationComposer, SocialPlaceLostComposer>();
         services.AddScoped<INotificationComposer, SocialListTakenOffComposer>();
+        services.AddScoped<INotificationComposer, SocialGapComposer>();
 
         // The channels, each telling Users its own way.
         services.AddScoped<INotificationChannel, InAppChannel>();

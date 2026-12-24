@@ -10,14 +10,14 @@ internal static class WeekNews
     /// <summary>
     /// Takes back what every User was told of these weeks before: the news to come never reaches the manager who made
     /// the change, so it wouldn't replace theirs. Not that a Player was taken off the list: that still holds, and the news to
-    /// come is for those on it. Under the Social's lock, before the change is committed.
+    /// come is for those on it. Nor that the week is short of players, which is its managers' to fill either way. Under the Social's lock, before the change is committed.
     /// </summary>
     /// <returns>Whom to tell, by week: the Players on its list, waiting and Maybe included.</returns>
     public static async Task<ILookup<DateOnly, Guid>> TakeBackAsync(
         TennisDbContext db, Guid socialId, IReadOnlyCollection<DateOnly> dates, CancellationToken cancellationToken)
     {
         await db.UserNotifications
-            .Where(n => n.SocialId == socialId && n.WeekDate != null && dates.Contains(n.WeekDate.Value) && n.TakenOffPlayerId == null)
+            .Where(n => n.SocialId == socialId && n.WeekDate != null && dates.Contains(n.WeekDate.Value) && n.TakenOffPlayerId == null && n.ClubId == null)
             .ExecuteDeleteAsync(cancellationToken);
         return (await db.SocialReplies
             .Where(r => r.SocialId == socialId && dates.Contains(r.Date) && r.Answer != SocialAnswer.Out && r.PlayerId != null)

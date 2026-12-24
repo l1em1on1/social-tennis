@@ -198,6 +198,7 @@ Each part says in its own file what it does and its limits.
 | New times for a Social's week | raised by `Features/Socials/UpdateSocialSession.cs` and `UpdateSocial.cs`, through `WeekTimes.cs`; `Notifications/SocialWeekMoved.cs`, `SocialWeekMovedComposer.cs` | |
 | A place in a week's draw, or back to waiting | raised by `Features/Socials/MakeSocialDraw.cs`, `GiveSocialDrawPlace.cs` and `ReorderSocialList.cs`, through `DrawnPlaces.cs`; `Notifications/SocialPlaceGiven.cs`, `SocialPlaceLost.cs` and their composers; what both say, `SocialPlaceNews.cs` | |
 | Taken off a week's list | raised by `Features/Socials/RemoveFromSocialList.cs`; `Notifications/SocialListTakenOff.cs`, `SocialListTakenOffComposer.cs` | |
+| A week short of players | raised for those who run the Social (`Access/SocialRunners.cs`) by whatever takes a name off a week: `Features/Socials/ReplyToSocialSession.cs`, `RemoveFromSocialList.cs`, `UninviteFromSocial.cs` and `UpdateSocial.cs`, and `Accounts/AccountDeletion.cs`, through `SocialGaps.cs`; `Notifications/SocialGap.cs`, `SocialGapComposer.cs` | |
 | Someone waiting to join a Club | raised by `Features/Clubs/JoinClub.cs` for those who run the Club, `Access/ClubManagers.cs`; `Notifications/ApprovalWaiting.cs`, `ApprovalWaitingComposer.cs` | |
 | Registering each part | `Notifications/NotificationsServiceCollectionExtensions.cs` (`AddNotifications`) | |
 | The tests | `NotificationsTests`, `NotificationComposersTests`, `GameCalendarFileTests` | |
@@ -210,7 +211,7 @@ What ties them together:
 - **In the app, a User reads their own that still hold,** as they were worded when sent. Each is linked to the Game, invitation, week or membership it's about and is deleted with it, and `NotificationInbox` leaves out those that stopped being true another way. So a feature that changes a Game or a Social needn't know of them; only `ArrangeGame`, `Substitutions`, `WeekNews`, `DrawnPlaces` and `SocialList` do, taking back those about the old Date, of a stand-in that's changed, about the week before it was off, on or at a new time, of a place that's changed hands, or of being off a list they're on again. `PurgeInactiveAccountsJob` deletes the old ones.
 - **Email goes the sign-in email's way** ("Authentication"): `EmailChannel` writes with `EmailTemplate` and sends through `IEmailSender`, so `Email:Provider` picks who carries both.
 - **A device belongs to a session,** which is one browser's, so "this device" needs no id: turning it off and signing out delete the session's own. Someone who signs in again has a new session, so the web gives the API the browser's subscription again each time the app opens (`push-device-keeper.tsx`), and ends one that someone else left there. It stays on when the session merely expires, since the people who don't open the app are the ones push is for. A push therefore says only the message's `LockScreen` line, which names nobody.
-- **A scheduled job raises nothing yet.** A job starts no hosted service, so nothing would deliver what it raised (`InProcessNotificationQueue`, ADR-0040).
+- **A scheduled job's are delivered as it ends.** A job starts no hosted service, so `Program.cs` empties the queue once the job is done (`InProcessNotificationQueue`, ADR-0040). A job has only the settings `modules/compute` gives it: the phone key among them.
 
 ## Web app shell
 

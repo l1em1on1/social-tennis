@@ -11,8 +11,11 @@ namespace SocialTennis.Api.Notifications;
 /// <remarks>
 /// <para>
 /// What it doesn't do, and a real queue service would: keep notifications across a restart (one queued as the app
-/// stops abruptly, or crashes, is lost), retry a failed delivery, pace email under Azure's sending limits, or run
-/// in a scheduled job (a job starts no hosted service, and no job raises a notification yet).
+/// stops abruptly, or crashes, is lost), retry a failed delivery, or pace email under Azure's sending limits.
+/// </para>
+/// <para>
+/// A scheduled job starts no hosted service, so what it raises waits until it's done: <c>Program.cs</c> then stops this,
+/// which delivers what's queued.
 /// </para>
 /// <para>
 /// On a graceful stop (a deploy, or scaling in) the background service stops reading and finishes the one it is

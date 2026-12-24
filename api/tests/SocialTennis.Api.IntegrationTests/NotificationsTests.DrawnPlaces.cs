@@ -276,7 +276,8 @@ public partial class NotificationsTests
         (await ann.Client.DeleteAsync($"{week.Weekly.Path}/list/{await week.EntryAsync("Ann")}")).EnsureSuccessStatusCode();
         await factory.DisposeAsync();
 
-        Assert.Empty(channel.Deliveries);
+        // Whoever else runs it hears of the place it left empty.
+        Assert.DoesNotContain(channel.Deliveries, d => UsersOf(d.Recipients).Contains(ann.UserId));
     }
 
     [Fact]

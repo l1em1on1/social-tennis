@@ -16,7 +16,7 @@ internal static class NotificationInbox
     /// still can be (not marked not played, no Side withdrawn; a Stage can't close with one still to play); an
     /// invitation to a Social that hasn't ended; a week of one whose list a Player of theirs in its Club is on, or isn't,
     /// when it says they were taken off it; whether a Player of theirs in its Club stands in for a Game, which has been played or still can be; a
-    /// Player still asking to join a Club, for those who run it now. Decided as they're
+    /// Player still asking to join a Club, for those who run it now; a week still short of players, for those who run its Social now. Decided as they're
     /// read, so nothing that changes who plays, or ends a Social, has to know of Notifications. A new
     /// <see cref="NotificationSubject"/> needs its rule here to be seen.
     /// </summary>
@@ -33,6 +33,7 @@ internal static class NotificationInbox
         var userId = user.UserId();
         var isAdmin = user.IsInRole(SessionRoles.Admin);
         var managed = ClubManagers.ManagedBy(db, userId);
+        var given = SocialRunners.Given(db).Where(m => m.UserId == userId);
         var standing = GameNews.Standing(db);
         var games = GameLineups.PlayedBy(db, ClubMembers.Active(db).Where(m => m.Player.UserId == userId))
             .Where(g => standing.Any(s => s.Id == g.Id));
@@ -50,7 +51,13 @@ internal static class NotificationInbox
                 || (n.Membership != null && n.Membership.Status == ClubMembershipStatus.Pending
                     && (isAdmin || managed.Contains(n.Membership.ClubId)))
                 || (n.Invitation != null && n.Invitation.Social.EndedAt == null)
-                || (n.TakenOffPlayerId == null && weeks.Any(r => r.SocialId == n.SocialId && r.Date == n.WeekDate))
+                || (n.ClubId != null && n.Week != null && n.Week.CancelledAt == null && n.Week.Social.EndedAt == null
+                    && (managed.Contains(n.Week.Social.ClubId) || given.Any(m => m.SocialId == n.SocialId))
+                    && (n.InsToFill == null
+                        ? db.SocialDrawPlaces.Any(p => p.SocialId == n.SocialId && p.Date == n.WeekDate && p.EntryId == null)
+                        : !db.SocialDraws.Any(d => d.SocialId == n.SocialId && d.Date == n.WeekDate)
+                            && db.SocialReplies.Count(r => r.SocialId == n.SocialId && r.Date == n.WeekDate && r.Answer == SocialAnswer.In) < n.InsToFill))
+                || (n.ClubId == null && n.TakenOffPlayerId == null && weeks.Any(r => r.SocialId == n.SocialId && r.Date == n.WeekDate))
                 || (n.TakenOffPlayerId != null && n.Week != null && n.Week.Social.EndedAt == null
                     && members.Any(m => m.PlayerId == n.TakenOffPlayerId && m.ClubId == n.Week.Social.ClubId)
                     && !weeks.Any(r => r.SocialId == n.SocialId && r.Date == n.WeekDate && r.PlayerId == n.TakenOffPlayerId))));

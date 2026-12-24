@@ -42,6 +42,12 @@ public class UserNotification
     /// <summary>The Player it says was taken off the <see cref="Week"/>'s list; none for any other news.</summary>
     public Guid? TakenOffPlayerId { get; set; }
 
+    /// <summary>
+    /// For those who run a Social, told its <see cref="Week"/> is short: how many must be In to fill the court again. None
+    /// once there was a draw, whose empty places say, and none for any other news.
+    /// </summary>
+    public int? InsToFill { get; set; }
+
     /// <summary>With <see cref="PlayerId"/>, the Club that Player asks to join.</summary>
     public Guid? ClubId { get; set; }
 

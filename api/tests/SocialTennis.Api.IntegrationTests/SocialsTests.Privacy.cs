@@ -8,6 +8,7 @@ using SocialTennis.Api.Authentication;
 using SocialTennis.Api.Data;
 using SocialTennis.Api.Domain;
 using SocialTennis.Api.Jobs;
+using SocialTennis.Api.Notifications;
 
 namespace SocialTennis.Api.IntegrationTests;
 
@@ -184,12 +185,12 @@ public partial class SocialsTests
         factory.Clock.Now = London(Today, 18, 0);
         Assert.Equal(
             AccountDeletion.Outcome.Deleted,
-            await AccountDeletion.DeleteAsync(db, auth, ann.UserId, null, factory.Clock.Now, lastSignedInBefore: null, CancellationToken.None));
+            await AccountDeletion.DeleteAsync(db, auth, scope.ServiceProvider.GetRequiredService<Notifier>(), ann.UserId, null, factory.Clock.Now, lastSignedInBefore: null, CancellationToken.None));
         (await EditWeekAsync(manager, created.Id, Today, With(WeekSettings(), ("startTime", "18:30")))).EnsureSuccessStatusCode();
         factory.Clock.Now = London(Today, 18, 45);
         Assert.Equal(
             AccountDeletion.Outcome.Deleted,
-            await AccountDeletion.DeleteAsync(db, auth, bob.UserId, null, factory.Clock.Now, lastSignedInBefore: null, CancellationToken.None));
+            await AccountDeletion.DeleteAsync(db, auth, scope.ServiceProvider.GetRequiredService<Notifier>(), bob.UserId, null, factory.Clock.Now, lastSignedInBefore: null, CancellationToken.None));
 
         // Ann's went, from a week still to come; Bob's stays, on one that had started.
         Assert.Equal(["Former player"], await InNamesAsync(manager, created.Id, Today));
@@ -227,7 +228,7 @@ public partial class SocialsTests
         {
             Assert.Equal(
                 AccountDeletion.Outcome.Deleted,
-                await AccountDeletion.DeleteAsync(db, auth, people[gone].UserId, null, factory.Clock.Now, lastSignedInBefore: null, CancellationToken.None));
+                await AccountDeletion.DeleteAsync(db, auth, scope.ServiceProvider.GetRequiredService<Notifier>(), people[gone].UserId, null, factory.Clock.Now, lastSignedInBefore: null, CancellationToken.None));
         }
 
         Assert.Equal([.. FullRedrawOfTwelve.Select(r => r.Replace('C', '.').Replace('D', '.'))], await RoundsAsync(manager, socialId, Today));

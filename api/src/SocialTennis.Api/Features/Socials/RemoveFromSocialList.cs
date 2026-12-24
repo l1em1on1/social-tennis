@@ -40,6 +40,7 @@ public static class RemoveFromSocialList
             return closed;
         }
 
+        var gaps = await SocialGaps.BeforeAsync(db, schedule, now, cancellationToken);
         var places = await DrawnPlaces.BeforeAsync(db, schedule, now, cancellationToken);
         schedule.KeepOpen(db, now);
         var entry = await db.SocialReplies.SingleOrDefaultAsync(r => r.Id == entryId && r.SocialId == socialId && r.Date == date, cancellationToken);
@@ -51,7 +52,9 @@ public static class RemoveFromSocialList
         await db.SaveChangesAsync(cancellationToken);
         await SocialDrawing.FollowAsync(db, socialId, date, cancellationToken);
         await places.TakeBackAsync(cancellationToken);
+        var made = await gaps.MadeAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
+        SocialGaps.Raise(notifier, made, schedule.Social.ClubId, user.UserId());
         if (entry is { PlayerId: { } playerId } and not { Answer: SocialAnswer.Out })
         {
             notifier.Raise(

@@ -15,7 +15,10 @@ public sealed record NotificationSubject
 
     public Guid? SocialId { get; private init; }
 
-    /// <summary>With <see cref="PlayerId"/>, the Club that Player asks to join.</summary>
+    /// <summary>
+    /// With <see cref="PlayerId"/>, the Club that Player asks to join. With <see cref="WeekDate"/>, the Social's own: the
+    /// news is for those who run it, apart from what they hear as a Player on its list.
+    /// </summary>
     public Guid? ClubId { get; private init; }
 
     /// <summary>With <see cref="GameId"/>, the Player who stands in, or was to. With <see cref="SocialId"/>, the Player invited: a parent and a child invited to one Social are two pieces of news for one User.</summary>
@@ -29,6 +32,9 @@ public sealed record NotificationSubject
 
     /// <summary>The Player taken off the week's list, kept with it since they aren't there to say whose it is.</summary>
     public Guid? TakenOffPlayerId { get; private init; }
+
+    /// <summary>How many must be In to fill the court a week is short of, kept with it so it goes once they are.</summary>
+    public int? InsToFill { get; private init; }
 
     public static NotificationSubject Game(Guid gameId) => new() { GameId = gameId };
 
@@ -54,4 +60,8 @@ public sealed record NotificationSubject
     /// </summary>
     public static NotificationSubject TakenOff(Guid socialId, DateOnly date, Guid playerId) =>
         new() { SocialId = socialId, WeekDate = date, TakenOffPlayerId = playerId };
+
+    /// <summary>A week short of players, for those who run its Social.</summary>
+    public static NotificationSubject Gap(Guid socialId, Guid clubId, DateOnly date, int? insToFill) =>
+        new() { SocialId = socialId, ClubId = clubId, WeekDate = date, InsToFill = insToFill };
 }

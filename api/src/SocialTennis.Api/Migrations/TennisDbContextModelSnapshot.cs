@@ -1534,6 +1534,9 @@ namespace SocialTennis.Api.Migrations
                     b.Property<Guid?>("GameId")
                         .HasColumnType("uuid");
 
+                    b.Property<int?>("InsToFill")
+                        .HasColumnType("integer");
+
                     b.PrimitiveCollection<string[]>("Lines")
                         .IsRequired()
                         .HasColumnType("text[]");
