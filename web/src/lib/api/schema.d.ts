@@ -2180,6 +2180,7 @@ export interface components {
             on: boolean;
             games: boolean;
             socials: boolean;
+            managing: null | boolean;
         };
         GetNotificationsResponse: {
             notifications: components["schemas"]["NotificationSummary"][];

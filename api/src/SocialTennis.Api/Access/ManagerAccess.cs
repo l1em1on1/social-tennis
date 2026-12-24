@@ -68,7 +68,7 @@ public sealed class ManagerAccess(TennisDbContext db)
         var userId = user.UserId();
         // EF Core inlines each IQueryable as a subquery of this one (EF 9's "inlined uncorrelated subqueries").
         var leagueRoles = LeagueRoles;
-        var managed = ManagedClubs(userId);
+        var managed = ClubManagers.ManagedBy(db, userId);
         var socialRoles = SocialRoles;
         var roles = await db.Users
             .Where(u => u.Id == userId)
@@ -86,7 +86,7 @@ public sealed class ManagerAccess(TennisDbContext db)
         var admin = user.IsInRole(SessionRoles.Admin);
         var userId = user.UserId();
         var standing = StandingIn(userId);
-        var managed = ManagedClubs(userId);
+        var managed = ClubManagers.ManagedBy(db, userId);
         var clubs = admin ? db.Clubs : db.Clubs.Where(c => standing.Contains(c.Id));
         return await clubs
             .OrderBy(c => c.Name)
@@ -111,7 +111,7 @@ public sealed class ManagerAccess(TennisDbContext db)
         }
 
         var userId = user.UserId();
-        var managed = ManagedClubs(userId);
+        var managed = ClubManagers.ManagedBy(db, userId);
         var given = GivenLeagues(userId);
         return inClub.Where(l =>
             managed.Contains(clubId)
@@ -192,7 +192,7 @@ public sealed class ManagerAccess(TennisDbContext db)
         }
 
         var userId = user.UserId();
-        var managed = ManagedClubs(userId);
+        var managed = ClubManagers.ManagedBy(db, userId);
         var given = GivenSocials(userId);
         var theirs = ClubMembers.Active(db).Where(m => m.Player.UserId == userId);
         return socials.Where(s =>
@@ -224,7 +224,7 @@ public sealed class ManagerAccess(TennisDbContext db)
     public Task<bool> RunsSocialAsync(ClaimsPrincipal user, Guid socialId, CancellationToken cancellationToken) =>
         RememberedAsync(user, Runnable.Social, socialId, userId =>
         {
-            var managed = ManagedClubs(userId);
+            var managed = ClubManagers.ManagedBy(db, userId);
             var given = GivenSocials(userId);
             return db.Socials.AnyAsync(
                 s => s.Id == socialId && (managed.Contains(s.ClubId) || given.Any(m => m.SocialId == s.Id)), cancellationToken);
@@ -240,7 +240,7 @@ public sealed class ManagerAccess(TennisDbContext db)
         }
 
         var userId = user.UserId();
-        var managed = ManagedClubs(userId);
+        var managed = ClubManagers.ManagedBy(db, userId);
         var given = GivenSocials(userId);
         return inClubs.Where(s =>
             managed.Contains(s.ClubId)
@@ -272,7 +272,7 @@ public sealed class ManagerAccess(TennisDbContext db)
     /// <summary>A manager of its Club, or a League manager given it, in one query.</summary>
     private Task<bool> RunsLeagueAsync(Guid userId, IQueryable<League> league, CancellationToken cancellationToken)
     {
-        var managed = ManagedClubs(userId);
+        var managed = ClubManagers.ManagedBy(db, userId);
         var given = GivenLeagues(userId);
         return league.AnyAsync(l => managed.Contains(l.ClubId) || given.Any(m => m.LeagueId == l.Id), cancellationToken);
     }
@@ -312,12 +312,8 @@ public sealed class ManagerAccess(TennisDbContext db)
     private IQueryable<ClubRole> SocialRoles =>
         db.ClubRoles.Where(r => r.Kind == ClubRoleKind.Manager || r.Kind == ClubRoleKind.SocialManager);
 
-    /// <summary>The Clubs they manage.</summary>
-    private IQueryable<Guid> ManagedClubs(Guid userId) =>
-        db.ClubRoles.Where(r => r.UserId == userId && r.Kind == ClubRoleKind.Manager).Select(r => r.ClubId);
-
     private Task<bool> RunsClubAsync(Guid userId, IQueryable<Guid> clubs, CancellationToken cancellationToken) =>
-        ManagedClubs(userId).AnyAsync(id => clubs.Contains(id), cancellationToken);
+        ClubManagers.ManagedBy(db, userId).AnyAsync(id => clubs.Contains(id), cancellationToken);
 
     /// <summary>The User's Players in the League, who can see it when they aren't in its Club.</summary>
     private Func<Guid, IQueryable<Guid>> Participants(IQueryable<League> league) =>

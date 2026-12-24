@@ -1,5 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
+using SocialTennis.Api.Access;
+using SocialTennis.Api.Authentication;
 using SocialTennis.Api.Data;
 using SocialTennis.Api.Domain;
 using SocialTennis.Api.Membership;
@@ -19,6 +21,7 @@ public sealed class NotificationDispatcher(
     IEnumerable<INotificationComposer> composers,
     IEnumerable<INotificationChannel> channels,
     IOptions<NotificationOptions> options,
+    IOptions<AuthOptions> authOptions,
     ILogger<NotificationDispatcher> logger)
 {
     public async Task DispatchAsync(QueuedNotification queued, CancellationToken cancellationToken)
@@ -75,21 +78,21 @@ public sealed class NotificationDispatcher(
     }
 
     /// <summary>
-    /// The Users holding the audience's Players, each once: a User holding two of them (a parent and a child in one
-    /// Game) is told once. Only for a Player still in the audience's Club, read as it's delivered; not a Former
-    /// player's (held by nobody), not the User who raised it, and not a User who turned notifications off, or this group.
+    /// The Users the audience names, each once. Those holding its Players: a User holding two of them (a parent and a
+    /// child in one Game) is told once, and only for a Player still in the audience's Club, read as it's delivered; not
+    /// a Former player's (held by nobody). Or those who run the Club, as they are then. Not the User who raised it, and
+    /// not a User who turned notifications off, or this group.
     /// </summary>
     private async Task<IReadOnlyList<NotificationRecipient>> RecipientsAsync(
         NotificationAudience audience, NotificationGroups group, CancellationToken cancellationToken)
     {
-        var (playerIds, clubId, raisedBy) = audience;
-        var members = ClubMembers.Active(db).Where(m => m.ClubId == clubId);
-        var users = await db.Players
-            .Where(p => playerIds.Contains(p.Id) && members.Any(m => m.PlayerId == p.Id))
-            .Where(p => p.User != null && p.UserId != raisedBy)
-            .Where(p => !p.User!.NotificationsOff && (p.User.NotificationGroupsOff & group) == 0)
-            .Select(p => new { p.User!.Id, p.User.Email })
-            .Distinct()
+        var (playerIds, clubId, raisedBy, managers) = audience;
+        var members = ClubMembers.Active(db).Where(m => m.ClubId == clubId && playerIds.Contains(m.PlayerId));
+        var users = await (managers
+                ? ClubManagers.Of(db, authOptions.Value.ConfiguredAdminEmails, clubId)
+                : db.Users.Where(u => members.Any(m => m.Player.UserId == u.Id)))
+            .Where(u => u.Id != raisedBy && !u.NotificationsOff && (u.NotificationGroupsOff & group) == 0)
+            .Select(u => new { u.Id, u.Email })
             .ToListAsync(cancellationToken);
         return [.. users.OrderBy(u => u.Email, StringComparer.Ordinal).Select(u => new NotificationRecipient(u.Id, u.Email))];
     }

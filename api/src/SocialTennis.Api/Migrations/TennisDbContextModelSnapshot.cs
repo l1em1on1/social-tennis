@@ -1528,6 +1528,9 @@ namespace SocialTennis.Api.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<Guid?>("ClubId")
+                        .HasColumnType("uuid");
+
                     b.Property<Guid?>("GameId")
                         .HasColumnType("uuid");
 
@@ -1567,6 +1570,8 @@ namespace SocialTennis.Api.Migrations
 
                     b.HasIndex("GameId");
 
+                    b.HasIndex("PlayerId", "ClubId");
+
                     b.HasIndex("SocialId", "PlayerId");
 
                     b.HasIndex("SocialId", "WeekDate");
@@ -1577,7 +1582,10 @@ namespace SocialTennis.Api.Migrations
                     b.HasIndex("UserId", "GameId", "SocialId", "PlayerId", "WeekDate")
                         .IsUnique();
 
-                    NpgsqlIndexBuilderExtensions.AreNullsDistinct(b.HasIndex("UserId", "GameId", "SocialId", "PlayerId", "WeekDate"), false);
+                    b.HasIndex("UserId", "GameId", "SocialId", "PlayerId", "WeekDate", "ClubId")
+                        .IsUnique();
+
+                    NpgsqlIndexBuilderExtensions.AreNullsDistinct(b.HasIndex("UserId", "GameId", "SocialId", "PlayerId", "WeekDate", "ClubId"), false);
 
                     b.ToTable("UserNotifications");
                 });
@@ -2299,6 +2307,11 @@ namespace SocialTennis.Api.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.HasOne("SocialTennis.Api.Domain.ClubMembership", "Membership")
+                        .WithMany()
+                        .HasForeignKey("PlayerId", "ClubId")
+                        .OnDelete(DeleteBehavior.Cascade);
+
                     b.HasOne("SocialTennis.Api.Domain.SocialInvitation", "Invitation")
                         .WithMany()
                         .HasForeignKey("SocialId", "PlayerId")
@@ -2312,6 +2325,8 @@ namespace SocialTennis.Api.Migrations
                     b.Navigation("Game");
 
                     b.Navigation("Invitation");
+
+                    b.Navigation("Membership");
 
                     b.Navigation("User");
 

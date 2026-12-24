@@ -94,8 +94,11 @@ public static class ArrangeGame
         if (moved)
         {
             // Every User's, read or not: the news of the new Date never reaches the User who set it, so it wouldn't
-            // replace theirs.
-            await db.UserNotifications.Where(n => n.GameId == gameId).ExecuteDeleteAsync(cancellationToken);
+            // replace theirs. A Substitute's being named says the Date too; one's not being needed doesn't, so it stays.
+            await db.UserNotifications
+                .Where(n => n.GameId == gameId
+                    && (n.PlayerId == null || db.GameSubstitutes.Any(s => s.GameId == gameId && s.SubstitutePlayerId == n.PlayerId)))
+                .ExecuteDeleteAsync(cancellationToken);
         }
         await game.CommitAsync(cancellationToken);
 

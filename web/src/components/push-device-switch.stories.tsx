@@ -9,7 +9,12 @@ import { Card } from "./ui/card";
 const meta = {
   title: "Profiles/PushDeviceSwitch",
   component: PushDeviceSwitch,
-  args: { on: false, publicKey: "key", userId: "00000000-0000-4000-8000-000000000001", groups: { games: true, socials: true } },
+  args: {
+    on: false,
+    publicKey: "key",
+    userId: "00000000-0000-4000-8000-000000000001",
+    groups: { games: true, socials: true, managing: null },
+  },
   beforeEach: () => browser("default"),
   // As Profiles shows it, on its card.
   decorators: [
@@ -29,43 +34,43 @@ export const On: Story = { args: { on: true }, beforeEach: () => browser("grante
 
 /** Only what's on above comes here, so that's all it says. */
 export const GamesOff: Story = {
-  args: { on: true, groups: { games: false, socials: true } },
+  args: { on: true, groups: { games: false, socials: true, managing: null } },
   beforeEach: () => browser("granted"),
   play: async ({ canvas }) => {
     await expect(canvas.getByRole("switch")).toHaveAccessibleDescription(
-      "We'll tell you here when a social week's off or back on. It won't say who's playing.",
+      "We'll tell you here when there's news of a social week you're on the list for. It won't say who's playing.",
     );
   },
 };
 
 export const SocialsOff: Story = {
-  args: { groups: { games: true, socials: false } },
+  args: { groups: { games: true, socials: false, managing: null } },
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole("switch")).toHaveAccessibleDescription(
-      "Hear when a game date's agreed or cleared, even with the app closed.",
-    );
+    await expect(canvas.getByRole("switch")).toHaveAccessibleDescription("Hear when there's news of your games, even with the app closed.");
   },
 };
 
 /** What would come here is all turned off above. */
 export const BothOff: Story = {
-  args: { on: true, groups: { games: false, socials: false } },
+  args: { on: true, groups: { games: false, socials: false, managing: null } },
   beforeEach: () => browser("granted"),
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole("switch")).toHaveAccessibleDescription("Nothing comes here while Games and Socials are off above.");
+    await expect(canvas.getByRole("switch")).toHaveAccessibleDescription(
+      "Nothing comes here until you pick something to hear about above.",
+    );
   },
 };
 
 /** Its own Games and Socials switches in place of those above it on Profiles. */
 function WithGroups(args: ComponentProps<typeof PushDeviceSwitch>): ReactNode {
-  const [{ games, socials }, setGroups] = useState(args.groups);
+  const [{ games, socials, managing }, setGroups] = useState(args.groups);
   return (
     <>
-      <PushDeviceSwitch {...args} groups={{ games, socials }} />
-      <button type="button" className="min-h-11" onClick={() => setGroups({ games: !games, socials })}>
+      <PushDeviceSwitch {...args} groups={{ games, socials, managing }} />
+      <button type="button" className="min-h-11" onClick={() => setGroups({ games: !games, socials, managing })}>
         Games
       </button>
-      <button type="button" className="min-h-11" onClick={() => setGroups({ games, socials: !socials })}>
+      <button type="button" className="min-h-11" onClick={() => setGroups({ games, socials: !socials, managing })}>
         Socials
       </button>
     </>
@@ -80,15 +85,19 @@ export const TurnedOn: Story = {
     return () => undo.forEach((back) => back());
   },
   play: async ({ canvas, userEvent }) => {
-    const promised = "All set! We'll tell you here when a game date's agreed or cleared, or a social week's off or back on.";
+    const promised = "All set! We'll tell you here when there's news of your games, or of a social week you're on the list for.";
     await userEvent.click(canvas.getByRole("switch"));
     await expect(await canvas.findByText(promised)).toBeVisible();
 
     await userEvent.click(canvas.getByRole("button", { name: "Games" }));
-    await expect(canvas.getByRole("status")).toHaveTextContent("All set! We'll tell you here when a social week's off or back on.");
+    await expect(canvas.getByRole("status")).toHaveTextContent(
+      "All set! We'll tell you here when there's news of a social week you're on the list for.",
+    );
 
     await userEvent.click(canvas.getByRole("button", { name: "Socials" }));
-    await expect(canvas.getByRole("status")).toHaveTextContent("This device is on. Turn Games or Socials on above to hear from us here.");
+    await expect(canvas.getByRole("status")).toHaveTextContent(
+      "This device is on. Pick something to hear about above, and we'll tell you here.",
+    );
 
     await userEvent.click(canvas.getByRole("button", { name: "Games" }));
     await userEvent.click(canvas.getByRole("button", { name: "Socials" }));

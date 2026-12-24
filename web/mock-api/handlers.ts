@@ -563,11 +563,12 @@ export const handlers = [
   }),
 
   // Everyone's notifications are on, as a new User's are.
-  http.get("/notifications/preference", ({ request, response }) =>
-    emailOf(request)
-      ? response(200).json({ on: true, games: true, socials: true })
-      : response(401).json({ title: "Unauthorized", status: 401 }, problemJson),
-  ),
+  http.get("/notifications/preference", ({ request, response }) => {
+    const email = emailOf(request);
+    return email
+      ? response(200).json({ on: true, games: true, socials: true, managing: rolesOf(email).managesClub ? true : null })
+      : response(401).json({ title: "Unauthorized", status: 401 }, problemJson);
+  }),
 
   // No push here, so Profiles leaves its switch out: what it shows depends on the browser. Its stories show each state.
   http.get("/notifications/device", ({ request, response }) =>

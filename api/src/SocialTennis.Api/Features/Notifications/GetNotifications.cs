@@ -14,7 +14,7 @@ public static class GetNotifications
     public static async Task<GetNotificationsResponse> HandleAsync(
         ClaimsPrincipal user, TennisDbContext db, CancellationToken cancellationToken)
     {
-        var notifications = await NotificationInbox.Of(db, user.UserId())
+        var notifications = await NotificationInbox.Of(db, user)
             .OrderByDescending(n => n.SentAt)
             .ThenBy(n => n.Id)
             .Select(n => new NotificationSummary(

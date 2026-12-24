@@ -1,17 +1,17 @@
 // The service worker: shows a push on this device, and opens what it's about when tapped. The app registers it as
 // someone turns notifications on (src/lib/push.ts). It caches nothing, so nothing works offline.
-// The API's PushChannel writes the message: { title, path }.
+// The API's PushChannel writes the message: { title, path, tag }.
 
 // A new version takes over at once: it keeps no state an open page could depend on.
 self.addEventListener("install", () => self.skipWaiting());
 
 self.addEventListener("push", (event) => {
-  const { title, path } = event.data.json();
+  const { title, path, tag } = event.data.json();
   event.waitUntil(
     self.registration.showNotification(title, {
       icon: "/icons/icon-192.png",
-      // Later news of the same game takes the place of the one before, and still makes itself heard.
-      tag: path ?? "/",
+      // Later news of the same thing takes the place of the one before, and still makes itself heard.
+      tag: tag ?? path ?? "/",
       renotify: true,
       data: { path: path ?? "/" },
     }),

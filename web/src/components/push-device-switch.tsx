@@ -53,7 +53,7 @@ export function PushDeviceSwitch({
       <Switch label="Notifications on this device" on={on} saving={saving} hintId={hintId} onToggle={toggle} />
       <p id={hintId} className="text-sm text-fg-muted">
         {!news
-          ? "Nothing comes here while Games and Socials are off above."
+          ? "Nothing comes here until you pick something to hear about above."
           : on
             ? `We'll tell you here when ${news}. It won't say who's playing.`
             : `Hear when ${news}, even with the app closed.`}

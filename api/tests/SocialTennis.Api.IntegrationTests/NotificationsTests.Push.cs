@@ -121,7 +121,7 @@ public partial class NotificationsTests
         {
             var message = vics.Single(b => b.Address == sent.Address).Read(sent.Body);
             Assert.Equal(
-                $$"""{"title":"A game date has been agreed","path":"/games/{{game.GameId}}"}""", message.GetRawText());
+                $$"""{"title":"A game date has been agreed","path":"/games/{{game.GameId}}","tag":"{{sent.Topic}}"}""", message.GetRawText());
             Assert.Equal(game.GameId.ToString("N"), sent.Topic);
             Assert.StartsWith("vapid ", sent.Authorization, StringComparison.OrdinalIgnoreCase);
         }
@@ -144,7 +144,7 @@ public partial class NotificationsTests
         Assert.Equal(2, push.Pushes.Count);
         var cleared = push.Pushes.Last();
         Assert.Equal(
-            $$"""{"title":"A game date has been cleared","path":"/games/{{game.GameId}}"}""", device.Read(cleared.Body).GetRawText());
+            $$"""{"title":"A game date has been cleared","path":"/games/{{game.GameId}}","tag":"{{cleared.Topic}}"}""", device.Read(cleared.Body).GetRawText());
         // The same topic as the agreed one's, so a phone that was off shows only this.
         Assert.Equal(game.GameId.ToString("N"), cleared.Topic);
     }
