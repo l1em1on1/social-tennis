@@ -56,12 +56,17 @@ output "connection_string" {
   # database_host is the direct endpoint, not the pooler: startup migration
   # holds a session advisory lock, which a pooled connection would break.
   # VerifyFull checks the server certificate and its host name.
+  # Neon suspends after five idle minutes, ending every open connection, and the
+  # API can stay up for longer. Npgsql's default keeps an idle connection just as
+  # long, so the next request could be handed a dead one and fail (Neon docs,
+  # "Connection errors"). At a minute they are closed well before.
   value = join(";", [
     "Host=${neon_project.this.database_host}",
     "Database=${neon_project.this.database_name}",
     "Username=${neon_project.this.database_user}",
     "Password=${neon_project.this.database_password}",
     "SSL Mode=VerifyFull",
+    "Connection Idle Lifetime=60",
   ])
 }
 
