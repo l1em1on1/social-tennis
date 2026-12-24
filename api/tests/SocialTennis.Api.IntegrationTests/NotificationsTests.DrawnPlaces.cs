@@ -345,6 +345,24 @@ public partial class NotificationsTests
     }
 
     [Fact]
+    public async Task Being_off_the_list_outlasts_a_new_time_and_a_cancelled_week_which_only_the_list_hears_of()
+    {
+        await using var factory = new Factory();
+        var week = await DrawnWeekAsync(factory, guests: 1);
+        var ann = await ListedAsync(factory, week, "Ann");
+        var bob = await ListedAsync(factory, week, "Bob");
+        await week.TakeOffAsync("Ann");
+        await KeepsAsync(ann, week.TakenOffTitle);
+
+        await MoveWeekAsync(week.Weekly, "18:30", "20:30");
+        await KeepsAsync(bob, MovedTitle(week.Weekly.Date, "18:30–20:30"));
+        await KeepsAsync(ann, week.TakenOffTitle);
+        await week.Weekly.CancelAsync();
+        await KeepsAsync(bob, week.Weekly.OffTitle());
+        await KeepsAsync(ann, week.TakenOffTitle);
+    }
+
+    [Fact]
     public async Task News_thats_no_longer_true_when_its_sent_says_nothing()
     {
         await using var factory = new Factory();
