@@ -14,9 +14,9 @@ type Places = { playing: number; doublesCourts: number; singlesCourts: number };
  * in order, and the Maybes, who are never placed; by name, guests with a badge. Its managers plan it on their own
  * page (`SocialListPlanner`).
  *
- * Once the draw's made, the draw says who plays: its places are held by the top of the list, as many as it has (the
- * API's follow step), so the line between playing and waiting is the draw's, not the courts' cut. After someone
- * leaves with nobody waiting, the draw keeps its places, and the list says one is empty. On a week that's off, nobody
+ * Once the draw's made, the draw says who plays: those with a place in it are the top of the list (the API's follow
+ * step), so the line between playing and waiting is the draw's, not the courts' cut. After someone leaves, their
+ * place is empty until a manager fills it, whoever's waiting, and the list says so. On a week that's off, nobody
  * plays: the Ins in order, kept for its coming back.
  */
 export function SocialList({
@@ -39,15 +39,15 @@ export function SocialList({
   maybes: SocialListEntry[];
   /** The list's places as the API cut them. */
   cut: Places;
-  /** Once there's a draw: its places, empty ones too (`drawPlaces`), and the courts it's on. */
-  drawn?: { places: number; doublesCourts: number; singlesCourts: number } | null;
+  /** Once there's a draw: its places and how many are empty (`drawPlaces`), and the courts it's on. */
+  drawn?: { places: number; empty: number; doublesCourts: number; singlesCourts: number } | null;
   /** The week is under way or played, so replies are closed: nothing is "yet". */
   over?: boolean;
   /** The week is off: its Ins in order, with no places, since nobody plays. */
   off?: boolean;
 }): ReactNode {
-  const places = drawn ? { ...drawn, playing: Math.min(drawn.places, ins.length) } : cut;
-  const empty = drawn ? Math.max(0, drawn.places - ins.length) : 0;
+  const places = drawn ? { ...drawn, playing: drawn.places - drawn.empty } : cut;
+  const empty = drawn?.empty ?? 0;
   const playing = ins.slice(0, places.playing);
   const waiting = ins.slice(places.playing);
 
@@ -85,7 +85,13 @@ export function SocialList({
           >
             {playing.length === 0 ? (
               <p className="text-sm text-fg-muted">
-                {ins.length === 0 ? (over ? "Nobody's on the list." : "Nobody's in yet.") : notEnoughIn(singles, over)}
+                {ins.length === 0
+                  ? over
+                    ? "Nobody's on the list."
+                    : "Nobody's in yet."
+                  : drawn
+                    ? "Everyone in the draw has left."
+                    : notEnoughIn(singles, over)}
               </p>
             ) : (
               <ol aria-label="Playing" className="divide-y divide-border">
@@ -95,7 +101,12 @@ export function SocialList({
           </Section>
 
           {waiting.length > 0 && (
-            <Section id={`waiting-${date}`} title="Waiting" count={waiting.length} note="in order: the first moves up when someone leaves">
+            <Section
+              id={`waiting-${date}`}
+              title="Waiting"
+              count={waiting.length}
+              note={drawn ? "a manager fills any place that comes up" : "in order: the first moves up when someone leaves"}
+            >
               {/* The line counts from its first, as a member's own place says it ("Waiting: 2nd"). */}
               <ol aria-label="Waiting" className="divide-y divide-border">
                 {waiting.map((entry, offset) => row(entry, offset + 1))}

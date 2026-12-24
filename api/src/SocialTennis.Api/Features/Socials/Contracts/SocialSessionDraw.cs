@@ -21,8 +21,7 @@ namespace SocialTennis.Api.Features.Socials.Contracts;
 /// <param name="Rounds">Each round drawn, first first.</param>
 /// <param name="OutOfDate">
 /// A draw made now would differ: in format, river start or rounds, or in the courts the list's places fill now. Its
-/// manager should make it again. Not when names left with nobody to take their places: those places show empty
-/// instead.
+/// manager should make it again. Not when names have only left: their places show empty, for a manager to fill.
 /// </param>
 /// <param name="NowIn">When it's out of date: those the list places now who have no place in it.</param>
 /// <param name="NowOut">When it's out of date: those with a place in it whom the list doesn't place now.</param>

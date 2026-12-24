@@ -39,11 +39,18 @@ type Week = Pick<
   | "yourPlayers"
 >;
 
-/** "A place is empty in every round: nobody's waiting to take it." With replies still open, who fills it. */
-function emptyPlaces(empty: number, open: boolean): string {
-  const which = empty === 1 ? "A place is" : `${empty} places are`;
+/**
+ * What an empty place says above the draw: "A place is empty in every round.", and while the week can still change, who
+ * fills it. A manager does, by hand: nobody waiting takes one by themselves.
+ */
+function emptyPlaces(empty: number, reader: "member" | "manager" | "over", someoneWaiting: boolean): string {
+  const which = `${empty === 1 ? "A place is" : `${empty} places are`} empty in every round`;
   const it = empty === 1 ? "it" : "them";
-  return `${which} empty in every round: nobody's waiting to take ${it}.${open ? ` Whoever's in next fills ${it}.` : ""}`;
+  if (reader === "over") return `${which}.`;
+  if (reader === "member") return `${which}. Whoever runs this social fills ${it}.`;
+  return someoneWaiting
+    ? `${which}. To fill ${empty === 1 ? "it, tap it" : "one, tap it"}, then someone not in the draw.`
+    : `${which}: nobody's waiting to take ${it}. Once someone's in, you can give ${empty === 1 ? "it to them" : "them one"}.`;
 }
 
 /**
@@ -111,7 +118,9 @@ export function SocialDrawCard({
   const scoring = { socialId, date, draw };
   const yours = new Set(week.yourPlayers.map((player) => player.playerId));
   // Its managers swap names until the week ends, on the night too; they make it again, or take it away, until it starts.
-  const swappable = manage && !ended && (status === "Open" || status === "Started");
+  const changing = !ended && (status === "Open" || status === "Started");
+  const swappable = manage && changing;
+  const waiting = waitingForDraw(list, draw);
   const outOfDate = manage && draw.outOfDate && swappable;
   const moves = whoMovesIfRedrawn(draw);
 
@@ -131,10 +140,7 @@ export function SocialDrawCard({
 
         {empty > 0 && status !== "Cancelled" && (
           <Note tone="warning" compact>
-            <p>
-              {/* Under way, its managers still add to the list, so whoever they add fills it. */}
-              {emptyPlaces(empty, open || (manage && swappable))}
-            </p>
+            <p>{emptyPlaces(empty, !changing ? "over" : manage ? "manager" : "member", waiting.length > 0)}</p>
           </Note>
         )}
 
@@ -157,13 +163,7 @@ export function SocialDrawCard({
         )}
 
         {manage ? (
-          <SocialDraw
-            socialId={socialId}
-            date={date}
-            draw={draw}
-            waiting={swappable ? waitingForDraw(list, draw) : []}
-            swappable={swappable}
-          />
+          <SocialDraw socialId={socialId} date={date} draw={draw} waiting={swappable ? waiting : []} swappable={swappable} />
         ) : (
           // Members: their own night first, then everyone's court each round, then every game's score.
           <>

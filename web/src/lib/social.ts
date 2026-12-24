@@ -283,6 +283,7 @@ function drawHolders(draw: SocialDraw): Set<string> {
   return new Set(draw.places.flatMap((place) => (place.entryId ? [place.entryId] : [])));
 }
 
+/** How many places a week's draw has, and how many of them are empty: someone left, and no manager has filled theirs yet. */
 export function drawPlaces(draw: SocialDraw): { places: number; empty: number } {
   return { places: draw.places.length, empty: draw.places.filter((place) => place.empty).length };
 }
@@ -310,8 +311,8 @@ export const RIVER_SCORES = "Put each score in as the game ends: the next round 
 
 /**
  * Who's waiting for a place in a week's draw: the Ins holding none, in list order. Once there's a draw it says who
- * plays, not the list's cut by the courts: after someone leaves with nobody waiting the draw keeps its places, so a
- * name the list cuts can still hold one.
+ * plays, not the list's cut by the courts: after someone leaves, their place is empty until a manager fills it, so a
+ * name the list cuts can still hold one, and one it places can wait.
  */
 export function waitingForDraw(list: SessionList, draw: SocialDraw): ListEntry[] {
   const held = drawHolders(draw);
@@ -358,18 +359,24 @@ export const SOCIAL_ANSWERS: SocialAnswer[] = ["In", "Maybe", "Out"];
 /**
  * Where one of a member's Players stands on a week:
  * - `playing`: given a place;
- * - `waiting`: In with every place taken, so in line for one, counted from the first one waiting;
+ * - `waiting`: In with every place taken, so in line for one, counted from the first one waiting; `played` if they had a
+ *   place earlier in the night, in a round with a score;
  * - `filling`: In with a court still free but too few in to fill it (fewer than four on a week of doubles), so nobody
  *   plays on it yet;
  * - `maybe`, `out`, or `none` for no reply yet.
  */
 type SocialPlace =
-  { kind: "playing" } | { kind: "waiting"; line: number } | { kind: "filling" } | { kind: "maybe" } | { kind: "out" } | { kind: "none" };
+  | { kind: "playing" }
+  | { kind: "waiting"; line: number; played: boolean }
+  | { kind: "filling" }
+  | { kind: "maybe" }
+  | { kind: "out" }
+  | { kind: "none" };
 
 /**
- * A Player's place, from the API's answers. Once there's a draw, the draw says it: a Player with rounds in it is
- * playing, and anyone else In waits, counted among those with no place in it, since after someone leaves with nobody
- * waiting the draw keeps a name the list's cut would leave waiting. Before it, the list's cut by the courts says it.
+ * A Player's place, from the API's answers. Once there's a draw, the draw says it: a Player who holds a place in it
+ * is playing, and anyone else In waits, counted among those with no place in it, even with a place empty: only a manager
+ * fills one. Before it, the list's cut by the courts says it.
  */
 export function placeOf(
   week: { list: SessionList; courts: readonly SocialCourt[]; draw: SocialDraw | null },
@@ -380,14 +387,15 @@ export function placeOf(
   if (player.answer !== "In") return { kind: "none" };
   const { list, draw } = week;
   if (draw) {
-    if (player.rounds.length > 0) return { kind: "playing" };
+    if (draw.places.some((place) => place.playerId === player.playerId)) return { kind: "playing" };
     const line = waitingForDraw(list, draw).findIndex((entry) => entry.playerId === player.playerId);
-    return line >= 0 ? { kind: "waiting", line: line + 1 } : { kind: "filling" };
+    // A round with a score keeps who played it, so someone taken off since can have rounds and no place.
+    return line >= 0 ? { kind: "waiting", line: line + 1, played: player.rounds.length > 0 } : { kind: "filling" };
   }
   if (list.playing.some((entry) => entry.playerId === player.playerId)) return { kind: "playing" };
   const full = list.doublesCourts + list.singlesCourts >= week.courts.length;
   const line = list.waiting.findIndex((entry) => entry.playerId === player.playerId);
-  return full && line >= 0 ? { kind: "waiting", line: line + 1 } : { kind: "filling" };
+  return full && line >= 0 ? { kind: "waiting", line: line + 1, played: false } : { kind: "filling" };
 }
 
 type PlaceTone = "neutral" | "accent" | "success" | "warning" | "info";
@@ -406,6 +414,7 @@ export function describePlace(place: SocialPlace, status: SocialWeekStatus): { l
     case "playing":
       return played ? { label: "You played", tone: "success" } : { label: "You're playing", tone: "success" };
     case "waiting":
+      if (played && place.played) return { label: "You played", tone: "success" };
       return played ? { label: "Didn't get a place", tone: "neutral" } : { label: `Waiting: ${ordinal(place.line)}`, tone: "warning" };
     case "filling":
       return played ? { label: "Didn't get a place", tone: "neutral" } : { label: "You're in", tone: "accent" };

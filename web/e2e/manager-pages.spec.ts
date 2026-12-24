@@ -361,7 +361,9 @@ test("a week whose draw has a place empty, from fixed data", async ({ page }, te
 
   // Drawn for eight on two courts; Sam went Maybe with nobody waiting. The place is empty, and highlighted.
   await expect(page.getByRole("heading", { name: "Thursday 10 December 2026", level: 1 })).toBeVisible();
-  await expect(page.getByText("A place is empty in every round: nobody's waiting to take it. Whoever's in next fills it.")).toBeVisible();
+  await expect(
+    page.getByText("A place is empty in every round: nobody's waiting to take it. Once someone's in, you can give it to them."),
+  ).toBeVisible();
   await expect(page.getByRole("button", { name: "Empty place: nobody's waiting, round 1, Court 4" })).toBeVisible();
   await expect(page.getByRole("list", { name: "This week at a glance" })).toContainText("1 empty");
   await expect(page.getByRole("list", { name: "Not in the draw" })).toHaveCount(0);

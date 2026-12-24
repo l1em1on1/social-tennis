@@ -196,15 +196,15 @@ public partial class SocialsTests
     }
 
     [Fact]
-    public async Task Deleting_an_account_after_the_draw_hands_its_place_on_and_keeps_it_as_Former_player_once_started()
+    public async Task Deleting_an_account_after_the_draw_leaves_its_place_empty_and_keeps_it_as_Former_player_once_started()
     {
         var (_, manager, socialId, people) = await DrawingAsync("ABCDEFGHIJKLMN");
         await MadeDrawAsync(manager, socialId, Today);
         var admin = await factory.AdminClientAsync();
 
-        // C's account goes before the week: M, first waiting, takes C's place in every round.
+        // C's account goes before the week: C's place is empty in every round, though M and N wait.
         (await admin.DeleteAsync($"/users/{people['C'].UserId}")).EnsureSuccessStatusCode();
-        Assert.Equal([.. FullRedrawOfTwelve.Select(r => r.Replace('C', 'M'))], await RoundsAsync(manager, socialId, Today));
+        Assert.Equal([.. FullRedrawOfTwelve.Select(r => r.Replace('C', '.'))], await RoundsAsync(manager, socialId, Today));
 
         // D's goes once it has started: D played, so the place stays, as Former player.
         factory.Clock.Now = London(Today, 19, 30);
@@ -214,7 +214,7 @@ public partial class SocialsTests
     }
 
     [Fact]
-    public async Task Deleting_accounts_one_after_another_hands_each_place_on_in_turn()
+    public async Task Deleting_accounts_one_after_another_leaves_each_place_empty()
     {
         var (_, manager, socialId, people) = await DrawingAsync("ABCDEFGHIJKLMN");
         await MadeDrawAsync(manager, socialId, Today);
@@ -230,7 +230,7 @@ public partial class SocialsTests
                 await AccountDeletion.DeleteAsync(db, auth, people[gone].UserId, null, factory.Clock.Now, lastSignedInBefore: null, CancellationToken.None));
         }
 
-        Assert.Equal([.. FullRedrawOfTwelve.Select(r => r.Replace('C', 'M').Replace('D', 'N'))], await RoundsAsync(manager, socialId, Today));
+        Assert.Equal([.. FullRedrawOfTwelve.Select(r => r.Replace('C', '.').Replace('D', '.'))], await RoundsAsync(manager, socialId, Today));
     }
 
     [Fact]

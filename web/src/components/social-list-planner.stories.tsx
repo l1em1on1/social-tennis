@@ -254,7 +254,7 @@ export const Played: Story = {
  * draw: before, in words, and as it happens, aloud. A move across the line hands that place on.
  */
 export const WithADraw: Story = {
-  args: { drawn: { places: 4, doublesCourts: 1, singlesCourts: 0 } },
+  args: { drawn: { places: 4, empty: 0, doublesCourts: 1, singlesCourts: 0 } },
   play: async ({ canvas, userEvent }) => {
     await expect(canvas.getByText("· in the draw, on 1 doubles court")).toBeVisible();
     await expect(
@@ -279,12 +279,32 @@ export const DrawnWithAnEmptyPlace: Story = {
   args: {
     courts: 2,
     ins: [JO, NIA, ALEX, CHRIS, ELLA, PAT, guest(8, "Robin Fairway", 2)],
-    drawn: { places: 8, doublesCourts: 2, singlesCourts: 0 },
+    drawn: { places: 8, empty: 1, doublesCourts: 2, singlesCourts: 0 },
   },
   play: async ({ canvas }) => {
     await expect(canvas.getByText("7 playing")).toBeVisible();
     await expect(canvas.getByText("· in the draw, on 2 doubles courts, a place empty")).toBeVisible();
     await expect(canvas.queryByText("waiting")).toBeNull();
+  },
+};
+
+/** Everyone in the draw has left, with others waiting: its places are empty, not the list too short. */
+export const DrawnAndEveryoneLeft: Story = {
+  args: { ins: [JO, NIA, ALEX], drawn: { places: 2, empty: 2, doublesCourts: 0, singlesCourts: 1 } },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText(/in the draw, on .*, 2 places empty/)).toBeVisible();
+    await expect(canvas.queryByText(/The draw follows the list/)).toBeNull();
+    await expect(canvas.queryByText(/Not enough in/)).toBeNull();
+  },
+};
+
+/** After someone left with others waiting: they wait still, though a place is empty, until a manager gives it to one. */
+export const DrawnWithAnEmptyPlaceAndSomeoneWaiting: Story = {
+  args: { ins: [JO, NIA, ALEX, ELLA, CHRIS], drawn: { places: 4, empty: 1, doublesCourts: 1, singlesCourts: 0 } },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText("3 playing")).toBeVisible();
+    await expect(canvas.getByText("· in the draw, on 1 doubles court, a place empty")).toBeVisible();
+    await expect(rows(canvas).filter((row) => row?.endsWith("waiting"))).toHaveLength(2);
   },
 };
 

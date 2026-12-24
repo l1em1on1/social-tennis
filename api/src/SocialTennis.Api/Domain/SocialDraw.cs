@@ -7,10 +7,10 @@ namespace SocialTennis.Api.Domain;
 /// <remarks>
 /// <list type="bullet">
 /// <item><b>Its places</b> (<see cref="SocialDrawPlace"/>) are numbered from 1, one for each name it was made from, in
-/// list order. Each holds a name on the list, or nobody once someone left with nobody waiting to take it. Its games
+/// list order. Each holds a name on the list, or nobody once someone left, until a manager gives it to someone waiting. Its games
 /// (<see cref="SocialGame"/>) name places, not names, so a place handed on is handed on in every round.</item>
-/// <item><b>It follows the list</b> (<see cref="Follow"/>): its places are held by the top of the list, as many as it has.
-/// Someone leaving hands theirs to the next one waiting.</item>
+/// <item><b>It follows the list</b> (<see cref="Follow"/>): those with a place are the top of the list. Someone leaving
+/// leaves theirs empty, and only a manager's move takes a place from one name to another.</item>
 /// <item><b>It keeps what it was made with</b>: the week's courts, singles, format and rounds then. A change to them
 /// leaves it as it is; it's out of date only when a draw made now would differ (<see cref="OutOfDate"/>).</item>
 /// </list>
@@ -103,40 +103,28 @@ public class SocialDraw
     }
 
     /// <summary>
-    /// Who holds each place once the list has changed: the top of the list, as many as there are places. Those still
-    /// there keep theirs. A place whose holder left (Out, taken off, gone with their account, or moved below the
-    /// places) goes to the next one up from those waiting, in list order, the lowest place first. With nobody to take
-    /// it, it's empty; someone who comes later fills it.
+    /// Who holds each place once the list has changed. A place whose holder left (Out, taken off, gone with their
+    /// account) is empty, whoever's waiting: a manager gives it to someone, and nobody who comes later fills it. The
+    /// others are held by the top of the list, as many as there are of them, so a name a manager moves up past one with a place takes
+    /// that place, the lowest first where several change hands. Everyone else keeps theirs.
     /// </summary>
     /// <param name="holders">Each place's holder now, place 1 first: a name's id on the list, or none.</param>
     /// <param name="ins">The list's Ins, top first.</param>
     public static Guid?[] Follow(IReadOnlyList<Guid?> holders, IReadOnlyList<Guid> ins)
     {
-        var top = ins.Take(holders.Count).ToList();
-        var placed = top.ToHashSet();
-        var next = new Guid?[holders.Count];
-        var held = new HashSet<Guid>();
-        for (var i = 0; i < holders.Count; i++)
-        {
-            if (holders[i] is { } holder && placed.Contains(holder) && held.Add(holder))
-            {
-                next[i] = holder;
-            }
-        }
-
-        var coming = new Queue<Guid>(top.Where(id => !held.Contains(id)));
-        for (var i = 0; i < next.Length && coming.Count > 0; i++)
-        {
-            next[i] ??= coming.Dequeue();
-        }
-
-        return next;
+        var here = ins.ToHashSet();
+        List<Guid?> staying = [.. holders.Select(holder => holder is { } id && here.Contains(id) ? holder : null)];
+        var held = staying.OfType<Guid>().ToHashSet();
+        var top = ins.Take(held.Count).ToHashSet();
+        // As many come up as go down, since the top is as long as the places held.
+        var coming = new Queue<Guid>(ins.Where(id => top.Contains(id) && !held.Contains(id)));
+        return [.. staying.Select(holder => holder is { } id && !top.Contains(id) ? coming.Dequeue() : holder)];
     }
 
     /// <summary>
     /// Whether a draw made now would differ from this one, so its manager should make it again: in its format or
-    /// rounds, or in the courts the list's places fill now. Not when it has more places only because names left with
-    /// nobody waiting to take their places: those show empty instead, for someone new to fill.
+    /// rounds, or in the courts the list's places fill now. Not when it has more places only because names left and too
+    /// few are In to fill them all: those show empty instead, for a manager to fill.
     /// </summary>
     /// <param name="week">The week's settings now.</param>
     /// <param name="courts">How many courts the week plays on now.</param>

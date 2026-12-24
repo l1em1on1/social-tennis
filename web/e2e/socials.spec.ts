@@ -646,9 +646,7 @@ test("a week of eight is drawn, one drops out with nobody waiting, and the other
   await expect(rae.page.getByRole("heading", { name: /^Playing \(7\)/ })).toContainText("a place empty");
   await expect(namesIn(rae.page, "Playing")).toHaveCount(7);
   await expect(rae.page.getByRole("list", { name: "Waiting" })).toHaveCount(0);
-  await expect(
-    rae.page.getByText("A place is empty in every round: nobody's waiting to take it. Whoever's in next fills it."),
-  ).toBeVisible();
+  await expect(rae.page.getByText("A place is empty in every round. Whoever runs this social fills it.")).toBeVisible();
   await expect(rae.page.getByRole("table", { name: /^The board/ }).getByRole("rowheader", { name: "Empty place" })).toHaveCount(1);
   await expectNoSeriousA11yViolations(rae.page);
   await expectPhoneWidth(rae.page, "a week's page with a place empty, as a member");
