@@ -101,11 +101,15 @@ function wakingPage() {
 <p id="words" role="status">Just warming up. If nobody's been on for a while, it can take a minute.</p>
 <button id="again" type="button" hidden>Try again</button>
 <script>
+  const words = document.getElementById("words");
+  const warmingUp = words.textContent;
+  const say = (text) => { if (words.textContent !== text) words.textContent = text; };
   const again = document.getElementById("again");
   again.addEventListener("click", () => location.reload());
   const giveUpAt = Date.now() + 120000;
   (async () => {
     while (Date.now() < giveUpAt) {
+      say(navigator.onLine ? warmingUp : "You look to be offline. We'll open this once you're back.");
       try {
         const health = await fetch("/health", { cache: "no-store", signal: AbortSignal.timeout(30000) });
         if (health.ok) return location.reload();
@@ -113,7 +117,7 @@ function wakingPage() {
       await new Promise((resolve) => setTimeout(resolve, 2000));
     }
     document.getElementById("spinner").remove();
-    document.getElementById("words").textContent = "We couldn't get through. Check you're online, then tap Try again.";
+    say("We couldn't get through. Check you're online, then tap Try again.");
     again.hidden = false;
   })();
 </script>

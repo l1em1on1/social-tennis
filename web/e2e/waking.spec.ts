@@ -19,16 +19,33 @@ async function visit(page: Page): Promise<void> {
 const thePage = (page: Page) => page.getByRole("heading", { level: 1, name: "Privacy notice" });
 const warmingUp = (page: Page) => page.getByRole("status").filter({ hasText: "Just warming up." });
 
-test("a page opened while the app can't be reached waits, then opens by itself", async ({ page, context }) => {
+test("a page opened offline says so, then opens by itself once back", async ({ page, context }) => {
   await visit(page);
   await context.setOffline(true);
+  // Playwright cuts the network, but leaves `navigator.onLine` as it was for a page the worker answers.
+  await page.addInitScript(() => Object.defineProperty(navigator, "onLine", { get: () => false }));
   await page.goto("/privacy");
-  await expect(warmingUp(page)).toBeVisible();
+  await expect(page.getByRole("status")).toHaveText("You look to be offline. We'll open this once you're back.");
   await expectNoSeriousA11yViolations(page);
 
   await context.setOffline(false);
   await expect(thePage(page)).toBeVisible();
   await expect(page).toHaveURL(/\/privacy$/);
+});
+
+test("a page that never gets through offers Try again, which opens it", async ({ page, context }) => {
+  await visit(page);
+  await page.clock.install();
+  let up = false;
+  await context.route(/\/(privacy|health)$/, (route) => (up ? route.continue() : route.abort()));
+  await page.goto("/privacy");
+  await expect(warmingUp(page)).toBeVisible();
+  await page.clock.runFor("02:10");
+  await expect(page.getByRole("status")).toHaveText("We couldn't get through. Check you're online, then tap Try again.");
+
+  up = true;
+  await page.getByRole("button", { name: "Try again" }).click();
+  await expect(thePage(page)).toBeVisible();
 });
 
 test("a page that takes too long to answer waits the same way", async ({ page, context }) => {
