@@ -1,3 +1,6 @@
+using System.Security.Claims;
+using SocialTennis.Api.Access;
+using SocialTennis.Api.Authentication;
 using SocialTennis.Api.Data;
 using SocialTennis.Api.Domain;
 using SocialTennis.Api.Features.Games;
@@ -12,19 +15,23 @@ internal static class NotificationInbox
     /// The User's own that still hold: a Game which a Player of theirs in its Club plays, and which has been played or
     /// still can be (not marked not played, no Side withdrawn; a Stage can't close with one still to play); an
     /// invitation to a Social that hasn't ended; a week of one whose list a Player of theirs in its Club is on; whether
-    /// a Player of theirs in its Club stands in for a Game, which has been played or still can be. Decided as they're
+    /// a Player of theirs in its Club stands in for a Game, which has been played or still can be; a
+    /// Player still asking to join a Club, for those who run it now. Decided as they're
     /// read, so nothing that changes who plays, or ends a Social, has to know of Notifications. A new
     /// <see cref="NotificationSubject"/> needs its rule here to be seen.
     /// </summary>
     /// <remarks>
-    /// The rest goes by itself: a deleted Game, week or invitation (which leaving the Club deletes) takes its Notifications
+    /// The rest goes by itself: a deleted Game, week, membership or invitation (which leaving the Club deletes) takes its Notifications
     /// with it (<see cref="TennisDbContext"/>), and arranging a Game takes back those about its old Date,
     /// as cancelling a week, bringing it back or moving its times does those about that week.
     /// The exception is a Substitute: whatever changes who stands in for a Game must take back what that Player was told
     /// before (<see cref="Features.Games.Substitutions.TakeBackNewsAsync"/>), since this shows whichever is kept.
     /// </remarks>
-    public static IQueryable<UserNotification> Of(TennisDbContext db, Guid userId)
+    public static IQueryable<UserNotification> Of(TennisDbContext db, ClaimsPrincipal user)
     {
+        var userId = user.UserId();
+        var isAdmin = user.IsInRole(SessionRoles.Admin);
+        var managed = ClubManagers.ManagedBy(db, userId);
         var standing = GameNews.Standing(db);
         var games = GameLineups.PlayedBy(db, ClubMembers.Active(db).Where(m => m.Player.UserId == userId))
             .Where(g => standing.Any(s => s.Id == g.Id));
@@ -38,6 +45,8 @@ internal static class NotificationInbox
         return db.UserNotifications.Where(n => n.UserId == userId
             && ((n.PlayerId == null && games.Any(g => g.Id == n.GameId))
                 || standIns.Any(x => x.GameId == n.GameId && x.PlayerId == n.PlayerId)
+                || (n.Membership != null && n.Membership.Status == ClubMembershipStatus.Pending
+                    && (isAdmin || managed.Contains(n.Membership.ClubId)))
                 || (n.Invitation != null && n.Invitation.Social.EndedAt == null)
                 || weeks.Any(r => r.SocialId == n.SocialId && r.Date == n.WeekDate)));
     }

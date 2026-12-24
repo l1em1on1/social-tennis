@@ -69,7 +69,8 @@ export default async function PrivacyPage(): Promise<ReactNode> {
           </li>
           <li>
             The updates we send you in the app, such as a game&apos;s date or an invitation to a social, and when you read them. They can
-            name the other players in the game. Only you see yours. We also keep which kinds you&apos;ve turned off.
+            name the other players in the game or, for a club&apos;s managers and for Admins, whoever&apos;s asking to join a club. Only you
+            see yours. We also keep which kinds you&apos;ve turned off.
           </li>
           <li>
             If you turn on notifications for a phone or browser: its address at its maker&apos;s notification service, and the keys that
@@ -94,7 +95,7 @@ export default async function PrivacyPage(): Promise<ReactNode> {
       <Section title="Why">
         <p>
           To run the leagues and socials you take part in. That is our legitimate interest, so we don&apos;t ask for consent. We email you a
-          link to sign in. You can turn off game and social updates in Profiles.
+          link to sign in. You can turn off the updates we send you in Profiles.
         </p>
       </Section>
 
@@ -140,8 +141,8 @@ export default async function PrivacyPage(): Promise<ReactNode> {
       <Section title="Who sees it">
         <ul className="list-disc pl-5">
           <li>
-            Admins: everyone&apos;s email address and roles, whether they&apos;ve signed in yet, and the results a club loads from before it
-            used the app.
+            Admins: everyone&apos;s email address and roles, whether they&apos;ve signed in yet, requests to join any club, and the results
+            a club loads from before it used the app.
           </li>
           <li>
             Managers: their club&apos;s members with their email addresses, levels and ratings, and whether they&apos;ve signed in yet,

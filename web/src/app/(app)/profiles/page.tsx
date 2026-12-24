@@ -163,7 +163,11 @@ export default async function ProfilesPage({ searchParams }: PageProps<"/profile
       <Card title="Notifications">
         <div className="flex flex-col gap-4">
           <NotificationSwitch on={notifications.on} />
-          {notifications.on && <NotificationGroupSwitches on={{ Games: notifications.games, Socials: notifications.socials }} />}
+          {notifications.on && (
+            <NotificationGroupSwitches
+              on={{ Games: notifications.games, Socials: notifications.socials, Managing: notifications.managing }}
+            />
+          )}
           {notifications.on && device.publicKey && (
             <PushDeviceSwitch on={device.on} publicKey={device.publicKey} userId={viewer.userId} groups={notifications} />
           )}

@@ -29,6 +29,7 @@ public static class NotificationsServiceCollectionExtensions
         services.AddScoped<INotificationComposer, GameDateClearedComposer>();
         services.AddScoped<INotificationComposer, SubstituteNamedComposer>();
         services.AddScoped<INotificationComposer, SubstituteNotNeededComposer>();
+        services.AddScoped<INotificationComposer, ApprovalWaitingComposer>();
         services.AddScoped<INotificationComposer, SocialInvitedComposer>();
         services.AddScoped<INotificationComposer, SocialWeekCancelledComposer>();
         services.AddScoped<INotificationComposer, SocialWeekMovedComposer>();

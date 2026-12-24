@@ -7,6 +7,7 @@ using SocialTennis.Api.Data;
 using SocialTennis.Api.Domain;
 using SocialTennis.Api.Features.Clubs.Contracts;
 using SocialTennis.Api.Membership;
+using SocialTennis.Api.Notifications;
 
 namespace SocialTennis.Api.Features.Clubs;
 
@@ -19,7 +20,8 @@ namespace SocialTennis.Api.Features.Clubs;
 /// Player is a member at once, and the invite is used up. The app is
 /// informal, so a User's Players aren't guarded against each other. A PUT, so
 /// asking twice is the same as asking once, and never undoes an approval;
-/// asking again after the User got in lets a waiting request in. A link that's
+/// asking again after the User got in lets a waiting request in. One that waits
+/// tells those who can answer it (<see cref="ApprovalWaiting"/>). A link that's
 /// off, was reset, or never existed is a 404, as is another User's Player.
 /// </summary>
 public static class JoinClub
@@ -29,6 +31,7 @@ public static class JoinClub
         JoinClubRequest request,
         ClaimsPrincipal user,
         TennisDbContext db,
+        Notifier notifier,
         TimeProvider clock,
         CancellationToken cancellationToken)
     {
@@ -50,16 +53,18 @@ public static class JoinClub
 
         var membership = await db.ClubMemberships
             .SingleOrDefaultAsync(m => m.ClubId == clubId && m.PlayerId == playerId, cancellationToken);
+        var waits = false;
         if (membership is null || membership.Status == ClubMembershipStatus.Pending)
         {
             var invited = await ClubAdmission.UseUpInvitesAsync(db, email, clubId, cancellationToken) > 0;
             var userIsIn = await ClubMembers.HasPlayerAsync(db, clubId, userId, cancellationToken);
             if (membership is null)
             {
+                waits = !invited && !userIsIn;
                 db.ClubMemberships.Add(ClubAdmission.Membership(
                     clubId,
                     playerId,
-                    invited || userIsIn ? ClubMembershipStatus.Active : ClubMembershipStatus.Pending,
+                    waits ? ClubMembershipStatus.Pending : ClubMembershipStatus.Active,
                     clock.GetUtcNow()));
             }
             else if (invited || userIsIn)
@@ -78,6 +83,11 @@ public static class JoinClub
         }
 
         await transaction.CommitAsync(cancellationToken);
+        if (waits)
+        {
+            notifier.Raise(new ApprovalWaiting(clubId, playerId), NotificationAudience.ManagersOf(clubId, userId));
+        }
+
         return TypedResults.NoContent();
     }
 }

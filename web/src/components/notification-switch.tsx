@@ -13,9 +13,10 @@ const SAID = {
 } as const;
 
 /** Each group's switch, in the order Profiles shows them. */
-const GROUPS: { group: NotificationGroup; hint: { on: string; off: string } }[] = [
+const GROUPS: { group: NotificationGroup; label: string; hint: { on: string; off: string } }[] = [
   {
     group: "Games",
+    label: "Games",
     hint: {
       on: "When your game's date is agreed, moved or cleared, or you're picked as a sub or not needed.",
       off: "You won't hear about game dates or being a sub.",
@@ -23,9 +24,18 @@ const GROUPS: { group: NotificationGroup; hint: { on: string; off: string } }[] 
   },
   {
     group: "Socials",
+    label: "Socials",
     hint: {
       on: "When you're invited to a social, or a week you're on the list for is off, back on or at a new time.",
       off: "You won't hear about invitations or changes to a week.",
+    },
+  },
+  {
+    group: "Managing",
+    label: "For managers",
+    hint: {
+      on: "When someone asks to join a club you look after.",
+      off: "You won't hear when someone asks to join.",
     },
   },
 ];
@@ -89,24 +99,32 @@ function PreferenceSwitch({
 export function NotificationSwitch({ on }: { on: boolean }): ReactNode {
   return (
     <PreferenceSwitch
-      label="Game and social notifications"
+      label="All notifications"
       on={on}
       hint={{
         on: "They show under the bell, at the top. Pick which ones you get below.",
-        off: "You won't get game or social updates. Sign-in links still come.",
+        off: "You won't get any updates. Sign-in links still come.",
       }}
       save={setNotifications}
     />
   );
 }
 
-/** A switch for each group, under the main one while that's on. A group turned off comes nowhere, the bell included. */
-export function NotificationGroupSwitches({ on }: { on: Record<NotificationGroup, boolean> }): ReactNode {
+/**
+ * A switch for each group, under the main one while that's on. A group turned off comes nowhere, the bell included. One
+ * that's null isn't theirs to have, as managers' for someone who runs no Club.
+ */
+export function NotificationGroupSwitches({ on }: { on: Record<NotificationGroup, boolean | null> }): ReactNode {
   return (
     <div role="group" aria-label="Which notifications you get" className="flex flex-col gap-4 border-l-2 border-border pl-4">
-      {GROUPS.map(({ group, hint }) => (
-        <PreferenceSwitch key={group} label={group} on={on[group]} hint={hint} save={(next) => setNotificationGroup(group, next)} />
-      ))}
+      {GROUPS.map(({ group, label, hint }) => {
+        const shown = on[group];
+        return (
+          shown !== null && (
+            <PreferenceSwitch key={group} label={label} on={shown} hint={hint} save={(next) => setNotificationGroup(group, next)} />
+          )
+        );
+      })}
     </div>
   );
 }

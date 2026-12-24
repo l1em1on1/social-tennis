@@ -67,17 +67,21 @@ public sealed class PushChannel(
     }
 
     /// <summary>
-    /// A Game's, a Player's standing in for one, or a Social's week's; an invitation has none. A topic is at most 32
-    /// characters, so a stand-in's has the second half of each id, and a week's gives up the end of the Social's id for
+    /// A Game's, a Player's standing in for one, a Player's request to join a Club, or a Social's week's; an
+    /// invitation has none. A topic is at most 32
+    /// characters, so one of two ids has the second half of each, and a week's gives up the end of the Social's id for
     /// its date.
     /// </summary>
     private static string? TopicOf(NotificationSubject subject) => subject switch
     {
-        { GameId: { } gameId, PlayerId: { } playerId } => $"{gameId.ToString("N")[16..]}{playerId.ToString("N")[16..]}",
+        { GameId: { } gameId, PlayerId: { } playerId } => Halves(gameId, playerId),
+        { ClubId: { } clubId, PlayerId: { } playerId } => Halves(clubId, playerId),
         { GameId: { } gameId } => gameId.ToString("N"),
         { SocialId: { } socialId, WeekDate: { } date } => $"{socialId.ToString("N")[..24]}{date:yyyyMMdd}",
         _ => null,
     };
+
+    private static string Halves(Guid first, Guid second) => $"{first.ToString("N")[16..]}{second.ToString("N")[16..]}";
 
     private async Task SendAsync(
         PushServiceClient service, VapidAuthentication authentication, PushMessage push, PushDevice device, CancellationToken cancellationToken)

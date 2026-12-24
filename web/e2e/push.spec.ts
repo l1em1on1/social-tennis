@@ -167,7 +167,7 @@ test.describe("a browser that allows notifications", () => {
     await expect(offer(page)).toHaveCount(0);
     await flip("Games");
     await expect(offer(page)).toHaveText("Know when your game's on");
-    await flip("Game and social notifications");
+    await flip("All notifications");
     await expect(offer(page)).toHaveCount(0);
   });
 
