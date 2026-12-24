@@ -35,6 +35,7 @@ test("a Social's manager invites a member to an invitation-only Social, who find
         gender: null,
         invitationOnly: true,
         keepScores: false,
+        drawsUseSocialRating: false,
       },
     })
   ).data!;

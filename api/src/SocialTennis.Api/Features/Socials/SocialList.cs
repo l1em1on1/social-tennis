@@ -21,6 +21,7 @@ internal static class SocialList
     /// <param name="InClub">None for a Player who has left the Club since, whose reply stays.</param>
     /// <param name="UsesWorkedOutRating">Whether the Social's Club uses the worked-out Rating (<see cref="Club.UsesWorkedOutRating"/>).</param>
     /// <param name="InSocial">Their rating in the Social itself: none for a guest, with no game there yet, or while it keeps no scores.</param>
+    /// <param name="DrawsUseSocialRating">Whether the Social's draws go by its own rating (<see cref="Social.DrawsUseSocialRating"/>).</param>
     /// <param name="Held">Whether a User holds the Player: a Former player is held by nobody, and deleting the account cleared their gender.</param>
     internal sealed record Name(
         Guid Id,
@@ -35,6 +36,7 @@ internal static class SocialList
         InClub? InClub,
         bool UsesWorkedOutRating,
         InSocial? InSocial,
+        bool DrawsUseSocialRating,
         PlayerGender? Gender,
         bool Held)
     {
@@ -42,10 +44,13 @@ internal static class SocialList
         public int? Level => InClub?.Level ?? GuestLevel;
 
         /// <summary>
-        /// Their Rating, for the draw and those who run it, by the Club's switch (<see cref="ClubRatings.InUse"/>). One who
-        /// has left the Club since has no Level there, so reads as anyone new does.
+        /// Their Rating, for the draw and those who run it: theirs in the Social itself, if its draws use that and it's
+        /// from enough games, or else by the Club's switch (<see cref="ClubRatings.InUse"/>). One who has left the Club
+        /// since has no Level there, so reads as anyone new does.
         /// </summary>
-        public int Rating => ClubRatings.InUse(UsesWorkedOutRating, InClub?.WorkedOutRating, Level);
+        public int Rating => DrawsUseSocialRating && InSocial is { } own && own.Games >= RatingFormula.Social.MinGames
+            ? own.Rating
+            : ClubRatings.InUse(UsesWorkedOutRating, InClub?.WorkedOutRating, Level);
     }
 
     /// <summary>A Player's Level in the Social's Club, and their Rating there worked out from results.</summary>
@@ -94,6 +99,7 @@ internal static class SocialList
                 .Where(s => s.SocialId == r.SocialId && s.PlayerId == r.PlayerId && s.Social.KeepScores)
                 .Select(s => new InSocial(s.Rating, s.Games))
                 .FirstOrDefault(),
+            r.Session.Social.DrawsUseSocialRating,
             r.Player.Gender,
             r.Player.UserId != null));
 

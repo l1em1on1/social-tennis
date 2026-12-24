@@ -1044,6 +1044,11 @@ namespace SocialTennis.Api.Migrations
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<bool>("DrawsUseSocialRating")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false);
+
                     b.Property<TimeOnly>("EndTime")
                         .HasColumnType("time without time zone");
 

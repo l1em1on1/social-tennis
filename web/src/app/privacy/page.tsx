@@ -116,9 +116,10 @@ export default async function PrivacyPage(): Promise<ReactNode> {
         </p>
         <p>
           A social that keeps scores also has a rating of its own for each of its players, worked out the same way from that social&apos;s
-          games alone, and how many games it&apos;s from. This one isn&apos;t only for managers: everyone who can see the social&apos;s
-          lists sees it by the player&apos;s name. It starts from the player&apos;s level, so others can roughly tell that level from it, a
-          child&apos;s player included. It goes when the player leaves the club.
+          games alone, and how many games it&apos;s from. Its managers can have it balance that social&apos;s draw instead. This one
+          isn&apos;t only for managers: everyone who can see the social&apos;s lists sees it by the player&apos;s name. It starts from the
+          player&apos;s level, so others can roughly tell that level from it, a child&apos;s player included. It goes when the player leaves
+          the club.
         </p>
       </Section>
 

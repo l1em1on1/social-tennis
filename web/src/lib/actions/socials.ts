@@ -107,6 +107,7 @@ function socialSettingsFromForm(formData: FormData) {
     invitationOnly: formData.get("invitationOnly") === "on",
     keepScores: formData.get("keepScores") === "on",
     ratingWeight,
+    drawsUseSocialRating: formData.get("drawsUseSocialRating") === "on",
   };
 }
 

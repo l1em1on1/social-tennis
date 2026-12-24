@@ -52,6 +52,8 @@ interface SocialSettings extends SocialWeekSettings {
   invitationOnly: boolean;
   keepScores: boolean;
   ratingWeight: SocialRatingWeight;
+  /** Its draws go by its own rating, for whoever has enough games there. */
+  drawsUseSocialRating: boolean;
 }
 
 type SocialFormProps = {
@@ -90,6 +92,7 @@ const NEW_SOCIAL: SocialSettings = {
   keepScores: false,
   // Social games are shorter than a league game.
   ratingWeight: "Half",
+  drawsUseSocialRating: false,
 };
 
 /**
@@ -123,6 +126,7 @@ export function SocialForm(props: SocialFormProps): ReactNode {
   const [invitationOnly, setInvitationOnly] = useState(start.invitationOnly);
   const [keepScores, setKeepScores] = useState(start.keepScores);
   const [ratingWeight, setRatingWeight] = useState<SocialRatingWeight>(start.ratingWeight);
+  const [drawsUseSocialRating, setDrawsUseSocialRating] = useState(start.drawsUseSocialRating);
   const [note, setNote] = useState(props.mode === "week" ? (props.week.note ?? "") : "");
 
   const error = (field: string) => state.errors[field]?.join(" ");
@@ -359,23 +363,35 @@ export function SocialForm(props: SocialFormProps): ReactNode {
 
       {social &&
         (keepScores ? (
-          <ChoiceGroup
-            name="ratingWeight"
-            legend="How much its games count toward ratings"
-            value={ratingWeight}
-            onChange={setRatingWeight}
-            choices={SOCIAL_RATING_WEIGHTS.map(({ value, label }) => ({ value, label }))}
-            hint={[
-              SOCIAL_RATING_WEIGHTS.find((option) => option.value === ratingWeight)?.rule,
-              props.mode === "edit" && "A change reaches its past games too.",
-            ]
-              .filter(Boolean)
-              .join(" ")}
-            error={error("ratingWeight")}
-          />
+          <>
+            <ChoiceGroup
+              name="ratingWeight"
+              legend="How much its games count toward ratings"
+              value={ratingWeight}
+              onChange={setRatingWeight}
+              choices={SOCIAL_RATING_WEIGHTS.map(({ value, label }) => ({ value, label }))}
+              hint={[
+                SOCIAL_RATING_WEIGHTS.find((option) => option.value === ratingWeight)?.rule,
+                props.mode === "edit" && "A change reaches its past games too.",
+              ]
+                .filter(Boolean)
+                .join(" ")}
+              error={error("ratingWeight")}
+            />
+            <Checkbox
+              name="drawsUseSocialRating"
+              checked={drawsUseSocialRating}
+              onChange={(event) => setDrawsUseSocialRating(event.target.checked)}
+              label="Draw by this social's own ratings"
+              hint="We work them out each night from its scores alone. Anyone with fewer than 10 games here counts as they do now."
+            />
+          </>
         ) : (
-          // Hidden without scores, and kept as it was for when they're kept again.
-          <input type="hidden" name="ratingWeight" value={ratingWeight} />
+          // Hidden without scores, and kept as they were for when they're kept again.
+          <>
+            <input type="hidden" name="ratingWeight" value={ratingWeight} />
+            {drawsUseSocialRating && <input type="hidden" name="drawsUseSocialRating" value="on" />}
+          </>
         ))}
 
       {props.mode === "week" && (

@@ -83,6 +83,7 @@ public static class GetSocial
             social.InvitationOnly,
             social.KeepScores,
             social.RatingWeight,
+            social.DrawsUseSocialRating,
             social.FirstDate,
             social.EndedAt,
             next is null ? null : SocialSessionSummary.Of(next, schedule.Courts, runs),

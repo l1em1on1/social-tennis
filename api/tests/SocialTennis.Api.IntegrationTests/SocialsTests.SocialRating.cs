@@ -1,5 +1,8 @@
 using System.Net;
 using System.Net.Http.Json;
+using Microsoft.Extensions.DependencyInjection;
+using SocialTennis.Api.Data;
+using SocialTennis.Api.Domain;
 using SocialTennis.Api.Features.Socials.Contracts;
 using SocialTennis.Api.Jobs;
 
@@ -126,5 +129,57 @@ public partial class SocialsTests
         Assert.Empty((await SocialAsync(people['B'].Client, socialId)).YourRatings);
         Assert.Equal(HttpStatusCode.NoContent, (await UpdateAsync(manager, socialId, With(Settings(), ("keepScores", true)))).StatusCode);
         Assert.Equal("A -, B 988, C 988, Lou -", await SocialRatingsAsync(manager, socialId));
+    }
+
+    /// <summary>Gives these people ratings in the Social, as a nightly run would have.</summary>
+    private async Task RatedInSocialAsync(Guid clubId, Guid socialId, params (Person Person, int Rating, int Games)[] ratings)
+    {
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<TennisDbContext>();
+        db.SocialRatings.AddRange(ratings.Select(r => new SocialRating
+        {
+            SocialId = socialId,
+            PlayerId = r.Person.PlayerId,
+            ClubId = clubId,
+            Rating = r.Rating,
+            Games = r.Games,
+        }));
+        await db.SaveChangesAsync();
+    }
+
+    [Fact]
+    public async Task Its_draws_go_by_its_own_rating_once_switched_on_for_whoever_has_ten_games_there()
+    {
+        // By the Club's Rating, A is the strongest and D the weakest, 3,000 down to 2,997. In the Social it's the other
+        // way round, but A has a game too few there to count.
+        var kept = With(Settings(), ("keepScores", true));
+        var (clubId, manager, socialId, people) = await DrawingAsync("ABCD", "", ("keepScores", true));
+        await RatedInSocialAsync(
+            clubId, socialId, (people['A'], 2_700, 9), (people['B'], 2_900, 10), (people['C'], 3_050, 10), (people['D'], 3_100, 40));
+
+        async Task<string> DrawnAsync()
+        {
+            await MadeDrawAsync(manager, socialId, Today);
+            return (await RoundsAsync(manager, socialId, Today))[0];
+        }
+
+        async Task<IEnumerable<int>> ReadAsync() => (await InsAsync(manager, socialId, Today)).Select(e => e.Details!.Rating);
+
+        // Off to start: the Club's.
+        Assert.False((await SocialAsync(manager, socialId)).DrawsUseSocialRating);
+        Assert.Equal("AD-BC", await DrawnAsync());
+
+        // On: D, C, then A by the Club's 3,000, then B. Its managers see the number each is drawn by.
+        var on = With(kept, ("drawsUseSocialRating", true));
+        Assert.Equal(HttpStatusCode.NoContent, (await UpdateAsync(manager, socialId, on)).StatusCode);
+        Assert.True((await SocialAsync(manager, socialId)).DrawsUseSocialRating);
+        Assert.Equal("DB-CA", await DrawnAsync());
+        Assert.Equal([3_000, 2_900, 3_050, 3_100], await ReadAsync());
+
+        // It stops keeping scores: the switch is kept, and the draw goes by the Club's again.
+        Assert.Equal(HttpStatusCode.NoContent, (await UpdateAsync(manager, socialId, With(on, ("keepScores", false)))).StatusCode);
+        Assert.True((await SocialAsync(manager, socialId)).DrawsUseSocialRating);
+        Assert.Equal("AD-BC", await DrawnAsync());
+        Assert.Equal([3_000, 2_999, 2_998, 2_997], await ReadAsync());
     }
 }

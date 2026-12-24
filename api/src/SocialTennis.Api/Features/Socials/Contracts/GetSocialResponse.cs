@@ -16,6 +16,10 @@ namespace SocialTennis.Api.Features.Socials.Contracts;
 /// <param name="RatingWeight">
 /// How much its games count toward Rating. Its managers set it while it keeps scores, and it's kept while it doesn't.
 /// </param>
+/// <param name="DrawsUseSocialRating">
+/// Its draws go by its own rating, for whoever has enough games there. Its managers set it while it keeps scores, and it's
+/// kept while it doesn't.
+/// </param>
 /// <param name="FirstDate">Its first week.</param>
 /// <param name="EndedAt">When its manager ended it; null while it runs.</param>
 /// <param name="NextSession">The week being played, or the next to be: null once it has ended.</param>
@@ -48,6 +52,7 @@ public record GetSocialResponse(
     bool InvitationOnly,
     bool KeepScores,
     SocialRatingWeight RatingWeight,
+    bool DrawsUseSocialRating,
     DateOnly FirstDate,
     DateTimeOffset? EndedAt,
     SocialSessionSummary? NextSession,
