@@ -113,7 +113,7 @@ export const DrawnWithAnEmptyPlace: Story = {
   args: {
     courts: 2,
     ins: [JO, NIA, ALEX, CHRIS, ELLA, PAT, guest(8, "Robin Fairway")],
-    drawn: { places: 8, doublesCourts: 2, singlesCourts: 0 },
+    drawn: { places: 8, empty: 1, doublesCourts: 2, singlesCourts: 0 },
   },
   play: async ({ canvas }) => {
     await expect(canvas.getByRole("heading", { name: /Playing \(7\)/ })).toHaveTextContent(
@@ -121,6 +121,16 @@ export const DrawnWithAnEmptyPlace: Story = {
     );
     await expect(names(canvas, "Playing")).toHaveLength(7);
     await expect(canvas.queryByRole("list", { name: "Waiting" })).toBeNull();
+  },
+};
+
+/** After someone left with others waiting: they wait still, though a place is empty, and it says who fills it. */
+export const DrawnWithAnEmptyPlaceAndSomeoneWaiting: Story = {
+  args: { ins: [JO, NIA, ALEX, ELLA, CHRIS], drawn: { places: 4, empty: 1, doublesCourts: 1, singlesCourts: 0 } },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole("heading", { name: /Playing \(3\)/ })).toHaveTextContent("a place empty");
+    await expect(names(canvas, "Waiting")).toHaveLength(2);
+    await expect(canvas.getByRole("heading", { name: /Waiting \(2\)/ })).toHaveTextContent("a manager fills any place that comes up");
   },
 };
 

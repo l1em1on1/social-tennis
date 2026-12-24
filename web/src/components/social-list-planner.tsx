@@ -121,8 +121,8 @@ function Row({
  * A week's list, as its managers plan it: every name In, in order, slim, each with its place, its details
  * on one line and "waiting" when it is, then the Maybes on a line, never placed.
  *
- * Once the draw's made, the draw says who plays: its places are held by the top of the list, as many as it has (the
- * API's follow step), so the line between playing and waiting is the draw's, not the courts' cut. Before one, it's
+ * Once the draw's made, the draw says who plays: those with a place in it are the top of the list (the API's follow
+ * step), and one left empty is filled on the draw (`SocialDraw`), not here, so the line between playing and waiting is the draw's, not the courts' cut. Before one, it's
  * the courts' cut as the API makes it, worked out again whenever its managers can sort it (`placesOf`).
  *
  * While the week is open, and on the night until it ends, its managers sort it two ways. They drag a name
@@ -158,8 +158,8 @@ export function SocialListPlanner({
   maybes: Entry[];
   /** The list's places as the API cut them, for a list its managers can't change. */
   cut: Places;
-  /** Once there's a draw: its places, empty ones too (`drawPlaces`), and the courts it's on. */
-  drawn?: { places: number; doublesCourts: number; singlesCourts: number } | null;
+  /** Once there's a draw: its places and how many are empty (`drawPlaces`), and the courts it's on. */
+  drawn?: { places: number; empty: number; doublesCourts: number; singlesCourts: number } | null;
   /** Whether its managers can change it: a week open, or under way. */
   editable: boolean;
   /** The week is under way or played, so replies are closed: nothing is "yet". */
@@ -185,13 +185,9 @@ export function SocialListPlanner({
   // Who plays in an order: the draw's places from the top, once there's a draw; before one, the courts' cut as the API
   // makes it, worked out again whenever its managers can sort it.
   const placesIn = (happyToPlaySingles: boolean[]): Places =>
-    drawn
-      ? { ...drawn, playing: Math.min(drawn.places, happyToPlaySingles.length) }
-      : editable
-        ? placesOf(singles, courts, happyToPlaySingles)
-        : cut;
+    drawn ? { ...drawn, playing: drawn.places - drawn.empty } : editable ? placesOf(singles, courts, happyToPlaySingles) : cut;
   const places = placesIn(ordered.map((entry) => entry.happyToPlaySingles));
-  const empty = drawn ? Math.max(0, drawn.places - ordered.length) : 0;
+  const empty = drawn?.empty ?? 0;
   const playing = ordered.slice(0, places.playing);
 
   // The name tapped first, by its entry, waiting for where it goes. One the page no longer has can't be moved: as if

@@ -283,6 +283,7 @@ function drawHolders(draw: SocialDraw): Set<string> {
   return new Set(draw.places.flatMap((place) => (place.entryId ? [place.entryId] : [])));
 }
 
+/** How many places a week's draw has, and how many of them are empty: someone left, and no manager has filled theirs yet. */
 export function drawPlaces(draw: SocialDraw): { places: number; empty: number } {
   return { places: draw.places.length, empty: draw.places.filter((place) => place.empty).length };
 }
@@ -310,8 +311,8 @@ export const RIVER_SCORES = "Put each score in as the game ends: the next round 
 
 /**
  * Who's waiting for a place in a week's draw: the Ins holding none, in list order. Once there's a draw it says who
- * plays, not the list's cut by the courts: after someone leaves with nobody waiting the draw keeps its places, so a
- * name the list cuts can still hold one.
+ * plays, not the list's cut by the courts: after someone leaves, their place is empty until a manager fills it, so a
+ * name the list cuts can still hold one, and one it places can wait.
  */
 export function waitingForDraw(list: SessionList, draw: SocialDraw): ListEntry[] {
   const held = drawHolders(draw);
@@ -368,8 +369,8 @@ type SocialPlace =
 
 /**
  * A Player's place, from the API's answers. Once there's a draw, the draw says it: a Player with rounds in it is
- * playing, and anyone else In waits, counted among those with no place in it, since after someone leaves with nobody
- * waiting the draw keeps a name the list's cut would leave waiting. Before it, the list's cut by the courts says it.
+ * playing, and anyone else In waits, counted among those with no place in it, even with a place empty: only a manager
+ * fills one. Before it, the list's cut by the courts says it.
  */
 export function placeOf(
   week: { list: SessionList; courts: readonly SocialCourt[]; draw: SocialDraw | null },

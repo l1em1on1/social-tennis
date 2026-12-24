@@ -6,7 +6,7 @@ using SocialTennis.Api.Features.Socials.Contracts;
 namespace SocialTennis.Api.IntegrationTests;
 
 /// <summary>
-/// A week's draw: made by its manager from the week's places, changed by swaps, following the list
+/// A week's draw: made by its manager from the week's places, changed by swaps, left with a gap
 /// when someone leaves, saying when the courts have changed under it, and seen by members. A draw is shown as in
 /// <c>SocialRoundsTests</c>: each name is its first letter, "AD-BC | EH-FG" is A and D against B and C on court 1, and
 /// "." is an empty place. The names are letters, and each is stronger than the next, so the list's order is the
@@ -274,15 +274,18 @@ public partial class SocialsTests
         var (_, manager, socialId, _) = await DrawingAsync("ABCDEFGHI");
         await MadeDrawAsync(manager, socialId, Today);
 
-        // Under way: C can't stay, so the manager takes them off, and I takes C's place in
-        // every round. A guest who turns up late waits, and takes D's place when D goes.
+        // Under way: C can't stay, so the manager takes them off, and gives I their place in every round. A guest who
+        // turns up late waits, D's place is empty when D goes, and the manager gives it to the guest.
         factory.Clock.Now = London(Today, 19, 30);
         Assert.Equal(HttpStatusCode.NoContent, (await TakeOffAsync(manager, socialId, Today, await EntryOfAsync(manager, socialId, Today, "C"))).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await GivePlaceAsync(manager, socialId, Today, 3, await EntryOfAsync(manager, socialId, Today, "I"))).StatusCode);
         var rounds = await RoundsAsync(manager, socialId, Today);
         Assert.All(rounds, round => Assert.Equal("ABDEFGHI", string.Concat(round.Where(char.IsLetter).Order())));
         Assert.Equal(HttpStatusCode.Created, (await AddGuestAsync(manager, socialId, Today, new { name = "Lou Guest" })).StatusCode);
         Assert.Equal(rounds, await RoundsAsync(manager, socialId, Today));
         Assert.Equal(HttpStatusCode.NoContent, (await TakeOffAsync(manager, socialId, Today, await EntryOfAsync(manager, socialId, Today, "D"))).StatusCode);
+        Assert.All(await RoundsAsync(manager, socialId, Today), round => Assert.Equal("ABEFGHI", string.Concat(round.Where(char.IsLetter).Order())));
+        Assert.Equal(HttpStatusCode.NoContent, (await GivePlaceAsync(manager, socialId, Today, 4, await EntryOfAsync(manager, socialId, Today, "Lou Guest"))).StatusCode);
         Assert.All(await RoundsAsync(manager, socialId, Today), round => Assert.Equal("ABEFGHIL", string.Concat(round.Where(char.IsLetter).Order())));
     }
 
@@ -365,41 +368,38 @@ public partial class SocialsTests
     }
 
     [Fact]
-    public async Task Someone_leaving_after_the_draw_hands_their_place_to_the_next_one_waiting_in_every_round()
+    public async Task Someone_leaving_after_the_draw_leaves_their_place_empty_until_a_manager_gives_it_to_someone()
     {
         var (clubId, manager, socialId, people) = await DrawingAsync("ABCDEFGHIJKLMN");
         await MadeDrawAsync(manager, socialId, Today);
 
-        // C drops out: M, first waiting, takes C's place in every round. The manager takes D off: N takes D's.
+        // C drops out and the manager takes D off. M and N wait, and Ola replies In: none of them takes a place.
         await RepliedAsync(people['C'], socialId, Today, "Out");
-        Assert.Equal([.. FullRedrawOfTwelve.Select(r => r.Replace('C', 'M'))], await RoundsAsync(manager, socialId, Today));
         Assert.Equal(HttpStatusCode.NoContent, (await TakeOffAsync(manager, socialId, Today, await EntryOfAsync(manager, socialId, Today, "D"))).StatusCode);
-        var both = FullRedrawOfTwelve.Select(r => r.Replace('C', 'M').Replace('D', 'N')).ToList();
-        Assert.Equal(both, await RoundsAsync(manager, socialId, Today));
-        var mRound = (await YourAsync(people['M'], socialId, Today)).Rounds[0];
-        Assert.Equal((1, "B"), (mRound.Court, mRound.Partner!.Name));
-
-        // E goes Maybe with nobody waiting: E's place is empty, and marked so, in every round.
-        await RepliedAsync(people['E'], socialId, Today, "Maybe");
-        var draw = await DrawAsync(manager, socialId, Today);
-        Assert.Equal([.. both.Select(r => r.Replace('E', '.'))], draw.Rounds.Select(Show));
-        var empty = draw.Rounds[0].Games[1].Side1[0];
-        Assert.Equal((5, true, (Guid?)null, (string?)null), (empty.Place, empty.Empty, empty.EntryId, empty.Name));
-        // It isn't out of date: the places are kept for someone new.
-        Assert.False(draw.OutOfDate);
-
-        // Someone new fills it.
         var ola = await MemberAsync(manager, clubId, "Ola");
         await RepliedAsync(ola, socialId, Today, "In");
-        Assert.Equal([.. both.Select(r => r.Replace('E', 'O'))], await RoundsAsync(manager, socialId, Today));
+        var draw = await DrawAsync(manager, socialId, Today);
+        Assert.Equal([.. FullRedrawOfTwelve.Select(r => r.Replace('C', '.').Replace('D', '.'))], draw.Rounds.Select(Show));
+        var empty = draw.Places.Single(p => p.Place == 3);
+        Assert.Equal((true, (Guid?)null, (string?)null), (empty.Empty, empty.EntryId, empty.Name));
+        Assert.Empty((await YourAsync(people['M'], socialId, Today)).Rounds);
+        // It isn't out of date: the places are kept for a manager to fill.
+        Assert.False(draw.OutOfDate);
 
-        // The manager moving Pat, waiting, above Ola, last placed, hands Pat Ola's place, as a swap does.
-        var pat = await MemberAsync(manager, clubId, "Pat");
-        await RepliedAsync(pat, socialId, Today, "In");
+        // The manager gives C's place to N, not the first waiting, who moves up the list to those playing.
+        Assert.Equal(HttpStatusCode.NoContent, (await GivePlaceAsync(manager, socialId, Today, 3, await EntryOfAsync(manager, socialId, Today, "N"))).StatusCode);
+        Assert.Equal([.. FullRedrawOfTwelve.Select(r => r.Replace('C', 'N').Replace('D', '.'))], await RoundsAsync(manager, socialId, Today));
+        Assert.Equal("ABEFGHIJKLNMO", string.Concat((await InsAsync(manager, socialId, Today)).Select(e => e.Name[0])));
+
+        // M moved above N, last of those placed, takes N's place, as a swap does. D's stays empty.
         var order = (await InsAsync(manager, socialId, Today)).Select(e => e.Id).ToList();
-        (order[^1], order[^2]) = (order[^2], order[^1]);
+        (order[^2], order[^3]) = (order[^3], order[^2]);
         Assert.Equal(HttpStatusCode.NoContent, (await ReorderAsync(manager, socialId, Today, order)).StatusCode);
-        Assert.Equal([.. both.Select(r => r.Replace('E', 'P'))], await RoundsAsync(manager, socialId, Today));
+        Assert.Equal([.. FullRedrawOfTwelve.Select(r => r.Replace('C', 'M').Replace('D', '.'))], await RoundsAsync(manager, socialId, Today));
+
+        // Made again, the draw fills up from the list.
+        await MadeDrawAsync(manager, socialId, Today);
+        Assert.Equal("ABEFGHIJKLMN", string.Concat((await DrawAsync(manager, socialId, Today)).Places.Select(Initial).Order()));
     }
 
     [Fact]
@@ -453,6 +453,9 @@ public partial class SocialsTests
             MadeDrawAsync(manager, socialId, Today),
         ]);
 
+        // Whoever left after the last one was made has left a gap; nobody who left is in it, and one made now is full.
+        Assert.DoesNotContain((await DrawAsync(manager, socialId, Today)).Places.Select(Initial), name => "ABCD".Contains(name, StringComparison.Ordinal));
+        await MadeDrawAsync(manager, socialId, Today);
         var draw = await DrawAsync(manager, socialId, Today);
         Assert.Equal("EFGHIJKLMNOP", string.Concat(draw.Places.Select(Initial).Order()));
         Assert.False(draw.OutOfDate);

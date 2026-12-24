@@ -341,10 +341,23 @@ test.describe("a Player's place on a week", () => {
     expect(names(waitingForDraw(week.list, week.draw))).toEqual(["Fay", "Gus"]);
   });
 
-  test("an empty place in a draw holds nobody, so nobody waits behind it", () => {
+  test("an empty place in a draw holds nobody", () => {
     const week = { list: list(["Ann", "Bob", "Cat"], [], 0), draw: draw(["Ann", "Bob", "Cat", null]) };
 
     expect(waitingForDraw(week.list, week.draw)).toEqual([]);
+  });
+
+  test("a place left empty is nobody's until a manager gives it: whoever's waiting still waits", () => {
+    // Bob left with Eve waiting. The list's cut by the courts would place her, but the draw doesn't.
+    const week = {
+      list: list(["Ann", "Cat", "Dan", "Eve"], ["Fay"], 1),
+      courts: courts(1),
+      draw: draw(["Ann", null, "Cat", "Dan"]),
+    };
+
+    expect(placeOf(week, player("Ann", "In", 6))).toEqual({ kind: "playing" });
+    expect(placeOf(week, player("Eve", "In"))).toEqual({ kind: "waiting", line: 1 });
+    expect(placeOf(week, player("Fay", "In"))).toEqual({ kind: "waiting", line: 2 });
   });
 });
 

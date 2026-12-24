@@ -64,12 +64,16 @@ function changed(shown: Shown, change: Change): Shown {
   };
 }
 
-function Name({ place }: { place: Pick<DrawPlace, "name" | "guest" | "empty"> }) {
+/** What an empty place says under its name, while its managers can fill it: how to, or why they can't yet. */
+const emptyHint = (someoneWaiting: boolean): string => (someoneWaiting ? "tap to fill" : "nobody's waiting");
+
+/** A name, or an empty place with its `hint` (`emptyHint`), if it has one. */
+function Name({ place, hint = null }: { place: Pick<DrawPlace, "name" | "guest" | "empty">; hint?: string | null }) {
   return place.empty ? (
     <span className="flex flex-col leading-tight">
       <span>Empty place</span>
       {/* The space starts the second line, so the words read as two, as they're seen (axe, label-content-name-mismatch). */}
-      <span className="text-xs font-medium"> nobody&apos;s waiting</span>
+      {hint && <span className="text-xs font-medium"> {hint}</span>}
     </span>
   ) : (
     <span className="break-words">
@@ -88,8 +92,7 @@ function Name({ place }: { place: Pick<DrawPlace, "name" | "guest" | "empty"> })
  * A name as a screen reader hears it, starting with the words shown (WCAG 2.5.3): "Pat Visitor Guest",
  * "Empty place: nobody's waiting".
  */
-const spoken = (name: string | null, guest: boolean, empty = false) =>
-  empty || !name ? "Empty place: nobody's waiting" : guest ? `${name} Guest` : name;
+const spoken = (name: string | null, guest: boolean, hint = "") => (!name ? `Empty place: ${hint}` : guest ? `${name} Guest` : name);
 
 /**
  * A name on a court's card: a white chip on the court's blue, the same in both themes as the court is, or for an
@@ -178,6 +181,8 @@ export function SocialDraw({
     if (document.activeElement === document.body) document.getElementById(id)?.focus();
   }, [shown]);
 
+  const hint = swappable ? emptyHint(shown.waiting.length > 0) : null;
+
   const placeId = (round: number, place: number) => `draw-${date}-${round}-${place}`;
   const waitingId = (entryId: string) => `not-drawn-${date}-${entryId}`;
   const pick = usePick<Picked>({
@@ -244,7 +249,7 @@ export function SocialDraw({
     if (!swappable) {
       return (
         <span className={chipClasses(spot.empty)}>
-          <Name place={spot} />
+          <Name place={spot} hint={hint} />
         </span>
       );
     }
@@ -253,12 +258,12 @@ export function SocialDraw({
       <button
         type="button"
         id={placeId(round, n)}
-        aria-label={`${spoken(spot.name, spot.guest, spot.empty)}, round ${round}, ${court}`}
+        aria-label={`${spoken(spot.empty ? null : spot.name, spot.guest, hint ?? "")}, round ${round}, ${court}`}
         aria-pressed={picked?.kind === "place" && picked.round === round && picked.place === n}
         onClick={() => tapPlace(round, spot)}
         className={courtToggleClasses(spot.empty)}
       >
-        <Name place={spot} />
+        <Name place={spot} hint={hint} />
       </button>
     );
   }

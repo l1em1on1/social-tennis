@@ -9,7 +9,7 @@ namespace SocialTennis.Api.Features.Socials;
 
 /// <summary>
 /// Its manager puts a week's list in the order they want: moved up and down on the screen, and sent whole, as
-/// the League start sends its ladder. The places follow the new order. While the week is open, and on the night too, until it ends.
+/// the League start sends its ladder. The places follow the new order; one empty in the draw stays empty. While the week is open, and on the night too, until it ends.
 /// </summary>
 /// <remarks>
 /// The order must name every In on the list, each once, and nothing else: if someone replied or left since the
@@ -39,9 +39,7 @@ public static class ReorderSocialList
             return closed;
         }
 
-        var ins = await db.SocialReplies
-            .Where(r => r.SocialId == socialId && r.Date == date && r.Answer == SocialAnswer.In)
-            .ToDictionaryAsync(r => r.Id, cancellationToken);
+        var ins = (await SocialList.InsAsync(db, socialId, date, cancellationToken)).ToDictionary(r => r.Id);
         if (ins.Count != request.Order.Count || !request.Order.All(ins.ContainsKey))
         {
             return Refusals.Conflict(
@@ -50,12 +48,7 @@ public static class ReorderSocialList
         }
 
         schedule.KeepOpen(db, now);
-        var positions = ins.Values.Select(r => r.Position).Order().ToList();
-        for (var i = 0; i < request.Order.Count; i++)
-        {
-            ins[request.Order[i]].Position = positions[i];
-        }
-
+        SocialList.Order([.. request.Order.Select(id => ins[id])]);
         await db.SaveChangesAsync(cancellationToken);
         await SocialDrawing.FollowAsync(db, socialId, date, cancellationToken);
         await transaction.CommitAsync(cancellationToken);

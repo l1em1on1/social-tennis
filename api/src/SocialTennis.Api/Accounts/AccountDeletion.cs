@@ -31,7 +31,7 @@ namespace SocialTennis.Api.Accounts;
 /// off it, so its regular plays again; who played a Game already scored stays recorded.</item>
 /// <item><b>Replies to Socials:</b> their Players' replies to the weeks still to start go, so the next one
 /// waiting moves up, as a Substitute in a Game not yet played does; those to weeks started stay, as "Former player",
-/// like a Game they played. A week's draw made already hands their place to the next one waiting.</item>
+/// like a Game they played. A week's draw made already leaves their place empty.</item>
 /// <item><b>The User leaves no trace:</b> Scores, changes, not-played marks and Substitutes they made keep no
 /// pointer to them (a Manager's override then reads "A manager"). Their sessions, sign-in links and
 /// the invites for their email go, then the User. The email can sign up again as a new, empty
@@ -232,7 +232,7 @@ public static class AccountDeletion
             await db.SocialReplies
                 .Where(r => r.SocialId == socialId && weeks.Contains(r.Date) && r.PlayerId != null && players.Contains(r.PlayerId.Value))
                 .ExecuteDeleteAsync(cancellationToken);
-            // Their place in a week's draw emptied with the reply; the next one waiting takes it, in every round.
+            // Their place in a week's draw emptied with the reply, and stays empty for a manager to fill.
             foreach (var date in drawn[socialId].Order())
             {
                 await SocialDrawing.FollowAsync(db, socialId, date, cancellationToken);

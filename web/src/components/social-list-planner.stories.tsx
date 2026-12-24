@@ -254,7 +254,7 @@ export const Played: Story = {
  * draw: before, in words, and as it happens, aloud. A move across the line hands that place on.
  */
 export const WithADraw: Story = {
-  args: { drawn: { places: 4, doublesCourts: 1, singlesCourts: 0 } },
+  args: { drawn: { places: 4, empty: 0, doublesCourts: 1, singlesCourts: 0 } },
   play: async ({ canvas, userEvent }) => {
     await expect(canvas.getByText("· in the draw, on 1 doubles court")).toBeVisible();
     await expect(
@@ -279,12 +279,22 @@ export const DrawnWithAnEmptyPlace: Story = {
   args: {
     courts: 2,
     ins: [JO, NIA, ALEX, CHRIS, ELLA, PAT, guest(8, "Robin Fairway", 2)],
-    drawn: { places: 8, doublesCourts: 2, singlesCourts: 0 },
+    drawn: { places: 8, empty: 1, doublesCourts: 2, singlesCourts: 0 },
   },
   play: async ({ canvas }) => {
     await expect(canvas.getByText("7 playing")).toBeVisible();
     await expect(canvas.getByText("· in the draw, on 2 doubles courts, a place empty")).toBeVisible();
     await expect(canvas.queryByText("waiting")).toBeNull();
+  },
+};
+
+/** After someone left with others waiting: they wait still, though a place is empty, until a manager gives it to one. */
+export const DrawnWithAnEmptyPlaceAndSomeoneWaiting: Story = {
+  args: { ins: [JO, NIA, ALEX, ELLA, CHRIS], drawn: { places: 4, empty: 1, doublesCourts: 1, singlesCourts: 0 } },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText("3 playing")).toBeVisible();
+    await expect(canvas.getByText("· in the draw, on 1 doubles court, a place empty")).toBeVisible();
+    await expect(rows(canvas).filter((row) => row?.endsWith("waiting"))).toHaveLength(2);
   },
 };
 

@@ -124,12 +124,13 @@ public partial class SocialsTests
         await MadeDrawAsync(manager, socialId, Today);
         var drawn = await RoundsAsync(manager, socialId, Today);
 
-        // Round 1 has a score; then C and Lou can't stay, and are taken off on the night. Ivy, waiting, takes C's place
-        // in the rounds still to score; Lou's is empty, with nobody else waiting.
+        // Round 1 has a score; then C and Lou can't stay, and are taken off on the night. Ivy, waiting, is given C's
+        // place, in the rounds still to score; Lou's is left empty.
         factory.Clock.Now = London(Today, 19, 25);
         await ScoredAsync(people['A'].Client, socialId, Today, await GameIdAsync(manager, socialId, Today, 1, 1), 6, 4);
         (await TakeOffAsync(manager, socialId, Today, await EntryOfAsync(manager, socialId, Today, "C"))).EnsureSuccessStatusCode();
         (await TakeOffAsync(manager, socialId, Today, await EntryOfAsync(manager, socialId, Today, "Lou Guest"))).EnsureSuccessStatusCode();
+        Assert.Equal(HttpStatusCode.NoContent, (await GivePlaceAsync(manager, socialId, Today, 3, await EntryOfAsync(manager, socialId, Today, "Ivy"))).StatusCode);
 
         var draw = await DrawAsync(people['A'].Client, socialId, Today);
         Assert.Equal(drawn[0], Show(draw.Rounds[0]));
@@ -232,10 +233,11 @@ public partial class SocialsTests
         await ScoredAsync(people['E'].Client, socialId, Today, await GameIdAsync(manager, socialId, Today, 1, 2), 6, 5);
         Assert.Equal("AH-DE | BG-CF", (await RoundsAsync(manager, socialId, Today))[1]);
 
-        // B opens "Add a game" for round 2, with C in place 3. Then C is taken off, so I has place 3, and round 2's first
-        // score keeps it that way.
+        // B opens "Add a game" for round 2, with C in place 3. Then C is taken off and I given place 3, and round 2's
+        // first score keeps it that way.
         var read = (await DrawAsync(people['B'].Client, socialId, Today)).Rounds[1].PlacesVersion;
         (await TakeOffAsync(manager, socialId, Today, await EntryOfAsync(manager, socialId, Today, "C"))).EnsureSuccessStatusCode();
+        Assert.Equal(HttpStatusCode.NoContent, (await GivePlaceAsync(manager, socialId, Today, 3, await EntryOfAsync(manager, socialId, Today, "I"))).StatusCode);
         await ScoredAsync(people['A'].Client, socialId, Today, await GameIdAsync(manager, socialId, Today, 2, 1), 6, 2);
 
         // B's game with C, from that read, isn't saved under I's name.
@@ -284,10 +286,11 @@ public partial class SocialsTests
         Assert.Equal(["AD-BC | EH-FG", "AH-DE"], await RoundsAsync(manager, socialId, Today));
         Assert.Equal(((int, int)?)(6, 3), Of((await GameAsync(people['H'].Client, socialId, Today, 2, 1)).Score));
 
-        // C has to go before the last round, so its manager takes C off: I, who was waiting, has C's place now. A game
-        // picked from the draw as it was before, for a round with no score, isn't saved under I's name.
+        // C has to go before the last round, so its manager takes C off and gives C's place to I, who was waiting. A
+        // game picked from the draw as it was before, for a round with no score, isn't saved under I's name.
         var before = (await DrawAsync(people['A'].Client, socialId, Today)).PlacesVersion;
         (await TakeOffAsync(manager, socialId, Today, await EntryOfAsync(manager, socialId, Today, "C"))).EnsureSuccessStatusCode();
+        Assert.Equal(HttpStatusCode.NoContent, (await GivePlaceAsync(manager, socialId, Today, 3, await EntryOfAsync(manager, socialId, Today, "I"))).StatusCode);
         await AssertRefusedAsync(
             await AddGameAsync(people['A'].Client, socialId, Today, 4, 1, Side("AC"), Side("DE"), 6, 3, before), "draw-changed");
         Assert.Equal(2, (await DrawAsync(manager, socialId, Today)).Rounds.Count);

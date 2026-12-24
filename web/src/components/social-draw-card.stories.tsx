@@ -25,6 +25,7 @@ import {
   RIVER_LIST,
   RIVER_PLAYED_DRAW,
   RIVER_SCORED_DRAW,
+  named,
   roundsIn,
   weekOf,
   yours,
@@ -256,15 +257,15 @@ export const GiveAPlace: Story = {
 };
 
 /**
- * After someone left with nobody waiting: their place is empty in every round, marked and said, and whoever's in next
- * fills it. A manager can still swap it, to another court say.
+ * After someone left with nobody waiting: their place is empty in every round, marked and said, for a manager to fill
+ * once someone's in. They can still swap it, to another court say.
  */
 export const EmptyPlace: Story = {
   args: { week: weekOf({ courts: CLUB_NIGHT_COURTS, endTime: "20:00:00", list: EMPTY_PLACE_LIST, draw: EMPTY_PLACE_DRAW }) },
   play: async ({ canvas }) => {
     await expect(canvas.getByText("Full redraw · 2 rounds · 2 doubles courts")).toBeVisible();
     await expect(
-      canvas.getByText("A place is empty in every round: nobody's waiting to take it. Whoever's in next fills it."),
+      canvas.getByText("A place is empty in every round: nobody's waiting to take it. Once someone's in, you can give it to them."),
     ).toBeVisible();
     await expect(canvas.getByRole("button", { name: "Empty place: nobody's waiting, round 1, Court 4" })).toBeVisible();
     await expect(game(canvas, 1, 2)).toBe("Alex Morgan & Empty place nobody's waiting v Chris Lee & Ella Grant");
@@ -272,11 +273,37 @@ export const EmptyPlace: Story = {
   },
 };
 
+/** Waiting, and not in the draw with the empty place. */
+const NEXT_IN_LINE = named(49, { id: "49", name: "Kit Rowan" });
+
+/**
+ * After someone left with others waiting: nobody takes the place by themselves. A manager taps it, then who gets it,
+ * and once it's filled nothing is empty.
+ */
+export const FillAnEmptyPlace: Story = {
+  args: {
+    week: weekOf({
+      courts: CLUB_NIGHT_COURTS,
+      endTime: "20:00:00",
+      list: { ...EMPTY_PLACE_LIST, waiting: [...EMPTY_PLACE_LIST.waiting, NEXT_IN_LINE] },
+      draw: EMPTY_PLACE_DRAW,
+    }),
+  },
+  play: async ({ canvas, userEvent }) => {
+    const next = NEXT_IN_LINE;
+    await expect(canvas.getByText("A place is empty in every round. To fill it, tap it, then someone not in the draw.")).toBeVisible();
+    await userEvent.click(canvas.getByRole("button", { name: "Empty place: tap to fill, round 1, Court 4" }));
+    await userEvent.click(canvas.getByRole("button", { name: `${next.name}, not in the draw` }));
+    await waitFor(() => expect(canvas.getByRole("button", { name: `${next.name}, round 1, Court 4` })).toBeVisible());
+    await expect(canvas.getByRole("status")).toHaveTextContent(`Done! ${next.name} takes the empty place, in every round.`);
+  },
+};
+
 /** An empty place as members see it: a muted row of the board, with the same words above. */
 export const EmptyPlaceForMembers: Story = {
   args: { ...EmptyPlace.args, manage: false },
   play: async ({ canvas }) => {
-    await expect(canvas.getByText(/A place is empty in every round: nobody's waiting to take it/)).toBeVisible();
+    await expect(canvas.getByText("A place is empty in every round. Whoever runs this social fills it.")).toBeVisible();
     await expect(canvas.getByRole("rowheader", { name: "Empty place" })).toBeVisible();
     await expect(canvas.queryAllByRole("button")).toEqual([]);
   },

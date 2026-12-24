@@ -98,7 +98,7 @@ export default async function MemberWeekPage({ params, searchParams }: PageProps
               }}
               drawn={
                 draw && {
-                  places: drawPlaces(draw).places,
+                  ...drawPlaces(draw),
                   doublesCourts: draw.doublesCourts,
                   singlesCourts: draw.singlesCourts,
                 }

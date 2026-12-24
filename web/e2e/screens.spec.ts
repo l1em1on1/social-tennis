@@ -685,7 +685,7 @@ test.describe("other members, on Socials (#15)", () => {
     for (const words of ["19:00", "Court 4", "with Chris Lee", "Alex Morgan & an empty place"]) {
       await expect(first).toContainText(words);
     }
-    await expect(page.getByText("A place is empty in every round: nobody's waiting to take it. Whoever's in next fills it.")).toBeVisible();
+    await expect(page.getByText("A place is empty in every round. Whoever runs this social fills it.")).toBeVisible();
     // The board's last row is the empty place, muted.
     await expect(
       page

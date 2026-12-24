@@ -20,19 +20,20 @@ public class SocialDrawTests
     [Theory]
     // Nothing changed.
     [InlineData("ABCD", "ABCDE", "ABCD")]
-    // C leaves: E, waiting first, takes C's place.
-    [InlineData("ABCD", "ABDEF", "ABED")]
-    // C leaves with nobody waiting: the place is empty; someone new fills it.
-    [InlineData("ABCD", "ABD", "AB.D")]
-    [InlineData("AB.D", "ABDF", "ABFD")]
-    // Two leave, one waiting: the first place goes to E, and the other is empty. E keeps it when F comes.
-    [InlineData("ABCD", "ADE", "AE.D")]
-    [InlineData("AE.D", "ADEF", "AEFD")]
+    // C leaves: the place is empty, though E waits, and stays so when F comes.
+    [InlineData("ABCD", "ABDE", "AB.D")]
+    [InlineData("AB.D", "ABDEF", "AB.D")]
+    // Everyone leaves.
+    [InlineData("ABCD", "E", "....")]
     // The manager moves E above D: E takes D's place, as a swap with the waiting list does.
     [InlineData("ABCD", "ABCED", "ABCE")]
+    // With a place empty, moving E above D still takes D's place, not the empty one.
+    [InlineData("A.CD", "ACED", "A.CE")]
+    // Two move up past two: the first up takes the lowest place.
+    [InlineData("ABCD", "AEFCBD", "AECF")]
     // Moves within the places, or within the waiting list, change nothing.
     [InlineData("ABCD", "DCBAFE", "ABCD")]
-    public void The_places_are_held_by_the_top_of_the_list_and_someone_leaving_hands_theirs_on(string holders, string ins, string expected)
+    public void Someone_leaving_leaves_their_place_empty_and_only_a_move_on_the_list_hands_one_on(string holders, string ins, string expected)
     {
         Assert.Equal(expected, Show(SocialDraw.Follow(Holders(holders), List(ins))));
     }
