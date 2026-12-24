@@ -306,7 +306,7 @@ public class AuthFlowTests(AuthTestFactory factory) : IClassFixture<AuthTestFact
         // What the link is for, in both bodies.
         Assert.Contains("tap Sign in below", sent.PlainText, StringComparison.Ordinal);
         Assert.Contains("tap Sign in below", sent.Html, StringComparison.Ordinal);
-        Assert.Contains("for the next 15 minutes", sent.PlainText, StringComparison.Ordinal);
+        Assert.Contains("The link works once, and only for a few minutes.", sent.PlainText, StringComparison.Ordinal);
         Assert.Contains("because someone asked to sign in with your address", sent.PlainText, StringComparison.Ordinal);
         // The privacy notice, on the same site as the link.
         Assert.Contains("http://localhost:3000/privacy", sent.PlainText, StringComparison.Ordinal);
