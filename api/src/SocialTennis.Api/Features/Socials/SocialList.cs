@@ -20,6 +20,7 @@ internal static class SocialList
     /// </summary>
     /// <param name="InClub">None for a Player who has left the Club since, whose reply stays.</param>
     /// <param name="UsesWorkedOutRating">Whether the Social's Club uses the worked-out Rating (<see cref="Club.UsesWorkedOutRating"/>).</param>
+    /// <param name="InSocial">Their rating in the Social itself: none for a guest, with no game there yet, or while it keeps no scores.</param>
     /// <param name="Held">Whether a User holds the Player: a Former player is held by nobody, and deleting the account cleared their gender.</param>
     internal sealed record Name(
         Guid Id,
@@ -33,6 +34,7 @@ internal static class SocialList
         string? PlayerName,
         InClub? InClub,
         bool UsesWorkedOutRating,
+        InSocial? InSocial,
         PlayerGender? Gender,
         bool Held)
     {
@@ -48,6 +50,9 @@ internal static class SocialList
 
     /// <summary>A Player's Level in the Social's Club, and their Rating there worked out from results.</summary>
     internal sealed record InClub(int? Level, int? WorkedOutRating);
+
+    /// <summary>A Player's rating in one Social (<see cref="SocialRating"/>), and how many games it's from.</summary>
+    internal sealed record InSocial(int Rating, int Games);
 
     /// <summary>
     /// The names on these Socials' weeks on these dates, those Out left off, by week: each week's in the list's order.
@@ -85,12 +90,17 @@ internal static class SocialList
                 .Select(m => new InClub(m.Level, m.WorkedOutRating))
                 .FirstOrDefault(),
             r.Session.Social.Club.UsesWorkedOutRating,
+            db.SocialRatings
+                .Where(s => s.SocialId == r.SocialId && s.PlayerId == r.PlayerId && s.Social.KeepScores)
+                .Select(s => new InSocial(s.Rating, s.Games))
+                .FirstOrDefault(),
             r.Player.Gender,
             r.Player.UserId != null));
 
     /// <summary>
     /// The week's list as the caller sees it, from its names (<see cref="ReadAsync"/>): by name, guests included, and
-    /// with each name's Level, gender and Rating for those who run the Social (<paramref name="details"/>). The places
+    /// with each name's rating in this Social, and its Level, gender and Rating for those who run the Social
+    /// (<paramref name="details"/>). The places
     /// follow the courts the week plays on and its singles as they are now.
     /// </summary>
     public static SocialSessionList View(IReadOnlyList<Name> names, Social social, SocialWeek week, bool details)
@@ -104,8 +114,14 @@ internal static class SocialList
                 guest ? name.GuestName ?? SocialReply.ForgottenGuestName : name.PlayerName!,
                 guest,
                 name.HappyToPlaySingles,
+                name.InSocial?.Rating,
                 details
-                    ? new SocialListDetails(name.Level, name.Gender, name.Rating, name.Held && name.Gender is null && social.Gender is not null)
+                    ? new SocialListDetails(
+                        name.Level,
+                        name.Gender,
+                        name.Rating,
+                        name.InSocial?.Games ?? 0,
+                        name.Held && name.Gender is null && social.Gender is not null)
                     : null);
         }
 

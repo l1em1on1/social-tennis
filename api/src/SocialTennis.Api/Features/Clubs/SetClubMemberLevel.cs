@@ -14,7 +14,7 @@ namespace SocialTennis.Api.Features.Clubs;
 /// <remarks>
 /// A change is recorded with its time (<see cref="LevelChange"/>), since the worked-out Rating applies each Level from
 /// when it was given. It fits the stored Rating at once too, as the nightly run will
-/// (<see cref="RatingReplay.Fit"/>), so a draw before then sees it; one not worked out yet stays so. The same Level again
+/// (<see cref="RatingFormula.Fit"/>), so a draw before then sees it; one not worked out yet stays so. The same Level again
 /// changes nothing, so it records nothing.
 /// </remarks>
 public static class SetClubMemberLevel
@@ -42,7 +42,7 @@ public static class SetClubMemberLevel
 
         if (membership.WorkedOutRating is { } worked)
         {
-            membership.WorkedOutRating = RatingReplay.Stored(RatingReplay.Fit(worked, membership.Level, request.Level));
+            membership.WorkedOutRating = RatingReplay.Stored(RatingFormula.Main.Fit(worked, membership.Level, request.Level));
         }
 
         membership.Level = request.Level;

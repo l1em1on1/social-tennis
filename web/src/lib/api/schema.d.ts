@@ -2252,6 +2252,7 @@ export interface components {
             endedAt: null | string;
             nextSession: null | components["schemas"]["SocialSessionSummary"];
             managers: components["schemas"]["SocialManagerSummary"][];
+            yourRatings: components["schemas"]["YourSocialRating"][];
             canManage: boolean;
             runsClub: boolean;
         };
@@ -3077,6 +3078,8 @@ export interface components {
             gender: null | components["schemas"]["PlayerGender"];
             /** Format: int32 */
             rating: number;
+            /** Format: int32 */
+            socialGames: number;
             genderUnset: boolean;
         };
         SocialListEntry: {
@@ -3087,6 +3090,8 @@ export interface components {
             name: string;
             guest: boolean;
             happyToPlaySingles: boolean;
+            /** Format: int32 */
+            socialRating: null | number;
             details: null | components["schemas"]["SocialListDetails"];
         };
         SocialManagerSummary: {
@@ -3345,6 +3350,15 @@ export interface components {
         };
         /** @enum {unknown} */
         WithdrawalStatus: "Pending" | "Accepted" | "Declined" | "PartnerLeaving" | "PartnerSwapped";
+        YourSocialRating: {
+            /** Format: uuid */
+            playerId: string;
+            name: string;
+            /** Format: int32 */
+            rating: number;
+            /** Format: int32 */
+            games: number;
+        };
     };
     responses: never;
     parameters: never;

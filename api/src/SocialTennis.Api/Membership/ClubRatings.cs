@@ -32,18 +32,18 @@ internal sealed class ClubRatings(IReadOnlyDictionary<Guid, int> byPlayer)
 
     /// <summary>
     /// A Player's Rating in the Club: one with no membership, who has left it or was never in it, has no Level there,
-    /// so counts as <see cref="RatingReplay.Start"/>, switch on or off.
+    /// so counts as <see cref="RatingFormula.Start"/>, switch on or off.
     /// </summary>
-    public int Of(Guid playerId) => byPlayer.GetValueOrDefault(playerId, RatingReplay.StartOf(null));
+    public int Of(Guid playerId) => byPlayer.GetValueOrDefault(playerId, RatingFormula.Main.StartOf(null));
 
     /// <summary>A Team's or a pair's Rating: its Players' average.</summary>
     public double AverageOf(IEnumerable<Guid> playerIds) => playerIds.Select(id => (double)Of(id)).DefaultIfEmpty().Average();
 
     /// <summary>
     /// The Rating a Club counts for someone, by its switch (<see cref="Club.UsesWorkedOutRating"/>). Off, their Level's
-    /// start (<see cref="RatingReplay.StartOf"/>). On, the one worked out from results, or until the first run after they
+    /// start (<see cref="RatingFormula.StartOf"/>). On, the one worked out from results, or until the first run after they
     /// joined, their Level's start, as the replay starts them. A guest's Level is the one given on the week.
     /// </summary>
     public static int InUse(bool usesWorkedOut, int? workedOut, int? level) =>
-        usesWorkedOut && workedOut is { } worked ? worked : RatingReplay.StartOf(level);
+        usesWorkedOut && workedOut is { } worked ? worked : RatingFormula.Main.StartOf(level);
 }

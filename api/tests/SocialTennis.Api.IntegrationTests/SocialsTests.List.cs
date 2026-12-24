@@ -321,7 +321,7 @@ public partial class SocialsTests
         foreach (var runs in new[] { sam.Client, manager })
         {
             var entry = Assert.Single(await InsAsync(runs, created.Id, Today));
-            Assert.Equal(new SocialListDetails(4, PlayerGender.Female, 2_200, false), entry.Details);
+            Assert.Equal(new SocialListDetails(4, PlayerGender.Female, 2_200, 0, false), entry.Details);
             Assert.DoesNotContain("@", await runs.GetStringAsync($"/socials/{created.Id}/sessions/{Iso(Today)}"));
         }
 

@@ -261,6 +261,7 @@ const listEntry = (name: string) => ({
   name,
   guest: false,
   happyToPlaySingles: false,
+  socialRating: null,
   details: null,
 });
 const list = (playing: string[], waiting: string[], doublesCourts: number, singlesCourts = 0) => ({

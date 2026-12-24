@@ -28,12 +28,12 @@ public class RatingReplayTests
     private static RatingLevel On(int day, Guid player, int? level) => new(player, level, July.AddDays(day - 1));
 
     private static IReadOnlyDictionary<Guid, double> Replay(IEnumerable<RatingGame> games, params RatingLevel[] levels) =>
-        RatingReplay.Replay([A, B, C, D], games, levels);
+        RatingReplay.Replay(RatingFormula.Main, [A, B, C, D], games, levels);
 
     [Fact]
     public void A_Level_starts_400_above_the_one_below_from_1000_and_no_Level_starts_at_1000()
     {
-        Assert.Equal([1_000, 1_000, 1_400, 1_800, 2_200, 2_600], new int?[] { null, 1, 2, 3, 4, 5 }.Select(RatingReplay.StartOf));
+        Assert.Equal([1_000, 1_000, 1_400, 1_800, 2_200, 2_600], new int?[] { null, 1, 2, 3, 4, 5 }.Select(RatingFormula.Main.StartOf));
         var ratings = Replay([], Before(B, 2), Before(C, 5));
         Assert.Equal([1_000.0, 1_400, 2_600, 1_000], new[] { A, B, C, D }.Select(p => ratings[p]));
     }
@@ -155,31 +155,31 @@ public class RatingReplayTests
     [Fact]
     public void A_Level_raised_or_given_lifts_a_Rating_below_its_start_and_never_lowers_one()
     {
-        Assert.Equal(1_400, RatingReplay.Fit(1_399.9, 1, 2));
-        Assert.Equal(1_500, RatingReplay.Fit(1_500, 1, 2));
+        Assert.Equal(1_400, RatingFormula.Main.Fit(1_399.9, 1, 2));
+        Assert.Equal(1_500, RatingFormula.Main.Fit(1_500, 1, 2));
         // At or above Level 4's start, raised to 3: left alone, as the wins that took it there still count.
-        Assert.Equal(2_250, RatingReplay.Fit(2_250, 2, 3));
+        Assert.Equal(2_250, RatingFormula.Main.Fit(2_250, 2, 3));
         // None before counts as a raise.
-        Assert.Equal(1_400, RatingReplay.Fit(1_000, null, 2));
-        Assert.Equal(1_900, RatingReplay.Fit(1_900, null, 2));
-        Assert.Equal(3_100, RatingReplay.Fit(3_100, 4, 5));
+        Assert.Equal(1_400, RatingFormula.Main.Fit(1_000, null, 2));
+        Assert.Equal(1_900, RatingFormula.Main.Fit(1_900, null, 2));
+        Assert.Equal(3_100, RatingFormula.Main.Fit(3_100, 4, 5));
     }
 
     [Fact]
     public void A_Level_lowered_brings_down_a_Rating_at_or_above_the_next_Levels_start_and_never_lifts_one()
     {
-        Assert.Equal(1_400, RatingReplay.Fit(1_800, 3, 2));
-        Assert.Equal(1_799.9, RatingReplay.Fit(1_799.9, 3, 2));
+        Assert.Equal(1_400, RatingFormula.Main.Fit(1_800, 3, 2));
+        Assert.Equal(1_799.9, RatingFormula.Main.Fit(1_799.9, 3, 2));
         // Below Level 2's start, lowered to 2: left alone.
-        Assert.Equal(1_300, RatingReplay.Fit(1_300, 3, 2));
-        Assert.Equal(2_200, RatingReplay.Fit(3_100, 5, 4));
+        Assert.Equal(1_300, RatingFormula.Main.Fit(1_300, 3, 2));
+        Assert.Equal(2_200, RatingFormula.Main.Fit(3_100, 5, 4));
     }
 
     [Fact]
     public void A_Level_taken_away_or_given_again_leaves_the_Rating()
     {
-        Assert.Equal(1_500, RatingReplay.Fit(1_500, 2, null));
-        Assert.Equal(1_300, RatingReplay.Fit(1_300, 2, 2));
+        Assert.Equal(1_500, RatingFormula.Main.Fit(1_500, 2, null));
+        Assert.Equal(1_300, RatingFormula.Main.Fit(1_300, 2, 2));
     }
 
     [Fact]
@@ -220,7 +220,7 @@ public class RatingReplayTests
     public void Only_the_Players_asked_for_are_given_and_a_guest_moves_the_others_as_anyone_does()
     {
         var guest = Guid.NewGuid();
-        var ratings = RatingReplay.Replay([A], [Beat(guest, A)], []);
+        var ratings = RatingReplay.Replay(RatingFormula.Main, [A], [Beat(guest, A)], []);
 
         Assert.Equal([A], ratings.Keys);
         Assert.Equal(990.4, ratings[A], Precision);
@@ -237,5 +237,26 @@ public class RatingReplayTests
 
         // A's first back to the 3rd, A's second as given; B's came first, C and D had none before theirs.
         Assert.Equal([On(3, A, 2), On(12, A, 3), On(8, B, 2), On(10, C, 2), Before(D, 1)], given);
+    }
+
+    [Fact]
+    public void A_formula_says_where_ratings_start_and_how_far_a_game_moves_them()
+    {
+        var formula = new RatingFormula(Start: 500, LevelStep: 100, K: 40, Margin: 0);
+
+        // C starts a Level up, at 600. A 12–0 win between equals: 40 × 1 × ½, the margin counting for nothing.
+        var ratings = RatingReplay.Replay(formula, [A, B, C], [Beat(A, B, 12, 0)], [Before(C, 2)]);
+
+        Assert.Equal(520, ratings[A], Precision);
+        Assert.Equal(480, ratings[B], Precision);
+        Assert.Equal(600, ratings[C], Precision);
+    }
+
+    [Fact]
+    public void Games_are_counted_for_everyone_who_played_one_that_counts()
+    {
+        var counted = RatingReplay.GamesCounted([Beat(A, B), Beat(A, C), Beat(D, A, 0, 0), Beat(D, B, retired: true)]);
+
+        Assert.Equal(new Dictionary<Guid, int> { [A] = 2, [B] = 1, [C] = 1 }.OrderBy(c => c.Key), counted.OrderBy(c => c.Key));
     }
 }

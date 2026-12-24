@@ -46,8 +46,16 @@ export const PLAYERS = {
 /** A name on a week's list, as a member sees it: no details. */
 export function named(n: number, player: { id: string; name: string } | { guest: string }, singles = false): Schemas["SocialListEntry"] {
   return "guest" in player
-    ? { id: id("60", n), playerId: null, name: player.guest, guest: true, happyToPlaySingles: false, details: null }
-    : { id: id("60", n), playerId: player.id, name: player.name, guest: false, happyToPlaySingles: singles, details: null };
+    ? { id: id("60", n), playerId: null, name: player.guest, guest: true, happyToPlaySingles: false, socialRating: null, details: null }
+    : {
+        id: id("60", n),
+        playerId: player.id,
+        name: player.name,
+        guest: false,
+        happyToPlaySingles: singles,
+        socialRating: null,
+        details: null,
+      };
 }
 
 export function yours(

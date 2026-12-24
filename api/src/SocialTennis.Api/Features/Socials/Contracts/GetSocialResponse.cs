@@ -20,6 +20,9 @@ namespace SocialTennis.Api.Features.Socials.Contracts;
 /// <param name="EndedAt">When its manager ended it; null while it runs.</param>
 /// <param name="NextSession">The week being played, or the next to be: null once it has ended.</param>
 /// <param name="Managers">The Social managers who run it, first given first. Its Club's managers run it too, and aren't listed.</param>
+/// <param name="YourRatings">
+/// The caller's Players' ratings in this Social, for each with a game here: none while it keeps no scores.
+/// </param>
 /// <param name="CanManage">The caller runs it: changes it, its weeks, and ends it, and gives it to a Social manager.</param>
 /// <param name="RunsClub">
 /// The caller runs its Club: sees its managers' emails, and takes it from anyone. Its own managers take it from the
@@ -49,5 +52,6 @@ public record GetSocialResponse(
     DateTimeOffset? EndedAt,
     SocialSessionSummary? NextSession,
     IReadOnlyList<SocialManagerSummary> Managers,
+    IReadOnlyList<YourSocialRating> YourRatings,
     bool CanManage,
     bool RunsClub);

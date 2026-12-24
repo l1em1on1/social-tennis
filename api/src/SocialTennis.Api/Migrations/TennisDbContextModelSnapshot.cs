@@ -1262,6 +1262,32 @@ namespace SocialTennis.Api.Migrations
                     b.ToTable("SocialManagers");
                 });
 
+            modelBuilder.Entity("SocialTennis.Api.Domain.SocialRating", b =>
+                {
+                    b.Property<Guid>("SocialId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("PlayerId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ClubId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Games")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Rating")
+                        .HasColumnType("integer");
+
+                    b.HasKey("SocialId", "PlayerId");
+
+                    b.HasIndex("ClubId");
+
+                    b.HasIndex("PlayerId", "ClubId");
+
+                    b.ToTable("SocialRatings");
+                });
+
             modelBuilder.Entity("SocialTennis.Api.Domain.SocialReply", b =>
                 {
                     b.Property<Guid>("Id")
@@ -2198,6 +2224,25 @@ namespace SocialTennis.Api.Migrations
                     b.Navigation("Social");
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("SocialTennis.Api.Domain.SocialRating", b =>
+                {
+                    b.HasOne("SocialTennis.Api.Domain.Social", "Social")
+                        .WithMany()
+                        .HasForeignKey("SocialId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("SocialTennis.Api.Domain.ClubMembership", "Membership")
+                        .WithMany()
+                        .HasForeignKey("PlayerId", "ClubId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Membership");
+
+                    b.Navigation("Social");
                 });
 
             modelBuilder.Entity("SocialTennis.Api.Domain.SocialReply", b =>

@@ -1099,7 +1099,10 @@ const riversideCourts = (...numbers: number[]): Schemas["SocialCourt"][] =>
     .flatMap((n) => fixtureCourts[RIVERSIDE.id].filter((court) => court.number === n))
     .map(({ id, number, surface, lights }) => ({ id, number, surface, lights, closure: null }));
 
-type SocialFacts = Omit<Schemas["GetSocialResponse"], "managers" | "canManage" | "runsClub" | "nextSession" | "courtClashes">;
+type SocialFacts = Omit<
+  Schemas["GetSocialResponse"],
+  "managers" | "yourRatings" | "canManage" | "runsClub" | "nextSession" | "courtClashes"
+>;
 
 const socialOf = (n: number, facts: Omit<SocialFacts, "id" | "clubId" | "clubName">): SocialFacts => ({
   id: id("5", n),
@@ -1245,6 +1248,7 @@ const entry = (
   who: FixtureMember | { guest: string; level: number | null },
   happyToPlaySingles = false,
   genderUnset = false,
+  here: { rating: number; games: number } | null = null,
 ): Schemas["SocialListEntry"] =>
   "guest" in who
     ? {
@@ -1253,7 +1257,8 @@ const entry = (
         name: who.guest,
         guest: true,
         happyToPlaySingles: false,
-        details: { level: who.level, gender: null, rating: levelStart(who.level), genderUnset: false },
+        socialRating: null,
+        details: { level: who.level, gender: null, rating: levelStart(who.level), socialGames: 0, genderUnset: false },
       }
     : {
         id: id("6", n),
@@ -1261,8 +1266,20 @@ const entry = (
         name: who.name,
         guest: false,
         happyToPlaySingles,
-        details: { level: who.level, gender: who.gender, rating: levelStart(who.level), genderUnset },
+        socialRating: here?.rating ?? null,
+        details: { level: who.level, gender: who.gender, rating: levelStart(who.level), socialGames: here?.games ?? 0, genderUnset },
       };
+
+/** Ratings in Friday Mornings, the Social that keeps scores, by Player: from last week's rounds. */
+export const fixtureFridayRatings: Record<string, { rating: number; games: number }> = {
+  [alex.playerId]: { rating: 1809, games: 6 },
+  [nia.playerId]: { rating: 1794, games: 6 },
+  [ella.playerId]: { rating: 1412, games: 6 },
+  [sam.playerId]: { rating: 991, games: 6 },
+};
+
+const friday = (n: number, who: FixtureMember, genderUnset = false): Schemas["SocialListEntry"] =>
+  entry(n, who, false, genderUnset, fixtureFridayRatings[who.playerId]);
 
 /** Each week's list as its managers see it, its places cut as the API cuts them. A week not here has nobody on it. */
 export const fixtureSocialLists: Record<string, Record<string, Schemas["SocialSessionList"]>> = {
@@ -1313,7 +1330,7 @@ export const fixtureSocialLists: Record<string, Record<string, Schemas["SocialSe
   [FIXTURE_FRIDAY_SOCIAL_ID]: {
     // For women: Sam's gender isn't set, so the managers see it marked. Nia added Sam, who has no level yet.
     [FIXTURE_STARTED_WEEK]: {
-      playing: [entry(11, alex), entry(12, nia), entry(13, ella), entry(14, sam, false, true)],
+      playing: [friday(11, alex), friday(12, nia), friday(13, ella), friday(14, sam, true)],
       waiting: [],
       maybes: [],
       doublesCourts: 1,
@@ -1321,7 +1338,7 @@ export const fixtureSocialLists: Record<string, Record<string, Schemas["SocialSe
     },
     // Last week's, played: the same four, every score in.
     [FIXTURE_FRIDAY_PLAYED_WEEK]: {
-      playing: [entry(61, alex), entry(62, nia), entry(63, ella), entry(64, sam, false, true)],
+      playing: [friday(61, alex), friday(62, nia), friday(63, ella), friday(64, sam, true)],
       waiting: [],
       maybes: [],
       doublesCourts: 1,

@@ -9,8 +9,9 @@ namespace SocialTennis.Api.Features.Socials.Contracts;
 /// The Player's Rating in the Social's Club, or a guest's, as the draw reads it: their Level's start, or the one worked
 /// out from results once the Club uses it. One who has left the Club reads as anyone new does.
 /// </param>
+/// <param name="SocialGames">How many of this Social's games their rating in it is from (<see cref="SocialListEntry.SocialRating"/>); 0 with none.</param>
 /// <param name="GenderUnset">
 /// The Social is for one gender, and this Player's isn't set, so that limit didn't keep them out. Never for a guest, nor
 /// a Former player, whose gender went with their account.
 /// </param>
-public record SocialListDetails(int? Level, PlayerGender? Gender, int Rating, bool GenderUnset);
+public record SocialListDetails(int? Level, PlayerGender? Gender, int Rating, int SocialGames, bool GenderUnset);

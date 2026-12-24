@@ -30,6 +30,10 @@ namespace SocialTennis.Api.Jobs;
 /// and running it twice, or late, gives the same. Only current members and unclaimed Players get one: a Player who has left, or asked and
 /// not been let in yet, is replayed, and gets none. A Club whose run throws keeps last night's Ratings, and doesn't
 /// stop the others (<see cref="JobItems"/>).
+/// <para>
+/// The same run works out each Social's own rating (<see cref="SocialRating"/>): that Social's scored games alone, all in
+/// full, whatever its weight toward the Club's Rating, by a set of numbers of its own (<see cref="RatingFormula.Social"/>).
+/// </para>
 /// </remarks>
 public sealed class WorkOutRatingsJob(TennisDbContext db, ILogger<WorkOutRatingsJob> logger) : IJob
 {
@@ -60,12 +64,13 @@ public sealed class WorkOutRatingsJob(TennisDbContext db, ILogger<WorkOutRatings
             .ToListAsync(cancellationToken);
         var levels = members.ToDictionary(m => m.PlayerId, m => m.Level);
         var past = await PastGamesAsync(clubId, members.Select(m => (m.PlayerId, m.Name)), cancellationToken);
+        var socials = await SocialGamesAsync(clubId, cancellationToken);
         // Past results first: on a date they share, they came before the Club's own games.
         var games = past
             .Concat(await LeagueGamesAsync(clubId, cancellationToken))
-            .Concat(await SocialGamesAsync(clubId, cancellationToken));
-        var given = RatingReplay.FirstLevelsBefore(await LevelsAsync(clubId, timeZone, cancellationToken), past);
-        var ratings = RatingReplay.Replay(levels.Keys, games, given);
+            .Concat(socials.Select(s => s.Game));
+        var given = RatingReplay.FirstLevelsBefore(await LevelsAsync(clubId, timeZone, cancellationToken), past).ToList();
+        var ratings = RatingReplay.Replay(RatingFormula.Main, levels.Keys, games, given);
 
         // In one transaction, opened once the reads are done: a run that fails part-way leaves the Club with last
         // night's Ratings, not a mix of the two.
@@ -85,8 +90,48 @@ public sealed class WorkOutRatingsJob(TennisDbContext db, ILogger<WorkOutRatings
                 .ExecuteUpdateAsync(set => set.SetProperty(m => m.WorkedOutRating, worked), cancellationToken);
         }
 
+        await StoreSocialRatingsAsync(clubId, SocialRatingsOf(clubId, socials, given), cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         return rated;
+    }
+
+    /// <summary>
+    /// Each Social's own ratings: its games alone, each in full, for everyone with one that counts, guests and those who
+    /// have left included.
+    /// </summary>
+    private static List<SocialRating> SocialRatingsOf(
+        Guid clubId, IEnumerable<(Guid SocialId, RatingGame Game)> socials, IReadOnlyList<RatingLevel> given) =>
+        [
+            .. socials.GroupBy(s => s.SocialId, s => s.Game with { Weight = RatingReplay.LeagueGameWeight }).SelectMany(social =>
+            {
+                var counted = RatingReplay.GamesCounted(social);
+                return RatingReplay.Replay(RatingFormula.Social, counted.Keys, social, given).Select(rating => new SocialRating
+                {
+                    SocialId = social.Key,
+                    PlayerId = rating.Key,
+                    ClubId = clubId,
+                    Rating = RatingReplay.Stored(rating.Value),
+                    Games = counted[rating.Key],
+                });
+            }),
+        ];
+
+    /// <summary>Replaces the Club's Socials' ratings with these, for its members alone, in the caller's transaction.</summary>
+    private async Task StoreSocialRatingsAsync(Guid clubId, List<SocialRating> ratings, CancellationToken cancellationToken)
+    {
+        // Held until the commit, so nobody leaves between this read and their rating's insert, which would fail the
+        // Club's run: a foreign key takes the same lock (PostgreSQL docs, "Row-Level Locks"). By Player, so two runs at
+        // once take them in one order.
+        var members = (await db.ClubMemberships
+                .FromSql($"""SELECT * FROM "ClubMemberships" WHERE "ClubId" = {clubId} ORDER BY "PlayerId" FOR KEY SHARE""")
+                .AsNoTracking()
+                .ToListAsync(cancellationToken))
+            .Where(m => m.Status == ClubMembershipStatus.Active)
+            .Select(m => m.PlayerId)
+            .ToHashSet();
+        await db.SocialRatings.Where(r => r.ClubId == clubId).ExecuteDeleteAsync(cancellationToken);
+        db.SocialRatings.AddRange(ratings.Where(r => members.Contains(r.PlayerId)));
+        await db.SaveChangesAsync(cancellationToken);
     }
 
     /// <summary>
@@ -135,7 +180,8 @@ public sealed class WorkOutRatingsJob(TennisDbContext db, ILogger<WorkOutRatings
         ];
     }
 
-    private async Task<List<RatingGame>> SocialGamesAsync(Guid clubId, CancellationToken cancellationToken)
+    /// <summary>Every scored game of the Club's Socials, each with its Social, counting by that Social's weight.</summary>
+    private async Task<List<(Guid SocialId, RatingGame Game)>> SocialGamesAsync(Guid clubId, CancellationToken cancellationToken)
     {
         var weights = await db.Socials
             .Where(s => s.ClubId == clubId)
@@ -166,8 +212,8 @@ public sealed class WorkOutRatingsJob(TennisDbContext db, ILogger<WorkOutRatings
                     [.. places.Select(place => held.GetValueOrDefault((g.SocialId, g.Date, g.Round, place))).OfType<Guid>()];
 
                 var (side1, side2) = g.Sides();
-                return new RatingGame(
-                    g.Date, Played(side1), Played(side2), g.Winner!.Value, g.Side1Games!.Value, g.Side2Games!.Value, Retired: false, weights[g.SocialId]);
+                return (g.SocialId, new RatingGame(
+                    g.Date, Played(side1), Played(side2), g.Winner!.Value, g.Side1Games!.Value, g.Side2Games!.Value, Retired: false, weights[g.SocialId]));
             }),
         ];
     }
