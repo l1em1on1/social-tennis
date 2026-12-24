@@ -129,6 +129,26 @@ public partial class NotificationsTests
     }
 
     [Fact]
+    public async Task A_manager_on_the_list_who_brings_back_a_week_another_cancelled_isnt_told_and_keeps_no_old_news()
+    {
+        await using var factory = new Factory();
+        var weekly = await WeeklyAsync(factory);
+        var ann = await MemberAsync(factory, weekly.Social.Manager, weekly.Social.ClubId, "Ann");
+        var bob = await MemberAsync(factory, weekly.Social.Manager, weekly.Social.ClubId, "Bob");
+        await factory.MakeManagerAsync(bob.Client, weekly.Social.ClubId);
+        await weekly.AddAsync(ann);
+        await weekly.AddAsync(bob);
+        await weekly.CancelAsync();
+        await InboxAsync(bob.Client, i => i.Notifications is [var only] && only.Title == weekly.OffTitle());
+
+        (await bob.Client.DeleteAsync($"{weekly.Path}/cancelled")).EnsureSuccessStatusCode();
+
+        // Ann's and Bob's would be kept together, so once she has hers, he has none to come.
+        await InboxAsync(ann.Client, i => i.Notifications is [var only] && only.Title == weekly.BackTitle);
+        Assert.Empty((await InboxAsync(bob.Client, _ => true)).Notifications);
+    }
+
+    [Fact]
     public async Task A_cancelled_week_is_shown_while_a_Player_of_theirs_is_on_its_list_and_in_the_Club()
     {
         await using var factory = new Factory();
