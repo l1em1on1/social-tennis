@@ -159,5 +159,6 @@ body.presenting .bar { position: fixed; inset: auto 0 0; height: 64px; display: 
 @media print {
   .top nav, .actions, .toc, .next, .bar { display: none !important; }
   .step { break-inside: avoid; grid-template-columns: 200px 1fr; }
+  .step:not(:has(.phone)) { grid-template-columns: minmax(0, 1fr); }
   .phone { width: 200px; box-shadow: none; }
 }
