@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { components } from "@/lib/api/schema";
 import { formatDate, formatInstant } from "@/lib/dates";
 import { formatSets } from "@/lib/score";
@@ -36,7 +37,7 @@ function describe(snapshot: Snapshot, sides: [string, string], playedOn?: string
  * A Score's history: every change, the latest first, with who made it, when (in the Club's time zone),
  * and from what to what. In the first release it stands in for voting (CONTEXT.md, Reaction).
  */
-export function ScoreHistory({ history, sides, timeZone }: { history: Entry[]; sides: [string, string]; timeZone: string }) {
+export function ScoreHistory({ history, sides, timeZone }: { history: Entry[]; sides: [string, string]; timeZone: string }): ReactNode {
   return (
     <ol aria-label="Changes to the score" className="flex flex-col gap-3 border-l-2 border-border pl-4">
       {history.map((entry, index) => {

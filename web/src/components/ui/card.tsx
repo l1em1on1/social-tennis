@@ -7,7 +7,7 @@ interface CardProps extends Omit<ComponentProps<"section">, "title"> {
   aside?: ReactNode;
 }
 
-export function Card({ title, aside, className, children, ...props }: CardProps) {
+export function Card({ title, aside, className, children, ...props }: CardProps): ReactNode {
   return (
     // Nothing clips it: a list a field in it opens can run past its edge.
     <section className={cx("rounded-md bg-surface p-4 shadow-card", className)} {...props}>

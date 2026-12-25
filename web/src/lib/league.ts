@@ -19,10 +19,10 @@ export const LEAGUE_TYPES: { value: LeagueType; label: string }[] = [
   { value: "Foursomes", label: "Foursomes" },
 ];
 
-export const typeLabel = (type: LeagueType) => LEAGUE_TYPES.find((option) => option.value === type)?.label ?? type;
+export const typeLabel = (type: LeagueType): string => LEAGUE_TYPES.find((option) => option.value === type)?.label ?? type;
 
 /** Only these Types have Teams to pair: a Foursomes Player changes partner every Game. */
-export const isDoubles = (type: LeagueType) => type === "DoublesMen" || type === "DoublesWomen" || type === "DoublesMix";
+export const isDoubles = (type: LeagueType): boolean => type === "DoublesMen" || type === "DoublesWomen" || type === "DoublesMix";
 
 /**
  * Who runs a League, to its Players: "Run by Ada and Bo", or "Run by the
@@ -39,7 +39,8 @@ export function describeManagers(managers: { name: string | null }[]): string {
 }
 
 /** Foursomes is a Division-of-4 rotation, meaningless in a Bracket: the API refuses the pair too. */
-export const isValidCombination = (type: LeagueType, structure: LeagueStructure) => !(type === "Foursomes" && structure === "Knockout");
+export const isValidCombination = (type: LeagueType, structure: LeagueStructure): boolean =>
+  !(type === "Foursomes" && structure === "Knockout");
 
 /** The Score format in words, e.g. "Best of 3 sets of 6, tiebreak at 5–5, match tiebreak decider". */
 export function describeScoreFormat({ gamesPerSet, setsPerGame, matchTiebreakDecider }: Schemas["ScoreFormat"]): string {
@@ -106,7 +107,7 @@ export function sidesOf(game: {
  */
 export function labelledSide(game: Parameters<typeof sidesOf>[0], mine: string[] = []): 1 | 2 {
   const [first, second] = sidesOf(game);
-  const ours = (side: string[]) => side.some((team) => mine.includes(team));
+  const ours = (side: string[]): boolean => side.some((team) => mine.includes(team));
   return first.length > 1 && !ours(first) && ours(second) ? 2 : 1;
 }
 
@@ -123,7 +124,7 @@ export function sideNames(
 ): [first: string, second: string] {
   const [first, second] = sidesOf(game);
   const ordered = labelledSide(game, mine) === 2 ? [second, first] : [first, second];
-  const mineFirst = (side: string[]) => [...side].sort((a, b) => Number(mine.includes(b)) - Number(mine.includes(a)));
+  const mineFirst = (side: string[]): string[] => [...side].sort((a, b) => Number(mine.includes(b)) - Number(mine.includes(a)));
   const words = (side: string[]): string => mineFirst(side).map(name).join(" & ");
   return [words(ordered[0]), words(ordered[1])];
 }
@@ -152,8 +153,8 @@ export function regularsThen(
 ): (teamId: string) => string {
   const { regulars } = game;
   if (!regulars) return name;
-  const same = (a: string[], b: string[]) => [...a].sort().join("\n") === [...b].sort().join("\n");
-  const side = (teamId: string) =>
+  const same = (a: string[], b: string[]): boolean => [...a].sort().join("\n") === [...b].sort().join("\n");
+  const side = (teamId: string): 0 | 1 | null =>
     teamId === game.firstTeamId && !game.firstPartnerTeamId ? 0 : teamId === game.secondTeamId && !game.secondPartnerTeamId ? 1 : null;
   return (teamId: string) => {
     const index = side(teamId);
@@ -166,7 +167,7 @@ export function regularsThen(
 export const DIVISION_SIZE = { default: 4, min: 2, max: 8 } as const;
 
 /** A Division's Games in a Stage: every pair once. */
-export const gamesIn = (size: number) => (size * (size - 1)) / 2;
+export const gamesIn = (size: number): number => (size * (size - 1)) / 2;
 
 /**
  * As the API's Relegation.Next: the next Stage's Divisions,
@@ -194,4 +195,4 @@ export function relegate(divisions: string[][], joining: string[]): string[][] {
  * day if that's later. After the Stage's `lastDay`, no day is left, as on a
  * last Stage held up past its League's end.
  */
-export const firstPickableDay = (today: string, firstDay: string) => (today > firstDay ? today : firstDay);
+export const firstPickableDay = (today: string, firstDay: string): string => (today > firstDay ? today : firstDay);

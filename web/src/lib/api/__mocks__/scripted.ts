@@ -38,7 +38,7 @@ export const apiCall = fn<(method: Method, path: string, sent: { params: unknown
  * Scripts the API for one story. Returns the cleanup, which `beforeEach` runs when the story is left (Storybook docs,
  * `beforeEach`), so the next story starts from nothing scripted.
  */
-export function scriptApi(next: ApiScript) {
+export function scriptApi(next: ApiScript): () => void {
   script = next;
   return () => {
     script = {};

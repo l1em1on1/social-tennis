@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page, type Locator } from "@playwright/test";
 
 /**
  * Drags one after another on the Social list's story, by real input: a mouse, then a finger held through Chrome's
@@ -9,9 +9,9 @@ import { expect, test, type Page } from "@playwright/test";
 test.use({ isMobile: true, hasTouch: true });
 
 /** A name's toggle on the list, heard as the name, then its place. */
-const toggle = (page: Page, name: string) => page.getByRole("button", { name: new RegExp(`^${name}, place \\d`) });
+const toggle = (page: Page, name: string): Locator => page.getByRole("button", { name: new RegExp(`^${name}, place \\d`) });
 
-const toggles = (page: Page) => page.getByRole("list", { name: "On the list" }).getByRole("button", { name: /, place \d/ });
+const toggles = (page: Page): Locator => page.getByRole("list", { name: "On the list" }).getByRole("button", { name: /, place \d/ });
 
 test("the Social list takes drag after drag while its saves are still going", async ({ page }) => {
   await page.goto("/iframe.html?id=socials-sociallistplanner--drag-the-whole-name&viewMode=story");
@@ -19,12 +19,12 @@ test("the Social list takes drag after drag while its saves are still going", as
   await page.getByRole("list", { name: "On the list" }).evaluate((list) => list.scrollIntoView({ block: "center" }));
   // A drop: the list says where the name went, and nothing's left lifted or gliding into place (dnd kit starts no drag
   // until its drop animation ends).
-  const dropped = async (said: string) => {
+  const dropped = async (said: string): Promise<void> => {
     await expect(page.getByRole("status")).toHaveText(said);
     await expect(page.locator("[data-dnd-dragging], [data-dnd-dropping]")).toHaveCount(0);
   };
 
-  const mouseDrag = async (name: string, onto: string) => {
+  const mouseDrag = async (name: string, onto: string): Promise<void> => {
     const from = (await toggle(page, name).boundingBox())!;
     const to = (await toggle(page, onto).boundingBox())!;
     const x = from.x + from.width / 2;
@@ -43,8 +43,9 @@ test("the Social list takes drag after drag while its saves are still going", as
 
   // And a finger after them: held a moment on Chris's name, then moved up to third.
   const touch = await page.context().newCDPSession(page);
-  const touchAt = (type: "touchStart" | "touchMove" | "touchEnd", x: number, y: number) =>
-    touch.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x, y }] });
+  const touchAt = async (type: "touchStart" | "touchMove" | "touchEnd", x: number, y: number): Promise<void> => {
+    await touch.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x, y }] });
+  };
   const finger = (await toggle(page, "Chris Lee").boundingBox())!;
   const third = (await toggle(page, "Jo Bennett").boundingBox())!;
   const x = finger.x + finger.width / 2;

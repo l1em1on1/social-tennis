@@ -14,7 +14,7 @@ type Week = components["schemas"]["SocialSessionSummary"];
  * A week's settings: its times and rounds, courts, draw, singles and scores, and whether it changed any of the
  * Social's for itself. Members read them on the week's card; its managers under "Change" on theirs.
  */
-export function WeekDetails({ week }: { week: Week }) {
+export function WeekDetails({ week }: { week: Week }): ReactNode {
   const rounds = roundsIn(week.startTime, week.endTime, week.roundMinutes);
   return (
     <div className="flex flex-col gap-3">
@@ -53,7 +53,7 @@ export function WeekNote({ note }: { note: string }): ReactNode {
  * One week of a Social on its members' page: its status, its settings (`WeekDetails`) and its note. Its managers read
  * the week on a line of its own (`SocialWeekSummary`).
  */
-export function SocialWeekCard({ week }: { week: Week }) {
+export function SocialWeekCard({ week }: { week: Week }): ReactNode {
   const status = WEEK_STATUS[week.status];
   return (
     <Card title="This week" aside={<Badge tone={status.tone}>{status.label}</Badge>}>

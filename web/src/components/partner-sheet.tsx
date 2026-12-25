@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { PartnerSwapForm, type AtClose, type SwapCandidate, type SwapPlayer } from "@/components/partner-swap-form";
 import { Sheet } from "@/components/ui/sheet";
 import { SubmitButton } from "@/components/ui/submit-button";
@@ -37,7 +38,7 @@ export function PartnerSheet({
   /** "icon" on the Team's row; otherwise the button's words. */
   trigger: "icon" | string;
   returnTo?: "close";
-}) {
+}): ReactNode {
   const teamName = team.players.map((player) => player.name).join(" & ");
   const leaver = team.players.find((player) => player.playerId === team.leavingPlayerId);
   const title = leaver ? `Who takes ${leaver.name}'s place?` : `Change ${teamName}'s partner?`;

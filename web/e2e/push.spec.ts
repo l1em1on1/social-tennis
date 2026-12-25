@@ -20,11 +20,11 @@ test.use({
  * Stands in for the browser's push service, which the test browser has none of: subscribing gives a new address, kept
  * across pages as a browser keeps it. The rest is real: the permission, the service worker, the API.
  */
-async function withPushService(page: Page) {
+async function withPushService(page: Page): Promise<void> {
   await page.addInitScript(() => {
     const KEPT = "test-subscription";
     const KEY = "test-subscription-key";
-    const subscription = (endpoint: string) => ({
+    const subscription = (endpoint: string): Record<string, unknown> => ({
       get options() {
         const key = localStorage.getItem(KEY)!.replaceAll("-", "+").replaceAll("_", "/");
         return { applicationServerKey: Uint8Array.from(atob(key), (one) => one.charCodeAt(0)).buffer };
@@ -51,10 +51,10 @@ async function withPushService(page: Page) {
   });
 }
 
-const kept = (page: Page) => page.evaluate(() => localStorage.getItem("test-subscription"));
-const theSwitch = (page: Page) => page.getByRole("switch", { name: "Notifications on this device" });
+const kept = (page: Page): Promise<string | null> => page.evaluate(() => localStorage.getItem("test-subscription"));
+const theSwitch = (page: Page): Locator => page.getByRole("switch", { name: "Notifications on this device" });
 
-async function turnOn(page: Page) {
+async function turnOn(page: Page): Promise<void> {
   await page.goto("/profiles");
   await expect(theSwitch(page)).not.toBeChecked();
   await theSwitch(page).click();
@@ -63,7 +63,7 @@ async function turnOn(page: Page) {
 }
 
 /** As when 30 days are up: the browser has no session any more, and nobody logged out. */
-const expireSession = (context: BrowserContext) => context.clearCookies();
+const expireSession = (context: BrowserContext): Promise<void> => context.clearCookies();
 
 test.describe("a browser that allows notifications", () => {
   test.beforeEach(async ({ page, context }) => {
@@ -303,7 +303,7 @@ test.describe("a browser that allows notifications", () => {
     });
     await worker!.evaluate(() => (globalThis as unknown as { hasShown: Promise<void> }).hasShown);
 
-    const shown = () =>
+    const shown = (): Promise<{ title: string; tag: string; data: unknown }[]> =>
       page.evaluate(async () => {
         const { getNotifications } = ServiceWorkerRegistration.prototype;
         const all = await getNotifications.call(await navigator.serviceWorker.ready);

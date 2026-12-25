@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { formatDate } from "@/lib/dates";
 import { DoneState, ErrorState } from "@/components/ui/states";
 import type { components } from "@/lib/api/schema";
@@ -72,7 +73,7 @@ export function SocialNotice({
   query: Query;
   social: Social;
   invitees?: readonly { playerId: string; name: string }[];
-}) {
+}): ReactNode {
   const refused = socialManagerNotices.read(query);
   if (refused) return <ErrorState {...refused.words(social)} />;
   const invitations = invitationNotices.read(query);

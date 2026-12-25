@@ -31,7 +31,7 @@ export function WithdrawalConsequences({
   teamName: string;
   stageNumber: number;
   foursomes: boolean;
-}) {
+}): ReactNode {
   return (
     <>
       <p className="text-fg-muted">

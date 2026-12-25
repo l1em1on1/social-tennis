@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { revalidatePath } from "@storybook/nextjs-vite/cache.mock";
 import { getRouter, redirect } from "@storybook/nextjs-vite/navigation.mock";
@@ -68,15 +69,17 @@ const GAME = "00000000-0000-4000-8000-000000000009";
 const MARK = "PUT /leagues/{leagueId}/players/{playerId}/tie-marks";
 
 /** The login holds Bob, who's level with Cat for who goes down. */
-const signedInAsBob = (reply: { status: number; body?: unknown }) => () =>
-  scriptApi({
-    "GET /auth/me": {
-      status: 200,
-      body: { userId: "u1", email: "bob@example.test", admin: false, manages: false, managesClub: false, managesSocials: false },
-    },
-    "GET /players": { status: 200, body: { players: [{ id: BOB, name: "Bob Hart", gender: null, clubs: [] }] } },
-    [MARK]: reply,
-  });
+const signedInAsBob =
+  (reply: { status: number; body?: unknown }): (() => () => void) =>
+  () =>
+    scriptApi({
+      "GET /auth/me": {
+        status: 200,
+        body: { userId: "u1", email: "bob@example.test", admin: false, manages: false, managesClub: false, managesSocials: false },
+      },
+      "GET /players": { status: 200, body: { players: [{ id: BOB, name: "Bob Hart", gender: null, clubs: [] }] } },
+      [MARK]: reply,
+    });
 
 const level = {
   leagueId: LEAGUE,
@@ -86,7 +89,7 @@ const level = {
 };
 
 /** Where the action landed, as the ladder or the Match screen reads the redirect's query. */
-function Landed() {
+function Landed(): ReactNode {
   const landed = mocked(getRouter().push).mock.lastCall?.[0];
   const notice =
     typeof landed === "string" ? tieNotices.read(Object.fromEntries(new URL(landed, "http://localhost").searchParams)) : undefined;

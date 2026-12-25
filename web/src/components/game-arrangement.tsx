@@ -14,7 +14,7 @@ type Availability = components["schemas"]["GameAvailability"];
  * "Agreed for Sat 20 Jul, 18:30 · 6 - astro": a Game's agreed Date, start time and Court, for anyone who can see it.
  * A Game arranged before times has its Date alone.
  */
-export function describeArrangement(date: string, startTime?: string | null, court?: string | null) {
+export function describeArrangement(date: string, startTime?: string | null, court?: string | null): string {
   return `Agreed for ${formatShortDay(date)}${startTime ? `, ${hhmm(startTime)}` : ""}${court ? ` · ${court}` : ""}`;
 }
 

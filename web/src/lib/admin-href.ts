@@ -15,7 +15,7 @@ export function adminHref({
   /** With no search or Club, the members too. Either of those looks across everyone anyway. */
   all?: boolean;
   offset?: number;
-}) {
+}): string {
   const params = new URLSearchParams();
   if (search) params.set("q", search);
   if (club) params.set("club", club);
@@ -26,4 +26,4 @@ export function adminHref({
 }
 
 /** A Club's Past results, on its own Admin page. */
-export const pastResultsHref = (clubId: string) => `/admin/clubs/${clubId}/past-results`;
+export const pastResultsHref = (clubId: string): string => `/admin/clubs/${clubId}/past-results`;

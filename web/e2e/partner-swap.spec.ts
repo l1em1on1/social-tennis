@@ -1,15 +1,35 @@
 // Runs in the real project only (playwright.config.ts), which takes no snapshots: those come
 // from the fixed data (screens.spec.ts), and the stories show the partner sheet.
 import { expect, test } from "./support/chromatic";
-import type { Browser, Page, TestInfo } from "@playwright/test";
+import type { Browser, BrowserContext, Page, TestInfo } from "@playwright/test";
 import { logIn, personaEmail, uniqueName } from "./support/auth";
 import { expectNoSeriousA11yViolations } from "./support/axe";
 import { addClubPlayer, createLeague } from "./support/league";
 import { datesFor } from "./support/scenarios";
 
 /** At the projects' 360px phone width (playwright.config.ts), nothing makes the page scroll sideways. */
-async function fitsAPhone(page: Page) {
+async function fitsAPhone(page: Page): Promise<void> {
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+}
+
+/** A login and its Player's name, as this spec signs them in and picks them. */
+interface Someone {
+  name: string;
+  email: string;
+}
+
+/** What a test here starts from. */
+interface StartedDoubles {
+  league: string;
+  ann: Someone;
+  bob: Someone;
+  cat: Someone;
+  dan: Someone;
+  /** In the Club, and not in the League. */
+  gus: Someone;
+  manager: Page;
+  managerContext: BrowserContext;
+  leagueUrl: string;
 }
 
 /**
@@ -17,7 +37,7 @@ async function fitsAPhone(page: Page) {
  * Club but not the League. Its Stage runs a year, so its deadline is far off, and another Stage follows it. Subs are
  * allowed.
  */
-async function startedDoubles(browser: Browser, testInfo: TestInfo, label: string) {
+async function startedDoubles(browser: Browser, testInfo: TestInfo, label: string): Promise<StartedDoubles> {
   const league = uniqueName(testInfo, label);
   const [ann, bob, cat, dan, gus] = ["Ann", "Bob", "Cat", "Dan", "Gus"].map((first) => ({
     name: uniqueName(testInfo, `${first} ${label}`),

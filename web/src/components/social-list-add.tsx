@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { Field, Input } from "@/components/ui/field";
 import { Select } from "@/components/ui/select";
 import { Sheet } from "@/components/ui/sheet";
@@ -26,7 +27,7 @@ export function SocialListAdd({
   invitationOnly: boolean;
   /** The Club's members not In that week, by name; with emails for a Club manager. */
   addable: components["schemas"]["SocialAddablePlayer"][];
-}) {
+}): ReactNode {
   return (
     <Sheet
       title="Add to the list"
@@ -89,7 +90,7 @@ export function SocialListAdd({
 }
 
 /** A guest's level: the draw counts them at its start, as it does a member with no results yet. */
-function GuestLevel() {
+function GuestLevel(): ReactNode {
   return (
     <Field
       id="add-guest-level"

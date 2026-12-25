@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { CourtList } from "@/components/court-list";
 import { Badge } from "@/components/ui/badge";
 import { ButtonLink } from "@/components/ui/button";
@@ -51,7 +52,7 @@ export function SocialSettingsCard({
     firstDate: string;
     endedAt: string | null;
   };
-}) {
+}): ReactNode {
   const ended = social.endedAt !== null;
   return (
     <Card title={forMembers ? "How it runs" : "Settings"} aside={ended ? <Badge>Ended</Badge> : undefined}>

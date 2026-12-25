@@ -6,14 +6,18 @@ import { courtsOf } from "./social-story-data";
 
 type ClubSocial = components["schemas"]["ClubSocial"];
 
-const week = (date: string, status: components["schemas"]["SocialSessionStatus"], courts = courtsOf(3, 4)) => ({
+const week = (
+  date: string,
+  status: components["schemas"]["SocialSessionStatus"],
+  courts = courtsOf(3, 4),
+): NonNullable<ClubSocial["nextSession"]> => ({
   date,
   startTime: "19:00:00",
   endTime: "21:00:00",
   courts,
-  format: "FullRedraw" as const,
+  format: "FullRedraw",
   riverStart: null,
-  singles: "Allowed" as const,
+  singles: "Allowed",
   roundMinutes: 30,
   keepScores: false,
   note: null,

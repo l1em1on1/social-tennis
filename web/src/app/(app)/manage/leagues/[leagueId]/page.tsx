@@ -11,6 +11,7 @@ import { DoneState } from "@/components/ui/states";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { SwitchForm } from "@/components/ui/switch-form";
 import { renameLeague, setSubstitutesAllowed } from "@/lib/actions/leagues";
+import type { components } from "@/lib/api/schema";
 import { apiWithSession } from "@/lib/api/server";
 import { clubHref } from "@/lib/club";
 import { isId } from "@/lib/ids";
@@ -27,6 +28,8 @@ import { PageTitle } from "@/components/shell/page-title";
 import { BackLink } from "@/components/ui/back-link";
 
 export const metadata: Metadata = { title: "League" };
+
+type Schemas = components["schemas"];
 
 /** Matches the API's limit (League.NameMaxLength). */
 const NAME_MAX_LENGTH = 200;
@@ -74,8 +77,19 @@ export default async function LeaguePage({ params, searchParams }: PageProps<"/m
   );
 }
 
+/** What the page reads of a League. */
+interface LeagueRead {
+  league: League;
+  /** Its open Stage's ladder, once it has started. */
+  ladder: Ladder | undefined;
+  /** Who in the Club could be put in it. */
+  addable: Schemas["AddablePlayer"][];
+  /** Who could be given it to run. */
+  couldManage: Schemas["LeagueAddableManager"][];
+}
+
 /** The League, its ladder once it has started, and who in the Club could join it or run it. */
-async function readLeague(leagueId: string) {
+async function readLeague(leagueId: string): Promise<LeagueRead> {
   const api = await apiWithSession();
   const path = { params: { path: { leagueId } } };
   const { data: league, response } = await api.GET("/leagues/{leagueId}", path);
@@ -101,7 +115,7 @@ async function readLeague(leagueId: string) {
   return { league, ladder: ladder?.data, addable: addable.data.players, couldManage: addableManagers.data.managers };
 }
 
-function LeagueHeading({ league }: { league: League }) {
+function LeagueHeading({ league }: { league: League }): ReactNode {
   return (
     // Keyed by the name: a rename remounts it, so the sheet starts closed with the new name.
     <div key={league.name} className="flex items-start justify-between gap-3">
@@ -128,7 +142,7 @@ function LeagueHeading({ league }: { league: League }) {
   );
 }
 
-function LeagueMessages({ league, ladder, query }: { league: League; ladder: Ladder | undefined; query: Query }) {
+function LeagueMessages({ league, ladder, query }: { league: League; ladder: Ladder | undefined; query: Query }): ReactNode {
   const leagueNotice = leagueNotices.read(query);
   const stageNotice = stageNotices.read(query);
   return (
@@ -148,7 +162,7 @@ function LeagueMessages({ league, ladder, query }: { league: League; ladder: Lad
   );
 }
 
-function FormatCard({ league }: { league: League }) {
+function FormatCard({ league }: { league: League }): ReactNode {
   return (
     <Card title="Format">
       <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">

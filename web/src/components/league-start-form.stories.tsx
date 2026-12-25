@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { revalidatePath } from "@storybook/nextjs-vite/cache.mock";
 import { getRouter, redirect } from "@storybook/nextjs-vite/navigation.mock";
@@ -7,10 +8,12 @@ import { startNotices } from "@/app/(app)/manage/leagues/[leagueId]/start/notice
 import { ErrorState } from "@/components/ui/states";
 import { apiCall, scriptApi } from "@/lib/api/__mocks__/scripted";
 import { LeagueStartForm } from "./league-start-form";
+import type { StartCompetitor } from "./use-starting-ladder";
 
-const id = (n: number) => `00000000-0000-4000-8000-0000000000${String(n).padStart(2, "0")}`;
+const id = (n: number): string => `00000000-0000-4000-8000-0000000000${String(n).padStart(2, "0")}`;
 const names = ["Tom Reid", "Omar Ali", "Josh Lee", "Ravi Rao", "Gus Ward", "Dev Shah", "Liam Moss", "Nate Cole", "Ben Hart", "Kit Moore"];
-const singles = (count: number) => names.slice(0, count).map((name, index) => ({ teamId: id(index + 1), names: [name] }));
+const singles = (count: number): StartCompetitor[] =>
+  names.slice(0, count).map((name, index) => ({ teamId: id(index + 1), names: [name] }));
 
 const meta = {
   title: "Forms/LeagueStartForm",
@@ -30,13 +33,14 @@ type Story = StoryObj<typeof meta>;
 
 type Canvas = Parameters<NonNullable<Story["play"]>>[0]["canvas"];
 
-const division = (canvas: Canvas, n: number) => within(canvas.getByRole("list", { name: `Division ${n}` })).getAllByRole("listitem");
+const division = (canvas: Canvas, n: number): HTMLElement[] =>
+  within(canvas.getByRole("list", { name: `Division ${n}` })).getAllByRole("listitem");
 
-const namesIn = (canvas: Canvas, n: number) =>
+const namesIn = (canvas: Canvas, n: number): (string | undefined)[] =>
   division(canvas, n).map((row) => row.querySelector(".sr-only")?.textContent?.replace(/, place \d+$/, ""));
 
 /** A Team's toggle, to drag or to tap: heard as its name, then its place. */
-const toggle = (canvas: Canvas, name: string) => canvas.getByRole("button", { name: new RegExp(`^${name}, place \\d`) });
+const toggle = (canvas: Canvas, name: string): HTMLElement => canvas.getByRole("button", { name: new RegExp(`^${name}, place \\d`) });
 
 /** Ten in Divisions of about 4: no Bye, the bigger Division at the bottom, and each Division's Games. */
 export const Proposed: Story = {
@@ -236,7 +240,7 @@ const START = "POST /leagues/{leagueId}/start";
 const LEAGUE_PAGE = "/manage/leagues/00000000-0000-4000-8000-000000000001";
 const four = { competitors: singles(4), divisions: [2, 2] };
 /** Where the action landed, as that page reads the redirect's query: the League's page, or the Start screen. */
-function Landed() {
+function Landed(): ReactNode {
   const landed = mocked(getRouter().push).mock.lastCall?.[0];
   if (typeof landed !== "string") return null;
   const query = Object.fromEntries(new URL(landed, "http://localhost").searchParams);

@@ -33,7 +33,7 @@ async function toRequest(incoming: IncomingMessage): Promise<Request> {
  * a bug in it. Neither may look like an answer from the API, so the connection
  * is dropped: the page's fetch fails, and the log says why.
  */
-function refuse(incoming: IncomingMessage, outgoing: ServerResponse, reason: unknown) {
+function refuse(incoming: IncomingMessage, outgoing: ServerResponse, reason: unknown): void {
   const line = `${incoming.method} ${incoming.url}`.replace(/[\r\n]/g, "");
   console.error("[mock-api] %s:", line, reason);
   outgoing.destroy();

@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { Field, Input } from "@/components/ui/field";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { createClub, renameClub } from "@/lib/actions/admin";
@@ -13,7 +14,7 @@ interface ClubNameFormProps {
   club?: { id: string; name: string };
 }
 
-export function ClubNameForm({ id, submitLabel, club }: ClubNameFormProps) {
+export function ClubNameForm({ id, submitLabel, club }: ClubNameFormProps): ReactNode {
   return (
     <form action={club ? renameClub : createClub} className="flex flex-col gap-4">
       {club && <input type="hidden" name="clubId" value={club.id} />}

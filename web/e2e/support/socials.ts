@@ -8,13 +8,13 @@ import { suiteClub } from "./scenarios";
 export type Weekday = components["schemas"]["Weekday"];
 
 /** The suite's Club, as the path of a request about it. */
-export const inTheClub = () => ({ path: { clubId: suiteClub() } });
+export const inTheClub = (): { path: { clubId: string } } => ({ path: { clubId: suiteClub() } });
 
 /**
  * A weekday three days from now where the Club is: a Social's first week is then open from its creation, and
  * starts long after the test has finished, so no change to it is refused for a start gone by.
  */
-export const weekdayAhead = () =>
+export const weekdayAhead = (): Weekday =>
   new Date(Date.now() + 3 * 86_400_000).toLocaleDateString("en-GB", { weekday: "long", timeZone: "Europe/London" }) as Weekday;
 
 /**

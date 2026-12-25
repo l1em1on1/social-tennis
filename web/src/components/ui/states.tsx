@@ -8,7 +8,7 @@ interface StateProps {
 }
 
 /** "Nothing here yet", said usefully: what's missing, and what happens next. */
-export function EmptyState({ title, description, action }: StateProps) {
+export function EmptyState({ title, description, action }: StateProps): ReactNode {
   return (
     <div className="flex flex-col items-center gap-2 rounded-md border border-dashed border-accent bg-surface-muted px-4 py-8 text-center">
       <p className="font-semibold">{title}</p>
@@ -19,7 +19,7 @@ export function EmptyState({ title, description, action }: StateProps) {
 }
 
 /** Something failed. `role="alert"` so a screen reader announces it on arrival. */
-export function ErrorState({ title, description, action }: StateProps) {
+export function ErrorState({ title, description, action }: StateProps): ReactNode {
   return (
     <div role="alert" className="flex flex-col gap-2 rounded-md border border-danger bg-danger-muted px-4 py-4">
       <p className="font-semibold text-danger">{title}</p>
@@ -48,7 +48,7 @@ export function DoneState({
   tone?: keyof typeof doneTones;
   compact?: boolean;
   children: ReactNode;
-}) {
+}): ReactNode {
   return (
     <p role="status" className={cx("rounded-md border", doneTones[tone], compact ? "px-3 py-2" : "px-4 py-3", "text-sm")}>
       {children}

@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { revalidatePath } from "@storybook/nextjs-vite/cache.mock";
 import { getRouter, redirect } from "@storybook/nextjs-vite/navigation.mock";
@@ -94,7 +95,7 @@ const DECIDE = "PUT /leagues/{leagueId}/withdrawals/{requestId}";
 const PAGE = "/manage/leagues/00000000-0000-4000-8000-000000000001";
 
 /** Where the action landed, as the League's Manager page reads the redirect's query. */
-function Landed() {
+function Landed(): ReactNode {
   const landed = mocked(getRouter().push).mock.lastCall?.[0];
   return typeof landed === "string" ? <LeagueRefusal query={Object.fromEntries(new URL(landed, "http://localhost").searchParams)} /> : null;
 }

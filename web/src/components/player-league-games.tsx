@@ -39,13 +39,13 @@ export const owedStandingIn = (games: StandingIn[]): StandingIn[] => games.filte
  * By date, a Game with no start time first on its day, as the Games the Player stands in for are; those with no date
  * last. Otherwise as listed: by League, then ladder order.
  */
-function byDate({ game: a }: LeagueGame, { game: b }: LeagueGame) {
+function byDate({ game: a }: LeagueGame, { game: b }: LeagueGame): number {
   if (!a.date || !b.date) return Number(!a.date) - Number(!b.date);
   return a.date.localeCompare(b.date) || (a.startTime ?? "").localeCompare(b.startTime ?? "");
 }
 
 /** A Score from the side the Player plays: their games first, and whether they won. */
-function fromSide(score: Game["score"], yourSide: Game["yourSide"]) {
+function fromSide(score: Game["score"], yourSide: Game["yourSide"]): { line: string; won: boolean; retired: boolean } | null {
   if (!score) return null;
   const side = yourSide === 1 ? 1 : 2;
   return { line: formatSets(score.sets, side), won: score.winner === side, retired: score.retired };

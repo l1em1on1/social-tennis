@@ -1,8 +1,9 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, within } from "storybook/test";
+import type { components } from "@/lib/api/schema";
 import { ScoreHistory } from "./score-history";
 
-const set = (first: number, second: number, matchTiebreak = false) => ({
+const set = (first: number, second: number, matchTiebreak = false): components["schemas"]["SetScore"] => ({
   first,
   second,
   firstTiebreak: null,

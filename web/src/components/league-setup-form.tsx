@@ -51,7 +51,7 @@ export function LeagueSetupForm({ clubId, today }: { clubId: string; today: stri
   const [divisionSize, setDivisionSize] = useState(String(DIVISION_SIZE.default));
   const [substitutesAllowed, setSubstitutesAllowed] = useState(true);
 
-  const error = (field: string) => state.errors[field]?.join(" ");
+  const error = (field: string): string => state.errors[field]?.join(" ");
   const fieldErrors = Object.entries(state.errors).filter(([, messages]) => messages.length > 0);
   const preview = describeScoreFormat({
     gamesPerSet: Number(gamesPerSet),

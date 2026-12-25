@@ -15,10 +15,10 @@ export const LEVELS = [1, 2, 3, 4, 5];
 
 export const GENDERS: NonNullable<Schemas["PlayerGender"]>[] = ["Male", "Female"];
 
-export const clubHref = (clubId: string) => `/manage/clubs/${clubId}`;
+export const clubHref = (clubId: string): string => `/manage/clubs/${clubId}`;
 
 /** The page of a Club's Leagues that have ended, linked from its own. */
-export const endedLeaguesHref = (clubId: string) => `${clubHref(clubId)}/ended-leagues`;
+export const endedLeaguesHref = (clubId: string): string => `${clubHref(clubId)}/ended-leagues`;
 
 /** The part of the members' page with the addresses pre-approved, for a link to it. */
 export const PRE_APPROVED = "pre-approved";

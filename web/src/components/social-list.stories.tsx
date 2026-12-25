@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, within } from "storybook/test";
 import { SocialList, type SocialListEntry } from "./social-list";
 
-const id = (n: number) => `00000000-0000-4000-8000-0000000006${String(n).padStart(2, "0")}`;
+const id = (n: number): string => `00000000-0000-4000-8000-0000000006${String(n).padStart(2, "0")}`;
 
 /** A name on the list as members see it: no Level, gender or Rating. */
 const player = (n: number, name: string, singles = false, socialRating: number | null = null): SocialListEntry => ({
@@ -49,7 +49,7 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-const names = (canvas: Parameters<NonNullable<Story["play"]>>[0]["canvas"], list: string) =>
+const names = (canvas: Parameters<NonNullable<Story["play"]>>[0]["canvas"], list: string): string[] =>
   within(canvas.getByRole("list", { name: list }))
     .getAllByRole("listitem")
     .map((row) => (row.querySelector("p")?.textContent ?? "").replace(/\s+/g, " ").trim());
@@ -81,7 +81,7 @@ export const WithRatings: Story = {
   },
   play: async ({ canvas }) => {
     await expect(canvas.getByText("The number by a name is their rating in this social, from its scores alone.")).toBeVisible();
-    const said = (list: string) =>
+    const said = (list: string): string[] =>
       within(canvas.getByRole("list", { name: list }))
         .getAllByRole("listitem")
         .map((row) => (row.textContent ?? "").replace(/\s+/g, " ").trim());

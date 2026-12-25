@@ -1,23 +1,28 @@
 import type { ReactNode } from "react";
 import { DivisionMark } from "@/components/division-mark";
-import type { partnerSwapData } from "@/components/partner-messages";
 import { Badge } from "@/components/ui/badge";
 import type { components } from "@/lib/api/schema";
 
 export type League = components["schemas"]["GetLeagueResponse"];
 export type Ladder = components["schemas"]["GetLeagueLadderResponse"];
-export type Roster = ReturnType<typeof rosterOf>;
-export type PartnerSwap = ReturnType<typeof partnerSwapData>;
+
+/** A League's Teams, as its Manager page asks about them. */
+export interface Roster {
+  /** "Ann Lee & Bob Ray". */
+  teamName: (teamId: string | null) => string;
+  /** Its Players can be removed, or unpaired. Not on the ladder, nor taken off it by a close: its results keep it. */
+  canLeave: (teamId: string | null) => boolean;
+  canWithdraw: (teamId: string | null) => boolean;
+}
 
 /** The League's Teams by name, and what its manager can do with each now. `ladder` is the open Stage's, once it has started. */
-export function rosterOf(league: League, ladder: Ladder | undefined) {
-  const teamOf = (teamId: string | null) => league.teams.find((team) => team.id === teamId);
-  const playerName = (playerId: string) => league.participants.find((participant) => participant.playerId === playerId)?.name ?? "";
-  const onLadder = (teamId: string | null) => teamOf(teamId)?.position != null;
-  const withdrawn = (teamId: string | null) => Boolean(teamOf(teamId)?.withdrawn);
+export function rosterOf(league: League, ladder: Ladder | undefined): Roster {
+  const teamOf = (teamId: string | null): League["teams"][number] | undefined => league.teams.find((team) => team.id === teamId);
+  const playerName = (playerId: string): string => league.participants.find((participant) => participant.playerId === playerId)?.name ?? "";
+  const onLadder = (teamId: string | null): boolean => teamOf(teamId)?.position != null;
+  const withdrawn = (teamId: string | null): boolean => Boolean(teamOf(teamId)?.withdrawn);
   return {
     teamName: (teamId: string | null) => teamOf(teamId)?.playerIds.map(playerName).join(" & ") ?? "",
-    /** Its Players can be removed, or unpaired. Not on the ladder, nor taken off it by a close: its results keep it. */
     canLeave: (teamId: string | null) => !onLadder(teamId) && !withdrawn(teamId),
     canWithdraw: (teamId: string | null) => Boolean(league.stage && !ladder?.ended && onLadder(teamId) && !withdrawn(teamId)),
   };

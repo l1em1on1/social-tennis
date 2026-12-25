@@ -1,15 +1,18 @@
+import type { ReactNode } from "react";
 import { DoneState, ErrorState } from "@/components/ui/states";
 import type { SocialAnswer } from "@/lib/social";
-import { notices, type Query } from "@/lib/writes/core";
+import { notices, type Query, type RefusedWords } from "@/lib/writes/core";
 
 /** What a reply just said, by its answer: where the Player now stands is on their card below. */
 const REPLIED: Record<SocialAnswer, string> = { In: "is in", Maybe: "is a maybe", Out: "is out" };
 
 /** Why a reply didn't save. With two Players on the page, the title names whose reply it was. */
-const didntSave = (description: string) => (name?: string) => ({
-  title: name ? `${name}'s reply didn't save` : "That reply didn't save",
-  description,
-});
+const didntSave =
+  (description: string): ((name?: string) => RefusedWords) =>
+  (name) => ({
+    title: name ? `${name}'s reply didn't save` : "That reply didn't save",
+    description,
+  });
 
 /**
  * What a week's page for members says about a reply sent back to it, with the Player whose it was beside the notice:
@@ -47,7 +50,7 @@ export function ReplyNotice({
   query: Query;
   /** The member's own Players on the page. */
   players: readonly { playerId: string; name: string; answer?: SocialAnswer | null }[];
-}) {
+}): ReactNode {
   const notice = replyNotices.read(query);
   if (!notice) return null;
   const player = players.find((each) => each.playerId === query.player);

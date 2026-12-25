@@ -91,7 +91,7 @@ export async function submitScore(_previous: SubmitScoreState, formData: FormDat
  * it came from shows the result; a Game scored or a Stage closed meanwhile
  * comes back as the refusal it is.
  */
-async function setPlayed(formData: FormData, played: boolean) {
+async function setPlayed(formData: FormData, played: boolean): Promise<void> {
   const path = ids(formData, "gameId");
   if (!path) return;
   const score = scoreNotices.at(`/games/${path.gameId}`);
@@ -102,11 +102,11 @@ async function setPlayed(formData: FormData, played: boolean) {
   );
 }
 
-export async function voidGame(formData: FormData) {
+export async function voidGame(formData: FormData): Promise<void> {
   await setPlayed(formData, false);
 }
 
-export async function unvoidGame(formData: FormData) {
+export async function unvoidGame(formData: FormData): Promise<void> {
   await setPlayed(formData, true);
 }
 
@@ -115,7 +115,7 @@ export async function unvoidGame(formData: FormData) {
  * and the Court note; an empty Date clears them. A Date needs a time. The last
  * change stands. Back to the Game, which says how it went.
  */
-export async function arrangeGame(formData: FormData) {
+export async function arrangeGame(formData: FormData): Promise<void> {
   const ours = ids(formData, "gameId", "playerId");
   const date = formData.get("date");
   const startTime = formData.get("startTime");
@@ -162,7 +162,7 @@ async function subActor(formData: FormData): Promise<string | null | undefined> 
  * or changed, by a Player on that Side or by the League's manager. It stands
  * at once. A refusal goes back to the Match screen, which says why.
  */
-export async function nameSubstitute(formData: FormData) {
+export async function nameSubstitute(formData: FormData): Promise<void> {
   const game = ids(formData, "gameId");
   if (!game) return;
   const playerId = await subActor(formData);
@@ -191,7 +191,7 @@ export async function nameSubstitute(formData: FormData) {
 }
 
 /** The regular Player plays their Game again: their sub is taken out, even with subs turned off. */
-export async function removeSubstitute(formData: FormData) {
+export async function removeSubstitute(formData: FormData): Promise<void> {
   const path = ids(formData, "gameId", "replacedPlayerId");
   if (!path) return;
   const playerId = await subActor(formData);

@@ -56,7 +56,7 @@ export function Switch({
 }
 
 /** What became of the last tap, under a switch: nothing until there's something to say. */
-export function SwitchStatus({ said }: { said: { tone: "good" | "bad"; words: string } | null }) {
+export function SwitchStatus({ said }: { said: { tone: "good" | "bad"; words: string } | null }): ReactNode {
   return (
     <p
       role="status"

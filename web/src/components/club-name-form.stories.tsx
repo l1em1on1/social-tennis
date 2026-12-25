@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { revalidatePath } from "@storybook/nextjs-vite/cache.mock";
 import { getRouter, redirect } from "@storybook/nextjs-vite/navigation.mock";
@@ -47,13 +48,13 @@ const NAME_REFUSED = {
 };
 const SAYS_NAME_REFUSED = /^That club name didn't workType a name of up to 200 characters, then try again\.$/;
 
-const queryOf = (url: string) => Object.fromEntries(new URL(url, "http://localhost").searchParams);
+const queryOf = (url: string): Record<string, string> => Object.fromEntries(new URL(url, "http://localhost").searchParams);
 
 /**
  * Where the action landed, as the Admin page shows it: Storybook's redirect boundary pushes the action's `redirect`
  * to the router, then mounts the story again, which reads that query through the page's own `AdminRefusal`.
  */
-function Landed() {
+function Landed(): ReactNode {
   const landed = mocked(getRouter().push).mock.lastCall?.[0];
   return typeof landed === "string" ? <AdminRefusal query={queryOf(landed)} /> : null;
 }

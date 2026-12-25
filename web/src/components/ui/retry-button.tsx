@@ -1,5 +1,5 @@
 // For the error boundaries alone, which are client components: so not an entry of its own ("use client").
-import { useTransition } from "react";
+import { useTransition, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 
@@ -8,7 +8,7 @@ import { Spinner } from "@/components/ui/spinner";
  * Component (say, a transient /clubs fetch) would fail again without re-fetching (Next.js 16 error.js docs). The retry
  * re-fetches the page from the server, and the button shows that it is happening.
  */
-export function RetryButton({ retry }: { retry: () => void }) {
+export function RetryButton({ retry }: { retry: () => void }): ReactNode {
   const [retrying, startRetry] = useTransition();
 
   return (

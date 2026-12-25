@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { cx } from "@/lib/cx";
 
 interface StepperProps {
@@ -21,7 +22,7 @@ const step = cx(
  * nothing can be mistyped. Each button is a 44px
  * tap target, and the value is announced as it changes.
  */
-export function Stepper({ label, value, max, onChange, className }: StepperProps) {
+export function Stepper({ label, value, max, onChange, className }: StepperProps): ReactNode {
   return (
     <div role="group" aria-label={label} className={cx("inline-flex items-center gap-2", className)}>
       <button type="button" className={step} aria-label="One less" disabled={value <= 0} onClick={() => onChange(value - 1)}>

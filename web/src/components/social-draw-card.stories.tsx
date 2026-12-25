@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { revalidatePath } from "@storybook/nextjs-vite/cache.mock";
 import { getRouter, redirect } from "@storybook/nextjs-vite/navigation.mock";
@@ -42,7 +43,7 @@ type Story = StoryObj<typeof meta>;
 type Canvas = Parameters<NonNullable<Story["play"]>>[0]["canvas"];
 
 /** One game's names, side by side: "Pat Visitor Guest & Alex Morgan v Jo Bennett & Nia Brooks". Its score's button isn't a side. */
-function game(canvas: Canvas, round: number, court = 1) {
+function game(canvas: Canvas, round: number, court = 1): string {
   const courts = within(canvas.getByRole("list", { name: `Round ${round}'s courts` })).getAllByRole("listitem");
   const sides = [...courts[court - 1].querySelectorAll(":scope > div:not(.mt-2)")].map((side) =>
     [...side.children]
@@ -57,7 +58,7 @@ function game(canvas: Canvas, round: number, court = 1) {
  * Where a court's card is in its round's row, and whether its two sides stand left and right of the "v" or one above
  * the other.
  */
-function court(canvas: Canvas, round: number, n = 1) {
+function court(canvas: Canvas, round: number, n = 1): { row: DOMRect; card: DOMRect; abreast: boolean } {
   const list = canvas.getByRole("list", { name: `Round ${round}'s courts` });
   const card = within(list).getAllByRole("listitem")[n - 1];
   const [first, second] = [...card.querySelectorAll(":scope > div:not(.mt-2)")].map((side) => side.getBoundingClientRect());
@@ -236,7 +237,7 @@ export const SwapByKeyboard: Story = {
  */
 export const GiveAPlace: Story = {
   play: async ({ canvas, userEvent }) => {
-    const waiting = () => within(canvas.getByRole("list", { name: "Not in the draw" })).getAllByRole("button");
+    const waiting = (): HTMLElement[] => within(canvas.getByRole("list", { name: "Not in the draw" })).getAllByRole("button");
     await expect(waiting().map((button) => button.getAttribute("aria-label"))).toEqual([
       "Ella Grant, not in the draw",
       "Chris Lee, not in the draw",
@@ -557,10 +558,10 @@ const SWAP = "POST /socials/{socialId}/sessions/{date}/draw/rounds/{round}/swaps
 const GIVE = "PUT /socials/{socialId}/sessions/{date}/draw/places/{place}";
 type Play = Parameters<NonNullable<Story["play"]>>[0];
 
-const queryOf = (url: string) => Object.fromEntries(new URL(url, "http://localhost").searchParams);
+const queryOf = (url: string): Record<string, string> => Object.fromEntries(new URL(url, "http://localhost").searchParams);
 
 /** Where the action landed, as the week's page reads the redirect's query. */
-function Landed() {
+function Landed(): ReactNode {
   const landed = mocked(getRouter().push).mock.lastCall?.[0];
   return typeof landed === "string" ? (
     <div role="region" aria-label="Where it landed">
@@ -576,7 +577,7 @@ const landing: Story["render"] = (args) => (
   </div>
 );
 
-async function pressInSheet({ canvas, canvasElement, userEvent }: Play, opens: string, title: string, button: string) {
+async function pressInSheet({ canvas, canvasElement, userEvent }: Play, opens: string, title: string, button: string): Promise<void> {
   await userEvent.click(canvas.getByRole("button", { name: opens }));
   const sheet = within(canvasElement.ownerDocument.body).getByRole("dialog", { name: title });
   await userEvent.click(within(sheet).getByRole("button", { name: button }));
@@ -708,7 +709,7 @@ const changeRefused = (press: Press, script: ApiScript, notice: string, descript
   beforeEach: () => scriptApi(script),
   play: async (context) => {
     const { canvas } = context;
-    const names = () => [1, 2, 3, 4].map((round) => game(canvas, round));
+    const names = (): string[] => [1, 2, 3, 4].map((round) => game(canvas, round));
     const before = names();
     await press(context);
     const landed = `${PAGE}?notice=draw-change.${notice}`;

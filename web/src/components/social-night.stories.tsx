@@ -34,7 +34,7 @@ type Story = StoryObj<typeof meta>;
 type Canvas = Parameters<NonNullable<Story["play"]>>[0]["canvas"];
 
 /** A Player's cards, in order, each as its words read. */
-const cards = (canvas: Canvas, name: string) =>
+const cards = (canvas: Canvas, name: string): string[] =>
   within(canvas.getByRole("list", { name: `${name}'s night` }))
     .getAllByRole("listitem")
     .map((card) =>
@@ -43,7 +43,7 @@ const cards = (canvas: Canvas, name: string) =>
     );
 
 /** The row of a Player's cards: it scrolls sideways when they don't all fit. */
-const row = (canvas: Canvas, name: string) => canvas.getByRole("list", { name: `${name}'s night` });
+const row = (canvas: Canvas, name: string): HTMLElement => canvas.getByRole("list", { name: `${name}'s night` });
 
 /**
  * Your night: each round a card, its time large, the round, the court, "with" a partner and "v" the other side, the

@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { logout } from "@/lib/actions/players";
 import { unsubscribe } from "@/lib/push";
@@ -8,8 +9,8 @@ import { unsubscribe } from "@/lib/push";
 const PATIENCE_MS = 2000;
 
 /** Logs out, and ends the browser's push subscription, so notifications don't come back by themselves at the next sign-in. */
-export function LogOutForm() {
-  async function leave() {
+export function LogOutForm(): ReactNode {
+  async function leave(): Promise<void> {
     await Promise.race([unsubscribe().catch(() => undefined), new Promise((resolve) => setTimeout(resolve, PATIENCE_MS))]);
     await logout();
   }

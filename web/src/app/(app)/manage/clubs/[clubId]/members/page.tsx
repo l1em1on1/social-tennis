@@ -92,7 +92,7 @@ export default async function MembersPage({ params, searchParams }: PageProps<"/
   );
 }
 
-function MemberSearch({ club, view }: { club: Club; view: MembersView }) {
+function MemberSearch({ club, view }: { club: Club; view: MembersView }): ReactNode {
   return (
     <SearchForm
       action={membersHref(club.id)}
@@ -132,9 +132,9 @@ function MemberSearch({ club, view }: { club: Club; view: MembersView }) {
   );
 }
 
-function MemberResults({ club, view, members, total }: { club: Club; view: MembersView; members: Member[]; total: number }) {
+function MemberResults({ club, view, members, total }: { club: Club; view: MembersView; members: Member[]; total: number }): ReactNode {
   const { previous, next } = pagesBeside({ start: view.offset, total, size: MEMBERS_PER_PAGE });
-  const pageAt = (offset?: number) => (offset === undefined ? undefined : membersHref(club.id, { ...view, offset }));
+  const pageAt = (offset?: number): string | undefined => (offset === undefined ? undefined : membersHref(club.id, { ...view, offset }));
   return (
     <>
       <p role="status" className="mt-4 mb-2 text-sm text-fg-muted">
@@ -166,7 +166,7 @@ function MemberResults({ club, view, members, total }: { club: Club; view: Membe
 }
 
 /** What was asked for, as the page says it back: "“ann”, level 3, female". Empty for everyone. */
-const asked = ({ search, level, gender }: MembersView) =>
+const asked = ({ search, level, gender }: MembersView): string =>
   [search && `“${search}”`, level && `level ${level}`, gender?.toLowerCase()].filter(Boolean).join(", ");
 
 function describeResults(view: MembersView, count: number, total: number): string {
@@ -229,7 +229,7 @@ function Login({ clubId, email, held }: { clubId: string; email: string; held: M
  * The players the club's past results added, held by no one: for its managers alone, each with a form to give them to
  * the person by email. Each player has a separate form.
  */
-function FromPastResults({ clubId, players }: { clubId: string; players: Schemas["UnclaimedPlayer"][] }) {
+function FromPastResults({ clubId, players }: { clubId: string; players: Schemas["UnclaimedPlayer"][] }): ReactNode {
   return (
     <Card title="From past results, not given to anyone yet">
       <p className="mb-3 text-sm text-fg-muted">

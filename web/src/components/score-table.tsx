@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { components } from "@/lib/api/schema";
 import { cx } from "@/lib/cx";
 
@@ -18,7 +19,7 @@ function cell(set: SetScore, side: 0 | 1): string {
  * A Game's Score set by set: a row per Side, the winner's in bold with a tick and named in words
  * below, so colour is never the only signal.
  */
-export function ScoreTable({ sides, sets, winner }: { sides: [string, string]; sets: SetScore[]; winner: number }) {
+export function ScoreTable({ sides, sets, winner }: { sides: [string, string]; sets: SetScore[]; winner: number }): ReactNode {
   return (
     <table className="w-full border-collapse text-left">
       <caption className="sr-only">Score, set by set</caption>

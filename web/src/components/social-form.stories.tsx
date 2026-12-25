@@ -1,8 +1,9 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import type { ComponentProps } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import { revalidatePath } from "@storybook/nextjs-vite/cache.mock";
 import { getRouter, redirect } from "@storybook/nextjs-vite/navigation.mock";
 import { expect, mocked, within } from "storybook/test";
+import type { CourtClash } from "@/lib/social";
 import { SocialNotice } from "@/app/(app)/manage/socials/[socialId]/notices";
 import { WeekNotice } from "@/app/(app)/manage/socials/[socialId]/weeks/[date]/notices";
 import { apiCall, scriptApi, type ApiScript } from "@/lib/api/__mocks__/scripted";
@@ -24,13 +25,13 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 /** The courts the form sends, by number, in order: the hidden `courtIds`. */
-const sent = (form: HTMLElement) =>
+const sent = (form: HTMLElement): (number | undefined)[] =>
   [...form.querySelectorAll<HTMLInputElement>('input[name="courtIds"]')].map(
     (input) => CLUB_COURTS.find((court) => court.id === input.value)?.number,
   );
 
 /** The picked courts, top court first, as the list shows them. */
-const picked = (canvas: HTMLElement) =>
+const picked = (canvas: HTMLElement): string[] =>
   within(within(canvas).getByRole("list", { name: "Picked, the top court first" }))
     .getAllByRole("listitem")
     .map((item) => item.textContent);
@@ -189,7 +190,10 @@ export const ClosedCourt: Story = {
 };
 
 /** A court another Social of the Club has at the same time, by its number. */
-const clash = (number: number, socialName: string) => ({ courtId: courtsOf(number)[0].id, socialName });
+const clash = (number: number, socialName: string): CourtClash => ({
+  courtId: courtsOf(number)[0].id,
+  socialName,
+});
 
 /**
  * Usual courts other Socials have on Friday mornings too: a heads-up beside each picked, naming them, that follows
@@ -338,7 +342,7 @@ const SOCIAL_PAGE = `/manage/socials/${SOCIAL_ID}`;
 type Play = Parameters<NonNullable<Story["play"]>>[0];
 
 /** Where the action landed, as the Social's page and the week's read the redirect's query. */
-function Landed() {
+function Landed(): ReactNode {
   const landed = mocked(getRouter().push).mock.lastCall?.[0];
   if (typeof landed !== "string") return null;
   const query = Object.fromEntries(new URL(landed, "http://localhost").searchParams);
@@ -368,7 +372,7 @@ const landing: Story["render"] = (args) => (
 );
 
 /** Where it landed says this, and the whole app was refreshed. */
-async function landedOn(canvas: Play["canvas"], url: string, says: RegExp) {
+async function landedOn(canvas: Play["canvas"], url: string, says: RegExp): Promise<void> {
   await expect(await canvas.findByRole("region", { name: "Where it landed" })).toHaveTextContent(says);
   await expect(redirect).toHaveBeenCalledWith(url);
   await expect(revalidatePath).toHaveBeenCalledWith("/", "layout");
@@ -465,7 +469,7 @@ export const DrawnByItsOwnRatings: Story = {
   render: landing,
   beforeEach: () => scriptApi({ [SAVE_SETTINGS]: { status: 204 } }),
   play: async ({ canvas, userEvent }) => {
-    const own = () => canvas.queryByRole("checkbox", { name: /Draw by this social's own ratings/ });
+    const own = (): HTMLElement | null => canvas.queryByRole("checkbox", { name: /Draw by this social's own ratings/ });
     await expect(own()).not.toBeChecked();
     await userEvent.click(own()!);
     const keepScores = canvas.getByRole("checkbox", { name: /Keep scores/ });

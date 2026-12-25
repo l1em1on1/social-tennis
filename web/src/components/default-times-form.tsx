@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { TimesChoice } from "@/components/times-choice";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { saveDefaultTimes } from "@/lib/actions/players";
@@ -26,7 +27,7 @@ export function DefaultTimesForm({
   leagueId?: string;
   /** The weekdays with a time set; the rest are any time. */
   defaults: WeekdayTimes[];
-}) {
+}): ReactNode {
   const byDay = new Map(defaults.map((day) => [day.weekday, day]));
   return (
     <form action={saveDefaultTimes} className="flex flex-col gap-4">

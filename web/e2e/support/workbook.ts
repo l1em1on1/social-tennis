@@ -5,13 +5,15 @@ import { crc32 } from "node:zlib";
  * a "Singles results" sheet, its row 1 headers, each row a date in words, two names and their games. Text goes in the
  * shared strings, as Excel keeps it. Every name a test gives is made up.
  */
-export function singlesWorkbook(rows: readonly (readonly [day: Date, home: string, away: string, homeGames: number, awayGames: number])[]) {
+export function singlesWorkbook(
+  rows: readonly (readonly [day: Date, home: string, away: string, homeGames: number, awayGames: number])[],
+): Buffer {
   const strings: string[] = [];
-  const text = (value: string) => {
+  const text = (value: string): string => {
     if (!strings.includes(value)) strings.push(value);
     return `<c t="s"><v>${strings.indexOf(value)}</v></c>`;
   };
-  const number = (value: number) => `<c><v>${value}</v></c>`;
+  const number = (value: number): string => `<c><v>${value}</v></c>`;
   const sheetRows = [
     `<row>${["Date", "Home", "Away"].map(text).join("")}</row>`,
     ...rows.map(
@@ -35,13 +37,13 @@ export function singlesWorkbook(rows: readonly (readonly [day: Date, home: strin
 }
 
 /** A day as the Singles sheet writes it: "Friday, 11 December 2026". */
-function inWords(day: Date) {
-  const part = (options: Intl.DateTimeFormatOptions) => day.toLocaleDateString("en-GB", { ...options, timeZone: "UTC" });
+function inWords(day: Date): string {
+  const part = (options: Intl.DateTimeFormatOptions): string => day.toLocaleDateString("en-GB", { ...options, timeZone: "UTC" });
   return `${part({ weekday: "long" })}, ${part({ day: "numeric" })} ${part({ month: "long" })} ${part({ year: "numeric" })}`;
 }
 
 /** A zip of these files, each stored as it is (the format's method 0), which is all an .xlsx reader needs. */
-function zip(files: Record<string, string>) {
+function zip(files: Record<string, string>): Buffer {
   const locals: Buffer[] = [];
   const central: Buffer[] = [];
   let offset = 0;
@@ -74,7 +76,7 @@ function zip(files: Record<string, string>) {
   return Buffer.concat([...locals, directory, signature(0x06054b50), end]);
 }
 
-function signature(value: number) {
+function signature(value: number): Buffer {
   const bytes = Buffer.alloc(4);
   bytes.writeUInt32LE(value);
   return bytes;

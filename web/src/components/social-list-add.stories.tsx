@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { revalidatePath } from "@storybook/nextjs-vite/cache.mock";
 import { getRouter, redirect } from "@storybook/nextjs-vite/navigation.mock";
@@ -26,7 +27,7 @@ type Story = StoryObj<typeof meta>;
 type Context = Parameters<NonNullable<Story["play"]>>[0];
 
 /** One button under the list opens both forms in a sheet. */
-async function openSheet({ canvas, canvasElement, userEvent }: Context) {
+async function openSheet({ canvas, canvasElement, userEvent }: Context): Promise<ReturnType<typeof within>> {
   await userEvent.click(canvas.getByRole("button", { name: "Add a member or a guest" }));
   return within(within(canvasElement.ownerDocument.body).getByRole("dialog", { name: "Add to the list" }));
 }
@@ -82,10 +83,10 @@ const [SAM] = meta.args.addable;
 const PAGE = `/manage/socials/${socialId}/weeks/${date}`;
 const ADD = "PUT /socials/{socialId}/sessions/{date}/list/players/{playerId}";
 const ADD_GUEST = "POST /socials/{socialId}/sessions/{date}/list/guests";
-const queryOf = (url: string) => Object.fromEntries(new URL(url, "http://localhost").searchParams);
+const queryOf = (url: string): Record<string, string> => Object.fromEntries(new URL(url, "http://localhost").searchParams);
 
 /** Where the action landed, as the week's page reads the redirect's query. */
-function Landed() {
+function Landed(): ReactNode {
   const landed = mocked(getRouter().push).mock.lastCall?.[0];
   return typeof landed === "string" ? (
     <div role="region" aria-label="Where it landed">
@@ -101,13 +102,13 @@ const landing: Story["render"] = (args) => (
   </div>
 );
 
-async function addSam(context: Context) {
+async function addSam(context: Context): Promise<void> {
   const sheet = await openSheet(context);
   await context.userEvent.selectOptions(sheet.getByLabelText("A member"), SAM.playerId);
   await context.userEvent.click(sheet.getByRole("button", { name: "Add to the list" }));
 }
 
-async function addPat(context: Context) {
+async function addPat(context: Context): Promise<void> {
   const sheet = await openSheet(context);
   await context.userEvent.type(sheet.getByLabelText("A guest's name"), "Pat Visitor");
   await context.userEvent.selectOptions(sheet.getByLabelText("Their level (optional)"), "3");

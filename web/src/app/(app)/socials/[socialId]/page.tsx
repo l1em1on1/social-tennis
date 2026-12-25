@@ -7,6 +7,7 @@ import { SocialSettingsCard } from "@/components/social-settings-card";
 import { SocialWeeks } from "@/components/social-weeks";
 import { ButtonLink } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import type { components } from "@/lib/api/schema";
 import { apiWithSession } from "@/lib/api/server";
 import { isId } from "@/lib/ids";
 import { WEEKS_TO_COME, comingUp, describeWhen } from "@/lib/social";
@@ -37,7 +38,7 @@ export default async function MemberSocialPage({ params }: PageProps<"/socials/[
   }
 
   // Every week to come, to pick those coming up from; and one past week, to say whether there are any.
-  const weeks = (past: boolean, limit: number) =>
+  const weeks = (past: boolean, limit: number): Promise<{ data?: components["schemas"]["GetSocialSessionsResponse"] }> =>
     api.GET("/socials/{socialId}/sessions", { params: { path: { socialId }, query: { past, limit } } });
   const [{ data: toCome }, { data: played }] = await Promise.all([weeks(false, WEEKS_TO_COME), weeks(true, 1)]);
   if (!toCome || !played) {

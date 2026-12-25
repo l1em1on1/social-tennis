@@ -1,14 +1,14 @@
 /** The settings no request can be served without: where the API is, and the address people reach this app at. */
 const REQUIRED = ["API_URL", "PUBLIC_BASE_URL"] as const;
 
-const isWebAddress = (value: string) => URL.canParse(value) && ["http:", "https:"].includes(new URL(value).protocol);
+const isWebAddress = (value: string): boolean => URL.canParse(value) && ["http:", "https:"].includes(new URL(value).protocol);
 
 /**
  * Checks the settings as the server starts, so one that's missing or isn't a web address stops it there, by name,
  * and not at someone's first page. Next.js calls `register` once per server, before it takes a request (its docs,
  * "instrumentation.js"), and not in a build.
  */
-export function register() {
+export function register(): void {
   const wrong = REQUIRED.filter((name) => !isWebAddress(process.env[name] ?? ""));
   if (wrong.length === 0) return;
 

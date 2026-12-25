@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import Link from "next/link";
 import { iconButtonClasses } from "@/components/ui/icon-button";
 import { Icon } from "@/components/ui/icons";
@@ -10,7 +11,7 @@ import { cx } from "@/lib/cx";
 const MOST_SHOWN = 9;
 
 /** The way to the notifications page, in the shell's header, with how many are unread, if any. */
-export function NotificationBell({ unread = 0 }: { unread?: number }) {
+export function NotificationBell({ unread = 0 }: { unread?: number }): ReactNode {
   // The same in the badge and the bell's name, so it can be said as seen (WCAG 2.5.3).
   const count = unread > MOST_SHOWN ? `${MOST_SHOWN}+` : `${unread}`;
   return (

@@ -1,6 +1,6 @@
-import { notices } from "@/lib/writes/core";
+import { notices, type RefusedWords } from "@/lib/writes/core";
 
-const didntGoThrough = (description: string) => ({ title: "That request didn't go through", description });
+const didntGoThrough = (description: string): RefusedWords => ({ title: "That request didn't go through", description });
 
 /** Why asking to join a League, mostly with a partner, didn't go through, above the Leagues page, by the API's type. */
 export const joinNotices = notices("join", {

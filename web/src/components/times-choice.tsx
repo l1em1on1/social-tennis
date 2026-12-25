@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { cx } from "@/lib/cx";
 import { hhmm } from "@/lib/times";
 
@@ -32,16 +32,16 @@ export function TimesChoice({
   to?: string | null;
   /** Told of each change, choice or times, so a summary beside it can follow. */
   onChange?: (value: { choice: string; from: string; to: string }) => void;
-}) {
+}): ReactNode {
   const [picked, setPicked] = useState(choice);
   const group = useRef<HTMLFieldSetElement>(null);
   const fromBox = useRef<HTMLInputElement>(null);
   const toBox = useRef<HTMLInputElement>(null);
-  const report = (next: string) => onChange?.({ choice: next, from: fromBox.current?.value ?? "", to: toBox.current?.value ?? "" });
+  const report = (next: string): void => onChange?.({ choice: next, from: fromBox.current?.value ?? "", to: toBox.current?.value ?? "" });
   useEffect(() => {
     const form = group.current?.form;
     if (!form) return;
-    const reset = () => setPicked(choice);
+    const reset = (): void => setPicked(choice);
     form.addEventListener("reset", reset);
     return () => form.removeEventListener("reset", reset);
   }, [choice]);

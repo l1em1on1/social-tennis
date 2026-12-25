@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { revalidatePath } from "@storybook/nextjs-vite/cache.mock";
 import { getRouter, redirect } from "@storybook/nextjs-vite/navigation.mock";
@@ -44,7 +45,8 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-const reply = (canvas: Parameters<NonNullable<Story["play"]>>[0]["canvas"], name: string) => within(canvas.getByRole("region", { name }));
+const reply = (canvas: Parameters<NonNullable<Story["play"]>>[0]["canvas"], name: string): ReturnType<typeof within> =>
+  within(canvas.getByRole("region", { name }));
 
 /**
  * An open week, for two Players on one login: each says In, Maybe or Out, with the singles tick, and where they
@@ -261,21 +263,23 @@ export const NotOpenYet: Story = {
  */
 const REPLY = "PUT /socials/{socialId}/sessions/{date}/replies/{playerId}";
 const PAGE = `/socials/${CLUB_NIGHT_ID}/weeks/2026-11-26`;
-const repliedWith = (answer: Reply) => () =>
-  scriptApi({
-    "GET /auth/me": {
-      status: 200,
-      body: { userId: "u1", email: "alex@example.test", admin: false, manages: false, managesClub: false, managesSocials: false },
-    },
-    "GET /players": {
-      status: 200,
-      body: { players: [PLAYERS.alex, PLAYERS.sam].map((player) => ({ ...player, gender: null, clubs: [] })) },
-    },
-    [REPLY]: answer,
-  });
+const repliedWith =
+  (answer: Reply): (() => () => void) =>
+  () =>
+    scriptApi({
+      "GET /auth/me": {
+        status: 200,
+        body: { userId: "u1", email: "alex@example.test", admin: false, manages: false, managesClub: false, managesSocials: false },
+      },
+      "GET /players": {
+        status: 200,
+        body: { players: [PLAYERS.alex, PLAYERS.sam].map((player) => ({ ...player, gender: null, clubs: [] })) },
+      },
+      [REPLY]: answer,
+    });
 
 /** Where the action landed, as the week's page reads the redirect's query: both Players are Maybes there now. */
-function Landed() {
+function Landed(): ReactNode {
   const landed = mocked(getRouter().push).mock.lastCall?.[0];
   return typeof landed === "string" ? (
     <div role="region" aria-label="Where it landed">

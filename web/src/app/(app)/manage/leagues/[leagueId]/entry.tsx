@@ -23,12 +23,12 @@ import { type League, PlaceBadge, PlaceMark, type Roster } from "./roster";
 
 type JoinRequest = League["joinRequests"][number];
 
-const whoAsked = (request: JoinRequest) => (request.partner ? `${request.name} with ${request.partner.name}` : request.name);
+const whoAsked = (request: JoinRequest): string => (request.partner ? `${request.name} with ${request.partner.name}` : request.name);
 
-const mixedOfOneGender = (league: League, request: JoinRequest) =>
+const mixedOfOneGender = (league: League, request: JoinRequest): boolean =>
   league.type === "DoublesMix" && request.gender !== null && request.gender === request.partner?.gender;
 
-const rejectedIn = (league: League) => league.joinRequests.filter((request) => request.status === "Rejected");
+const rejectedIn = (league: League): League["joinRequests"] => league.joinRequests.filter((request) => request.status === "Rejected");
 
 /** Who's asked to join, to approve or decline, then those declined. */
 export function JoinRequestsCard({ league }: { league: League }): ReactNode {
@@ -156,7 +156,7 @@ function WithdrawSheet({
   stageNumber: number;
   teamId: string;
   teamName: string;
-}) {
+}): ReactNode {
   return (
     <Sheet title={`Withdraw ${teamName}?`} triggerIcon="leave" triggerTone="danger" triggerWord="Withdraw" trigger={`Withdraw ${teamName}`}>
       <WithdrawalConsequences teamName={teamName} stageNumber={stageNumber} foursomes={league.type === "Foursomes"} />
@@ -171,7 +171,7 @@ function WithdrawSheet({
   );
 }
 
-export function AddMemberCard({ league, addable }: { league: League; addable: components["schemas"]["AddablePlayer"][] }) {
+export function AddMemberCard({ league, addable }: { league: League; addable: components["schemas"]["AddablePlayer"][] }): ReactNode {
   return (
     <Card title="Add a club member">
       {addable.length === 0 ? (

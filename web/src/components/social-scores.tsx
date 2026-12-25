@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { cx } from "@/lib/cx";
 import { courtLabel, type DrawPlace, type SocialDraw } from "@/lib/social";
 import { hhmm } from "@/lib/times";
@@ -6,7 +7,7 @@ import { hhmm } from "@/lib/times";
  * A side's names, a partner to a line (a name broken across two lines reads as unfinished), heard as one: "Alex
  * Morgan and Sam Morgan". A place nobody holds is "Empty place".
  */
-export function SideNames({ side }: { side: readonly DrawPlace[] }) {
+export function SideNames({ side }: { side: readonly DrawPlace[] }): ReactNode {
   return side.map((place, index) => (
     // A name that wraps hangs its later lines, so where one partner ends and the next begins still shows.
     <span key={index} className="block pl-3 -indent-3">
@@ -18,7 +19,7 @@ export function SideNames({ side }: { side: readonly DrawPlace[] }) {
 }
 
 /** Which side won a game, by its games: 1 or 2, or 0 for a level one, or one with no score. */
-const winnerOf = (score: { side1: number; side2: number } | null) =>
+const winnerOf = (score: { side1: number; side2: number } | null): 0 | 1 | 2 =>
   !score ? 0 : score.side1 > score.side2 ? 1 : score.side2 > score.side1 ? 2 : 0;
 
 /**
@@ -35,7 +36,7 @@ export function SocialScores({
   /** The week's date: the section's ids are by it, as the board's are. */
   date: string;
   draw: SocialDraw;
-}) {
+}): ReactNode {
   if (!draw.rounds.some((round) => round.games.some((game) => game.score))) return null;
   const heading = `scores-${date}`;
   return (

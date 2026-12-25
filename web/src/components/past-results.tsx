@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { components } from "@/lib/api/schema";
 import { Card } from "@/components/ui/card";
 import { Field, controlClasses } from "@/components/ui/field";
@@ -26,13 +27,13 @@ const REASONS: Record<Schemas["PastResultRefusalReason"], string> = {
 const SHEETS: Record<Schemas["PastResultSheet"], string> = { Doubles: "Doubles results", Singles: "Singles results" };
 
 /** How many of something, in words that agree with it: "1 result", "3 results". */
-const count = (n: number, one: string, many: string) => `${n.toLocaleString("en-GB")} ${n === 1 ? one : many}`;
+const count = (n: number, one: string, many: string): string => `${n.toLocaleString("en-GB")} ${n === 1 ? one : many}`;
 
 /**
  * The upload action redirects here with the preview (ADR-0042). A missing file and a file the API
  * cannot read show the same notice (`uploadPastResults`).
  */
-export function PastResultsUploadForm({ clubId }: { clubId: string }) {
+export function PastResultsUploadForm({ clubId }: { clubId: string }): ReactNode {
   return (
     <form action={uploadPastResults} className="flex flex-col gap-3">
       <input type="hidden" name="clubId" value={clubId} />
@@ -60,7 +61,7 @@ export function PastResultsUploadForm({ clubId }: { clubId: string }) {
 }
 
 /** What an upload holds: its results, whose names match a player of the club, and rows not read. */
-function WhatWasRead({ summary, newNames }: { summary: Summary; newNames: string }) {
+function WhatWasRead({ summary, newNames }: { summary: Summary; newNames: string }): ReactNode {
   return (
     <div className="flex flex-col gap-3 text-sm">
       <p>
@@ -91,11 +92,11 @@ function WhatWasRead({ summary, newNames }: { summary: Summary; newNames: string
 }
 
 /** One of the players with a shared name, told apart: their email, or that they're not claimed yet, and their level. */
-const describePlayer = ({ email, level }: Schemas["PastResultNamePlayer"]) =>
+const describePlayer = ({ email, level }: Schemas["PastResultNamePlayer"]): string =>
   [email ?? "not given to anyone yet", level === null ? "no level" : `level ${level}`].join(" · ");
 
 /** Whose each shared name is, one of the players who have it: a plain radio group each, which the save sends. */
-function SharedNamePicks({ shared }: { shared: Schemas["SharedPastResultName"][] }) {
+function SharedNamePicks({ shared }: { shared: Schemas["SharedPastResultName"][] }): ReactNode {
   return (
     <div className="flex flex-col gap-4">
       {shared.map((name, i) => (
@@ -124,7 +125,7 @@ function SharedNamePicks({ shared }: { shared: Schemas["SharedPastResultName"][]
 }
 
 /** A level for each new name, if the Admin knows it: blank leaves them without one. */
-function NewNameLevels({ names }: { names: string[] }) {
+function NewNameLevels({ names }: { names: string[] }): ReactNode {
   return (
     <fieldset className="flex flex-col gap-2">
       <legend className="mb-1 text-sm font-semibold">New players</legend>
@@ -158,7 +159,7 @@ function NewNameLevels({ names }: { names: string[] }) {
  * The preview the Admin looks over: whose each shared name is, a level for each new name, then save it, replacing
  * what's saved, or discard it.
  */
-export function PastResultsPreview({ clubId, preview, replaces }: { clubId: string; preview: Summary; replaces: boolean }) {
+export function PastResultsPreview({ clubId, preview, replaces }: { clubId: string; preview: Summary; replaces: boolean }): ReactNode {
   return (
     <Card title="Check before saving">
       <WhatWasRead summary={preview} newNames="new: saving adds each as a player of the club" />
@@ -193,7 +194,7 @@ export function PastResultsPreview({ clubId, preview, replaces }: { clubId: stri
 }
 
 /** The results the ratings count, and how to remove them. */
-export function PastResultsSaved({ clubId, saved }: { clubId: string; saved: Summary | null }) {
+export function PastResultsSaved({ clubId, saved }: { clubId: string; saved: Summary | null }): ReactNode {
   return (
     <Card title="Saved results">
       {saved ? (

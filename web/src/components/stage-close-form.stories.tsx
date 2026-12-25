@@ -6,9 +6,15 @@ import { closeNotices } from "@/app/(app)/manage/leagues/[leagueId]/close/notice
 import { stageNotices } from "@/app/(app)/manage/leagues/[leagueId]/notices";
 import { apiCall, scriptApi } from "@/lib/api/__mocks__/scripted";
 import { closeStage } from "@/lib/actions/leagues";
-import { StageCloseForm } from "./stage-close-form";
+import { StageCloseForm, type StageCloseFormProps } from "./stage-close-form";
 
-const team = (teamId: string, name: string, rank: number, record: string, withdrawn = false) => ({ teamId, name, rank, record, withdrawn });
+const team = (
+  teamId: string,
+  name: string,
+  rank: number,
+  record: string,
+  withdrawn = false,
+): StageCloseFormProps["divisions"][number]["teams"][number] => ({ teamId, name, rank, record, withdrawn });
 
 const meta = {
   title: "Forms/StageCloseForm",
@@ -34,7 +40,7 @@ type Story = StoryObj<typeof meta>;
 
 type Canvas = Parameters<NonNullable<Story["play"]>>[0]["canvas"];
 
-const order = (canvas: Canvas, division: number) =>
+const order = (canvas: Canvas, division: number): HTMLElement[] =>
   within(canvas.getByRole("list", { name: `Division ${division} order` })).getAllByRole("listitem");
 
 /** Where everyone goes: Ravi down, Omar up for now, and the next Stage's dates proposed. */
@@ -198,7 +204,7 @@ export const DivisionTooSmallJoinerTicked: Story = {
  * and the page it lands on isn't here.
  */
 const LEAGUE = "00000000-0000-4000-8000-000000000001";
-const teamId = (n: number) => `00000000-0000-4000-8000-0000000000${n}`;
+const teamId = (n: number): string => `00000000-0000-4000-8000-0000000000${n}`;
 const SENT = {
   divisions: [
     { number: 1, teams: [team(teamId(11), "Josh Lee", 1, "1–0, +4"), team(teamId(12), "Ravi Rao", 2, "0–1, -4")], ties: [] },
@@ -208,10 +214,10 @@ const SENT = {
   replaceable: [],
 };
 const CLOSE = "POST /leagues/{leagueId}/close";
-const closeIt = (canvas: Canvas, userEvent: Parameters<NonNullable<Story["play"]>>[0]["userEvent"]) =>
+const closeIt = (canvas: Canvas, userEvent: Parameters<NonNullable<Story["play"]>>[0]["userEvent"]): Promise<void> =>
   userEvent.click(canvas.getByRole("button", { name: "Close Stage 1 and open Stage 2" }));
 
-const queryOf = (url: string) => Object.fromEntries(new URL(url, "http://localhost").searchParams);
+const queryOf = (url: string): Record<string, string> => Object.fromEntries(new URL(url, "http://localhost").searchParams);
 
 /** It closed: the whole app refreshes, then the League's page says so. */
 export const Closed: Story = {

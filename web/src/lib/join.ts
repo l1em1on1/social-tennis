@@ -24,4 +24,4 @@ export function joinCodeIn(pathname: string): string | undefined {
 }
 
 /** Where to sign in: from a join link, with its code, so the emailed sign-in link brings the visitor back. */
-export const loginPath = (code?: string | null) => (isJoinCode(code) ? `/login?join=${code}` : "/login");
+export const loginPath = (code?: string | null): string => (isJoinCode(code) ? `/login?join=${code}` : "/login");

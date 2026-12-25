@@ -11,7 +11,7 @@
  */
 
 /** A fresh nonce for one response, as in Next's CSP guide. */
-export const newNonce = () => Buffer.from(crypto.randomUUID()).toString("base64");
+export const newNonce = (): string => Buffer.from(crypto.randomUUID()).toString("base64");
 
 /**
  * - `https`: the app is served over https (PUBLIC_BASE_URL). Only then is

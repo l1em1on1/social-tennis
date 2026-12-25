@@ -30,7 +30,7 @@ export const metadata: Metadata = { title: "Ladder" };
 
 type Competitor = components["schemas"]["LadderCompetitor"];
 
-const names = (competitor: Competitor) => competitor.players.map((player) => player.name).join(" & ");
+const names = (competitor: Competitor): string => competitor.players.map((player) => player.name).join(" & ");
 
 /**
  * A League's ladder: every Division this Stage from the top,
@@ -106,11 +106,11 @@ export default async function LadderPage({ params, searchParams }: PageProps<"/l
   // The API lets in a login with any of its Players in the League, and says which;
   // the Acting Player may be another of them (a parent switched to a child who isn't in it).
   const actingInLeague = viewer.actingPlayer ? ladder.yourPlayerIds.includes(viewer.actingPlayer.id) : false;
-  const isMe = (competitor: Competitor) => competitor.players.some((player) => player.playerId === me);
+  const isMe = (competitor: Competitor): boolean => competitor.players.some((player) => player.playerId === me);
   const mine = ladder.divisions.find((division) => division.competitors.some(isMe));
   const opponents = mine?.competitors.filter((competitor) => !isMe(competitor)).map(names) ?? [];
   const competitors = ladder.divisions.flatMap((division) => division.competitors);
-  const teamName = (teamId: string) => {
+  const teamName = (teamId: string): string => {
     const team = competitors.find((competitor) => competitor.teamId === teamId);
     return team ? names(team) : "";
   };
@@ -209,11 +209,11 @@ export default async function LadderPage({ params, searchParams }: PageProps<"/l
       <ol aria-label="Ladder" className="flex flex-col gap-3 md:grid md:grid-cols-2 md:items-start">
         {ladder.divisions.map((division) => {
           const ours = division === mine;
-          const nameOf = (teamId: string) => {
+          const nameOf = (teamId: string): string => {
             const team = division.competitors.find((competitor) => competitor.teamId === teamId);
             return team ? names(team) : "";
           };
-          const playersOf = (teamId: string) =>
+          const playersOf = (teamId: string): string[] =>
             division.competitors.find((competitor) => competitor.teamId === teamId)?.players.map((player) => player.name) ?? [];
           const divisionNames = Object.fromEntries(division.competitors.map((competitor) => [competitor.teamId, names(competitor)]));
           return (
