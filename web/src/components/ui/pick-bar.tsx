@@ -106,7 +106,7 @@ export function usePick<T>({
     if (toggle) document.getElementById(toggle)?.focus();
   }
 
-  /** Escape drops what's picked, from wherever focus is. */
+  /** Escape, with focus anywhere in the component, drops what's picked. From the bar's Cancel, it does as Cancel does. */
   function escape(event: KeyboardEvent): void {
     if (event.key !== "Escape" || picked === null) return;
     if (event.target === cancelButton.current) cancel();

@@ -107,7 +107,7 @@ export async function voidGame(formData: FormData): Promise<void> {
   await setPlayed(formData, false);
 }
 
-/** A manager takes that back, so the Game can still be played. */
+/** A manager takes back marking a Game not played, so it can still be played. */
 export async function unvoidGame(formData: FormData): Promise<void> {
   await setPlayed(formData, true);
 }
