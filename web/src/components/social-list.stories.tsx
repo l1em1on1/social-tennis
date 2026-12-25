@@ -5,12 +5,13 @@ import { SocialList, type SocialListEntry } from "./social-list";
 const id = (n: number) => `00000000-0000-4000-8000-0000000006${String(n).padStart(2, "0")}`;
 
 /** A name on the list as members see it: no Level, gender or Rating. */
-const player = (n: number, name: string, singles = false): SocialListEntry => ({
+const player = (n: number, name: string, singles = false, socialRating: number | null = null): SocialListEntry => ({
   id: id(n),
   playerId: `00000000-0000-4000-8000-0000000007${String(n).padStart(2, "0")}`,
   name,
   guest: false,
   happyToPlaySingles: singles,
+  socialRating,
   details: null,
 });
 
@@ -20,6 +21,7 @@ const guest = (n: number, name: string): SocialListEntry => ({
   name,
   guest: true,
   happyToPlaySingles: false,
+  socialRating: null,
   details: null,
 });
 
@@ -63,8 +65,29 @@ export const ForMembers: Story = {
     await expect(names(canvas, "Waiting")).toEqual(["1. Ella Grant", "2. Chris Lee"]);
     await expect(within(canvas.getByRole("list", { name: "Maybes" })).getByRole("listitem")).toHaveTextContent("Sam Morgan");
     await expect(canvas.getByRole("heading", { name: /Playing \(4\)/ })).toHaveTextContent("1 doubles court, of 1 court");
-    await expect(canvas.queryByText(/Rating|Level/)).toBeNull();
+    await expect(canvas.queryByText(/rating|level/i)).toBeNull();
     await expect(canvas.queryAllByRole("button")).toEqual([]);
+  },
+};
+
+/**
+ * In a Social that keeps scores: each Player's rating in it beside their name, and a line saying what it is. A guest has
+ * none, nor someone with no game there yet.
+ */
+export const WithRatings: Story = {
+  args: {
+    ins: [player(1, "Jo Bennett", false, 1823), player(2, "Nia Brooks", true), ALEX, PAT, player(5, "Ella Grant", true, 988)],
+    maybes: [player(7, "Sam Morgan", false, 1012)],
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText("The number by a name is their rating in this social, from its scores alone.")).toBeVisible();
+    const said = (list: string) =>
+      within(canvas.getByRole("list", { name: list }))
+        .getAllByRole("listitem")
+        .map((row) => (row.textContent ?? "").replace(/\s+/g, " ").trim());
+    await expect(said("Playing")).toEqual(["1. Jo Bennett rating 1823", "2. Nia Brooks", "3. Alex Morgan", "4. Pat Visitor Guest"]);
+    await expect(said("Waiting")).toEqual(["1. Ella Grant rating 988"]);
+    await expect(said("Maybes")).toEqual(["Sam Morgan rating 1012"]);
   },
 };
 

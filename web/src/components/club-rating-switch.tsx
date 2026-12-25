@@ -14,12 +14,13 @@ export function ClubRatingSwitch({ clubId, usesWorkedOutRating }: { clubId: stri
       {usesWorkedOutRating ? (
         <p className="text-sm text-fg-muted">
           Social draws and the order we suggest when a league starts use the ratings we work out from results each night, starting at each
-          member&apos;s level.
+          member&apos;s level. A social can go by its own ratings instead, in its settings.
         </p>
       ) : (
         <p className="text-sm text-fg-muted">
-          Social draws and the order we suggest when a league starts go by each member&apos;s level. We also work out a rating from their
-          results each night, shown on each member&apos;s sheet under Members. Switch once it looks right.
+          Social draws and the order we suggest when a league starts go by each member&apos;s level, unless a social goes by its own
+          ratings. We also work out a rating from their results each night, shown on each member&apos;s sheet under Members. Switch once it
+          looks right.
         </p>
       )}
       <form action={setClubRatingSwitch}>

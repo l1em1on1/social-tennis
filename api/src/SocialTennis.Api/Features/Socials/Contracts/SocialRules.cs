@@ -39,6 +39,8 @@ public interface ISocialSettings : IWeekSettings
     bool KeepScores { get; }
 
     SocialRatingWeight RatingWeight { get; }
+
+    bool DrawsUseSocialRating { get; }
 }
 
 /// <summary>The rules a Social's settings and a week's share, for creating and changing either.</summary>

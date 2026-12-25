@@ -4,7 +4,7 @@ namespace SocialTennis.Api.Features.Leagues.Contracts;
 
 /// <summary>A Player in a League, as a Manager sees them.</summary>
 /// <param name="Email">The email of the User holding the Player; none for a Former player, whose User was deleted.</param>
-/// <param name="Rating">Their Rating in the League's Club: once they've left it, the start for no Level (`RatingReplay.StartOf`).</param>
+/// <param name="Rating">Their Rating in the League's Club: once they've left it, the start for no Level (`RatingFormula.StartOf`).</param>
 /// <param name="JoinedAt">
 /// The request time for an approved request, the add time for a Manager's add.
 /// Breaks ties in the proposed starting ladder.

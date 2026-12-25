@@ -14,7 +14,7 @@ namespace SocialTennis.Api.Features.Socials;
 /// next.
 /// </summary>
 /// <remarks>
-/// Whoever sees the Social sees the list by name, guests included; those who run it see each name's Level, gender and
+/// Whoever sees the Social sees the list by name, guests included, with each Player's rating in the Social; those who run it see each name's Level, gender and
 /// Rating too, and whose gender isn't set where the Social is for one gender, never an email (ADR-0024). Each of the
 /// caller's Players in the Club comes with their reply and the limit, if any, that keeps them from replying In or Maybe.
 /// Whoever sees the week sees its draw by name too, with each game's score where the week keeps them, and each

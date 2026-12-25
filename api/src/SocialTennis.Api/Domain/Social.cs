@@ -84,6 +84,13 @@ public class Social
     public SocialRatingWeight RatingWeight { get; set; } = DefaultRatingWeight;
 
     /// <summary>
+    /// Whether its draws go by its own rating (<see cref="SocialRating"/>) for whoever has one from enough games
+    /// (<see cref="SocialRating.MinGamesToDraw"/>), and by the Club's for the rest. Off unless its managers turn it on. It
+    /// stays when the Social stops keeping scores, unused until it keeps them again.
+    /// </summary>
+    public bool DrawsUseSocialRating { get; set; }
+
+    /// <summary>
     /// Its first week: the first date on its weekday, in the Club's time zone, that hadn't started when it was
     /// created. That week is open for replies from the start, since there is no week before it.
     /// </summary>

@@ -58,7 +58,8 @@ function WorkedOutRating({ rating }: { rating: number | null }) {
       <dt className="text-sm font-medium">Rating from results</dt>
       <dd className="tabular-nums">{rating === null ? "Not worked out yet" : rating.toLocaleString("en-GB")}</dd>
       <dd className="text-sm text-fg-muted">
-        We work it out each night from their games, starting at their level. Draws use it once the club switches to it.
+        We work it out each night from their games, starting at their level. Draws use it once the club switches to it, unless a social goes
+        by its own.
       </dd>
     </dl>
   );

@@ -131,6 +131,7 @@ const FRIDAY_MORNINGS: Extract<ComponentProps<typeof SocialForm>, { mode: "edit"
   invitationOnly: false,
   keepScores: true,
   ratingWeight: "Full",
+  drawsUseSocialRating: false,
 };
 
 /** Changing a social: its settings as they are, and no day to pick, since it stays. */
@@ -451,6 +452,30 @@ export const RatingWeightKept: Story = {
     await expect(apiCall).toHaveBeenCalledWith("PUT", "/socials/{socialId}", {
       params: { path: { socialId: SOCIAL_ID } },
       body: expect.objectContaining({ keepScores: false, ratingWeight: "Full" }),
+    });
+  },
+};
+
+/**
+ * Its draws switched to its own ratings: off to start, and sent once ticked, hidden and kept while the social keeps no
+ * scores.
+ */
+export const DrawnByItsOwnRatings: Story = {
+  args: Settings.args,
+  render: landing,
+  beforeEach: () => scriptApi({ [SAVE_SETTINGS]: { status: 204 } }),
+  play: async ({ canvas, userEvent }) => {
+    const own = () => canvas.queryByRole("checkbox", { name: /Draw by this social's own ratings/ });
+    await expect(own()).not.toBeChecked();
+    await userEvent.click(own()!);
+    const keepScores = canvas.getByRole("checkbox", { name: /Keep scores/ });
+    await userEvent.click(keepScores);
+    await expect(own()).toBeNull();
+    await userEvent.click(canvas.getByRole("button", { name: "Save the settings" }));
+    await landedOn(canvas, `${SOCIAL_PAGE}?notice=social.saved`, /^Got it!/);
+    await expect(apiCall).toHaveBeenCalledWith("PUT", "/socials/{socialId}", {
+      params: { path: { socialId: SOCIAL_ID } },
+      body: expect.objectContaining({ keepScores: false, drawsUseSocialRating: true }),
     });
   },
 };

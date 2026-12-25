@@ -860,6 +860,7 @@ test("the guides' screenshots", async ({ browser }) => {
         gender: null,
         invitationOnly: false,
         keepScores: true,
+        drawsUseSocialRating: false,
       },
     })
   ).data!;
@@ -1109,6 +1110,7 @@ test("the guides' screenshots", async ({ browser }) => {
         gender: null,
         invitationOnly: false,
         keepScores: false,
+        drawsUseSocialRating: false,
       },
     })
   ).data!;

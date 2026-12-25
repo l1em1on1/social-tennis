@@ -19,6 +19,10 @@ namespace SocialTennis.Api.Features.Socials.Contracts;
 /// How much its games count toward Rating; half when left out. Sent while it keeps no scores too, as its settings page
 /// keeps it: it stays for when it keeps them again.
 /// </param>
+/// <param name="DrawsUseSocialRating">
+/// Whether its draws go by its own rating, for whoever has enough games there; off when left out. Kept while it keeps no
+/// scores, as <paramref name="RatingWeight"/> is.
+/// </param>
 public record UpdateSocialRequest(
     string Name,
     TimeOnly StartTime,
@@ -33,7 +37,8 @@ public record UpdateSocialRequest(
     PlayerGender? Gender = null,
     bool InvitationOnly = false,
     bool KeepScores = false,
-    SocialRatingWeight RatingWeight = Social.DefaultRatingWeight) : ISocialSettings
+    SocialRatingWeight RatingWeight = Social.DefaultRatingWeight,
+    bool DrawsUseSocialRating = false) : ISocialSettings
 {
     public sealed class Validator : AbstractValidator<UpdateSocialRequest>
     {

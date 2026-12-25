@@ -126,6 +126,7 @@ internal sealed record SocialSchedule(Social Social, SocialWeeks Weeks, IReadOnl
         social.KeepScores = settings.KeepScores;
         // Whether it keeps scores or not: one that stops keeps its weight for its scored games, and for when it starts again.
         social.RatingWeight = settings.RatingWeight;
+        social.DrawsUseSocialRating = settings.DrawsUseSocialRating;
     }
 
     /// <summary>Before any change: the weeks open now are kept open, whatever the change does to the weeks before them.</summary>

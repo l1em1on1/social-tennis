@@ -10,7 +10,7 @@ namespace SocialTennis.Api.Domain;
 /// </summary>
 /// <remarks>
 /// Anyone not matched is someone the replay doesn't know, by the name as matched: one id for each, made here, so their
-/// games move their own Rating, from <see cref="RatingReplay.StartOf"/>'s for no Level, and their opponents' by it.
+/// games move their own Rating, from <see cref="RatingFormula.StartOf"/>'s for no Level, and their opponents' by it.
 /// </remarks>
 public sealed partial class PastResultNames
 {

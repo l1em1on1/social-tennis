@@ -89,6 +89,8 @@ public class TennisDbContext(DbContextOptions<TennisDbContext> options) : DbCont
 
     public DbSet<SocialInvitation> SocialInvitations => Set<SocialInvitation>();
 
+    public DbSet<SocialRating> SocialRatings => Set<SocialRating>();
+
     public DbSet<SocialReply> SocialReplies => Set<SocialReply>();
 
     public DbSet<SocialDraw> SocialDraws => Set<SocialDraw>();
@@ -151,6 +153,8 @@ public class TennisDbContext(DbContextOptions<TennisDbContext> options) : DbCont
         {
             social.Property(s => s.Name).HasMaxLength(Social.NameMaxLength);
             social.HasIndex(s => s.ClubId);
+            // In the database, since the API before this column adds rows without it during a release.
+            social.Property(s => s.DrawsUseSocialRating).HasDefaultValue(false);
             social.HasOne(s => s.Club).WithMany().OnDelete(DeleteBehavior.Cascade);
             social.ToTable(table =>
             {
@@ -268,6 +272,17 @@ public class TennisDbContext(DbContextOptions<TennisDbContext> options) : DbCont
             invitation.HasOne(i => i.Social).WithMany().OnDelete(DeleteBehavior.Cascade);
             // Players are never deleted: a deleted User's become Former players, in no Club, so no invitation counts.
             invitation.HasOne(i => i.Player).WithMany().OnDelete(DeleteBehavior.Cascade);
+        });
+        modelBuilder.Entity<SocialRating>(rating =>
+        {
+            rating.HasKey(r => new { r.SocialId, r.PlayerId });
+            rating.HasOne(r => r.Social).WithMany().OnDelete(DeleteBehavior.Cascade);
+            // The membership's, as the Club's Rating is: gone with it, so someone who comes back has none until the next run.
+            rating.HasOne(r => r.Membership).WithMany()
+                .HasForeignKey(r => new { r.PlayerId, r.ClubId })
+                .OnDelete(DeleteBehavior.Cascade);
+            // The nightly run replaces a Club's.
+            rating.HasIndex(r => r.ClubId);
         });
 
         modelBuilder.Entity<Club>(club =>
