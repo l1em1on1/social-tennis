@@ -48,7 +48,7 @@ internal static class SocialList
         /// from enough games, or else by the Club's switch (<see cref="ClubRatings.InUse"/>). One who has left the Club
         /// since has no Level there, so reads as anyone new does.
         /// </summary>
-        public int Rating => DrawsUseSocialRating && InSocial is { } own && own.Games >= RatingFormula.Social.MinGames
+        public int Rating => DrawsUseSocialRating && InSocial is { } own && own.Games >= SocialRating.MinGamesToDraw
             ? own.Rating
             : ClubRatings.InUse(UsesWorkedOutRating, InClub?.WorkedOutRating, Level);
     }

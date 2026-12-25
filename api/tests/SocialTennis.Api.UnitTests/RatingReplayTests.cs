@@ -242,7 +242,7 @@ public class RatingReplayTests
     [Fact]
     public void A_formula_says_where_ratings_start_and_how_far_a_game_moves_them()
     {
-        var formula = new RatingFormula(Start: 500, LevelStep: 100, K: 40, Margin: 0, MinGames: 0);
+        var formula = new RatingFormula(Start: 500, LevelStep: 100, K: 40, Margin: 0);
 
         // C starts a Level up, at 600. A 12–0 win between equals: 40 × 1 × ½, the margin counting for nothing.
         var ratings = RatingReplay.Replay(formula, [A, B, C], [Beat(A, B, 12, 0)], [Before(C, 2)]);

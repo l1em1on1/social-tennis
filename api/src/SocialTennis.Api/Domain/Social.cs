@@ -85,7 +85,7 @@ public class Social
 
     /// <summary>
     /// Whether its draws go by its own rating (<see cref="SocialRating"/>) for whoever has one from enough games
-    /// (<see cref="RatingFormula.MinGames"/>), and by the Club's for the rest. Off unless its managers turn it on. It
+    /// (<see cref="SocialRating.MinGamesToDraw"/>), and by the Club's for the rest. Off unless its managers turn it on. It
     /// stays when the Social stops keeping scores, unused until it keeps them again.
     /// </summary>
     public bool DrawsUseSocialRating { get; set; }

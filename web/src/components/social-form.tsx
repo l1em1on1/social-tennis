@@ -383,7 +383,7 @@ export function SocialForm(props: SocialFormProps): ReactNode {
               checked={drawsUseSocialRating}
               onChange={(event) => setDrawsUseSocialRating(event.target.checked)}
               label="Draw by this social's own ratings"
-              hint="We work them out each night from its scores alone. Anyone with fewer than 10 games here counts as they do now."
+              hint="We work them out each night from its scores alone. Anyone with fewer than 10 games here goes by the club's rating or their level."
             />
           </>
         ) : (

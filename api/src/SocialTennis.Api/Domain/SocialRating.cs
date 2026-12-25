@@ -7,6 +7,12 @@ namespace SocialTennis.Api.Domain;
 /// </summary>
 public class SocialRating
 {
+    /// <summary>
+    /// How many games one is from before the Social's draws go by it (<see cref="Social.DrawsUseSocialRating"/>). The
+    /// settings form's hint (<c>social-form.tsx</c>) and the social managers' guide say the number too.
+    /// </summary>
+    public const int MinGamesToDraw = 10;
+
     public Guid SocialId { get; set; }
 
     public Social Social { get; set; } = null!;

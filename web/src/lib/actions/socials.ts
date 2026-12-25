@@ -79,8 +79,8 @@ function weekSettingsFromForm(formData: FormData) {
 }
 
 /**
- * A Social's settings from its form: the week's, and its name, round, limits, Invitation only, Keep scores and how much
- * its games count.
+ * A Social's settings from its form: the week's, and its name, round, limits, Invitation only, Keep scores, how much its
+ * games count, and whether its draws go by its own ratings.
  */
 function socialSettingsFromForm(formData: FormData) {
   const week = weekSettingsFromForm(formData);
@@ -103,10 +103,11 @@ function socialSettingsFromForm(formData: FormData) {
     minLevel: levelForApi(formData.get("minLevel")),
     maxLevel: levelForApi(formData.get("maxLevel")),
     gender: gender === "" ? null : (gender as "Female" | "Male"),
-    // The boxes are always on the form, so an unticked one, which sends nothing, means off.
+    // An unticked box sends nothing, which means off.
     invitationOnly: formData.get("invitationOnly") === "on",
     keepScores: formData.get("keepScores") === "on",
     ratingWeight,
+    // Without Keep scores its box isn't there, and a hidden field sends it while it's on, so it's kept as ratingWeight is.
     drawsUseSocialRating: formData.get("drawsUseSocialRating") === "on",
   };
 }
