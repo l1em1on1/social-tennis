@@ -27,6 +27,7 @@ public static class NotificationsServiceCollectionExtensions
         // One composer for each kind of notification: what it says, the same on every channel.
         services.AddScoped<INotificationComposer, GameDateAgreedComposer>();
         services.AddScoped<INotificationComposer, GameDateClearedComposer>();
+        services.AddScoped<INotificationComposer, GameScoredComposer>();
         services.AddScoped<INotificationComposer, SubstituteNamedComposer>();
         services.AddScoped<INotificationComposer, SubstituteNotNeededComposer>();
         services.AddScoped<INotificationComposer, ApprovalWaitingComposer>();

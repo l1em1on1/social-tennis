@@ -5,6 +5,7 @@ using SocialTennis.Api.Authentication;
 using SocialTennis.Api.Data;
 using SocialTennis.Api.Domain;
 using SocialTennis.Api.Features.Games.Contracts;
+using SocialTennis.Api.Notifications;
 
 namespace SocialTennis.Api.Features.Games;
 
@@ -32,6 +33,7 @@ public static class OverrideScore
         OverrideScoreRequest request,
         ClaimsPrincipal user,
         TennisDbContext db,
+        Notifier notifier,
         TimeProvider clock,
         CancellationToken cancellationToken)
     {
@@ -54,14 +56,21 @@ public static class OverrideScore
             return TypedResults.ValidationProblem(errors);
         }
 
+        var lineup = await GameLineups.OfAsync(db, gameId, cancellationToken);
         var score = await db.Scores.SingleAsync(s => s.LeagueId == game.LeagueId && s.GameId == gameId, cancellationToken);
-        if (await GameScores.ChangeAsync(
-                db, score, request, request.Version, winner, ScoreChangeKind.Overridden, clock.GetUtcNow(), user.UserId(), null, cancellationToken) is { } refused)
+        var change = await GameScores.ChangeAsync(
+            db, score, request, request.Version, winner, ScoreChangeKind.Overridden, clock.GetUtcNow(), user.UserId(), null, cancellationToken);
+        if (change.Refused is { } refused)
         {
             return refused;
         }
 
         await game.CommitAsync(cancellationToken);
+        if (change.Changed)
+        {
+            GameScores.Tell(notifier, game, lineup, user.UserId(), null, changed: true);
+        }
+
         return TypedResults.NoContent();
     }
 }

@@ -1,7 +1,7 @@
 namespace SocialTennis.Api.Notifications;
 
 /// <summary>
-/// What a <see cref="NotificationMessage"/> is news of: a Game's Date, a Player standing in for one, a Player's
+/// What a <see cref="NotificationMessage"/> is news of: a Game's Date or Score, a Player standing in for one, a Player's
 /// invitation to a Social, one week of a Social, or a Player's request to join a Club. A channel that keeps messages keeps one per User for each, linked to
 /// the thing itself, so it goes when that does.
 /// </summary>

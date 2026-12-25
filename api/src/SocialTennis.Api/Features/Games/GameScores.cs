@@ -4,6 +4,7 @@ using SocialTennis.Api.Contracts;
 using SocialTennis.Api.Data;
 using SocialTennis.Api.Domain;
 using SocialTennis.Api.Features.Games.Contracts;
+using SocialTennis.Api.Notifications;
 using SocialTennis.Api.Validation;
 
 namespace SocialTennis.Api.Features.Games;
@@ -118,10 +119,10 @@ public static class GameScores
     /// Changes <paramref name="score"/> to the entry, made from <paramref name="version"/>, and
     /// records it as <paramref name="kind"/> by <paramref name="byUserId"/> (acting as
     /// <paramref name="byPlayerId"/>, unless a Manager's override), with the value before. An entry
-    /// that says what the Score already does changes and records nothing. Null once saved; the
-    /// refusal when the Score has changed since that version.
+    /// that says what the Score already does changes and records nothing. Refused when the Score
+    /// has changed since that version. Changing it takes back what its Players were told of the one before.
     /// </summary>
-    public static async Task<ProblemHttpResult?> ChangeAsync(
+    public static async Task<ScoreChanging> ChangeAsync(
         TennisDbContext db,
         Score score,
         IScoreEntry entry,
@@ -144,7 +145,7 @@ public static class GameScores
         if (before.PlayedOn == after.PlayedOn && before.Winner == after.Winner && before.Retired == after.Retired
             && before.Sets.SequenceEqual(after.Sets))
         {
-            return null;
+            return new ScoreChanging(Changed: false);
         }
 
         // The UPDATE is conditioned on the version the client saw, not the one just loaded (ADR-0018).
@@ -171,9 +172,23 @@ public static class GameScores
         }
         catch (DbUpdateConcurrencyException)
         {
-            return ScoreChanged();
+            return new ScoreChanging(Changed: false, ScoreChanged());
         }
 
-        return null;
+        // The one who changed it hears nothing new, so what they were told of the old Score wouldn't be replaced.
+        await db.UserNotifications.Where(n => n.GameId == score.GameId && n.PlayerId == null).ExecuteDeleteAsync(cancellationToken);
+        return new ScoreChanging(Changed: true);
     }
+
+    /// <summary>
+    /// Tells the Game's other Players of its Score, once it's saved: who played it, but not the Player who entered or
+    /// changed it (none for a Manager), nor any other that User holds.
+    /// </summary>
+    public static void Tell(Notifier notifier, LockedGame game, GameLineup lineup, Guid byUserId, Guid? byPlayerId, bool changed) =>
+        notifier.Raise(
+            new GameScored(game.Id, byPlayerId, changed),
+            NotificationAudience.HoldersOf(lineup.Plays.Select(e => e.PlayerId).Where(id => id != byPlayerId), game.ClubId, byUserId));
 }
+
+/// <summary>What became of a change to a Score: whether it changed, and why not if it was refused.</summary>
+public readonly record struct ScoreChanging(bool Changed, ProblemHttpResult? Refused = null);

@@ -24,6 +24,7 @@ internal static class NotificationInbox
     /// <remarks>
     /// The rest goes by itself: a deleted Game, week, membership or invitation (which leaving the Club deletes) takes its Notifications
     /// with it (<see cref="TennisDbContext"/>), and arranging a Game takes back those about its old Date,
+    /// changing its Score those about the old one (<see cref="Features.Games.GameScores.ChangeAsync"/>),
     /// as cancelling a week, bringing it back or moving its times does those about that week,
     /// and changing its singles does that it's a court short (<see cref="Features.Socials.WeekTimes"/>).
     /// Who has a place in a week's draw is taken back by what changes it (<see cref="Features.Socials.DrawnPlaces"/>).

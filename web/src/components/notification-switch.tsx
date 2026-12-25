@@ -18,8 +18,8 @@ const GROUPS: { group: NotificationGroup; label: string; hint: { on: string; off
     group: "Games",
     label: "Games",
     hint: {
-      on: "When your game's date is agreed, moved or cleared, or you're picked as a sub or not needed.",
-      off: "You won't hear about game dates or being a sub.",
+      on: "When your game's date is agreed, moved or cleared, its score goes in or changes, or you're picked as a sub or not needed.",
+      off: "You won't hear about game dates, scores or being a sub.",
     },
   },
   {

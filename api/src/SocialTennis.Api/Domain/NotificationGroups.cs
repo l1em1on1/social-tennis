@@ -10,7 +10,7 @@ public enum NotificationGroups
 {
     None = 0,
 
-    /// <summary>League Games: their Dates.</summary>
+    /// <summary>League Games: their Dates, Scores and Substitutes.</summary>
     Games = 1,
 
     /// <summary>Socials: invitations to them.</summary>

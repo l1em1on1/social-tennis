@@ -16,7 +16,7 @@ public class UserNotification
 
     public User User { get; set; } = null!;
 
-    /// <summary>The Game it's about: its Date, or a Substitute in it; none for news of a Social (<see cref="Notifications.NotificationSubject"/>).</summary>
+    /// <summary>The Game it's about: its Date or Score, or a Substitute in it; none for news of a Social (<see cref="Notifications.NotificationSubject"/>).</summary>
     public Guid? GameId { get; set; }
 
     public Game? Game { get; set; }
