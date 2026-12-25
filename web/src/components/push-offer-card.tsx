@@ -11,7 +11,7 @@ import { CANT_PUSH, onReturn, pushedNews, pushSaid, usePushDevice, type PushGrou
 /** The first thing that would come, as a reason to turn them on. */
 function offerTitle({ games, socials }: PushGroups): string {
   if (games) return "Know when your game's on";
-  return socials ? "Know if your social's off" : "Know when someone wants to join";
+  return socials ? "Know if your social's off" : "Know when you're needed";
 }
 
 /**

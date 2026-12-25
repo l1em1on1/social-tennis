@@ -15,7 +15,10 @@ public sealed record NotificationSubject
 
     public Guid? SocialId { get; private init; }
 
-    /// <summary>With <see cref="PlayerId"/>, the Club that Player asks to join.</summary>
+    /// <summary>
+    /// With <see cref="PlayerId"/>, the Club that Player asks to join. With <see cref="WeekDate"/>, the Social's own: the
+    /// news is for those who run it, apart from what they hear as a Player on its list.
+    /// </summary>
     public Guid? ClubId { get; private init; }
 
     /// <summary>With <see cref="GameId"/>, the Player who stands in, or was to. With <see cref="SocialId"/>, the Player invited: a parent and a child invited to one Social are two pieces of news for one User.</summary>
@@ -23,6 +26,15 @@ public sealed record NotificationSubject
 
     /// <summary>With <see cref="SocialId"/>, the week: one piece of news for a User, however many of their Players are on its list.</summary>
     public DateOnly? WeekDate { get; private init; }
+
+    /// <summary>The Players whose place on the week it tells of, kept with it so it can be taken back when one of them moves.</summary>
+    public IReadOnlyList<Guid>? PlacePlayerIds { get; private init; }
+
+    /// <summary>The Player taken off the week's list, kept with it since they aren't there to say whose it is.</summary>
+    public Guid? TakenOffPlayerId { get; private init; }
+
+    /// <summary>How many courts a week short of one filled before, kept with it so it goes once the list fills them again.</summary>
+    public int? CourtsToFill { get; private init; }
 
     public static NotificationSubject Game(Guid gameId) => new() { GameId = gameId };
 
@@ -37,4 +49,19 @@ public sealed record NotificationSubject
     public static NotificationSubject Membership(Guid clubId, Guid playerId) => new() { ClubId = clubId, PlayerId = playerId };
 
     public static NotificationSubject Week(Guid socialId, DateOnly date) => new() { SocialId = socialId, WeekDate = date };
+
+    /// <summary>Whether these Players have a place. News of the week like any other, so it replaces a User's last about it.</summary>
+    public static NotificationSubject Place(Guid socialId, DateOnly date, IReadOnlyList<Guid> playerIds) =>
+        new() { SocialId = socialId, WeekDate = date, PlacePlayerIds = playerIds };
+
+    /// <summary>
+    /// A Player taken off the list. Apart from the week's other news in the app, which may be of another Player of theirs;
+    /// on a phone, the two replace each other.
+    /// </summary>
+    public static NotificationSubject TakenOff(Guid socialId, DateOnly date, Guid playerId) =>
+        new() { SocialId = socialId, WeekDate = date, TakenOffPlayerId = playerId };
+
+    /// <summary>A week short of players, for those who run its Social.</summary>
+    public static NotificationSubject Gap(Guid socialId, Guid clubId, DateOnly date, int? courtsToFill) =>
+        new() { SocialId = socialId, ClubId = clubId, WeekDate = date, CourtsToFill = courtsToFill };
 }

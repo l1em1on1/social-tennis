@@ -16,6 +16,6 @@ public enum NotificationGroups
     /// <summary>Socials: invitations to them.</summary>
     Socials = 2,
 
-    /// <summary>For those who run a Club: who's waiting for their answer. Its switch is theirs alone.</summary>
+    /// <summary>For those who run a Club, or a Social in it: who's waiting for their answer, and a week short of players. Its switch is theirs alone.</summary>
     Managing = 4,
 }

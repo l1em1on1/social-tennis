@@ -8,10 +8,10 @@ Members should hear what happened without opening the app. More kinds of event a
 
 ## Decision
 
-- **A feature raises a typed notification and knows nothing else:** the event's facts, the Players it concerns (or that it's for those who run the Club), their Club, and the User who acted. Not the wording, the channel, the switches, or whether anything is sent.
+- **A feature raises a typed notification and knows nothing else:** the event's facts, the Players it concerns (or that it's for those who run the Club, or the Social), their Club, and the User who acted. Not the wording, the channel, the switches, or whether anything is sent.
 - **Raised after the commit, and never failing the action.** Nobody hears of a change that was rolled back, and raising returns at once and never throws.
 - **A queue carries it,** and a background service delivers it after the request has answered.
-- **Who hears is decided at delivery, in one place.** Notifications go to Users, each once however many Players they hold, only for Players still in the Club, and never to the User who acted. What waits on those who run a Club goes to its managers and every Admin instead, whether or not they hold a Player there: they answer for it either way. The switches (the deployment's, each User's, and each User's for a group of kinds) are read then, so turning one off stops what is queued too.
+- **Who hears is decided at delivery, in one place.** Notifications go to Users, each once however many Players they hold, only for Players still in the Club, and never to the User who acted. What waits on those who run a Club goes to its managers and every Admin instead, whether or not they hold a Player there: they answer for it either way. What waits on those who run a Social goes to its Club's managers and the Social managers given it, not to every Admin. The switches (the deployment's, each User's, and each User's for a group of kinds) are read then, so turning one off stops what is queued too.
 - **Every kind is in one group, and a User may turn a group off,** on every channel, the app's own list included. A switch for each kind, or for each channel, would be a long page of settings for a club app.
 - **Configuration selects channels for each kind.** Only explicitly enabled, registered channels can deliver. User preferences can narrow the selection. A missing or failed channel never enables email as a fallback.
 - **One composer per kind writes the message; channels render any message.** The shared `NotificationMessage` has no wording for one channel. A new kind changes no channel, and a new channel changes no kind.
@@ -32,4 +32,4 @@ Until a durable queue replaces the in-memory one:
 
 - **A restart loses what is queued,** and a crash between the commit and the raise loses that notification.
 - **No retries and no pacing,** so an event for a whole League could pass the email provider's limits.
-- **A scheduled job can raise nothing.** It starts no background service, so nothing would deliver it (ADR-0019).
+- **A scheduled job's are delivered once it's done,** all together: it starts no background service (ADR-0019), so the queue is emptied before the job exits.

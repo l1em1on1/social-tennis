@@ -7,6 +7,7 @@ using SocialTennis.Api.Authentication;
 using SocialTennis.Api.Contracts;
 using SocialTennis.Api.Data;
 using SocialTennis.Api.Domain;
+using SocialTennis.Api.Notifications;
 
 namespace SocialTennis.Api.Features.Users;
 
@@ -27,11 +28,12 @@ public static class DeleteUser
         ClaimsPrincipal user,
         TennisDbContext db,
         IOptions<AuthOptions> authOptions,
+        Notifier notifier,
         TimeProvider clock,
         CancellationToken cancellationToken)
     {
         var outcome = await AccountDeletion.DeleteAsync(
-            db, authOptions.Value, userId, user.UserId(), clock.GetUtcNow(), lastSignedInBefore: null, cancellationToken);
+            db, authOptions.Value, notifier, userId, user.UserId(), clock.GetUtcNow(), lastSignedInBefore: null, cancellationToken);
         return outcome switch
         {
             AccountDeletion.Outcome.Deleted or AccountDeletion.Outcome.NotFound => TypedResults.NoContent(),

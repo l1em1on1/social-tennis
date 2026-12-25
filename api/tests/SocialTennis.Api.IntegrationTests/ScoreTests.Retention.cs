@@ -8,6 +8,7 @@ using SocialTennis.Api.Data;
 using SocialTennis.Api.Domain;
 using SocialTennis.Api.Features.Clubs.Contracts;
 using SocialTennis.Api.Jobs;
+using SocialTennis.Api.Notifications;
 
 namespace SocialTennis.Api.IntegrationTests;
 
@@ -100,7 +101,7 @@ public partial class ScoreTests
         var auth = scope.ServiceProvider.GetRequiredService<IOptions<AuthOptions>>().Value;
 
         var outcome = await AccountDeletion.DeleteAsync(
-            db, auth, userId, null, start, lastSignedInBefore: start.AddMonths(-PurgeInactiveAccountsJob.Months), CancellationToken.None);
+            db, auth, scope.ServiceProvider.GetRequiredService<Notifier>(), userId, null, start, lastSignedInBefore: start.AddMonths(-PurgeInactiveAccountsJob.Months), CancellationToken.None);
 
         Assert.Equal(AccountDeletion.Outcome.SignedInSince, outcome);
         Assert.True(await UserExistsAsync(userId));

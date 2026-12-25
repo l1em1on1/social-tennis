@@ -77,6 +77,8 @@ public sealed class PushChannel(
         { GameId: { } gameId, PlayerId: { } playerId } => Halves(gameId, playerId),
         { ClubId: { } clubId, PlayerId: { } playerId } => Halves(clubId, playerId),
         { GameId: { } gameId } => gameId.ToString("N"),
+        // Those who run a Social may be on its list too: its Club's half keeps the two apart.
+        { SocialId: { } socialId, ClubId: { } clubId, WeekDate: { } date } => $"{socialId.ToString("N")[..12]}{clubId.ToString("N")[..12]}{date:yyyyMMdd}",
         { SocialId: { } socialId, WeekDate: { } date } => $"{socialId.ToString("N")[..24]}{date:yyyyMMdd}",
         _ => null,
     };

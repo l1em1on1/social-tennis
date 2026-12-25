@@ -15,7 +15,7 @@ export const CANT_PUSH: Record<Exclude<PushSupport, "ready">, string> = {
 export interface PushGroups {
   games: boolean;
   socials: boolean;
-  /** For those who run a Club; null for anyone else. */
+  /** For those who run a Club or a Social; null for anyone else. */
   managing: boolean | null;
 }
 
@@ -27,7 +27,7 @@ export function pushedNews({ games, socials, managing }: PushGroups): string | n
   const news = [...(games ? ["your games"] : []), ...(socials ? ["a social week you're on the list for"] : [])];
   const whens = [
     ...(news.length > 0 ? [`there's news of ${news.join(", or of ")}`] : []),
-    ...(managing ? ["someone asks to join a club you look after"] : []),
+    ...(managing ? ["someone asks to join a club you look after, or a social you run is short of players"] : []),
   ];
   return whens.length > 0 ? whens.join(", or ") : null;
 }

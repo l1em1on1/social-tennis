@@ -7,7 +7,8 @@ namespace SocialTennis.Api.Domain;
 /// </summary>
 /// <remarks>
 /// The web's planner works out the same cut while its managers can sort the list (<c>placesOf</c> in the web app's
-/// <c>lib/social.ts</c>): change one, change the other.
+/// <c>lib/social.ts</c>), and the bell asks the database whether a list fills so many courts
+/// (<see cref="Notifications.NotificationInbox"/>): change one, change the others.
 /// </remarks>
 /// <param name="Playing">How many from the top of the list have a place.</param>
 /// <param name="DoublesCourts">Courts of four.</param>
