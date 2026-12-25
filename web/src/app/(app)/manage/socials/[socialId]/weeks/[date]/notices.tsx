@@ -24,7 +24,7 @@ export const socialWeekNotices = notices("week", {
   },
 });
 
-const nobodyAsked = (description: string): { title: string; description: string } => ({ title: "Nobody was asked", description });
+const nobodyAsked = (description: string): RefusedWords => ({ title: "Nobody was asked", description });
 
 /** Calling for players. */
 export const callNotices = notices("call", {
