@@ -35,7 +35,8 @@ public class Club
     /// <summary>
     /// Whether its Social draws and its League starts' proposed ladders read each member's Rating worked out from
     /// results: off until its managers switch it on, once they trust it, and they go by each member's Level
-    /// till then. What counts for whom is <c>ClubRatings.InUse</c>.
+    /// till then. A Social can go by its own ratings instead
+    /// (<see cref="Social.DrawsUseSocialRating"/>). What counts for whom is <c>ClubRatings.InUse</c>.
     /// </summary>
     public bool UsesWorkedOutRating { get; set; }
 }

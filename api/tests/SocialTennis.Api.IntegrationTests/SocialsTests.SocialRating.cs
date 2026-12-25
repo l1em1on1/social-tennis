@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using SocialTennis.Api.Data;
 using SocialTennis.Api.Domain;
@@ -129,6 +130,41 @@ public partial class SocialsTests
         Assert.Empty((await SocialAsync(people['B'].Client, socialId)).YourRatings);
         Assert.Equal(HttpStatusCode.NoContent, (await UpdateAsync(manager, socialId, With(Settings(), ("keepScores", true)))).StatusCode);
         Assert.Equal("A -, B 988, C 988, Lou -", await SocialRatingsAsync(manager, socialId));
+    }
+
+    [Fact]
+    public async Task A_Level_saved_moves_the_rating_in_a_Social_at_once_and_a_run_it_was_saved_during_keeps_to_it()
+    {
+        var (clubId, manager, socialId, people) = await DrawingAsync("ABC", "", ("keepScores", true));
+        var gameId = await DrawnWithLouAsync(manager, socialId);
+        factory.Clock.Now = London(Today, 19, 15);
+        await ScoredAsync(manager, socialId, Today, gameId, 6, 2);
+        Assert.Equal(JobRunner.Succeeded, await WorkOutRatingsAsync());
+        Assert.Equal("A 1012, B 988, C 988, Lou -", await SocialRatingsAsync(manager, socialId));
+
+        // Up to Level 3's start, then down to Level 1's: nobody else's moves.
+        var level = $"/clubs/{clubId}/members/{people['C'].PlayerId}/level";
+        (await manager.PutAsJsonAsync(level, new { level = 3 })).EnsureSuccessStatusCode();
+        Assert.Equal("A 1012, B 988, C 1800, Lou -", await SocialRatingsAsync(manager, socialId));
+        (await manager.PutAsJsonAsync(level, new { level = 1 })).EnsureSuccessStatusCode();
+        Assert.Equal("A 1012, B 988, C 1000, Lou -", await SocialRatingsAsync(manager, socialId));
+
+        // A run reads A's Level, then waits for a save of it, held open as another request would.
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<TennisDbContext>();
+        await using (var save = await db.Database.BeginTransactionAsync())
+        {
+            await db.Database.ExecuteSqlAsync(
+                $"""UPDATE "ClubMemberships" SET "Level" = 2 WHERE "ClubId" = {clubId} AND "PlayerId" = {people['A'].PlayerId}""");
+            var holder = await db.Database.SqlQuery<int>($"""SELECT pg_backend_pid() AS "Value" """).SingleAsync();
+            var run = WorkOutRatingsAsync();
+            await factory.WaitingOnAsync(holder);
+            await save.CommitAsync();
+            Assert.Equal(JobRunner.Succeeded, await run);
+        }
+
+        // Worked out from no Level it's 1,012: fitted to the one saved meanwhile, Level 2's start.
+        Assert.Equal(1_400, (await InsAsync(manager, socialId, Today))[0].SocialRating);
     }
 
     /// <summary>Gives these people ratings in the Social, as a nightly run would have.</summary>

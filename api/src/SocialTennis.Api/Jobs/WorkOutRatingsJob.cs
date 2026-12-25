@@ -90,7 +90,7 @@ public sealed class WorkOutRatingsJob(TennisDbContext db, ILogger<WorkOutRatings
                 .ExecuteUpdateAsync(set => set.SetProperty(m => m.WorkedOutRating, worked), cancellationToken);
         }
 
-        await StoreSocialRatingsAsync(clubId, SocialRatingsOf(clubId, socials, given), cancellationToken);
+        await StoreSocialRatingsAsync(clubId, SocialRatingsOf(clubId, socials, given), levels, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         return rated;
     }
@@ -116,21 +116,32 @@ public sealed class WorkOutRatingsJob(TennisDbContext db, ILogger<WorkOutRatings
             }),
         ];
 
-    /// <summary>Replaces the Club's Socials' ratings with these, for its members alone, in the caller's transaction.</summary>
-    private async Task StoreSocialRatingsAsync(Guid clubId, List<SocialRating> ratings, CancellationToken cancellationToken)
+    /// <summary>
+    /// Replaces the Club's Socials' ratings with these, for its members alone, in the caller's transaction. One worked
+    /// out from a Level that has changed since <paramref name="levels"/> was read is fitted to the new one, as the save
+    /// fitted the rating this replaces.
+    /// </summary>
+    private async Task StoreSocialRatingsAsync(
+        Guid clubId, List<SocialRating> ratings, IReadOnlyDictionary<Guid, int?> levels, CancellationToken cancellationToken)
     {
         // Held until the commit, so nobody leaves between this read and their rating's insert, which would fail the
-        // Club's run: a foreign key takes the same lock (PostgreSQL docs, "Row-Level Locks"). By Player, so two runs at
-        // once take them in one order.
+        // Club's run, and no Level is saved (MembershipLock takes the same lock; PostgreSQL docs, "Row-Level Locks").
+        // By Player, so two runs at once take them in one order.
         var members = (await db.ClubMemberships
-                .FromSql($"""SELECT * FROM "ClubMemberships" WHERE "ClubId" = {clubId} ORDER BY "PlayerId" FOR KEY SHARE""")
+                .FromSql($"""SELECT * FROM "ClubMemberships" WHERE "ClubId" = {clubId} ORDER BY "PlayerId" FOR NO KEY UPDATE""")
                 .AsNoTracking()
                 .ToListAsync(cancellationToken))
             .Where(m => m.Status == ClubMembershipStatus.Active)
-            .Select(m => m.PlayerId)
-            .ToHashSet();
+            .ToDictionary(m => m.PlayerId, m => m.Level);
+        var stored = ratings.Where(r => members.ContainsKey(r.PlayerId)).ToList();
+        foreach (var rating in stored)
+        {
+            rating.Rating = RatingReplay.Stored(
+                RatingFormula.Social.Fit(rating.Rating, levels.GetValueOrDefault(rating.PlayerId), members[rating.PlayerId]));
+        }
+
         await db.SocialRatings.Where(r => r.ClubId == clubId).ExecuteDeleteAsync(cancellationToken);
-        db.SocialRatings.AddRange(ratings.Where(r => members.Contains(r.PlayerId)));
+        db.SocialRatings.AddRange(stored);
         await db.SaveChangesAsync(cancellationToken);
     }
 
