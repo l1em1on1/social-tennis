@@ -294,7 +294,6 @@ test("the guides' screenshots", async ({ browser }) => {
   await alex.getByRole("button", { name: `Edit ${people.alex.name}` }).click();
   const edit = alex.getByRole("dialog", { name: `Edit ${people.alex.name}` });
   await edit.getByLabel("Plays as").selectOption("Female");
-  await shot(alex, "member-07-profile", { ring: edit.getByRole("button", { name: "Save" }) });
   await edit.getByRole("button", { name: "Save" }).click();
   await expect(alex.getByText("No gender yet")).toBeHidden();
 
