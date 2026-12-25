@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useId, useOptimistic, useRef, useState, useTransition, type ReactNode } from "react";
 import { Switch, SwitchStatus } from "@/components/ui/switch";
-import { setNotificationGroup, setNotifications } from "@/lib/actions/notifications";
+import { setNotificationGroup, setNotifications, setSocialNotifications } from "@/lib/actions/notifications";
 import type { NotificationGroup } from "@/lib/notification-groups";
 import type { Written } from "@/lib/writes";
 
@@ -18,24 +18,32 @@ const GROUPS: { group: NotificationGroup; label: string; hint: { on: string; off
     group: "Games",
     label: "Games",
     hint: {
-      on: "When your game's date is agreed, moved or cleared, or you're picked as a sub or not needed.",
-      off: "You won't hear about game dates or being a sub.",
+      on: "When your game's date is agreed, moved or cleared, its score goes in or changes, or you're picked as a sub or not needed.",
+      off: "You won't hear about game dates, scores or being a sub.",
     },
   },
   {
     group: "Socials",
     label: "Socials",
     hint: {
-      on: "When you're invited to a social, you get a place or lose it, you're taken off a list, or a week you're on the list for changes.",
-      off: "You won't hear about invitations, places or changes to a week.",
+      on: "When a week opens for replies or needs players, you're invited to a social, you get a place or lose it, you're taken off a list, or a week you're on the list for changes.",
+      off: "You won't hear about weeks opening, calls for players, invitations, places or changes to a week.",
+    },
+  },
+  {
+    group: "Leagues",
+    label: "Clubs and leagues",
+    hint: {
+      on: "When a club or league answers your request to join, or your league starts or moves to a new stage. Under the bell only.",
+      off: "You won't hear when you get into a club or league, or when your league starts or moves on.",
     },
   },
   {
     group: "Managing",
     label: "For managers",
     hint: {
-      on: "When someone asks to join a club you look after, or a social you run is short of players.",
-      off: "You won't hear when someone asks to join, or a social is short of players.",
+      on: "When someone asks to join a club or league you look after, or to withdraw from a league, or a social you run is short of players.",
+      off: "You won't hear when someone asks to join or withdraw, or a social is short of players.",
     },
   },
 ];
@@ -95,6 +103,24 @@ function PreferenceSwitch({
   );
 }
 
+/**
+ * One Social's own switch, on its page: whether the member hears when a week of it opens for replies, or needs players. On unless they turn
+ * it off, for every Player they hold. The Socials group, in Profiles, stands above it.
+ */
+export function SocialNotificationSwitch({ socialId, on }: { socialId: string; on: boolean }): ReactNode {
+  return (
+    <PreferenceSwitch
+      label="Tell me when a week opens or needs players"
+      on={on}
+      hint={{
+        on: "We'll say when you can reply, and when it's short, as long as Socials is on in Profiles.",
+        off: "You'll still hear if a week you're on the list for changes.",
+      }}
+      save={(next) => setSocialNotifications(socialId, next)}
+    />
+  );
+}
+
 /** The main switch, on Profiles (ADR-0040): on unless they turn it off, for every Player they hold and every group. */
 export function NotificationSwitch({ on }: { on: boolean }): ReactNode {
   return (
@@ -112,7 +138,7 @@ export function NotificationSwitch({ on }: { on: boolean }): ReactNode {
 
 /**
  * A switch for each group, under the main one while that's on. A group turned off comes nowhere, the bell included. One
- * that's null isn't theirs to have, as managers' for someone who runs no Club.
+ * that's null isn't theirs to have, as managers' for someone who runs no Club, League or Social.
  */
 export function NotificationGroupSwitches({ on }: { on: Record<NotificationGroup, boolean | null> }): ReactNode {
   return (

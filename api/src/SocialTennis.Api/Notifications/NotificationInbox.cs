@@ -4,6 +4,7 @@ using SocialTennis.Api.Authentication;
 using SocialTennis.Api.Data;
 using SocialTennis.Api.Domain;
 using SocialTennis.Api.Features.Games;
+using SocialTennis.Api.Features.Leagues;
 using SocialTennis.Api.Membership;
 
 namespace SocialTennis.Api.Notifications;
@@ -15,17 +16,23 @@ internal static class NotificationInbox
     /// The User's own that still hold: a Game which a Player of theirs in its Club plays, and which has been played or
     /// still can be (not marked not played, no Side withdrawn; a Stage can't close with one still to play); an
     /// invitation to a Social that hasn't ended; a week of one whose list a Player of theirs in its Club is on, or isn't,
-    /// when it says they were taken off it; whether a Player of theirs in its Club stands in for a Game, which has been played or still can be; a
-    /// Player still asking to join a Club, for those who run it now; a week still short of players, for those who run its Social now. Decided as they're
+    /// when it says they were taken off it; that a week is open for replies, or needs players, until its date is over, for a Social a Player of
+    /// theirs in its Club may see; whether a Player of theirs in its Club stands in for a Game, which has been played or still can be; a
+    /// Player still asking to join a Club or a League, or to withdraw from one, for those who run it now; the answer, for
+    /// whoever asked, until they leave, are removed, withdraw or ask again, or are added after a no, or the League they're in
+    /// ends; a League's Stage, until it closes, for a User with a Player still in the League; a week still short of players, for those who run its Social now. Decided as they're
     /// read, so nothing that changes who plays, or ends a Social, has to know of Notifications. A new
     /// <see cref="NotificationSubject"/> needs its rule here to be seen.
     /// </summary>
     /// <remarks>
     /// The rest goes by itself: a deleted Game, week, membership or invitation (which leaving the Club deletes) takes its Notifications
     /// with it (<see cref="TennisDbContext"/>), and arranging a Game takes back those about its old Date,
+    /// changing its Score those about the old one (<see cref="Features.Games.GameScores.ChangeAsync"/>),
     /// as cancelling a week, bringing it back or moving its times does those about that week,
     /// and changing its singles does that it's a court short (<see cref="Features.Socials.WeekTimes"/>).
     /// Who has a place in a week's draw is taken back by what changes it (<see cref="Features.Socials.DrawnPlaces"/>).
+    /// A no from a Club or a League goes as the Player later leaves it (<see cref="ClubMembers.RemoveAsync"/>,
+    /// <see cref="LeagueEntry.ForgetEntryAsync"/>), or it would show again.
     /// The other exception is a Substitute: whatever changes who stands in for a Game must take back what that Player was told
     /// before (<see cref="Features.Games.Substitutions.TakeBackNewsAsync"/>), since this shows whichever is kept.
     /// </remarks>
@@ -34,7 +41,9 @@ internal static class NotificationInbox
         var userId = user.UserId();
         var isAdmin = user.IsInRole(SessionRoles.Admin);
         var managed = ClubManagers.ManagedBy(db, userId);
-        var gaps = GapsStanding(db, userId, managed, clock.GetUtcNow().UtcDateTime);
+        var given = LeagueRunners.Given(db).Where(m => m.UserId == userId);
+        var utcNow = clock.GetUtcNow().UtcDateTime;
+        var gaps = GapsStanding(db, userId, managed, utcNow);
         var standing = GameNews.Standing(db);
         var games = GameLineups.PlayedBy(db, ClubMembers.Active(db).Where(m => m.Player.UserId == userId))
             .Where(g => standing.Any(s => s.Id == g.Id));
@@ -42,6 +51,9 @@ internal static class NotificationInbox
             && r.Session.Social.EndedAt == null
             && ClubMembers.Active(db).Any(m => m.PlayerId == r.PlayerId && m.Player.UserId == userId && m.ClubId == r.Session.Social.ClubId));
         var members = ClubMembers.Active(db).Where(m => m.Player.UserId == userId);
+        var ended = LeagueEnd.Ended(db);
+        // In a League still: one whose Team withdrew keeps their row, and one not paired yet has no Team.
+        var playing = db.LeagueParticipants.Where(p => p.Team!.WithdrawnAt == null);
         // Which of the two a Substitute was told last is the one kept (Substitutions.TakeBackNewsAsync).
         var standIns = standing.SelectMany(
             g => ClubMembers.Active(db).Where(m => m.Player.UserId == userId && m.ClubId == g.Stage.League.ClubId),
@@ -51,9 +63,43 @@ internal static class NotificationInbox
                 || standIns.Any(x => x.GameId == n.GameId && x.PlayerId == n.PlayerId)
                 || (n.Membership != null && n.Membership.Status == ClubMembershipStatus.Pending
                     && (isAdmin || managed.Contains(n.Membership.ClubId)))
+                || (n.Membership != null && n.Membership.Status == ClubMembershipStatus.Active && n.Membership.Player.UserId == userId)
+                || (n.ClubId != null && n.TakenOffPlayerId != null
+                    && !db.ClubMemberships.Any(m => m.ClubId == n.ClubId && m.PlayerId == n.TakenOffPlayerId))
+                || (n.League != null && n.PlayerId == null
+                    && !ended.Any(l => l.Id == n.LeagueId)
+                    // Told as a Stage opens, so any closed since is that one: its games are over.
+                    && !db.Stages.Any(s => s.LeagueId == n.LeagueId && s.ClosedAt > n.SentAt)
+                    && playing.Any(p => p.LeagueId == n.LeagueId
+                        && members.Any(m => m.PlayerId == p.PlayerId && m.ClubId == n.League.ClubId)))
+                || (n.League != null && n.PlayerId != null
+                    && (managed.Contains(n.League.ClubId) || given.Any(m => m.LeagueId == n.LeagueId))
+                    // Of the two requests a Player can make, the one it told of: a later one isn't it.
+                    && (db.LeagueJoinRequests.Any(
+                            r => r.LeagueId == n.LeagueId && r.PlayerId == n.PlayerId && r.Status == LeagueJoinRequestStatus.Pending
+                                && r.RequestedAt <= n.SentAt)
+                        || db.WithdrawalRequests.Any(
+                            r => r.LeagueId == n.LeagueId && r.PlayerId == n.PlayerId && r.Status == WithdrawalStatus.Pending
+                                && r.RequestedAt <= n.SentAt)))
+                || (n.League != null && n.PlayerId != null
+                    && members.Any(m => m.PlayerId == n.PlayerId && m.ClubId == n.League.ClubId)
+                    // The answer it told of: one given later isn't it.
+                    && db.LeagueJoinRequests.Any(r => r.LeagueId == n.LeagueId && r.PlayerId == n.PlayerId && r.DecidedAt <= n.SentAt
+                        && ((r.Status == LeagueJoinRequestStatus.Approved
+                                && playing.Any(p => p.LeagueId == n.LeagueId && p.PlayerId == n.PlayerId)
+                                // It names the partner they asked with, so both are still in it.
+                                && (r.PartnerId == null || playing.Any(p => p.LeagueId == n.LeagueId && p.PlayerId == r.PartnerId))
+                                && !ended.Any(l => l.Id == n.LeagueId))
+                            || (r.Status == LeagueJoinRequestStatus.Rejected
+                                && !db.LeagueParticipants.Any(p => p.LeagueId == n.LeagueId && p.PlayerId == n.PlayerId)))))
                 || (n.Invitation != null && n.Invitation.Social.EndedAt == null)
                 || gaps.Any(g => g.Id == n.Id)
-                || (n.ClubId == null && n.TakenOffPlayerId == null && weeks.Any(r => r.SocialId == n.SocialId && r.Date == n.WeekDate))
+                || (n.ClubId == null && n.TakenOffPlayerId == null && !n.Opening && weeks.Any(r => r.SocialId == n.SocialId && r.Date == n.WeekDate))
+                || (n.Opening && n.Week != null && n.Week.CancelledAt == null && n.Week.Social.EndedAt == null
+                    && n.WeekDate >= DateOnly.FromDateTime(TennisDbContext.ClockIn(n.Week.Social.Club.TimeZone, utcNow))
+                    && members.Any(m => m.ClubId == n.Week.Social.ClubId
+                        && (!n.Week.Social.InvitationOnly
+                            || db.SocialInvitations.Any(i => i.SocialId == n.SocialId && i.PlayerId == m.PlayerId))))
                 || (n.TakenOffPlayerId != null && n.Week != null && n.Week.Social.EndedAt == null
                     && members.Any(m => m.PlayerId == n.TakenOffPlayerId && m.ClubId == n.Week.Social.ClubId)
                     && !weeks.Any(r => r.SocialId == n.SocialId && r.Date == n.WeekDate && r.PlayerId == n.TakenOffPlayerId))));

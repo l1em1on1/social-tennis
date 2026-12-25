@@ -29,7 +29,8 @@ internal static class ClubMembers
 
     /// <summary>
     /// Takes the Player out of the Club, as a member or asking: their membership goes, with its Level and Rating, and so
-    /// do their invitations to its Socials, so one who comes back starts again (CONTEXT.md, Level, Social). Call it
+    /// do their invitations to its Socials, so one who comes back starts again (CONTEXT.md, Level, Social), and the news
+    /// of an earlier no, which would show again with no membership to say it's old: tell of a new one after this. Call it
     /// holding their holder's <see cref="ClubAdmission.LockEmailAsync"/>, which inviting to a Social takes before it
     /// checks the membership, so an invitation can't land after this; a Former player has no email, and can't be
     /// invited.
@@ -41,6 +42,9 @@ internal static class ClubMembers
             .ExecuteDeleteAsync(cancellationToken);
         await db.SocialInvitations
             .Where(i => i.PlayerId == playerId && i.Social.ClubId == clubId)
+            .ExecuteDeleteAsync(cancellationToken);
+        await db.UserNotifications
+            .Where(n => n.ClubId == clubId && n.TakenOffPlayerId == playerId)
             .ExecuteDeleteAsync(cancellationToken);
     }
 

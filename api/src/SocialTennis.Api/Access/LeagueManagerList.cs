@@ -14,9 +14,7 @@ public static class LeagueManagerList
 {
     /// <summary>The League's assignments that count: the League manager role, or a Club manager's, held in its Club.</summary>
     public static IQueryable<LeagueManager> Running(TennisDbContext db, Guid leagueId) =>
-        db.LeagueManagers.Where(m => m.LeagueId == leagueId
-            && db.ClubRoles.Any(r => r.ClubId == m.League.ClubId && r.UserId == m.UserId
-                && (r.Kind == ClubRoleKind.Manager || r.Kind == ClubRoleKind.LeagueManager)));
+        LeagueRunners.Given(db).Where(m => m.LeagueId == leagueId);
 
     /// <summary>First assigned first, each named by their Player in the League's Club, if they have one there.</summary>
     public static async Task<IReadOnlyList<LeagueManagerRow>> OfAsync(TennisDbContext db, Guid leagueId, CancellationToken cancellationToken) =>

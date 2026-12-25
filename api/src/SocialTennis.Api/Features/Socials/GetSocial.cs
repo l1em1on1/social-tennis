@@ -14,7 +14,7 @@ namespace SocialTennis.Api.Features.Socials;
 /// One Social: its settings and its next week, for its Club's members, Social managers and managers. It names
 /// the Social managers who run it, by their Player in the Club, and gives their emails only to a manager of the Club,
 /// who gives it and takes it from anyone, as its own managers do but themselves. Those who run it get the courts the
-/// Club's other Socials have at its times (<see cref="CourtClashes"/>). A member gets their own Players' ratings in it.
+/// Club's other Socials have at its times (<see cref="CourtClashes"/>). A member gets their own Players' ratings in it, and their switch for its notifications.
 /// </summary>
 public static class GetSocial
 {
@@ -60,6 +60,10 @@ public static class GetSocial
             .ThenBy(r => r.PlayerId)
             .Select(r => new YourSocialRating(r.PlayerId, r.Membership.Player.Name, r.Rating, r.Games))
             .ToListAsync(cancellationToken);
+        // On unless they turned it off, for whoever could be told: a User with no Player in the Club never is.
+        var notificationsOn = await members.AnyAsync(m => m.ClubId == social.ClubId && m.Player.UserId == userId, cancellationToken)
+            ? !await db.SocialMutes.AnyAsync(m => m.SocialId == socialId && m.UserId == userId, cancellationToken)
+            : (bool?)null;
         var next = schedule.Weeks.Next(now);
         var clashes = runs ? await CourtClashes.OfSocialAsync(db, access, user, social, schedule.Courts, cancellationToken) : [];
 
@@ -89,6 +93,7 @@ public static class GetSocial
             next is null ? null : SocialSessionSummary.Of(next, schedule.Courts, runs),
             managers,
             ratings,
+            notificationsOn,
             runs,
             runsClub));
     }

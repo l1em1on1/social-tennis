@@ -15,7 +15,7 @@ const meta = {
     on: false,
     publicKey: "key",
     userId: "00000000-0000-4000-8000-000000000001",
-    groups: { games: true, socials: true, managing: null },
+    groups: { games: true, socials: true, managing: null, managingPushed: false },
   },
   beforeEach: () => browser("default"),
   // As Profiles shows it, on its card.
@@ -36,17 +36,17 @@ export const On: Story = { args: { on: true }, beforeEach: () => browser("grante
 
 /** Only what's on above comes here, so that's all it says. */
 export const GamesOff: Story = {
-  args: { on: true, groups: { games: false, socials: true, managing: null } },
+  args: { on: true, groups: { games: false, socials: true, managing: null, managingPushed: false } },
   beforeEach: () => browser("granted"),
   play: async ({ canvas }) => {
     await expect(canvas.getByRole("switch")).toHaveAccessibleDescription(
-      "We'll tell you here when there's news of a social week you're on the list for. It won't say who's playing.",
+      "We'll tell you here when there's news of your socials. It won't say who's playing.",
     );
   },
 };
 
 export const SocialsOff: Story = {
-  args: { groups: { games: true, socials: false, managing: null } },
+  args: { groups: { games: true, socials: false, managing: null, managingPushed: false } },
   play: async ({ canvas }) => {
     await expect(canvas.getByRole("switch")).toHaveAccessibleDescription("Hear when there's news of your games, even with the app closed.");
   },
@@ -54,7 +54,7 @@ export const SocialsOff: Story = {
 
 /** What would come here is all turned off above. */
 export const BothOff: Story = {
-  args: { on: true, groups: { games: false, socials: false, managing: null } },
+  args: { on: true, groups: { games: false, socials: false, managing: null, managingPushed: false } },
   beforeEach: () => browser("granted"),
   play: async ({ canvas }) => {
     await expect(canvas.getByRole("switch")).toHaveAccessibleDescription(
@@ -99,16 +99,14 @@ export const TurnedOn: Story = {
     return () => undo.forEach((back) => back());
   },
   play: async ({ canvas, userEvent }) => {
-    const promised = "All set! We'll tell you here when there's news of your games, or of a social week you're on the list for.";
+    const promised = "All set! We'll tell you here when there's news of your games, or of your socials.";
     const device = canvas.getByRole("switch", { name: "Notifications on this device" });
     await userEvent.click(device);
     await expect(await canvas.findByText(promised)).toBeVisible();
     await expect(device).toBeChecked();
 
     await userEvent.click(canvas.getByRole("switch", { name: "Games" }));
-    await expect(canvas.getByRole("status")).toHaveTextContent(
-      "All set! We'll tell you here when there's news of a social week you're on the list for.",
-    );
+    await expect(canvas.getByRole("status")).toHaveTextContent("All set! We'll tell you here when there's news of your socials.");
 
     await userEvent.click(canvas.getByRole("switch", { name: "Socials" }));
     await expect(canvas.getByRole("status")).toHaveTextContent(

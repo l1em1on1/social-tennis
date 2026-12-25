@@ -104,6 +104,7 @@ export function weekOf(own: Partial<Schemas["GetSocialSessionResponse"]> = {}): 
     status: "Open",
     changed: true,
     canManage: false,
+    calledLately: false,
     list: CLUB_NIGHT_LIST,
     draw: null,
     yourPlayers: [yours(PLAYERS.alex, "In"), yours(PLAYERS.sam, "Maybe")],

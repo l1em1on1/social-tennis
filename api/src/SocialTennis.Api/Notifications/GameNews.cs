@@ -6,11 +6,11 @@ using SocialTennis.Api.Features.Games;
 
 namespace SocialTennis.Api.Notifications;
 
-/// <summary>What every notification about a Game says alike, its Date's and its Substitutes', read as it's sent.</summary>
+/// <summary>What every notification about a Game says alike, its Date's, its Score's and its Substitutes', read as it's sent.</summary>
 /// <param name="Date">The Date agreed now, if any.</param>
 /// <param name="StartTime">When it starts that day, if that's agreed.</param>
 /// <param name="WontBePlayed">It has no Score and won't get one: marked not played, or a Side has withdrawn.</param>
-/// <param name="ChangedBy">The Player who changed the Date, by name, for news of that.</param>
+/// <param name="ChangedBy">The Player who changed the Date, or entered or changed the Score, by name, for news of that.</param>
 /// <param name="Sides">Who plays each Side, by name, as the Match screen names them.</param>
 internal sealed record GameNews(
     DateOnly? Date,

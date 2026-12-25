@@ -148,6 +148,7 @@ internal static class SocialWeekView
             week.Status,
             week.Changed,
             runs,
+            runs && week.CalledLately,
             list,
             draw,
             [.. yours.Select(Yours)]);

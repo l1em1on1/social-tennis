@@ -1,19 +1,25 @@
+using System.Security.Claims;
 using Microsoft.AspNetCore.Http.HttpResults;
+using SocialTennis.Api.Authentication;
 using SocialTennis.Api.Data;
 using SocialTennis.Api.Domain;
+using SocialTennis.Api.Notifications;
 
 namespace SocialTennis.Api.Features.Socials;
 
 /// <summary>
 /// Its manager opens a week of a Social for replies early: any week to come, not cancelled, until it starts.
-/// It stays open, whatever happens to the weeks before it. One open already changes nothing.
+/// It stays open, whatever happens to the weeks before it, and the members it's for are told at once. One open already
+/// changes nothing, and tells nobody: the morning's job does (<see cref="Jobs.TellOpenWeeksJob"/>).
 /// </summary>
 public static class OpenSocialSession
 {
     public static async Task<Results<NoContent, NotFound, ProblemHttpResult>> HandleAsync(
         Guid socialId,
         DateOnly date,
+        ClaimsPrincipal user,
         TennisDbContext db,
+        Notifier notifier,
         TimeProvider clock,
         CancellationToken cancellationToken)
     {
@@ -40,8 +46,16 @@ public static class OpenSocialSession
         schedule.KeepOpen(db, now);
         var row = await SocialSchedule.RowAsync(db, socialId, date, cancellationToken);
         row.OpenedAt ??= now;
+        IReadOnlyList<Guid> toTell = [];
+        if (week.Status == SocialSessionStatus.Upcoming)
+        {
+            row.OpeningToldAt = now;
+            toTell = await WeekOpening.PlayersToTellAsync(db, schedule.Social, date, cancellationToken);
+        }
+
         await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
+        WeekOpening.Raise(notifier, schedule.Social, date, toTell, user.UserId());
         return TypedResults.NoContent();
     }
 }

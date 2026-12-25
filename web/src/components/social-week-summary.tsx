@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
+import { SocialCall } from "@/components/social-call";
 import { SocialWeekActions, weekChangeable, weekNow } from "@/components/social-week-actions";
 import { WeekDetails, WeekNote } from "@/components/social-week-card";
 import { Badge, type BadgeTone } from "@/components/ui/badge";
@@ -59,7 +60,7 @@ function pillsOf(week: Week): Pill[] {
  * A week as its managers run it, on one line: its status, courts and draw, with "Change ⋯", which opens the week's
  * settings and today's actions under it (change this week, open it early, cancel it or bring it back:
  * `SocialWeekActions`), as a disclosure, so focus stays on the page. Under the line, what its status means now
- * (`weekNow`) and the week's note; then the summary's pills. A week that can't change any more says "Details ⋯".
+ * (`weekNow`), the week's note and, while it's short, calling for players (`SocialCall`); then the summary's pills. A week that can't change any more says "Details ⋯".
  */
 export function SocialWeekSummary({
   socialId,
@@ -121,6 +122,7 @@ export function SocialWeekSummary({
             </div>
           </div>
           {week.note && <WeekNote note={week.note} />}
+          <SocialCall socialId={socialId} week={week} ended={ended} />
         </div>
       </Card>
       <ul aria-label="This week at a glance" className="flex flex-wrap gap-1.5">

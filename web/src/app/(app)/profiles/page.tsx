@@ -165,7 +165,12 @@ export default async function ProfilesPage({ searchParams }: PageProps<"/profile
           <NotificationSwitch on={notifications.on} />
           {notifications.on && (
             <NotificationGroupSwitches
-              on={{ Games: notifications.games, Socials: notifications.socials, Managing: notifications.managing }}
+              on={{
+                Games: notifications.games,
+                Socials: notifications.socials,
+                Leagues: notifications.leagues,
+                Managing: notifications.managing,
+              }}
             />
           )}
           {notifications.on && device.publicKey && (

@@ -26,7 +26,7 @@ export default async function NotificationsPage() {
       {data.notifications.length === 0 ? (
         <EmptyState
           title="Nothing new"
-          description="When a game gets a date, you're picked as a sub, you're invited to a social or playing in one, or its week changes, you'll see it here, unless you've turned notifications off in Profiles."
+          description="News of your games, socials, clubs and leagues shows up here. Pick which ones you get in Profiles."
         />
       ) : (
         <Card>

@@ -21,7 +21,7 @@ const ready =
 const meta = {
   title: "Home/PushOfferCard",
   component: PushOfferCard,
-  args: { on: false, publicKey: "key", userId: USER, groups: { games: true, socials: true, managing: null } },
+  args: { on: false, publicKey: "key", userId: USER, groups: { games: true, socials: true, managing: null, managingPushed: false } },
   beforeEach: ready("default"),
 } satisfies Meta<typeof PushOfferCard>;
 export default meta;
@@ -31,18 +31,16 @@ export const Offered: Story = {};
 
 /** It offers only what would come. */
 export const OfferedForSocials: Story = {
-  args: { groups: { games: false, socials: true, managing: null } },
+  args: { groups: { games: false, socials: true, managing: null, managingPushed: false } },
   play: async ({ canvas }) => {
     await expect(canvas.getByRole("heading", { name: "Know if your social's off" })).toBeVisible();
-    await expect(
-      canvas.getByText(/^We can tell you on this device when there's news of a social week you're on the list for, even/),
-    ).toBeVisible();
+    await expect(canvas.getByText(/^We can tell you on this device when there's news of your socials, even/)).toBeVisible();
   },
 };
 
 /** With Games and Socials off, a manager still hears what waits on them. */
 export const OfferedForManaging: Story = {
-  args: { groups: { games: false, socials: false, managing: true } },
+  args: { groups: { games: false, socials: false, managing: true, managingPushed: true } },
   play: async ({ canvas }) => {
     await expect(canvas.getByRole("heading", { name: "Know when you're needed" })).toBeVisible();
     await expect(
@@ -59,7 +57,7 @@ export const TurnedOn: Story = {
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole("button", { name: "Turn on notifications" }));
     await expect(
-      await canvas.findByText("All set! We'll tell you here when there's news of your games, or of a social week you're on the list for."),
+      await canvas.findByText("All set! We'll tell you here when there's news of your games, or of your socials."),
     ).toBeVisible();
     await expect(canvas.queryByRole("button")).toBeNull();
   },
@@ -108,7 +106,11 @@ const nothing = (story: Partial<Story>): Story => ({
 });
 
 export const AlreadyOn = nothing({ args: { on: true } });
-export const EveryGroupOff = nothing({ args: { groups: { games: false, socials: false, managing: null } } });
+export const EveryGroupOff = nothing({ args: { groups: { games: false, socials: false, managing: null, managingPushed: false } } });
+/** A League's news stays in the app, so someone who only runs Leagues isn't offered it here. */
+export const OnlyLeaguesToRun = nothing({
+  args: { groups: { games: false, socials: false, managing: true, managingPushed: false } },
+});
 export const TurnedDownBefore = nothing({ beforeEach: ready("default", { kept: { "push-turned-down": "1" } }) });
 /** Signed in again: PushDeviceKeeper is about to give the API this browser's subscription. */
 export const OnBeforeSigningInAgain = nothing({ beforeEach: ready("granted", { kept: { "push-owner": USER } }) });

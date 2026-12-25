@@ -1101,7 +1101,7 @@ const riversideCourts = (...numbers: number[]): Schemas["SocialCourt"][] =>
 
 type SocialFacts = Omit<
   Schemas["GetSocialResponse"],
-  "managers" | "yourRatings" | "canManage" | "runsClub" | "nextSession" | "courtClashes"
+  "managers" | "yourRatings" | "notificationsOn" | "canManage" | "runsClub" | "nextSession" | "courtClashes"
 >;
 
 const socialOf = (n: number, facts: Omit<SocialFacts, "id" | "clubId" | "clubName">): SocialFacts => ({

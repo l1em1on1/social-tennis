@@ -43,9 +43,16 @@ public partial class NotificationsTests
 
         public ConcurrentQueue<(NotificationMessage Message, IReadOnlyList<NotificationRecipient> Recipients)> Deliveries { get; } = new();
 
+        /// <summary>Records this Social's news alone: a job takes every Social there is, the other tests' in this class among them.</summary>
+        public Guid? OnlySocialId { get; set; }
+
         public Task DeliverAsync(NotificationMessage message, IReadOnlyList<NotificationRecipient> recipients, CancellationToken cancellationToken)
         {
-            Deliveries.Enqueue((message, recipients));
+            if (OnlySocialId is null || message.Subject.SocialId == OnlySocialId)
+            {
+                Deliveries.Enqueue((message, recipients));
+            }
+
             return Task.CompletedTask;
         }
 
@@ -146,10 +153,18 @@ public partial class NotificationsTests
         /// <summary>Whether asking to join a Club tells its managers: off, or every member a test adds would.</summary>
         public bool Approvals { get; init; }
 
+        /// <summary>Whether a week opening for replies tells members: off, or opening one early in any other test would.</summary>
+        public bool Openings { get; init; }
+
+        /// <summary>Whether a Club or League answers those who ask, and says a Stage opened: off, or every test's own setting up would.</summary>
+        public bool Leagues { get; init; }
+
         /// <summary>In place of the browsers' push services, with a signing key: without one, push is off.</summary>
         public PushService? Push { get; init; }
 
         public DeliveryLog Log { get; } = new();
+
+        protected override string? OwnDatabase => "tennis_test_notifications";
 
         /// <summary>How many Notifications are stored for the User, whatever they may see.</summary>
         public async Task<int> KeptNotificationsAsync(Guid userId)
@@ -166,6 +181,18 @@ public partial class NotificationsTests
             {
                 builder.UseSetting("Notifications:Routes:ApprovalWaiting:InApp", "false");
                 builder.UseSetting("Notifications:Routes:ApprovalWaiting:Push", "false");
+            }
+            if (!Openings)
+            {
+                builder.UseSetting("Notifications:Routes:SocialWeekOpened:InApp", "false");
+                builder.UseSetting("Notifications:Routes:SocialWeekOpened:Push", "false");
+            }
+            if (!Leagues)
+            {
+                foreach (var kind in new[] { nameof(ClubJoinAnswered), nameof(LeagueJoinAnswered), nameof(LeagueStageOpened), nameof(LeagueRequestWaiting) })
+                {
+                    builder.UseSetting($"Notifications:Routes:{kind}:InApp", "false");
+                }
             }
             if (GameEmail)
             {
@@ -649,19 +676,19 @@ public partial class NotificationsTests
         await using var factory = new Factory(true, new RecordingChannel());
         var game = await GameAsync(factory);
         var (ann, bob) = (game.Members[0], game.Members[1]);
-        Assert.Equal(new(On: true, Games: true, Socials: true, Managing: null), await SwitchesAsync(bob));
+        Assert.Equal(new(On: true, Games: true, Socials: true, Leagues: true, Managing: null, ManagingPushed: false), await SwitchesAsync(bob));
 
         await SwitchGroupAsync(bob, "Socials", on: false);
         // Off again changes nothing, and so does on for one that is.
         await SwitchGroupAsync(bob, "Socials", on: false);
         await SwitchGroupAsync(bob, "Games", on: true);
-        Assert.Equal(new(On: true, Games: true, Socials: false, Managing: null), await SwitchesAsync(bob));
-        Assert.Equal(new(On: true, Games: true, Socials: true, Managing: null), await SwitchesAsync(ann));
+        Assert.Equal(new(On: true, Games: true, Socials: false, Leagues: true, Managing: null, ManagingPushed: false), await SwitchesAsync(bob));
+        Assert.Equal(new(On: true, Games: true, Socials: true, Leagues: true, Managing: null, ManagingPushed: false), await SwitchesAsync(ann));
 
         (await bob.Client.PutAsJsonAsync("/notifications/preference", new { on = false })).EnsureSuccessStatusCode();
-        Assert.Equal(new(On: false, Games: true, Socials: false, Managing: null), await SwitchesAsync(bob));
+        Assert.Equal(new(On: false, Games: true, Socials: false, Leagues: true, Managing: null, ManagingPushed: false), await SwitchesAsync(bob));
         (await bob.Client.PutAsJsonAsync("/notifications/preference", new { on = true })).EnsureSuccessStatusCode();
-        Assert.Equal(new(On: true, Games: true, Socials: false, Managing: null), await SwitchesAsync(bob));
+        Assert.Equal(new(On: true, Games: true, Socials: false, Leagues: true, Managing: null, ManagingPushed: false), await SwitchesAsync(bob));
 
         // A switch left out is refused, not read as off, and a group there isn't is no page.
         Assert.Equal(HttpStatusCode.BadRequest, (await bob.Client.PutAsJsonAsync("/notifications/preference/groups/Games", new { })).StatusCode);

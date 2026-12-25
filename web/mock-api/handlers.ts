@@ -218,6 +218,7 @@ function socialWeekOf(
     socialName: social.name,
     clubId: social.clubId,
     canManage: runs,
+    calledLately: false,
     // No two of the fixture's Socials have a court at the same time.
     courtClashes: [],
     list: { ...list, playing: names(list.playing), waiting: names(list.waiting), maybes: names(list.maybes) },
@@ -567,8 +568,12 @@ export const handlers = [
   // Everyone's notifications are on, as a new User's are.
   http.get("/notifications/preference", ({ request, response }) => {
     const email = emailOf(request);
+    const roles = email && rolesOf(email);
+    const runs = roles && (roles.managesAny || roles.managesSocials);
+    // `managesSocials` covers Club managers and Admins.
+    const managingPushed = Boolean(roles && roles.managesSocials);
     return email
-      ? response(200).json({ on: true, games: true, socials: true, managing: rolesOf(email).managesClub ? true : null })
+      ? response(200).json({ on: true, games: true, socials: true, leagues: true, managing: runs ? true : null, managingPushed })
       : response(401).json({ title: "Unauthorized", status: 401 }, problemJson);
   }),
 
@@ -905,6 +910,9 @@ export const handlers = [
         const here = social.id === FIXTURE_FRIDAY_SOCIAL_ID ? fixtureFridayRatings[player.id] : undefined;
         return here ? [{ playerId: player.id, name: player.name, ...here }] : [];
       }),
+      notificationsOn: playersOf(emailOf(request) ?? "").some((player) => player.clubs.some((club) => club.id === social.clubId))
+        ? true
+        : null,
       canManage: roles.runsSocial(social),
       runsClub: clubManager,
       // No two of the fixture's Socials have a court at the same time.

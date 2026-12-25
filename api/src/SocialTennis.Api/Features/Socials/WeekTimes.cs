@@ -50,7 +50,7 @@ internal sealed class WeekTimes
             return;
         }
 
-        var listed = await WeekNews.TakeBackAsync(db, socialId, moved.Keys, cancellationToken);
+        var listed = await WeekNews.TakeBackAsync(db, socialId, moved.Keys, stillOpen: true, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         foreach (var week in listed.OrderBy(week => week.Key))
         {

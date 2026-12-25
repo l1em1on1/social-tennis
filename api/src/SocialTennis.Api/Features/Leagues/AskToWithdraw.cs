@@ -6,6 +6,7 @@ using SocialTennis.Api.Contracts;
 using SocialTennis.Api.Data;
 using SocialTennis.Api.Domain;
 using SocialTennis.Api.Features.Leagues.Contracts;
+using SocialTennis.Api.Notifications;
 
 namespace SocialTennis.Api.Features.Leagues;
 
@@ -30,13 +31,14 @@ public static class AskToWithdraw
         Guid playerId,
         ClaimsPrincipal user,
         TennisDbContext db,
+        Notifier notifier,
         TimeProvider clock,
         CancellationToken cancellationToken)
     {
         await using var transaction = await LeagueEntryLock.BeginAsync(db, leagueId, cancellationToken);
         if (await LeaguePlayers.ActingAs(db, leagueId, playerId, user.UserId())
                 .Where(p => p.TeamId != null)
-                .Select(p => new { Id = p.TeamId!.Value, Withdrawn = p.Team!.WithdrawnAt != null })
+                .Select(p => new { Id = p.TeamId!.Value, Withdrawn = p.Team!.WithdrawnAt != null, p.League.ClubId })
                 .SingleOrDefaultAsync(cancellationToken) is not { } team)
         {
             return TypedResults.NotFound();
@@ -70,6 +72,7 @@ public static class AskToWithdraw
         });
         await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
+        notifier.Raise(new LeagueRequestWaiting(leagueId, playerId), NotificationAudience.LeagueRunnersOf(leagueId, team.ClubId, user.UserId()));
         return TypedResults.NoContent();
     }
 }

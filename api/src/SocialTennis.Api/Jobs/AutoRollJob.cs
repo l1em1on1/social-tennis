@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using SocialTennis.Api.Data;
 using SocialTennis.Api.Domain;
 using SocialTennis.Api.Features.Leagues;
+using SocialTennis.Api.Notifications;
 
 namespace SocialTennis.Api.Jobs;
 
@@ -20,7 +21,7 @@ namespace SocialTennis.Api.Jobs;
 /// Manager's close does, under the same locks. A League whose close throws
 /// doesn't stop the others (<see cref="JobItems"/>).
 /// </remarks>
-public sealed class AutoRollJob(TennisDbContext db, TimeProvider clock, ILogger<AutoRollJob> logger) : IJob
+public sealed class AutoRollJob(TennisDbContext db, Notifier notifier, TimeProvider clock, ILogger<AutoRollJob> logger) : IJob
 {
     public string Name => "auto-roll";
 
@@ -84,6 +85,7 @@ public sealed class AutoRollJob(TennisDbContext db, TimeProvider clock, ILogger<
             ordersTies: false);
         if (result.Refusal == CloseRefusal.None)
         {
+            result.Opened?.Raise(notifier, openedBy: null);
             return Rolled.Closed;
         }
 

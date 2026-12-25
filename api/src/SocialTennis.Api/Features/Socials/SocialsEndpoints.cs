@@ -48,6 +48,12 @@ public static class SocialsEndpoints
             .RequireAuthorization(Policies.SocialManager)
             .WithName(nameof(EndSocial));
 
+        // The signed-in User's own switch for its notifications, whoever they are to it, if they see it.
+        social.MapPut("/notifications", SetSocialNotifications.HandleAsync)
+            .RequireAuthorization(Policies.SocialViewer)
+            .ValidatesBody<SetSocialNotificationsRequest, SetSocialNotificationsRequest.Validator>()
+            .WithName(nameof(SetSocialNotifications));
+
         // Who runs it: a manager of its Club to say, or its own managers, each from its Social managers.
         social.MapPut("/managers/{userId:guid}", AssignSocialManager.HandleAsync)
             .RequireAuthorization(Policies.SocialManager)
@@ -104,6 +110,11 @@ public static class SocialsEndpoints
             .RequireAuthorization(Policies.SocialManager)
             .ProducesRefusal()
             .WithName(nameof(OpenSocialSession));
+
+        social.MapPost("/sessions/{date:datetime}/calls", CallForPlayers.HandleAsync)
+            .RequireAuthorization(Policies.SocialManager)
+            .ProducesRefusal()
+            .WithName(nameof(CallForPlayers));
 
         // A Player's own reply: one the User holds, a member of the Social's Club, which the handler checks, as
         // a League's availability does; a 404 to anyone else.

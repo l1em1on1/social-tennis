@@ -23,6 +23,22 @@ export const socialWeekNotices = notices("week", {
   },
 });
 
+const nobodyAsked = (description: string): { title: string; description: string } => ({ title: "Nobody was asked", description });
+
+/** Calling for players. */
+export const callNotices = notices("call", {
+  refused: {
+    "called-lately": nobodyAsked("Someone called for players in the last few hours. Give them time to answer."),
+    "session-not-open": nobodyAsked("This week isn't open for replies yet. Open it early first."),
+    "session-off": nobodyAsked("This week's social is off. Bring it back first."),
+    "session-started": nobodyAsked("This week has started, so replies are closed."),
+    "social-ended": nobodyAsked(SOCIAL_ENDED),
+    "week-full": nobodyAsked("This week has all the players it needs now."),
+    changed: nobodyAsked(THINGS_MOVED),
+  },
+  done: { called: "Done! We've asked everyone who could play. They'll say In if they can." },
+});
+
 const onTheList = (name: string) => (
   <>
     Done! <strong>{name}</strong> is on the list, at the end.
@@ -114,6 +130,7 @@ export const drawChangeNotices = notices("draw-change", {
 export function WeekNotice({ query, ins }: { query: Query; ins: readonly { playerId: string | null; name: string }[] }) {
   const notice =
     socialWeekNotices.read(query) ??
+    callNotices.read(query) ??
     listNotices.read(query) ??
     drawNotices.read(query) ??
     drawRemovalNotices.read(query) ??

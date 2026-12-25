@@ -22,6 +22,9 @@ namespace SocialTennis.Api.Features.Socials.Contracts;
 /// The caller runs the Social, so may change, cancel or open this week until it starts, and change its list while
 /// it's open and on the night, until it ends; and the list gives them each name's Level, gender and Rating.
 /// </param>
+/// <param name="CalledLately">
+/// To those who run it: they called for players in the last few hours, so can't again yet. False to a member.
+/// </param>
 /// <param name="List">Its list, by name, guests included: kept when the week is cancelled.</param>
 /// <param name="Draw">
 /// Its draw, once its manager has made it: null until then. Here rather than on a route of its own, since the
@@ -48,6 +51,7 @@ public record GetSocialSessionResponse(
     SocialSessionStatus Status,
     bool Changed,
     bool CanManage,
+    bool CalledLately,
     SocialSessionList List,
     SocialSessionDraw? Draw,
     IReadOnlyList<SocialSessionPlayer> YourPlayers);

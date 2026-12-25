@@ -1,10 +1,12 @@
 import type { ReactNode } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { SocialNotificationSwitch } from "@/components/notification-switch";
 import { SocialRatingCard } from "@/components/social-rating-card";
 import { SocialSettingsCard } from "@/components/social-settings-card";
 import { SocialWeeks } from "@/components/social-weeks";
 import { ButtonLink } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { apiWithSession } from "@/lib/api/server";
 import { isId } from "@/lib/ids";
 import { WEEKS_TO_COME, comingUp, describeWhen } from "@/lib/social";
@@ -17,7 +19,7 @@ export const metadata: Metadata = { title: "Social" };
  * One Social as its members see it: how it runs and who it's for, and the weeks coming up: the next one played (the
  * open one, or tonight's on the night) and the one played after it, with the weeks off before and between them and any
  * opened early after (`comingUp`), each opening the week's page with its list, and their own ratings in it, once they
- * have a game there with a score. Its past weeks are a tap away, on a page
+ * have a game there with a score, and their switch for its notifications. Its past weeks are a tap away, on a page
  * of their own. Anyone who sees the Social sees this; whoever runs it also has the way to its managers' page.
  */
 export default async function MemberSocialPage({ params }: PageProps<"/socials/[socialId]">): Promise<ReactNode> {
@@ -67,6 +69,11 @@ export default async function MemberSocialPage({ params }: PageProps<"/socials/[
             />
           )}
           <SocialRatingCard ratings={social.yourRatings} />
+          {!ended && social.notificationsOn !== null && (
+            <Card title="Notifications">
+              <SocialNotificationSwitch socialId={socialId} on={social.notificationsOn} />
+            </Card>
+          )}
         </div>
       </div>
 
