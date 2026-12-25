@@ -143,7 +143,7 @@ function LeagueHeading({ league }: { league: League }): ReactNode {
   );
 }
 
-/** What the last write on this page came to: a Stage closed, the League started, a partner swapped, or a refusal. */
+/** What the last write came to: the League created or started, a Stage closed, a partner swapped, or a refusal. */
 function LeagueMessages({ league, ladder, query }: { league: League; ladder: Ladder | undefined; query: Query }): ReactNode {
   const leagueNotice = leagueNotices.read(query);
   const stageNotice = stageNotices.read(query);
