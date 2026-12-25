@@ -64,7 +64,7 @@ public partial class NotificationsTests
         var (first, told) = channel.Deliveries.First();
         Assert.Equal(new[] { ann.UserId, cat.UserId }.Order(), UsersOf(told).Order());
         Assert.Equal(
-            [$"Secret Social at {social.ClubName}, 19:00–21:00 on {When(weekly.Date.Month, weekly.Date.Day)}.", "Say if you're in."],
+            [$"It's at {social.ClubName}. See the times, and say if you're in."],
             first.Lines);
         Assert.Equal(new NotificationLink("See the week", $"/socials/{social.SocialId}/weeks/{weekly.Date:yyyy-MM-dd}"), first.Link);
         Assert.Equal(
@@ -195,6 +195,28 @@ public partial class NotificationsTests
 
         await weekly.CancelAsync(weekly.Next);
         await InboxAsync(bob.Client, i => i.Notifications.All(n => n.Title != OpenTitle(weekly.Next)));
+    }
+
+    [Fact]
+    public async Task New_times_for_an_open_week_leave_its_opening_with_those_who_havent_replied()
+    {
+        await using var factory = new Factory { Openings = true };
+        var weekly = await WeeklyAsync(factory);
+        var ann = await MemberAsync(factory, weekly.Social.Manager, weekly.Social.ClubId, "Ann");
+        var bob = await MemberAsync(factory, weekly.Social.Manager, weekly.Social.ClubId, "Bob");
+        await TellOpenWeeksAsync(factory);
+        await InboxAsync(ann.Client, i => i.Notifications is [var only] && only.Title == OpenTitle(weekly.Date));
+        await InboxAsync(bob.Client, i => i.Notifications is [var only] && only.Title == OpenTitle(weekly.Date));
+        (await ReplyAsync(weekly, bob, "In")).EnsureSuccessStatusCode();
+
+        await MoveWeekAsync(weekly, "18:30", "20:30");
+
+        // On the list, he hears the new times in its place. Ann isn't, and can still reply.
+        await InboxAsync(bob.Client, i => i.Notifications is [var only] && only.Title == MovedTitle(weekly.Date, "18:30–20:30"));
+        Assert.Equal(OpenTitle(weekly.Date), Assert.Single((await InboxAsync(ann.Client, _ => true)).Notifications).Title);
+
+        await weekly.CancelAsync();
+        Assert.Empty((await InboxAsync(ann.Client, _ => true)).Notifications);
     }
 
     [Fact]

@@ -20,7 +20,7 @@ internal static class WeekCancellation
         bool backOn, CancellationToken cancellationToken)
     {
         await db.SaveChangesAsync(cancellationToken);
-        var listed = await WeekNews.TakeBackAsync(db, social.Id, [date], cancellationToken);
+        var listed = await WeekNews.TakeBackAsync(db, social.Id, [date], stillOpen: false, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         notifier.Raise(
             new SocialWeekCancelled(social.Id, date, backOn), NotificationAudience.HoldersOf([.. listed[date]], social.ClubId, user.UserId()));
