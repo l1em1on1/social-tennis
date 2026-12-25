@@ -83,7 +83,8 @@ internal static class LeagueEntry
     /// Takes a participant out of a League before they play: their Team
     /// goes with them (<see cref="LeagueTeams.RemoveParticipantAsync"/>), and so
     /// does their approved Join Request, so they may ask again. A rejected one
-    /// stays. False if they weren't in the League.
+    /// stays, so what was told of either goes too, or that old no would show
+    /// again. False if they weren't in the League.
     /// </summary>
     public static async Task<bool> RemoveAsync(
         TennisDbContext db, Guid leagueId, Guid playerId, CancellationToken cancellationToken)
@@ -95,6 +96,9 @@ internal static class LeagueEntry
 
         await db.LeagueJoinRequests
             .Where(r => r.LeagueId == leagueId && r.PlayerId == playerId && r.Status == LeagueJoinRequestStatus.Approved)
+            .ExecuteDeleteAsync(cancellationToken);
+        await db.UserNotifications
+            .Where(n => n.LeagueId == leagueId && n.PlayerId == playerId)
             .ExecuteDeleteAsync(cancellationToken);
         return true;
     }

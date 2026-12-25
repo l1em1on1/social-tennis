@@ -243,6 +243,38 @@ public partial class NotificationsTests
     }
 
     [Fact]
+    public async Task An_old_no_from_a_League_doesnt_come_back_once_a_Player_added_after_it_is_removed()
+    {
+        await using var factory = new Factory { Leagues = true };
+        var (game, ann) = await WaitingAsync(factory);
+        const string No = "Ann didn't get into Summer Ladder";
+        await AnswerAsync(game.Manager, game.LeagueId, ann, "rejection");
+        await SeesAsync(ann.Client, No);
+
+        var place = $"/leagues/{game.LeagueId}/participants/{ann.PlayerId}";
+        (await game.Manager.PutAsync(place, null)).EnsureSuccessStatusCode();
+        (await game.Manager.DeleteAsync(place)).EnsureSuccessStatusCode();
+        Assert.Equal(0, await CountAsync(ann.Client, No));
+    }
+
+    [Fact]
+    public async Task An_old_no_from_a_Club_doesnt_come_back_once_a_Player_let_in_after_it_leaves()
+    {
+        await using var factory = new Factory { Leagues = true };
+        var club = await JoiningAsync(factory);
+        var (bob, bobId) = await AskAsync(factory, club.Id, "Bob");
+        var no = $"Bob wasn't let into {club.Club.ClubName}";
+        var member = $"/clubs/{club.Id}/members/{bobId}";
+        (await club.Manager.DeleteAsync(member)).EnsureSuccessStatusCode();
+        await SeesAsync(bob, no);
+
+        (await factory.AskToJoinAsync(bob, club.Id, bobId)).EnsureSuccessStatusCode();
+        (await ApproveAsync(club, bobId)).EnsureSuccessStatusCode();
+        (await club.Manager.DeleteAsync(member)).EnsureSuccessStatusCode();
+        Assert.Equal(0, await CountAsync(bob, no));
+    }
+
+    [Fact]
     public async Task An_old_yes_doesnt_come_back_with_a_later_no()
     {
         await using var factory = new Factory { Leagues = true };
