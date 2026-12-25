@@ -43,7 +43,7 @@ public partial class NotificationsTests
 
         public ConcurrentQueue<(NotificationMessage Message, IReadOnlyList<NotificationRecipient> Recipients)> Deliveries { get; } = new();
 
-        /// <summary>Records this Social's news alone: a job takes every Social there is, other tests' among them.</summary>
+        /// <summary>Records this Social's news alone: a job takes every Social there is, the other tests' in this class among them.</summary>
         public Guid? OnlySocialId { get; set; }
 
         public Task DeliverAsync(NotificationMessage message, IReadOnlyList<NotificationRecipient> recipients, CancellationToken cancellationToken)
@@ -160,6 +160,8 @@ public partial class NotificationsTests
         public PushService? Push { get; init; }
 
         public DeliveryLog Log { get; } = new();
+
+        protected override string? OwnDatabase => "tennis_test_notifications";
 
         /// <summary>How many Notifications are stored for the User, whatever they may see.</summary>
         public async Task<int> KeptNotificationsAsync(Guid userId)

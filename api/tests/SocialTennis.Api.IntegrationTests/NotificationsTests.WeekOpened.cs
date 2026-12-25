@@ -231,7 +231,7 @@ public partial class NotificationsTests
         await TellOpenWeeksAsync(factory);
         await factory.DisposeAsync();
 
-        var sent = Assert.Single(push.Pushes);
+        var sent = Assert.Single(push.Pushes, p => p.Address == device.Address);
         Assert.Equal("A week of a social is open for replies", device.Read(sent.Body).GetProperty("title").GetString());
     }
 }
