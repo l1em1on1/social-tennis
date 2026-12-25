@@ -258,6 +258,31 @@ public partial class NotificationsTests
     }
 
     [Fact]
+    public async Task An_old_no_from_a_League_doesnt_come_back_once_a_Player_swapped_in_after_it_is_swapped_out()
+    {
+        await using var factory = new Factory { Leagues = true };
+        var game = await GameAsync(factory, doubles: true);
+        var eve = await MemberAsync(factory, game.Manager, game.ClubId, "Eve");
+        var fay = await MemberAsync(factory, game.Manager, game.ClubId, "Fay");
+        const string No = "Eve didn't get into Summer Ladder";
+        await AskForLeagueAsync(eve, game.LeagueId);
+        await AnswerAsync(game.Manager, game.LeagueId, eve, "rejection");
+        await SeesAsync(eve.Client, No);
+
+        // Bob's place in his Team goes to Eve, then hers to Fay.
+        var team = (await game.Manager.GetFromJsonAsync<GetLeagueResponse>($"/leagues/{game.LeagueId}"))!.Teams
+            .Single(t => t.PlayerIds.Contains(game.Members[1].PlayerId)).Id;
+        await SwapAsync(game.Members[1], eve);
+        await SwapAsync(eve, fay);
+        Assert.Equal(0, await CountAsync(eve.Client, No));
+
+        async Task SwapAsync(Member leaving, Member joining) =>
+            (await game.Manager.PutAsJsonAsync(
+                $"/leagues/{game.LeagueId}/teams/{team}/partner", new { leavingPlayerId = leaving.PlayerId, newPlayerId = joining.PlayerId }))
+                .EnsureSuccessStatusCode();
+    }
+
+    [Fact]
     public async Task An_old_no_from_a_Club_doesnt_come_back_once_a_Player_let_in_after_it_leaves()
     {
         await using var factory = new Factory { Leagues = true };

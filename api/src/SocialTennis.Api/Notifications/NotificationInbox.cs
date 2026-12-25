@@ -32,7 +32,7 @@ internal static class NotificationInbox
     /// and changing its singles does that it's a court short (<see cref="Features.Socials.WeekTimes"/>).
     /// Who has a place in a week's draw is taken back by what changes it (<see cref="Features.Socials.DrawnPlaces"/>).
     /// A no from a Club or a League goes as the Player later leaves it (<see cref="ClubMembers.RemoveAsync"/>,
-    /// <see cref="LeagueEntry.RemoveAsync"/>), or it would show again.
+    /// <see cref="LeagueEntry.ForgetEntryAsync"/>), or it would show again.
     /// The other exception is a Substitute: whatever changes who stands in for a Game must take back what that Player was told
     /// before (<see cref="Features.Games.Substitutions.TakeBackNewsAsync"/>), since this shows whichever is kept.
     /// </remarks>
