@@ -20,7 +20,7 @@ interface FieldProps {
  * Label + control + hint/error. The control is a render prop so the ids that
  * tie them together are computed once, here, instead of by every caller.
  */
-export function Field({ id, label, hint, error, children }: FieldProps) {
+export function Field({ id, label, hint, error, children }: FieldProps): ReactNode {
   const hintId = hint ? `${id}-hint` : undefined;
   const errorId = error ? `${id}-error` : undefined;
   const describedBy = [hintId, errorId].filter(Boolean).join(" ") || undefined;
@@ -50,7 +50,7 @@ export const controlClasses = cx(
   "placeholder:text-fg-muted aria-invalid:border-danger",
 );
 
-export function Input({ className, ...props }: ComponentProps<"input">) {
+export function Input({ className, ...props }: ComponentProps<"input">): ReactNode {
   return <input className={cx(controlClasses, className)} {...props} />;
 }
 
@@ -58,7 +58,11 @@ export function Input({ className, ...props }: ComponentProps<"input">) {
  * A tick box on a bordered row of its own, with what it turns on and, under that, what it means. The row is its label,
  * so all of it takes the tap. An unticked box sends nothing.
  */
-export function Checkbox({ label, hint, ...props }: { label: string; hint: string } & Omit<ComponentProps<"input">, "type" | "className">) {
+export function Checkbox({
+  label,
+  hint,
+  ...props
+}: { label: string; hint: string } & Omit<ComponentProps<"input">, "type" | "className">): ReactNode {
   return (
     <label className="flex items-start gap-3 rounded-md border border-border p-3">
       <input type="checkbox" className="mt-1 size-5 accent-[var(--color-accent)]" {...props} />

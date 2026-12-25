@@ -250,14 +250,8 @@ public sealed class ManagerAccess(TennisDbContext db)
     /// <summary>The Socials given to them, or that they created, that count (<see cref="SocialRunners.Given"/>).</summary>
     private IQueryable<SocialManager> GivenSocials(Guid userId) => SocialRunners.Given(db).Where(m => m.UserId == userId);
 
-    /// <summary>
-    /// The Leagues given to them, or that they created, that count: while they hold a role that runs Leagues in the
-    /// League's Club, the League manager role or a Club manager's, which covers it. Taking the role takes what
-    /// they run; giving it back gives it back.
-    /// </summary>
-    private IQueryable<LeagueManager> GivenLeagues(Guid userId) =>
-        db.LeagueManagers.Where(m => m.UserId == userId
-            && LeagueRoles.Any(r => r.UserId == userId && r.ClubId == m.League.ClubId));
+    /// <summary>The Leagues given to them, or that they created, that count (<see cref="LeagueRunners.Given"/>).</summary>
+    private IQueryable<LeagueManager> GivenLeagues(Guid userId) => LeagueRunners.Given(db).Where(m => m.UserId == userId);
 
     /// <summary>A member of the Club, or anyone with a role that runs its Socials.</summary>
     private async Task<bool> SeesSocialsAsync(Guid userId, IQueryable<Guid> clubs, CancellationToken cancellationToken) =>

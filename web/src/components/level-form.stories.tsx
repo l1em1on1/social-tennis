@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { revalidatePath } from "@storybook/nextjs-vite/cache.mock";
 import { getRouter, redirect } from "@storybook/nextjs-vite/navigation.mock";
@@ -69,10 +70,10 @@ export const NotGivenYet: Story = {
 const LEVEL = "PUT /clubs/{clubId}/members/{playerId}/level";
 const MEMBERS = "/manage/clubs/00000000-0000-4000-8000-0000000000a1/members";
 
-const queryOf = (url: string) => Object.fromEntries(new URL(url, "http://localhost").searchParams);
+const queryOf = (url: string): Record<string, string> => Object.fromEntries(new URL(url, "http://localhost").searchParams);
 
 /** Where the action landed, as the Members page shows it: the redirect, pushed to the router, read by the page's own notice. */
-function Landed() {
+function Landed(): ReactNode {
   const landed = mocked(getRouter().push).mock.lastCall?.[0];
   return typeof landed === "string" ? <MembersNotice query={queryOf(landed)} /> : null;
 }
@@ -86,7 +87,8 @@ const landing: Story["render"] = (args) => (
 
 type Play = Parameters<NonNullable<Story["play"]>>[0];
 
-const save = ({ canvas, userEvent }: Play) => userEvent.click(canvas.getByRole("button", { name: "Save Alex Morgan's level" }));
+const save = ({ canvas, userEvent }: Play): Promise<void> =>
+  userEvent.click(canvas.getByRole("button", { name: "Save Alex Morgan's level" }));
 
 /** Saved: the Level alone, only the Members page refreshed, and it says so by name, at the view they were on. */
 export const Saved: Story = {

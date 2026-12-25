@@ -146,6 +146,7 @@ docker compose run --rm api job purge-tokens   # deletes used or expired sign-in
 docker compose run --rm api job auto-roll      # closes auto-rolling Stages past their deadline with nothing waiting on the Manager
 docker compose run --rm api job purge-inactive-accounts   # deletes accounts with no sign-in for 24 months (#117), forgets Social guests' names after 24 months (#15), and deletes notifications after 30 days
 docker compose run --rm api job work-out-ratings   # works out each Club's Rating for each member from every result there (#491)
+docker compose run --rm api job tell-open-weeks   # tells members of each Social's weeks open for replies, once a week each
 ```
 
 The exit code is 0 when the job finished, 1 when it failed, 2 for an unknown name (the log lists the jobs).

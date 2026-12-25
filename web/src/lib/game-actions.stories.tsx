@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { revalidatePath } from "@storybook/nextjs-vite/cache.mock";
 import { getRouter, redirect } from "@storybook/nextjs-vite/navigation.mock";
-import type { ReactNode } from "react";
+import type { ReactElement, ReactNode } from "react";
 import { expect, mocked, waitFor } from "storybook/test";
 import { GameNotice } from "@/app/(app)/games/[gameId]/notices";
 import { scoreFormNotices } from "@/app/(app)/games/[gameId]/score/notices";
@@ -16,6 +16,7 @@ import { ErrorState } from "@/components/ui/states";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { nameSubstitute, unvoidGame, voidGame } from "@/lib/actions/games";
 import { apiCall, scriptApi, type ApiScript, type Reply } from "@/lib/api/__mocks__/scripted";
+import type { SetEntry } from "@/lib/score";
 import type { Query } from "@/lib/writes/core";
 
 /**
@@ -46,13 +47,13 @@ const ANN_SIGNED_IN: ApiScript = {
 };
 
 /** A page's query, as Next.js hands it to the page it redirected to. */
-const queryOf = (url: string) => Object.fromEntries(new URL(url, "http://localhost").searchParams);
+const queryOf = (url: string): Record<string, string> => Object.fromEntries(new URL(url, "http://localhost").searchParams);
 
 /**
  * Where the action landed, as the page shows it: Storybook's redirect boundary pushes the action's `redirect` to the
  * router, then mounts the story again, which reads that query.
  */
-function Landed({ shows }: { shows: (query: Query) => ReactNode }) {
+function Landed({ shows }: { shows: (query: Query) => ReactNode }): ReactNode {
   const landed = mocked(getRouter().push).mock.lastCall?.[0];
   return typeof landed === "string" ? (
     <div role="region" aria-label="Where it landed">
@@ -62,10 +63,10 @@ function Landed({ shows }: { shows: (query: Query) => ReactNode }) {
 }
 
 /** What the Match screen says under its heading. */
-const matchScreen = (query: Query) => <GameNotice query={query} stage="Stage 1" />;
+const matchScreen = (query: Query): ReactNode => <GameNotice query={query} stage="Stage 1" />;
 
 /** The form, below what the page it landed on says. */
-const onPage = (form: ReactNode, shows: (query: Query) => ReactNode = matchScreen) => (
+const onPage = (form: ReactNode, shows: (query: Query) => ReactNode = matchScreen): ReactElement => (
   <div className="flex flex-col gap-4">
     <Landed shows={shows} />
     {form}
@@ -101,10 +102,10 @@ const roundTrip = ({ form, fill, press, script, shows, landed, says }: RoundTrip
 });
 
 /** It went through: the whole app refreshes, and the page it lands on says so. */
-const wentThrough = (trip: RoundTrip) => roundTrip(trip, true);
+const wentThrough = (trip: RoundTrip): Story => roundTrip(trip, true);
 
 /** Refused, by the API or the form's own values: the page it lands on, unrefreshed, says why. */
-const refused = (trip: RoundTrip) => roundTrip(trip, false);
+const refused = (trip: RoundTrip): Story => roundTrip(trip, false);
 
 /** The story, and what its action sent. */
 const sends = (story: Story, ...call: Parameters<typeof apiCall>): Story => ({
@@ -115,10 +116,10 @@ const sends = (story: Story, ...call: Parameters<typeof apiCall>): Story => ({
   },
 });
 
-const set = (first: number, second: number) => ({ first, second, firstPoints: 0, secondPoints: 0 });
+const set = (first: number, second: number): SetEntry => ({ first, second, firstPoints: 0, secondPoints: 0 });
 
 /** The score form at 5–4: one more game for Ann makes it 6–4, a finished set, and a change from what it started from. */
-const scoreForm = (mode: ScoreEntryMode) => (
+const scoreForm = (mode: ScoreEntryMode): ReactNode => (
   <ScoreEntryForm
     gameId={GAME}
     mode={mode}
@@ -132,7 +133,7 @@ const scoreForm = (mode: ScoreEntryMode) => (
   />
 );
 
-const sixFour = async ({ canvas, userEvent }: Play) => {
+const sixFour = async ({ canvas, userEvent }: Play): Promise<void> => {
   await userEvent.click(canvas.getAllByRole("button", { name: "One more" })[0]);
 };
 
@@ -142,7 +143,11 @@ const entry = {
   retirementWinner: null,
 };
 
-const score = (mode: ScoreEntryMode, press: string, reply: Reply = { status: 204 }) => ({
+const score = (
+  mode: ScoreEntryMode,
+  press: string,
+  reply: Reply = { status: 204 },
+): Pick<RoundTrip, "form" | "fill" | "press" | "script"> => ({
   form: scoreForm(mode),
   fill: sixFour,
   press,
@@ -151,7 +156,7 @@ const score = (mode: ScoreEntryMode, press: string, reply: Reply = { status: 204
     "PUT /games/{gameId}/players/{playerId}/score": reply,
     "PUT /games/{gameId}/score/override": reply,
     "POST /games/{gameId}/score/record": reply,
-  } satisfies ApiScript,
+  },
 });
 
 /** Entered by a Player who played it. */
@@ -263,7 +268,7 @@ export const GameGone: Story = {
 };
 
 /** The Match screen's own forms: a Manager marks a Game not played, or takes that back. */
-const notPlayed = (reply: Reply) => ({
+const notPlayed = (reply: Reply): Pick<RoundTrip, "form" | "press" | "script"> => ({
   form: (
     <form action={voidGame}>
       <input type="hidden" name="gameId" value={GAME} />
@@ -273,10 +278,10 @@ const notPlayed = (reply: Reply) => ({
     </form>
   ),
   press: "Mark not played (manager)",
-  script: { "PUT /games/{gameId}/not-played": reply } satisfies ApiScript,
+  script: { "PUT /games/{gameId}/not-played": reply },
 });
 
-const undoNotPlayed = (reply: Reply) => ({
+const undoNotPlayed = (reply: Reply): Pick<RoundTrip, "form" | "press" | "script"> => ({
   form: (
     <form action={unvoidGame}>
       <input type="hidden" name="gameId" value={GAME} />
@@ -286,7 +291,7 @@ const undoNotPlayed = (reply: Reply) => ({
     </form>
   ),
   press: "Undo: it can still be played",
-  script: { "DELETE /games/{gameId}/not-played": reply } satisfies ApiScript,
+  script: { "DELETE /games/{gameId}/not-played": reply },
 });
 
 export const MarkedNotPlayed = wentThrough({
@@ -318,7 +323,7 @@ export const BackOnTooLate = refused({
 const DATE = "PUT /games/{gameId}/players/{playerId}/date";
 
 /** When to play: it starts on the first day that suits everyone, from its window's start. */
-const arrangement = (reply: Reply) => ({
+const arrangement = (reply: Reply): Pick<RoundTrip, "form" | "press" | "script"> => ({
   form: (
     <GameArrangement
       gameId={GAME}
@@ -329,7 +334,7 @@ const arrangement = (reply: Reply) => ({
     />
   ),
   press: "Save",
-  script: { [DATE]: reply } satisfies ApiScript,
+  script: { [DATE]: reply },
 });
 
 export const Arranged = sends(
@@ -410,7 +415,7 @@ const subs = (reply: Reply, named = false, as: string | null = ANN): Pick<RoundT
     [SUB]: reply,
     "DELETE /games/{gameId}/players/{playerId}/substitutes/{replacedPlayerId}": reply,
     "DELETE /games/{gameId}/substitutes/{replacedPlayerId}": reply,
-  } satisfies ApiScript,
+  },
 });
 
 export const SubNamed = sends(
@@ -499,7 +504,7 @@ export const NotOnThatSide = refused({
 const usualWeek = [{ weekday: "Tuesday" as const, from: "18:00:00", to: "22:00:00" }];
 
 /** The days Ann's free: a Tuesday from noon, until when depending on `to`. */
-const availability = (reply: Reply, to = "14:00:00") => ({
+const availability = (reply: Reply, to = "14:00:00"): Pick<RoundTrip, "form" | "press" | "script" | "shows"> => ({
   form: (
     <AvailabilityForm
       leagueId={LEAGUE}
@@ -512,8 +517,8 @@ const availability = (reply: Reply, to = "14:00:00") => ({
     />
   ),
   press: "Save my days",
-  script: { "PUT /leagues/{leagueId}/players/{playerId}/availability": reply } satisfies ApiScript,
-  shows: (query: Query) => {
+  script: { "PUT /leagues/{leagueId}/players/{playerId}/availability": reply },
+  shows: (query) => {
     const notice = availabilityNotices.read(query);
     return notice?.kind === "refused" ? <ErrorState {...notice.words} /> : notice?.words;
   },
@@ -548,11 +553,11 @@ export const DaysMoved = refused({
 });
 
 /** Ann's usual week, come to from a League's days: where it lands keeps the way back. */
-const week = (reply: Reply, to = "22:00:00") => ({
+const week = (reply: Reply, to = "22:00:00"): Pick<RoundTrip, "form" | "press" | "script" | "shows"> => ({
   form: <DefaultTimesForm playerId={ANN} leagueId={LEAGUE} defaults={[{ ...usualWeek[0], to }]} />,
   press: "Save my week",
-  script: { "PUT /players/{playerId}/default-times": reply } satisfies ApiScript,
-  shows: (query: Query) => {
+  script: { "PUT /players/{playerId}/default-times": reply },
+  shows: (query) => {
     const notice = weekNotices.read(query);
     return notice?.kind === "refused" ? <ErrorState {...notice.words} /> : notice?.words;
   },

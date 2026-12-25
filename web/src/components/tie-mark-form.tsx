@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { SubmitButton } from "@/components/ui/submit-button";
 import type { components } from "@/lib/api/schema";
 import { markTie } from "@/lib/actions/leagues";
@@ -11,7 +12,7 @@ type PlayersTie = components["schemas"]["LadderPlayersTie"];
  * the other, so the form leaves them out.
  */
 export function markedOtherWay(tie: PlayersTie, ties: PlayersTie[]): string | undefined {
-  const same = (a: string[], b: string[]) => [...a].sort().join() === [...b].sort().join();
+  const same = (a: string[], b: string[]): boolean => [...a].sort().join() === [...b].sort().join();
   return ties.find((other) => other.place !== tie.place && same(other.teamIds, tie.teamIds))?.mark?.teamId;
 }
 
@@ -40,7 +41,7 @@ export function TieMarkForm({
   gameId?: string;
   /** The Player already marked to go the other way from the same group (`markedOtherWay`): not offered. */
   otherWay?: string;
-}) {
+}): ReactNode {
   const direction = tie.place === "Up" ? "up" : "down";
   const legend = `Who goes ${direction} from Division ${division}?`;
   return (

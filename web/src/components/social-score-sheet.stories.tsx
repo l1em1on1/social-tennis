@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { revalidatePath } from "@storybook/nextjs-vite/cache.mock";
 import { getRouter, redirect } from "@storybook/nextjs-vite/navigation.mock";
@@ -110,7 +111,7 @@ const SCORE = "PUT /socials/{socialId}/sessions/{date}/games/{gameId}/score";
 const PAGE = `/socials/${CLUB_NIGHT_ID}/weeks/2026-11-26?game=${clubNightGame.id}`;
 type Play = Parameters<NonNullable<Story["play"]>>[0];
 
-const queryOf = (url: string) => Object.fromEntries(new URL(url, "http://localhost").searchParams);
+const queryOf = (url: string): Record<string, string> => Object.fromEntries(new URL(url, "http://localhost").searchParams);
 
 /** Club Night's draw with round 1's score in, as the page reads it once it's saved. */
 const [firstRound, ...laterRounds] = CLUB_NIGHT_DRAW.rounds;
@@ -120,7 +121,7 @@ const SCORED_DRAW = {
 };
 
 /** Where the action landed, as the week's page reads the redirect's query. */
-function Landed() {
+function Landed(): ReactNode {
   const landed = mocked(getRouter().push).mock.lastCall?.[0];
   return typeof landed === "string" ? (
     <div role="region" aria-label="Where it landed">
@@ -136,7 +137,7 @@ const landing: Story["render"] = (args) => (
   </div>
 );
 
-async function score({ canvas, canvasElement, userEvent }: Play, games: [string, string]) {
+async function score({ canvas, canvasElement, userEvent }: Play, games: [string, string]): Promise<void> {
   await userEvent.click(canvas.getByRole("button", { name: /^(Put the score in|Change the score), round 1/ }));
   const sheet = within(within(canvasElement.ownerDocument.body).getByRole("dialog", { name: "Round 1 · Court 1" }));
   for (const [index, box] of sheet.getAllByRole("spinbutton").entries()) {

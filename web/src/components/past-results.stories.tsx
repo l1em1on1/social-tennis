@@ -125,7 +125,7 @@ const REMOVE = "DELETE /clubs/{clubId}/past-results/{uploadId}";
  * Chooses a file in the form, as the browser's file picker would. Set on the input itself: user-event's `upload` fakes
  * the input's files, which a real browser's form data doesn't read.
  */
-function chooseFile(input: HTMLElement) {
+function chooseFile(input: HTMLElement): void {
   const chosen = new DataTransfer();
   chosen.items.add(
     new File([new Uint8Array([0x50, 0x4b, 3, 4])], "results.xlsx", {
@@ -177,7 +177,7 @@ export const UploadRefused: Story = {
 };
 
 /** Picks whose Chris Taylor is, and gives Dee Hart level 3, as the Admin would before saving. */
-async function decide({ canvas, userEvent }: Parameters<NonNullable<Story["play"]>>[0]) {
+async function decide({ canvas, userEvent }: Parameters<NonNullable<Story["play"]>>[0]): Promise<void> {
   await userEvent.click(within(canvas.getByRole("group", { name: "Which Chris Taylor?" })).getByRole("radio", { name: /chris\.taylor@/ }));
   await userEvent.selectOptions(canvas.getByRole("combobox", { name: "Dee Hart" }), "3");
   await userEvent.click(canvas.getByRole("button", { name: "Save these results" }));

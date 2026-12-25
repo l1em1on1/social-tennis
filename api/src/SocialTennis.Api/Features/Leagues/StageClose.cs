@@ -160,10 +160,11 @@ public static class StageClose
 
         // Every refusal is behind us: only now does anything change, so a refused close leaves the context as it found
         // it, whatever else is saved on it next.
-        await CloseAndOpenAsync(db, leagueId, stage, league.Type, opening, clock.GetUtcNow(), cancellationToken);
+        var opened = await CloseAndOpenAsync(db, leagueId, stage, league.Type, opening, clock.GetUtcNow(), cancellationToken);
         await db.SaveChangesAsync(cancellationToken);
+        var news = opened is null ? null : await StageNews.OfAsync(db, leagueId, opened.Id, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
-        return new CloseResult(CloseRefusal.None);
+        return new CloseResult(CloseRefusal.None, Opened: news);
     }
 
     /// <summary>The next Stage: its dates, and its ladder's Divisions, each a list of Team ids top first.</summary>
@@ -257,8 +258,8 @@ public static class StageClose
                     : $"Division {small.index + 1} would be left with one Team: name a replacement for a Team that has withdrawn.";
     }
 
-    /// <summary>Closes the Stage, and opens the next if there's one; with none, the League has ended.</summary>
-    private static async Task CloseAndOpenAsync(
+    /// <summary>Closes the Stage, and opens the next if there's one, which it returns; with none, the League has ended.</summary>
+    private static async Task<Stage?> CloseAndOpenAsync(
         TennisDbContext db, Guid leagueId, Stage stage, LeagueType type, Opening? opening, DateTimeOffset now, CancellationToken cancellationToken)
     {
         stage.ClosedAt = now;
@@ -275,18 +276,18 @@ public static class StageClose
             };
             db.Stages.Add(opened);
             StageLadder.Place(opened, leagueId, type, opening.Ladder);
+            return opened;
         }
-        else
-        {
-            // A request to withdraw, or to join, still waiting means nothing now, so it goes, as if taken back, rather
-            // than wait on the Manager for good. Nobody is told.
-            await db.WithdrawalRequests
-                .Where(r => r.LeagueId == leagueId && r.Status == WithdrawalStatus.Pending)
-                .ExecuteDeleteAsync(cancellationToken);
-            await db.LeagueJoinRequests
-                .Where(r => r.LeagueId == leagueId && r.Status == LeagueJoinRequestStatus.Pending)
-                .ExecuteDeleteAsync(cancellationToken);
-        }
+
+        // A request to withdraw, or to join, still waiting means nothing now, so it goes, as if taken back, rather
+        // than wait on the Manager for good. Nobody is told.
+        await db.WithdrawalRequests
+            .Where(r => r.LeagueId == leagueId && r.Status == WithdrawalStatus.Pending)
+            .ExecuteDeleteAsync(cancellationToken);
+        await db.LeagueJoinRequests
+            .Where(r => r.LeagueId == leagueId && r.Status == LeagueJoinRequestStatus.Pending)
+            .ExecuteDeleteAsync(cancellationToken);
+        return null;
     }
 
     /// <summary>
@@ -341,5 +342,5 @@ public enum CloseRefusal
     PartnersLeaving,
 }
 
-/// <summary>A close's outcome: refused or not, and the dates' problems by wire name.</summary>
-public sealed record CloseResult(CloseRefusal Refusal, Dictionary<string, string[]>? Errors = null);
+/// <summary>A close's outcome: refused or not, the dates' problems by wire name, and the next Stage it opened, for its Players to hear of.</summary>
+public sealed record CloseResult(CloseRefusal Refusal, Dictionary<string, string[]>? Errors = null, StageNews? Opened = null);

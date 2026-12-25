@@ -20,7 +20,8 @@ import { BackLink } from "@/components/ui/back-link";
 export const metadata: Metadata = { title: "Close the Stage" };
 
 /** A date the close form typed, carried back through a refusal: only a well-formed one. */
-const typed = (value: string | string[] | undefined) => (typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : null);
+const typed = (value: string | string[] | undefined): string | null =>
+  typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : null;
 
 /**
  * Closing the current Stage, for Managers. Games nobody
@@ -51,12 +52,12 @@ export default async function CloseStagePage({ params, searchParams }: PageProps
 
   const { stage } = close;
   // One tie can be both open and half marked (level for first and last): list it once.
-  const sameTeams = (a: string[], b: string[]) => [...a].sort().join() === [...b].sort().join();
-  const name = (players: { name: string }[]) => players.map((player) => player.name).join(" & ");
+  const sameTeams = (a: string[], b: string[]): boolean => [...a].sort().join() === [...b].sort().join();
+  const name = (players: { name: string }[]): string => players.map((player) => player.name).join(" & ");
   const competitors = close.divisions.flatMap((division) => division.competitors);
   // Only a Foursomes Game has pairs, and every one of them does.
   const foursomes = close.divisions.some((division) => division.games.some((game) => game.firstPartnerTeamId));
-  const teamName = (teamId: string) => name(competitors.find((competitor) => competitor.teamId === teamId)?.players ?? []);
+  const teamName = (teamId: string): string => name(competitors.find((competitor) => competitor.teamId === teamId)?.players ?? []);
   const unscored = close.divisions.flatMap((division) =>
     division.games
       .filter((game) => close.awaiting.unscoredGameIds.includes(game.id))

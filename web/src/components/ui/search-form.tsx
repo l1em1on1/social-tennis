@@ -25,7 +25,7 @@ interface SearchFormProps {
  * The button goes under the box, both full width, as in the app's other forms. Beside it, on a phone, the button
  * would leave an email address too little room.
  */
-export function SearchForm({ action, id, label, hint, defaultValue, maxLength, children }: SearchFormProps) {
+export function SearchForm({ action, id, label, hint, defaultValue, maxLength, children }: SearchFormProps): ReactNode {
   return (
     <Form action={action} role="search" className="flex flex-col gap-4">
       <Field id={id} label={label} hint={hint}>

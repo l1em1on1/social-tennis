@@ -267,8 +267,8 @@ fi
 # would dump it; the uptime check would open an issue. None of it harms, but it's better avoided.
 SOON=()
 NOW_MINUTES=$((10#$(date -u +%H) * 60 + 10#$(date -u +%M)))
-for event in "00:15 auto-roll" "02:30 nightly-backup" "03:00 purge-tokens" "03:30 purge-inactive-accounts" \
-  "07:00 uptime-check" "12:00 uptime-check" "18:00 uptime-check"; do
+for event in "00:15 auto-roll" "01:00 work-out-ratings" "02:30 nightly-backup" "03:00 purge-tokens" "03:30 purge-inactive-accounts" \
+  "07:00 uptime-check" "08:00 tell-open-weeks" "12:00 uptime-check" "18:00 uptime-check"; do
   at="${event%% *}"
   ahead=$(((10#${at%:*} * 60 + 10#${at#*:} - NOW_MINUTES + 1440) % 1440))
   if ((ahead < 45)); then SOON+=("${event#* } at $at UTC, in $ahead minutes"); fi

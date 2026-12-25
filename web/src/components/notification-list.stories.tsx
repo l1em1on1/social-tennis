@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { revalidatePath } from "@storybook/nextjs-vite/cache.mock";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { expect, waitFor } from "storybook/test";
 import { apiCall, scriptApi } from "@/lib/api/__mocks__/scripted";
 import { NotificationList } from "./notification-list";
@@ -59,7 +59,7 @@ export const OneNew: Story = {
 const REFRESHES = [[dated], [invited, dated], [{ ...invited, read: true }, dated]];
 
 /** A press stands in for the page's refresh. */
-function Refreshed() {
+function Refreshed(): ReactNode {
   const [refreshes, setRefreshes] = useState(0);
   return (
     <>

@@ -8,7 +8,7 @@ const APART = 16;
  * or in the sheet open over it. A button is what looks like one, with an edge or
  * a fill: an icon button in a list's row has neither, and keeps to its row.
  */
-export async function expectButtonsApart(page: Page, where: string) {
+export async function expectButtonsApart(page: Page, where: string): Promise<void> {
   const sheet = page.locator("dialog[open]");
   const scope = (await sheet.count()) > 0 ? sheet : page.getByRole("main");
   const tooClose = await scope.locator("button, a[href]").evaluateAll((elements, apart) => {
@@ -34,7 +34,7 @@ export async function expectButtonsApart(page: Page, where: string) {
 }
 
 /** Every word of the text keeps to one line: none is broken in the middle. */
-export async function expectWordsWhole(text: Locator) {
+export async function expectWordsWhole(text: Locator): Promise<void> {
   const broken = await text.evaluateAll((elements) =>
     elements.flatMap((element) => {
       const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);

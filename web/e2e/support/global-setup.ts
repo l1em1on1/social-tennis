@@ -15,7 +15,7 @@ const targets = [
   `${process.env.E2E_API_URL ?? "http://api:8080"}/health/ready`,
 ];
 
-async function waitFor(url: string, timeoutMs = 180_000) {
+async function waitFor(url: string, timeoutMs = 180_000): Promise<void> {
   const deadline = Date.now() + timeoutMs;
   let last = "no response";
   while (Date.now() < deadline) {
@@ -43,7 +43,7 @@ async function waitFor(url: string, timeoutMs = 180_000) {
  * The workers get the Admin's session and the Club's id, for granting the roles
  * a test's email names (auth.ts): Playwright passes env set here to them.
  */
-async function ensureAClub() {
+async function ensureAClub(): Promise<void> {
   if (!process.env.DATABASE_URL) return;
 
   const email = process.env.E2E_ADMIN_EMAIL ?? "admin@example.com";
@@ -66,7 +66,7 @@ async function ensureAClub() {
  * The suite's Club's courts, for its Socials to pick: any missing is added, and any not as `SUITE_COURTS` says
  * (changed, say, by a run stopped part way) is put back, since the database outlives a run.
  */
-async function ensureCourts(admin: Api, clubId: string) {
+async function ensureCourts(admin: Api, clubId: string): Promise<void> {
   const { courts } = (await admin.GET("/clubs/{clubId}/courts", { params: { path: { clubId } } })).data!;
   for (const court of SUITE_COURTS) {
     const there = courts.find((each) => each.number === court.number);
@@ -80,9 +80,9 @@ async function ensureCourts(admin: Api, clubId: string) {
 }
 
 /** A run of the logic project alone calls functions, and needs no stack up (playwright.config.ts). */
-const needsTheStack = (config: FullConfig) => config.filteredProjects.some((project) => project.name !== "logic");
+const needsTheStack = (config: FullConfig): boolean => config.filteredProjects.some((project) => project.name !== "logic");
 
-export default async function globalSetup(config: FullConfig) {
+export default async function globalSetup(config: FullConfig): Promise<void> {
   if (!needsTheStack(config)) return;
   await Promise.all(targets.map((url) => waitFor(url)));
   await ensureAClub();

@@ -11,7 +11,7 @@ import { COURT_NUMBERS, COURT_SURFACES, courtName, describeClosure, describeCour
 type Closure = ClubCourt["closures"][number];
 
 /** A court's form: its number at the Club, its surface and its lights. The API says what's wrong, and Manage shows it at the top. */
-function CourtForm({ clubId, court }: { clubId: string; court?: ClubCourt }) {
+function CourtForm({ clubId, court }: { clubId: string; court?: ClubCourt }): ReactNode {
   const id = `court-${court?.id ?? `new-${clubId}`}`;
   return (
     <form action={court ? updateClubCourt : addClubCourt} className="flex flex-col gap-4">
@@ -57,7 +57,7 @@ function CourtForm({ clubId, court }: { clubId: string; court?: ClubCourt }) {
  * One of a court's closures, or a new one: its first day, and its last or none, with a way to remove one there is. The
  * API says what's wrong, and Manage shows it at the top.
  */
-function ClosureForm({ clubId, court, closure }: { clubId: string; court: ClubCourt; closure?: Closure }) {
+function ClosureForm({ clubId, court, closure }: { clubId: string; court: ClubCourt; closure?: Closure }): ReactNode {
   const id = `closure-${closure?.id ?? `new-${court.id}`}`;
   const days = closure && describeClosure(closure);
   const which = (
@@ -100,7 +100,7 @@ function ClosureForm({ clubId, court, closure }: { clubId: string; court: ClubCo
  * When a court is closed (works, repairs), as periods of whole days: a heads-up for the Socials' managers, whose weeks
  * still play on it unless they pick another. Closures over by today aren't listed.
  */
-function CourtClosures({ clubId, court }: { clubId: string; court: ClubCourt }) {
+function CourtClosures({ clubId, court }: { clubId: string; court: ClubCourt }): ReactNode {
   const headingId = `closures-${court.id}`;
   return (
     <section aria-labelledby={headingId} className="flex flex-col gap-3 border-t border-border pt-4">

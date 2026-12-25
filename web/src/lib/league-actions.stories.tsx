@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { revalidatePath } from "@storybook/nextjs-vite/cache.mock";
 import { getRouter, redirect } from "@storybook/nextjs-vite/navigation.mock";
-import type { ReactNode } from "react";
+import type { ReactElement, ReactNode } from "react";
 import { expect, mocked, waitFor } from "storybook/test";
 import { joinNotices } from "@/app/(app)/leagues/notices";
 import { LeagueRefusal, moveNotices, subsNotices } from "@/app/(app)/manage/leagues/[leagueId]/notices";
@@ -42,13 +42,13 @@ const BOB = "00000000-0000-4000-8000-0000000000a2";
 const SAM = "00000000-0000-4000-8000-0000000000b1";
 
 /** A page's query, as Next.js hands it to the page it redirected to. */
-const queryOf = (url: string) => Object.fromEntries(new URL(url, "http://localhost").searchParams);
+const queryOf = (url: string): Record<string, string> => Object.fromEntries(new URL(url, "http://localhost").searchParams);
 
 /**
  * Where the action landed, as the page shows it: Storybook's redirect boundary pushes the action's `redirect` to the
  * router, then mounts the story again, which reads that query.
  */
-function Landed({ shows }: { shows: (query: Query) => ReactNode }) {
+function Landed({ shows }: { shows: (query: Query) => ReactNode }): ReactNode {
   const landed = mocked(getRouter().push).mock.lastCall?.[0];
   return typeof landed === "string" ? (
     <div role="region" aria-label="Where it landed">
@@ -58,7 +58,7 @@ function Landed({ shows }: { shows: (query: Query) => ReactNode }) {
 }
 
 /** The form, below what the League's Manager page says above its cards. */
-const onManagerPage = (form: ReactNode) => (
+const onManagerPage = (form: ReactNode): ReactElement => (
   <div className="flex flex-col gap-4">
     <Landed shows={(query) => <LeagueRefusal query={query} />} />
     {form}
@@ -335,7 +335,7 @@ const MOVE = "POST /leagues/{leagueId}/moves";
 const LADDER = [{ teamId: TEAM, name: "Ann Lee & Bob Ray", division: 2 }];
 
 /** The Move card, as the page has it: what it says above its form, then the form with a Team and Division picked. */
-const MoveCard = () => (
+const MoveCard = (): ReactNode => (
   <div className="flex flex-col gap-3">
     <Landed
       shows={(query) => {
@@ -424,7 +424,7 @@ const ANN_SIGNED_IN: ApiScript = {
 };
 
 /** As on the Leagues page, for a doubles League Ann can join, asking with Bob, and what the page says above it. */
-const AskWithBob = () => (
+const AskWithBob = (): ReactNode => (
   <div className="flex flex-col gap-4">
     <Landed
       shows={(query) => {

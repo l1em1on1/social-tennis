@@ -49,7 +49,7 @@ export interface StageCloseFormProps {
 }
 
 /** Where a Team goes next Stage, beside its arrow in words, with the Division's mark to save the row's space. */
-function destination(from: number, to: number) {
+function destination(from: number, to: number): ReactNode {
   if (to !== from) {
     return (
       <span className={cx("inline-flex items-center gap-1 font-semibold whitespace-nowrap", to < from ? "text-success" : "text-danger")}>
@@ -89,9 +89,9 @@ export function StageCloseForm({
   const [endDate, setEndDate] = useState(nextStage?.endDate ?? "");
   const ends = nextStage === null;
   const next = ends ? null : relegate(orders, joining);
-  const divisionOf = (teamId: string) => (next ? next.findIndex((division) => division.includes(teamId)) + 1 : 0);
+  const divisionOf = (teamId: string): number => (next ? next.findIndex((division) => division.includes(teamId)) + 1 : 0);
   const withdrawn = divisions.flatMap((division) => division.teams.filter((team) => team.withdrawn));
-  const nameOf = (teamId: string) => replaceable.find((team) => team.teamId === teamId)?.name ?? "";
+  const nameOf = (teamId: string): string => replaceable.find((team) => team.teamId === teamId)?.name ?? "";
   const replacing = Object.values(replacements);
   // These two check first what the API's close refuses (`StageClose.CloseAsync`): change them with it.
   // Foursomes needs a Player for every place: with too few waiting, the close can't go ahead yet.
@@ -112,10 +112,10 @@ export function StageCloseForm({
   // taking another place, or there's still a Team to name.
   const freeToName = replaceable.some((team) => !replacing.includes(team.teamId) && !joining.includes(team.teamId));
   // A Team takes one place: not two withdrawn Teams' places, and not a place and a joiner's too.
-  const canReplace = (teamId: string, forTeam: string) =>
+  const canReplace = (teamId: string, forTeam: string): boolean =>
     !joining.includes(teamId) && !Object.entries(replacements).some(([withdrawnId, id]) => id === teamId && withdrawnId !== forTeam);
 
-  const swap = (division: number, at: number, by: -1 | 1) =>
+  const swap = (division: number, at: number, by: -1 | 1): void =>
     setOrders((current) =>
       current.map((order, index) => {
         if (index !== division) return order;
@@ -150,7 +150,7 @@ export function StageCloseForm({
       <ol aria-label="Divisions" className="flex flex-col gap-3">
         {divisions.map((division, d) => {
           const teams = new Map(division.teams.map((team) => [team.teamId, team]));
-          const tieOf = (teamId: string) => division.ties.find((tie) => tie.includes(teamId));
+          const tieOf = (teamId: string): string[] | undefined => division.ties.find((tie) => tie.includes(teamId));
           return (
             <li key={division.number}>
               <Card title={`Division ${division.number}`} aria-label={`Division ${division.number}`}>

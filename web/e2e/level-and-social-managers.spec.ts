@@ -1,7 +1,7 @@
 // Runs in the real project only (playwright.config.ts), which takes no snapshots: those come
 // from the fixed data (screens.spec.ts). `test` is e2e/support/chromatic.ts's all the same.
 import { expect, test } from "./support/chromatic";
-import type { Page } from "@playwright/test";
+import type { Page, Locator } from "@playwright/test";
 import { asAdmin } from "./support/api";
 import { logIn, personaEmail, uniqueName } from "./support/auth";
 import { expectNoSeriousA11yViolations } from "./support/axe";
@@ -10,7 +10,7 @@ import { openMember } from "./support/members";
 
 test.use({ disableAutoSnapshot: true });
 
-const mainNav = (page: Page) => page.getByRole("navigation", { name: "Main" });
+const mainNav = (page: Page): Locator => page.getByRole("navigation", { name: "Main" });
 
 test("a Club's manager gives a member a level, which the member sees but can't change", async ({ page, browser }, testInfo) => {
   test.slow();

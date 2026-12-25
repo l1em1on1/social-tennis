@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { Metadata } from "next";
 import { SocialsAtClub } from "@/components/socials-at-club";
 import { EmptyState } from "@/components/ui/states";
@@ -15,7 +16,7 @@ const heading = <PageTitle>Socials</PageTitle>;
  * their Players' replies and places there. A week's page takes the replies. Unlike Leagues, it's all the member's
  * Players at once, as each week answers for them all (`yourPlayers`).
  */
-export default async function SocialsPage() {
+export default async function SocialsPage(): Promise<ReactNode> {
   const [viewer, api] = await Promise.all([getViewer(), apiWithSession()]);
 
   if (viewer.players.length === 0) {

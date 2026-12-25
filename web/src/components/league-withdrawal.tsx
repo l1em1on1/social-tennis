@@ -9,7 +9,7 @@ import { formatDayOf } from "@/lib/dates";
 type PlayerLeague = components["schemas"]["PlayerLeague"];
 
 /** Whether the Player's Team has left the League: the card then says so in place of their ladder. */
-export function hasWithdrawn(league: PlayerLeague) {
+export function hasWithdrawn(league: PlayerLeague): boolean {
   return league.withdrawal?.status === "Accepted";
 }
 
@@ -20,7 +20,7 @@ export function hasWithdrawn(league: PlayerLeague) {
 export function WithdrawalState({ league, playerId }: { league: PlayerLeague; playerId: string }): ReactNode {
   const { withdrawal, stage, place, partnerName, ended } = league;
   const who = partnerName ? `You and ${partnerName}` : "You";
-  const day = (instant: string | null | undefined) => (instant ? formatDayOf(instant, league.timeZone) : "");
+  const day = (instant: string | null | undefined): string => (instant ? formatDayOf(instant, league.timeZone) : "");
 
   if (withdrawal?.status === "Accepted") {
     return (

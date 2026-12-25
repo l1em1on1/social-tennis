@@ -2,7 +2,7 @@
 const MAX_OFFSET = 2_147_483_647;
 
 /** Where a page of a list starts, from its URL: a whole number, or the list's start. */
-export const pageStart = (offset: string | string[] | undefined) =>
+export const pageStart = (offset: string | string[] | undefined): number =>
   Math.min(MAX_OFFSET, Math.max(0, Number.parseInt(typeof offset === "string" ? offset : "", 10) || 0));
 
 /**

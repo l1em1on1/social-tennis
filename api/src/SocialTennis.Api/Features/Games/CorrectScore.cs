@@ -6,6 +6,7 @@ using SocialTennis.Api.Authentication;
 using SocialTennis.Api.Data;
 using SocialTennis.Api.Domain;
 using SocialTennis.Api.Features.Games.Contracts;
+using SocialTennis.Api.Notifications;
 
 namespace SocialTennis.Api.Features.Games;
 
@@ -37,6 +38,7 @@ public static class CorrectScore
         ClaimsPrincipal user,
         TennisDbContext db,
         ManagerAccess access,
+        Notifier notifier,
         TimeProvider clock,
         CancellationToken cancellationToken)
     {
@@ -73,13 +75,19 @@ public static class CorrectScore
         }
 
         var score = await db.Scores.SingleAsync(s => s.LeagueId == game.LeagueId && s.GameId == gameId, cancellationToken);
-        if (await GameScores.ChangeAsync(
-                db, score, request, request.Version, winner, ScoreChangeKind.Corrected, clock.GetUtcNow(), userId, playerId, cancellationToken) is { } refused)
+        var change = await GameScores.ChangeAsync(
+            db, score, request, request.Version, winner, ScoreChangeKind.Corrected, clock.GetUtcNow(), userId, playerId, cancellationToken);
+        if (change.Refused is { } refused)
         {
             return refused;
         }
 
         await game.CommitAsync(cancellationToken);
+        if (change.Version is { } version)
+        {
+            GameScores.Tell(notifier, game, lineup, version, userId, playerId, changed: true);
+        }
+
         return TypedResults.NoContent();
     }
 }

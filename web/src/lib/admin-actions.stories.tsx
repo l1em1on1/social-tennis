@@ -22,7 +22,7 @@ type Story = StoryObj<typeof meta>;
 const CLUB = "00000000-0000-4000-8000-000000000001";
 
 /** A page's query, as Next.js hands it to the page it redirected to. */
-const queryOf = (url: string) => Object.fromEntries(new URL(url, "http://localhost").searchParams);
+const queryOf = (url: string): Record<string, string> => Object.fromEntries(new URL(url, "http://localhost").searchParams);
 
 const USER = "00000000-0000-4000-8000-0000000000c1";
 const REVOKE_ADMIN = "DELETE /users/{userId}/roles/{role}";
@@ -44,7 +44,7 @@ const OPENED: AdminView = { q: "", club: "", all: "", offset: "0" };
 const EVERYONE: AdminView = { q: "", club: "", all: "1", offset: "50" };
 
 /** Where an action landed, as the Admin page shows it above its Clubs: the redirect, pushed to the router, read by its own refusal. */
-function AdminLanded() {
+function AdminLanded(): ReactNode {
   const landed = mocked(getRouter().push).mock.lastCall?.[0];
   return typeof landed === "string" ? <AdminRefusal query={queryOf(landed)} /> : null;
 }
@@ -58,7 +58,7 @@ const AdminUserForm = ({
   action: (formData: FormData) => Promise<void>;
   view: AdminView;
   children: ReactNode;
-}) => (
+}): ReactNode => (
   <div className="flex flex-col gap-4">
     <AdminLanded />
     <form action={action}>
@@ -73,7 +73,7 @@ const AdminUserForm = ({
 );
 
 /** The Roles sheet's Remove admin. */
-const RevokeAdminForm = ({ view }: { view: AdminView }) => (
+const RevokeAdminForm = ({ view }: { view: AdminView }): ReactNode => (
   <AdminUserForm action={revokeAdmin} view={view}>
     <SubmitButton variant="secondary" fullWidth pendingLabel="Removing…">
       Remove admin<span className="sr-only"> from sam@example.test</span>
@@ -82,7 +82,7 @@ const RevokeAdminForm = ({ view }: { view: AdminView }) => (
 );
 
 /** The Remove sheet's Remove user. */
-const RemoveUserForm = ({ view }: { view: AdminView }) => (
+const RemoveUserForm = ({ view }: { view: AdminView }): ReactNode => (
   <AdminUserForm action={deleteUser} view={view}>
     <SubmitButton variant="danger" fullWidth pendingLabel="Removing…">
       Remove user

@@ -11,23 +11,25 @@ export const CANT_PUSH: Record<Exclude<PushSupport, "ready">, string> = {
   none: "This browser can't show notifications. Try your phone.",
 };
 
-/** Which of the member's own groups are on, of those with news that goes to a device. */
+/** Which of the member's own groups are on, of those with news that goes to a device: not Clubs and leagues. */
 export interface PushGroups {
   games: boolean;
   socials: boolean;
-  /** For those who run a Club or a Social; null for anyone else. */
+  /** For those who run a Club, a League or a Social; null for anyone else. */
   managing: boolean | null;
+  /** Whether that group has anything to push for them: not for a League manager alone, whose news stays under the bell. */
+  managingPushed: boolean;
 }
 
 /**
  * What would come to a device, to follow "when": only news in a group that's on, so none with them all off. What counts as
  * news, the groups' own switches say (`notification-switch.tsx`).
  */
-export function pushedNews({ games, socials, managing }: PushGroups): string | null {
-  const news = [...(games ? ["your games"] : []), ...(socials ? ["a social week you're on the list for"] : [])];
+export function pushedNews({ games, socials, managing, managingPushed }: PushGroups): string | null {
+  const news = [...(games ? ["your games"] : []), ...(socials ? ["your socials"] : [])];
   const whens = [
     ...(news.length > 0 ? [`there's news of ${news.join(", or of ")}`] : []),
-    ...(managing ? ["someone asks to join a club you look after, or a social you run is short of players"] : []),
+    ...(managing && managingPushed ? ["someone asks to join a club you look after, or a social you run is short of players"] : []),
   ];
   return whens.length > 0 ? whens.join(", or ") : null;
 }

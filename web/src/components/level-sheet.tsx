@@ -10,7 +10,7 @@ type Member = Parameters<typeof LevelForm>[0]["member"];
 const OpenFor = createContext<((member: Member) => void) | null>(null);
 
 /** One level sheet for a page of a Club's members, which each member's pencil (`LevelButton`) opens with that member's values. */
-export function LevelSheet({ view, children }: { view: string; children: ReactNode }) {
+export function LevelSheet({ view, children }: { view: string; children: ReactNode }): ReactNode {
   const { dialogRef, chosen: member, open } = useSheetFor<Member>();
   return (
     <OpenFor.Provider value={open}>

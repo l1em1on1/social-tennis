@@ -31,7 +31,7 @@ const TIEBREAK_POINTS = 7;
 const MATCH_TIEBREAK_POINTS = 10;
 
 /** Whether the Set at `index` (0 for the first) is played as a Match Tiebreak. */
-export const isMatchTiebreak = (format: ScoreFormat, index: number) =>
+export const isMatchTiebreak = (format: ScoreFormat, index: number): boolean =>
   format.matchTiebreakDecider && format.setsPerGame === 3 && index === 2;
 
 type NotWon = Exclude<SetResult, { state: "won" }>;
@@ -186,7 +186,7 @@ const flipSet = <T extends Pick<Schemas["SetScore"], "first" | "second" | "first
 });
 
 /** A Score's Sets, from `side`'s side: Side 1's games first unless the line names Side 2 first. */
-export const formatSets = (sets: Schemas["SetScore"][], side: 1 | 2 = 1) =>
+export const formatSets = (sets: Schemas["SetScore"][], side: 1 | 2 = 1): string =>
   sets.map((set) => formatSet(side === 1 ? set : flipSet(set))).join(" ");
 
 /**
@@ -243,7 +243,8 @@ export function recordedSet(format: ScoreFormat, entry: SetEntry, index: number)
     : { first: entry.first, second: entry.second, firstTiebreak: firstPoints, secondTiebreak: secondPoints };
 }
 
-const isEmpty = (set: ScoreSet) => set.first === 0 && set.second === 0 && set.firstTiebreak === null && set.secondTiebreak === null;
+const isEmpty = (set: ScoreSet): boolean =>
+  set.first === 0 && set.second === 0 && set.firstTiebreak === null && set.secondTiebreak === null;
 
 /**
  * How many Sets the entry screen shows: one, or in best of three two, and the

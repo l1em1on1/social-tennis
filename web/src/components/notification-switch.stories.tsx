@@ -4,7 +4,7 @@ import { getRouter } from "@storybook/nextjs-vite/navigation.mock";
 import { expect, waitFor } from "storybook/test";
 import { apiCall, scriptApi } from "@/lib/api/__mocks__/scripted";
 import { Card } from "./ui/card";
-import { NotificationGroupSwitches, NotificationSwitch } from "./notification-switch";
+import { NotificationGroupSwitches, NotificationSwitch, SocialNotificationSwitch } from "./notification-switch";
 
 const GROUP = "PUT /notifications/preference/groups/{group}";
 
@@ -28,7 +28,7 @@ type Story = StoryObj<typeof meta>;
 const withGroups = (on: { Games: boolean; Socials: boolean; Managing?: boolean }): ReactElement => (
   <div className="flex flex-col gap-4">
     <NotificationSwitch on />
-    <NotificationGroupSwitches on={{ Managing: null, ...on }} />
+    <NotificationGroupSwitches on={{ Leagues: true, Managing: null, ...on }} />
   </div>
 );
 
@@ -36,7 +36,7 @@ export const On: Story = { render: () => withGroups({ Games: true, Socials: true
 
 export const Off: Story = { args: { on: false } };
 
-/** Someone who runs a Club has a switch of their own. */
+/** Someone who runs a Club, a League or a Social has a switch of their own. */
 export const ForManagers: Story = { render: () => withGroups({ Games: true, Socials: true, Managing: true }) };
 
 export const OneGroupOff: Story = {
@@ -91,6 +91,20 @@ export const GroupFails: Story = {
     await expect(await canvas.findByText("That didn't save. Try again.")).toBeVisible();
     // It goes back as the save's transition ends, just after that's said.
     await waitFor(() => expect(canvas.getByRole("switch", { name: "Games" })).toBeChecked());
+  },
+};
+
+/** A Social's own, on its page: turned off, it says what still comes. */
+export const OneSocialTurnedOff: Story = {
+  render: () => <SocialNotificationSwitch socialId="0197a000-0000-7000-8000-000000000001" on />,
+  beforeEach: () => scriptApi({ "PUT /socials/{socialId}/notifications": { status: 204 } }),
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole("switch", { name: "Tell me when a week opens or needs players" }));
+    await expect(await canvas.findByText("Got it! Your preference is saved.")).toBeVisible();
+    await expect(apiCall).toHaveBeenCalledWith("PUT", "/socials/{socialId}/notifications", {
+      params: { path: { socialId: "0197a000-0000-7000-8000-000000000001" } },
+      body: { on: false },
+    });
   },
 };
 

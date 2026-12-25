@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { Metadata, Viewport } from "next";
 import { Big_Shoulders, Figtree, Geist_Mono } from "next/font/google";
 import { connection } from "next/server";
@@ -44,7 +45,7 @@ export const viewport: Viewport = {
   ],
 };
 
-export default async function RootLayout({ children }: LayoutProps<"/">) {
+export default async function RootLayout({ children }: LayoutProps<"/">): Promise<ReactNode> {
   // Every page, including the not-found page, renders per request: Next puts
   // the proxy's CSP nonce on its scripts only while rendering one (Next's CSP
   // guide: "all pages must be dynamically rendered").

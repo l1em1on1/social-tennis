@@ -1,8 +1,11 @@
+using System.Security.Claims;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
+using SocialTennis.Api.Authentication;
 using SocialTennis.Api.Contracts;
 using SocialTennis.Api.Data;
 using SocialTennis.Api.Domain;
+using SocialTennis.Api.Notifications;
 
 namespace SocialTennis.Api.Features.Leagues;
 
@@ -18,7 +21,9 @@ public static class ApproveLeagueJoinRequest
     public static async Task<Results<NoContent, NotFound, ProblemHttpResult>> HandleAsync(
         Guid leagueId,
         Guid playerId,
+        ClaimsPrincipal user,
         TennisDbContext db,
+        Notifier notifier,
         TimeProvider clock,
         CancellationToken cancellationToken)
     {
@@ -50,6 +55,8 @@ public static class ApproveLeagueJoinRequest
 
         await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
+        notifier.Raise(
+            new LeagueJoinAnswered(leagueId, playerId), NotificationAudience.HoldersOf([playerId], joinRequest.League.ClubId, user.UserId()));
         return TypedResults.NoContent();
     }
 }

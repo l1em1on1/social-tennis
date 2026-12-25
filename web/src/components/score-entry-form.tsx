@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useState, type ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Field, Input } from "@/components/ui/field";
 import { ErrorState } from "@/components/ui/states";
@@ -50,7 +50,7 @@ export interface ScoreEntryFormProps {
 /** The most points a tiebreak or a Match Tiebreak's stepper goes to. */
 const MAX_POINTS = 30;
 
-const setTitle = (format: ScoreFormat, index: number) =>
+const setTitle = (format: ScoreFormat, index: number): string =>
   isMatchTiebreak(format, index) ? "Match tiebreak" : format.setsPerGame === 1 ? "Set" : `Set ${index + 1}`;
 
 const SAVE: Record<ScoreEntryMode, string> = {
@@ -61,7 +61,7 @@ const SAVE: Record<ScoreEntryMode, string> = {
 };
 
 /** What the entry would save, to tell a change from none. */
-const entryKey = (format: ScoreFormat, entries: SetEntry[], playedOn: string, retirementWinner: Side | null) =>
+const entryKey = (format: ScoreFormat, entries: SetEntry[], playedOn: string, retirementWinner: Side | null): string =>
   JSON.stringify({ sets: setsToSend(format, entries), playedOn, retirementWinner });
 
 /**
@@ -83,7 +83,7 @@ export function ScoreEntryForm({
   stageStart,
   today,
   initial,
-}: ScoreEntryFormProps) {
+}: ScoreEntryFormProps): ReactNode {
   const [state, action] = useActionState<SubmitScoreState, FormData>(submitScore, { errors: {} });
   const [entries, setEntries] = useState<SetEntry[]>(() => [0, 1, 2].map((index) => initial?.sets?.[index] ?? emptySet()));
   const [playedOn, setPlayedOn] = useState(initial?.playedOn ?? today);
@@ -105,7 +105,7 @@ export function ScoreEntryForm({
     .map(({ set, index }) => formatSet({ ...set, matchTiebreak: isMatchTiebreak(format, index) }))
     .join(" ");
 
-  const change = (index: number, patch: Partial<SetEntry>) =>
+  const change = (index: number, patch: Partial<SetEntry>): void =>
     setEntries((current) => current.map((entry, at) => (at === index ? { ...entry, ...patch } : entry)));
 
   const verdict =

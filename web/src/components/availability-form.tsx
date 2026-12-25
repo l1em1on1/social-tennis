@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { TimesChoice } from "@/components/times-choice";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { saveAvailability } from "@/lib/actions/leagues";
@@ -16,7 +16,7 @@ type DayTimes = AvailabilityDay["times"];
 const DAY_MS = 24 * 60 * 60 * 1000;
 const LETTERS = ["M", "T", "W", "T", "F", "S", "S"];
 
-const asDay = (date: Date) => date.toISOString().slice(0, 10);
+const asDay = (date: Date): string => date.toISOString().slice(0, 10);
 const weekdayOf = (day: string): Weekday => WEEKDAYS[(asDate(day).getUTCDay() + 6) % 7];
 
 function months(first: string, last: string): { name: string; days: string[] }[] {
@@ -67,21 +67,21 @@ export function AvailabilityForm({
   days: AvailabilityDay[];
   /** The Player's default times; a weekday not listed is any time. */
   defaults: WeekdayTimes[];
-}) {
+}): ReactNode {
   const saved = new Map(days.filter((day) => day.date >= today).map((day) => [day.date, day]));
   const [picked, setPicked] = useState(() => new Set(saved.keys()));
   const [open, setOpen] = useState<string | null>(null);
   // Each listed day's choice and times as they change, for its summary line. A day unticked forgets them: ticked
   // again, its row starts afresh from what was saved, and so does its summary.
   const [edits, setEdits] = useState(() => new Map<string, { choice: DayTimes; from: string; to: string }>());
-  const defaultFor = (date: string) => {
+  const defaultFor = (date: string): string => {
     const time = defaults.find((day) => day.weekday === weekdayOf(date));
     return describeWindow(time?.from, time?.to);
   };
   const firstShown = firstPickableDay(today, firstDay);
   const listed = [...picked].filter((date) => date >= today).sort();
 
-  const toggle = (date: string, on: boolean) => {
+  const toggle = (date: string, on: boolean): void => {
     setPicked((current) => {
       const next = new Set(current);
       if (on) next.add(date);

@@ -167,7 +167,7 @@ export async function startedLeague(knobs: Started): Promise<StartedLeague> {
 
   // The Start screen's proposal, ordered as `players` named them, so a test knows who is above whom.
   const proposal = (await made.as.GET("/leagues/{leagueId}/start", path)).data!;
-  const order = (playerId: string) => made.players.findIndex((player) => player.playerId === playerId);
+  const order = (playerId: string): number => made.players.findIndex((player) => player.playerId === playerId);
   const teams = proposal.competitors.map((competitor) => competitor.teamId);
   teams.sort((one, two) => order(firstPlayerOf(proposal, one)) - order(firstPlayerOf(proposal, two)));
   // Counted before the start, so a League that isn't the one asked for is never made: a count above the Teams
@@ -211,7 +211,7 @@ export async function startedLeague(knobs: Started): Promise<StartedLeague> {
 
   const league = await readBack(made);
   const after = (await made.as.GET("/leagues/{leagueId}/ladder", path)).data!;
-  const teamOf = (id: string) => league.teams.find((team) => team.id === id)!;
+  const teamOf = (id: string): Team => league.teams.find((team) => team.id === id)!;
   const recordedIds = toSettle.slice(0, recorded);
   return {
     ...league,
@@ -278,7 +278,7 @@ export async function club(base: string, timeZone?: string): Promise<{ id: strin
 }
 
 /** A day as the app writes it: "31 Oct 2027". */
-export const shortDate = (day: string) =>
+export const shortDate = (day: string): string =>
   new Date(`${day}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 
 // ---- How it's arranged
@@ -324,13 +324,13 @@ async function arrange(knobs: Common, stage: "under way" | "to come"): Promise<M
 }
 
 /** Each in turn, so they join in the order given: the Start screen proposes that order. */
-async function addToLeague(made: Made, players: Player[]) {
+async function addToLeague(made: Made, players: Player[]): Promise<void> {
   for (const { playerId } of players) {
     await made.as.PUT("/leagues/{leagueId}/participants/{playerId}", { params: { path: { leagueId: made.id, playerId } } });
   }
 }
 
-async function pair(made: Made, players: Player[]) {
+async function pair(made: Made, players: Player[]): Promise<void> {
   for (let first = 0; first + 1 < players.length; first += 2) {
     await made.as.POST("/leagues/{leagueId}/teams", {
       params: { path: { leagueId: made.id } },
@@ -343,8 +343,8 @@ async function pair(made: Made, players: Player[]) {
 async function readBack(made: Made): Promise<League> {
   const league = (await made.as.GET("/leagues/{leagueId}", { params: { path: { leagueId: made.id } } })).data!;
   const { players } = made;
-  const playerOf = (playerId: string) => players.find((player) => player.playerId === playerId)!;
-  const placed = (position: number | null) => (position === null ? Number.MAX_SAFE_INTEGER : position);
+  const playerOf = (playerId: string): Player => players.find((player) => player.playerId === playerId)!;
+  const placed = (position: number | null): number => (position === null ? Number.MAX_SAFE_INTEGER : position);
   return {
     id: made.id,
     name: made.name,
@@ -371,7 +371,7 @@ async function readBack(made: Made): Promise<League> {
 /** Someone who signs in through the API when first asked to (a `clubPlayer`), or has already (a `user`, and so an `admin` or a `clubManager`). */
 function persona(email: string, session?: Session): Persona {
   let signedIn: Promise<Session> | undefined = session && Promise.resolve(session);
-  const sessionOf = () => (signedIn ??= signInThroughApi(email));
+  const sessionOf = (): Promise<Session> => (signedIn ??= signInThroughApi(email));
   return {
     email,
     api: async () => api((await sessionOf()).token),
@@ -388,31 +388,31 @@ function persona(email: string, session?: Session): Persona {
 }
 
 /** The suite's Club (global-setup.ts), which every test's members and Leagues are in. */
-export const suiteClub = () => process.env.E2E_CLUB_ID!;
+export const suiteClub = (): string => process.env.E2E_CLUB_ID!;
 
-const appUrl = () => test.info().project.use.baseURL ?? process.env.E2E_REAL_URL ?? "http://web-e2e:3000";
+const appUrl = (): string => test.info().project.use.baseURL ?? process.env.E2E_REAL_URL ?? "http://web-e2e:3000";
 
-const isDoubles = (type: LeagueType) => type.startsWith("Doubles");
+const isDoubles = (type: LeagueType): boolean => type.startsWith("Doubles");
 
-function firstPlayerOf(proposal: { competitors: { teamId: string; players: { playerId: string }[] }[] }, teamId: string) {
+function firstPlayerOf(proposal: { competitors: { teamId: string; players: { playerId: string }[] }[] }, teamId: string): string {
   return proposal.competitors.find((competitor) => competitor.teamId === teamId)!.players[0].playerId;
 }
 
-const suffix = () => randomBytes(4).toString("hex");
+const suffix = (): string => randomBytes(4).toString("hex");
 /** An email no other test or retry shares. */
-const fresh = (local: string) => `${local}+${suffix()}@example.com`;
+const fresh = (local: string): string => `${local}+${suffix()}@example.com`;
 /** A name no other test or retry shares: the Manage page lists the whole Club, and the database outlives a run. */
-const named = (base: string) => `${base} ${randomBytes(3).toString("hex")}`;
+const named = (base: string): string => `${base} ${randomBytes(3).toString("hex")}`;
 
-const iso = (date: Date) => date.toISOString().slice(0, 10);
+const iso = (date: Date): string => date.toISOString().slice(0, 10);
 /** Today in UTC: never after the Club's today, as London is UTC or an hour ahead. */
-const today = () => iso(new Date());
+const today = (): string => iso(new Date());
 
 /**
  * A League's dates for `createLeague`, worked out from today, as `Started.stage` describes: a fixed date would let a
  * Stage's deadline pass one day, and the ladder would show it held up.
  */
-export function datesFor(stage: "under way" | "to come") {
+export function datesFor(stage: "under way" | "to come"): { starts: string; ends: string; stageMonths: number } {
   const now = new Date();
   const [year, month] = [now.getUTCFullYear(), now.getUTCMonth()];
   if (stage === "to come") {

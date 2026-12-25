@@ -8,10 +8,10 @@
  * plant a session cookie for this app. Over plain http (the compose network)
  * a Secure cookie is never sent back, so the prefix can't be used there.
  */
-export const sessionCookie = () => (secureCookies() ? "__Host-st_session" : "st_session");
+export const sessionCookie = (): string => (secureCookies() ? "__Host-st_session" : "st_session");
 
 /** What this browser was given for the sign-in emails it asked for (`./sign-in-requests.ts`). */
-export const signInRequestsCookie = () => (secureCookies() ? "__Host-st_sign_in" : "st_sign_in");
+export const signInRequestsCookie = (): string => (secureCookies() ? "__Host-st_sign_in" : "st_sign_in");
 
 /**
  * Which of the User's Players they are currently acting as (CONTEXT: User —
@@ -33,7 +33,7 @@ export const LAST_CLUB_COOKIE = { name: "st_club", path: "/manage" } as const;
  * origin instead. A server doesn't start without one (`src/instrumentation.ts`); it's unset only where none runs,
  * in a build or a story.
  */
-export const publicUrl = (path: string) => `${process.env.PUBLIC_BASE_URL ?? ""}${path}`;
+export const publicUrl = (path: string): string => `${process.env.PUBLIC_BASE_URL ?? ""}${path}`;
 
 /**
  * Cookies are `Secure` exactly when the app is served over https. Keyed to
@@ -42,7 +42,7 @@ export const publicUrl = (path: string) => `${process.env.PUBLIC_BASE_URL ?? ""}
  * a Secure cookie but never send it back. Behind TLS, PUBLIC_BASE_URL is
  * https (redirects depend on it), so real deployments stay Secure.
  */
-export const secureCookies = () => publicUrl("").startsWith("https://");
+export const secureCookies = (): boolean => publicUrl("").startsWith("https://");
 
 /**
  * The attributes the session and acting-Player cookies are set with, and must
@@ -51,9 +51,9 @@ export const secureCookies = () => publicUrl("").startsWith("https://");
  * Secure nor HttpOnly, so logging out over https would leave the cookie in
  * place.
  */
-export const cookieOptions = () => ({
+export const cookieOptions = (): { httpOnly: true; sameSite: "lax"; secure: boolean; path: string } => ({
   httpOnly: true,
-  sameSite: "lax" as const,
+  sameSite: "lax",
   secure: secureCookies(),
   path: "/",
 });

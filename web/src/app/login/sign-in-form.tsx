@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, type ReactNode } from "react";
 import { Card } from "@/components/ui/card";
 import { Field, Input } from "@/components/ui/field";
 import { ErrorState } from "@/components/ui/states";
@@ -44,7 +44,7 @@ interface Props {
  * JavaScript too: React renders a Server Function's answer into the page the form's post gets back (React docs,
  * `useActionState`).
  */
-export function SignInForm({ action, codeAction, awaitingCode, join, problem: arrivedWith }: Props) {
+export function SignInForm({ action, codeAction, awaitingCode, join, problem: arrivedWith }: Props): ReactNode {
   const [state, formAction] = useActionState(action, {});
   const problem = state.problem ?? arrivedWith;
 
@@ -109,7 +109,7 @@ interface CodeFormProps {
 }
 
 /** Signs in with the email's code, here: the link opens in the phone's browser, which an installed app isn't. */
-function CodeForm({ action, join }: CodeFormProps) {
+function CodeForm({ action, join }: CodeFormProps): ReactNode {
   const [{ problem }, formAction] = useActionState(action, {});
   return (
     <form action={formAction} className="mt-4 flex flex-col gap-4">

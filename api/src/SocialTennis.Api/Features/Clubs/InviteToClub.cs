@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
 using SocialTennis.Api.Authentication;
@@ -5,6 +6,7 @@ using SocialTennis.Api.Data;
 using SocialTennis.Api.Domain;
 using SocialTennis.Api.Features.Clubs.Contracts;
 using SocialTennis.Api.Membership;
+using SocialTennis.Api.Notifications;
 
 namespace SocialTennis.Api.Features.Clubs;
 
@@ -23,7 +25,9 @@ public static class InviteToClub
     public static async Task<Results<NoContent, NotFound>> HandleAsync(
         Guid clubId,
         InviteToClubRequest request,
+        ClaimsPrincipal user,
         TennisDbContext db,
+        Notifier notifier,
         TimeProvider clock,
         CancellationToken cancellationToken)
     {
@@ -39,6 +43,7 @@ public static class InviteToClub
         // another Manager inviting the same address.
         await using var transaction = await ClubAdmission.LockEmailAsync(db, email, cancellationToken);
 
+        var waiting = await ClubAnswers.WaitingAsync(db, email, clubId, cancellationToken);
         var held = await ClubAdmission.LetInAsync(db, email, clubId, now, cancellationToken);
 
         // An invite exists only while its User holds no Player.
@@ -53,6 +58,7 @@ public static class InviteToClub
 
         await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
+        ClubAnswers.RaiseLetIn(notifier, clubId, waiting, user.UserId());
         return TypedResults.NoContent();
     }
 }

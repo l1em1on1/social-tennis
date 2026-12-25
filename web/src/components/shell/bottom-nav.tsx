@@ -30,7 +30,7 @@ const items: Record<NavKey, { href: string; label: string; icon: ReactNode }> = 
   },
 };
 
-function isActive(pathname: string, href: string) {
+function isActive(pathname: string, href: string): boolean {
   return href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`);
 }
 
@@ -39,7 +39,7 @@ function isActive(pathname: string, href: string) {
  * bar in the header, where the shell renders it either way. The server decides which entries a User sees (Manage and
  * Admin by role); this client component only marks the active one.
  */
-export function BottomNav({ keys }: { keys: NavKey[] }) {
+export function BottomNav({ keys }: { keys: NavKey[] }): ReactNode {
   const pathname = usePathname();
 
   return (

@@ -31,7 +31,7 @@ type Story = StoryObj<typeof meta>;
 type Canvas = Parameters<NonNullable<Story["play"]>>[0]["canvas"];
 
 /** The board's rows as a screen reader reads them: each row's name, then each cell's court, by its words. */
-const rows = (canvas: Canvas) =>
+const rows = (canvas: Canvas): string[] =>
   within(canvas.getByRole("table"))
     .getAllByRole("row")
     .slice(1)

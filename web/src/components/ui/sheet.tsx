@@ -39,10 +39,10 @@ type SheetProps = {
  * close, inert background, and top-layer stacking — the parts ADR-0014 says
  * are hard to get right by hand.
  */
-export function Sheet(props: SheetProps) {
+export function Sheet(props: SheetProps): ReactNode {
   const { title, trigger, triggerClassName, children } = props;
   const ref = useRef<HTMLDialogElement>(null);
-  const open = () => ref.current?.showModal();
+  const open = (): void => ref.current?.showModal();
 
   return (
     <>
@@ -79,10 +79,10 @@ export function Sheet(props: SheetProps) {
  * One sheet that many buttons open, each with its own value: a page of rows has one dialog, not one a row, which
  * makes a long page heavy enough to slow under load. Pass `dialogRef` to a `SheetDialog`, and show `chosen` in it.
  */
-export function useSheetFor<T>() {
+export function useSheetFor<T>(): { dialogRef: RefObject<HTMLDialogElement | null>; chosen: T | null; open: (value: T) => void } {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [chosen, setChosen] = useState<T | null>(null);
-  const open = (value: T) => {
+  const open = (value: T): void => {
     // The sheet shows the value chosen before it opens, not the one before (react.dev, "flushSync").
     flushSync(() => setChosen(value));
     dialogRef.current?.showModal();
@@ -102,7 +102,7 @@ export function SheetDialog({
   dialogRef: RefObject<HTMLDialogElement | null>;
   title: string;
   children: ReactNode;
-}) {
+}): ReactNode {
   const titleId = useId();
   return (
     <dialog

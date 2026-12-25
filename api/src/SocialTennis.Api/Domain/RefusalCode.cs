@@ -21,6 +21,7 @@ public enum RefusalCode
     AlreadyScored,
     AlreadyStarted,
     AlreadyWithdrawn,
+    CalledLately,
     CourtNumberTaken,
     DivisionTooSmall,
     DrawChanged,
@@ -86,6 +87,7 @@ public enum RefusalCode
     TeamHasResults,
     TeamWithdrawn,
     TooFewToDraw,
+    WeekFull,
 }
 
 public static class RefusalCodeExtensions

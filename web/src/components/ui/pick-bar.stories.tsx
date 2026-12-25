@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { expect, fn } from "storybook/test";
 import { allModes } from "../../../.storybook/modes";
 import { PickBar } from "./pick-bar";
@@ -55,7 +55,7 @@ export const Picked: Story = {
 };
 
 /** Something on the page that picks, as the draw and the list do: a toggle, and its bar while it's pressed. */
-function Picker({ name }: { name: string }) {
+function Picker({ name }: { name: string }): ReactNode {
   const [picked, setPicked] = useState(false);
   return (
     <>

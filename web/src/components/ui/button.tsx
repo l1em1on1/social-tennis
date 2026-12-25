@@ -1,5 +1,5 @@
 import Link from "next/link";
-import type { ComponentProps } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import { cx } from "@/lib/cx";
 import { LinkPending } from "./link-pending";
 
@@ -34,14 +34,14 @@ export function buttonClasses(variant: ButtonVariant = "primary", fullWidth = fa
 
 type ButtonProps = ComponentProps<"button"> & { variant?: ButtonVariant; fullWidth?: boolean };
 
-export function Button({ variant, fullWidth, className, type = "button", ...props }: ButtonProps) {
+export function Button({ variant, fullWidth, className, type = "button", ...props }: ButtonProps): ReactNode {
   return <button type={type} className={cx(buttonClasses(variant, fullWidth), className)} {...props} />;
 }
 
 type ButtonLinkProps = ComponentProps<typeof Link> & { variant?: ButtonVariant; fullWidth?: boolean };
 
 /** A link that looks like a Button — navigation stays a real `<a>`. Shows a spinner while the next page loads. */
-export function ButtonLink({ variant, fullWidth, className, children, ...props }: ButtonLinkProps) {
+export function ButtonLink({ variant, fullWidth, className, children, ...props }: ButtonLinkProps): ReactNode {
   return (
     <Link className={cx(buttonClasses(variant, fullWidth), className)} {...props}>
       <LinkPending />

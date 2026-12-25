@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { ResultStatusBadge } from "../result-status-badge";
 import { Badge, type BadgeTone } from "./badge";
 import { Button, ButtonLink } from "./button";
@@ -15,7 +15,7 @@ import { Stepper } from "./stepper";
 const tones: BadgeTone[] = ["neutral", "accent", "success", "warning", "danger", "info"];
 
 /** The Stepper holds no value of its own, so the story gives it one. */
-function Games() {
+function Games(): ReactNode {
   const [games, setGames] = useState(4);
   return <Stepper label="Set 1, Alex Morgan" value={games} max={6} onChange={setGames} />;
 }

@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { revalidatePath } from "@storybook/nextjs-vite/cache.mock";
 import { getRouter, redirect } from "@storybook/nextjs-vite/navigation.mock";
@@ -7,7 +8,7 @@ import { apiCall, scriptApi, type Reply } from "@/lib/api/__mocks__/scripted";
 import { SocialListPlanner } from "./social-list-planner";
 import type { SocialListEntry } from "./social-list";
 
-const id = (n: number) => `00000000-0000-4000-8000-0000000006${String(n).padStart(2, "0")}`;
+const id = (n: number): string => `00000000-0000-4000-8000-0000000006${String(n).padStart(2, "0")}`;
 
 const player = (
   n: number,
@@ -70,14 +71,14 @@ type Story = StoryObj<typeof meta>;
 type Canvas = Parameters<NonNullable<Story["play"]>>[0]["canvas"];
 
 /** What an element shows, without what only a screen reader hears. */
-const seen = (element: Element | undefined) => {
+const seen = (element: Element | undefined): string => {
   const copy = element?.cloneNode(true) as Element | undefined;
   copy?.querySelectorAll(".sr-only").forEach((heard) => heard.remove());
   return (copy?.textContent ?? "").replace(/\s+/g, " ").trim();
 };
 
 /** Each row as seen: its place, the name, and its details' line, "1 Jo Bennett · L4 · M · R12". */
-const rows = (canvas: Canvas) =>
+const rows = (canvas: Canvas): string[] =>
   within(canvas.getByRole("list", { name: "On the list" }))
     .getAllByRole("listitem")
     .map((row) => {
@@ -87,7 +88,7 @@ const rows = (canvas: Canvas) =>
     });
 
 /** A name's toggle on the list, heard as the name, then its place. */
-const toggle = (canvas: Canvas, name: string) => canvas.getByRole("button", { name: new RegExp(`^${name}, place \\d`) });
+const toggle = (canvas: Canvas, name: string): HTMLElement => canvas.getByRole("button", { name: new RegExp(`^${name}, place \\d`) });
 
 /**
  * An open week, as its managers plan it: one list, in order, each name's place, its details on one line, in words for
@@ -378,7 +379,7 @@ const { socialId, date } = meta.args;
 const PAGE = `/manage/socials/${socialId}/weeks/${date}`;
 const REORDER = "PUT /socials/{socialId}/sessions/{date}/list";
 /** Where the action landed, as the week's page reads the redirect's query. */
-function Landed() {
+function Landed(): ReactNode {
   const landed = mocked(getRouter().push).mock.lastCall?.[0];
   return typeof landed === "string" ? (
     <div role="region" aria-label="Where it landed">

@@ -82,8 +82,7 @@ internal static class LeagueEntry
     /// <summary>
     /// Takes a participant out of a League before they play: their Team
     /// goes with them (<see cref="LeagueTeams.RemoveParticipantAsync"/>), and so
-    /// does their approved Join Request, so they may ask again. A rejected one
-    /// stays. False if they weren't in the League.
+    /// does what <see cref="ForgetEntryAsync"/> says. False if they weren't in the League.
     /// </summary>
     public static async Task<bool> RemoveAsync(
         TennisDbContext db, Guid leagueId, Guid playerId, CancellationToken cancellationToken)
@@ -93,10 +92,23 @@ internal static class LeagueEntry
             return false;
         }
 
+        await ForgetEntryAsync(db, leagueId, playerId, cancellationToken);
+        return true;
+    }
+
+    /// <summary>
+    /// For a Player leaving a League: their approved Join Request goes, so they may ask again. A rejected one stays, so what
+    /// was told of either goes too, or that old no would show again.
+    /// </summary>
+    public static async Task ForgetEntryAsync(
+        TennisDbContext db, Guid leagueId, Guid playerId, CancellationToken cancellationToken)
+    {
         await db.LeagueJoinRequests
             .Where(r => r.LeagueId == leagueId && r.PlayerId == playerId && r.Status == LeagueJoinRequestStatus.Approved)
             .ExecuteDeleteAsync(cancellationToken);
-        return true;
+        await db.UserNotifications
+            .Where(n => n.LeagueId == leagueId && n.PlayerId == playerId)
+            .ExecuteDeleteAsync(cancellationToken);
     }
 
     public static Microsoft.AspNetCore.Http.HttpResults.ProblemHttpResult NotAClubMember() =>

@@ -48,7 +48,7 @@ export function LeagueStartForm({
   waitingRequestCount: number;
   firstStage: { startDate: string; endDate: string };
   foursomes?: boolean;
-}) {
+}): ReactNode {
   const start = useStartingLadder({ competitors, proposed, foursomes });
   const { ladder, sizes, leftOut, canStart } = start;
   return (
@@ -118,7 +118,7 @@ export function LeagueStartForm({
 }
 
 /** How many Divisions there are, with one fewer and one more. */
-function DivisionCount({ start: { ladder, sizes, changeDivisions } }: { start: StartingLadder }) {
+function DivisionCount({ start: { ladder, sizes, changeDivisions } }: { start: StartingLadder }): ReactNode {
   return (
     <div className="flex shrink-0 items-center gap-1">
       <Button
@@ -188,7 +188,7 @@ function SortedTeams({
   /** The first one's place on the whole ladder, from 0. */
   from: number;
   group: number;
-}) {
+}): ReactNode {
   return (
     <ol aria-label={label} className="divide-y divide-border">
       {teamIds.map((teamId, at) => (
@@ -233,7 +233,7 @@ function LadderRow({
   picked: boolean;
   onTap: () => void;
   onLeaveOut: () => void;
-}) {
+}): ReactNode {
   const { ref, handleRef, isDragging } = useSortable({ id: teamId, index: at, group });
   return (
     <li ref={ref} className={cx("flex items-center gap-1 py-1", isDragging && "rounded-md bg-surface shadow-card")}>
@@ -267,7 +267,7 @@ function LadderRow({
  * The line is a Division's size, not a place on the ladder, so it isn't dragged with the Teams. Neither arrow leaves
  * a Division under two.
  */
-function DivisionLine({ start: { sizes, moveLine }, division }: { start: StartingLadder; division: number }) {
+function DivisionLine({ start: { sizes, moveLine }, division }: { start: StartingLadder; division: number }): ReactNode {
   return (
     <div className="flex items-center">
       <span aria-hidden="true" className="mr-2 flex-1 border-t border-dashed border-border-strong" />
@@ -368,7 +368,7 @@ function WhatStartingDoes({
   anyLeftOut: boolean;
   unpaired: { name: string }[];
   waitingRequestCount: number;
-}) {
+}): ReactNode {
   return (
     <ul className="flex flex-col gap-2 text-sm">
       <li>

@@ -1,8 +1,6 @@
 import "server-only";
-import type { apiWithSession } from "@/lib/api/server";
+import type { Api } from "@/lib/api/server";
 import type { components } from "@/lib/api/schema";
-
-type Api = Awaited<ReturnType<typeof apiWithSession>>;
 
 type ClubSocial = components["schemas"]["ClubSocial"];
 type SocialWeek = components["schemas"]["GetSocialSessionResponse"];

@@ -12,13 +12,13 @@ const clubNameRefused = clubNotices.at("/admin").on(400, "name");
  * An Admin creates a Club. Pages that list Clubs show it: the whole app refreshes, and Admin comes back without a
  * refusal from before.
  */
-export async function createClub(formData: FormData) {
+export async function createClub(formData: FormData): Promise<void> {
   const name = formData.get("name");
   if (typeof name !== "string") refuse(clubNameRefused);
   await write((api) => api.POST("/clubs", { body: { name } }), { refused: clubNameRefused, land: "/admin" });
 }
 
-export async function renameClub(formData: FormData) {
+export async function renameClub(formData: FormData): Promise<void> {
   const path = ids(formData, "clubId");
   const name = formData.get("name");
   if (!path || typeof name !== "string") refuse(clubNameRefused);
@@ -26,20 +26,20 @@ export async function renameClub(formData: FormData) {
 }
 
 /** It takes effect on that User's next request. */
-export async function makeClubManager(formData: FormData) {
+export async function makeClubManager(formData: FormData): Promise<void> {
   const path = ids(formData, "clubId", "userId");
   if (!path) return;
   await write((api) => api.PUT("/clubs/{clubId}/managers/{userId}", { params: { path } }));
 }
 
-export async function removeClubManager(formData: FormData) {
+export async function removeClubManager(formData: FormData): Promise<void> {
   const path = ids(formData, "clubId", "userId");
   if (!path) return;
   await write((api) => api.DELETE("/clubs/{clubId}/managers/{userId}", { params: { path } }));
 }
 
 /** It takes effect on that User's next request. */
-export async function grantAdmin(formData: FormData) {
+export async function grantAdmin(formData: FormData): Promise<void> {
   const path = ids(formData, "userId");
   if (!path) return;
   await write((api) => api.PUT("/users/{userId}/roles/{role}", { params: { path: { ...path, role: "Admin" } } }));
@@ -63,7 +63,7 @@ function adminPage(formData: FormData): string {
  * from the last one or from one set in configuration; the page disables those
  * buttons, so a refusal means the list changed underneath it.
  */
-export async function revokeAdmin(formData: FormData) {
+export async function revokeAdmin(formData: FormData): Promise<void> {
   const path = ids(formData, "userId");
   if (!path) return;
   await write((api) => api.DELETE("/users/{userId}/roles/{role}", { params: { path: { ...path, role: "Admin" } } }), {
@@ -77,7 +77,7 @@ export async function revokeAdmin(formData: FormData) {
  * Admin's own account, an Admin by configuration and the last Admin; the page
  * offers none of those, so a refusal means the list changed underneath it.
  */
-export async function deleteUser(formData: FormData) {
+export async function deleteUser(formData: FormData): Promise<void> {
   const path = ids(formData, "userId");
   if (!path) return;
   await write((api) => api.DELETE("/users/{userId}", { params: { path } }), {

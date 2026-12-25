@@ -1,6 +1,7 @@
+import type { ReactNode } from "react";
 import { DoneState, ErrorState } from "@/components/ui/states";
 import { DRAW_MOVED, SOCIAL_ENDED } from "@/lib/social";
-import { didntSave, notices, THINGS_MOVED, type Query } from "@/lib/writes/core";
+import { didntSave, notices, THINGS_MOVED, type Query, type RefusedWords } from "@/lib/writes/core";
 
 /**
  * What a week's page for its managers says about a write sent back to it, by the place on the page it's about. A
@@ -23,7 +24,23 @@ export const socialWeekNotices = notices("week", {
   },
 });
 
-const onTheList = (name: string) => (
+const nobodyAsked = (description: string): RefusedWords => ({ title: "Nobody was asked", description });
+
+/** Calling for players. */
+export const callNotices = notices("call", {
+  refused: {
+    "called-lately": nobodyAsked("Someone called for players in the last few hours. Give them time to answer."),
+    "session-not-open": nobodyAsked("This week isn't open for replies yet. Open it early first."),
+    "session-off": nobodyAsked("This week's social is off. Bring it back first."),
+    "session-started": nobodyAsked("This week has started, so replies are closed."),
+    "social-ended": nobodyAsked(SOCIAL_ENDED),
+    "week-full": nobodyAsked("This week has all the players it needs now."),
+    changed: nobodyAsked(THINGS_MOVED),
+  },
+  done: { called: "Done! We've asked everyone who could play. They'll say In if they can." },
+});
+
+const onTheList = (name: string): ReactNode => (
   <>
     Done! <strong>{name}</strong> is on the list, at the end.
   </>
@@ -62,7 +79,7 @@ export const listNotices = notices("list", {
  * page only offers what's allowed, so a refusal means things moved under it.
  */
 
-const notMade = (description: string) => ({ title: "The draw wasn't made", description });
+const notMade = (description: string): RefusedWords => ({ title: "The draw wasn't made", description });
 
 /** Made, or made again. */
 export const drawNotices = notices("draw", {
@@ -80,7 +97,7 @@ export const drawNotices = notices("draw", {
   },
 });
 
-const notTakenAway = (description: string) => ({ title: "The draw wasn't taken away", description });
+const notTakenAway = (description: string): RefusedWords => ({ title: "The draw wasn't taken away", description });
 
 /** Taken away. */
 export const drawRemovalNotices = notices("draw-removal", {
@@ -111,9 +128,10 @@ export const drawChangeNotices = notices("draw-change", {
  * it about travels beside the notice: a member by the Player id the list has them by (`ins`), since their name isn't
  * on the form, and anyone else by name.
  */
-export function WeekNotice({ query, ins }: { query: Query; ins: readonly { playerId: string | null; name: string }[] }) {
+export function WeekNotice({ query, ins }: { query: Query; ins: readonly { playerId: string | null; name: string }[] }): ReactNode {
   const notice =
     socialWeekNotices.read(query) ??
+    callNotices.read(query) ??
     listNotices.read(query) ??
     drawNotices.read(query) ??
     drawRemovalNotices.read(query) ??

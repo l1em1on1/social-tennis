@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { revalidatePath } from "@storybook/nextjs-vite/cache.mock";
 import { getRouter, redirect } from "@storybook/nextjs-vite/navigation.mock";
@@ -94,7 +95,7 @@ const NOW = "PUT /leagues/{leagueId}/teams/{teamId}/partner";
 type Play = Parameters<NonNullable<Story["play"]>>[0];
 
 /** Where the action landed, as the page reads the redirect's query. */
-function Landed() {
+function Landed(): ReactNode {
   const landed = mocked(getRouter().push).mock.lastCall?.[0];
   return typeof landed === "string" ? (
     <div role="region" aria-label="Where it landed">
@@ -110,7 +111,7 @@ const landing: Story["render"] = (args) => (
   </div>
 );
 
-async function swapInHal({ canvas, userEvent }: Play) {
+async function swapInHal({ canvas, userEvent }: Play): Promise<void> {
   await userEvent.click(canvas.getByRole("radio", { name: "Bob Ray" }));
   await userEvent.selectOptions(canvas.getByLabelText("New partner"), HAL);
   await userEvent.click(canvas.getByRole("button", { name: "Swap in the new partner" }));

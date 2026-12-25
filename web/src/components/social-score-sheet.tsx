@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { SideNames } from "@/components/social-scores";
 import { Input } from "@/components/ui/field";
 import { Sheet } from "@/components/ui/sheet";
@@ -44,9 +45,9 @@ export function SocialScoreSheet({
    * each sheet's boxes need ids of their own.
    */
   whose?: string;
-}) {
+}): ReactNode {
   const label = game.score ? (short ? "Change" : "Change the score") : short ? "Score" : "Put the score in";
-  const box = (side: 1 | 2) => `score-${whose ? `${whose}-` : ""}${game.id}-${side}`;
+  const box = (side: 1 | 2): string => `score-${whose ? `${whose}-` : ""}${game.id}-${side}`;
   return (
     <Sheet
       title={`Round ${round} · ${court}`}

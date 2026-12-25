@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
  * start times. For its own Players, who see it on the Game; anyone else, or a
  * Game with no Date, gets a 404.
  */
-export async function GET(_request: Request, { params }: RouteContext<"/games/[gameId]/calendar">) {
+export async function GET(_request: Request, { params }: RouteContext<"/games/[gameId]/calendar">): Promise<Response> {
   const { gameId } = await params;
   if (!isId(gameId)) {
     return new Response(null, { status: 404 });

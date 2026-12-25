@@ -36,14 +36,14 @@ const JOIN_LINK = "PUT /clubs/{clubId}/join-link";
 const UNPAIR = "DELETE /leagues/{leagueId}/teams/{teamId}";
 
 /** A form's fields, as a page's form sends them. */
-const formOf = (fields: Record<string, string>) => {
+const formOf = (fields: Record<string, string>): FormData => {
   const form = new FormData();
   for (const [name, value] of Object.entries(fields)) form.set(name, value);
   return form;
 };
 
 /** A page's query, as Next.js hands it to the page it redirected to. */
-const queryOf = (url: string) => Object.fromEntries(new URL(url, "http://localhost").searchParams);
+const queryOf = (url: string): Record<string, string> => Object.fromEntries(new URL(url, "http://localhost").searchParams);
 
 /** As on the page of a Club whose join link is off. */
 const JoinLinkForm = (): ReactNode => (
@@ -53,7 +53,7 @@ const JoinLinkForm = (): ReactNode => (
 );
 
 /** As on the League's Manager page, for a Team not on the ladder. */
-const UnpairForm = () => (
+const UnpairForm = (): ReactNode => (
   <form action={unpairTeam}>
     <input type="hidden" name="leagueId" value={LEAGUE} />
     <input type="hidden" name="teamId" value={TEAM} />
@@ -189,7 +189,7 @@ export const UnpairFails: Story = {
  * Where an action landed, as the League's page shows it: Storybook's redirect boundary pushes the action's
  * `redirect` to the router, then mounts the story again, which reads that query through the page's own declaration.
  */
-function LeaguePageNotice() {
+function LeaguePageNotice(): ReactNode {
   const landed = mocked(getRouter().push).mock.lastCall?.[0];
   const notice = typeof landed === "string" ? teamNotices.read(queryOf(landed)) : undefined;
   return notice ? <ErrorState {...notice.words} /> : null;
@@ -218,7 +218,7 @@ const INVITE = "POST /clubs/{clubId}/invites";
 const ADD_PLAYER = "POST /clubs/{clubId}/players";
 
 /** As on a Club's page: someone added by email, with a name to add their Player now, or without one to let them in. */
-const AddForm = () => (
+const AddForm = (): ReactNode => (
   <form action={addToClub} className="flex flex-col gap-3">
     <input type="hidden" name="clubId" value={CLUB} />
     <Field id="add-email" label="Their email address">
@@ -234,12 +234,12 @@ const AddForm = () => (
 );
 
 /** Where an action landed, as the Club's page shows it: the redirect, pushed to the router, read by the page's own notice. */
-function ClubPageLanded() {
+function ClubPageLanded(): ReactNode {
   const landed = mocked(getRouter().push).mock.lastCall?.[0];
   return typeof landed === "string" ? <ClubNotice query={queryOf(landed)} /> : null;
 }
 
-const AddOnClubPage = () => (
+const AddOnClubPage = (): ReactNode => (
   <div className="flex flex-col gap-4">
     <ClubPageLanded />
     <AddForm />
@@ -336,7 +336,7 @@ export const SignedOutOnAJoinLink: Story = {
 };
 
 /** As on a join link's page, with a Player id changed by hand. */
-const AskForm = () => (
+const AskForm = (): ReactNode => (
   <form action={askToJoinClub}>
     <input type="hidden" name="code" value={JOIN_CODE} />
     <input type="hidden" name="playerId" value={NOT_HELD} />

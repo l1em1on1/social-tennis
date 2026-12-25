@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { notFound, redirect } from "next/navigation";
@@ -11,7 +12,7 @@ import { PageTitle } from "@/components/shell/page-title";
 export const metadata: Metadata = { title: "Manage" };
 
 /** Opens at a Club: the one opened last, or else the first. */
-export default async function ManagePage() {
+export default async function ManagePage(): Promise<ReactNode> {
   const [viewer, jar] = await Promise.all([getViewer(), cookies()]);
   if (!viewer.manages) {
     notFound();

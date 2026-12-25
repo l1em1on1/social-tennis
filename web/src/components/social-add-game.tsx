@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Field, Input } from "@/components/ui/field";
 import { Select } from "@/components/ui/select";
 import { Sheet } from "@/components/ui/sheet";
@@ -33,7 +33,7 @@ export function SocialAddGame({
   courts: readonly SocialCourt[];
   /** The member's own Players, by id: the first in the draw starts on the first side. */
   yours: ReadonlySet<string>;
-}) {
+}): ReactNode {
   const doubles = draw.doublesCourts;
   const courts = doubles + draw.singlesCourts;
   const riverCourts = doubles > 0 ? doubles : courts;
@@ -48,10 +48,10 @@ export function SocialAddGame({
   const version = picked?.placesVersion ?? draw.placesVersion;
   const names = [...held.filter((place) => !place.empty)].sort((a, b) => (a.name ?? "").localeCompare(b.name ?? "", "en-GB"));
   const own = names.find((place) => place.playerId && yours.has(place.playerId));
-  const id = (part: string) => `add-game-${date}-${part}`;
+  const id = (part: string): string => `add-game-${date}-${part}`;
 
   /** One player's box: a place in the draw, by who held it in that round. */
-  const pick = (side: 1 | 2, seat: 1 | 2, label: string, start = "") => (
+  const pick = (side: 1 | 2, seat: 1 | 2, label: string, start = ""): ReactNode => (
     <Field id={id(`side${side}-${seat}`)} label={label}>
       {(control) => (
         <Select {...control} name={`side${side}`} required defaultValue={start}>

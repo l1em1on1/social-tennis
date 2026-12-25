@@ -435,6 +435,9 @@ locals {
     # 01:00 UTC is past midnight in London all year: the day's Socials are over,
     # and most of their scores are in. Clear of the other jobs.
     "work-out-ratings" = "0 1 * * *"
+    # 08:00 UTC is 08:00 or 09:00 in London: the morning after a Social's week
+    # ends and the next opens, when nobody minds their phone buzzing.
+    "tell-open-weeks" = "0 8 * * *"
   }
 }
 

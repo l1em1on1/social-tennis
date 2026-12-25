@@ -2,24 +2,24 @@
 // from the fixed data (screens.spec.ts). `test` is e2e/support/chromatic.ts's all the same.
 import { randomBytes } from "node:crypto";
 import { expect, test } from "./support/chromatic";
-import type { Page } from "@playwright/test";
+import type { Page, Locator } from "@playwright/test";
 import { uniqueName } from "./support/auth";
 import { expectNoSeriousA11yViolations } from "./support/axe";
 import { inTheDatabase } from "./support/database";
 import { admin, club, clubManager, clubPlayer, user } from "./support/scenarios";
 import { singlesWorkbook } from "./support/workbook";
 
-const mainNav = (page: Page) => page.getByRole("navigation", { name: "Main" });
+const mainNav = (page: Page): Locator => page.getByRole("navigation", { name: "Main" });
 
 /** The Users row for exactly this email: "admin@example.com" must not match "manager-admin@example.com". */
-const userRow = (page: Page, email: string) => page.getByRole("listitem").filter({ has: page.getByText(email, { exact: true }) });
+const userRow = (page: Page, email: string): Locator => page.getByRole("listitem").filter({ has: page.getByText(email, { exact: true }) });
 
 /** A Club's row, by its Rename button: every User's roles sheet names the Clubs too. */
-const clubRow = (page: Page, name: string) =>
+const clubRow = (page: Page, name: string): Locator =>
   page.getByRole("listitem").filter({ has: page.getByRole("button", { name: `Rename ${name}`, exact: true }) });
 
 /** Opens a User's roles sheet from their row and returns it. Named by their email: these Users hold no Player. */
-async function rolesOf(page: Page, email: string) {
+async function rolesOf(page: Page, email: string): Promise<Locator> {
   await userRow(page, email)
     .getByRole("button", { name: `Roles for ${email}` })
     .click();
@@ -32,7 +32,7 @@ async function rolesOf(page: Page, email: string) {
  * On Admin, searches for this email and returns its row. The Users list is
  * paged, and leaves the members out until asked, so a User may not be on it.
  */
-async function findUser(page: Page, email: string) {
+async function findUser(page: Page, email: string): Promise<Locator> {
   await page.goto("/admin");
   await page.getByLabel("Find a user").fill(email);
   await page.getByRole("button", { name: "Search", exact: true }).click();
@@ -361,7 +361,7 @@ test("an Admin lists a Club's Users, once there are two Clubs", async ({ page })
   await (await admin()).signIn(page);
   await page.goto("/admin");
 
-  const search = async (clubName: string) => {
+  const search = async (clubName: string): Promise<void> => {
     await page.getByLabel("Find a user").fill(tag);
     await page.getByLabel("Club", { exact: true }).selectOption({ label: clubName });
     await page.getByRole("button", { name: "Search", exact: true }).click();

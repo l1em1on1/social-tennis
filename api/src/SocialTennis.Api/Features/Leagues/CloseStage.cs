@@ -1,6 +1,9 @@
+using System.Security.Claims;
 using Microsoft.AspNetCore.Http.HttpResults;
+using SocialTennis.Api.Authentication;
 using SocialTennis.Api.Data;
 using SocialTennis.Api.Features.Leagues.Contracts;
+using SocialTennis.Api.Notifications;
 
 namespace SocialTennis.Api.Features.Leagues;
 
@@ -40,13 +43,16 @@ public static class CloseStage
     public static async Task<Results<NoContent, NotFound, ValidationProblem, ProblemHttpResult>> HandleAsync(
         Guid leagueId,
         CloseStageRequest request,
+        ClaimsPrincipal user,
         TennisDbContext db,
+        Notifier notifier,
         TimeProvider clock,
         CancellationToken cancellationToken)
     {
         var closed = await StageClose.CloseAsync(
             db, leagueId, request.Divisions, request.Joining, request.NextStartDate, request.NextEndDate, clock, cancellationToken,
             replacements: request.Replacements);
+        closed.Opened?.Raise(notifier, user.UserId());
         return closed.Refusal switch
         {
             CloseRefusal.None => TypedResults.NoContent(),

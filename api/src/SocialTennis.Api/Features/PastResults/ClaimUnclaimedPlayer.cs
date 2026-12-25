@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
 using SocialTennis.Api.Authentication;
@@ -6,6 +7,7 @@ using SocialTennis.Api.Data;
 using SocialTennis.Api.Domain;
 using SocialTennis.Api.Features.PastResults.Contracts;
 using SocialTennis.Api.Membership;
+using SocialTennis.Api.Notifications;
 
 namespace SocialTennis.Api.Features.PastResults;
 
@@ -25,7 +27,9 @@ public static class ClaimUnclaimedPlayer
         Guid clubId,
         Guid playerId,
         ClaimUnclaimedPlayerRequest request,
+        ClaimsPrincipal user,
         TennisDbContext db,
+        Notifier notifier,
         TimeProvider clock,
         CancellationToken cancellationToken)
     {
@@ -53,6 +57,7 @@ public static class ClaimUnclaimedPlayer
                 "That address already has a player with this name, so this one can't be given to it.");
         }
 
+        var waiting = await ClubAnswers.WaitingAsync(db, email, clubId, cancellationToken);
         await ClubAdmission.LetInAsync(db, email, clubId, now, cancellationToken);
         player.UserId = userId;
         await db.ClubMemberships
@@ -62,6 +67,7 @@ public static class ClaimUnclaimedPlayer
         await ClubAdmission.ApproveWaitingAsync(db, userId, clubId, cancellationToken);
         await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
+        ClubAnswers.RaiseLetIn(notifier, clubId, waiting, user.UserId());
         return TypedResults.NoContent();
     }
 }

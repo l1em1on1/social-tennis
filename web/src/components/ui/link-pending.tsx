@@ -9,7 +9,7 @@ import { Spinner } from "./spinner";
  * takes over (`useLinkStatus`), and `children` otherwise. On a cold server
  * that gap is seconds, and without this the tap looks ignored.
  */
-export function LinkPending({ children, className }: { children?: ReactNode; className?: string }) {
+export function LinkPending({ children, className }: { children?: ReactNode; className?: string }): ReactNode {
   const { pending } = useLinkStatus();
   return pending ? <Spinner className={className} /> : children;
 }

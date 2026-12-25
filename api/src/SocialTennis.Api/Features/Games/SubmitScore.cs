@@ -6,6 +6,7 @@ using SocialTennis.Api.Authentication;
 using SocialTennis.Api.Data;
 using SocialTennis.Api.Domain;
 using SocialTennis.Api.Features.Games.Contracts;
+using SocialTennis.Api.Notifications;
 
 namespace SocialTennis.Api.Features.Games;
 
@@ -38,6 +39,7 @@ public static class SubmitScore
         ClaimsPrincipal user,
         TennisDbContext db,
         ManagerAccess access,
+        Notifier notifier,
         TimeProvider clock,
         CancellationToken cancellationToken)
     {
@@ -73,8 +75,9 @@ public static class SubmitScore
             return TypedResults.ValidationProblem(errors);
         }
 
-        await GameScores.CreateAsync(
+        var version = await GameScores.CreateAsync(
             db, game, lineup, request, winner, ScoreChangeKind.Entered, clock.GetUtcNow(), userId, playerId, cancellationToken);
+        GameScores.Tell(notifier, game, lineup, version, userId, playerId, changed: false);
         return TypedResults.NoContent();
     }
 }

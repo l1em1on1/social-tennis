@@ -47,11 +47,21 @@ export const partnerNotices = notices("partner", {
   },
 });
 
-export function PartnerMessages({ query }: { query: Query }) {
+export function PartnerMessages({ query }: { query: Query }): ReactNode {
   const notice = partnerNotices.read(query);
   if (!notice) return null;
   if (notice.kind === "refused") return <ErrorState {...notice.words} />;
   return <DoneState tone="success">{notice.words}</DoneState>;
+}
+
+/** What the partner sheets need from a League, and what waits on its close. */
+export interface PartnerSwap {
+  team: (teamId: string) => PartnerTeam;
+  sheet: { candidates: SwapCandidate[]; mixed: boolean; atClose: Exclude<AtClose, null> };
+  /** "Bob leaves at the close", beside the Team. */
+  leavingBadge: (teamId: string) => ReactNode;
+  /** "Bob leaves Ann & Bob", in what waits on the close. */
+  leavingLine: (teamId: string) => string;
 }
 
 /**
@@ -62,7 +72,7 @@ export function PartnerMessages({ query }: { query: Query }) {
  * in a request to join it still waiting, as the one asking or the partner named: the API refuses them
  * (`in-a-request`).
  */
-export function partnerSwapData(league: League, addable: Addable[]) {
+export function partnerSwapData(league: League, addable: Addable[]): PartnerSwap {
   const asking = new Set(
     league.joinRequests
       .filter((request) => request.status === "Pending")
@@ -93,7 +103,8 @@ export function partnerSwapData(league: League, addable: Addable[]) {
     : league.stage && league.stage.endDate >= league.endDate
       ? "last-stage"
       : "allowed";
-  const participant = (playerId: string) => league.participants.find((candidate) => candidate.playerId === playerId);
+  const participant = (playerId: string): League["participants"][number] | undefined =>
+    league.participants.find((candidate) => candidate.playerId === playerId);
   const team = (teamId: string): PartnerTeam => {
     const found = league.teams.find((candidate) => candidate.id === teamId);
     return {
@@ -106,19 +117,17 @@ export function partnerSwapData(league: League, addable: Addable[]) {
       leavingPlayerId: found?.leavingPlayerId ?? null,
     };
   };
-  const leaverName = (teamId: string) => {
+  const leaverName = (teamId: string): string | null => {
     const leaving = team(teamId).leavingPlayerId;
     return leaving ? (participant(leaving)?.name ?? "") : null;
   };
   return {
     team,
     sheet: { candidates, mixed: league.type === "DoublesMix", atClose },
-    /** "Bob leaves at the close", beside the Team. */
     leavingBadge: (teamId: string): ReactNode => {
       const name = leaverName(teamId);
       return name !== null && <Badge tone="warning">{`${name} leaves at the close`}</Badge>;
     },
-    /** "Bob leaves Ann & Bob", in what waits on the close. */
     leavingLine: (teamId: string) => {
       const players = team(teamId).players;
       const name = leaverName(teamId);

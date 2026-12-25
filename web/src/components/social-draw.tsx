@@ -36,8 +36,8 @@ function changed(shown: Shown, change: Change): Shown {
       rounds: shown.rounds.map((round) => {
         if (round.round !== change.round) return round;
         const all = round.games.flatMap((game) => [...game.side1, ...game.side2]);
-        const of = (n: number) => all.find((place) => place.place === n);
-        const swap = (place: DrawPlace) =>
+        const of = (n: number): DrawPlace | undefined => all.find((place) => place.place === n);
+        const swap = (place: DrawPlace): DrawPlace =>
           (place.place === change.first ? of(change.second) : place.place === change.second ? of(change.first) : place) ?? place;
         return { ...round, games: round.games.map((game) => ({ ...game, side1: game.side1.map(swap), side2: game.side2.map(swap) })) };
       }),
@@ -76,7 +76,7 @@ function changed(shown: Shown, change: Change): Shown {
 const emptyHint = (someoneWaiting: boolean): string => (someoneWaiting ? "tap to fill" : "nobody's waiting");
 
 /** A name, or an empty place with its `hint` (`emptyHint`), if it has one. */
-function Name({ place, hint = null }: { place: Pick<DrawPlace, "name" | "guest" | "empty">; hint?: string | null }) {
+function Name({ place, hint = null }: { place: Pick<DrawPlace, "name" | "guest" | "empty">; hint?: string | null }): ReactNode {
   return place.empty ? (
     <span className="flex flex-col leading-tight">
       <span>Empty place</span>
@@ -100,20 +100,21 @@ function Name({ place, hint = null }: { place: Pick<DrawPlace, "name" | "guest" 
  * A name as a screen reader hears it, starting with the words shown (WCAG 2.5.3): "Pat Visitor Guest",
  * "Empty place: nobody's waiting".
  */
-const spoken = (name: string | null, guest: boolean, hint = "") => (!name ? `Empty place: ${hint}` : guest ? `${name} Guest` : name);
+const spoken = (name: string | null, guest: boolean, hint = ""): string =>
+  !name ? `Empty place: ${hint}` : guest ? `${name} Guest` : name;
 
 /**
  * A name on a court's card: a white chip on the court's blue, the same in both themes as the court is, or for an
  * empty place a dashed chip in the ball's yellow, with its words, so colour isn't the only sign.
  */
-const chipClasses = (empty: boolean) =>
+const chipClasses = (empty: boolean): string =>
   cx(
     "flex min-h-11 w-full min-w-0 items-center justify-center rounded-md px-2 py-1 text-center text-sm font-semibold",
     empty ? "border-2 border-dashed border-ball text-ball" : "bg-[#fff] text-[#0b1f3a]",
   );
 
 /** A name its managers tap on a court's card: a toggle, in the ball's yellow while it's picked. */
-const courtToggleClasses = (empty: boolean) =>
+const courtToggleClasses = (empty: boolean): string =>
   cx(
     chipClasses(empty),
     "transition-colors",
@@ -191,15 +192,15 @@ export function SocialDraw({
 
   const hint = swappable ? emptyHint(shown.waiting.length > 0) : null;
 
-  const placeId = (round: number, place: number) => `draw-${date}-${round}-${place}`;
-  const waitingId = (entryId: string) => `not-drawn-${date}-${entryId}`;
+  const placeId = (round: number, place: number): string => `draw-${date}-${round}-${place}`;
+  const waitingId = (entryId: string): string => `not-drawn-${date}-${entryId}`;
   const pick = usePick<Picked>({
     say: setAnnouncement,
     toggleOf: (held) => (held.kind === "place" ? placeId(held.round, held.place) : waitingId(held.entry.id)),
   });
   const { picked } = pick;
 
-  function save(next: Change, done: string) {
+  function save(next: Change, done: string): void {
     pick.letGo();
     setAnnouncement(done);
     startTransition(async () => {
@@ -220,7 +221,7 @@ export function SocialDraw({
     });
   }
 
-  function tapPlace(round: number, spot: DrawPlace) {
+  function tapPlace(round: number, spot: DrawPlace): void {
     const n = spot.place;
     const name = spot.empty ? null : spot.name;
     if (picked?.kind === "place" && picked.round === round && picked.place === n) {
@@ -239,7 +240,7 @@ export function SocialDraw({
     }
   }
 
-  function tapWaiting(entry: Entry) {
+  function tapWaiting(entry: Entry): void {
     if (picked?.kind === "waiting" && picked.entry.id === entry.id) {
       pick.unpick();
     } else if (picked?.kind === "place") {
@@ -253,7 +254,7 @@ export function SocialDraw({
   }
 
   /** One place on a court's card: a toggle its managers tap, or the name alone. `court` is as a screen reader hears it. */
-  function place(round: number, court: string, spot: DrawPlace) {
+  function place(round: number, court: string, spot: DrawPlace): ReactNode {
     if (!swappable) {
       return (
         <span className={chipClasses(spot.empty)}>
@@ -280,7 +281,7 @@ export function SocialDraw({
    * A side of a game: one name, or two partners, one above the other, 16px apart. Each keeps its spot, so a swap
    * changes the name in it, not the button.
    */
-  function side(round: number, court: string, places: DrawPlace[]) {
+  function side(round: number, court: string, places: DrawPlace[]): ReactNode {
     return (
       <div className={cx(MATCH_SIDE, "flex flex-col gap-4")}>
         {places.map((spot, index) => (

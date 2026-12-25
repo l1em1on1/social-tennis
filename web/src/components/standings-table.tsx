@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
 import type { components } from "@/lib/api/schema";
 import { cx } from "@/lib/cx";
@@ -6,7 +7,7 @@ import { STANDINGS_MODES } from "@/lib/league";
 type Standing = components["schemas"]["LadderStanding"];
 
 /** Where a Team would go if the Stage closed now, in words beside the arrow: colour is never the only signal. */
-function Move({ standing, results }: { standing: Standing; results: boolean }) {
+function Move({ standing, results }: { standing: Standing; results: boolean }): ReactNode {
   if (!results) return null;
   switch (standing.move) {
     case "Up":
@@ -20,7 +21,7 @@ function Move({ standing, results }: { standing: Standing; results: boolean }) {
   }
 }
 
-const difference = (standing: Standing) => {
+const difference = (standing: Standing): string => {
   const value = standing.gamesFor - standing.gamesAgainst;
   return value > 0 ? `+${value}` : `${value}`;
 };
@@ -53,7 +54,7 @@ export function StandingsTable({
   mine?: string[];
   /** Teams that have withdrawn: marked beside their name until the close takes them off the ladder. */
   withdrawn?: string[];
-}) {
+}): ReactNode {
   const results = standings.some((standing) => standing.played > 0);
   // The API sends points only where they rank (StandingsMode.BonusPoints). Their column fits a
   // phone because the numbers' columns are only as wide as their figures (one digit for P, W, L).

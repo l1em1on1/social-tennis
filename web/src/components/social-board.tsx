@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { BallMark } from "@/components/shell/ball-mark";
 import { ScrollRegion } from "@/components/ui/scroll-edges";
 import { courtLabel, type DrawPlace, type SocialDraw } from "@/lib/social";
@@ -31,7 +32,7 @@ const NAMES = "sticky left-1 z-10 bg-board shadow-[-0.5rem_0_0_var(--st-board),0
  * Who a row is: a Player, or a guest by their name on the list, or an empty place. A round with a score keeps who
  * played it, so a place's holder can differ from one round to the next: the row follows the person.
  */
-const rowKey = (place: DrawPlace) =>
+const rowKey = (place: DrawPlace): string =>
   place.empty
     ? `empty:${place.place}`
     : place.playerId
@@ -93,7 +94,7 @@ export function SocialBoard({
   draw: SocialDraw;
   /** The member's own Players, by id: their rows are marked. */
   yours: ReadonlySet<string>;
-}) {
+}): ReactNode {
   const caption = `board-${date}`;
   const rows = boardOf(draw);
   return (

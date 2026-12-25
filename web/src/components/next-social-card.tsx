@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
 import { ButtonLink } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -11,7 +12,13 @@ import { hhmm } from "@/lib/times";
  * now, its note, and the way to the week's page. Once the draw's made, their place comes from it, and the card says
  * where and when they start: their first round's court, by its number at the Club, and time.
  */
-export function NextSocialCard({ week, playerId }: { week: components["schemas"]["GetSocialSessionResponse"]; playerId: string }) {
+export function NextSocialCard({
+  week,
+  playerId,
+}: {
+  week: components["schemas"]["GetSocialSessionResponse"];
+  playerId: string;
+}): ReactNode {
   const player = week.yourPlayers.find((candidate) => candidate.playerId === playerId);
   if (!player) return null;
   const place = placeOf(week, { ...player, answer: player.answer ?? null });

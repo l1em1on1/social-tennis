@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
 using SocialTennis.Api.Authentication;
@@ -5,6 +6,7 @@ using SocialTennis.Api.Data;
 using SocialTennis.Api.Domain;
 using SocialTennis.Api.Features.Clubs.Contracts;
 using SocialTennis.Api.Membership;
+using SocialTennis.Api.Notifications;
 
 namespace SocialTennis.Api.Features.Clubs;
 
@@ -30,7 +32,9 @@ public static class AddClubPlayer
     public static async Task<Results<Created<AddClubPlayerResponse>, Ok<AddClubPlayerResponse>, NotFound>> HandleAsync(
         Guid clubId,
         AddClubPlayerRequest request,
+        ClaimsPrincipal user,
         TennisDbContext db,
+        Notifier notifier,
         TimeProvider clock,
         CancellationToken cancellationToken)
     {
@@ -46,6 +50,7 @@ public static class AddClubPlayer
 
         await using var transaction = await ClubAdmission.LockEmailAsync(db, email, cancellationToken);
         var userId = await UserAccounts.EnsureAsync(db, email, now, cancellationToken);
+        var waiting = await ClubAnswers.WaitingAsync(db, email, clubId, cancellationToken);
         // The login's Players come in with it, the one named too if it holds that name already.
         await ClubAdmission.LetInAsync(db, email, clubId, now, cancellationToken);
         var held = await db.Players
@@ -57,6 +62,7 @@ public static class AddClubPlayer
             await ClubAdmission.UseUpInvitesAsync(db, email, clubId, cancellationToken);
             await db.SaveChangesAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);
+            ClubAnswers.RaiseLetIn(notifier, clubId, waiting, user.UserId());
             return TypedResults.Ok(new AddClubPlayerResponse(existing.Id, existing.Name));
         }
 
@@ -74,6 +80,7 @@ public static class AddClubPlayer
         await ClubAdmission.ApproveWaitingAsync(db, userId, clubId, cancellationToken);
         await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
+        ClubAnswers.RaiseLetIn(notifier, clubId, waiting, user.UserId());
 
         return TypedResults.Created((string?)null, new AddClubPlayerResponse(player.Id, player.Name));
     }

@@ -24,7 +24,7 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 type Canvas = Parameters<NonNullable<Story["play"]>>[0]["canvas"];
 
-const pills = (canvas: Canvas) =>
+const pills = (canvas: Canvas): string[] =>
   within(canvas.getByRole("list", { name: "This week at a glance" }))
     .getAllByRole("listitem")
     .map((pill) => pill.textContent);

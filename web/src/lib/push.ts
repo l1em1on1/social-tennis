@@ -28,7 +28,7 @@ export function pushSupport(): PushSupport {
   return apple && !matchMedia("(display-mode: standalone)").matches ? "home-screen" : "none";
 }
 
-async function currentSubscription() {
+async function currentSubscription(): Promise<PushSubscription | null> {
   const registration = await navigator.serviceWorker.getRegistration("/");
   return (await registration?.pushManager.getSubscription()) ?? null;
 }
@@ -52,7 +52,7 @@ export async function subscribe(publicKey: string): Promise<PushDevice | null> {
 }
 
 /** As the API writes the key. */
-const base64Url = (bytes: ArrayBuffer) =>
+const base64Url = (bytes: ArrayBuffer): string =>
   btoa(String.fromCharCode(...new Uint8Array(bytes)))
     .replaceAll("+", "-")
     .replaceAll("/", "_")
@@ -81,7 +81,7 @@ export function claim(userId: string): void {
 }
 
 /** Ends the browser's subscription, whoever's it was. Nothing it has already been sent is taken back. */
-export async function unsubscribe() {
+export async function unsubscribe(): Promise<void> {
   localStorage.removeItem(OWNER);
   if (!("serviceWorker" in navigator)) return;
   await (await currentSubscription())?.unsubscribe();

@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { revalidatePath } from "@storybook/nextjs-vite/cache.mock";
 import { getRouter, redirect } from "@storybook/nextjs-vite/navigation.mock";
@@ -79,7 +80,7 @@ export const AKeptRound: Story = {
   play: async ({ canvas, canvasElement, userEvent }) => {
     await userEvent.click(canvas.getByRole("button", { name: "Add a game" }));
     const sheet = sheetOf(canvasElement);
-    const options = () =>
+    const options = (): string[] =>
       [...(within(sheet.getByRole("group", { name: "One side" })).getByLabelText("First player") as HTMLSelectElement).options].map(
         (option) => option.textContent,
       );
@@ -112,10 +113,10 @@ const ADD = "POST /socials/{socialId}/sessions/{date}/games";
 const PAGE = `/socials/${FRIDAY_ID}/weeks/2026-11-20`;
 type Play = Parameters<NonNullable<Story["play"]>>[0];
 
-const queryOf = (url: string) => Object.fromEntries(new URL(url, "http://localhost").searchParams);
+const queryOf = (url: string): Record<string, string> => Object.fromEntries(new URL(url, "http://localhost").searchParams);
 
 /** Where the action landed, as the week's page reads the redirect's query. */
-function Landed() {
+function Landed(): ReactNode {
   const landed = mocked(getRouter().push).mock.lastCall?.[0];
   return typeof landed === "string" ? (
     <div role="region" aria-label="Where it landed">
@@ -132,7 +133,7 @@ const landing: Story["render"] = (args) => (
 );
 
 /** Adds round 3's game, Alex and Sam against Nia and Ella, from the sheet. */
-async function addGame({ canvas, canvasElement, userEvent }: Play, [first, second]: [string, string]) {
+async function addGame({ canvas, canvasElement, userEvent }: Play, [first, second]: [string, string]): Promise<void> {
   await userEvent.click(canvas.getByRole("button", { name: "Add a game you played" }));
   const sheet = sheetOf(canvasElement);
   const one = within(sheet.getByRole("group", { name: "One side" }));

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useOptimistic, useRef, useState, useTransition } from "react";
+import { useEffect, useOptimistic, useRef, useState, useTransition, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { DragDropProvider } from "@dnd-kit/react";
 import { isSortable, useSortable } from "@dnd-kit/react/sortable";
@@ -29,7 +29,7 @@ type Places = { playing: number; doublesCourts: number; singlesCourts: number };
 function detailsOf(entry: Entry): { shown: string[]; said: string[] } {
   const shown: string[] = [];
   const said: string[] = [];
-  const add = (seen: string, heard = seen) => {
+  const add = (seen: string, heard = seen): void => {
     shown.push(seen);
     said.push(heard);
   };
@@ -47,7 +47,7 @@ function detailsOf(entry: Entry): { shown: string[]; said: string[] } {
   return { shown, said };
 }
 
-const toggleId = (entryId: string) => `list-${entryId}`;
+const toggleId = (entryId: string): string => `list-${entryId}`;
 
 /**
  * One name on the list: its place, the name and its details on a line, and "waiting" when it is. While its managers
@@ -71,7 +71,7 @@ function Row({
   picked: boolean;
   onTap: () => void;
   onTakeOff: () => void;
-}) {
+}): ReactNode {
   const { ref, handleRef, isDragging } = useSortable({ id: entry.id, index, disabled: !editable });
   const { shown, said } = detailsOf(entry);
   const content = (
@@ -171,7 +171,7 @@ export function SocialListPlanner({
   over?: boolean;
   /** The week is off: its Ins in order, kept for its coming back, with nobody playing or waiting. */
   off?: boolean;
-}) {
+}): ReactNode {
   const saved = ins.map((entry) => entry.id);
   // Each move shows at once, until the page comes back with the order as saved (react.dev, "useOptimistic").
   const [order, setOrder] = useOptimistic(saved);
@@ -214,7 +214,7 @@ export function SocialListPlanner({
    * Moves a name from one place to another, by a tap or a drag, and says where it went: across the draw's line, who
    * takes whose place. A move hands on at most one place, since everyone between shifts by one.
    */
-  function moveTo(from: number, to: number) {
+  function moveTo(from: number, to: number): void {
     const next = ordered.map((entry) => entry.id);
     const [id] = next.splice(from, 1);
     next.splice(to, 0, id);
@@ -223,7 +223,7 @@ export function SocialListPlanner({
     const where = `${entry.name} moved ${to < from ? "up" : "down"} to place ${to + 1}, ${to < after.playing ? "playing" : "waiting"}`;
     const before = new Set(ordered.slice(0, places.playing).map((other) => other.id));
     const now = new Set(next.slice(0, after.playing));
-    const named = (other: string | undefined) => (other ? byId.get(other)?.name : undefined);
+    const named = (other: string | undefined): string | undefined => (other ? byId.get(other)?.name : undefined);
     const gone = named([...before].find((other) => other !== id && !now.has(other)));
     const come = named([...now].find((other) => other !== id && !before.has(other)));
     setAnnouncement(
@@ -247,7 +247,7 @@ export function SocialListPlanner({
    * A tap on a name: picks it, or, with one picked, moves that one to the place tapped, everyone between shifting by
    * one; the picked one again unpicks it. Focus follows the name moved, which React may have moved out from under it.
    */
-  function tap(index: number) {
+  function tap(index: number): void {
     const entry = ordered[index];
     if (pickedAt === index) {
       pick.unpick();

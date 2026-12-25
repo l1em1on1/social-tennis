@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import Link from "next/link";
@@ -108,7 +109,7 @@ const errors = {
   },
 } satisfies Record<string, Problem>;
 
-export default async function LoginPage({ searchParams }: PageProps<"/login">) {
+export default async function LoginPage({ searchParams }: PageProps<"/login">): Promise<ReactNode> {
   const { error, join: joinParam } = await searchParams;
   const join = isJoinCode(joinParam) ? joinParam : undefined;
   const problem = error === "invalid-link" ? errors[error] : undefined;

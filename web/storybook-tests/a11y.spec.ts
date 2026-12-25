@@ -34,7 +34,7 @@ declare global {
  * finishes at once isn't missed. `storyFinished` comes after the play and the
  * animations; the others say why a story failed.
  */
-async function recordStoryRun(page: Page) {
+async function recordStoryRun(page: Page): Promise<void> {
   await page.addInitScript(() => {
     window.storyRun = { problems: [] };
     const key = "__STORYBOOK_ADDONS_CHANNEL__";
