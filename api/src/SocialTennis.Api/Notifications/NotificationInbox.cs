@@ -58,19 +58,21 @@ internal static class NotificationInbox
                 || (n.Membership != null && n.Membership.Status == ClubMembershipStatus.Pending
                     && (isAdmin || managed.Contains(n.Membership.ClubId)))
                 || (n.Membership != null && n.Membership.Status == ClubMembershipStatus.Active && n.Membership.Player.UserId == userId)
-                || (n.ClubId != null && n.PlayerId == null && n.SocialId == null
-                    && !db.ClubMemberships.Any(m => m.ClubId == n.ClubId && m.Player.UserId == userId
-                        && (m.Status == ClubMembershipStatus.Active || m.RequestedAt > n.SentAt)))
+                || (n.ClubId != null && n.TakenOffPlayerId != null
+                    && !db.ClubMemberships.Any(m => m.ClubId == n.ClubId && m.PlayerId == n.TakenOffPlayerId))
                 || (n.League != null && n.PlayerId == null
                     && db.Stages.Any(s => s.LeagueId == n.LeagueId && s.ClosedAt == null)
                     && db.LeagueParticipants.Any(p => p.LeagueId == n.LeagueId
                         && members.Any(m => m.PlayerId == p.PlayerId && m.ClubId == n.League.ClubId)))
                 || (n.League != null && n.PlayerId != null
                     && (managed.Contains(n.League.ClubId) || given.Any(m => m.LeagueId == n.LeagueId))
+                    // Of the two requests a Player can make, the one it told of: a later one isn't it.
                     && (db.LeagueJoinRequests.Any(
-                            r => r.LeagueId == n.LeagueId && r.PlayerId == n.PlayerId && r.Status == LeagueJoinRequestStatus.Pending)
+                            r => r.LeagueId == n.LeagueId && r.PlayerId == n.PlayerId && r.Status == LeagueJoinRequestStatus.Pending
+                                && r.RequestedAt <= n.SentAt)
                         || db.WithdrawalRequests.Any(
-                            r => r.LeagueId == n.LeagueId && r.PlayerId == n.PlayerId && r.Status == WithdrawalStatus.Pending)))
+                            r => r.LeagueId == n.LeagueId && r.PlayerId == n.PlayerId && r.Status == WithdrawalStatus.Pending
+                                && r.RequestedAt <= n.SentAt)))
                 || (n.League != null && n.PlayerId != null
                     && members.Any(m => m.PlayerId == n.PlayerId && m.ClubId == n.League.ClubId)
                     && db.LeagueJoinRequests.Any(r => r.LeagueId == n.LeagueId && r.PlayerId == n.PlayerId

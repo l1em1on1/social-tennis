@@ -36,7 +36,7 @@ public sealed class ClubJoinAnsweredComposer(TennisDbContext db) : NotificationC
                 new NotificationLink("See what's on", "/"),
                 [])
             : new NotificationMessage(
-                NotificationSubject.Declined(clubId),
+                NotificationSubject.Declined(clubId, playerId),
                 $"{names.Player} wasn't let into {names.Club}",
                 "A club answered your request",
                 ["Your request to join wasn't approved.", "Think it's a mix-up? Have a word with whoever runs the club."],

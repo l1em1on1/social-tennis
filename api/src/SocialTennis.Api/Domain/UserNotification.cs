@@ -39,7 +39,7 @@ public class UserNotification
     /// </summary>
     public List<Guid>? PlacePlayerIds { get; set; }
 
-    /// <summary>The Player it says was taken off the <see cref="Week"/>'s list; none for any other news.</summary>
+    /// <summary>The Player it says was taken off the <see cref="Week"/>'s list, or declined by the <see cref="Club"/>; none for any other news.</summary>
     public Guid? TakenOffPlayerId { get; set; }
 
     /// <summary>
@@ -52,7 +52,7 @@ public class UserNotification
     /// <summary>It says the <see cref="Week"/> is open for replies, or needs players, so it's for those not on its list too, until it's played.</summary>
     public bool Opening { get; set; }
 
-    /// <summary>With <see cref="PlayerId"/>, the Club that Player asks to join, or was let into. On its own, one that declined them.</summary>
+    /// <summary>With <see cref="PlayerId"/>, the Club that Player asks to join, or was let into. With <see cref="TakenOffPlayerId"/>, one that declined them.</summary>
     public Guid? ClubId { get; set; }
 
     public Club? Club { get; set; }

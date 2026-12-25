@@ -38,8 +38,7 @@ public static class ApproveClubMember
         // Serialized with that User asking, adding a Player and being invited.
         await using var transaction = await ClubAdmission.LockEmailAsync(db, holder.Email, cancellationToken);
 
-        var waited = await db.ClubMemberships.AnyAsync(
-            m => m.ClubId == clubId && m.PlayerId == playerId && m.Status == ClubMembershipStatus.Pending, cancellationToken);
+        var waiting = await ClubAnswers.WaitingAsync(db, holder.Email, clubId, cancellationToken);
 
         // Conditional updates: a request withdrawn (or a member removed) at the
         // same moment is a 404 or skipped, not a concurrency failure.
@@ -52,9 +51,9 @@ public static class ApproveClubMember
         }
 
         await transaction.CommitAsync(cancellationToken);
-        if (waited && approved > 0)
+        if (approved > 0)
         {
-            notifier.Raise(new ClubJoinAnswered(clubId, playerId, LetIn: true), NotificationAudience.HoldersOf([playerId], clubId, user.UserId()));
+            ClubAnswers.RaiseLetIn(notifier, clubId, waiting, user.UserId());
         }
 
         return approved == 0 ? TypedResults.NotFound() : TypedResults.NoContent();

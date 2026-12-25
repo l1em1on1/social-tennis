@@ -19,7 +19,7 @@ public sealed record NotificationSubject
     public Guid? LeagueId { get; private init; }
 
     /// <summary>
-    /// With <see cref="PlayerId"/>, the Club that Player asks to join, or is in now. On its own, one that declined them. With <see cref="WeekDate"/>, the Social's own: the
+    /// With <see cref="PlayerId"/>, the Club that Player asks to join, or is in now. With <see cref="TakenOffPlayerId"/>, one that declined them. With <see cref="WeekDate"/>, the Social's own: the
     /// news is for those who run it, apart from what they hear as a Player on its list.
     /// </summary>
     public Guid? ClubId { get; private init; }
@@ -33,7 +33,7 @@ public sealed record NotificationSubject
     /// <summary>The Players whose place on the week it tells of, kept with it so it can be taken back when one of them moves.</summary>
     public IReadOnlyList<Guid>? PlacePlayerIds { get; private init; }
 
-    /// <summary>The Player taken off the week's list, kept with it since they aren't there to say whose it is.</summary>
+    /// <summary>The Player taken off the week's list, or whom <see cref="ClubId"/> declined, kept with it since they aren't there to say whose it is.</summary>
     public Guid? TakenOffPlayerId { get; private init; }
 
     /// <summary>How many courts a week short of one filled before, kept with it so it goes once the list fills them again.</summary>
@@ -54,8 +54,8 @@ public sealed record NotificationSubject
 
     public static NotificationSubject Membership(Guid clubId, Guid playerId) => new() { ClubId = clubId, PlayerId = playerId };
 
-    /// <summary>A Club that declined a User's request. Their membership has gone with it, so it isn't linked to one.</summary>
-    public static NotificationSubject Declined(Guid clubId) => new() { ClubId = clubId };
+    /// <summary>A Club that declined a Player's request. Their membership has gone with it, so it isn't linked to one.</summary>
+    public static NotificationSubject Declined(Guid clubId, Guid playerId) => new() { ClubId = clubId, TakenOffPlayerId = playerId };
 
     /// <summary>The League's Stage: the next one's news replaces it.</summary>
     public static NotificationSubject League(Guid leagueId) => new() { LeagueId = leagueId };

@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using SocialTennis.Api.Data;
 using SocialTennis.Api.Domain;
+using SocialTennis.Api.Features.Auth.Contracts;
 using SocialTennis.Api.Features.Leagues.Contracts;
 using SocialTennis.Api.Features.Notifications.Contracts;
 using SocialTennis.Api.Jobs;
@@ -180,11 +181,68 @@ public partial class NotificationsTests
         await SeesAsync(ann, $"Ann is in {club.Club.ClubName}");
         (await club.Manager.DeleteAsync($"/clubs/{club.Id}/members/{bobId}")).EnsureSuccessStatusCode();
         await SeesAsync(bob, no);
+        // His sister's no is news of her own.
+        var (_, beaId) = await AskAsync(factory, club.Id, "Bea", by: bob);
+        (await club.Manager.DeleteAsync($"/clubs/{club.Id}/members/{beaId}")).EnsureSuccessStatusCode();
+        var hers = $"Bea wasn't let into {club.Club.ClubName}";
+        await SeesAsync(bob, hers);
 
         // Asked again, so the no is no news.
         factory.Clock.Now = factory.Clock.Now.AddMinutes(1);
         (await factory.AskToJoinAsync(bob, club.Id, bobId)).EnsureSuccessStatusCode();
-        Assert.Equal(0, await CountAsync(bob, no));
+        Assert.Equal((0, 1), (await CountAsync(bob, no), await CountAsync(bob, hers)));
+    }
+
+    [Theory]
+    [InlineData("approved")]
+    [InlineData("invited")]
+    [InlineData("added")]
+    public async Task Each_Player_who_waited_hears_theyre_in_however_the_manager_lets_them_in(string how)
+    {
+        await using var factory = new Factory { Leagues = true };
+        var club = await JoiningAsync(factory);
+        var (ann, annId) = await AskAsync(factory, club.Id, "Ann");
+        await AskAsync(factory, club.Id, "Ben", by: ann);
+        var email = (await ann.GetFromJsonAsync<GetCurrentUserResponse>("/auth/me"))!.Email;
+
+        (await (how switch
+        {
+            "approved" => ApproveAsync(club, annId),
+            "invited" => club.Manager.PostAsJsonAsync($"/clubs/{club.Id}/invites", new { email }),
+            _ => club.Manager.PostAsJsonAsync($"/clubs/{club.Id}/players", new { name = "Ann", email }),
+        })).EnsureSuccessStatusCode();
+
+        await SeesAsync(ann, $"Ann is in {club.Club.ClubName}");
+        await SeesAsync(ann, $"Ben is in {club.Club.ClubName}");
+    }
+
+    [Fact]
+    public async Task An_old_request_to_join_doesnt_come_back_when_the_Player_asks_to_withdraw()
+    {
+        await using var factory = new Factory { Leagues = true };
+        // Asked, and approved, before it starts.
+        var clubId = await factory.NewClubAsync();
+        var manager = await factory.CreateManagerClientAsync(clubId);
+        var leagueId = await ClubArrangements.CreateLeagueAsync(
+            manager, clubId, ClubArrangements.ALeague(name: "Summer Ladder", startDate: Day(7, 1), endDate: Day(9, 30)));
+        var ann = await MemberAsync(factory, manager, clubId, "Ann");
+        var bob = await MemberAsync(factory, manager, clubId, "Bob");
+        await AskForLeagueAsync(ann, leagueId);
+        const string Asking = "Ann is asking to join Summer Ladder";
+        await SeesAsync(manager, Asking);
+        await AnswerAsync(manager, leagueId, ann, "approval");
+        (await manager.PutAsync($"/leagues/{leagueId}/participants/{bob.PlayerId}", null)).EnsureSuccessStatusCode();
+        var teams = (await manager.GetFromJsonAsync<GetLeagueResponse>($"/leagues/{leagueId}"))!.Teams.Select(t => t.Id).ToArray();
+        (await manager.PostAsJsonAsync(
+            $"/leagues/{leagueId}/start", new { ladder = teams, divisions = new[] { teams.Length }, leftOut = Array.Empty<Guid>(), removed = Array.Empty<Guid>() }))
+            .EnsureSuccessStatusCode();
+        // Off, so nothing replaces what the manager was told before.
+        (await manager.PutAsJsonAsync("/notifications/preference/groups/Managing", new { on = false })).EnsureSuccessStatusCode();
+        factory.Clock.Now = factory.Clock.Now.AddMinutes(1);
+
+        (await ann.Client.PostAsync($"/leagues/{leagueId}/players/{ann.PlayerId}/withdrawal", null)).EnsureSuccessStatusCode();
+
+        Assert.Equal(0, await CountAsync(manager, Asking));
     }
 
     [Fact]
