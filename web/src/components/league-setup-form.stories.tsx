@@ -4,6 +4,7 @@ import { revalidatePath } from "@storybook/nextjs-vite/cache.mock";
 import { getRouter, redirect } from "@storybook/nextjs-vite/navigation.mock";
 import { expect, mocked } from "storybook/test";
 import { leagueNotices } from "@/app/(app)/manage/leagues/[leagueId]/notices";
+import { queryOf } from "@/lib/__mocks__/landed";
 import { createLeague } from "@/lib/actions/leagues";
 import { scriptApi } from "@/lib/api/__mocks__/scripted";
 import { LeagueSetupForm } from "./league-setup-form";
@@ -47,8 +48,7 @@ const CREATED = "00000000-0000-4000-8000-000000000002";
 /** Where the real `createLeague` landed (ADR-0042): the new League's page, reading the redirect's query. */
 function Landed(): ReactNode {
   const landed = mocked(getRouter().push).mock.lastCall?.[0];
-  const notice =
-    typeof landed === "string" ? leagueNotices.read(Object.fromEntries(new URL(landed, "http://localhost").searchParams)) : undefined;
+  const notice = typeof landed === "string" ? leagueNotices.read(queryOf(landed)) : undefined;
   return notice?.code === "created" ? <p role="status">{notice.words("Winter Ladder")}</p> : null;
 }
 

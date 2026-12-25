@@ -928,10 +928,10 @@ test("a Manager closes a Stage: the top goes up, the bottom down, a tie they ord
   });
   const [abe, bo, cat, di, ed] = closing.players;
   const leaguePage = closing.managePage;
-  // Stage 2's dates, worked out from Stage 1's: a week later than proposed (the day after Stage 1 ends), about a year.
   /** The date this many days after another. */
   const daysAfter = (day: string, days: number): string =>
     new Date(Date.parse(`${day}T00:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
+  // Stage 2's dates, worked out from Stage 1's: a week later than proposed (the day after Stage 1 ends), about a year.
   const nextStarts = daysAfter(closing.stage.ends, 8);
   const nextEnds = daysAfter(nextStarts, 365);
 

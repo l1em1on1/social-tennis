@@ -76,8 +76,8 @@ export const socialGameNotices = notices("game", {
 });
 
 /**
- * What the last score or Game added came to: done, or why not. It names the players from the draw, so it says nothing
- * once their Game has gone.
+ * What the last score or Game added came to: done, or why not. A score that saved is said with its players, from the
+ * draw, so it says nothing once that Game, or its score, has gone.
  */
 export function SocialScoreNotice({ query, draw }: { query: Query; draw: SocialDraw | null }): ReactNode {
   const notice = socialScoreNotices.read(query) ?? socialGameNotices.read(query);

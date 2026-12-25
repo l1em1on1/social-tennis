@@ -4,6 +4,7 @@ import { revalidatePath } from "@storybook/nextjs-vite/cache.mock";
 import { getRouter, redirect } from "@storybook/nextjs-vite/navigation.mock";
 import { expect, mocked } from "storybook/test";
 import { LeagueRefusal } from "@/app/(app)/manage/leagues/[leagueId]/notices";
+import { queryOf } from "@/lib/__mocks__/landed";
 import { scriptApi } from "@/lib/api/__mocks__/scripted";
 import { TeamPairingForm } from "./team-pairing-form";
 
@@ -47,7 +48,7 @@ const PAGE = "/manage/leagues/00000000-0000-4000-8000-000000000001";
 /** Where the action landed, as the League's Manager page reads the redirect's query. */
 function Landed(): ReactNode {
   const landed = mocked(getRouter().push).mock.lastCall?.[0];
-  return typeof landed === "string" ? <LeagueRefusal query={Object.fromEntries(new URL(landed, "http://localhost").searchParams)} /> : null;
+  return typeof landed === "string" ? <LeagueRefusal query={queryOf(landed)} /> : null;
 }
 
 /** The form, with what's said where a write lands. */

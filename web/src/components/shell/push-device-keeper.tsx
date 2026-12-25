@@ -17,7 +17,7 @@ export function PushDeviceKeeper({ userId }: { userId: string }): ReactNode {
   useEffect(() => {
     // Not there on plain http.
     const worker = "serviceWorker" in navigator ? navigator.serviceWorker : null;
-    /** Reads the page again when the service worker says something has come. */
+    /** Reads the page again when a notification about it is tapped, as the service worker says (`public/sw.js`). */
     const onMessage = ({ data }: MessageEvent): void => {
       if (data === "refresh") router.refresh();
     };

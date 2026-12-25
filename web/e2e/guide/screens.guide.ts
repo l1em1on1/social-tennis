@@ -454,7 +454,6 @@ test("the guides' screenshots", async ({ browser }) => {
   await save.click();
   await expect(alex.getByRole("heading", { name: "Score", level: 2 })).toBeVisible();
 
-  // The rest of the Stage, entered by the winners, or a winner's sub, but for two games the League manager settles.
   /** Enters a Score through the API, as the winner, or as the sub who played for them. */
   const submit = async (
     winner: string,
@@ -486,6 +485,7 @@ test("the guides' screenshots", async ({ browser }) => {
       },
     });
   };
+  // The rest of the Stage, entered by the winners, or a winner's sub, but for two games the League manager settles.
   await submit(people.alex.name, maya, 6, 4, 9);
 
   // ---- Member: a sub. Dana, let in ahead of time, signs in and is in the club at once; she's in no league.

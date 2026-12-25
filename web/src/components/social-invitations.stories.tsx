@@ -4,6 +4,7 @@ import { revalidatePath } from "@storybook/nextjs-vite/cache.mock";
 import { getRouter, redirect } from "@storybook/nextjs-vite/navigation.mock";
 import { expect, mocked } from "storybook/test";
 import { SocialNotice } from "@/app/(app)/manage/socials/[socialId]/notices";
+import { queryOf } from "@/lib/__mocks__/landed";
 import { apiCall, scriptApi } from "@/lib/api/__mocks__/scripted";
 import { SocialInvitations } from "./social-invitations";
 
@@ -101,7 +102,7 @@ function Landed({ invitationOnly }: { invitationOnly: boolean }): ReactNode {
   return typeof landed === "string" ? (
     <div role="region" aria-label="Where it landed">
       <SocialNotice
-        query={Object.fromEntries(new URL(landed, "http://localhost").searchParams)}
+        query={queryOf(landed)}
         social={{
           name: "Thursday Club Night",
           weekday: "Thursday",

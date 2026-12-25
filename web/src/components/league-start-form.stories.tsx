@@ -6,6 +6,7 @@ import { expect, mocked, waitFor, within } from "storybook/test";
 import { leagueNotices } from "@/app/(app)/manage/leagues/[leagueId]/notices";
 import { startNotices } from "@/app/(app)/manage/leagues/[leagueId]/start/notices";
 import { ErrorState } from "@/components/ui/states";
+import { queryOf } from "@/lib/__mocks__/landed";
 import { apiCall, scriptApi } from "@/lib/api/__mocks__/scripted";
 import { LeagueStartForm } from "./league-start-form";
 import type { StartCompetitor } from "./use-starting-ladder";
@@ -247,7 +248,7 @@ const four = { competitors: singles(4), divisions: [2, 2] };
 function Landed(): ReactNode {
   const landed = mocked(getRouter().push).mock.lastCall?.[0];
   if (typeof landed !== "string") return null;
-  const query = Object.fromEntries(new URL(landed, "http://localhost").searchParams);
+  const query = queryOf(landed);
   const refused = startNotices.read(query);
   const started = leagueNotices.read(query);
   return (
