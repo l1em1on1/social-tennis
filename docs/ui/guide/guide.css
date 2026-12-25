@@ -85,7 +85,14 @@ b { font-weight: 600; }
   .step { grid-template-columns: 290px minmax(0, 1fr); gap: 48px; align-items: center; padding-block: 36px; }
   .step .phone { grid-column: 1; grid-row: 1; margin: 0; }
   .step .words { grid-column: 2; grid-row: 1; }
+  /* A step with no picture: its words take the row. */
+  .step:not(:has(.phone)) { grid-template-columns: minmax(0, 1fr); }
+  .step:not(:has(.phone)) .words { grid-column: 1; }
 }
+
+.words ol { margin: 0; padding-left: 22px; display: grid; gap: 8px; }
+.glyph { width: 1.25em; height: 1.25em; vertical-align: -.25em; color: var(--accent); }
+.toc a[aria-current] { background: var(--accent); color: var(--accent-fg); }
 
 /* ---------- good to know, and the hub ---------- */
 .know { background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 24px; margin-block: 20px 28px; display: grid; gap: 16px; }
@@ -93,14 +100,21 @@ b { font-weight: 600; }
 .know dl { margin: 0; display: grid; gap: 14px; }
 .know dt { font-weight: 600; }
 .know dd { margin: 2px 0 0; color: var(--fg-muted); max-width: 70ch; }
-.cards { display: grid; gap: 18px; padding: 0; margin: 0; list-style: none; }
-/* Four guides: two by two, then a row of four. */
-@media (min-width: 620px) { .cards { grid-template-columns: repeat(2, 1fr); } }
-@media (min-width: 1000px) { .cards { grid-template-columns: repeat(4, 1fr); } }
-.card { display: flex; flex-direction: column; gap: 12px; background: var(--surface); border: 1px solid var(--border); border-radius: 22px; padding: 20px; overflow: hidden; }
-.card h2 { font-size: 24px; }
-.card .peek { height: 250px; overflow: hidden; border-radius: 22px 22px 0 0; margin: auto auto -22px; width: min(250px, 100%); flex: none; border: 8px solid #1b1d19; border-bottom: 0; order: 9; }
-.card .peek img { display: block; width: 100%; height: auto; }
+/* The front page's guides, each a line to tap with what's in it. */
+.guides { list-style: none; margin: 16px 0 0; padding: 0; display: grid; gap: 12px; counter-reset: guide; }
+.guides li { position: relative; background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 14px 18px; }
+.guides.numbered li { counter-increment: guide; padding-left: 66px; }
+.guides.numbered li::before { content: counter(guide); position: absolute; left: 18px; top: 16px; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--accent-muted); font-weight: 600; }
+.guides a { font-size: 20px; font-weight: 600; }
+/* The whole row is the link's to tap. */
+.guides a::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
+.guides li:hover { border-color: var(--accent); }
+/* The one an old link meant, its id just above the box so the edge shows. */
+.guides li > span { position: absolute; top: -12px; }
+.guides li:has(:target) { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
+.guides p { color: var(--fg-muted); }
+@media (min-width: 760px) { .guides { grid-template-columns: repeat(2, 1fr); } }
+.next { padding-bottom: 12px; }
 .table-scroll { overflow-x: auto; }
 table { border-collapse: collapse; width: 100%; min-width: 680px; background: var(--surface); border: 1px solid var(--border); font-size: 16px; }
 caption { text-align: left; font: 900 28px/1.1 var(--display); padding: 8px 0 14px; }
@@ -113,7 +127,7 @@ footer { border-top: 1px solid var(--border); margin-top: 36px; padding-block: 2
 /* ---------- presenting: one step at a time ---------- */
 .bar { display: none; }
 body.presenting { overflow: hidden; }
-body.presenting .top, body.presenting footer, body.presenting .toc, body.presenting .chapter > h2, body.presenting [data-slide]:not(.current), body.presenting .intro .actions { display: none; }
+body.presenting .top, body.presenting footer, body.presenting .toc, body.presenting .chapter > h2, body.presenting [data-slide]:not(.current), body.presenting .intro .actions, body.presenting .next { display: none; }
 body.presenting .wrap { max-width: none; padding: 0; }
 body.presenting .steps, body.presenting .chapter { padding: 0; }
 body.presenting [data-slide].current { position: fixed; inset: 0 0 64px; overflow: auto; padding: 24px clamp(16px, 6vw, 96px); border: 0; margin: 0; border-radius: 0; background: var(--bg); align-content: safe center; }
@@ -140,11 +154,13 @@ body.presenting .bar { position: fixed; inset: auto 0 0; height: 64px; display: 
 }
 @media (min-width: 760px) and (min-height: 560px) {
   body.presenting .step.current { grid-template-columns: auto minmax(0, 1fr); justify-content: center; gap: clamp(32px, 7vw, 120px); align-items: center; }
+  body.presenting .step.current:not(:has(.phone)) { grid-template-columns: minmax(0, auto); }
   body.presenting .phone { width: auto; }
   body.presenting .phone img { height: min(76vh, 860px); width: auto; }
 }
 @media print {
-  .top nav, .actions, .toc, .bar { display: none !important; }
+  .top nav, .actions, .toc, .next, .bar { display: none !important; }
   .step { break-inside: avoid; grid-template-columns: 200px 1fr; }
+  .step:not(:has(.phone)) { grid-template-columns: minmax(0, 1fr); }
   .phone { width: 200px; box-shadow: none; }
 }

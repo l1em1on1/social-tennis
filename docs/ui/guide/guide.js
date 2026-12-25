@@ -2,6 +2,8 @@
  * Presenting a guide (#251): one step at a time, full screen, with the arrow
  * keys, the buttons or a swipe. Without this file a guide is an ordinary page.
  * `?present` opens it presenting, at the step the address names (#id) if any.
+ * A step that moved to another page isn't one here: its address opens the
+ * ordinary page, where a link leads on.
  */
 (() => {
   const slides = [...document.querySelectorAll("[data-slide]")];
@@ -94,6 +96,7 @@
   }, { passive: true });
 
   if (new URLSearchParams(location.search).has("present")) {
-    start(Math.max(0, slides.findIndex((slide) => `#${slide.id}` === location.hash)));
+    const named = location.hash ? slides.findIndex((slide) => `#${slide.id}` === location.hash) : 0;
+    if (named >= 0) start(named);
   }
 })();
