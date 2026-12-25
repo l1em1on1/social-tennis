@@ -21,7 +21,7 @@ export function rosterOf(league: League, ladder: Ladder | undefined): Roster {
   const teamOf = (teamId: string | null): League["teams"][number] | undefined => league.teams.find((team) => team.id === teamId);
   /** A participant's name by their Player id; empty for one no longer in the League. */
   const playerName = (playerId: string): string => league.participants.find((participant) => participant.playerId === playerId)?.name ?? "";
-  /** Whether the Team has a place on the ladder of the open Stage. */
+  /** Whether the Team has a place on the ladder of the League's latest Stage, which still counts once the League has ended. */
   const onLadder = (teamId: string | null): boolean => teamOf(teamId)?.position != null;
   /** Whether the Team has withdrawn; no for a Player not paired yet. */
   const withdrawn = (teamId: string | null): boolean => Boolean(teamOf(teamId)?.withdrawn);
