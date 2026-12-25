@@ -115,6 +115,7 @@ async function readLeague(leagueId: string): Promise<LeagueRead> {
   return { league, ladder: ladder?.data, addable: addable.data.players, couldManage: addableManagers.data.managers };
 }
 
+/** The League's name, Club and type, with its rename. */
 function LeagueHeading({ league }: { league: League }): ReactNode {
   return (
     // Keyed by the name: a rename remounts it, so the sheet starts closed with the new name.
@@ -142,6 +143,7 @@ function LeagueHeading({ league }: { league: League }): ReactNode {
   );
 }
 
+/** What the last write on this page came to: a Stage closed, the League started, a partner swapped, or a refusal. */
 function LeagueMessages({ league, ladder, query }: { league: League; ladder: Ladder | undefined; query: Query }): ReactNode {
   const leagueNotice = leagueNotices.read(query);
   const stageNotice = stageNotices.read(query);
@@ -162,6 +164,7 @@ function LeagueMessages({ league, ladder, query }: { league: League; ladder: Lad
   );
 }
 
+/** How the League is set up: its dates, structure and score format. */
 function FormatCard({ league }: { league: League }): ReactNode {
   return (
     <Card title="Format">

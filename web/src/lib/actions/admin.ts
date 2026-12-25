@@ -18,6 +18,7 @@ export async function createClub(formData: FormData): Promise<void> {
   await write((api) => api.POST("/clubs", { body: { name } }), { refused: clubNameRefused, land: "/admin" });
 }
 
+/** An Admin gives a Club another name. */
 export async function renameClub(formData: FormData): Promise<void> {
   const path = ids(formData, "clubId");
   const name = formData.get("name");
@@ -32,6 +33,7 @@ export async function makeClubManager(formData: FormData): Promise<void> {
   await write((api) => api.PUT("/clubs/{clubId}/managers/{userId}", { params: { path } }));
 }
 
+/** An Admin takes the Club manager role from a User, who stays a member. */
 export async function removeClubManager(formData: FormData): Promise<void> {
   const path = ids(formData, "clubId", "userId");
   if (!path) return;

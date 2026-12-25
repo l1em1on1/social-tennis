@@ -242,6 +242,7 @@ test("a Manager pairs two Players of a doubles League into a team, and each sees
   const unpaired = manager.getByRole("list", { name: "Players without a partner" });
   await expect(unpaired.getByRole("listitem")).toHaveCount(4);
 
+  /** Pairs two Players as a Team, on the manager's page. */
   const pair = async (first: Player, second: Player): Promise<void> => {
     await manager.getByLabel("First player").selectOption({ label: first.name });
     await manager.getByLabel("Second player").selectOption({ label: second.name });
@@ -280,6 +281,7 @@ test("a Player asks to join a doubles League with a partner, who can take it bac
   await page.goto("/leagues");
   const evesCard = page.getByRole("region", { name: "You can join" }).getByRole("region", { name: league });
   const partner = evesCard.getByRole("combobox", { name: "Partner (optional)" });
+  /** Asks to join with Fin, found by typing part of their name. */
   const askWithFin = async (): Promise<void> => {
     await partner.pressSequentially(fin.name.slice(0, 9));
     await expect(partner).toHaveAttribute("aria-expanded", "true");
@@ -348,6 +350,7 @@ test("a named partner sees the request wherever they are, and the Manager is tol
   await hal.signIn(page);
   await page.goto("/leagues");
   const halsCard = page.getByRole("region", { name: "You can join" }).getByRole("region", { name: league });
+  /** Asks to join with this partner, as Hal. */
   const askWith = async (partner: Player): Promise<void> => {
     await halsCard.getByRole("combobox", { name: "Partner (optional)" }).pressSequentially(partner.name.slice(0, 9));
     await halsCard.getByRole("option", { name: partner.name }).click();
@@ -454,6 +457,7 @@ test("a Manager starts a League, reordering and leaving one out; each Player see
   await manager.getByRole("button", { name: "More Divisions" }).click();
   const divisionTwo = manager.getByRole("list", { name: "Division 2" });
   await expect(divisionTwo.getByRole("listitem")).toHaveText([wes, xan].map(({ name }) => new RegExp(name)));
+  /** A name on the Start screen's ladder: the button that picks or drags it. */
   const ladderRow = (name: string): Locator => manager.getByRole("button", { name: new RegExp(`^${name}, place \\d`) });
   await division.evaluate((list) => list.scrollIntoView({ block: "center" }));
   const from = (await ladderRow(xan.name).boundingBox())!;
@@ -475,6 +479,7 @@ test("a Manager starts a League, reordering and leaving one out; each Player see
   // By finger, as on a phone: a touch held on Xan's name a moment, then moved down to the bottom, back across the
   // line. Playwright's touchscreen only taps, so the touches go through Chrome's DevTools protocol.
   const touch = await managerContext.newCDPSession(manager);
+  /** Sends one touch event, at this point of the page. */
   const touchAt = async (type: "touchStart" | "touchMove" | "touchEnd", x: number, y: number): Promise<void> => {
     await touch.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x, y }] });
   };
@@ -610,6 +615,7 @@ test("a Player enters a Game's score set by set, and the League sees it on the G
   await expect(page.getByRole("heading", { name: "Enter score", level: 1 })).toBeVisible();
   const save = page.getByRole("button", { name: "Save score" });
   await expect(save).toBeDisabled();
+  /** Gives a side this many more games in the set. */
   const tap = async (side: string, times: number): Promise<void> => {
     const more = page.getByRole("group", { name: `Set, ${side}` }).getByRole("button", { name: "One more" });
     for (let i = 0; i < times; i++) await more.click();
@@ -923,6 +929,7 @@ test("a Manager closes a Stage: the top goes up, the bottom down, a tie they ord
   const [abe, bo, cat, di, ed] = closing.players;
   const leaguePage = closing.managePage;
   // Stage 2's dates, worked out from Stage 1's: a week later than proposed (the day after Stage 1 ends), about a year.
+  /** The date this many days after another. */
   const daysAfter = (day: string, days: number): string =>
     new Date(Date.parse(`${day}T00:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
   const nextStarts = daysAfter(closing.stage.ends, 8);
@@ -939,6 +946,7 @@ test("a Manager closes a Stage: the top goes up, the bottom down, a tie they ord
   const divisionOne = page.getByRole("list", { name: "Division 1 order" }).getByRole("listitem");
   const divisionTwo = page.getByRole("list", { name: "Division 2 order" }).getByRole("listitem");
   await expect(divisionOne).toHaveText([new RegExp(`${abe.name}.*stays`), new RegExp(`${bo.name}.*▼ to Division 2`)]);
+  /** Puts Di above Cat and ticks Ed, as the manager does before closing. */
   const orderAndTick = async (): Promise<void> => {
     await page.getByRole("button", { name: `Move ${di.name} up` }).click();
     await expect(divisionTwo).toHaveText([new RegExp(`${di.name}.*▲ to Division 1`), new RegExp(`${cat.name}.*stays`)]);
@@ -989,6 +997,7 @@ test("a Manager closes a Stage: the top goes up, the bottom down, a tie they ord
 
   // Stage 2's ladder: Bo and Di; then Abe, Cat and Ed, each pair with a Game to play.
   await page.getByRole("link", { name: "See the ladder" }).click();
+  /** The lines of a Division's standings, without the headings. */
   const standings = (n: number): Locator =>
     page
       .getByRole("table", { name: `Division ${n} standings` })
@@ -1020,6 +1029,7 @@ test("a Manager moves a Team to another Division mid-Stage, not a withdrawn one,
   await moving.manager.signIn(page);
   await page.goto(leaguePage);
   const move = page.getByRole("region", { name: "Move a Team" });
+  /** Moves a Team from one Division to another, on the manager's page. */
   const moveTo = async (team: string, from: number, to: number): Promise<void> => {
     await move.getByLabel("Team").selectOption({ label: `${team} · Division ${from}` });
     await move.getByLabel("To Division").selectOption({ label: `Division ${to}` });
@@ -1119,6 +1129,7 @@ test("a Manager starts a Foursomes League in Divisions of 4, and each Player ban
   await games.nth(2).getByRole("link").click();
   await expect(page.getByRole("heading", { name: `${ann.name} & ${dan.name} v ${bob.name} & ${cat.name}`, level: 1 })).toBeVisible();
   await page.getByRole("link", { name: "Record the score (manager)" }).click();
+  /** Gives a side this many more games in the set. */
   const tap = async (side: string, times: number): Promise<void> => {
     const more = page.getByRole("group", { name: `Set, ${side}` }).getByRole("button", { name: "One more" });
     for (let i = 0; i < times; i++) await more.click();
@@ -1225,6 +1236,7 @@ test("two Players say when they're free, see the time that suits both, and agree
 
   // The days they pick: the Stage's first Tuesday, and the four after it, all in December.
   const first = new Date(`${arranging.stage.starts}T00:00:00Z`);
+  /** The Stage's first Tuesday, or this many days after it. */
   const dayAfter = (days: number): Date => new Date(first.getTime() + (((2 - first.getUTCDay() + 7) % 7) + days) * 86_400_000);
   const [tue, wed, thu, fri, sat] = [0, 1, 2, 3, 4].map(dayAfter);
   /** As the calendar labels a day's box: "Thursday 12 December". */
@@ -1234,15 +1246,16 @@ test("two Players say when they're free, see the time that suits both, and agree
     day.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
   const isoThu = thu.toISOString().slice(0, 10);
 
-  // The day's box is visually hidden: a person taps the day it labels.
+  /** Ticks a day. Its box is visually hidden: a person taps the day it labels. */
   const tick = (who: Page, day: string): Promise<void> => who.getByRole("checkbox", { name: day }).locator("xpath=..").click();
-  // A listed day's own window, behind its "Change".
+  /** Gives a listed day a window of its own, behind its "Change". */
   const ownTime = async (who: Page, day: string, from: string, to: string): Promise<void> => {
     await who.getByRole("button", { name: `Change ${day}` }).click();
     await who.getByRole("group", { name: day }).getByText("From – to").click();
     await who.getByLabel(`${day}, from`).fill(from);
     await who.getByLabel(`${day}, to`).fill(to);
   };
+  /** Saves the days, and waits until they have been. */
   const save = async (who: Page): Promise<void> => {
     // Its own answer, not just "Got it!": after the first save that's on the page already, so a second save would
     // seem done at once, and what follows (a reload) could cut it short.
@@ -1253,6 +1266,7 @@ test("two Players say when they're free, see the time that suits both, and agree
     await answered;
     await expect(who.getByRole("status").filter({ hasText: "Got it!" })).toBeVisible();
   };
+  /** The days picked, as the form lists them. */
   const days = (who: Page): Locator => who.getByRole("list", { name: "Your days" }).getByRole("listitem");
 
   // Una's default times, on her profile: Thursday evenings. They don't make any day free.
@@ -1390,6 +1404,7 @@ test("a Player asks to leave and takes it back, a Manager declines one and accep
   await vic.signIn(vicPage);
   await vicPage.goto("/leagues");
   const vicCard = vicPage.getByRole("region", { name: league });
+  /** Asks to leave the League, as Vic, past the sheet that says what it means. */
   const ask = async (): Promise<void> => {
     await vicCard.getByRole("button", { name: "Ask to leave" }).click();
     await expect(vicPage.getByRole("dialog", { name: `Leave ${league}?` })).toContainText("until Stage 1 closes");
@@ -1428,6 +1443,7 @@ test("a Player asks to leave and takes it back, a Manager declines one and accep
   await expect(page.getByRole("dialog", { name: `${vic.name} leaving?` })).toContainText("Its games without a score go to your to-do");
   await page.getByRole("button", { name: `Approve: ${vic.name} leaves the league` }).click();
   await expect(page.getByRole("list", { name: "Requests to leave" })).toHaveCount(0);
+  /** Someone's line in the list of the League's Players. */
   const playerRow = (name: string): Locator =>
     page.getByRole("list", { name: "Players in the league" }).getByRole("listitem").filter({ hasText: name });
   await expect(playerRow(vic.name)).toContainText("Withdrawn");

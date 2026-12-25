@@ -124,10 +124,12 @@ export function useDragSort({ remountsOnDrop = false }: { remountsOnDrop?: boole
     drop(event: DragEndEvent, onDrop: (slowTap: boolean) => void) {
       const slowTap = travel.current < SLOW_TAP;
       const drag = drags.current;
+      /** The drag is over, so a click counts again. */
       const settle = (): void => {
         window.removeEventListener("click", afterClick, true);
         if (drags.current === drag) dragging.current = false;
       };
+      /** Waits for the click that ends a drag to have gone by, then settles. */
       const afterClick = (): void => void setTimeout(settle);
       // Only a touch held still, then lifted, sends a click: a mouse drag's is stopped by dnd kit before the page
       // sees it, and a touch that moved sends none. That click comes before the drop, or some 20ms after it, when a

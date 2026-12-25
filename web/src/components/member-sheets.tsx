@@ -95,6 +95,7 @@ function RoleForms({ club, login: { email, userId, roles } }: { club: Club; logi
   );
 }
 
+/** Takes the member out of the Club, once the manager has read what that means. */
 function RemoveForm({ club, member }: { club: Club; member: Member }): ReactNode {
   return (
     <>

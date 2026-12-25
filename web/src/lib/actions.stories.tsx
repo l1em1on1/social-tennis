@@ -12,6 +12,7 @@ import { SubmitIconButton } from "@/components/ui/icon-button";
 import { ErrorState } from "@/components/ui/states";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { SwitchForm } from "@/components/ui/switch-form";
+import { queryOf } from "@/lib/__mocks__/landed";
 import { addToClub, turnOnJoinLink } from "@/lib/actions/clubs";
 import { askToJoinClub } from "@/lib/actions/players";
 import { unpairTeam } from "@/lib/actions/leagues";
@@ -41,9 +42,6 @@ const formOf = (fields: Record<string, string>): FormData => {
   for (const [name, value] of Object.entries(fields)) form.set(name, value);
   return form;
 };
-
-/** A page's query, as Next.js hands it to the page it redirected to. */
-const queryOf = (url: string): Record<string, string> => Object.fromEntries(new URL(url, "http://localhost").searchParams);
 
 /** As on the page of a Club whose join link is off. */
 const JoinLinkForm = (): ReactNode => (
@@ -239,6 +237,7 @@ function ClubPageLanded(): ReactNode {
   return typeof landed === "string" ? <ClubNotice query={queryOf(landed)} /> : null;
 }
 
+/** Adding someone, as the Club's page shows it, with where it landed. */
 const AddOnClubPage = (): ReactNode => (
   <div className="flex flex-col gap-4">
     <ClubPageLanded />

@@ -30,6 +30,7 @@ test("a Club in another time zone gives its own clock's time, past midnight in U
 });
 
 test("on the day the clocks change, a time before it, one after and one they skip each come out as a clock shows them", () => {
+  /** When a Game at this time in this time zone starts, as its calendar file says it. */
   const at = (date: string, startTime: string, timeZone: string): string =>
     times(gameCalendarFile({ ...game, date, startTime, timeZone, setsPerGame: 1 }))[0];
   // London goes forward at 01:00 GMT on 30 March 2031: 00:30 is still GMT, 03:30 is summer time.

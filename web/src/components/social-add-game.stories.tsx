@@ -3,6 +3,7 @@ import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { revalidatePath } from "@storybook/nextjs-vite/cache.mock";
 import { getRouter, redirect } from "@storybook/nextjs-vite/navigation.mock";
 import { expect, mocked, within } from "storybook/test";
+import { queryOf } from "@/lib/__mocks__/landed";
 import { addSocialGame } from "@/lib/actions/socials";
 import { apiCall, scriptApi, type Reply } from "@/lib/api/__mocks__/scripted";
 import { SocialAddGame } from "./social-add-game";
@@ -34,6 +35,7 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 type Body = ReturnType<typeof within>;
 
+/** The open sheet, which is outside the story's own canvas. */
 const sheetOf = (canvasElement: HTMLElement): Body =>
   within(within(canvasElement.ownerDocument.body).getByRole("dialog", { name: "Add a game" }));
 
@@ -80,6 +82,7 @@ export const AKeptRound: Story = {
   play: async ({ canvas, canvasElement, userEvent }) => {
     await userEvent.click(canvas.getByRole("button", { name: "Add a game" }));
     const sheet = sheetOf(canvasElement);
+    /** The names offered for a side's first player. */
     const options = (): string[] =>
       [...(within(sheet.getByRole("group", { name: "One side" })).getByLabelText("First player") as HTMLSelectElement).options].map(
         (option) => option.textContent,
@@ -113,8 +116,6 @@ const ADD = "POST /socials/{socialId}/sessions/{date}/games";
 const PAGE = `/socials/${FRIDAY_ID}/weeks/2026-11-20`;
 type Play = Parameters<NonNullable<Story["play"]>>[0];
 
-const queryOf = (url: string): Record<string, string> => Object.fromEntries(new URL(url, "http://localhost").searchParams);
-
 /** Where the action landed, as the week's page reads the redirect's query. */
 function Landed(): ReactNode {
   const landed = mocked(getRouter().push).mock.lastCall?.[0];
@@ -125,6 +126,7 @@ function Landed(): ReactNode {
   ) : null;
 }
 
+/** The sheet's button, with what's said where a write lands. */
 const landing: Story["render"] = (args) => (
   <div className="flex flex-col gap-4">
     <Landed />

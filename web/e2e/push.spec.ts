@@ -24,6 +24,7 @@ async function withPushService(page: Page): Promise<void> {
   await page.addInitScript(() => {
     const KEPT = "test-subscription";
     const KEY = "test-subscription-key";
+    /** What the browser gives for a subscription, as far as the app uses it. */
     const subscription = (endpoint: string): Record<string, unknown> => ({
       get options() {
         const key = localStorage.getItem(KEY)!.replaceAll("-", "+").replaceAll("_", "/");
@@ -51,9 +52,12 @@ async function withPushService(page: Page): Promise<void> {
   });
 }
 
+/** The address this browser is subscribed at; null while it isn't. */
 const kept = (page: Page): Promise<string | null> => page.evaluate(() => localStorage.getItem("test-subscription"));
+/** The Profiles switch for the device in hand. */
 const theSwitch = (page: Page): Locator => page.getByRole("switch", { name: "Notifications on this device" });
 
+/** Turns notifications on for this browser, in Profiles. */
 async function turnOn(page: Page): Promise<void> {
   await page.goto("/profiles");
   await expect(theSwitch(page)).not.toBeChecked();
@@ -303,6 +307,7 @@ test.describe("a browser that allows notifications", () => {
     });
     await worker!.evaluate(() => (globalThis as unknown as { hasShown: Promise<void> }).hasShown);
 
+    /** The notifications the browser is showing. */
     const shown = (): Promise<{ title: string; tag: string; data: unknown }[]> =>
       page.evaluate(async () => {
         const { getNotifications } = ServiceWorkerRegistration.prototype;

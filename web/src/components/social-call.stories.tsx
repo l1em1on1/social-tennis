@@ -33,6 +33,7 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 type Play = Parameters<NonNullable<Story["play"]>>[0];
 
+/** Opens the sheet, checks what it says, and sends the call. */
 async function askThem({ canvas, canvasElement, userEvent }: Play, says: RegExp): Promise<void> {
   await userEvent.click(canvas.getByRole("button", { name: "Call for players" }));
   const sheet = within(canvasElement.ownerDocument.body).getByRole("dialog", { name: "Call for players?" });

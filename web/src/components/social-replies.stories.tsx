@@ -45,6 +45,7 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
+/** One Player's part of the card. */
 const reply = (canvas: Parameters<NonNullable<Story["play"]>>[0]["canvas"], name: string): ReturnType<typeof within> =>
   within(canvas.getByRole("region", { name }));
 
@@ -263,6 +264,7 @@ export const NotOpenYet: Story = {
  */
 const REPLY = "PUT /socials/{socialId}/sessions/{date}/replies/{playerId}";
 const PAGE = `/socials/${CLUB_NIGHT_ID}/weeks/2026-11-26`;
+/** Has the API answer a reply like this, for a login holding Alex and Sam. */
 const repliedWith =
   (answer: Reply): (() => () => void) =>
   () =>
@@ -291,6 +293,7 @@ function Landed(): ReactNode {
   ) : null;
 }
 
+/** The replies, with what's said where a write lands. */
 const landing: Story["render"] = (args) => (
   <div className="flex flex-col gap-4">
     <Landed />

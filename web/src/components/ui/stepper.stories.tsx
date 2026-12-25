@@ -3,6 +3,7 @@ import { useState, type ReactNode } from "react";
 import { expect } from "storybook/test";
 import { Stepper } from "./stepper";
 
+/** A stepper that keeps its own value, as the form around it would. */
 function Counter({ start, max }: { start: number; max: number }): ReactNode {
   const [value, setValue] = useState(start);
   return <Stepper label="Set 1, Una" value={value} max={max} onChange={setValue} />;

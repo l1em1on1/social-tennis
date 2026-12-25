@@ -11,19 +11,23 @@ test.use({ isMobile: true, hasTouch: true });
 /** A name's toggle on the list, heard as the name, then its place. */
 const toggle = (page: Page, name: string): Locator => page.getByRole("button", { name: new RegExp(`^${name}, place \\d`) });
 
+/** Every name on the list, in order, each the button that drags it. */
 const toggles = (page: Page): Locator => page.getByRole("list", { name: "On the list" }).getByRole("button", { name: /, place \d/ });
 
 test("the Social list takes drag after drag while its saves are still going", async ({ page }) => {
   await page.goto("/iframe.html?id=socials-sociallistplanner--drag-the-whole-name&viewMode=story");
   await expect(toggle(page, "Jo Bennett")).toBeVisible();
   await page.getByRole("list", { name: "On the list" }).evaluate((list) => list.scrollIntoView({ block: "center" }));
-  // A drop: the list says where the name went, and nothing's left lifted or gliding into place (dnd kit starts no drag
-  // until its drop animation ends).
+  /**
+   * A drop: the list says where the name went, and nothing's left lifted or gliding into place (dnd kit starts no drag
+   * until its drop animation ends).
+   */
   const dropped = async (said: string): Promise<void> => {
     await expect(page.getByRole("status")).toHaveText(said);
     await expect(page.locator("[data-dnd-dragging], [data-dnd-dropping]")).toHaveCount(0);
   };
 
+  /** Drags one name onto another with a mouse. */
   const mouseDrag = async (name: string, onto: string): Promise<void> => {
     const from = (await toggle(page, name).boundingBox())!;
     const to = (await toggle(page, onto).boundingBox())!;
@@ -43,6 +47,7 @@ test("the Social list takes drag after drag while its saves are still going", as
 
   // And a finger after them: held a moment on Chris's name, then moved up to third.
   const touch = await page.context().newCDPSession(page);
+  /** Sends one touch event, at this point of the page. */
   const touchAt = async (type: "touchStart" | "touchMove" | "touchEnd", x: number, y: number): Promise<void> => {
     await touch.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x, y }] });
   };

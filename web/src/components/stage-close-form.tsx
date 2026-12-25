@@ -89,8 +89,10 @@ export function StageCloseForm({
   const [endDate, setEndDate] = useState(nextStage?.endDate ?? "");
   const ends = nextStage === null;
   const next = ends ? null : relegate(orders, joining);
+  /** The Division a Team goes to next Stage, from 1; 0 for one with no place on the next ladder. */
   const divisionOf = (teamId: string): number => (next ? next.findIndex((division) => division.includes(teamId)) + 1 : 0);
   const withdrawn = divisions.flatMap((division) => division.teams.filter((team) => team.withdrawn));
+  /** The name of a Team that could take a place; empty for any other. */
   const nameOf = (teamId: string): string => replaceable.find((team) => team.teamId === teamId)?.name ?? "";
   const replacing = Object.values(replacements);
   // These two check first what the API's close refuses (`StageClose.CloseAsync`): change them with it.
@@ -111,10 +113,14 @@ export function StageCloseForm({
   // What to tell the Manager for such a Division: nobody waits at all, or everyone waiting is already joining or
   // taking another place, or there's still a Team to name.
   const freeToName = replaceable.some((team) => !replacing.includes(team.teamId) && !joining.includes(team.teamId));
-  // A Team takes one place: not two withdrawn Teams' places, and not a place and a joiner's too.
+  /**
+   * Whether this Team can take that withdrawn Team's place. A Team takes one place: not two withdrawn Teams' places,
+   * and not a place and a joiner's too.
+   */
   const canReplace = (teamId: string, forTeam: string): boolean =>
     !joining.includes(teamId) && !Object.entries(replacements).some(([withdrawnId, id]) => id === teamId && withdrawnId !== forTeam);
 
+  /** Swaps a Team with the one above or below it in its Division's order. */
   const swap = (division: number, at: number, by: -1 | 1): void =>
     setOrders((current) =>
       current.map((order, index) => {
@@ -150,6 +156,7 @@ export function StageCloseForm({
       <ol aria-label="Divisions" className="flex flex-col gap-3">
         {divisions.map((division, d) => {
           const teams = new Map(division.teams.map((team) => [team.teamId, team]));
+          /** The tie this Team is in, if any. */
           const tieOf = (teamId: string): string[] | undefined => division.ties.find((tie) => tie.includes(teamId));
           return (
             <li key={division.number}>

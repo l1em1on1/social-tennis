@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, within } from "storybook/test";
 import { SocialList, type SocialListEntry } from "./social-list";
 
+/** The nth entry's id. */
 const id = (n: number): string => `00000000-0000-4000-8000-0000000006${String(n).padStart(2, "0")}`;
 
 /** A name on the list as members see it: no Level, gender or Rating. */
@@ -15,6 +16,7 @@ const player = (n: number, name: string, singles = false, socialRating: number |
   details: null,
 });
 
+/** A guest on the list, as a member sees them. */
 const guest = (n: number, name: string): SocialListEntry => ({
   id: id(n),
   playerId: null,
@@ -49,6 +51,7 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
+/** The names on a list, in order, each with its place and its Guest badge. */
 const names = (canvas: Parameters<NonNullable<Story["play"]>>[0]["canvas"], list: string): string[] =>
   within(canvas.getByRole("list", { name: list }))
     .getAllByRole("listitem")
@@ -81,6 +84,7 @@ export const WithRatings: Story = {
   },
   play: async ({ canvas }) => {
     await expect(canvas.getByText("The number by a name is their rating in this social, from its scores alone.")).toBeVisible();
+    /** The rows of a list, in order, as a screen reader hears them. */
     const said = (list: string): string[] =>
       within(canvas.getByRole("list", { name: list }))
         .getAllByRole("listitem")

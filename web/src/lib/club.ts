@@ -15,6 +15,7 @@ export const LEVELS = [1, 2, 3, 4, 5];
 
 export const GENDERS: NonNullable<Schemas["PlayerGender"]>[] = ["Male", "Female"];
 
+/** The address of the Club's page for its managers. */
 export const clubHref = (clubId: string): string => `/manage/clubs/${clubId}`;
 
 /** The page of a Club's Leagues that have ended, linked from its own. */
@@ -50,6 +51,7 @@ export function membersQuery({ search, level, gender, offset = 0 }: Partial<Memb
   return params.toString();
 }
 
+/** The address of a Club's members, searched and filtered like this; everyone, when nothing's asked for. */
 export function membersHref(clubId: string, view: Partial<MembersView> = {}): string {
   const query = membersQuery(view);
   return `${clubHref(clubId)}/members${query && `?${query}`}`;

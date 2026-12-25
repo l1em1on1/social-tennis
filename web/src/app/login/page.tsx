@@ -15,6 +15,10 @@ export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = { title: "Log in" };
 
+/**
+ * Emails a sign-in link and code to this address, and keeps the request's key, so that this browser can use the code.
+ * The form's other buttons ask for another email, or go to typing a code already sent.
+ */
 async function requestMagicLink(_: SignInState, formData: FormData): Promise<SignInState> {
   "use server";
   if (formData.has("again")) {
@@ -109,6 +113,10 @@ const errors = {
   },
 } satisfies Record<string, Problem>;
 
+/**
+ * Signing in by email: asking for the link, then typing the code it came with. Whoever came from a Club's join link
+ * goes back to it after.
+ */
 export default async function LoginPage({ searchParams }: PageProps<"/login">): Promise<ReactNode> {
   const { error, join: joinParam } = await searchParams;
   const join = isJoinCode(joinParam) ? joinParam : undefined;

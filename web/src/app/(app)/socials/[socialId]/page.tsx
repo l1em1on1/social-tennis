@@ -37,7 +37,7 @@ export default async function MemberSocialPage({ params }: PageProps<"/socials/[
     throw new Error(`GET /socials/${socialId} failed with ${response.status}`);
   }
 
-  // Every week to come, to pick those coming up from; and one past week, to say whether there are any.
+  /** The Social's weeks: every one to come, to pick those coming up from; and one past, to say whether there are any. */
   const weeks = (past: boolean, limit: number): Promise<{ data?: components["schemas"]["GetSocialSessionsResponse"] }> =>
     api.GET("/socials/{socialId}/sessions", { params: { path: { socialId }, query: { past, limit } } });
   const [{ data: toCome }, { data: played }] = await Promise.all([weeks(false, WEEKS_TO_COME), weeks(true, 1)]);

@@ -29,6 +29,7 @@ type Places = { playing: number; doublesCourts: number; singlesCourts: number };
 function detailsOf(entry: Entry): { shown: string[]; said: string[] } {
   const shown: string[] = [];
   const said: string[] = [];
+  /** Adds one part of the line, with other words for a screen reader where it's read differently. */
   const add = (seen: string, heard = seen): void => {
     shown.push(seen);
     said.push(heard);
@@ -47,6 +48,7 @@ function detailsOf(entry: Entry): { shown: string[]; said: string[] } {
   return { shown, said };
 }
 
+/** The id of a name's button, for focus to go back to. */
 const toggleId = (entryId: string): string => `list-${entryId}`;
 
 /**
@@ -187,8 +189,10 @@ export function SocialListPlanner({
   const byId = new Map(ins.map((entry) => [entry.id, entry]));
   // A name the page no longer has (taken off in another tab) drops out until the order saved comes back.
   const ordered = order.flatMap((id) => byId.get(id) ?? []);
-  // Who plays in an order: the draw's places from the top, once there's a draw; before one, the courts' cut as the API
-  // makes it, worked out again whenever its managers can sort it.
+  /**
+   * Who plays in an order: the draw's places from the top, once there's a draw; before one, the courts' cut as the API
+   * makes it, worked out again whenever its managers can sort it.
+   */
   const placesIn = (happyToPlaySingles: boolean[]): Places =>
     drawn ? { ...drawn, playing: drawn.places - drawn.empty } : editable ? placesOf(singles, courts, happyToPlaySingles) : cut;
   const places = placesIn(ordered.map((entry) => entry.happyToPlaySingles));
@@ -223,6 +227,7 @@ export function SocialListPlanner({
     const where = `${entry.name} moved ${to < from ? "up" : "down"} to place ${to + 1}, ${to < after.playing ? "playing" : "waiting"}`;
     const before = new Set(ordered.slice(0, places.playing).map((other) => other.id));
     const now = new Set(next.slice(0, after.playing));
+    /** The name of someone on the list; none for no one. */
     const named = (other: string | undefined): string | undefined => (other ? byId.get(other)?.name : undefined);
     const gone = named([...before].find((other) => other !== id && !now.has(other)));
     const come = named([...now].find((other) => other !== id && !before.has(other)));

@@ -28,6 +28,7 @@ const paths = {
 
 export type IconName = keyof typeof paths;
 
+/** One of the app's icons. It's hidden from screen readers, so what it's in needs words of its own. */
 export function Icon({ name, className }: { name: IconName; className?: string }): ReactNode {
   return (
     <svg

@@ -6,6 +6,7 @@ import { Card } from "./ui/card";
 
 const ids = ["t1", "t2", "t3", "t4"];
 const names = { t1: "Tom Reid", t2: "Omar Ali", t3: "Josh Lee", t4: "Ravi Rao" };
+/** A line of the standings. */
 const row = (
   teamId: string,
   rank: number,
@@ -47,6 +48,7 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
+/** The table's lines, without its headings. */
 const rows = (canvas: Parameters<NonNullable<Story["play"]>>[0]["canvas"]): HTMLElement[] =>
   within(canvas.getByRole("table", { name: "Division 2 standings" }))
     .getAllByRole("row")
@@ -59,7 +61,7 @@ export const MidStage: Story = {
     const [first, , , last] = rows(canvas);
     await expect(first).toHaveTextContent("1Omar Ali220+7▲ up");
     await expect(last).toHaveTextContent("4Ravi Rao202-6▼ down");
-    // The name too, not only the numbers: a th is bold unless told otherwise.
+    /** How bold a Team's name is, and not only its numbers: a th is bold unless told otherwise. */
     const weight = (name: string): string => getComputedStyle(canvas.getByRole("rowheader", { name })).fontWeight;
     await expect(weight("Josh Lee")).toBe("700");
     await expect(weight("Omar Ali")).toBe("500");

@@ -49,6 +49,7 @@ function race(high: number, low: number, target: number, name: string): NotWon |
     : null;
 }
 
+/** Whether one set is finished by the League's format, and who won it, or what's wrong with it, in words for the form. */
 export function checkSet(format: ScoreFormat, set: ScoreSet, matchTiebreak: boolean): SetResult {
   const high = Math.max(set.first, set.second);
   const low = Math.min(set.first, set.second);
@@ -200,6 +201,7 @@ export interface SetEntry {
   secondPoints: number;
 }
 
+/** A set nobody has entered yet, as the score form holds it. */
 export const emptySet = (): SetEntry => ({ first: 0, second: 0, firstPoints: 0, secondPoints: 0 });
 
 /**
@@ -243,6 +245,7 @@ export function recordedSet(format: ScoreFormat, entry: SetEntry, index: number)
     : { first: entry.first, second: entry.second, firstTiebreak: firstPoints, secondTiebreak: secondPoints };
 }
 
+/** Whether nothing's been entered for this set. */
 const isEmpty = (set: ScoreSet): boolean =>
   set.first === 0 && set.second === 0 && set.firstTiebreak === null && set.secondTiebreak === null;
 

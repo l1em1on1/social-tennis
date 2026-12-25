@@ -79,6 +79,7 @@ function UnderGroups({ on: startsOn, groups: startsWith, ...args }: ComponentPro
   );
 }
 
+/** A group's switch, as Profiles shows it above this one, without the saving. */
 function GroupSwitch({ label, on, onToggle }: { label: string; on: boolean; onToggle: () => void }): ReactNode {
   const hintId = useId();
   return (

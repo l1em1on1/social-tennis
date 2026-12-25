@@ -66,6 +66,7 @@ export async function unassignLeagueManager(formData: FormData): Promise<void> {
 
 /** The setup form's fields, as the API takes them. Null if a value isn't one the form offers. */
 function leagueFromForm(formData: FormData): Schemas["CreateLeagueRequest"] | null {
+  /** A field as it was typed; null for one that isn't on the form. */
   const text = (key: string): string | null => {
     const value = formData.get(key);
     return typeof value === "string" ? value : null;
@@ -366,6 +367,7 @@ export async function unpairTeam(formData: FormData): Promise<void> {
 export async function startLeague(formData: FormData): Promise<void> {
   const path = ids(formData, "leagueId");
   if (!path) return;
+  /** The ids a field was sent with, one for each box ticked. */
   const listed = (field: string): string[] => formData.getAll(field).filter(isId);
   const page = leaguePage(path.leagueId);
   const start = startNotices.at(`${page}/start`);
@@ -389,6 +391,7 @@ export async function startLeague(formData: FormData): Promise<void> {
   );
 }
 
+/** A manager gives the League another name. */
 export async function renameLeague(formData: FormData): Promise<void> {
   const path = ids(formData, "leagueId");
   const name = formData.get("name");
@@ -439,6 +442,7 @@ export async function closeStage(_previous: CloseStageState, formData: FormData)
     .map(([teamId, replacementTeamId]) => ({ teamId, replacementTeamId }));
   const start = formData.get("nextStartDate");
   const end = formData.get("nextEndDate");
+  /** A date field's day; null for one left empty. */
   const date = (value: FormDataEntryValue | null): string | null =>
     typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : null;
   if (!isId(leagueId) || divisions.length === 0 || divisions.some((division) => division.length === 0 || !division.every(isId))) {

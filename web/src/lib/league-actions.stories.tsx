@@ -9,6 +9,7 @@ import { SubmitIconButton } from "@/components/ui/icon-button";
 import { ErrorState } from "@/components/ui/states";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { SwitchForm } from "@/components/ui/switch-form";
+import { queryOf } from "@/lib/__mocks__/landed";
 import {
   approveLeagueJoinRequest,
   askToJoinLeague,
@@ -40,9 +41,6 @@ const TEAM = "00000000-0000-4000-8000-000000000003";
 const ANN = "00000000-0000-4000-8000-0000000000a1";
 const BOB = "00000000-0000-4000-8000-0000000000a2";
 const SAM = "00000000-0000-4000-8000-0000000000b1";
-
-/** A page's query, as Next.js hands it to the page it redirected to. */
-const queryOf = (url: string): Record<string, string> => Object.fromEntries(new URL(url, "http://localhost").searchParams);
 
 /**
  * Where the action landed, as the page shows it: Storybook's redirect boundary pushes the action's `redirect` to the

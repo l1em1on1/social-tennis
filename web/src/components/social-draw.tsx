@@ -36,7 +36,9 @@ function changed(shown: Shown, change: Change): Shown {
       rounds: shown.rounds.map((round) => {
         if (round.round !== change.round) return round;
         const all = round.games.flatMap((game) => [...game.side1, ...game.side2]);
+        /** The place with this number. */
         const of = (n: number): DrawPlace | undefined => all.find((place) => place.place === n);
+        /** The place, with the other's holder if it's one of the two swapped. */
         const swap = (place: DrawPlace): DrawPlace =>
           (place.place === change.first ? of(change.second) : place.place === change.second ? of(change.first) : place) ?? place;
         return { ...round, games: round.games.map((game) => ({ ...game, side1: game.side1.map(swap), side2: game.side2.map(swap) })) };
@@ -57,6 +59,7 @@ function changed(shown: Shown, change: Change): Shown {
           details: null,
         }
       : null;
+  /** The place, now held by whoever was waiting if it's the one they were given. */
   const take = (place: DrawPlace): DrawPlace =>
     place.place === change.place
       ? { ...place, entryId: entry.id, playerId: entry.playerId, name: entry.name, guest: entry.guest, empty: false }
@@ -192,7 +195,9 @@ export function SocialDraw({
 
   const hint = swappable ? emptyHint(shown.waiting.length > 0) : null;
 
+  /** The id of a place's button, for focus to go back to. */
   const placeId = (round: number, place: number): string => `draw-${date}-${round}-${place}`;
+  /** The id of the button of someone waiting, for focus to go back to. */
   const waitingId = (entryId: string): string => `not-drawn-${date}-${entryId}`;
   const pick = usePick<Picked>({
     say: setAnnouncement,
@@ -200,6 +205,7 @@ export function SocialDraw({
   });
   const { picked } = pick;
 
+  /** Shows a change at once and says it, then saves it. A refusal comes back with the page, and the draw as it stands. */
   function save(next: Change, done: string): void {
     pick.letGo();
     setAnnouncement(done);
@@ -221,6 +227,10 @@ export function SocialDraw({
     });
   }
 
+  /**
+   * A tap on a place in a round: picks it, swaps it with the one picked, gives it to whoever's picked from those
+   * waiting, or lets it go.
+   */
   function tapPlace(round: number, spot: DrawPlace): void {
     const n = spot.place;
     const name = spot.empty ? null : spot.name;
@@ -240,6 +250,7 @@ export function SocialDraw({
     }
   }
 
+  /** A tap on someone waiting: picks them, gives them the place picked, or lets them go. */
   function tapWaiting(entry: Entry): void {
     if (picked?.kind === "waiting" && picked.entry.id === entry.id) {
       pick.unpick();

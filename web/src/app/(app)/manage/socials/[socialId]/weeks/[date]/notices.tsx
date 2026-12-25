@@ -24,6 +24,7 @@ export const socialWeekNotices = notices("week", {
   },
 });
 
+/** A refusal of a call for players. */
 const nobodyAsked = (description: string): RefusedWords => ({ title: "Nobody was asked", description });
 
 /** Calling for players. */
@@ -40,6 +41,7 @@ export const callNotices = notices("call", {
   done: { called: "Done! We've asked everyone who could play. They'll say In if they can." },
 });
 
+/** Someone was added to the week's list. */
 const onTheList = (name: string): ReactNode => (
   <>
     Done! <strong>{name}</strong> is on the list, at the end.
@@ -79,6 +81,7 @@ export const listNotices = notices("list", {
  * page only offers what's allowed, so a refusal means things moved under it.
  */
 
+/** A refusal of making the draw. */
 const notMade = (description: string): RefusedWords => ({ title: "The draw wasn't made", description });
 
 /** Made, or made again. */
@@ -97,6 +100,7 @@ export const drawNotices = notices("draw", {
   },
 });
 
+/** A refusal of taking the draw away. */
 const notTakenAway = (description: string): RefusedWords => ({ title: "The draw wasn't taken away", description });
 
 /** Taken away. */

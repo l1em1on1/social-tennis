@@ -9,6 +9,7 @@ type Week = components["schemas"]["SocialSessionSummary"];
 
 const SOCIAL_ID = "00000000-0000-4000-8000-000000000051";
 
+/** A week of the Social, usual but for these facts of its `own`. */
 const week = (date: string, status: Week["status"], own: Partial<Week> = {}): Week => ({
   date,
   startTime: "19:00:00",

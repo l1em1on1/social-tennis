@@ -118,6 +118,7 @@ function Landed({ runsClub }: { runsClub: boolean }): ReactNode {
   ) : null;
 }
 
+/** The card, with what's said where a write lands. */
 const landing: Story["render"] = (args) => (
   <div className="flex flex-col gap-4">
     <Landed runsClub={args.social.runsClub} />
@@ -125,6 +126,7 @@ const landing: Story["render"] = (args) => (
   </div>
 );
 
+/** Gives the Social to Nia. */
 async function giveNia({ canvas, userEvent }: Play): Promise<void> {
   await userEvent.selectOptions(canvas.getByLabelText("Give this social to"), NIA.userId);
   await userEvent.click(canvas.getByRole("button", { name: "Give them the social" }));

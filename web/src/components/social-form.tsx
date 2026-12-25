@@ -129,6 +129,7 @@ export function SocialForm(props: SocialFormProps): ReactNode {
   const [drawsUseSocialRating, setDrawsUseSocialRating] = useState(start.drawsUseSocialRating);
   const [note, setNote] = useState(props.mode === "week" ? (props.week.note ?? "") : "");
 
+  /** What the API said is wrong with this field, on one line, if anything. */
   const error = (field: string): string => state.errors[field]?.join(" ");
   const refused = Object.values(state.errors).some((messages) => messages.length > 0);
   const social = props.mode !== "week";

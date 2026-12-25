@@ -86,6 +86,7 @@ export const TwoMonths: Story = {
 export const SummaryMatchesTheChoice: Story = {
   play: async ({ canvas, userEvent }) => {
     const list = canvas.getByRole("list", { name: "Your days" });
+    /** The list's line for Tuesday 24 November, with its times. */
     const tuesday = (): HTMLParagraphElement => within(list).getByText("Tue 24 Nov").closest("p")!;
     // Times typed for Thursday's own window show once its row is folded away.
     await userEvent.click(canvas.getByRole("button", { name: "Change Thursday 26 November" }));

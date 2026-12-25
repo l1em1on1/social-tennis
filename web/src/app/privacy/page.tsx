@@ -7,6 +7,7 @@ import { BackLink } from "@/components/ui/back-link";
 
 export const metadata: Metadata = { title: "Privacy" };
 
+/** One heading of the notice, with what's under it. */
 function Section({ title, children }: { title: string; children: ReactNode }): ReactNode {
   return (
     <section className="flex flex-col gap-2">

@@ -116,6 +116,7 @@ function Landed({ invitationOnly }: { invitationOnly: boolean }): ReactNode {
   ) : null;
 }
 
+/** The invitations, with what's said where a write lands. */
 const landing: Story["render"] = (args) => (
   <div className="flex flex-col gap-4">
     <Landed invitationOnly={args.social.invitationOnly} />

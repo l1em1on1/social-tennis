@@ -75,6 +75,7 @@ function Landed(): ReactNode {
   ) : null;
 }
 
+/** The week's buttons, with what's said where a write lands. */
 const landing: Story["render"] = (args) => (
   <div className="flex flex-col gap-4">
     <Landed />

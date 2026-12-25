@@ -4,6 +4,7 @@ import type { components } from "@/lib/api/schema";
 import { ScoreTable } from "./score-table";
 import { Card } from "./ui/card";
 
+/** A set with no tiebreak, as the API gives it. */
 const set = (first: number, second: number): components["schemas"]["SetScore"] => ({
   first,
   second,
@@ -30,6 +31,7 @@ type Story = StoryObj<typeof meta>;
 /** The winner's row in bold with a tick, name included; the loser's isn't. */
 export const Won: Story = {
   play: async ({ canvas }) => {
+    /** How bold a side's name is. */
     const weight = (name: RegExp): string => getComputedStyle(canvas.getByRole("rowheader", { name })).fontWeight;
     await expect(weight(/Jo Bennett/)).toBe("700");
     await expect(weight(/Alex Morgan/)).toBe("400");

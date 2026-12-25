@@ -9,6 +9,7 @@ const oneSetOf9 = { gamesPerSet: 9, setsPerGame: 1, matchTiebreakDecider: false 
 const bestOf3 = { gamesPerSet: 6, setsPerGame: 3, matchTiebreakDecider: false };
 const bestOf3MatchTiebreak = { gamesPerSet: 6, setsPerGame: 3, matchTiebreakDecider: true };
 
+/** A set as the form holds it, with its tiebreak points if it had one. */
 const set = (first: number, second: number, firstPoints = 0, secondPoints = 0): SetEntry => ({ first, second, firstPoints, secondPoints });
 
 const meta = {
@@ -28,8 +29,11 @@ type Story = StoryObj<typeof meta>;
 
 type Canvas = Parameters<NonNullable<Story["play"]>>[0]["canvas"];
 
+/** The line that says what the score comes to so far. */
 const verdict = (canvas: Canvas): HTMLElement => canvas.getByRole("status");
+/** The button that saves the score. */
 const save = (canvas: Canvas): HTMLElement => canvas.getByRole("button", { name: "Save score" });
+/** The button that gives a side one more game, or point, in a set. */
 const more = (canvas: Canvas, group: string): HTMLElement =>
   within(canvas.getByRole("group", { name: group })).getByRole("button", { name: "One more" });
 

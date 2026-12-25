@@ -37,10 +37,12 @@ export function TimesChoice({
   const group = useRef<HTMLFieldSetElement>(null);
   const fromBox = useRef<HTMLInputElement>(null);
   const toBox = useRef<HTMLInputElement>(null);
+  /** Tells the form around it what's chosen now, with the times as typed. */
   const report = (next: string): void => onChange?.({ choice: next, from: fromBox.current?.value ?? "", to: toBox.current?.value ?? "" });
   useEffect(() => {
     const form = group.current?.form;
     if (!form) return;
+    /** Back to the choice it opened with, as its form is reset. */
     const reset = (): void => setPicked(choice);
     form.addEventListener("reset", reset);
     return () => form.removeEventListener("reset", reset);

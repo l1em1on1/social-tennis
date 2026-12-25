@@ -41,6 +41,7 @@ function AnswerButton({ answer, current }: { answer: SocialAnswer; current: bool
   );
 }
 
+/** The hidden fields that say whose reply it is, and to which week. */
 function ReplyFields({ socialId, date, playerId }: { socialId: string; date: string; playerId: string }): ReactNode {
   return (
     <>

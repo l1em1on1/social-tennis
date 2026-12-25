@@ -21,7 +21,10 @@ export function NightRow({ id, name, children }: { id: string; name: string; chi
   // Where the last press sent the row, while it may still be getting there.
   const heading = useRef<{ left: number; until: number } | null>(null);
   const cards = `${id}-cards`;
-  // `at` is the press's time (the event's timeStamp, on performance.now()'s clock), so render stays pure.
+  /**
+   * Moves the row by one card, smoothly unless the member asks for less motion. `at` is the press's time (the event's
+   * timeStamp, on performance.now()'s clock), so render stays pure.
+   */
   const scroll = (direction: -1 | 1, at: number): void => {
     const scroller = row.current;
     const card = scroller?.firstElementChild;
@@ -35,6 +38,7 @@ export function NightRow({ id, name, children }: { id: string; name: string; chi
     const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     scroller.scrollTo({ left, behavior: still ? "auto" : "smooth" });
   };
+  /** The button to the earlier or later rounds. At the end of the row it stays, turned off, so focus isn't lost. */
   const arrow = (direction: -1 | 1, more: boolean): ReactNode => (
     <IconButton
       icon={direction < 0 ? "previous" : "next"}

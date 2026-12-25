@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { expect, mocked, waitFor } from "storybook/test";
 import { AdminRefusal } from "@/app/(app)/admin/notices";
 import { SubmitButton } from "@/components/ui/submit-button";
+import { queryOf } from "@/lib/__mocks__/landed";
 import { deleteUser, revokeAdmin } from "@/lib/actions/admin";
 import { apiCall, scriptApi } from "@/lib/api/__mocks__/scripted";
 
@@ -20,9 +21,6 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 const CLUB = "00000000-0000-4000-8000-000000000001";
-
-/** A page's query, as Next.js hands it to the page it redirected to. */
-const queryOf = (url: string): Record<string, string> => Object.fromEntries(new URL(url, "http://localhost").searchParams);
 
 const USER = "00000000-0000-4000-8000-0000000000c1";
 const REVOKE_ADMIN = "DELETE /users/{userId}/roles/{role}";

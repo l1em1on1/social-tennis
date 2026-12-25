@@ -19,8 +19,10 @@ interface UnpairedPlayer {
 export function TeamPairingForm({ leagueId, mixed, players }: { leagueId: string; mixed: boolean; players: UnpairedPlayer[] }): ReactNode {
   const [first, setFirst] = useState("");
   const [second, setSecond] = useState("");
+  /** The Player's Gender; null when they haven't given one, or nobody's picked. */
   const genderOf = (playerId: string): UnpairedPlayer["gender"] => players.find((player) => player.playerId === playerId)?.gender ?? null;
   const sameGender = mixed && first !== "" && second !== "" && genderOf(first) !== null && genderOf(first) === genderOf(second);
+  /** The Players to pick from, without the one picked in the other list. */
   const options = (exclude: string): ReactNode =>
     players
       .filter((player) => player.playerId !== exclude)

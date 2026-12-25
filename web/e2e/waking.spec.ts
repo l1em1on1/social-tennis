@@ -16,7 +16,9 @@ async function visit(page: Page): Promise<void> {
   await page.evaluate(async () => void (await navigator.serviceWorker.ready));
 }
 
+/** The heading that says the page asked for has opened. */
 const thePage = (page: Page): Locator => page.getByRole("heading", { level: 1, name: "Privacy notice" });
+/** The word that the app is still starting. */
 const warmingUp = (page: Page): Locator => page.getByRole("status").filter({ hasText: "Just warming up." });
 
 test("a page opened offline says so, then opens by itself once back", async ({ page, context }) => {

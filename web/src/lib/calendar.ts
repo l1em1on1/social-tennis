@@ -105,6 +105,7 @@ function offsetAt(instant: number, timeZone: string): number {
   return shown - (instant - (instant % 1000));
 }
 
+/** A value as an iCalendar text: its backslashes, semicolons, commas and line breaks escaped (RFC 5545, 3.3.11). */
 const text = (value: string): string =>
   value.replaceAll("\\", "\\\\").replaceAll(";", "\\;").replaceAll(",", "\\,").replace(/\r?\n/g, "\\n");
 

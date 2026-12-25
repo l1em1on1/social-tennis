@@ -17,9 +17,13 @@ export interface Roster {
 
 /** The League's Teams by name, and what its manager can do with each now. `ladder` is the open Stage's, once it has started. */
 export function rosterOf(league: League, ladder: Ladder | undefined): Roster {
+  /** The Team with this id; none for a Player not paired yet. */
   const teamOf = (teamId: string | null): League["teams"][number] | undefined => league.teams.find((team) => team.id === teamId);
+  /** A participant's name by their Player id; empty for one no longer in the League. */
   const playerName = (playerId: string): string => league.participants.find((participant) => participant.playerId === playerId)?.name ?? "";
+  /** Whether the Team has a place on the ladder of the open Stage. */
   const onLadder = (teamId: string | null): boolean => teamOf(teamId)?.position != null;
+  /** Whether the Team has withdrawn; no for a Player not paired yet. */
   const withdrawn = (teamId: string | null): boolean => Boolean(teamOf(teamId)?.withdrawn);
   return {
     teamName: (teamId: string | null) => teamOf(teamId)?.playerIds.map(playerName).join(" & ") ?? "",

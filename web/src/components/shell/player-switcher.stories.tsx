@@ -7,6 +7,7 @@ const pat: PlayerSummary = { id: "p1", name: "Pat Parent", gender: "Female", clu
 const alex: PlayerSummary = { id: "p2", name: "Alex Junior", gender: "Male", clubs: [] };
 const sam: PlayerSummary = { id: "p3", name: "Sam Junior", gender: null, clubs: [] };
 
+/** A login holding these Players, playing as one of them. */
 const viewer = (players: PlayerSummary[], acting: PlayerSummary): Viewer => ({
   userId: "u1",
   email: "pat@example.com",

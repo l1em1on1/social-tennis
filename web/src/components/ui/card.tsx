@@ -7,6 +7,7 @@ interface CardProps extends Omit<ComponentProps<"section">, "title"> {
   aside?: ReactNode;
 }
 
+/** A block of a page, with its title on a band and, beside it, an `aside` such as a button. */
 export function Card({ title, aside, className, children, ...props }: CardProps): ReactNode {
   return (
     // Nothing clips it: a list a field in it opens can run past its edge.

@@ -8,8 +8,10 @@ import { apiCall, scriptApi, type Reply } from "@/lib/api/__mocks__/scripted";
 import { SocialListPlanner } from "./social-list-planner";
 import type { SocialListEntry } from "./social-list";
 
+/** The nth entry's id. */
 const id = (n: number): string => `00000000-0000-4000-8000-0000000006${String(n).padStart(2, "0")}`;
 
+/** A member on the list, with what its managers see of them. */
 const player = (
   n: number,
   name: string,
@@ -26,6 +28,7 @@ const player = (
   details: { level, gender, rating: extra.rating ?? 1, socialGames: extra.here?.[1] ?? 0, genderUnset: extra.genderUnset ?? false },
 });
 
+/** A guest on the list, with what its managers see of them. */
 const guest = (n: number, name: string, rating: number): SocialListEntry => ({
   id: id(n),
   playerId: null,
@@ -388,6 +391,7 @@ function Landed(): ReactNode {
   ) : null;
 }
 
+/** The list, with what's said where a write lands. */
 const landing: Story["render"] = (args) => (
   <div className="flex flex-col gap-4">
     <Landed />

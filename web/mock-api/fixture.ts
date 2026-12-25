@@ -31,6 +31,7 @@ export const FIXTURE_UNANSWERED = "alex.unanswered@example.com";
 /** The day it is where the Club is, for every answer that says (ADR-0016). */
 export const FIXTURE_TODAY = "2026-11-20";
 
+/** A made-up id that's the same each time: `kind` keeps Players, Leagues and the rest apart. */
 const id = (kind: string, n: number): string => `00000000-0000-4000-8000-f${kind}${String(n).padStart(10, "0")}`;
 /** Alex Morgan, FIXTURE_MEMBER's first Player (`member(1, …)` below). */
 export const FIXTURE_MEMBER_PLAYER_ID = id("b", 1);
@@ -92,6 +93,7 @@ export const FIXTURE_FOURSOMES_GAME_IDS = { joNia: id("9", 20), joElla: id("9", 
 /** A Player in a Club or asking to be. Their login's roles are the Club's to keep (`fixtureMembers`). */
 type FixtureMember = Omit<Schemas["ClubMember"], "roles">;
 
+/** The nth member of a Club, usual but for the `rest`. */
 const member = (n: number, name: string, email: string, rest: Partial<FixtureMember> = {}): FixtureMember => ({
   playerId: id("b", n),
   userId: FIXTURE_USER_IDS[email],
@@ -173,13 +175,16 @@ export const fixtureMembers: Record<string, FixtureClubMembers> = {
   },
 };
 
+/** Whether the mock has this Player. */
 export const isFixturePlayer = (playerId: string): boolean => Object.hasOwn(PLAYERS, playerId);
 
 /** Each email's Players, with their Clubs and each Club's Level for them, as GET /players lists them. */
 export const fixturePlayersOf = (email: string): Schemas["PlayerSummary"][] => {
+  /** The Clubs a Player is in, or is asking to join. */
   const clubs = (playerId: string): Schemas["PlayerClub"][] =>
     CLUBS.flatMap((club) => {
       const { members, asking } = fixtureMembers[club.id];
+      /** This Club, if the Player is on this list of its members or those asking. */
       const among = (list: FixtureMember[], approved: boolean): Schemas["PlayerClub"][] =>
         list.filter((m) => m.playerId === playerId).map(({ level }) => ({ id: club.id, name: club.name, approved, level }));
       return [...among(members, true), ...among(asking, false)];
@@ -301,6 +306,7 @@ const foursomesStage = { number: 1, startDate: "2026-11-01", endDate: "2026-11-3
 const summerStage = { number: 2, startDate: "2026-11-01", endDate: "2026-11-30" };
 const springStage = { number: 1, startDate: "2026-10-01", endDate: "2026-10-31" };
 
+/** A member as one of a League's participants; with no Team while they wait for a partner. */
 const inLeague = (who: FixtureMember, joinedAt: string, teamId: string | null): Schemas["LeagueParticipantSummary"] => ({
   playerId: who.playerId,
   name: who.name,
@@ -326,6 +332,7 @@ const team = (
   withdrawn: false,
 });
 
+/** A member's request to join a League, with the partner it names, if any. */
 const asked = (
   who: FixtureMember,
   status: Schemas["LeagueJoinRequestStatus"],
@@ -509,6 +516,7 @@ export const LEAGUE_RUNNERS: Record<string, string[]> = {
   [summerLadder.id]: [jo.email!],
 };
 
+/** A Score of one set. */
 const score = (winner: 1 | 2, first: number, second: number, extra: Partial<Schemas["SetScore"]> = {}): Schemas["LadderGameScore"] => ({
   winner,
   retired: false,
@@ -523,6 +531,7 @@ const autumnScores = {
 /** Jo v Alex as Alex first entered it, the tiebreak points the wrong way round. */
 const alexFirst = score(2, 5, 6, { firstTiebreak: 4, secondTiebreak: 7 });
 
+/** A Team of one, in its place on a ladder. */
 const competitor = (n: number, position: number, who: FixtureMember): Schemas["LadderCompetitor"] => ({
   teamId: id("f", n),
   position,
@@ -530,6 +539,7 @@ const competitor = (n: number, position: number, who: FixtureMember): Schemas["L
   withdrawn: false,
 });
 
+/** A Team's line in its Division's standings. */
 const standing = (
   n: number,
   rank: number,
@@ -801,6 +811,7 @@ export const fixtureLeagueStarts: Record<string, Schemas["GetLeagueStartResponse
   },
 };
 
+/** A User as an Admin sees them, usual but for these roles. */
 const user = (
   email: string,
   players: { id: string; name: string }[],
@@ -817,6 +828,7 @@ const user = (
   ...roles,
 });
 
+/** The Players this login holds. */
 const holds = (email: string): Schemas["UserPlayer"][] =>
   Object.values(PLAYERS)
     .filter((player) => player.email === email)
@@ -845,6 +857,7 @@ export const fixtureUsers: Schemas["UserSummary"][] = [
   user(tom.email!, holds(tom.email!)),
 ];
 
+/** The Score as its history keeps it. */
 const snapshot = (gameScore: Schemas["LadderGameScore"], playedOn: string): Schemas["ScoreSnapshot"] => ({ ...gameScore, playedOn });
 
 /** A sub in one of a Game's Sides: who plays for whom. */
@@ -952,6 +965,7 @@ export const fixtureGameScores: Record<string, Pick<Schemas["GetGameResponse"], 
   [F.joElla]: entered(score(2, 5, 9), "2026-11-12", alex.name, "2026-11-12T21:15:00Z"),
 };
 
+/** A Score entered once and not changed since, with the history that goes with it. */
 function entered(
   gameScore: Schemas["LadderGameScore"],
   playedOn: string,
@@ -1070,6 +1084,7 @@ export const fixturePastResults: Record<string, Schemas["GetPastResultsResponse"
   [HILLSIDE.id]: { saved: null, preview: null },
 };
 
+/** The nth court of the Club, by number. */
 const clubCourt = (
   n: number,
   surface: Schemas["CourtSurface"],
@@ -1104,6 +1119,7 @@ type SocialFacts = Omit<
   "managers" | "yourRatings" | "notificationsOn" | "canManage" | "runsClub" | "nextSession" | "courtClashes"
 >;
 
+/** The nth Social of Riverside's. */
 const socialOf = (n: number, facts: Omit<SocialFacts, "id" | "clubId" | "clubName">): SocialFacts => ({
   id: id("5", n),
   clubId: RIVERSIDE.id,
@@ -1204,6 +1220,7 @@ const ownWeeks: Record<string, Record<string, Partial<Schemas["SocialSessionSumm
   },
 };
 
+/** The date this many days after another. */
 const addDays = (date: string, days: number): string =>
   new Date(Date.parse(`${date}T00:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
 
@@ -1247,6 +1264,7 @@ export function fixtureSocialWeeks(socialId: string): Schemas["SocialSessionSumm
   return weeks;
 }
 
+/** The nth name on a week's list, a member's or a guest's, as the Social's managers see it. `here` is their rating in this Social. */
 const entry = (
   n: number,
   who: FixtureMember | { guest: string; level: number | null },
@@ -1282,6 +1300,7 @@ export const fixtureFridayRatings: Record<string, { rating: number; games: numbe
   [sam.playerId]: { rating: 991, games: 6 },
 };
 
+/** The nth name on a week's list in Friday Mornings, with their rating there. */
 const friday = (n: number, who: FixtureMember, genderUnset = false): Schemas["SocialListEntry"] =>
   entry(n, who, false, genderUnset, fixtureFridayRatings[who.playerId]);
 

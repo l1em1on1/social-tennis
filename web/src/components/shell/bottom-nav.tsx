@@ -30,6 +30,7 @@ const items: Record<NavKey, { href: string; label: string; icon: ReactNode }> = 
   },
 };
 
+/** Whether the page being looked at is this tab's, or under it. Home is only itself, since every address starts with its. */
 function isActive(pathname: string, href: string): boolean {
   return href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`);
 }

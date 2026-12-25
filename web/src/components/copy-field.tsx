@@ -4,6 +4,7 @@ import { useState, useSyncExternalStore, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { Field, Input } from "@/components/ui/field";
 
+/** For `useSyncExternalStore`, of what can't change while the page is open. */
 const noSubscription = (): (() => void) => () => {};
 
 /**

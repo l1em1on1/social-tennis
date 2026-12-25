@@ -42,6 +42,7 @@ type SheetProps = {
 export function Sheet(props: SheetProps): ReactNode {
   const { title, trigger, triggerClassName, children } = props;
   const ref = useRef<HTMLDialogElement>(null);
+  /** Opens the sheet over the page, which is out of reach until it closes. */
   const open = (): void => ref.current?.showModal();
 
   return (
@@ -82,6 +83,7 @@ export function Sheet(props: SheetProps): ReactNode {
 export function useSheetFor<T>(): { dialogRef: RefObject<HTMLDialogElement | null>; chosen: T | null; open: (value: T) => void } {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [chosen, setChosen] = useState<T | null>(null);
+  /** Opens the sheet on this value. */
   const open = (value: T): void => {
     // The sheet shows the value chosen before it opens, not the one before (react.dev, "flushSync").
     flushSync(() => setChosen(value));

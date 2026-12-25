@@ -24,6 +24,7 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 type Canvas = Parameters<NonNullable<Story["play"]>>[0]["canvas"];
 
+/** What the summary says, one for each pill. */
 const pills = (canvas: Canvas): string[] =>
   within(canvas.getByRole("list", { name: "This week at a glance" }))
     .getAllByRole("listitem")

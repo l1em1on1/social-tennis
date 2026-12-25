@@ -48,6 +48,7 @@ export function SocialAddGame({
   const version = picked?.placesVersion ?? draw.placesVersion;
   const names = [...held.filter((place) => !place.empty)].sort((a, b) => (a.name ?? "").localeCompare(b.name ?? "", "en-GB"));
   const own = names.find((place) => place.playerId && yours.has(place.playerId));
+  /** The id of a field in this week's form. */
   const id = (part: string): string => `add-game-${date}-${part}`;
 
   /** One player's box: a place in the draw, by who held it in that round. */

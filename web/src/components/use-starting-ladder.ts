@@ -63,7 +63,7 @@ function moved(ids: string[], from: number, to: number): string[] {
   return next;
 }
 
-/** A Team's toggle, by its id. */
+/** The id of the button that picks a Team, for focus to go back to. */
 export const toggleId = (teamId: string): string => `ladder-${teamId}`;
 
 /**
@@ -90,9 +90,11 @@ export function useStartingLadder({
   // Its drops start the Divisions' lists afresh (see `drop`).
   const drag = useDragSort({ remountsOnDrop: true });
 
+  /** The Team's Players, as one name: "Ann & Bob". */
   const nameOf = (teamId: string): string => competitors.find((competitor) => competitor.teamId === teamId)?.names.join(" & ") ?? "";
   const starts = sizes.map((_, index) => sizes.slice(0, index).reduce((sum, size) => sum + size, 0));
   const divisions = sizes.map((size, index) => ladder.slice(starts[index], starts[index] + size));
+  /** The Division a place on the ladder is in, from 1. */
   const divisionOf = (index: number): number => starts.filter((start) => start <= index).length;
   const placed = sizes.reduce((sum, size) => sum + size, 0);
   // Foursomes only: Players below the last full Division of 4, to leave out or make up to 4.
@@ -100,6 +102,7 @@ export function useStartingLadder({
   const canStart = foursomes
     ? ladder.length >= 4 && spare.length === 0
     : ladder.length >= 2 && sizes.length > 0 && sizes.every((size) => size >= 2);
+  /** The Divisions for this many Teams: in fours for Foursomes, else as many Divisions as now. */
   const resize = (count: number): number[] => (foursomes ? fours(count) : split(count, sizes.length || 1));
   const pickedAt = pick.picked === null ? -1 : ladder.indexOf(pick.picked);
 
@@ -179,6 +182,7 @@ export function useStartingLadder({
     setAnnouncement(`Division ${division} now has ${next[division - 1]}, Division ${division + 1} has ${next[division]}.`);
   }
 
+  /** One Division more or fewer, with the ladder split evenly again. */
   function changeDivisions(by: 1 | -1): void {
     const next = split(ladder.length, sizes.length + by);
     refocus.current = { id: by > 0 ? "divisions-more" : "divisions-fewer", fallback: by > 0 ? "divisions-fewer" : "divisions-more" };
@@ -186,7 +190,7 @@ export function useStartingLadder({
     setAnnouncement(`${next.length} ${next.length === 1 ? "Division" : "Divisions"}: ${next.join(", ")}.`);
   }
 
-  // Taking a Team off the ladder or putting one back re-splits it into the same number of Divisions.
+  /** Takes a Team off the ladder, which is split again into the same number of Divisions. */
   function leaveOut(teamId: string): void {
     const next = ladder.filter((id) => id !== teamId);
     // Its row leaves the ladder: focus follows it to its Put back button.
@@ -199,6 +203,7 @@ export function useStartingLadder({
     setAnnouncement(`${nameOf(teamId)} left out.`);
   }
 
+  /** Puts a Team left out back on the ladder, at the bottom, and splits it again. */
   function putBack(teamId: string): void {
     const next = [...ladder, teamId];
     // Back at the bottom of the ladder: focus follows it there, to its toggle, or to

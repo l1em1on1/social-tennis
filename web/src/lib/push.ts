@@ -19,6 +19,7 @@ const OWNER = "push-owner";
  */
 export type PushSupport = "ready" | "blocked" | "home-screen" | "none";
 
+/** Whether this browser can show notifications, and what's in the way if it can't. Browser only. */
 export function pushSupport(): PushSupport {
   if ("serviceWorker" in navigator && "PushManager" in window && "Notification" in window) {
     return Notification.permission === "denied" ? "blocked" : "ready";
@@ -28,11 +29,13 @@ export function pushSupport(): PushSupport {
   return apple && !matchMedia("(display-mode: standalone)").matches ? "home-screen" : "none";
 }
 
+/** This browser's subscription to notifications; null while it has none. */
 async function currentSubscription(): Promise<PushSubscription | null> {
   const registration = await navigator.serviceWorker.getRegistration("/");
   return (await registration?.pushManager.getSubscription()) ?? null;
 }
 
+/** A subscription as the API keeps it: where to send, and the keys to encrypt with. */
 function deviceOf(subscription: PushSubscription): PushDevice {
   const { endpoint, keys } = subscription.toJSON();
   return { endpoint: endpoint ?? "", p256dh: keys?.p256dh ?? "", auth: keys?.auth ?? "" };
@@ -51,7 +54,7 @@ export async function subscribe(publicKey: string): Promise<PushDevice | null> {
   return deviceOf(await pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: publicKey }));
 }
 
-/** As the API writes the key. */
+/** Bytes in base64url, as the API writes the key. */
 const base64Url = (bytes: ArrayBuffer): string =>
   btoa(String.fromCharCode(...new Uint8Array(bytes)))
     .replaceAll("+", "-")

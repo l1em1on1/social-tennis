@@ -7,6 +7,7 @@ import { addAnotherPlayer, addFirstPlayer, logIn, personaEmail } from "./support
 import { expectNoSeriousA11yViolations } from "./support/axe";
 import { expectButtonsApart } from "./support/spacing";
 
+/** The app's main navigation. */
 const mainNav = (page: Page): Locator => page.getByRole("navigation", { name: "Main" });
 
 test("the shell fits a 360px screen with 44px tap targets", async ({ page }, testInfo) => {
@@ -173,6 +174,7 @@ test("the pages are British English, and so is the browser the tests run: its ti
   // time box ("18:30") is about two thirds as wide as a date box; one with AM/PM ("06:30 PM") over four fifths
   // (71 and 89px against 108px). The date box then reads 05/03/2027, not 03/05/2027.
   await page.setContent('<input type="time" value="18:30"> <input type="date" value="2027-03-05">');
+  /** How wide the browser draws a box of this type. */
   const width = (type: string): Promise<number> => page.locator(`input[type=${type}]`).evaluate((box) => box.getBoundingClientRect().width);
   expect((await width("time")) / (await width("date"))).toBeLessThan(0.75);
 });
@@ -180,12 +182,13 @@ test("the pages are British English, and so is the browser the tests run: its ti
 test("saving from a page left open past the session's end goes to sign in", async ({ page }, testInfo) => {
   const email = personaEmail(testInfo, "player");
   const updates = page.getByRole("switch", { name: "All notifications" });
+  /** Signs in and opens Profiles, with notifications still on. */
   const openProfiles = async (): Promise<void> => {
     await logIn(page, testInfo, email);
     await page.goto("/profiles");
     await expect(updates).toBeChecked();
   };
-  // The cookie goes as the session expires, so a page left open has none to save with.
+  /** Ends the session here. Its cookie goes as the session expires, so a page left open has none to save with. */
   const expire = (): Promise<void> => page.context().clearCookies();
 
   await openProfiles();

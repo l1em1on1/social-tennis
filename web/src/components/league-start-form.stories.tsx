@@ -10,8 +10,10 @@ import { apiCall, scriptApi } from "@/lib/api/__mocks__/scripted";
 import { LeagueStartForm } from "./league-start-form";
 import type { StartCompetitor } from "./use-starting-ladder";
 
+/** The nth Team's id. */
 const id = (n: number): string => `00000000-0000-4000-8000-0000000000${String(n).padStart(2, "0")}`;
 const names = ["Tom Reid", "Omar Ali", "Josh Lee", "Ravi Rao", "Gus Ward", "Dev Shah", "Liam Moss", "Nate Cole", "Ben Hart", "Kit Moore"];
+/** The first so many of the names, each a Team of one. */
 const singles = (count: number): StartCompetitor[] =>
   names.slice(0, count).map((name, index) => ({ teamId: id(index + 1), names: [name] }));
 
@@ -33,9 +35,11 @@ type Story = StoryObj<typeof meta>;
 
 type Canvas = Parameters<NonNullable<Story["play"]>>[0]["canvas"];
 
+/** The rows of a Division on the ladder. */
 const division = (canvas: Canvas, n: number): HTMLElement[] =>
   within(canvas.getByRole("list", { name: `Division ${n}` })).getAllByRole("listitem");
 
+/** Who's in a Division, from the top, as a screen reader hears them. */
 const namesIn = (canvas: Canvas, n: number): (string | undefined)[] =>
   division(canvas, n).map((row) => row.querySelector(".sr-only")?.textContent?.replace(/, place \d+$/, ""));
 
@@ -254,6 +258,7 @@ function Landed(): ReactNode {
   );
 }
 
+/** The start form, with what's said where a write lands. */
 const landing: Story["render"] = (args) => (
   <div className="flex flex-col gap-4">
     <Landed />

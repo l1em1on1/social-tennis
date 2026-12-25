@@ -4,6 +4,7 @@ import { revalidatePath } from "@storybook/nextjs-vite/cache.mock";
 import { getRouter, redirect } from "@storybook/nextjs-vite/navigation.mock";
 import { expect, mocked, waitFor, within } from "storybook/test";
 import { ClubNotice } from "@/app/(app)/manage/clubs/[clubId]/notices";
+import { queryOf } from "@/lib/__mocks__/landed";
 import { apiCall, scriptApi } from "@/lib/api/__mocks__/scripted";
 import { ClubCourts } from "./club-courts";
 import { CLUB_COURTS } from "./social-story-data";
@@ -83,14 +84,13 @@ const CLUB_PAGE = `/manage/clubs/${RIVERSIDE.id}`;
 
 type Play = Parameters<NonNullable<Story["play"]>>[0];
 
-const queryOf = (url: string): Record<string, string> => Object.fromEntries(new URL(url, "http://localhost").searchParams);
-
 /** Where the action landed, as the Club's page shows it: the redirect, pushed to the router, read by the page's own notice. */
 function Landed(): ReactNode {
   const landed = mocked(getRouter().push).mock.lastCall?.[0];
   return typeof landed === "string" ? <ClubNotice query={queryOf(landed)} /> : null;
 }
 
+/** The Club's courts, with what's said where a write lands. */
 const landing: Story["render"] = (args) => (
   <div className="flex flex-col gap-4">
     <Landed />
@@ -98,6 +98,7 @@ const landing: Story["render"] = (args) => (
   </div>
 );
 
+/** Adds Court 7, with lights. */
 async function addSeven({ canvas, canvasElement, userEvent }: Play): Promise<void> {
   await userEvent.click(canvas.getByRole("button", { name: "Add a court to Riverside Tennis Club" }));
   const sheet = within(within(canvasElement.ownerDocument.body).getByRole("dialog", { name: "Add a court" }));

@@ -14,6 +14,7 @@ const PORT = 8080;
 /** What the handlers' relative paths resolve against (MSW docs, `getResponse`). Never contacted. */
 const ORIGIN = "http://mock-api";
 
+/** Node's request as the web `Request` the handlers take. */
 async function toRequest(incoming: IncomingMessage): Promise<Request> {
   const headers = new Headers();
   for (const [name, value] of Object.entries(incoming.headers)) {

@@ -92,6 +92,7 @@ export default async function MembersPage({ params, searchParams }: PageProps<"/
   );
 }
 
+/** Finding members by name, Level and Gender, with what was asked for still filled in. */
 function MemberSearch({ club, view }: { club: Club; view: MembersView }): ReactNode {
   return (
     <SearchForm
@@ -132,8 +133,10 @@ function MemberSearch({ club, view }: { club: Club; view: MembersView }): ReactN
   );
 }
 
+/** How many members match, the page of them being looked at, and the way to the pages either side. */
 function MemberResults({ club, view, members, total }: { club: Club; view: MembersView; members: Member[]; total: number }): ReactNode {
   const { previous, next } = pagesBeside({ start: view.offset, total, size: MEMBERS_PER_PAGE });
+  /** The address of the page of members starting here, with the same search; none past either end. */
   const pageAt = (offset?: number): string | undefined => (offset === undefined ? undefined : membersHref(club.id, { ...view, offset }));
   return (
     <>
@@ -169,6 +172,7 @@ function MemberResults({ club, view, members, total }: { club: Club; view: Membe
 const asked = ({ search, level, gender }: MembersView): string =>
   [search && `“${search}”`, level && `level ${level}`, gender?.toLowerCase()].filter(Boolean).join(", ");
 
+/** Which of the matching members are shown and what they match, or that there are none. */
 function describeResults(view: MembersView, count: number, total: number): string {
   const matching = asked(view);
   if (count > 0) return `${pageRange(view.offset, count, total)}${matching && ` matching ${matching}`}, by name.`;

@@ -51,12 +51,17 @@ export default async function CloseStagePage({ params, searchParams }: PageProps
   }
 
   const { stage } = close;
-  // One tie can be both open and half marked (level for first and last): list it once.
+  /**
+   * Whether two ties are of the same Teams, in any order. One can be both open and half marked (level for first and
+   * last), and is listed once.
+   */
   const sameTeams = (a: string[], b: string[]): boolean => [...a].sort().join() === [...b].sort().join();
+  /** A Team's Players, as one name: "Ann & Bob". */
   const name = (players: { name: string }[]): string => players.map((player) => player.name).join(" & ");
   const competitors = close.divisions.flatMap((division) => division.competitors);
   // Only a Foursomes Game has pairs, and every one of them does.
   const foursomes = close.divisions.some((division) => division.games.some((game) => game.firstPartnerTeamId));
+  /** A Team's name by its id; empty for one not on the ladder. */
   const teamName = (teamId: string): string => name(competitors.find((competitor) => competitor.teamId === teamId)?.players ?? []);
   const unscored = close.divisions.flatMap((division) =>
     division.games

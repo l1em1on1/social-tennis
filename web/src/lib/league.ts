@@ -19,6 +19,7 @@ export const LEAGUE_TYPES: { value: LeagueType; label: string }[] = [
   { value: "Foursomes", label: "Foursomes" },
 ];
 
+/** What members read for a League's type. */
 export const typeLabel = (type: LeagueType): string => LEAGUE_TYPES.find((option) => option.value === type)?.label ?? type;
 
 /** Only these Types have Teams to pair: a Foursomes Player changes partner every Game. */
@@ -54,6 +55,7 @@ export function describeScoreFormat({ gamesPerSet, setsPerGame, matchTiebreakDec
     .join(", ");
 }
 
+/** How long each Stage is, in words: "Calendar month", "2 weeks". */
 function describeStageLength({ count, unit }: { count: number; unit: StageLengthUnit }): string {
   if (unit === "Months") return count === 1 ? "Calendar month" : `${count} months`;
   return count === 1 ? "1 week" : `${count} weeks`;
@@ -107,6 +109,7 @@ export function sidesOf(game: {
  */
 export function labelledSide(game: Parameters<typeof sidesOf>[0], mine: string[] = []): 1 | 2 {
   const [first, second] = sidesOf(game);
+  /** Whether a Team of theirs is on this side. */
   const ours = (side: string[]): boolean => side.some((team) => mine.includes(team));
   return first.length > 1 && !ours(first) && ours(second) ? 2 : 1;
 }
@@ -124,7 +127,9 @@ export function sideNames(
 ): [first: string, second: string] {
   const [first, second] = sidesOf(game);
   const ordered = labelledSide(game, mine) === 2 ? [second, first] : [first, second];
+  /** A side's Teams, with theirs first. */
   const mineFirst = (side: string[]): string[] => [...side].sort((a, b) => Number(mine.includes(b)) - Number(mine.includes(a)));
+  /** A side in words, with their Team first: "Ann & Bob". */
   const words = (side: string[]): string => mineFirst(side).map(name).join(" & ");
   return [words(ordered[0]), words(ordered[1])];
 }
@@ -153,7 +158,9 @@ export function regularsThen(
 ): (teamId: string) => string {
   const { regulars } = game;
   if (!regulars) return name;
+  /** Whether these are the same names, in any order. */
   const same = (a: string[], b: string[]): boolean => [...a].sort().join("\n") === [...b].sort().join("\n");
+  /** Which side the Team is, when it's a side by itself; null in a Foursomes Game, where sides are made up of two. */
   const side = (teamId: string): 0 | 1 | null =>
     teamId === game.firstTeamId && !game.firstPartnerTeamId ? 0 : teamId === game.secondTeamId && !game.secondPartnerTeamId ? 1 : null;
   return (teamId: string) => {

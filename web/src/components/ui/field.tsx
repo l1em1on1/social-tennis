@@ -50,6 +50,7 @@ export const controlClasses = cx(
   "placeholder:text-fg-muted aria-invalid:border-danger",
 );
 
+/** A text box that looks like the app's other controls. A `Field` gives it its label and hint. */
 export function Input({ className, ...props }: ComponentProps<"input">): ReactNode {
   return <input className={cx(controlClasses, className)} {...props} />;
 }

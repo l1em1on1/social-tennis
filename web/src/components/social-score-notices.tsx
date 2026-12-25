@@ -18,6 +18,7 @@ const NOT_STARTED = "This week hasn't started yet, so there's nothing to score."
 const OFF = "This week's social is off, so there's nothing to score.";
 const NOT_IN_GAME = "Only someone in this game, or whoever runs the social, can put its score in.";
 
+/** A refusal of a score. */
 const didntSave = (description: string): RefusedWords => ({ title: "That score didn't save", description });
 
 /** A game's score, with the game beside the notice: `?game=…&notice=score.saved`. */
@@ -51,6 +52,7 @@ export const socialScoreNotices = notices("score", {
   },
 });
 
+/** A refusal of a Game added by hand. */
 const notAdded = (description: string): RefusedWords => ({ title: "That game wasn't added", description });
 
 /** A game added in the river, score and all. */
@@ -73,6 +75,10 @@ export const socialGameNotices = notices("game", {
   done: { added: "Got it! Your game's in, score and all." },
 });
 
+/**
+ * What the last score or Game added came to: done, or why not. It names the players from the draw, so it says nothing
+ * once their Game has gone.
+ */
 export function SocialScoreNotice({ query, draw }: { query: Query; draw: SocialDraw | null }): ReactNode {
   const notice = socialScoreNotices.read(query) ?? socialGameNotices.read(query);
   if (!notice) return null;

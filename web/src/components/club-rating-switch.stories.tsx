@@ -38,6 +38,7 @@ export const On: Story = {
  * The real `setClubRatingSwitch` (ADR-0042), with the API's reply scripted. The Club's page shows the switch as it is
  * now once it refreshes.
  */
+/** Pressing the switch's button, to say whether the Club goes by the Ratings worked out. */
 const switched = (usesWorkedOutRating: boolean, button: string): Story => ({
   args: { usesWorkedOutRating: !usesWorkedOutRating },
   beforeEach: () => scriptApi({ [SWITCH]: { status: 204 } }),

@@ -4,6 +4,7 @@ import { revalidatePath } from "@storybook/nextjs-vite/cache.mock";
 import { getRouter, redirect } from "@storybook/nextjs-vite/navigation.mock";
 import { expect, mocked } from "storybook/test";
 import { MembersNotice } from "@/app/(app)/manage/clubs/[clubId]/members/notices";
+import { queryOf } from "@/lib/__mocks__/landed";
 import { apiCall, scriptApi } from "@/lib/api/__mocks__/scripted";
 import { LevelForm } from "./level-form";
 
@@ -70,14 +71,13 @@ export const NotGivenYet: Story = {
 const LEVEL = "PUT /clubs/{clubId}/members/{playerId}/level";
 const MEMBERS = "/manage/clubs/00000000-0000-4000-8000-0000000000a1/members";
 
-const queryOf = (url: string): Record<string, string> => Object.fromEntries(new URL(url, "http://localhost").searchParams);
-
 /** Where the action landed, as the Members page shows it: the redirect, pushed to the router, read by the page's own notice. */
 function Landed(): ReactNode {
   const landed = mocked(getRouter().push).mock.lastCall?.[0];
   return typeof landed === "string" ? <MembersNotice query={queryOf(landed)} /> : null;
 }
 
+/** The form, with what's said where a write lands. */
 const landing: Story["render"] = (args) => (
   <div className="flex flex-col gap-4">
     <Landed />
@@ -87,6 +87,7 @@ const landing: Story["render"] = (args) => (
 
 type Play = Parameters<NonNullable<Story["play"]>>[0];
 
+/** Saves the Level that's picked. */
 const save = ({ canvas, userEvent }: Play): Promise<void> =>
   userEvent.click(canvas.getByRole("button", { name: "Save Alex Morgan's level" }));
 

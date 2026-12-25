@@ -41,6 +41,7 @@ export function summariseDefaults(days: { weekday: Weekday; from: string | null;
     else runs.push({ time, first: index, last: index });
   });
   if (runs.length === 1) return `Every day ${runs[0].time}`;
+  /** A weekday in three letters, by its place in the week from Monday. */
   const short = (index: number): string => WEEKDAYS[index].slice(0, 3);
   return runs.map((run) => `${short(run.first)}${run.last > run.first ? `–${short(run.last)}` : ""} ${run.time}`).join(" · ");
 }

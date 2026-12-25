@@ -104,6 +104,7 @@ function Landed(): ReactNode {
   ) : null;
 }
 
+/** The form, with what's said where a write lands. */
 const landing: Story["render"] = (args) => (
   <div className="flex flex-col gap-4">
     <Landed />
@@ -111,6 +112,7 @@ const landing: Story["render"] = (args) => (
   </div>
 );
 
+/** Swaps Bob for Hal. */
 async function swapInHal({ canvas, userEvent }: Play): Promise<void> {
   await userEvent.click(canvas.getByRole("radio", { name: "Bob Ray" }));
   await userEvent.selectOptions(canvas.getByLabelText("New partner"), HAL);

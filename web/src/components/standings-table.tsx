@@ -21,6 +21,7 @@ function Move({ standing, results }: { standing: Standing; results: boolean }): 
   }
 }
 
+/** Games won less games lost, with a plus when it's ahead. */
 const difference = (standing: Standing): string => {
   const value = standing.gamesFor - standing.gamesAgainst;
   return value > 0 ? `+${value}` : `${value}`;
