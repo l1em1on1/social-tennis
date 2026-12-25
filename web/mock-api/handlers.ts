@@ -131,11 +131,8 @@ function rolesOf(email: string): Roles {
  * Who could be given a League or a Social to run, as the API lists them: one per login, named by its Players in
  * the Club in name order, and an email only for the Club's managers.
  */
-function loginsOf(
-  members: { userId: string; name: string; email: string }[],
-  emails: boolean,
-): { userId: string; names: string[]; email: string | null }[] {
-  const logins = new Map<string, { userId: string; names: string[]; email: string | null }>();
+function loginsOf(members: { userId: string; name: string; email: string }[], emails: boolean): Schemas["LeagueAddableManager"][] {
+  const logins = new Map<string, Schemas["LeagueAddableManager"]>();
   for (const member of [...members].sort((a, b) => a.name.localeCompare(b.name))) {
     const login = logins.get(member.userId) ?? { userId: member.userId, names: [], email: emails ? member.email : null };
     logins.set(member.userId, { ...login, names: [...login.names, member.name] });
@@ -433,9 +430,7 @@ const namesOf = (division: Schemas["LadderDivision"], teamId: string): Schemas["
 const sidePlayers = (division: Schemas["LadderDivision"], teams: string[]): Schemas["LadderPlayer"][] =>
   teams.flatMap((teamId) => namesOf(division, teamId));
 
-interface GamePlayer extends Schemas["LadderPlayer"] {
-  withdrawn: boolean;
-}
+type GamePlayer = Schemas["LadderPlayer"] & { withdrawn: boolean };
 
 /** Who plays a Game, by Side: its regulars, and those who play once its subs are in. */
 interface Lineup {
