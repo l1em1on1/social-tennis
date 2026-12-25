@@ -1565,6 +1565,9 @@ namespace SocialTennis.Api.Migrations
                     b.Property<Guid?>("ClubId")
                         .HasColumnType("uuid");
 
+                    b.Property<int?>("CourtsToFill")
+                        .HasColumnType("integer");
+
                     b.Property<Guid?>("GameId")
                         .HasColumnType("uuid");
 
@@ -1578,6 +1581,9 @@ namespace SocialTennis.Api.Migrations
                     b.Property<string>("LinkText")
                         .HasColumnType("text");
 
+                    b.PrimitiveCollection<List<Guid>>("PlacePlayerIds")
+                        .HasColumnType("uuid[]");
+
                     b.Property<Guid?>("PlayerId")
                         .HasColumnType("uuid");
 
@@ -1588,6 +1594,9 @@ namespace SocialTennis.Api.Migrations
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<Guid?>("SocialId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("TakenOffPlayerId")
                         .HasColumnType("uuid");
 
                     b.Property<string>("Title")
@@ -1619,7 +1628,11 @@ namespace SocialTennis.Api.Migrations
                     b.HasIndex("UserId", "GameId", "SocialId", "PlayerId", "WeekDate", "ClubId")
                         .IsUnique();
 
-                    NpgsqlIndexBuilderExtensions.AreNullsDistinct(b.HasIndex("UserId", "GameId", "SocialId", "PlayerId", "WeekDate", "ClubId"), false);
+                    b.HasIndex("UserId", "GameId", "SocialId", "PlayerId", "WeekDate", "ClubId", "TakenOffPlayerId")
+                        .IsUnique()
+                        .HasDatabaseName("IX_UserNotifications_UserId_GameId_SocialId_PlayerId_WeekDate~1");
+
+                    NpgsqlIndexBuilderExtensions.AreNullsDistinct(b.HasIndex("UserId", "GameId", "SocialId", "PlayerId", "WeekDate", "ClubId", "TakenOffPlayerId"), false);
 
                     b.ToTable("UserNotifications");
                 });
