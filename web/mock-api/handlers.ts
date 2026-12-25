@@ -430,13 +430,13 @@ const namesOf = (division: Schemas["LadderDivision"], teamId: string): Schemas["
 const sidePlayers = (division: Schemas["LadderDivision"], teams: string[]): Schemas["LadderPlayer"][] =>
   teams.flatMap((teamId) => namesOf(division, teamId));
 
-type GamePlayer = Schemas["LadderPlayer"] & { withdrawn: boolean };
+type GamePlayer = Schemas["GamePlayer"];
 
 /** Who plays a Game, by Side: its regulars, and those who play once its subs are in. */
 interface Lineup {
   subs: FixtureSubstitute[];
   regulars: GamePlayer[][];
-  plays: (GamePlayer & { subForPlayerId: string | null; subFor: string | null })[][];
+  plays: GamePlayer[][];
 }
 
 /** As the Match screen gets them: each Player, and whether their Team has withdrawn. */
