@@ -24,6 +24,13 @@ export async function setNotificationGroup(group: NotificationGroup, on: boolean
   });
 }
 
+/** The signed-in User turns one Social's own notifications on or off. Its page comes back with the switch as saved. */
+export async function setSocialNotifications(socialId: string, on: boolean): Promise<Written> {
+  return await writeCall((api) => api.PUT("/socials/{socialId}/notifications", { params: { path: { socialId } }, body: { on } }), {
+    refresh: `/socials/${socialId}`,
+  });
+}
+
 /**
  * Notifications come to the phone or browser this session is on, at the address its browser gave. The whole app
  * refreshes, since Home and Profiles both show whether this device is on.

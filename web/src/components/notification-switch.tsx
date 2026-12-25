@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useId, useOptimistic, useRef, useState, useTransition, type ReactNode } from "react";
 import { Switch, SwitchStatus } from "@/components/ui/switch";
-import { setNotificationGroup, setNotifications } from "@/lib/actions/notifications";
+import { setNotificationGroup, setNotifications, setSocialNotifications } from "@/lib/actions/notifications";
 import type { NotificationGroup } from "@/lib/notification-groups";
 import type { Written } from "@/lib/writes";
 
@@ -26,8 +26,8 @@ const GROUPS: { group: NotificationGroup; label: string; hint: { on: string; off
     group: "Socials",
     label: "Socials",
     hint: {
-      on: "When you're invited to a social, you get a place or lose it, you're taken off a list, or a week you're on the list for changes.",
-      off: "You won't hear about invitations, places or changes to a week.",
+      on: "When a week opens for replies, you're invited to a social, you get a place or lose it, you're taken off a list, or a week you're on the list for changes.",
+      off: "You won't hear about weeks opening, invitations, places or changes to a week.",
     },
   },
   {
@@ -92,6 +92,24 @@ function PreferenceSwitch({
       </p>
       <SwitchStatus said={said && SAID[said]} />
     </div>
+  );
+}
+
+/**
+ * One Social's own switch, on its page: whether the member hears when a week of it opens for replies. On unless they turn
+ * it off, for every Player they hold. The Socials group, in Profiles, stands above it.
+ */
+export function SocialNotificationSwitch({ socialId, on }: { socialId: string; on: boolean }): ReactNode {
+  return (
+    <PreferenceSwitch
+      label="Tell me when a week opens"
+      on={on}
+      hint={{
+        on: "We'll say when you can reply, as long as Socials is on in Profiles.",
+        off: "You'll still hear if a week you're on the list for changes.",
+      }}
+      save={(next) => setSocialNotifications(socialId, next)}
+    />
   );
 }
 

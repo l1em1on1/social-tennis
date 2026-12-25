@@ -23,7 +23,8 @@ public static class JobRunner
             .AddScoped<IJob, PurgeTokensJob>()
             .AddScoped<IJob, AutoRollJob>()
             .AddScoped<IJob, PurgeInactiveAccountsJob>()
-            .AddScoped<IJob, WorkOutRatingsJob>();
+            .AddScoped<IJob, WorkOutRatingsJob>()
+            .AddScoped<IJob, TellOpenWeeksJob>();
 
     /// <summary>
     /// Runs the named job in its own scope and returns the process exit code.

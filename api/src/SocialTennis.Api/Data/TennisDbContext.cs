@@ -89,6 +89,8 @@ public class TennisDbContext(DbContextOptions<TennisDbContext> options) : DbCont
 
     public DbSet<SocialInvitation> SocialInvitations => Set<SocialInvitation>();
 
+    public DbSet<SocialMute> SocialMutes => Set<SocialMute>();
+
     public DbSet<SocialRating> SocialRatings => Set<SocialRating>();
 
     public DbSet<SocialReply> SocialReplies => Set<SocialReply>();
@@ -272,6 +274,12 @@ public class TennisDbContext(DbContextOptions<TennisDbContext> options) : DbCont
             invitation.HasOne(i => i.Social).WithMany().OnDelete(DeleteBehavior.Cascade);
             // Players are never deleted: a deleted User's become Former players, in no Club, so no invitation counts.
             invitation.HasOne(i => i.Player).WithMany().OnDelete(DeleteBehavior.Cascade);
+        });
+        modelBuilder.Entity<SocialMute>(mute =>
+        {
+            mute.HasKey(m => new { m.SocialId, m.UserId });
+            mute.HasOne(m => m.Social).WithMany().OnDelete(DeleteBehavior.Cascade);
+            mute.HasOne(m => m.User).WithMany().OnDelete(DeleteBehavior.Cascade);
         });
         modelBuilder.Entity<SocialRating>(rating =>
         {
@@ -622,6 +630,8 @@ public class TennisDbContext(DbContextOptions<TennisDbContext> options) : DbCont
             notification.HasIndex(n => new { n.UserId, n.GameId, n.SocialId, n.PlayerId, n.WeekDate, n.ClubId }).IsUnique();
             notification.HasIndex(n => new { n.UserId, n.GameId, n.SocialId, n.PlayerId, n.WeekDate }).IsUnique();
             notification.HasIndex(n => new { n.UserId, n.GameId, n.SocialId, n.PlayerId }).IsUnique();
+            // The version before it came writes none, and still runs for a moment on this schema.
+            notification.Property(n => n.Opening).HasDefaultValue(false);
             notification.HasOne(n => n.User).WithMany().OnDelete(DeleteBehavior.Cascade);
             // What it's about going takes it too, whoever deletes it.
             notification.HasOne(n => n.Game).WithMany().HasForeignKey(n => n.GameId).OnDelete(DeleteBehavior.Cascade);

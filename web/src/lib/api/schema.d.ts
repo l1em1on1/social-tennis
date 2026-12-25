@@ -1156,6 +1156,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/socials/{socialId}/notifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["SetSocialNotifications"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/socials/{socialId}/managers/{userId}": {
         parameters: {
             query?: never;
@@ -2256,6 +2272,7 @@ export interface components {
             nextSession: null | components["schemas"]["SocialSessionSummary"];
             managers: components["schemas"]["SocialManagerSummary"][];
             yourRatings: components["schemas"]["YourSocialRating"][];
+            notificationsOn: null | boolean;
             canManage: boolean;
             runsClub: boolean;
         };
@@ -2971,6 +2988,9 @@ export interface components {
             /** Format: int32 */
             secondTiebreak: null | number;
             matchTiebreak: boolean;
+        };
+        SetSocialNotificationsRequest: {
+            on: null | boolean;
         };
         SetSubstitutesAllowedRequest: {
             allowed: null | boolean;
@@ -8667,6 +8687,66 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    SetSocialNotifications: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                socialId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetSocialNotificationsRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
             };
         };
     };

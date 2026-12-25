@@ -70,7 +70,7 @@ export default async function PrivacyPage(): Promise<ReactNode> {
           <li>
             The updates we send you in the app, such as a game&apos;s date or an invitation to a social, and when you read them. They can
             name the other players in the game or, for a club&apos;s managers and for Admins, whoever&apos;s asking to join a club. Only you
-            see yours. We also keep which kinds you&apos;ve turned off.
+            see yours. We also keep which kinds you&apos;ve turned off, and which socials.
           </li>
           <li>
             If you turn on notifications for a phone or browser: its address at its maker&apos;s notification service, and the keys that

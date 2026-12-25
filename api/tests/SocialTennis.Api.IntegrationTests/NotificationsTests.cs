@@ -43,9 +43,16 @@ public partial class NotificationsTests
 
         public ConcurrentQueue<(NotificationMessage Message, IReadOnlyList<NotificationRecipient> Recipients)> Deliveries { get; } = new();
 
+        /// <summary>Records this Social's news alone: a job takes every Social there is, other tests' among them.</summary>
+        public Guid? OnlySocialId { get; set; }
+
         public Task DeliverAsync(NotificationMessage message, IReadOnlyList<NotificationRecipient> recipients, CancellationToken cancellationToken)
         {
-            Deliveries.Enqueue((message, recipients));
+            if (OnlySocialId is null || message.Subject.SocialId == OnlySocialId)
+            {
+                Deliveries.Enqueue((message, recipients));
+            }
+
             return Task.CompletedTask;
         }
 
@@ -146,6 +153,9 @@ public partial class NotificationsTests
         /// <summary>Whether asking to join a Club tells its managers: off, or every member a test adds would.</summary>
         public bool Approvals { get; init; }
 
+        /// <summary>Whether a week opening for replies tells members: off, or opening one early in any other test would.</summary>
+        public bool Openings { get; init; }
+
         /// <summary>In place of the browsers' push services, with a signing key: without one, push is off.</summary>
         public PushService? Push { get; init; }
 
@@ -166,6 +176,11 @@ public partial class NotificationsTests
             {
                 builder.UseSetting("Notifications:Routes:ApprovalWaiting:InApp", "false");
                 builder.UseSetting("Notifications:Routes:ApprovalWaiting:Push", "false");
+            }
+            if (!Openings)
+            {
+                builder.UseSetting("Notifications:Routes:SocialWeekOpened:InApp", "false");
+                builder.UseSetting("Notifications:Routes:SocialWeekOpened:Push", "false");
             }
             if (GameEmail)
             {

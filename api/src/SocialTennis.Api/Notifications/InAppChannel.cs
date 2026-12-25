@@ -23,14 +23,15 @@ public sealed class InAppChannel(TennisDbContext db, TimeProvider clock) : INoti
         Guid[]? placed = subject.PlacePlayerIds is { } players ? [.. players] : null;
         return db.Database.ExecuteSqlAsync(
             $"""
-            INSERT INTO "UserNotifications" ("Id", "UserId", "GameId", "SocialId", "PlayerId", "WeekDate", "ClubId", "PlacePlayerIds", "TakenOffPlayerId", "CourtsToFill", "Title", "Lines", "LinkText", "LinkPath", "SentAt")
+            INSERT INTO "UserNotifications" ("Id", "UserId", "GameId", "SocialId", "PlayerId", "WeekDate", "ClubId", "PlacePlayerIds", "TakenOffPlayerId", "CourtsToFill", "Opening", "Title", "Lines", "LinkText", "LinkPath", "SentAt")
             SELECT gen_random_uuid(), u."Id", {subject.GameId}::uuid, {subject.SocialId}::uuid, {subject.PlayerId}::uuid, {subject.WeekDate}::date, {subject.ClubId}::uuid,
-                {placed}::uuid[], {subject.TakenOffPlayerId}::uuid, {subject.CourtsToFill}::int, {message.Title}, {lines}, {link?.Text}::text, {link?.Path}::text, {clock.GetUtcNow()}
+                {placed}::uuid[], {subject.TakenOffPlayerId}::uuid, {subject.CourtsToFill}::int, {subject.IsOpening}, {message.Title}, {lines}, {link?.Text}::text, {link?.Path}::text, {clock.GetUtcNow()}
             FROM "Users" u
             WHERE u."Id" = ANY ({userIds})
             ON CONFLICT ("UserId", "GameId", "SocialId", "PlayerId", "WeekDate", "ClubId", "TakenOffPlayerId") DO UPDATE SET
                 "PlacePlayerIds" = EXCLUDED."PlacePlayerIds",
                 "CourtsToFill" = EXCLUDED."CourtsToFill",
+                "Opening" = EXCLUDED."Opening",
                 "Title" = EXCLUDED."Title",
                 "Lines" = EXCLUDED."Lines",
                 "LinkText" = EXCLUDED."LinkText",

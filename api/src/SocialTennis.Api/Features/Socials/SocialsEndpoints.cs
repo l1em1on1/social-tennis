@@ -48,6 +48,12 @@ public static class SocialsEndpoints
             .RequireAuthorization(Policies.SocialManager)
             .WithName(nameof(EndSocial));
 
+        // The signed-in User's own switch for its notifications, whoever they are to it, if they see it.
+        social.MapPut("/notifications", SetSocialNotifications.HandleAsync)
+            .RequireAuthorization(Policies.SocialViewer)
+            .ValidatesBody<SetSocialNotificationsRequest, SetSocialNotificationsRequest.Validator>()
+            .WithName(nameof(SetSocialNotifications));
+
         // Who runs it: a manager of its Club to say, or its own managers, each from its Social managers.
         social.MapPut("/managers/{userId:guid}", AssignSocialManager.HandleAsync)
             .RequireAuthorization(Policies.SocialManager)

@@ -25,12 +25,16 @@ public partial class NotificationsTests
     }
 
     /// <summary>Changes the Social's usual times, and leaves its other settings as they are.</summary>
-    private static async Task MoveSocialAsync(Weekly weekly, string startTime, string endTime)
+    private static Task MoveSocialAsync(Weekly weekly, string startTime, string endTime) =>
+        ChangeSocialAsync(weekly, settings => (settings["startTime"], settings["endTime"]) = (startTime, endTime));
+
+    /// <summary>Changes some of the Social's settings, and leaves the others as they are.</summary>
+    private static async Task ChangeSocialAsync(Weekly weekly, Action<JsonObject> change)
     {
         var path = $"/socials/{weekly.Social.SocialId}";
         var settings = (await weekly.Social.Manager.GetFromJsonAsync<JsonObject>(path))!;
         settings["courtIds"] ??= new JsonArray([.. settings["courts"]!.AsArray().Select(c => c!["id"]!.DeepClone())]);
-        (settings["startTime"], settings["endTime"]) = (startTime, endTime);
+        change(settings);
         Assert.Equal(HttpStatusCode.NoContent, (await weekly.Social.Manager.PutAsJsonAsync(path, settings)).StatusCode);
     }
 

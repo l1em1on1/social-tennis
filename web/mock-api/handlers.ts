@@ -905,6 +905,9 @@ export const handlers = [
         const here = social.id === FIXTURE_FRIDAY_SOCIAL_ID ? fixtureFridayRatings[player.id] : undefined;
         return here ? [{ playerId: player.id, name: player.name, ...here }] : [];
       }),
+      notificationsOn: playersOf(emailOf(request) ?? "").some((player) => player.clubs.some((club) => club.id === social.clubId))
+        ? true
+        : null,
       canManage: roles.runsSocial(social),
       runsClub: clubManager,
       // No two of the fixture's Socials have a court at the same time.

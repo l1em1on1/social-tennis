@@ -24,7 +24,7 @@ export interface PushGroups {
  * news, the groups' own switches say (`notification-switch.tsx`).
  */
 export function pushedNews({ games, socials, managing }: PushGroups): string | null {
-  const news = [...(games ? ["your games"] : []), ...(socials ? ["a social week you're on the list for"] : [])];
+  const news = [...(games ? ["your games"] : []), ...(socials ? ["your socials"] : [])];
   const whens = [
     ...(news.length > 0 ? [`there's news of ${news.join(", or of ")}`] : []),
     ...(managing ? ["someone asks to join a club you look after, or a social you run is short of players"] : []),

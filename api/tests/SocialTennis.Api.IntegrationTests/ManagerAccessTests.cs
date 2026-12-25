@@ -150,6 +150,7 @@ public partial class ManagerAccessTests(ManagerAccessTests.Factory factory) : Le
         ["GET /socials/{socialId}"] = Policies.SocialViewer,
         ["PUT /socials/{socialId}"] = Policies.SocialManager,
         ["POST /socials/{socialId}/end"] = Policies.SocialManager,
+        ["PUT /socials/{socialId}/notifications"] = Policies.SocialViewer,
         // Who runs it: its Club's managers and its own say, giving it only to Social managers.
         ["PUT /socials/{socialId}/managers/{userId}"] = Policies.SocialManager,
         ["DELETE /socials/{socialId}/managers/{userId}"] = Policies.SocialManager,

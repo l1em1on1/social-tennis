@@ -49,6 +49,9 @@ public class UserNotification
     /// </summary>
     public int? CourtsToFill { get; set; }
 
+    /// <summary>It says the <see cref="Week"/> is open for replies, so it's for those not on its list too, until it's played.</summary>
+    public bool Opening { get; set; }
+
     /// <summary>With <see cref="PlayerId"/>, the Club that Player asks to join.</summary>
     public Guid? ClubId { get; set; }
 

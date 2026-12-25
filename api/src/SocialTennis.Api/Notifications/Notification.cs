@@ -16,6 +16,9 @@ public abstract record Notification
 {
     /// <summary>The one group whose switch turns this kind off for a User, on every channel.</summary>
     public abstract NotificationGroups Group { get; }
+
+    /// <summary>The Social whose own switch turns this kind off for a User too (<see cref="SocialMute"/>); none for most kinds.</summary>
+    public virtual Guid? MutedWithSocial => null;
 }
 
 /// <summary>

@@ -36,6 +36,9 @@ public sealed record NotificationSubject
     /// <summary>How many courts a week short of one filled before, kept with it so it goes once the list fills them again.</summary>
     public int? CourtsToFill { get; private init; }
 
+    /// <summary>It says the week is open for replies, kept with it since those not on its list see it too.</summary>
+    public bool IsOpening { get; private init; }
+
     public static NotificationSubject Game(Guid gameId) => new() { GameId = gameId };
 
     /// <summary>
@@ -49,6 +52,10 @@ public sealed record NotificationSubject
     public static NotificationSubject Membership(Guid clubId, Guid playerId) => new() { ClubId = clubId, PlayerId = playerId };
 
     public static NotificationSubject Week(Guid socialId, DateOnly date) => new() { SocialId = socialId, WeekDate = date };
+
+    /// <summary>The week takes replies. News of the week like any other, so the next about it replaces this.</summary>
+    public static NotificationSubject Opening(Guid socialId, DateOnly date) =>
+        new() { SocialId = socialId, WeekDate = date, IsOpening = true };
 
     /// <summary>Whether these Players have a place. News of the week like any other, so it replaces a User's last about it.</summary>
     public static NotificationSubject Place(Guid socialId, DateOnly date, IReadOnlyList<Guid> playerIds) =>

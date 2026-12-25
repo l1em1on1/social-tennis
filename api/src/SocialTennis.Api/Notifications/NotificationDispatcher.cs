@@ -49,7 +49,7 @@ public sealed class NotificationDispatcher(
             return;
         }
 
-        var recipients = await RecipientsAsync(audience, notification.Group, cancellationToken);
+        var recipients = await RecipientsAsync(audience, notification, cancellationToken);
         if (recipients.Count == 0)
         {
             logger.LogInformation("A {Notification} notification had nobody to go to", kind);
@@ -81,18 +81,20 @@ public sealed class NotificationDispatcher(
     /// The Users the audience names, each once. Those holding its Players: a User holding two of them (a parent and a
     /// child in one Game) is told once, and only for a Player still in the audience's Club, read as it's delivered; not
     /// a Former player's (held by nobody). Or those who run the Club, or the Social, as they are then. Not the User who raised it, and
-    /// not a User who turned notifications off, or this group.
+    /// not a User who turned notifications off, or this group, or this Social's own.
     /// </summary>
     private async Task<IReadOnlyList<NotificationRecipient>> RecipientsAsync(
-        NotificationAudience audience, NotificationGroups group, CancellationToken cancellationToken)
+        NotificationAudience audience, Notification notification, CancellationToken cancellationToken)
     {
         var (playerIds, clubId, raisedBy, managers, socialId) = audience;
+        var (group, mutedWith) = (notification.Group, notification.MutedWithSocial);
         var members = ClubMembers.Active(db).Where(m => m.ClubId == clubId && playerIds.Contains(m.PlayerId));
         var concerned = managers ? ClubManagers.Of(db, authOptions.Value.ConfiguredAdminEmails, clubId)
             : socialId is { } id ? SocialRunners.Of(db, clubId, id)
             : db.Users.Where(u => members.Any(m => m.Player.UserId == u.Id));
         var users = await concerned
             .Where(u => u.Id != raisedBy && !u.NotificationsOff && (u.NotificationGroupsOff & group) == 0)
+            .Where(u => mutedWith == null || !db.SocialMutes.Any(m => m.SocialId == mutedWith && m.UserId == u.Id))
             .Select(u => new { u.Id, u.Email })
             .ToListAsync(cancellationToken);
         return [.. users.OrderBy(u => u.Email, StringComparer.Ordinal).Select(u => new NotificationRecipient(u.Id, u.Email))];

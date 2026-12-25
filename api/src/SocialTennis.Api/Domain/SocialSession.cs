@@ -55,4 +55,10 @@ public class SocialSession
     /// for replies, a week stays open until it starts.
     /// </summary>
     public DateTimeOffset? OpenedAt { get; set; }
+
+    /// <summary>
+    /// When members were told it's open for replies; null until they are, so they're told once
+    /// (<see cref="Features.Socials.WeekOpening"/>).
+    /// </summary>
+    public DateTimeOffset? OpeningToldAt { get; set; }
 }

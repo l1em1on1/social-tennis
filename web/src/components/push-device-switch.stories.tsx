@@ -40,7 +40,7 @@ export const GamesOff: Story = {
   beforeEach: () => browser("granted"),
   play: async ({ canvas }) => {
     await expect(canvas.getByRole("switch")).toHaveAccessibleDescription(
-      "We'll tell you here when there's news of a social week you're on the list for. It won't say who's playing.",
+      "We'll tell you here when there's news of your socials. It won't say who's playing.",
     );
   },
 };
@@ -99,16 +99,14 @@ export const TurnedOn: Story = {
     return () => undo.forEach((back) => back());
   },
   play: async ({ canvas, userEvent }) => {
-    const promised = "All set! We'll tell you here when there's news of your games, or of a social week you're on the list for.";
+    const promised = "All set! We'll tell you here when there's news of your games, or of your socials.";
     const device = canvas.getByRole("switch", { name: "Notifications on this device" });
     await userEvent.click(device);
     await expect(await canvas.findByText(promised)).toBeVisible();
     await expect(device).toBeChecked();
 
     await userEvent.click(canvas.getByRole("switch", { name: "Games" }));
-    await expect(canvas.getByRole("status")).toHaveTextContent(
-      "All set! We'll tell you here when there's news of a social week you're on the list for.",
-    );
+    await expect(canvas.getByRole("status")).toHaveTextContent("All set! We'll tell you here when there's news of your socials.");
 
     await userEvent.click(canvas.getByRole("switch", { name: "Socials" }));
     await expect(canvas.getByRole("status")).toHaveTextContent(

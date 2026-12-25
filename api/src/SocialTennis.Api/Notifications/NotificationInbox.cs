@@ -15,7 +15,8 @@ internal static class NotificationInbox
     /// The User's own that still hold: a Game which a Player of theirs in its Club plays, and which has been played or
     /// still can be (not marked not played, no Side withdrawn; a Stage can't close with one still to play); an
     /// invitation to a Social that hasn't ended; a week of one whose list a Player of theirs in its Club is on, or isn't,
-    /// when it says they were taken off it; whether a Player of theirs in its Club stands in for a Game, which has been played or still can be; a
+    /// when it says they were taken off it; that a week is open for replies, until its date is over, for a Social a Player of
+    /// theirs in its Club may see; whether a Player of theirs in its Club stands in for a Game, which has been played or still can be; a
     /// Player still asking to join a Club, for those who run it now; a week still short of players, for those who run its Social now. Decided as they're
     /// read, so nothing that changes who plays, or ends a Social, has to know of Notifications. A new
     /// <see cref="NotificationSubject"/> needs its rule here to be seen.
@@ -34,7 +35,8 @@ internal static class NotificationInbox
         var userId = user.UserId();
         var isAdmin = user.IsInRole(SessionRoles.Admin);
         var managed = ClubManagers.ManagedBy(db, userId);
-        var gaps = GapsStanding(db, userId, managed, clock.GetUtcNow().UtcDateTime);
+        var utcNow = clock.GetUtcNow().UtcDateTime;
+        var gaps = GapsStanding(db, userId, managed, utcNow);
         var standing = GameNews.Standing(db);
         var games = GameLineups.PlayedBy(db, ClubMembers.Active(db).Where(m => m.Player.UserId == userId))
             .Where(g => standing.Any(s => s.Id == g.Id));
@@ -53,7 +55,12 @@ internal static class NotificationInbox
                     && (isAdmin || managed.Contains(n.Membership.ClubId)))
                 || (n.Invitation != null && n.Invitation.Social.EndedAt == null)
                 || gaps.Any(g => g.Id == n.Id)
-                || (n.ClubId == null && n.TakenOffPlayerId == null && weeks.Any(r => r.SocialId == n.SocialId && r.Date == n.WeekDate))
+                || (n.ClubId == null && n.TakenOffPlayerId == null && !n.Opening && weeks.Any(r => r.SocialId == n.SocialId && r.Date == n.WeekDate))
+                || (n.Opening && n.Week != null && n.Week.CancelledAt == null && n.Week.Social.EndedAt == null
+                    && n.WeekDate >= DateOnly.FromDateTime(TennisDbContext.ClockIn(n.Week.Social.Club.TimeZone, utcNow))
+                    && members.Any(m => m.ClubId == n.Week.Social.ClubId
+                        && (!n.Week.Social.InvitationOnly
+                            || db.SocialInvitations.Any(i => i.SocialId == n.SocialId && i.PlayerId == m.PlayerId))))
                 || (n.TakenOffPlayerId != null && n.Week != null && n.Week.Social.EndedAt == null
                     && members.Any(m => m.PlayerId == n.TakenOffPlayerId && m.ClubId == n.Week.Social.ClubId)
                     && !weeks.Any(r => r.SocialId == n.SocialId && r.Date == n.WeekDate && r.PlayerId == n.TakenOffPlayerId))));
