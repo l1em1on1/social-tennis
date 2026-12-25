@@ -367,7 +367,7 @@ export async function unpairTeam(formData: FormData): Promise<void> {
 export async function startLeague(formData: FormData): Promise<void> {
   const path = ids(formData, "leagueId");
   if (!path) return;
-  /** The ids a field was sent with, one for each box ticked. */
+  /** The ids a field was sent with, in the form's order: one hidden field for each Team or Player. */
   const listed = (field: string): string[] => formData.getAll(field).filter(isId);
   const page = leaguePage(path.leagueId);
   const start = startNotices.at(`${page}/start`);

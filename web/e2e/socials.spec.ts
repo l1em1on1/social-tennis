@@ -1047,8 +1047,6 @@ test("its manager drags a name up the list by the name, by mouse and by finger, 
   await expect(listed(page)).toHaveText(sorted);
   await expect(page.locator("li[data-dnd-dragging]")).toHaveCount(0);
 
-  // A slow tap, a touch held past the drag's 250ms without moving, is still a tap: it picks the name, and the next
-  // one moves it there. Nothing is half-dragged, and the bar says what's picked.
   /** Holds a finger still on a name for 400ms, then lifts it. */
   const holdOn = async (name: string): Promise<void> => {
     const held = (await onTheList(page, name).boundingBox())!;
@@ -1056,6 +1054,8 @@ test("its manager drags a name up the list by the name, by mouse and by finger, 
     await page.waitForTimeout(400);
     await touchAt("touchEnd", x, held.y + held.height / 2);
   };
+  // A slow tap, a touch held past the drag's 250ms without moving, is still a tap: it picks the name, and the next
+  // one moves it there. Nothing is half-dragged, and the bar says what's picked.
   await page.getByRole("list", { name: "On the list" }).evaluate((list) => list.scrollIntoView({ block: "center" }));
   await holdOn(names[3]);
   await expect(onTheList(page, names[3])).toHaveAttribute("aria-pressed", "true");
