@@ -260,11 +260,7 @@ public partial class NotificationsTests
         await SeesAsync(cat.Client, Cats);
 
         factory.Clock.Now = factory.Clock.Now.AddMinutes(1);
-        var team = (await game.Manager.GetFromJsonAsync<GetLeagueResponse>($"/leagues/{game.LeagueId}"))!.Teams
-            .Single(t => t.PlayerIds.Contains(bob.PlayerId)).Id;
-        (await game.Manager.PutAsJsonAsync(
-            $"/leagues/{game.LeagueId}/teams/{team}/partner", new { leavingPlayerId = bob.PlayerId, newPlayerId = eve.PlayerId }))
-            .EnsureSuccessStatusCode();
+        await SwapAsync(game, leaving: bob, joining: eve);
         Assert.Equal((0, 0), (await CountAsync(ann.Client, Anns), await CountAsync(bob.Client, Anns)));
 
         await WithdrawAsync(factory, game, cat);
@@ -313,6 +309,37 @@ public partial class NotificationsTests
             : ann.Client.DeleteAsync($"/leagues/{game.LeagueId}/players/{ann.PlayerId}/withdrawal"))).EnsureSuccessStatusCode();
 
         Assert.Equal(0, await CountAsync(bob.Client, Asking));
+    }
+
+    [Fact]
+    public async Task A_Player_swapped_out_who_asks_to_join_again_still_waits_when_the_new_pair_asks_to_withdraw()
+    {
+        await using var factory = new Factory { Leagues = true };
+        var game = await GameAsync(factory, doubles: true);
+        var ann = game.Members[0];
+        var eve = await MemberAsync(factory, game.Manager, game.ClubId, "Eve");
+        await DecideAsync(game, ann, accept: false);
+        factory.Clock.Now = factory.Clock.Now.AddMinutes(1);
+        await SwapAsync(game, leaving: ann, joining: eve);
+        factory.Clock.Now = factory.Clock.Now.AddMinutes(1);
+        await AskForLeagueAsync(ann, game.LeagueId);
+        const string Joining = "Ann is asking to join Summer Ladder";
+        await SeesAsync(game.Manager, Joining);
+
+        await AskToWithdrawAsync(game, eve);
+        await SeesAsync(game.Manager, "Eve is asking to withdraw from Summer Ladder");
+
+        Assert.Equal(1, await CountAsync(game.Manager, Joining));
+    }
+
+    /// <summary>The manager swaps a new partner into the leaving Player's Team.</summary>
+    private static async Task SwapAsync(Arranged game, Member leaving, Member joining)
+    {
+        var team = (await game.Manager.GetFromJsonAsync<GetLeagueResponse>($"/leagues/{game.LeagueId}"))!.Teams
+            .Single(t => t.PlayerIds.Contains(leaving.PlayerId)).Id;
+        (await game.Manager.PutAsJsonAsync(
+            $"/leagues/{game.LeagueId}/teams/{team}/partner", new { leavingPlayerId = leaving.PlayerId, newPlayerId = joining.PlayerId }))
+            .EnsureSuccessStatusCode();
     }
 
     /// <summary>The League ends: its last Stage has closed.</summary>
@@ -445,16 +472,9 @@ public partial class NotificationsTests
         await SeesAsync(eve.Client, No);
 
         // Bob's place in his Team goes to Eve, then hers to Fay.
-        var team = (await game.Manager.GetFromJsonAsync<GetLeagueResponse>($"/leagues/{game.LeagueId}"))!.Teams
-            .Single(t => t.PlayerIds.Contains(game.Members[1].PlayerId)).Id;
-        await SwapAsync(game.Members[1], eve);
-        await SwapAsync(eve, fay);
+        await SwapAsync(game, leaving: game.Members[1], joining: eve);
+        await SwapAsync(game, leaving: eve, joining: fay);
         Assert.Equal(0, await CountAsync(eve.Client, No));
-
-        async Task SwapAsync(Member leaving, Member joining) =>
-            (await game.Manager.PutAsJsonAsync(
-                $"/leagues/{game.LeagueId}/teams/{team}/partner", new { leavingPlayerId = leaving.PlayerId, newPlayerId = joining.PlayerId }))
-                .EnsureSuccessStatusCode();
     }
 
     [Fact]

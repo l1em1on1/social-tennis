@@ -41,16 +41,20 @@ internal static class Withdrawals
     }
 
     /// <summary>
-    /// Takes back what anyone was told of the Team's requests to withdraw: that one waits, or its answer. Call it as one is
-    /// made, answered or taken back, before it changes, and tell of the change after. All of it is kept as news of the asker
+    /// Takes back what anyone was told of the Team's requests to withdraw: that one waits, or its answer. Call it in the
+    /// transaction that makes, answers or cancels one, before a cancelled one is deleted, and tell of the change after the
+    /// commit. Only the current pair's: a Player swapped out may have asked to join again, which is news of them too. All of it is kept as news of the asker
     /// (<see cref="NotificationSubject.LeagueEntry"/>), so a partner who runs the League could go on seeing that it waits, and
     /// an old no would show again once a later request is cancelled.
     /// </summary>
-    public static Task TakeBackNewsAsync(TennisDbContext db, Guid teamId, CancellationToken cancellationToken) =>
-        db.UserNotifications
-            .Where(n => db.WithdrawalRequests.Any(r => r.TeamId == teamId
+    public static async Task TakeBackNewsAsync(TennisDbContext db, Guid teamId, CancellationToken cancellationToken)
+    {
+        var requests = OfCurrentPair(db);
+        await db.UserNotifications
+            .Where(n => requests.Any(r => r.TeamId == teamId
                 && r.LeagueId == n.LeagueId && r.PlayerId == n.PlayerId && r.RequestedAt <= n.SentAt))
             .ExecuteDeleteAsync(cancellationToken);
+    }
 
     /// <summary>Who hears the answer to a Team's request to withdraw: the Users holding its Players, but the one who gave it.</summary>
     public static async Task<NotificationAudience> AskersAsync(
