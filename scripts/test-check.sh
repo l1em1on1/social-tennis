@@ -45,6 +45,12 @@ says '^skipped  web-lint: nothing it checks has changed'
 says '^not run  .*e2e.*--full'
 [[ ! -s $LOG ]] || fail "called Docker with nothing changed"
 
+# The same of the slower checks. One that ran would have lost its paths: a variable renamed in its workflow.
+expect 0 --full
+says '^skipped  storybook: nothing it checks has changed'
+says '^skipped  e2e: nothing it checks has changed'
+[[ ! -s $LOG ]] || fail "called Docker in a full run with nothing changed"
+
 # A new file under web/ runs the web's quick checks, not the API's, and no tests.
 touch web/new.ts
 expect 0

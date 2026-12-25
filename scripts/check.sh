@@ -79,7 +79,7 @@ run_check() {
 watched_paths() {
   local workflow variable=PATTERN
   case "$1" in
-    storybook) workflow=web variable=STORIES_PATTERN ;;
+    storybook) workflow=web variable=PICTURES_PATTERN ;;
     web-* | e2e) workflow=web ;;
     api-*) workflow=api ;;
     *) workflow=infra ;;
