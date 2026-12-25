@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using SocialTennis.Api.Contracts;
 using SocialTennis.Api.Data;
 using SocialTennis.Api.Domain;
+using SocialTennis.Api.Notifications;
 
 namespace SocialTennis.Api.Features.Leagues;
 
@@ -20,6 +21,42 @@ internal static class Withdrawals
                 && s.Places.Any(p => p.TeamId == teamId))
             .Select(s => (Guid?)s.Id)
             .FirstOrDefaultAsync(cancellationToken);
+
+    /// <summary>
+    /// The answers to a request to withdraw that still stand: a yes while the Team is out, and a no while it's in, both
+    /// until the League ends, the Team changes partner or there's a later request about it, waiting or settled.
+    /// </summary>
+    public static IQueryable<WithdrawalRequest> AnswersStanding(TennisDbContext db)
+    {
+        var ended = LeagueEnd.Ended(db);
+        return db.WithdrawalRequests.Where(r =>
+            ((r.Status == WithdrawalStatus.Accepted && r.Team.WithdrawnAt != null)
+                || (r.Status == WithdrawalStatus.Declined && r.Team.WithdrawnAt == null))
+            && (r.Team.PartnerSwappedAt == null || r.RequestedAt > r.Team.PartnerSwappedAt)
+            && !db.WithdrawalRequests.Any(later => later.TeamId == r.TeamId && later.RequestedAt > r.RequestedAt)
+            && !ended.Any(l => l.Id == r.LeagueId));
+    }
+
+    /// <summary>
+    /// Takes back what the Team's Players were told of a no, for one of them asking again. While the new request waits the
+    /// old no doesn't stand, but it would show again if they cancelled it.
+    /// </summary>
+    public static Task TakeBackNoAsync(TennisDbContext db, Guid teamId, CancellationToken cancellationToken) =>
+        db.UserNotifications
+            .Where(n => db.WithdrawalRequests.Any(r => r.TeamId == teamId && r.Status == WithdrawalStatus.Declined
+                && r.LeagueId == n.LeagueId && r.PlayerId == n.PlayerId && r.DecidedAt <= n.SentAt))
+            .ExecuteDeleteAsync(cancellationToken);
+
+    /// <summary>Who hears the answer to a Team's request to withdraw: the Users holding its Players, but the one who gave it.</summary>
+    public static async Task<NotificationAudience> AskersAsync(
+        TennisDbContext db, Guid teamId, Guid answeredBy, CancellationToken cancellationToken)
+    {
+        var team = await db.Teams
+            .Where(t => t.Id == teamId)
+            .Select(t => new { t.League.ClubId, PlayerIds = t.Members.Select(m => m.PlayerId).ToList() })
+            .SingleAsync(cancellationToken);
+        return NotificationAudience.HoldersOf(team.PlayerIds, team.ClubId, answeredBy);
+    }
 
     public static ProblemHttpResult NotOnTheLadder() =>
         Refusals.Conflict(

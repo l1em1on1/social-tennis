@@ -80,7 +80,9 @@ public static class AddLeagueParticipant
         await transaction.CommitAsync(cancellationToken);
         if (pending is not null)
         {
-            notifier.Raise(new LeagueJoinAnswered(leagueId, playerId), NotificationAudience.HoldersOf([playerId], league.ClubId, user.UserId()));
+            notifier.Raise(
+                new LeagueJoinAnswered(leagueId, playerId),
+                NotificationAudience.HoldersOf(LeagueEntry.LetIn(pending), league.ClubId, user.UserId()));
         }
 
         return TypedResults.NoContent();
