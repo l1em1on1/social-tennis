@@ -14,6 +14,9 @@ public class SocialSession
 {
     public const int NoteMaxLength = 500;
 
+    /// <summary>How long after a call for players before its managers can call again: enough that a second tap can't.</summary>
+    public const int HoursBetweenCalls = 3;
+
     public Guid SocialId { get; set; }
 
     public Social Social { get; set; } = null!;
@@ -61,4 +64,7 @@ public class SocialSession
     /// (<see cref="Features.Socials.WeekOpening"/>).
     /// </summary>
     public DateTimeOffset? OpeningToldAt { get; set; }
+
+    /// <summary>When its managers last called for players; null until they do.</summary>
+    public DateTimeOffset? CalledAt { get; set; }
 }

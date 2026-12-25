@@ -8,6 +8,7 @@ import { WEEKDAYS, hhmm, isTime } from "@/lib/times";
 import { ids, refuse, write, writeCall, writeForm, type Reply, type Triage, type Written } from "@/lib/writes";
 import { invitationNotices, socialManagerNotices, socialNotices } from "@/app/(app)/manage/socials/[socialId]/notices";
 import {
+  callNotices,
   drawChangeNotices,
   drawNotices,
   drawRemovalNotices,
@@ -276,6 +277,17 @@ export async function openSocialWeek(formData: FormData) {
   const path = socialAndWeek(formData);
   if (!path) return;
   await write((api) => api.PUT("/socials/{socialId}/sessions/{date}/open", { params: { path } }), backFromWeek(path, "opened"));
+}
+
+/** Whoever runs it calls for players for a week: the members it's for who haven't said In or Out are asked. */
+export async function callForPlayers(formData: FormData): Promise<void> {
+  const path = socialAndWeek(formData);
+  if (!path) return;
+  const call = callNotices.at(weekPage(path));
+  await write((api) => api.POST("/socials/{socialId}/sessions/{date}/calls", { params: { path } }), {
+    refused: call.on(409, "changed"),
+    land: call.done("called"),
+  });
 }
 
 /** Its manager cancels a week. It counts as ended, so the week after it opens when the last one played ends. */

@@ -14,6 +14,7 @@ public sealed record WeekSettings(
 /// <param name="RoundMinutes">The Social's round, or the one the week had when it started, if the Social has changed since.</param>
 /// <param name="KeepScores">The same, for whether its games take scores.</param>
 /// <param name="Changed">Its settings aren't the Social's as they are now.</param>
+/// <param name="CalledLately">Its managers called for players in the last <see cref="SocialSession.HoursBetweenCalls"/> hours.</param>
 public sealed record SocialWeek(
     DateOnly Date,
     WeekSettings Settings,
@@ -23,7 +24,8 @@ public sealed record SocialWeek(
     DateTimeOffset StartsAt,
     DateTimeOffset EndsAt,
     SocialSessionStatus Status,
-    bool Changed)
+    bool Changed,
+    bool CalledLately)
 {
     /// <summary>
     /// The courts it's played on, the top court first: those it picks, whether or not they're closed. Its
@@ -191,7 +193,8 @@ public sealed class SocialWeeks
         var round = row?.RoundMinutes ?? social.RoundMinutes;
         var scores = row?.KeepScores ?? social.KeepScores;
         var changed = settings != Own || round != social.RoundMinutes || scores != social.KeepScores;
-        return new SocialWeek(date, settings, round, scores, row?.Note, startsAt, endsAt, status, changed);
+        var calledLately = row?.CalledAt is { } called && now < called.AddHours(SocialSession.HoursBetweenCalls);
+        return new SocialWeek(date, settings, round, scores, row?.Note, startsAt, endsAt, status, changed, calledLately);
     }
 
     private InvalidOperationException NotHeld(string what) =>

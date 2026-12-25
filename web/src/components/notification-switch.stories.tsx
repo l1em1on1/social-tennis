@@ -99,7 +99,7 @@ export const OneSocialTurnedOff: Story = {
   render: () => <SocialNotificationSwitch socialId="0197a000-0000-7000-8000-000000000001" on />,
   beforeEach: () => scriptApi({ "PUT /socials/{socialId}/notifications": { status: 204 } }),
   play: async ({ canvas, userEvent }) => {
-    await userEvent.click(canvas.getByRole("switch", { name: "Tell me when a week opens" }));
+    await userEvent.click(canvas.getByRole("switch", { name: "Tell me when a week opens or needs players" }));
     await expect(await canvas.findByText("Got it! Your preference is saved.")).toBeVisible();
     await expect(apiCall).toHaveBeenCalledWith("PUT", "/socials/{socialId}/notifications", {
       params: { path: { socialId: "0197a000-0000-7000-8000-000000000001" } },

@@ -111,6 +111,11 @@ public static class SocialsEndpoints
             .ProducesRefusal()
             .WithName(nameof(OpenSocialSession));
 
+        social.MapPost("/sessions/{date:datetime}/calls", CallForPlayers.HandleAsync)
+            .RequireAuthorization(Policies.SocialManager)
+            .ProducesRefusal()
+            .WithName(nameof(CallForPlayers));
+
         // A Player's own reply: one the User holds, a member of the Social's Club, which the handler checks, as
         // a League's availability does; a 404 to anyone else.
         social.MapPut("/sessions/{date:datetime}/replies/{playerId:guid}", ReplyToSocialSession.HandleAsync)

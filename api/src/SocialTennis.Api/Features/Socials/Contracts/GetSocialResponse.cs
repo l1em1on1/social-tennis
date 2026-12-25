@@ -28,7 +28,7 @@ namespace SocialTennis.Api.Features.Socials.Contracts;
 /// The caller's Players' ratings in this Social, for each with a game here: none while it keeps no scores.
 /// </param>
 /// <param name="NotificationsOn">
-/// Whether the caller is told when a week of it opens for replies, as far as this Social's own switch goes; null for one
+/// Whether the caller is told when a week of it opens for replies, or needs players, as far as this Social's own switch goes; null for one
 /// with no Player in its Club, who never is.
 /// </param>
 /// <param name="CanManage">The caller runs it: changes it, its weeks, and ends it, and gives it to a Social manager.</param>

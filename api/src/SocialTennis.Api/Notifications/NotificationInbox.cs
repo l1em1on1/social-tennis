@@ -15,7 +15,7 @@ internal static class NotificationInbox
     /// The User's own that still hold: a Game which a Player of theirs in its Club plays, and which has been played or
     /// still can be (not marked not played, no Side withdrawn; a Stage can't close with one still to play); an
     /// invitation to a Social that hasn't ended; a week of one whose list a Player of theirs in its Club is on, or isn't,
-    /// when it says they were taken off it; that a week is open for replies, until its date is over, for a Social a Player of
+    /// when it says they were taken off it; that a week is open for replies, or needs players, until its date is over, for a Social a Player of
     /// theirs in its Club may see; whether a Player of theirs in its Club stands in for a Game, which has been played or still can be; a
     /// Player still asking to join a Club, for those who run it now; a week still short of players, for those who run its Social now. Decided as they're
     /// read, so nothing that changes who plays, or ends a Social, has to know of Notifications. A new

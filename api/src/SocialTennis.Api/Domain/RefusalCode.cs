@@ -21,6 +21,7 @@ public enum RefusalCode
     AlreadyScored,
     AlreadyStarted,
     AlreadyWithdrawn,
+    CalledLately,
     CourtNumberTaken,
     DivisionTooSmall,
     DrawChanged,

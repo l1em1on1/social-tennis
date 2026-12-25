@@ -165,6 +165,7 @@ public partial class ManagerAccessTests(ManagerAccessTests.Factory factory) : Le
         ["PUT /socials/{socialId}/sessions/{date}/cancelled"] = Policies.SocialManager,
         ["DELETE /socials/{socialId}/sessions/{date}/cancelled"] = Policies.SocialManager,
         ["PUT /socials/{socialId}/sessions/{date}/open"] = Policies.SocialManager,
+        ["POST /socials/{socialId}/sessions/{date}/calls"] = Policies.SocialManager,
         // A Player's own reply: one the User holds, a member of the Social's Club. The handler asks, and answers 404 to anyone else.
         ["PUT /socials/{socialId}/sessions/{date}/replies/{playerId}"] = SignedIn,
         // A week's list, its manager's to change: names of the Club's members to add, the order, a member or a guest added, anyone taken off.

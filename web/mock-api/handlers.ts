@@ -218,6 +218,7 @@ function socialWeekOf(
     socialName: social.name,
     clubId: social.clubId,
     canManage: runs,
+    calledLately: false,
     // No two of the fixture's Socials have a court at the same time.
     courtClashes: [],
     list: { ...list, playing: names(list.playing), waiting: names(list.waiting), maybes: names(list.maybes) },

@@ -26,8 +26,8 @@ const GROUPS: { group: NotificationGroup; label: string; hint: { on: string; off
     group: "Socials",
     label: "Socials",
     hint: {
-      on: "When a week opens for replies, you're invited to a social, you get a place or lose it, you're taken off a list, or a week you're on the list for changes.",
-      off: "You won't hear about weeks opening, invitations, places or changes to a week.",
+      on: "When a week opens for replies or needs players, you're invited to a social, you get a place or lose it, you're taken off a list, or a week you're on the list for changes.",
+      off: "You won't hear about weeks opening, calls for players, invitations, places or changes to a week.",
     },
   },
   {
@@ -96,16 +96,16 @@ function PreferenceSwitch({
 }
 
 /**
- * One Social's own switch, on its page: whether the member hears when a week of it opens for replies. On unless they turn
+ * One Social's own switch, on its page: whether the member hears when a week of it opens for replies, or needs players. On unless they turn
  * it off, for every Player they hold. The Socials group, in Profiles, stands above it.
  */
 export function SocialNotificationSwitch({ socialId, on }: { socialId: string; on: boolean }): ReactNode {
   return (
     <PreferenceSwitch
-      label="Tell me when a week opens"
+      label="Tell me when a week opens or needs players"
       on={on}
       hint={{
-        on: "We'll say when you can reply, as long as Socials is on in Profiles.",
+        on: "We'll say when you can reply, and when it's short, as long as Socials is on in Profiles.",
         off: "You'll still hear if a week you're on the list for changes.",
       }}
       save={(next) => setSocialNotifications(socialId, next)}

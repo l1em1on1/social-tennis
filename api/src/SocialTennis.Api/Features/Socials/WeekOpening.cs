@@ -16,12 +16,20 @@ internal static class WeekOpening
     /// The Players this week is for who haven't answered it: the Club's members the Social's limits let reply, or, while
     /// it's invitation only, those invited. Someone who has answered knows it's open.
     /// </summary>
-    public static async Task<IReadOnlyList<Guid>> PlayersToTellAsync(
+    public static Task<IReadOnlyList<Guid>> PlayersToTellAsync(
         TennisDbContext db, Social social, DateOnly date, CancellationToken cancellationToken)
     {
-        var members = await ClubMembers.Active(db)
-            .Where(m => m.ClubId == social.ClubId
-                && !db.SocialReplies.Any(r => r.SocialId == social.Id && r.Date == date && r.PlayerId == m.PlayerId))
+        var replies = db.SocialReplies.Where(r => r.SocialId == social.Id && r.Date == date);
+        return PlayersForAsync(
+            db, social, ClubMembers.Active(db).Where(m => !replies.Any(r => r.PlayerId == m.PlayerId)), cancellationToken);
+    }
+
+    /// <summary>Those of these members, in the Social's Club, whom it lets reply (<see cref="Social.KeepsOut"/>).</summary>
+    public static async Task<IReadOnlyList<Guid>> PlayersForAsync(
+        TennisDbContext db, Social social, IQueryable<ClubMembership> of, CancellationToken cancellationToken)
+    {
+        var members = await of
+            .Where(m => m.ClubId == social.ClubId)
             .Select(m => new
             {
                 m.PlayerId,
