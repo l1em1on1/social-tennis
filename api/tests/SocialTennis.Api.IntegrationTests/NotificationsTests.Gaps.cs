@@ -207,16 +207,56 @@ public partial class NotificationsTests
         Assert.All(gaps, d => Assert.Equal([sam.UserId], UsersOf(d.Recipients)));
     }
 
+    /// <summary>Adds the Club's second court, and puts the week on both.</summary>
+    private static async Task OnTwoCourtsAsync(DrawnWeek week, string singles)
+    {
+        var path = $"/clubs/{week.Weekly.Social.ClubId}/courts";
+        (await week.Manager.PostAsJsonAsync(path, new { number = 2, surface = "Astro", lights = false })).EnsureSuccessStatusCode();
+        var courts = (await week.Manager.GetFromJsonAsync<GetClubCourtsResponse>(path))!.Courts.Select(c => c.Id);
+        await OnCourtsAsync(week, courts, singles);
+    }
+
+    private static async Task OnCourtsAsync(DrawnWeek week, IEnumerable<Guid> courtIds, string singles) =>
+        (await week.Manager.PutAsJsonAsync(
+            week.Weekly.Path, new { startTime = "19:00", endTime = "21:00", courtIds, format = "FullRedraw", singles })).EnsureSuccessStatusCode();
+
+    [Fact]
+    public async Task A_week_that_loses_a_second_court_is_short_until_both_are_filled_or_given_up()
+    {
+        await using var factory = new Factory();
+        var week = await DrawnWeekAsync(factory, guests: 8);
+        await OnTwoCourtsAsync(week, "None");
+        // Who hears, as the manager makes each change.
+        var sam = await RunnerAsync(factory, week, "Sam");
+
+        // Seven in is one court short; three, one at a time, is two.
+        await week.TakeOffAsync(week.Guests[0]);
+        await InboxAsync(sam.Client, i => Short(i, week));
+        foreach (var guest in week.Guests.Skip(1).Take(4))
+        {
+            await week.TakeOffAsync(guest);
+        }
+
+        const string five = "5 more players would fill the courts again.";
+        var inbox = await InboxAsync(sam.Client, i => i.Notifications.Any(n => n.Title == ShortTitle(week) && n.Lines[0].EndsWith(five, StringComparison.Ordinal)));
+        Assert.Single(inbox.Notifications, n => n.Title == ShortTitle(week));
+
+        // One court full again, and the other still isn't.
+        await ListedAsync(factory, week, "Ann");
+        Assert.True(Short(await InboxAsync(sam.Client, _ => true), week));
+
+        // The manager gives that one up.
+        var courts = (await week.Manager.GetFromJsonAsync<GetClubCourtsResponse>($"/clubs/{week.Weekly.Social.ClubId}/courts"))!.Courts;
+        await OnCourtsAsync(week, [courts[0].Id], "None");
+        Assert.False(Short(await InboxAsync(sam.Client, _ => true), week));
+    }
+
     [Fact]
     public async Task A_singles_court_is_short_until_someone_happy_to_play_singles_joins()
     {
         await using var factory = new Factory();
         var week = await DrawnWeekAsync(factory, guests: 4);
-        var clubPath = $"/clubs/{week.Weekly.Social.ClubId}/courts";
-        (await week.Manager.PostAsJsonAsync(clubPath, new { number = 2, surface = "Astro", lights = false })).EnsureSuccessStatusCode();
-        var courts = (await week.Manager.GetFromJsonAsync<GetClubCourtsResponse>(clubPath))!.Courts.Select(c => c.Id);
-        (await week.Manager.PutAsJsonAsync(
-            week.Weekly.Path, new { startTime = "19:00", endTime = "21:00", courtIds = courts, format = "FullRedraw", singles = "Allowed" })).EnsureSuccessStatusCode();
+        await OnTwoCourtsAsync(week, "Allowed");
         var ann = await MemberAsync(factory, week.Manager, week.Weekly.Social.ClubId, "Ann");
         var bob = await MemberAsync(factory, week.Manager, week.Weekly.Social.ClubId, "Bob");
         await HappyAsync(ann);

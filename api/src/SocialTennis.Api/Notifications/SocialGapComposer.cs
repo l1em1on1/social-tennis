@@ -27,6 +27,11 @@ public sealed class SocialGapComposer(TennisDbContext db, TimeProvider clock) : 
             .Select(r => r.HappyToPlaySingles)
             .ToListAsync(cancellationToken);
         var drawn = await db.SocialDraws.AnyAsync(d => d.SocialId == socialId && d.Date == date, cancellationToken);
+        if (courtsToFill is { } filled)
+        {
+            courtsToFill = await CourtsWantedAsync(gap, filled, week, cancellationToken);
+        }
+
         List<string>? lines = courtsToFill is { } courts
             ? drawn ? null : ShortOfACourt(week, ticks, courts, social.Club.Name)
             : await EmptyPlacesAsync(socialId, date, ticks.Count, social.Club.Name, cancellationToken);
@@ -44,32 +49,40 @@ public sealed class SocialGapComposer(TennisDbContext db, TimeProvider clock) : 
             []);
     }
 
+    /// <summary>
+    /// How many courts the list is to fill again: the most any gap still kept for the week says, so losing a second court
+    /// doesn't forget the first, and no more than the week has now.
+    /// </summary>
+    private async Task<int> CourtsWantedAsync(SocialGap gap, int courts, SocialWeek week, CancellationToken cancellationToken)
+    {
+        var kept = await db.UserNotifications
+            .Where(n => n.SocialId == gap.SocialId && n.WeekDate == gap.Date)
+            .MaxAsync(n => n.CourtsToFill, cancellationToken);
+        return Math.Min(Math.Max(courts, kept ?? 0), week.Courts.Count);
+    }
+
     /// <summary>The fewest more it takes: those happy to play singles, where only they would do.</summary>
     private static List<string>? ShortOfACourt(SocialWeek week, List<bool> ticks, int courts, string club)
     {
-        int? Missing(bool ticked)
+        int FilledWith(bool ticked, int more)
         {
-            // A court takes four at most.
-            for (var more = 0; more <= 4; more++)
-            {
-                var places = SocialPlaces.Of(week.Settings.Singles, week.Courts.Count, [.. ticks, .. Enumerable.Repeat(ticked, more)]);
-                if (places.DoublesCourts + places.SinglesCourts >= courts)
-                {
-                    return more;
-                }
-            }
-
-            return null;
+            var places = SocialPlaces.Of(week.Settings.Singles, week.Courts.Count, [.. ticks, .. Enumerable.Repeat(ticked, more)]);
+            return places.DoublesCourts + places.SinglesCourts;
         }
 
-        if (Missing(ticked: true) is not { } missing || missing == 0)
+        // Four a court always fill them.
+        int Missing(bool ticked) => Enumerable.Range(0, (courts * 4) + 1).First(more => FilledWith(ticked, more) >= courts);
+
+        var missing = Missing(ticked: true);
+        if (missing == 0)
         {
             return null;
         }
 
         var players = missing == 1 ? "One more player" : $"{missing} more players";
         var singles = missing == Missing(ticked: false) ? "" : ", happy to play singles,";
-        return [$"Someone's off the list at {club}. {players}{singles} would fill the court again."];
+        var lost = courts - FilledWith(ticked: false, more: 0) == 1 ? "court" : "courts";
+        return [$"Someone's off the list at {club}. {players}{singles} would fill the {lost} again."];
     }
 
     private async Task<List<string>?> EmptyPlacesAsync(Guid socialId, DateOnly date, int ins, string club, CancellationToken cancellationToken)

@@ -61,7 +61,7 @@ internal static class NotificationInbox
     /// <summary>
     /// A User's news that a week is short of players, while it is, for a Social they run: until the week's date is over, in
     /// its Club's time zone. After the draw, while a place is empty; before it, while the list fills fewer courts than it
-    /// did, by the rule of <see cref="SocialPlaces"/>.
+    /// did, of those the week still has, by the rule of <see cref="SocialPlaces"/>.
     /// </summary>
     private static IQueryable<UserNotification> GapsStanding(TennisDbContext db, Guid userId, IQueryable<Guid> managed, DateTime utcNow)
     {
@@ -78,7 +78,9 @@ internal static class NotificationInbox
                 Drawn = db.SocialDraws.Any(d => d.SocialId == n.SocialId && d.Date == n.WeekDate),
                 Empty = db.SocialDrawPlaces.Any(p => p.SocialId == n.SocialId && p.Date == n.WeekDate && p.EntryId == null),
                 Singles = n.Week!.Singles ?? n.Week.Social.Singles,
-                Courts = n.CourtsToFill,
+                // No more than the week has now: a court it gave up can't be filled.
+                Courts = n.CourtsToFill == null ? null : (int?)Math.Min(
+                    n.CourtsToFill.Value, n.Week.CourtIds != null ? n.Week.CourtIds.Count : n.Week.Social.CourtIds.Count),
                 Ins = db.SocialReplies.Count(r => r.SocialId == n.SocialId && r.Date == n.WeekDate && r.Answer == SocialAnswer.In),
                 Ticks = db.SocialReplies.Count(
                     r => r.SocialId == n.SocialId && r.Date == n.WeekDate && r.Answer == SocialAnswer.In && r.HappyToPlaySingles),
